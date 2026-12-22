@@ -1,0 +1,42 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "enabledPlugins": {
+    "nudge@nudge": true,
+    "nudge-filesystem@nudge": true,
+    "nudge-git@nudge": true
+  },
+  "extraKnownMarketplaces": {
+    "nudge": {
+      "source": {
+        "source": "github",
+        "repo": "is-equal/nudge"
+      },
+      "autoUpdate": true
+    }
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git *)",
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(**/.env.*)",
+      "Read(!**/.env.example)",
+      "Edit(!**/.env.example)",
+      "Read(**/*.pem)",
+      "Edit(**/*.pem)",
+      "Read(**/*.key)",
+      "Edit(**/*.key)",
+      "Read(**/*.p12)",
+      "Edit(**/*.p12)",
+      "Read(**/credentials.json)",
+      "Edit(**/credentials.json)",
+      "Read(**/secrets/**)",
+      "Edit(**/secrets/**)"
+    ]
+  }
+}

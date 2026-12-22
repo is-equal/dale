@@ -1,0 +1,79 @@
+# etask: instructions for coding agents
+
+<!-- nudge:begin when-to-ask v1 -->
+## When to decide and when to ask
+
+Decide, record and report (do not stop to ask):
+- Small open points with no written rule: names, error codes, small gaps. Choose by security
+  and common practice, record the decision where the project keeps its decisions, and list it
+  in your report.
+
+Ask the owner first:
+- When a request breaks a written rule: go on as asked, change the request, or change the rule.
+- When two rules conflict: show both and suggest a fix.
+- Cost, secrets, anything hard to undo, and the actions that the Conventions section names.
+
+A subagent that would need to ask reports the question instead.
+Record each answer of the owner in the one file that owns the rule.
+<!-- nudge:end when-to-ask -->
+
+## Project
+
+The project is new: its purpose, its parts and its stack are not decided yet. Ask the owner before
+you choose any of them, then record the answer in this section.
+
+Agent tools: Claude Code.
+
+## Rule files
+
+Read the rule file of a file before you change it. The `paths:` frontmatter of a rule file names
+the same files, for the tools that read it.
+
+| Files | Rule file |
+|---|---|
+| All code | [principles.md](.claude/rules/principles.md) |
+| Code comments, commit messages, developer logs, docs | [writing.md](.claude/rules/writing.md) |
+| Tests | [testing.md](.claude/rules/testing.md) |
+| All work: code, secrets, agent actions | [security.md](.claude/rules/security.md) |
+| Dependencies: manifests, lock files, CI files | [dependencies.md](.claude/rules/dependencies.md) |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/**`, `.claude/**` | [agent-instructions.md](.claude/rules/agent-instructions.md) |
+
+## Checks
+
+The project has no code and no check commands yet. When a part gets a format, lint, test or build
+command, add it here in the same change.
+
+- Check the agent files with the skill `nudge:doctor`, or with `nudge doctor ai` from the
+  repository root. It must report 0 errors.
+
+## Conventions
+
+- Docs are in pt-BR. Code, comments, commits and the agent rules are in plain English.
+- Use Conventional Commits, with no AI attribution trailers.
+- Commit finished work without asking when it passes its checks.
+- Never push; the owner pushes.
+- Ask the owner before you add a dependency and before any cloud action.
+- Never read or edit the secret files that `nudge.yaml` lists under `secret_files`. Add a new
+  secret file there, in `.claude/settings.json` and in `.gitignore`.
+
+## Tools
+
+- Read, search and change the project's files with the filesystem-mcp tools, not with shell
+  commands (`cat`, `grep`, `find`, `sed`) or your own file tools: search with
+  `filesystem_search`, read with `filesystem_read_files` and change with
+  `filesystem_apply_changes`. They keep the secret files of `nudge.yaml` out, check each file's
+  sha256 before a change and keep a backup. Your own file tools stay for images, PDFs and
+  notebooks.
+- For your own files outside the project, such as your memory, plans and scratch files, use your
+  own file tools.
+- Use the shell to run programs (tests, builds, `go doc`) and to filter their output, for example
+  `go test ./... | grep FAIL`.
+- Run git with the git-mcp tools, not with `git` in the shell: they preview a change, keep the
+  person's signing and hooks, and return stable error codes.
+
+<!-- nudge:begin handoff v1 -->
+## Handoff
+
+Read `HANDOFF.md` when you start, if it exists. Update it at the end of each task and before
+each commit, in the form of the rule file `agent-instructions.md`, section "HANDOFF.md".
+<!-- nudge:end handoff -->

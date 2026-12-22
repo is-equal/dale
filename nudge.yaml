@@ -1,0 +1,11 @@
+# The local secret files, in gitignore syntax. filesystem-mcp and git-mcp of the nudge kit never
+# return their content, and .claude/settings.json denies them to Claude Code's own tools.
+secret_files:
+  - .env
+  - .env.*
+  - "!.env.example"
+  - "*.pem"
+  - "*.key"
+  - "*.p12"
+  - credentials.json
+  - secrets/

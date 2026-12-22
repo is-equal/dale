@@ -1,0 +1,16 @@
+# OS
+.DS_Store
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials.json
+secrets/
+
+# Local to one machine or one agent session
+.claude/settings.local.json
+HANDOFF.md
