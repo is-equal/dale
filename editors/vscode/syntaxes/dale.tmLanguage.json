@@ -78,7 +78,7 @@
               "name": "keyword.operator.assignment.dale"
             },
             {
-              "match": "(?<![\\w-])(yes or no|list of|text|number)(?![\\w-])",
+              "match": "(?<![\\w-])(list of|text|number)(?![\\w-])",
               "name": "keyword.control.dale"
             },
             {
@@ -87,7 +87,7 @@
             },
             {
               "match": "(?<![\\w-])(yes|no)(?![\\w-])",
-              "name": "constant.language.dale"
+              "name": "variable.other.enummember.dale"
             },
             {
               "match": "(?<![\\w.-])\\d+(?![\\w.])",
@@ -182,7 +182,7 @@
         },
         {
           "match": "(?<==)(yes|no)(?![\\w-])",
-          "name": "constant.language.dale"
+          "name": "variable.other.enummember.dale"
         },
         {
           "match": "(?<==)[A-Za-z_][\\w-]*",
@@ -489,7 +489,7 @@
         },
         {
           "match": "(?<![\\w-])(yes|no)(?![\\w-])",
-          "name": "constant.language.dale"
+          "name": "variable.other.enummember.dale"
         },
         {
           "match": "(?<![\\w.-])\\d+(?![\\w.])",
