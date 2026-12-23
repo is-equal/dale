@@ -45,8 +45,10 @@ type Step struct {
 	Kind     StepKind
 	Start    time.Time
 	Limit    time.Duration // of a Check
-	Ready    bool          // the Check worked
 	Programs int           // of a Serving step
+	// FailedTries is set when a Check works after some tries that failed. LastTry is the last of them.
+	FailedTries int
+	LastTry     Failure
 }
 
 // Item is the current item of a for. Number starts at 1, and Total 0 means no for.
@@ -74,8 +76,8 @@ type Wait struct {
 
 func (w Wait) active() bool { return !w.Since.IsZero() }
 
-// Ignored is a command that failed while its task went on without handling it.
-type Ignored struct {
+// Failure is a command that failed while its task went on.
+type Failure struct {
 	Command []string
 	Reason  string // exit code 1
 }
@@ -93,7 +95,7 @@ type Task struct {
 	WaitedFor  string        // memory, cpu or lock
 	Low        sched.Reason  // set if the task started without room for it
 	Cause      string        // why it was skipped or stopped
-	Ignored    []Ignored     // of a task that is Done
+	Ignored    []Failure     // that the file does not handle, of a task that is Done
 }
 
 func (t Task) failed() bool { return t.State == Failed || t.State == Running && t.Failing }

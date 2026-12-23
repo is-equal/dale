@@ -57,9 +57,11 @@ Use como um healthcheck: para esperar uma porta, um site ou um banco ficar pront
 ```terminal
 $ dale start
 
-Ready after 6s
+Ready after 6s, 6 tries failed before: curl --fail localhost:8080 (exit code 7)
 start   done   8.1s
 ```
+
+A linha diz quantas tentativas falharam e por que a última falhou. Se a primeira dá certo, ela não aparece. Olhe para ela quando uma tentativa pode deixar um trabalho pela metade, como num comando que envia algo.
 
 </Column>
 <Column title="Quando dá errado">

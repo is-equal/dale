@@ -113,6 +113,35 @@ task login {
 	}
 }
 
+func TestACheckThatWorksSaysHowManyTriesFailedBefore(t *testing.T) {
+	s := newStage(t, `
+task send {
+  env TOKEN: secret
+  check act send ${TOKEN} {
+    interval 1ms
+    timeout 1m
+  }
+}
+`, "TOKEN="+token)
+	for _, one := range []struct {
+		codes []int
+		want  string
+	}{
+		{[]int{1, 0}, ", 1 try failed before: act send ${TOKEN} (exit code 1)\n"},
+		{[]int{1, 7, 0}, ", 2 tries failed before: act send ${TOKEN} (exit code 7)\n"},
+	} {
+		c := s.start("send")
+		for _, code := range one.codes {
+			s.next().end(code, "")
+		}
+		output := s.expect(c, 0)
+		expectText(t, output, one.want)
+		if strings.Contains(output, token) {
+			t.Errorf("the secret is in the output:\n%s", output)
+		}
+	}
+}
+
 func TestAForWithoutFilesSaysItAndTheTaskGoesOn(t *testing.T) {
 	const say = "▸ migrations/*.sql: no files\n"
 	for _, one := range []struct {

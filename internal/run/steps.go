@@ -303,9 +303,13 @@ func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) 
 		return err
 	}
 	if check.IgnoresFailure(block) {
-		s.task.ignored = append(s.task.ignored, screen.Ignored{Command: s.shownWords(command), Reason: reason(f.diag)})
+		s.task.ignored = append(s.task.ignored, s.shown(command, f))
 	}
 	return nil
+}
+
+func (s *scope) shown(command *syntax.Command, f *failure) screen.Failure {
+	return screen.Failure{Command: s.shownWords(command), Reason: reason(f.diag)}
 }
 
 // shownWords gives the words with their values, and a secret as ${name}.

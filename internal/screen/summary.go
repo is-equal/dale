@@ -29,18 +29,23 @@ func trimmed(grid string) []string {
 	return lines
 }
 
+// String gives npm test (exit code 1).
+func (f Failure) String() string {
+	words := make([]string, len(f.Command))
+	for i, word := range f.Command {
+		words[i] = quoted(word)
+	}
+	return strings.Join(words, " ") + " (" + f.Reason + ")"
+}
+
 // ignoredText names the first two failures, because a loop can ignore many.
-func ignoredText(ignored []Ignored) string {
+func ignoredText(ignored []Failure) string {
 	if len(ignored) == 0 {
 		return ""
 	}
 	var names []string
 	for _, one := range ignored[:min(len(ignored), 2)] {
-		words := make([]string, len(one.Command))
-		for i, word := range one.Command {
-			words[i] = quoted(word)
-		}
-		names = append(names, strings.Join(words, " ")+" ("+one.Reason+")")
+		names = append(names, one.String())
 	}
 	count := "1 failure"
 	if len(ignored) > 1 {

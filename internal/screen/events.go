@@ -1,6 +1,11 @@
 package screen
 
-import "github.com/is-equal/dale/internal/sched"
+import (
+	"strconv"
+	"time"
+
+	"github.com/is-equal/dale/internal/sched"
+)
 
 // changes gives the lines that every writer says when a task changes. The caller holds the lock.
 func (c *common) changes(before, t Task) []chunk {
@@ -8,10 +13,18 @@ func (c *common) changes(before, t Task) []chunk {
 	if t.Low.Kind == sched.LowMemory && before.State == Waiting && t.State == Running {
 		lines = append(lines, c.notes(lowMemoryText(t))...)
 	}
-	if t.Step.Ready && !before.Step.Ready {
-		lines = append(lines, c.notes("Ready after "+elapsed(c.now().Sub(t.Step.Start)))...)
+	if t.Step.FailedTries > 0 && before.Step.FailedTries == 0 {
+		lines = append(lines, c.notes(readyText(t.Step, c.now()))...)
 	}
 	return lines
+}
+
+func readyText(s Step, now time.Time) string {
+	tries := "1 try"
+	if s.FailedTries > 1 {
+		tries = strconv.Itoa(s.FailedTries) + " tries"
+	}
+	return "Ready after " + elapsed(now.Sub(s.Start)) + ", " + tries + " failed before: " + s.LastTry.String()
 }
 
 // header gives the lines before the output of a program: one for the task and one for each item.

@@ -30,7 +30,7 @@ type task struct {
 	// cleaningBegan tells whether an on exit started a program, and cleaningCut whether one did not end.
 	cleaningBegan, cleaningCut bool
 	rest                       time.Duration
-	ignored                    []screen.Ignored
+	ignored                    []screen.Failure
 
 	// ran and chosen have the values and the sides of if that the question needed, so that no program
 	// runs again and no side changes.

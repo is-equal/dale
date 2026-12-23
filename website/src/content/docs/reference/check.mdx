@@ -65,9 +65,11 @@ Use it as a healthcheck: to wait for a port, a site or a database to be ready. O
 ```terminal
 $ dale start
 
-Ready after 6s
+Ready after 6s, 6 tries failed before: curl --fail localhost:8080 (exit code 7)
 start   done   8.1s
 ```
+
+The line says how many tries failed, and why the last one did. If the first try works, it does not appear. Look at it when a try can leave work half done, as in a command that sends something.
 
 </Column>
 <Column title="When it fails">

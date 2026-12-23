@@ -57,9 +57,11 @@ dale ejecuta curl. Si falla, espera 1 segundo y lo ejecuta de nuevo. Cuando sale
 ```terminal
 $ dale start
 
-Ready after 6s
+Ready after 6s, 6 tries failed before: curl --fail localhost:8080 (exit code 7)
 start   done   8.1s
 ```
+
+La línea dice cuántos intentos fallaron y por qué falló el último. Si el primero sale bien, no aparece. Mírala cuando un intento puede dejar un trabajo a medias, como en un comando que envía algo.
 
 </Column>
 <Column title="Cuando sale mal">

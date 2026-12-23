@@ -52,7 +52,7 @@ func (s *scope) check(step *syntax.Check) error {
 	keep := s.task.r.Plan.World.Project.UsesOutput(step)
 	var last *failure
 	var output value.Value
-	ignored := len(s.task.ignored)
+	ignored, failed := len(s.task.ignored), 0
 	for {
 		// Only the last try counts.
 		s.task.ignored = s.task.ignored[:ignored]
@@ -60,7 +60,8 @@ func (s *scope) check(step *syntax.Check) error {
 		if err == nil {
 			tries.close(false)
 			if last != nil {
-				s.task.update(func(v *screen.Task) { v.Step.Ready = true })
+				lastTry := s.shown(&step.Command, last)
+				s.task.update(func(v *screen.Task) { v.Step.FailedTries, v.Step.LastTry = failed, lastTry })
 			}
 			return nil
 		}
@@ -71,6 +72,7 @@ func (s *scope) check(step *syntax.Check) error {
 		}
 		if f != nil {
 			last, output = f, written
+			failed++
 			err = inside.pause(step.Interval)
 		}
 		if isExpired(err, mine) {
