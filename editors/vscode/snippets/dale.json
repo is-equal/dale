@@ -70,6 +70,11 @@
     "description": "Reads a token or a password, and dale never shows it",
     "body": "env ${1:TOKEN}: secret"
   },
+  "env path": {
+    "prefix": "env path",
+    "description": "Adds a folder where programs are",
+    "body": "env PATH ${1|prepend,append|} \"${2:node_modules/.bin}\""
+  },
   "env set": {
     "prefix": "env set",
     "description": "Sets a variable for the next commands",

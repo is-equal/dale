@@ -25,6 +25,7 @@ test('each word finds its own explanation', () => {
     'needs parallel {': 'needs-parallel',
     '  env PORT: text': 'env-input',
     '  env PORT = "1"': 'env-define',
+    'env PATH prepend "tools"': 'env-path',
     '  in "web" quiet run ls': 'in-run',
     '  in folder {': 'in',
     '  file "a" copy to "b"': 'file-copy',
@@ -249,6 +250,13 @@ test('skip and wait have the color of fail, but not in a command or as the name 
   assert.deepEqual(colored('  wait'), ['wait'])
   assert.deepEqual(colored('  run ./job wait'), ['run'])
   assert.deepEqual(colored('  wait = 1'), [])
+})
+
+test('prepend and append have a color only after env PATH', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line, word) => tokenize(line)[0].find(({ text }) => text === word)?.scopes.at(-1)
+  for (const word of ['prepend', 'append']) assert.equal(scopeOf(`env PATH ${word} "tools"`, word), 'support.function.dale')
+  assert.notEqual(scopeOf('env HOME prepend "tools"', 'prepend'), 'support.function.dale')
 })
 
 test('lock has a color and an explanation only after the name of a task', { skip: withoutEngine }, async () => {

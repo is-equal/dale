@@ -138,6 +138,20 @@
           ]
         },
         {
+          "match": "^\\s*(env)\\s+(PATH)\\s+(prepend|append)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "storage.type.dale"
+            },
+            "2": {
+              "name": "variable.parameter.dale"
+            },
+            "3": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
           "match": "^\\s*(env)\\s+([A-Za-z_][\\w-]*)\\s*(=)",
           "captures": {
             "1": {

@@ -16,6 +16,7 @@ const words = [
   { page: 'param', title: 'param', at: /^\s*(param)\s/, says: 'Creates a parameter: a value that the person gives when running the task.' },
   { page: 'env-input', title: 'env NAME: type', at: new RegExp(`^\\s*(env)\\s+${NAME}\\s*:(?:[^=]*(=))?`), says: 'Reads an environment variable that already exists on the computer.' },
   { page: 'env-define', title: 'env NAME = value', at: new RegExp(`^\\s*(env)\\s+${NAME}\\s*(=)`), says: 'Sets an environment variable for the commands that follow.' },
+  { page: 'env-path', title: 'env PATH prepend', at: /^\s*(env)\s+PATH\s+(prepend|append)(?![\w-])/, says: 'Adds a folder to the list where the computer looks for programs.' },
   { page: 'default', title: 'param … = value', at: /^\s*param\s[^:=]*:[^=]*(=)/, says: 'Sets the default value of a parameter, used when the person does not give one.' },
   { page: 'yes-no', title: 'yes or no', at: new RegExp(`^\\s*(?:(?:param|env)\\s+)?${NAME}\\s*:\\s*(yes\\s+or\\s+no)(?![\\w-])`), says: 'Creates a parameter that accepts only two answers: yes or no.' },
   { page: 'list-of', title: 'list of', at: new RegExp(`^\\s*(?:(?:param|env)\\s+)?${NAME}\\s*:\\s*(list\\s+of)\\s`), says: 'Creates a parameter that accepts several values of the same type.' },
