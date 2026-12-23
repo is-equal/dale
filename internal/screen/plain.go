@@ -3,13 +3,14 @@ package screen
 import (
 	"context"
 	"io"
+	"strings"
 	"time"
 )
 
 // pulseTime is how often the plain text says that a silent task still runs or waits.
 const pulseTime = 30 * time.Second
 
-// plain only adds lines. It never writes a control code of its own.
+// plain only adds lines. It writes no code of its own, only a return after a direct program.
 type plain struct {
 	common
 	spoke  map[string]time.Time // when each task last said something about itself
@@ -126,9 +127,15 @@ func (p *plain) Resume() {
 	defer p.mu.Unlock()
 	last := len(p.fixes) - 1
 	p.fixes[last]()
-	if p.unended {
+	switch {
+	case p.unended:
 		p.unended = false
 		_, _ = io.WriteString(p.dev.err, "\n")
+	case p.dev.errTerminal:
+		// The program wrote to the terminal itself. A full row of spaces goes to the next row only
+		// if the program left text on this one.
+		cols, _ := p.dev.size()
+		_, _ = io.WriteString(p.dev.err, strings.Repeat(" ", cols)+"\r")
 	}
 	p.fixes = p.fixes[:last]
 }

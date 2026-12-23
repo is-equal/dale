@@ -2,6 +2,7 @@ package screen
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -111,6 +112,33 @@ func TestValueCannotRewriteTheTextOfDale(t *testing.T) {
 	expectInOrder(t, r.err.String(), "Deletes PRODUCTION v1", "Just a check", "Continue?",
 		"error: Question: Deletes STAGING v1", "Just a check", "Plan v1", "Just a check", "v=", "v1", "Just a check", "done")
 	expectNone(t, r.err.String(), "\x1b", "\r", "\u202e")
+}
+
+func TestAfterADirectProgramTheErrorStartsItsOwnLine(t *testing.T) {
+	for _, written := range []string{"half a line", "a whole line\n"} {
+		term := newTerminal(t, 80, 24)
+		dev := term.device()
+		dev.color, dev.errTerminal = false, true
+		p := newPlain(dev, (&clock{now: noon}).Now, false)
+		p.Start([]string{"ask"})
+		p.Suspend()
+		_, _ = io.WriteString(term, written)
+		p.Resume()
+		p.Error("error: bad")
+		// What the person sees are the rows of the window.
+		var lines []string
+		for _, row := range term.lines {
+			var text strings.Builder
+			for _, c := range row.cells {
+				text.WriteString(c.text)
+			}
+			lines = append(lines, strings.TrimRight(text.String(), " "))
+		}
+		want := strings.TrimSuffix(written, "\n") + "\nerror: bad"
+		if got := strings.TrimSpace(strings.Join(lines, "\n")); got != want {
+			t.Errorf("after %q there is %q, want %q", written, got, want)
+		}
+	}
 }
 
 func TestQuestionWithoutAPersonIsAnError(t *testing.T) {
