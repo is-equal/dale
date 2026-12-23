@@ -59,10 +59,36 @@ The first three go alone, as in `dale --help`. There are two exceptions: `dale -
 
 Lists the tasks of the file, with the sentence that each one has in [`help`](/reference/help/). `dale` alone does the same. It works from any folder of the project, because dale looks for `tasks.dale` in the folders above.
 
+{/* dale
+task test {
+  help "Runs the tests"
+  run npm ci
+  run docker compose run --rm app npm test
+}
+
+task build {
+  help "Builds the image"
+  param env: staging or production = staging
+  run docker build --tag my-app:${env} .
+}
+
+task publish {
+  help "Updates the live site"
+  param env: staging or production = staging
+  env GH_TOKEN: secret
+  needs test
+  needs build env=${env}
+  confirm "Updates the live site"
+  run git push origin ${env}
+  run docker push my-app:${env}
+}
+*/}
+
 ```terminal
 $ dale --help
 
 Tasks
+  test      Runs the tests
   build     Builds the image
   publish   Updates the live site
 ```
@@ -77,8 +103,8 @@ $ dale --check
 File      ok, 3 tasks
 Machine   ok, 1 warning
 
-tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
-  Cause: release needs it, and it has no default
+tasks.dale:16:7  warning: the environment variable GH_TOKEN is missing or empty
+  Cause: publish needs it, and it has no default
 ```
 
 A mistake or a missing program is an error, and the command fails. Twelve things are only a warning, and the exit code is still 0:
@@ -161,6 +187,7 @@ task publish {
 $ dale release --confirm
 
 confirmed by --confirm: publish, "Updates the live site"
+
 publish   done   3.2s
 release   done   0.4s
 ```

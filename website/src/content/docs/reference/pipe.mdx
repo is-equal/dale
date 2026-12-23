@@ -166,6 +166,12 @@ $ helm template my-app | dale deploy --confirm
 
 No program gets the pipe by itself. If something came and no task of the call used it, dale gives a warning at the end. The exit code stays the same.
 
+{/* dale
+task test {
+  run npm test
+}
+*/}
+
 ```terminal
 $ helm template my-app | dale test
 

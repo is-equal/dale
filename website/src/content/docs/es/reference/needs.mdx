@@ -246,10 +246,17 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`c
 task publish {
   run build
 }
+
+task build {
+  run npm run build
+}
 ```
 
 ```terminal
 tasks.dale:2:7  error: build is a task, not a program
+
+    run build
+        ^^^^^
   Cause: needs is what asks for another task
   did you mean: needs build
 ```

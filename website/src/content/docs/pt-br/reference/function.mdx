@@ -206,6 +206,9 @@ Dentro da função, `run kubectl` é erro, porque a função chamaria a si mesma
 
 ```terminal
 tasks.dale:2:7  error: kubectl would call itself
+
+    run kubectl --context production ${@args...}
+        ^^^^^^^
   Cause: for the program, write tool = "kubectl" and run ${tool}
 ```
 

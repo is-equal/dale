@@ -89,7 +89,7 @@ tasks.dale:1:17  error: $API_URL is not a value
 
   run curl --fail $API_URL/health
                   ^^^^^^^^
-  Cause: dale does not read shell variables in a command
+  Cause: dale reads a variable only after a line such as env API_URL: text, and then it is ${API_URL}
 ```
 
 A dale não lê variáveis por conta própria. Declare a variável antes, e use com chaves.

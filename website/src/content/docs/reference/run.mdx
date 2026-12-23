@@ -111,7 +111,7 @@ tasks.dale:1:12  error: && is not part of the language
 
   run npm ci && npm test
              ^^
-  Cause: run starts one program directly, without a shell
+  Cause: run starts one program, and a failure stops the task. Write one run in each line
 ```
 
 Each `run` calls one program. The second line runs only if the first one worked, as with `&&` in Bash.

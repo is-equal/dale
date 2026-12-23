@@ -81,11 +81,11 @@ version = file "version.txt" read
 </Columns>
 
 ```terminal
-tasks.dale:1:1  error: the text goes nowhere
+tasks.dale:1:1  error: the result of file read is not used
 
   file "version.txt" read
-  ^^^^
-  Cause: read gives a value, and no name keeps it
+  ^^^^^^^^^^^^^^^^^^^^^^^
+  Cause: file read gives back a value, and no name keeps it
 ```
 
 Give the text a name.

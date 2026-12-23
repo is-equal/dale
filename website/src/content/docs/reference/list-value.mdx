@@ -68,6 +68,7 @@ The program `npx` failed, and the task stopped there. The program's output says 
 <Column title="This does not work">
 
 ```dale fragment
+param files: list of text
 run npx prettier ${files}
 ```
 
@@ -75,6 +76,7 @@ run npx prettier ${files}
 <Column title="This works">
 
 ```dale fragment
+param files: list of text
 run npx prettier ${files...}
 ```
 
@@ -82,11 +84,12 @@ run npx prettier ${files...}
 </Columns>
 
 ```terminal
-tasks.dale:1:18  error: files is a list
+tasks.dale:2:18  error: files is a list
 
   run npx prettier ${files}
                    ^^^^^^^^
   Cause: ${files} is one argument, and a list has many
+  did you mean: ${files...}
 ```
 
 Without the three dots, `files` would be a single argument, and a list has several.

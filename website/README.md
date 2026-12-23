@@ -114,6 +114,25 @@ Dentro do texto, escreva a palavra da linguagem entre crases. Nas regras (`rules
 exemplo fica em inglês nas três páginas, como na forma da palavra: `NAME =`, `--name=value`. O mesmo
 vale para os títulos e para o texto: `env NAME: type`, `${name}`.
 
+### Os exemplos são testes
+
+`go test -v ./internal/sitetest/`, na raiz do projeto, roda os comandos das páginas em inglês na `dale` de
+verdade, com programas falsos, e compara a saída inteira. Se o teste não acha na página o que o exemplo
+usa, ponha um destes comentários antes do bloco `terminal`, só na página em inglês. Quem lê não os vê:
+
+````mdx
+{/* dale
+task test {
+  run npm test
+}
+*/}
+
+{/* answer: git describe --tags -> v1.2.0 */}
+````
+
+O primeiro é o arquivo por trás das saídas que vêm depois dele. O segundo é o que um programa responde no
+próximo bloco. Use só quando mudar a página não resolve, porque um exemplo completo também ajuda quem lê.
+
 ### Duas colunas
 
 `<Columns>` põe lado a lado cada `<Column title="…">`. No celular, uma coluna fica embaixo da outra.

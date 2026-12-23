@@ -94,7 +94,7 @@ tasks.dale:1:17  error: $API_URL is not a value
 
   run curl --fail $API_URL/health
                   ^^^^^^^^
-  Cause: dale does not read shell variables in a command
+  Cause: dale reads a variable only after a line such as env API_URL: text, and then it is ${API_URL}
 ```
 
 dale does not read variables on its own. Declare the variable first, and use it with braces.
@@ -192,6 +192,18 @@ Only the tasks that use the variable need it. Without `API_URL`, `dale lint` run
 A task uses the variable when the name appears in it, in a function that it calls or in a task that it needs. If only a script reads the variable, the name does not appear. Then, write the `env` inside that task.
 
 If only one task uses a variable of the top, `dale --check` gives a warning:
+
+{/* dale
+env API_URL: text
+
+task lint {
+  run npx eslint src
+}
+
+task smoke {
+  run curl --fail ${API_URL}/health
+}
+*/}
 
 ```terminal
 tasks.dale:1:5  warning: only smoke uses API_URL

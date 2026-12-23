@@ -54,6 +54,9 @@ start watch=yes   done
 $ dale start
 
 tasks.dale:3:6  error: run does not go inside if
+
+    if run git status --porcelain is "" {
+       ^^^
   Cause: a command that fails would look like the answer no
 ```
 

@@ -17,6 +17,7 @@ aliases: ["date", "timestamp", "datetime", "epoch", "unix time", "strftime", "to
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -55,7 +56,10 @@ start   done
 $ dale start
 
 tasks.dale:2:14  error: "date" is not a form of now
-  Cause: the forms are "utc", "seconds", "file"
+
+    time = now "date"
+               ^^^^^^
+  Cause: the forms are "utc", "file"
 ```
 
 Here the file has `now "date"`, a form that does not exist. Nothing ran.
@@ -87,10 +91,10 @@ tasks.dale:1:8  error: now needs a form
 
   time = now
          ^^^
-  Cause: the forms are "utc", "seconds", "file"
+  Cause: the forms are "utc", "file"
 ```
 
-Choose one of the three forms.
+Choose one of the forms.
 
 ## In everyday use
 
@@ -112,6 +116,8 @@ task backup {
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
 
 ## How much time has passed
+
+`now "seconds"` is planned for version <FeatureVersion of="/reference/now/#how-much-time-has-passed" />.
 
 <LineByLine>
 

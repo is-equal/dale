@@ -215,6 +215,9 @@ Inside the function, `run kubectl` is an error, because the function would call 
 
 ```terminal
 tasks.dale:2:7  error: kubectl would call itself
+
+    run kubectl --context production ${@args...}
+        ^^^^^^^
   Cause: for the program, write tool = "kubectl" and run ${tool}
 ```
 

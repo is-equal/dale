@@ -82,11 +82,12 @@ run npx prettier --write ${files...}
 </Columns>
 
 ```terminal
-tasks.dale:1:26  error: * does not work in run
+tasks.dale:1:26  error: * does not work in run without quotes
 
   run npx prettier --write src/*.ts
                            ^^^^^^^^
-  Cause: run starts one program directly, without a shell
+  Cause: run has no shell to look for the files. folder "…" glob "…" gives them as a list
+  did you mean: "src/*.ts"
 ```
 
 `folder glob` is what turns `*.ts` into file names. `run` only calls the program.

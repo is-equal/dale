@@ -103,6 +103,7 @@ $ dale publish --env=productoin
 
 error: "productoin" is not a value of param --env
   Cause: env accepts staging, production
+  did you mean: production
 ```
 
 A lista de valores já é a verificação. A dale recusa o valor errado antes do primeiro passo e mostra quais são os certos.
@@ -128,6 +129,8 @@ Machine   1 problem
 
   error: docker is not installed
     Cause: build and publish use it
+
+  ok: npm
 ```
 
 </Fragment>

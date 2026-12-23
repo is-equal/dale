@@ -58,10 +58,28 @@ show   done   0.1s
 </Column>
 <Column title="When it fails">
 
+{/* dale
+function port {
+  param env: staging or production
+  if env is production {
+    return "443"
+  }
+}
+
+task open {
+  param env: staging or production
+  chosen = run port env=${env}
+  print "Port ${chosen}"
+}
+*/}
+
 ```terminal
 $ dale open --env=staging
 
 tasks.dale:1:1  error: port can end without a return
+
+  function port {
+  ^^^^^^^^^^^^^
   Cause: every path ends in return or fail
 ```
 

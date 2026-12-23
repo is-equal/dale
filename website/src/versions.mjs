@@ -103,6 +103,10 @@ export const versions = [
       feature(inEach('`--env-file` reads a `.env`', '`--env-file` lê um `.env`', '`--env-file` lee un `.env`'), '/reference/command/#--env-file'),
       feature(inEach('Sums with whole numbers', 'Contas com números inteiros', 'Cuentas con números enteros'), '/reference/math/'),
       feature(
+        inEach('The time in seconds, with `now "seconds"`', 'A hora em segundos, com `now "seconds"`', 'La hora en segundos, con `now "seconds"`'),
+        inEach('/reference/now/#how-much-time-has-passed', '/reference/now/#quanto-tempo-passou', '/reference/now/#cuánto-tiempo-pasó'),
+      ),
+      feature(
         inEach('The full path of a program', 'O caminho completo de um programa', 'La ruta completa de un programa'),
         inEach('/reference/program/#the-full-path', '/reference/program/#o-caminho-completo', '/reference/program/#la-ruta-completa'),
       ),

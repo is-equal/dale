@@ -63,6 +63,7 @@ Muestra las tareas del archivo, con la frase que cada una tiene en [`help`](/es/
 $ dale --help
 
 Tasks
+  test      Runs the tests
   build     Builds the image
   publish   Updates the live site
 ```
@@ -77,8 +78,8 @@ $ dale --check
 File      ok, 3 tasks
 Machine   ok, 1 warning
 
-tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
-  Cause: release needs it, and it has no default
+tasks.dale:16:7  warning: the environment variable GH_TOKEN is missing or empty
+  Cause: publish needs it, and it has no default
 ```
 
 Una equivocación en el archivo o un programa que falta es un error, y el comando falla. Doce cosas son solo una advertencia, y el código de salida sigue siendo 0:
@@ -161,6 +162,7 @@ task publish {
 $ dale release --confirm
 
 confirmed by --confirm: publish, "Updates the live site"
+
 publish   done   3.2s
 release   done   0.4s
 ```

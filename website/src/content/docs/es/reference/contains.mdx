@@ -85,7 +85,7 @@ tasks.dale:1:17  error: notes.txt is not a value
 
   has_todo = text notes.txt contains "TODO"
                   ^^^^^^^^^
-  Cause: contains reads a value, and this is a file
+  Cause: text works on a value, and this is not its name. To read a file, use file read first
 ```
 
 `contains` busca en un texto. Lee el archivo antes.

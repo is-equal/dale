@@ -103,6 +103,7 @@ $ dale publish --env=productoin
 
 error: "productoin" is not a value of param --env
   Cause: env accepts staging, production
+  did you mean: production
 ```
 
 The list of values is the check. dale refuses the wrong one before the first step and shows the right ones.
@@ -120,6 +121,23 @@ On a new computer, a script can run every test and only then find out that docke
 
 <Fragment slot="example">
 
+{/* dale
+task test {
+  run npm test
+}
+
+task build {
+  run docker build --tag my-app .
+}
+
+task publish {
+  needs test
+  needs build
+  confirm "Updates the live site"
+  run docker push my-app
+}
+*/}
+
 ```terminal
 $ dale --check
 
@@ -128,6 +146,8 @@ Machine   1 problem
 
   error: docker is not installed
     Cause: build and publish use it
+
+  ok: npm
 ```
 
 </Fragment>

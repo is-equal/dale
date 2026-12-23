@@ -12,6 +12,7 @@ aliases: ["fecha actual", "hora actual", "hoy", "reloj", "date", "timestamp", "d
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -50,7 +51,10 @@ start   done
 $ dale start
 
 tasks.dale:2:14  error: "date" is not a form of now
-  Cause: the forms are "utc", "seconds", "file"
+
+    time = now "date"
+               ^^^^^^
+  Cause: the forms are "utc", "file"
 ```
 
 Aquí el archivo tiene `now "date"`, un formato que no existe. No se ejecutó nada.
@@ -82,10 +86,10 @@ tasks.dale:1:8  error: now needs a form
 
   time = now
          ^^^
-  Cause: the forms are "utc", "seconds", "file"
+  Cause: the forms are "utc", "file"
 ```
 
-Elige uno de los tres formatos.
+Elige uno de los formatos.
 
 ## En el uso diario
 
@@ -107,6 +111,8 @@ task backup {
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/).
 
 ## Cuánto tiempo pasó
+
+`now "seconds"` está planeado para la versión <FeatureVersion of="/reference/now/#how-much-time-has-passed" />.
 
 <LineByLine>
 

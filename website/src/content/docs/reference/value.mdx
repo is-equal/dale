@@ -55,6 +55,10 @@ push   done   3.2s
 $ dale push
 
 tasks.dale:4:19  error: imge does not exist
+
+    run docker push ${imge}
+                    ^^^^^^^
+  Cause: no line gives it a value
   did you mean: image
 ```
 
@@ -69,6 +73,7 @@ Here, line 4 has `${imge}`, and no value has that name. In Bash, it would be an 
 <Column title="This does not work">
 
 ```dale fragment
+param image: text
 run docker push $image
 ```
 
@@ -76,6 +81,7 @@ run docker push $image
 <Column title="This works">
 
 ```dale fragment
+param image: text
 run docker push ${image}
 ```
 
@@ -83,11 +89,12 @@ run docker push ${image}
 </Columns>
 
 ```terminal
-tasks.dale:1:17  error: $image needs braces
+tasks.dale:2:17  error: $image needs braces
 
   run docker push $image
                   ^^^^^^
   Cause: image is a value, and in a command a value is ${image}
+  did you mean: ${image}
 ```
 
 The braces are required. They show where the name ends.
