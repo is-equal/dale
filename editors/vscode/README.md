@@ -27,8 +27,9 @@ cor para dois papéis.
 | Nome de tarefa ou função | `publish` |
 | Tipo | `text`, `number`, `list of` |
 | Opção | `staging or production`, `yes or no` |
+| Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `nome =` |
 | Valor | `target`, `${target}` |
-| Valor pronto | `root`, `args`, `output`, `exit_code` |
+| Valor pronto | `root`, `system`, `args`, `output`, `exit_code` |
 | Comando de fora | `docker push --tag`, sem cor |
 
 O nome depois de `run` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
@@ -46,6 +47,7 @@ ler a explicação.
 | Nome | O que é | Onde existe |
 |---|---|---|
 | `root` | o caminho da pasta principal do projeto | em todo lugar |
+| `system` | o sistema em que a tarefa roda: `macos`, `linux` ou `windows` | em todo lugar |
 | `args` | o que a pessoa escreve depois de `--` | numa tarefa ou função |
 | `output` | a resposta do comando | no bloco desse comando |
 | `exit_code` | o código de saída da tarefa | em `on exit` |

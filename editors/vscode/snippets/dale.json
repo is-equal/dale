@@ -213,6 +213,16 @@
     "description": "Puts one more item in a list",
     "body": "list ${1:items} add \"${2:item}\""
   },
+  "list item": {
+    "prefix": "list item",
+    "description": "One item of a list, counting from 1",
+    "body": "${1:first} = list ${2:items} item ${3:1}"
+  },
+  "list join": {
+    "prefix": "list join",
+    "description": "One text with the items of a list",
+    "body": "${1:names} = list ${2:items} join \"${3:, }\""
+  },
   "list value": {
     "prefix": "list value",
     "description": "Each item of a list as an argument of a program",
@@ -303,6 +313,11 @@
     "description": "Splits a text into lines",
     "body": "${1:lines} = text ${2:content} lines"
   },
+  "text split": {
+    "prefix": "text split",
+    "description": "Splits a text at each separator",
+    "body": "${1:items} = text ${2:content} split \"${3:,}\""
+  },
   "text find": {
     "prefix": "text find",
     "description": "The lines that have a piece",
@@ -327,6 +342,31 @@
     "prefix": "text lower",
     "description": "Small letters",
     "body": "${1:name} = text ${2:content} lower"
+  },
+  "text trim": {
+    "prefix": "text trim",
+    "description": "Removes the spaces at both ends",
+    "body": "${1:clean} = text ${2:content} trim"
+  },
+  "text floor": {
+    "prefix": "text floor",
+    "description": "Drops the decimals and gives a number",
+    "body": "${1:whole} = text ${2:content} floor"
+  },
+  "text pad": {
+    "prefix": "text pad",
+    "description": "Fills one side up to a size",
+    "body": "${1:padded} = text ${2:content} pad ${3|left,right|} ${4:4} with \"${5:0}\""
+  },
+  "number value": {
+    "prefix": "number value",
+    "description": "Reads a text as a whole number",
+    "body": "${1:name}: number = ${0:content}"
+  },
+  "math": {
+    "prefix": "math",
+    "description": "A calculation with two whole numbers",
+    "body": "${1:next} = ${2:last} ${3|+,-,*,/,%,^|} ${4:1}"
   },
   "now": {
     "prefix": "now",

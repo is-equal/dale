@@ -47,6 +47,24 @@ test('a variable goes to the last value before it in the same task, then to the 
   assert.deepEqual(await editor.definition(file, '${reg|istry}'), ['b.dale:1'])
 })
 
+test('a value of a calculation, name: number =, join, split and pad goes to its line', async () => {
+  const text =
+    'task a {\n  last: number = run ./last\n  next = last + 1\n  parts = text tag split "."\n  all = list parts join "-"\n  padded = text next pad left 4 with "0"\n  run push ${next} ${all} ${padded}\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, 'la|st + 1'), ['a.dale:2'])
+  assert.deepEqual(await editor.definition(file, '${ne|xt}'), ['a.dale:3'])
+  assert.deepEqual(await editor.definition(file, 'pa|rts join'), ['a.dale:4'])
+  assert.deepEqual(await editor.definition(file, '${a|ll}'), ['a.dale:5'])
+  assert.deepEqual(await editor.definition(file, '${pad|ded}'), ['a.dale:6'])
+})
+
+test('run after name: number = calls and offers a function', async () => {
+  const text = 'function last {\n}\ntask a {\n  build: number = run last\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, 'run la|st'), ['a.dale:1'])
+  assert.deepEqual((await editor.complete(file, 'run la|st')).map(({ label }) => label), ['last'])
+})
+
 test('a task with an open block does not take the values of the next task', async () => {
   const text = 'task a {\n  if x {\n    print tag\n}\n\ntask b {\n  tag = "2"\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
@@ -334,7 +352,7 @@ test('in the examples, each include, called task and inserted value has a destin
       if (needed) places.push([needed[1].length, needed[2]])
       for (const [start, word] of places) {
         const marked = `${line.slice(0, start)}|${line.slice(start)}`
-        const isBuiltIn = ['root', 'args', 'output', 'exit_code'].includes(word)
+        const isBuiltIn = ['root', 'system', 'args', 'output', 'exit_code'].includes(word)
         const found = isBuiltIn ? await editor.hover(file, marked) : (await editor.definition(file, marked))[0]
         if (!found) missing.push(`${name}: ${line.trim()}`)
       }

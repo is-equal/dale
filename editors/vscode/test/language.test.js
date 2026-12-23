@@ -36,6 +36,29 @@ test('each word finds its own explanation', () => {
   }
 })
 
+test('each word of a calculation or of a list finds its own explanation, but not in a command', () => {
+  const lines = {
+    '  next = last |+ 1': 'math',
+    '  half = 8 |/ 2': 'math',
+    '  last: num|ber = run ./last': 'number-value',
+    '  param last: num|ber = 1': 'number',
+    '  names = list apps jo|in ", "': 'list-join',
+    '  major = list parts it|em 1': 'list-item',
+    '  apps = text csv spl|it ","': 'text-split',
+    '  whole = text load flo|or': 'text-floor',
+    '  tag = text build pad left 4 wi|th "0"': 'text-pad',
+    '  name = text app pad ri|ght 12 with " "': 'text-pad',
+    '  app = text part tr|im': 'text-trim',
+    '  x = run expr 1 |+ 1': undefined,
+    '  x = "a |+ b"': undefined,
+    '  port|-1 = 2': undefined,
+  }
+  for (const [marked, page] of Object.entries(lines)) {
+    const [line] = readLines(marked.replace('|', ''))
+    assert.equal(wordAt(line, marked.indexOf('|'))?.page, page, marked)
+  }
+})
+
 test('no two snippets start with the same words, and each has a description', () => {
   const prefixes = Object.values(snippets).map(({ prefix }) => prefix)
   assert.equal(new Set(prefixes).size, prefixes.length)
@@ -65,6 +88,56 @@ test('a line of a command that ends with \\ goes on in the next line', { skip: w
   const tokenize = await createTokenizer()
   const [, next] = tokenize('run docker build \\\n  if text\n')
   assert.ok(next.every(({ scopes }) => scopes.length === 1))
+})
+
+test('a sign has the color of an operator only in a calculation after name =', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const signs = (line) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => scopes.includes('keyword.operator.arithmetic.dale'))
+      .map(({ text }) => text)
+  for (const sign of ['+', '-', '*', '/', '%', '^']) {
+    assert.deepEqual(signs(`  next = last-one ${sign} 1`), [sign])
+    assert.deepEqual(signs(`  half = 8 ${sign} other`), [sign])
+  }
+  const others = [
+    '  x = run expr 1 + 1',
+    '  x = run - 1',
+    '  x = in "web" run ls / 1',
+    '  run ls -l / + 1',
+    '  x = "1 + 1"',
+    '  x = file "a - b" read',
+    '  x = port-1',
+    '  # x = 1 + 1',
+    '  if a + 1 is 2 {',
+    '  print "a" + 1',
+  ]
+  for (const line of others) assert.deepEqual(signs(line), [], line)
+})
+
+test('name: number =, item, join, split, trim, floor and pad have the colors of their role', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line, word) => tokenize(line)[0].find(({ text }) => text === word)?.scopes.at(-1)
+  const read = '  last: number = run ./last number'
+  assert.equal(scopeOf(read, 'last'), 'variable.parameter.dale')
+  assert.equal(scopeOf(read, 'number'), 'support.type.dale')
+  assert.equal(scopeOf(read, '='), 'keyword.operator.assignment.dale')
+  assert.equal(scopeOf(read, 'run'), 'keyword.control.dale')
+  assert.equal(scopeOf('  names = list apps join ", "', 'join'), 'support.function.dale')
+  assert.equal(scopeOf('  major: number = list parts item 1', 'item'), 'support.function.dale')
+  assert.equal(scopeOf('  major: number = list parts item 1', '1'), 'constant.numeric.dale')
+  assert.equal(scopeOf('  one = list parts item position', 'position'), 'variable.parameter.dale')
+  assert.equal(scopeOf('  apps = text csv split ","', 'split'), 'support.function.dale')
+  assert.equal(scopeOf('  whole = text load floor', 'floor'), 'support.function.dale')
+  assert.equal(scopeOf('  app = text part trim', 'trim'), 'support.function.dale')
+  for (const side of ['left', 'right']) {
+    const padded = `  tag = text build pad ${side} 4 with "0"`
+    for (const word of ['pad', side, 'with']) assert.equal(scopeOf(padded, word), 'support.function.dale')
+    assert.equal(scopeOf(padded, '4'), 'constant.numeric.dale')
+  }
+  assert.equal(scopeOf('  next: number = text tag floor', 'floor'), 'support.function.dale')
+  assert.equal(scopeOf('  next = last + 1', 'last'), 'variable.parameter.dale')
+  assert.equal(scopeOf('  next = 7 + last', '7'), 'constant.numeric.dale')
 })
 
 async function createTokenizer() {

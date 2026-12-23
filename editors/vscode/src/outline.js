@@ -3,7 +3,7 @@ const { NAME } = require('./line')
 const DECLARATION = /^(\s*(task|function)\s+)([^\s{=]+)/
 const WHOLE_NAME = new RegExp(`^${NAME}$`)
 const NAMED_VALUE = new RegExp(`^(\\s*(?:param|env|for)\\s+)(${NAME})`)
-const ASSIGNMENT = new RegExp(`^(\\s*)(${NAME})\\s*=(?:\\s|$)`)
+const ASSIGNMENT = new RegExp(`^(\\s*)(${NAME})\\s*(?::\\s*number\\s*)?=(?:\\s|$)`)
 const HELP = /^\s*help\s+"((?:[^"\\]|\\.)*)"/
 
 // Finds the tasks, the functions and the names of the values, line by line. It does not check the

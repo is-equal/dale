@@ -8,7 +8,7 @@ const TEXTS = /"(?:[^"\\]|\\.)*(?:"|\\?$)|'[^']*(?:'|$)/g
 const COMMENT = /^\s*#.*/
 const COMMAND = /(?<=^\s*check\s(?!\s*=\s)|(?:^|\s)run\s).*/
 const BEFORE_FUNCTION = new RegExp(
-  `^\\s*(?:(?:env\\s+)?${NAME}\\s*=\\s*|return\\s+)?(?:in\\s+(?:${NAME}\\s+)?)?(?:quiet\\s+)?run\\s+`,
+  `^\\s*(?:(?:env\\s+)?${NAME}\\s*(?::\\s*number\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${NAME}\\s+)?)?(?:quiet\\s+)?run\\s+`,
 )
 const BEFORE_TASK = /^\s*needs\s+/
 const BEFORE_PARALLEL_TASK = /^\s*/
