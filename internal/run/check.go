@@ -52,7 +52,10 @@ func (s *scope) check(step *syntax.Check) error {
 	keep := s.task.r.Plan.World.Project.UsesOutput(step)
 	var last *failure
 	var output value.Value
+	ignored := len(s.task.ignored)
 	for {
+		// Only the last try counts.
+		s.task.ignored = s.task.ignored[:ignored]
 		written, err := inside.start(invocation{command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin, keep: keep})
 		if err == nil {
 			tries.close(false)
@@ -81,7 +84,7 @@ func (s *scope) check(step *syntax.Check) error {
 	tries.show(s.tries)
 	d := diag.New(diag.CheckTimeout, step.At, step.Timeout.Raw)
 	if last == nil {
-		return s.handle(&failure{diag: d}, step.OnError)
+		return s.handle(&failure{diag: d}, &step.Command, step.OnError)
 	}
 	if step.OnError == nil {
 		return &failure{diag: d.Because(last.diag.Message)}
@@ -89,7 +92,7 @@ func (s *scope) check(step *syntax.Check) error {
 	if keep {
 		defer s.frame.WithOutput(output)()
 	}
-	return s.handle(last, step.OnError)
+	return s.handle(last, &step.Command, step.OnError)
 }
 
 // pause waits between two tries. It ends early at Ctrl-C and at the end of the time.

@@ -1,0 +1,143 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const ignoringFile = `
+task all {
+  needs lint
+  run act all
+}
+
+task lint {
+  run act lint {
+    on error {
+      print "lint failed"
+    }
+  }
+}
+
+task many {
+  for word in ["a", "b", "c"] {
+    run act ${word} {
+      on error {
+        print "${word} failed"
+      }
+    }
+  }
+}
+
+function step {
+  run act inner
+}
+
+task calls {
+  run step {
+    on error {
+      print "step failed"
+    }
+  }
+}
+
+task missing {
+  run missing-program {
+    on error {
+      print "nothing to do"
+    }
+  }
+}
+
+task handles {
+  run act first {
+    on error {
+      run act repair
+    }
+  }
+  run act second {
+    on error {
+      state = "broken"
+    }
+    state = "good"
+  }
+  print state
+}
+`
+
+func TestTheResultLineSaysWhichFailuresWereIgnored(t *testing.T) {
+	for _, one := range []struct {
+		task    string
+		failing []string
+		want    string
+	}{
+		{"lint", []string{"lint"}, "lint   done, 1 failure ignored: act lint (exit code 1)"},
+		{"all", []string{"lint"}, "lint   done, 1 failure ignored: act lint (exit code 1)"},
+		{"many", []string{"a", "b", "c"}, "many   done, 3 failures ignored: act a (exit code 1), act b (exit code 1)"},
+		{"calls", []string{"inner"}, "calls   done, 1 failure ignored: step (exit code 1)"},
+		{"missing", nil, "missing   done, 1 failure ignored: missing-program (not installed)"},
+	} {
+		for _, env := range []string{"CI=true", "GITHUB_ACTIONS=true"} {
+			output, _ := newStage(t, ignoringFile, env).perform(0, one.failing, one.task)
+			expectText(t, output, one.want)
+		}
+	}
+}
+
+func TestAFailureThatTheFileHandlesOrThatDidNotHappenIsNotIgnored(t *testing.T) {
+	s := newStage(t, ignoringFile)
+	handled, _ := s.perform(0, []string{"first", "second"}, "handles")
+	worked, _ := s.perform(0, nil, "lint")
+	if strings.Contains(handled+worked, "ignored") {
+		t.Errorf("the output says that a failure was ignored:\n%s%s", handled, worked)
+	}
+}
+
+func TestTheNameOfAnIgnoredCommandHasNoSecret(t *testing.T) {
+	s := newStage(t, `
+task login {
+  env TOKEN: secret
+  run act show ${TOKEN} {
+    on error {
+      print "it failed"
+    }
+  }
+}
+`, "TOKEN="+token)
+	output, _ := s.perform(0, []string{"show " + token}, "login")
+	expectText(t, output, "1 failure ignored: act show ${TOKEN} (exit code 1)")
+	if strings.Contains(output, token) {
+		t.Errorf("the secret is in the output:\n%s", output)
+	}
+}
+
+func TestAForWithoutFilesSaysItAndTheTaskGoesOn(t *testing.T) {
+	const say = "▸ migrations/*.sql: no files\n"
+	for _, one := range []struct {
+		name, before, items string
+		says                bool
+	}{
+		{"written in the for", "", `folder "migrations" glob "*.sql"`, true},
+		{"through a name", `files = folder "migrations" glob "*.sql"`, "files", true},
+		{"through a name with a type", `files: list of text = folder "migrations" glob "*.sql"`, "files", true},
+		{"a list that is not of files", "files: list of text = []", "files", false},
+		{"a file that exists", "", `folder "migrations" glob "*.md"`, false},
+	} {
+		t.Run(one.name, func(t *testing.T) {
+			s := newStage(t, "task migrate {\n  "+one.before+"\n  for file in "+one.items+" {\n    print file\n  }\n  run act rest\n}\n")
+			if err := os.Mkdir(filepath.Join(s.folder, "migrations"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(s.folder, "migrations", "notes.md"), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			output, order := s.perform(0, nil, "migrate")
+			expectOrder(t, order, "rest")
+			if strings.Contains(output, say) != one.says || strings.Contains(output, "no files") != one.says {
+				t.Errorf("the output says that there are no files: %t, want %t\n%s", !one.says, one.says, output)
+			}
+		})
+	}
+}

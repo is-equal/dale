@@ -148,6 +148,8 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 A list that an action gives goes directly in the `for`, without a name: `for page in folder "docs" glob "**/*.md" {`. A `run` does not go there. Give its answer a name first.
 
+If a `folder glob` finds nothing, the loop does not run and the task goes on. One line says it, such as `▸ migrations/*.sql: no files`. See [an example](/reference/folder-glob/#finding-nothing).
+
 dale has no `while`. To repeat a command until it works, use [`check`](/reference/check/).
 
 ## Repeat a number of times

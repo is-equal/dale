@@ -3,6 +3,7 @@ package run
 import (
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -203,6 +204,9 @@ func (s *scope) repeat(step *syntax.For) error {
 	before := k.view.Item
 	defer func() { k.setItem(before) }()
 	items := list.Items()
+	if search := list.Search(); search != "" && len(items) == 0 && !s.quiet {
+		k.r.Screen.NoFiles(s.label(), search)
+	}
 	for i, item := range items {
 		s.frame.Set(step.Name.Name, item)
 		k.setItem(screen.Item{Text: item.String(), Number: i + 1, Total: len(items)})
@@ -253,16 +257,20 @@ func (s *scope) print(step *syntax.Print) error {
 	if v.Kind() == value.List {
 		items = v.Items()
 	}
-	label := ""
-	if s.task.isParallel() {
-		label = s.task.view.Name
-	}
 	for _, item := range items {
 		for line := range strings.SplitSeq(item.String(), "\n") {
-			s.task.r.Screen.Print(screen.Stdout, label, line)
+			s.task.r.Screen.Print(screen.Stdout, s.label(), line)
 		}
 	}
 	return nil
+}
+
+// label is the name in front of a line, because the lines of parallel tasks mix.
+func (s *scope) label() string {
+	if s.task.isParallel() {
+		return s.task.view.Name
+	}
+	return ""
 }
 
 func (s *scope) run(step *syntax.Run) error {
@@ -279,11 +287,11 @@ func (s *scope) run(step *syntax.Run) error {
 	if err == nil {
 		return s.steps(step.Then.Steps)
 	}
-	return s.handle(err, step.OnError)
+	return s.handle(err, &step.Command, step.OnError)
 }
 
 // handle runs an on error. After it, the task goes on.
-func (s *scope) handle(err error, block *syntax.Block) error {
+func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) error {
 	f := asFailure(err)
 	if f == nil || f.firm || block == nil {
 		return err
@@ -291,7 +299,36 @@ func (s *scope) handle(err error, block *syntax.Block) error {
 	before := s.cause
 	s.cause = f.diag.Message
 	defer func() { s.cause = before }()
-	return s.steps(block.Steps)
+	if err := s.steps(block.Steps); err != nil {
+		return err
+	}
+	if check.IgnoresFailure(block) {
+		s.task.ignored = append(s.task.ignored, screen.Ignored{Command: s.shownWords(command), Reason: reason(f.diag)})
+	}
+	return nil
+}
+
+// shownWords gives the words with their values, and a secret as ${name}.
+func (s *scope) shownWords(command *syntax.Command) []string {
+	words, err := s.frame.Words(command.Words)
+	if err != nil {
+		return []string{written(command)}
+	}
+	shown := make([]string, len(words))
+	for i, word := range words {
+		shown[i] = word.String()
+	}
+	return shown
+}
+
+func reason(d diag.Diagnostic) string {
+	switch d.ID {
+	case diag.NotInstalled:
+		return "not installed"
+	case diag.RunTimeout, diag.CheckTimeout:
+		return "out of time"
+	}
+	return "exit code " + strconv.Itoa(d.Code)
 }
 
 // cleanUp runs the on exit that the steps passed, the last one first, and gives the first failure.

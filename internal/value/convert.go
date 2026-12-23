@@ -34,7 +34,7 @@ func Read(name string, to Type, from Value) (Value, error) {
 		}
 		items[i] = read
 	}
-	return NewList(items...), nil
+	return NewFound(from.Search(), items...), nil
 }
 
 // ReadEnv reads an environment variable. A yes or no also accepts true, false, 1 and 0.

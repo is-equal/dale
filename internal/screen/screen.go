@@ -29,6 +29,8 @@ type Screen interface {
 	Program(p Program) *Output
 	// Print writes one line of a task. An empty task puts no name in front.
 	Print(s Stream, task, line string)
+	// NoFiles says that a for of this task has no item, because its search found nothing.
+	NoFiles(task, search string)
 	// Note writes a message of dale, of one or more lines.
 	Note(text string)
 	// Error writes the text of an error, with an empty line before it.

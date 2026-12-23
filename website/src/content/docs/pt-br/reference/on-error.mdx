@@ -8,7 +8,7 @@ rules:
   - 'Dentro dele, `@exit_code` é o código de saída do comando, e `@output` é a saída padrão dele.'
   - 'Na chamada de uma função, ele cuida de todos os passos dela.'
   - 'Um programa chamado só com `on error` não precisa estar instalado.'
-  - 'Um `on error` vazio é erro. Um que só tem `print` gera um aviso no `dale --check`.'
+  - 'Um `on error` vazio é erro. Um que só tem `print` gera um aviso no `dale --check`, e a linha de resultado conta a falha como ignorada.'
   - 'Um nome só existe depois do bloco se o `on error` e os outros passos o criam, com o mesmo tipo.'
   - 'Também roda quando o `timeout` do comando acaba. Num `run`, o `@exit_code` então é 124.'
   - '`NAME = run …` não aceita `on error`.'
@@ -134,23 +134,42 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Isto publica mesmo quando os testes falham:
 
-```dale fragment
-run npm test {
-  on error {
-    print "The tests failed"
+<LineByLine>
+
+```dale
+task publish {
+  run npm test {
+    on error {
+      print "The tests failed"
+    }
   }
+  run npm publish
 }
-run npm publish
 ```
 
-O `on error` cuida da falha, então a tarefa segue. Se nada mais falhar, a dale ainda sai com 0. Para interromper a tarefa, escreva `fail` no lugar de `print`. O `dale --check` avisa quando um `on error` só tem `print`:
+- **1** Define a tarefa `publish`.
+- **2** Chama `npm` para rodar os testes.
+- **3** Se este comando falhar:
+- **4** Mostra este texto na tela.
+- **7** Chama `npm` para publicar o pacote.
+
+</LineByLine>
 
 ```terminal
-tasks.dale:2:3  warning: this on error only prints, so the task goes on
+$ dale publish
+
+The tests failed
+publish   done, 1 failure ignored: npm test (exit code 1)   12s
+```
+
+O `on error` cuida da falha, então a tarefa segue. Se nada mais falhar, a dale ainda sai com 0. A linha de resultado diz qual falha foi ignorada. Se forem várias, ela dá o número e as duas primeiras. Para interromper a tarefa, escreva `fail` no lugar de `print`. O `dale --check` avisa quando um `on error` só tem `print`:
+
+```terminal
+tasks.dale:3:5  warning: this on error only prints, so the task goes on
   Cause: only fail stops the task
 ```
 
-Não é um erro, porque às vezes o certo é seguir, como quando uma notificação não foi enviada.
+Não é um erro, porque às vezes o certo é seguir, como quando uma notificação não foi enviada. Se o bloco tem outro passo, como um `run` ou um valor novo, ele cuidou da falha: não há aviso, e a linha de resultado diz só `done`.
 
 ## Uma mensagem para vários comandos
 

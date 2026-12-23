@@ -2,6 +2,7 @@ package eval
 
 import (
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/is-equal/dale/internal/check"
@@ -316,10 +317,10 @@ func (f *Frame) glob(a *syntax.Action, folder value.Value) (value.Value, error) 
 		return value.Value{}, err
 	}
 	items := make([]value.Value, len(found))
-	for i, path := range found {
-		items[i] = value.NewText(path)
+	for i, file := range found {
+		items[i] = value.NewText(file)
 	}
-	return value.NewList(items...), nil
+	return value.NewFound(path.Join(folder.String(), pattern.String()), items...), nil
 }
 
 func (f *Frame) pattern(p *syntax.Pattern) (*value.Pattern, error) {

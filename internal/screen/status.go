@@ -74,6 +74,12 @@ type Wait struct {
 
 func (w Wait) active() bool { return !w.Since.IsZero() }
 
+// Ignored is a command that failed while its task went on without handling it.
+type Ignored struct {
+	Command []string
+	Reason  string // exit code 1
+}
+
 type Task struct {
 	Name       string
 	Params     []Param
@@ -87,6 +93,7 @@ type Task struct {
 	WaitedFor  string        // memory, cpu or lock
 	Low        sched.Reason  // set if the task started without room for it
 	Cause      string        // why it was skipped or stopped
+	Ignored    []Ignored     // of a task that is Done
 }
 
 func (t Task) failed() bool { return t.State == Failed || t.State == Running && t.Failing }

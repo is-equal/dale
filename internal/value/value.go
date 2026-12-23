@@ -32,8 +32,9 @@ type Value struct {
 }
 
 type body struct {
-	parts []part
-	items []Value
+	parts  []part
+	items  []Value
+	search string
 }
 
 // A part with a secret name is shown as ${name}.
@@ -61,6 +62,14 @@ func NewSecret(name, s string) Value { return NewText(s).Conceal(name) }
 func NewList(items ...Value) Value {
 	return build(List, body{items: slices.Clone(items)})
 }
+
+// NewFound gives the list of a search for files, such as src/*.ts, so that a message can name it.
+func NewFound(search string, items ...Value) Value {
+	return build(List, body{items: slices.Clone(items), search: search})
+}
+
+// Search is empty for a list that does not come from NewFound.
+func (v Value) Search() string { return v.content().search }
 
 func scalar(kind Kind, s string) Value {
 	return build(kind, body{parts: []part{{text: s}}})
@@ -153,7 +162,7 @@ func (v Value) Conceal(name string) Value {
 		for i := range items {
 			items[i] = items[i].Conceal(name)
 		}
-		return NewList(items...)
+		return NewFound(v.Search(), items...)
 	}
 	return build(v.kind, body{parts: []part{{text: v.Reveal(), secret: name}}})
 }

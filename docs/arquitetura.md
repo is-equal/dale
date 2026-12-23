@@ -196,6 +196,7 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 |---|---|
 | `run` numa chamada com várias tarefas | `▸ publish  4 of 4`, e depois o programa, sem nada por cima. Com uma tarefa só, nenhuma linha |
 | `for` com `run` | `▸ site  1 of 2` antes de cada item |
+| `for` sobre um `glob` que não achou nada | `▸ migrations/*.sql: no files` |
 | `quiet run` | a linha viva: indicador, nomes, contador, barra e tempo |
 | `nome = run` | nenhuma linha viva, porque o programa tem o teclado e pode perguntar no terminal |
 | `check` | o tempo e o limite: `6s of 1m` |
@@ -205,7 +206,7 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 | espera de `lock` | `waiting for lock database: migrate is using it, 40s, in another terminal` |
 | espera de recurso | `test-api waiting for memory: needs about 3.1 GB, 1.9 GB free, build is using 4.2 GB`; `waiting for memory: the system has little left`; `waiting for cpu: …`; `waiting: first run of test-api, starting a few at a time`; `waiting: build goes first, because it waits longer` |
 | começou, mas pode não caber | `low memory: test-api starts anyway, needs about 9 GB, 4 GB free; if it gets slow, close other programs` |
-| fim | `✓` ou `✗`, tarefa, parâmetros, `done` ou `failed`, tempo e espera: `41s, waited 18s for memory`. Com várias, a lista e a linha `Total` |
+| fim | `✓` ou `✗`, tarefa, parâmetros, `done` ou `failed`, falhas ignoradas, tempo e espera: `41s, waited 18s for memory`. Com várias, a lista e a linha `Total` |
 
 1. Os símbolos são `✓ ✗ ·`, com o verde e o vermelho das 16 cores do terminal. O indicador é `⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏`, e a barra, `━━━───`. O comando não aparece ao lado da tarefa.
 2. A barra só aparece com um total conhecido: tarefas, itens de `for` e o limite de um `check`.

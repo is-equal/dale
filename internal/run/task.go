@@ -30,6 +30,7 @@ type task struct {
 	// cleaningBegan tells whether an on exit started a program, and cleaningCut whether one did not end.
 	cleaningBegan, cleaningCut bool
 	rest                       time.Duration
+	ignored                    []screen.Ignored
 
 	// ran and chosen have the values and the sides of if that the question needed, so that no program
 	// runs again and no side changes.
@@ -153,7 +154,7 @@ func (k *task) finish(failed, stopped bool) {
 		case failed:
 			v.State = screen.Failed
 		default:
-			v.State = screen.Done
+			v.State, v.Ignored = screen.Done, k.ignored
 		}
 	})
 	k.mu.Lock()

@@ -139,6 +139,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 Una lista que viene de una acción va directo en el `for`, sin un nombre: `for page in folder "docs" glob "**/*.md" {`. Un `run` no va ahí. Ponle antes un nombre a su respuesta.
 
+Si un `folder glob` no encuentra nada, el bucle no se ejecuta y la tarea sigue. Una línea lo dice, como `▸ migrations/*.sql: no files`. Mira [un ejemplo](/es/reference/folder-glob/#cuando-no-encuentra-nada).
+
 dale no tiene `while`. Para repetir un comando hasta que salga bien, usa [`check`](/es/reference/check/).
 
 ## Repetir un número de veces

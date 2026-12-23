@@ -120,6 +120,18 @@ func (c *common) Print(s Stream, task, line string) {
 	c.lockedPut(task, []chunk{{stream: s, label: task, text: c.secrets.mask(cleanLine(line))}})
 }
 
+func (c *common) NoFiles(task, search string) {
+	l := newLook(c.dev.ascii, c.dev.color, 0)
+	lines := c.notes(l.mark(Running) + " " + l.bold.Render(quoted(search)) + ": no files")
+	for i := range lines {
+		lines[i].label = task
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.itemized = true
+	c.writer.put(task, lines)
+}
+
 func (c *common) lockedPut(task string, lines []chunk) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -157,6 +157,36 @@ In `folder "src"`:
 <LineByLine>
 
 ```dale
+task migrate {
+  for file in folder "migrations" glob "*.sql" {
+    run psql --file ${file}
+  }
+}
+```
+
+- **1** Defines the task `migrate`.
+- **2** For each `file` in the folder `"migrations"` that matches `"*.sql"`:
+- **3** Calls `psql` to run the file in the database.
+
+</LineByLine>
+
+```terminal
+$ dale migrate
+
+▸ migrations/*.sql: no files
+
+migrate   done
+```
+
+The folder exists but has no `.sql`, so the `for` does not run and the task goes on. The line with `no files` helps you notice a wrong pattern. It also appears when the list goes through a name, as in `files = folder "migrations" glob "*.sql"`.
+
+In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+Outside a `for`, ask about the list:
+
+<LineByLine>
+
+```dale
 task test {
   files = folder "test" glob "**/*.test.js"
   if files is [] {

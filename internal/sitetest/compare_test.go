@@ -12,7 +12,7 @@ import (
 type places struct{ root, home, temp, bin string }
 
 var (
-	resultTime  = regexp.MustCompile(`\b(done|failed) {3,}[0-9][0-9.hms]*(, waited .*)?$`)
+	resultTime  = regexp.MustCompile(`\b(done(?:, \d+ failures? ignored: .*\))?|failed) {3,}[0-9][0-9.hms]*(, waited .*)?$`)
 	timeStamp   = regexp.MustCompile(`\d{4}-\d\d-\d\d(-\d{6}|T\d\d:\d\d:\d\dZ)`)
 	shownTemp   = regexp.MustCompile(`/tmp/dale-[\w-]+`)
 	shownHome   = regexp.MustCompile(`/home/ana\b|/Users/you\b`)

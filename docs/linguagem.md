@@ -361,7 +361,7 @@ São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores p
 | [`file … exists`](../website/src/content/docs/pt-br/reference/file-exists.mdx), [`folder … exists`](../website/src/content/docs/pt-br/reference/folder-exists.mdx) | sim ou não | cada um só vê o próprio tipo |
 | [`file … read`](../website/src/content/docs/pt-br/reference/file-read.mdx) | texto | tira uma quebra do fim, `\n` ou `\r\n`. Um arquivo que não é UTF-8 é erro |
 | [`file … size`](../website/src/content/docs/pt-br/reference/file-size.mdx), [`sha256`](../website/src/content/docs/pt-br/reference/file-sha256.mdx) | `number`, texto | bytes; 64 sinais minúsculos. Um arquivo que falta é erro |
-| [`folder … list`](../website/src/content/docs/pt-br/reference/folder-list.mdx), [`glob P`](../website/src/content/docs/pt-br/reference/folder-glob.mdx) | lista | ordem alfabética, com caminhos a partir da raiz. Ocultos ficam fora, a não ser que o padrão comece com ponto. `glob` aceita `*` e `**`. Uma pasta que falta é erro; nada achado, não |
+| [`folder … list`](../website/src/content/docs/pt-br/reference/folder-list.mdx), [`glob P`](../website/src/content/docs/pt-br/reference/folder-glob.mdx) | lista | ordem alfabética, com caminhos a partir da raiz. Ocultos ficam fora, a não ser que o padrão comece com ponto. `glob` aceita `*` e `**`. Uma pasta que falta é erro; nada achado, não. Um `for` sobre um `glob` vazio, direto ou por um nome, não roda e escreve `▸ migrations/*.sql: no files`, porque um padrão errado passaria em silêncio |
 | [`folder temporary`](../website/src/content/docs/pt-br/reference/folder-temporary.mdx) | texto | seção [3.8](#38-lock-spawn-e-pasta-temporária) |
 | [`now F`](../website/src/content/docs/pt-br/reference/now.mdx) | texto; `number` com `"seconds"` | sempre em UTC: `"utc"` dá `2026-12-22T17:53:55Z`, `"file"` dá `2026-12-22-175355`, e `"seconds"`, os segundos desde 1970. Na 0.1 só valem `"utc"` e `"file"`, porque `number` chega na 0.2 |
 | [`program P exists`, `path`](../website/src/content/docs/pt-br/reference/program.mdx) | sim ou não, texto | usa o `PATH` da tarefa. Nunca acha uma função. Não inicia nada |
@@ -524,7 +524,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 
 7. Um programa sem teclado roda sem terminal, então um `sudo` escondido falha e não espera.
 8. Se o `timeout` acaba, encerre o programa e o grupo dele. O `@exit_code` do `on error` é 124. É o número que o `timeout` do Linux usa.
-9. Código 0: rode os outros passos do bloco. Outro código: rode o `on error`, e depois a tarefa **segue** na linha depois do bloco. Sem `on error`, a tarefa para. O padrão é parar, porque ele precisa ser o seguro. Seguir depois de um erro é uma escolha escrita.
+9. Código 0: rode os outros passos do bloco. Outro código: rode o `on error`, e depois a tarefa **segue** na linha depois do bloco. Sem `on error`, a tarefa para. O padrão é parar, porque ele precisa ser o seguro. Seguir depois de um erro é uma escolha escrita. Se o `on error` só tem `print`, a linha de resultado conta a falha ([4.4](#44-a-tela)).
 
 - Uma saída guardada, em `@output` ou em `nome = run`, vai até 16 MB. Acima disso, é erro [too-big], e o erro indica `stdout file`.
 - `@output` é a saída padrão, sem a última quebra de linha. Vale no bloco e no `on error`, e é do comando do bloco mais próximo.
@@ -665,7 +665,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela). **O texto exato de cada saída,** como a lista do `--help`, o plano do `--dry-run`, a pergunta e a linha de cada aprovação do `--confirm`, é o das páginas [`command`](../website/src/content/docs/pt-br/reference/command.mdx) e [`confirm`](../website/src/content/docs/pt-br/reference/confirm.mdx) do site, porque os exemplos do site são testes da ferramenta. Três regras valem para quem lê a saída com um programa:
 
 1. **Texto simples,** sem cor nem animação: com `--plain`, com `CI`, com `TERM=dumb`, com `TERM` vazio (menos no Windows) ou quando a saída de erro não é um terminal.
-2. **Linha de resultado:** tarefa, parâmetros com o nome do arquivo, `done` ou `failed`, tempo, como `deploy env=production   done   12s`. Um texto com espaço vai entre aspas, uma lista repete o nome, e um `secret` mostra `${nome}`.
+2. **Linha de resultado:** tarefa, parâmetros com o nome do arquivo, `done` ou `failed`, tempo, como `deploy env=production   done   12s`. Um texto com espaço vai entre aspas, uma lista repete o nome, e um `secret` mostra `${nome}`. Uma falha cujo `on error` só tem `print` aparece depois do `done`: `deploy   done, 1 failure ignored: npm test (exit code 1)   12s`. Com várias, a linha dá o número e as duas primeiras. É a mesma regra do aviso [warn-only-prints] do `--check`, porque outro passo no bloco cuida da falha. O código continua 0, e não há aviso na hora, porque o programa já mostrou o erro.
 3. Depois de uma falha em paralelo, a dale repete a saída do programa que falhou.
 
 ### 4.5 Variáveis que a dale lê

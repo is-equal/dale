@@ -153,6 +153,36 @@ En `folder "src"`:
 <LineByLine>
 
 ```dale
+task migrate {
+  for file in folder "migrations" glob "*.sql" {
+    run psql --file ${file}
+  }
+}
+```
+
+- **1** Define la tarea `migrate`.
+- **2** Para cada `file` de la carpeta `"migrations"` que coincide con `"*.sql"`:
+- **3** Llama a `psql` para ejecutar el archivo en la base de datos.
+
+</LineByLine>
+
+```terminal
+$ dale migrate
+
+▸ migrations/*.sql: no files
+
+migrate   done
+```
+
+La carpeta existe, pero no tiene ningún `.sql`, así que el `for` no se ejecuta y la tarea sigue. La línea con `no files` ayuda a notar un patrón equivocado. También aparece cuando la lista pasa por un nombre, como en `files = folder "migrations" glob "*.sql"`.
+
+En este ejemplo: [`task`](/es/reference/task/), [`for … in`](/es/reference/for/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
+
+Fuera de un `for`, pregunta por la lista:
+
+<LineByLine>
+
+```dale
 task test {
   files = folder "test" glob "**/*.test.js"
   if files is [] {

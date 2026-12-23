@@ -18,6 +18,12 @@ task clean-logs {
   }
 }
 
+task migrate {
+  for file in folder "migrations" glob "*.sql" {
+    run psql --file ${file}
+  }
+}
+
 task test {
   files = folder "test" glob "**/*.test.js"
   if files is [] {

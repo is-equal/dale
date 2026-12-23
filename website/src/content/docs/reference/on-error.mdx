@@ -20,7 +20,7 @@ rules:
   - 'Inside it, `@exit_code` is the exit code of the command, and `@output` is its standard output.'
   - 'In the call of a function, it covers every step of the function.'
   - 'A program that is called only with `on error` does not have to be installed.'
-  - 'An empty `on error` is an error. One that only has `print` gives a warning in `dale --check`.'
+  - 'An empty `on error` is an error. One that only has `print` gives a warning in `dale --check`, and the result line counts the failure as ignored.'
   - 'A name exists after the block only if both `on error` and the other steps create it, with the same type.'
   - 'It also runs when the `timeout` of the command runs out. Then `@exit_code` is 124 in a `run`.'
   - '`NAME = run …` does not accept `on error`.'
@@ -146,23 +146,42 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](
 
 This publishes even when the tests fail:
 
-```dale fragment
-run npm test {
-  on error {
-    print "The tests failed"
+<LineByLine>
+
+```dale
+task publish {
+  run npm test {
+    on error {
+      print "The tests failed"
+    }
   }
+  run npm publish
 }
-run npm publish
 ```
 
-`on error` takes care of the failure, so the task goes on. If nothing else fails, dale even exits with 0. To stop the task, write `fail` in place of `print`. `dale --check` gives a warning when an `on error` only has `print`:
+- **1** Defines the task `publish`.
+- **2** Calls `npm` to run the tests.
+- **3** If this command fails:
+- **4** Shows this text on the screen.
+- **7** Calls `npm` to publish the package.
+
+</LineByLine>
 
 ```terminal
-tasks.dale:2:3  warning: this on error only prints, so the task goes on
+$ dale publish
+
+The tests failed
+publish   done, 1 failure ignored: npm test (exit code 1)   12s
+```
+
+`on error` takes care of the failure, so the task goes on. If nothing else fails, dale even exits with 0. The result line says which failure was ignored. With several, it gives the number and the first two. To stop the task, write `fail` in place of `print`. `dale --check` gives a warning when an `on error` only has `print`:
+
+```terminal
+tasks.dale:3:5  warning: this on error only prints, so the task goes on
   Cause: only fail stops the task
 ```
 
-It is not an error, because sometimes going on is right, as when a notification is not sent.
+It is not an error, because sometimes going on is right, as when a notification is not sent. If the block has another step, such as a `run` or a new value, it handled the failure: there is no warning, and the result line says only `done`.
 
 ## One message for several commands
 

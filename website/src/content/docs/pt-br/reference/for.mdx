@@ -139,6 +139,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Uma lista que vem de uma ação vai direto no `for`, sem um nome: `for page in folder "docs" glob "**/*.md" {`. Um `run` não entra ali. Dê antes um nome à resposta dele.
 
+Se um `folder glob` não acha nada, o laço não roda e a tarefa segue. Uma linha avisa, como `▸ migrations/*.sql: no files`. Veja [um exemplo](/pt-br/reference/folder-glob/#quando-não-acha-nada).
+
 A dale não tem `while`. Para repetir um comando até dar certo, use [`check`](/pt-br/reference/check/).
 
 ## Repetir um número de vezes

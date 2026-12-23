@@ -17,6 +17,15 @@ task deploy {
   }
 }
 
+task publish {
+  run npm test {
+    on error {
+      print "The tests failed"
+    }
+  }
+  run npm publish
+}
+
 function ship {
   run ./build.sh
   run ./upload.sh

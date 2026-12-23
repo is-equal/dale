@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,6 +27,26 @@ func trimmed(grid string) []string {
 		lines[i] = strings.TrimRight(line, " ")
 	}
 	return lines
+}
+
+// ignoredText names the first two failures, because a loop can ignore many.
+func ignoredText(ignored []Ignored) string {
+	if len(ignored) == 0 {
+		return ""
+	}
+	var names []string
+	for _, one := range ignored[:min(len(ignored), 2)] {
+		words := make([]string, len(one.Command))
+		for i, word := range one.Command {
+			words[i] = quoted(word)
+		}
+		names = append(names, strings.Join(words, " ")+" ("+one.Reason+")")
+	}
+	count := "1 failure"
+	if len(ignored) > 1 {
+		count = strconv.Itoa(len(ignored)) + " failures"
+	}
+	return ", " + count + " ignored: " + strings.Join(names, ", ")
 }
 
 // tailText is the time and the wait of a task that ran, or the cause of one that did not.
@@ -64,7 +85,7 @@ func (l look) plainSummary(p plan) []string {
 	}
 	var rows [][]string
 	for _, t := range p.tasks {
-		rows = append(rows, []string{t.title(), t.State.String(), tailText(t, p.end)})
+		rows = append(rows, []string{t.title(), t.State.String() + ignoredText(t.Ignored), tailText(t, p.end)})
 	}
 	return trimmed(grid(rows, 3, 3, 0))
 }
@@ -76,7 +97,7 @@ func (l look) summary(p plan) []string {
 	var rows [][]string
 	for _, t := range p.tasks {
 		title := l.mark(t.State) + " " + l.bold.Render(t.title())
-		rows = append(rows, []string{title, l.style(t.State).Render(t.State.String()), tailText(t, p.end)})
+		rows = append(rows, []string{title, l.style(t.State).Render(t.State.String()) + ignoredText(t.Ignored), tailText(t, p.end)})
 	}
 	list := grid(rows, 2, 3, 0)
 	if !p.many() {
