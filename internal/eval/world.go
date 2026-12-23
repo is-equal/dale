@@ -41,8 +41,8 @@ type MissingError struct{ Name string }
 func (e *MissingError) Error() string { return e.Name + " has no value yet" }
 
 func IsMissing(err error) bool {
-	var missing *MissingError
-	return errors.As(err, &missing)
+	_, missing := errors.AsType[*MissingError](err)
+	return missing
 }
 
 // Top runs the steps of the top of the files. A variable that is not in required can be missing or

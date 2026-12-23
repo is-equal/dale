@@ -118,16 +118,16 @@ func (f *Frame) join(parts []syntax.Part, change func(value.Value) value.Value) 
 
 // Preview gives a text where a name without a value stays as ${name}.
 func (f *Frame) Preview(t *syntax.Text) string {
-	text := ""
+	var text strings.Builder
 	for _, part := range t.Parts {
 		piece, err := f.Join([]syntax.Part{part})
 		if err != nil {
-			text += "${" + part.Name.Name + "}"
+			text.WriteString("${" + part.Name.Name + "}")
 			continue
 		}
-		text += piece.String()
+		text.WriteString(piece.String())
 	}
-	return text
+	return text.String()
 }
 
 var lineBreaks = strings.NewReplacer("\r", `\r`, "\n", `\n`)
@@ -135,19 +135,19 @@ var lineBreaks = strings.NewReplacer("\r", `\r`, "\n", `\n`)
 // OneLine gives a text for a question. A line break inside a value stays visible, because a value
 // could add a line that looks like the text of the author or of dale.
 func (f *Frame) OneLine(t *syntax.Text) (string, error) {
-	text := ""
+	var text strings.Builder
 	for _, part := range t.Parts {
 		piece, err := f.Join([]syntax.Part{part})
 		if err != nil {
 			return "", err
 		}
 		if part.Name == nil {
-			text += piece.String()
+			text.WriteString(piece.String())
 			continue
 		}
-		text += lineBreaks.Replace(piece.String())
+		text.WriteString(lineBreaks.Replace(piece.String()))
 	}
-	return text, nil
+	return text.String(), nil
 }
 
 // Words gives the arguments of a command. ${list...} gives one for each item.

@@ -25,12 +25,10 @@ func shownSubject(a *syntax.Action, subject value.Value) string {
 
 // explain turns an error of a value or of the disk into a diagnostic. Another error stays as it is.
 func (f *Frame) explain(err error, name string, at diag.Place) error {
-	var wrong *value.Error
-	if errors.As(err, &wrong) {
+	if wrong, ok := errors.AsType[*value.Error](err); ok {
 		return explainValue(wrong, name, at)
 	}
-	var refused *host.Error
-	if errors.As(err, &refused) {
+	if refused, ok := errors.AsType[*host.Error](err); ok {
 		return f.explainPath(refused, name, at)
 	}
 	return err
@@ -96,16 +94,16 @@ func wrongVariable(err error, name string, t check.Type) error {
 
 // nearestOption gives nothing for a secret, because a near option tells what the value looks like.
 func nearestOption(err error, t check.Type) string {
-	var wrong *value.Error
-	if t.Secret || !errors.As(err, &wrong) {
+	wrong, ok := errors.AsType[*value.Error](err)
+	if t.Secret || !ok {
 		return ""
 	}
 	return diag.Nearest(wrong.Got, t.Options)
 }
 
 func got(err error) string {
-	var wrong *value.Error
-	if !errors.As(err, &wrong) {
+	wrong, ok := errors.AsType[*value.Error](err)
+	if !ok {
 		return "this"
 	}
 	return diag.Quoted(wrong.Got)
