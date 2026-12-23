@@ -62,6 +62,7 @@ When a part gets a format, lint, test or build command, add it here in the same 
 - Check `site/` with `npm run check` in that folder. It builds the site and checks the links, the
   three languages and the examples. Use the Node version of `site/.nvmrc`. Run it too after a change
   to the grammar in `editors/vscode/`, because the site reads that file.
+- Check `editors/vscode/` with `node --test` in that folder, with the Node version of `site/.nvmrc`.
 - Check the agent files with the skill `nudge:doctor`, or with `nudge doctor ai` from the
   repository root. It must report 0 errors.
 

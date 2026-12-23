@@ -127,7 +127,7 @@
               "name": "keyword.control.dale"
             }
           },
-          "end": "\\}",
+          "end": "\\}|^(?=(?:task|function)\\s)",
           "patterns": [
             {
               "include": "#comment"
@@ -322,7 +322,7 @@
           "name": "keyword.control.dale"
         },
         {
-          "begin": "(?:^\\s*(check)|(?<![\\w-])(run))\\s+",
+          "begin": "(?:^\\s*(check)|(?<![\\w-])(run))(?:[ \\t]+|$)",
           "beginCaptures": {
             "1": {
               "name": "keyword.control.dale"

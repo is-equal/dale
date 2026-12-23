@@ -1,0 +1,90 @@
+const { NAME, withoutCommand } = require('./line')
+
+// Each entry explains the words that its pattern puts in parentheses. The first entry that has the
+// word under the mouse wins, so a longer form comes before a shorter one. `says` comes from the
+// description of `page` in site/src/content/docs/reference/.
+const words = [
+  { page: 'task', title: 'task', at: /^\s*(task)\s/, says: 'Creates a task: a group of steps that you run by name.' },
+  { page: 'function', title: 'function', at: /^\s*(function)\s/, says: 'Groups steps that tasks can reuse and call with `run`.' },
+  { page: 'help', title: 'help', at: /^\s*(help)\s/, says: 'Describes a task in one sentence, for the list of tasks.' },
+  { page: 'include', title: 'include', at: /^\s*(include)\s/, says: 'Brings the tasks and functions from another file into this one.' },
+  { page: 'needs-parallel', title: 'needs parallel', at: /^\s*(needs\s+parallel)(?![\w-])/, says: 'Runs several tasks at the same time, before this one starts.' },
+  { page: 'needs', title: 'needs', at: /^\s*(needs)\s/, says: 'Says which task has to finish before this one starts.' },
+
+  { page: 'param', title: 'param', at: /^\s*(param)\s/, says: 'Creates a parameter: a value that the person gives when running the task.' },
+  { page: 'env-input', title: 'env NAME: type', at: new RegExp(`^\\s*(env)\\s+${NAME}\\s*:`), says: 'Reads an environment variable that already exists on the computer.' },
+  { page: 'env-define', title: 'env NAME = value', at: new RegExp(`^\\s*(env)\\s+${NAME}\\s*=`), says: 'Sets an environment variable for the commands that follow.' },
+  { page: 'yes-no', title: 'yes or no', at: /^\s*(?:param|env)\s[^:=]*:\s*(yes\s+or\s+no)(?![\w-])/, says: 'Creates a parameter that accepts only two answers: yes or no.' },
+  { page: 'list-of', title: 'list of', at: /^\s*(?:param|env)\s[^:=]*:\s*(list\s+of)\s/, says: 'Creates a parameter that accepts several values of the same type.' },
+  { page: 'text', title: 'text', at: /^\s*(?:param|env)\s[^:=]*:\s*(?:list\s+of\s+)?(text)(?![\w-])/, says: 'Creates a parameter that accepts any text, even a number.' },
+  { page: 'number', title: 'number', at: /^\s*(?:param|env)\s[^:=]*:\s*(?:list\s+of\s+)?(number)(?![\w-])/, says: 'Creates a parameter that accepts only a whole number.' },
+  { page: 'choice', title: 'a or b', at: /(?<=^\s*(?:param|env)\s[^:=]*:[^=]*\s)(or)\s/, says: 'Limits a parameter to the values you list, such as staging or production.' },
+
+  { page: 'on-error', title: 'on error', at: /^\s*(on\s+error)(?![\w-])/, says: 'Says what to do when a command fails: stop, undo something or go on.' },
+  { page: 'on-exit', title: 'on exit', at: /^\s*(on\s+exit)(?![\w-])/, says: 'Cleans up when the task exits: on success, on error or on Ctrl-C.' },
+  { page: 'fail', title: 'fail', at: /^\s*(fail)\s/, says: 'Stops the task with an error and shows your message.' },
+  { page: 'return', title: 'return', at: /^\s*(return)(?=\s|$)/, says: 'Ends a function and gives a value back to its caller.' },
+  { page: 'confirm', title: 'confirm', at: /^\s*(confirm)\s/, says: 'Shows the plan and asks a person to confirm before the task starts.' },
+  { page: 'print', title: 'print', at: /^\s*(print)\s/, says: 'Shows text on the screen, and then the task goes on.' },
+  { page: 'check', title: 'check', at: /^\s*(check)\s/, says: 'Repeats a command until it succeeds, or until a time limit runs out.' },
+  { page: 'check', title: 'check', at: /^\s*(interval|limit)\s+\d/, says: 'Repeats a command until it succeeds, or until a time limit runs out.' },
+  { page: 'spawn', title: 'spawn', at: /^\s*(spawn)(?=\s*\{)/, says: 'Starts several programs together and keeps them running until you stop them.' },
+
+  { page: 'for', title: 'for … in', at: new RegExp(`^\\s*(for)\\s+${NAME}\\s+(in)\\s`), says: 'Repeats the same steps in a loop, for each item in a list.' },
+  { page: 'if', title: 'if', at: /^\s*(if)\s/, says: 'Runs the steps in a block only when the answer is yes.' },
+  { page: 'else', title: 'else', at: /^\s*(?:\}\s*)?(else)(?=\s|$)/, says: 'Says which steps to run when the answer to the `if` is no.' },
+  { page: 'if-else', title: 'value if … else', at: /=\s.*?\s(if)\s(?:.*?\s(else)(?=\s|$))?/, says: 'Chooses one of two values with a question, on a single line.' },
+  { page: 'is', title: 'is, is not', at: /(?<![\w-])(is(?:\s+not)?)(?![\w-])/, says: 'Compares two values, to know whether they are equal or different.' },
+  { page: 'not', title: 'not', at: /(?<![\w-])(not)(?![\w-])/, says: 'Reverses a question, so the `if` runs when the answer is no.' },
+  { page: 'and-or', title: 'and, or', at: /(?<![\w-])(and|or)(?![\w-])/, says: 'Joins two questions in an `if`: with `and`, both must be yes; with `or`, one is enough.' },
+
+  { page: 'in-run', title: 'in … run', at: /(?:^|\s)(in)\s(?=(?:.*\s)?run(?:\s|$))/, says: 'Runs a single command inside another folder of the project.' },
+  { page: 'in', title: 'in', at: /^\s*(in)\s/, says: 'Runs all the steps of a block inside another folder.' },
+  { page: 'quiet', title: 'quiet', at: /(?:^|\s)(quiet)\s+run(?=\s|$)/, says: 'Hides the output of a program, unless the program fails.' },
+  { page: 'run', title: 'run', at: /(?:^|\s)(run)(?=\s|$)/, says: 'Calls a program installed on the computer and, with a name and `=` in front, keeps its output.' },
+
+  { page: 'add', title: 'list … add', at: dataAction('list', '(add)'), says: 'Adds an item to the end of a list, such as one more option for a command.' },
+  { page: 'contains', title: 'text contains', at: dataAction('text', '(contains)'), says: 'Checks whether a text contains a word or a piece of text.' },
+  { page: 'text-lines', title: 'text lines', at: dataAction('text', '(lines)'), says: 'Splits a text into a list, with one item per line.' },
+  { page: 'text-find', title: 'text find', at: dataAction('text', '(find)'), says: 'Searches a text and keeps the lines that match a word or a pattern.' },
+  { page: 'text-extract', title: 'text extract', at: dataAction('text', '(extract)'), says: 'Takes only the piece that you need out of a text, with a pattern.' },
+  { page: 'text-replace', title: 'text replace', at: dataAction('text', '(replace)(?:.*\\s(with))?'), says: 'Replaces every match of a word or a pattern in a text.' },
+  { page: 'text-upper', title: 'text upper', at: dataAction('text', '(upper)'), says: 'Changes a text to uppercase, for example for a variable name.' },
+  { page: 'text-lower', title: 'text lower', at: dataAction('text', '(lower)'), says: 'Changes a text to lowercase, for example for a Docker image name.' },
+  { page: 'now', title: 'now', at: /(?:^|\s)(now)\s/, says: 'Gives the current date and time, as a full date, in seconds or for a file name.' },
+
+  { page: 'file-exists', title: 'file exists', at: dataAction('file', '(exists)'), says: 'Checks whether a file exists and answers yes or no.' },
+  { page: 'file-size', title: 'file size', at: dataAction('file', '(size)'), says: 'Gives the size of a file in bytes, for example to find an empty file.' },
+  { page: 'file-read', title: 'file read', at: dataAction('file', '(read)'), says: 'Reads a whole file as text, to use its content in the task.' },
+  { page: 'file-write', title: 'file write', at: dataAction('file', '(write)'), says: 'Writes text to a file and replaces what was there.' },
+  { page: 'file-append', title: 'file append', at: dataAction('file', '(append)'), says: 'Adds text to the end of a file and keeps what was already there.' },
+  { page: 'file-copy', title: 'file copy', at: dataAction('file', '(copy\\s+to)'), says: 'Copies a file to a new path, and never replaces an existing file.' },
+  { page: 'file-move', title: 'file move', at: dataAction('file', '(move\\s+to)'), says: 'Moves a file to another folder, or gives it a new name.' },
+  { page: 'file-delete', title: 'file delete', at: dataAction('file', '(delete)'), says: 'Deletes a file. If the file does not exist, that is not an error.' },
+  { page: 'folder-exists', title: 'folder exists', at: dataAction('folder', '(exists)'), says: 'Checks whether a folder exists and answers yes or no.' },
+  { page: 'folder-list', title: 'folder list', at: dataAction('folder', '(list)'), says: 'Lists the files and folders directly inside a folder.' },
+  { page: 'folder-glob', title: 'folder glob', at: dataAction('folder', '(glob)'), says: 'Finds files and folders by name, with a pattern such as `*.ts`.' },
+  { page: 'folder-create', title: 'folder create', at: dataAction('folder', '(create)'), says: 'Creates a folder. If the folder already exists, nothing happens.' },
+  { page: 'folder-copy', title: 'folder copy', at: dataAction('folder', '(copy\\s+to)'), says: 'Copies a folder and everything in it to a new path.' },
+  { page: 'folder-move', title: 'folder move', at: dataAction('folder', '(move\\s+to)'), says: 'Moves a folder to another place, or gives it a new name.' },
+  { page: 'folder-delete', title: 'folder delete', at: dataAction('folder', '(delete)'), says: 'Deletes a folder and everything in it, but never an empty path.' },
+]
+
+// The path in quotes is already blank here, so between the two words there is a name or only spaces.
+function dataAction(family, action) {
+  return new RegExp(`(?<![\\w-])(${family})\\s+(?:${NAME}\\s+)?${action}(?![\\w-])`)
+}
+
+function wordAt(line, character) {
+  const code = withoutCommand(line)
+  return words.find(({ at }) => hasGroupAt(code, new RegExp(at, 'dg'), character))
+}
+
+function hasGroupAt(code, pattern, character) {
+  for (const { indices } of code.matchAll(pattern)) {
+    if (indices.slice(1).some((place) => place && character >= place[0] && character <= place[1])) return true
+  }
+  return false
+}
+
+module.exports = { wordAt, words }

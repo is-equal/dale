@@ -1,8 +1,8 @@
 # dale no VS Code
 
-Colore os arquivos `.dale`, dobra os blocos `{ }`, comenta com `#`, completa as palavras da
-linguagem, abre o arquivo de um `include` e vai até a definição de uma
-tarefa, função ou variável. Não tem dependências.
+Colore os arquivos `.dale`, dobra os blocos `{ }`, comenta com `#`, completa palavras e nomes,
+explica o que está sob o mouse, abre o arquivo de um `include` e vai até a definição de uma tarefa,
+função ou variável. Não tem dependências.
 
 ## Testar sem instalar
 
@@ -56,8 +56,22 @@ Digite o começo de uma palavra, como `task` ou `file`, e escolha na lista. O te
 formato pronto, e a tecla Tab passa de um campo para o outro. Se a lista não abrir, use
 Ctrl+Espaço.
 
-A lista é fixa: ela não conhece os nomes das suas tarefas e entradas, e não esconde o que não cabe
-naquele lugar do arquivo.
+Depois de `needs`, a lista também mostra as tarefas do projeto, e depois de `run`, as funções. As do
+arquivo aberto vêm primeiro.
+
+Um valor pronto entra na forma que o lugar pede: `${root}` num comando ou num texto, e `root` no
+resto. Dentro de aspas, a lista só abre com `${` ou Ctrl+Espaço.
+
+As palavras da linguagem aparecem em qualquer lugar do arquivo, mesmo onde não cabem. A lista não
+conhece os nomes das suas entradas e variáveis.
+
+## Ver as tarefas e as explicações
+
+O painel Outline (Estrutura do Código) e o caminho no topo do editor mostram as tarefas e funções do
+arquivo, com a frase do `help`.
+
+Pare o mouse sobre o nome de uma tarefa ou função para ver o `help` e as entradas dela. Sobre uma
+palavra da linguagem, aparece uma frase que diz o que ela faz.
 
 ## Abrir o arquivo de um include
 
@@ -69,14 +83,37 @@ não existe ou que está fora do projeto.
 
 Segure Cmd (Ctrl no Windows e no Linux) e clique no nome depois de `run` ou de `needs`, ou numa linha
 de `needs parallel`. A extensão procura primeiro no arquivo aberto e depois nos outros arquivos
-`.dale` do projeto. Se o nome é de um programa, como `docker`, nada acontece.
+`.dale` do projeto. Depois de `run`, ela só procura funções: em `run test`, `test` é um programa,
+mesmo que exista uma tarefa com esse nome.
 
 Uma variável também tem link: `${env}` num texto ou num comando, e o nome sozinho no resto, como em
 `if watch`. A extensão procura na mesma tarefa, depois no topo do arquivo e por último no topo dos
 outros arquivos.
 
+## Limites
+
+- A extensão lê até 2000 arquivos `.dale` por pasta aberta e pula os que passam de 1 MB, porque ela
+  procura nomes em todos eles.
+- Ela não acha todos os usos de um nome nem muda um nome em todos os lugares. Sem ler a linguagem
+  inteira, ela não sabe quais arquivos formam um projeto, e a troca poderia mudar o arquivo errado.
+
+## Testar o código
+
+Na pasta `editors/vscode`, com o Node de `site/.nvmrc`:
+
+```sh
+node --test
+```
+
+Não precisa instalar nada. Os testes das cores usam os pacotes de `site/` e são pulados sem eles.
+
 ## Quando a linguagem mudar
 
-As cores ficam em `syntaxes/dale.tmLanguage.json`, e as palavras para completar, em
-`snippets/dale.json`. Mude os dois junto com a documentação, porque uma palavra que falta neles
-aparece sem cor ou não aparece na lista.
+Mude estes arquivos junto com a documentação:
+
+| Arquivo | O que tem |
+|---|---|
+| `syntaxes/dale.tmLanguage.json` | as cores |
+| `snippets/dale.json` | as palavras para completar |
+| `src/words.js` | a frase de cada palavra, tirada da `description` da página em inglês |
+| `src/built-ins.js` | a explicação dos valores prontos |

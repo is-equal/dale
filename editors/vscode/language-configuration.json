@@ -38,6 +38,7 @@
       ]
     }
   ],
+  "autoCloseBefore": ";:.,=}])>\"' \n\t",
   "surroundingPairs": [
     [
       "{",
@@ -56,9 +57,9 @@
       "'"
     ]
   ],
-  "wordPattern": "[A-Za-z_][\\w-]*",
+  "wordPattern": "[A-Za-z_][\\w-]*|\\d+[A-Za-z]*",
   "indentationRules": {
-    "increaseIndentPattern": "^[^#]*\\{\\s*$",
-    "decreaseIndentPattern": "^\\s*\\}"
+    "increaseIndentPattern": "^(?!\\s*#).*[{\\[]\\s*$",
+    "decreaseIndentPattern": "^\\s*[}\\]]"
   }
 }

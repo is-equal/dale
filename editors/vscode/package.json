@@ -1,19 +1,28 @@
 {
   "name": "dale",
   "displayName": "dale",
-  "description": "Syntax highlighting, keyword completion and include links for dale task files",
+  "description": "Colors, completion, outline, explanations and links for dale task files",
   "version": "0.0.1",
   "private": true,
   "publisher": "is-equal",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/is-equal/dale.git",
+    "directory": "editors/vscode"
+  },
   "engines": {
     "vscode": "^1.80.0"
   },
   "categories": [
-    "Programming Languages"
+    "Programming Languages",
+    "Snippets"
   ],
   "main": "./extension.js",
   "capabilities": {
     "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
       "supported": true
     }
   },
@@ -41,7 +50,7 @@
       "[dale]": {
         "editor.insertSpaces": true,
         "editor.tabSize": 2,
-        "editor.snippetSuggestions": "top"
+        "editor.snippetSuggestions": "inline"
       }
     },
     "snippets": [
