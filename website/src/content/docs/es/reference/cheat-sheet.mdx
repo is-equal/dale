@@ -59,7 +59,7 @@ task publish {
 - **3** Un valor que existe en todas las tareas.
 - **5** Define la tarea `test`. La ejecutas con `dale test`.
 - **6** La descripción que aparece en `dale --help`.
-- **7** Encuentra los archivos y guarda la lista en `files`.
+- **7** Encuentra los archivos y guarda la lista en `files`. Cada ruta viene con su carpeta, así que una carpeta encontrada está lista para `in`.
 - **8** Llama a un programa, con un argumento por archivo.
 - **9** De aquí en adelante, cuando la tarea termine, de cualquier forma:
 - **10** Llama a `docker` para limpiar.
@@ -72,7 +72,7 @@ task publish {
 - **22** Un parámetro: `dale publish --target=production`.
 - **23** Lee un secreto del entorno. Es obligatorio. dale nunca muestra su valor.
 - **24** Antes, ejecuta la tarea `test`.
-- **25** Pregunta a una persona antes de ejecutar nada.
+- **25** Pregunta a una persona antes de ejecutar nada. Va antes de los pasos. Una línea que solo guarda un valor, como la 26, también puede ir arriba.
 - **26** Guarda la salida de un programa en `app_version`.
 - **27** Arma un texto con otros valores.
 - **28** Pasa el valor como un solo argumento.
@@ -93,7 +93,7 @@ task publish {
 
 | Símbolo | Qué es |
 |---|---|
-| `"text"` | Texto, con `${name}`, `\n` y `\"`. |
+| `"text"` | Texto, con `${name}`, `\n` y `\"`. Un texto siempre lleva comillas, salvo en las palabras de un comando: sin ellas, es el nombre de un valor. |
 | `"""text"""` | Texto de varias líneas, o con muchas comillas dentro. |
 | `/pattern/` | Un patrón, o regex, después de `extract`, `find`, `matches` y `replace`. Las letras `g`, `i`, `m` y `s` van después, como en `/error/i`. |
 | `${name}` | Un valor, en un comando, un texto o un patrón. `\${name}` queda como está. |

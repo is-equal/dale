@@ -59,7 +59,7 @@ task publish {
 - **3** A value that exists in every task.
 - **5** Defines the task `test`. You run it with `dale test`.
 - **6** The description shown in `dale --help`.
-- **7** Finds the files and keeps the list in `files`.
+- **7** Finds the files and keeps the list in `files`. Each path has its folder, so a folder that it finds is ready for `in`.
 - **8** Calls a program, with one argument per file.
 - **9** From here on, when the task exits, in any way:
 - **10** Calls `docker` to clean up.
@@ -72,7 +72,7 @@ task publish {
 - **22** A parameter: `dale publish --target=production`.
 - **23** Reads a secret from the environment. Required. dale never shows its value.
 - **24** First, runs the task `test`.
-- **25** Asks a person before anything runs.
+- **25** Asks a person before anything runs. It comes before the steps. A line that only keeps a value, such as line 26, may also come above it.
 - **26** Keeps the output of a program in `app_version`.
 - **27** Puts a text together with other values.
 - **28** Passes the value as one argument.
@@ -93,7 +93,7 @@ task publish {
 
 | Symbol | What it is |
 |---|---|
-| `"text"` | Text, with `${name}`, `\n` and `\"`. |
+| `"text"` | Text, with `${name}`, `\n` and `\"`. A text always needs quotes, except in the words of a command: without them, it is the name of a value. |
 | `"""text"""` | Text with several lines, or with many quotes inside. |
 | `/pattern/` | A pattern, or regex, after `extract`, `find`, `matches` and `replace`. The letters `g`, `i`, `m` and `s` go after it, as in `/error/i`. |
 | `${name}` | A value, in a command, a text or a pattern. `\${name}` stays as it is. |
