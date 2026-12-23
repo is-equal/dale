@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -133,7 +134,7 @@ func (l *linuxMachine) hostTicks() (busy, total float64) {
 func (l *linuxMachine) underPressure(now time.Time) bool {
 	line, _, _ := strings.Cut(l.read("proc/pressure/memory"), "\n")
 	values := map[string]float64{}
-	for _, word := range strings.Fields(line) {
+	for word := range strings.FieldsSeq(line) {
 		name, text, _ := strings.Cut(word, "=")
 		values[name], _ = strconv.ParseFloat(text, 64)
 	}
@@ -153,9 +154,9 @@ func (l *linuxMachine) underPressure(now time.Time) bool {
 // average gives the percent of stalled time over the window, because PSI has no 5 s average.
 func (l *linuxMachine) average(window time.Duration, fallback float64) float64 {
 	last := l.stall[len(l.stall)-1]
-	for i := len(l.stall) - 1; i >= 0; i-- {
-		if age := last.at.Sub(l.stall[i].at); age >= window {
-			return (last.total - l.stall[i].total) / float64(age.Microseconds()) * 100
+	for _, v := range slices.Backward(l.stall) {
+		if age := last.at.Sub(v.at); age >= window {
+			return (last.total - v.total) / float64(age.Microseconds()) * 100
 		}
 	}
 	return fallback

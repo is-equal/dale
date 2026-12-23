@@ -113,8 +113,8 @@ func unquote(raw []byte) string {
 }
 
 func syntaxError(src, clean []byte, file bool, offset int, err error) *Error {
-	var syntactic *jsontext.SyntacticError
-	if errors.As(err, &syntactic) {
+	syntactic, ok := errors.AsType[*jsontext.SyntacticError](err)
+	if ok {
 		offset = int(syntactic.ByteOffset)
 	}
 	offset = min(offset, len(clean))

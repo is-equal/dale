@@ -232,8 +232,7 @@ func TestTheGuardianKeepsANamedLockAfterItsDaleDies(t *testing.T) {
 	dir := t.TempDir()
 	kill(t, withAnswer(t, startAll(t, 1, "guarded lock", dir), "took")[0])
 	_, err := open(t, dir).Lock("database", state.Holder{})
-	var busy *state.BusyError
-	if !errors.As(err, &busy) {
+	if _, ok := errors.AsType[*state.BusyError](err); !ok {
 		t.Fatalf("the lock is open: %v", err)
 	}
 }
