@@ -198,7 +198,7 @@ test('a sign has the color of an operator only in a calculation after name = or 
       .filter(({ scopes }) => scopes.includes('keyword.operator.arithmetic.dale'))
       .map(({ text }) => text)
   for (const sign of ['+', '-', '*', '/', '%', '^']) {
-    assert.deepEqual(signs(`  next = last-one ${sign} 1`), [sign])
+    assert.deepEqual(signs(`  next = last_one ${sign} 1`), [sign])
     assert.deepEqual(signs(`  half = 8 ${sign} other`), [sign])
     assert.deepEqual(signs(`  if used ${sign} 10 > limit {`), [sign])
   }
@@ -424,6 +424,32 @@ test('prepend and append have a color only after env PATH', { skip: withoutEngin
   const scopeOf = (line, word) => tokenize(line)[0].find(({ text }) => text === word)?.scopes.at(-1)
   for (const word of ['prepend', 'append']) assert.equal(scopeOf(`env PATH ${word} "tools"`, word), 'support.function.dale')
   assert.notEqual(scopeOf('env HOME prepend "tools"', 'prepend'), 'support.function.dale')
+})
+
+test('a new name in the wrong form has the color of an error, but the name of an environment variable does not', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const wrong = (line) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => scopes.at(-1) === 'invalid.illegal.name.dale')
+      .map(({ text }) => text)
+  const lines = {
+    'task Build lock Data {': ['Build', 'Data'],
+    'function buildApi {': ['buildApi'],
+    '  param webPort: number = 3000': ['webPort'],
+    '  param web-port: number = 3000': ['web-port'],
+    '  for file-name in names {': ['file-name'],
+    '  webPort = 1': ['webPort'],
+    '  web-port = last + 1': ['web-port'],
+    '  web-port: number = 1': ['web-port'],
+    'task build-api lock my-app_db {': [],
+    '  param web_port2: number = 3000': [],
+    '  env PORT = "${port}"': [],
+    '  env TF_VAR_region: text': [],
+    '  TF_VAR_region = "us"': [],
+    '  JAVA_HOME = run java-home': [],
+    '  http_proxy = ""': [],
+  }
+  for (const [line, names] of Object.entries(lines)) assert.deepEqual(wrong(line), names, line)
 })
 
 test('lock has a color and an explanation only after the name of a task', { skip: withoutEngine }, async () => {

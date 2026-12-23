@@ -51,13 +51,21 @@
               "name": "storage.type.dale"
             },
             "2": {
-              "name": "entity.name.function.dale"
+              "patterns": [
+                {
+                  "include": "#newTask"
+                }
+              ]
             },
             "3": {
               "name": "keyword.control.dale"
             },
             "4": {
-              "name": "variable.other.enummember.dale"
+              "patterns": [
+                {
+                  "include": "#newLock"
+                }
+              ]
             }
           }
         },
@@ -68,24 +76,87 @@
               "name": "storage.type.dale"
             },
             "2": {
-              "name": "entity.name.function.dale"
+              "patterns": [
+                {
+                  "include": "#newTask"
+                }
+              ]
             }
           }
+        }
+      ]
+    },
+    "newTask": {
+      "patterns": [
+        {
+          "match": "[\\w-]*[A-Z][\\w-]*",
+          "name": "invalid.illegal.name.dale"
+        },
+        {
+          "match": "[\\w-]+",
+          "name": "entity.name.function.dale"
+        }
+      ]
+    },
+    "newLock": {
+      "patterns": [
+        {
+          "match": "[\\w-]*[A-Z][\\w-]*",
+          "name": "invalid.illegal.name.dale"
+        },
+        {
+          "match": "[\\w-]+",
+          "name": "variable.other.enummember.dale"
+        }
+      ]
+    },
+    "newValue": {
+      "patterns": [
+        {
+          "match": "[\\w-]*[A-Z-][\\w-]*",
+          "name": "invalid.illegal.name.dale"
+        },
+        {
+          "match": "\\w+",
+          "name": "variable.parameter.dale"
+        }
+      ]
+    },
+    "assigned": {
+      "comment": "NAME = value also changes an environment variable of the top, such as JAVA_HOME or TF_VAR_region, so a name with capitals first is no error here.",
+      "patterns": [
+        {
+          "match": "[a-z]\\w*[A-Z][\\w-]*|\\w+-[\\w-]*",
+          "name": "invalid.illegal.name.dale"
+        },
+        {
+          "match": "\\w+",
+          "name": "variable.parameter.dale"
         }
       ]
     },
     "param": {
       "patterns": [
         {
-          "begin": "^\\s*(param|env)\\s+([A-Za-z_][\\w-]*)\\s*(:)",
+          "begin": "^\\s*(?:(param)\\s+([A-Za-z_][\\w-]*)|(env)\\s+([A-Za-z_][\\w-]*))\\s*(:)",
           "beginCaptures": {
             "1": {
               "name": "storage.type.dale"
             },
             "2": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#newValue"
+                }
+              ]
             },
             "3": {
+              "name": "storage.type.dale"
+            },
+            "4": {
+              "name": "variable.parameter.dale"
+            },
+            "5": {
               "name": "punctuation.separator.dale"
             }
           },
@@ -325,7 +396,11 @@
               "name": "keyword.control.dale"
             },
             "2": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#newValue"
+                }
+              ]
             },
             "3": {
               "name": "keyword.control.dale"
@@ -375,7 +450,11 @@
           "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(=)\\s+(?:(\\d+)|(?!run\\s)([A-Za-z_][\\w-]*))\\s+([-+*/%^])(?=\\s)",
           "captures": {
             "1": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#assigned"
+                }
+              ]
             },
             "2": {
               "name": "keyword.operator.assignment.dale"
@@ -399,7 +478,11 @@
           "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(:)\\s*((?:list of\\s+)?(?:text|number|version|json|secret)|yes or no)\\s*(=)(?=\\s)",
           "captures": {
             "1": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#assigned"
+                }
+              ]
             },
             "2": {
               "name": "punctuation.separator.dale"
@@ -420,7 +503,11 @@
           "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
           "captures": {
             "1": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#assigned"
+                }
+              ]
             },
             "2": {
               "name": "keyword.operator.assignment.dale"

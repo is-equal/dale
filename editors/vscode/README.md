@@ -29,7 +29,7 @@ cor para dois papéis.
 | Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database`, `nil` |
 | Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` ou numa comparação |
 | Texto e padrão | `"texto"`, `"""várias linhas"""`, `/^v[0-9]+/` depois de `find`, `extract`, `matches` ou `replace` |
-| Erro | `'texto'`, porque a dale não tem aspas simples |
+| Erro | `'texto'`, porque a dale não tem aspas simples, e um nome na forma errada, como `param webPort` ou `task Build` |
 | Valor | `target`, `${target}` |
 | Valor pronto | `root`, `home`, `system_temp`, `system_cache`, `system`, `system_arch`, `args`, `output`, `exit_code` |
 | Comando de fora | `docker push --tag`, sem cor |
