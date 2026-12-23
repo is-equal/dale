@@ -29,7 +29,7 @@ cor para dois papéis.
 | Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database` |
 | Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` |
 | Valor | `target`, `${target}` |
-| Valor pronto | `root`, `system`, `args`, `output`, `exit_code` |
+| Valor pronto | `root`, `system`, `system_arch`, `args`, `output`, `exit_code` |
 | Comando de fora | `docker push --tag`, sem cor |
 
 O nome depois de `run` ou de `check` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
@@ -37,17 +37,21 @@ O nome depois de `run` ou de `check` só ganha cor se o projeto tem uma `functio
 
 As opções de uma entrada, como `staging or production`, têm cor própria. Numa pergunta, como em
 `env is production`, a palavra só ganha essa cor se está na lista da entrada. Em `system is macos`, a
-lista é `macos`, `linux` e `windows`. Sem a cor, confira se o nome está certo.
+lista é `macos`, `linux` e `windows`. Em `system_arch is amd64`, é a lista das arquiteturas. Depois de
+`system_name is`, qualquer nome ganha a cor, porque essa lista é aberta. Sem a cor, confira se o nome está certo.
 
 ## Valores prontos
 
-A dale já entrega cinco valores, e os nomes deles são reservados. Pare o mouse sobre um deles para
+A dale já entrega oito valores, e os nomes deles são reservados. Pare o mouse sobre um deles para
 ler a explicação.
 
 | Nome | O que é | Onde existe |
 |---|---|---|
 | `root` | o caminho da pasta principal do projeto | em todo lugar |
 | `system` | o sistema em que a tarefa roda: `macos`, `linux` ou `windows` | em todo lugar |
+| `system_arch` | o tipo de processador, como `amd64` ou `arm64` | em todo lugar |
+| `system_name` | o nome do sistema, como `ubuntu` ou `alpine` | em todo lugar |
+| `system_version` | a versão do sistema, como `24.04` | em todo lugar |
 | `args` | o que a pessoa escreve depois de `--` | numa tarefa ou função |
 | `output` | a resposta do comando | no bloco desse comando |
 | `exit_code` | o código de saída da tarefa, ou do comando que falhou | em `on exit`, ou em `on error` |

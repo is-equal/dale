@@ -3,6 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { test } = require('node:test')
 const editor = require('./editor')
+const { builtIns } = require('../src/built-ins')
 
 const EXAMPLES = path.join(__dirname, '../../../examples')
 
@@ -416,7 +417,7 @@ test('in the examples, each include, called task and inserted value has a destin
       if (needed) places.push([needed[1].length, needed[2]])
       for (const [start, word] of places) {
         const marked = `${line.slice(0, start)}|${line.slice(start)}`
-        const isBuiltIn = ['root', 'system', 'args', 'output', 'exit_code'].includes(word)
+        const isBuiltIn = Object.hasOwn(builtIns, word)
         const found = isBuiltIn ? await editor.hover(file, marked) : (await editor.definition(file, marked))[0]
         if (!found) missing.push(`${name}: ${line.trim()}`)
       }

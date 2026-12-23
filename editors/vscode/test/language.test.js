@@ -295,6 +295,23 @@ test('a system has the color of a choice only when dale has it', { skip: without
   assert.deepEqual(choices('  if name is linux {'), [])
 })
 
+test('an architecture has the color of a choice only when dale has it, and any name of a system has it', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const textsOf = (line, scope) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => scopes.at(-1) === scope)
+      .map(({ text }) => text)
+  const choices = (line) => textsOf(line, 'variable.other.enummember.dale')
+  assert.deepEqual(choices('  if system_arch is amd64 or system_arch is not mips64le {'), ['amd64', 'mips64le'])
+  for (const other of ['x86_64', 'aarch64', '386', 'arm']) assert.deepEqual(choices(`  if system_arch is ${other} {`), [], other)
+  assert.deepEqual(choices('  if system_name is opensuse-leap {'), ['opensuse-leap'])
+  assert.deepEqual(choices('  if system_version is "24.04" {'), [])
+  const builtIn = 'variable.other.constant.dale'
+  assert.deepEqual(textsOf('  if system_version is "24.04" {', builtIn), ['system_version'])
+  assert.deepEqual(textsOf('  if system_name is alpine {', builtIn), ['system_name'])
+  assert.deepEqual(textsOf('  system_color = 1', builtIn), [])
+})
+
 test('secret has the color of a type only after env NAME: and param name:', { skip: withoutEngine }, async () => {
   const tokenize = await createTokenizer()
   const scopeOf = (line) => tokenize(line)[0].find(({ text }) => text === 'secret')?.scopes.at(-1)

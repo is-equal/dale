@@ -575,6 +575,34 @@
           "name": "keyword.operator.assignment.dale"
         },
         {
+          "match": "(?<![\\w-])(system_arch)\\s+(is not|is)\\s+(amd64|arm64|x86|armv5|armv6|armv7|riscv64|loong64|ppc64le|ppc64|s390x|mips64le|mips64|mipsle|mips)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "variable.other.constant.dale"
+            },
+            "2": {
+              "name": "keyword.control.dale"
+            },
+            "3": {
+              "name": "variable.other.enummember.dale"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\w-])(system_name)\\s+(is not|is)\\s+(?!not\\s)([A-Za-z_][\\w-]*)",
+          "captures": {
+            "1": {
+              "name": "variable.other.constant.dale"
+            },
+            "2": {
+              "name": "keyword.control.dale"
+            },
+            "3": {
+              "name": "variable.other.enummember.dale"
+            }
+          }
+        },
+        {
           "match": "(?<![\\w-])(system)\\s+(is not|is)\\s+(macos|linux|windows)(?![\\w-])",
           "captures": {
             "1": {
@@ -616,7 +644,7 @@
     "name": {
       "patterns": [
         {
-          "match": "(?<![\\w-])(root|system|args|output|exit_code)(?![\\w-])",
+          "match": "(?<![\\w-])(root|system_arch|system_name|system_version|system|args|output|exit_code)(?![\\w-])",
           "name": "variable.other.constant.dale"
         },
         {

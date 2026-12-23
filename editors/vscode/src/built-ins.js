@@ -1,6 +1,12 @@
 const builtIns = {
   root: 'The full path of the main folder of the project.',
   system: 'The system that the task runs on: `macos`, `linux` or `windows`.',
+  system_arch:
+    'The type of processor that downloads and builds ask for, such as `amd64` or `arm64`. On a Mac with an Apple chip it is `arm64`, also when dale runs under Rosetta.',
+  system_name:
+    'The name of the system, such as `ubuntu`, `debian` or `alpine` on Linux. On the others, `macos` or `windows`.',
+  system_version:
+    'The version of the system, as a text, such as `24.04`, `15.2` or `10.0.26100`. It is empty on a Linux without versions.',
   args: 'The list of what the person types after `--`. In a function, what comes after `--` in the `run` that calls it.',
   output: 'The answer of the command. It exists only inside the block of that command.',
   exit_code:
