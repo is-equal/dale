@@ -22,7 +22,8 @@ import (
 )
 
 const (
-	interruptedCode = 130
+	// ctrlCCode is what a program that stops by Ctrl-C gives, as a shell does.
+	ctrlCCode = 130
 	// endGrace is how long a program that a task left behind has to stop.
 	endGrace = 5 * time.Second
 )
@@ -31,6 +32,12 @@ const (
 type History interface {
 	Forecast(state.Key) state.Forecast
 	Record(state.Key, state.Run) error
+}
+
+// Stop is what stops dale before its end.
+type Stop struct {
+	Name string // for the result, such as Ctrl-C
+	Code int    // the exit code of dale
 }
 
 // Options is what a run needs from outside.
@@ -42,8 +49,8 @@ type Options struct {
 	History  History // nil: nothing is kept
 	// Interrupted closes at the first Ctrl-C, or at another signal that stops dale.
 	Interrupted <-chan struct{}
-	// StoppedBy names what closed Interrupted, such as Ctrl-C.
-	StoppedBy func() string
+	// StoppedBy tells what closed Interrupted.
+	StoppedBy func() Stop
 	// Pressed gets a value at each Ctrl-C.
 	Pressed <-chan struct{}
 	// Settle waits until dale read the Ctrl-C that a program of the terminal got at the same time.
@@ -83,7 +90,7 @@ func Run(o Options) int {
 	}
 	r.schedule()
 
-	stop := context.AfterFunc(untilClosed(o.Interrupted), func() { r.halt(interruptedCode) })
+	stop := context.AfterFunc(untilClosed(o.Interrupted), func() { r.halt(o.StoppedBy().Code) })
 	defer stop()
 	ended := make(chan struct{})
 	defer close(ended)
@@ -94,7 +101,7 @@ func Run(o Options) int {
 		r.tasks[t].skip()
 	}
 	if r.interrupted() {
-		return interruptedCode
+		return r.StoppedBy().Code
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -174,7 +181,7 @@ func (r *runner) prepare() (code int, ready bool) {
 	for _, t := range r.Plan.Tasks {
 		questions, err := r.tasks[t].prelude()
 		if errors.Is(err, errInterrupted) {
-			return interruptedCode, false
+			return r.StoppedBy().Code, false
 		}
 		if f := asFailure(err); f != nil {
 			r.Screen.Error(f.text())
@@ -205,7 +212,7 @@ func (r *runner) ask(asked []question) (code int, ready bool) {
 		return d.Code, false
 	}
 	if r.interrupted() {
-		return interruptedCode, false
+		return r.StoppedBy().Code, false
 	}
 	if answer == "y" || answer == "Y" || answer == "yes" {
 		return 0, true

@@ -12,6 +12,7 @@ import (
 
 	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/proc"
+	"github.com/is-equal/dale/internal/run"
 	"github.com/is-equal/dale/internal/screen"
 )
 
@@ -119,20 +120,21 @@ func watchSignals(programs *proc.Programs, view screen.Screen) *signals {
 	return s
 }
 
-func (s *signals) stoppedBy() string {
+func (s *signals) stoppedBy() run.Stop {
+	ctrlC := run.Stop{Name: "Ctrl-C", Code: 130}
 	select {
 	case <-s.interrupted:
 	default:
-		return "Ctrl-C" // a program with the keyboard got it, and dale did not
+		return ctrlC // a program with the keyboard got it, and dale did not
 	}
 	switch {
 	case s.first == os.Interrupt:
-		return "Ctrl-C"
+		return ctrlC
 	case s.first == syscall.SIGHUP:
-		return "SIGHUP"
+		return run.Stop{Name: "SIGHUP", Code: 128 + int(syscall.SIGHUP)}
 	case runtime.GOOS == "windows":
 		// Go makes a SIGTERM of a closed window, a log off and a shutdown.
-		return "Windows"
+		return run.Stop{Name: "Windows", Code: ctrlC.Code}
 	}
-	return "SIGTERM"
+	return run.Stop{Name: "SIGTERM", Code: 128 + int(syscall.SIGTERM)}
 }

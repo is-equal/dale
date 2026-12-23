@@ -15,6 +15,7 @@ import (
 	"github.com/is-equal/dale/internal/check"
 	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/eval"
+	"github.com/is-equal/dale/internal/lang"
 	"github.com/is-equal/dale/internal/plan"
 	"github.com/is-equal/dale/internal/proc"
 	"github.com/is-equal/dale/internal/screen"
@@ -266,7 +267,7 @@ func (s *scope) launch(i invocation, name string, input io.Reader, c proc.Comman
 	if w.tooBig {
 		d := diag.New(diag.TooBig, i.at)
 		d.Message = "the output of " + name + " is too big"
-		return value.Value{}, s.commandFailure(i, d.Because("a name keeps up to 16 MB, and stdout file takes any size"))
+		return value.Value{}, s.commandFailure(i, d.Because(lang.Advice("a name keeps up to 16 MB, and stdout file takes any size", lang.StdoutFile)))
 	}
 	output := w.output(s, i)
 	if exit.Code != 0 {
@@ -292,7 +293,7 @@ func (s *scope) wasInterrupted(exit proc.Exit, isDirect bool) bool {
 	s.task.r.Settle()
 	var wait time.Duration
 	switch {
-	case exit.Interrupted || exit.Code == interruptedCode:
+	case exit.Interrupted || exit.Code == ctrlCCode:
 		wait = time.Second
 	case exit.Code != 0:
 		wait = 50 * time.Millisecond

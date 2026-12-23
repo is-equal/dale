@@ -84,7 +84,7 @@ plain  = any character except space, '"', "'", "$", "\" and  | & ; < > * ? ` { }
 1. As palavras acabam no fim da linha ou num `{` sozinho no fim dela. Esse `{` abre o bloco.
 2. Partes coladas formam um argumento só: `--name="Ana Lima"`, `${registry}/app:"x y"`.
 3. `value` nunca se divide. O argumento fica inteiro, mesmo com espaço, aspas ou `;` no valor.
-4. `${lista...}` ocupa o argumento inteiro e vira um argumento por item. Uma lista vazia não vira nenhum. `nome=${lista...}` só vale na chamada de uma função ou de um `needs`.
+4. `${lista...}` ocupa o argumento inteiro e vira um argumento por item. Uma lista vazia não vira nenhum. `nome=${lista...}` só vale na chamada de uma função ou de um `needs`. Num programa, é erro [whole-argument].
 5. `| & ; < > * ?`, crase, `{` e `}` sem aspas são erro [shell-sign]. `?` é erro também numa URL: use aspas.
 6. `\` no meio de uma palavra é erro.
 7. `--` é uma palavra comum. Na chamada de uma função, ele separa os parâmetros do `@args` dela. Num programa, a dale o passa adiante.
@@ -592,7 +592,7 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 5. Os programas do `on exit` rodam sem teclado e não recebem o Ctrl-C, porque uma limpeza cortada deixa coisas para trás. Um Ctrl-C durante ela só mostra como forçar o fim: `On exit: running, press Ctrl-C three times quickly to stop it`.
 6. Três Ctrl-C rápidos encerram tudo na hora, também a limpeza. O resultado diz `On exit: not run`, ou `On exit: stopped` se ela já tinha começado.
 7. O código é 130.
-8. `SIGTERM` e `SIGHUP` param a dale do mesmo jeito. O resultado diz o que a parou: `by Ctrl-C`, `by SIGTERM` ou `by SIGHUP`, e no Windows `by Windows`, para uma janela fechada ou o fim da sessão.
+8. `SIGTERM` e `SIGHUP` param a dale do mesmo jeito, com os códigos 143 e 129, porque um shell também dá 128 + o número do sinal. No Windows, o código é sempre 130, porque lá não há sinais. O resultado diz o que a parou: `by Ctrl-C`, `by SIGTERM` ou `by SIGHUP`, e no Windows `by Windows`, para uma janela fechada ou o fim da sessão.
 
 ### 3.11 Código de saída
 
@@ -603,7 +603,7 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 | 1 | `fail`; resposta que não é sim; `timeout` de `run` ou `check`; programa do `spawn` que terminou com 0 na espera; `--fmt --check` com arquivo fora do formato |
 | 2 | erro da dale: arquivo inválido, chamada errada, ambiente, programa que falta antes de começar, arquivo que não existe, valor que não serve |
 | 127 | um programa que falta, descoberto no meio da tarefa. É o número que o Bash usa |
-| 128 + N | um sinal encerrou o programa |
+| 128 + N | um sinal encerrou o programa, ou a dale: 143 é `SIGTERM` e 129 é `SIGHUP` |
 | 130 | Ctrl-C |
 
 Em `on exit`, `@exit_code` é este número. Em `on error`, é o do comando.

@@ -150,7 +150,7 @@ func (k *task) finish(failed, stopped bool) {
 		v.End, v.Failing, v.Item, v.Step = end, false, screen.Item{}, screen.Step{}
 		switch {
 		case stopped:
-			v.State, v.Cause = screen.Stopped, "by "+k.r.StoppedBy()
+			v.State, v.Cause = screen.Stopped, "by "+k.r.StoppedBy().Name
 		case failed:
 			v.State = screen.Failed
 		default:
