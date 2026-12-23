@@ -826,6 +826,23 @@ The token does not appear in the command. [`stdin`](/reference/stdin/)
 <Equal>
 
 ```bash
+# helm template my-app | ./apply.sh
+kubectl apply --filename -
+```
+
+```dale fragment
+run kubectl apply --filename - {
+  stdin @pipe
+}
+```
+
+It holds what comes from `helm template my-app | dale apply`. [`@pipe`](/reference/pipe/)
+
+</Equal>
+
+<Equal>
+
+```bash
 if [ "$failures" -gt 3 ]; then
 ```
 

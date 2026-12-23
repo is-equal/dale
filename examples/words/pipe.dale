@@ -1,0 +1,20 @@
+# Holds what another program or a file gives to dale, as in helm template my-app
+# | dale apply.
+
+task apply {
+  run kubectl apply --filename - {
+    stdin @pipe
+  }
+}
+
+task restore {
+  run docker compose exec -T db psql --username app {
+    stdin @pipe
+  }
+}
+
+task publish {
+  token: secret = @pipe
+  env NODE_AUTH_TOKEN = "${token}"
+  run npm publish
+}

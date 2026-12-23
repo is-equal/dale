@@ -220,6 +220,8 @@ $ dale e2e -- --grep login
 e2e   done   12s
 ```
 
+Lo que otro programa le entrega a dale con un `|`, o un archivo con un `<`, va a [`@pipe`](/es/reference/pipe/). Si ninguna tarea de la llamada lo usa, dale da una advertencia.
+
 Si la tarea no usa `@args`, escribir algo después de `--` es un error.
 
 ## A dónde va la salida

@@ -168,6 +168,10 @@ task restore {
 
 dale sends the file as it is, also when it is large. If the file does not exist, the task stops with an error. When the path is known from the start, dale looks for the file before the first step and before the question of a [`confirm`](/reference/confirm/).
 
+## What came to dale
+
+`stdin @pipe` gives the program what came to dale through a pipe, as in `helm template my-app | dale apply`. See [`@pipe`](/reference/pipe/).
+
 ## Keep the answer
 
 ```dale fragment

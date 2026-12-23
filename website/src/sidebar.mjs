@@ -34,6 +34,7 @@ export const wordGroups = [
   group('Run programs', 'Rodar programas', 'Ejecutar programas', [
     'reference/run',
     'reference/stdin',
+    'reference/pipe',
     'reference/stdout-file',
     'reference/output',
     'reference/value',

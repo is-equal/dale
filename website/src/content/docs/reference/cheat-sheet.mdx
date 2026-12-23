@@ -95,6 +95,7 @@ task publish {
 | `/pattern/` | A pattern, or regex, after `extract`, `find`, `matches` and `replace`. The letters `g`, `i`, `m` and `s` go after it, as in `/error/i`. |
 | `${name}` | A value, in a command, a text or a pattern. `\${name}` stays as it is. |
 | `@root`, `@args` | [A value that comes from dale](/built-in-values/). In a text or a command: `${@root}`. |
+| `@pipe` | [What came to dale through a pipe](/reference/pipe/), as in `stdin @pipe`. |
 | `${list...}` | Each item of a list as a separate argument. |
 | `["a", "b"]` | A list. `[]` is an empty one. |
 | `{ }` | A block of steps, or the details of a command. |

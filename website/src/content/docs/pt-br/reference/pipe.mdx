@@ -1,0 +1,207 @@
+---
+title: "@pipe"
+description: "É o que outro programa ou um arquivo entrega à dale, como em `helm template my-app | dale apply`."
+rules:
+  - 'Vai em `stdin`, ou ganha um nome com `=`. Um nome vale em todos os outros lugares.'
+  - 'Com `stdin`, o programa recebe o conteúdo como ele é, de qualquer tamanho, mesmo que não seja texto.'
+  - 'Com um nome, é um texto em UTF-8 de até 16 MB, sem a última quebra de linha. Um tipo antes do `=` lê o valor, como em `token: secret = @pipe`.'
+  - 'Uma chamada só lê uma vez. Um segundo lugar, um `for` ou um `check` é erro.'
+  - 'Se uma tarefa lê e nada vem, a dale para antes do primeiro programa. Um pipe vazio é um texto vazio.'
+  - '`--check` e `--dry-run` nunca leem.'
+aliases: ["pipe", "|", "<", "stdin", "/dev/stdin", "entrada padrão", "cat -", "read", "cano", "redirecionar"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task apply {
+  run kubectl apply --filename - {
+    stdin @pipe
+  }
+}
+```
+
+- **1** Define a tarefa `apply`.
+- **2** Chama `kubectl` para aplicar uma mudança. O `-` faz ele ler a entrada.
+- **3** Entrega o que chegou à dale pelo pipe.
+
+</LineByLine>
+
+O `helm template` escreve os arquivos do cluster. O `|` do terminal os entrega à dale, e `@pipe` os entrega ao `kubectl`.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ helm template my-app | dale apply
+
+deployment.apps/my-app configured
+apply   done   1.8s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale apply
+
+error: apply needs something through a pipe
+  did you mean: some-program | dale apply
+```
+
+Ninguém deu uma entrada, então nada rodou.
+
+</Column>
+</Columns>
+
+O `-` é do `kubectl`, e não da dale. Cada programa tem o seu jeito de ler a entrada: veja [para quais programas o `stdin` serve](/pt-br/reference/stdin/#para-quais-programas-serve).
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+task show {
+  print "Received ${@pipe}"
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+task show {
+  content = @pipe
+  print "Received ${content}"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:19  error: @pipe needs a name
+
+    print "Received ${@pipe}"
+                    ^^^^^^^^
+  Cause: its content comes only once, and a name keeps it
+  did you mean: content = @pipe
+```
+
+Um nome guarda o conteúdo, e aí você pode usá-lo muitas vezes: num texto, num `if` ou num comando.
+
+## Restaurar um backup
+
+<LineByLine>
+
+```dale
+task restore {
+  run docker compose exec -T db psql --username app {
+    stdin @pipe
+  }
+}
+```
+
+- **1** Define a tarefa `restore`.
+- **2** Chama `psql` no contêiner `db`.
+- **3** Entrega o que chegou à dale.
+
+</LineByLine>
+
+```terminal
+$ dale restore < backup.sql
+```
+
+A pessoa escolhe o arquivo, e ele vai direto para o `psql`, então o tamanho não importa. Se o arquivo é sempre o mesmo, [`stdin file`](/pt-br/reference/stdin/#um-arquivo) é mais simples.
+
+## Um segredo do gerenciador de senhas
+
+<LineByLine>
+
+```dale
+task publish {
+  token: secret = @pipe
+  env NODE_AUTH_TOKEN = "${token}"
+  run npm publish
+}
+```
+
+- **1** Define a tarefa `publish`.
+- **2** Guarda o conteúdo em `token`, como um segredo.
+- **3** Os próximos programas recebem `NODE_AUTH_TOKEN` com o token.
+- **4** Chama `npm` para publicar o pacote.
+
+</LineByLine>
+
+```terminal
+$ op read op://team/npm/token | dale publish
+```
+
+O token não fica no histórico do terminal, e a dale nunca o mostra nas mensagens dela.
+
+## Com uma pergunta
+
+Um [`confirm`](/pt-br/reference/confirm/) nunca lê a resposta do pipe. A pessoa responde no terminal, como sempre. Sem um terminal, a chamada precisa de `--confirm`:
+
+```terminal
+$ helm template my-app | dale deploy --confirm
+```
+
+## Quando uma tarefa não usa
+
+Nenhum programa recebe o pipe sozinho. Se algo chegou e nenhuma tarefa da chamada usou, a dale dá um aviso no fim. O código de saída continua o mesmo.
+
+```terminal
+$ helm template my-app | dale test
+
+warning: test did not use what came through the pipe
+  did you mean: stdin @pipe, in the block of a run
+test   done   3.2s
+```
+
+Uma tarefa que o git chama de um hook não recebe esse aviso, porque o próprio git escreve para alguns hooks.
+
+Um laço do shell que lê um arquivo não precisa de nada especial, e não recebe o aviso:
+
+```bash
+while read -r app; do dale lint --app="$app"; done < apps.txt
+```
+
+Num laço que lê um pipe, o resto da lista também chega à dale. Dê a ela uma entrada vazia:
+
+```bash
+ls apps | while read -r app; do dale lint --app="$app" < /dev/null; done
+```
+
+## No cmd e no PowerShell
+
+O `|` funciona nos dois. Para um arquivo, o cmd também tem o `<`, e o PowerShell não:
+
+```terminal
+$ Get-Content -Raw backup.sql | dale restore
+```
+
+O PowerShell lê o arquivo como texto. Para um arquivo que não é texto, como um backup comprimido, chame `cmd /c "dale restore < backup.dump"`.
+
+## Não confunda
+
+[`@args`](/pt-br/reference/args/) são as palavras depois de `--`, que a pessoa digita. [`stdin`](/pt-br/reference/stdin/) é o passo que dá um valor a um programa, e `@pipe` é um dos valores que ele aceita.
+
+## Quando não usar
+
+Quando a própria tarefa pode chamar o programa que cria o conteúdo. `manifest = run helm template my-app` guarda a saída, e a pessoa não precisa de um pipe. Veja [`run`](/pt-br/reference/run/#guardar-a-saída).
+
+## Equivalente em Bash
+
+```bash
+kubectl apply --filename -
+```
+
+Num script em Bash, o primeiro programa que lê a entrada fica com o conteúdo, mesmo quando não é o que você quer.

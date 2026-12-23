@@ -159,6 +159,10 @@ task restore {
 
 A dale envia o arquivo como ele é, mesmo que seja grande. Se o arquivo não existe, a tarefa para com um erro. Quando o caminho é conhecido desde o começo, a dale procura o arquivo antes do primeiro passo e antes da pergunta de um [`confirm`](/pt-br/reference/confirm/).
 
+## O que chegou à dale
+
+`stdin @pipe` entrega ao programa o que chegou à dale por um pipe, como em `helm template my-app | dale apply`. Veja [`@pipe`](/pt-br/reference/pipe/).
+
 ## Guardar a resposta
 
 ```dale fragment

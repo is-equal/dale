@@ -16,6 +16,7 @@ What begins with `@` comes from dale. You only use it, and no parameter or value
 - [`@system_version`](/reference/system-version/): The version of the system, such as `24.04`. It exists everywhere.
 - [`@args`](/reference/args/): What the person types after `--`. It exists in a task or a function.
 - [`@output`](/reference/output/): The standard output of a command. It exists only in the block of that command.
+- [`@pipe`](/reference/pipe/): What another program or a file gives to dale. It exists in a task or a function.
 - [`@exit_code`](/reference/exit-code/): The exit code of the task, in `on exit`, or of the command that failed, in `on error`.
 
 In a text or a command, the name goes inside `${ }`. In the other places, it goes alone, as in `if @system is macos {`:
