@@ -69,7 +69,7 @@ func TestEachMistakeHasItsErrorAtTheWrongPiece(t *testing.T) {
 		{diag.NeedsFamily, "a = \"xyz\"\n  if «a» contains \"y\" {", `text a contains "y"`},
 		{diag.LockQuotes, "task a lock «\"db\"» {\n  run b\n}", ""},
 		{diag.ProgramQuotes, `if program «"docker"» exists {`, "program docker exists"},
-		{diag.ChoiceQuotes, "task a {\n  param env: «\"staging\" or \"production\"»\n  print env\n}", "staging or production"},
+		{diag.ChoiceQuotes, "task a {\n  param to: «\"staging\" or \"production\"»\n  print to\n}", "staging or production"},
 		{diag.JSONColon, "x = json {\n    text«:» \"a\"\n  }", ""},
 		{diag.Comma, "task a {\n  needs lint«,» test\n}", ""},
 		{diag.Parentheses, "if fast and staging «or» force {", ""},
@@ -93,7 +93,14 @@ func TestEachMistakeHasItsErrorAtTheWrongPiece(t *testing.T) {
 		{diag.NoTimeout, "«check» curl a", ""},
 		{diag.NoStdinHere, "x = run a {\n    «stdin» \"b\"\n  }", ""},
 		{diag.StdoutForm, "run a {\n    «stdout» \"b.sql\"\n  }", "stdout file \"b.sql\""},
-		{diag.Reserved, "«is» = 1", ""},
+		{diag.Reserved, "«is» = 1", "my_is"},
+		{diag.Reserved, "top:«version» = \"1\"", "app_version"},
+		{diag.Reserved, "task a {\n  param «env»: staging or production\n  run b ${env}\n}", "target"},
+		{diag.Reserved, "task a {\n  for «file» in files {\n    run b ${file}\n  }\n}", "path"},
+		{diag.Reserved, "task a {\n  «file»: text = \"b\"\n  run c ${file}\n}\ntask d {\n  path = \"e\"\n  run f ${path}\n}", "my_file"},
+		{diag.Reserved, "«spawn» = \"a\"", "my_spawn"},
+		{diag.Reserved, "task «parallel» {\n  run a\n}", ""},
+		{diag.NotExpected, "run a {\n    timeout «=» 10s\n  }", ""},
 		{diag.NoType, "task a {\n  param copies «=» 2\n  print copies\n}", ""},
 		{diag.ListNoType, "task a {\n  param b: «list»\n  print b\n}", ""},
 		{diag.WholeArgument, "run a \"«${apps...}»\"", ""},
@@ -106,7 +113,7 @@ func TestEachMistakeHasItsErrorAtTheWrongPiece(t *testing.T) {
 		{diag.HiddenSign, "print«\u00a0»\"a\"", ""},
 		{diag.HiddenSign, "run a«\u200b» b", ""},
 		{diag.NoUnit, "run a {\n    timeout «10»\n  }", "10s"},
-		{diag.ChoiceComma, "task a {\n  param env: «dev, stg» \n  print env\n}", "dev or stg"},
+		{diag.ChoiceComma, "task a {\n  param to: «dev, stg» \n  print to\n}", "dev or stg"},
 		{diag.NotInLanguage, "if x is \"a\" {\n    run b\n  } «elif» x is \"b\" {", "else if"},
 		{diag.NotInLanguage, `«let» a = "x"`, `a = "x"`},
 		{diag.NotInLanguage, "«//» hi", "# hi"},
@@ -142,6 +149,15 @@ func TestEachMistakeHasItsErrorAtTheWrongPiece(t *testing.T) {
 				t.Errorf("got %s, want %s with %q at %v\n%s", got[0].ID, test.id, test.suggestion, at, got[0].Text(source))
 			}
 		})
+	}
+}
+
+func TestALineWithAMistakeAndAWordOfALaterVersionHasOneError(t *testing.T) {
+	for _, step := range []string{"file ${x} delete", "if nil {\n    run a\n  }"} {
+		source := "task t {\n  " + step + "\n}\n"
+		if _, found := Parse("tasks.dale", source); len(found) != 1 {
+			t.Errorf("%d errors\n%s", len(found), texts(found, source))
+		}
 	}
 }
 

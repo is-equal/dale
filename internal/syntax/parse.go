@@ -23,11 +23,46 @@ func Parse(path, source string) (*File, []diag.Diagnostic) {
 		p.readStatement(func() { p.readTop(file) })
 	}
 	p.reportShellNames()
+	p.suggestFreeNames()
+	p.dropLaterForms()
 	file.Comments = p.comments
 	slices.SortStableFunc(p.diagnostics, func(a, b diag.Diagnostic) int {
 		return cmp.Or(a.Place.Line-b.Place.Line, a.Place.Column-b.Place.Column)
 	})
 	return file, p.diagnostics
+}
+
+// dropLaterForms leaves only the mistake in a line that also has a form of a later version.
+func (p *parser) dropLaterForms() {
+	wrong := map[int]bool{}
+	for _, d := range p.diagnostics {
+		wrong[d.Place.Line] = wrong[d.Place.Line] || d.ID != diag.TooEarly
+	}
+	p.diagnostics = slices.DeleteFunc(p.diagnostics, func(d diag.Diagnostic) bool {
+		return d.ID == diag.TooEarly && wrong[d.Place.Line]
+	})
+}
+
+// suggestFreeNames completes the errors of reserved words, because only the end of the file tells which names it has.
+func (p *parser) suggestFreeNames() {
+	isTaken := func(name string) bool {
+		for _, names := range p.names {
+			if names[name] != 0 {
+				return true
+			}
+		}
+		return false
+	}
+	for i, d := range p.diagnostics {
+		if d.ID != diag.Reserved {
+			continue
+		}
+		from := p.posOf(d.Place)
+		// The error of a task called parallel is about the name of a task, and not of a value.
+		if word := p.raw(from, from+d.Place.Width); lang.IsReserved(word) {
+			p.diagnostics[i] = d.Suggest(lang.FreeName(word, isTaken))
+		}
+	}
 }
 
 func (p *parser) reportShellNames() {
@@ -259,6 +294,7 @@ func (p *parser) readParam() *Param {
 	}
 	p.next()
 	param := &Param{Node: p.node(keyword.from, t.to), Name: p.nameOf(t)}
+	p.refuseReserved(t)
 	param.Type, param.Default = p.readDeclaration(t, "a type or the choices come after :, as in param "+t.text+": text")
 	return param
 }
