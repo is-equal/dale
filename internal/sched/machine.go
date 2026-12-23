@@ -6,6 +6,15 @@ import "time"
 // With an error, the time and the cores of the snapshot are still right.
 type Machine interface{ Read() (Snapshot, error) }
 
+// Fixed is a computer that a test chooses, so that its result does not depend on the real one.
+type Fixed Snapshot
+
+func (f Fixed) Read() (Snapshot, error) {
+	m := Snapshot(f)
+	m.Now = time.Now()
+	return m, nil
+}
+
 // recent stays true until calm has passed since the last alarm.
 type recent struct{ last time.Time }
 

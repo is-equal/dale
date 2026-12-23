@@ -71,7 +71,7 @@ func TestTheExamplesOfTheSiteRunAsThePagesShow(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		r.dale += ".exe"
 	}
-	build := exec.Command("go", "build", "-o", r.dale, "./cmd/dale")
+	build := exec.Command("go", "build", "-tags", "sitetest", "-o", r.dale, "./cmd/dale")
 	build.Dir = repository
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("go build ./cmd/dale: %v\n%s", err, output)
@@ -262,7 +262,7 @@ func (r *runner) compare(one shown, from source, guess string) (result status, d
 	if err != nil {
 		return failed, err.Error(), 0
 	}
-	want := normalPage(one.output)
+	want := normalPage(onThisComputer(code, one.output))
 	next, how := sessionFor(one, code, w, at)
 	next.program, next.dir, next.env = r.dale, project, append(env, next.env...)
 	done, err := runSession(next)
@@ -435,7 +435,7 @@ func (r *runner) includedFile(name string) (string, bool) {
 func runAll(all []example) []outcome {
 	outcomes := make([]outcome, len(all))
 	var wait sync.WaitGroup
-	free := make(chan struct{}, runtime.NumCPU())
+	free := make(chan struct{}, runtime.GOMAXPROCS(0))
 	for i, one := range all {
 		free <- struct{}{}
 		wait.Go(func() {

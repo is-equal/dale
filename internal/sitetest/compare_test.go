@@ -2,6 +2,7 @@ package sitetest
 
 import (
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,6 +21,35 @@ var (
 	filePlace   = regexp.MustCompile(`^(tasks\.dale):([0-9]+):`)
 	ansiControl = regexp.MustCompile(`\x1b\[[0-9;?]*[a-zA-Z]`)
 )
+
+// onThisComputer puts the system and the processor of this computer in each text of the code
+// that shows them, because a page can only show one computer.
+func onThisComputer(code string, output []string) []string {
+	here := map[string]string{"@system": runtime.GOOS, "@system_arch": runtime.GOARCH}
+	if runtime.GOOS == "darwin" {
+		here["@system"] = "macos"
+	}
+	lines := slices.Clone(output)
+	for _, template := range printed.FindAllStringSubmatch(code, -1) {
+		quoted := regexp.QuoteMeta(template[1])
+		names := hole.FindAllStringSubmatch(quoted, -1)
+		pattern := regexp.MustCompile("^" + hole.ReplaceAllString(quoted, "(.*?)") + "$")
+		for i, line := range lines {
+			found := pattern.FindStringSubmatchIndex(line)
+			if found == nil {
+				continue
+			}
+			// From the last to the first, so that the places of the earlier ones stay right.
+			for j, name := range slices.Backward(names) {
+				if value, isOfComputer := here[name[1]]; isOfComputer {
+					line = line[:found[2*j+2]] + value + line[found[2*j+3]:]
+				}
+			}
+			lines[i] = line
+		}
+	}
+	return lines
+}
 
 // normalPage makes the text of a page comparable with the text of a run.
 func normalPage(lines []string) []string {

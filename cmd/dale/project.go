@@ -204,12 +204,14 @@ func isGitHook() bool {
 	return prefix || folder
 }
 
+var newMachine = sched.NewMachine
+
 func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool) int {
 	programs := proc.New(proc.Options{})
 	signals := watchSignals(programs, view)
 	defer signals.stop()
 
-	machine := sched.NewMachine(time.Now)
+	machine := newMachine(time.Now)
 	gate := &run.Gate{
 		Machine: machine, Now: time.Now, Blind: func() { view.Note(diag.New(diag.WarnMeasure, diag.Place{}).Text("")) },
 		Policy: sched.Policy{Off: off, Nested: os.Getenv(run.ParentVar) != ""},
