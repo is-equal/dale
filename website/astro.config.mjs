@@ -8,7 +8,7 @@ import { sidebar } from './src/sidebar.mjs'
 // A link preview needs the whole address.
 const preview = `${site}${base}/preview.png`
 
-const letters = { provider: fontProviders.google(), subsets: ['latin', 'latin-ext'] }
+const letters = { provider: fontProviders.google(), subsets: ['latin', 'latin-ext'], styles: ['normal'] }
 
 export default defineConfig({
   site,
