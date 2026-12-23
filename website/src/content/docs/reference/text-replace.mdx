@@ -93,7 +93,7 @@ tasks.dale:2:1  error: the result of text replace is not used
 
   text config replace "v1" with "v2"
   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  Cause: text replace gives back a new text, and it needs a name
+  Cause: text replace gives back a value, and no name keeps it
 ```
 
 `text replace` does not change `config`. It gives back a new text. You can give it a new name, or the same one: `config = text config replace …`.

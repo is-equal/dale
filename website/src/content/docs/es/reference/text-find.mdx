@@ -86,7 +86,7 @@ tasks.dale:1:23  error: | is not part of the language
 
   run git log --oneline | grep fix
                         ^
-  Cause: run starts one program, and its output goes to a value
+  Cause: run starts one program. Keep its output with name = run …, and give it to another one with stdin name
 ```
 
 Cada `run` llama a un solo programa. La salida pasa a ser un valor, y `text find` busca en él. Tampoco existen `>` y `>>`: usa `file write` y `file append`.

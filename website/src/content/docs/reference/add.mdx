@@ -76,6 +76,7 @@ The program `docker` failed, and the task stopped there. The program's output sa
 <Column title="This does not work">
 
 ```dale fragment
+pieces = ["build"]
 pieces = pieces + "--no-cache"
 ```
 
@@ -83,6 +84,7 @@ pieces = pieces + "--no-cache"
 <Column title="This works">
 
 ```dale fragment
+pieces = ["build"]
 list pieces add "--no-cache"
 ```
 
@@ -90,11 +92,11 @@ list pieces add "--no-cache"
 </Columns>
 
 ```terminal
-tasks.dale:1:10  error: pieces is a list
+tasks.dale:2:17  error: + is not expected here
 
   pieces = pieces + "--no-cache"
-           ^^^^^^
-  Cause: + takes two numbers, and a list grows with list … add
+                  ^
+  Cause: a + does not join lists. A list gets an item with list name add
 ```
 
 `+` is only for [calculations](/reference/math/). To add one more item, use `list`, the name of the list and `add`.

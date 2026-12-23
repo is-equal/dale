@@ -73,11 +73,12 @@ if @system_version is 24.04 {
 </Columns>
 
 ```terminal
-tasks.dale:1:23  error: @system_version is a version, not text
+tasks.dale:1:23  error: @system_version is a version, and "24.04" is a text
 
   if @system_version is "24.04" {
                         ^^^^^^^
   Cause: a version has no quotes: 24.04
+  did you mean: 24.04
 ```
 
 O tipo é [`version`](/pt-br/reference/version/), e uma versão vai sem aspas.

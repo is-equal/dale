@@ -85,11 +85,11 @@ work = folder temporary
 </Columns>
 
 ```terminal
-tasks.dale:1:1  error: the folder goes nowhere
+tasks.dale:1:1  error: the result of folder temporary is not used
 
   folder temporary
   ^^^^^^^^^^^^^^^^
-  Cause: folder temporary gives a path, and nothing keeps it
+  Cause: folder temporary gives back a value, and no name keeps it
 ```
 
 Without a name, no step can find the folder.

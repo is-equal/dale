@@ -71,6 +71,7 @@ tasks.dale:1:20  error: @system_arch is never x86_64
   if @system_arch is x86_64 {
                      ^^^^^^
   Cause: dale calls it amd64
+  did you mean: amd64
 ```
 
 The same processor has several names. dale uses one for each, and the error says which.

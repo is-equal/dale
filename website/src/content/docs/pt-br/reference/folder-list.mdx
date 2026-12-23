@@ -78,11 +78,11 @@ backups = folder "backups" list
 </Columns>
 
 ```terminal
-tasks.dale:1:1  error: the list goes nowhere
+tasks.dale:1:1  error: the result of folder list is not used
 
   folder "backups" list
-  ^^^^^^
-  Cause: list gives a value, and no name keeps it
+  ^^^^^^^^^^^^^^^^^^^^^
+  Cause: folder list gives back a value, and no name keeps it
 ```
 
 A lista é um valor. Dê um nome a ela.
