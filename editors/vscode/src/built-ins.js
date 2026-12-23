@@ -12,6 +12,8 @@ const builtIns = {
     'The version of the system, such as `24.04`, `15.2` or `10.0.26100`. It is `nil` on a Linux without versions.',
   '@args': 'The list of what the person types after `--`. In a function, what comes after `--` in the `run` that calls it.',
   '@output': 'The answer of the command. It exists only inside the block of that command.',
+  '@pipe':
+    'What another program or a file gives to dale, as in `helm template my-app | dale apply`. It goes in `stdin`, or it gets a name with `=`, because its content comes only once.',
   '@exit_code':
     'Inside `on error`, the exit code of the command that failed. A missing program gives 127. Inside `on exit`, the code that the task ends with: 0 is success, 1 is a `fail`, 2 is an error of dale and 130 is Ctrl-C. If a command stopped the task, it is the code of that command.',
 }

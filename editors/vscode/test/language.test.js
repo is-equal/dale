@@ -422,6 +422,8 @@ test('an @ has the color of a value of dale only where a value goes', { skip: wi
     '  files = folder @root list': ['@root'],
     '  in @root run ls': ['@root'],
     '  run npm test ${@args...}': ['@args'],
+    '    stdin @pipe': ['@pipe'],
+    '  token: secret = @pipe': ['@pipe'],
     '  param dir: text = @root': ['@root'],
     '  run npm install @scope/pkg user@host': [],
     '  run curl --data @-': [],

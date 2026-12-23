@@ -154,6 +154,15 @@
     ],
     "description": "Gives a value to the input of a program"
   },
+  "stdin @pipe": {
+    "prefix": "stdin @pipe",
+    "description": "Gives a program what came to dale through a pipe",
+    "body": [
+      "run ${1:kubectl apply --filename -} {",
+      "  stdin @pipe",
+      "}"
+    ]
+  },
   "stdout file": {
     "prefix": "stdout file",
     "description": "Writes the output of a program to a file",

@@ -59,6 +59,7 @@ pronto para ler a explicação.
 | `@system_version` | a versão do sistema, como `24.04` | em todo lugar |
 | `@args` | o que a pessoa escreve depois de `--` | numa tarefa ou função |
 | `@output` | a resposta do comando | no bloco desse comando |
+| `@pipe` | o que outro programa ou um arquivo entrega à dale | em `stdin` ou depois de `nome =`, numa tarefa ou função |
 | `@exit_code` | o código de saída da tarefa, ou do comando que falhou | em `on exit`, ou em `on error` |
 
 ## Completar palavras
