@@ -262,7 +262,6 @@ task start {
 }
 
 func TestASecretReachesTheProgramAndNeverTheOutput(t *testing.T) {
-	const token = "s3cr3t-t0ken"
 	s := newStage(t, `
 task login {
   env TOKEN: secret
@@ -310,6 +309,27 @@ task seed {
 	output, order := s.perform(2, nil, "migrate")
 	expectOrder(t, order)
 	expectText(t, output, "migrate needs the environment variable DATABASE_URL")
+}
+
+func TestAParamWithTwoWordsIsAnOptionWithAHyphen(t *testing.T) {
+	s := newStage(t, `
+task serve {
+  param web_port: text
+  run act ${web_port}
+}
+`)
+	output, order := s.perform(0, nil, "serve", "--web-port=80")
+	expectOrder(t, order, "80")
+	expectText(t, output, "serve web_port=80   done")
+	for _, one := range []struct{ word, want string }{
+		{"--web_port=80", "did you mean: --web-port"},
+		{"web_port=80", "did you mean: --web-port=80"},
+		{"--web-port", "--web-port has no value"},
+	} {
+		output, order := s.perform(2, nil, "serve", one.word)
+		expectOrder(t, order)
+		expectText(t, output, one.want)
+	}
 }
 
 // The words of a person come from outside, so no call may break dale.

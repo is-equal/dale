@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -24,7 +25,10 @@ import (
 	"github.com/is-equal/dale/internal/syntax"
 )
 
-const fileName = "tasks.dale"
+const (
+	fileName = "tasks.dale"
+	maxFile  = 1 << 20
+)
 
 // project is the file of the folder, read and checked.
 type project struct {
@@ -44,9 +48,14 @@ func load() (*project, error) {
 	if !ok {
 		return nil, diag.New(diag.NoFile, diag.Place{})
 	}
-	data, err := os.ReadFile(filepath.Join(root, fileName))
+	data, err := readFile(filepath.Join(root, fileName))
 	if err != nil {
 		return nil, diag.New(diag.SystemRefused, diag.Place{}, fileName, "read", "the system refused it")
+	}
+	if len(data) > maxFile {
+		d := diag.New(diag.TooBig, diag.Place{})
+		d.Message = fileName + " is too big"
+		return nil, d.Because("a file goes up to 1 MB")
 	}
 	if !utf8.Valid(data) {
 		return nil, diag.New(diag.NotUTF8, diag.Place{}, fileName)
@@ -67,6 +76,16 @@ func load() (*project, error) {
 		p.warnings = append(p.warnings, d)
 	}
 	return p, nil
+}
+
+// readFile reads at most one byte more than maxFile, because the file can come from a stranger.
+func readFile(path string) ([]byte, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return io.ReadAll(io.LimitReader(file, maxFile+1))
 }
 
 func (p *project) showProblems(view screen.Screen) int {
@@ -149,7 +168,7 @@ func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool
 	defer gate.Close()
 	o := run.Options{
 		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: interrupted, Now: time.Now,
-		Confirmed: c.confirm, Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
+		Confirmed: c.confirm, Next: nextStep(p.check.Task(c.task), c), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
 	}
 	sum := sha256.Sum256([]byte(p.sources[fileName]))
 	o.Key = state.Key{Project: p.root, Source: hex.EncodeToString(sum[:])}

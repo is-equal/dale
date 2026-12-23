@@ -54,6 +54,8 @@ type Goal struct {
 	Args   []value.Value
 }
 
+const maxTasks = 1000
+
 type builder struct {
 	plan *Plan
 	top  *eval.Frame
@@ -133,6 +135,11 @@ func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 	}
 	if known, ok := b.seen[task.key()]; ok {
 		return known, nil
+	}
+	if len(b.plan.Tasks) >= maxTasks {
+		d := diag.New(diag.TooBig, goal.Task.Decl.Name.At)
+		d.Message = "the plan is too big"
+		return nil, d.Because("a call runs up to " + strconv.Itoa(maxTasks) + " tasks, and the same task with another value is another one")
 	}
 	for _, needs := range goal.Task.Decl.Needs {
 		group, err := b.group(frame, needs, parallel)

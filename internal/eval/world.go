@@ -29,6 +29,8 @@ type Frame struct {
 	top    map[string]value.Value
 	vars   map[string]value.Value // the declared variables of the environment
 	locals map[string]value.Value
+	// secret has the names that a line declares as a secret, so that a new value is one too.
+	secret map[string]bool
 	args   value.Value
 	output *value.Value
 }
@@ -49,7 +51,7 @@ func (w *World) Top(env host.Env, required map[string]bool) (*Frame, error) {
 	f := &Frame{
 		Env: env, world: w,
 		top: map[string]value.Value{}, vars: map[string]value.Value{}, locals: map[string]value.Value{},
-		args: value.NewList(),
+		secret: map[string]bool{}, args: value.NewList(),
 	}
 	for _, step := range w.Project.Top {
 		err := f.topStep(step)
@@ -71,7 +73,7 @@ func (f *Frame) topStep(step syntax.Step) error {
 		if err != nil {
 			return err
 		}
-		f.SetEnv(s.Name.Name, v)
+		f.SetEnv(s, v)
 	case *syntax.Assign:
 		v, err := f.Expr(s.Value)
 		if err != nil {
@@ -87,8 +89,12 @@ func (f *Frame) topStep(step syntax.Step) error {
 
 // Enter gives the frame of a task or of a function: new names, and its own copy of the environment.
 func (f *Frame) Enter(args []value.Value) *Frame {
+	secret := maps.Clone(f.secret)
+	for name := range f.locals {
+		delete(secret, name)
+	}
 	return &Frame{
-		Env: f.Env.Clone(), world: f.world, top: f.top,
+		Env: f.Env.Clone(), world: f.world, top: f.top, secret: secret,
 		vars: maps.Clone(f.vars), locals: map[string]value.Value{}, args: value.NewList(args...),
 	}
 }
@@ -97,12 +103,14 @@ func (f *Frame) Enter(args []value.Value) *Frame {
 func (f *Frame) Clone() *Frame {
 	copied := *f
 	copied.Env, copied.vars, copied.locals = f.Env.Clone(), maps.Clone(f.vars), maps.Clone(f.locals)
+	copied.secret = maps.Clone(f.secret)
 	return &copied
 }
 
 // Bind gives each param the given value, or its default.
 func (f *Frame) Bind(params []check.Variable, given map[string]value.Value) error {
 	for _, p := range params {
+		f.secret[p.Name] = p.Type.Secret
 		if v, ok := given[p.Name]; ok {
 			f.locals[p.Name] = v
 			continue
@@ -126,6 +134,7 @@ func (f *Frame) Bind(params []check.Variable, given map[string]value.Value) erro
 func (f *Frame) Declare(d *syntax.EnvDecl) error {
 	name := d.Name.Name
 	typ := f.world.Project.MeaningOf(&d.Name).Type
+	f.secret[name] = typ.Secret
 	if text, _ := f.Env.Lookup(name); text != "" {
 		v, err := value.ReadEnv(name, TypeOf(typ), text)
 		if err != nil {
@@ -163,9 +172,28 @@ func CheckVariable(env host.Env, variable check.Variable) error {
 }
 
 // SetEnv changes a variable for the next programs of the frame.
-func (f *Frame) SetEnv(name string, v value.Value) {
+func (f *Frame) SetEnv(line *syntax.EnvSet, v value.Value) {
+	f.setVariable(line.Name.Name, f.marked(&line.Name, line.Value, v))
+}
+
+func (f *Frame) setVariable(name string, v value.Value) {
 	f.vars[name] = v
 	f.Env.Set(name, v.Reveal())
+}
+
+// IsSecret tells whether dale hides all that this name gets, also from a program.
+func (f *Frame) IsSecret(name *syntax.Name) bool {
+	return f.secret[name.Name] || f.world.Project.MeaningOf(name).Type.Secret
+}
+
+// marked hides the new value of a name that is a secret. A value that comes from a secret has its own
+// mark, but the output of a program has none.
+func (f *Frame) marked(name *syntax.Name, from syntax.Expr, v value.Value) value.Value {
+	_, isOutput := from.(*syntax.Capture)
+	if f.secret[name.Name] || isOutput && f.IsSecret(name) && len(v.Secrets()) == 0 {
+		return v.Conceal(name.Name)
+	}
+	return v
 }
 
 // Assign keeps the value of a line "name = value", in the type that the line writes.
@@ -175,7 +203,7 @@ func (f *Frame) Assign(line *syntax.Assign, v value.Value) error {
 		return err
 	}
 	if f.world.Project.MeaningOf(&line.Name).Role == check.EnvValue {
-		f.SetEnv(line.Name.Name, v)
+		f.setVariable(line.Name.Name, v)
 		return nil
 	}
 	f.locals[line.Name.Name] = v
@@ -184,10 +212,11 @@ func (f *Frame) Assign(line *syntax.Assign, v value.Value) error {
 
 func (f *Frame) converted(line *syntax.Assign, v value.Value) (value.Value, error) {
 	if line.Type == nil {
-		return v, nil
+		return f.marked(&line.Name, line.Value, v), nil
 	}
-	name := line.Name.Name
-	read, err := Convert(name, f.world.Project.MeaningOf(&line.Name).Type, v)
+	name, typ := line.Name.Name, f.world.Project.MeaningOf(&line.Name).Type
+	f.secret[name] = typ.Secret
+	read, err := Convert(name, typ, v)
 	if err != nil {
 		return value.Value{}, f.explain(err, name, line.Value.Place())
 	}

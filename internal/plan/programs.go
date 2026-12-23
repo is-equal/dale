@@ -39,7 +39,7 @@ type Use struct {
 func (p *Plan) Programs() ([]Use, error) {
 	w := &walker{world: p.World}
 	for _, task := range p.Tasks {
-		w.task = task.Name()
+		w.begin(task.Name())
 		w.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
 	}
 	return w.settled(), w.missingFile
@@ -54,7 +54,7 @@ func AllPrograms(world *eval.World, env host.Env) ([]Use, error) {
 	w := &walker{world: world}
 	for _, task := range world.Project.Tasks {
 		frame := top.Enter(nil)
-		w.task = task.Decl.Name.Name
+		w.begin(task.Decl.Name.Name)
 		w.steps(frame, task.Decl.Body.Steps, situation{})
 	}
 	return w.settled(), nil
@@ -102,6 +102,30 @@ type walker struct {
 	uses        []Use
 	asked       []string
 	missingFile error
+	seen        map[Use]bool
+	// visits counts the steps of the task. After maxVisits, the walker looks at each function and at
+	// each for only once more, without its values, because functions that call others twice double it.
+	visits int
+	brief  map[*check.Function]bool
+}
+
+const maxVisits = 20_000
+
+func (w *walker) begin(task string) {
+	w.task, w.visits, w.brief = task, 0, map[*check.Function]bool{}
+}
+
+func (w *walker) isTired() bool { return w.visits > maxVisits }
+
+func (w *walker) add(use Use) {
+	if w.seen[use] {
+		return
+	}
+	if w.seen == nil {
+		w.seen = map[Use]bool{}
+	}
+	w.seen[use] = true
+	w.uses = append(w.uses, use)
 }
 
 // settled marks the programs that a task asks about, because the question can come after the call.
@@ -121,6 +145,7 @@ func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
 }
 
 func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
+	w.visits++
 	project := w.world.Project
 	switch s := step.(type) {
 	case *syntax.Assign:
@@ -129,7 +154,7 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 	case *syntax.EnvSet:
 		w.value(frame, s.Value, now)
 		if v, err := frame.Expr(s.Value); project.Known(s.Value) && err == nil {
-			frame.SetEnv(s.Name.Name, v)
+			frame.SetEnv(s, v)
 		}
 	case *syntax.Run:
 		inside := now
@@ -206,6 +231,11 @@ func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) {
 		return
 	}
 	for _, item := range items.Items() {
+		if w.isTired() {
+			frame.Forget(s.Name.Name)
+			w.steps(frame, s.Body.Steps, now)
+			return
+		}
 		frame.Set(s.Name.Name, item)
 		w.steps(frame, s.Body.Steps, now)
 	}
@@ -249,6 +279,10 @@ func (w *walker) ask(a *syntax.Action) {
 func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	project := w.world.Project
 	if call := project.CallOf(c); call != nil {
+		if w.isTired() && w.brief[call.Function] {
+			return
+		}
+		w.brief[call.Function] = w.isTired()
 		w.steps(w.enter(frame, call), call.Function.Decl.Body.Steps, situation{need: now.need})
 		return
 	}
@@ -270,7 +304,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	}
 	_, found := frame.Env.LookPath(folder, words[0].Reveal())
 	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
-	w.uses = append(w.uses, Use{
+	w.add(Use{
 		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
 	})
 }
@@ -289,7 +323,7 @@ func (w *walker) enter(frame *eval.Frame, call *check.Call) *eval.Frame {
 			continue
 		}
 		values, err := frame.Arguments([]check.Variable{p}, map[string]syntax.Word{p.Name: word})
-		if err != nil || !w.world.Project.KnownWord(word) {
+		if err != nil || w.isTired() || !w.world.Project.KnownWord(word) {
 			unknown = append(unknown, p.Name)
 			continue
 		}
@@ -310,7 +344,7 @@ func (w *walker) choices(frame *eval.Frame, word syntax.Word) {
 	name := word.Parts[0].Name
 	for _, option := range w.world.Project.MeaningOf(name).Type.Options {
 		_, found := frame.Env.LookPath(w.world.Root, option)
-		w.uses = append(w.uses, Use{
+		w.add(Use{
 			Program: option, Need: Choice, Task: w.task, Place: word.At, Choice: name.Name, Found: found,
 		})
 	}

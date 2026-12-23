@@ -24,6 +24,8 @@ type scope struct {
 	calls  []caller
 	folder folder // of the block in
 	quiet  bool
+	// secret tells whether the result of this function is a secret, so its programs show no output.
+	secret bool
 	// tries keeps the output of each try of a check, because only the last one appears.
 	tries   *lastOutput
 	limit   *limit
@@ -39,7 +41,10 @@ type caller struct {
 }
 
 // folder is where programs run. The zero folder is the root.
-type folder struct{ path, shown string }
+type folder struct {
+	path, shown string
+	from        syntax.Expr
+}
 
 // limit is the timeout of one step.
 type limit struct{ at time.Time }
@@ -67,22 +72,21 @@ func (s *scope) step(step syntax.Step) error {
 	case *syntax.Run:
 		return s.run(step)
 	case *syntax.Assign:
-		v, err := s.value(step.Value, step.At)
+		v, err := s.value(step.Value, step.At, s.frame.IsSecret(&step.Name))
 		if err != nil {
 			return err
 		}
 		if err := s.frame.Assign(step, v); err != nil {
 			return err
 		}
-		s.hideSecrets()
-		return nil
+		return s.hideValue(&step.Name)
 	case *syntax.EnvSet:
-		v, err := s.value(step.Value, step.At)
+		v, err := s.value(step.Value, step.At, s.frame.IsSecret(&step.Name))
 		if err != nil {
 			return err
 		}
-		s.frame.SetEnv(step.Name.Name, v)
-		return nil
+		s.frame.SetEnv(step, v)
+		return s.hideValue(&step.Name)
 	case *syntax.If:
 		return s.choose(step)
 	case *syntax.For:
@@ -112,21 +116,28 @@ func (s *scope) step(step syntax.Step) error {
 	return &failure{diag: diag.New(diag.TooEarly, step.Place(), "this step", "a later version")}
 }
 
-func (s *scope) hideSecrets() { s.task.r.Screen.Hide(s.frame.Secrets()...) }
+// hideValue tells the screen the secrets of a new value before a program can write them.
+func (s *scope) hideValue(name *syntax.Name) error {
+	v, err := s.frame.Name(name)
+	if err == nil {
+		s.task.r.hide(v.Secrets())
+	}
+	return err
+}
 
-func (s *scope) value(e syntax.Expr, at diag.Place) (value.Value, error) {
+func (s *scope) value(e syntax.Expr, at diag.Place, secret bool) (value.Value, error) {
 	capture, ok := e.(*syntax.Capture)
 	if !ok {
 		return s.frame.Expr(e)
 	}
-	return s.command(invocation{command: &capture.Command, at: at, timeout: capture.Timeout, keep: true, capture: true})
+	return s.command(invocation{command: &capture.Command, at: at, timeout: capture.Timeout, keep: true, capture: true, secret: secret})
 }
 
 func (s *scope) giveBack(step *syntax.Return) error {
 	if step.Value == nil {
 		return &returned{}
 	}
-	v, err := s.value(step.Value, step.At)
+	v, err := s.frame.Expr(step.Value)
 	if err != nil {
 		return err
 	}
@@ -213,7 +224,7 @@ func (s *scope) open(e syntax.Expr) (folder, error) {
 	if err != nil {
 		return folder{}, err
 	}
-	where := folder{path: s.frame.Path(v), shown: v.String()}
+	where := folder{path: s.frame.Path(v), shown: v.String(), from: e}
 	if host.FolderExists(where.path) {
 		return where, nil
 	}

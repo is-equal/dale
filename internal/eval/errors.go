@@ -9,6 +9,7 @@ import (
 	"github.com/is-equal/dale/internal/check"
 	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/host"
+	"github.com/is-equal/dale/internal/lang"
 	"github.com/is-equal/dale/internal/syntax"
 	"github.com/is-equal/dale/internal/value"
 )
@@ -80,8 +81,8 @@ func (f *Frame) Nearest(shown string) string {
 }
 
 // NotAValueOf is the error of a value that a param does not take. It has no place.
-func NotAValueOf(err error, param string, t check.Type) diag.Diagnostic {
-	return diag.New(diag.NotAValueOf, diag.Place{}, got(err), param, Accepted(t))
+func NotAValueOf(err error, p check.Variable) diag.Diagnostic {
+	return diag.New(diag.NotAValueOf, diag.Place{}, got(err), lang.Option(p.Name), p.Name, Accepted(p.Type))
 }
 
 func wrongVariable(err error, name string, t check.Type) error {

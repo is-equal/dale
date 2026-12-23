@@ -42,6 +42,8 @@ type Options struct {
 	Interrupted <-chan struct{}
 	Now         func() time.Time
 	Confirmed   bool // --confirm
+	// Next says how to run the call again when there is no person to ask.
+	Next string
 	// Sources has the text of each file, by the path that the errors show.
 	Sources  map[string]string
 	Key      state.Key // of the project, without the task
@@ -55,13 +57,14 @@ type runner struct {
 	oneOutput bool
 
 	mu     sync.Mutex
+	hidden map[string]bool
 	code   int
 	halted chan struct{} // closed at the first failure and at Ctrl-C: no task starts after it
 }
 
 // Run does the whole plan and gives the exit code.
 func Run(o Options) int {
-	r := &runner{Options: o, tasks: map[*plan.Task]*task{}, halted: make(chan struct{}), oneOutput: sameFile(o.Out, o.Err)}
+	r := &runner{Options: o, tasks: map[*plan.Task]*task{}, hidden: map[string]bool{}, halted: make(chan struct{}), oneOutput: sameFile(o.Out, o.Err)}
 	for _, t := range o.Plan.Tasks {
 		r.tasks[t] = newTask(r, t)
 	}
@@ -98,6 +101,18 @@ func untilClosed(done <-chan struct{}) context.Context {
 		cancel()
 	}()
 	return ctx
+}
+
+// hide tells the screen each secret once, because a for can keep the same one many times.
+func (r *runner) hide(secrets []string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, secret := range secrets {
+		if !r.hidden[secret] {
+			r.hidden[secret] = true
+			r.Screen.Hide(secret)
+		}
+	}
 }
 
 func (r *runner) interrupted() bool {
@@ -189,12 +204,7 @@ func questionText(asked []question) string {
 }
 
 func (r *runner) needsPerson(asked []question) diag.Diagnostic {
-	goal := r.Plan.Tasks[len(r.Plan.Tasks)-1]
-	call := "dale " + goal.Name()
-	for _, pair := range goal.Values() {
-		call += " --" + pair[0] + "=" + shellWord(pair[1])
-	}
-	d := diag.New(diag.NeedsPerson, diag.Place{}, goal.Name())
+	d := diag.New(diag.NeedsPerson, diag.Place{}, r.Plan.Tasks[len(r.Plan.Tasks)-1].Name())
 	for _, q := range asked {
 		label := "Question: "
 		if len(asked) > 1 {
@@ -202,15 +212,8 @@ func (r *runner) needsPerson(asked []question) diag.Diagnostic {
 		}
 		d.Questions = append(d.Questions, label+q.text)
 	}
-	d.Next = "show the person \"" + call + " --dry-run\".\nIf they agree, run \"" + call + " --confirm\""
+	d.Next = r.Next
 	return d
-}
-
-func shellWord(text string) string {
-	if text == "" || strings.ContainsAny(text, " \t\n'\"$&|;<>*?()`\\") {
-		return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'"
-	}
-	return text
 }
 
 // schedule gives the screen the names, and each task its place in the queue.

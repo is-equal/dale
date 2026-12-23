@@ -28,7 +28,8 @@ type task struct {
 	forecast state.Forecast
 	rest     time.Duration
 
-	// ran and chosen have what the question already ran, so that it does not run again.
+	// ran and chosen have the values and the sides of if that the question needed, so that no program
+	// runs again and no side changes.
 	ran    map[syntax.Step]bool
 	chosen map[*syntax.If]int
 
@@ -43,7 +44,7 @@ func newTask(r *runner, t *plan.Task) *task {
 	k := &task{r: r, plan: t, ran: map[syntax.Step]bool{}, chosen: map[*syntax.If]int{}}
 	t.Frame.Env.Set(ParentVar, t.Name())
 	k.scope = &scope{task: k, frame: t.Frame, name: t.Name()}
-	r.Screen.Hide(t.Frame.Secrets()...)
+	r.hide(t.Frame.Secrets())
 	return k
 }
 
@@ -216,6 +217,7 @@ func (s *scope) prelude(steps []syntax.Step, all bool, asked *[]question) error 
 				return err
 			}
 			*asked = append(*asked, question{k.plan.Name(), text.String()})
+			k.ran[step] = true
 		case *syntax.If:
 			side, err := s.side(step)
 			if err != nil {
@@ -229,8 +231,8 @@ func (s *scope) prelude(steps []syntax.Step, all bool, asked *[]question) error 
 			if err := s.step(step); err != nil {
 				return err
 			}
+			k.ran[step] = true
 		}
-		k.ran[step] = true
 	}
 	return nil
 }

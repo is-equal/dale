@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/is-equal/dale/internal/check"
+	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/host"
 	"github.com/is-equal/dale/internal/lang"
 	"github.com/is-equal/dale/internal/syntax"
@@ -85,13 +86,16 @@ func (f *Frame) ready(name string) (value.Value, error) {
 	return value.Value{}, &MissingError{name}
 }
 
+// maxText stops lines such as b = "${a}${a}", where each one doubles the memory.
+const maxText = 16 << 20
+
 // Join gives the text of the pieces of a text or of a word.
 func (f *Frame) Join(parts []syntax.Part) (value.Value, error) {
 	return f.join(parts, func(v value.Value) value.Value { return v })
 }
 
 func (f *Frame) join(parts []syntax.Part, change func(value.Value) value.Value) (value.Value, error) {
-	pieces := make([]value.Value, len(parts))
+	pieces, size := make([]value.Value, len(parts)), 0
 	for i, part := range parts {
 		if part.Name == nil {
 			pieces[i] = value.NewText(part.Text)
@@ -102,6 +106,11 @@ func (f *Frame) join(parts []syntax.Part, change func(value.Value) value.Value) 
 			return value.Value{}, err
 		}
 		pieces[i] = change(v)
+		if size += len(v.Reveal()); size > maxText {
+			d := diag.New(diag.TooBig, part.Name.At)
+			d.Message = "the text is too big"
+			return value.Value{}, d.Because("a text with ${ } goes up to 16 MB")
+		}
 	}
 	return value.Concat(pieces...), nil
 }
@@ -165,7 +174,7 @@ func (f *Frame) argument(p check.Variable, word syntax.Word) (value.Value, error
 	}
 	read, err := Convert(p.Name, p.Type, v)
 	if err != nil {
-		d := NotAValueOf(err, p.Name, p.Type)
+		d := NotAValueOf(err, p)
 		d.Place = word.At
 		return value.Value{}, d
 	}

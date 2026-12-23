@@ -34,6 +34,7 @@ type invocation struct {
 	timeout *syntax.Duration
 	keep    bool // the standard output is a value
 	capture bool // name = run …
+	secret  bool // the name hides the output, also when the program fails
 }
 
 // command runs a program or a function, and gives its output or what it returns.
@@ -90,7 +91,7 @@ func (s *scope) call(i invocation, call *check.Call) (value.Value, error) {
 	inside := &scope{
 		task: s.task, frame: s.frame.Enter(rest), name: call.Function.Decl.Name.Name,
 		calls: append([]caller{{s.name, i.at}}, s.calls...),
-		quiet: s.quiet || i.quiet, tries: s.tries, limit: s.limit, cleanup: s.cleanup,
+		quiet: s.quiet || i.quiet, secret: s.secret || i.secret, tries: s.tries, limit: s.limit, cleanup: s.cleanup,
 	}
 	for _, declared := range call.Function.Decl.Env {
 		err := inside.frame.Declare(declared)
@@ -104,7 +105,7 @@ func (s *scope) call(i invocation, call *check.Call) (value.Value, error) {
 	if err := inside.frame.Bind(call.Function.Params, given); err != nil {
 		return value.Value{}, err
 	}
-	inside.hideSecrets()
+	s.task.r.hide(inside.frame.Secrets())
 	return inside.body(call.Function.Decl.Body.Steps)
 }
 
@@ -278,7 +279,11 @@ func (s *scope) commandFailure(i invocation, d diag.Diagnostic) *failure {
 	for _, c := range s.calls {
 		lines = append(lines, "called from "+c.name+", at "+c.at.File+":"+strconv.Itoa(c.at.Line)+":"+strconv.Itoa(c.at.Column))
 	}
-	names := namesOf(i.command)
+	from := i.command.Folder
+	if from == nil {
+		from = s.folder.from
+	}
+	names := namesOf(from, i.command.Words)
 	if len(lines)+len(names) == 0 {
 		return &failure{diag: d}
 	}
@@ -293,8 +298,8 @@ func (s *scope) commandFailure(i invocation, d diag.Diagnostic) *failure {
 	return &failure{diag: d.Because(strings.Join(lines, "\n")), source: s.task.r.Sources[i.at.File]}
 }
 
-// namesOf gives each value of a command and of its in, once.
-func namesOf(c *syntax.Command) []*syntax.Name {
+// namesOf gives each value of a command and of its folder, once.
+func namesOf(folder syntax.Expr, words []syntax.Word) []*syntax.Name {
 	var names []*syntax.Name
 	seen := map[string]bool{}
 	add := func(name *syntax.Name) {
@@ -303,7 +308,7 @@ func namesOf(c *syntax.Command) []*syntax.Name {
 			names = append(names, name)
 		}
 	}
-	switch folder := c.Folder.(type) {
+	switch folder := folder.(type) {
 	case *syntax.Name:
 		add(folder)
 	case *syntax.Text:
@@ -311,7 +316,7 @@ func namesOf(c *syntax.Command) []*syntax.Name {
 			add(part.Name)
 		}
 	}
-	for _, word := range c.Words {
+	for _, word := range words {
 		for _, part := range word.Parts {
 			add(part.Name)
 		}
@@ -355,7 +360,7 @@ func (s *scope) wires(i invocation, name string) *wires {
 		if i.keep {
 			w.out = keep
 		}
-		if i.capture {
+		if i.capture && !i.secret && !s.secret {
 			w.screen = r.Screen.Program(screen.Program{Task: k.view.Name, Name: name, Kind: screen.Hidden})
 			w.out = proc.Collect(func(b []byte) {
 				w.kept.Write(b)
