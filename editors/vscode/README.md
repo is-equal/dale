@@ -1,7 +1,7 @@
 # dale no VS Code
 
-Colore os arquivos `.dale`, dobra os blocos `{ }`, comenta com `#` e alinha o texto dentro das
-chaves. Também completa as palavras da linguagem. A extensão só tem arquivos de configuração: não roda código e não tem dependências.
+Colore os arquivos `.dale`, dobra os blocos `{ }`, comenta com `#`, completa as palavras da
+linguagem e abre o arquivo de um `include`. Não tem dependências.
 
 ## Testar sem instalar
 
@@ -21,6 +21,12 @@ Ctrl+Espaço.
 
 A lista é fixa: ela não conhece os nomes das suas tarefas e entradas, e não esconde o que não cabe
 naquele lugar do arquivo.
+
+## Abrir o arquivo de um include
+
+Segure Cmd (Ctrl no Windows e no Linux) e clique no caminho. A extensão procura o arquivo na pasta
+do arquivo aberto e nas pastas acima, até a raiz do projeto. Um caminho sem link é um arquivo que
+não existe ou que está fora do projeto.
 
 ## Quando a linguagem mudar
 

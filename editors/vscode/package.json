@@ -1,7 +1,7 @@
 {
   "name": "dale",
   "displayName": "dale",
-  "description": "Syntax highlighting and keyword completion for dale task files",
+  "description": "Syntax highlighting, keyword completion and include links for dale task files",
   "version": "0.0.1",
   "private": true,
   "publisher": "is-equal",
@@ -11,6 +11,12 @@
   "categories": [
     "Programming Languages"
   ],
+  "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
   "contributes": {
     "languages": [
       {
