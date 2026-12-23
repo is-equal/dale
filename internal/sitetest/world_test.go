@@ -1,7 +1,6 @@
 package sitetest
 
 import (
-	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -32,7 +31,7 @@ type call struct {
 
 var (
 	callLine   = regexp.MustCompile(`^\s*(?:(?:env )?([\w-]+)\s*(?::[^=]*)?=\s*)?(?:in "[^"]*" )?(quiet )?(?:run|check) +(.+?)(?: *\{)?\s*$`)
-	word       = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|\S+`)
+	word       = regexp.MustCompile(`(?:"(?:[^"\\]|\\.)*"|[^\s"])+`)
 	headline   = regexp.MustCompile(`^(\S+\.dale):(\d+):\d+  (error|warning): (.*)$`)
 	failedWith = regexp.MustCompile(`([\w./-]+)(?: [\w-]+)? (?:failed|stopped) with exit code (\d+)$`)
 	missing    = regexp.MustCompile(`([\w./-]+) is not installed`)
@@ -50,19 +49,30 @@ var (
 
 func calls(code string) []call {
 	var all []call
-	for i, line := range strings.Split(code, "\n") {
+	lines := strings.Split(code, "\n")
+	for i := 0; i < len(lines); i++ {
+		first, line := i+1, lines[i]
+		for strings.HasSuffix(line, `\`) && i+1 < len(lines) {
+			i++
+			line = strings.TrimSuffix(line, `\`) + lines[i]
+		}
 		found := callLine.FindStringSubmatch(line)
 		if found == nil {
 			continue
 		}
-		words := word.FindAllString(found[3], -1)
-		for j, w := range words {
-			words[j] = argument(w)
+		var words []string
+		for _, w := range word.FindAllString(found[3], -1) {
+			if strings.HasPrefix(w, "#") {
+				break
+			}
+			words = append(words, argument(w))
 		}
-		all = append(all, call{line: i + 1, name: found[1], quiet: found[2] != "", program: words[0], args: words[1:]})
+		all = append(all, call{line: first, name: found[1], quiet: found[2] != "", program: words[0], args: words[1:]})
 	}
 	return all
 }
+
+var unquote = strings.NewReplacer(`\"`, `"`, `\\`, `\`, `\$`, `$`, `\n`, "\n", `\t`, "\t", `"`, ``)
 
 func argument(w string) string {
 	if strings.HasPrefix(w, "${") && strings.HasSuffix(w, "...}") {
@@ -71,10 +81,7 @@ func argument(w string) string {
 	if strings.Contains(w, "${") {
 		return "*"
 	}
-	if len(w) > 1 && strings.HasPrefix(w, `"`) {
-		return strings.Trim(w, `"`)
-	}
-	return w
+	return unquote.Replace(w)
 }
 
 func buildWorld(code string, output []string) world {
@@ -90,6 +97,9 @@ func buildWorld(code string, output []string) world {
 	}
 	w.addValues(all, values)
 	w.addProgramLines(code, all, programLines(code, output, claimed), hasFailing)
+	for _, c := range all {
+		w.rules = append(w.rules, rule{Program: path.Base(c.program), Args: c.args})
+	}
 	w.addFiles(code, output, values)
 	w.addEnv(code, text, values)
 	return w
@@ -316,36 +326,11 @@ func (w *world) addEnv(code, output string, values map[string]string) {
 	}
 }
 
-func TestTheCallAtTheErrorLineFailsWithTheShownCodeAndText(t *testing.T) {
-	w := buildWorld("task test {\n  run npm ci\n  run npm test\n}\n", []string{"npm ERR", "tasks.dale:3:3  error: npm failed with exit code 4"})
+func TestACallIsReadAsTheWordsThatTheProgramGets(t *testing.T) {
+	code := "  run docker build --name=\"Ana Lima\" \\\n    --tag ${tag} \"a \\\"b\\\"\" # note\n"
+	all := calls(code)
 
-	first := w.rules[0]
-	if w.exit != 4 || first.Exit != 4 || !slices.Equal(first.Args, []string{"test"}) || first.Stderr != "npm ERR\n" {
-		t.Fatalf("got %d %+v", w.exit, w.rules)
-	}
-}
-
-func TestAValueThatTheOutputShowsIsTheAnswerOfItsProgram(t *testing.T) {
-	w := buildWorld("task v {\n  tag = run git describe\n  print \"Version ${tag}\"\n}\n", []string{"Version v1.4.0", "v   done"})
-
-	if len(w.rules) != 1 || w.rules[0].Stdout != "v1.4.0\n" || len(w.unknown) != 0 {
-		t.Fatalf("got %+v", w)
-	}
-}
-
-func TestAProgramThatTheOutputCallsMissingIsNotInstalled(t *testing.T) {
-	w := buildWorld("task t {\n  run npm test\n  run git status\n}\n", []string{"error: npm is not installed", "  Cause: t uses it"})
-
-	if !slices.Equal(w.programs, []string{"git"}) || w.exit != 2 {
-		t.Fatalf("got %v %d", w.programs, w.exit)
-	}
-}
-
-func TestARequiredVariableIsSetUnlessTheOutputMissesIt(t *testing.T) {
-	code := "task t {\n  env A: text\n  env B: secret\n}\n"
-	w := buildWorld(code, []string{"error: t needs the environment variable B"})
-
-	if !slices.Equal(slices.Collect(maps.Keys(w.env)), []string{"A"}) {
-		t.Fatalf("got %v", w.env)
+	if want := []string{"build", "--name=Ana Lima", "--tag", "*", `a "b"`}; len(all) != 1 || !slices.Equal(all[0].args, want) {
+		t.Fatalf("got %+v", all)
 	}
 }

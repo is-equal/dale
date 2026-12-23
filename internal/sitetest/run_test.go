@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"testing"
 	"time"
 )
 
@@ -75,7 +76,11 @@ func runSession(one session) (result, error) {
 	finish := func() {}
 	if one.terminal {
 		var err error
-		if keyboard, finish, err = attachTerminal(cmd, out); err != nil {
+		// The reader of the terminal starts here, and onWrite uses keyboard under this lock.
+		out.mu.Lock()
+		keyboard, finish, err = attachTerminal(cmd, out)
+		out.mu.Unlock()
+		if err != nil {
 			return result{}, err
 		}
 	} else {
@@ -92,4 +97,15 @@ func runSession(one session) (result, error) {
 	done.output, done.exit = out.String(), cmd.ProcessState.ExitCode()
 	done.timedOut = ctx.Err() == context.DeadlineExceeded
 	return done, nil
+}
+
+func TestAQuestionInATerminalGetsItsAnswer(t *testing.T) {
+	if !hasTerminal {
+		t.Skip("the runner has no terminal on this system")
+	}
+	ask := `printf 'Continue? [y/N] '; read answer; echo "got $answer"; exit 3`
+	done, err := runSession(session{program: "/bin/sh", args: []string{"-c", ask}, terminal: true, answer: "y"})
+	if err != nil || done.exit != 3 || done.output != "Continue? [y/N] y\r\ngot y\r\n" {
+		t.Fatalf("got %+v, %v", done, err)
+	}
 }

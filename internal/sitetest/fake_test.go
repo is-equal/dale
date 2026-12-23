@@ -17,6 +17,9 @@ import (
 // scriptVariable makes the test binary act as a fake program. dale passes it on to each program.
 const scriptVariable = "DALE_SITETEST_SCRIPT"
 
+// noSuchCall is the exit code of a fake program that dale called with other words than the page has.
+const noSuchCall = 99
+
 // rule is the answer of one fake program to one command line.
 type rule struct {
 	Program string
@@ -39,12 +42,12 @@ func actAsProgram(script string, command []string, stdout, stderr io.Writer) int
 	text, err := os.ReadFile(script)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
-		return 99
+		return noSuchCall
 	}
 	var rules []rule
 	if err := json.Unmarshal(text, &rules); err != nil {
 		fmt.Fprintln(stderr, err)
-		return 99
+		return noSuchCall
 	}
 	name := strings.TrimSuffix(filepath.Base(command[0]), ".exe")
 	for i, r := range rules {
@@ -61,7 +64,8 @@ func actAsProgram(script string, command []string, stdout, stderr io.Writer) int
 		}
 		return r.Exit
 	}
-	return 0
+	fmt.Fprintf(stderr, "the page has no call %q\n", append([]string{name}, command[1:]...))
+	return noSuchCall
 }
 
 func isFirstCall(mark string) bool {
@@ -134,7 +138,7 @@ func TestAFakeProgramAnswersByItsNameAndItsWords(t *testing.T) {
 	if output, code := run("test"); output != "" || code != 3 {
 		t.Fatalf("the text is printed once, got %q %d", output, code)
 	}
-	if output, code := run("ci"); output != "" || code != 0 {
-		t.Fatalf("got %q %d", output, code)
+	if _, code := run("ci"); code != noSuchCall {
+		t.Fatalf("a call that the page does not have ends with %d", code)
 	}
 }

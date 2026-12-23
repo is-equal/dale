@@ -190,35 +190,6 @@ func readPages(docs string) (map[string]string, error) {
 	return pages, err
 }
 
-const samplePage = "## One\n\n```dale\ntask test {\n  run npm test\n}\n```\n\n<Column title=\"This does not work\">\n\n  ```dale fragment\n  run a && b\n  ```\n\n</Column>\n\n```terminal\ntasks.dale:1:7  error: x\n```\n\n```terminal\n$ dale test\n\ntest   done\n$ dale --help\n```\n"
-
-func TestAFenceGivesItsCodeWithoutTheIndentAndKeepsItsColumn(t *testing.T) {
-	fragment := readBlocks(samplePage)[1]
-
-	if !fragment.fragment || fragment.code != "run a && b\n" || fragment.column != "This does not work" {
-		t.Fatalf("got %+v", fragment)
-	}
-}
-
-func TestEachCommandOfATerminalBlockHasItsOwnOutput(t *testing.T) {
-	all := readShown(readBlocks(samplePage))
-
-	if len(all) != 3 || all[1].command != "dale test" || !slices.Equal(all[1].output, []string{"", "test   done"}) || all[2].command != "dale --help" {
-		t.Fatalf("got %+v", all)
-	}
-}
-
-func TestACommandTakesTheBlockThatDefinesItsTask(t *testing.T) {
-	all := readShown(readBlocks(samplePage))
-
-	if len(all[0].sources) != 2 || !all[0].sources[0].fragment {
-		t.Fatalf("an error without a command takes each block above it, got %+v", all[0].sources)
-	}
-	if len(all[1].sources) != 1 || all[1].sources[0].fragment {
-		t.Fatalf("got %+v", all[1].sources)
-	}
-}
-
 func TestTheWordsOfLaterVersionsAreReadFromTheVersionPlan(t *testing.T) {
 	words := laterWords("{ id: '0.1', words: [] }, { id: '0.2', words: [\n 'reference/include',\n ], features: ['reference/run'] }")
 

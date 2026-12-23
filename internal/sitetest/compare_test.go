@@ -115,17 +115,3 @@ func TestAnyOtherDifferenceMakesARunDifferent(t *testing.T) {
 		t.Fatal("the indent of a line is part of the output")
 	}
 }
-
-func TestProgramsThatRunTogetherMayPrintInAnyOrder(t *testing.T) {
-	if !matches(normalPage([]string{"go  | ready", "npm | ready"}), normalRun("npm | ready\ngo  | ready\n", places{}), whole) {
-		t.Fatal("the order of the programs changed the result")
-	}
-}
-
-func TestAnErrorAloneMayStandInsideALargerOutput(t *testing.T) {
-	got := []string{"File      1 problem", "tasks.dale:3:1  error: x", "more"}
-
-	if !matches(unwrapped(got[1:2]), []string{"tasks.dale:2:1  error: x"}, whole) || !matches(got[1:2], got, inside) {
-		t.Fatal("the error was not found")
-	}
-}

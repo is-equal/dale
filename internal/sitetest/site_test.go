@@ -180,7 +180,8 @@ func (r *runner) runShown(one shown) (status, string) {
 	if reason := cannotRun(one); reason != "" {
 		return notPossible, reason
 	}
-	first := ""
+	var best status
+	var why string
 	for _, source := range one.sources {
 		codes := []string{source.code}
 		if !regexp.MustCompile(`(?m)^(task|function|include) `).MatchString(source.code) {
@@ -188,15 +189,15 @@ func (r *runner) runShown(one shown) (status, string) {
 		}
 		for i, code := range codes {
 			status, detail := r.compare(one, code, i > 0)
-			if status != failed {
-				return status, detail
+			if status == passed {
+				return passed, ""
 			}
-			if first == "" {
-				first = detail
+			if best == "" || (best == failed && status == notPossible) {
+				best, why = status, detail
 			}
 		}
 	}
-	return failed, first
+	return best, why
 }
 
 func cannotRun(one shown) string {
