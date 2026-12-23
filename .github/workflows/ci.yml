@@ -55,7 +55,7 @@ jobs:
             export GOOS=${target%/*} GOARCH=${target#*/}
             file=dist/dale_${GOOS}_${GOARCH}
             if [ "$GOOS" = windows ]; then file=$file.exe; fi
-            go build -trimpath -buildvcs=true -o "$file" ./cmd/dale
+            go build -trimpath -buildvcs=true -ldflags '-s -w' -o "$file" ./cmd/dale
           done
           cd dist
           sha256sum dale_* | tee SHA256SUMS
