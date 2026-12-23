@@ -50,13 +50,10 @@ func (v Version) Prerelease() (string, bool) {
 	return strings.Join(v.pre, "."), len(v.pre) > 0
 }
 
-// Major gives the first number.
 func (v Version) Major() (int64, error) { return v.value(0) }
 
-// Minor gives the second number, or 0 if the version has none.
 func (v Version) Minor() (int64, error) { return v.value(1) }
 
-// Patch gives the third number, or 0 if the version has none.
 func (v Version) Patch() (int64, error) { return v.value(2) }
 
 func (v Version) value(i int) (int64, error) {

@@ -47,8 +47,13 @@ func (v Version) BumpWith(step Step, name string) (Version, error) {
 }
 
 func (v Version) bump(step Step, name string) (Version, error) {
-	if !v.hasThreeNumbers() {
+	if len(v.numbers) != 3 {
 		return Version{}, &Error{Kind: ThreeNumbers, Text: v.text}
+	}
+	for _, n := range v.numbers {
+		if len(n) > 1 && n[0] == '0' {
+			return Version{}, &Error{Kind: ThreeNumbers, Text: v.text, Zero: n}
+		}
 	}
 	switch step {
 	case Major, Minor, Patch:
@@ -61,11 +66,6 @@ func (v Version) bump(step Step, name string) (Version, error) {
 		return v.with(v.numbers, nil), nil
 	}
 	return v.bumpPre(name)
-}
-
-func (v Version) hasThreeNumbers() bool {
-	leadingZero := func(n string) bool { return len(n) > 1 && n[0] == '0' }
-	return len(v.numbers) == 3 && !slices.ContainsFunc(v.numbers, leadingZero)
 }
 
 func (v Version) bumpNumber(i int, name string) Version {

@@ -6,7 +6,6 @@ import "fmt"
 // case, the value is its id.
 type Kind string
 
-// The kinds of Error.
 const (
 	NotVersion    Kind = "not-version"
 	NotWildcard   Kind = "not-wildcard"
@@ -24,6 +23,7 @@ type Error struct {
 	Text string // the text or the version that failed
 	From string // BumpBack: the current pre-release
 	To   string // BumpBack, BadName, NameOnRelease: the name that was asked
+	Zero string // ThreeNumbers: the number that starts with a zero, such as 04, if that is the cause
 }
 
 func (e *Error) Error() string {

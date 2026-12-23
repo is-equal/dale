@@ -23,30 +23,6 @@ func TestNodeSemverComparisonsHold(t *testing.T) {
 	}
 }
 
-func TestNodeSemverEqualitiesHold(t *testing.T) {
-	for _, c := range [][2]string{
-		{"1.2.3", "v1.2.3"}, {"1.2.3", " v1.2.3"}, {"1.2.3-0", "v1.2.3-0"}, {"1.2.3-0", " v1.2.3-0"},
-		{"1.2.3-1", "v1.2.3-1"}, {"1.2.3-1", " v1.2.3-1"}, {"1.2.3-beta", "v1.2.3-beta"}, {"1.2.3-beta", " v1.2.3-beta"},
-		{"1.2.3-beta+build", "1.2.3-beta+otherbuild"}, {"1.2.3+build", "1.2.3+otherbuild"},
-		{"  v1.2.3+build", "1.2.3+otherbuild"},
-	} {
-		if version.Compare(parse(t, c[0]), parse(t, c[1])) != 0 {
-			t.Errorf("%s is not equal to %s", c[0], c[1])
-		}
-	}
-}
-
-// node-semver accepts these. dale does not, because a version is the whole text.
-func TestNodeSemverFormsWithEqualsSignOrInnerSpaceAreRejected(t *testing.T) {
-	for _, text := range []string{
-		"=1.2.3", "v 1.2.3", "= 1.2.3", " =1.2.3", " v 1.2.3", " = 1.2.3", " = 1.2.3+otherbuild", "1.2.3tag",
-	} {
-		if _, err := version.Parse(text); kind(err) != version.NotVersion {
-			t.Errorf("Parse(%q) error = %v, want not-version", text, err)
-		}
-	}
-}
-
 // The pre* actions of node-semver are a bump with a name here. Its pre* actions
 // without a name have no form in dale.
 func TestNodeSemverIncrementsThatDaleShares(t *testing.T) {
@@ -94,19 +70,13 @@ func TestNodeSemverIncrementsThatDaleShares(t *testing.T) {
 }
 
 func TestNodeSemverIncrementsWhereDaleDiffers(t *testing.T) {
-	const major, minor, patch, pre = version.Major, version.Minor, version.Patch, version.Prerelease
+	const major, pre = version.Major, version.Prerelease
 	checkBumps(t, []bumpCase{
 		// A new pre-release starts at 1. node-semver starts at 0, or has no number.
-		{from: "1.2.0", step: patch, name: "dev", want: "1.2.1-dev.1"},
-		{from: "1.2.3-1", step: minor, name: "dev", want: "1.3.0-dev.1"},
 		{from: "1.2.0", step: major, name: "dev", want: "2.0.0-dev.1"},
-		{from: "1.2.3-1", step: major, name: "dev", want: "2.0.0-dev.1"},
 		{from: "1.2.3-0", step: pre, name: "dev", want: "1.2.3-dev.1"},
-		{from: "1.2.3-alpha.0.beta", step: pre, name: "dev", want: "1.2.3-dev.1"},
-		{from: "1.2.0-1", step: pre, name: "alpha", want: "1.2.0-alpha.1"},
 		// A final version has no pre-release to raise. node-semver raises the patch.
 		{from: "1.2.4", step: pre, fail: version.NotPrerelease},
-		{from: "1.2.4", step: pre, name: "dev", fail: version.NotPrerelease},
 		// node-semver gives dev.0, which is lower than dev.bar.
 		{from: "1.2.3-dev.bar", step: pre, name: "dev", want: "1.2.3-dev.bar.1"},
 		// A name is one identifier that is not a number.

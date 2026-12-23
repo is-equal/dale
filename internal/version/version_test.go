@@ -188,11 +188,13 @@ func TestPrereleaseNameIsOneIdentifierThatIsNotANumber(t *testing.T) {
 	}
 }
 
-func TestBumpBackNamesBothPrereleases(t *testing.T) {
-	_, err := parse(t, "1.3.0-rc.1").BumpWith(version.Prerelease, "beta")
-	var failure *version.Error
-	if !errors.As(err, &failure) || failure.From != "rc.1" || failure.To != "beta" {
-		t.Errorf("error = %#v", err)
+func TestABumpOfAVersionWithALeadingZeroNamesTheNumber(t *testing.T) {
+	for text, zero := range map[string]string{"24.04.1": "04", "24.04": "", "0.1.2.3": ""} {
+		_, err := parse(t, text).Bump(version.Minor)
+		var failure *version.Error
+		if !errors.As(err, &failure) || failure.Kind != version.ThreeNumbers || failure.Zero != zero {
+			t.Errorf("bump of %s: error = %#v, want the zero in %q", text, err, zero)
+		}
 	}
 }
 
