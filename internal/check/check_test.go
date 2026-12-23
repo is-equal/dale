@@ -129,6 +129,8 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"a = \"b\"\ncheck <<check-value>>a {\n  timeout 1m\n}",
 		"task a {\n  run f {\n    <<no-stdin-here>>stdin \"a\"\n  }\n}\nfunction f {\n  run cat\n}",
 		`run <<cd-no-effect>>cd app`,
+		"l = [\"a\"]\nrun echo x=<<whole-argument>>${l...}",
+		"task a {\n  l = [\"a\"]\n  run f l=${l...} -- x=<<whole-argument>>${l...}\n}\nfunction f {\n  param l: list of text\n  run echo ${l...} ${@args...}\n}",
 		`run <<quiet-order>>quiet ls`,
 
 		// Types.
@@ -150,6 +152,10 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"a: yes or no = <<not-a-value-of>>\"maybe\"\nprint a",
 		"a = [\"b\", \"c\"]\nrun cat {\n  stdin a\n}",
 		"env <<warn-secret>>A_TOKEN: text = \"a\"\nrun echo ${A_TOKEN}",
+		"<<warn-secret>>my_key = run cat\nrun act ${my_key}",
+		"<<warn-secret>>my_key = @pipe\nrun act ${my_key}",
+		"my_key: secret = run cat\nrun act ${my_key}",
+		"env <<warn-secret>>X_SECRET = run cat\nrun act",
 		"env A: number = <<env-value>>\"a\"\nrun echo ${A}",
 		"env A: secret = <<bad-default>>\"a\"\nrun echo ${A}",
 		"env A: <<env-list>>list of text\nrun echo ${A...}",
@@ -247,6 +253,23 @@ func TestAReadyValueWithAWrongNameHasTheRightNameReady(t *testing.T) {
 		_, found := Check(parse(t, "tasks.dale", "task a {\n  "+test.step+"\n}\n"))
 		if len(found) != 1 || found[0].ID != diag.NoValue || found[0].Suggestion != test.right || found[0].Cause != test.cause {
 			t.Errorf("%s\ngot %+v, want %q because %q", test.step, found, test.right, test.cause)
+		}
+	}
+}
+
+func TestAnAdviceNamesTheVersionOfAWordThatIsNotHereYet(t *testing.T) {
+	tests := map[string]string{
+		`env PATH = "bin"`:                                 "env PATH prepend",
+		"env A: list of text\n  run act ${A...}":           "text … split",
+		"l = [\"a\"]\n  print \"${l}\"":                    "list l join",
+		"l = [\"a\"]\n  if l is \"a\" {\n    run act\n  }": "list … contains",
+		`run echo @home`:                                   "@home",
+	}
+	for steps, word := range tests {
+		_, found := Check(parse(t, "tasks.dale", "task a {\n  "+steps+"\n}\n"))
+		found = withoutTooEarly(found)
+		if len(found) != 1 || found[0].Suggestion != "" || !strings.Contains(found[0].Cause, word) || !strings.Contains(found[0].Cause, "in version 0.2") {
+			t.Errorf("%s\ngot %+v, want a cause with %s and its version, and no suggestion", steps, found, word)
 		}
 	}
 }

@@ -88,7 +88,7 @@ func (p *parser) failNumber(t token) {
 		d = d.Because("size counts bytes").Suggest(digits + zeros)
 	}
 	if strings.Contains(t.text, "..") {
-		d = d.Because("a count has the word to, as in 1 to 5")
+		d = d.Because(lang.Advice("a count has the word to, as in 1 to 5", lang.Range))
 	}
 	p.fail(d)
 }
@@ -106,7 +106,7 @@ func (p *parser) readWordAtom(cause string) Expr {
 		p.next()
 		d := diag.New(diag.OtherWord, name.At, t.text, correct)
 		if correct == "nil" && !lang.Arrived(lang.Nil) {
-			d = d.Because(helps("a value that can be missing is nil", lang.Nil)).Suggest("")
+			d = d.Because(lang.Advice("a value that can be missing is nil", lang.Nil)).Suggest("")
 		}
 		p.report(d)
 		return &name

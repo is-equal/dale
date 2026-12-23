@@ -94,7 +94,7 @@ func (b *body) parts(parts []syntax.Part, st state) (typ Type, known bool) {
 		got := b.read(part.Name, st, reading{})
 		if got.List {
 			b.report(diag.New(diag.ListAsOne, part.Name.At, part.Name.Name).
-				Because("a text has one value. Join the items first, with list " + part.Name.Name + " join").Suggest(""))
+				Because(lang.Advice("a text has one value. Join the items first, with list "+part.Name.Name+" join", lang.ListJoin)).Suggest(""))
 		}
 		typ = typ.hiddenLike(got)
 		known = known && b.known(part.Name)
@@ -288,13 +288,13 @@ func constantVersion(e syntax.Expr) string {
 // secretWords has the words that make a name look like a secret.
 var secretWords = []string{"TOKEN", "SECRET", "PASSWORD", "KEY"}
 
-// warnSecret tells whether a declared text has the name of a secret. line is the start of its line.
+// warnSecret tells whether a text has the name of a secret. line is what the file can have instead.
 func (b *body) warnSecret(name syntax.Name, typ Type, line string) bool {
 	word := secretWord(name.Name, typ)
 	if word == "" {
 		return false
 	}
-	b.report(diag.New(diag.WarnSecret, name.At, name.Name, word, line+name.Name))
+	b.report(diag.New(diag.WarnSecret, name.At, name.Name, word, line))
 	return true
 }
 

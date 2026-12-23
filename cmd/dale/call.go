@@ -37,7 +37,7 @@ type call struct {
 	plain   bool
 }
 
-var options = []string{"help", "version", "check", "fmt", "dry-run", "confirm", "env-file", "plain"}
+var options = []string{"help", "version", "check", "dry-run", "confirm", "plain"}
 
 func readCall(args []string) (call, error) {
 	if len(args) == 0 {
@@ -49,6 +49,9 @@ func readCall(args []string) (call, error) {
 	alone := map[string]mode{"--help": showHelp, "--version": showVersion, "--check": checkAll}
 	if slices.Contains(args, "--fmt") {
 		return call{}, tooEarly("--fmt", lang.V04)
+	}
+	if isEnvFile(args[0]) {
+		return call{}, tooEarly("--env-file", lang.V02)
 	}
 	chosen, ok := alone[args[0]]
 	if !ok {

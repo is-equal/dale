@@ -255,6 +255,9 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, order ...
 		return s
 	}
 	last, inCommand := -1, p.inCommand
+	shown := strings.Join(slices.DeleteFunc(slices.Clone(order), func(word string) bool {
+		return word == "stdout" && !lang.Arrived(lang.StdoutFile)
+	}), ", ")
 	var steps []Step
 	o := p.openBlock(from)
 	// A tab before the { does not hide that the block is empty.
@@ -269,7 +272,7 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, order ...
 		}
 		rank := slices.Index(order, word)
 		if rank < 0 {
-			p.refuseSetting(t, word, owner+" takes only "+strings.Join(order, ", "))
+			p.refuseSetting(t, word, owner+" takes only "+shown)
 			return
 		}
 		if rank == last {
@@ -277,7 +280,7 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, order ...
 		}
 		if rank < last {
 			p.report(diag.New(diag.ParamLate, p.placeOf(t), word).
-				Because("the order in the block is " + strings.Join(order, ", ") + " and the steps"))
+				Because("the order in the block is " + shown + " and the steps"))
 		}
 		last = max(last, rank)
 		p.readSetting(&s, word)

@@ -624,14 +624,6 @@ func (p *parser) unexpected(t token, cause string) {
 	p.fail(diag.New(diag.NotExpected, p.placeOf(t), p.piece(t.from, t.to)).Because(cause))
 }
 
-// helps adds the version to an advice about a form that this version does not have.
-func helps(advice string, form lang.Form) string {
-	if lang.Arrived(form) {
-		return advice
-	}
-	return advice + ". It comes in version " + lang.Since(form).String()
-}
-
 // missing reports a part that is not there, in front of the next token or at the end of the line.
 func (p *parser) missing(part, cause string) {
 	if p.broken {
@@ -661,9 +653,9 @@ var foreignPieces = map[string]struct{ cause, suggestion string }{
 	"!":    {"a question is inverted with not", "not"},
 	"&&":   {"two questions are joined with and", "and"},
 	"||":   {"two questions are joined with or", "or"},
-	"+=":   {"a value changes in a whole line, as in total = total + 1", ""},
-	"-=":   {"a value changes in a whole line, as in total = total - 1", ""},
-	"++":   {"a value changes in a whole line, as in total = total + 1", ""},
+	"+=":   {lang.Advice("a value changes in a whole line, as in total = total + 1", lang.Math), ""},
+	"-=":   {lang.Advice("a value changes in a whole line, as in total = total - 1", lang.Math), ""},
+	"++":   {lang.Advice("a value changes in a whole line, as in total = total + 1", lang.Math), ""},
 	";":    {"each step has its own line", ""},
 	"then": {"a block opens with { at the end of the line, and closes with }", ""},
 	"do":   {"a block opens with { at the end of the line, and closes with }", ""},

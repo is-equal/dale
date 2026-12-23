@@ -124,7 +124,7 @@ func (b *body) command(command *syntax.Command, st state) *Call {
 	b.reportShell(command.Words)
 	for i, word := range command.Words {
 		b.warnReady(word)
-		typ := b.word(word, st, i == 0)
+		typ := b.programWord(word, st, i == 0)
 		if i == 0 && typ.List {
 			b.report(diag.New(diag.WrongType, word.At, word.Raw, typ.String(), "the first word of a command is one program"))
 		}
@@ -154,13 +154,18 @@ func plainWord(word syntax.Word) string {
 // warnReady looks at a whole word such as @root, because @ is common text in a word, as in user@host.
 func (b *body) warnReady(word syntax.Word) {
 	name := plainWord(word)
-	if _, ready := lang.ReadyValue(name); ready {
-		d := diag.New(diag.WarnReady, word.At, name)
-		if name == pipe {
-			d = d.Because("a program reads it from its input").Suggest("stdin @pipe")
-		}
-		b.report(d)
+	since, ready := lang.ReadyValue(name)
+	if !ready {
+		return
 	}
+	d := diag.New(diag.WarnReady, word.At, name)
+	if name == pipe {
+		d = d.Because("a program reads it from its input").Suggest("stdin @pipe")
+	}
+	if since > lang.Current {
+		d = d.Because("the value " + name + " comes in version " + since.String()).Suggest("")
+	}
+	b.report(d)
 }
 
 // reportNotProgram finds the words of a shell and of dale that a person can take for a program.
@@ -174,6 +179,14 @@ func (b *body) reportNotProgram(name string, words []syntax.Word) {
 	case name == "quiet" && len(words) > 1:
 		b.report(diag.New(diag.QuietOrder, first, words[1].Raw))
 	}
+}
+
+// programWord checks an argument of a program. Only a call of a function or of a task takes name=${list...}.
+func (b *body) programWord(word syntax.Word, st state, first bool) Type {
+	if word.Spread != nil && len(word.Parts) > 0 {
+		b.report(diag.New(diag.WholeArgument, word.Spread.At, word.Spread.Name))
+	}
+	return b.word(word, st, first)
 }
 
 // word checks an argument. The type is a list if the word is ${list...}, or a first word that is a list.
@@ -224,7 +237,7 @@ func (b *body) callFunction(call *Call, words []syntax.Word, st state) {
 		args = append(args, arg)
 	}
 	for _, word := range call.Rest {
-		b.word(word, st, false)
+		b.programWord(word, st, false)
 	}
 	to := callee{name, functionScope(name), words[0].At, call.Function.Decl.Params}
 	if len(loose) > 0 {

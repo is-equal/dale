@@ -89,7 +89,11 @@ func wrongVariable(err error, name string, t check.Type) error {
 	if t.Secret {
 		shown = "${" + name + "}"
 	}
-	return diag.New(diag.EnvValue, diag.Place{}, shown, name, Accepted(t)).Suggest(nearestOption(err, t))
+	accepted := Accepted(t)
+	if t.Kind == syntax.YesNoType {
+		accepted += ", true, false, 1, 0"
+	}
+	return diag.New(diag.EnvValue, diag.Place{}, shown, name, accepted).Suggest(nearestOption(err, t))
 }
 
 // nearestOption gives nothing for a secret, because a near option tells what the value looks like.

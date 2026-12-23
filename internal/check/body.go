@@ -217,7 +217,7 @@ func (b *body) declareEnv(decl *syntax.EnvDecl, st state) Variable {
 	name := decl.Name.Name
 	typ := b.written(decl.Type)
 	if typ.List {
-		b.report(diag.New(diag.EnvList, decl.Type.At))
+		b.reportEnvList(decl.Type.At)
 	}
 	if typ.Kind == syntax.JSONType && !typ.List {
 		b.report(diag.New(diag.NotExpected, decl.Type.At, "json",
@@ -232,7 +232,7 @@ func (b *body) declare(name *syntax.Name, v *named, value syntax.Expr, line stri
 		b.report(wrongDefault(value.Place(), b.raw(value.Place()), name.Name, v))
 	}
 	v.name, v.at = name.Name, name.At
-	v.guessed = b.warnSecret(*name, v.typ, line)
+	v.guessed = b.warnSecret(*name, v.typ, line+name.Name+": secret")
 	v.typ.Secret = v.typ.Secret || v.guessed
 	if b.isFree(st, *name, roleName(v.role)) {
 		b.create(st, v, holding{known: true})
@@ -269,7 +269,8 @@ func (b *body) written(t syntax.Type) Type {
 		typ.List = false
 		name := t.Options[0]
 		near, form := nearestType(name.Name)
-		d := diag.New(diag.UnknownType, name.At, name.Name, near)
+		types := strings.Join(lang.WordsNow([]string{"text", "number", "version", "secret", "json"}), ", ")
+		d := diag.New(diag.UnknownType, name.At, name.Name, types, near)
 		if !lang.Arrived(form) {
 			d = d.Because(near + " comes in version " + lang.Since(form).String() + ". Until then, a text holds it").Suggest("text")
 		}

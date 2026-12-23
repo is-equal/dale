@@ -2,7 +2,10 @@
 // version in which each one arrives.
 package lang
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Form is one way to use a word. Its text is how an error message names it.
 type Form string
@@ -153,6 +156,19 @@ func Since(f Form) Version {
 
 // Arrived tells whether this version has the form.
 func Arrived(f Form) bool { return Since(f) <= Current }
+
+// Advice adds the version of a form to a text that tells a person to use it, if this version does not have it.
+func Advice(text string, form Form) string {
+	if Arrived(form) {
+		return text
+	}
+	return text + ". It comes in version " + Since(form).String()
+}
+
+// WordsNow leaves out the words, such as skip, that arrive in a later version.
+func WordsNow(words []string) []string {
+	return slices.DeleteFunc(slices.Clone(words), func(word string) bool { return !Arrived(Form(word)) })
+}
 
 // FormOf gives the form of a family and its verb, such as text and pad.
 func FormOf(family, verb string) Form {

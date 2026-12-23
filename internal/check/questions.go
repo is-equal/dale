@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/lang"
 	"github.com/is-equal/dale/internal/syntax"
 	"github.com/is-equal/dale/internal/version"
 )
@@ -142,7 +143,7 @@ func (b *body) compareValues(q *syntax.Comparison, left Type, st state) {
 	}
 	right := b.value(q.Right, st, left)
 	if left.List && !right.List && !right.unknown() {
-		b.reportWrong(q.Left, left, q.Op+" compares one value, and list … contains looks at the items")
+		b.reportWrong(q.Left, left, lang.Advice(q.Op+" compares one value, and list … contains looks at the items", lang.ListContains))
 		return
 	}
 	if _, same := unify(left, right); !same {

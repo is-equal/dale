@@ -271,7 +271,11 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	}
 	isReady := r == '@' && isLetter(runeAt(runes, 2))
 	if isDigit(r) || !isReady && r != 0 && strings.ContainsRune("?@$!#*", r) {
-		p.report(diag.New(diag.ShellVariable, p.place(at, at+2), string(r)).Suggest(shellWords[r]))
+		d := diag.New(diag.ShellVariable, p.place(at, at+2), string(r)).Suggest(shellWords[r])
+		if r == '?' {
+			d = d.Because(shellSigns["||"])
+		}
+		p.report(d)
 		return dollar{length: 2}
 	}
 	if !isLetter(r) && r != '_' && !isReady {
@@ -288,7 +292,7 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	return dollar{length: length}
 }
 
-var shellWords = map[rune]string{'@': "${@args...}", '*': "${@args...}", '1': "${@args...}", '?': "@exit_code"}
+var shellWords = map[rune]string{'@': "${@args...}", '*': "${@args...}", '1': "${@args...}"}
 
 func (p *parser) braces(runes []rune, at int) dollar {
 	length := closing(runes, '{', '}')

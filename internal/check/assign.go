@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/lang"
 	"github.com/is-equal/dale/internal/syntax"
 )
 
@@ -44,6 +45,9 @@ func (b *body) assign(s *syntax.Assign, st state) {
 			role = TopValue
 		}
 		guessed := secretWord(name, typ) != ""
+		if comesFromOutside(s.Value) {
+			b.warnSecret(s.Name, typ, name+": secret = …")
+		}
 		typ.Secret = typ.Secret || guessed
 		b.create(st, &named{name: name, role: role, typ: typ, at: s.Name.At, guessed: guessed}, now)
 		b.mean(&s.Name, role, st[name].value.typ, now.known)
@@ -153,7 +157,7 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	}
 	typ := b.value(s.Value, st, unknownType)
 	if typ.List {
-		b.report(diag.New(diag.EnvList, s.Value.Place()))
+		b.reportEnvList(s.Value.Place())
 	}
 	if typ.CanBeNil {
 		b.report(diag.New(diag.NilValue, s.Value.Place(), name).Because("a program has no nil"))
@@ -170,6 +174,10 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	now := holding{known: b.known(s.Value)}
 	if !exists {
 		guessed := secretWord(name, typ) != ""
+		if comesFromOutside(s.Value) {
+			holder := lang.FreeName(strings.ToLower(name), func(string) bool { return false })
+			b.warnSecret(s.Name, typ, holder+": secret = …, and then env "+name+" = "+holder)
+		}
 		typ.Secret = typ.Secret || guessed
 		set := &named{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At, guessed: guessed}
 		if b.scope == "" {
@@ -187,8 +195,22 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	b.mean(&s.Name, EnvValue, st[name].value.typ, now.known)
 }
 
+// comesFromOutside tells whether a program or the pipe gives the value, so the file does not show what it is.
+func comesFromOutside(e syntax.Expr) bool {
+	_, isOutput := e.(*syntax.Capture)
+	return isOutput || IsPipe(e)
+}
+
+func (b *body) reportEnvList(at diag.Place) {
+	b.report(diag.New(diag.EnvList, at, lang.Advice("read a text and use text … split", lang.TextSplit)))
+}
+
 func (b *body) reportPathEquals(name diag.Place) {
-	b.report(diag.New(diag.PathEquals, b.wordIn(name, "=")))
+	d := diag.New(diag.PathEquals, b.wordIn(name, "="))
+	if !lang.Arrived(lang.EnvPathPrepend) {
+		d = d.Because(lang.Advice("env PATH prepend adds a folder to the others", lang.EnvPathPrepend)).Suggest("")
+	}
+	b.report(d)
 }
 
 func (b *body) envPath(s *syntax.EnvPath, st state) {

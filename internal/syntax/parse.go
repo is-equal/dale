@@ -169,9 +169,12 @@ func isStepWord(text string) bool {
 }
 
 func (p *parser) failTop(t token) {
-	const cause = "the top of a file has include, values, env, task and function"
+	cause := "the top of a file has values, env, task and function"
+	if lang.Arrived(lang.Include) {
+		cause = "the top of a file has include, values, env, task and function"
+	}
 	if t.kind == word {
-		near := diag.Nearest(t.text, []string{"task", "function", "include", "env"})
+		near := diag.Nearest(t.text, lang.WordsNow([]string{"task", "function", "include", "env"}))
 		p.fail(diag.New(diag.NotExpected, p.placeOf(t), t.text).Because(cause).Suggest(near))
 	}
 	p.unexpected(t, cause)
@@ -358,7 +361,7 @@ var foreignSteps = map[string]string{
 	"raise":    "fail \"…\" stops the task",
 	"error":    "fail \"…\" stops the task",
 	"depends":  "needs runs another task first",
-	"continue": "skip goes to the next item",
+	"continue": lang.Advice("skip goes to the next item", lang.Skip),
 	"export":   "env NAME = value changes a variable for the programs of the task",
 }
 
@@ -430,9 +433,9 @@ func (p *parser) failNotAStep(t token) {
 		p.fail(d.Because("run calls a function, without ( )").Suggest("run " + called))
 		return
 	}
-	known := stepWords
+	known := lang.WordsNow(stepWords)
 	if p.part < stepPart {
-		known = append([]string{"help", "param", "needs"}, stepWords...)
+		known = append(known, "help", "param", "needs")
 	}
 	if near := diag.Nearest(name, known); near != "" && len(name) > 2 {
 		d = d.Suggest(near)
