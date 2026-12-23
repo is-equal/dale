@@ -1,0 +1,56 @@
+---
+/** The forms and the rules of a word, for a reader who only needs to remember how to write it. */
+import { Code } from '@astrojs/starlight/components'
+import { withCode } from '~/with-code'
+
+interface Props {
+  forms: string[]
+  rules: string[]
+}
+
+const labels = { root: 'Rules', 'pt-br': 'Regras', es: 'Reglas' }
+const { forms, rules } = Astro.props
+const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof labels]
+---
+
+<section class="word-rules" aria-label={label}>
+  <Code code={forms.join('\n')} lang="dale" />
+  <ul>
+    {rules.map((rule) => <li set:html={withCode(rule)} />)}
+  </ul>
+</section>
+
+<style>
+  .word-rules {
+    margin-top: calc(var(--spacing) * 6);
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
+    background: var(--dale-surface);
+  }
+  /* The block of the code gives its frame to the section. */
+  .word-rules :global(pre) {
+    border: 0 !important;
+    border-bottom: 2px solid var(--dale-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .word-rules :global(.copy) {
+    display: none;
+  }
+  ul {
+    display: grid;
+    gap: calc(var(--spacing) * 2);
+    margin: 0;
+    padding: calc(var(--spacing) * 4) calc(var(--spacing) * 4) calc(var(--spacing) * 4) calc(var(--spacing) * 9);
+  }
+  li {
+    max-width: 43.5em;
+    line-height: 1.5;
+  }
+  li :global(code) {
+    padding: 0.125em 0.3em 0;
+    border-radius: var(--dale-radius);
+    background: var(--sl-color-bg-inline-code);
+    font-size: 0.92em;
+  }
+</style>

@@ -1,0 +1,166 @@
+---
+title: "list … item"
+description: "Toma un elemento de una lista, por su posición."
+rules:
+  - "El primer elemento es el 1, no el 0."
+  - "La posición es un número o el nombre de un valor que guarda un número."
+  - "Una posición que no existe detiene la tarea."
+  - "Un elemento de `text … split` o de `text … lines` es un texto. Para hacer cuentas con él, escribe `NAME: number =`."
+  - "La lista no cambia."
+aliases: ["índice", "posición", "primer elemento", "ítem", "array", "[0]", "cut -d", "awk"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task tags {
+  param version: text
+  parts = text version split "."
+  major = list parts item 1
+  minor = list parts item 2
+  print "Tags: ${major} and ${major}.${minor}"
+}
+```
+
+- **1** Define la tarea `tags`.
+- **2** Parámetro `version`: un texto. Es obligatorio.
+- **3** Separa `version` en cada `"."` y guarda la lista en `parts`.
+- **4** Guarda el primer elemento de `parts` en `major`.
+- **5** Guarda el segundo elemento de `parts` en `minor`.
+- **6** Muestra este texto en la pantalla.
+
+</LineByLine>
+
+La versión `1.4.2` pasa a ser la lista `["1", "4", "2"]`. El elemento 1 es `1`, y el elemento 2 es `4`.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale tags --version=1.4.2
+
+Tags: 1 and 1.4
+tags   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale tags --version=1
+
+tasks.dale:5:27  error: parts has no item 2
+  Cause: the list has 1 item
+```
+
+La versión `1` no tiene punto, así que la lista tiene un solo elemento.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+major = list parts item 0
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+major = list parts item 1
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:25  error: there is no item 0
+
+  major = list parts item 0
+                          ^
+  Cause: the first item is 1
+```
+
+Muchos lenguajes cuentan desde 0. Aquí cuentas como las personas: primero, segundo, tercero.
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task next-version {
+  version = file "version.txt" read
+  parts = text version split "."
+  major = list parts item 1
+  minor: number = list parts item 2
+  next = minor + 1
+  file "version.txt" write "${major}.${next}.0\n"
+}
+```
+
+- **1** Define la tarea `next-version`.
+- **2** Lee el archivo `"version.txt"` y guarda el texto en `version`.
+- **3** Separa `version` en cada `"."` y guarda la lista en `parts`.
+- **4** Guarda el primer elemento de `parts` en `major`.
+- **5** Guarda el segundo elemento de `parts` en `minor`, como número.
+- **6** Suma 1 a `minor` y guarda el resultado en `next`.
+- **7** Escribe la versión nueva en el archivo `"version.txt"`.
+
+</LineByLine>
+
+`1.4.2` pasa a ser `1.5.0`. El elemento es un texto, y con `: number` la tarea puede sumarle 1.
+
+En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`text split`](/es/reference/text-split/), [`nombre: number =`](/es/reference/number-value/), [`+ - * / % ^`](/es/reference/math/), [`file write`](/es/reference/file-write/), [`${nombre}`](/es/reference/value/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task rollback {
+  all = run git tag --sort=-creatordate
+  tags = text all lines
+  previous = list tags item 2
+  run ./deploy.sh ${previous}
+}
+```
+
+- **1** Define la tarea `rollback`.
+- **2** Le pide las etiquetas a `git`, de la más nueva a la más antigua, y guarda el texto en `all`.
+- **3** Separa `all` en líneas y las guarda en `tags`.
+- **4** Guarda el segundo elemento de `tags` en `previous`.
+- **5** Llama a `deploy.sh`.
+
+</LineByLine>
+
+El elemento 1 es la versión de ahora, y el elemento 2 es la anterior. Si solo hay una etiqueta, la tarea se detiene antes de `deploy.sh`.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`text lines`](/es/reference/text-lines/), [`${nombre}`](/es/reference/value/).
+
+## No confundas
+
+[`text extract`](/es/reference/text-extract/) saca una parte de un texto con un patrón. `item` toma una parte por su posición, después de [`text split`](/es/reference/text-split/) o [`text lines`](/es/reference/text-lines/).
+
+## Cuándo no usarla
+
+Para recorrer todos los elementos. Usa [`for … in`](/es/reference/for/), que no necesita posición.
+
+## Equivalente en Bash
+
+```bash
+IFS=. read -ra parts <<<"$version"
+major="${parts[0]}"
+minor="${parts[1]}"
+```
+
+Bash cuenta desde 0, y una posición que no existe da un texto vacío, sin error.

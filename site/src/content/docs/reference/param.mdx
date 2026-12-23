@@ -2,6 +2,16 @@
 title: "param"
 description: "Creates a parameter: a value that the person gives when running the task."
 example: "words/param.dale"
+forms:
+  - "param NAME: text"
+  - "param NAME: number = 7"
+rules:
+  - "The type is required."
+  - "Without `= value` at the end, the parameter is required."
+  - "In the terminal, write `--name=value` after the name of the task, in any order."
+  - "The names `dry-run`, `confirm`, `check` and `help` belong to dale."
+  - "The name cannot be the same as a value at the top of the file."
+aliases: ["$1", "flag", "getopts", "argparse", "input", "make VAR=value", "command line option"]
 ---
 
 import Column from '~/components/Column.astro'

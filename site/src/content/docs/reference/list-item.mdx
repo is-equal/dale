@@ -1,0 +1,171 @@
+---
+title: "list … item"
+description: "Takes one item out of a list, by its position."
+example: "words/list-item.dale"
+forms:
+  - "NAME = list LIST item 1"
+  - "NAME: number = list LIST item 1"
+  - "NAME = list LIST item POSITION"
+rules:
+  - "The first item is 1, not 0."
+  - "The position is a number or the name of a value that holds a number."
+  - "A position that does not exist stops the task."
+  - "An item of `text … split` or `text … lines` is a text. To calculate with it, write `NAME: number =`."
+  - "The list does not change."
+aliases: ["index", "position", "first item", "nth", "element", "array", "[0]", "cut -d", "awk"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task tags {
+  param version: text
+  parts = text version split "."
+  major = list parts item 1
+  minor = list parts item 2
+  print "Tags: ${major} and ${major}.${minor}"
+}
+```
+
+- **1** Defines the task `tags`.
+- **2** Parameter `version`: text. Required.
+- **3** Splits `version` at each `"."` and keeps the list in `parts`.
+- **4** Keeps the first item of `parts` in `major`.
+- **5** Keeps the second item of `parts` in `minor`.
+- **6** Shows this text on the screen.
+
+</LineByLine>
+
+The version `1.4.2` becomes the list `["1", "4", "2"]`. The item 1 is `1`, and the item 2 is `4`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale tags --version=1.4.2
+
+Tags: 1 and 1.4
+tags   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale tags --version=1
+
+tasks.dale:5:27  error: parts has no item 2
+  Cause: the list has 1 item
+```
+
+The version `1` has no dot, so the list has a single item.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+major = list parts item 0
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+major = list parts item 1
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:25  error: there is no item 0
+
+  major = list parts item 0
+                          ^
+  Cause: the first item is 1
+```
+
+Many languages count from 0. Here you count as people do: first, second, third.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task next-version {
+  version = file "version.txt" read
+  parts = text version split "."
+  major = list parts item 1
+  minor: number = list parts item 2
+  next = minor + 1
+  file "version.txt" write "${major}.${next}.0\n"
+}
+```
+
+- **1** Defines the task `next-version`.
+- **2** Reads the file `"version.txt"` and keeps the text in `version`.
+- **3** Splits `version` at each `"."` and keeps the list in `parts`.
+- **4** Keeps the first item of `parts` in `major`.
+- **5** Keeps the second item of `parts` in `minor`, as a number.
+- **6** Adds 1 to `minor` and keeps the result in `next`.
+- **7** Writes the new version to the file `"version.txt"`.
+
+</LineByLine>
+
+`1.4.2` becomes `1.5.0`. The item is a text, and `: number` lets the task add 1 to it.
+
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text split`](/reference/text-split/), [`name: number =`](/reference/number-value/), [`+ - * / % ^`](/reference/math/), [`file write`](/reference/file-write/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task rollback {
+  all = run git tag --sort=-creatordate
+  tags = text all lines
+  previous = list tags item 2
+  run ./deploy.sh ${previous}
+}
+```
+
+- **1** Defines the task `rollback`.
+- **2** Asks `git` for the tags, the newest first, and keeps the text in `all`.
+- **3** Splits `all` into lines and keeps them in `tags`.
+- **4** Keeps the second item of `tags` in `previous`.
+- **5** Calls `deploy.sh`.
+
+</LineByLine>
+
+The item 1 is the version of now, and the item 2 is the one before it. If there is only one tag, the task stops before `deploy.sh`.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`text lines`](/reference/text-lines/), [`${name}`](/reference/value/).
+
+## Easily confused with
+
+[`text extract`](/reference/text-extract/) takes a piece out of a text with a pattern. `item` takes a piece by its position, after [`text split`](/reference/text-split/) or [`text lines`](/reference/text-lines/).
+
+## When not to use it
+
+To go through every item. Use [`for … in`](/reference/for/), which needs no position.
+
+## The Bash equivalent
+
+```bash
+IFS=. read -ra parts <<<"$version"
+major="${parts[0]}"
+minor="${parts[1]}"
+```
+
+Bash counts from 0, and a position that does not exist gives an empty text, with no error.

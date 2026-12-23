@@ -1,0 +1,271 @@
+---
+title: "How dale reads and runs a file"
+description: "The rules that apply to every word, in the order that things happen."
+aliases: ["syntax", "grammar", "quotes", "spaces", "escape", "comment", "line break", "long line", "multiline", "order", "pipe", "redirect", "scope", "names", "math", "arithmetic", "concat", "mutable"]
+---
+
+## What is in a file
+
+The file is called `tasks.dale`, and its order is always the same: [`include`](/reference/include/), then the values for the whole file, then the tasks and functions.
+
+```dale fragment
+include "tasks/docker.dale"
+
+registry = "registry.example"
+
+task push {
+  help "Sends the image"
+  param env: staging or production
+  needs image
+  confirm "Updates the live site"
+  run docker push ${registry}/my-app:${env}
+}
+```
+
+A task has an order too: [`help`](/reference/help/), [`param`](/reference/param/), [`env NAME: type`](/reference/env-input/), [`needs`](/reference/needs/), [`confirm`](/reference/confirm/), and then the steps. Leave out what you do not need.
+
+Each step has its own line. A block opens with `{` at the end of a line and closes with `}`. The indentation is only for people: it does not change the meaning.
+
+## Names
+
+The name of a task, a function, a parameter or a value has letters, numbers, `-` and `_`, and starts with a letter.
+
+```dale fragment
+task build-image {
+  image_name = "my-app"
+  run docker build --tag ${image_name} .
+}
+```
+
+- Two names that differ only in capital letters, or in `-` and `_`, are an error.
+- The same name in two files that `include` brings together is an error.
+- [`root`, `system`, `args`, `output` and `exit_code`](/built-in-values/) are reserved.
+
+## Where a value exists
+
+A value at the top of the file exists in every task. A value or a parameter created in a task exists only in that task.
+
+```dale fragment
+registry = "registry.example"
+
+task push {
+  image = "my-app:latest"
+  run docker push ${registry}/${image}
+}
+```
+
+No other task sees `image`. And no task can create another `registry`, because the name is already at the top.
+
+A value that the task created can change later. It keeps the same type, and a change inside an `if` or a `for` is still there after it:
+
+```dale fragment
+failures = 0
+for app in ["site", "admin"] {
+  run ./check.sh ${app} {
+    on error {
+      failures = failures + 1
+    }
+  }
+}
+print "${failures} failed"
+```
+
+Three things never change: a value at the top of the file, a parameter and the name in a `for`.
+
+To give a value to another task, pass it with [`needs … param=value`](/reference/needs-value/). A [`function`](/reference/function/) also gives one back, with [`return`](/reference/return/).
+
+## Paths
+
+Every path starts from the main folder of the project, also in an included file. To run in another folder, use [`in`](/reference/in/).
+
+```dale fragment
+in "web" run npm test
+```
+
+## Text and quotes
+
+Text goes in quotes. Without them, a word is the name of a value. A number has no quotes.
+
+| You write | What it is |
+|---|---|
+| `"Hello, ${name}"` | Text. `${name}` becomes the value, `\n` is a line break and `\"` is a quote. |
+| `'^v[0-9]+'` | Text exactly as written, with nothing replaced. Use it for a pattern. |
+
+The words of a command need no quotes. Neither does a [choice](/reference/choice/), such as `staging`, wherever you write it.
+
+## Values with `${ }`
+
+In a command and in double quotes, write [`${name}`](/reference/value/). In `if`, in `for` and after `=`, write the name alone.
+
+```dale fragment
+image = "my-app:${env}"
+if watch {
+  run docker logs ${image}
+}
+```
+
+Keep the braces when you pass a value to a task or a function, as in `needs build env=${env}`. They take only a name: no math and no command.
+
+This is also how you join texts: `"my-app:${env}-${version}"`. A `+` does not join them.
+
+## Math
+
+Math goes only after `name =`, with one operation per line and a space on each side of the sign:
+
+```dale fragment
+param port: number = 8080
+admin_port = port + 1
+run ./serve --port ${port} --admin-port ${admin_port}
+```
+
+- The signs are `+`, `-`, `*`, `/`, `%` (the rest of a division) and `^` (power).
+- The spaces are required, because `port-1` is a name.
+- Numbers are whole, from 0 up: `7 / 2` gives 3. A result below 0, or a division by 0, stops the task.
+- What a program writes is text. To use it as a number, give it the type: `last: number = run ./last-build.sh`.
+
+## Commands and spaces
+
+In [`run`](/reference/run/), a space separates one argument from the next. For an argument with a space in it, use quotes:
+
+```dale fragment
+run git commit --message "Fix the cart"
+```
+
+`${name}` is always one argument, even if the value has spaces, quotes or `;`. It never turns into another command.
+
+## Lists
+
+In a command, a list needs three dots. [`${files...}`](/reference/list-value/) passes each item as a separate argument, and an empty list passes nothing.
+
+```dale fragment
+files = folder "src" glob "*.ts"
+run npx prettier --check ${files...}
+```
+
+## Comments and long lines
+
+A line that starts with `#` is a comment. A `\` at the end of a line continues the command on the next one.
+
+```dale fragment
+# The image that goes to the server
+run docker build \
+  --file web/Dockerfile \
+  --tag my-app .
+```
+
+## The shell signs that do not exist
+
+`run` starts a program directly, without a shell. That is why these signs are an error in a command, unless they are in quotes:
+
+| In the shell | In dale |
+|---|---|
+| `a && b`, `a ; b` | One [`run`](/reference/run/) per line. The second one runs only if the first one worked. |
+| `a \|\| b` | [`on error`](/reference/on-error/), in the block of the command. |
+| `a \| b` | `log = run a`, and then [`text find`](/reference/text-find/) or another `text` word. |
+| `a > file` | [`file … write`](/reference/file-write/) |
+| `a >> file` | [`file … append`](/reference/file-append/) |
+| `*.ts` | [`folder … glob`](/reference/folder-glob/) |
+| `$(a)` | [`value = run a`](/reference/run/) |
+| `$NAME` | [`env NAME: text`](/reference/env-input/), and then `${NAME}`. |
+| `a &` | [`spawn`](/reference/spawn/) |
+
+Braces that belong to the program also need quotes:
+
+```dale fragment
+run docker inspect --format '{{.Id}}' my-app
+```
+
+## Before the first step
+
+dale reads the whole file and checks it before it runs anything:
+
+- how the file is written, with every name, type and choice;
+- the parameters of the call and the environment variables that the task needs;
+- whether the programs of the task, and of the tasks that it needs, are installed.
+
+If something is wrong, no step runs. A program that only another task uses does not matter here: without docker, `dale lint` still runs.
+
+There is one exception. A program inside an `if` may exist on one system only, so dale looks for it when the task gets there:
+
+```dale fragment
+if system is macos {
+  run open coverage/index.html
+} else {
+  run xdg-open coverage/index.html
+}
+```
+
+If the program is missing at that point, the task stops there.
+
+## macOS, Linux and Windows
+
+The same file works on the three systems, and Windows does not need Bash:
+
+- **Paths use `/`** on every system. dale changes them to the form of Windows.
+- **`run npm test` finds `npm.cmd`** on Windows, so you write only `npm`.
+- **Ctrl-C and [`on exit`](/reference/on-exit/)** do the same on the three systems. dale also stops the programs that it started.
+- **[`system`](/reference/system/)** says which of the three it is, for a step that only one of them needs.
+
+The programs that you call are up to you. `run grep` and `run ./deploy.sh` depend on what the computer has, and a common Windows has neither `grep` nor a shell for `.sh` files. The words [`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`text`](/reference/text-find/) work on all three.
+
+## The order of a run
+
+1. **The plan and the question.** If the task has a [`confirm`](/reference/confirm/), or needs a task that has one, dale shows the plan and asks. Nothing has run yet.
+2. **The tasks that it needs.** [`needs`](/reference/needs/) runs one, and [`needs parallel`](/reference/needs-parallel/) runs several at the same time.
+3. **The steps,** from top to bottom.
+4. **The cleanup** in [`on exit`](/reference/on-exit/).
+
+A task that two others need runs only once. Here, `lint` and `test` both need `install`:
+
+```dale fragment
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  needs install
+  run npx eslint src
+}
+
+task test {
+  needs install
+  run npm test
+}
+
+task install {
+  run npm ci
+}
+```
+
+```terminal
+$ dale check
+
+install   done   6.1s
+lint      done   0.9s
+test      done   2.1s
+check     done
+```
+
+With different values, it is not the same task: `build env=staging` and `build env=production` both run.
+
+## What stops a task
+
+- **A command that fails,** if it has no [`on error`](/reference/on-error/). With `on error`, the task goes on, unless there is a `fail` in it.
+- **A [`fail`](/reference/fail/).**
+- **An error of dale itself,** such as a file that does not exist or a [`check`](/reference/check/) that runs out of time.
+- **Ctrl-C.**
+- **A task that it needs and that failed.** The ones already running finish, no other one starts, and the steps of this task do not run.
+
+```dale fragment
+run ./notify.sh {
+  on error {
+    print "The message was not sent"
+  }
+}
+run ./deploy.sh
+```
+
+Here, the task goes on if `notify.sh` fails, and stops if `deploy.sh` fails. In every case, the `on exit` that the task has already passed still runs. The number that `dale` gives back is in [exit codes](/reference/command/#exit-codes).

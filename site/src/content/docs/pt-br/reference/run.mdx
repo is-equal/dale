@@ -1,6 +1,13 @@
 ---
 title: "run"
 description: "Chama um programa instalado no computador e, com um nome e `=` na frente, guarda a saída dele."
+rules:
+  - "Se o programa falha, a tarefa para, a não ser que o bloco tenha `on error`."
+  - "Com `NOME =` na frente, o comando não tem bloco."
+  - "Chama um programa direto, sem shell. `&&` e `|` são um erro."
+  - "A dale procura os programas antes do primeiro passo. Um programa dentro de um `if` só é procurado quando a tarefa chega nele."
+  - "Sem terminal, como na CI, o programa recebe uma entrada vazia."
+aliases: ["executar comando", "chamar programa", "exec", "subprocess", "child_process", "$( )", "stdin"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -25,6 +32,8 @@ task test {
 </LineByLine>
 
 A dale chama npm com a palavra `ci`, e depois com a palavra `test`. Se um termina com erro, a tarefa é interrompida ali. Se o programa perguntar algo, como o `psql`, você responde ali mesmo.
+
+Antes do primeiro passo, a dale procura os programas da tarefa e das tarefas de que ela precisa, então a falta de um deles não interrompe a tarefa no meio. Ela procura só esses: sem o docker, `dale test` roda. A exceção é um programa dentro de um `if`: a dale só o procura quando a tarefa chega nele. Veja [um programa de outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema).
 
 <Columns>
 <Column title="Quando dá certo">

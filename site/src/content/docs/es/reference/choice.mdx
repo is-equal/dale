@@ -1,6 +1,11 @@
 ---
 title: "a or b"
 description: "Limita un parámetro a los valores que escribes, como staging o production."
+rules:
+  - "Escribe los valores sin comillas, también en un `if` y en el valor por defecto."
+  - "Para tres valores o más, repite `or`."
+  - "dale rechaza cualquier otro valor antes del primer paso."
+aliases: ["enum", "opciones", "valores permitidos", "uno de", "validar argumento", "allowed values", "select"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -39,12 +44,13 @@ publish env=staging   done   3.2s
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale publish --env=staging
+$ dale publish
 
-tasks.dale:3:3  error: docker failed with exit code 1
+error: publish needs the param --env
+  Cause: env has no default
 ```
 
-El programa `docker` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+dale no elige un valor por su cuenta. Nada se ejecutó.
 
 </Column>
 </Columns>
@@ -81,13 +87,13 @@ error: "stagin" is not a value of param --env
 
 ```dale
 task publish {
-  param env: staging or homolog or production = staging
+  param env: staging or demo or production = staging
   run docker push my-app:${env}
 }
 ```
 
 - **1** Define la tarea `publish`.
-- **2** Parámetro `env`: `staging` o `homolog` o `production`. El valor por defecto es `staging`.
+- **2** Parámetro `env`: `staging` o `demo` o `production`. El valor por defecto es `staging`.
 - **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
@@ -139,3 +145,4 @@ esac
 
 - [Elegir dónde publicar](/es/recipes/choose-target/)
 - [Construir antes de publicar](/es/recipes/build-first/)
+- [Actualizar la aplicación en un servidor](/es/recipes/deploy-server/)

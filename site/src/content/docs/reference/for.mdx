@@ -2,6 +2,18 @@
 title: "for … in"
 description: "Repeats the same steps in a loop, for each item in a list."
 example: "words/for.dale"
+forms:
+  - |-
+    for NAME in LIST {
+      …
+    }
+  - for NAME in ["A", "B"] {
+rules:
+  - "Write the two names without `${ }`."
+  - "The items run one at a time, in the order of the list."
+  - "If a step fails, the task stops, and the other items do not run."
+  - "The name cannot be the same as a value at the top of the file."
+aliases: ["foreach", "forEach", "while", "iterate", "map", "xargs"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -46,7 +58,7 @@ $ dale test-all
 tasks.dale:3:5  error: npm failed with exit code 1
 ```
 
-The program `npm` failed, and the task stopped there. The program's output says why.
+`npm` failed with the first item, `site`, and the task stopped there. The tests of `admin` did not run.
 
 </Column>
 </Columns>
@@ -106,6 +118,47 @@ task install {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`in … run`](/reference/in-run/).
 
+## Count the failures
+
+<LineByLine>
+
+```dale
+task test-every-app {
+  failures = 0
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test {
+      on error {
+        failures = failures + 1
+      }
+    }
+  }
+  if failures is not 0 {
+    fail "Apps that failed: ${failures}"
+  }
+}
+```
+
+- **1** Defines the task `test-every-app`.
+- **2** `failures` now holds `0`.
+- **3** For each `app` in `["site", "admin"]`:
+- **4** In the folder `"web/${app}"`, calls `npm` to run the tests.
+- **5** If the tests fail:
+- **6** Adds 1 to `failures`.
+- **10** If `failures` is not `0`:
+- **11** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+```terminal
+$ dale test-every-app
+
+tasks.dale:11:5  error: Apps that failed: 1
+```
+
+With `on error`, a failure does not stop the loop, so the tests of every app run. The change to `failures` stays after the `for`. See [how a value changes](/reference/equals/#change-a-value).
+
+In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`in … run`](/reference/in-run/), [`on error`](/reference/on-error/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
+
 ## Together with other words
 
 <LineByLine>
@@ -148,3 +201,4 @@ done
 
 - [Repeat for each app](/recipes/for-each-app/)
 - [Build only the services that changed](/recipes/build-changed/)
+- [Replace a text in several files](/recipes/replace-text/)

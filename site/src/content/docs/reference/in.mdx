@@ -2,6 +2,17 @@
 title: "in"
 description: "Runs all the steps of a block inside another folder."
 example: "words/in.dale"
+forms:
+  - |-
+    in "FOLDER" {
+      …
+    }
+rules:
+  - "The path starts from the project root, even in a file that came with `include`."
+  - "The folder has to exist. If it does not, the task stops."
+  - "After the block, the task is back in the project folder."
+  - "A function called inside the block still starts in the project root."
+aliases: ["cd", "chdir", "pushd", "working directory", "cwd", "change directory", "make -C"]
 ---
 
 import Column from '~/components/Column.astro'

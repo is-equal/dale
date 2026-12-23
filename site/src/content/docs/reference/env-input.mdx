@@ -2,6 +2,15 @@
 title: "env NAME: type"
 description: "Reads an environment variable that already exists on the computer."
 example: "words/env-read.dale"
+forms:
+  - "env NAME: text"
+  - 'env NAME: text = "TEXT"'
+rules:
+  - "Without a default, the variable is required."
+  - "An empty variable counts as missing: dale uses the default or, without one, stops before the first step."
+  - "The programs of the task also receive the value, even when it is the default."
+  - "The plan shows the name of the variable, never its value."
+aliases: ["$HOME", "getenv", "process.env", "os.environ", "printenv", "dotenv", "credentials", "API key"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -25,7 +34,7 @@ task downloads {
 
 </LineByLine>
 
-dale reads `HOME` from the system. If it does not exist, dale says so before running.
+dale reads `HOME` from the system, and the programs that the task runs receive it too. If it is missing or empty, dale says so before the first step. With a default value, as in `env PORT: text = "3000"`, dale uses the default instead.
 
 This is also how a task receives a secret, such as a password or a token: the value stays out of the file. The plan shows only the name, as in `${TOKEN}`. But if you put the value in a `run` line, other programs on the computer can see it.
 
@@ -45,10 +54,11 @@ downloads   done
 ```terminal
 $ dale downloads
 
-tasks.dale:3:3  error: ls failed with exit code 1
+error: downloads needs the environment variable HOME
+  Cause: HOME is missing or empty, and has no default
 ```
 
-The program `ls` failed, and the task stopped there. The program's output says why.
+An empty variable counts as missing. Nothing ran.
 
 </Column>
 </Columns>
@@ -88,19 +98,33 @@ dale does not read variables on its own. Declare the variable first, and use it 
 <LineByLine>
 
 ```dale
-task login {
-  env REGISTRY_USER: text
-  run docker login --username ${REGISTRY_USER}
+task release {
+  env GH_TOKEN: text
+  run gh release create v1.0.0 --generate-notes
 }
 ```
 
-- **1** Defines the task `login`.
-- **2** Reads the environment variable `REGISTRY_USER`: text. Required.
-- **3** Calls `docker`, which can ask the person questions.
+- **1** Defines the task `release`.
+- **2** Reads the environment variable `GH_TOKEN`: text. Required.
+- **3** Calls `gh` to create the release on GitHub.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`text`](/reference/text/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+This works in a pipeline, because nobody has to type a password. `gh` is GitHub's program, and it reads `GH_TOKEN` by itself. So the secret does not go in the `run` line.
+
+Your computer may not have the secrets of the pipeline. So for a missing variable, `dale --check` only gives a warning, and the command still succeeds:
+
+```terminal
+$ dale --check
+
+File      ok, 1 task
+Machine   ok, 1 warning
+
+tasks.dale:2:7  warning: the environment variable GH_TOKEN is missing or empty
+  Cause: release needs it, and it has no default
+```
+
+In this example: [`task`](/reference/task/), [`text`](/reference/text/), [`run`](/reference/run/).
 
 ## Together with other words
 
@@ -135,3 +159,7 @@ When the person should choose the value each time. Use `param`, which appears in
 : "${HOME:?HOME is not set}"
 ls "$HOME/Downloads"
 ```
+
+## Recipes that use it
+
+- [Use a secret from the environment](/recipes/secret/)

@@ -2,6 +2,14 @@
 title: "quiet"
 description: "Hides the output of a program, unless the program fails."
 example: "words/quiet.dale"
+forms:
+  - quiet run COMMAND
+  - in "FOLDER" quiet run COMMAND
+rules:
+  - "It comes right before `run`, and after `in`."
+  - "It does not go with `NAME =`, because the output already goes to the value."
+  - "If the program fails, all its output appears."
+aliases: ["/dev/null", "silent", "hide output", "mute", "--silent", "suppress output", "no output"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -40,10 +48,11 @@ images   done   6.0s
 ```terminal
 $ dale images
 
+Error response from daemon: manifest unknown
 tasks.dale:2:3  error: docker failed with exit code 1
 ```
 
-The program `docker` failed, and the task stopped there. The program's output says why.
+The first line comes from docker. `quiet` shows it because the program failed.
 
 </Column>
 </Columns>

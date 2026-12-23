@@ -1,6 +1,12 @@
 ---
 title: "text replace"
 description: "Reemplaza todas las coincidencias de una palabra o un patrón en un texto."
+rules:
+  - 'No encontrar nada es un error, y la tarea se detiene. Si eso es normal, pregunta antes con `text contains`.'
+  - 'Las comillas dobles buscan el texto exacto. Las comillas simples buscan un patrón, o regex.'
+  - 'Devuelve un texto nuevo, que necesita un nombre. El original no cambia.'
+  - 'El archivo solo cambia con `file write`.'
+aliases: ["cambiar texto", "buscar y reemplazar", "sustituir", "sed", "sed -i", "gsub", "envsubst", "template"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -61,7 +67,7 @@ El archivo no tiene ninguna línea con ese formato. No se escribió nada.
 
 ```dale fragment
 config = file "app.toml" read
-config = text config replace "v1" with "v2"
+text config replace "v1" with "v2"
 ```
 
 </Column>
@@ -76,14 +82,14 @@ updated = text config replace "v1" with "v2"
 </Columns>
 
 ```terminal
-tasks.dale:2:1  error: config already has a value
+tasks.dale:2:1  error: the result of text replace is not used
 
-  config = text config replace "v1" with "v2"
-  ^^^^^^
-  Cause: a value does not change after it is created
+  text config replace "v1" with "v2"
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Cause: text replace gives back a new text, and it needs a name
 ```
 
-Un valor no cambia después de creado. El texto nuevo recibe otro nombre.
+`text replace` no cambia `config`. Devuelve un texto nuevo. Puedes ponerle un nombre nuevo o el mismo: `config = text config replace …`.
 
 ## Cambiar un texto exacto
 
@@ -93,6 +99,7 @@ Un valor no cambia después de creado. El texto nuevo recibe otro nombre.
 task page {
   html = file "index.html" read
   updated = text html replace "http://localhost:8080" with "https://my-app.example"
+  folder "dist" create
   file "dist/index.html" write "${updated}\n"
 }
 ```
@@ -100,13 +107,14 @@ task page {
 - **1** Define la tarea `page`.
 - **2** Lee el archivo `"index.html"` y guarda el texto en `html`.
 - **3** Cambia la dirección en `html` y guarda el texto nuevo en `updated`.
-- **4** Escribe `updated` en el archivo `"dist/index.html"`.
+- **4** Crea la carpeta `"dist"`, si no existe.
+- **5** Escribe `updated` en el archivo `"dist/index.html"`.
 
 </LineByLine>
 
 Entre comillas dobles, `text replace` busca el texto exacto. Entre comillas simples, busca un patrón, como en `text find`. El texto nuevo entra como está escrito, solo con los `${ }` cambiados.
 
-En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`${nombre}`](/es/reference/value/), [`file write`](/es/reference/file-write/).
+En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`${nombre}`](/es/reference/value/), [`folder create`](/es/reference/folder-create/), [`file write`](/es/reference/file-write/).
 
 ## Junto con otras palabras
 
@@ -149,3 +157,7 @@ Para cambiar un archivo grande o con muchas reglas. Usa el programa propio de es
 ```bash
 sed -i.bak "s|image: my-app:.*|image: my-app:$version|" compose.yaml
 ```
+
+## Recetas que usan esta palabra
+
+- [Cambiar un texto en varios archivos](/es/recipes/replace-text/)

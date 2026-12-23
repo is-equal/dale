@@ -21,3 +21,11 @@ task publish {
   }
   run docker push my-app:${env}
 }
+
+task preview {
+  if system is macos {
+    run open http://localhost:8080
+  } else {
+    run xdg-open http://localhost:8080
+  }
+}

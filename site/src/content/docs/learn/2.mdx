@@ -81,6 +81,14 @@ $ dale test
 test   done   2.1s
 ```
 
-`done` means it succeeded. If npm fails, you see `failed`.
+`done` means it succeeded. If npm fails, the task stops and shows where:
+
+```terminal
+$ dale test
+
+tasks.dale:2:3  error: npm failed with exit code 1
+```
 
 <Exercise {...frontmatter.exercise} />
+
+New words: [`task`](/reference/task/), [`run`](/reference/run/).

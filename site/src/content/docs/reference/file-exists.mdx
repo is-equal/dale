@@ -2,6 +2,14 @@
 title: "file exists"
 description: "Checks whether a file exists and answers yes or no."
 example: "words/file-exists.dale"
+forms:
+  - 'NAME = file "PATH" exists'
+rules:
+  - 'It does not go inside an `if`. Give the answer a name first.'
+  - 'A folder with that name does not count. For a folder, use `folder exists`.'
+  - 'An empty file counts. To find out if it is empty, use `file size`.'
+  - 'The path starts from the project folder.'
+aliases: ["test -f", "[ -f ]", "-e", "existsSync", "isfile", "stat", "missing file", "wildcard"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -158,3 +166,4 @@ Before `file delete`. It already accepts a file that does not exist.
 ## Recipes that use it
 
 - [Build up the options bit by bit](/recipes/build-options/)
+- [Set up the project after cloning](/recipes/setup/)

@@ -1,6 +1,11 @@
 ---
 title: "help"
 description: "Describe una tarea en una frase, para la lista de tareas."
+rules:
+  - "Es la primera línea de la tarea. Después de otro paso, es un error."
+  - "Es opcional, y el texto va entre comillas."
+  - "Solo vale en una tarea. Una función no aparece en la lista."
+aliases: ["ayuda", "documentación", "listar tareas", "modo de uso", "usage", "docstring", "make help"]
 ---
 
 import Column from '~/components/Column.astro'

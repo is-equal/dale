@@ -7,6 +7,7 @@ task build {
 
 task backup {
   day = now "file"
+  folder "backups" create
   folder "uploads" copy to "backups/${day}"
 }
 

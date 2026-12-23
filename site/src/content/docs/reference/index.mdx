@@ -5,6 +5,8 @@ description: "Every word of the dale language. Each one has a page with examples
 
 import PageList from '~/components/PageList.astro'
 
+These pages are not about one word: [the `dale` command](/reference/command/), [how dale reads and runs a file](/reference/rules/) and the [cheat sheet](/reference/cheat-sheet/).
+
 <PageList of="reference" />
 
 ## Looking for another name?
@@ -13,15 +15,17 @@ import PageList from '~/components/PageList.astro'
 - [`retry`, `timeout`, `healthcheck`](/reference/check/): To try again, or to wait for a port or a database, use `check` with a `timeout`.
 - [`wildcard`](/reference/folder-glob/): To find files with a pattern such as `*.ts`, use `folder … glob`.
 - [`&&`](/reference/run/): In Bash, it runs a command only if the one before it worked. Here, write one `run` per line.
+- [`|`, pipe](/reference/text-find/): Keep the output in a value, as in `log = run git log`, and search it with `text find`.
+- [`>`, `>>`](/reference/file-write/): To write a file, use `file … write`. To add to the end of it, use `file … append`.
+- [`ignore error`, `|| true`, `continue-on-error`](/reference/on-error/): To go on after a failure, give the command an `on error` without `fail`.
+- [`trap`, `finally`](/reference/on-exit/): To clean up when the task ends, use `on exit`.
+- [`cd`](/reference/in/): To run steps in another folder, use `in`.
+- [`export`](/reference/env-define/): To set an environment variable, write `env NAME = value`.
+- [`source`, `import`](/reference/include/): To bring in the tasks of another `.dale` file, use `include`.
+- [`background`, `&`](/reference/spawn/): To keep several programs running together, use `spawn`.
+- [`$1`, `option`, `flag`](/reference/param/): A value that the person gives in the terminal is a `param`, and it has a name: `--env=production`.
+- [`interactive`](/reference/run/): A program that asks questions needs nothing special. You answer in the same terminal.
 - [`secret`](/reference/env-input/): A password or a token comes from the environment: `env TOKEN: text`.
 - [list tasks](/reference/help/): `dale --help` shows the list of tasks, and `help` describes each one.
 - [`$(command)`](/reference/run/): In Bash, it gives you the output of a program. Here, write `value = run command`.
-- [`output of`](/reference/run/): To keep the output of a program, write `value = run command`.
 - [`default`](/reference/default/): The default value of a parameter comes after `=`, as in `param copies: number = 2`.
-- [`option`](/reference/param/): The old name of `param`.
-- [`interactive`](/reference/run/): No longer exists: `run` already lets the program talk to you.
-- [`works`](/reference/on-error/): No longer exists: use the block of the command, with `on error`.
-- [`on success`](/reference/output/): No longer exists: the steps after `on error` already run only if the command worked.
-- [`continue`](/reference/on-error/): No longer exists: without `fail` in `on error`, the task already goes on.
-- [`add … to`](/reference/add/): The old form of `list … add`.
-- [`has-content`](/reference/file-size/): No longer exists: keep the `file size` in a value and compare it with 0.

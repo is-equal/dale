@@ -2,6 +2,14 @@
 title: "yes or no"
 description: "Creates a parameter that accepts only two answers: yes or no."
 example: "words/yes-no.dale"
+forms:
+  - "param NAME: yes or no = no"
+  - "if NAME {"
+rules:
+  - "The only values are `yes` and `no`. `true` and `1` are an error."
+  - "In the terminal, write the value too: `--watch=yes`."
+  - "In an `if`, write the name alone, without `is`."
+aliases: ["boolean", "bool", "false", "flag", "switch", "toggle", "on off"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -44,13 +52,13 @@ start   done
 <Column title="When it fails">
 
 ```terminal
-$ dale start --watchs=1
+$ dale start --watch
 
-error: start has no param --watchs
-  did you mean: --watch
+error: --watch has no value
+  Cause: watch accepts yes, no
 ```
 
-The name of the parameter is wrong. dale shows the closest one.
+The value is required: `--watch=yes`. Nothing ran.
 
 </Column>
 </Columns>

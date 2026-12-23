@@ -1,6 +1,11 @@
 ---
 title: "else"
 description: "Diz quais passos rodar quando a resposta do `if` é não."
+rules:
+  - "É opcional no `if { }`, e obrigatório quando o `if` escolhe um valor numa linha."
+  - "`else if` não existe. Ponha outro `if` dentro do `else`."
+  - "Depois do bloco, um nome novo só pode ser usado se os dois lados o criam."
+aliases: ["caso contrário", "elif", "elseif", "otherwise", "ternário", "fallback"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -47,13 +52,13 @@ mode   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale mode --watchs=1
+$ dale mode
 
-error: mode has no param --watchs
-  did you mean: --watch
+tasks.dale:5:5  error: else if is not part of the language
+  Cause: another if goes inside the else
 ```
 
-O nome do parâmetro está errado. A dale mostra o mais parecido.
+Aqui, a linha 5 é `} else if test {`. Escreva `} else {` e, dentro dele, `if test {`.
 
 </Column>
 </Columns>

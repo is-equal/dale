@@ -61,6 +61,8 @@ export default defineConfig({
         Footer: './src/components/overrides/Footer.astro',
         Banner: './src/components/overrides/Banner.astro',
         PageTitle: './src/components/overrides/PageTitle.astro',
+        PageSidebar: './src/components/overrides/PageSidebar.astro',
+        TwoColumnContent: './src/components/overrides/TwoColumnContent.astro',
       },
     }),
   ],

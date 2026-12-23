@@ -1,6 +1,12 @@
 ---
 title: "in … run"
 description: "Roda um único comando dentro de outra pasta do projeto."
+rules:
+  - "A pasta só vale para esta linha."
+  - "O caminho parte da raiz do projeto, e a pasta precisa existir."
+  - "A ordem é fixa: `NOME =`, a pasta, `quiet` e `run`."
+  - "`quiet` não combina com `NOME =`."
+aliases: ["mudar de pasta", "rodar em outra pasta", "diretório", "pushd", "cwd", "working directory", "npm --prefix", "git -C"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -39,10 +45,10 @@ test-web   done   2.1s
 ```terminal
 $ dale test-web
 
-tasks.dale:2:3  error: npm failed with exit code 1
+tasks.dale:2:6  error: the folder web does not exist
 ```
 
-O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
+A pasta precisa existir. A dale para ali e não chama `npm`.
 
 </Column>
 </Columns>
@@ -133,3 +139,4 @@ Para dois passos seguidos na mesma pasta. O bloco não repete o nome dela.
 
 - [Iniciar tudo para desenvolver](/pt-br/recipes/start-servers/)
 - [Repassar opções para um programa](/pt-br/recipes/pass-options/)
+- [Empacotar uma versão com soma de verificação](/pt-br/recipes/package-release/)

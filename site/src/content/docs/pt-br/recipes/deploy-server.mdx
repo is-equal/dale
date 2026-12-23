@@ -1,0 +1,79 @@
+---
+title: "Atualizar o aplicativo num servidor"
+description: "Quero enviar a configuração nova ao meu servidor e reiniciar o aplicativo lá."
+aliases: ["deploy", "ssh", "scp", "servidor remoto", "VPS", "copiar para um servidor"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `scp` e `ssh`, com uma chave que o servidor aceita. O servidor precisa de `docker` com o Compose.
+
+<LineByLine>
+
+```dale
+task deploy {
+  help "Updates the app on the server"
+  param env: staging or production
+  confirm "Updates the app on ${env}"
+  server = "deploy@${env}.my-app.example"
+  run scp compose.yaml ${server}:compose.yaml
+  run ssh ${server} docker compose pull
+  run ssh ${server} docker compose up --detach
+}
+```
+
+- **1** Define a tarefa `deploy`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **4** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **5** `server` passa a valer `"deploy@${env}.my-app.example"`.
+- **6** Chama `scp` para copiar o arquivo para o servidor.
+- **7** Chama `ssh` para baixar as imagens novas no servidor.
+- **8** Chama `ssh` para reiniciar no servidor só o que mudou.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`confirm`](/pt-br/reference/confirm/), [`=`](/pt-br/reference/equals/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+Se a cópia ou o download falha, nada reinicia. Num pipeline, responda à pergunta com `--confirm=deploy`.
+
+Cuidado com valores que têm espaços. O ssh junta as palavras num texto só, e o servidor separa tudo de novo. A dale não consegue proteger o que roda lá.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale deploy --env=staging
+
+Plan
+  1  deploy env=staging
+
+Updates the app on staging
+Continue? [y/N] y
+
+deploy env=staging   done
+```
+
+A pessoa respondeu `y`. `done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale deploy --env=staging
+
+Plan
+  1  deploy env=staging
+
+Updates the app on staging
+Continue? [y/N] y
+
+tasks.dale:7:3  error: ssh failed with exit code 255
+```
+
+`255` quer dizer que o próprio `ssh` falhou, por exemplo porque a conexão caiu. Outro número vem do comando no servidor. O aplicativo não reiniciou.
+
+</Column>
+</Columns>

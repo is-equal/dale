@@ -1,6 +1,12 @@
 ---
 title: "now"
 description: "Da la fecha y la hora actuales, como fecha completa, en segundos o para un nombre de archivo."
+rules:
+  - 'El formato es obligatorio, y solo existen estos tres.'
+  - '`"utc"` da `2026-12-22T17:53:55Z`.'
+  - '`"seconds"` da los segundos desde 1970, como un número que puede entrar en una cuenta.'
+  - '`"file"` da `2026-12-22-175355`, también en UTC.'
+aliases: ["fecha actual", "hora actual", "hoy", "reloj", "date", "timestamp", "datetime", "epoch"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -40,13 +46,13 @@ start   done
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale star
+$ dale start
 
-error: the task star does not exist
-  did you mean: start
+tasks.dale:2:14  error: "date" is not a form of now
+  Cause: the forms are "utc", "seconds", "file"
 ```
 
-El nombre de la tarea está mal. dale muestra el más parecido.
+Aquí el archivo tiene `now "date"`, un formato que no existe. No se ejecutó nada.
 
 </Column>
 </Columns>
@@ -122,7 +128,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## No confundas
 
-`run date` depende del sistema. `now` es igual en Mac y en Linux.
+`run date` depende del sistema. `now` es igual en macOS, Linux y Windows.
 
 ## Cuándo no usarla
 

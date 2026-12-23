@@ -1,6 +1,12 @@
 ---
 title: "confirm"
 description: "Muestra el plan y pide la confirmación de una persona antes de empezar la tarea."
+rules:
+  - 'Va antes de los pasos, porque la pregunta va antes que todo.'
+  - 'Sin una persona en la terminal, dale no ejecuta la tarea. Un pipeline responde con `--confirm=TASK`.'
+  - '`--confirm=` lleva el nombre de la tarea que llamas, aunque el `confirm` esté en una tarea que ella necesita.'
+  - 'Es obligatorio para borrar una ruta que solo se conoce al ejecutar.'
+aliases: ["estás seguro", "preguntar antes", "aprobación", "are you sure", "prompt", "read -p", "--yes", "--force"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -24,7 +30,7 @@ task publish {
 
 </LineByLine>
 
-dale muestra el plan, que es la lista de lo que se va a ejecutar, y espera la respuesta. Cuando no hay una persona en la terminal, dale no ejecuta la tarea. Un servicio automático tiene que indicar el nombre de la tarea: `--confirm=publish`.
+dale muestra el plan, que es la lista de lo que se va a ejecutar, y espera la respuesta. Cuando no hay una persona en la terminal, dale no ejecuta la tarea. Un servicio automático tiene que repetir el nombre de la tarea que pide: `dale publish --confirm=publish`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -47,16 +53,11 @@ publish   done   3.2s
 ```terminal
 $ dale publish
 
-Plan
-  1  publish
-
-Updates the live site
-Continue? [y/N] y
-
-tasks.dale:3:3  error: docker failed with exit code 1
+tasks.dale:2:3  error: publish needs a person to confirm
+  Cause: there is no terminal, and --confirm=publish is missing
 ```
 
-El programa `docker` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+Aquí un pipeline llamó a la tarea, y no había nadie para responder. No se ejecutó nada.
 
 </Column>
 </Columns>
@@ -148,6 +149,42 @@ La pregunta vale para la tarea entera, con cualquier valor de los parámetros. P
 
 En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/function/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
 
+## Responder en el pipeline
+
+<LineByLine>
+
+```dale
+task release {
+  needs publish
+  run ./announce.sh
+}
+
+task publish {
+  confirm "Updates the live site"
+  run docker push my-app:latest
+}
+```
+
+- **1** Define la tarea `release`.
+- **2** Antes, ejecuta la tarea `publish`.
+- **3** Llama a `announce.sh`.
+- **6** Define la tarea `publish`.
+- **7** Muestra el plan y pide la confirmación de una persona antes del primer paso.
+- **8** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+```terminal
+$ dale release --confirm=release
+
+publish   done   3.2s
+release   done   0.4s
+```
+
+El `confirm` está en `publish`, pero el pipeline pide `release`. `--confirm` lleva siempre el nombre de la tarea pedida en la terminal.
+
+En este ejemplo: [`task`](/es/reference/task/), [`needs`](/es/reference/needs/), [`run`](/es/reference/run/).
+
 ## Junto con otras palabras
 
 <LineByLine>
@@ -188,3 +225,5 @@ read -rp "Continue? [y/N] " ok
 
 - [Borrar archivos con seguridad](/es/recipes/delete-files/)
 - [Guardar un historial](/es/recipes/keep-history/)
+- [Usar un secreto del entorno](/es/recipes/secret/)
+- [Actualizar la aplicación en un servidor](/es/recipes/deploy-server/)

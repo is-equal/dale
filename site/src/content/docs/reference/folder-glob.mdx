@@ -2,6 +2,16 @@
 title: "folder glob"
 description: "Finds files and folders by name, with a pattern such as `*.ts`."
 example: "words/folder-glob.dale"
+forms:
+  - 'NAME = folder "PATH" glob "*.ts"'
+  - 'NAME = folder "PATH" glob "**/*.ts"'
+rules:
+  - '`*` stands for any part of a name. `**` also goes into the folders inside.'
+  - 'Finding nothing gives an empty list. A folder that does not exist is an error.'
+  - 'Names that start with a dot are left out, unless the pattern starts with a dot, like `".env*"`.'
+  - '`.gitignore` has no effect.'
+  - 'To delete what it finds, the task needs `confirm`.'
+aliases: ["find", "fd", "globstar", "minimatch", "$(wildcard)", "search files", "file extension", "recursive"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -143,3 +153,7 @@ When finding nothing must be an error. `folder glob` gives back an empty list, s
 ```bash
 npx prettier --write src/*.ts
 ```
+
+## Recipes that use it
+
+- [Replace a text in several files](/recipes/replace-text/)

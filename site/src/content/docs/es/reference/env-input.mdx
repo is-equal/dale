@@ -1,6 +1,12 @@
 ---
 title: "env NOMBRE: tipo"
 description: "Lee una variable de entorno que ya existe en la computadora."
+rules:
+  - "Sin un valor por defecto, la variable es obligatoria."
+  - "Una variable vacía cuenta como ausente: se usa el valor por defecto y, si no hay, dale se detiene antes del primer paso."
+  - "Los programas de la tarea también reciben el valor, aunque sea el valor por defecto."
+  - "El plan muestra el nombre de la variable, nunca el valor."
+aliases: ["$HOME", "leer variable de entorno", "credencial", "clave de API", "getenv", "process.env", "os.environ", "dotenv"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -24,7 +30,7 @@ task downloads {
 
 </LineByLine>
 
-dale lee `HOME` del sistema. Si no existe, avisa antes de ejecutar.
+dale lee `HOME` del sistema, y los programas que ejecuta la tarea también reciben la variable. Si falta o está vacía, dale avisa antes del primer paso. Con un valor por defecto, como en `env PORT: text = "3000"`, dale usa ese valor.
 
 Así también recibe una tarea un secreto, como una contraseña o un token: el valor queda fuera del archivo. El plan muestra solo el nombre, como `${TOKEN}`. Pero si pones el valor en una línea de `run`, otros programas de la computadora pueden verlo.
 
@@ -44,10 +50,11 @@ downloads   done
 ```terminal
 $ dale downloads
 
-tasks.dale:3:3  error: ls failed with exit code 1
+error: downloads needs the environment variable HOME
+  Cause: HOME is missing or empty, and has no default
 ```
 
-El programa `ls` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+Una variable vacía cuenta como ausente. No se ejecutó nada.
 
 </Column>
 </Columns>
@@ -87,19 +94,33 @@ dale no lee variables por su cuenta. Declara la variable antes, y úsala con lla
 <LineByLine>
 
 ```dale
-task login {
-  env REGISTRY_USER: text
-  run docker login --username ${REGISTRY_USER}
+task release {
+  env GH_TOKEN: text
+  run gh release create v1.0.0 --generate-notes
 }
 ```
 
-- **1** Define la tarea `login`.
-- **2** Lee la variable de entorno `REGISTRY_USER`: un texto. Es obligatoria.
-- **3** Llama a `docker`. Puede hacerle preguntas a la persona.
+- **1** Define la tarea `release`.
+- **2** Lee la variable de entorno `GH_TOKEN`: un texto. Es obligatoria.
+- **3** Llama a `gh` para crear la versión en GitHub.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`text`](/es/reference/text/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+Esto funciona en un pipeline, porque nadie tiene que escribir una contraseña. `gh` es el programa de GitHub, y lee `GH_TOKEN` por su cuenta. Así, el secreto no va en la línea de `run`.
+
+Tu computadora puede no tener los secretos del pipeline. Por eso, cuando falta una variable, `dale --check` solo da una advertencia, y el comando termina bien:
+
+```terminal
+$ dale --check
+
+File      ok, 1 task
+Machine   ok, 1 warning
+
+tasks.dale:2:7  warning: the environment variable GH_TOKEN is missing or empty
+  Cause: release needs it, and it has no default
+```
+
+En este ejemplo: [`task`](/es/reference/task/), [`text`](/es/reference/text/), [`run`](/es/reference/run/).
 
 ## Junto con otras palabras
 
@@ -134,3 +155,7 @@ Cuando la persona debe elegir el valor cada vez. Usa `param`, que aparece en la 
 : "${HOME:?HOME is not set}"
 ls "$HOME/Downloads"
 ```
+
+## Recetas que usan esta palabra
+
+- [Usar un secreto del entorno](/es/recipes/secret/)

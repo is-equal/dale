@@ -1,0 +1,166 @@
+---
+title: "text trim"
+description: "Removes the spaces and line breaks at the start and at the end of a text."
+example: "words/text-trim.dale"
+forms:
+  - "NAME = text VALUE trim"
+rules:
+  - "It removes spaces, tabs and line breaks, at both ends."
+  - "What is in the middle stays, such as the space in `New York`."
+  - "A text with only spaces gives an empty text."
+  - "The output of `run` already comes without its last line break. You do not need `trim` for that."
+aliases: ["strip", "whitespace", "spaces", "blank", "chomp", "clean up text", "xargs", "TrimSpace"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task greet {
+  param name: text
+  clean = text name trim
+  print "Hello, ${clean}!"
+}
+```
+
+- **1** Defines the task `greet`.
+- **2** Parameter `name`: text. Required.
+- **3** Removes the spaces at the start and at the end of `name` and keeps the text in `clean`.
+- **4** Shows this text on the screen.
+
+</LineByLine>
+
+A copied text often brings spaces with it. Without `trim`, there would be a space before the `!`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale greet --name=" Ana "
+
+Hello, Ana!
+greet   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale greet --name=" Ana "
+
+tasks.dale:3:16  error: name is a list
+  Cause: trim takes a text
+```
+
+Here the file has `param name: list of text`. To trim each item of a list, use `for`, as in the next example. Nothing ran.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+text name trim
+print "Hello, ${name}!"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+clean = text name trim
+print "Hello, ${clean}!"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the result of text trim is not used
+
+  text name trim
+  ^^^^^^^^^^^^^^
+  Cause: text trim gives back a new text, and it needs a name
+```
+
+`trim` does not change `name`. It gives back a new text, so keep it under a name.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task deploy {
+  env APPS: text
+  parts = text APPS split ","
+  for part in parts {
+    app = text part trim
+    run ./deploy.sh ${app}
+  }
+}
+```
+
+- **1** Defines the task `deploy`.
+- **2** Reads the environment variable `APPS`: text. Required.
+- **3** Splits `APPS` at each `","` and keeps the list in `parts`.
+- **4** For each `part` in `parts`:
+- **5** Removes the spaces at the start and at the end of `part` and keeps the text in `app`.
+- **6** Calls `deploy.sh`.
+
+</LineByLine>
+
+With `APPS="api, web"`, the second part is ` web`, with a space. `trim` removes it, so both `api,web` and `api, web` work.
+
+In this example: [`task`](/reference/task/), [`env NAME: type`](/reference/env-input/), [`text split`](/reference/text-split/), [`for … in`](/reference/for/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task commit {
+  param message: text
+  clean = text message trim
+  if clean is "" {
+    fail "Write a message"
+  }
+  run git commit --message ${clean}
+}
+```
+
+- **1** Defines the task `commit`.
+- **2** Parameter `message`: text. Required.
+- **3** Removes the spaces at the start and at the end of `message` and keeps the text in `clean`.
+- **4** If `clean` is empty:
+- **5** Stops the task with an error and shows this message.
+- **7** Calls `git` to save the change.
+
+</LineByLine>
+
+A message with only spaces is not a message. After `trim` it is empty, and the `if` finds it.
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Easily confused with
+
+`text … replace " " with ""` removes every space, also the ones in the middle. [`text pad`](/reference/text-pad/) does the opposite: it adds spaces, or another character, at one side.
+
+## When not to use it
+
+Only to drop the last line break of `run` or of `file … read`. Both already come without it.
+
+## The Bash equivalent
+
+```bash
+read -r app <<<"$part"
+```
+
+This works for a text of one line. `xargs` is another common way, but it also changes quotes and the spaces in the middle.

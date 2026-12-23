@@ -2,6 +2,14 @@
 title: "needs … param=value"
 description: "Passes a value to the task that has to run before this one."
 example: "words/needs-with-values.dale"
+forms:
+  - needs TASK PARAM=VALUE
+  - needs TASK PARAM=${NAME}
+rules:
+  - "Inside the file, the parameter has no dashes: `env=staging`."
+  - "dale never passes a value on its own, even when the two parameters have the same name."
+  - "The value has to exist before the first step. A value that a step computes is an error."
+aliases: ["pass argument to task", "task with arguments", "dependency with parameters", "forward value", "make VAR=value"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -151,8 +159,8 @@ task lint {
 
 - **1** Defines the task `check`.
 - **2** Before this task, at the same time:
-- **3** `lint` runs first, with `folder=site`.
-- **4** `lint` runs first, with `folder=admin`.
+- **3** Runs the task `lint`, with `folder=site`.
+- **4** Runs the task `lint`, with `folder=admin`.
 - **8** Defines the task `lint`.
 - **9** Parameter `folder`: `site` or `admin`. Required.
 - **10** In the folder `"web/${folder}"`, calls `npm` to look for common mistakes in the code.

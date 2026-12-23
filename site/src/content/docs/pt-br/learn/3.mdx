@@ -87,12 +87,27 @@ task build {
 
 ## O que acontece
 
-`param` cria o parâmetro `env`, que só aceita duas palavras. O `= staging` no fim é o valor padrão, usado quando você não escolhe. No comando, `${env}` é trocado pelo valor. O ponto no fim é do Docker: quer dizer esta pasta. Para aceitar mais valores, continue a lista: `staging or homolog or production`.
+`param` cria o parâmetro `env`, que só aceita duas palavras. No comando, `${env}` é trocado pelo valor. O ponto no fim é do Docker: quer dizer esta pasta. Para aceitar mais valores, continue a lista: `staging or demo or production`.
+
+No terminal, escolha o valor com dois traços, o nome e `=`:
 
 ```terminal
-$ dale build
+$ dale build --env=production
 
-build   done   8.0s
+build env=production   done   8.0s
+```
+
+Se você digita só `dale build`, o valor é `staging`. O `= staging` no fim da linha faz dele o valor padrão.
+
+Se você erra o valor, nada roda, e a dale mostra quais ela aceita:
+
+```terminal
+$ dale build --env=productoin
+
+error: "productoin" is not a value of param --env
+  Cause: env accepts staging, production
 ```
 
 <Exercise {...frontmatter.exercise} />
+
+Palavras novas: [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`param … = valor`](/pt-br/reference/default/), [`${nome}`](/pt-br/reference/value/).

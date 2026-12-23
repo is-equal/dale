@@ -2,6 +2,16 @@
 title: "file write"
 description: "Writes text to a file and replaces what was there."
 example: "words/file-write.dale"
+forms:
+  - 'file "PATH" write "TEXT\n"'
+  - 'file "PATH" write VALUE'
+rules:
+  - 'If the file does not exist, dale creates it.'
+  - 'The folder must exist. If it may be missing, use `folder create` first.'
+  - 'To end the line, put `\n` at the end of the text.'
+  - 'The path comes before `write`, and the text comes after it, with no comma.'
+  - 'There is no `>`. Use `file write` in its place.'
+aliases: [">", "redirect", "writeFile", "tee", "echo", "save file", "create file", "overwrite"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -40,13 +50,13 @@ stamp   done
 <Column title="When it fails">
 
 ```terminal
-$ dale stam
+$ dale stamp
 
-error: the task stam does not exist
-  did you mean: stamp
+tasks.dale:3:3  error: the folder logs does not exist
+  Cause: file write does not create folders
 ```
 
-The name of the task is wrong. dale shows the closest one.
+Here the task writes to `"logs/built.txt"`, and there is no folder `logs`. Create it first: `folder "logs" create`.
 
 </Column>
 </Columns>
@@ -137,3 +147,5 @@ printf "%s" "$time" > built.txt
 ## Recipes that use it
 
 - [Build up the options bit by bit](/recipes/build-options/)
+- [Pack a release with a checksum](/recipes/package-release/)
+- [Replace a text in several files](/recipes/replace-text/)

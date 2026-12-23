@@ -1,6 +1,12 @@
 ---
 title: "file read"
 description: "Lê um arquivo inteiro como texto, para usar o conteúdo na tarefa."
+rules:
+  - 'Se o arquivo não existe, a tarefa é interrompida.'
+  - 'O texto precisa de um nome: `file "PATH" read` sozinho é erro.'
+  - 'Tira uma quebra de linha do fim do arquivo. Para gravar o texto de volta, ponha `\n` no fim.'
+  - 'O caminho parte da pasta do projeto.'
+aliases: ["abrir arquivo", "carregar arquivo", "ler arquivo", "cat", "readFile", "readFileSync", "$(<file)"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -139,3 +145,4 @@ version="$(cat version.txt)"
 ## Receitas que usam esta palavra
 
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)
+- [Trocar um texto em vários arquivos](/pt-br/recipes/replace-text/)

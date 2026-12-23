@@ -2,6 +2,16 @@
 title: "is, is not"
 description: "Compares two values, to know whether they are equal or different."
 example: "words/is.dale"
+forms:
+  - if NAME is "TEXT" {
+  - if NAME is not "TEXT" {
+  - if NAME is 0 {
+rules:
+  - "Text goes in quotes. A choice and a number do not."
+  - 'To know whether a text is empty, compare it with `""`.'
+  - "Use it in an `if`, also in the form on one line."
+  - "`==` and `!=` are an error."
+aliases: ["equals", "-eq", "-ne", "===", "not equal", "empty string"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -154,3 +164,4 @@ With `yes or no`. The name alone is enough: `if watch`.
 ## Recipes that use it
 
 - [Stop when something is not ready](/recipes/check-before/)
+- [Fail when the generated code is out of date](/recipes/check-generated/)

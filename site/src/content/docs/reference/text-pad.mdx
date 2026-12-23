@@ -1,0 +1,173 @@
+---
+title: "text pad"
+description: "Fills a text up to a size, on the left or on the right, for example with leading zeros."
+example: "words/text-pad.dale"
+forms:
+  - "NAME = text VALUE pad left 4 with \"0\""
+  - "NAME = text VALUE pad right 12 with \" \""
+rules:
+  - "The side is required: `left` or `right`."
+  - "`with` is required, and takes a single character."
+  - "It accepts a text or a number, and always gives a text: 42 becomes `0042`."
+  - "A value that already has the size, or more, stays as it is."
+aliases: ["zfill", "padStart", "padEnd", "leading zeros", "zero fill", "printf %04d", "align", "column", "ljust", "rjust"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task label {
+  param build: number
+  tag = text build pad left 4 with "0"
+  print "build-${tag}"
+}
+```
+
+- **1** Defines the task `label`.
+- **2** Parameter `build`: a whole number. Required.
+- **3** Fills `build` on the left with `"0"`, up to 4 characters, and keeps the text in `tag`.
+- **4** Shows this text on the screen.
+
+</LineByLine>
+
+With the same size, the names stay in order in a list: `build-0042` comes before `build-0100`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale label --build=42
+
+build-0042
+label   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale label --build=42
+
+tasks.dale:3:36  error: with takes one character
+  Cause: "00" has two
+```
+
+Here the file has `with "00"`. The size already says how many zeros go in. Nothing ran.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+tag = text build pad 4 with "0"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+tag = text build pad left 4 with "0"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:22  error: pad needs a side
+
+  tag = text build pad 4 with "0"
+                       ^
+  Cause: the side is left or right
+```
+
+On the right, 42 would become `4200`. So `pad` asks you to say the side.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task release {
+  last: number = file "build.txt" read
+  next = last + 1
+  tag = text next pad left 4 with "0"
+  run docker build --tag my-app:build-${tag} .
+  file "build.txt" write "${next}\n"
+}
+```
+
+- **1** Defines the task `release`.
+- **2** Reads the file `"build.txt"` as a number and keeps it in `last`.
+- **3** Adds 1 to `last` and keeps the result in `next`.
+- **4** Fills `next` with zeros on the left, up to 4 characters, and keeps the text in `tag`.
+- **5** Calls `docker` to build the image.
+- **6** Writes `next` to the file `"build.txt"`, for the next time.
+
+</LineByLine>
+
+If the file has `41`, the image is `my-app:build-0042`. Calculate first and fill last, because the result of `pad` is a text.
+
+In this example: [`task`](/reference/task/), [`name: number =`](/reference/number-value/), [`file read`](/reference/file-read/), [`+ - * / % ^`](/reference/math/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`file write`](/reference/file-write/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task sizes {
+  files = folder "dist" glob "*.js"
+  for path in files {
+    size = file path size
+    column = text path pad right 24 with " "
+    print "${column}${size}"
+  }
+}
+```
+
+- **1** Defines the task `sizes`.
+- **2** Keeps the names in the folder `"dist"` that match `"*.js"` in `files`.
+- **3** For each `path` in `files`:
+- **4** Keeps the size of the file `path` in `size`, in bytes.
+- **5** Fills `path` with spaces on the right, up to 24 characters, and keeps the text in `column`.
+- **6** Shows this text on the screen.
+
+</LineByLine>
+
+The names have different sizes, and the numbers still start in the same column:
+
+```terminal
+$ dale sizes
+
+dist/app.js             48213
+dist/vendor.js          120334
+sizes   done
+```
+
+In this example: [`task`](/reference/task/), [`folder glob`](/reference/folder-glob/), [`for … in`](/reference/for/), [`file size`](/reference/file-size/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+## Easily confused with
+
+[`name: number =`](/reference/number-value/) goes the other way: it reads `0042` as the number 42. [`text trim`](/reference/text-trim/) removes the spaces that `pad` puts.
+
+## When not to use it
+
+For a number that another program will read as a number. Some programs read `0042` as octal, and get 34.
+
+## The Bash equivalent
+
+```bash
+printf -v tag '%04d' "$build"
+printf -v column '%-24s' "$path"
+```
+
+`%04d` only takes numbers, and reads `0042` as octal. `pad` does not read the value: it only fills it.

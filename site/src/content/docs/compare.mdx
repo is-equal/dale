@@ -10,9 +10,9 @@ import Comparison from '~/components/Comparison.astro'
 
 Each fact links to the page that proves it. The column of dale shows what the design decides, and nobody can run it yet.
 
-<Comparison label="Comparison of Bash, Make, just, Task, npm scripts and dale" />
+<Comparison label="Comparison of Bash, Make, just, Task, zx and dale" />
 
-Checked on 2026-12-23, in the docs of Bash 5.3, GNU Make 4.4.1, just 1.60.0, Task 3.55.0 and npm 12.2.3. "No" means that the tool has nothing of its own for it. You can often write it yourself, in the shell.
+Checked on 2026-12-23, in the docs of Bash 5.3, GNU Make 4.4.1, just 1.60.0, Task 3.55.0 and zx 8.8.5. "No" means that the tool has nothing of its own for it. You can often write it yourself, in the shell or, with zx, in JavaScript.
 
 ## Choose another one if
 
@@ -21,9 +21,8 @@ Checked on 2026-12-23, in the docs of Bash 5.3, GNU Make 4.4.1, just 1.60.0, Tas
 - **You want a short list of commands: just.** The recipes are lines of shell in a `justfile`, with a syntax close to Make.
 - **The script has five lines: Bash.** Another tool is just extra weight.
 - **You build files from other files: Make.** That is what it was made for.
-- **The project already uses npm, and each command fits on one line: npm scripts.** They stay in `package.json` and find the programs that the project installed.
+- **The team writes JavaScript, and the script needs npm packages: [zx](https://google.github.io/zx/), by Google.** Each script is a JavaScript file that runs shell commands. It needs Node, Bun or Deno.
 - **Each project needs its own version of Node or Python: mise.** It [installs the tools](https://mise.jdx.dev/dev-tools/) and also [runs tasks](https://mise.jdx.dev/tasks/).
-- **The team uses Windows.** The first version of dale leaves it out.
 
 ## Choose dale if
 
@@ -33,5 +32,6 @@ This is what the design gives. It counts only when the tool exists.
 - **A person must agree first.** dale shows the plan and asks once, before anything runs. See [`confirm`](/reference/confirm/).
 - **The task starts services.** It waits until they are ready and stops them at the end. See [`check`](/reference/check/) and [`on exit`](/reference/on-exit/).
 - **You want to read the logic without knowing the shell.** Conditions, files and text have words of their own. See [every word](/reference/).
+- **Part of the team uses Windows.** The words of dale work the same way there. See [the three systems](/reference/rules/#macos-linux-and-windows).
 
 To see the same line in both languages, read [Coming from Bash or Make](/from-bash-or-make/).

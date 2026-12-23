@@ -1,0 +1,182 @@
+---
+title: "+ - * / % ^"
+description: "Calculates with two whole numbers, for example the next build number."
+example: "words/math.dale"
+forms:
+  - "NAME = NUMBER + NUMBER"
+  - "NAME = NUMBER - NUMBER"
+  - "NAME = NUMBER * NUMBER"
+  - "NAME = NUMBER / NUMBER"
+  - "NAME = NUMBER % NUMBER"
+  - "NAME = NUMBER ^ NUMBER"
+rules:
+  - "One calculation per line: two numbers and one sign. There are no parentheses."
+  - "It goes only after `NAME =`, never inside `if`, `run` or `${ }`."
+  - "A space goes on each side of the sign, because `port-1` is a name."
+  - "Only whole numbers: `7 / 2` gives 3, and `7 % 2`, the rest of the division, gives 1."
+  - "`^` is the power: `2 ^ 10` gives 1024."
+  - "Dividing by zero, a result below zero or a result above 9223372036854775807 stops the task."
+aliases: ["math", "arithmetic", "calculate", "add", "plus", "increment", "subtract", "minus", "multiply", "divide", "modulo", "remainder", "power", "exponent", "expr", "$(( ))"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task plan {
+  param tests: number
+  param machines: number
+  each = tests / machines
+  print "${each} tests on each machine"
+}
+```
+
+- **1** Defines the task `plan`.
+- **2** Parameter `tests`: a whole number. Required.
+- **3** Parameter `machines`: a whole number. Required.
+- **4** Divides `tests` by `machines` and keeps the result in `each`.
+- **5** Shows this text on the screen.
+
+</LineByLine>
+
+The result has no decimals. To know what is left over, use `%`: with 50 tests and 4 machines, `tests % machines` gives 2.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale plan --tests=50 --machines=4
+
+12 tests on each machine
+plan   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale plan --tests=50 --machines=0
+
+tasks.dale:4:18  error: machines is 0
+  Cause: a number cannot be divided by zero
+```
+
+0 is a whole number, so the parameter accepts it. The division does not.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+before = port-1
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+before = port - 1
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:10  error: port-1 does not exist
+
+  before = port-1
+           ^^^^^^
+  Cause: a name can have -, so port-1 is a single name
+```
+
+A name can have `-` in it. The spaces show that this is a subtraction.
+
+The other common mistake is a calculation with a text. What a program writes is a text, even when it is `41`. Read it as a number with [`last: number = run …`](/reference/number-value/).
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task start {
+  param port: number = 8080
+  admin_port = port + 1
+  run docker run --publish ${port}:8080 --publish ${admin_port}:8081 my-app
+}
+```
+
+- **1** Defines the task `start`.
+- **2** Parameter `port`: a whole number. Defaults to `8080`.
+- **3** Adds 1 to `port` and keeps the result in `admin_port`.
+- **4** Calls `docker` to start the app, with the two ports.
+
+</LineByLine>
+
+The person chooses one port, and the second one follows it.
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`number`](/reference/number/), [`param … = value`](/reference/default/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task test {
+  cores: number = run getconf _NPROCESSORS_ONLN
+  half = cores / 2
+  if half is 0 {
+    half = 1
+  }
+  run npx jest --maxWorkers=${half}
+}
+```
+
+- **1** Defines the task `test`.
+- **2** Asks the system how many processors it has and keeps the number in `cores`.
+- **3** Divides `cores` by 2 and keeps the result in `half`.
+- **4** If `half` is `0`:
+- **5** Changes `half` to `1`.
+- **7** Calls `npx` to run the tests.
+
+</LineByLine>
+
+The tests use half of the processors, and the computer stays free for you. With one processor, `1 / 2` gives 0, so the `if` changes it to 1.
+
+A calculation with more than one sign takes one line per sign:
+
+```dale fragment
+size = file "dist/app.zip" size
+kb = size / 1024
+mb = kb / 1024
+```
+
+`file … size` and `now "seconds"` already give a number.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`name: number =`](/reference/number-value/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`=`](/reference/equals/), [`${name}`](/reference/value/).
+
+## Easily confused with
+
+`+` does not join texts. To join them, write both inside quotes, as in `"${app}-${version}"`: see [`${name}`](/reference/value/). It does not add an item to a list either: that is [`list … add`](/reference/add/).
+
+## When not to use it
+
+When the decimals matter, as in a price or an average. Call a program with `run`.
+
+## The Bash equivalent
+
+```bash
+next=$((last + 1))
+half=$((cores / 2))
+limit=$((2 ** 10))
+```
+
+In Bash, the power is `**`. Inside `$(( ))`, `^` is another operation.

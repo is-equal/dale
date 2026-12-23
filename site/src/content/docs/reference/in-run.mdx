@@ -2,6 +2,16 @@
 title: "in … run"
 description: "Runs a single command inside another folder of the project."
 example: "words/in-run.dale"
+forms:
+  - in "FOLDER" run COMMAND
+  - in "FOLDER" quiet run COMMAND
+  - NAME = in "FOLDER" run COMMAND
+rules:
+  - "The folder applies only to this line."
+  - "The path starts from the project root, and the folder has to exist."
+  - "The order is fixed: `NAME =`, the folder, `quiet` and `run`."
+  - "`quiet` does not go with `NAME =`."
+aliases: ["chdir", "pushd", "working directory", "cwd", "npm --prefix", "git -C", "change directory"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -40,10 +50,10 @@ test-web   done   2.1s
 ```terminal
 $ dale test-web
 
-tasks.dale:2:3  error: npm failed with exit code 1
+tasks.dale:2:6  error: the folder web does not exist
 ```
 
-The program `npm` failed, and the task stopped there. The program's output says why.
+The folder has to exist. dale stops there and does not call `npm`.
 
 </Column>
 </Columns>
@@ -134,3 +144,4 @@ For two steps in a row in the same folder. With a block, you write the folder's 
 
 - [Start everything for development](/recipes/start-servers/)
 - [Pass options on to a program](/recipes/pass-options/)
+- [Pack a release with a checksum](/recipes/package-release/)

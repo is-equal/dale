@@ -1,6 +1,12 @@
 ---
 title: "in … run"
 description: "Ejecuta un solo comando dentro de otra carpeta del proyecto."
+rules:
+  - "La carpeta solo vale para esta línea."
+  - "La ruta parte de la raíz del proyecto, y la carpeta tiene que existir."
+  - "El orden es fijo: `NOMBRE =`, la carpeta, `quiet` y `run`."
+  - "`quiet` no se combina con `NOMBRE =`."
+aliases: ["cambiar de carpeta", "ejecutar en otra carpeta", "directorio", "pushd", "cwd", "working directory", "npm --prefix", "git -C"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -39,10 +45,10 @@ test-web   done   2.1s
 ```terminal
 $ dale test-web
 
-tasks.dale:2:3  error: npm failed with exit code 1
+tasks.dale:2:6  error: the folder web does not exist
 ```
 
-El programa `npm` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+La carpeta tiene que existir. dale se detiene ahí y no llama a `npm`.
 
 </Column>
 </Columns>
@@ -133,3 +139,4 @@ Para dos pasos seguidos en la misma carpeta. El bloque no repite su nombre.
 
 - [Iniciar todo para desarrollar](/es/recipes/start-servers/)
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
+- [Empaquetar una versión con suma de verificación](/es/recipes/package-release/)

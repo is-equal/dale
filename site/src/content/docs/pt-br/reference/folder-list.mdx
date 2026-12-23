@@ -1,6 +1,12 @@
 ---
 title: "folder list"
 description: "Lista os arquivos e as pastas do primeiro nível de uma pasta."
+rules:
+  - 'Se a pasta não existe, a tarefa é interrompida. Se ela está vazia, a lista fica vazia, e isso não é erro.'
+  - 'Os caminhos vêm prontos para usar, como `apps/web`, e em ordem alfabética.'
+  - 'Nomes que começam com ponto ficam de fora. Para incluí-los, use `folder glob`.'
+  - 'Não vai dentro do `if`. Dê antes um nome à lista.'
+aliases: ["listar diretório", "conteúdo da pasta", "ls", "dir", "readdir", "listdir", "scandir"]
 ---
 
 import Column from '~/components/Column.astro'

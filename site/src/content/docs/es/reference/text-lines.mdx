@@ -1,6 +1,12 @@
 ---
 title: "text lines"
 description: "Separa un texto en una lista, con un elemento por línea."
+rules:
+  - 'Devuelve una lista, lista para `for` o para `${list...}`.'
+  - 'El valor va antes de `lines`. Para separar un archivo, léelo antes con `file read`.'
+  - 'No va dentro de un `if`. Ponle antes un nombre a la lista.'
+  - 'El texto original no cambia.'
+aliases: ["línea por línea", "dividir texto", "split", "splitlines", "mapfile", "readarray", "while read", "xargs"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -144,7 +150,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## No confundas
 
-`text extract` saca una parte. `text lines` guarda todo, separado.
+`text extract` saca una parte. `text lines` guarda todo, separado. Para separar en una coma o en otro separador, usa [`text split`](/es/reference/text-split/). Para tomar una línea, usa [`list … item`](/es/reference/list-item/).
 
 ## Cuándo no usarla
 

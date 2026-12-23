@@ -1,6 +1,11 @@
 ---
 title: "file size"
 description: "Dá o tamanho de um arquivo em bytes, por exemplo para achar um arquivo vazio."
+rules:
+  - 'Se o arquivo não existe, a tarefa é interrompida. Se ele pode faltar, pergunte antes com `file exists`.'
+  - '0 só quer dizer que o arquivo está vazio.'
+  - 'Não vai dentro do `if`. Dê antes um nome ao tamanho.'
+aliases: ["arquivo em branco", "peso do arquivo", "wc -c", "test -s", "[ -s ]", "du", "stat", "filesize"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -28,6 +33,8 @@ task send {
 </LineByLine>
 
 O tamanho vira um valor, e o `if` pergunta por ele. 0 quer dizer que o arquivo está vazio. Se o arquivo não existe, a tarefa é interrompida com erro.
+
+O tamanho é um número, então você pode fazer contas com ele: `kb = size / 1024`. Veja [as contas](/pt-br/reference/math/).
 
 <Columns>
 <Column title="Quando dá certo">

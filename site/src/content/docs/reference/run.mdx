@@ -2,6 +2,20 @@
 title: "run"
 description: "Calls a program installed on the computer and, with a name and `=` in front, keeps its output."
 example: "words/run.dale"
+forms:
+  - run COMMAND
+  - |-
+    run COMMAND {
+      on error { … }
+    }
+  - NAME = run COMMAND
+rules:
+  - "If the program fails, the task stops, unless the block has `on error`."
+  - "With `NAME =` in front, the command has no block."
+  - "It calls one program directly, without a shell. `&&` and `|` are an error."
+  - "dale looks for the programs before the first step. A program inside an `if` waits until the task gets there."
+  - "Without a terminal, as in CI, the program gets an empty input."
+aliases: ["exec", "execute", "subprocess", "child_process", "backticks", "$( )", "stdin"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -26,6 +40,8 @@ task test {
 </LineByLine>
 
 dale calls npm with the word `ci`, and then with the word `test`. If one of them fails, the task stops there. If a program asks you something, as `psql` does, you answer in the same terminal.
+
+Before the first step, dale looks for the programs of the task and of the tasks it needs, so a missing one does not stop the task halfway. It looks only for those: without docker, `dale test` still runs. The exception is a program inside an `if`: dale looks for it only when the task gets there. See [a program from another system](/reference/if/#a-program-from-another-system).
 
 <Columns>
 <Column title="When it works">

@@ -5,6 +5,8 @@ description: "Todas as palavras da linguagem dale. Cada uma tem uma página com 
 
 import PageList from '~/components/PageList.astro'
 
+Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/reference/command/), [como a dale lê e roda um arquivo](/pt-br/reference/rules/) e a [consulta rápida](/pt-br/reference/cheat-sheet/).
+
 <PageList of="reference" />
 
 ## Procurando por outro nome?
@@ -13,15 +15,17 @@ import PageList from '~/components/PageList.astro'
 - [`retry`, `timeout`, `healthcheck`](/pt-br/reference/check/): Para tentar de novo, ou para esperar uma porta ou um banco, use `check` com um `timeout`.
 - [curinga, `wildcard`](/pt-br/reference/folder-glob/): Para achar arquivos com um padrão como `*.ts`, use `folder … glob`.
 - [`&&`](/pt-br/reference/run/): No Bash, roda um comando só se o anterior deu certo. Aqui, escreva um `run` por linha.
+- [`|`, pipe](/pt-br/reference/text-find/): Guarde a saída num valor, como em `log = run git log`, e procure nele com `text find`.
+- [`>`, `>>`](/pt-br/reference/file-write/): Para gravar um arquivo, use `file … write`. Para acrescentar no fim, use `file … append`.
+- [ignorar erro, `ignore error`, `|| true`, `continue-on-error`](/pt-br/reference/on-error/): Para seguir depois de uma falha, ponha no comando um `on error` sem `fail`.
+- [`trap`, `finally`](/pt-br/reference/on-exit/): Para limpar quando a tarefa termina, use `on exit`.
+- [`cd`](/pt-br/reference/in/): Para rodar passos em outra pasta, use `in`.
+- [`export`](/pt-br/reference/env-define/): Para definir uma variável de ambiente, escreva `env NOME = valor`.
+- [`source`, `import`](/pt-br/reference/include/): Para trazer as tarefas de outro arquivo `.dale`, use `include`.
+- [segundo plano, `background`, `&`](/pt-br/reference/spawn/): Para manter vários programas ligados ao mesmo tempo, use `spawn`.
+- [opção, `$1`, `option`, `flag`](/pt-br/reference/param/): Um valor que a pessoa informa no terminal é um `param`, e ele tem nome: `--env=production`.
+- [`interactive`](/pt-br/reference/run/): Um programa que faz perguntas não precisa de nada especial. Você responde no mesmo terminal.
 - [segredo, `secret`](/pt-br/reference/env-input/): Uma senha ou um token vem do ambiente: `env TOKEN: text`.
 - [listar tarefas](/pt-br/reference/help/): `dale --help` mostra a lista de tarefas, e `help` descreve cada uma.
 - [`$(comando)`](/pt-br/reference/run/): No Bash, guarda a saída de um programa. Aqui é `valor = run comando`.
-- [`output of`](/pt-br/reference/run/): Guardar a saída de um programa: `valor = run comando`.
 - [`default`](/pt-br/reference/default/): O valor padrão de um parâmetro: `param copies: number = 2`.
-- [`option`](/pt-br/reference/param/): O nome antigo de `param`.
-- [`interactive`](/pt-br/reference/run/): Não existe mais: `run` já deixa o programa fazer perguntas.
-- [`works`](/pt-br/reference/on-error/): Não existe mais: use o bloco do comando, com `on error`.
-- [`on success`](/pt-br/reference/output/): Não existe mais: os passos depois do `on error` já rodam apenas se o comando deu certo.
-- [`continue`](/pt-br/reference/on-error/): Não existe mais: sem `fail` no `on error`, a tarefa já segue.
-- [`add … to`](/pt-br/reference/add/): A forma antiga de `list … add`.
-- [`has-content`](/pt-br/reference/file-size/): Não existe mais: guarde `file size` e compare com 0.

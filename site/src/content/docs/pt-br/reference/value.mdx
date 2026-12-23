@@ -1,6 +1,12 @@
 ---
 title: "${nome}"
 description: "Põe um valor dentro de um comando ou de um texto entre aspas."
+rules:
+  - "As chaves são obrigatórias. Só um nome vai dentro delas."
+  - "O programa recebe o valor como um argumento só, mesmo com espaços."
+  - "Para uma lista, use `${lista...}`. `${lista}` é um erro."
+  - "No `if`, no `for` e depois de `=`, escreva só o nome."
+aliases: ["variável", "interpolação", "juntar textos", "concatenar", "unir textos", "concat", "template string", "interpolation", "f-string"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -42,10 +48,11 @@ push   done   3.2s
 ```terminal
 $ dale push
 
-tasks.dale:4:3  error: docker failed with exit code 1
+tasks.dale:4:19  error: imge does not exist
+  did you mean: image
 ```
 
-O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
+Aqui, a linha 4 tem `${imge}`, e nenhum valor tem esse nome. No Bash, ele seria um texto vazio.
 
 </Column>
 </Columns>
@@ -118,6 +125,31 @@ task save {
 </LineByLine>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`=`](/pt-br/reference/equals/), [`file write`](/pt-br/reference/file-write/), [`now`](/pt-br/reference/now/).
+
+## Juntar textos
+
+<LineByLine>
+
+```dale
+task image {
+  param env: staging or production
+  version = run git describe --tags
+  image = "my-app:${env}-${version}"
+  run docker build --tag ${image} .
+}
+```
+
+- **1** Define a tarefa `image`.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **3** Roda `git` para saber a versão e guarda a saída em `version`.
+- **4** Junta `my-app:`, `env`, um `-` e `version` num texto só.
+- **5** Chama `docker` para criar a imagem.
+
+</LineByLine>
+
+Para juntar textos, escreva todos dentro das mesmas aspas. Não existe `concat`, e o `+` é só para [contas](/pt-br/reference/math/). Para juntar os itens de uma lista, use [`list … join`](/pt-br/reference/list-join/).
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/).
 
 ## Não confunda
 

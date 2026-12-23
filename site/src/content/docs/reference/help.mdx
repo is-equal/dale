@@ -2,6 +2,17 @@
 title: "help"
 description: "Describes a task in one sentence, for the list of tasks."
 example: "words/help.dale"
+forms:
+  - |-
+    task NAME {
+      help "TEXT"
+      …
+    }
+rules:
+  - "It is the first line of a task. After another step, it is an error."
+  - "It is optional, and the text goes in quotes."
+  - "Use it only in a task. A function does not appear in the list."
+aliases: ["usage", "documentation", "docstring", "list tasks", "make help", "--list"]
 ---
 
 import Column from '~/components/Column.astro'

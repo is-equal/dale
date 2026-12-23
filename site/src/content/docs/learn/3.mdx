@@ -87,12 +87,27 @@ task build {
 
 ## What happens
 
-`param` creates the parameter `env`, which accepts only two words. The `= staging` at the end is the default value, used when you do not choose one. In the command, `${env}` is replaced by the value. The dot at the end belongs to Docker: it means this folder. To accept more values, make the list longer: `staging or homolog or production`.
+`param` creates the parameter `env`, which accepts only two words. In the command, `${env}` is replaced by the value. The dot at the end belongs to Docker: it means this folder. To accept more values, make the list longer: `staging or demo or production`.
+
+In the terminal, choose the value with two dashes, the name and `=`:
 
 ```terminal
-$ dale build
+$ dale build --env=production
 
-build   done   8.0s
+build env=production   done   8.0s
+```
+
+If you type only `dale build`, the value is `staging`. The `= staging` at the end of the line makes it the default value.
+
+If you mistype the value, nothing runs, and dale shows the ones it accepts:
+
+```terminal
+$ dale build --env=productoin
+
+error: "productoin" is not a value of param --env
+  Cause: env accepts staging, production
 ```
 
 <Exercise {...frontmatter.exercise} />
+
+New words: [`param`](/reference/param/), [`a or b`](/reference/choice/), [`param … = value`](/reference/default/), [`${name}`](/reference/value/).

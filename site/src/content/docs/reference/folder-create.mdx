@@ -2,6 +2,15 @@
 title: "folder create"
 description: "Creates a folder. If the folder already exists, nothing happens."
 example: "words/folder-create.dale"
+forms:
+  - 'folder "PATH" create'
+rules:
+  - 'It also creates the folders of the path: `folder "a/b/c" create` creates all three.'
+  - 'If a file already has that name, it is an error.'
+  - 'You do not need to ask first with `folder exists`.'
+  - 'Use it before you write, copy or move something into a folder, because that folder must exist.'
+  - 'The path starts from the project folder.'
+aliases: ["mkdir", "mkdir -p", "md", "makedirs", "mkdirSync", "new folder", "create directory"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -38,13 +47,13 @@ prepare   done
 <Column title="When it fails">
 
 ```terminal
-$ dale prepar
+$ dale prepare
 
-error: the task prepar does not exist
-  did you mean: prepare
+tasks.dale:2:3  error: dist is a file
+  Cause: a folder cannot have the same name as a file
 ```
 
-The name of the task is wrong. dale shows the closest one.
+There is already a file with the name `dist`. dale did not change it. Delete the file or choose another name.
 
 </Column>
 </Columns>
@@ -134,3 +143,5 @@ mkdir -p dist
 ## Recipes that use it
 
 - [Keep a history](/recipes/keep-history/)
+- [Download the right file for each system](/recipes/each-system/)
+- [Pack a release with a checksum](/recipes/package-release/)

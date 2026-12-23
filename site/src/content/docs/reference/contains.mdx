@@ -2,6 +2,15 @@
 title: "text contains"
 description: "Checks whether a text contains a word or a piece of text."
 example: "words/text-contains.dale"
+forms:
+  - 'NAME = text VALUE contains "TEXT"'
+rules:
+  - 'It does not go inside an `if`. Give the answer a name first.'
+  - 'It searches a value, not a file. Read the file first with `file read`.'
+  - 'Uppercase and lowercase letters are different.'
+  - 'It also finds the text inside another word: `all` is in `small`.'
+  - 'Finding nothing is the answer no, and not an error.'
+aliases: ["grep", "grep -q", "includes", "indexOf", "substring", "has text", "search text"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -152,3 +161,4 @@ if grep -q TODO notes.txt; then ...; fi
 ## Recipes that use it
 
 - [Stop when something is not ready](/recipes/check-before/)
+- [Replace a text in several files](/recipes/replace-text/)

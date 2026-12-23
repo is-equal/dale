@@ -92,6 +92,21 @@ The task declares what it reads from the environment. [`env NAME: type`](/refere
 <Equal>
 
 ```bash
+echo "${TAG:-latest}"
+```
+
+```dale fragment
+env TAG: text = "latest"
+print TAG
+```
+
+The default also replaces an empty variable, as `:-` does. [`env NAME: type`](/reference/env-input/)
+
+</Equal>
+
+<Equal>
+
+```bash
 export PORT=3000
 ```
 
@@ -304,6 +319,121 @@ name = text app upper
 ```
 
 For lowercase, use `text lower`. [`text upper`](/reference/text-upper/)
+
+</Equal>
+
+<Equal>
+
+```bash
+next=$((a + 1))
+```
+
+```dale fragment
+next = a + 1
+```
+
+The signs are `+ - * / % ^`, and the power is `^`, not `**`. Each line has only one sign. [`+ - * / % ^`](/reference/math/)
+
+</Equal>
+
+<Equal>
+
+```bash
+last="$(./last-build.sh)"
+next=$((10#$last + 1))
+```
+
+```dale fragment
+last: number = run ./last-build.sh
+next = last + 1
+```
+
+If the text is not a whole number, the task stops. `0042` is 42, never octal. [`name: number =`](/reference/number-value/)
+
+</Equal>
+
+<Equal>
+
+```bash
+whole="${load%%.*}"
+```
+
+```dale fragment
+whole = text load floor
+```
+
+It drops the decimals and gives a number. [`text floor`](/reference/text-floor/)
+
+</Equal>
+
+<Equal>
+
+```bash
+printf -v tag '%04d' "$build"
+```
+
+```dale fragment
+tag = text build pad left 4 with "0"
+```
+
+It also fills on the right, for columns. [`text pad`](/reference/text-pad/)
+
+</Equal>
+
+<Equal>
+
+```bash
+read -r app <<<"$part"
+```
+
+```dale fragment
+app = text part trim
+```
+
+It removes the spaces and the line breaks at both ends. [`text trim`](/reference/text-trim/)
+
+</Equal>
+
+<Equal>
+
+```bash
+IFS=, read -ra apps <<<"$APPS"
+```
+
+```dale fragment
+apps = text APPS split ","
+```
+
+The separator can have more than one character. [`text split`](/reference/text-split/)
+
+</Equal>
+
+<Equal>
+
+```bash
+major="$(cut -d. -f1 <<<"$version")"
+```
+
+```dale fragment
+parts = text version split "."
+major = list parts item 1
+```
+
+Both count from 1. A position that does not exist is an error. [`list … item`](/reference/list-item/)
+
+</Equal>
+
+<Equal>
+
+```bash
+printf '%s\n' "${apps[@]}" | paste -sd , -
+```
+
+```dale fragment
+names = list apps join ","
+```
+
+To join two texts, write both inside the same quotes. [`list … join`](/reference/list-join/)
 
 </Equal>
 
@@ -523,11 +653,11 @@ If the file does not exist, that is fine. [`file delete`](/reference/file-delete
 
 </Equal>
 
-Do you use just, Task or npm scripts? See [the comparison](/compare/).
+Do you use just, Task or zx? See [the comparison](/compare/).
 
 ## What has no equivalent yet
 
-- Arithmetic
+- Calculations with decimals
 - Sorting and counting lines, like sort and wc
 - Accepting one specific exit code, instead of any failure
 - Rebuilding only what changed, as Make does with dates. If the project uses git, [this recipe](/recipes/build-changed/) does part of it

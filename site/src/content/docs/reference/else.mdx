@@ -2,6 +2,18 @@
 title: "else"
 description: "Says which steps to run when the answer to the `if` is no."
 example: "words/else.dale"
+forms:
+  - |-
+    if NAME {
+      …
+    } else {
+      …
+    }
+rules:
+  - "It is optional in `if { }`, and required when `if` chooses a value on one line."
+  - "`else if` does not exist. Put another `if` inside the `else`."
+  - "After the block, you can use a new name only if both sides create it."
+aliases: ["elif", "elseif", "default case", "fallback", "ternary"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -48,13 +60,13 @@ mode   done
 <Column title="When it fails">
 
 ```terminal
-$ dale mode --watchs=1
+$ dale mode
 
-error: mode has no param --watchs
-  did you mean: --watch
+tasks.dale:5:5  error: else if is not part of the language
+  Cause: another if goes inside the else
 ```
 
-The name of the parameter is wrong. dale shows the closest one.
+Here, line 5 is `} else if test {`. Write `} else {` and, inside it, `if test {`.
 
 </Column>
 </Columns>

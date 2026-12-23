@@ -2,6 +2,13 @@
 title: "list … add"
 description: "Adds an item to the end of a list, such as one more option for a command."
 example: "words/list-add.dale"
+forms:
+  - 'list LIST add "ITEM"'
+rules:
+  - 'It changes the list itself, so nothing goes in front: no `NAME =`.'
+  - 'It adds one item each time. To add several, repeat it with `for`.'
+  - 'A `+` does not add an item or join two lists. It only takes numbers.'
+aliases: ["append", "push", "+=", "array", "concat", "extend", "optional flag"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -77,14 +84,14 @@ list pieces add "--no-cache"
 </Columns>
 
 ```terminal
-tasks.dale:1:17  error: + is not part of the language
+tasks.dale:1:17  error: + takes two numbers
 
   pieces = pieces + "--no-cache"
                   ^
-  Cause: a list grows with list … add
+  Cause: pieces is a list, and a list grows with list … add
 ```
 
-There is no `+` here. To add one more item, use `list`, the name of the list and `add`.
+`+` is only for [calculations](/reference/math/). To add one more item, use `list`, the name of the list and `add`.
 
 ## In everyday use
 

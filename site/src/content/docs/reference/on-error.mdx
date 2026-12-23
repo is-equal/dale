@@ -2,6 +2,24 @@
 title: "on error"
 description: "Says what to do when a command fails: stop, undo something or go on."
 example: "words/on-error.dale"
+forms:
+  - |-
+    run COMMAND {
+      on error { … }
+      …
+    }
+  - |-
+    check COMMAND {
+      timeout 1m
+      on error { … }
+    }
+rules:
+  - 'It goes inside the braces of a `run` or a `check`.'
+  - 'In a `run`, it comes first. The steps after it run only if the command worked.'
+  - 'Without `fail` in it, the task goes on.'
+  - 'An empty `on error` is an error.'
+  - '`NAME = run …` has no block, so it does not accept `on error`.'
+aliases: ["try catch", "catch", "except", "rescue", "ignore error", "|| true", "set -e", "error handling"]
 ---
 
 import Column from '~/components/Column.astro'

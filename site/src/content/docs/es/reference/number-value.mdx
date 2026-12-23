@@ -1,0 +1,175 @@
+---
+title: "nombre: number ="
+description: "Lee un texto como número entero, para que puedas hacer cuentas con él."
+rules:
+  - "Lee cualquier texto: la salida de `run`, un archivo, una acción de `text`, un elemento de una lista u otro valor."
+  - "El texto tiene que ser un número entero, cero o más. Si no lo es, la tarea se detiene."
+  - "Los ceros a la izquierda no cuentan: `0042` da 42."
+  - "`3.7` es un error. Para descartar los decimales, usa `text … floor`."
+  - "Aquí, `number` es el único tipo que existe."
+aliases: ["convertir", "texto a número", "entero", "parseInt", "cast", "int", "octal", "10#"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task release {
+  last: number = run ./last-build.sh
+  next = last + 1
+  run docker build --tag my-app:${next} .
+}
+```
+
+- **1** Define la tarea `release`.
+- **2** Ejecuta `last-build.sh`, lee la salida como número y la guarda en `last`.
+- **3** Suma 1 a `last` y guarda el resultado en `next`.
+- **4** Llama a `docker` para construir la imagen.
+
+</LineByLine>
+
+Lo que escribe un programa es un texto, incluso cuando es `41`. Con `: number`, `last` es el número 41, y `next` es 42.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale release
+
+release   done   9.4s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale release
+
+tasks.dale:2:3  error: last is not a whole number
+  Cause: the text is "v41"
+```
+
+El script escribió `v41`, con una letra, y la tarea se detuvo antes del build. La tarea `next-tag`, más abajo, saca el número de un texto como este.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+last = run ./last-build.sh
+next = last + 1
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+last: number = run ./last-build.sh
+next = last + 1
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:8  error: last is a text
+
+  next = last + 1
+         ^^^^
+  Cause: + takes two numbers
+```
+
+Sin `: number`, la salida de `run` es un texto. dale lo ve antes de ejecutar cualquier paso.
+
+## Un número con decimales
+
+```dale fragment
+load: number = file "load.txt" read
+```
+
+```terminal
+tasks.dale:1:1  error: load is not a whole number
+  Cause: the text is "3.7"
+```
+
+dale no descarta el `.7` por su cuenta, para que nada desaparezca sin aviso. Para descartarlo a propósito, usa [`text floor`](/es/reference/text-floor/), que ya da un número:
+
+```dale fragment
+load = file "load.txt" read
+whole = text load floor
+```
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task image {
+  commits: number = run git rev-list --count HEAD
+  build = commits + 1000
+  run docker build --tag my-app:${build} .
+}
+```
+
+- **1** Define la tarea `image`.
+- **2** Cuenta los commits con `git` y guarda el número en `commits`.
+- **3** Suma 1000 a `commits` y guarda el resultado en `build`.
+- **4** Llama a `docker` para construir la imagen.
+
+</LineByLine>
+
+El número del build crece con cada commit. El 1000 sirve para un proyecto que ya usó los números menores, en otro sistema.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`+ - * / % ^`](/es/reference/math/), [`${nombre}`](/es/reference/value/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task next-tag {
+  tag = run git describe --tags --abbrev=0
+  last: number = text tag extract 'v([0-9]+)'
+  next = last + 1
+  run git tag v${next}
+}
+```
+
+- **1** Define la tarea `next-tag`.
+- **2** Le pregunta a `git` cuál es la última etiqueta y la guarda en `tag`.
+- **3** Saca de `tag` la parte marcada con ( ) y la guarda en `last`, como número.
+- **4** Suma 1 a `last` y guarda el resultado en `next`.
+- **5** Llama a `git` para crear la etiqueta nueva.
+
+</LineByLine>
+
+Con la etiqueta `v41`, la nueva es `v42`.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`text extract`](/es/reference/text-extract/), [`+ - * / % ^`](/es/reference/math/), [`${nombre}`](/es/reference/value/).
+
+## No confundas
+
+`param days: number` es un valor que entrega la persona, y dale lo revisa antes del primer paso. `days: number =` es un valor que la tarea lee mientras se ejecuta.
+
+## Cuándo no usarla
+
+Cuando el valor ya es un número: un parámetro `number`, `file … size`, `now "seconds"` o el resultado de una cuenta. Y cuando solo muestras o pasas el texto, porque un `0042` perdería los ceros.
+
+## Equivalente en Bash
+
+```bash
+last="$(./last-build.sh)"
+[[ $last =~ ^[0-9]+$ ]] || exit 1
+next=$((10#$last + 1))
+```
+
+Sin `10#`, Bash lee `0042` como octal y obtiene 34. dale nunca hace eso.

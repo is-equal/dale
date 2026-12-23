@@ -9,6 +9,7 @@ task setup {
 
 task backup {
   day = now "file"
+  folder "backups" create
   file "app.db" copy to "backups/${day}.db"
 }
 

@@ -1,0 +1,69 @@
+---
+title: "Empacotar uma versão com soma de verificação"
+description: "Quero um arquivo só para baixar, e um jeito de conferir que ele chegou inteiro."
+aliases: ["tar", "tar.gz", "zip", "sha256", "checksum", "compactar"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `npm`, `tar` e `shasum`. Um Mac já tem os dois últimos.
+
+<LineByLine>
+
+```dale
+task package {
+  help "Builds the site and packs it into one file"
+  param version: text
+  name = "my-app-${version}.tar.gz"
+  run npm run build
+  folder "release" create
+  run tar -czf release/${name} dist
+  sum = in "release" run shasum -a 256 ${name}
+  file "release/${name}.sha256" write "${sum}\n"
+}
+```
+
+- **1** Define a tarefa `package`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `version`: um texto. É obrigatório.
+- **4** `name` passa a valer `"my-app-${version}.tar.gz"`.
+- **5** Chama `npm` para fazer o build do site.
+- **6** Cria a pasta `"release"`, se não existir.
+- **7** Chama `tar` para juntar a pasta `dist` num arquivo só.
+- **8** Na pasta `"release"`, roda `shasum` e guarda a saída em `sum`.
+- **9** Grava `sum` num arquivo ao lado do pacote.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`=`](/pt-br/reference/equals/), [`${nome}`](/pt-br/reference/value/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/), [`folder create`](/pt-br/reference/folder-create/), [`file write`](/pt-br/reference/file-write/).
+
+A soma de verificação é um código que muda se o arquivo muda. Quem baixa os dois arquivos roda `shasum -a 256 -c my-app-v1.4.0.tar.gz.sha256`. O comando roda dentro de `release`, então o arquivo da soma traz só o nome do pacote, sem a pasta.
+
+Se o seu Linux não tem `shasum`, use `sha256sum ${name}`. O resultado é o mesmo.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale package --version=v1.4.0
+
+package version=v1.4.0   done
+```
+
+`done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale package --version=v1.4.0
+
+tasks.dale:5:3  error: npm failed with exit code 1
+```
+
+O programa `npm` falhou, e a tarefa parou ali. Nenhum pacote foi criado.
+
+</Column>
+</Columns>

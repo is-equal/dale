@@ -1,6 +1,12 @@
 ---
 title: "for … in"
 description: "Repete os mesmos passos num laço, para cada item de uma lista."
+rules:
+  - "Escreva os dois nomes sem `${ }`."
+  - "Os itens rodam um de cada vez, na ordem da lista."
+  - "Se um passo falha, a tarefa para, e os outros itens não rodam."
+  - "O nome não pode ser igual ao de um valor do topo do arquivo."
+aliases: ["percorrer lista", "iterar", "foreach", "forEach", "while", "iterate", "xargs"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -45,7 +51,7 @@ $ dale test-all
 tasks.dale:3:5  error: npm failed with exit code 1
 ```
 
-O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
+`npm` falhou no primeiro item, `site`, e a tarefa parou ali. Os testes de `admin` não rodaram.
 
 </Column>
 </Columns>
@@ -105,6 +111,47 @@ task install {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`in … run`](/pt-br/reference/in-run/).
 
+## Contar as falhas
+
+<LineByLine>
+
+```dale
+task test-every-app {
+  failures = 0
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test {
+      on error {
+        failures = failures + 1
+      }
+    }
+  }
+  if failures is not 0 {
+    fail "Apps that failed: ${failures}"
+  }
+}
+```
+
+- **1** Define a tarefa `test-every-app`.
+- **2** `failures` passa a valer `0`.
+- **3** Para cada `app` de `["site", "admin"]`:
+- **4** Na pasta `"web/${app}"`, chama `npm` para rodar os testes.
+- **5** Se os testes falharem:
+- **6** Soma 1 a `failures`.
+- **10** Se `failures` não for `0`:
+- **11** Interrompe a tarefa com erro e mostra esta mensagem.
+
+</LineByLine>
+
+```terminal
+$ dale test-every-app
+
+tasks.dale:11:5  error: Apps that failed: 1
+```
+
+Com `on error`, uma falha não interrompe o laço, então os testes de todos os aplicativos rodam. A mudança em `failures` continua valendo depois do `for`. Veja [como um valor muda](/pt-br/reference/equals/#mudar-um-valor).
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/), [`in … run`](/pt-br/reference/in-run/), [`on error`](/pt-br/reference/on-error/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/).
+
 ## Junto com outras palavras
 
 <LineByLine>
@@ -147,3 +194,4 @@ done
 
 - [Repetir para cada aplicativo](/pt-br/recipes/for-each-app/)
 - [Fazer o build só dos serviços que mudaram](/pt-br/recipes/build-changed/)
+- [Trocar um texto em vários arquivos](/pt-br/recipes/replace-text/)

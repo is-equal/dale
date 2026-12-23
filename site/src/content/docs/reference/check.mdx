@@ -2,6 +2,19 @@
 title: "check"
 description: "Repeats a command until it succeeds, or until a time limit runs out."
 example: "words/check.dale"
+forms:
+  - |-
+    check COMMAND {
+      interval 1s
+      timeout 1m
+      on error { … }
+    }
+rules:
+  - "Only `timeout` is required. It counts the whole wait, not each try."
+  - "Without `interval`, dale waits 1 second between two tries."
+  - "The order is `interval`, `timeout` and `on error`."
+  - "Without `on error`, the task stops when the time runs out."
+aliases: ["healthcheck", "retry", "wait", "wait-for-it", "until", "poll", "while"]
 ---
 
 import Column from '~/components/Column.astro'

@@ -1,6 +1,11 @@
 ---
 title: "env NOMBRE = valor"
 description: "Define una variable de entorno para los comandos siguientes."
+rules:
+  - "Vale para los programas que vienen después en esta tarea."
+  - "El valor es un texto, la salida de un programa o el contenido de un archivo."
+  - "Si falla el programa que da el valor, la tarea se detiene."
+aliases: ["exportar variable", "crear variable de entorno", "setenv", "set environment variable", "process.env", "cross-env", "NODE_ENV"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -39,12 +44,12 @@ test   done   2.1s
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale test
+$ dale build
 
-tasks.dale:3:3  error: npm failed with exit code 1
+tasks.dale:2:3  error: git failed with exit code 128
 ```
 
-El programa `npm` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+Esta es la tarea `build`, más abajo. git no encontró ninguna etiqueta, así que la variable quedó sin valor, y npm no se ejecuta.
 
 </Column>
 </Columns>

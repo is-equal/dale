@@ -1,6 +1,11 @@
 ---
 title: "text extract"
 description: "Saca de un texto solo la parte que necesitas, con un patrón."
+rules:
+  - 'El patrón va entre comillas simples, con `( )` alrededor de la parte que quieres.'
+  - 'No encontrar nada es un error, y la tarea se detiene.'
+  - 'No tiene bloque, así que no acepta `on error`.'
+aliases: ["extraer", "recortar", "expresión regular", "regex", "sed", "awk", "cut", "grep -o"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -44,10 +49,11 @@ code   done
 ```terminal
 $ dale code
 
-tasks.dale:2:3  error: app.toml does not exist
+tasks.dale:3:3  error: nothing to extract from source
+  Cause: no part of the text matches the pattern
 ```
 
-El archivo no existe, así que no hay nada que leer.
+El archivo no tiene una línea con este formato, así que `code` se queda sin valor.
 
 </Column>
 </Columns>
@@ -128,7 +134,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`is,
 
 ## No confundas
 
-`contains` solo responde sí o no. `extract` devuelve la parte.
+`contains` solo responde sí o no. `extract` devuelve la parte. Si un separador marca las partes, como los puntos de `1.4.2`, usa [`text split`](/es/reference/text-split/) y [`list … item`](/es/reference/list-item/). No hace falta un patrón.
 
 ## Cuándo no usarla
 
@@ -139,3 +145,7 @@ Cuando no encontrarlo es normal. Aquí, no encontrarlo detiene la tarea.
 ```bash
 code="$(sed -n 's/code = \([0-9]*\)/\1/p' app.toml)"
 ```
+
+## Recetas que usan esta palabra
+
+- [Usar la versión de package.json](/es/recipes/package-version/)

@@ -32,7 +32,7 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 |---|---|
 | `src/content/docs/` | as páginas em inglês, o idioma padrão; `pt-br/` e `es/` têm as traduções |
 | `src/content/docs/learn/` | o passo a passo, com um exercício por página |
-| `src/content/docs/reference/` | uma página por palavra da linguagem |
+| `src/content/docs/reference/` | uma página por palavra da linguagem, mais o comando `dale`, as regras e a consulta rápida |
 | `src/content/docs/recipes/` | uma página por objetivo |
 | `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas; `src/plugins/section-menu.ts` mostra só a seção da página |
 | `src/comparison.mjs` | os fatos da tabela de comparação, com o link de cada um, nos três idiomas |

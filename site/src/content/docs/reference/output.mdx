@@ -2,6 +2,18 @@
 title: "output"
 description: "Holds the output of a command, inside the block of that command."
 example: "words/output.dale"
+forms:
+  - |-
+    run COMMAND {
+      on error { … }
+      print output
+    }
+rules:
+  - "It exists only inside the block of the command. The name is reserved."
+  - "`on error` comes first in the block. The other steps run only if the command worked."
+  - "When the block uses `output`, the output does not appear on the screen."
+  - "Without `on error`, a command that fails stops the task."
+aliases: ["stdout", "capture output", "command substitution", "backticks", "$( )", "command result"]
 ---
 
 import Column from '~/components/Column.astro'

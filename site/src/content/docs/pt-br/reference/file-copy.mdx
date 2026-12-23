@@ -1,6 +1,12 @@
 ---
 title: "file copy"
 description: "Copia um arquivo para outro caminho e nunca substitui um arquivo que já existe."
+rules:
+  - 'Se já existe algo no novo caminho, é erro. Para substituir, use `file delete` antes.'
+  - 'O novo caminho é completo, com o nome do arquivo.'
+  - 'A pasta de destino precisa existir.'
+  - 'Se o original não existe, a tarefa é interrompida.'
+aliases: ["duplicar", "clonar arquivo", "cp", "cp -n", "copyFile", "shutil.copy"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -88,17 +94,19 @@ O `to` separa os dois caminhos: de onde e para onde.
 ```dale
 task backup {
   day = now "file"
+  folder "backups" create
   file "app.db" copy to "backups/${day}.db"
 }
 ```
 
 - **1** Define a tarefa `backup`.
 - **2** `day` recebe a data e a hora de agora.
-- **3** Copia `"app.db"` para `"backups/${day}.db"`.
+- **3** Cria a pasta `"backups"`, se não existir.
+- **4** Copia `"app.db"` para `"backups/${day}.db"`.
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`${nome}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`now`](/pt-br/reference/now/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`${nome}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`now`](/pt-br/reference/now/), [`folder create`](/pt-br/reference/folder-create/).
 
 ## Junto com outras palavras
 
@@ -134,3 +142,7 @@ Para vários arquivos de uma vez. Use a pasta inteira, ou ache os arquivos com `
 ```bash
 [ -f .env ] || cp .env.example .env
 ```
+
+## Receitas que usam esta palavra
+
+- [Preparar o projeto depois de clonar](/pt-br/recipes/setup/)

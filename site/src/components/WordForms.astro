@@ -1,0 +1,97 @@
+---
+/** Every word with the ways to write it, by group. The forms are code, so only the English pages have them. */
+import { Code } from '@astrojs/starlight/components'
+import { getCollection } from 'astro:content'
+import { wordGroupsIn } from '~/word-groups'
+
+const { locale, lang } = Astro.locals.starlightRoute
+const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]))
+
+const groups = wordGroupsIn(lang).map(({ id, label, items }) => ({
+  id,
+  label,
+  words: items.map((slug) => {
+    const translated = locale ? `${locale}/${slug}` : slug
+    return { href: `/${translated}/`, title: pages.get(translated)?.title ?? slug, forms: pages.get(slug)?.forms }
+  }),
+}))
+---
+
+<div class="word-forms not-content">
+  {
+    groups.map(({ id, label, words }) => (
+      <section>
+        <h3 id={id}>{label}</h3>
+        <ul>
+          {words.map(({ href, title, forms }) => (
+            <li>
+              <a href={href}>{title}</a>
+              {forms && <Code code={forms.join('\n')} lang="dale" />}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .word-forms {
+    display: grid;
+    gap: calc(var(--spacing) * 8);
+    margin-top: calc(var(--spacing) * 6);
+    /* The rows have their own lines, so the code has no box. */
+    --dale-code: transparent;
+    --code-shadow: none;
+  }
+  h3 {
+    margin-bottom: calc(var(--spacing) * 2);
+    font-size: var(--sl-text-h3);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+    gap: 0 calc(var(--spacing) * 6);
+    padding-block: calc(var(--spacing) * 2);
+    border-top: 1px solid var(--sl-color-hairline-light);
+    break-inside: avoid;
+  }
+  a {
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  li :global(pre) {
+    border: 0 !important;
+  }
+  li :global(pre > code) {
+    padding-block: 0 !important;
+  }
+  li :global(.copy) {
+    display: none;
+  }
+  @media (max-width: 40rem) {
+    li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* Two columns save paper. */
+  @media print {
+    ul {
+      columns: 2;
+    }
+    li {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: var(--spacing);
+    }
+  }
+</style>

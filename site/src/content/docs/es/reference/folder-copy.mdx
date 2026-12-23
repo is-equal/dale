@@ -1,6 +1,12 @@
 ---
 title: "folder copy"
 description: "Copia una carpeta con todo lo que tiene dentro a una ruta nueva."
+rules:
+  - 'Si ya hay algo en la ruta nueva, es un error. Para reemplazarlo, usa antes `folder delete`.'
+  - 'La ruta nueva es completa, con el nombre de la carpeta nueva.'
+  - 'La carpeta de destino tiene que existir: en `"backups/today"`, es `backups`.'
+  - 'Si la original no existe, la tarea se detiene.'
+aliases: ["copiar directorio", "duplicar carpeta", "cp -r", "cp -R", "cp -a", "copytree", "cpSync"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -85,17 +91,19 @@ Para carpetas, la línea empieza con `folder`.
 ```dale
 task backup {
   day = now "file"
+  folder "backups" create
   folder "uploads" copy to "backups/${day}"
 }
 ```
 
 - **1** Define la tarea `backup`.
 - **2** `day` recibe la fecha y la hora de ahora.
-- **3** Copia `"uploads"` a `"backups/${day}"`.
+- **3** Crea la carpeta `"backups"`, si no existe.
+- **4** Copia `"uploads"` a `"backups/${day}"`.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`${nombre}`](/es/reference/value/), [`=`](/es/reference/equals/), [`now`](/es/reference/now/).
+En este ejemplo: [`task`](/es/reference/task/), [`${nombre}`](/es/reference/value/), [`=`](/es/reference/equals/), [`now`](/es/reference/now/), [`folder create`](/es/reference/folder-create/).
 
 ## Junto con otras palabras
 

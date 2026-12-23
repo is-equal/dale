@@ -1,6 +1,13 @@
 ---
 title: "exit_code"
 description: "Guarda o código de saída da tarefa enquanto ela termina, dentro de `on exit`."
+rules:
+  - 'Só existe dentro do `on exit`. Fora dele, é erro.'
+  - '0 é sucesso, 1 é um `fail`, 2 é um erro da própria dale, e 130 é Ctrl-C.'
+  - 'Se a falha de um comando interrompeu a tarefa, é o código de saída dele.'
+  - 'Se um sinal matou o programa, é 128 mais o número do sinal.'
+  - 'O nome é reservado: nenhum parâmetro ou valor pode usá-lo.'
+aliases: ["código de retorno", "código de erro", "status de saída", "$?", "exit status", "return code", "errorlevel"]
 ---
 
 import Column from '~/components/Column.astro'

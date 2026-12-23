@@ -2,6 +2,14 @@
 title: "needs"
 description: "Says which task has to finish before this one starts."
 example: "words/needs.dale"
+forms:
+  - needs TASK
+rules:
+  - "It takes one task. For several, use `needs parallel { }`. A comma is an error."
+  - "The other task runs before all the steps of this one."
+  - "If the other task fails, this one does not start."
+  - "It is the only way for a task to call another task."
+aliases: ["dependency", "depends on", "dependsOn", "prerequisite", "pretest", "prebuild", "run before", "task calls task"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -115,6 +123,61 @@ task install {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`in … run`](/reference/in-run/).
+
+## Two tasks that need the same one
+
+<LineByLine>
+
+```dale
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  needs install
+  run npx eslint src
+}
+
+task test {
+  needs install
+  run npm test
+}
+
+task install {
+  run npm ci
+}
+```
+
+- **1** Defines the task `check`.
+- **2** Before this task, at the same time:
+- **3** Runs the task `lint`.
+- **4** Runs the task `test`.
+- **8** Defines the task `lint`.
+- **9** First, runs the task `install`.
+- **10** Calls `npx` to look for common mistakes in the code.
+- **13** Defines the task `test`.
+- **14** First, runs the task `install`.
+- **15** Calls `npm` to run the tests.
+- **18** Defines the task `install`.
+- **19** Calls `npm` to install the project's packages.
+
+</LineByLine>
+
+```terminal
+$ dale check
+
+install   done   6.0s
+lint      done   0.9s
+test      done   2.1s
+check     done
+```
+
+`lint` and `test` need `install`, and it runs only once. A task that gets different values, such as `build env=staging` and `build env=production`, runs once for each value.
+
+In this example: [`task`](/reference/task/), [`needs parallel`](/reference/needs-parallel/), [`run`](/reference/run/).
 
 ## Together with other words
 

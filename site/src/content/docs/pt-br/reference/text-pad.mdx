@@ -1,0 +1,169 @@
+---
+title: "text pad"
+description: "Completa um texto até um tamanho, à esquerda ou à direita, por exemplo com zeros na frente."
+rules:
+  - "O lado é obrigatório: `left`, esquerda, ou `right`, direita."
+  - "`with` é obrigatório e aceita um caractere só."
+  - "Aceita um texto ou um número, e sempre dá um texto: 42 vira `0042`."
+  - "Um valor que já tem o tamanho, ou mais, fica como está."
+aliases: ["zeros à esquerda", "preencher", "alinhar", "coluna", "zfill", "padStart", "padEnd", "printf %04d"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task label {
+  param build: number
+  tag = text build pad left 4 with "0"
+  print "build-${tag}"
+}
+```
+
+- **1** Define a tarefa `label`.
+- **2** Parâmetro `build`: um número inteiro. É obrigatório.
+- **3** Completa `build` à esquerda com `"0"`, até 4 caracteres, e guarda o texto em `tag`.
+- **4** Mostra este texto na tela.
+
+</LineByLine>
+
+Com o mesmo tamanho, os nomes ficam em ordem numa lista: `build-0042` vem antes de `build-0100`.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale label --build=42
+
+build-0042
+label   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale label --build=42
+
+tasks.dale:3:36  error: with takes one character
+  Cause: "00" has two
+```
+
+Aqui o arquivo tem `with "00"`. O tamanho já diz quantos zeros entram. Nada rodou.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+tag = text build pad 4 with "0"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+tag = text build pad left 4 with "0"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:22  error: pad needs a side
+
+  tag = text build pad 4 with "0"
+                       ^
+  Cause: the side is left or right
+```
+
+À direita, 42 viraria `4200`. Por isso, o `pad` pede o lado.
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task release {
+  last: number = file "build.txt" read
+  next = last + 1
+  tag = text next pad left 4 with "0"
+  run docker build --tag my-app:build-${tag} .
+  file "build.txt" write "${next}\n"
+}
+```
+
+- **1** Define a tarefa `release`.
+- **2** Lê o arquivo `"build.txt"` como número e guarda em `last`.
+- **3** Soma 1 a `last` e guarda o resultado em `next`.
+- **4** Completa `next` com zeros à esquerda, até 4 caracteres, e guarda o texto em `tag`.
+- **5** Chama `docker` para criar a imagem.
+- **6** Grava `next` no arquivo `"build.txt"`, para a próxima vez.
+
+</LineByLine>
+
+Se o arquivo tem `41`, a imagem é `my-app:build-0042`. Faça a conta antes e complete por último, porque o resultado do `pad` é um texto.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`nome: number =`](/pt-br/reference/number-value/), [`file read`](/pt-br/reference/file-read/), [`+ - * / % ^`](/pt-br/reference/math/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`file write`](/pt-br/reference/file-write/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task sizes {
+  files = folder "dist" glob "*.js"
+  for path in files {
+    size = file path size
+    column = text path pad right 24 with " "
+    print "${column}${size}"
+  }
+}
+```
+
+- **1** Define a tarefa `sizes`.
+- **2** Guarda em `files` os nomes da pasta `"dist"` que combinam com `"*.js"`.
+- **3** Para cada `path` de `files`:
+- **4** Guarda em `size` o tamanho do arquivo `path`, em bytes.
+- **5** Completa `path` com espaços à direita, até 24 caracteres, e guarda o texto em `column`.
+- **6** Mostra este texto na tela.
+
+</LineByLine>
+
+Os nomes têm tamanhos diferentes, e mesmo assim os números começam na mesma coluna:
+
+```terminal
+$ dale sizes
+
+dist/app.js             48213
+dist/vendor.js          120334
+sizes   done
+```
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`folder glob`](/pt-br/reference/folder-glob/), [`for … in`](/pt-br/reference/for/), [`file size`](/pt-br/reference/file-size/), [`print`](/pt-br/reference/print/), [`${nome}`](/pt-br/reference/value/).
+
+## Não confunda
+
+[`nome: number =`](/pt-br/reference/number-value/) faz o caminho contrário: lê `0042` como o número 42. [`text trim`](/pt-br/reference/text-trim/) tira os espaços que o `pad` põe.
+
+## Quando não usar
+
+Para um número que outro programa vai ler como número. Alguns programas leem `0042` como octal e chegam a 34.
+
+## Equivalente em Bash
+
+```bash
+printf -v tag '%04d' "$build"
+printf -v column '%-24s' "$path"
+```
+
+`%04d` só aceita números e lê `0042` como octal. O `pad` não interpreta o valor: só completa.

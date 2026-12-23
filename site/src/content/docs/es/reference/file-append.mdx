@@ -1,6 +1,12 @@
 ---
 title: "file append"
 description: "Agrega texto al final de un archivo y conserva lo que ya había."
+rules:
+  - 'Si el archivo no existe, dale lo crea.'
+  - 'La carpeta tiene que existir. Si puede faltar, usa antes `folder create`.'
+  - 'No pone un salto de línea. Pon `\n` al final del texto.'
+  - 'No existe `>>`. Usa `file append` en su lugar.'
+aliases: ["añadir línea", "anexar", "escribir un log", ">>", "echo >>", "tee -a", "appendFile"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -43,10 +49,11 @@ publish   done   3.2s
 ```terminal
 $ dale publish
 
-tasks.dale:3:3  error: docker failed with exit code 1
+tasks.dale:4:3  error: the folder logs does not exist
+  Cause: file append does not create folders
 ```
 
-El programa `docker` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+Aquí la tarea escribe en `"logs/history.log"`, y la carpeta `logs` no existe. Crea antes la carpeta: `folder "logs" create`.
 
 </Column>
 </Columns>

@@ -1,6 +1,12 @@
 ---
 title: "in"
 description: "Roda todos os passos de um bloco dentro de outra pasta."
+rules:
+  - "O caminho parte da raiz do projeto, mesmo num arquivo que veio com `include`."
+  - "A pasta precisa existir. Se não existe, a tarefa para."
+  - "Depois do bloco, a tarefa volta à pasta do projeto."
+  - "Uma função chamada dentro do bloco ainda começa na raiz do projeto."
+aliases: ["cd", "mudar de pasta", "entrar na pasta", "diretório", "pushd", "cwd", "working directory", "change directory"]
 ---
 
 import Column from '~/components/Column.astro'

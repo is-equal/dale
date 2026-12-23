@@ -1,0 +1,182 @@
+---
+title: "name: number ="
+description: "Reads a text as a whole number, so that you can calculate with it."
+example: "words/number-value.dale"
+forms:
+  - "NAME: number = run COMMAND"
+  - "NAME: number = file \"PATH\" read"
+  - "NAME: number = text VALUE extract 'PATTERN'"
+  - "NAME: number = list LIST item 1"
+  - "NAME: number = VALUE"
+rules:
+  - "It reads any text: the output of `run`, a file, an action of `text`, an item of a list or another value."
+  - "The text must be a whole number, zero or more. Otherwise, the task stops."
+  - "Zeros on the left do not count: `0042` gives 42."
+  - "`3.7` is an error. To drop the decimals, use `text … floor`."
+  - "Here, `number` is the only type that exists."
+aliases: ["parseInt", "to number", "convert", "cast", "integer", "int", "text to number", "octal", "10#"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task release {
+  last: number = run ./last-build.sh
+  next = last + 1
+  run docker build --tag my-app:${next} .
+}
+```
+
+- **1** Defines the task `release`.
+- **2** Runs `last-build.sh`, reads the output as a number and keeps it in `last`.
+- **3** Adds 1 to `last` and keeps the result in `next`.
+- **4** Calls `docker` to build the image.
+
+</LineByLine>
+
+What a program writes is a text, even when it is `41`. With `: number`, `last` is the number 41, and `next` is 42.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale release
+
+release   done   9.4s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale release
+
+tasks.dale:2:3  error: last is not a whole number
+  Cause: the text is "v41"
+```
+
+The script wrote `v41`, with a letter, so the task stopped before the build. The task `next-tag`, below, takes the number out of a text like this one.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+last = run ./last-build.sh
+next = last + 1
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+last: number = run ./last-build.sh
+next = last + 1
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:8  error: last is a text
+
+  next = last + 1
+         ^^^^
+  Cause: + takes two numbers
+```
+
+Without `: number`, the output of `run` is a text. dale sees this before it runs anything.
+
+## A number with decimals
+
+```dale fragment
+load: number = file "load.txt" read
+```
+
+```terminal
+tasks.dale:1:1  error: load is not a whole number
+  Cause: the text is "3.7"
+```
+
+dale does not drop the `.7` on its own, because nothing should disappear without notice. To drop it on purpose, use [`text floor`](/reference/text-floor/), which already gives a number:
+
+```dale fragment
+load = file "load.txt" read
+whole = text load floor
+```
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task image {
+  commits: number = run git rev-list --count HEAD
+  build = commits + 1000
+  run docker build --tag my-app:${build} .
+}
+```
+
+- **1** Defines the task `image`.
+- **2** Counts the commits with `git` and keeps the number in `commits`.
+- **3** Adds 1000 to `commits` and keeps the result in `build`.
+- **4** Calls `docker` to build the image.
+
+</LineByLine>
+
+The number of the build grows with each commit. The 1000 is for a project that already used the numbers below it, in another system.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`+ - * / % ^`](/reference/math/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task next-tag {
+  tag = run git describe --tags --abbrev=0
+  last: number = text tag extract 'v([0-9]+)'
+  next = last + 1
+  run git tag v${next}
+}
+```
+
+- **1** Defines the task `next-tag`.
+- **2** Asks `git` for the last tag and keeps it in `tag`.
+- **3** Takes from `tag` the piece marked with ( ) and keeps it in `last`, as a number.
+- **4** Adds 1 to `last` and keeps the result in `next`.
+- **5** Calls `git` to create the new tag.
+
+</LineByLine>
+
+With the tag `v41`, the new one is `v42`.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`text extract`](/reference/text-extract/), [`+ - * / % ^`](/reference/math/), [`${name}`](/reference/value/).
+
+## Easily confused with
+
+`param days: number` is a value that the person gives, and dale checks it before the first step. `days: number =` is a value that the task reads while it runs.
+
+## When not to use it
+
+When the value already is a number: a `number` parameter, `file … size`, `now "seconds"` or the result of a calculation. And when you only show the text or pass it on, because a `0042` would lose its zeros.
+
+## The Bash equivalent
+
+```bash
+last="$(./last-build.sh)"
+[[ $last =~ ^[0-9]+$ ]] || exit 1
+next=$((10#$last + 1))
+```
+
+Without `10#`, Bash reads `0042` as octal and gets 34. dale never does that.

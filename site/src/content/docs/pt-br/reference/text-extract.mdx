@@ -1,6 +1,11 @@
 ---
 title: "text extract"
 description: "Tira de um texto só o pedaço que interessa, com um padrão."
+rules:
+  - 'O padrão vai entre aspas simples, com `( )` em volta do pedaço que você quer.'
+  - 'Não achar é erro, e a tarefa é interrompida.'
+  - 'Não tem bloco, então não aceita `on error`.'
+aliases: ["extrair", "recortar", "expressão regular", "regex", "sed", "awk", "cut", "grep -o"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -44,10 +49,11 @@ code   done
 ```terminal
 $ dale code
 
-tasks.dale:2:3  error: app.toml does not exist
+tasks.dale:3:3  error: nothing to extract from source
+  Cause: no part of the text matches the pattern
 ```
 
-O arquivo não existe, então não há o que ler.
+O arquivo não tem uma linha com este formato, então `code` fica sem valor.
 
 </Column>
 </Columns>
@@ -128,7 +134,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [
 
 ## Não confunda
 
-`contains` só responde sim ou não. `extract` devolve o pedaço.
+`contains` só responde sim ou não. `extract` devolve o pedaço. Se um separador marca os pedaços, como os pontos de `1.4.2`, use [`text split`](/pt-br/reference/text-split/) e [`list … item`](/pt-br/reference/list-item/). Não precisa de padrão.
 
 ## Quando não usar
 
@@ -139,3 +145,7 @@ Quando não achar nada é normal. Aqui, não achar nada interrompe a tarefa.
 ```bash
 code="$(sed -n 's/code = \([0-9]*\)/\1/p' app.toml)"
 ```
+
+## Receitas que usam esta palavra
+
+- [Usar a versão do package.json](/pt-br/recipes/package-version/)

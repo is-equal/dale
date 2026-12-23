@@ -12,6 +12,20 @@ task install {
   }
 }
 
+task test-every-app {
+  failures = 0
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test {
+      on error {
+        failures = failures + 1
+      }
+    }
+  }
+  if failures is not 0 {
+    fail "Apps that failed: ${failures}"
+  }
+}
+
 task stop {
   param services: list of text
   for service in services {

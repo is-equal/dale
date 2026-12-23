@@ -1,6 +1,12 @@
 ---
 title: "is, is not"
 description: "Compara dois valores, para saber se são iguais ou diferentes."
+rules:
+  - "Texto vai entre aspas. Uma escolha e um número vão sem aspas."
+  - 'Para saber se um texto está vazio, compare com `""`.'
+  - "Vale num `if`, também na forma de uma linha."
+  - "`==` e `!=` são um erro."
+aliases: ["igual a", "texto vazio", "equals", "-eq", "-ne", "==="]
 ---
 
 import Column from '~/components/Column.astro'
@@ -153,3 +159,4 @@ Com `yes or no`. O nome sozinho já responde: `if watch`.
 ## Receitas que usam esta palavra
 
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)
+- [Falhar quando o código gerado está desatualizado](/pt-br/recipes/check-generated/)

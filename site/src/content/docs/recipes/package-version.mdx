@@ -1,0 +1,63 @@
+---
+title: "Use the version from package.json"
+description: "I want the image to have the version that is already in package.json."
+example: "recipes/package-version.dale"
+aliases: ["JSON", "jq", "npm version", "read a field", "image tag"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `npm`, and `docker` signed in to your image server.
+
+<LineByLine>
+
+```dale
+task publish {
+  help "Pushes the image with the version from package.json"
+  field = run npm pkg get version
+  version = text field extract '"(.+)"'
+  run docker tag my-app my-app:${version}
+  run docker push my-app:${version}
+}
+```
+
+- **1** Defines the task `publish`.
+- **2** The description shown in the list of tasks.
+- **3** Runs `npm` to read the version and keeps the output in `field`, for example `"1.4.0"`, with the quotes.
+- **4** Takes the piece between the quotes and keeps it in `version`.
+- **5** Calls `docker` to give the image another name.
+- **6** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`=`](/reference/equals/), [`text extract`](/reference/text-extract/), [`${name}`](/reference/value/).
+
+The image `my-app` must already be built. dale has no word for JSON, so npm reads the file. For another JSON file, use a program such as [jq](https://jqlang.org/).
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale publish
+
+publish   done
+```
+
+`done` means it succeeded.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale publish
+
+tasks.dale:4:3  error: nothing to extract from field
+  Cause: no part of the text matches the pattern
+```
+
+The file has no `version`. In this case, npm prints `{}` and does not fail. `text extract` finds no quotes and stops the task, so nothing was pushed.
+
+</Column>
+</Columns>

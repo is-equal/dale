@@ -1,6 +1,11 @@
 ---
 title: "list … add"
 description: "Adiciona um item no fim de uma lista, como mais uma opção para um comando."
+rules:
+  - 'Muda a própria lista, então não leva nada na frente: nem `NAME =`.'
+  - 'Adiciona um item por vez. Para adicionar vários, repita com `for`.'
+  - 'O `+` não adiciona item nem junta duas listas. Ele só aceita números.'
+aliases: ["acrescentar", "incluir na lista", "vetor", "append", "push", "+=", "array", "concat"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -76,14 +81,14 @@ list pieces add "--no-cache"
 </Columns>
 
 ```terminal
-tasks.dale:1:17  error: + is not part of the language
+tasks.dale:1:17  error: + takes two numbers
 
   pieces = pieces + "--no-cache"
                   ^
-  Cause: a list grows with list … add
+  Cause: pieces is a list, and a list grows with list … add
 ```
 
-O sinal `+` não existe aqui. Para pôr mais um item, use `list`, o nome da lista e `add`.
+O `+` é só para [contas](/pt-br/reference/math/). Para pôr mais um item, use `list`, o nome da lista e `add`.
 
 ## No dia a dia
 

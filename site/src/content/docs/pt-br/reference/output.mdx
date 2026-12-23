@@ -1,6 +1,12 @@
 ---
 title: "output"
 description: "Guarda a saída de um comando, dentro do bloco dele."
+rules:
+  - "Só existe dentro do bloco do comando. O nome é reservado."
+  - "`on error` é o primeiro do bloco. Os outros passos só rodam se o comando deu certo."
+  - "Quando o bloco usa `output`, a saída não aparece na tela."
+  - "Sem `on error`, um comando que falha para a tarefa."
+aliases: ["stdout", "capturar saída", "resposta do comando", "resultado do comando", "capture output", "command substitution", "$( )"]
 ---
 
 import Column from '~/components/Column.astro'

@@ -2,6 +2,15 @@
 title: "env NAME = value"
 description: "Sets an environment variable for the commands that follow."
 example: "words/env-set.dale"
+forms:
+  - env NAME = "TEXT"
+  - env NAME = run COMMAND
+  - env NAME = file "FILE" read
+rules:
+  - "It applies to the programs that come after it in this task."
+  - "The value is a text, the output of a program or the content of a file."
+  - "If the program that gives the value fails, the task stops."
+aliases: ["setenv", "set environment variable", "process.env", "cross-env", "dotenv", "NODE_ENV"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -40,12 +49,12 @@ test   done   2.1s
 <Column title="When it fails">
 
 ```terminal
-$ dale test
+$ dale build
 
-tasks.dale:3:3  error: npm failed with exit code 1
+tasks.dale:2:3  error: git failed with exit code 128
 ```
 
-The program `npm` failed, and the task stopped there. The program's output says why.
+This is the task `build`, below. git found no tag, so the variable has no value, and npm does not run.
 
 </Column>
 </Columns>

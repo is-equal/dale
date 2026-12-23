@@ -1,6 +1,12 @@
 ---
 title: "valor if … else"
 description: "Elige entre dos valores con una pregunta, en una sola línea."
+rules:
+  - "El `else` es obligatorio."
+  - "Solo elige un valor. Para pasos diferentes, usa `if { }`."
+  - "Acepta cualquier pregunta que acepta `if`."
+  - "Cada lado es un texto entre comillas, una opción sin comillas o el nombre de un valor."
+aliases: ["ternario", "operador ternario", "if en una línea", "expresión condicional", "ternary", "inline if", "? :"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -95,7 +101,7 @@ task push {
 
 - **1** Define la tarea `push`.
 - **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
-- **3** Si `env` es `"production"`, `tag` vale `"latest"`. Si no, vale lo mismo que `env`.
+- **3** Si `env` es `production`, `tag` vale `"latest"`. Si no, vale lo mismo que `env`.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
@@ -140,3 +146,7 @@ Para ejecutar pasos diferentes, o para más de dos valores. Usa `if { }`.
 ```bash
 if [ "$watch" = yes ]; then mode=dev; else mode=build; fi
 ```
+
+## Recetas que usan esta palabra
+
+- [Descargar el archivo correcto para cada sistema](/es/recipes/each-system/)

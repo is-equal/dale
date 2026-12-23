@@ -1,6 +1,12 @@
 ---
 title: "needs"
 description: "Dice qué tarea tiene que terminar antes que esta."
+rules:
+  - "Pide una sola tarea. Para varias, usa `needs parallel { }`. Una coma es un error."
+  - "La otra tarea se ejecuta antes de todos los pasos de esta."
+  - "Si la otra tarea falla, esta no empieza."
+  - "Es la única forma de que una tarea llame a otra."
+aliases: ["dependencia", "depende de", "prerrequisito", "ejecutar antes", "llamar a otra tarea", "dependency", "dependsOn", "pretest"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -114,6 +120,61 @@ task install {
 </LineByLine>
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`in … run`](/es/reference/in-run/).
+
+## Dos tareas que necesitan la misma
+
+<LineByLine>
+
+```dale
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  needs install
+  run npx eslint src
+}
+
+task test {
+  needs install
+  run npm test
+}
+
+task install {
+  run npm ci
+}
+```
+
+- **1** Define la tarea `check`.
+- **2** Antes de esta tarea, al mismo tiempo:
+- **3** Ejecuta la tarea `lint`.
+- **4** Ejecuta la tarea `test`.
+- **8** Define la tarea `lint`.
+- **9** Antes, ejecuta la tarea `install`.
+- **10** Llama a `npx` para buscar errores comunes en el código.
+- **13** Define la tarea `test`.
+- **14** Antes, ejecuta la tarea `install`.
+- **15** Llama a `npm` para ejecutar las pruebas.
+- **18** Define la tarea `install`.
+- **19** Llama a `npm` para instalar los paquetes del proyecto.
+
+</LineByLine>
+
+```terminal
+$ dale check
+
+install   done   6.0s
+lint      done   0.9s
+test      done   2.1s
+check     done
+```
+
+`lint` y `test` necesitan `install`, que se ejecuta una sola vez. Una tarea que recibe valores diferentes, como `build env=staging` y `build env=production`, se ejecuta una vez por cada valor.
+
+En este ejemplo: [`task`](/es/reference/task/), [`needs parallel`](/es/reference/needs-parallel/), [`run`](/es/reference/run/).
 
 ## Junto con otras palabras
 

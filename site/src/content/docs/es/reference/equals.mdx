@@ -1,6 +1,13 @@
 ---
 title: "="
 description: "Le da nombre a un valor, para una tarea o para todo el archivo."
+rules:
+  - 'Dentro de una tarea, el valor es solo de ella. Al principio del archivo, sirve en todas las tareas.'
+  - 'Los valores del principio van después de `include` y antes de las tareas.'
+  - 'Una tarea no puede crear un valor con un nombre que ya está al principio del archivo.'
+  - 'El texto va entre comillas. Sin ellas, es el nombre de otro valor.'
+  - 'Una tarea puede cambiar un valor que ella creó, pero el tipo sigue siendo el mismo.'
+aliases: ["variable", "asignar", "constante", "declarar", "let", "const", "var", "declare"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -100,6 +107,49 @@ task push {
 Fuera de las tareas, el valor vale para todas. Va al principio del archivo, y el orden es siempre este: `include`, después los valores, y al final las tareas.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+
+## Cambiar un valor
+
+<LineByLine>
+
+```dale
+task weight {
+  total = 0
+  for name in ["site.js", "site.css"] {
+    size = file "dist/${name}" size
+    total = total + size
+  }
+  print "${total} bytes"
+}
+```
+
+- **1** Define la tarea `weight`.
+- **2** `total` pasa a valer `0`.
+- **3** Para cada `name` de `["site.js", "site.css"]`:
+- **4** Guarda en `size` el tamaño del archivo `"dist/${name}"`, en bytes.
+- **5** Suma `size` a `total`.
+- **7** Muestra este texto en la pantalla.
+
+</LineByLine>
+
+Si el nombre ya tiene un valor en la tarea, `=` lo cambia. El cambio hecho dentro de un `for` o de un `if` se mantiene después del bloque. Un valor del principio del archivo, un parámetro y el nombre de un `for` nunca cambian.
+
+El valor nuevo tiene que ser del mismo tipo:
+
+```dale fragment
+total = 0
+total = "none"
+```
+
+```terminal
+tasks.dale:2:9  error: total is a number, not text
+
+  total = "none"
+          ^^^^^^
+  Cause: a value keeps its type when it changes
+```
+
+En este ejemplo: [`task`](/es/reference/task/), [`for … in`](/es/reference/for/), [`file size`](/es/reference/file-size/), [`print`](/es/reference/print/), [`${nombre}`](/es/reference/value/).
 
 ## Junto con otras palabras
 

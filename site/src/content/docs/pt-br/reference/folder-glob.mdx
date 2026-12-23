@@ -1,6 +1,13 @@
 ---
 title: "folder glob"
 description: "Acha arquivos e pastas pelo nome, com um padrão como `*.ts`."
+rules:
+  - '`*` vale por qualquer parte do nome. `**` entra também nas pastas de dentro.'
+  - 'Não achar nada dá uma lista vazia. Uma pasta que não existe é erro.'
+  - 'Nomes que começam com ponto ficam de fora, a não ser que o padrão comece com ponto, como `".env*"`.'
+  - 'O `.gitignore` não tem efeito.'
+  - 'Para apagar o que ele acha, a tarefa precisa de `confirm`.'
+aliases: ["procurar arquivos", "buscar por extensão", "recursivo", "find", "fd", "wildcard", "globstar", "minimatch"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -142,3 +149,7 @@ Se não achar nada precisa ser erro. A lista vem vazia: verifique com `if files 
 ```bash
 npx prettier --write src/*.ts
 ```
+
+## Receitas que usam esta palavra
+
+- [Trocar um texto em vários arquivos](/pt-br/recipes/replace-text/)

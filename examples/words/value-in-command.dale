@@ -16,3 +16,10 @@ task save {
   day = now "file"
   file "${name}-${day}.txt" write "Saved\n"
 }
+
+task image {
+  param env: staging or production
+  version = run git describe --tags
+  image = "my-app:${env}-${version}"
+  run docker build --tag ${image} .
+}

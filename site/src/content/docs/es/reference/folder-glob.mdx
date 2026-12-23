@@ -1,6 +1,13 @@
 ---
 title: "folder glob"
 description: "Encuentra archivos y carpetas por el nombre, con un patrón como `*.ts`."
+rules:
+  - '`*` vale por cualquier parte del nombre. `**` también entra en las carpetas de adentro.'
+  - 'No encontrar nada da una lista vacía. Una carpeta que no existe es un error.'
+  - 'Los nombres que empiezan con punto quedan fuera, a menos que el patrón empiece con punto, como `".env*"`.'
+  - '`.gitignore` no tiene efecto.'
+  - 'Para borrar lo que encuentra, la tarea necesita `confirm`.'
+aliases: ["buscar archivos", "comodín", "recursivo", "find", "fd", "wildcard", "globstar", "minimatch"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -142,3 +149,7 @@ Si no encontrar nada tiene que ser un error. `folder glob` devuelve una lista va
 ```bash
 npx prettier --write src/*.ts
 ```
+
+## Recetas que usan esta palabra
+
+- [Cambiar un texto en varios archivos](/es/recipes/replace-text/)

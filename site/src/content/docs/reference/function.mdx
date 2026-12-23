@@ -2,6 +2,20 @@
 title: "function"
 description: "Groups steps that tasks can reuse and call with `run`."
 example: "words/function.dale"
+forms:
+  - |-
+    function NAME {
+      …
+      return VALUE
+    }
+  - run NAME
+  - VALUE = run NAME PARAM=VALUE
+rules:
+  - "Only a `run` line calls it. It does not run from the terminal."
+  - "If a program has the same name, dale calls the function."
+  - "It starts in the project root, even when the call is inside `in`."
+  - "The name uses letters, numbers, `-` and `_`, and starts with a letter."
+aliases: ["def", "method", "subroutine", "helper", "macro", "reuse code", "private task"]
 ---
 
 import Column from '~/components/Column.astro'

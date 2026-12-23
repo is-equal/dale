@@ -1,6 +1,11 @@
 ---
 title: "quiet"
 description: "Oculta la salida del programa, a menos que falle."
+rules:
+  - "Va justo antes de `run`, y después de `in`."
+  - "No se combina con `NOMBRE =`, porque la salida ya va al valor."
+  - "Si el programa falla, aparece toda su salida."
+aliases: ["/dev/null", "silencioso", "ocultar salida", "sin mensajes", "silent", "hide output", "mute"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -39,10 +44,11 @@ images   done   6.0s
 ```terminal
 $ dale images
 
+Error response from daemon: manifest unknown
 tasks.dale:2:3  error: docker failed with exit code 1
 ```
 
-El programa `docker` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+La primera línea es de docker. `quiet` la muestra porque el programa falló.
 
 </Column>
 </Columns>

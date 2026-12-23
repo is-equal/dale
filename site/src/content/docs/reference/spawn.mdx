@@ -2,6 +2,21 @@
 title: "spawn"
 description: "Starts several programs together and keeps them running until you stop them."
 example: "words/spawn.dale"
+forms:
+  - |-
+    spawn {
+      run COMMAND
+      run COMMAND {
+        name "NAME"
+      }
+    }
+rules:
+  - "Each line of the block starts a program with `run`."
+  - "The task waits in the block until Ctrl-C."
+  - "If one program ends, even without an error, the others stop and the task fails."
+  - "`name` is optional. Without it, dale shows the name of the program."
+  - "No program receives what you type."
+aliases: ["background", "daemon", "nohup", "concurrently", "Procfile", "foreman", "dev server", "&"]
 ---
 
 import Column from '~/components/Column.astro'

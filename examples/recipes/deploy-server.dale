@@ -1,0 +1,11 @@
+# Update the app on a server
+
+task deploy {
+  help "Updates the app on the server"
+  param env: staging or production
+  confirm "Updates the app on ${env}"
+  server = "deploy@${env}.my-app.example"
+  run scp compose.yaml ${server}:compose.yaml
+  run ssh ${server} docker compose pull
+  run ssh ${server} docker compose up --detach
+}

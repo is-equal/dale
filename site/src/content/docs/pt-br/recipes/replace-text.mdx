@@ -1,0 +1,75 @@
+---
+title: "Trocar um texto em vários arquivos"
+description: "Quero mudar um endereço em todas as páginas da documentação."
+aliases: ["sed", "localizar e substituir", "buscar e trocar", "substituir", "vários arquivos"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task replace-address {
+  help "Changes an address in every page of the docs"
+  param old: text
+  param new: text
+  pages = folder "docs" glob "**/*.md"
+  for page in pages {
+    content = file page read
+    has_old = text content contains "${old}"
+    if has_old {
+      updated = text content replace "${old}" with "${new}"
+      file page write "${updated}\n"
+      print "Changed ${page}"
+    }
+  }
+}
+```
+
+- **1** Define a tarefa `replace-address`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `old`: um texto. É obrigatório.
+- **4** Parâmetro `new`: um texto. É obrigatório.
+- **5** Guarda em `pages` os nomes da pasta `"docs"` que combinam com `"**/*.md"`.
+- **6** Para cada `page` de `pages`:
+- **7** Lê o arquivo `page` e guarda o texto em `content`.
+- **8** Guarda em `has_old` se `content` tem o endereço antigo: sim ou não.
+- **9** Se a resposta for sim:
+- **10** Troca o endereço e guarda o texto novo em `updated`.
+- **11** Escreve `updated` no arquivo `page`.
+- **12** Mostra este texto na tela.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`folder glob`](/pt-br/reference/folder-glob/), [`for … in`](/pt-br/reference/for/), [`file read`](/pt-br/reference/file-read/), [`text contains`](/pt-br/reference/contains/), [`if`](/pt-br/reference/if/), [`text replace`](/pt-br/reference/text-replace/), [`file write`](/pt-br/reference/file-write/), [`print`](/pt-br/reference/print/), [`${nome}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/).
+
+O `contains` vem antes porque o `text replace` interrompe a tarefa quando não encontra nada. Se o projeto usa git, faça um commit antes de rodar esta tarefa. Assim, o git mostra o que mudou e consegue desfazer.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale replace-address --old=http://my-app.example --new=https://my-app.example
+
+Changed docs/install.md
+replace-address old=http://my-app.example new=https://my-app.example   done
+```
+
+Só uma página tinha o endereço antigo.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale replace-address --old=http://my-app.example
+
+error: replace-address needs the param --new
+  Cause: new has no default
+```
+
+Faltou informar `new`. Nada rodou.
+
+</Column>
+</Columns>

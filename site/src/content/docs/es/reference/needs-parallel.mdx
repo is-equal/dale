@@ -1,6 +1,13 @@
 ---
 title: "needs parallel"
 description: "Ejecuta varias tareas al mismo tiempo, antes de que empiece esta."
+rules:
+  - "Escribe una tarea por línea, sin comas."
+  - "Esta tarea solo empieza cuando todas las otras salen bien."
+  - "Si una falla, las que ya se están ejecutando terminan, y ninguna otra empieza."
+  - "Como máximo 4 tareas se ejecutan al mismo tiempo."
+  - "Ningún programa de esas tareas recibe lo que escribes."
+aliases: ["paralelo", "en paralelo", "simultáneo", "concurrencia", "concurrently", "make -j", "npm-run-all", "Promise.all"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -30,8 +37,8 @@ task test {
 
 - **1** Define la tarea `check`.
 - **2** Antes de esta tarea, al mismo tiempo:
-- **3** `lint` se ejecuta antes.
-- **4** `test` se ejecuta antes.
+- **3** Ejecuta la tarea `lint`.
+- **4** Ejecuta la tarea `test`.
 - **8** Define la tarea `lint`.
 - **9** Llama a `npx` para buscar errores comunes en el código.
 - **12** Define la tarea `test`.
@@ -127,8 +134,8 @@ task check-admin {
 - **1** Define la tarea `check-web`.
 - **2** La descripción que aparece en la lista de tareas.
 - **3** Antes de esta tarea, al mismo tiempo:
-- **4** `check-site` se ejecuta antes.
-- **5** `check-admin` se ejecuta antes.
+- **4** Ejecuta la tarea `check-site`.
+- **5** Ejecuta la tarea `check-admin`.
 - **9** Define la tarea `check-site`.
 - **10** En la carpeta `"web/site"`, llama a `npm` para ejecutar las pruebas.
 - **13** Define la tarea `check-admin`.
@@ -160,8 +167,8 @@ task test {
 
 - **1** Define la tarea `check`.
 - **2** Antes de esta tarea, al mismo tiempo:
-- **3** `test` se ejecuta antes, con `folder=api`.
-- **4** `test` se ejecuta antes, con `folder=web`.
+- **3** Ejecuta la tarea `test`, con `folder=api`.
+- **4** Ejecuta la tarea `test`, con `folder=web`.
 - **8** Define la tarea `test`.
 - **9** Parámetro `folder`: `api` o `web`. Es obligatorio.
 - **10** En la carpeta `folder`, llama a `test.sh`.

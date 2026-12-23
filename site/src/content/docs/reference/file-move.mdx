@@ -2,6 +2,14 @@
 title: "file move"
 description: "Moves a file to another folder, or gives it a new name."
 example: "words/file-move.dale"
+forms:
+  - 'file "PATH" move to "NEW_PATH"'
+rules:
+  - 'If something is already at the new path, it is an error. To replace it, use `file delete` first.'
+  - 'The new path is complete, with the name of the file.'
+  - 'The destination folder must exist.'
+  - 'If the original does not exist, the task stops.'
+aliases: ["mv", "rename", "rename file", "ren", "os.rename", "shutil.move"]
 ---
 
 import Column from '~/components/Column.astro'

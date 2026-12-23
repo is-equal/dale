@@ -2,6 +2,15 @@
 title: "text find"
 description: "Searches a text and keeps the lines that match a word or a pattern."
 example: "words/text-find.dale"
+forms:
+  - 'NAME = text VALUE find "TEXT"'
+  - "NAME = text VALUE find 'PATTERN'"
+rules:
+  - 'Double quotes look for the exact text. Single quotes look for a pattern, or regex.'
+  - 'It gives back a list of whole lines, not only the piece that matches.'
+  - 'Finding nothing gives an empty list, `[]`, and is not an error.'
+  - 'It does not go inside an `if`. Give the list a name first.'
+aliases: ["grep", "egrep", "ripgrep", "rg", "awk", "filter lines", "search", "pipe"]
 ---
 
 import Column from '~/components/Column.astro'

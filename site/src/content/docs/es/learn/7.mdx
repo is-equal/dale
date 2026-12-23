@@ -59,8 +59,8 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${version}
-  run docker push my-app:${version}
+  run docker tag my-app:${env} my-app:${env}-${version}
+  run docker push my-app:${env}-${version}
 }
 ```
 
@@ -76,7 +76,7 @@ task publish {
 
 ## Qué pasa
 
-`confirm` muestra lo que se va a ejecutar y pide la confirmación de una persona, antes de cualquier paso. Sin una terminal, como en el caso de una IA, dale no ejecuta la tarea. El pipeline tiene que indicar el nombre de la tarea: `--confirm=publish`. La pregunta vale para la tarea entera, así que también aparece en `staging`.
+`confirm` muestra lo que se va a ejecutar y pide la confirmación de una persona, antes de cualquier paso. Sin una terminal, como en el caso de una IA, dale no ejecuta la tarea. El pipeline tiene que repetir el nombre de la tarea que pide: `--confirm=publish`. Siempre es ese nombre, aunque el `confirm` esté en una dependencia. La pregunta vale para la tarea entera, así que también aparece en `staging`.
 
 ```terminal
 $ dale publish --env=production
@@ -93,3 +93,5 @@ Continue? [y/N]
 Solo `y` continúa. `N` o una respuesta vacía detiene la tarea.
 
 <Exercise {...frontmatter.exercise} />
+
+Palabra nueva: [`confirm`](/es/reference/confirm/).

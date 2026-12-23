@@ -1,6 +1,11 @@
 ---
 title: "text lower"
 description: "Passa um texto para letras minúsculas, por exemplo para o nome de uma imagem do Docker."
+rules:
+  - 'Devolve um texto novo, que precisa de um nome. O original não muda.'
+  - 'Não vai dentro de `${ }`. Ali só vai um nome.'
+  - 'Muda só as letras, com ou sem acento. Números e símbolos ficam iguais.'
+aliases: ["minúscula", "caixa baixa", "ignorar maiúsculas", "lowercase", "toLowerCase", "strtolower", "case insensitive", "tr"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -115,20 +120,20 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/
 
 ```dale
 task package-name {
-  system = run uname
-  small = text system lower
+  branch = run git branch --show-current
+  small = text branch lower
   print "my-app-${small}"
 }
 ```
 
 - **1** Define a tarefa `package-name`.
-- **2** Roda `uname` e guarda o nome do sistema em `system`.
-- **3** Passa `system` para minúsculas e guarda em `small`.
+- **2** Roda `git` e guarda o nome da branch atual em `branch`.
+- **3** Passa `branch` para minúsculas e guarda em `small`.
 - **4** Mostra este texto na tela.
 
 </LineByLine>
 
-No Mac, `uname` responde `Darwin`, e o nome fica `my-app-darwin`.
+Na branch `Login`, o nome fica `my-app-login`. Ajuda com o docker, que só aceita minúsculas no nome de uma imagem.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`print`](/pt-br/reference/print/), [`${nome}`](/pt-br/reference/value/).
 

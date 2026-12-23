@@ -2,6 +2,14 @@
 title: "number"
 description: "Creates a parameter that accepts only a whole number."
 example: "words/number.dale"
+forms:
+  - "param NAME: number"
+  - "param NAME: number = 7"
+rules:
+  - "The smallest value is 0. A negative number or a fraction is an error."
+  - "Write the default without quotes."
+  - "dale refuses a wrong value before the first step."
+aliases: ["integer", "int", "numeric", "digits", "count", "quantity"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -41,13 +49,13 @@ report   done
 <Column title="When it fails">
 
 ```terminal
-$ dale report --dayss=1
+$ dale report --days=1.5
 
-error: report has no param --dayss
-  did you mean: --days
+error: "1.5" is not a value of param --days
+  Cause: days accepts a whole number
 ```
 
-The name of the parameter is wrong. dale shows the closest one.
+`1.5` is not a whole number. Nothing ran.
 
 </Column>
 </Columns>
@@ -123,7 +131,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run
 
 ## Easily confused with
 
-`text` also accepts 30, but does not complain about `ten`.
+`text` also accepts 30, but does not complain about `ten`, and you cannot [calculate](/reference/math/) with it. To read a number from a program or a file, use [`name: number =`](/reference/number-value/).
 
 ## When not to use it
 

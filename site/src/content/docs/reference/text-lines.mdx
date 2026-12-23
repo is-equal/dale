@@ -2,6 +2,14 @@
 title: "text lines"
 description: "Splits a text into a list, with one item per line."
 example: "words/text-lines.dale"
+forms:
+  - 'NAME = text VALUE lines'
+rules:
+  - 'It gives back a list, ready for `for` or for `${list...}`.'
+  - 'The value comes before `lines`. To split a file, read it first with `file read`.'
+  - 'It does not go inside an `if`. Give the list a name first.'
+  - 'The original text does not change.'
+aliases: ["split", "splitlines", "readlines", "mapfile", "readarray", "while read", "line by line", "xargs"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -145,7 +153,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${list.
 
 ## Easily confused with
 
-`text extract` takes out a piece. `text lines` keeps everything, split into lines.
+`text extract` takes out a piece. `text lines` keeps everything, split into lines. To split at a comma or another separator, use [`text split`](/reference/text-split/). To take one line, use [`list … item`](/reference/list-item/).
 
 ## When not to use it
 

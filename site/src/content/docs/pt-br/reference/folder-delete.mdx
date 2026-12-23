@@ -1,6 +1,13 @@
 ---
 title: "folder delete"
 description: "Apaga uma pasta com tudo dentro, mas nunca um caminho vazio."
+rules:
+  - 'A tarefa precisa de `confirm` se o caminho usa um parâmetro ou um valor que só é conhecido na hora de rodar.'
+  - 'Um valor não pode sair da parte fixa do caminho. Em `"backups/${month}"`, a dale só apaga o que está dentro de `backups/`, e nunca a própria `backups`.'
+  - 'Se o caminho não tem parte fixa, o limite é a pasta do projeto.'
+  - 'A dale sempre recusa a pasta do projeto e a sua pasta pessoal.'
+  - 'Se a pasta não existe, não é erro.'
+aliases: ["excluir pasta", "deletar pasta", "remover diretório", "rm -rf", "rm -r", "rmdir", "rimraf", "path traversal"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -37,13 +44,13 @@ clean   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale clea
+$ dale clean --month=../keys
 
-error: the task clea does not exist
-  did you mean: clean
+tasks.dale:4:10  error: this path is outside backups/
+  Cause: backups/${month} can delete only what is inside backups/
 ```
 
-O nome da tarefa está errado. A dale mostra o mais parecido.
+Aqui a tarefa tem um parâmetro, `month`, e apaga `"backups/${month}"`. O valor sairia de `backups/`, então a dale não perguntou e não apagou nada.
 
 </Column>
 </Columns>

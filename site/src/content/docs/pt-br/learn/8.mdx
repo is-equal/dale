@@ -80,8 +80,8 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${version}
-  run docker push my-app:${version}
+  run docker tag my-app:${env} my-app:${env}-${version}
+  run docker push my-app:${env}-${version}
 }
 ```
 
@@ -106,7 +106,7 @@ task publish {
 
 ## O que acontece
 
-O arquivo está pronto. `dale --check` procura erros no texto do arquivo e verifica se os programas que ele chama estão instalados. A mesma verificação é feita automaticamente antes de cada tarefa. Para ver o que uma tarefa faria, sem rodar nada, ponha `--dry-run` depois do nome dela.
+O arquivo está pronto. `dale --check` procura erros no texto do arquivo e verifica se os programas que ele chama estão instalados. Para ver o que uma tarefa faria, sem rodar nada, ponha `--dry-run` depois do nome dela.
 
 ```terminal
 $ dale --check
@@ -122,6 +122,10 @@ Machine   1 problem
 
 Falta o `docker`, e `Cause` diz quais tarefas precisam dele. A dale avisa, mas nunca instala nada.
 
+A dale também verifica o arquivo antes de cada tarefa. Mas aí ela procura só os programas daquela tarefa e das tarefas de que ela precisa. Sem o `docker`, uma tarefa que só chama `npm` roda.
+
+Duas faltas dão só um aviso, porque o seu computador pode não precisar delas: a de uma variável de ambiente e a de um programa que só aparece dentro de um `if`. O programa pode ser de [outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema).
+
 <Exercise {...frontmatter.exercise} />
 
 ## Você escreveu um arquivo inteiro
@@ -130,6 +134,6 @@ Agora, escolha o que você quer fazer.
 
 - [Receitas por objetivo](/pt-br/recipes/)
 - [Todas as palavras](/pt-br/reference/)
-- [Converter um script que já existe](/pt-br/from-bash-or-make/)
+- [Bash e Make, linha por linha, em dale](/pt-br/from-bash-or-make/)
 
 Se o seu editor é o VS Code, este projeto tem uma extensão para ele, na pasta `editors/vscode`. Ela colore os arquivos `.dale`, completa as palavras e abre a definição de um nome.

@@ -1,0 +1,66 @@
+---
+title: "Fail when the generated code is out of date"
+description: "I want the pipeline to stop when someone forgets to generate the code again."
+example: "recipes/check-generated.dale"
+aliases: ["codegen", "git diff --exit-code", "generated files", "stale code", "drift"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `git`, and `npm` with a script named `generate`.
+
+<LineByLine>
+
+```dale
+task check-generated {
+  help "Checks that the generated code is up to date"
+  run npm run generate
+  changes = run git status --porcelain -- src/generated
+  if changes is not "" {
+    print changes
+    fail "Run npm run generate and commit the result"
+  }
+}
+```
+
+- **1** Defines the task `check-generated`.
+- **2** The description shown in the list of tasks.
+- **3** Calls `npm` to generate the code again.
+- **4** Runs `git` to list what changed in this folder and keeps the output in `changes`.
+- **5** If `changes` is not empty:
+- **6** Shows `changes` on the screen.
+- **7** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`=`](/reference/equals/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`print`](/reference/print/), [`fail`](/reference/fail/).
+
+If the code in the last commit is up to date, generating it again changes nothing. `git status` also lists new files, which `git diff` leaves out. On your computer, a change in this folder that has no commit yet also counts.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale check-generated
+
+check-generated   done
+```
+
+`done` means it succeeded.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale check-generated
+
+ M src/generated/client.ts
+tasks.dale:7:5  error: Run npm run generate and commit the result
+```
+
+The task stopped on purpose. The `M` comes from git and marks a changed file. The message comes from whoever wrote the task.
+
+</Column>
+</Columns>

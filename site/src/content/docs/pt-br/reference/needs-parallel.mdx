@@ -1,6 +1,13 @@
 ---
 title: "needs parallel"
 description: "Roda várias tarefas ao mesmo tempo, antes de esta começar."
+rules:
+  - "Escreva uma tarefa por linha, sem vírgula."
+  - "Esta tarefa só começa quando todas as outras dão certo."
+  - "Se uma falha, as que já estão rodando terminam, e nenhuma outra começa."
+  - "No máximo 4 tarefas rodam ao mesmo tempo."
+  - "Nenhum programa dessas tarefas recebe o que você digita."
+aliases: ["paralelo", "em paralelo", "simultâneo", "concorrência", "concurrently", "make -j", "npm-run-all", "Promise.all"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -30,8 +37,8 @@ task test {
 
 - **1** Define a tarefa `check`.
 - **2** Antes desta tarefa, ao mesmo tempo:
-- **3** `lint` roda antes.
-- **4** `test` roda antes.
+- **3** Roda a tarefa `lint`.
+- **4** Roda a tarefa `test`.
 - **8** Define a tarefa `lint`.
 - **9** Chama `npx` para procurar erros comuns no código.
 - **12** Define a tarefa `test`.
@@ -127,8 +134,8 @@ task check-admin {
 - **1** Define a tarefa `check-web`.
 - **2** A descrição que aparece na lista de tarefas.
 - **3** Antes desta tarefa, ao mesmo tempo:
-- **4** `check-site` roda antes.
-- **5** `check-admin` roda antes.
+- **4** Roda a tarefa `check-site`.
+- **5** Roda a tarefa `check-admin`.
 - **9** Define a tarefa `check-site`.
 - **10** Na pasta `"web/site"`, chama `npm` para rodar os testes.
 - **13** Define a tarefa `check-admin`.
@@ -160,8 +167,8 @@ task test {
 
 - **1** Define a tarefa `check`.
 - **2** Antes desta tarefa, ao mesmo tempo:
-- **3** `test` roda antes, com `folder=api`.
-- **4** `test` roda antes, com `folder=web`.
+- **3** Roda a tarefa `test`, com `folder=api`.
+- **4** Roda a tarefa `test`, com `folder=web`.
 - **8** Define a tarefa `test`.
 - **9** Parâmetro `folder`: `api` ou `web`. É obrigatório.
 - **10** Na pasta `folder`, chama `test.sh`.

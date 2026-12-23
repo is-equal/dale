@@ -2,6 +2,13 @@
 title: "file size"
 description: "Gives the size of a file in bytes, for example to find an empty file."
 example: "words/file-size.dale"
+forms:
+  - 'NAME = file "PATH" size'
+rules:
+  - 'If the file does not exist, the task stops. If it may be missing, ask first with `file exists`.'
+  - '0 only means that the file is empty.'
+  - 'It does not go inside an `if`. Give the size a name first.'
+aliases: ["wc -c", "test -s", "[ -s ]", "du", "stat", "filesize", "empty file", "file length"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -29,6 +36,8 @@ task send {
 </LineByLine>
 
 The size becomes a value, and `if` asks about it. 0 means that the file is empty. If the file does not exist, the task stops with an error.
+
+The size is a number, so you can calculate with it: `kb = size / 1024`. See [calculations](/reference/math/).
 
 <Columns>
 <Column title="When it works">

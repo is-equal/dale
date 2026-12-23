@@ -20,7 +20,7 @@ const marker = [
       <h1 id="_top" class="m-0 text-hero leading-[1.05] text-inherit" data-page-title>
         {title.slice(0, -mark.length)}<mark class:list={marker}>{mark}</mark>
       </h1>
-      <p class="mx-0 my-6 max-w-136 text-lg leading-normal text-inherit md:text-xl">{lead}</p>
+      <p class="mx-0 my-6 max-w-136 text-lg leading-normal text-inherit">{lead}</p>
       <div class="m-0 flex flex-wrap gap-3 *:m-0"><slot name="actions" /></div>
     </div>
     <div class="m-0 [--code-shadow:8px_8px_0_var(--dale-shadow)] [&_.expressive-code]:m-0"><slot /></div>

@@ -1,6 +1,11 @@
 ---
 title: "text upper"
 description: "Passa um texto para letras maiúsculas, por exemplo para o nome de uma variável."
+rules:
+  - 'Devolve um texto novo, que precisa de um nome. O original não muda.'
+  - 'Não vai dentro de `${ }`. Ali só vai um nome.'
+  - 'Muda só as letras, com ou sem acento. Números e símbolos ficam iguais.'
+aliases: ["maiúscula", "caixa alta", "uppercase", "toUpperCase", "strtoupper", "caps", "tr"]
 ---
 
 import Column from '~/components/Column.astro'

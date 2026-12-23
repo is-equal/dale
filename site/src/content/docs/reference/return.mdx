@@ -2,6 +2,14 @@
 title: "return"
 description: "Ends a function and gives a value back to its caller."
 example: "words/return.dale"
+forms:
+  - return VALUE
+  - return "TEXT"
+rules:
+  - "Use it only in a `function`. In a task, it is an error."
+  - "It can be inside an `if`."
+  - "If a function returns a value, every path in it ends in `return` or `fail`."
+aliases: ["function result", "return value", "early return", "stdout"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -49,12 +57,13 @@ show   done   0.1s
 <Column title="When it fails">
 
 ```terminal
-$ dale show
+$ dale open --env=staging
 
-tasks.dale:7:3  error: git failed with exit code 1
+tasks.dale:1:1  error: port can end without a return
+  Cause: every path ends in return or fail
 ```
 
-The program `git` failed, and the task stopped there. The program's output says why. The step is in `commit`, which this task calls.
+This is the function `port`, below, without its last `return`. With `staging`, it has no value to give back.
 
 </Column>
 </Columns>

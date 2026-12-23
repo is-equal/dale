@@ -2,6 +2,15 @@
 title: "folder delete"
 description: "Deletes a folder and everything in it, but never an empty path."
 example: "words/folder-delete.dale"
+forms:
+  - 'folder "PATH" delete'
+rules:
+  - 'The task needs `confirm` if the path uses a parameter or a value that is known only at run time.'
+  - 'A value cannot leave the fixed part of the path. In `"backups/${month}"`, dale deletes only what is inside `backups/`, and never `backups` itself.'
+  - 'If the path has no fixed part, the limit is the project folder.'
+  - 'dale always refuses the project folder and your home folder.'
+  - 'If the folder does not exist, it is not an error.'
+aliases: ["rm -rf", "rm -r", "rmdir", "rimraf", "rmtree", "remove directory", "path traversal", "clean"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -38,13 +47,13 @@ clean   done
 <Column title="When it fails">
 
 ```terminal
-$ dale clea
+$ dale clean --month=../keys
 
-error: the task clea does not exist
-  did you mean: clean
+tasks.dale:4:10  error: this path is outside backups/
+  Cause: backups/${month} can delete only what is inside backups/
 ```
 
-The name of the task is wrong. dale shows the closest one.
+Here the task has a parameter, `month`, and deletes `"backups/${month}"`. The value would leave `backups/`, so dale did not ask and deleted nothing.
 
 </Column>
 </Columns>

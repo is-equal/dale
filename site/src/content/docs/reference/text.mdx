@@ -2,6 +2,14 @@
 title: "text"
 description: "Creates a parameter that accepts any text, even a number."
 example: "words/text.dale"
+forms:
+  - "param NAME: text"
+  - 'param NAME: text = "TEXT"'
+rules:
+  - "Without a default, the parameter is required."
+  - 'To make it optional, use `= ""`.'
+  - "In the terminal, a value with a space needs quotes. In the file, the default always does."
+aliases: ["string", "str", "free text", "optional text", "value with spaces"]
 ---
 
 import Column from '~/components/Column.astro'

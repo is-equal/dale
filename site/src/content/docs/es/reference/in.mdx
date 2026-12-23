@@ -1,6 +1,12 @@
 ---
 title: "in"
 description: "Ejecuta todos los pasos de un bloque dentro de otra carpeta."
+rules:
+  - "La ruta parte de la raíz del proyecto, también en un archivo que vino con `include`."
+  - "La carpeta tiene que existir. Si no existe, la tarea se detiene."
+  - "Después del bloque, la tarea vuelve a la carpeta del proyecto."
+  - "Una función llamada dentro del bloque igual empieza en la raíz del proyecto."
+aliases: ["cd", "cambiar de carpeta", "entrar en la carpeta", "directorio", "pushd", "cwd", "working directory", "change directory"]
 ---
 
 import Column from '~/components/Column.astro'

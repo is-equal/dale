@@ -1,9 +1,11 @@
 ---
 title: "Built-in values"
-description: "dale already gives you these four values. Their names are reserved: creating another value with the same name is an error."
+description: "dale already gives you these five values. Their names are reserved: creating another value with the same name is an error."
+aliases: ["reserved names", "built-in variables", "predefined variables"]
 ---
 
 - [`root`](/reference/root/): The path of the project's main folder. It exists everywhere.
+- [`system`](/reference/system/): The system that the task runs on: `macos`, `linux` or `windows`. It exists everywhere.
 - [`args`](/reference/args/): What the person types after `--`. It exists in a task or a function.
 - [`output`](/reference/output/): The output of a command. It exists only in the block of that command.
 - [`exit_code`](/reference/exit-code/): The exit code of the task. It exists only in `on exit`.

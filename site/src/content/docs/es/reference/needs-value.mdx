@@ -1,6 +1,11 @@
 ---
 title: "needs … parámetro=valor"
 description: "Le pasa un valor a la tarea que se ejecuta antes que esta."
+rules:
+  - "Dentro del archivo, el parámetro no lleva guiones: `env=staging`."
+  - "dale nunca pasa un valor por su cuenta, aunque los dos parámetros tengan el mismo nombre."
+  - "El valor tiene que existir antes del primer paso. Un valor calculado en un paso es un error."
+aliases: ["pasar argumento a una tarea", "tarea con argumentos", "dependencia con parámetro", "pass argument to task", "make VAR=value"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -150,8 +155,8 @@ task lint {
 
 - **1** Define la tarea `check`.
 - **2** Antes de esta tarea, al mismo tiempo:
-- **3** `lint` se ejecuta antes, con `folder=site`.
-- **4** `lint` se ejecuta antes, con `folder=admin`.
+- **3** Ejecuta la tarea `lint`, con `folder=site`.
+- **4** Ejecuta la tarea `lint`, con `folder=admin`.
 - **8** Define la tarea `lint`.
 - **9** Parámetro `folder`: `site` o `admin`. Es obligatorio.
 - **10** En la carpeta `"web/${folder}"`, llama a `npm` para buscar errores comunes en el código.

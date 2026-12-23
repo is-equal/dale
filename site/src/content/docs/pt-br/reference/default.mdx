@@ -1,6 +1,12 @@
 ---
 title: "param … = valor"
 description: "Define o valor padrão de um parâmetro, usado quando a pessoa não informa nenhum."
+rules:
+  - "O valor padrão vem depois do tipo. Sem o tipo, é um erro."
+  - "Com um valor padrão, o parâmetro é opcional."
+  - 'Para um texto opcional, use `= ""`. Para uma lista opcional, use `= []`.'
+  - "Texto vai entre aspas. Uma escolha, um número, `yes` e `no` vão sem aspas."
+aliases: ["default", "valor default", "parâmetro opcional", "argumento opcional", "default value", "fallback", "${1:-default}", "?="]
 ---
 
 import Column from '~/components/Column.astro'
@@ -40,13 +46,13 @@ pack   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale pack --copiess=1
+$ dale pack --copies=two
 
-error: pack has no param --copiess
-  did you mean: --copies
+error: "two" is not a value of param --copies
+  Cause: copies accepts a whole number
 ```
 
-O nome do parâmetro está errado. A dale mostra o mais parecido.
+O valor padrão só vale quando a pessoa não informa nenhum. Com um valor errado, nada roda.
 
 </Column>
 </Columns>

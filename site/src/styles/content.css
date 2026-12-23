@@ -34,7 +34,7 @@
     color: var(--dale-on-color);
     box-shadow: 4px 4px 0 var(--dale-shadow);
     font-family: var(--__sl-font-mono);
-    font-size: clamp(1.7rem, 1.2rem + 2vw, 2.5rem);
+    font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
     font-weight: 600;
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -43,9 +43,9 @@
     margin-top: --spacing(6);
   }
   main p.lead {
-    max-width: 38.5em;
+    max-width: 41em;
     color: var(--sl-color-gray-2);
-    font-size: 1.25rem;
+    font-size: 1.125rem;
     line-height: 1.5;
   }
   .content-panel + .content-panel {
@@ -58,7 +58,7 @@
     max-width: 43.5em;
   }
   .sl-markdown-content > h2 {
-    margin-top: --spacing(12);
+    margin-top: --spacing(10);
   }
   .sl-markdown-content :is(h2, h3) + :is(p, ul, ol, div, figure) {
     margin-top: --spacing(4);
@@ -176,6 +176,20 @@
     align-items: center;
     min-height: --spacing(11);
   }
+  @media (min-width: 50rem) {
+    mobile-starlight-toc summary {
+      padding-inline: var(--sl-content-pad-x);
+    }
+    /* Out of the row, because the row would grow over the page. */
+    mobile-starlight-toc .dropdown {
+      position: absolute;
+      width: --spacing(96);
+      margin: --spacing(-1) var(--sl-content-pad-x) 0;
+      border: 2px solid var(--dale-line);
+      border-radius: var(--dale-radius);
+      box-shadow: 4px 4px 0 var(--dale-shadow);
+    }
+  }
   mobile-starlight-toc summary .toggle {
     border: 2px solid var(--dale-line);
     border-radius: var(--dale-radius);
@@ -240,12 +254,6 @@
       font-size: 1rem;
     }
   }
-  .right-sidebar {
-    border-inline-start: 0;
-  }
-  .right-sidebar starlight-toc a {
-    --pad-inline: 0rem;
-  }
 
   @media (min-width: 50rem) {
     .sidebar-pane {
@@ -261,6 +269,12 @@
     border-radius: var(--dale-radius);
     background: var(--dale-surface);
     box-shadow: var(--offset) var(--offset) 0 var(--dale-shadow);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  .pagination-links .link-title {
+    font-size: var(--sl-text-body);
+    font-weight: 600;
   }
   .pagination-links a:hover {
     border-color: var(--dale-line);
@@ -298,6 +312,10 @@
     }
     .sl-markdown-content td:first-child {
       white-space: normal;
+    }
+    /* A browser breaks "--check" after its first dash. */
+    .sl-markdown-content td:first-child > code {
+      white-space: nowrap;
     }
     .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
       padding-inline-end: --spacing(3);

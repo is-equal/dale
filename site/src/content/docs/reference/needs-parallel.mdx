@@ -2,6 +2,19 @@
 title: "needs parallel"
 description: "Runs several tasks at the same time, before this one starts."
 example: "words/needs-parallel.dale"
+forms:
+  - |-
+    needs parallel {
+      TASK
+      TASK PARAM=VALUE
+    }
+rules:
+  - "Write one task per line, without commas."
+  - "This task starts only when all the others succeed."
+  - "If one fails, those already running finish, and no other one starts."
+  - "At most 4 tasks run at the same time."
+  - "No program in these tasks receives what you type."
+aliases: ["concurrently", "make -j", "npm-run-all", "Promise.all", "concurrency", "simultaneous", "async"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -31,8 +44,8 @@ task test {
 
 - **1** Defines the task `check`.
 - **2** Before this task, at the same time:
-- **3** `lint` runs first.
-- **4** `test` runs first.
+- **3** Runs the task `lint`.
+- **4** Runs the task `test`.
 - **8** Defines the task `lint`.
 - **9** Calls `npx` to look for common mistakes in the code.
 - **12** Defines the task `test`.
@@ -128,8 +141,8 @@ task check-admin {
 - **1** Defines the task `check-web`.
 - **2** The description shown in the list of tasks.
 - **3** Before this task, at the same time:
-- **4** `check-site` runs first.
-- **5** `check-admin` runs first.
+- **4** Runs the task `check-site`.
+- **5** Runs the task `check-admin`.
 - **9** Defines the task `check-site`.
 - **10** In the folder `"web/site"`, calls `npm` to run the tests.
 - **13** Defines the task `check-admin`.
@@ -161,8 +174,8 @@ task test {
 
 - **1** Defines the task `check`.
 - **2** Before this task, at the same time:
-- **3** `test` runs first, with `folder=api`.
-- **4** `test` runs first, with `folder=web`.
+- **3** Runs the task `test`, with `folder=api`.
+- **4** Runs the task `test`, with `folder=web`.
 - **8** Defines the task `test`.
 - **9** Parameter `folder`: `api` or `web`. Required.
 - **10** In the folder `folder`, calls `test.sh`.

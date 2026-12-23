@@ -2,6 +2,18 @@
 title: "if"
 description: "Runs the steps in a block only when the answer is yes."
 example: "words/if.dale"
+forms:
+  - |-
+    if NAME {
+      …
+    }
+  - if NAME is "TEXT" {
+rules:
+  - "It takes only names and comparisons. A command or an action such as `exists` does not go inside it."
+  - "Keep the answer in a name first: `has_env = file \".env\" exists`."
+  - "Write the name without `${ }`."
+  - "A `yes or no` value stands alone. For any other value, use `is` or `is not`."
+aliases: ["condition", "conditional", "test", "[[ ]]", "ifeq", "switch", "case"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -44,13 +56,13 @@ start   done
 <Column title="When it fails">
 
 ```terminal
-$ dale start --watchs=1
+$ dale start
 
-error: start has no param --watchs
-  did you mean: --watch
+tasks.dale:3:23  error: exists does not go inside if
+  Cause: exists gives a value, and if asks about a value that has a name
 ```
 
-The name of the parameter is wrong. dale shows the closest one.
+Here, line 3 is `if file "notes.txt" exists {`. Give the answer a name first, and then use the name in the `if`.
 
 </Column>
 </Columns>
@@ -133,6 +145,44 @@ task publish {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`is, is not`](/reference/is/).
+
+## A program from another system
+
+<LineByLine>
+
+```dale
+task preview {
+  if system is macos {
+    run open http://localhost:8080
+  } else {
+    run xdg-open http://localhost:8080
+  }
+}
+```
+
+- **1** Defines the task `preview`.
+- **2** If the task runs on a Mac:
+- **3** Calls `open` to open the page in the browser.
+- **4** Otherwise:
+- **5** Calls `xdg-open`, which does the same on Linux.
+
+</LineByLine>
+
+A Mac has no `xdg-open`, and Linux has no such `open`. So dale looks for a program inside an `if` only when the task gets there. If it is missing at that point, the task stops. dale looks for the other programs before the first step.
+
+`dale --check` looks at the whole file, but for a program like this it only gives a warning. The command still succeeds. On a Mac:
+
+```terminal
+$ dale --check
+
+File      ok, 1 task
+Machine   ok, 1 warning
+
+tasks.dale:5:9  warning: xdg-open is not installed
+  Cause: only preview uses it, inside an if
+```
+
+In this example: [`task`](/reference/task/), [`system`](/reference/system/), [`run`](/reference/run/), [`is, is not`](/reference/is/), [`else`](/reference/else/).
 
 ## Easily confused with
 

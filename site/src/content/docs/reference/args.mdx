@@ -2,6 +2,14 @@
 title: "args"
 description: "Holds everything the person types after `--` in the terminal."
 example: "words/args.dale"
+forms:
+  - "run COMMAND ${args...}"
+rules:
+  - "It always exists, without a `param`. The name is reserved."
+  - "If the task does not use `args`, anything after `--` is an error."
+  - "In a function, it holds what comes after `--` in the `run` that called it."
+  - "dale does not check these values."
+aliases: ["$*", "argv", "rest", "varargs", "extra arguments", "pass-through", "forward arguments"]
 ---
 
 import Column from '~/components/Column.astro'

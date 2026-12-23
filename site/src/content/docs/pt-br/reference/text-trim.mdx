@@ -1,0 +1,163 @@
+---
+title: "text trim"
+description: "Tira os espaços e as quebras de linha do começo e do fim de um texto."
+rules:
+  - "Tira espaços, tabs e quebras de linha, dos dois lados."
+  - "O que está no meio fica, como o espaço de `New York`."
+  - "Um texto só com espaços dá um texto vazio."
+  - "A saída do `run` já vem sem a última quebra de linha. Você não precisa de `trim` para isso."
+aliases: ["tirar espaços", "remover espaços", "espaço em branco", "aparar", "limpar texto", "strip", "chomp", "xargs"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task greet {
+  param name: text
+  clean = text name trim
+  print "Hello, ${clean}!"
+}
+```
+
+- **1** Define a tarefa `greet`.
+- **2** Parâmetro `name`: um texto. É obrigatório.
+- **3** Tira os espaços do começo e do fim de `name` e guarda o texto em `clean`.
+- **4** Mostra este texto na tela.
+
+</LineByLine>
+
+Um texto copiado costuma trazer espaços junto. Sem o `trim`, haveria um espaço antes do `!`.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale greet --name=" Ana "
+
+Hello, Ana!
+greet   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale greet --name=" Ana "
+
+tasks.dale:3:16  error: name is a list
+  Cause: trim takes a text
+```
+
+Aqui o arquivo tem `param name: list of text`. Para limpar cada item de uma lista, use `for`, como no próximo exemplo. Nada rodou.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+text name trim
+print "Hello, ${name}!"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+clean = text name trim
+print "Hello, ${clean}!"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the result of text trim is not used
+
+  text name trim
+  ^^^^^^^^^^^^^^
+  Cause: text trim gives back a new text, and it needs a name
+```
+
+`trim` não muda `name`. Ele devolve um texto novo, então guarde esse texto com um nome.
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task deploy {
+  env APPS: text
+  parts = text APPS split ","
+  for part in parts {
+    app = text part trim
+    run ./deploy.sh ${app}
+  }
+}
+```
+
+- **1** Define a tarefa `deploy`.
+- **2** Lê a variável de ambiente `APPS`: um texto. É obrigatória.
+- **3** Separa `APPS` a cada `","` e guarda a lista em `parts`.
+- **4** Para cada `part` de `parts`:
+- **5** Tira os espaços do começo e do fim de `part` e guarda o texto em `app`.
+- **6** Chama `deploy.sh`.
+
+</LineByLine>
+
+Com `APPS="api, web"`, a segunda parte é ` web`, com um espaço. O `trim` tira esse espaço, e tanto `api,web` quanto `api, web` funcionam.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`env NOME: tipo`](/pt-br/reference/env-input/), [`text split`](/pt-br/reference/text-split/), [`for … in`](/pt-br/reference/for/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task commit {
+  param message: text
+  clean = text message trim
+  if clean is "" {
+    fail "Write a message"
+  }
+  run git commit --message ${clean}
+}
+```
+
+- **1** Define a tarefa `commit`.
+- **2** Parâmetro `message`: um texto. É obrigatório.
+- **3** Tira os espaços do começo e do fim de `message` e guarda o texto em `clean`.
+- **4** Se `clean` estiver vazio:
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
+- **7** Chama `git` para salvar a mudança.
+
+</LineByLine>
+
+Uma mensagem só com espaços não é uma mensagem. Depois do `trim`, ela fica vazia, e o `if` percebe.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+## Não confunda
+
+`text … replace " " with ""` tira todos os espaços, também os do meio. [`text pad`](/pt-br/reference/text-pad/) faz o contrário: põe espaços, ou outro caractere, num dos lados.
+
+## Quando não usar
+
+Só para tirar a última quebra de linha do `run` ou do `file … read`. Os dois já vêm sem ela.
+
+## Equivalente em Bash
+
+```bash
+read -r app <<<"$part"
+```
+
+Isto serve para um texto de uma linha. O `xargs` é outra forma comum, mas ele também mexe nas aspas e nos espaços do meio.

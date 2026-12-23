@@ -1,0 +1,67 @@
+---
+title: "Preparar o projeto depois de clonar"
+description: "Quero que uma pessoa nova rode um comando e comece a trabalhar."
+aliases: ["instalar", "primeiro uso", "configurar o projeto", "bootstrap", "onboarding", ".env.example"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `npm`, e `docker` com o Compose.
+
+<LineByLine>
+
+```dale
+task setup {
+  help "Prepares the project after cloning"
+  has_env = file ".env" exists
+  if not has_env {
+    file ".env.example" copy to ".env"
+    print "Created .env. Fill in your values"
+  }
+  run npm ci
+  run docker compose pull
+}
+```
+
+- **1** Define a tarefa `setup`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Guarda em `has_env` se o arquivo `".env"` existe.
+- **4** Se `has_env` for não:
+- **5** Copia `".env.example"` para `".env"`.
+- **6** Mostra este texto na tela.
+- **8** Chama `npm` para instalar os pacotes do projeto.
+- **9** Chama `docker` para baixar as imagens.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`file exists`](/pt-br/reference/file-exists/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`file copy`](/pt-br/reference/file-copy/), [`print`](/pt-br/reference/print/), [`run`](/pt-br/reference/run/).
+
+Você pode rodar de novo quando quiser. A tarefa nunca troca um `.env` que já existe.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale setup
+
+Created .env. Fill in your values
+setup   done
+```
+
+`done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale setup
+
+tasks.dale:5:5  error: .env.example does not exist
+```
+
+O arquivo a copiar não existe. Nada mudou.
+
+</Column>
+</Columns>

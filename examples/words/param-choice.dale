@@ -6,7 +6,7 @@ task publish {
 }
 
 task publish-2 {
-  param env: staging or homolog or production = staging
+  param env: staging or demo or production = staging
   run docker push my-app:${env}
 }
 

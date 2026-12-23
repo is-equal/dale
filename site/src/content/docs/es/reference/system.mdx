@@ -1,0 +1,134 @@
+---
+title: "system"
+description: "Guarda el sistema en el que se ejecuta la tarea: `macos`, `linux` o `windows`."
+rules:
+  - 'Vale `macos`, `linux` o `windows`. Cualquier otro nombre en el `is` es un error.'
+  - 'Existe en todos lados, también al inicio del archivo.'
+  - 'Los nombres de los sistemas van sin comillas, como las opciones de un `param`.'
+  - 'En un texto o en un comando, `${system}` se convierte en el nombre.'
+  - 'El nombre está reservado: ningún parámetro o valor puede usarlo.'
+aliases: ["sistema operativo", "plataforma", "uname", "SO", "OSTYPE", "process.platform", "GOOS", "Darwin", "macOS", "Linux", "Windows"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task hello {
+  print "This is ${system}"
+}
+```
+
+- **1** Define la tarea `hello`.
+- **2** Muestra este texto en la pantalla, con el nombre del sistema.
+
+</LineByLine>
+
+`system` ya está listo en cada tarea. dale lo completa antes del primer paso.
+
+```terminal
+$ dale hello
+
+This is macos
+hello   done
+```
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+if system is darwin {
+  run open coverage/index.html
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+if system is macos {
+  run open coverage/index.html
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:14  error: system is never darwin
+
+  if system is darwin {
+               ^^^^^^
+  Cause: system is macos, linux or windows
+```
+
+`Darwin` es el nombre que `uname` le da a una Mac. En dale, es `macos`.
+
+## Un paso solo para un sistema
+
+<LineByLine>
+
+```dale
+task build {
+  run go build -o bin/ ./cmd/my-app
+  if system is not windows {
+    run chmod +x bin/my-app
+  }
+}
+```
+
+- **1** Define la tarea `build`.
+- **2** Llama a `go` para generar el programa en la carpeta `bin`.
+- **3** Si el sistema no es Windows:
+- **4** Llama a `chmod` para que el archivo se pueda ejecutar como programa.
+
+</LineByLine>
+
+Windows no tiene `chmod` ni lo necesita. Un programa dentro de un `if` no tiene que existir en los otros sistemas. Mira [un programa de otro sistema](/es/reference/if/#un-programa-de-otro-sistema).
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+ending = ".exe" if system is windows else ""
+
+task version {
+  run bin/my-app${ending} --version
+}
+```
+
+- **1** `ending` vale `".exe"` en Windows y queda vacío en los otros.
+- **3** Define la tarea `version`.
+- **4** Llama al programa del proyecto, con el nombre correcto en cada sistema.
+
+</LineByLine>
+
+El valor al inicio del archivo está listo para todas las tareas.
+
+En este ejemplo: [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`valor if … else`](/es/reference/if-else/), [`is, is not`](/es/reference/is/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+
+## No confundas
+
+`param` recibe una opción de la persona. `system` viene de la computadora, y nadie puede cambiarlo en la llamada.
+
+## Cuándo no usarla
+
+Para rutas, archivos y carpetas. Las palabras [`file`](/es/reference/file-read/) y [`folder`](/es/reference/folder-list/) ya funcionan igual en los [tres sistemas](/es/reference/rules/#macos-linux-y-windows).
+
+## Equivalente en Bash
+
+```bash
+if [ "$(uname -s)" = Darwin ]; then
+  open coverage/index.html
+fi
+```

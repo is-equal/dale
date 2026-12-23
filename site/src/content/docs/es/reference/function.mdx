@@ -1,6 +1,12 @@
 ---
 title: "function"
 description: "Agrupa pasos que las tareas reutilizan y llaman con `run`."
+rules:
+  - "Solo una línea de `run` la llama. No se ejecuta desde la terminal."
+  - "Si un programa tiene el mismo nombre, dale llama a la función."
+  - "Empieza en la raíz del proyecto, aunque la llamada esté dentro de `in`."
+  - "El nombre usa letras, números, `-` y `_`, y empieza con una letra."
+aliases: ["método", "subrutina", "reutilizar código", "tarea interna", "def", "helper", "macro"]
 ---
 
 import Column from '~/components/Column.astro'

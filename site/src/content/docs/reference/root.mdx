@@ -2,6 +2,14 @@
 title: "root"
 description: "Holds the full path of the main folder of the project."
 example: "words/root.dale"
+forms:
+  - 'run COMMAND ${root}/PATH'
+  - 'NAME = "${root}/PATH"'
+rules:
+  - 'It is ready to use. The name is reserved, so `root = …` is an error.'
+  - 'It stays the same inside `in`, which changes the folder.'
+  - 'Outside `in`, you do not need it: a plain path already starts from the project folder.'
+aliases: ["pwd", "cwd", "dirname", "__dirname", "BASH_SOURCE", "CURDIR", "absolute path", "project root"]
 ---
 
 import Column from '~/components/Column.astro'

@@ -1,0 +1,164 @@
+---
+title: "text split"
+description: "Separa um texto numa lista, a cada separador, como uma vírgula."
+rules:
+  - "O separador é um texto entre aspas duplas, não um padrão. Ele não pode ser vazio."
+  - "Tudo o que está entre dois separadores fica: `a, b` separado em `\",\"` dá `a` e ` b`, com o espaço."
+  - "Um pedaço vazio fica na lista: `a,,b` dá três itens."
+  - "Se o texto não tem o separador, a lista tem um item. Um texto vazio dá uma lista vazia."
+  - "Para pegar um pedaço, use `list … item`: `list parts item 1` é o primeiro."
+aliases: ["dividir", "quebrar", "separado por vírgula", "csv", "delimitador", "texto para lista", "explode", "cut", "IFS"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task deploy {
+  env APPS: text
+  apps = text APPS split ","
+  for app in apps {
+    run ./deploy.sh ${app}
+  }
+}
+```
+
+- **1** Define a tarefa `deploy`.
+- **2** Lê a variável de ambiente `APPS`: um texto. É obrigatória.
+- **3** Separa `APPS` a cada `","` e guarda a lista em `apps`.
+- **4** Para cada `app` de `apps`:
+- **5** Chama `deploy.sh`.
+
+</LineByLine>
+
+Uma variável de ambiente guarda um texto só. Quando ela leva vários valores, costuma haver uma vírgula entre eles.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ APPS=site,admin dale deploy
+
+site is live
+admin is live
+deploy   done   9.2s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ APPS="site, admin" dale deploy
+
+site is live
+
+tasks.dale:5:5  error: ./deploy.sh failed with exit code 1
+```
+
+`split` guarda tudo o que está entre as vírgulas. O segundo item é ` admin`, com um espaço, e nenhum aplicativo tem esse nome. [`text trim`](/pt-br/reference/text-trim/) tira o espaço.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+apps = text APPS split ""
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+apps = text APPS split ","
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:24  error: the separator is empty
+
+  apps = text APPS split ""
+                         ^^
+  Cause: split needs to know where one item ends
+```
+
+Diga o que está entre os itens. `split` não separa um texto em letras.
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task image {
+  param version: text
+  parts = text version split "."
+  major = list parts item 1
+  run docker build --tag my-app:${version} --tag my-app:${major} .
+}
+```
+
+- **1** Define a tarefa `image`.
+- **2** Parâmetro `version`: um texto. É obrigatório.
+- **3** Separa `version` a cada `"."` e guarda a lista em `parts`.
+- **4** Guarda o primeiro item de `parts` em `major`.
+- **5** Chama `docker` para criar a imagem.
+
+</LineByLine>
+
+Com `--version=1.4.2`, a imagem recebe duas tags: `my-app:1.4.2` e `my-app:1`.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`list … item`](/pt-br/reference/list-item/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task test {
+  env APPS: text = "site,admin"
+  apps = text APPS split ","
+  names = list apps join " and "
+  print "Testing ${names}"
+  run npx jest ${apps...}
+}
+```
+
+- **1** Define a tarefa `test`.
+- **2** Lê a variável de ambiente `APPS`: um texto. O valor padrão é `"site,admin"`.
+- **3** Separa `APPS` a cada `","` e guarda a lista em `apps`.
+- **4** Junta os itens de `apps`, com `" and "` entre eles, e guarda o texto em `names`.
+- **5** Mostra este texto na tela.
+- **6** Chama `npx` para rodar os testes.
+
+</LineByLine>
+
+A lista vai para o comando, um argumento por item. A frase precisa de um texto, e o `join` faz esse texto.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`env NOME: tipo`](/pt-br/reference/env-input/), [`list … join`](/pt-br/reference/list-join/), [`print`](/pt-br/reference/print/), [`${nome}`](/pt-br/reference/value/), [`run`](/pt-br/reference/run/), [`${lista...}`](/pt-br/reference/list-value/).
+
+## Não confunda
+
+[`text lines`](/pt-br/reference/text-lines/) separa em cada linha. [`text extract`](/pt-br/reference/text-extract/) tira um pedaço que combina com um padrão, quando nenhum separador marca onde ele começa e termina.
+
+## Quando não usar
+
+Para valores que uma pessoa digita. `param apps: list of text` já dá uma lista. E para um arquivo CSV com vírgulas dentro dos valores: chame um programa que conhece o formato.
+
+## Equivalente em Bash
+
+```bash
+IFS=, read -ra apps <<<"$APPS"
+for app in "${apps[@]}"; do
+  ./deploy.sh "$app"
+done
+```

@@ -2,6 +2,14 @@
 title: "folder list"
 description: "Lists the files and folders directly inside a folder."
 example: "words/folder-list.dale"
+forms:
+  - 'NAME = folder "PATH" list'
+rules:
+  - 'If the folder does not exist, the task stops. If it is empty, the list is empty, and that is not an error.'
+  - 'The paths are ready to use, such as `apps/web`, and in alphabetical order.'
+  - 'Names that start with a dot are left out. To include them, use `folder glob`.'
+  - 'It does not go inside an `if`. Give the list a name first.'
+aliases: ["ls", "dir", "readdir", "listdir", "scandir", "list directory", "directory contents"]
 ---
 
 import Column from '~/components/Column.astro'

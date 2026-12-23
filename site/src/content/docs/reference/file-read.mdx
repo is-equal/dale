@@ -2,6 +2,14 @@
 title: "file read"
 description: "Reads a whole file as text, to use its content in the task."
 example: "words/file-read.dale"
+forms:
+  - 'NAME = file "PATH" read'
+rules:
+  - 'If the file does not exist, the task stops.'
+  - 'The text needs a name: `file "PATH" read` alone is an error.'
+  - 'It drops one line break from the end of the file. To write the text back, put `\n` at the end.'
+  - 'The path starts from the project folder.'
+aliases: ["cat", "readFile", "readFileSync", "open file", "load file", "file content", "$(<file)"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -140,3 +148,4 @@ version="$(cat version.txt)"
 ## Recipes that use it
 
 - [Stop when something is not ready](/recipes/check-before/)
+- [Replace a text in several files](/recipes/replace-text/)

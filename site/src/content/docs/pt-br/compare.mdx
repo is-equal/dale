@@ -10,9 +10,9 @@ import Comparison from '~/components/Comparison.astro'
 
 Cada fato leva à página que o comprova. A coluna da dale mostra o que o projeto dela decide, e ninguém consegue rodá-la ainda.
 
-<Comparison label="Comparação entre Bash, Make, just, Task, scripts do npm e dale" />
+<Comparison label="Comparação entre Bash, Make, just, Task, zx e dale" />
 
-Verificado em 2026-12-23, na documentação do Bash 5.3, do GNU Make 4.4.1, do just 1.60.0, do Task 3.55.0 e do npm 12.2.3. "Não" quer dizer que a ferramenta não tem nada próprio para isso. Muitas vezes, dá para escrever você mesmo, no shell.
+Verificado em 2026-12-23, na documentação do Bash 5.3, do GNU Make 4.4.1, do just 1.60.0, do Task 3.55.0 e do zx 8.8.5. "Não" quer dizer que a ferramenta não tem nada próprio para isso. Muitas vezes, dá para escrever você mesmo, no shell ou, com o zx, em JavaScript.
 
 ## Escolha outra se
 
@@ -21,9 +21,8 @@ Verificado em 2026-12-23, na documentação do Bash 5.3, do GNU Make 4.4.1, do j
 - **Você quer uma lista curta de comandos: just.** As receitas são linhas de shell num `justfile`, com uma sintaxe parecida com a do Make.
 - **O script tem cinco linhas: Bash.** Outra ferramenta seria só um peso a mais.
 - **Você gera arquivos a partir de outros arquivos: Make.** Ele foi feito para isso.
-- **O projeto já usa npm, e cada comando cabe numa linha: scripts do npm.** Eles ficam no `package.json` e acham os programas que o projeto instalou.
+- **A equipe escreve JavaScript, e o script precisa de pacotes do npm: [zx](https://google.github.io/zx/), do Google.** Cada script é um arquivo JavaScript que roda comandos de shell. Ele precisa do Node, do Bun ou do Deno.
 - **Cada projeto precisa da sua versão do Node ou do Python: mise.** Ele [instala as ferramentas](https://mise.jdx.dev/dev-tools/) e também [roda tarefas](https://mise.jdx.dev/tasks/).
-- **A equipe usa Windows.** A primeira versão da dale deixa o Windows de fora.
 
 ## Escolha a dale se
 
@@ -33,5 +32,6 @@ Isto é o que o projeto da dale oferece. Só vale quando a ferramenta existir.
 - **Uma pessoa precisa confirmar antes.** A dale mostra o plano e pergunta uma vez, antes de rodar qualquer coisa. Veja [`confirm`](/pt-br/reference/confirm/).
 - **A tarefa inicia serviços.** Ela espera até eles ficarem prontos e encerra todos no fim. Veja [`check`](/pt-br/reference/check/) e [`on exit`](/pt-br/reference/on-exit/).
 - **Você quer ler a lógica sem saber shell.** Condições, arquivos e textos têm palavras próprias. Veja [todas as palavras](/pt-br/reference/).
+- **Parte da equipe usa Windows.** As palavras da dale funcionam do mesmo jeito lá. Veja [os três sistemas](/pt-br/reference/rules/#macos-linux-e-windows).
 
 Para ver a mesma linha nas duas linguagens, leia [Vindo do Bash ou do Make](/pt-br/from-bash-or-make/).

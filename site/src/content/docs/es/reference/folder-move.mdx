@@ -1,6 +1,12 @@
 ---
 title: "folder move"
 description: "Mueve una carpeta a otro lugar o le cambia el nombre."
+rules:
+  - 'Si ya hay algo en la ruta nueva, es un error. Para reemplazarlo, usa antes `folder delete`.'
+  - 'La ruta nueva es completa, con el nombre de la carpeta.'
+  - 'La carpeta de destino tiene que existir: en `"archive/today"`, es `archive`.'
+  - 'Si la original no existe, la tarea se detiene.'
+aliases: ["renombrar carpeta", "mover directorio", "mv", "rename", "ren", "os.rename", "shutil.move"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -87,6 +93,7 @@ Cambiar el nombre y cambiar de lugar son la misma acción: `move`.
 ```dale
 task archive {
   day = now "file"
+  folder "archive" create
   folder "reports" move to "archive/${day}"
   folder "reports" create
 }
@@ -94,8 +101,9 @@ task archive {
 
 - **1** Define la tarea `archive`.
 - **2** `day` recibe la fecha y la hora de ahora.
-- **3** Mueve `"reports"` a `"archive/${day}"`.
-- **4** Crea la carpeta `"reports"`, ahora vacía.
+- **3** Crea la carpeta `"archive"`, si no existe.
+- **4** Mueve `"reports"` a `"archive/${day}"`.
+- **5** Crea la carpeta `"reports"`, ahora vacía.
 
 </LineByLine>
 

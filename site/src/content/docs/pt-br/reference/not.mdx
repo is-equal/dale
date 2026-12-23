@@ -1,6 +1,11 @@
 ---
 title: "not"
 description: "Inverte uma pergunta: o `if` roda quando a resposta é não."
+rules:
+  - "Vem antes do nome de um valor `yes or no`."
+  - "`!` é um erro."
+  - "Para dizer que dois valores são diferentes, use `is not`."
+aliases: ["negação", "negar", "se não", "contrário", "negation", "unless"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -144,3 +149,7 @@ Para comparar dois valores. `is not` se lê melhor.
 ```bash
 if [ ! -f notes.txt ]; then ...; fi
 ```
+
+## Receitas que usam esta palavra
+
+- [Preparar o projeto depois de clonar](/pt-br/recipes/setup/)

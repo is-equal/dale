@@ -2,6 +2,15 @@
 title: "list of"
 description: "Creates a parameter that accepts several values of the same type."
 example: "words/list-of.dale"
+forms:
+  - "param NAME: list of text"
+  - "param NAME: list of text = []"
+rules:
+  - "Without a default, the list needs at least one item."
+  - "To accept an empty list, use `= []`."
+  - "Say the type of the items, as in `list of text`."
+  - "In the terminal, repeat the parameter: `--names=Ana --names=Bo`."
+aliases: ["array", "multiple values", "repeatable flag", "string[]", "collection", "variadic"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -45,13 +54,13 @@ greet   done
 <Column title="When it fails">
 
 ```terminal
-$ dale greet --namess=1
+$ dale lint
 
-error: greet has no param --namess
-  did you mean: --names
+error: lint needs the param --files
+  Cause: files has no default
 ```
 
-The name of the parameter is wrong. dale shows the closest one.
+This is the task `lint`, below. A list with no default needs at least one item.
 
 </Column>
 </Columns>
@@ -128,7 +137,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`par
 
 ## Easily confused with
 
-`text` holds one value. `list of` holds several.
+`text` holds one value. `list of` holds several. To take one of them, use [`list … item`](/reference/list-item/).
 
 ## When not to use it
 

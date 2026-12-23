@@ -1,0 +1,174 @@
+---
+title: "+ - * / % ^"
+description: "Faz uma conta com dois números inteiros, como o próximo número do build."
+rules:
+  - "Uma conta por linha: dois números e um sinal. Não há parênteses."
+  - "Ela só vai depois de `NAME =`, nunca dentro de `if`, `run` ou `${ }`."
+  - "Ponha um espaço de cada lado do sinal, porque `port-1` é um nome."
+  - "Só números inteiros: `7 / 2` dá 3, e `7 % 2`, o resto da divisão, dá 1."
+  - "`^` é a potência: `2 ^ 10` dá 1024."
+  - "Dividir por zero, um resultado abaixo de zero ou um resultado acima de 9223372036854775807 interrompe a tarefa."
+aliases: ["conta", "cálculo", "matemática", "somar", "subtrair", "multiplicar", "dividir", "resto", "módulo", "potência", "incrementar", "expr", "$(( ))"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task plan {
+  param tests: number
+  param machines: number
+  each = tests / machines
+  print "${each} tests on each machine"
+}
+```
+
+- **1** Define a tarefa `plan`.
+- **2** Parâmetro `tests`: um número inteiro. É obrigatório.
+- **3** Parâmetro `machines`: um número inteiro. É obrigatório.
+- **4** Divide `tests` por `machines` e guarda o resultado em `each`.
+- **5** Mostra este texto na tela.
+
+</LineByLine>
+
+O resultado não tem decimais. Para saber quanto sobra, use `%`: com 50 testes e 4 máquinas, `tests % machines` dá 2.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale plan --tests=50 --machines=4
+
+12 tests on each machine
+plan   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale plan --tests=50 --machines=0
+
+tasks.dale:4:18  error: machines is 0
+  Cause: a number cannot be divided by zero
+```
+
+0 é um número inteiro, então o parâmetro aceita. A divisão, não.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+before = port-1
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+before = port - 1
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:10  error: port-1 does not exist
+
+  before = port-1
+           ^^^^^^
+  Cause: a name can have -, so port-1 is a single name
+```
+
+Um nome pode ter `-`. Os espaços mostram que isto é uma subtração.
+
+O outro erro comum é uma conta com um texto. O que um programa escreve é um texto, mesmo quando é `41`. Leia como número com [`last: number = run …`](/pt-br/reference/number-value/).
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task start {
+  param port: number = 8080
+  admin_port = port + 1
+  run docker run --publish ${port}:8080 --publish ${admin_port}:8081 my-app
+}
+```
+
+- **1** Define a tarefa `start`.
+- **2** Parâmetro `port`: um número inteiro. O valor padrão é `8080`.
+- **3** Soma 1 a `port` e guarda o resultado em `admin_port`.
+- **4** Chama `docker` para iniciar o aplicativo, com as duas portas.
+
+</LineByLine>
+
+A pessoa escolhe uma porta, e a segunda acompanha.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`number`](/pt-br/reference/number/), [`param … = valor`](/pt-br/reference/default/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task test {
+  cores: number = run getconf _NPROCESSORS_ONLN
+  half = cores / 2
+  if half is 0 {
+    half = 1
+  }
+  run npx jest --maxWorkers=${half}
+}
+```
+
+- **1** Define a tarefa `test`.
+- **2** Pergunta ao sistema quantos processadores ele tem e guarda o número em `cores`.
+- **3** Divide `cores` por 2 e guarda o resultado em `half`.
+- **4** Se `half` for `0`:
+- **5** Muda `half` para `1`.
+- **7** Chama `npx` para rodar os testes.
+
+</LineByLine>
+
+Os testes usam metade dos processadores, e o computador fica livre para você. Com um processador, `1 / 2` dá 0, e o `if` muda para 1.
+
+Uma conta com mais de um sinal leva uma linha por sinal:
+
+```dale fragment
+size = file "dist/app.zip" size
+kb = size / 1024
+mb = kb / 1024
+```
+
+`file … size` e `now "seconds"` já dão um número.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`nome: number =`](/pt-br/reference/number-value/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`=`](/pt-br/reference/equals/), [`${nome}`](/pt-br/reference/value/).
+
+## Não confunda
+
+`+` não junta textos. Para juntar, escreva os dois entre aspas, como em `"${app}-${version}"`: veja [`${nome}`](/pt-br/reference/value/). Ele também não põe um item numa lista: isso é [`list … add`](/pt-br/reference/add/).
+
+## Quando não usar
+
+Quando os decimais importam, como num preço ou numa média. Chame um programa com `run`.
+
+## Equivalente em Bash
+
+```bash
+next=$((last + 1))
+half=$((cores / 2))
+limit=$((2 ** 10))
+```
+
+No Bash, a potência é `**`. Dentro de `$(( ))`, `^` é outra operação.

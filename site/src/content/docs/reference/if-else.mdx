@@ -2,6 +2,14 @@
 title: "value if … else"
 description: "Chooses one of two values with a question, on a single line."
 example: "words/value-if-else.dale"
+forms:
+  - NAME = "A" if QUESTION else "B"
+rules:
+  - "The `else` is required."
+  - "It only chooses a value. For different steps, use `if { }`."
+  - "It takes any question that `if` accepts."
+  - "Each side is a text in quotes, a choice without quotes or the name of a value."
+aliases: ["ternary", "conditional expression", "inline if", "? :", "one-line if", "iif"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -96,7 +104,7 @@ task push {
 
 - **1** Defines the task `push`.
 - **2** Parameter `env`: `staging` or `production`. Required.
-- **3** If `env` is `"production"`, `tag` is `"latest"`. Otherwise, it is the same as `env`.
+- **3** If `env` is `production`, `tag` is `"latest"`. Otherwise, it is the same as `env`.
 - **4** Calls `docker` to push the image to the image server.
 
 </LineByLine>
@@ -141,3 +149,7 @@ To run different steps, or for more than two values. Use `if { }`.
 ```bash
 if [ "$watch" = yes ]; then mode=dev; else mode=build; fi
 ```
+
+## Recipes that use it
+
+- [Download the right file for each system](/recipes/each-system/)

@@ -1,6 +1,12 @@
 ---
 title: "for … in"
 description: "Repite los mismos pasos en un bucle, para cada elemento de una lista."
+rules:
+  - "Escribe los dos nombres sin `${ }`."
+  - "Los elementos se ejecutan de a uno, en el orden de la lista."
+  - "Si un paso falla, la tarea se detiene, y los otros elementos no se ejecutan."
+  - "El nombre no puede ser igual al de un valor del inicio del archivo."
+aliases: ["ciclo", "recorrer lista", "por cada", "foreach", "forEach", "while", "iterate", "xargs"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -45,7 +51,7 @@ $ dale test-all
 tasks.dale:3:5  error: npm failed with exit code 1
 ```
 
-El programa `npm` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+`npm` falló con el primer elemento, `site`, y la tarea se detuvo ahí. Las pruebas de `admin` no se ejecutaron.
 
 </Column>
 </Columns>
@@ -105,6 +111,47 @@ task install {
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`in … run`](/es/reference/in-run/).
 
+## Contar las fallas
+
+<LineByLine>
+
+```dale
+task test-every-app {
+  failures = 0
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test {
+      on error {
+        failures = failures + 1
+      }
+    }
+  }
+  if failures is not 0 {
+    fail "Apps that failed: ${failures}"
+  }
+}
+```
+
+- **1** Define la tarea `test-every-app`.
+- **2** `failures` pasa a valer `0`.
+- **3** Para cada `app` de `["site", "admin"]`:
+- **4** En la carpeta `"web/${app}"`, llama a `npm` para ejecutar las pruebas.
+- **5** Si las pruebas fallan:
+- **6** Suma 1 a `failures`.
+- **10** Si `failures` no es `0`:
+- **11** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+```terminal
+$ dale test-every-app
+
+tasks.dale:11:5  error: Apps that failed: 1
+```
+
+Con `on error`, una falla no detiene el bucle, así que se ejecutan las pruebas de todas las aplicaciones. El cambio en `failures` se mantiene después del `for`. Mira [cómo cambia un valor](/es/reference/equals/#cambiar-un-valor).
+
+En este ejemplo: [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`in … run`](/es/reference/in-run/), [`on error`](/es/reference/on-error/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/).
+
 ## Junto con otras palabras
 
 <LineByLine>
@@ -147,3 +194,4 @@ done
 
 - [Repetir para cada aplicación](/es/recipes/for-each-app/)
 - [Construir solo los servicios que cambiaron](/es/recipes/build-changed/)
+- [Cambiar un texto en varios archivos](/es/recipes/replace-text/)

@@ -2,6 +2,14 @@
 title: "folder copy"
 description: "Copies a folder and everything in it to a new path."
 example: "words/folder-copy.dale"
+forms:
+  - 'folder "PATH" copy to "NEW_PATH"'
+rules:
+  - 'If something is already at the new path, it is an error. To replace it, use `folder delete` first.'
+  - 'The new path is complete, with the name of the new folder.'
+  - 'The destination folder must exist: for `"backups/today"`, it is `backups`.'
+  - 'If the original does not exist, the task stops.'
+aliases: ["cp -r", "cp -R", "cp -a", "copytree", "cpSync", "duplicate folder", "copy directory"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -86,17 +94,19 @@ For folders, the line starts with `folder`.
 ```dale
 task backup {
   day = now "file"
+  folder "backups" create
   folder "uploads" copy to "backups/${day}"
 }
 ```
 
 - **1** Defines the task `backup`.
 - **2** `day` gets the current date and time.
-- **3** Copies `"uploads"` to `"backups/${day}"`.
+- **3** Creates the folder `"backups"`, if it does not exist.
+- **4** Copies `"uploads"` to `"backups/${day}"`.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`now`](/reference/now/).
+In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`now`](/reference/now/), [`folder create`](/reference/folder-create/).
 
 ## Together with other words
 

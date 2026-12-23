@@ -1,0 +1,65 @@
+---
+title: "Falhar quando o código gerado está desatualizado"
+description: "Quero que o pipeline pare quando alguém esquece de gerar o código de novo."
+aliases: ["codegen", "git diff --exit-code", "arquivos gerados", "código antigo", "gerar código"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `git`, e `npm` com um script chamado `generate`.
+
+<LineByLine>
+
+```dale
+task check-generated {
+  help "Checks that the generated code is up to date"
+  run npm run generate
+  changes = run git status --porcelain -- src/generated
+  if changes is not "" {
+    print changes
+    fail "Run npm run generate and commit the result"
+  }
+}
+```
+
+- **1** Define a tarefa `check-generated`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Chama `npm` para gerar o código de novo.
+- **4** Roda `git` para listar o que mudou nesta pasta e guarda a saída em `changes`.
+- **5** Se `changes` não estiver vazio:
+- **6** Mostra `changes` na tela.
+- **7** Interrompe a tarefa com erro e mostra esta mensagem.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`print`](/pt-br/reference/print/), [`fail`](/pt-br/reference/fail/).
+
+Se o código do último commit está em dia, gerar de novo não muda nada. O `git status` também lista os arquivos novos, que o `git diff` deixa de fora. No seu computador, uma mudança ainda sem commit nesta pasta também conta.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale check-generated
+
+check-generated   done
+```
+
+`done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale check-generated
+
+ M src/generated/client.ts
+tasks.dale:7:5  error: Run npm run generate and commit the result
+```
+
+A tarefa parou de propósito. O `M` é do git e marca um arquivo que mudou. A mensagem é a que o autor da tarefa escreveu.
+
+</Column>
+</Columns>

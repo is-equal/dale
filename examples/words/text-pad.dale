@@ -1,0 +1,24 @@
+# Fills a text up to a size, on the left or on the right, for example with leading zeros.
+
+task label {
+  param build: number
+  tag = text build pad left 4 with "0"
+  print "build-${tag}"
+}
+
+task release {
+  last: number = file "build.txt" read
+  next = last + 1
+  tag = text next pad left 4 with "0"
+  run docker build --tag my-app:build-${tag} .
+  file "build.txt" write "${next}\n"
+}
+
+task sizes {
+  files = folder "dist" glob "*.js"
+  for path in files {
+    size = file path size
+    column = text path pad right 24 with " "
+    print "${column}${size}"
+  }
+}

@@ -7,6 +7,8 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
+Você precisa de: `npm`, com o ESLint instalado no projeto.
+
 <LineByLine>
 
 ```dale
@@ -30,8 +32,8 @@ task test {
 - **1** Define a tarefa `check`.
 - **2** A descrição que aparece na lista de tarefas.
 - **3** Antes desta tarefa, ao mesmo tempo:
-- **4** `lint` roda antes.
-- **5** `test` roda antes.
+- **4** Roda a tarefa `lint`.
+- **5** Roda a tarefa `test`.
 - **9** Define a tarefa `lint`.
 - **10** Chama `npx` para procurar erros comuns no código.
 - **13** Define a tarefa `test`.

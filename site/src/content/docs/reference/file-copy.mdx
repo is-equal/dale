@@ -2,6 +2,14 @@
 title: "file copy"
 description: "Copies a file to a new path, and never replaces an existing file."
 example: "words/file-copy.dale"
+forms:
+  - 'file "PATH" copy to "NEW_PATH"'
+rules:
+  - 'If something is already at the new path, it is an error. To replace it, use `file delete` first.'
+  - 'The new path is complete, with the name of the file.'
+  - 'The destination folder must exist.'
+  - 'If the original does not exist, the task stops.'
+aliases: ["cp", "cp -n", "copyFile", "duplicate", "shutil.copy", "install"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -89,17 +97,19 @@ tasks.dale:1:21  error: to is missing
 ```dale
 task backup {
   day = now "file"
+  folder "backups" create
   file "app.db" copy to "backups/${day}.db"
 }
 ```
 
 - **1** Defines the task `backup`.
 - **2** `day` gets the current date and time.
-- **3** Copies `"app.db"` to `"backups/${day}.db"`.
+- **3** Creates the folder `"backups"`, if it does not exist.
+- **4** Copies `"app.db"` to `"backups/${day}.db"`.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`now`](/reference/now/).
+In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`now`](/reference/now/), [`folder create`](/reference/folder-create/).
 
 ## Together with other words
 
@@ -135,3 +145,7 @@ For several files at once. Use the whole folder, or find the files with `folder 
 ```bash
 [ -f .env ] || cp .env.example .env
 ```
+
+## Recipes that use it
+
+- [Set up the project after cloning](/recipes/setup/)

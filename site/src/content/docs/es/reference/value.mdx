@@ -1,6 +1,12 @@
 ---
 title: "${nombre}"
 description: "Pone un valor dentro de un comando o de un texto entre comillas."
+rules:
+  - "Las llaves son obligatorias. Dentro solo va un nombre."
+  - "El programa recibe el valor como un solo argumento, incluso con espacios."
+  - "Para una lista, usa `${lista...}`. `${lista}` es un error."
+  - "En `if`, en `for` y después de `=`, escribe solo el nombre."
+aliases: ["variable", "interpolación", "unir textos", "concatenar", "juntar textos", "concat", "template string", "interpolation", "f-string"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -42,10 +48,11 @@ push   done   3.2s
 ```terminal
 $ dale push
 
-tasks.dale:4:3  error: docker failed with exit code 1
+tasks.dale:4:19  error: imge does not exist
+  did you mean: image
 ```
 
-El programa `docker` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+Aquí la línea 4 tiene `${imge}`, y ningún valor tiene ese nombre. En Bash, sería un texto vacío.
 
 </Column>
 </Columns>
@@ -118,6 +125,31 @@ task save {
 </LineByLine>
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`=`](/es/reference/equals/), [`file write`](/es/reference/file-write/), [`now`](/es/reference/now/).
+
+## Unir textos
+
+<LineByLine>
+
+```dale
+task image {
+  param env: staging or production
+  version = run git describe --tags
+  image = "my-app:${env}-${version}"
+  run docker build --tag ${image} .
+}
+```
+
+- **1** Define la tarea `image`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **3** Ejecuta `git` para saber la versión y guarda la salida en `version`.
+- **4** Une `my-app:`, `env`, un `-` y `version` en un solo texto.
+- **5** Llama a `docker` para construir la imagen.
+
+</LineByLine>
+
+Para unir textos, escríbelos todos dentro de las mismas comillas. No existe `concat`, y el `+` es solo para [cuentas](/es/reference/math/). Para unir los elementos de una lista, usa [`list … join`](/es/reference/list-join/).
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/).
 
 ## No confundas
 

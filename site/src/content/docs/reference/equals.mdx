@@ -2,6 +2,17 @@
 title: "="
 description: "Gives a name to a value, for one task or for the whole file."
 example: "words/value.dale"
+forms:
+  - 'NAME = "TEXT"'
+  - 'NAME = ["ITEM", "ITEM"]'
+  - 'NAME = run COMMAND'
+rules:
+  - 'Inside a task, the value belongs to that task only. At the top of the file, it works in every task.'
+  - 'The values at the top go after `include` and before the tasks.'
+  - 'A task cannot create a value with a name that is already at the top.'
+  - 'Text goes in quotes. Without them, it is the name of another value.'
+  - 'A task can change a value that it created, but the type stays the same.'
+aliases: ["variable", "assign", "constant", "set", "let", "const", "var", "declare"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -101,6 +112,49 @@ task push {
 Outside the tasks, the value works in all of them. It goes at the top of the file, and the order is always this: `include`, then the values, and the tasks last.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Change a value
+
+<LineByLine>
+
+```dale
+task weight {
+  total = 0
+  for name in ["site.js", "site.css"] {
+    size = file "dist/${name}" size
+    total = total + size
+  }
+  print "${total} bytes"
+}
+```
+
+- **1** Defines the task `weight`.
+- **2** `total` now holds `0`.
+- **3** For each `name` in `["site.js", "site.css"]`:
+- **4** Keeps the size of the file `"dist/${name}"` in `size`, in bytes.
+- **5** Adds `size` to `total`.
+- **7** Shows this text on the screen.
+
+</LineByLine>
+
+If the name already has a value in the task, `=` changes it. A change inside a `for` or an `if` stays after the block. A value at the top of the file, a parameter and the name of a `for` never change.
+
+The new value must have the same type:
+
+```dale fragment
+total = 0
+total = "none"
+```
+
+```terminal
+tasks.dale:2:9  error: total is a number, not text
+
+  total = "none"
+          ^^^^^^
+  Cause: a value keeps its type when it changes
+```
+
+In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`file size`](/reference/file-size/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 
 ## Together with other words
 

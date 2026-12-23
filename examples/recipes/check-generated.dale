@@ -1,0 +1,11 @@
+# Fail when the generated code is out of date
+
+task check-generated {
+  help "Checks that the generated code is up to date"
+  run npm run generate
+  changes = run git status --porcelain -- src/generated
+  if changes is not "" {
+    print changes
+    fail "Run npm run generate and commit the result"
+  }
+}

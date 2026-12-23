@@ -1,6 +1,13 @@
 ---
 title: "on error"
 description: "Dice qué hacer cuando un comando falla: detener la tarea, deshacer algo o seguir."
+rules:
+  - 'Va dentro de las llaves de un `run` o de un `check`.'
+  - 'En un `run`, va primero. Los pasos que siguen solo se ejecutan si el comando salió bien.'
+  - 'Sin `fail` dentro, la tarea sigue.'
+  - 'Un `on error` vacío es un error.'
+  - '`NAME = run …` no tiene bloque, así que no acepta `on error`.'
+aliases: ["manejo de errores", "ignorar error", "capturar error", "try catch", "catch", "except", "|| true", "set -e"]
 ---
 
 import Column from '~/components/Column.astro'

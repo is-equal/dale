@@ -2,7 +2,8 @@ import { ExpressiveCodeAnnotation } from '@astrojs/starlight/expressive-code'
 
 /**
  * Breaks a long line at a space, because the browser can also break it after a hyphen, for example in
- * "--tags". A word that is wider than the block still breaks, so nothing is cut.
+ * "--tags". The "{" at the end of a line stays with the word before it, because alone in the next row
+ * it looks like a line of its own. A word that is wider than the block still breaks, so nothing is cut.
  */
 export function unbrokenWords() {
   return {
@@ -14,7 +15,7 @@ export function unbrokenWords() {
     hooks: {
       postprocessAnalyzedCode: ({ codeBlock }) => {
         for (const line of codeBlock.getLines()) {
-          for (const match of line.text.matchAll(/\S*-\S*/g)) {
+          for (const match of line.text.matchAll(/\S+ \{$|\S*-\S*/g)) {
             const inlineRange = { columnStart: match.index, columnEnd: match.index + match[0].length }
             line.addAnnotation(new UnbrokenWord({ inlineRange, renderPhase: 'latest' }))
           }

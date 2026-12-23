@@ -1,6 +1,12 @@
 ---
 title: "file move"
 description: "Move um arquivo para outra pasta ou muda o nome dele."
+rules:
+  - 'Se já existe algo no novo caminho, é erro. Para substituir, use `file delete` antes.'
+  - 'O novo caminho é completo, com o nome do arquivo.'
+  - 'A pasta de destino precisa existir.'
+  - 'Se o original não existe, a tarefa é interrompida.'
+aliases: ["renomear arquivo", "trocar o nome", "mv", "rename", "ren", "os.rename", "shutil.move"]
 ---
 
 import Column from '~/components/Column.astro'

@@ -1,0 +1,167 @@
+---
+title: "text split"
+description: "Splits a text into a list, at each separator, such as a comma."
+example: "words/text-split.dale"
+forms:
+  - "NAME = text VALUE split \"SEPARATOR\""
+rules:
+  - "The separator is a text in double quotes, not a pattern. It cannot be empty."
+  - "Everything between two separators stays: `a, b` split at `\",\"` gives `a` and ` b`, with the space."
+  - "An empty piece stays in the list: `a,,b` gives three items."
+  - "If the text does not have the separator, the list has one item. An empty text gives an empty list."
+  - "To take one piece, use `list … item`: `list parts item 1` is the first."
+aliases: ["explode", "comma-separated", "csv", "delimiter", "separator", "tokenize", "cut", "IFS", "text to list"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task deploy {
+  env APPS: text
+  apps = text APPS split ","
+  for app in apps {
+    run ./deploy.sh ${app}
+  }
+}
+```
+
+- **1** Defines the task `deploy`.
+- **2** Reads the environment variable `APPS`: text. Required.
+- **3** Splits `APPS` at each `","` and keeps the list in `apps`.
+- **4** For each `app` in `apps`:
+- **5** Calls `deploy.sh`.
+
+</LineByLine>
+
+An environment variable holds only one text. When it carries several values, there is usually a comma between them.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ APPS=site,admin dale deploy
+
+site is live
+admin is live
+deploy   done   9.2s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ APPS="site, admin" dale deploy
+
+site is live
+
+tasks.dale:5:5  error: ./deploy.sh failed with exit code 1
+```
+
+`split` keeps everything between the commas, so the second item is ` admin`, with a space, and no app has that name. [`text trim`](/reference/text-trim/) removes the space.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+apps = text APPS split ""
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+apps = text APPS split ","
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:24  error: the separator is empty
+
+  apps = text APPS split ""
+                         ^^
+  Cause: split needs to know where one item ends
+```
+
+Say what is between the items. `split` does not break a text into letters.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task image {
+  param version: text
+  parts = text version split "."
+  major = list parts item 1
+  run docker build --tag my-app:${version} --tag my-app:${major} .
+}
+```
+
+- **1** Defines the task `image`.
+- **2** Parameter `version`: text. Required.
+- **3** Splits `version` at each `"."` and keeps the list in `parts`.
+- **4** Keeps the first item of `parts` in `major`.
+- **5** Calls `docker` to build the image.
+
+</LineByLine>
+
+With `--version=1.4.2`, the image gets two tags: `my-app:1.4.2` and `my-app:1`.
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`list … item`](/reference/list-item/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task test {
+  env APPS: text = "site,admin"
+  apps = text APPS split ","
+  names = list apps join " and "
+  print "Testing ${names}"
+  run npx jest ${apps...}
+}
+```
+
+- **1** Defines the task `test`.
+- **2** Reads the environment variable `APPS`: text. Defaults to `"site,admin"`.
+- **3** Splits `APPS` at each `","` and keeps the list in `apps`.
+- **4** Joins the items of `apps`, with `" and "` between them, and keeps the text in `names`.
+- **5** Shows this text on the screen.
+- **6** Calls `npx` to run the tests.
+
+</LineByLine>
+
+The list goes to the command, one argument per item. The sentence needs a text, so `join` makes one.
+
+In this example: [`task`](/reference/task/), [`env NAME: type`](/reference/env-input/), [`list … join`](/reference/list-join/), [`print`](/reference/print/), [`${name}`](/reference/value/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+
+## Easily confused with
+
+[`text lines`](/reference/text-lines/) splits at each line. [`text extract`](/reference/text-extract/) takes out one piece that matches a pattern, when no separator marks where it starts and ends.
+
+## When not to use it
+
+For values that a person types. `param apps: list of text` already gives a list. And for a CSV file with commas inside the values: call a program that knows the format.
+
+## The Bash equivalent
+
+```bash
+IFS=, read -ra apps <<<"$APPS"
+for app in "${apps[@]}"; do
+  ./deploy.sh "$app"
+done
+```

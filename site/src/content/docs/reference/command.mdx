@@ -1,0 +1,189 @@
+---
+title: "The dale command"
+description: "How to call a task from the terminal, with its parameters, the options of dale and the exit codes."
+aliases: ["command line", "CLI", "options", "flags", "exit code", "exit status", "stdout", "stderr", "CI", "pipeline", "continuous integration", "GitHub Actions", "GitLab CI"]
+---
+
+## Run a task
+
+```dale fragment
+task build {
+  param env: staging or production = staging
+  run docker build --tag my-app:${env} .
+}
+```
+
+Write the name of the task, and then its parameters:
+
+```terminal
+$ dale build --env=production
+
+build env=production   done   8.0s
+```
+
+- Each call runs one task. To run several, create a task that asks for the others with [`needs`](/reference/needs/).
+- The name of the task comes first. After it, the order does not matter, except after `--`.
+- A parameter is `--name=value`. The value starts after the first `=`.
+- A value with a space needs quotes: `--name="Ana Lima"`.
+- A [`param`](/reference/param/) without a default value is required.
+- For a [list](/reference/list-of/), repeat the parameter: `--tag=a --tag=b`.
+
+## Options
+
+| Option | What it does |
+|---|---|
+| `--help` | Lists the tasks. |
+| `--check` | Checks the file and the computer, and runs nothing. |
+| `--dry-run` | Shows what the task would do, and runs nothing. |
+| `--confirm=TASK` | Answers the `confirm` question when there is no person. |
+| `-- WORDS` | Passes the words after `--` on to a program. |
+
+The first two go alone, as in `dale --help`. The others go after a task, as in `dale publish --dry-run`. No `param` can be called `help`, `check`, `dry-run` or `confirm`.
+
+### --help
+
+Lists the tasks of the file, with the sentence that each one has in [`help`](/reference/help/).
+
+```terminal
+$ dale --help
+
+Tasks
+  build     Builds the image
+  publish   Updates the live site
+```
+
+### --check
+
+Looks for mistakes in the whole file, and checks that the programs it calls are installed. It does not start any of them.
+
+```terminal
+$ dale --check
+
+File      ok, 3 tasks
+Machine   ok, 1 warning
+
+tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
+  Cause: release needs it, and it has no default
+```
+
+A mistake or a missing program is an error, and the command fails. Two things are only a warning, and the exit code is still 0:
+
+- a program that appears only inside an `if`;
+- an environment variable that is missing or empty, because the pipeline and your computer are different.
+
+Before a task, dale makes this check on its own, but looks only for the programs of that task and of the tasks that it needs. There, a missing variable is an error.
+
+### --dry-run
+
+Shows the tasks that would run, in order and with their values. It starts no program, changes no file and asks nothing. A value that comes from the environment does not appear, only its name.
+
+```terminal
+$ dale publish --dry-run
+
+  1  test
+  2  build env=staging
+  3  publish env=staging
+
+Nothing was run.
+```
+
+### --confirm
+
+Answers yes to [`confirm`](/reference/confirm/) where there is no person to ask, as in a pipeline. Give it the name of the task that you call. It is that name even when the `confirm` is in a task that it needs:
+
+```dale fragment
+task release {
+  needs publish
+  run ./announce.sh
+}
+
+task publish {
+  confirm "Updates the live site"
+  run docker push my-app:latest
+}
+```
+
+```terminal
+$ dale release --confirm=release
+
+publish   done   3.2s
+release   done   3.6s
+```
+
+### --
+
+Everything after `--` goes to [`args`](/reference/args/), and dale does not interpret it.
+
+```terminal
+$ dale e2e -- --grep login
+
+3 passed
+e2e   done   12s
+```
+
+If the task does not use `args`, the words after `--` are an error.
+
+## Where the output goes
+
+| Output | What goes there |
+|---|---|
+| Standard output | What [`print`](/reference/print/) shows and what the programs write. |
+| Error output | The messages of dale: the plan, the question, the errors and the result of each task. |
+
+So you can keep only what the task shows. Here, the file does not get the `done` line:
+
+```terminal
+$ dale version > version.txt
+
+version   done   0.1s
+```
+
+## Without a terminal
+
+In a pipeline, or when an AI calls dale, there is no person to answer. Two things change:
+
+- Programs get an empty input. One that needs an answer fails on its own, and does not wait.
+- `confirm` refuses the task, unless the call has `--confirm=`.
+
+```terminal
+error: publish needs a person to confirm it
+  Cause: there is no terminal to ask
+```
+
+## Exit codes
+
+The exit code is the number that `dale` gives back to whoever called it.
+
+| Code | What happened |
+|---|---|
+| 0 | Everything went well. |
+| the code of the program | A program failed and stopped the task. If npm exits with 7, so does dale. |
+| 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. |
+| 2 | The error comes from dale itself, such as a missing file, or a [`check`](/reference/check/) that ran out of time. |
+| 130 | A person pressed Ctrl-C. |
+
+A program can also exit with 1 or 2, so the number alone does not say who failed. The error message does. Inside `on exit`, the task reads this number in [`exit_code`](/reference/exit-code/).
+
+## In a pipeline (CI)
+
+The task is the same as on your computer. Check first, and then run:
+
+```terminal
+$ dale --check
+$ dale publish --env=production --confirm=publish
+```
+
+The step of the pipeline fails when the exit code is not 0, so you do not have to test anything.
+
+Keep passwords and tokens in the secrets of the pipeline, and let it pass them as environment variables. The task says which ones it needs:
+
+```dale fragment
+task release {
+  env GH_TOKEN: text
+  confirm "Publishes a new version"
+  version = run git describe --tags
+  run gh release create ${version} --generate-notes
+}
+```
+
+If `GH_TOKEN` is missing or empty, dale stops before the first step. The programs of the task also get the variable, so `gh` finds the token on its own. Do not write a secret in a `run` line, because other programs on the computer can see it.

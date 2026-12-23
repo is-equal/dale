@@ -1,0 +1,18 @@
+# Holds the system that the task runs on: macos, linux or windows.
+
+ending = ".exe" if system is windows else ""
+
+task hello {
+  print "This is ${system}"
+}
+
+task build {
+  run go build -o bin/ ./cmd/my-app
+  if system is not windows {
+    run chmod +x bin/my-app
+  }
+}
+
+task version {
+  run bin/my-app${ending} --version
+}

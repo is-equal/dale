@@ -2,6 +2,13 @@
 title: "text upper"
 description: "Changes a text to uppercase, for example for a variable name."
 example: "words/text-upper.dale"
+forms:
+  - 'NAME = text VALUE upper'
+rules:
+  - 'It gives back a new text, which needs a name. The original does not change.'
+  - 'It does not go inside `${ }`. Only a name goes there.'
+  - 'It changes only letters, with or without accents. Numbers and symbols stay the same.'
+aliases: ["uppercase", "toUpperCase", "strtoupper", "upcase", "capital letters", "caps", "tr"]
 ---
 
 import Column from '~/components/Column.astro'

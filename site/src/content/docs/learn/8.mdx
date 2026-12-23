@@ -81,8 +81,8 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${version}
-  run docker push my-app:${version}
+  run docker tag my-app:${env} my-app:${env}-${version}
+  run docker push my-app:${env}-${version}
 }
 ```
 
@@ -107,7 +107,7 @@ task publish {
 
 ## What happens
 
-The file is ready. `dale --check` looks for mistakes in how it is written and checks that the programs it calls are installed. The same check runs automatically before every task. To see what a task would do without running anything, put `--dry-run` after its name.
+The file is ready. `dale --check` looks for mistakes in how it is written and checks that the programs it calls are installed. To see what a task would do without running anything, put `--dry-run` after its name.
 
 ```terminal
 $ dale --check
@@ -123,6 +123,10 @@ Machine   1 problem
 
 docker is missing, and `Cause` says which tasks need it. dale tells you, but never installs anything.
 
+dale also checks the file before every task. But then it looks only for the programs of that task and of the tasks it needs. Without docker, a task that only calls `npm` still runs.
+
+Two missing things give only a warning, because your computer may not need them: an environment variable, and a program that appears only inside an `if`. The program may belong to [another system](/reference/if/#a-program-from-another-system).
+
 <Exercise {...frontmatter.exercise} />
 
 ## You wrote a whole file
@@ -131,6 +135,6 @@ Choose what you want to do next.
 
 - [Recipes by goal](/recipes/)
 - [Every word](/reference/)
-- [Convert a script you already have](/from-bash-or-make/)
+- [Bash and Make, line by line, in dale](/from-bash-or-make/)
 
 If your editor is VS Code, this project has an extension for it, in the folder `editors/vscode`. It colors `.dale` files, completes the words and opens the definition of a name.

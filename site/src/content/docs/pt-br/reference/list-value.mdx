@@ -1,6 +1,11 @@
 ---
 title: "${lista...}"
 description: "Passa cada item de uma lista a um comando como um argumento separado."
+rules:
+  - "Os três pontos são obrigatórios numa lista. `${lista}` é um erro."
+  - "Um item com espaços continua sendo um argumento só."
+  - "Uma lista vazia não acrescenta nenhum argumento."
+aliases: ["espalhar lista", "expandir array", "spread", "splat", "unpack", "xargs", "$@"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -120,7 +125,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-`${nome}` é para um valor. `${nome...}` é para uma lista.
+`${nome}` é para um valor. `${nome...}` é para uma lista. Para fazer um texto só de uma lista, use [`list … join`](/pt-br/reference/list-join/).
 
 ## Quando não usar
 

@@ -2,6 +2,13 @@
 title: "text extract"
 description: "Takes only the piece that you need out of a text, with a pattern."
 example: "words/text-extract.dale"
+forms:
+  - "NAME = text VALUE extract 'version = ([0-9.]+)'"
+rules:
+  - 'The pattern goes in single quotes, with `( )` around the piece that you want.'
+  - 'Finding nothing is an error, and the task stops.'
+  - 'It has no block, so it does not accept `on error`.'
+aliases: ["sed", "awk", "cut", "grep -o", "regex", "match", "capture group", "parse"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -45,10 +52,11 @@ code   done
 ```terminal
 $ dale code
 
-tasks.dale:2:3  error: app.toml does not exist
+tasks.dale:3:3  error: nothing to extract from source
+  Cause: no part of the text matches the pattern
 ```
 
-The file does not exist, so there is nothing to read.
+The file has no line with this format, so `code` has no value.
 
 </Column>
 </Columns>
@@ -129,7 +137,7 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`is, is no
 
 ## Easily confused with
 
-`contains` only answers yes or no. `extract` gives back the piece.
+`contains` only answers yes or no. `extract` gives back the piece. If a separator marks the pieces, as the dots in `1.4.2`, use [`text split`](/reference/text-split/) and [`list … item`](/reference/list-item/). No pattern is needed.
 
 ## When not to use it
 
@@ -140,3 +148,7 @@ When finding nothing is normal. Here, finding nothing stops the task.
 ```bash
 code="$(sed -n 's/code = \([0-9]*\)/\1/p' app.toml)"
 ```
+
+## Recipes that use it
+
+- [Use the version from package.json](/recipes/package-version/)

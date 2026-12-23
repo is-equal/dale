@@ -1,9 +1,8 @@
 ---
 /** The index of a section. The names and the sentences come from the pages. */
 import { getCollection } from 'astro:content'
-import { recipes } from '~/sidebar.mjs'
 import { withCode } from '~/with-code'
-import { wordGroupsIn } from '~/word-groups'
+import { recipeGroupsIn, wordGroupsIn } from '~/word-groups'
 
 interface Props {
   of: 'reference' | 'recipes'
@@ -12,7 +11,7 @@ const isWords = Astro.props.of === 'reference'
 const { locale, lang } = Astro.locals.starlightRoute
 const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]))
 
-const groups = isWords ? wordGroupsIn(lang) : [{ id: undefined, label: '', items: recipes }]
+const groups = isWords ? wordGroupsIn(lang) : recipeGroupsIn(lang)
 const lists = groups.map(({ id, label, items }) => ({
   id,
   label,
@@ -26,8 +25,8 @@ const lists = groups.map(({ id, label, items }) => ({
 {
   lists.map(({ id, label, pages }) => (
     <section class:list={['page-list', { words: isWords }]}>
-      {label && <h2 id={id}>{label}</h2>}
-      <ul>
+      <h2 id={id}>{label}</h2>
+      <ul class="not-content">
         {pages.map(({ href, title, description }) => (
           <li>
             <a href={href}>{title}</a>
@@ -49,12 +48,17 @@ const lists = groups.map(({ id, label, items }) => ({
     margin-top: calc(var(--spacing) * 3);
   }
   li {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
     gap: 0 calc(var(--spacing) * 6);
-    margin: 0;
-    padding-block: calc(var(--spacing) * 3);
+    /* The background of a row goes a little past the text, so the text stays in line with the title. */
+    margin: 0 calc(var(--spacing) * -3);
+    padding: calc(var(--spacing) * 3);
     border-top: 1px solid var(--sl-color-hairline-light);
+  }
+  li:hover {
+    background: var(--sl-color-gray-6);
   }
   .words a {
     font-family: var(--sl-font-mono);
@@ -62,9 +66,20 @@ const lists = groups.map(({ id, label, items }) => ({
   a {
     font-weight: 600;
     text-decoration: none;
+    outline: none;
   }
-  a:hover {
+  /* The whole row opens the page. */
+  a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  li:hover a {
     text-decoration: underline;
+  }
+  a:focus-visible::after {
+    outline: 3px solid var(--sl-color-white);
+    outline-offset: -3px;
   }
   @media (max-width: 40rem) {
     li {

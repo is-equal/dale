@@ -3,10 +3,12 @@ title: "Keep a result"
 description: "You want the image to have the version number, but only another program knows it."
 exercise:
   question: "We want to keep git's output in `version`. What is missing?"
-  before: "task publish {"
+  before: |-
+    task publish {
+      param env: staging or production = staging
   start: "  version = git describe --tags"
   after: |2-
-      run docker push my-app:${version}
+      run docker push my-app:${env}-${version}
     }
   hint: "After the =, use the same word that calls a program in the other steps."
   solution: "version = run git describe --tags"
@@ -14,10 +16,10 @@ exercise:
     - match: 'version ?= ?run git describe( --[\w=-]+)*'
       right: true
       output: "File      ok, 1 task"
-      explain: "With `version =` in front, git's output becomes the value. If git fails, the task stops here instead of going on with an empty name."
+      explain: "With `version =` in front, git's output becomes the value. If git fails, the task stops here instead of publishing a name without the version."
     - match: "version = git describe --tags"
       output: |-
-        tasks.dale:2:13  error: git is not a value
+        tasks.dale:3:13  error: git is not a value
 
             version = git describe --tags
                       ^^^
@@ -25,7 +27,7 @@ exercise:
       explain: "dale looked for a value called `git`."
     - match: 'version ?= ?"?\$\(.*\)"?'
       output: |-
-        tasks.dale:2:13  error: $( ) is not part of the language
+        tasks.dale:3:13  error: $( ) is not part of the language
           Cause: there is no shell here, and run calls the program
       explain: "That is how Bash does it. Here, `run` is always what calls a program."
     - match: 'version ?= ?"?`.*`"?'
@@ -40,7 +42,7 @@ exercise:
       explain: "`run` is in the right place. But this command does not give the version name, as `git describe` does."
     - match: "run git describe --tags"
       output: |-
-        tasks.dale:3:26  error: version does not exist
+        tasks.dale:4:33  error: version does not exist
           Cause: no line gives it a value
       explain: "git runs and its output appears on the screen, but nothing keeps it. It still needs a name."
 ---
@@ -61,8 +63,8 @@ task publish {
   param env: staging or production = staging
   needs build env=${env}
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${version}
-  run docker push my-app:${version}
+  run docker tag my-app:${env} my-app:${env}-${version}
+  run docker push my-app:${env}-${version}
 }
 ```
 
@@ -77,7 +79,7 @@ task publish {
 
 ## What happens
 
-`version = run` calls git and keeps its output in `version`. The output is the text that the program writes. `docker tag` gives the image a second name, with the version. If git fails, the task stops there instead of going on with an empty name. Only `publish` is shown here; `test` and `build` are still in the file.
+`version = run` calls git and keeps its output in `version`. The output is the text that the program writes. `docker tag` gives the image a second name, with the place and the version, such as `my-app:staging-v1.2.0`. If git fails, the task stops there instead of publishing a name without the version. Only `publish` is shown here; `test` and `build` are still in the file.
 
 ```terminal
 $ dale publish
@@ -90,3 +92,5 @@ publish env=staging   done   3.4s
 All three tasks succeeded, in the right order.
 
 <Exercise {...frontmatter.exercise} />
+
+New word: [`=`](/reference/equals/).

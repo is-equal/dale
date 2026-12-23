@@ -1,6 +1,12 @@
 ---
 title: "confirm"
 description: "Mostra o plano e pede a confirmação de uma pessoa antes de a tarefa começar."
+rules:
+  - 'Fica antes dos passos, porque a pergunta vem antes de tudo.'
+  - 'Sem uma pessoa no terminal, a dale recusa. Um pipeline responde com `--confirm=TASK`.'
+  - '`--confirm=` leva o nome da tarefa que você chama, mesmo que o `confirm` esteja numa tarefa de que ela precisa.'
+  - 'É obrigatório para apagar um caminho que só é conhecido na hora de rodar.'
+aliases: ["tem certeza", "perguntar antes", "aprovação", "are you sure", "prompt", "read -p", "--yes", "--force"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -24,7 +30,7 @@ task publish {
 
 </LineByLine>
 
-A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático precisa informar o nome da tarefa: `--confirm=publish`.
+A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático precisa repetir o nome da tarefa que ele pede: `dale publish --confirm=publish`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -47,16 +53,11 @@ publish   done   3.2s
 ```terminal
 $ dale publish
 
-Plan
-  1  publish
-
-Updates the live site
-Continue? [y/N] y
-
-tasks.dale:3:3  error: docker failed with exit code 1
+tasks.dale:2:3  error: publish needs a person to confirm
+  Cause: there is no terminal, and --confirm=publish is missing
 ```
 
-O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
+Aqui um pipeline chamou a tarefa, e não havia ninguém para responder. Nada rodou.
 
 </Column>
 </Columns>
@@ -148,6 +149,42 @@ A pergunta vale para a tarefa inteira, com qualquer valor dos parâmetros. Para 
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
 
+## Responder no pipeline
+
+<LineByLine>
+
+```dale
+task release {
+  needs publish
+  run ./announce.sh
+}
+
+task publish {
+  confirm "Updates the live site"
+  run docker push my-app:latest
+}
+```
+
+- **1** Define a tarefa `release`.
+- **2** Antes, roda a tarefa `publish`.
+- **3** Chama `announce.sh`.
+- **6** Define a tarefa `publish`.
+- **7** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **8** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+```terminal
+$ dale release --confirm=release
+
+publish   done   3.2s
+release   done   0.4s
+```
+
+O `confirm` está em `publish`, mas o pipeline pede `release`. `--confirm` leva sempre o nome da tarefa pedida no terminal.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/).
+
 ## Junto com outras palavras
 
 <LineByLine>
@@ -188,3 +225,5 @@ read -rp "Continue? [y/N] " ok
 
 - [Apagar arquivos com segurança](/pt-br/recipes/delete-files/)
 - [Guardar um histórico](/pt-br/recipes/keep-history/)
+- [Usar um segredo do ambiente](/pt-br/recipes/secret/)
+- [Atualizar o aplicativo num servidor](/pt-br/recipes/deploy-server/)

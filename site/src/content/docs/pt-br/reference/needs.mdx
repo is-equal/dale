@@ -1,6 +1,12 @@
 ---
 title: "needs"
 description: "Diz qual tarefa precisa terminar antes de esta começar."
+rules:
+  - "Pede uma tarefa só. Para várias, use `needs parallel { }`. Vírgula é um erro."
+  - "A outra tarefa roda antes de todos os passos desta."
+  - "Se a outra tarefa falha, esta não começa."
+  - "É o único jeito de uma tarefa chamar outra."
+aliases: ["dependência", "depende de", "pré-requisito", "rodar antes", "chamar outra tarefa", "dependency", "dependsOn", "pretest"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -114,6 +120,61 @@ task install {
 </LineByLine>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
+
+## Duas tarefas que precisam da mesma
+
+<LineByLine>
+
+```dale
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  needs install
+  run npx eslint src
+}
+
+task test {
+  needs install
+  run npm test
+}
+
+task install {
+  run npm ci
+}
+```
+
+- **1** Define a tarefa `check`.
+- **2** Antes desta tarefa, ao mesmo tempo:
+- **3** Roda a tarefa `lint`.
+- **4** Roda a tarefa `test`.
+- **8** Define a tarefa `lint`.
+- **9** Antes, roda a tarefa `install`.
+- **10** Chama `npx` para procurar erros comuns no código.
+- **13** Define a tarefa `test`.
+- **14** Antes, roda a tarefa `install`.
+- **15** Chama `npm` para rodar os testes.
+- **18** Define a tarefa `install`.
+- **19** Chama `npm` para instalar os pacotes do projeto.
+
+</LineByLine>
+
+```terminal
+$ dale check
+
+install   done   6.0s
+lint      done   0.9s
+test      done   2.1s
+check     done
+```
+
+`lint` e `test` precisam de `install`, e ela roda uma vez só. Uma tarefa que recebe valores diferentes, como `build env=staging` e `build env=production`, roda uma vez para cada valor.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`needs parallel`](/pt-br/reference/needs-parallel/), [`run`](/pt-br/reference/run/).
 
 ## Junto com outras palavras
 

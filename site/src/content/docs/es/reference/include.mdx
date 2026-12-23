@@ -1,6 +1,12 @@
 ---
 title: "include"
 description: "Trae a este archivo las tareas y las funciones de otro."
+rules:
+  - 'Va al principio del archivo, antes de los valores y de las tareas.'
+  - 'Solo acepta archivos del proyecto: ni una URL, ni un archivo de otro repositorio.'
+  - 'El nombre de una tarea, de una función o de un valor del principio no se puede repetir en otro archivo.'
+  - 'Las rutas del archivo incluido también parten de la carpeta del proyecto, y no de la suya.'
+aliases: ["importar", "varios archivos", "módulos", "source", "import", "require", "-include"]
 ---
 
 import Column from '~/components/Column.astro'

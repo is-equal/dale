@@ -1,0 +1,157 @@
+---
+title: "list … join"
+description: "Joins the items of a list into one text, with a separator between them."
+example: "words/list-join.dale"
+forms:
+  - "NAME = list LIST join \"SEPARATOR\""
+rules:
+  - "The separator is required, and goes in quotes. It can have more than one character, as in `\", \"`."
+  - "For one item per line, the separator is `\"\\n\"`."
+  - "The separator goes only between the items, never at the end."
+  - "An empty list gives an empty text."
+aliases: ["implode", "concat", "concatenate", "list to text", "comma-separated", "csv", "delimiter", "paste", "IFS"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task deploy {
+  param apps: list of text
+  names = list apps join ", "
+  print "Deploying ${names}"
+}
+```
+
+- **1** Defines the task `deploy`.
+- **2** Parameter `apps`: a list. Required.
+- **3** Joins the items of `apps`, with `", "` between them, and keeps the text in `names`.
+- **4** Shows this text on the screen.
+
+</LineByLine>
+
+The list becomes a single text, and a text fits inside a sentence.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale deploy --apps=site --apps=admin
+
+Deploying site, admin
+deploy   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale deploy --apps=site
+
+tasks.dale:3:16  error: apps is a text
+  Cause: join needs a list
+```
+
+Here the file has `param apps: text`, without `list of`. A text has no items to join. Nothing ran.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+names = list apps join
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+names = list apps join ", "
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:19  error: join has no separator
+
+  names = list apps join
+                    ^^^^
+  Cause: the separator goes in quotes, after join
+```
+
+dale does not guess what goes between the items. Write it, even when it is only a space: `join " "`.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task image {
+  param systems: list of text = ["linux/amd64", "linux/arm64"]
+  all = list systems join ","
+  run docker buildx build --platform ${all} --tag my-app .
+}
+```
+
+- **1** Defines the task `image`.
+- **2** Parameter `systems`: a list. Defaults to `["linux/amd64", "linux/arm64"]`.
+- **3** Joins the items of `systems`, with `","` between them, and keeps the text in `all`.
+- **4** Calls `docker` to build the image for each system.
+
+</LineByLine>
+
+Many programs take several values in one argument, with commas: `linux/amd64,linux/arm64`.
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`list of`](/reference/list-of/), [`param … = value`](/reference/default/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task todo {
+  notes = file "notes.txt" read
+  found = text notes find "TODO"
+  lines = list found join "\n"
+  file "todo.txt" write "${lines}\n"
+}
+```
+
+- **1** Defines the task `todo`.
+- **2** Reads the file `"notes.txt"` and keeps the text in `notes`.
+- **3** Keeps in `found` the lines of `notes` that have `"TODO"`.
+- **4** Joins the items of `found`, one per line, and keeps the text in `lines`.
+- **5** Writes `lines` to the file `"todo.txt"`.
+
+</LineByLine>
+
+`text find` gives a list, and a file takes a text. `join "\n"` puts each item on its own line.
+
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text find`](/reference/text-find/), [`file write`](/reference/file-write/), [`${name}`](/reference/value/).
+
+## Easily confused with
+
+To join two texts, you do not need a list: write both inside quotes, as in `"${app}-${version}"`. See [`${name}`](/reference/value/). [`text split`](/reference/text-split/) does the opposite of `join`: it turns a text into a list.
+
+## When not to use it
+
+When each item must be a separate argument of a command, as in a list of files. Use [`${list...}`](/reference/list-value/).
+
+## The Bash equivalent
+
+```bash
+apps=(site admin)
+names="$(printf '%s\n' "${apps[@]}" | paste -sd , -)"
+```
+
+`paste` puts a single character between the items. `join` accepts more than one.

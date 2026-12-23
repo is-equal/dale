@@ -2,6 +2,14 @@
 title: "file delete"
 description: "Deletes a file. If the file does not exist, that is not an error."
 example: "words/file-delete.dale"
+forms:
+  - 'file "PATH" delete'
+rules:
+  - 'The task needs `confirm` if the path uses a parameter or a value that is known only at run time.'
+  - 'A value cannot leave the fixed part of the path. In `"dist/${name}"`, dale deletes only what is inside `dist/`.'
+  - 'If the path has no fixed part, the limit is the project folder.'
+  - 'If dale refuses the path, it deletes nothing.'
+aliases: ["rm", "rm -f", "unlink", "remove file", "erase", "del", "path traversal"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -38,13 +46,13 @@ clean   done
 <Column title="When it fails">
 
 ```terminal
-$ dale clea
+$ dale clean --name=../notes.txt
 
-error: the task clea does not exist
-  did you mean: clean
+tasks.dale:4:8  error: this path is outside dist/
+  Cause: dist/${name} can delete only what is inside dist/
 ```
 
-The name of the task is wrong. dale shows the closest one.
+Here the task has a parameter, `name`, and deletes `"dist/${name}"`. The value would leave `dist/`, so dale did not ask and deleted nothing.
 
 </Column>
 </Columns>

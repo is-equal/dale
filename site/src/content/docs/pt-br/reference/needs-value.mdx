@@ -1,6 +1,11 @@
 ---
 title: "needs … parâmetro=valor"
 description: "Passa um valor para a tarefa que precisa rodar antes desta."
+rules:
+  - "Dentro do arquivo, o parâmetro não leva traços: `env=staging`."
+  - "A dale nunca repassa um valor sozinha, mesmo quando os dois parâmetros têm o mesmo nome."
+  - "O valor precisa existir antes do primeiro passo. Um valor calculado num passo é um erro."
+aliases: ["passar argumento para tarefa", "tarefa com argumentos", "dependência com parâmetro", "repassar valor", "pass argument to task", "make VAR=value"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -150,8 +155,8 @@ task lint {
 
 - **1** Define a tarefa `check`.
 - **2** Antes desta tarefa, ao mesmo tempo:
-- **3** `lint` roda antes, com `folder=site`.
-- **4** `lint` roda antes, com `folder=admin`.
+- **3** Roda a tarefa `lint`, com `folder=site`.
+- **4** Roda a tarefa `lint`, com `folder=admin`.
 - **8** Define a tarefa `lint`.
 - **9** Parâmetro `folder`: `site` ou `admin`. É obrigatório.
 - **10** Na pasta `"web/${folder}"`, chama `npm` para procurar erros comuns no código.

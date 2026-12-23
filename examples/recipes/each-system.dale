@@ -1,0 +1,11 @@
+# Download the right file for each system
+
+task install-tool {
+  help "Downloads the tool to the folder bin"
+  ending = ".exe" if system is windows else ""
+  folder "bin" create
+  run curl --fail --location --output bin/tool${ending} https://downloads.example/tool-${system}${ending}
+  if system is not windows {
+    run chmod +x bin/tool
+  }
+}

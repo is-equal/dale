@@ -1,6 +1,12 @@
 ---
 title: "param … = valor"
 description: "Define el valor por defecto de un parámetro, que se usa cuando la persona no da uno."
+rules:
+  - "El valor por defecto va después del tipo. Sin el tipo, es un error."
+  - "Con un valor por defecto, el parámetro es opcional."
+  - 'Para un texto opcional, usa `= ""`. Para una lista opcional, usa `= []`.'
+  - "El texto va entre comillas. Una opción, un número, `yes` y `no` van sin comillas."
+aliases: ["valor predeterminado", "default", "parámetro opcional", "argumento opcional", "default value", "fallback", "${1:-default}", "?="]
 ---
 
 import Column from '~/components/Column.astro'
@@ -40,13 +46,13 @@ pack   done
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale pack --copiess=1
+$ dale pack --copies=two
 
-error: pack has no param --copiess
-  did you mean: --copies
+error: "two" is not a value of param --copies
+  Cause: copies accepts a whole number
 ```
 
-El nombre del parámetro está mal. dale muestra el más parecido.
+El valor por defecto solo se usa cuando la persona no indica ninguno. Con un valor equivocado, nada se ejecuta.
 
 </Column>
 </Columns>

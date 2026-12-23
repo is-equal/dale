@@ -1,6 +1,12 @@
 ---
 title: "folder list"
 description: "Lista los archivos y las carpetas que están directamente dentro de una carpeta."
+rules:
+  - 'Si la carpeta no existe, la tarea se detiene. Si está vacía, la lista queda vacía, y no es un error.'
+  - 'Las rutas vienen listas para usar, como `apps/web`, y en orden alfabético.'
+  - 'Los nombres que empiezan con punto quedan fuera. Para incluirlos, usa `folder glob`.'
+  - 'No va dentro de un `if`. Ponle antes un nombre a la lista.'
+aliases: ["listar directorio", "contenido de la carpeta", "ls", "dir", "readdir", "listdir", "scandir"]
 ---
 
 import Column from '~/components/Column.astro'

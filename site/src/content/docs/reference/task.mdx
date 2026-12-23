@@ -2,6 +2,17 @@
 title: "task"
 description: "Creates a task: a group of steps that you run by name."
 example: "words/task.dale"
+forms:
+  - |-
+    task NAME {
+      …
+    }
+rules:
+  - "Call it from the terminal, or from another task with `needs`. `run` does not call a task."
+  - "The first error stops the task."
+  - "The name uses letters, numbers, `-` and `_`, and starts with a letter."
+  - "Two names that differ only in capital letters, or in `-` and `_`, are an error."
+aliases: ["target", "Makefile", "npm scripts", "package.json", "job", "def"]
 ---
 
 import Column from '~/components/Column.astro'

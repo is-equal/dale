@@ -1,6 +1,12 @@
 ---
 title: "file delete"
 description: "Apaga um arquivo. Se o arquivo não existir, isso não é erro."
+rules:
+  - 'A tarefa precisa de `confirm` se o caminho usa um parâmetro ou um valor que só é conhecido na hora de rodar.'
+  - 'Um valor não pode sair da parte fixa do caminho. Em `"dist/${name}"`, a dale só apaga o que está dentro de `dist/`.'
+  - 'Se o caminho não tem parte fixa, o limite é a pasta do projeto.'
+  - 'Se a dale recusa o caminho, ela não apaga nada.'
+aliases: ["excluir arquivo", "deletar", "remover arquivo", "rm", "rm -f", "unlink", "del", "path traversal"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -37,13 +43,13 @@ clean   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale clea
+$ dale clean --name=../notes.txt
 
-error: the task clea does not exist
-  did you mean: clean
+tasks.dale:4:8  error: this path is outside dist/
+  Cause: dist/${name} can delete only what is inside dist/
 ```
 
-O nome da tarefa está errado. A dale mostra o mais parecido.
+Aqui a tarefa tem um parâmetro, `name`, e apaga `"dist/${name}"`. O valor sairia de `dist/`, então a dale não perguntou e não apagou nada.
 
 </Column>
 </Columns>

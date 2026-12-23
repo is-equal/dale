@@ -1,6 +1,11 @@
 ---
 title: "yes or no"
 description: "Cria um parâmetro que só aceita duas respostas: sim ou não."
+rules:
+  - "Os únicos valores são `yes` e `no`. `true` e `1` são um erro."
+  - "No terminal, escreva também o valor: `--watch=yes`."
+  - "Num `if`, escreva só o nome, sem `is`."
+aliases: ["booleano", "verdadeiro ou falso", "liga e desliga", "boolean", "false", "flag", "switch"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -43,13 +48,13 @@ start   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale start --watchs=1
+$ dale start --watch
 
-error: start has no param --watchs
-  did you mean: --watch
+error: --watch has no value
+  Cause: watch accepts yes, no
 ```
 
-O nome do parâmetro está errado. A dale mostra o mais parecido.
+O valor é obrigatório: `--watch=yes`. Nada rodou.
 
 </Column>
 </Columns>

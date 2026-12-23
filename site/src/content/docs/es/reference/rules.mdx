@@ -1,0 +1,271 @@
+---
+title: "Cómo dale lee y ejecuta un archivo"
+description: "Las reglas que valen para todas las palabras, en el orden en que pasan las cosas."
+aliases: ["sintaxis", "gramática", "comillas", "espacios", "comentario", "salto de línea", "línea larga", "orden", "pipe", "redirigir", "alcance", "nombres", "cuentas", "matemáticas", "concatenar", "mutable"]
+---
+
+## Qué tiene un archivo
+
+El archivo se llama `tasks.dale`, y el orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
+
+```dale fragment
+include "tasks/docker.dale"
+
+registry = "registry.example"
+
+task push {
+  help "Sends the image"
+  param env: staging or production
+  needs image
+  confirm "Updates the live site"
+  run docker push ${registry}/my-app:${env}
+}
+```
+
+Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NOMBRE: tipo`](/es/reference/env-input/), [`needs`](/es/reference/needs/), [`confirm`](/es/reference/confirm/) y, después, los pasos. Omite lo que no necesites.
+
+Cada paso tiene su propia línea. Un bloque se abre con `{` al final de la línea y se cierra con `}`. La sangría es solo para las personas: no cambia el sentido.
+
+## Nombres
+
+El nombre de una tarea, función, parámetro o valor usa letras, números, `-` y `_`, y empieza con una letra.
+
+```dale fragment
+task build-image {
+  image_name = "my-app"
+  run docker build --tag ${image_name} .
+}
+```
+
+- Dos nombres que solo cambian en la mayúscula, o en `-` y `_`, son un error.
+- El mismo nombre en dos archivos que `include` junta es un error.
+- [`root`, `system`, `args`, `output` y `exit_code`](/es/built-in-values/) están reservados.
+
+## Dónde existe un valor
+
+Un valor al inicio del archivo existe en todas las tareas. Un valor o un parámetro creado en una tarea solo existe en ella.
+
+```dale fragment
+registry = "registry.example"
+
+task push {
+  image = "my-app:latest"
+  run docker push ${registry}/${image}
+}
+```
+
+Ninguna otra tarea ve `image`. Y ninguna tarea puede crear otro `registry`, porque el nombre ya está al inicio.
+
+Un valor que la tarea creó puede cambiar después. El tipo sigue siendo el mismo, y un cambio dentro de un `if` o de un `for` se conserva después de él:
+
+```dale fragment
+failures = 0
+for app in ["site", "admin"] {
+  run ./check.sh ${app} {
+    on error {
+      failures = failures + 1
+    }
+  }
+}
+print "${failures} failed"
+```
+
+Tres cosas nunca cambian: un valor del inicio del archivo, un parámetro y el nombre de un `for`.
+
+Para llevar un valor a otra tarea, pásalo con [`needs … param=valor`](/es/reference/needs-value/). Una [`function`](/es/reference/function/) también devuelve un valor, con [`return`](/es/reference/return/).
+
+## Rutas
+
+Toda ruta parte de la carpeta principal del proyecto, también en un archivo incluido. Para ejecutar en otra carpeta, usa [`in`](/es/reference/in/).
+
+```dale fragment
+in "web" run npm test
+```
+
+## Texto y comillas
+
+El texto va entre comillas. Sin ellas, una palabra es el nombre de un valor. Un número no lleva comillas.
+
+| Escribes | Qué es |
+|---|---|
+| `"Hello, ${name}"` | Texto. `${name}` se convierte en el valor, `\n` es un salto de línea y `\"` es una comilla. |
+| `'^v[0-9]+'` | Texto tal como está, sin reemplazar nada. Úsalo para un patrón. |
+
+Las palabras de un comando no necesitan comillas. Una [opción de `param`](/es/reference/choice/), como `staging`, tampoco, en ningún lugar.
+
+## Valores con `${ }`
+
+En un comando y entre comillas dobles, escribe [`${nombre}`](/es/reference/value/). En `if`, en `for` y después de `=`, escribe solo el nombre.
+
+```dale fragment
+image = "my-app:${env}"
+if watch {
+  run docker logs ${image}
+}
+```
+
+Conserva las llaves al pasar un valor a una tarea o función, como en `needs build env=${env}`. Solo aceptan un nombre: ni cuentas ni comandos.
+
+Así también se unen textos: `"my-app:${env}-${version}"`. El `+` no une textos.
+
+## Cuentas
+
+Una cuenta solo va después de `nombre =`, con una operación por línea y un espacio a cada lado del signo:
+
+```dale fragment
+param port: number = 8080
+admin_port = port + 1
+run ./serve --port ${port} --admin-port ${admin_port}
+```
+
+- Los signos son `+`, `-`, `*`, `/`, `%` (el resto de la división) y `^` (potencia).
+- Los espacios son obligatorios, porque `port-1` es un nombre.
+- Los números son enteros, de 0 en adelante: `7 / 2` da 3. Un resultado menor que 0, o una división por 0, detiene la tarea.
+- Lo que escribe un programa es texto. Para usarlo como número, indica el tipo: `last: number = run ./last-build.sh`.
+
+## Comandos y espacios
+
+En [`run`](/es/reference/run/), un espacio separa un argumento del siguiente. Si el argumento tiene un espacio, usa comillas:
+
+```dale fragment
+run git commit --message "Fix the cart"
+```
+
+`${nombre}` es siempre un solo argumento, aunque el valor tenga espacios, comillas o `;`. Nunca se convierte en otro comando.
+
+## Listas
+
+En un comando, una lista necesita tres puntos. [`${files...}`](/es/reference/list-value/) pasa cada elemento como un argumento separado, y una lista vacía no pasa nada.
+
+```dale fragment
+files = folder "src" glob "*.ts"
+run npx prettier --check ${files...}
+```
+
+## Comentarios y líneas largas
+
+Una línea que empieza con `#` es un comentario. Una `\` al final de la línea continúa el comando en la siguiente.
+
+```dale fragment
+# The image that goes to the server
+run docker build \
+  --file web/Dockerfile \
+  --tag my-app .
+```
+
+## Los signos del shell que no existen
+
+`run` inicia un programa directamente, sin un shell. Por eso estos signos son un error en un comando, salvo entre comillas:
+
+| En el shell | En dale |
+|---|---|
+| `a && b`, `a ; b` | Un [`run`](/es/reference/run/) por línea. El segundo solo se ejecuta si el primero salió bien. |
+| `a \|\| b` | [`on error`](/es/reference/on-error/), en el bloque del comando. |
+| `a \| b` | `log = run a` y, después, [`text find`](/es/reference/text-find/) u otra palabra de `text`. |
+| `a > archivo` | [`file … write`](/es/reference/file-write/) |
+| `a >> archivo` | [`file … append`](/es/reference/file-append/) |
+| `*.ts` | [`folder … glob`](/es/reference/folder-glob/) |
+| `$(a)` | [`valor = run a`](/es/reference/run/) |
+| `$NOMBRE` | [`env NOMBRE: text`](/es/reference/env-input/) y, después, `${NOMBRE}`. |
+| `a &` | [`spawn`](/es/reference/spawn/) |
+
+Las llaves que son del programa también necesitan comillas:
+
+```dale fragment
+run docker inspect --format '{{.Id}}' my-app
+```
+
+## Antes del primer paso
+
+dale lee el archivo entero y lo revisa antes de ejecutar algo:
+
+- cómo está escrito el archivo, con cada nombre, tipo y opción;
+- los parámetros de la llamada y las variables de entorno que pide la tarea;
+- si los programas de la tarea, y de las tareas que necesita, están instalados.
+
+Si algo está mal, no se ejecuta ningún paso. Un programa que solo usa otra tarea no importa aquí: sin docker, `dale lint` se ejecuta igual.
+
+Hay una excepción. Un programa dentro de un `if` puede existir solo en un sistema, así que dale lo busca cuando la tarea llega a él:
+
+```dale fragment
+if system is macos {
+  run open coverage/index.html
+} else {
+  run xdg-open coverage/index.html
+}
+```
+
+Si el programa falta en ese momento, la tarea se detiene ahí.
+
+## macOS, Linux y Windows
+
+El mismo archivo funciona en los tres sistemas, y Windows no necesita Bash:
+
+- **Las rutas usan `/`** en todos los sistemas. dale las cambia a la forma de Windows.
+- **`run npm test` encuentra `npm.cmd`** en Windows, así que escribes solo `npm`.
+- **Ctrl-C y [`on exit`](/es/reference/on-exit/)** hacen lo mismo en los tres sistemas. dale también detiene los programas que inició.
+- **[`system`](/es/reference/system/)** dice cuál de los tres es, para un paso que solo uno de ellos necesita.
+
+Los programas que llamas corren por tu cuenta. `run grep` y `run ./deploy.sh` dependen de lo que tiene la computadora, y un Windows común no tiene `grep` ni un shell para archivos `.sh`. Las palabras [`file`](/es/reference/file-read/), [`folder`](/es/reference/folder-list/) y [`text`](/es/reference/text-find/) funcionan en los tres.
+
+## El orden de una ejecución
+
+1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Todavía no se ejecutó nada.
+2. **Las tareas que necesita.** [`needs`](/es/reference/needs/) ejecuta una, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo.
+3. **Los pasos,** de arriba hacia abajo.
+4. **La limpieza** de [`on exit`](/es/reference/on-exit/).
+
+Una tarea que otras dos necesitan se ejecuta una sola vez. Aquí, `lint` y `test` necesitan `install`:
+
+```dale fragment
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  needs install
+  run npx eslint src
+}
+
+task test {
+  needs install
+  run npm test
+}
+
+task install {
+  run npm ci
+}
+```
+
+```terminal
+$ dale check
+
+install   done   6.1s
+lint      done   0.9s
+test      done   2.1s
+check     done
+```
+
+Con valores diferentes, no es la misma tarea: `build env=staging` y `build env=production` se ejecutan las dos.
+
+## Qué detiene una tarea
+
+- **Un comando que falla,** si no tiene [`on error`](/es/reference/on-error/). Con `on error`, la tarea sigue, salvo que tenga un `fail`.
+- **Un [`fail`](/es/reference/fail/).**
+- **Un error de dale,** como un archivo que no existe o un [`check`](/es/reference/check/) al que se le acaba el tiempo.
+- **Ctrl-C.**
+- **Una tarea que necesita y que falló.** Las que ya están en marcha terminan, no empieza ninguna otra, y los pasos de esta tarea no se ejecutan.
+
+```dale fragment
+run ./notify.sh {
+  on error {
+    print "The message was not sent"
+  }
+}
+run ./deploy.sh
+```
+
+Aquí, la tarea sigue si `notify.sh` falla, y se detiene si `deploy.sh` falla. En todos los casos, el `on exit` por el que la tarea ya pasó también se ejecuta. El número que devuelve `dale` está en [códigos de salida](/es/reference/command/#códigos-de-salida).

@@ -11,6 +11,15 @@ task push-2 {
   run docker push ${registry}/my-app:latest
 }
 
+task weight {
+  total = 0
+  for name in ["site.js", "site.css"] {
+    size = file "dist/${name}" size
+    total = total + size
+  }
+  print "${total} bytes"
+}
+
 task build {
   param env: staging or production
   image = "my-app:${env}"

@@ -1,6 +1,13 @@
 ---
 title: "fail"
 description: "Interrompe a tarefa com erro e mostra a sua mensagem."
+rules:
+  - 'Quase sempre fica dentro de um `if` ou de um `on error`.'
+  - 'Os passos depois dele não rodam, mas o que está no `on exit` roda.'
+  - 'Num `on error`, é ele que interrompe a tarefa. Sem ele, a tarefa segue.'
+  - 'Numa `function`, um caminho termina em `return` ou em `fail`.'
+  - 'A tarefa sai com o código 1.'
+aliases: ["abortar", "lançar erro", "mensagem de erro", "exit 1", "throw", "raise", "die", "panic"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -154,3 +161,4 @@ exit 1
 ## Receitas que usam esta palavra
 
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)
+- [Falhar quando o código gerado está desatualizado](/pt-br/recipes/check-generated/)

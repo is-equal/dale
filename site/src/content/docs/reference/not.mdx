@@ -2,6 +2,14 @@
 title: "not"
 description: "Reverses a question, so the `if` runs when the answer is no."
 example: "words/not.dale"
+forms:
+  - if not NAME {
+  - if not A or not B {
+rules:
+  - "It goes before the name of a `yes or no` value."
+  - "`!` is an error."
+  - "To say that two values are different, use `is not`."
+aliases: ["negation", "negate", "unless", "opposite", "invert", "is false"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -145,3 +153,7 @@ To compare two values. `is not` reads better.
 ```bash
 if [ ! -f notes.txt ]; then ...; fi
 ```
+
+## Recipes that use it
+
+- [Set up the project after cloning](/recipes/setup/)

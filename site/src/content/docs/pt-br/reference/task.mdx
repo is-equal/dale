@@ -1,6 +1,12 @@
 ---
 title: "task"
 description: "Cria uma tarefa: um grupo de passos que você roda pelo nome."
+rules:
+  - "Ela é chamada pelo terminal, ou por outra tarefa com `needs`. `run` não chama uma tarefa."
+  - "O primeiro erro para a tarefa."
+  - "O nome usa letras, números, `-` e `_`, e começa por letra."
+  - "Dois nomes que só mudam na maiúscula, ou no `-` e no `_`, são um erro."
+aliases: ["alvo", "target", "Makefile", "npm scripts", "package.json", "job", "def"]
 ---
 
 import Column from '~/components/Column.astro'

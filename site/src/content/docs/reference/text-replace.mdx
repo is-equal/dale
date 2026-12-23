@@ -2,6 +2,15 @@
 title: "text replace"
 description: "Replaces every match of a word or a pattern in a text."
 example: "words/text-replace.dale"
+forms:
+  - 'NAME = text VALUE replace "OLD" with "NEW"'
+  - "NAME = text VALUE replace 'PATTERN' with \"NEW\""
+rules:
+  - 'Finding nothing is an error, and the task stops. If that is normal, ask first with `text contains`.'
+  - 'Double quotes look for the exact text. Single quotes look for a pattern, or regex.'
+  - 'It gives back a new text, which needs a name. The original does not change.'
+  - 'The file changes only with `file write`.'
+aliases: ["sed", "sed -i", "gsub", "substitute", "find and replace", "envsubst", "replaceAll", "template"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -62,7 +71,7 @@ The file has no line with this format. Nothing was written.
 
 ```dale fragment
 config = file "app.toml" read
-config = text config replace "v1" with "v2"
+text config replace "v1" with "v2"
 ```
 
 </Column>
@@ -77,14 +86,14 @@ updated = text config replace "v1" with "v2"
 </Columns>
 
 ```terminal
-tasks.dale:2:1  error: config already has a value
+tasks.dale:2:1  error: the result of text replace is not used
 
-  config = text config replace "v1" with "v2"
-  ^^^^^^
-  Cause: a value does not change after it is created
+  text config replace "v1" with "v2"
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Cause: text replace gives back a new text, and it needs a name
 ```
 
-A value does not change after you create it. Give the new text another name.
+`text replace` does not change `config`. It gives back a new text. You can give it a new name, or the same one: `config = text config replace …`.
 
 ## Replace an exact text
 
@@ -94,6 +103,7 @@ A value does not change after you create it. Give the new text another name.
 task page {
   html = file "index.html" read
   updated = text html replace "http://localhost:8080" with "https://my-app.example"
+  folder "dist" create
   file "dist/index.html" write "${updated}\n"
 }
 ```
@@ -101,13 +111,14 @@ task page {
 - **1** Defines the task `page`.
 - **2** Reads the file `"index.html"` and keeps the text in `html`.
 - **3** Replaces the address in `html` and keeps the new text in `updated`.
-- **4** Writes `updated` to the file `"dist/index.html"`.
+- **4** Creates the folder `"dist"`, if it does not exist.
+- **5** Writes `updated` to the file `"dist/index.html"`.
 
 </LineByLine>
 
 In double quotes, `text replace` looks for the exact text. In single quotes, it looks for a pattern, as in `text find`. The new text goes in as written, with only the `${ }` replaced.
 
-In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`${name}`](/reference/value/), [`file write`](/reference/file-write/).
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`${name}`](/reference/value/), [`folder create`](/reference/folder-create/), [`file write`](/reference/file-write/).
 
 ## Together with other words
 
@@ -150,3 +161,7 @@ To change a file that is big or has many rules. Use the program made for that fo
 ```bash
 sed -i.bak "s|image: my-app:.*|image: my-app:$version|" compose.yaml
 ```
+
+## Recipes that use it
+
+- [Replace a text in several files](/recipes/replace-text/)

@@ -3,10 +3,12 @@ title: "Guardar um resultado"
 description: "Você quer que a imagem tenha o número da versão, mas quem sabe esse número é outro programa."
 exercise:
   question: "Queremos guardar em `version` a saída do git. O que falta?"
-  before: "task publish {"
+  before: |-
+    task publish {
+      param env: staging or production = staging
   start: "  version = git describe --tags"
   after: |2-
-      run docker push my-app:${version}
+      run docker push my-app:${env}-${version}
     }
   hint: "Depois do =, use a mesma palavra que chama um programa nos outros passos."
   solution: "version = run git describe --tags"
@@ -14,10 +16,10 @@ exercise:
     - match: 'version ?= ?run git describe( --[\w=-]+)*'
       right: true
       output: "File      ok, 1 task"
-      explain: "Com `version =` na frente, a saída do git vira o valor. Se o git falhar, a tarefa é interrompida aqui, em vez de seguir com um nome vazio."
+      explain: "Com `version =` na frente, a saída do git vira o valor. Se o git falhar, a tarefa é interrompida aqui, em vez de publicar um nome sem a versão."
     - match: "version = git describe --tags"
       output: |-
-        tasks.dale:2:13  error: git is not a value
+        tasks.dale:3:13  error: git is not a value
 
             version = git describe --tags
                       ^^^
@@ -25,7 +27,7 @@ exercise:
       explain: "A dale procurou um valor chamado `git`."
     - match: 'version ?= ?"?\$\(.*\)"?'
       output: |-
-        tasks.dale:2:13  error: $( ) is not part of the language
+        tasks.dale:3:13  error: $( ) is not part of the language
           Cause: there is no shell here, and run calls the program
       explain: "É assim no Bash. Aqui, quem chama um programa é sempre `run`."
     - match: 'version ?= ?"?`.*`"?'
@@ -40,7 +42,7 @@ exercise:
       explain: "O `run` está no lugar certo. Mas este comando não dá o nome da versão, como o `git describe` dá."
     - match: "run git describe --tags"
       output: |-
-        tasks.dale:3:26  error: version does not exist
+        tasks.dale:4:33  error: version does not exist
           Cause: no line gives it a value
       explain: "O git roda e a saída aparece na tela, mas ninguém guarda. Falta dar um nome a ela."
 ---
@@ -61,8 +63,8 @@ task publish {
   param env: staging or production = staging
   needs build env=${env}
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${version}
-  run docker push my-app:${version}
+  run docker tag my-app:${env} my-app:${env}-${version}
+  run docker push my-app:${env}-${version}
 }
 ```
 
@@ -77,7 +79,7 @@ task publish {
 
 ## O que acontece
 
-`version = run` chama o git e guarda a saída dele em `version`. A saída é o texto que o programa escreveu. `docker tag` dá à imagem um segundo nome, com a versão. Se o git falha, a tarefa é interrompida ali, em vez de seguir com um nome vazio. Aqui aparece só `publish`; `test` e `build` continuam no arquivo.
+`version = run` chama o git e guarda a saída dele em `version`. A saída é o texto que o programa escreveu. `docker tag` dá à imagem um segundo nome, com o destino e a versão, como `my-app:staging-v1.2.0`. Se o git falha, a tarefa é interrompida ali, em vez de publicar um nome sem a versão. Aqui aparece só `publish`; `test` e `build` continuam no arquivo.
 
 ```terminal
 $ dale publish
@@ -90,3 +92,5 @@ publish env=staging   done   3.4s
 As três tarefas terminaram bem, na ordem certa.
 
 <Exercise {...frontmatter.exercise} />
+
+Palavra nova: [`=`](/pt-br/reference/equals/).

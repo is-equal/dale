@@ -2,6 +2,14 @@
 title: "folder exists"
 description: "Checks whether a folder exists and answers yes or no."
 example: "words/folder-exists.dale"
+forms:
+  - 'NAME = folder "PATH" exists'
+rules:
+  - 'It does not go inside an `if`. Give the answer a name first.'
+  - 'A file with that name does not count. For a file, use `file exists`.'
+  - 'Use it before `folder list` and `folder glob`, because a missing folder is an error for both.'
+  - 'The path starts from the project folder.'
+aliases: ["test -d", "[ -d ]", "isdir", "existsSync", "directory exists", "missing folder"]
 ---
 
 import Column from '~/components/Column.astro'

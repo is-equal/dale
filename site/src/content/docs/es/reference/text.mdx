@@ -1,6 +1,11 @@
 ---
 title: "text"
 description: "Crea un parámetro que acepta cualquier texto, incluso un número."
+rules:
+  - "Sin un valor por defecto, el parámetro es obligatorio."
+  - 'Para que sea opcional, usa `= ""`.'
+  - "En la terminal, un valor con espacios necesita comillas. En el archivo, el valor por defecto siempre las necesita."
+aliases: ["string", "str", "cadena", "texto libre", "texto opcional", "free text"]
 ---
 
 import Column from '~/components/Column.astro'

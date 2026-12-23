@@ -50,15 +50,24 @@ export const wordGroups = [
   ]),
   group('Keep results', 'Guardar resultados', 'Guardar resultados', [
     'reference/equals',
+    'reference/math',
+    'reference/number-value',
     'reference/add',
+    'reference/list-item',
+    'reference/list-join',
     'reference/root',
+    'reference/system',
     'reference/contains',
     'reference/text-lines',
+    'reference/text-split',
     'reference/text-find',
     'reference/text-extract',
     'reference/text-replace',
     'reference/text-upper',
     'reference/text-lower',
+    'reference/text-trim',
+    'reference/text-pad',
+    'reference/text-floor',
     'reference/now',
   ]),
   group('Handle failures', 'Lidar com falhas', 'Manejar fallas', [
@@ -91,30 +100,50 @@ export const wordGroups = [
   ]),
 ]
 
-export const recipes = [
-  'recipes/test',
-  'recipes/choose-target',
-  'recipes/build-first',
-  'recipes/git-version',
-  'recipes/clean-up',
-  'recipes/start-servers',
-  'recipes/for-each-app',
-  'recipes/build-changed',
-  'recipes/pass-options',
-  'recipes/delete-files',
-  'recipes/check-before',
-  'recipes/keep-history',
-  'recipes/reuse-steps',
-  'recipes/split-file',
-  'recipes/build-options',
+export const recipeGroups = [
+  group('Start the project', 'Começar o projeto', 'Empezar el proyecto', [
+    'recipes/setup',
+    'recipes/each-system',
+    'recipes/start-servers',
+  ]),
+  group('Test and check', 'Testar e verificar', 'Probar y revisar', [
+    'recipes/test',
+    'recipes/pass-options',
+    'recipes/clean-up',
+    'recipes/check-generated',
+  ]),
+  group('Build and package', 'Fazer o build e empacotar', 'Construir y empaquetar', [
+    'recipes/for-each-app',
+    'recipes/build-changed',
+    'recipes/git-version',
+    'recipes/package-version',
+    'recipes/package-release',
+  ]),
+  group('Publish', 'Publicar', 'Publicar', [
+    'recipes/check-before',
+    'recipes/build-first',
+    'recipes/choose-target',
+    'recipes/secret',
+    'recipes/deploy-server',
+    'recipes/keep-history',
+  ]),
+  group('Keep the project tidy', 'Manter o projeto em ordem', 'Mantener el proyecto en orden', [
+    'recipes/reuse-steps',
+    'recipes/split-file',
+    'recipes/build-options',
+    'recipes/replace-text',
+    'recipes/delete-files',
+  ]),
 ]
 
 const steps = Array.from({ length: 8 }, (_, index) => `learn/${index + 1}`)
 
+const guides = ['reference/command', 'reference/rules', 'reference/cheat-sheet']
+
 export const sidebar = [
   group('Learn', 'Aprender', 'Aprender', steps),
-  group('Reference', 'Referência', 'Referencia', ['reference', 'built-in-values', 'colors', ...wordGroups]),
-  group('Recipes', 'Receitas', 'Recetas', ['recipes', ...recipes]),
+  group('Reference', 'Referência', 'Referencia', ['reference', ...guides, 'built-in-values', 'colors', ...wordGroups]),
+  group('Recipes', 'Receitas', 'Recetas', ['recipes', ...recipeGroups]),
   'from-bash-or-make',
   'compare',
   'ai',

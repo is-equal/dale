@@ -1,0 +1,24 @@
+# Splits a text into a list, at each separator, such as a comma.
+
+task deploy {
+  env APPS: text
+  apps = text APPS split ","
+  for app in apps {
+    run ./deploy.sh ${app}
+  }
+}
+
+task image {
+  param version: text
+  parts = text version split "."
+  major = list parts item 1
+  run docker build --tag my-app:${version} --tag my-app:${major} .
+}
+
+task test {
+  env APPS: text = "site,admin"
+  apps = text APPS split ","
+  names = list apps join " and "
+  print "Testing ${names}"
+  run npx jest ${apps...}
+}

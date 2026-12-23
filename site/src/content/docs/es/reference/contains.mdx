@@ -1,6 +1,13 @@
 ---
 title: "text contains"
 description: "Revisa si un texto contiene una palabra o una parte de un texto."
+rules:
+  - 'No va dentro de un `if`. Ponle antes un nombre a la respuesta.'
+  - 'Busca en un valor, y no en un archivo. Lee antes el archivo con `file read`.'
+  - 'Las mayúsculas y las minúsculas son diferentes.'
+  - 'También encuentra el texto dentro de otra palabra: `all` está en `small`.'
+  - 'No encontrar nada es la respuesta no, y no un error.'
+aliases: ["incluye", "buscar texto", "grep", "grep -q", "includes", "indexOf", "substring"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -151,3 +158,4 @@ if grep -q TODO notes.txt; then ...; fi
 ## Recetas que usan esta palabra
 
 - [Detenerse cuando algo no está listo](/es/recipes/check-before/)
+- [Cambiar un texto en varios archivos](/es/recipes/replace-text/)

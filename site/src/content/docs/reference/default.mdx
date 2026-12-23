@@ -2,6 +2,16 @@
 title: "param … = value"
 description: "Sets the default value of a parameter, used when the person does not give one."
 example: "words/param-default.dale"
+forms:
+  - "param NAME: number = 2"
+  - 'param NAME: text = "TEXT"'
+  - 'env NAME: text = "TEXT"'
+rules:
+  - "The default comes after the type. Without a type, it is an error."
+  - "With a default, the parameter is optional."
+  - 'For an optional text, use `= ""`. For an optional list, use `= []`.'
+  - "Text goes in quotes. A choice, a number, `yes` and `no` do not."
+aliases: ["optional parameter", "optional argument", "fallback", "${1:-default}", "?="]
 ---
 
 import Column from '~/components/Column.astro'
@@ -41,13 +51,13 @@ pack   done
 <Column title="When it fails">
 
 ```terminal
-$ dale pack --copiess=1
+$ dale pack --copies=two
 
-error: pack has no param --copiess
-  did you mean: --copies
+error: "two" is not a value of param --copies
+  Cause: copies accepts a whole number
 ```
 
-The name of the parameter is wrong. dale shows the closest one.
+The default is only for a missing value. With a wrong value, nothing runs.
 
 </Column>
 </Columns>

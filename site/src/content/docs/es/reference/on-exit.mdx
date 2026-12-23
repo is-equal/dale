@@ -1,6 +1,12 @@
 ---
 title: "on exit"
 description: "Hace la limpieza cuando la tarea termina: con éxito, con error o por Ctrl-C."
+rules:
+  - 'Solo cubre los pasos que están debajo, así que ponlo antes de ellos.'
+  - 'Al menos un paso tiene que ir después.'
+  - 'No cambia el resultado de la tarea. La excepción: si todo salió bien y la limpieza falla, la tarea falla.'
+  - 'Dentro de él, `exit_code` dice cómo terminó la tarea.'
+aliases: ["al salir", "limpiar al final", "trap", "finally", "defer", "cleanup", "teardown", "atexit"]
 ---
 
 import Column from '~/components/Column.astro'

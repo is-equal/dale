@@ -1,0 +1,121 @@
+---
+title: "Hoja de referencia"
+description: "El lenguaje entero en una página: un archivo de ejemplo, todas las palabras, los símbolos y las opciones del comando."
+aliases: ["cheat sheet", "cheatsheet", "consulta rápida", "guía rápida", "resumen", "todas las palabras", "imprimir"]
+---
+
+import LineByLine from '~/components/LineByLine.astro'
+import WordForms from '~/components/WordForms.astro'
+
+## Un archivo con las palabras más comunes
+
+<LineByLine>
+
+```dale fragment
+include "tasks/docker.dale"
+
+registry = "registry.example"
+
+task test {
+  help "Checks the code"
+  files = folder "src" glob "*.ts"
+  run npx eslint ${files...}
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  check curl --fail localhost:8080 {
+    timeout 1m
+  }
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test
+  }
+}
+
+task publish {
+  param target: staging or production = staging
+  env DEPLOY_TOKEN: text
+  needs test
+  confirm "Updates the live site"
+  version = run git describe --tags
+  image = "${registry}/my-app:${target}-${version}"
+  run docker build --tag ${image} .
+  run docker push ${image} {
+    on error {
+      fail "Sign in first: docker login"
+    }
+  }
+  if target is production {
+    file "releases.log" append "${version}\n"
+  }
+  run ./deploy.sh ${image}
+}
+```
+
+- **1** Trae las tareas de otro archivo.
+- **3** Un valor que existe en todas las tareas.
+- **5** Define la tarea `test`. La ejecutas con `dale test`.
+- **6** La descripción que aparece en `dale --help`.
+- **7** Encuentra los archivos y guarda la lista en `files`.
+- **8** Llama a un programa, con un argumento por archivo.
+- **9** De aquí en adelante, cuando la tarea termine, de cualquier forma:
+- **10** Llama a `docker` para limpiar.
+- **12** Llama a `docker` para iniciar los programas.
+- **13** Repite `curl` hasta que salga bien:
+- **14** Se rinde después de 1 minuto, y la tarea se detiene.
+- **16** Para cada `app` de la lista:
+- **17** Llama a `npm` en la carpeta de esa app.
+- **21** Define la tarea `publish`.
+- **22** Un parámetro: `dale publish --target=production`.
+- **23** Lee una variable de entorno. Es obligatoria.
+- **24** Antes, ejecuta la tarea `test`.
+- **25** Pregunta a una persona antes de ejecutar algo.
+- **26** Guarda la salida de un programa en `version`.
+- **27** Arma un texto con otros valores.
+- **28** Pasa el valor como un solo argumento.
+- **29** Llama a `docker` para enviar la imagen, con un bloque:
+- **30** Si falla:
+- **31** Detiene la tarea con este mensaje.
+- **34** Si la persona eligió `production`:
+- **35** Agrega una línea al final del archivo.
+- **37** Llama a `deploy.sh`, que también recibe `DEPLOY_TOKEN`.
+
+</LineByLine>
+
+## Todas las palabras
+
+<WordForms />
+
+## Símbolos
+
+| Símbolo | Qué es |
+|---|---|
+| `"text"` | Texto, con `${nombre}`, `\n` y `\"`. |
+| `'pattern'` | Texto tal como está, para un patrón. |
+| `${nombre}` | Un valor, en un comando o entre comillas dobles. |
+| `${lista...}` | Cada elemento de una lista como un argumento separado. |
+| `["a", "b"]` | Una lista. `[]` es una lista vacía. |
+| `{ }` | Un bloque de pasos, o los detalles de un comando. |
+| `nombre = valor` | Le pone nombre a un valor. |
+| `+` `-` `*` `/` `%` `^` | Una cuenta entre dos números enteros, después de `nombre =`. `%` es el resto de la división, y `^` es potencia. |
+| `nombre: tipo` | El tipo de un parámetro o de una variable de entorno. |
+| `# comentario` | Una línea que dale ignora. |
+| `\` | Al final de la línea, continúa el comando en la siguiente. |
+| `--` | Lo que sigue va a `args`. |
+
+En un comando, `|`, `>`, `&&` y un `*` sin comillas [no existen](/es/reference/rules/#los-signos-del-shell-que-no-existen).
+
+## El comando
+
+Las dos primeras opciones van solas, como en `dale --help`. Las otras van después de una tarea, como en `dale publish --dry-run`.
+
+| Opción | Qué hace |
+|---|---|
+| `--help` | Muestra la lista de tareas. |
+| `--check` | Revisa el archivo y la computadora. |
+| `--nombre=valor` | Le da un valor a un parámetro de la tarea. |
+| `--dry-run` | Muestra qué haría la tarea. |
+| `--confirm=TAREA` | Responde a `confirm` sin una persona. |
+| `-- PALABRAS` | Pasa lo que sigue a `--` a un programa. |
+
+Códigos de salida: 0 es éxito, 1 es un `fail`, 2 es un error de dale y 130 es Ctrl-C. Si un programa detuvo la tarea, es el código de ese programa. Mira [el comando dale](/es/reference/command/).

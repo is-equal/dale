@@ -1,0 +1,67 @@
+---
+title: "Baixar o arquivo certo para cada sistema"
+description: "A equipe usa macOS, Linux e Windows, e a ferramenta tem um arquivo para cada um."
+aliases: ["macOS", "Linux", "Windows", "uname", "sistema operacional", "curl", "instalar uma ferramenta"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `curl`. O macOS e o Windows já vêm com ele.
+
+<LineByLine>
+
+```dale
+task install-tool {
+  help "Downloads the tool to the folder bin"
+  ending = ".exe" if system is windows else ""
+  folder "bin" create
+  run curl --fail --location --output bin/tool${ending} https://downloads.example/tool-${system}${ending}
+  if system is not windows {
+    run chmod +x bin/tool
+  }
+}
+```
+
+- **1** Define a tarefa `install-tool`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** No Windows, `ending` vale `".exe"`. Nos outros, fica vazio.
+- **4** Cria a pasta `"bin"`, se não existir.
+- **5** Chama `curl` para baixar o arquivo deste sistema.
+- **6** Se o sistema não for Windows:
+- **7** Chama `chmod` para o arquivo poder rodar como programa.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`valor if … else`](/pt-br/reference/if-else/), [`system`](/pt-br/reference/system/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`folder create`](/pt-br/reference/folder-create/), [`${nome}`](/pt-br/reference/value/).
+
+Num Mac, o endereço termina em `tool-macos`. No Windows, em `tool-windows.exe`. Se o autor usa outros nomes, escolha cada um com um `if`. `--location` segue o endereço se o arquivo mudou de lugar. Sem `--fail`, o curl salva a página de erro como se fosse a ferramenta.
+
+Esta tarefa não confere o arquivo que baixa. Se o autor da ferramenta publica uma soma de verificação, compare antes de usar o arquivo.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale install-tool
+
+install-tool   done
+```
+
+`done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale install-tool
+
+curl: (22) The requested URL returned error: 404
+tasks.dale:5:3  error: curl failed with exit code 22
+```
+
+O arquivo não existe nesse endereço. A primeira linha é do curl. A tarefa parou antes do `chmod`.
+
+</Column>
+</Columns>

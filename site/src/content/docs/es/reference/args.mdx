@@ -1,6 +1,12 @@
 ---
 title: "args"
 description: "Guarda todo lo que la persona escribe después de `--` en la terminal."
+rules:
+  - "Existe siempre, sin `param`. El nombre está reservado."
+  - "Si la tarea no usa `args`, cualquier cosa después de `--` es un error."
+  - "En una función, es lo que va después de `--` en el `run` que la llamó."
+  - "dale no comprueba esos valores."
+aliases: ["$*", "argv", "rest", "varargs", "argumentos adicionales", "pasar argumentos", "extra arguments", "pass-through"]
 ---
 
 import Column from '~/components/Column.astro'

@@ -1,0 +1,121 @@
+---
+title: "Cheat sheet"
+description: "The whole language on one page: an example file, every word, the symbols and the options of the command."
+aliases: ["cheatsheet", "quick reference", "summary", "all words"]
+---
+
+import LineByLine from '~/components/LineByLine.astro'
+import WordForms from '~/components/WordForms.astro'
+
+## A file with the most common words
+
+<LineByLine>
+
+```dale fragment
+include "tasks/docker.dale"
+
+registry = "registry.example"
+
+task test {
+  help "Checks the code"
+  files = folder "src" glob "*.ts"
+  run npx eslint ${files...}
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  check curl --fail localhost:8080 {
+    timeout 1m
+  }
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test
+  }
+}
+
+task publish {
+  param target: staging or production = staging
+  env DEPLOY_TOKEN: text
+  needs test
+  confirm "Updates the live site"
+  version = run git describe --tags
+  image = "${registry}/my-app:${target}-${version}"
+  run docker build --tag ${image} .
+  run docker push ${image} {
+    on error {
+      fail "Sign in first: docker login"
+    }
+  }
+  if target is production {
+    file "releases.log" append "${version}\n"
+  }
+  run ./deploy.sh ${image}
+}
+```
+
+- **1** Brings in the tasks from another file.
+- **3** A value that exists in every task.
+- **5** Defines the task `test`. You run it with `dale test`.
+- **6** The description shown in `dale --help`.
+- **7** Finds the files and keeps the list in `files`.
+- **8** Calls a program, with one argument per file.
+- **9** From here on, when the task exits, in any way:
+- **10** Calls `docker` to clean up.
+- **12** Calls `docker` to start the programs.
+- **13** Repeats `curl` until it works:
+- **14** Gives up after 1 minute, and the task stops.
+- **16** For each `app` in the list:
+- **17** Calls `npm` in the folder of that app.
+- **21** Defines the task `publish`.
+- **22** A parameter: `dale publish --target=production`.
+- **23** Reads an environment variable. Required.
+- **24** First, runs the task `test`.
+- **25** Asks a person before anything runs.
+- **26** Keeps the output of a program in `version`.
+- **27** Puts a text together with other values.
+- **28** Passes the value as one argument.
+- **29** Calls `docker` to push the image, with a block:
+- **30** If it fails:
+- **31** Stops the task with this message.
+- **34** If the person chose `production`:
+- **35** Adds a line to the end of the file.
+- **37** Calls `deploy.sh`, which also gets `DEPLOY_TOKEN`.
+
+</LineByLine>
+
+## Every word
+
+<WordForms />
+
+## Symbols
+
+| Symbol | What it is |
+|---|---|
+| `"text"` | Text, with `${name}`, `\n` and `\"`. |
+| `'pattern'` | Text exactly as written, for a pattern. |
+| `${name}` | A value, in a command or in double quotes. |
+| `${list...}` | Each item of a list as a separate argument. |
+| `["a", "b"]` | A list. `[]` is an empty one. |
+| `{ }` | A block of steps, or the details of a command. |
+| `name = value` | Gives a name to a value. |
+| `+` `-` `*` `/` `%` `^` | Math between two whole numbers, after `name =`. `%` is the rest of a division, and `^` is power. |
+| `name: type` | The type of a parameter or of an environment variable. |
+| `# comment` | A line that dale skips. |
+| `\` | At the end of a line, continues the command on the next one. |
+| `--` | What comes after it goes to `args`. |
+
+In a command, `|`, `>`, `&&` and a `*` without quotes [do not exist](/reference/rules/#the-shell-signs-that-do-not-exist).
+
+## The command
+
+The first two options go alone, as in `dale --help`. The others go after a task, as in `dale publish --dry-run`.
+
+| Option | What it does |
+|---|---|
+| `--help` | Lists the tasks. |
+| `--check` | Checks the file and the computer. |
+| `--name=value` | Gives a value to a parameter of the task. |
+| `--dry-run` | Shows what the task would do. |
+| `--confirm=TASK` | Answers `confirm` without a person. |
+| `-- WORDS` | Passes the words after `--` on to a program. |
+
+Exit codes: 0 is success, 1 is a `fail`, 2 is an error of dale itself and 130 is Ctrl-C. If a program stopped the task, it is the code of that program. See [the dale command](/reference/command/).

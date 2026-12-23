@@ -1,6 +1,13 @@
 ---
 title: "="
 description: "Dá nome a um valor, para uma tarefa ou para o arquivo inteiro."
+rules:
+  - 'Dentro de uma tarefa, o valor é só dela. No topo do arquivo, ele vale em todas as tarefas.'
+  - 'Os valores do topo ficam depois do `include` e antes das tarefas.'
+  - 'Uma tarefa não pode criar um valor com um nome que já está no topo.'
+  - 'Texto vai entre aspas. Sem elas, é o nome de outro valor.'
+  - 'Uma tarefa pode mudar um valor que ela criou, mas o tipo continua o mesmo.'
+aliases: ["variável", "atribuir", "constante", "variable", "let", "const", "var", "declare"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -100,6 +107,49 @@ task push {
 Fora das tarefas, o valor vale para todas. Ele fica no topo do arquivo, e a ordem é sempre esta: `include`, depois os valores, e por último as tarefas.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+## Mudar um valor
+
+<LineByLine>
+
+```dale
+task weight {
+  total = 0
+  for name in ["site.js", "site.css"] {
+    size = file "dist/${name}" size
+    total = total + size
+  }
+  print "${total} bytes"
+}
+```
+
+- **1** Define a tarefa `weight`.
+- **2** `total` passa a valer `0`.
+- **3** Para cada `name` de `["site.js", "site.css"]`:
+- **4** Guarda em `size` o tamanho do arquivo `"dist/${name}"`, em bytes.
+- **5** Soma `size` a `total`.
+- **7** Mostra este texto na tela.
+
+</LineByLine>
+
+Se o nome já tem um valor na tarefa, `=` muda esse valor. A mudança feita dentro de um `for` ou de um `if` continua valendo depois do bloco. Um valor do topo do arquivo, um parâmetro e o nome de um `for` nunca mudam.
+
+O valor novo precisa ter o mesmo tipo:
+
+```dale fragment
+total = 0
+total = "none"
+```
+
+```terminal
+tasks.dale:2:9  error: total is a number, not text
+
+  total = "none"
+          ^^^^^^
+  Cause: a value keeps its type when it changes
+```
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference/for/), [`file size`](/pt-br/reference/file-size/), [`print`](/pt-br/reference/print/), [`${nome}`](/pt-br/reference/value/).
 
 ## Junto com outras palavras
 

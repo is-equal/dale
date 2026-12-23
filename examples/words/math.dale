@@ -1,0 +1,23 @@
+# Calculates with two whole numbers, for example the next build number.
+
+task plan {
+  param tests: number
+  param machines: number
+  each = tests / machines
+  print "${each} tests on each machine"
+}
+
+task start {
+  param port: number = 8080
+  admin_port = port + 1
+  run docker run --publish ${port}:8080 --publish ${admin_port}:8081 my-app
+}
+
+task test {
+  cores: number = run getconf _NPROCESSORS_ONLN
+  half = cores / 2
+  if half is 0 {
+    half = 1
+  }
+  run npx jest --maxWorkers=${half}
+}

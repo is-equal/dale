@@ -1,6 +1,12 @@
 ---
 title: "list of"
 description: "Cria um parâmetro que aceita vários valores do mesmo tipo."
+rules:
+  - "Sem um valor padrão, a lista precisa de pelo menos um item."
+  - "Para aceitar uma lista vazia, use `= []`."
+  - "Diga o tipo dos itens, como em `list of text`."
+  - "No terminal, repita o parâmetro: `--names=Ana --names=Bo`."
+aliases: ["array", "vetor", "múltiplos valores", "parâmetro repetido", "multiple values", "string[]"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -44,13 +50,13 @@ greet   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale greet --namess=1
+$ dale lint
 
-error: greet has no param --namess
-  did you mean: --names
+error: lint needs the param --files
+  Cause: files has no default
 ```
 
-O nome do parâmetro está errado. A dale mostra o mais parecido.
+Esta é a tarefa `lint`, mais abaixo. Uma lista sem valor padrão precisa de pelo menos um item.
 
 </Column>
 </Columns>
@@ -127,7 +133,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-`text` guarda um valor. `list of` guarda vários.
+`text` guarda um valor. `list of` guarda vários. Para pegar um deles, use [`list … item`](/pt-br/reference/list-item/).
 
 ## Quando não usar
 

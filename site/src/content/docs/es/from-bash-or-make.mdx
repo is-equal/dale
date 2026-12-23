@@ -92,6 +92,21 @@ La tarea declara lo que lee del entorno. [`env NOMBRE: tipo`](/es/reference/env-
 <Equal>
 
 ```bash
+echo "${TAG:-latest}"
+```
+
+```dale fragment
+env TAG: text = "latest"
+print TAG
+```
+
+El valor por defecto también reemplaza una variable vacía, como `:-`. [`env NOMBRE: tipo`](/es/reference/env-input/)
+
+</Equal>
+
+<Equal>
+
+```bash
 export PORT=3000
 ```
 
@@ -304,6 +319,121 @@ name = text app upper
 ```
 
 Para minúsculas, usa `text lower`. [`text upper`](/es/reference/text-upper/)
+
+</Equal>
+
+<Equal>
+
+```bash
+next=$((a + 1))
+```
+
+```dale fragment
+next = a + 1
+```
+
+Los signos son `+ - * / % ^`, y la potencia es `^`, no `**`. Cada línea tiene un solo signo. [`+ - * / % ^`](/es/reference/math/)
+
+</Equal>
+
+<Equal>
+
+```bash
+last="$(./last-build.sh)"
+next=$((10#$last + 1))
+```
+
+```dale fragment
+last: number = run ./last-build.sh
+next = last + 1
+```
+
+Si el texto no es un número entero, la tarea se detiene. `0042` es 42, nunca octal. [`nombre: number =`](/es/reference/number-value/)
+
+</Equal>
+
+<Equal>
+
+```bash
+whole="${load%%.*}"
+```
+
+```dale fragment
+whole = text load floor
+```
+
+Descarta los decimales y da un número. [`text floor`](/es/reference/text-floor/)
+
+</Equal>
+
+<Equal>
+
+```bash
+printf -v tag '%04d' "$build"
+```
+
+```dale fragment
+tag = text build pad left 4 with "0"
+```
+
+También completa a la derecha, para columnas. [`text pad`](/es/reference/text-pad/)
+
+</Equal>
+
+<Equal>
+
+```bash
+read -r app <<<"$part"
+```
+
+```dale fragment
+app = text part trim
+```
+
+Quita los espacios y los saltos de línea de los dos lados. [`text trim`](/es/reference/text-trim/)
+
+</Equal>
+
+<Equal>
+
+```bash
+IFS=, read -ra apps <<<"$APPS"
+```
+
+```dale fragment
+apps = text APPS split ","
+```
+
+El separador puede tener más de un carácter. [`text split`](/es/reference/text-split/)
+
+</Equal>
+
+<Equal>
+
+```bash
+major="$(cut -d. -f1 <<<"$version")"
+```
+
+```dale fragment
+parts = text version split "."
+major = list parts item 1
+```
+
+Los dos cuentan desde 1. Una posición que no existe es un error. [`list … item`](/es/reference/list-item/)
+
+</Equal>
+
+<Equal>
+
+```bash
+printf '%s\n' "${apps[@]}" | paste -sd , -
+```
+
+```dale fragment
+names = list apps join ","
+```
+
+Para unir dos textos, escribe los dos dentro de las mismas comillas. [`list … join`](/es/reference/list-join/)
 
 </Equal>
 
@@ -523,11 +653,11 @@ Si el archivo no existe, no pasa nada. [`file delete`](/es/reference/file-delete
 
 </Equal>
 
-¿Usas just, Task o scripts de npm? Mira [la comparación](/es/compare/).
+¿Usas just, Task o zx? Mira [la comparación](/es/compare/).
 
 ## Lo que todavía no tiene equivalente
 
-- Operaciones aritméticas
+- Cuentas con decimales
 - Ordenar y contar líneas, como sort y wc
 - Aceptar solo un código de salida específico, y no cualquier falla
 - Reconstruir solo lo que cambió, como hace Make con las fechas. Si el proyecto usa git, [esta receta](/es/recipes/build-changed/) hace una parte

@@ -2,6 +2,17 @@
 title: "on exit"
 description: "Cleans up when the task exits: on success, on error or on Ctrl-C."
 example: "words/on-exit.dale"
+forms:
+  - |-
+    on exit {
+      …
+    }
+rules:
+  - 'It covers only the steps below it, so put it before them.'
+  - 'At least one step has to come after it.'
+  - 'It does not change the result of the task. The exception: if everything went well and the cleanup fails, the task fails.'
+  - 'Inside it, `exit_code` says how the task ended.'
+aliases: ["trap", "finally", "defer", "atexit", "teardown", "cleanup", "ensure", "always run"]
 ---
 
 import Column from '~/components/Column.astro'

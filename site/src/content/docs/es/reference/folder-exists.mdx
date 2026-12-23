@@ -1,6 +1,12 @@
 ---
 title: "folder exists"
 description: "Revisa si una carpeta existe y responde sí o no."
+rules:
+  - 'No va dentro de un `if`. Ponle antes un nombre a la respuesta.'
+  - 'Un archivo con ese nombre no cuenta. Para un archivo, usa `file exists`.'
+  - 'Úsala antes de `folder list` y `folder glob`, porque una carpeta que falta es un error para las dos.'
+  - 'La ruta parte de la carpeta del proyecto.'
+aliases: ["directorio existe", "carpeta no encontrada", "test -d", "[ -d ]", "isdir", "existsSync"]
 ---
 
 import Column from '~/components/Column.astro'

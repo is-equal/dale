@@ -2,6 +2,15 @@
 title: "file append"
 description: "Adds text to the end of a file and keeps what was already there."
 example: "words/file-append.dale"
+forms:
+  - 'file "PATH" append "TEXT\n"'
+  - 'file "PATH" append VALUE'
+rules:
+  - 'If the file does not exist, dale creates it.'
+  - 'The folder must exist. If it may be missing, use `folder create` first.'
+  - 'It does not add a line break. Put `\n` at the end of the text.'
+  - 'There is no `>>`. Use `file append` in its place.'
+aliases: [">>", "tee -a", "echo >>", "appendFile", "add a line", "write to a log", "redirect"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -44,10 +53,11 @@ publish   done   3.2s
 ```terminal
 $ dale publish
 
-tasks.dale:3:3  error: docker failed with exit code 1
+tasks.dale:4:3  error: the folder logs does not exist
+  Cause: file append does not create folders
 ```
 
-The program `docker` failed, and the task stopped there. The program's output says why.
+Here the task writes to `"logs/history.log"`, and there is no folder `logs`. Create it first: `folder "logs" create`.
 
 </Column>
 </Columns>

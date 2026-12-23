@@ -1,6 +1,13 @@
 ---
 title: "folder delete"
 description: "Borra una carpeta con todo lo que tiene dentro, pero nunca una ruta vacía."
+rules:
+  - 'La tarea necesita `confirm` si la ruta usa un parámetro o un valor que solo se conoce al ejecutar.'
+  - 'Un valor no puede salir de la parte fija de la ruta. En `"backups/${month}"`, dale solo borra lo que está dentro de `backups/`, y nunca la propia `backups`.'
+  - 'Si la ruta no tiene parte fija, el límite es la carpeta del proyecto.'
+  - 'dale siempre rechaza la carpeta del proyecto y tu carpeta personal.'
+  - 'Si la carpeta no existe, no es un error.'
+aliases: ["eliminar carpeta", "quitar directorio", "rm -rf", "rm -r", "rmdir", "rimraf", "rmtree", "path traversal"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -37,13 +44,13 @@ clean   done
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale clea
+$ dale clean --month=../keys
 
-error: the task clea does not exist
-  did you mean: clean
+tasks.dale:4:10  error: this path is outside backups/
+  Cause: backups/${month} can delete only what is inside backups/
 ```
 
-El nombre de la tarea está mal. dale muestra el más parecido.
+Aquí la tarea tiene un parámetro, `month`, y borra `"backups/${month}"`. El valor saldría de `backups/`, así que dale no preguntó y no borró nada.
 
 </Column>
 </Columns>

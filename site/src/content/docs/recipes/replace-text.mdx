@@ -1,0 +1,76 @@
+---
+title: "Replace a text in several files"
+description: "I want to change an address in every page of the docs."
+example: "recipes/replace-text.dale"
+aliases: ["sed", "find and replace", "search and replace", "rename", "many files"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task replace-address {
+  help "Changes an address in every page of the docs"
+  param old: text
+  param new: text
+  pages = folder "docs" glob "**/*.md"
+  for page in pages {
+    content = file page read
+    has_old = text content contains "${old}"
+    if has_old {
+      updated = text content replace "${old}" with "${new}"
+      file page write "${updated}\n"
+      print "Changed ${page}"
+    }
+  }
+}
+```
+
+- **1** Defines the task `replace-address`.
+- **2** The description shown in the list of tasks.
+- **3** Parameter `old`: text. Required.
+- **4** Parameter `new`: text. Required.
+- **5** Keeps the names in the folder `"docs"` that match `"**/*.md"` in `pages`.
+- **6** For each `page` in `pages`:
+- **7** Reads the file `page` and keeps the text in `content`.
+- **8** Keeps in `has_old` whether `content` has the old address: yes or no.
+- **9** If the answer is yes:
+- **10** Replaces the address and keeps the new text in `updated`.
+- **11** Writes `updated` to the file `page`.
+- **12** Shows this text on the screen.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`text`](/reference/text/), [`folder glob`](/reference/folder-glob/), [`for … in`](/reference/for/), [`file read`](/reference/file-read/), [`text contains`](/reference/contains/), [`if`](/reference/if/), [`text replace`](/reference/text-replace/), [`file write`](/reference/file-write/), [`print`](/reference/print/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
+
+`contains` comes first because `text replace` stops the task when it finds nothing. If your project uses git, commit your work before you run this task. Then git shows what changed and can undo it.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale replace-address --old=http://my-app.example --new=https://my-app.example
+
+Changed docs/install.md
+replace-address old=http://my-app.example new=https://my-app.example   done
+```
+
+Only one page had the old address.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale replace-address --old=http://my-app.example
+
+error: replace-address needs the param --new
+  Cause: new has no default
+```
+
+`new` was not given. Nothing ran.
+
+</Column>
+</Columns>

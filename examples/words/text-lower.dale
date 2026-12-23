@@ -16,7 +16,7 @@ task check-notes {
 }
 
 task package-name {
-  system = run uname
-  small = text system lower
+  branch = run git branch --show-current
+  small = text branch lower
   print "my-app-${small}"
 }

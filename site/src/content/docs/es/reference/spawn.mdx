@@ -1,6 +1,13 @@
 ---
 title: "spawn"
 description: "Inicia varios programas juntos y los mantiene en ejecución hasta que los detengas."
+rules:
+  - "Cada línea del bloque inicia un programa con `run`."
+  - "La tarea espera en el bloque hasta Ctrl-C."
+  - "Si un programa termina, incluso sin error, los otros se detienen y la tarea falla."
+  - "`name` es opcional. Sin él, dale muestra el nombre del programa."
+  - "Ningún programa recibe lo que escribes."
+aliases: ["segundo plano", "servidor de desarrollo", "background", "daemon", "nohup", "concurrently", "Procfile", "&"]
 ---
 
 import Column from '~/components/Column.astro'

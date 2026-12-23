@@ -1,6 +1,12 @@
 ---
 title: "file exists"
 description: "Revisa si un archivo existe y responde sí o no."
+rules:
+  - 'No va dentro de un `if`. Ponle antes un nombre a la respuesta.'
+  - 'Una carpeta con ese nombre no cuenta. Para una carpeta, usa `folder exists`.'
+  - 'Un archivo vacío cuenta. Para saber si está vacío, usa `file size`.'
+  - 'La ruta parte de la carpeta del proyecto.'
+aliases: ["archivo no encontrado", "falta un archivo", "test -f", "[ -f ]", "-e", "existsSync", "isfile", "stat"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -157,3 +163,4 @@ Antes de `file delete`. Ya acepta un archivo que no existe.
 ## Recetas que usan esta palabra
 
 - [Agregar las opciones poco a poco](/es/recipes/build-options/)
+- [Preparar el proyecto después de clonarlo](/es/recipes/setup/)

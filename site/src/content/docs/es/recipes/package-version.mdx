@@ -1,0 +1,62 @@
+---
+title: "Usar la versión de package.json"
+description: "Quiero que la imagen tenga la versión que ya está en package.json."
+aliases: ["JSON", "jq", "npm version", "leer un campo", "etiqueta de la imagen"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Necesitas: `npm`, y `docker` con la sesión iniciada en el servidor de imágenes.
+
+<LineByLine>
+
+```dale
+task publish {
+  help "Pushes the image with the version from package.json"
+  field = run npm pkg get version
+  version = text field extract '"(.+)"'
+  run docker tag my-app my-app:${version}
+  run docker push my-app:${version}
+}
+```
+
+- **1** Define la tarea `publish`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Ejecuta `npm` para leer la versión y guarda la salida en `field`, por ejemplo `"1.4.0"`, con las comillas.
+- **4** Saca la parte entre comillas y la guarda en `version`.
+- **5** Llama a `docker` para darle otro nombre a la imagen.
+- **6** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`text extract`](/es/reference/text-extract/), [`${nombre}`](/es/reference/value/).
+
+La imagen `my-app` ya tiene que estar construida. dale no tiene una palabra para JSON, así que npm lee el archivo. Para otro archivo JSON, usa un programa como [jq](https://jqlang.org/).
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale publish
+
+publish   done
+```
+
+`done` quiere decir que terminó bien.
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale publish
+
+tasks.dale:4:3  error: nothing to extract from field
+  Cause: no part of the text matches the pattern
+```
+
+El archivo no tiene `version`. En ese caso, npm muestra `{}` y no falla. `text extract` no encuentra las comillas y detiene la tarea, así que no se envió nada.
+
+</Column>
+</Columns>

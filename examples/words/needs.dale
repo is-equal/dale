@@ -18,12 +18,33 @@ task install {
   in "web" run npm ci
 }
 
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  needs install-2
+  run npx eslint src
+}
+
+task test {
+  needs install-2
+  run npm test
+}
+
+task install-2 {
+  run npm ci
+}
+
 task publish-2 {
-  needs test
+  needs test-2
   confirm "Updates the live site"
   run docker push my-app:latest
 }
 
-task test {
+task test-2 {
   run npm test
 }

@@ -1,6 +1,11 @@
 ---
 title: "return"
 description: "Termina la función y le devuelve un valor a quien la llamó."
+rules:
+  - "Solo vale en una `function`. En una tarea, es un error."
+  - "Puede ir dentro de un `if`."
+  - "Si la función devuelve un valor, todos sus caminos terminan en `return` o `fail`."
+aliases: ["retornar", "retorno", "valor de retorno", "resultado de la función", "return value", "stdout"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -48,12 +53,13 @@ show   done   0.1s
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale show
+$ dale open --env=staging
 
-tasks.dale:7:3  error: git failed with exit code 1
+tasks.dale:1:1  error: port can end without a return
+  Cause: every path ends in return or fail
 ```
 
-El programa `git` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa. El paso está en `commit`, que esta tarea llama.
+Esta es la función `port`, más abajo, sin el último `return`. Con `staging`, no tiene un valor para devolver.
 
 </Column>
 </Columns>

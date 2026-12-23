@@ -1,0 +1,12 @@
+# Pack a release with a checksum
+
+task package {
+  help "Builds the site and packs it into one file"
+  param version: text
+  name = "my-app-${version}.tar.gz"
+  run npm run build
+  folder "release" create
+  run tar -czf release/${name} dist
+  sum = in "release" run shasum -a 256 ${name}
+  file "release/${name}.sha256" write "${sum}\n"
+}

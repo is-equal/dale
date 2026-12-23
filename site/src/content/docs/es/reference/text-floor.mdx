@@ -1,0 +1,157 @@
+---
+title: "text floor"
+description: "Descarta los decimales de un número: `3.7` pasa a ser 3."
+rules:
+  - "Da un número, listo para una cuenta."
+  - "Nunca redondea hacia arriba: `3.2` y `3.9` dan 3. `3` también da 3."
+  - "Los decimales van después de un punto. `3,7` es un error."
+  - "Un texto que no es un número, o un número menor que cero, detiene la tarea."
+aliases: ["redondear", "redondear hacia abajo", "truncar", "decimal", "entero", "int", "float"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task coverage {
+  total = file "coverage.txt" read
+  percent = text total floor
+  print "Coverage: ${percent}%"
+}
+```
+
+- **1** Define la tarea `coverage`.
+- **2** Lee el archivo `"coverage.txt"` y guarda el texto en `total`.
+- **3** Descarta los decimales de `total` y guarda el número en `percent`.
+- **4** Muestra este texto en la pantalla.
+
+</LineByLine>
+
+El archivo tiene `87.4`, y `percent` es el número 87.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale coverage
+
+Coverage: 87%
+coverage   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale coverage
+
+tasks.dale:3:3  error: total is not a number
+  Cause: the text is "87.4%"
+```
+
+El archivo tiene un `%` después del número. Saca antes solo el número con [`text extract`](/es/reference/text-extract/).
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+percent: number = file "coverage.txt" read
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+total = file "coverage.txt" read
+percent = text total floor
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: percent is not a whole number
+
+  percent: number = file "coverage.txt" read
+  ^^^^^^^
+  Cause: the text is "87.4"
+```
+
+`nombre: number =` solo acepta un número entero, para que ningún decimal desaparezca sin aviso. Con `floor`, dices que quieres descartarlo.
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task speed {
+  time = run curl --silent --output /dev/null --write-out "%{time_total}" https://my-app.example
+  seconds = text time floor
+  if seconds is not 0 {
+    fail "The site took ${seconds} seconds or more to answer"
+  }
+}
+```
+
+- **1** Define la tarea `speed`.
+- **2** Abre el sitio con `curl` y guarda en `time` cuánto tardó, en segundos.
+- **3** Descarta los decimales de `time` y guarda el número en `seconds`.
+- **4** Si `seconds` no es `0`:
+- **5** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+`curl` escribe un tiempo como `0.243781`, que da 0. A partir de un segundo, la tarea falla.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`${nombre}`](/es/reference/value/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task test {
+  average = file "average-ms.txt" read
+  ms = text average floor
+  limit = ms * 2
+  run npx jest --testTimeout=${limit}
+}
+```
+
+- **1** Define la tarea `test`.
+- **2** Lee el archivo `"average-ms.txt"` y guarda el texto en `average`.
+- **3** Descarta los decimales de `average` y guarda el número en `ms`.
+- **4** Multiplica `ms` por 2 y guarda el resultado en `limit`.
+- **5** Llama a `npx` para ejecutar las pruebas.
+
+</LineByLine>
+
+Cada prueba puede tardar el doble del promedio habitual. Si el archivo tiene `1843.6`, el límite es 3686.
+
+En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`+ - * / % ^`](/es/reference/math/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+
+## No confundas
+
+Una división ya descarta los decimales: `7 / 2` da 3, sin `floor`. Mira [las cuentas](/es/reference/math/).
+
+## Cuándo no usarla
+
+Para una versión, como `1.4`. Parece un número, pero es un nombre: usa [`text split`](/es/reference/text-split/) y [`list … item`](/es/reference/list-item/).
+
+## Equivalente en Bash
+
+```bash
+percent="${total%%.*}"
+```
+
+Bash solo corta el texto en el primer punto. No revisa si el texto es un número.

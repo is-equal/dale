@@ -1,6 +1,11 @@
 ---
 title: "number"
 description: "Cria um parâmetro que só aceita número inteiro."
+rules:
+  - "O menor valor é 0. Um número negativo ou quebrado é um erro."
+  - "Escreva o valor padrão sem aspas."
+  - "A dale recusa um valor errado antes do primeiro passo."
+aliases: ["numérico", "dígitos", "quantidade", "contagem", "integer", "int"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -40,13 +45,13 @@ report   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale report --dayss=1
+$ dale report --days=1.5
 
-error: report has no param --dayss
-  did you mean: --days
+error: "1.5" is not a value of param --days
+  Cause: days accepts a whole number
 ```
 
-O nome do parâmetro está errado. A dale mostra o mais parecido.
+`1.5` não é um número inteiro. Nada rodou.
 
 </Column>
 </Columns>
@@ -122,7 +127,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-`text` também aceita 30, mas não reclama de `ten`.
+`text` também aceita 30, mas não reclama de `ten`, e não entra numa [conta](/pt-br/reference/math/). Para ler um número de um programa ou de um arquivo, use [`nome: number =`](/pt-br/reference/number-value/).
 
 ## Quando não usar
 

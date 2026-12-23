@@ -1,0 +1,154 @@
+---
+title: "list … join"
+description: "Une los elementos de una lista en un solo texto, con un separador entre ellos."
+rules:
+  - "El separador es obligatorio y va entre comillas. Puede tener más de un carácter, como en `\", \"`."
+  - "Para un elemento por línea, el separador es `\"\\n\"`."
+  - "El separador va solo entre los elementos, nunca al final."
+  - "Una lista vacía da un texto vacío."
+aliases: ["concatenar", "juntar", "lista a texto", "separado por comas", "csv", "delimitador", "implode", "paste", "IFS"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task deploy {
+  param apps: list of text
+  names = list apps join ", "
+  print "Deploying ${names}"
+}
+```
+
+- **1** Define la tarea `deploy`.
+- **2** Parámetro `apps`: una lista. Es obligatorio.
+- **3** Une los elementos de `apps`, con `", "` entre ellos, y guarda el texto en `names`.
+- **4** Muestra este texto en la pantalla.
+
+</LineByLine>
+
+La lista pasa a ser un solo texto, y un texto cabe dentro de una frase.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale deploy --apps=site --apps=admin
+
+Deploying site, admin
+deploy   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale deploy --apps=site
+
+tasks.dale:3:16  error: apps is a text
+  Cause: join needs a list
+```
+
+Aquí el archivo tiene `param apps: text`, sin `list of`. Un texto no tiene elementos que unir. No se ejecutó nada.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+names = list apps join
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+names = list apps join ", "
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:19  error: join has no separator
+
+  names = list apps join
+                    ^^^^
+  Cause: the separator goes in quotes, after join
+```
+
+dale no adivina qué va entre los elementos. Escríbelo, incluso cuando es solo un espacio: `join " "`.
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task image {
+  param systems: list of text = ["linux/amd64", "linux/arm64"]
+  all = list systems join ","
+  run docker buildx build --platform ${all} --tag my-app .
+}
+```
+
+- **1** Define la tarea `image`.
+- **2** Parámetro `systems`: una lista. El valor por defecto es `["linux/amd64", "linux/arm64"]`.
+- **3** Une los elementos de `systems`, con `","` entre ellos, y guarda el texto en `all`.
+- **4** Llama a `docker` para construir la imagen de cada sistema.
+
+</LineByLine>
+
+Muchos programas reciben varios valores en un solo argumento, con comas: `linux/amd64,linux/arm64`.
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`list of`](/es/reference/list-of/), [`param … = valor`](/es/reference/default/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task todo {
+  notes = file "notes.txt" read
+  found = text notes find "TODO"
+  lines = list found join "\n"
+  file "todo.txt" write "${lines}\n"
+}
+```
+
+- **1** Define la tarea `todo`.
+- **2** Lee el archivo `"notes.txt"` y guarda el texto en `notes`.
+- **3** Guarda en `found` las líneas de `notes` que tienen `"TODO"`.
+- **4** Une los elementos de `found`, uno por línea, y guarda el texto en `lines`.
+- **5** Escribe `lines` en el archivo `"todo.txt"`.
+
+</LineByLine>
+
+`text find` da una lista, y un archivo recibe un texto. `join "\n"` pone cada elemento en su propia línea.
+
+En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`text find`](/es/reference/text-find/), [`file write`](/es/reference/file-write/), [`${nombre}`](/es/reference/value/).
+
+## No confundas
+
+Para unir dos textos, no necesitas una lista: escribe los dos entre comillas, como en `"${app}-${version}"`. Mira [`${nombre}`](/es/reference/value/). [`text split`](/es/reference/text-split/) hace lo contrario de `join`: convierte un texto en una lista.
+
+## Cuándo no usarla
+
+Cuando cada elemento tiene que ser un argumento separado del comando, como en una lista de archivos. Usa [`${lista...}`](/es/reference/list-value/).
+
+## Equivalente en Bash
+
+```bash
+apps=(site admin)
+names="$(printf '%s\n' "${apps[@]}" | paste -sd , -)"
+```
+
+`paste` pone un solo carácter entre los elementos. `join` acepta más de uno.

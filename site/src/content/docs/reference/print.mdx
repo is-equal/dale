@@ -2,6 +2,14 @@
 title: "print"
 description: "Shows text on the screen, and then the task goes on."
 example: "words/print.dale"
+forms:
+  - print "TEXT ${NAME}"
+  - print NAME
+rules:
+  - "Text goes in quotes. Without quotes, it is the name of a value."
+  - "To put a value inside the text, use `${name}`."
+  - "The text goes to the standard output. The messages of dale go to the error output."
+aliases: ["printf", "console.log", "puts", "log message", "stdout", "write to screen"]
 ---
 
 import Column from '~/components/Column.astro'

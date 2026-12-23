@@ -1,6 +1,12 @@
 ---
 title: "file delete"
 description: "Borra un archivo. Si el archivo no existe, no es un error."
+rules:
+  - 'La tarea necesita `confirm` si la ruta usa un parámetro o un valor que solo se conoce al ejecutar.'
+  - 'Un valor no puede salir de la parte fija de la ruta. En `"dist/${name}"`, dale solo borra lo que está dentro de `dist/`.'
+  - 'Si la ruta no tiene parte fija, el límite es la carpeta del proyecto.'
+  - 'Si dale rechaza la ruta, no borra nada.'
+aliases: ["eliminar archivo", "quitar archivo", "rm", "rm -f", "unlink", "del", "path traversal"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -37,13 +43,13 @@ clean   done
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale clea
+$ dale clean --name=../notes.txt
 
-error: the task clea does not exist
-  did you mean: clean
+tasks.dale:4:8  error: this path is outside dist/
+  Cause: dist/${name} can delete only what is inside dist/
 ```
 
-El nombre de la tarea está mal. dale muestra el más parecido.
+Aquí la tarea tiene un parámetro, `name`, y borra `"dist/${name}"`. El valor saldría de `dist/`, así que dale no preguntó y no borró nada.
 
 </Column>
 </Columns>

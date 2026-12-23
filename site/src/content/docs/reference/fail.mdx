@@ -2,6 +2,15 @@
 title: "fail"
 description: "Stops the task with an error and shows your message."
 example: "words/fail.dale"
+forms:
+  - 'fail "MESSAGE"'
+rules:
+  - 'It almost always goes inside an `if` or an `on error`.'
+  - 'The steps after it do not run, but what is in `on exit` does.'
+  - 'In an `on error`, it is what stops the task. Without it, the task goes on.'
+  - 'In a `function`, a path ends in `return` or in `fail`.'
+  - 'The task exits with the code 1.'
+aliases: ["exit 1", "throw", "raise", "die", "abort", "panic", "error message", "$(error)"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -155,3 +164,4 @@ exit 1
 ## Recipes that use it
 
 - [Stop when something is not ready](/recipes/check-before/)
+- [Fail when the generated code is out of date](/recipes/check-generated/)

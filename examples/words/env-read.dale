@@ -5,9 +5,9 @@ task downloads {
   run ls ${HOME}/Downloads
 }
 
-task login {
-  env REGISTRY_USER: text
-  run docker login --username ${REGISTRY_USER}
+task release {
+  env GH_TOKEN: text
+  run gh release create v1.0.0 --generate-notes
 }
 
 task open {

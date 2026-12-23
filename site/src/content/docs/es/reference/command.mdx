@@ -1,0 +1,189 @@
+---
+title: "El comando dale"
+description: "Cómo llamar a una tarea desde la terminal, con sus parámetros, las opciones de dale y los códigos de salida."
+aliases: ["línea de comandos", "CLI", "opciones", "flags", "código de salida", "exit code", "salida estándar", "stdout", "stderr", "CI", "pipeline", "integración continua", "GitHub Actions", "GitLab CI"]
+---
+
+## Ejecutar una tarea
+
+```dale fragment
+task build {
+  param env: staging or production = staging
+  run docker build --tag my-app:${env} .
+}
+```
+
+Escribe el nombre de la tarea y, después, sus parámetros:
+
+```terminal
+$ dale build --env=production
+
+build env=production   done   8.0s
+```
+
+- Cada llamada ejecuta una tarea. Para ejecutar varias, crea una tarea que pida las otras con [`needs`](/es/reference/needs/).
+- El nombre de la tarea va primero. Después, el orden no importa, salvo lo que sigue a `--`.
+- Un parámetro es `--nombre=valor`. El valor empieza después del primer `=`.
+- Un valor con un espacio necesita comillas: `--name="Ana Lima"`.
+- Un [`param`](/es/reference/param/) sin valor por defecto es obligatorio.
+- Para una [lista](/es/reference/list-of/), repite el parámetro: `--tag=a --tag=b`.
+
+## Opciones
+
+| Opción | Qué hace |
+|---|---|
+| `--help` | Muestra la lista de tareas. |
+| `--check` | Revisa el archivo y la computadora, sin ejecutar nada. |
+| `--dry-run` | Muestra qué haría la tarea, sin ejecutar nada. |
+| `--confirm=TAREA` | Responde la pregunta de `confirm` cuando no hay una persona. |
+| `-- PALABRAS` | Pasa lo que sigue a `--` a un programa. |
+
+Las dos primeras van solas, como en `dale --help`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `dry-run` o `confirm`.
+
+### --help
+
+Muestra las tareas del archivo, con la frase que cada una tiene en [`help`](/es/reference/help/).
+
+```terminal
+$ dale --help
+
+Tasks
+  build     Builds the image
+  publish   Updates the live site
+```
+
+### --check
+
+Busca errores en el archivo entero y revisa si los programas que llama están instalados. No inicia ninguno.
+
+```terminal
+$ dale --check
+
+File      ok, 3 tasks
+Machine   ok, 1 warning
+
+tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
+  Cause: release needs it, and it has no default
+```
+
+Una equivocación en el archivo o un programa que falta es un error, y el comando falla. Dos cosas son solo una advertencia, y el código de salida sigue siendo 0:
+
+- un programa que solo aparece dentro de un `if`;
+- una variable de entorno que falta o está vacía, porque el pipeline y tu computadora son diferentes.
+
+Antes de una tarea, dale hace esta revisión por su cuenta, pero solo busca los programas de esa tarea y de las tareas que necesita. Ahí, una variable que falta es un error.
+
+### --dry-run
+
+Muestra las tareas que se ejecutarían, en orden y con sus valores. No inicia programas, no cambia archivos y no pregunta nada. Un valor que viene del entorno no aparece, solo su nombre.
+
+```terminal
+$ dale publish --dry-run
+
+  1  test
+  2  build env=staging
+  3  publish env=staging
+
+Nothing was run.
+```
+
+### --confirm
+
+Responde que sí a [`confirm`](/es/reference/confirm/) donde no hay una persona, como en un pipeline. Indica el nombre de la tarea que llamas. Es ese nombre incluso cuando el `confirm` está en una tarea que ella necesita:
+
+```dale fragment
+task release {
+  needs publish
+  run ./announce.sh
+}
+
+task publish {
+  confirm "Updates the live site"
+  run docker push my-app:latest
+}
+```
+
+```terminal
+$ dale release --confirm=release
+
+publish   done   3.2s
+release   done   3.6s
+```
+
+### --
+
+Todo lo que sigue a `--` va a [`args`](/es/reference/args/), y dale no lo interpreta.
+
+```terminal
+$ dale e2e -- --grep login
+
+3 passed
+e2e   done   12s
+```
+
+Si la tarea no usa `args`, escribir algo después de `--` es un error.
+
+## A dónde va la salida
+
+| Salida | Qué va ahí |
+|---|---|
+| Salida estándar | Lo que muestra [`print`](/es/reference/print/) y lo que escriben los programas. |
+| Salida de error | Los mensajes de dale: el plan, la pregunta, los errores y el resultado de cada tarea. |
+
+Así puedes guardar solo lo que muestra la tarea. Aquí, la línea con `done` no entra en el archivo:
+
+```terminal
+$ dale version > version.txt
+
+version   done   0.1s
+```
+
+## Sin una terminal
+
+En un pipeline, o cuando una IA llama a dale, no hay una persona que responda. Cambian dos cosas:
+
+- Los programas reciben una entrada vacía. Si uno necesita una respuesta, falla solo y no se queda esperando.
+- `confirm` rechaza la tarea, salvo que la llamada tenga `--confirm=`.
+
+```terminal
+error: publish needs a person to confirm it
+  Cause: there is no terminal to ask
+```
+
+## Códigos de salida
+
+El código de salida es el número que `dale` devuelve a quien lo llamó.
+
+| Código | Qué pasó |
+|---|---|
+| 0 | Todo salió bien. |
+| el código del programa | Un programa falló y detuvo la tarea. Si npm termina con 7, dale también termina con 7. |
+| 1 | Un [`fail`](/es/reference/fail/) detuvo la tarea, también dentro de `on error`. |
+| 2 | El error es de dale, como un archivo que falta o un [`check`](/es/reference/check/) al que se le acabó el tiempo. |
+| 130 | Una persona presionó Ctrl-C. |
+
+Un programa también puede terminar con 1 o 2, así que el número solo no dice quién falló. El mensaje de error sí. Dentro de `on exit`, la tarea lee ese número en [`exit_code`](/es/reference/exit-code/).
+
+## En un pipeline (CI)
+
+La tarea es la misma que en tu computadora. Primero revisa, después ejecuta:
+
+```terminal
+$ dale --check
+$ dale publish --env=production --confirm=publish
+```
+
+El paso del pipeline falla cuando el código de salida no es 0, así que no tienes que comprobar nada.
+
+Guarda las contraseñas y los tokens en los secretos del pipeline, y deja que él los pase como variables de entorno. La tarea dice cuáles necesita:
+
+```dale fragment
+task release {
+  env GH_TOKEN: text
+  confirm "Publishes a new version"
+  version = run git describe --tags
+  run gh release create ${version} --generate-notes
+}
+```
+
+Si `GH_TOKEN` falta o está vacía, dale se detiene antes del primer paso. Los programas de la tarea también reciben la variable, así que `gh` encuentra el token solo. No escribas un secreto en una línea de `run`, porque otros programas de la computadora pueden verlo.

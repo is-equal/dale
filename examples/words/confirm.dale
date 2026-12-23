@@ -25,6 +25,11 @@ function push {
   run docker push my-app:${env}
 }
 
+task release {
+  needs publish
+  run ./announce.sh
+}
+
 task clean-backup {
   param month: text
   confirm "Deletes the backup of one month"

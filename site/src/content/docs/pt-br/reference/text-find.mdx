@@ -1,6 +1,12 @@
 ---
 title: "text find"
 description: "Procura num texto e guarda as linhas que combinam com uma palavra ou um padrão."
+rules:
+  - 'Aspas duplas procuram o texto exato. Aspas simples procuram um padrão, ou regex.'
+  - 'Devolve uma lista de linhas inteiras, e não só o pedaço que combina.'
+  - 'Não achar nada dá uma lista vazia, `[]`, e não é erro.'
+  - 'Não vai dentro do `if`. Dê antes um nome à lista.'
+aliases: ["buscar", "filtrar linhas", "expressão regular", "grep", "egrep", "ripgrep", "awk", "pipe"]
 ---
 
 import Column from '~/components/Column.astro'

@@ -1,6 +1,12 @@
 ---
 title: "if"
 description: "Roda os passos de um bloco só quando a resposta é sim."
+rules:
+  - "Só aceita nomes e comparações. Um comando ou uma ação como `exists` não vai dentro dele."
+  - "Antes, guarde a resposta num nome: `has_env = file \".env\" exists`."
+  - "Escreva o nome sem `${ }`."
+  - "Um valor `yes or no` vai sozinho. Para qualquer outro valor, use `is` ou `is not`."
+aliases: ["condição", "condicional", "[[ ]]", "ifeq", "switch", "case", "condition"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -43,13 +49,13 @@ start   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale start --watchs=1
+$ dale start
 
-error: start has no param --watchs
-  did you mean: --watch
+tasks.dale:3:23  error: exists does not go inside if
+  Cause: exists gives a value, and if asks about a value that has a name
 ```
 
-O nome do parâmetro está errado. A dale mostra o mais parecido.
+Aqui, a linha 3 é `if file "notes.txt" exists {`. Dê um nome à resposta antes, e depois use o nome no `if`.
 
 </Column>
 </Columns>
@@ -132,6 +138,44 @@ task publish {
 </LineByLine>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`is, is not`](/pt-br/reference/is/).
+
+## Um programa de outro sistema
+
+<LineByLine>
+
+```dale
+task preview {
+  if system is macos {
+    run open http://localhost:8080
+  } else {
+    run xdg-open http://localhost:8080
+  }
+}
+```
+
+- **1** Define a tarefa `preview`.
+- **2** Se a tarefa roda num Mac:
+- **3** Chama `open` para abrir a página no navegador.
+- **4** Senão:
+- **5** Chama `xdg-open`, que faz o mesmo no Linux.
+
+</LineByLine>
+
+O Mac não tem `xdg-open`, e o Linux não tem esse `open`. Por isso, a dale só procura um programa dentro de um `if` quando a tarefa chega nele. Se ele faltar ali, a tarefa para. Os outros programas a dale procura antes do primeiro passo.
+
+`dale --check` confere o arquivo inteiro, mas, para um programa assim, dá só um aviso. O comando termina bem. Num Mac:
+
+```terminal
+$ dale --check
+
+File      ok, 1 task
+Machine   ok, 1 warning
+
+tasks.dale:5:9  warning: xdg-open is not installed
+  Cause: only preview uses it, inside an if
+```
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`system`](/pt-br/reference/system/), [`run`](/pt-br/reference/run/), [`is, is not`](/pt-br/reference/is/), [`else`](/pt-br/reference/else/).
 
 ## Não confunda
 

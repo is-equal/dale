@@ -1,6 +1,13 @@
 ---
 title: "file write"
 description: "Grava um texto num arquivo e substitui o que havia."
+rules:
+  - 'Se o arquivo não existe, a dale cria.'
+  - 'A pasta precisa existir. Se ela pode faltar, use `folder create` antes.'
+  - 'Para terminar a linha, ponha `\n` no fim do texto.'
+  - 'O caminho vem antes de `write`, e o texto vem depois, sem vírgula.'
+  - 'Não existe `>`. Use `file write` no lugar.'
+aliases: ["salvar arquivo", "criar arquivo", "escrever", "sobrescrever", ">", "redirect", "writeFile", "tee"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -39,13 +46,13 @@ stamp   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale stam
+$ dale stamp
 
-error: the task stam does not exist
-  did you mean: stamp
+tasks.dale:3:3  error: the folder logs does not exist
+  Cause: file write does not create folders
 ```
 
-O nome da tarefa está errado. A dale mostra o mais parecido.
+Aqui a tarefa grava em `"logs/built.txt"`, e a pasta `logs` não existe. Crie a pasta antes: `folder "logs" create`.
 
 </Column>
 </Columns>
@@ -136,3 +143,5 @@ printf "%s" "$time" > built.txt
 ## Receitas que usam esta palavra
 
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)
+- [Empacotar uma versão com soma de verificação](/pt-br/recipes/package-release/)
+- [Trocar um texto em vários arquivos](/pt-br/recipes/replace-text/)

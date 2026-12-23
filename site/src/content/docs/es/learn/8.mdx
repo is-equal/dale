@@ -80,8 +80,8 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${version}
-  run docker push my-app:${version}
+  run docker tag my-app:${env} my-app:${env}-${version}
+  run docker push my-app:${env}-${version}
 }
 ```
 
@@ -106,7 +106,7 @@ task publish {
 
 ## Qué pasa
 
-El archivo está listo. `dale --check` busca errores en el archivo y revisa si los programas que llama están instalados. La misma revisión se hace automáticamente antes de cada tarea. Para ver qué haría una tarea, sin ejecutar nada, pon `--dry-run` después de su nombre.
+El archivo está listo. `dale --check` busca errores en el archivo y revisa si los programas que llama están instalados. Para ver qué haría una tarea, sin ejecutar nada, pon `--dry-run` después de su nombre.
 
 ```terminal
 $ dale --check
@@ -122,6 +122,10 @@ Machine   1 problem
 
 Falta docker, y `Cause` dice qué tareas lo necesitan. dale avisa, pero nunca instala nada.
 
+dale también revisa el archivo antes de cada tarea. Pero entonces busca solo los programas de esa tarea y de las tareas que necesita. Sin docker, una tarea que solo llama a `npm` se ejecuta.
+
+Dos cosas que faltan dan solo una advertencia, porque tu computadora puede no necesitarlas: una variable de entorno y un programa que solo aparece dentro de un `if`. El programa puede ser de [otro sistema](/es/reference/if/#un-programa-de-otro-sistema).
+
 <Exercise {...frontmatter.exercise} />
 
 ## Escribiste un archivo entero
@@ -130,6 +134,6 @@ Ahora elige qué quieres hacer.
 
 - [Recetas por objetivo](/es/recipes/)
 - [Todas las palabras](/es/reference/)
-- [Convertir un script que ya existe](/es/from-bash-or-make/)
+- [Bash y Make, línea por línea, en dale](/es/from-bash-or-make/)
 
 Si tu editor es VS Code, este proyecto tiene una extensión para él, en la carpeta `editors/vscode`. Colorea los archivos `.dale`, completa las palabras y abre la definición de un nombre.

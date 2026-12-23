@@ -1,6 +1,13 @@
 ---
 title: "folder create"
 description: "Crea una carpeta. Si la carpeta ya existe, no pasa nada."
+rules:
+  - 'También crea las carpetas de la ruta: `folder "a/b/c" create` crea las tres.'
+  - 'Si ya existe un archivo con ese nombre, es un error.'
+  - 'No necesitas preguntar antes con `folder exists`.'
+  - 'Úsala antes de escribir, copiar o mover algo a una carpeta, porque esa carpeta tiene que existir.'
+  - 'La ruta parte de la carpeta del proyecto.'
+aliases: ["nueva carpeta", "crear directorio", "mkdir", "mkdir -p", "md", "makedirs", "mkdirSync"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -37,13 +44,13 @@ prepare   done
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale prepar
+$ dale prepare
 
-error: the task prepar does not exist
-  did you mean: prepare
+tasks.dale:2:3  error: dist is a file
+  Cause: a folder cannot have the same name as a file
 ```
 
-El nombre de la tarea está mal. dale muestra el más parecido.
+Ya existe un archivo con el nombre `dist`. dale no lo cambió. Borra el archivo o elige otro nombre.
 
 </Column>
 </Columns>
@@ -133,3 +140,5 @@ mkdir -p dist
 ## Recetas que usan esta palabra
 
 - [Guardar un historial](/es/recipes/keep-history/)
+- [Descargar el archivo correcto para cada sistema](/es/recipes/each-system/)
+- [Empaquetar una versión con suma de verificación](/es/recipes/package-release/)

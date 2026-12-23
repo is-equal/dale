@@ -2,6 +2,13 @@
 title: "${list...}"
 description: "Passes each item of a list to a command as a separate argument."
 example: "words/list-in-command.dale"
+forms:
+  - "run COMMAND ${LIST...}"
+rules:
+  - "The three dots are required for a list. `${list}` is an error."
+  - "An item with spaces is still one argument."
+  - "An empty list adds no argument."
+aliases: ["spread", "array expansion", "splat", "unpack", "xargs", "$@", "join list"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -121,7 +128,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 
 ## Easily confused with
 
-`${name}` is for a value. `${name...}` is for a list.
+`${name}` is for a value. `${name...}` is for a list. To make one text from a list, use [`list … join`](/reference/list-join/).
 
 ## When not to use it
 

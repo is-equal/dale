@@ -2,6 +2,16 @@
 title: "now"
 description: "Gives the current date and time, as a full date, in seconds or for a file name."
 example: "words/now.dale"
+forms:
+  - 'NAME = now "utc"'
+  - 'NAME = now "seconds"'
+  - 'NAME = now "file"'
+rules:
+  - 'The form is required, and there are only these three.'
+  - '`"utc"` gives `2026-12-22T17:53:55Z`.'
+  - '`"seconds"` gives the seconds since 1970, as a number that can go in a calculation.'
+  - '`"file"` gives `2026-12-22-175355`, also in UTC.'
+aliases: ["date", "timestamp", "datetime", "epoch", "unix time", "strftime", "today", "clock"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -41,13 +51,13 @@ start   done
 <Column title="When it fails">
 
 ```terminal
-$ dale star
+$ dale start
 
-error: the task star does not exist
-  did you mean: start
+tasks.dale:2:14  error: "date" is not a form of now
+  Cause: the forms are "utc", "seconds", "file"
 ```
 
-The name of the task is wrong. dale shows the closest one.
+Here the file has `now "date"`, a form that does not exist. Nothing ran.
 
 </Column>
 </Columns>
@@ -123,7 +133,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 ## Easily confused with
 
-`run date` depends on the system. `now` is the same on Mac and Linux.
+`run date` depends on the system. `now` is the same on macOS, Linux and Windows.
 
 ## When not to use it
 

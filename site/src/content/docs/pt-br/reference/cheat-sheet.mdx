@@ -1,0 +1,121 @@
+---
+title: "Consulta rápida"
+description: "A linguagem inteira numa página: um arquivo de exemplo, todas as palavras, os símbolos e as opções do comando."
+aliases: ["cheat sheet", "cheatsheet", "cola", "resumo", "todas as palavras", "imprimir"]
+---
+
+import LineByLine from '~/components/LineByLine.astro'
+import WordForms from '~/components/WordForms.astro'
+
+## Um arquivo com as palavras mais comuns
+
+<LineByLine>
+
+```dale fragment
+include "tasks/docker.dale"
+
+registry = "registry.example"
+
+task test {
+  help "Checks the code"
+  files = folder "src" glob "*.ts"
+  run npx eslint ${files...}
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  check curl --fail localhost:8080 {
+    timeout 1m
+  }
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test
+  }
+}
+
+task publish {
+  param target: staging or production = staging
+  env DEPLOY_TOKEN: text
+  needs test
+  confirm "Updates the live site"
+  version = run git describe --tags
+  image = "${registry}/my-app:${target}-${version}"
+  run docker build --tag ${image} .
+  run docker push ${image} {
+    on error {
+      fail "Sign in first: docker login"
+    }
+  }
+  if target is production {
+    file "releases.log" append "${version}\n"
+  }
+  run ./deploy.sh ${image}
+}
+```
+
+- **1** Traz as tarefas de outro arquivo.
+- **3** Um valor que existe em todas as tarefas.
+- **5** Define a tarefa `test`. Você roda com `dale test`.
+- **6** A descrição que aparece em `dale --help`.
+- **7** Acha os arquivos e guarda a lista em `files`.
+- **8** Chama um programa, com um argumento por arquivo.
+- **9** Daqui em diante, quando a tarefa terminar, de qualquer jeito:
+- **10** Chama `docker` para limpar.
+- **12** Chama `docker` para iniciar os programas.
+- **13** Repete `curl` até dar certo:
+- **14** Desiste depois de 1 minuto, e a tarefa para.
+- **16** Para cada `app` da lista:
+- **17** Chama `npm` na pasta desse app.
+- **21** Define a tarefa `publish`.
+- **22** Um parâmetro: `dale publish --target=production`.
+- **23** Lê uma variável de ambiente. É obrigatória.
+- **24** Antes, roda a tarefa `test`.
+- **25** Pergunta a uma pessoa antes de rodar qualquer coisa.
+- **26** Guarda a saída de um programa em `version`.
+- **27** Monta um texto com outros valores.
+- **28** Passa o valor como um argumento só.
+- **29** Chama `docker` para enviar a imagem, com um bloco:
+- **30** Se falhar:
+- **31** Interrompe a tarefa com esta mensagem.
+- **34** Se a pessoa escolheu `production`:
+- **35** Acrescenta uma linha no fim do arquivo.
+- **37** Chama `deploy.sh`, que também recebe `DEPLOY_TOKEN`.
+
+</LineByLine>
+
+## Todas as palavras
+
+<WordForms />
+
+## Símbolos
+
+| Símbolo | O que é |
+|---|---|
+| `"text"` | Texto, com `${nome}`, `\n` e `\"`. |
+| `'pattern'` | Texto exatamente como está, para um padrão. |
+| `${nome}` | Um valor, num comando ou entre aspas duplas. |
+| `${lista...}` | Cada item de uma lista como um argumento separado. |
+| `["a", "b"]` | Uma lista. `[]` é uma lista vazia. |
+| `{ }` | Um bloco de passos, ou os detalhes de um comando. |
+| `nome = valor` | Dá nome a um valor. |
+| `+` `-` `*` `/` `%` `^` | Uma conta entre dois números inteiros, depois de `nome =`. `%` é o resto da divisão, e `^` é potência. |
+| `nome: tipo` | O tipo de um parâmetro ou de uma variável de ambiente. |
+| `# comentário` | Uma linha que a dale ignora. |
+| `\` | No fim da linha, continua o comando na linha de baixo. |
+| `--` | O que vem depois vai para `args`. |
+
+Num comando, `|`, `>`, `&&` e um `*` sem aspas [não existem](/pt-br/reference/rules/#os-sinais-do-shell-que-não-existem).
+
+## O comando
+
+As duas primeiras opções vão sozinhas, como em `dale --help`. As outras vêm depois de uma tarefa, como em `dale publish --dry-run`.
+
+| Opção | O que faz |
+|---|---|
+| `--help` | Mostra a lista de tarefas. |
+| `--check` | Verifica o arquivo e o computador. |
+| `--nome=valor` | Dá um valor a um parâmetro da tarefa. |
+| `--dry-run` | Mostra o que a tarefa faria. |
+| `--confirm=TAREFA` | Responde ao `confirm` sem uma pessoa. |
+| `-- PALAVRAS` | Passa o que vem depois de `--` para um programa. |
+
+Códigos de saída: 0 é sucesso, 1 é um `fail`, 2 é um erro da própria dale e 130 é Ctrl-C. Se um programa parou a tarefa, é o código dele. Veja [o comando dale](/pt-br/reference/command/).

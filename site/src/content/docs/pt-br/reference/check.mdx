@@ -1,6 +1,12 @@
 ---
 title: "check"
 description: "Repete um comando até ele dar certo, ou até acabar um limite de tempo."
+rules:
+  - "Só o `timeout` é obrigatório. Ele conta a espera toda, e não cada tentativa."
+  - "Sem `interval`, a dale espera 1 segundo entre duas tentativas."
+  - "A ordem é `interval`, `timeout` e `on error`."
+  - "Sem `on error`, a tarefa é interrompida quando o tempo acaba."
+aliases: ["tentar de novo", "esperar", "aguardar", "healthcheck", "retry", "wait-for-it", "until", "poll"]
 ---
 
 import Column from '~/components/Column.astro'

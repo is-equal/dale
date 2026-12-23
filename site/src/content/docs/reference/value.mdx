@@ -2,6 +2,15 @@
 title: "${name}"
 description: "Puts a value inside a command or inside quoted text."
 example: "words/value-in-command.dale"
+forms:
+  - "run COMMAND ${NAME}"
+  - 'print "TEXT ${NAME}"'
+rules:
+  - "The braces are required. Only a name goes inside them."
+  - "The program gets the value as one argument, even with spaces."
+  - "For a list, use `${list...}`. `${list}` is an error."
+  - "In `if`, in `for` and after `=`, write the name alone."
+aliases: ["interpolation", "template string", "variable", "string concatenation", "concat", "concatenate", "join text", "f-string", "placeholder", "expansion"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -43,10 +52,11 @@ push   done   3.2s
 ```terminal
 $ dale push
 
-tasks.dale:4:3  error: docker failed with exit code 1
+tasks.dale:4:19  error: imge does not exist
+  did you mean: image
 ```
 
-The program `docker` failed, and the task stopped there. The program's output says why.
+Here, line 4 has `${imge}`, and no value has that name. In Bash, it would be an empty text.
 
 </Column>
 </Columns>
@@ -119,6 +129,31 @@ task save {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`=`](/reference/equals/), [`file write`](/reference/file-write/), [`now`](/reference/now/).
+
+## Join texts
+
+<LineByLine>
+
+```dale
+task image {
+  param env: staging or production
+  version = run git describe --tags
+  image = "my-app:${env}-${version}"
+  run docker build --tag ${image} .
+}
+```
+
+- **1** Defines the task `image`.
+- **2** Parameter `env`: `staging` or `production`. Required.
+- **3** Runs `git` to get the version and keeps the output in `version`.
+- **4** Joins `my-app:`, `env`, a `-` and `version` in one text.
+- **5** Calls `docker` to build the image.
+
+</LineByLine>
+
+To join texts, write them inside the same quotes. There is no `concat`, and `+` is only for [calculations](/reference/math/). To join the items of a list, use [`list … join`](/reference/list-join/).
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`=`](/reference/equals/).
 
 ## Easily confused with
 

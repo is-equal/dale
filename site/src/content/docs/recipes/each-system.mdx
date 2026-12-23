@@ -1,0 +1,68 @@
+---
+title: "Download the right file for each system"
+description: "The team uses macOS, Linux and Windows, and the tool has one file for each."
+example: "recipes/each-system.dale"
+aliases: ["macOS", "Linux", "Windows", "uname", "operating system", "curl", "install a tool"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `curl`. macOS and Windows already have it.
+
+<LineByLine>
+
+```dale
+task install-tool {
+  help "Downloads the tool to the folder bin"
+  ending = ".exe" if system is windows else ""
+  folder "bin" create
+  run curl --fail --location --output bin/tool${ending} https://downloads.example/tool-${system}${ending}
+  if system is not windows {
+    run chmod +x bin/tool
+  }
+}
+```
+
+- **1** Defines the task `install-tool`.
+- **2** The description shown in the list of tasks.
+- **3** On Windows, `ending` is `".exe"`. On the others, it is empty.
+- **4** Creates the folder `"bin"`, if it does not exist.
+- **5** Calls `curl` to download the file of this system.
+- **6** If the system is not Windows:
+- **7** Calls `chmod` to let the file run as a program.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`=`](/reference/equals/), [`value if … else`](/reference/if-else/), [`system`](/reference/system/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`folder create`](/reference/folder-create/), [`${name}`](/reference/value/).
+
+On a Mac, the address ends in `tool-macos`. On Windows, it ends in `tool-windows.exe`. If the author uses other names, choose them with an `if`. `--location` follows the address if the file moved. Without `--fail`, curl saves the error page as if it were the tool.
+
+This task does not check the file that it downloads. If the author of the tool publishes a checksum, compare it before you use the file.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale install-tool
+
+install-tool   done
+```
+
+`done` means it succeeded.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale install-tool
+
+curl: (22) The requested URL returned error: 404
+tasks.dale:5:3  error: curl failed with exit code 22
+```
+
+The file does not exist at that address. The first line comes from curl. The task stopped before `chmod`.
+
+</Column>
+</Columns>

@@ -50,9 +50,40 @@ import LearnProgress from '~/components/LearnProgress.astro'
 - **Terminal:** la ventana en la que escribes comandos.
 - **Pipeline:** un servicio que ejecuta los mismos comandos automáticamente, con cada cambio del proyecto.
 
+## El archivo que vas a escribir
+
+El ejemplo es un proyecto común: un sitio hecho en JavaScript, que pruebas, construyes y publicas. Se llama my-app. Después de ocho pantallas, tienes este archivo:
+
+```dale
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  run npm test
+}
+
+task build {
+  param env: staging or production = staging
+  needs test
+  run docker build --tag my-app:${env} .
+}
+
+task publish {
+  param env: staging or production = staging
+  needs build env=${env}
+  confirm "Updates the live site"
+  version = run git describe --tags
+  run docker tag my-app:${env} my-app:${env}-${version}
+  run docker push my-app:${env}-${version}
+}
+```
+
+Todavía no necesitas entenderlo. Cada pantalla agrega una parte, y la primera es la tarea `test`.
+
 ## Qué pasa
 
-dale lee un solo archivo, llamado `tasks.dale`, y ejecuta la tarea que pidas. El mismo archivo sirve en tu máquina y en el pipeline. El ejemplo de las próximas pantallas es un proyecto común: un sitio hecho en JavaScript, que pruebas, construyes y publicas. Se llama my-app.
+dale lee el archivo `tasks.dale` y ejecuta la tarea que pidas. El mismo archivo sirve en tu máquina y en el pipeline.
 
 Para ejecutar una tarea, escribe el nombre de la herramienta y luego el nombre de la tarea:
 

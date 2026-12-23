@@ -1,12 +1,23 @@
 ---
+import { getEntry } from 'astro:content'
+import WordRules from '~/components/WordRules.astro'
+import { wordGroups } from '~/sidebar.mjs'
 import { withCode } from '~/with-code'
 
-const { entry, id } = Astro.locals.starlightRoute
-const isWord = /(?:^|\/)reference\/./.test(id)
+const { entry, id, locale } = Astro.locals.starlightRoute
+const { title, description, aliases = [], rules } = entry.data
+const slug = locale ? id.slice(locale.length + 1) : id
+const isWord = wordGroups.some(({ items }) => items.includes(slug))
+const wordPage = isWord ? await getEntry('docs', slug) : undefined
+// The forms are code, so only the English page has them.
+const forms = wordPage?.data.forms
 ---
 
-<h1 id="_top" class:list={{ word: isWord }}>{entry.data.title}</h1>
-{entry.data.description && <p class="lead" set:html={withCode(entry.data.description)} />}
+<h1 id="_top" class:list={{ word: wordPage }}>{title}</h1>
+{description && <p class="lead" set:html={withCode(description)} />}
+{/* Only the search reads the other names. */}
+{aliases.length > 0 && <span hidden data-aliases={aliases.join(', ')} data-pagefind-meta="aliases[data-aliases]" />}
+{forms && rules && <WordRules forms={forms} rules={rules} />}
 
 <style>
   @layer starlight.core {

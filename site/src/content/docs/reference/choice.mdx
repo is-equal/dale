@@ -2,6 +2,14 @@
 title: "a or b"
 description: "Limits a parameter to the values you list, such as staging or production."
 example: "words/param-choice.dale"
+forms:
+  - "param NAME: A or B"
+  - "param NAME: A or B or C = A"
+rules:
+  - "Write the values without quotes, also in an `if` and in the default."
+  - "For three values or more, repeat `or`."
+  - "dale refuses any other value before the first step."
+aliases: ["enum", "options", "allowed values", "select", "union type", "validate argument"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -40,12 +48,13 @@ publish env=staging   done   3.2s
 <Column title="When it fails">
 
 ```terminal
-$ dale publish --env=staging
+$ dale publish
 
-tasks.dale:3:3  error: docker failed with exit code 1
+error: publish needs the param --env
+  Cause: env has no default
 ```
 
-The program `docker` failed, and the task stopped there. The program's output says why.
+dale does not choose a value on its own. Nothing ran.
 
 </Column>
 </Columns>
@@ -82,13 +91,13 @@ error: "stagin" is not a value of param --env
 
 ```dale
 task publish {
-  param env: staging or homolog or production = staging
+  param env: staging or demo or production = staging
   run docker push my-app:${env}
 }
 ```
 
 - **1** Defines the task `publish`.
-- **2** Parameter `env`: `staging` or `homolog` or `production`. Defaults to `staging`.
+- **2** Parameter `env`: `staging` or `demo` or `production`. Defaults to `staging`.
 - **3** Calls `docker` to push the image to the image server.
 
 </LineByLine>
@@ -140,3 +149,4 @@ esac
 
 - [Choose where to publish](/recipes/choose-target/)
 - [Build before publishing](/recipes/build-first/)
+- [Update the app on a server](/recipes/deploy-server/)

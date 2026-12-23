@@ -2,6 +2,13 @@
 title: "text lower"
 description: "Changes a text to lowercase, for example for a Docker image name."
 example: "words/text-lower.dale"
+forms:
+  - 'NAME = text VALUE lower'
+rules:
+  - 'It gives back a new text, which needs a name. The original does not change.'
+  - 'It does not go inside `${ }`. Only a name goes there.'
+  - 'It changes only letters, with or without accents. Numbers and symbols stay the same.'
+aliases: ["lowercase", "toLowerCase", "strtolower", "downcase", "small letters", "case insensitive", "ignore case", "tr"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -116,20 +123,20 @@ In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/
 
 ```dale
 task package-name {
-  system = run uname
-  small = text system lower
+  branch = run git branch --show-current
+  small = text branch lower
   print "my-app-${small}"
 }
 ```
 
 - **1** Defines the task `package-name`.
-- **2** Runs `uname` and keeps the name of the system in `system`.
-- **3** Changes `system` to lowercase and keeps it in `small`.
+- **2** Runs `git` and keeps the name of the current branch in `branch`.
+- **3** Changes `branch` to lowercase and keeps it in `small`.
 - **4** Shows this text on the screen.
 
 </LineByLine>
 
-On a Mac, `uname` prints `Darwin`, and the name becomes `my-app-darwin`.
+On the branch `Login`, the name becomes `my-app-login`. It helps with docker, which accepts only lowercase in the name of an image.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 

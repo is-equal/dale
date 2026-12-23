@@ -2,6 +2,14 @@
 title: "include"
 description: "Brings the tasks and functions from another file into this one."
 example: "words/include/tasks.dale"
+forms:
+  - 'include "PATH.dale"'
+rules:
+  - 'It goes at the top of the file, before the values and the tasks.'
+  - 'It accepts only files of the project: no URL and no file from another repository.'
+  - 'A name of a task, a function or a value at the top cannot repeat in another file.'
+  - 'The paths in the included file also start from the project folder, not from its own folder.'
+aliases: ["source", "import", "require", "load", "-include", "modules", "multiple files"]
 ---
 
 import Column from '~/components/Column.astro'

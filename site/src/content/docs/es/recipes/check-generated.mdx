@@ -1,0 +1,65 @@
+---
+title: "Fallar cuando el código generado está desactualizado"
+description: "Quiero que el pipeline se detenga cuando alguien olvida generar el código otra vez."
+aliases: ["codegen", "git diff --exit-code", "archivos generados", "código viejo", "generar código"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Necesitas: `git`, y `npm` con un script llamado `generate`.
+
+<LineByLine>
+
+```dale
+task check-generated {
+  help "Checks that the generated code is up to date"
+  run npm run generate
+  changes = run git status --porcelain -- src/generated
+  if changes is not "" {
+    print changes
+    fail "Run npm run generate and commit the result"
+  }
+}
+```
+
+- **1** Define la tarea `check-generated`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Llama a `npm` para generar el código otra vez.
+- **4** Ejecuta `git` para listar lo que cambió en esta carpeta y guarda la salida en `changes`.
+- **5** Si `changes` no está vacío:
+- **6** Muestra `changes` en la pantalla.
+- **7** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`print`](/es/reference/print/), [`fail`](/es/reference/fail/).
+
+Si el código del último commit está al día, generarlo otra vez no cambia nada. `git status` también lista los archivos nuevos, que `git diff` deja fuera. En tu computadora, un cambio todavía sin commit en esta carpeta también cuenta.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale check-generated
+
+check-generated   done
+```
+
+`done` quiere decir que terminó bien.
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale check-generated
+
+ M src/generated/client.ts
+tasks.dale:7:5  error: Run npm run generate and commit the result
+```
+
+La tarea se detuvo a propósito. La `M` es de git y marca un archivo que cambió. El mensaje es el que escribió el autor de la tarea.
+
+</Column>
+</Columns>
