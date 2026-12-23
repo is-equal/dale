@@ -30,7 +30,7 @@ const stageCores = 8
 
 func TestMain(m *testing.M) {
 	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
-	if name == "dale" || len(os.Args) == 2 && os.Args[1] == proc.GuardianArg {
+	if name == "dale" || len(os.Args) > 1 && os.Args[1] == proc.GuardianArg {
 		newMachine = func(func() time.Time) sched.Machine {
 			return sched.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}
 		}

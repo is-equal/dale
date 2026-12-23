@@ -13,8 +13,8 @@ import (
 	"syscall"
 )
 
-// GuardianArg is the only argument of the guardian. The main function calls GuardianMain for it,
-// before anything else.
+// GuardianArg is the first argument of the guardian and of a copy of dale that becomes a program. The
+// main function calls GuardianMain for it, before anything else.
 const GuardianArg = "__dale-guardian"
 
 // guardian is a second process of dale. It holds one end of a pipe and a list of groups. If somebody
@@ -51,18 +51,24 @@ func startGuardian() (*guardian, error) {
 // close lets the guardian end, because its list is empty.
 func (g *guardian) close() { g.pipe.Close() }
 
-// began gives the number to use in ended.
-func (g *guardian) began(t *tree) int {
+// next gives the number that a tree has in began and ended.
+func (g *guardian) next() int {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.last++
-	line := fmt.Sprintf("began %d %d", g.last, t.group)
+	return g.last
+}
+
+// began is for the group of dale. A program with a group of its own tells it in becomeProgram.
+func (g *guardian) began(t *tree) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	line := fmt.Sprintf("began %d %d", t.number, t.group)
 	for pid := range t.others {
 		line += " " + strconv.Itoa(pid)
 	}
 	// This fails only if somebody killed the guardian. dale still stops the programs itself.
 	_, _ = fmt.Fprintln(g.pipe, line)
-	return g.last
 }
 
 func (g *guardian) ended(number int) {
@@ -71,8 +77,12 @@ func (g *guardian) ended(number int) {
 	_, _ = fmt.Fprintln(g.pipe, "ended", number)
 }
 
-// GuardianMain waits for the end of dale and gives back the exit code of the guardian.
+// GuardianMain waits for the end of dale and gives back the exit code of the guardian. With a number
+// and a program as arguments, it becomes that program.
 func GuardianMain() int {
+	if len(os.Args) > 3 {
+		return becomeProgram(os.Args[2], os.Args[3], os.Args[4:])
+	}
 	var all sync.WaitGroup
 	for _, t := range readGroups(os.Stdin) {
 		all.Go(func() { t.kill() })

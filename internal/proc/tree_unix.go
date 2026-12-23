@@ -33,31 +33,37 @@ type tree struct {
 }
 
 func startTree(g *guardian, c Command, files [3]*os.File, keyboard bool) (*tree, error) {
-	t := &tree{guardian: g, shared: keyboard}
+	t := &tree{guardian: g, number: g.next(), shared: keyboard}
+	start := t.startAlone
 	if keyboard {
-		if err := t.share(); err != nil {
-			return nil, err
-		}
-		t.number = g.began(t)
+		start = t.startShared
 	}
-	p, err := os.StartProcess(c.Path, append([]string{c.Path}, c.Args...), &os.ProcAttr{
-		Dir: c.Dir, Env: c.Env, Files: files[:],
-		// Without a terminal, a program that asks for a password fails at once. With only a group of
-		// its own, the system would stop it, and dale would wait for ever.
-		Sys: &syscall.SysProcAttr{Setsid: !keyboard},
-	})
-	if err != nil {
-		if keyboard {
-			g.ended(t.number)
-		}
+	if err := start(c, files); err != nil {
+		g.ended(t.number)
 		return nil, err
 	}
-	t.process = p
-	if !keyboard {
-		t.group = p.Pid
-		t.number = g.began(t)
-	}
 	return t, nil
+}
+
+func (t *tree) startAlone(c Command, files [3]*os.File) error {
+	p, err := startCopy(t.guardian, t.number, c, files)
+	if err != nil {
+		return err
+	}
+	t.process, t.group = p, p.Pid
+	return nil
+}
+
+func (t *tree) startShared(c Command, files [3]*os.File) error {
+	if err := t.share(); err != nil {
+		return err
+	}
+	t.guardian.began(t)
+	p, err := os.StartProcess(c.Path, append([]string{c.Path}, c.Args...), &os.ProcAttr{
+		Dir: c.Dir, Env: c.Env, Files: files[:], Sys: &syscall.SysProcAttr{},
+	})
+	t.process = p
+	return err
 }
 
 func (t *tree) share() error {
