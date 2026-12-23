@@ -148,7 +148,7 @@ var table = map[ID]entry{
 	OrderType:         {when: inCheck, message: "<name> is a <type>, and <sign> compares numbers and versions", variants: []string{`as text, "10" comes before "9"`}},
 	ListAsOne:         {when: inCheck, message: "<name> is a list", cause: "${<name>} is one argument, and a list has many", suggestion: "${<name>...}"},
 	WholeArgument:     {when: inRead, message: "${<name>...} must be a whole argument"},
-	NeverChoice:       {when: inCheck, message: "<name> is never <option>", cause: "<name> is <options>", suggestion: "<suggestion>"},
+	NeverChoice:       {when: inCheck, message: "<name> is never <option>", cause: "<name> is <options>", suggestion: "<suggestion>", variants: []string{`dale calls it amd64`}},
 	NotAValueOf:       {when: inCheck | inCall, message: "<value> is not a value of param --<option>", cause: "<param> accepts <options>", variants: []string{`"maybe" is not a value of watch`, `days accepts a whole number`, `a version starts with a number, like 1.2.3`}},
 	EnvValue:          {when: beforeRun, message: "<value> is not a value of the environment variable <name>", cause: "<name> accepts <options>"},
 	BadDefault:        {when: inCheck, message: "a secret has no default", cause: "it would keep the secret in the file"},

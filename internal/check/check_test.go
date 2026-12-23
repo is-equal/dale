@@ -246,6 +246,14 @@ func TestAReadyValueWithAWrongNameHasTheRightNameReady(t *testing.T) {
 	}
 }
 
+func TestTheNameThatUnameGivesToAnArchitectureHasTheRightNameReady(t *testing.T) {
+	_, found := Check(parse(t, "tasks.dale", "task a {\n  if @system_arch is x86_64 {\n    run ls\n  }\n}\n"))
+	found = withoutTooEarly(found)
+	if len(found) != 1 || found[0].ID != diag.NeverChoice || found[0].Suggestion != "amd64" {
+		t.Errorf("got %+v", found)
+	}
+}
+
 func TestBumpSaysWhichNumberStartsWithAZero(t *testing.T) {
 	source := "task a {\n  v: version = \"24.04.1\"\n  w = version v bump patch\n  print \"${w}\"\n}\n"
 	_, found := Check(parse(t, "tasks.dale", source))

@@ -103,8 +103,15 @@ func (b *body) name(e *syntax.Name, st state, want Type) Type {
 	return b.mean(e, UnknownRole, unknownType, false)
 }
 
+// archNames gives the name of dale for the ones that uname and other tools use.
+var archNames = map[string]string{"x86_64": "amd64", "x64": "amd64", "aarch64": "arm64", "i386": "x86", "i686": "x86"}
+
 func (b *body) reportNeverChoice(at diag.Place, name, option string, typ Type) {
-	b.report(diag.New(diag.NeverChoice, at, name, option, typ.options(), diag.Nearest(option, typ.Options)))
+	d := diag.New(diag.NeverChoice, at, name, option, typ.options(), diag.Nearest(option, typ.Options))
+	if right := archNames[option]; right != "" && name == "@system_arch" {
+		d = d.Because("dale calls it " + right).Suggest(right)
+	}
+	b.report(d)
 }
 
 func (b *body) list(e *syntax.List, st state, want Type) Type {
