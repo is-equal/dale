@@ -310,7 +310,7 @@
           }
         },
         {
-          "match": "^\\s*(?:(if|return|fail|confirm)(?=\\s|$)|(skip)(?=\\s*$))",
+          "match": "^\\s*(?:(if|return|fail|confirm)(?=\\s|$)|(skip|wait)(?=\\s*$))",
           "captures": {
             "1": {
               "name": "keyword.control.dale"

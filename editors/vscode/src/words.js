@@ -2,7 +2,8 @@ const { NAME, TYPE, withoutCommand, withoutRawTexts } = require('./line')
 
 // Each entry explains the words that its pattern puts in parentheses. The first entry that has the
 // word under the mouse wins, so a longer form comes before a shorter one. `says` comes from the
-// description of `page` in site/src/content/docs/reference/.
+// description of `page` in site/src/content/docs/reference/. A part of another word, with `isPart`, has
+// its own sentence.
 const words = [
   { page: 'task', title: 'task', at: /^\s*(task)\s/, says: 'Creates a task: a group of steps that you run by name.' },
   { page: 'lock', title: 'lock', at: new RegExp(`^\\s*task\\s+${NAME}\\s+(lock)\\s`), says: 'Lets only one task with the same lock run at a time on the computer.' },
@@ -32,9 +33,11 @@ const words = [
   { page: 'confirm', title: 'confirm', at: /^\s*(confirm)\s/, says: 'Shows the plan and asks a person to confirm before the task starts.' },
   { page: 'print', title: 'print', at: /^\s*(print)\s/, says: 'Shows text on the screen, and then the task goes on.' },
   { page: 'check', title: 'check', at: /^\s*(check)\s/, says: 'Repeats a command until it succeeds, or until a time limit runs out.' },
-  { page: 'check', title: 'check', at: /^\s*(interval|timeout)\s+\d/, says: 'Repeats a command until it succeeds, or until a time limit runs out.' },
-  { page: 'spawn', title: 'spawn', at: /^\s*(spawn)(?=\s*\{)/, says: 'Starts several programs together and keeps them running until you stop them.' },
-  { page: 'spawn', title: 'spawn', at: /^\s*(name)\s+$/, says: 'Starts several programs together and keeps them running until you stop them.' },
+  { page: 'check', title: 'check', at: /^\s*(interval)\s+\d/, says: 'Repeats a command until it succeeds, or until a time limit runs out.' },
+  { page: 'run', title: 'timeout', isPart: true, at: /^\s*(timeout)\s+\d/, says: 'Ends a command that takes too long. In a `check`, it counts all the tries together.' },
+  { page: 'spawn', title: 'spawn', at: /^\s*(spawn)(?=\s*\{)/, says: 'Starts programs that keep running, such as a server, and stops them when the task ends.' },
+  { page: 'spawn', title: 'spawn', at: /^\s*(name)\s+$/, says: 'Starts programs that keep running, such as a server, and stops them when the task ends.' },
+  { page: 'wait', title: 'wait', at: /^\s*(wait)\s*$/, says: 'Keeps the task running until Ctrl-C, after the steps that follow a `spawn`.' },
 
   { page: 'for', title: 'for … in', at: new RegExp(`^\\s*(for)\\s+${NAME}\\s+(in)\\s`), says: 'Repeats the same steps in a loop, for each item in a list.' },
   { page: 'skip', title: 'skip', at: /^\s*(skip)\s*$/, says: 'Goes to the next item of a `for`, without the remaining steps of this one.' },

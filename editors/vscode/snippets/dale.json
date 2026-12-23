@@ -147,11 +147,24 @@
   },
   "spawn": {
     "prefix": "spawn",
-    "description": "Keeps programs on until Ctrl-C",
+    "description": "Starts programs that stay on while the task runs",
     "body": [
       "spawn {",
-      "  run ${1:./api}",
-      "  run ${2:./web}",
+      "  run ${1:./web}",
+      "}"
+    ]
+  },
+  "wait": {
+    "prefix": "wait",
+    "description": "Stays until Ctrl-C, after a spawn and its steps",
+    "body": "wait"
+  },
+  "timeout": {
+    "prefix": "timeout",
+    "description": "Ends a command that takes too long",
+    "body": [
+      "run ${1:npm test} {",
+      "  timeout ${2:10m}",
       "}"
     ]
   },

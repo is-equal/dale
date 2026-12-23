@@ -22,7 +22,7 @@ cor para dois papéis.
 | Papel | Exemplo |
 |---|---|
 | Estrutura | `task`, `function`, `param`, `env`, `include`, `help` |
-| Fluxo e execução | `if`, `for`, `skip`, `needs`, `lock`, `run`, `check`, `spawn`, `stdin`, `fail`, `on error`, `is`, `<`, `>=` |
+| Fluxo e execução | `if`, `for`, `skip`, `needs`, `lock`, `run`, `check`, `spawn`, `wait`, `stdin`, `fail`, `on error`, `is`, `<`, `>=` |
 | Ação pronta | `file … exists`, `text … find`, `list … add`, `json … get`, `version … bump`, `print` |
 | Nome de tarefa ou função | `publish` |
 | Tipo | `text`, `number`, `version`, `json`, `secret`, `list of` |

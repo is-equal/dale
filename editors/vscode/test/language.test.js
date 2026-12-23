@@ -14,7 +14,7 @@ const ENGINE = path.join(SITE, 'node_modules/@shikijs')
 const withoutEngine = fs.existsSync(ENGINE) ? false : 'install the packages of site/ to test the colors'
 
 test('each word has the explanation of its reference page', () => {
-  for (const { page, says } of words) {
+  for (const { page, says } of words.filter(({ isPart }) => !isPart)) {
     const text = fs.readFileSync(path.join(SITE, `src/content/docs/reference/${page}.mdx`), 'utf8')
     assert.equal(says, JSON.parse(text.match(/^description: (.+)$/m)[1]), page)
   }
@@ -29,7 +29,8 @@ test('each word finds its own explanation', () => {
     '  in folder {': 'in',
     '  file "a" copy to "b"': 'file-copy',
     '  text all lines': 'text-lines',
-    '  timeout 1m': 'check',
+    '  interval 1s': 'check',
+    '  timeout 1m': 'run',
     '    name "docs"': 'spawn',
     '    skip': 'skip',
   }
@@ -236,7 +237,7 @@ test('name: number =, item, join, split, trim, floor and pad have the colors of 
   assert.equal(scopeOf('  next = 7 + last', '7'), 'constant.numeric.dale')
 })
 
-test('skip has the color of fail, but not in a command or as the name of a value', { skip: withoutEngine }, async () => {
+test('skip and wait have the color of fail, but not in a command or as the name of a value', { skip: withoutEngine }, async () => {
   const tokenize = await createTokenizer()
   const colored = (line) =>
     tokenize(line)[0]
@@ -245,6 +246,9 @@ test('skip has the color of fail, but not in a command or as the name of a value
   assert.deepEqual(colored('    skip'), ['skip'])
   assert.deepEqual(colored('  run npm skip'), ['run'])
   assert.deepEqual(colored('  skip = 1'), [])
+  assert.deepEqual(colored('  wait'), ['wait'])
+  assert.deepEqual(colored('  run ./job wait'), ['run'])
+  assert.deepEqual(colored('  wait = 1'), [])
 })
 
 test('lock has a color and an explanation only after the name of a task', { skip: withoutEngine }, async () => {
