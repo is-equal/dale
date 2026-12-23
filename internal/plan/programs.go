@@ -129,6 +129,7 @@ type walker struct {
 	uses        []Use
 	asked       []string
 	missingFile error
+	began       bool  // a program runs before this step, and it can make a file
 	wrongValue  error // the first one
 	seen        map[Use]bool
 	// visits counts the steps of the task. After maxVisits, the walker looks at each function and at
@@ -235,8 +236,8 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		if s.OnError != nil && now.need == Always {
 			inside.need = WithOnError
 		}
-		w.command(frame, &s.Command, inside)
 		w.stdin(frame, s.Stdin, inside)
+		w.command(frame, &s.Command, inside)
 		w.block(frame.Clone(), s.OnError, now.maybe())
 		w.block(frame, s.Then, now)
 	case *syntax.Check:
@@ -244,8 +245,8 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		if s.OnError != nil && now.need == Always {
 			inside.need = WithOnError
 		}
-		w.command(frame, &s.Command, inside)
 		w.stdin(frame, s.Stdin, inside)
+		w.command(frame, &s.Command, inside)
 		w.block(frame.Clone(), s.OnError, now.maybe())
 	case *syntax.In:
 		now.folder, now.frame = s.Folder, frame.Clone()
@@ -364,6 +365,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 		w.steps(w.enter(frame, call, now), call.Function.Decl.Body.Steps, situation{need: now.need, unsure: now.unsure, chance: now.chance})
 		return
 	}
+	w.began = true
 	first := c.Words[0]
 	if !project.KnownWord(first) {
 		return
@@ -451,7 +453,7 @@ func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (pa
 }
 
 func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
-	if in == nil || !in.File || now.need != Always || w.missingFile != nil || !w.world.Project.Known(in.Value) {
+	if in == nil || !in.File || now.need != Always || w.missingFile != nil || w.began || !w.world.Project.Known(in.Value) {
 		return
 	}
 	v, err := frame.Expr(in.Value)

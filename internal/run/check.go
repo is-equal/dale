@@ -31,6 +31,16 @@ func (l *lastOutput) close(show bool) {
 	l.output = nil
 }
 
+// show gives the output to the check around this one, or to the screen.
+func (l *lastOutput) show(outer *lastOutput) {
+	if outer == nil || l.output == nil {
+		l.close(true)
+		return
+	}
+	outer.keep(l.output, true)
+	l.output = nil
+}
+
 // check repeats a command until it works or the time ends.
 func (s *scope) check(step *syntax.Check) error {
 	now := s.task.r.Now()
@@ -68,7 +78,7 @@ func (s *scope) check(step *syntax.Check) error {
 			return err
 		}
 	}
-	tries.close(true)
+	tries.show(s.tries)
 	d := diag.New(diag.CheckTimeout, step.At, step.Timeout.Raw)
 	if last == nil {
 		return s.handle(&failure{diag: d}, step.OnError)

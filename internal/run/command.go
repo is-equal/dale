@@ -8,6 +8,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -24,6 +25,7 @@ import (
 const (
 	notFoundCode    = 127
 	defaultInterval = time.Second
+	maxOutput       = 16 << 20 // of a value; stdout file has no limit
 )
 
 // invocation is a command with what its block says.
@@ -216,12 +218,12 @@ func (s *scope) launch(i invocation, name string, input io.Reader, c proc.Comman
 	if file, ok := input.(*os.File); ok {
 		c.Stdin = file
 	}
-	c.Keyboard = w.direct && input == nil
+	c.Keyboard = w.isDirect && input == nil
 	if s.limit != nil {
 		c.Timeout = max(time.Millisecond, s.limit.at.Sub(k.r.Now()))
 	}
 	k.show(w.step(k.r.Now()), s.tries)
-	if w.direct {
+	if w.isDirect {
 		k.r.Screen.Suspend()
 		defer k.r.Screen.Resume()
 	}
@@ -235,16 +237,30 @@ func (s *scope) launch(i invocation, name string, input io.Reader, c proc.Comman
 		return value.Value{}, s.commandFailure(i, diag.New(diag.CannotStart, i.at, name))
 	}
 	k.begin(running)
+	ended := make(chan struct{})
+	go func() {
+		select {
+		case <-w.refused:
+			running.Stop(0)
+		case <-ended:
+		}
+	}()
 	exit, used := running.Wait()
+	close(ended)
 	k.end(used)
 
 	interrupted := !s.cleanup && k.r.interrupted()
-	w.close(exit.Code != 0 && !interrupted)
+	w.close(exit.Code != 0 && !interrupted && !w.tooBig)
 	if interrupted {
 		return value.Value{}, errInterrupted
 	}
 	if exit.TimedOut {
 		return value.Value{}, &expired{s.limit}
+	}
+	if w.tooBig {
+		d := diag.New(diag.TooBig, i.at)
+		d.Message = "the output of " + name + " is too big"
+		return value.Value{}, s.commandFailure(i, d.Because("a name keeps up to 16 MB, and stdout file takes any size"))
 	}
 	output := w.output(s, i)
 	if exit.Code != 0 {
@@ -342,7 +358,7 @@ func namesOf(folder syntax.Expr, words []syntax.Word) []*syntax.Name {
 func shown(v value.Value) string {
 	switch v.Kind() {
 	case value.Text:
-		return strconv.Quote(v.String())
+		return diag.Quoted(v.String())
 	case value.List:
 		items := make([]string, len(v.Items()))
 		for i, item := range v.Items() {
@@ -356,28 +372,61 @@ func shown(v value.Value) string {
 // wires is where the output of one program goes.
 type wires struct {
 	out, err *proc.Sink
-	direct   bool // the program writes to the terminal of dale
+	isDirect bool // the program writes to the terminal of dale
 	kind     screen.StepKind
 	kept     *bytes.Buffer
 	screen   *screen.Output
 	tries    *lastOutput
+	// refused closes when dale takes no more output: it is too big, or its reader is gone.
+	refused chan struct{}
+	refuse  func()
+	tooBig  bool
+}
+
+func (w *wires) keep(b []byte) {
+	if w.kept.Len()+len(b) > maxOutput {
+		w.tooBig = true
+		w.refuse()
+	}
+	if !w.tooBig {
+		w.kept.Write(b)
+	}
+}
+
+// direct gives the program the outputs of dale. Raw sees whether the last line has an end, so that
+// an error of dale does not join it.
+func (w *wires) direct(r *runner) {
+	w.out, w.err = proc.Direct(r.Out), proc.Direct(r.Err)
+	raw := r.Screen.Raw()
+	if raw == nil {
+		return
+	}
+	w.err = proc.Collect(func(b []byte) {
+		if raw(b) != nil {
+			w.refuse()
+		}
+	})
+	if r.oneOutput {
+		w.out = w.err
+	}
 }
 
 func (s *scope) wires(i invocation, name string) *wires {
 	r, k := s.task.r, s.task
-	w := &wires{kept: &bytes.Buffer{}, kind: screen.Direct, tries: s.tries}
-	keep := proc.Collect(func(b []byte) { w.kept.Write(b) })
+	w := &wires{kept: &bytes.Buffer{}, kind: screen.Direct, tries: s.tries, refused: make(chan struct{})}
+	w.refuse = sync.OnceFunc(func() { close(w.refused) })
+	keep := proc.Collect(w.keep)
 	hidden := i.quiet || s.quiet
 	if !hidden && !k.isParallel() {
-		w.direct = true
-		w.out, w.err = proc.Direct(r.Out), proc.Direct(r.Err)
+		w.isDirect = true
+		w.direct(r)
 		if i.keep {
 			w.out = keep
 		}
 		if i.capture && !i.secret && !s.secret {
 			w.screen = r.Screen.Program(screen.Program{Task: k.view.Name, Name: name, Kind: screen.Hidden})
 			w.out = proc.Collect(func(b []byte) {
-				w.kept.Write(b)
+				w.keep(b)
 				w.screen.Write(screen.Stdout, b)
 			})
 		}

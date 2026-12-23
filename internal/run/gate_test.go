@@ -22,7 +22,7 @@ func TestACallWarnsOfLowMemoryOnce(t *testing.T) {
 	var warnings int
 	for id := sched.RequestID(1); id <= 3; id++ {
 		r := sched.Request{ID: id, Memory: 100 << 20, CPU: 1, Known: true}
-		low, _ := gate.Enter(r, func() proc.Usage { return proc.Usage{} }, func(sched.Reason) {}, nil)
+		low, _ := gate.Enter(r, func() proc.Usage { return proc.Usage{} }, func(sched.Reason) {}, func() {}, nil)
 		if low.Kind == sched.LowMemory {
 			warnings++
 		}

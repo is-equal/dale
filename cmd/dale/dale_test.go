@@ -3,11 +3,14 @@ package main
 import (
 	"bufio"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/is-equal/dale/internal/diag"
 )
@@ -451,6 +454,111 @@ task deploy {
 		expectOrder(t, order)
 		expectText(t, output, one.want)
 	}
+}
+
+func TestAQuietProgramThatFailsShowsAllOfItsOutput(t *testing.T) {
+	s := newStage(t, "task t {\n  quiet run act\n}\n")
+	c := s.start("t")
+	s.next().end(1, "FIRST\n"+strings.Repeat("a line of a long output\n", 100_000)+"LAST\n")
+	output := s.expect(c, 1)
+	expectText(t, output, "FIRST\n")
+	if n := strings.Count(output, "a line of a long output\n"); n != 100_000 {
+		t.Errorf("%d lines appear, want 100000", n)
+	}
+	expectText(t, output, "LAST\n")
+}
+
+func TestParallelTasksWithoutHistoryStartInTheOrderOfTheFile(t *testing.T) {
+	var file strings.Builder
+	file.WriteString("task all {\n  needs parallel {\n")
+	count := 100 + 2*runtime.NumCPU()
+	for i := range count {
+		fmt.Fprintf(&file, "    t%d\n", i)
+	}
+	file.WriteString("  }\n}\n")
+	for i := range count {
+		fmt.Fprintf(&file, "\ntask t%d {\n  run act %d\n}\n", i, i)
+	}
+	s := newStage(t, file.String())
+	_, order := s.perform(0, nil, "all")
+	// At most one task for each core runs, so only those can change places.
+	for place, words := range order {
+		if i, _ := strconv.Atoi(words); i > place+runtime.NumCPU() {
+			t.Fatalf("t%d started as number %d: %v", i, place, order)
+		}
+	}
+}
+
+func TestACheckInsideAFunctionShowsNoTryOfAnOuterCheckThatWorks(t *testing.T) {
+	s := newStage(t, `
+task t {
+  check ready {
+    interval 1ms
+    timeout 30s
+  }
+}
+
+function ready {
+  check act {
+    interval 1ms
+    timeout 200ms
+  }
+}
+`)
+	c := s.start("t")
+	began := time.Now()
+	for time.Since(began) < time.Second {
+		s.next().end(1, "a try\n")
+	}
+	s.next().end(0, "")
+	for done := false; !done; {
+		select {
+		case r := <-s.began:
+			r.end(0, "")
+		case <-c.ended:
+			done = true
+		}
+	}
+	if output := s.expect(c, 0); strings.Contains(output, "a try") {
+		t.Errorf("the output of a try appears:\n%s", output)
+	}
+}
+
+func TestAnOutputThatIsTooBigForANameIsAnError(t *testing.T) {
+	s := newStage(t, "task t {\n  x = run act\n  print x\n}\n")
+	c := s.start("t")
+	s.next().end(0, strings.Repeat("0123456789abcdef", 1<<20)+"!")
+	output := s.expect(c, 2)
+	expectText(t, output, "the output of act is too big")
+	expectText(t, output, "stdout file")
+}
+
+func TestAFileOfStdinCanComeFromAnEarlierStep(t *testing.T) {
+	const file = "task t {\n  run act make\n  run act read {\n    stdin file \"made.txt\"\n  }\n}\n"
+	s := newStage(t, file)
+	c := s.start("t")
+	maker := s.next()
+	if err := os.WriteFile(filepath.Join(s.folder, "made.txt"), []byte("made"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	maker.end(0, "")
+	reader := s.next()
+	expectOrder(t, []string{reader.words}, "read made")
+	reader.end(0, "")
+	s.expect(c, 0)
+
+	s = newStage(t, strings.Replace(file, "  run act make\n", "", 1))
+	output, order := s.perform(2, nil, "t")
+	expectOrder(t, order)
+	expectText(t, output, "made.txt")
+}
+
+func TestAnErrorBeginsItsOwnLine(t *testing.T) {
+	s := newStage(t, "task t {\n  run act\n}\n")
+	s.joined = true
+	c := s.start("t")
+	s.next().end(1, "no line end")
+	expectText(t, s.expect(c, 1), "no line end\ntasks.dale:2:3  error: act failed")
 }
 
 // The words of a person come from outside, so no call may break dale.

@@ -108,7 +108,7 @@ func got(err error) string {
 	if !errors.As(err, &wrong) {
 		return "this"
 	}
-	return strconv.Quote(wrong.Got)
+	return diag.Quoted(wrong.Got)
 }
 
 // Accepted says what a type takes, as in "env accepts staging, production".

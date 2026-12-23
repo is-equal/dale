@@ -70,6 +70,7 @@ type stage struct {
 	env      []string
 	began    chan *running
 	listener net.Listener
+	joined   bool // the two outputs of dale go to the same place
 }
 
 type running struct {
@@ -178,6 +179,9 @@ func (s *stage) startWith(input io.Reader, args ...string) *process {
 	c := &process{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
 	c.cmd.Stdin = input
 	c.cmd.Dir, c.cmd.Env, c.cmd.Stdout, c.cmd.Stderr = s.folder, s.env, &c.out, &c.errs
+	if s.joined {
+		c.cmd.Stderr = &c.out
+	}
 	if err := c.cmd.Start(); err != nil {
 		s.t.Fatal(err)
 	}

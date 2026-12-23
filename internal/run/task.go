@@ -23,7 +23,8 @@ type task struct {
 	plan  *plan.Task
 	scope *scope
 
-	once     sync.Once
+	begun    bool // the lock of the runner guards it
+	ended    chan struct{}
 	worked   bool
 	forecast state.Forecast
 	rest     time.Duration
@@ -41,7 +42,7 @@ type task struct {
 }
 
 func newTask(r *runner, t *plan.Task) *task {
-	k := &task{r: r, plan: t, ran: map[syntax.Step]bool{}, chosen: map[*syntax.If]int{}}
+	k := &task{r: r, plan: t, ended: make(chan struct{}), ran: map[syntax.Step]bool{}, chosen: map[*syntax.If]int{}}
 	t.Frame.Env.Set(ParentVar, t.Name())
 	k.scope = &scope{task: k, frame: t.Frame, name: t.Name()}
 	r.hide(t.Frame.Secrets())
@@ -71,8 +72,8 @@ func (k *task) skip() {
 	}
 }
 
-func (k *task) perform() bool {
-	if !k.r.requireAll(k.plan.Needs) || k.r.isHalted() {
+func (k *task) perform(arrived func()) bool {
+	if !k.r.requireAll(k.plan.Needs, arrived) || k.r.isHalted() {
 		return false
 	}
 	steps := k.plan.Check.Decl.Body.Steps
@@ -80,14 +81,14 @@ func (k *task) perform() bool {
 		k.update(func(v *screen.Task) { v.State = screen.Done })
 		return true
 	}
-	if !k.enter() {
+	if !k.enter(arrived) {
 		return false
 	}
 	defer k.r.Gate.Leave(sched.RequestID(k.plan.Number))
 	return k.run(steps)
 }
 
-func (k *task) enter() bool {
+func (k *task) enter(arrived func()) bool {
 	began := k.r.Now()
 	waitedFor := ""
 	tell := func(why sched.Reason) {
@@ -97,7 +98,7 @@ func (k *task) enter() bool {
 		}
 		k.update(func(v *screen.Task) { v.Wait = screen.Wait{Since: began, Reason: why} })
 	}
-	low, ok := k.r.Gate.Enter(k.request(), k.usage, tell, k.r.halted)
+	low, ok := k.r.Gate.Enter(k.request(), k.usage, tell, arrived, k.r.halted)
 	if !ok {
 		return false
 	}

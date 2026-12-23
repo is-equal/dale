@@ -29,6 +29,7 @@ type Gate struct {
 	queue   []*waiter
 	running map[sched.RequestID]*holder
 	stop    chan struct{}
+	held    int  // the tasks that Hold waits for
 	warned  bool // of low memory: one warning for each call is enough
 }
 
@@ -46,9 +47,26 @@ type holder struct {
 	cpu   time.Duration
 }
 
+// Hold starts no task until Release was called n times.
+func (g *Gate) Hold(n int) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.held += n
+}
+
+func (g *Gate) Release() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.held--
+	if g.held == 0 {
+		g.decide()
+	}
+}
+
 // Enter waits for room. It gives the reason of a start without enough memory, and false if stop
-// closed first. tell gets the newest reason of the wait.
-func (g *Gate) Enter(r sched.Request, usage func() proc.Usage, tell func(sched.Reason), stop <-chan struct{}) (sched.Reason, bool) {
+// closed first. tell gets the newest reason of the wait. arrived runs when
+// the task is in the queue.
+func (g *Gate) Enter(r sched.Request, usage func() proc.Usage, tell func(sched.Reason), arrived func(), stop <-chan struct{}) (sched.Reason, bool) {
 	w := &waiter{request: r, usage: usage, tell: tell, started: make(chan sched.Reason, 1)}
 	g.mu.Lock()
 	g.queue = append(g.queue, w)
@@ -58,6 +76,7 @@ func (g *Gate) Enter(r sched.Request, usage func() proc.Usage, tell func(sched.R
 		go g.repeat(g.stop)
 	}
 	g.mu.Unlock()
+	arrived()
 	select {
 	case low := <-w.started:
 		return low, true
@@ -145,7 +164,7 @@ func (g *Gate) read() sched.Snapshot {
 }
 
 func (g *Gate) start(now sched.Snapshot, claims []sched.Claim) []sched.Claim {
-	if len(g.queue) == 0 {
+	if len(g.queue) == 0 || g.held > 0 {
 		return nil
 	}
 	requests := make([]sched.Request, len(g.queue))

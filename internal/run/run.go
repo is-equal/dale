@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -78,7 +77,7 @@ func Run(o Options) int {
 	stop := context.AfterFunc(untilClosed(o.Interrupted), func() { r.halt(interruptedCode) })
 	defer stop()
 	goal := o.Plan.Tasks[len(o.Plan.Tasks)-1]
-	r.require(goal)
+	r.require(goal, func() {})
 	for _, t := range o.Plan.Tasks {
 		r.tasks[t].skip()
 	}
@@ -166,7 +165,7 @@ func (r *runner) prepare() (code int, ready bool) {
 	}
 	if r.Confirmed {
 		for _, q := range asked {
-			r.Screen.Note("confirmed by --confirm: " + q.task + ", " + strconv.Quote(q.text))
+			r.Screen.Note("confirmed by --confirm: " + q.task + ", " + diag.Quoted(q.text))
 		}
 		return 0, true
 	}
@@ -259,35 +258,50 @@ func (r *runner) schedule() {
 	}
 }
 
-// require runs a task once, and gives its result to everyone who needs it.
-func (r *runner) require(t *plan.Task) (done bool) {
+// require runs a task once, and gives its result to everyone who needs it. It calls arrived when it
+// waits for the first time or ends: until all the tasks of a group arrived, the gate starts none, so
+// the order of the goroutines does not choose the first one.
+func (r *runner) require(t *plan.Task, arrived func()) (worked bool) {
+	defer arrived()
 	k := r.tasks[t]
-	k.once.Do(func() { k.worked = k.perform() })
+	r.mu.Lock()
+	begun := k.begun
+	k.begun = true
+	r.mu.Unlock()
+	if begun {
+		arrived()
+		<-k.ended
+		return k.worked
+	}
+	defer close(k.ended)
+	k.worked = k.perform(arrived)
 	return k.worked
 }
 
-func (r *runner) requireAll(groups []plan.Group) bool {
+func (r *runner) requireAll(groups []plan.Group, arrived func()) bool {
 	for _, group := range groups {
-		if !r.requireGroup(group) {
+		if !r.requireGroup(group, arrived) {
 			return false
 		}
 	}
 	return true
 }
 
-func (r *runner) requireGroup(group plan.Group) bool {
+func (r *runner) requireGroup(group plan.Group, arrived func()) bool {
 	if !group.Parallel {
 		for _, t := range group.Tasks {
-			if !r.require(t) {
+			if !r.require(t, arrived) {
 				return false
 			}
 		}
 		return true
 	}
+	r.Gate.Hold(len(group.Tasks))
+	arrived()
 	var all sync.WaitGroup
 	worked := make([]bool, len(group.Tasks))
 	for i, t := range group.Tasks {
-		all.Go(func() { worked[i] = r.require(t) })
+		all.Go(func() { worked[i] = r.require(t, sync.OnceFunc(r.Gate.Release)) })
 	}
 	all.Wait()
 	for _, ok := range worked {

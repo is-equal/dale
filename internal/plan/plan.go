@@ -221,7 +221,7 @@ func (t *Task) Label() string {
 
 func quoted(text string) string {
 	if text == "" || strings.ContainsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
-		return strconv.Quote(text)
+		return diag.Quoted(text)
 	}
 	return text
 }
@@ -267,7 +267,7 @@ func questions(project *check.Project, frame *eval.Frame, steps []syntax.Step, v
 		case *syntax.Assign:
 			_ = preview(project, frame, s) // walk gives the error
 		case *syntax.Confirm:
-			found = append(found, verb+" "+strconv.Quote(frame.Preview(s.Text)))
+			found = append(found, verb+" "+diag.Quoted(frame.Preview(s.Text)))
 		case *syntax.If:
 			body, known := chosen(project, frame, s)
 			if known {
