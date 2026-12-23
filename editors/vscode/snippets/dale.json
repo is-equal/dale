@@ -154,6 +154,15 @@
     ],
     "description": "Gives a value to the input of a program"
   },
+  "stdout file": {
+    "prefix": "stdout file",
+    "description": "Writes the output of a program to a file",
+    "body": [
+      "run ${1:pg_dump my-app} {",
+      "  stdout file \"${2:backup.sql}\"",
+      "}"
+    ]
+  },
   "quiet run": {
     "prefix": "quiet run",
     "description": "Shows the output only if it fails",
@@ -365,6 +374,15 @@
       "}"
     ]
   },
+  "for numbers": {
+    "prefix": "for numbers",
+    "description": "Repeats the steps for each number from one to another",
+    "body": [
+      "for ${1:i} in ${2:1} to ${3:5} {",
+      "  $0",
+      "}"
+    ]
+  },
   "skip": {
     "prefix": "skip",
     "description": "Goes to the next item of a for",
@@ -384,6 +402,16 @@
     "prefix": "list join",
     "description": "One text with the items of a list",
     "body": "${1:names} = list ${2:items} join \"${3:, }\""
+  },
+  "list contains": {
+    "prefix": "list contains",
+    "description": "Says whether a list has an item",
+    "body": "${1:found} = list ${2:items} contains \"${3:item}\""
+  },
+  "list sort": {
+    "prefix": "list sort",
+    "description": "The same items, in order",
+    "body": "${1:sorted} = list ${2:items} sort"
   },
   "list size": {
     "prefix": "list size",
@@ -503,7 +531,21 @@
   "text extract": {
     "prefix": "text extract",
     "description": "The piece marked with ( )",
-    "body": "${1:piece} = text ${2:content} extract '${3:version = ([0-9]+)}'"
+    "body": "${1:piece} = text ${2:content} extract /${3:version = ([0-9]+)}/"
+  },
+  "text matches": {
+    "prefix": "text matches",
+    "description": "Says whether a text follows a pattern",
+    "body": "${1:is_version} = text ${2:tag} matches /${3:^v[0-9]+}/"
+  },
+  "text long": {
+    "prefix": "text long",
+    "description": "A text with several lines",
+    "body": [
+      "${1:message} = \"\"\"",
+      "${2:First line}",
+      "\"\"\""
+    ]
   },
   "text replace": {
     "prefix": "text replace",

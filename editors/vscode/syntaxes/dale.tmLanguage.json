@@ -40,7 +40,7 @@
   "repository": {
     "comment": {
       "name": "comment.line.number-sign.dale",
-      "match": "^\\s*#.*$"
+      "match": "(?:^\\s*|(?<=\\s))#.*$"
     },
     "declaration": {
       "patterns": [
@@ -91,6 +91,9 @@
           },
           "end": "$",
           "patterns": [
+            {
+              "include": "#comment"
+            },
             {
               "include": "#string"
             },
@@ -199,6 +202,9 @@
           "end": "$",
           "patterns": [
             {
+              "include": "#comment"
+            },
+            {
               "include": "#task-call"
             }
           ]
@@ -296,6 +302,17 @@
               "name": "support.function.dale"
             }
           }
+        },
+        {
+          "match": "^\\s*(stdout)\\s+(file)(?=\\s)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "support.function.dale"
+            }
+          }
         }
       ]
     },
@@ -324,7 +341,7 @@
           }
         },
         {
-          "match": "^\\s*(?:(if|return|fail|confirm)(?=\\s|$)|(skip|wait)(?=\\s*$))",
+          "match": "^\\s*(?:(if|return|fail|confirm)(?=\\s|$)|(skip|wait)(?=\\s*(?:\\s#.*)?$))",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -446,10 +463,14 @@
               "name": "keyword.control.dale"
             }
           },
-          "end": "(?=\\s+\\{\\s*$)|(?<![\\\\\\n])$",
+          "end": "(?=\\s+\\{\\s*(?:\\s#.*)?$)|(?=\\s#)|(?<![\\\\\\n])$",
           "patterns": [
             {
               "include": "#string"
+            },
+            {
+              "match": "\\\\\\$",
+              "name": "constant.character.escape.dale"
             },
             {
               "include": "#interpolation"
@@ -465,7 +486,7 @@
     "data-action": {
       "patterns": [
         {
-          "match": "(?<==\\s)(folder)\\s+(temporary)(?=\\s*$)",
+          "match": "(?<==\\s)(folder)\\s+(temporary)(?=\\s*(?:\\s#.*)?$)",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -596,7 +617,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(list)\\s+([A-Za-z_][\\w-]*)\\s+(add|item|join|size)(?![\\w-])",
+          "match": "(?<![\\w-])(list)\\s+([A-Za-z_][\\w-]*)\\s+(add|item|join|size|sort|contains)(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -650,7 +671,7 @@
           }
         },
         {
-          "begin": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(find|extract|replace)(?![\\w-])",
+          "begin": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(find|extract|matches|replace)(?![\\w-])",
           "beginCaptures": {
             "1": {
               "name": "support.function.dale"
@@ -665,6 +686,9 @@
           "end": "$",
           "patterns": [
             {
+              "include": "#comment"
+            },
+            {
               "match": "(?<![\\w-])with(?![\\w-])",
               "name": "support.function.dale"
             },
@@ -672,10 +696,10 @@
               "include": "#pattern"
             },
             {
-              "include": "#string"
+              "include": "#data-action"
             },
             {
-              "include": "#name"
+              "include": "#expression"
             }
           ]
         },
@@ -711,6 +735,9 @@
           },
           "end": "$",
           "patterns": [
+            {
+              "include": "#comment"
+            },
             {
               "match": "(?<![\\w-])(where|to)(?![\\w-])",
               "name": "support.function.dale"
@@ -892,11 +919,33 @@
     },
     "pattern": {
       "name": "string.regexp.dale",
-      "begin": "'",
-      "end": "'|$"
+      "begin": "(?<=\\s)/",
+      "end": "/[A-Za-z]*|$",
+      "patterns": [
+        {
+          "match": "\\\\."
+        },
+        {
+          "include": "#interpolation"
+        }
+      ]
     },
     "string": {
       "patterns": [
+        {
+          "name": "string.quoted.triple.dale",
+          "begin": "\"\"\"",
+          "end": "\"\"\"",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.dale"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        },
         {
           "name": "string.quoted.double.dale",
           "begin": "\"",
@@ -912,9 +961,8 @@
           ]
         },
         {
-          "name": "string.quoted.single.dale",
-          "begin": "'",
-          "end": "'|$"
+          "name": "invalid.illegal.quote.dale",
+          "match": "'[^']*'?"
         }
       ]
     },

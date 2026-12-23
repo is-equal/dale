@@ -44,7 +44,7 @@ const words = [
   { page: 'spawn', title: 'spawn', at: /^\s*(name)\s+$/, says: 'Starts programs that keep running, such as a server, and stops them when the task ends.' },
   { page: 'wait', title: 'wait', at: /^\s*(wait)\s*$/, says: 'Keeps the task running until Ctrl-C, after the steps that follow a `spawn`.' },
 
-  { page: 'for', title: 'for … in', at: new RegExp(`^\\s*(for)\\s+${NAME}\\s+(in)\\s`), says: 'Repeats the same steps in a loop, for each item in a list.' },
+  { page: 'for', title: 'for … in', at: new RegExp(`^\\s*(for)\\s+${NAME}\\s+(in)\\s(?:\\s*(?:${NAME}|\\d+)\\s+(to)\\s)?`), says: 'Repeats the same steps in a loop, for each item in a list.' },
   { page: 'skip', title: 'skip', at: /^\s*(skip)\s*$/, says: 'Goes to the next item of a `for`, without the remaining steps of this one.' },
   { page: 'if', title: 'if', at: /^\s*(if)\s/, says: 'Runs the steps in a block only when the answer is yes.' },
   { page: 'else', title: 'else if', at: /^\s*(?:\}\s*)?(else\s+if)(?=\s|$)/, says: 'Says which steps to run when the answer to the `if` is no, or asks another question.' },
@@ -62,6 +62,7 @@ const words = [
   { page: 'in', title: 'in', at: /^\s*(in)\s/, says: 'Runs all the steps of a block inside another folder.' },
   { page: 'quiet', title: 'quiet', at: /(?:^|\s)(quiet)\s+run(?=\s|$)/, says: 'Hides the output of a program, unless the program fails.' },
   { page: 'stdin', title: 'stdin', at: /^\s*(stdin)\s+(?!=)/, says: 'Gives a text to the input of a program, such as a token that must not appear in the command.' },
+  { page: 'stdout-file', title: 'stdout file', at: /^\s*(stdout\s+file)(?=\s)/, says: 'Writes the output of a program directly to a file, of any size.' },
   { page: 'run', title: 'run', at: /(?:^|\s)(run)(?=\s|$)/, says: 'Calls a program installed on the computer and, with a name and `=` in front, keeps its output.' },
 
   { page: 'math', title: '+ - * / % ^', at: new RegExp(`^\\s*${NAME}\\s*=\\s+(?:${NAME}|\\d+)\\s+([-+*/%^])\\s`), says: 'Calculates with two whole numbers, for example the next build number.' },
@@ -73,12 +74,15 @@ const words = [
   { page: 'list-item', title: 'list … item', at: dataAction('list', '(item)'), says: 'Takes one item out of a list, by its position.' },
   { page: 'list-size', title: 'list … size', at: dataAction('list', '(size)'), says: 'Counts the items of a list.' },
   { page: 'list-join', title: 'list … join', at: dataAction('list', '(join)'), says: 'Joins the items of a list into one text, with a separator between them.' },
+  { page: 'list-contains', title: 'list … contains', at: dataAction('list', '(contains)'), says: 'Checks whether a list has an item, and answers yes or no.' },
+  { page: 'list-sort', title: 'list … sort', at: dataAction('list', '(sort)'), says: 'Puts the items of a list in order.' },
   { page: 'contains', title: 'text contains', at: dataAction('text', '(contains)'), says: 'Checks whether a text contains a word or a piece of text.' },
   { page: 'text-lines', title: 'text lines', at: dataAction('text', '(lines)'), says: 'Splits a text into a list, with one item per line.' },
   { page: 'text-split', title: 'text split', at: dataAction('text', '(split)'), says: 'Splits a text into a list, at each separator, such as a comma.' },
   { page: 'text-find', title: 'text find', at: dataAction('text', '(find)'), says: 'Searches a text and keeps the lines that match a word or a pattern.' },
   { page: 'text-extract', title: 'text extract', at: dataAction('text', '(extract)'), says: 'Takes only the piece that you need out of a text, with a pattern.' },
-  { page: 'text-replace', title: 'text replace', at: dataAction('text', '(replace)(?:.*\\s(with))?'), says: 'Replaces every match of a word or a pattern in a text.' },
+  { page: 'text-matches', title: 'text matches', at: dataAction('text', '(matches)'), says: 'Checks whether a text follows a pattern, and answers yes or no.' },
+  { page: 'text-replace', title: 'text replace', at: dataAction('text', '(replace)(?:.*\\s(with))?'), says: 'Replaces a word or a pattern in a text.' },
   { page: 'text-upper', title: 'text upper', at: dataAction('text', '(upper)'), says: 'Changes a text to uppercase, for example for a variable name.' },
   { page: 'text-lower', title: 'text lower', at: dataAction('text', '(lower)'), says: 'Changes a text to lowercase, for example for a Docker image name.' },
   { page: 'text-trim', title: 'text trim', at: dataAction('text', '(trim)'), says: 'Removes the spaces and line breaks at the start and at the end of a text.' },
@@ -114,6 +118,7 @@ const words = [
   { page: 'folder-move', title: 'folder move', at: dataAction('folder', '(move\\s+to)'), says: 'Moves a folder to another place, or gives it a new name.' },
   { page: 'folder-delete', title: 'folder delete', at: dataAction('folder', '(delete)'), says: 'Deletes a folder and everything in it, but never an empty path.' },
 
+  { page: 'long-text', title: '"""text"""', isInserted: true, at: /(""")/, says: 'Writes a text with several lines, or with many quotes inside.' },
   { page: 'list-value', title: '${list...}', isInserted: true, at: new RegExp(`(\\$\\{${NAME}\\.\\.\\.\\})`), says: 'Passes each item of a list to a command as a separate argument.' },
   { page: 'value', title: '${name}', isInserted: true, at: new RegExp(`(\\$\\{${NAME}\\})`), says: 'Puts a value inside a command or inside quoted text.' },
 ]

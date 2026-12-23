@@ -22,12 +22,14 @@ cor para dois papéis.
 | Papel | Exemplo |
 |---|---|
 | Estrutura | `task`, `function`, `param`, `env`, `include`, `help` |
-| Fluxo e execução | `if`, `for`, `skip`, `needs`, `lock`, `run`, `check`, `spawn`, `wait`, `stdin`, `fail`, `on error`, `is`, `<`, `>=` |
+| Fluxo e execução | `if`, `for`, `skip`, `needs`, `lock`, `run`, `check`, `spawn`, `wait`, `stdin`, `stdout`, `fail`, `on error`, `is`, `<`, `>=` |
 | Ação pronta | `file … exists`, `text … find`, `list … add`, `json … get`, `version … bump`, `print` |
 | Nome de tarefa ou função | `publish` |
 | Tipo | `text`, `number`, `version`, `json`, `secret`, `list of` |
 | Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database`, `nil` |
 | Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` ou numa comparação |
+| Texto e padrão | `"texto"`, `"""várias linhas"""`, `/^v[0-9]+/` depois de `find`, `extract`, `matches` ou `replace` |
+| Erro | `'texto'`, porque a dale não tem aspas simples |
 | Valor | `target`, `${target}` |
 | Valor pronto | `root`, `home`, `system_temp`, `system_cache`, `system`, `system_arch`, `args`, `output`, `exit_code` |
 | Comando de fora | `docker push --tag`, sem cor |

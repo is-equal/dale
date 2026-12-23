@@ -77,7 +77,9 @@ test('a sign has the explanation of the form that it belongs to', () => {
     '  run docker push $|{image}': 'value',
     '  print "Hello, $|{name}"': 'value',
     '  run ls ${files|...}': 'list-value',
-    "  run ls '$|{files}'": undefined,
+    '  run ls \\$|{files}': undefined,
+    '  run ls ./x # see $|{files}': undefined,
+    '  x = text all find /$|{word}/i': 'value',
     '  run ./build env|=staging': undefined,
   }
   for (const [marked, page] of Object.entries(lines)) {
@@ -238,6 +240,91 @@ test('name: number =, item, join, split, trim, floor and pad have the colors of 
   assert.equal(scopeOf('  next: number = text tag floor', 'floor'), 'support.function.dale')
   assert.equal(scopeOf('  next = last + 1', 'last'), 'variable.parameter.dale')
   assert.equal(scopeOf('  next = 7 + last', '7'), 'constant.numeric.dale')
+})
+
+test('a pattern between slashes has one color, with its letters, and only after an action that takes a pattern', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const patterns = (line) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => scopes.includes('string.regexp.dale'))
+      .map(({ text }) => text)
+      .join('')
+  assert.equal(patterns('  code = text source extract /code = ([0-9]+)/m'), '/code = ([0-9]+)/m')
+  assert.equal(patterns('  if text name matches /^v[0-9]+/ {'), '/^v[0-9]+/')
+  assert.equal(patterns('  x = text page replace /a\\/b/g with "c"'), '/a\\/b/g')
+  assert.equal(patterns('  half = 8 / 2'), '')
+  assert.equal(patterns('  run grep /etc/hosts'), '')
+})
+
+test('the words after a pattern keep their color', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line, word) => tokenize(line)[0].find(({ text }) => text === word)?.scopes.at(-1)
+  assert.equal(scopeOf('  if text log find /^ERROR/ is not [] {', 'is not'), 'keyword.control.dale')
+  assert.equal(scopeOf('  if text a matches /b/ and text c contains "d" {', 'contains'), 'support.function.dale')
+})
+
+test('single quotes have the color of an error', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const wrong = (line) => tokenize(line)[0].some(({ scopes }) => scopes.at(-1).startsWith('invalid.'))
+  assert.ok(wrong("  name = 'my-app'"))
+  assert.ok(wrong("  run docker ps --format '{{.Names}}'"))
+  assert.ok(!wrong('  print "it\'s ready"'))
+  assert.ok(!wrong("  # it's ready"))
+})
+
+test('a long text goes on until its three quotes, and its lines have no words of dale', { skip: withoutEngine }, async () => {
+  const text = '  body = """\n  run "it" # ${name}\n  """\n  run ls'
+  const tokenize = await createTokenizer()
+  const [, inside, , after] = tokenize(text)
+  assert.ok(inside.every(({ scopes }) => scopes.includes('string.quoted.triple.dale')))
+  assert.ok(inside.some(({ text: word, scopes }) => word === 'name' && scopes.includes('meta.interpolation.dale')))
+  assert.ok(after.some(({ text: word, scopes }) => word === 'run' && scopes.includes('keyword.control.dale')))
+
+  const lines = readLines(text)
+  assert.equal(wordAt(lines[1], 3)?.page, undefined)
+  assert.equal(wordAt(lines[1], lines[1].text.indexOf('${') + 1)?.page, 'value')
+  assert.equal(wordAt(lines[3], 3)?.page, 'run')
+})
+
+test('a comment can end a line, also the line of a command', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const comments = (line) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => scopes.includes('comment.line.number-sign.dale'))
+      .map(({ text }) => text.trim())
+      .join('')
+  assert.equal(comments('  run npm test # the fast ones'), '# the fast ones')
+  assert.equal(comments('  run npm test { # the fast ones'), '# the fast ones')
+  assert.equal(comments('  image = "a" # my image'), '# my image')
+  assert.equal(comments('  needs build # first'), '# first')
+  assert.equal(comments('  skip # next'), '# next')
+  assert.equal(comments('  run curl http://localhost/#top'), '')
+  assert.equal(comments('  run git commit --message "Fix #1 # now"'), '')
+  assert.equal(wordAt(readLines('  image = "a" # run it')[0], 16)?.page, undefined)
+})
+
+test('\\${name} is only text', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  for (const line of ['  print "\\${HOME}"', '  run echo \\${HOME}']) {
+    assert.ok(!tokenize(line)[0].some(({ scopes }) => scopes.includes('meta.interpolation.dale')), line)
+  }
+})
+
+test('contains, sort, matches, stdout file and the to of a for find their explanation and their color', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const lines = [
+    ['  if list tags contains release {', 'contains', 'list-contains', 'support.function.dale'],
+    ['  names = list tags sort', 'sort', 'list-sort', 'support.function.dale'],
+    ['  if text name matches /^v/ {', 'matches', 'text-matches', 'support.function.dale'],
+    ['  if text name contains "v" {', 'contains', 'contains', 'support.function.dale'],
+    ['    stdout file "backup.sql"', 'stdout', 'stdout-file', 'keyword.control.dale'],
+    ['  for i in 1 to 5 {', 'to', 'for', 'keyword.control.dale'],
+    ['  body = """', '"""', 'long-text', 'string.quoted.triple.dale'],
+  ]
+  for (const [text, word, page, scope] of lines) {
+    assert.equal(wordAt(readLines(text)[0], text.lastIndexOf(word) + 1)?.page, page, text)
+    assert.equal(tokenize(text)[0].findLast((token) => token.text === word)?.scopes.at(-1), scope, text)
+  }
 })
 
 test('skip and wait have the color of fail, but not in a command or as the name of a value', { skip: withoutEngine }, async () => {

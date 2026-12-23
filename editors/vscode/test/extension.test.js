@@ -243,7 +243,7 @@ test('a word has the color of a choice when an env of the task or of the top of 
 
 test('a command that ends with \\ goes on in the next line, which has no words, calls or tasks of dale', async () => {
   const text =
-    'function up {\n}\ntask a {\n  tag = "1"\n  run docker build \\\n    if text ro \\\n    task x \\\n    # ${tag} \\\n    run up {\n    print output\n  }\n  print root\n}\n'
+    'function up {\n}\ntask a {\n  tag = "1"\n  run docker build \\\n    if text ro \\\n    task x \\\n    --tag ${tag} \\\n    run up {\n    print output\n  }\n  print root\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   assert.equal(await editor.hover(file, '    i|f'), undefined)
   assert.deepEqual(await editor.definition(file, '    run u|p'), [])

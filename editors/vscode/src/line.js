@@ -6,15 +6,16 @@
 const NAME = '(?<![\\w-]|[^\\x00-\\x7F])[A-Za-z_][\\w-]*(?![\\w-]|[^\\x00-\\x7F])'
 // The type that a value gets when a task reads it, as in "last: number = run ./last".
 const TYPE = '(?:(?:list\\s+of\\s+)?(?:text|number|version|json|secret)|yes\\s+or\\s+no)'
-const TEXTS = /"(?:[^"\\]|\\.)*(?:"|\\?$)|'[^']*(?:'|$)/g
-const COMMENT = /^\s*#.*/
+const LONG_QUOTES = '"""'
+// The start of a long text, a text, a pattern such as /^v[0-9]+/m or a comment.
+const PART = /"""|"(?:[^"\\]|\\.)*(?:"|\\?$)|(?<=\s(?:find|extract|matches|replace)\s+)\/(?:[^/\\]|\\.)*(?:\/[a-z]*|\\?$)|(?<=^|\s)#.*/g
 const COMMAND = /(?<=^\s*check\s(?!\s*=\s)|(?:^|\s)run\s).*/
 const BEFORE_FUNCTION = new RegExp(
   `^\\s*(?:check\\s+(?!=\\s)|(?:(?:env\\s+)?${NAME}\\s*(?::\\s*${TYPE}\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${NAME}\\s+)?)?(?:quiet\\s+)?run\\s+)`,
 )
 const BEFORE_TASK = /^\s*needs\s+/
 const BEFORE_PARALLEL_TASK = /^\s*/
-const FIRST_LINE = { continuesCommand: false, isParallel: false }
+const FIRST_LINE = { continuesCommand: false, isParallel: false, isInLongText: false }
 
 function blank(text) {
   return ' '.repeat(text.length)
@@ -24,22 +25,47 @@ function readLines(text) {
   let above = FIRST_LINE
   return text.split(/\r\n|\r|\n/).map((each) => {
     const line = createLine(each, above)
-    above = { continuesCommand: commandGoesOn(line), isParallel: parallelGoesOn(line) }
+    above = { continuesCommand: commandGoesOn(line), isParallel: parallelGoesOn(line), isInLongText: line.opensLongText }
     return line
   })
 }
 
-function createLine(text, { continuesCommand, isParallel }) {
-  const code = continuesCommand ? onlyLastBrace(text) : text.replace(COMMENT, blank).replace(TEXTS, blank)
-  return { text, code, continuesCommand, isParallel }
+function createLine(text, { continuesCommand, isParallel, isInLongText }) {
+  const parts = readParts(text, isInLongText)
+  const code = continuesCommand ? onlyLastBrace(parts.code) : parts.code
+  return { text, code, continuesCommand, isParallel, isInLongText, opensLongText: parts.opensLongText, commentStart: parts.commentStart }
+}
+
+// The code of a line that starts inside a long text begins after the quotes that close it.
+function readParts(text, isInLongText) {
+  let code = ''
+  let opensLongText = isInLongText
+  while (code.length < text.length) {
+    if (opensLongText) {
+      const end = text.indexOf(LONG_QUOTES, code.length)
+      if (end === -1) return { code: blank(text), opensLongText, commentStart: undefined }
+      code = blank(text.slice(0, end + LONG_QUOTES.length))
+      opensLongText = false
+      continue
+    }
+    PART.lastIndex = code.length
+    const part = PART.exec(text)
+    if (!part) return { code: code + text.slice(code.length), opensLongText, commentStart: undefined }
+    code += text.slice(code.length, part.index)
+    if (part[0].startsWith('#')) return { code: code + blank(part[0]), opensLongText, commentStart: part.index }
+    opensLongText = part[0] === LONG_QUOTES
+    code += blank(part[0])
+  }
+  return { code, opensLongText, commentStart: undefined }
 }
 
 function cutLine(line, end) {
   return createLine(line.text.slice(0, end), line)
 }
 
-function commandGoesOn({ text, code, continuesCommand }) {
-  return text.endsWith('\\') && (continuesCommand || COMMAND.test(code))
+function commandGoesOn({ text, code, continuesCommand, opensLongText, commentStart }) {
+  const isCommand = continuesCommand || COMMAND.test(code)
+  return isCommand && (opensLongText || (text.endsWith('\\') && commentStart === undefined))
 }
 
 function parallelGoesOn({ code, isParallel }) {
@@ -48,13 +74,13 @@ function parallelGoesOn({ code, isParallel }) {
 }
 
 // The brace at the end of a command opens the block of that command.
-function onlyLastBrace(text) {
-  const brace = text.replace(TEXTS, blank).match(/(?<=^|\s)\{\s*$/)
-  return brace ? blank(text.slice(0, brace.index)) + brace[0] : blank(text)
+function onlyLastBrace(code) {
+  const brace = code.match(/(?<=^|\s)\{\s*$/)
+  return brace ? blank(code.slice(0, brace.index)) + brace[0] : blank(code)
 }
 
-function isComment({ text, continuesCommand }) {
-  return !continuesCommand && COMMENT.test(text)
+function isComment({ commentStart }) {
+  return commentStart !== undefined
 }
 
 // A command belongs to the program that it calls, so its words are not words of dale.
@@ -62,10 +88,10 @@ function withoutCommand(line) {
   return line.code.replace(COMMAND, blank)
 }
 
-// Double quotes insert ${name}, and single quotes do not.
-function withoutRawTexts(line) {
-  if (isComment(line)) return blank(line.text)
-  return line.text.replace(TEXTS, (text) => (text[0] === "'" ? blank(text) : text))
+// A text and a pattern insert ${name}, but a comment and \${name} do not.
+function withoutRawTexts({ text, commentStart }) {
+  const written = commentStart === undefined ? text : text.slice(0, commentStart) + blank(text.slice(commentStart))
+  return written.replace(/\\./g, blank)
 }
 
 // Only the word right after run, check or needs is a call: in "run docker build", build is an argument.

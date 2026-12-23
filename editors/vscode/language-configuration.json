@@ -38,15 +38,14 @@
       ]
     },
     {
-      "open": "'",
-      "close": "'",
+      "open": "\"\"\"",
+      "close": "\"\"\"",
       "notIn": [
-        "string",
         "comment"
       ]
     }
   ],
-  "autoCloseBefore": ";:.,=}])>\"' \n\t",
+  "autoCloseBefore": ";:.,=}])>\" \n\t",
   "surroundingPairs": [
     [
       "{",
@@ -63,15 +62,11 @@
     [
       "\"",
       "\""
-    ],
-    [
-      "'",
-      "'"
     ]
   ],
   "wordPattern": "[A-Za-z_][\\w-]*|\\d+[A-Za-z]*",
   "indentationRules": {
-    "increaseIndentPattern": "^(?!\\s*#).*[{\\[]\\s*$",
+    "increaseIndentPattern": "^(?!\\s*#).*[{\\[]\\s*(?:\\s#.*)?$",
     "decreaseIndentPattern": "^\\s*[}\\]]"
   }
 }
