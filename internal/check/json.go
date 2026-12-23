@@ -119,7 +119,7 @@ func (b *body) jsonPath(text *syntax.Text, st state) (path jsondoc.Path, ok bool
 			parts = append(parts, jsondoc.Part{Text: "x", Value: true})
 			continue
 		}
-		if got := b.project.names[part.Name].Type; !got.unknown() && got.Kind != syntax.NumberType {
+		if got := b.project.types[part.Name]; !got.unknown() && got.Kind != syntax.NumberType {
 			b.report(diag.New(diag.WrongType, part.Name.At, part.Name.Name, got.String(), "[ ] takes a position, which is a number"))
 		}
 		parts = append(parts, jsondoc.Part{Text: "0", Value: true})

@@ -49,8 +49,8 @@ type returned struct {
 
 // surroundings says what is around a step.
 type surroundings struct {
-	// block names the block that is not the body, such as if or for. It is empty in the body.
-	block string
+	// nested is false in the body itself.
+	nested bool
 	// noConfirm names the block that takes no confirm. It is empty where confirm can go.
 	noConfirm string
 	loop      bool
@@ -152,7 +152,6 @@ func (c *checker) checkFunction(function *Function) *body {
 	function.Params, function.Env = b.header(decl.Params, decl.Env, st)
 	_, ends := b.steps(decl.Body.Steps, st)
 	b.reportNeverUsed()
-	function.UsesArgs = b.usesArgs
 	function.Returns = b.result(ends)
 	return b
 }

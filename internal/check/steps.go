@@ -49,7 +49,7 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		return b.run(s, st)
 	case *syntax.In:
 		b.path(s.Folder, st, "in")
-		return b.block(&s.Body, st, surroundings{block: "in", noConfirm: "in"})
+		return b.block(&s.Body, st, surroundings{noConfirm: "in"})
 	case *syntax.Check:
 		return b.check(s, st), false
 	case *syntax.Spawn:
@@ -107,6 +107,7 @@ func (b *body) block(block *syntax.Block, st state, around surroundings) (after 
 	if before.noConfirm != "" {
 		around.noConfirm = before.noConfirm
 	}
+	around.nested = true
 	around.loop = around.loop || before.loop
 	around.exitCode = around.exitCode || before.exitCode
 	b.here = around
@@ -122,14 +123,14 @@ func (b *body) ifStep(s *syntax.If, st state) (after state, ends bool) {
 		yes, no := b.ask(branch.Question, rest)
 		b.warnCondition(branch.Question, branch.At)
 		known = known && b.project.known[branch.Question]
-		changed, stops := b.block(&branch.Body, yes, surroundings{block: "if", output: b.here.output})
+		changed, stops := b.block(&branch.Body, yes, surroundings{output: b.here.output})
 		paths = append(paths, path{changed, stops, "if " + b.questionText(branch.Question)})
 		rest = no
 	}
 	otherwise := path{state: rest, when: "in the other cases"}
 	if s.Else != nil {
 		otherwise.when = "in the else"
-		otherwise.state, otherwise.ends = b.block(s.Else, rest, surroundings{block: "if", output: b.here.output})
+		otherwise.state, otherwise.ends = b.block(s.Else, rest, surroundings{output: b.here.output})
 	}
 	return merge(known, append(paths, otherwise)...)
 }
@@ -145,7 +146,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 		item = inside[s.Name.Name].value.typ
 	}
 	b.mean(&s.Name, LocalValue, item, known)
-	after, ends := b.block(&s.Body, inside, surroundings{block: "for", noConfirm: "for", loop: true, output: b.here.output})
+	after, ends := b.block(&s.Body, inside, surroundings{noConfirm: "for", loop: true, output: b.here.output})
 	if ends {
 		return st
 	}
@@ -201,12 +202,12 @@ func (b *body) onExit(s *syntax.OnExit, st state, last bool) {
 	// The block runs at the end, when a line below can have changed the values.
 	inside := st.copy()
 	forget(inside, b.first, b.nils)
-	b.block(&s.Body, inside, surroundings{block: "on exit", noConfirm: "on exit", exitCode: true})
+	b.block(&s.Body, inside, surroundings{noConfirm: "on exit", exitCode: true})
 }
 
 // inBody reports a step that goes only in the body of a task, or for on exit also of a function.
 func (b *body) inBody(word string, at diag.Place) bool {
-	if b.here.block == "" && (b.function == nil || word == "on exit") {
+	if !b.here.nested && (b.function == nil || word == "on exit") {
 		return true
 	}
 	b.report(diag.New(diag.SpawnPlace, at, word))

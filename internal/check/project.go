@@ -12,8 +12,6 @@ import (
 // Project is what the check learned about the files. plan and run read it and calculate nothing of it again.
 // It is complete only if the check gave no error.
 type Project struct {
-	// Files has tasks.dale first.
-	Files []*syntax.File
 	// Top has the steps of the top of all files, in the order to run them: the included files come first.
 	Top []syntax.Step
 	// Tasks and Functions have the order of the text, with tasks.dale first.
@@ -39,8 +37,6 @@ type Task struct {
 	Env []Variable
 	// Needs has the tasks of all lines needs, once each, in the order of the text.
 	Needs []*Task
-	// Functions has the functions that it calls, also through another function.
-	Functions []*Function
 	// UsesArgs tells whether the words after -- have a use.
 	UsesArgs bool
 }
@@ -51,8 +47,7 @@ type Function struct {
 	// Env has the variables that it declares.
 	Env []Variable
 	// Returns is nil if the function gives back no value.
-	Returns  *Type
-	UsesArgs bool
+	Returns *Type
 	// UsesPipe tells whether a call can read @pipe.
 	UsesPipe bool
 }
@@ -95,10 +90,6 @@ func (p *Project) Function(name string) *Function {
 	}
 	return nil
 }
-
-// TypeOf gives the type that an expression has in its place. The 25 of "node < 25" is a version if node is
-// one. In "name: type = value", it is the type of the value before dale reads it in the written type.
-func (p *Project) TypeOf(e syntax.Expr) Type { return p.types[e] }
 
 // MeaningOf tells what a name stands for in its place. It works for the names of expressions, of texts, of
 // patterns and of words.

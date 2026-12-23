@@ -68,7 +68,6 @@ func (c *checker) pass(files []*syntax.File) {
 	c.topUsed, c.topEnv = map[string]bool{}, map[string]bool{}
 	c.topReads = map[string]map[string]bool{}
 	c.project = &Project{
-		Files:   files,
 		types:   map[syntax.Expr]Type{},
 		names:   map[*syntax.Name]Meaning{},
 		known:   map[Piece]bool{},

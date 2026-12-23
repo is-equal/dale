@@ -11,35 +11,27 @@ import (
 
 func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 	call := b.command(&s.Command, st)
-	if call != nil {
-		b.checkCalled(s, call)
-	}
-	if s.Stdin != nil {
-		b.stdin(s.Stdin, st)
-	}
-	if s.Stdout != nil {
-		b.path(s.Stdout, st, "stdout file")
-		if s.Quiet && call == nil {
-			b.report(diag.New(diag.NoStdinHere, b.wordIn(s.Stdout.Place(), "stdout"), "stdout", "quiet already hides the output"))
-		}
+	b.stdin(s.Stdin, call, st)
+	b.stdout(s, call, st)
+	if call != nil && call.Function.Returns != nil {
+		b.report(diag.New(diag.ResultUnused, s.Words[0].At, plainWord(s.Words[0])))
 	}
 	command := commandText(&s.Command)
 	works := path{state: st.copy(), when: "if " + command + " works"}
 	if s.Then != nil {
-		works.state, works.ends = b.block(s.Then, works.state, surroundings{block: "run", noConfirm: "run", output: s})
+		works.state, works.ends = b.block(s.Then, works.state, surroundings{noConfirm: "run", output: s})
 	}
 	if s.OnError == nil {
 		return merge(false, works)
 	}
-	fails := b.onError(s.OnError, st, command, s)
-	return merge(false, works, fails)
+	return merge(false, works, b.onError(s.OnError, st, command, s))
 }
 
 func (b *body) onError(block *syntax.Block, st state, command string, output syntax.Step) path {
 	if onlyPrints(block.Steps) {
 		b.report(diag.New(diag.WarnOnlyPrints, b.wordIn(block.At, "on error")))
 	}
-	after, ends := b.block(block, st.copy(), surroundings{block: "on error", noConfirm: "on error", exitCode: true, output: output})
+	after, ends := b.block(block, st.copy(), surroundings{noConfirm: "on error", exitCode: true, output: output})
 	return path{after, ends, "if " + command + " fails"}
 }
 
@@ -60,22 +52,30 @@ func commandText(command *syntax.Command) string {
 	return strings.Join(words, " ")
 }
 
-// checkCalled looks at the parts of a run that only a program takes.
-func (b *body) checkCalled(s *syntax.Run, call *Call) {
-	name := call.Function.Decl.Name.Name
-	cause := name + " is a function, and only a program takes it"
-	if s.Stdin != nil {
-		b.report(diag.New(diag.NoStdinHere, s.Stdin.At, "stdin", cause))
-	}
-	if s.Stdout != nil {
-		b.report(diag.New(diag.NoStdinHere, b.wordIn(s.Stdout.Place(), "stdout"), "stdout", cause))
-	}
-	if call.Function.Returns != nil {
-		b.report(diag.New(diag.ResultUnused, s.Words[0].At, name))
-	}
+func (b *body) reportNotForFunction(at diag.Place, part string, call *Call) {
+	b.report(diag.New(diag.NoStdinHere, at, part, call.Function.Decl.Name.Name+" is a function, and only a program takes it"))
 }
 
-func (b *body) stdin(s *syntax.Stdin, st state) {
+func (b *body) stdout(s *syntax.Run, call *Call, st state) {
+	if s.Stdout == nil {
+		return
+	}
+	at := b.wordIn(s.Stdout.Place(), "stdout")
+	if call != nil {
+		b.reportNotForFunction(at, "stdout", call)
+	} else if s.Quiet {
+		b.report(diag.New(diag.NoStdinHere, at, "stdout", "quiet already hides the output"))
+	}
+	b.path(s.Stdout, st, "stdout file")
+}
+
+func (b *body) stdin(s *syntax.Stdin, call *Call, st state) {
+	if s == nil {
+		return
+	}
+	if call != nil {
+		b.reportNotForFunction(s.At, "stdin", call)
+	}
 	if s.File {
 		b.path(s.Value, st, "stdin file")
 		return
@@ -86,20 +86,14 @@ func (b *body) stdin(s *syntax.Stdin, st state) {
 
 func (b *body) check(s *syntax.Check, st state) state {
 	name := plainWord(s.Words[0])
-	_, isValue := st[name]
 	var call *Call
-	if isValue && b.project.Function(name) == nil {
-		b.use(st[name])
+	if h, isValue := st[name]; isValue && b.project.Function(name) == nil {
+		b.use(h)
 		b.report(diag.New(diag.CheckValue, s.Words[0].At, name))
 	} else {
 		call = b.command(&s.Command, st)
 	}
-	if s.Stdin != nil {
-		b.stdin(s.Stdin, st)
-	}
-	if s.Stdin != nil && call != nil {
-		b.report(diag.New(diag.NoStdinHere, s.Stdin.At, "stdin", call.Function.Decl.Name.Name+" is a function, and only a program takes it"))
-	}
+	b.stdin(s.Stdin, call, st)
 	if s.OnError == nil {
 		return st
 	}
@@ -168,18 +162,16 @@ func (b *body) warnReady(word syntax.Word) {
 	}
 }
 
+// reportNotProgram finds the words of a shell and of dale that a person can take for a program.
 func (b *body) reportNotProgram(name string, words []syntax.Word) {
-	if len(words) < 2 {
-		if name == "cd" {
-			b.report(diag.New(diag.CdNoEffect, words[0].At))
-		}
-		return
-	}
-	if name == "cd" {
-		b.report(diag.New(diag.CdNoEffect, through(words[0].At, words[1].At), strings.Trim(words[1].Raw, `"`)))
-	}
-	if name == "quiet" {
-		b.report(diag.New(diag.QuietOrder, words[0].At, words[1].Raw))
+	first := words[0].At
+	switch {
+	case name == "cd" && len(words) == 1:
+		b.report(diag.New(diag.CdNoEffect, first))
+	case name == "cd":
+		b.report(diag.New(diag.CdNoEffect, through(first, words[1].At), strings.Trim(words[1].Raw, `"`)))
+	case name == "quiet" && len(words) > 1:
+		b.report(diag.New(diag.QuietOrder, first, words[1].Raw))
 	}
 }
 

@@ -144,11 +144,10 @@ func (c *checker) connect(functions, tasks []*body) {
 		of[b.function] = b
 	}
 	for i, task := range c.project.Tasks {
-		task.Functions = c.allCalls(task.Decl.Body.Steps)
 		reads := map[string]bool{}
 		c.addReads(reads, c.topEnv)
 		c.addReads(reads, tasks[i].reads)
-		for _, function := range task.Functions {
+		for _, function := range c.allCalls(task.Decl.Body.Steps) {
 			c.addReads(reads, of[function].reads)
 			task.addEnv(function.Env...)
 		}

@@ -79,27 +79,24 @@ func (b *body) reportHalfQuestion(q *syntax.Logic, i int, st state) bool {
 func (b *body) compare(q *syntax.Comparison, st state) (yes, no state) {
 	equality := q.Op == "is" || q.Op == "is not"
 	var left Type
-	name, named := q.Left.(*syntax.Name)
-	if named {
+	name, isName := q.Left.(*syntax.Name)
+	if isName {
 		left = b.read(name, st, reading{bare: true, nilIsFine: equality})
 	} else {
 		left = b.value(q.Left, st, unknownType)
 	}
-	if isNil, ok := q.Right.(*syntax.Nil); ok {
-		b.record(isNil, unknownType, true)
+	_, isNil := q.Right.(*syntax.Nil)
+	if isNil {
+		b.record(q.Right, unknownType, true)
 		b.reportNeverNil(q.Left, left)
 	} else {
 		left.CanBeNil = false
 		b.compareValues(q, left, st)
 	}
 	yes, no = st.copy(), st.copy()
-	if !named || !equality {
-		return yes, no
-	}
-	_, isNil := q.Right.(*syntax.Nil)
-	if isNil == (q.Op == "is") {
+	if isName && equality && isNil == (q.Op == "is") {
 		notNil(no, name.Name)
-	} else {
+	} else if isName && equality {
 		notNil(yes, name.Name)
 	}
 	return yes, no
