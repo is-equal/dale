@@ -1,0 +1,12 @@
+{
+  "name": "terminal",
+  "scopeName": "source.terminal",
+  "patterns": [
+    { "match": "^\\$ .*$", "name": "entity.name.function.terminal" },
+    { "match": "^.*(?:\\berror\\b.*|failed)$", "name": "constant.language.terminal" },
+    { "match": "^\\s*\\^+$", "name": "constant.language.terminal" },
+    { "match": "^\\s*did you mean:.*$", "name": "constant.numeric.terminal" },
+    { "match": "^.*\\bdone\\b.*$", "name": "string.quoted.terminal" }
+  ],
+  "repository": {}
+}

@@ -1,0 +1,149 @@
+---
+title: "yes or no"
+description: "Uma entrada de sim ou não."
+example: "words/yes-no.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task start {
+  param watch: yes or no = no
+  if watch {
+    print "Watching files"
+  }
+}
+```
+
+- **1** Começa a tarefa `start`.
+- **2** Entrada `watch`: sim ou não. Sem resposta, vale `no`.
+- **3** Se `watch` for sim:
+- **4** Mostra a frase na tela.
+
+</LineByLine>
+
+`dale start --watch=yes` dá o valor `yes` à entrada `watch`. O `if` usa o nome sozinho, sem comparar.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale start --watch=yes
+
+Watching files
+start   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale start --watchs=1
+
+error: start has no param --watchs
+  did you mean: --watch
+```
+
+O nome da entrada está errado. A dale mostra o mais parecido.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+$ dale start --watch=true
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+$ dale start --watch=yes
+```
+
+</Column>
+</Columns>
+
+```terminal
+error: "true" is not a value of param --watch
+  Cause: watch accepts yes, no
+```
+
+Os únicos valores são `yes` e no.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task build {
+  param fresh: yes or no = no
+  if fresh {
+    folder "dist" delete
+  }
+  run npm run build
+}
+```
+
+- **1** Começa a tarefa `build`.
+- **2** Entrada `fresh`: sim ou não. Sem resposta, vale `no`.
+- **3** Se `fresh` for sim:
+- **4** Apaga a pasta `"dist"` com tudo dentro.
+- **6** Chama `npm` para montar o site.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`param … = valor`](/referencia/default/), [`run`](/referencia/run/), [`if`](/referencia/if/), [`folder delete`](/referencia/folder-delete/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task restore {
+  param backup: yes or no = yes
+  if not backup {
+    print "No backup: the old data is lost"
+  }
+  run ./restore.sh
+}
+```
+
+- **1** Começa a tarefa `restore`.
+- **2** Entrada `backup`: sim ou não. Sem resposta, vale `yes`.
+- **3** Se `backup` for não:
+- **4** Mostra a frase na tela.
+- **6** Chama `restore.sh`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`param … = valor`](/referencia/default/), [`run`](/referencia/run/), [`print`](/referencia/print/), [`if`](/referencia/if/), [`not`](/referencia/not/).
+
+## Não confunda
+
+Uma escolha, como `staging or production`, precisa de `is` para comparar. `yes or no` responde sozinho no `if`.
+
+## Quando não usar
+
+Quando pode surgir um terceiro caso. Uma escolha com nomes cresce melhor.
+
+## Em Bash seria
+
+```bash
+watch="${WATCH:-0}"
+if [ "$watch" = 1 ]; then ...; fi
+```
+
+## Receitas que usam
+
+- [Montar as opções aos poucos](/receitas/argumentos/)

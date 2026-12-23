@@ -1,0 +1,163 @@
+---
+title: "output"
+description: "Es la respuesta de un comando, dentro de su bloque."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task version {
+  run git describe --tags {
+    on error {
+      fail "There is no tag yet"
+    }
+    print "Version ${output}"
+  }
+}
+```
+
+- **1** Empieza la tarea `version`.
+- **2** Llama a `git` para encontrar el nombre de la versión.
+- **3** Si este comando falla, hace esto:
+- **4** Detiene la tarea con error y muestra este mensaje.
+- **6** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+El bloque se ocupa de los dos casos. Si git falla, se ejecuta `on error`. Si sale bien, se ejecuta el resto del bloque, y `output` es el texto que escribió git.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale version
+
+Version v1.4.0
+version   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale version
+
+tasks.dale:4:7  error: There is no tag yet
+```
+
+La tarea se detuvo a propósito. La frase es de quien la escribió.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+run git describe --tags
+print output
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+version = run git describe --tags
+print version
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:7  error: output exists only inside the { } of a command
+
+  print output
+        ^^^^^^
+  Cause: outside the block, there is no command to take it from
+```
+
+`output` solo existe dentro de las llaves del comando. Para usar la respuesta fuera de ahí, dale un nombre. El nombre `output` está reservado.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task publish {
+  run git describe --tags {
+    run docker tag my-app my-app:${output}
+    run docker push my-app:${output}
+  }
+}
+```
+
+- **1** Empieza la tarea `publish`.
+- **2** Llama a `git` para encontrar el nombre de la versión.
+- **3** Llama a `docker` para darle otro nombre a la imagen.
+- **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+Los dos comandos del bloque usan la respuesta de git. Cuando el bloque usa `output`, la respuesta no aparece en la pantalla.
+
+En este ejemplo: [`task`](/es/referencia/task/), [`run`](/es/referencia/run/), [`${nombre}`](/es/referencia/valor/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task changes {
+  run git status --porcelain {
+    if output is "" {
+      print "Nothing to commit"
+    } else {
+      print output
+    }
+  }
+}
+```
+
+- **1** Empieza la tarea `changes`.
+- **2** Llama a `git` para listar los cambios aún no guardados.
+- **3** Si `output` está vacío:
+- **4** Muestra la frase en la pantalla.
+- **5** Si la respuesta es no, hace esto:
+- **6** Muestra `output` en la pantalla.
+
+</LineByLine>
+
+La respuesta puede estar vacía. Aquí, vacía quiere decir que no hay cambios.
+
+En este ejemplo: [`task`](/es/referencia/task/), [`run`](/es/referencia/run/), [`print`](/es/referencia/print/), [`if`](/es/referencia/if/), [`else`](/es/referencia/else/), [`is, is not`](/es/referencia/is/).
+
+## No confundas
+
+Con un nombre y `=` antes de `run`, la respuesta vale para toda la tarea, y el comando no tiene bloque. `output` vale solo dentro del bloque.
+
+## Cuándo no usarla
+
+Cuando la respuesta se usa lejos del comando. Ahí, dale un nombre.
+
+## En Bash sería
+
+```bash
+version="$(git describe --tags)" || {
+  echo "There is no tag yet" >&2
+  exit 1
+}
+echo "Version $version"
+```
+
+## Recetas que la usan
+
+- [Usar la versión de git](/es/receitas/versao/)

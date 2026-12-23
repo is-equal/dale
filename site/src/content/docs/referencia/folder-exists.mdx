@@ -1,0 +1,158 @@
+---
+title: "folder exists"
+description: "Diz se uma pasta existe."
+example: "words/folder-exists.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task setup {
+  has_packages = folder "node_modules" exists
+  if not has_packages {
+    run npm ci
+  }
+}
+```
+
+- **1** Começa a tarefa `setup`.
+- **2** Guarda em `has_packages` se a pasta `"node_modules"` existe.
+- **3** Se `has_packages` for não:
+- **4** Chama `npm` para instalar os pacotes do projeto.
+
+</LineByLine>
+
+A resposta, sim ou não, vira um valor, e o `if` usa esse nome. Um arquivo com esse nome não conta.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale setup
+
+added 212 packages
+setup   done   6.3s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale setpu
+
+error: the task setpu does not exist
+  did you mean: setup
+```
+
+O nome da tarefa está errado. A dale mostra o mais parecido.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if folder "dist" exists {
+  print "Found"
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+has_dist = folder "dist" exists
+if has_dist {
+  print "Found"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:18  error: exists does not go inside if
+
+  if folder "dist" exists {
+                   ^^^^^^
+  Cause: exists gives a value, and if asks about a value that has a name
+```
+
+Primeiro dê um nome à resposta. Depois use o nome no `if`.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task publish {
+  has_dist = folder "dist" exists
+  if not has_dist {
+    fail "Run dale build first"
+  }
+  run ./upload dist
+}
+```
+
+- **1** Começa a tarefa `publish`.
+- **2** Guarda em `has_dist` se a pasta `"dist"` existe.
+- **3** Se `has_dist` for não:
+- **4** Para a tarefa com erro e mostra esta mensagem.
+- **6** Chama `upload` para enviar a pasta `dist`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`if`](/referencia/if/), [`not`](/referencia/not/), [`fail`](/referencia/fail/), [`=`](/referencia/igual/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task backups {
+  has_backups = folder "backups" exists
+  if has_backups {
+    files = folder "backups" list
+    print files
+  } else {
+    print "No backups yet"
+  }
+}
+```
+
+- **1** Começa a tarefa `backups`.
+- **2** Guarda em `has_backups` se a pasta `"backups"` existe.
+- **3** Se `has_backups` for sim:
+- **4** Guarda em `files` o que há na pasta `"backups"`.
+- **5** Mostra `files` na tela.
+- **6** Se a resposta for não, faz isto:
+- **7** Mostra a frase na tela.
+
+</LineByLine>
+
+Sem a pergunta, `folder list` daria erro quando a pasta não existe.
+
+Neste exemplo: [`task`](/referencia/task/), [`print`](/referencia/print/), [`if`](/referencia/if/), [`else`](/referencia/else/), [`folder list`](/referencia/folder-list/), [`=`](/referencia/igual/).
+
+## Não confunda
+
+`file exists` pergunta por um arquivo. `folder exists` pergunta por uma pasta.
+
+## Quando não usar
+
+Antes de `folder create` ou de `folder delete`. Os dois já aceitam a pasta como ela está.
+
+## Em Bash seria
+
+```bash
+[ -d node_modules ]
+```

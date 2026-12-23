@@ -1,0 +1,149 @@
+---
+title: "for … in"
+description: "Repete os passos para cada item de uma lista."
+example: "words/for.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task test-all {
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test
+  }
+}
+```
+
+- **1** Começa a tarefa `test-all`.
+- **2** Para cada `app` de `["site", "admin"]`:
+- **3** Na pasta `"web/${app}"`, chama `npm` para rodar os testes.
+
+</LineByLine>
+
+Os passos rodam duas vezes: uma com `app` valendo `site`, outra com `admin`.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale test-all
+
+test-all   done   4.3s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale test-all
+
+tasks.dale:3:5  error: npm failed with exit code 1
+```
+
+O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+apps = ["site", "admin"]
+for ${app} in apps {
+  print app
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+apps = ["site", "admin"]
+for app in apps {
+  print app
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:5  error: a name in for has no ${ }
+
+  for ${app} in apps {
+      ^^^^^^
+  Cause: for takes the plain name
+```
+
+No `for`, os nomes vão sozinhos, sem `${ }`.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task install {
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm ci
+  }
+}
+```
+
+- **1** Começa a tarefa `install`.
+- **2** Para cada `app` de `["site", "admin"]`:
+- **3** Na pasta `"web/${app}"`, chama `npm` para instalar os pacotes do projeto.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/), [`in … run`](/referencia/in-run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task stop {
+  param services: list of text
+  for service in services {
+    run docker compose stop ${service}
+  }
+}
+```
+
+- **1** Começa a tarefa `stop`.
+- **2** Entrada `services`: uma lista. É obrigatória.
+- **3** Para cada `service` de `services`:
+- **4** Chama `docker` para controlar vários programas de uma vez.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`list of`](/referencia/list-of/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/).
+
+## Não confunda
+
+`${lista...}` entrega todos os itens a um comando só.
+
+## Quando não usar
+
+Quando os itens podem rodar juntos e demoram. Uma tarefa com `param`, pedida várias vezes num `needs parallel`, termina antes.
+
+## Em Bash seria
+
+```bash
+for app in site admin; do
+  (cd "web/$app" && npm test)
+done
+```
+
+## Receitas que usam
+
+- [Repetir para cada aplicativo](/receitas/cada/)

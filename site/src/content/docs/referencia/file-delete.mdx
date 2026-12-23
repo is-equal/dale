@@ -1,0 +1,142 @@
+---
+title: "file delete"
+description: "Apaga um arquivo."
+example: "words/file-delete.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task clean {
+  file "dist/old.zip" delete
+}
+```
+
+- **1** Começa a tarefa `clean`.
+- **2** Apaga o arquivo `"dist/old.zip"`, se existir.
+
+</LineByLine>
+
+Se ele já não existe, tudo bem. A tarefa precisa de `confirm` se o caminho fica fora do projeto, usa uma entrada ou usa um valor que só se conhece ao rodar.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale clean
+
+clean   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale clea
+
+error: the task clea does not exist
+  did you mean: clean
+```
+
+O nome da tarefa está errado. A dale mostra o mais parecido.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+task clean {
+  param name: text
+  file "dist/${name}" delete
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+task clean {
+  param name: text
+  confirm "Deletes one file"
+  file "dist/${name}" delete
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:3:8  error: this path is known only at run time
+
+    file "dist/${name}" delete
+         ^^^^^^^^^^^^^^
+  Cause: name comes from a param, so the task needs confirm
+```
+
+O caminho depende de `name`, que a pessoa escolhe na hora. Por isso, alguém precisa concordar antes.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task reset-session {
+  file ".session" delete
+  print "Sign in again"
+}
+```
+
+- **1** Começa a tarefa `reset-session`.
+- **2** Apaga o arquivo `".session"`, se existir.
+- **3** Mostra a frase na tela.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`print`](/referencia/print/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task build {
+  file "dist/app.zip" delete
+  run ./pack --out dist/app.zip
+}
+```
+
+- **1** Começa a tarefa `build`.
+- **2** Apaga o arquivo `"dist/app.zip"`, se existir.
+- **3** Chama `pack`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/).
+
+## Não confunda
+
+`folder delete` apaga uma pasta com tudo dentro.
+
+## Quando não usar
+
+Para apagar vários arquivos. Se a pasta pode sumir inteira, use `folder delete`. Se não, use `folder glob` com `for`.
+
+## Em Bash seria
+
+```bash
+rm -f dist/old.zip
+```
+
+## Receitas que usam
+
+- [Apagar arquivos com segurança](/receitas/apagar/)

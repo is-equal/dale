@@ -1,0 +1,66 @@
+---
+title: "Apagar arquivos com segurança"
+description: "Quero apagar os backups de um mês, sem apagar outra coisa por engano."
+example: "recipes/delete-safely.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task clean-backup {
+  help "Deletes the backup of one month and the temporary folder"
+  param month: text
+  confirm "Deletes backups/${month}.dump and backups/tmp"
+  file "backups/${month}.dump" delete
+  folder "backups/tmp" delete
+}
+```
+
+- **1** Começa a tarefa `clean-backup`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Entrada `month`: um texto. É obrigatória.
+- **4** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **5** Apaga o arquivo `"backups/${month}.dump"`, se existir.
+- **6** Apaga a pasta `"backups/tmp"` com tudo dentro.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/referencia/task/), [`help`](/referencia/help/), [`param`](/referencia/param/), [`text`](/referencia/text/), [`${nome}`](/referencia/valor/), [`confirm`](/referencia/confirm/), [`file delete`](/referencia/file-delete/), [`folder delete`](/referencia/folder-delete/).
+
+O caminho usa uma entrada, então `confirm` é obrigatório. Sem ele, a dale recusa a tarefa. A dale não confere se o mês faz sentido, então leia o nome na pergunta antes de responder.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale clean-backup --month=2026-08
+
+Plan
+  1  clean-backup month=2026-08
+
+Deletes backups/2026-08.dump and backups/tmp
+Continue? [y/N] y
+
+clean-backup month=2026-08   done
+```
+
+A pessoa respondeu y. `done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale clean-backup
+
+error: clean-backup needs the param --month
+  Cause: month has no default
+```
+
+Faltou informar month. Nada rodou.
+
+</Column>
+</Columns>

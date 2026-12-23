@@ -1,0 +1,100 @@
+---
+title: "What an AI sees"
+description: "An agent that only sees `make publish` has to open several files and work it out. With dale, it asks and gets the structure ready to use."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+
+## The effects come from the file
+
+Nobody writes this by hand. dale reads the task, adds the ones it calls and lists what may happen.
+
+<Columns>
+<Column>
+
+```dale
+task clean {
+  folder "dist" delete
+  run docker image prune --force
+}
+```
+
+</Column>
+<Column>
+
+```json
+{
+  "task": "clean",
+  "confirm": false,
+  "effects": {
+    "reads": [],
+    "writes": [],
+    "deletes": ["dist"],
+    "reads_env": [],
+    "runs": ["docker image prune --force"],
+    "unknown": ["docker"]
+  }
+}
+```
+
+</Column>
+</Columns>
+
+## unknown is the honest part
+
+dale knows that `folder delete` deletes a folder. About `docker`, it only knows the name and the arguments. Instead of making it look safe, it says it does not know, and the AI judges the command or asks you.
+
+## MCP: it asks, it does not run
+
+MCP is the standard way to connect an AI to a tool. Here it only answers:
+
+- **Which tasks exist?** names, descriptions and parameters with types
+- **What does this one do?** steps, dependencies and effects
+- **What if env is staging?** the same as `--dry-run`
+- **Is everything right?** the same as `--check`
+
+To run something, the AI uses the terminal, with the permission you gave it.
+
+## confirm holds back what cannot be a mistake
+
+<Columns>
+<Column title="You, at the terminal">
+
+```terminal
+Updates the live site
+Continue? [y/N]
+```
+
+You see the plan and decide.
+
+</Column>
+<Column title="The pipeline">
+
+```terminal
+$ dale publish --confirm publish
+
+publish   done   3.4s
+```
+
+It has to name the task.
+
+</Column>
+<Column title="An AI, without a terminal">
+
+```terminal
+error: publish needs a person to confirm it
+  Cause: there is no terminal to ask
+```
+
+The message does not teach how to skip the question.
+
+</Column>
+</Columns>
+
+## Where this does not protect you
+
+- An AI with access to the terminal can write `--confirm` on its own. `confirm` prevents accidents, not attacks.
+- The effects help the AI decide, and it can decide wrong.
+- A script called with `run` can do anything.
+- What really protects you is keeping the production credential out of the AI's reach.

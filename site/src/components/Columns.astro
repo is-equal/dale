@@ -1,0 +1,14 @@
+<div class="columns"><slot /></div>
+
+<style>
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1.25rem 2rem;
+    margin-top: 1.5rem;
+  }
+  .columns > :global(*) {
+    margin: 0;
+    min-width: 0;
+  }
+</style>

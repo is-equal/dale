@@ -1,0 +1,82 @@
+---
+title: "Guardar um resultado"
+description: "Você quer que a imagem tenha o número da versão, mas quem sabe esse número é outro programa."
+exercise:
+  question: "Queremos guardar em `version` a resposta do git. O que falta?"
+  before: "task publish {"
+  start: "  version = git describe --tags"
+  after: |2-
+      run docker push my-app:${version}
+    }
+  hint: "Depois do =, use a mesma palavra que chama um programa nos outros passos."
+  solution: "version = run git describe --tags"
+  answers:
+    - match: "version = run git describe --tags"
+      right: true
+      output: "File      ok, 1 task"
+      explain: "Com `version` = na frente, a resposta do git vira o valor. Se o git falhar, a tarefa para aqui, em vez de seguir com um nome vazio."
+    - match: "version = git describe --tags"
+      output: |-
+        tasks.dale:2:13  error: git is not a value
+
+            version = git describe --tags
+                      ^^^
+          Cause: a program needs run before its name
+      explain: "A dale procurou um valor chamado git."
+    - match: "version = \\$\\(.*\\)"
+      output: |-
+        tasks.dale:2:13  error: $( ) is not part of the language
+          Cause: there is no shell here, and run calls the program
+      explain: "É assim no Bash. Aqui, quem chama um programa é sempre `run`."
+    - match: "run git describe --tags"
+      output: |-
+        tasks.dale:3:26  error: version does not exist
+          Cause: no line gives it a value
+      explain: "O git roda e a resposta aparece na tela, mas ninguém guarda. Falta dar um nome a ela."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={5} />
+
+- **git:** o programa que guarda a história do projeto, com o nome de cada versão.
+- **Valor:** uma informação com nome, que você usa mais adiante.
+
+<LineByLine new="4-6">
+
+```dale
+task publish {
+  param env: staging or production = staging
+  needs build env=${env}
+  version = run git describe --tags
+  run docker tag my-app:${env} my-app:${version}
+  run docker push my-app:${version}
+}
+```
+
+- **1** Começa a tarefa `publish`.
+- **2** Entrada `env`: `staging` ou `production`. Sem resposta, vale `staging`.
+- **3** Antes, roda a tarefa `build`, com `env=${env}`.
+- **4** Roda `git` para achar o nome da versão e guarda a resposta em `version`.
+- **5** Chama `docker` para dar outro nome à imagem.
+- **6** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+## O que acontece
+
+`version` = `run` chama o git e guarda a resposta dele em `version`. A resposta é o texto que o programa escreveu. `docker tag` dá à imagem um segundo nome, com a versão. Se o git falha, a tarefa para ali, em vez de seguir com um nome vazio. Aqui aparece só `publish`; `test` e `build` continuam no arquivo.
+
+```terminal
+$ dale publish
+
+test                  done   2.1s
+build env=staging     done   8.0s
+publish env=staging   done   3.4s
+```
+
+As três tarefas terminaram bem, na ordem certa.
+
+<Exercise {...frontmatter.exercise} />

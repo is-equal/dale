@@ -1,0 +1,163 @@
+---
+title: "output"
+description: "It is the answer of a command, inside its block."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task version {
+  run git describe --tags {
+    on error {
+      fail "There is no tag yet"
+    }
+    print "Version ${output}"
+  }
+}
+```
+
+- **1** Starts the task `version`.
+- **2** Calls `git` to find the name of the version.
+- **3** If this command fails, it does this:
+- **4** Stops the task with an error and shows this message.
+- **6** Shows the sentence on the screen.
+
+</LineByLine>
+
+The block takes care of both cases. If git fails, `on error` runs. If it works, the rest of the block runs, and `output` is the text that git wrote.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale version
+
+Version v1.4.0
+version   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale version
+
+tasks.dale:4:7  error: There is no tag yet
+```
+
+The task stopped on purpose. The sentence comes from whoever wrote it.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+run git describe --tags
+print output
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+version = run git describe --tags
+print version
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:7  error: output exists only inside the { } of a command
+
+  print output
+        ^^^^^^
+  Cause: outside the block, there is no command to take it from
+```
+
+`output` only exists inside the braces of the command. To use the answer outside them, give it a name. The name `output` is reserved.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task publish {
+  run git describe --tags {
+    run docker tag my-app my-app:${output}
+    run docker push my-app:${output}
+  }
+}
+```
+
+- **1** Starts the task `publish`.
+- **2** Calls `git` to find the name of the version.
+- **3** Calls `docker` to give the image another name.
+- **4** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+Both commands in the block use the answer from git. When the block uses `output`, the answer does not show on the screen.
+
+In this example: [`task`](/en/referencia/task/), [`run`](/en/referencia/run/), [`${name}`](/en/referencia/valor/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task changes {
+  run git status --porcelain {
+    if output is "" {
+      print "Nothing to commit"
+    } else {
+      print output
+    }
+  }
+}
+```
+
+- **1** Starts the task `changes`.
+- **2** Calls `git` to list the changes not committed yet.
+- **3** If `output` is empty:
+- **4** Shows the sentence on the screen.
+- **5** If the answer is no, do this:
+- **6** Shows `output` on the screen.
+
+</LineByLine>
+
+The answer can be empty. Here, empty means that there are no changes.
+
+In this example: [`task`](/en/referencia/task/), [`run`](/en/referencia/run/), [`print`](/en/referencia/print/), [`if`](/en/referencia/if/), [`else`](/en/referencia/else/), [`is, is not`](/en/referencia/is/).
+
+## Do not mix up
+
+With a name and `=` before `run`, the answer is valid in the whole task, and the command has no block. `output` is valid only inside the block.
+
+## When not to use it
+
+When the answer is used far from the command. Then give it a name.
+
+## In Bash it would be
+
+```bash
+version="$(git describe --tags)" || {
+  echo "There is no tag yet" >&2
+  exit 1
+}
+echo "Version $version"
+```
+
+## Recipes that use it
+
+- [Use the version from git](/en/receitas/versao/)

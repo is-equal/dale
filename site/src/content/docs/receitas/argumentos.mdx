@@ -1,0 +1,68 @@
+---
+title: "Montar as opções aos poucos"
+description: "Quero um relatório de alguns dias, completo só quando os dados existem."
+example: "recipes/build-arguments.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task report {
+  help "Writes the sales report"
+  param days: number = 7
+  param full: yes or no = no
+  pieces = ["--days", "${days}"]
+  has_sales = file "sales.csv" exists
+  if full and has_sales {
+    list pieces add "--full"
+  }
+  run ./report ${pieces...}
+  file "last-report.txt" write "${days} days\n"
+}
+```
+
+- **1** Começa a tarefa `report`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Entrada `days`: um número inteiro. Sem resposta, vale `7`.
+- **4** Entrada `full`: sim ou não. Sem resposta, vale `no`.
+- **5** `pieces` passa a valer `["--days", "${days}"]`.
+- **6** Guarda em `has_sales` se o arquivo `"sales.csv"` existe.
+- **7** Se `full` for sim e `has_sales` for sim:
+- **8** Põe `"--full"` no fim da lista `pieces`.
+- **10** Chama `report`.
+- **11** Grava `"last-report.txt"`, no lugar do que havia.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/referencia/task/), [`help`](/referencia/help/), [`param`](/referencia/param/), [`param … = valor`](/referencia/default/), [`yes or no`](/referencia/yes-no/), [`number`](/referencia/number/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/), [`${lista...}`](/referencia/lista/), [`if`](/referencia/if/), [`and, or`](/referencia/and-or/), [`=`](/referencia/igual/), [`list … add`](/referencia/add/), [`file exists`](/referencia/file-exists/), [`file write`](/referencia/file-write/).
+
+A lista `pieces` começa pequena e só cresce quando as duas perguntas dão sim. Se você pede `full` e falta o arquivo sales.csv, o relatório sai curto, sem aviso.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale report
+
+report   done
+```
+
+`done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale report
+
+tasks.dale:10:3  error: report failed with exit code 1
+```
+
+O programa report falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>

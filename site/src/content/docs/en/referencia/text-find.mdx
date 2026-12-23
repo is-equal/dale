@@ -1,0 +1,152 @@
+---
+title: "text find"
+description: "Searches a text and keeps the lines it finds."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task fixes {
+  log = run git log --oneline
+  fixes = text log find "fix"
+  for line in fixes {
+    print line
+  }
+}
+```
+
+- **1** Starts the task `fixes`.
+- **2** Runs `git` and keeps the answer in `log`.
+- **3** Looks for `"fix"` in `log` and keeps the lines in `fixes`.
+- **4** For each `line` in `fixes`:
+- **5** Shows `line` on the screen.
+
+</LineByLine>
+
+git's output becomes the value `log`, and `text find` keeps only the lines with `fix`. It gives back a list, with one item per line. If it finds nothing, the list is empty, and that is not an error.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale fixes
+
+a1b2c3d fix the cart
+fixes   done   0.1s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale fixes
+
+tasks.dale:2:3  error: git failed with exit code 1
+```
+
+The program `git` failed, and the task stopped there. The reason is in what the program itself wrote.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+run git log --oneline | grep fix
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+log = run git log --oneline
+fixes = text log find "fix"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:23  error: | is not part of the language
+
+  run git log --oneline | grep fix
+                        ^
+  Cause: run starts one program, and its output goes to a value
+```
+
+Each `run` calls a single program. The output becomes a value, and `text find` searches it. `>` and `>>` do not exist either: use `file write` and `file append`.
+
+## Search with a pattern
+
+<LineByLine>
+
+```dale
+task check-log {
+  log = file "server.log" read
+  errors = text log find '^ERROR [0-9]+'
+  if errors is not [] {
+    fail "The log has errors"
+  }
+}
+```
+
+- **1** Starts the task `check-log`.
+- **2** Reads the file `"server.log"` and keeps the text in `log`.
+- **3** Looks for `'^ERROR [0-9]+'` in `log` and keeps the lines in `errors`.
+- **4** If `errors` is not empty:
+- **5** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+In double quotes, `text find` looks for the exact text. In single quotes, it looks for a pattern, or regex, as in `text extract`. Here, `^` is the start of the line, and `[0-9]+` is one or more digits.
+
+In this example: [`task`](/en/referencia/task/), [`file read`](/en/referencia/file-read/), [`=`](/en/referencia/igual/), [`if`](/en/referencia/if/), [`is, is not`](/en/referencia/is/), [`fail`](/en/referencia/fail/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task lint-changed {
+  all = run git diff --name-only
+  files = text all find '\.ts$'
+  if files is not [] {
+    run npx eslint ${files...}
+  }
+}
+```
+
+- **1** Starts the task `lint-changed`.
+- **2** Runs `git` to show what changed and keeps the answer in `all`.
+- **3** Looks for `'\.ts$'` in `all` and keeps the lines in `files`.
+- **4** If `files` is not empty:
+- **5** Calls `npx` to look for common mistakes in the code.
+
+</LineByLine>
+
+First comes the text, then what to do with it. Every `text` word follows this order. The list can go straight to a command. Here only the .ts files that changed are passed: `$` is the end of the line.
+
+In this example: [`task`](/en/referencia/task/), [`run`](/en/referencia/run/), [`=`](/en/referencia/igual/), [`if`](/en/referencia/if/), [`is, is not`](/en/referencia/is/), [`${list...}`](/en/referencia/lista/).
+
+## Do not mix up
+
+`text extract` takes a piece out of the text and stops the task if it finds nothing. `text find` gives back whole lines and accepts finding nothing.
+
+## When not to use it
+
+To only know whether the text has a word. Use `text contains`, which keeps yes or no.
+
+## In Bash it would be
+
+```bash
+git log --oneline | grep fix || true
+```

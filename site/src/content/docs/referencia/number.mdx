@@ -1,0 +1,140 @@
+---
+title: "number"
+description: "Uma entrada que só aceita número inteiro."
+example: "words/number.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task report {
+  param days: number = 7
+  print "Days: ${days}"
+}
+```
+
+- **1** Começa a tarefa `report`.
+- **2** Entrada `days`: um número inteiro. Sem resposta, vale `7`.
+- **3** Mostra a frase na tela.
+
+</LineByLine>
+
+`dale report --days=30` passa. `--days=ten` é recusado antes de começar.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale report --days=30
+
+Days: 30
+report   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale report --dayss=1
+
+error: report has no param --dayss
+  did you mean: --days
+```
+
+O nome da entrada está errado. A dale mostra o mais parecido.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+$ dale report --days=ten
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+$ dale report --days=30
+```
+
+</Column>
+</Columns>
+
+```terminal
+error: "ten" is not a value of param --days
+  Cause: days accepts a whole number
+```
+
+`ten` é uma palavra, não um número.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task load {
+  param users: number = 5
+  run k6 run --vus ${users} load.js
+}
+```
+
+- **1** Começa a tarefa `load`.
+- **2** Entrada `users`: um número inteiro. Sem resposta, vale `5`.
+- **3** Chama `k6`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`param … = valor`](/referencia/default/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task scale {
+  param copies: number
+  if copies is 0 {
+    fail "The app needs at least one copy"
+  }
+  run kubectl scale deploy/my-app --replicas=${copies}
+}
+```
+
+- **1** Começa a tarefa `scale`.
+- **2** Entrada `copies`: um número inteiro. É obrigatória.
+- **3** Se `copies` for `0`:
+- **4** Para a tarefa com erro e mostra esta mensagem.
+- **6** Chama `kubectl` para religar a API.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/), [`if`](/referencia/if/), [`is, is not`](/referencia/is/), [`fail`](/referencia/fail/).
+
+## Não confunda
+
+`text` também aceita 30, mas não reclama de `ten`.
+
+## Quando não usar
+
+Para um número que é um nome, como 1.4.0 ou 007. Use `text`.
+
+## Em Bash seria
+
+```bash
+[[ $1 =~ ^[0-9]+$ ]] || exit 1
+```
+
+## Receitas que usam
+
+- [Montar as opções aos poucos](/receitas/argumentos/)

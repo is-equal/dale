@@ -1,0 +1,51 @@
+---
+/** One reason to use dale: the text and its link on the left, an example on the right. */
+interface Props {
+  title: string
+  href: string
+  link: string
+}
+
+const { title, href, link } = Astro.props
+---
+
+<div class="reason">
+  <div>
+    <h3>{title}</h3>
+    <slot />
+    <a href={href}>{link}</a>
+  </div>
+  <div><slot name="example" /></div>
+</div>
+
+<style is:global>
+  .reason {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 1rem 3rem;
+    align-items: start;
+    margin: 0;
+    padding-block: 2rem;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  .band h2 + .reason {
+    margin-top: 1.6rem;
+  }
+  .reason > * {
+    margin: 0 !important;
+  }
+  .reason h3 {
+    font-size: 1.55rem;
+  }
+  .reason p {
+    margin-block: 0.6rem 0.75rem;
+  }
+  .reason .expressive-code {
+    margin: 0;
+  }
+  @media (max-width: 54rem) {
+    .reason {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

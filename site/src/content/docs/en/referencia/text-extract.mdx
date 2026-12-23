@@ -1,0 +1,141 @@
+---
+title: "text extract"
+description: "Takes only the piece you care about out of a text."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task code {
+  source = file "app.toml" read
+  code = text source extract 'code = ([0-9]+)'
+  print "Code ${code}"
+}
+```
+
+- **1** Starts the task `code`.
+- **2** Reads the file `"app.toml"` and keeps the text in `source`.
+- **3** Takes from `source` the piece marked with ( ) and keeps it in `code`.
+- **4** Shows the sentence on the screen.
+
+</LineByLine>
+
+The text in single quotes is a pattern: a model of what to look for. `[0-9]+` means one or more digits. Only the part in parentheses comes back. If nothing in the text follows the model, the task stops.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale code
+
+Code 42
+code   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale code
+
+tasks.dale:2:3  error: app.toml does not exist
+```
+
+The file does not exist, so there is nothing to read.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+code = text source extract 'code = [0-9]+'
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+code = text source extract 'code = ([0-9]+)'
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:28  error: the pattern has no ( )
+
+  code = text source extract 'code = [0-9]+'
+                             ^^^^^^^^^^^^^^^
+  Cause: the part in ( ) is the part that comes back
+```
+
+The parentheses say which piece you want.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task node {
+  source = file "package.json" read
+  node = text source extract '"node": "([^"]+)"'
+  print "Node ${node}"
+}
+```
+
+- **1** Starts the task `node`.
+- **2** Reads the file `"package.json"` and keeps the text in `source`.
+- **3** Takes from `source` the piece marked with ( ) and keeps it in `node`.
+- **4** Shows the sentence on the screen.
+
+</LineByLine>
+
+In this example: [`task`](/en/referencia/task/), [`${name}`](/en/referencia/valor/), [`print`](/en/referencia/print/), [`=`](/en/referencia/igual/), [`file read`](/en/referencia/file-read/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task check {
+  source = file "app.toml" read
+  name = text source extract 'name = "([a-z]+)"'
+  if name is not "my-app" {
+    fail "This is another app"
+  }
+}
+```
+
+- **1** Starts the task `check`.
+- **2** Reads the file `"app.toml"` and keeps the text in `source`.
+- **3** Takes from `source` the piece marked with ( ) and keeps it in `name`.
+- **4** If `name` is not `"my-app"`:
+- **5** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+In this example: [`task`](/en/referencia/task/), [`if`](/en/referencia/if/), [`is, is not`](/en/referencia/is/), [`=`](/en/referencia/igual/), [`fail`](/en/referencia/fail/), [`file read`](/en/referencia/file-read/).
+
+## Do not mix up
+
+`contains` only answers yes or no. `extract` gives back the piece.
+
+## When not to use it
+
+When not finding it is normal. Here, not finding it stops the task.
+
+## In Bash it would be
+
+```bash
+code="$(sed -n 's/code = \([0-9]*\)/\1/p' app.toml)"
+```

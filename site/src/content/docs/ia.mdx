@@ -1,0 +1,100 @@
+---
+title: "O que uma IA enxerga"
+description: "Um agente que só vê `make publish` precisa abrir vários arquivos e deduzir. Com a dale, ele pergunta e recebe a estrutura pronta."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+
+## Os efeitos saem do arquivo
+
+Ninguém escreve isto à mão. A dale lê a tarefa, soma as que ela chama e lista o que pode acontecer.
+
+<Columns>
+<Column>
+
+```dale
+task clean {
+  folder "dist" delete
+  run docker image prune --force
+}
+```
+
+</Column>
+<Column>
+
+```json
+{
+  "task": "clean",
+  "confirm": false,
+  "effects": {
+    "reads": [],
+    "writes": [],
+    "deletes": ["dist"],
+    "reads_env": [],
+    "runs": ["docker image prune --force"],
+    "unknown": ["docker"]
+  }
+}
+```
+
+</Column>
+</Columns>
+
+## `unknown` é a parte honesta
+
+A dale sabe que `folder delete` apaga uma pasta. Do `docker`, ela sabe só o nome e os argumentos. Em vez de deixar parecer seguro, ela diz que não sabe, e a IA julga o comando ou pergunta a você.
+
+## MCP: pergunta, não executa
+
+MCP é o jeito padrão de ligar uma IA a uma ferramenta. Aqui ele só responde:
+
+- **Quais tarefas existem?** nomes, descrições e entradas com tipos
+- **O que esta faz?** passos, dependências e efeitos
+- **E se env for staging?** o mesmo que `--dry-run`
+- **Está tudo certo?** o mesmo que `--check`
+
+Para rodar, a IA usa o terminal, com a permissão que você deu a ela.
+
+## `confirm` segura o que não pode ser engano
+
+<Columns>
+<Column title="Você, no terminal">
+
+```terminal
+Updates the live site
+Continue? [y/N]
+```
+
+Vê o plano e decide.
+
+</Column>
+<Column title="A pipeline">
+
+```terminal
+$ dale publish --confirm publish
+
+publish   done   3.4s
+```
+
+Precisa citar a tarefa pelo nome.
+
+</Column>
+<Column title="Uma IA, sem terminal">
+
+```terminal
+error: publish needs a person to confirm it
+  Cause: there is no terminal to ask
+```
+
+A mensagem não ensina a pular a pergunta.
+
+</Column>
+</Columns>
+
+## Onde isso não protege
+
+- Uma IA com acesso ao terminal pode escrever `--confirm` por conta própria. `confirm` evita acidente, não ataque.
+- Os efeitos ajudam a IA a decidir, e ela pode decidir errado.
+- Um script chamado com `run` pode fazer qualquer coisa.
+- O que protege de verdade é a credencial de produção ficar fora do alcance da IA.

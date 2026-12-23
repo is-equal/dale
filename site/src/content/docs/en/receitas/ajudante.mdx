@@ -1,0 +1,62 @@
+---
+title: "Do not repeat the same steps"
+description: "I want to use the same long Compose line in several tasks."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+function compose {
+  run docker compose --project-name my-app-test --file compose.test.yaml ${args...}
+}
+
+task start {
+  run compose -- up --detach
+}
+
+task stop {
+  run compose -- down --volumes
+}
+```
+
+- **1** Starts `compose`, which only other tasks use.
+- **2** Calls `docker` to control several programs at once, with what came after `--`.
+- **5** Starts the task `start`.
+- **6** Calls `compose` now, and passes what comes after `--`.
+- **9** Starts the task `stop`.
+- **10** Calls `compose` now, and passes what comes after `--`.
+
+</LineByLine>
+
+Words used: [`task`](/en/referencia/task/), [`function`](/en/referencia/function/), [`args`](/en/referencia/args/), [`run`](/en/referencia/run/), [`${list...}`](/en/referencia/lista/).
+
+The project name stays in one place.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale start
+
+start   done
+```
+
+`done` means it ended well.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale start
+
+tasks.dale:6:3  error: docker failed with exit code 1
+```
+
+The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote. The step is in `compose`, which this task calls.
+
+</Column>
+</Columns>

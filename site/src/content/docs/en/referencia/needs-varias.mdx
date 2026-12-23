@@ -1,0 +1,191 @@
+---
+title: "needs parallel"
+description: "Runs several tasks before this one, in parallel."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  run npx eslint src
+}
+
+task test {
+  run npm test
+}
+```
+
+- **1** Starts the task `check`.
+- **2** Before this task, at the same time:
+- **3** `lint` runs first.
+- **4** `test` runs first.
+- **8** Starts the task `lint`.
+- **9** Calls `npx` to look for common mistakes in the code.
+- **12** Starts the task `test`.
+- **13** Calls `npm` to run the tests.
+
+</LineByLine>
+
+`lint` and `test` run at the same time. `check` only starts when both end well. If one in the list needs the other, with a `needs` of its own, dale respects that order.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale check
+
+lint    done   0.9s
+test    done   2.1s
+check   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale check
+
+lint    failed
+check   skipped
+```
+
+`lint` failed, so `check` did not even start.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+needs lint, test
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+needs parallel {
+  lint
+  test
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:11  error: needs has no comma
+
+  needs lint, test
+            ^
+  Cause: several tasks go in needs parallel { }, one per line
+```
+
+`needs` alone asks for one task. For several, use `needs parallel`, with one per line.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task check-web {
+  help "Checks every web app"
+  needs parallel {
+    check-site
+    check-admin
+  }
+}
+
+task check-site {
+  in "web/site" run npm test
+}
+
+task check-admin {
+  in "web/admin" run npm test
+}
+```
+
+- **1** Starts the task `check-web`.
+- **2** The sentence shown in the list of tasks.
+- **3** Before this task, at the same time:
+- **4** `check-site` runs first.
+- **5** `check-admin` runs first.
+- **9** Starts the task `check-site`.
+- **10** In the folder `"web/site"`, calls `npm` to run the tests.
+- **13** Starts the task `check-admin`.
+- **14** In the folder `"web/admin"`, calls `npm` to run the tests.
+
+</LineByLine>
+
+The word `parallel` is required when there is a block. It tells the reader that the tasks do not run from top to bottom, as steps do.
+
+In this example: [`task`](/en/referencia/task/), [`help`](/en/referencia/help/), [`run`](/en/referencia/run/), [`in … run`](/en/referencia/in-run/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task check {
+  needs parallel {
+    test folder=api
+    test folder=web
+  }
+}
+
+task test {
+  param folder: api or web
+  in folder run ./test.sh
+}
+```
+
+- **1** Starts the task `check`.
+- **2** Before this task, at the same time:
+- **3** `test` runs first, with `folder=api`.
+- **4** `test` runs first, with `folder=web`.
+- **8** Starts the task `test`.
+- **9** Parameter `folder`: `api` or `web`. Required.
+- **10** In the folder `folder`, calls `test.sh`.
+
+</LineByLine>
+
+Here no program receives what you type, because several run at the same time.
+
+In this example: [`task`](/en/referencia/task/), [`needs … param=value`](/en/referencia/needs-valor/), [`param`](/en/referencia/param/), [`a or b`](/en/referencia/escolha/), [`run`](/en/referencia/run/), [`in … run`](/en/referencia/in-run/).
+
+## Do not mix up
+
+To run one after the other, write `needs lint` inside `test`. That way the order always holds.
+
+## When not to use it
+
+When a task in the list needs what another one did. Write that in the task that depends on it, with its own `needs`.
+
+## In Bash it would be
+
+```bash
+./lint.sh & a=$!
+./test.sh & b=$!
+wait "$a" && wait "$b"
+```
+
+## Recipes that use it
+
+- [Test everything with one command](/en/receitas/testar/)
+- [Split a large file](/en/receitas/dividir/)

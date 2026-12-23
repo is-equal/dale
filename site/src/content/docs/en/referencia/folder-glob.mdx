@@ -1,0 +1,144 @@
+---
+title: "folder glob"
+description: "Finds files and folders by name, with a pattern."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task format {
+  files = folder "src" glob "*.ts"
+  run npx prettier --write ${files...}
+}
+```
+
+- **1** Starts the task `format`.
+- **2** Keeps the names in the folder `"src"` that match `"*.ts"` in `files`.
+- **3** Calls `npx` with every file in the list.
+
+</LineByLine>
+
+In the pattern, `*` stands for any part of the name. `*.ts` means: everything that ends in .ts. It gives back a list of paths, such as `src/app.ts`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale format
+
+format   done   1.1s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale format
+
+tasks.dale:2:3  error: src does not exist
+```
+
+The folder does not exist, so there is nothing to list.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+run npx prettier --write src/*.ts
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+files = folder "src" glob "*.ts"
+run npx prettier --write ${files...}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:26  error: * does not work in run
+
+  run npx prettier --write src/*.ts
+                           ^^^^^^^^
+  Cause: run starts one program directly, without a shell
+```
+
+What turns `*.ts` into file names is `folder glob`. `run` only calls the program.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task images {
+  images = folder "site" glob "**/*.png"
+  for image in images {
+    run ./shrink.sh ${image}
+  }
+}
+```
+
+- **1** Starts the task `images`.
+- **2** Keeps the names in the folder `"site"` that match `"**/*.png"` in `images`.
+- **3** For each `image` in `images`:
+- **4** Calls `shrink.sh`.
+
+</LineByLine>
+
+Two asterisks, `**`, also enter the folders inside. Names that start with a dot, like `.env`, stay out. To get them, start the pattern with a dot, like `.env*`. The `.gitignore` does not count: `dist` and other files that git ignores also appear.
+
+In this example: [`task`](/en/referencia/task/), [`run`](/en/referencia/run/), [`${name}`](/en/referencia/valor/), [`for … in`](/en/referencia/for/), [`=`](/en/referencia/igual/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task clean-logs {
+  confirm "Deletes all the logs"
+  logs = folder "logs" glob "*.log"
+  for log in logs {
+    file log delete
+  }
+}
+```
+
+- **1** Starts the task `clean-logs`.
+- **2** Shows the plan and asks before starting.
+- **3** Keeps the names in the folder `"logs"` that match `"*.log"` in `logs`.
+- **4** For each `log` in `logs`:
+- **5** Deletes the file `log`.
+
+</LineByLine>
+
+The paths are known only at run time. That is why deleting this way requires `confirm`.
+
+In this example: [`task`](/en/referencia/task/), [`confirm`](/en/referencia/confirm/), [`for … in`](/en/referencia/for/), [`=`](/en/referencia/igual/), [`file delete`](/en/referencia/file-delete/).
+
+## Do not mix up
+
+`text find` looks for lines inside a text. `folder glob` looks for file names.
+
+## When not to use it
+
+If finding nothing must be an error. The list comes back empty: check it with `if files is []`.
+
+## In Bash it would be
+
+```bash
+npx prettier --write src/*.ts
+```

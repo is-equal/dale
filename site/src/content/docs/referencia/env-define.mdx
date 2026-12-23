@@ -1,0 +1,140 @@
+---
+title: "env NOME = valor"
+description: "Define uma variável para os comandos seguintes."
+example: "words/env-set.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task test {
+  env LOG_LEVEL = "error"
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `test`.
+- **2** Os próximos programas recebem `LOG_LEVEL` com o valor `"error"`.
+- **3** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+npm e os próximos programas desta tarefa recebem `LOG_LEVEL` com o valor `error`.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale test
+
+test   done   2.1s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale test
+
+tasks.dale:3:3  error: npm failed with exit code 1
+```
+
+O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run LOG_LEVEL=error npm test
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+env LOG_LEVEL = "error"
+run npm test
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:5  error: LOG_LEVEL=error is not a program
+
+  run LOG_LEVEL=error npm test
+      ^^^^^^^^^^^^^^^
+  Cause: run starts with the name of a program
+```
+
+`run` começa sempre pelo nome do programa.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task dev {
+  env API_URL = "http://localhost:8080"
+  in "web" run npm run dev
+}
+```
+
+- **1** Começa a tarefa `dev`.
+- **2** Os próximos programas recebem `API_URL` com o valor `"http://localhost:8080"`.
+- **3** Na pasta `"web"`, chama `npm`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`in … run`](/referencia/in-run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task build {
+  env APP_VERSION = run git describe --tags
+  run npm run build
+}
+```
+
+- **1** Começa a tarefa `build`.
+- **2** Roda `git` para achar o nome da versão e põe a resposta na variável `APP_VERSION`.
+- **3** Chama `npm` para montar o site.
+
+</LineByLine>
+
+A variável também pode receber a resposta de um programa. Se ele falha, a tarefa para antes do npm.
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/).
+
+## Não confunda
+
+Sem dois-pontos, `env` define: `env PORT = "3000"`. Com dois-pontos e tipo, ele recebe de fora, e o valor no fim é só o padrão: `env PORT: text = "3000"`.
+
+## Quando não usar
+
+Para guardar um valor que só este arquivo usa. `=` basta.
+
+## Em Bash seria
+
+```bash
+export LOG_LEVEL=error
+npm test
+```
+
+## Receitas que usam
+
+- [Ligar tudo para programar](/receitas/servidores/)

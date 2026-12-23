@@ -1,0 +1,137 @@
+---
+title: "folder delete"
+description: "Deletes a folder with everything in it."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task clean {
+  folder "dist" delete
+}
+```
+
+- **1** Starts the task `clean`.
+- **2** Deletes the folder `"dist"` with everything in it.
+
+</LineByLine>
+
+If it does not exist, that is fine. The `confirm` rule is the same as for `file delete`. dale always refuses an empty path, the project folder and your home folder.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale clean
+
+clean   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale clea
+
+error: the task clea does not exist
+  did you mean: clean
+```
+
+The name of the task is wrong. dale shows the closest one.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+folder "" delete
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+folder "dist" delete
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:8  error: the path is empty
+
+  folder "" delete
+         ^^
+  Cause: an empty path is never deleted
+```
+
+An empty path is never deleted, not even with `confirm`.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task fresh {
+  folder "node_modules" delete
+  run npm ci
+}
+```
+
+- **1** Starts the task `fresh`.
+- **2** Deletes the folder `"node_modules"` with everything in it.
+- **3** Calls `npm` to install the project's packages.
+
+</LineByLine>
+
+In this example: [`task`](/en/referencia/task/), [`run`](/en/referencia/run/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task clean-all {
+  confirm "Deletes the build files of both apps"
+  for app in ["site", "admin"] {
+    folder "web/${app}/dist" delete
+  }
+}
+```
+
+- **1** Starts the task `clean-all`.
+- **2** Shows the plan and asks a person before the first step.
+- **3** For each `app` in `["site", "admin"]`:
+- **4** Deletes the folder `"web/${app}/dist"` with everything in it.
+
+</LineByLine>
+
+In this example: [`task`](/en/referencia/task/), [`${name}`](/en/referencia/valor/), [`for … in`](/en/referencia/for/), [`confirm`](/en/referencia/confirm/).
+
+## Do not mix up
+
+`file delete` deletes a single file.
+
+## When not to use it
+
+For a single file. Use `file delete`.
+
+## In Bash it would be
+
+```bash
+rm -rf dist
+```
+
+## Recipes that use it
+
+- [Delete files safely](/en/receitas/apagar/)

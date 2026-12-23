@@ -1,0 +1,135 @@
+---
+title: "print"
+description: "Muestra una frase en la pantalla."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task hello {
+  print "The app is ready"
+}
+```
+
+- **1** Empieza la tarea `hello`.
+- **2** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+La frase aparece en la terminal, y la tarea sigue.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale hello
+
+The app is ready
+hello   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale hell
+
+error: the task hell does not exist
+  did you mean: hello
+```
+
+El nombre de la tarea está mal. dale muestra el más parecido.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+print The app is ready
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+print "The app is ready"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:7  error: a text needs quotes
+
+  print The app is ready
+        ^^^^^^^^^^^^^^^^
+  Cause: without quotes, The is the name of a value
+```
+
+Un texto va entre comillas.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task build {
+  run npm run build
+  print "Open dist/index.html"
+}
+```
+
+- **1** Empieza la tarea `build`.
+- **2** Llama a `npm` para construir el sitio.
+- **3** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`run`](/es/referencia/run/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task version {
+  version = file "version.txt" read
+  print "Version ${version}"
+}
+```
+
+- **1** Empieza la tarea `version`.
+- **2** Lee el archivo `"version.txt"` y guarda el texto en `version`.
+- **3** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`${nombre}`](/es/referencia/valor/), [`=`](/es/referencia/igual/), [`file read`](/es/referencia/file-read/).
+
+## No confundas
+
+`fail` muestra la frase y detiene la tarea.
+
+## Cuándo no usarla
+
+Para avisar de un error. `fail` muestra la frase y detiene la tarea.
+
+## En Bash sería
+
+```bash
+echo "The app is ready"
+```
+
+## Recetas que la usan
+
+- [Detenerse cuando algo no está listo](/es/receitas/conferir/)

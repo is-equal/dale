@@ -1,0 +1,138 @@
+---
+title: "file move"
+description: "Move um arquivo ou muda o nome dele."
+example: "words/file-move.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task rotate {
+  day = now "file"
+  file "app.log" move to "logs/${day}.log"
+}
+```
+
+- **1** Começa a tarefa `rotate`.
+- **2** `day` recebe a data e a hora de agora.
+- **3** Move `"app.log"` para `"logs/${day}.log"`.
+
+</LineByLine>
+
+Mudar de lugar e mudar de nome são a mesma ação. Se já houver algo no destino, é erro, e nada muda. Aqui, a data deixa cada nome diferente. A pasta de destino precisa existir.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale rotate
+
+rotate   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale rotate
+
+tasks.dale:3:3  error: app.log does not exist
+```
+
+O que seria copiado ou movido não existe. Nada mudou.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+file "app.log" move to "logs/"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+file "app.log" move to "logs/app.log"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:24  error: logs/ is a folder
+
+  file "app.log" move to "logs/"
+                         ^^^^^^^
+  Cause: the path after to is the full path of the file
+```
+
+O caminho depois de `to` é sempre completo, com o nome do arquivo.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task package {
+  param version: text
+  run ./build.sh
+  file "dist/app.zip" move to "dist/app-${version}.zip"
+}
+```
+
+- **1** Começa a tarefa `package`.
+- **2** Entrada `version`: um texto. É obrigatória.
+- **3** Chama `build.sh`.
+- **4** Move `"dist/app.zip"` para `"dist/app-${version}.zip"`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`text`](/referencia/text/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task report {
+  run ./report.sh --output=new.html
+  file "report.html" delete
+  file "new.html" move to "report.html"
+}
+```
+
+- **1** Começa a tarefa `report`.
+- **2** Chama `report.sh`.
+- **3** Apaga o arquivo `"report.html"`, se ele existir.
+- **4** Move `"new.html"` para `"report.html"`.
+
+</LineByLine>
+
+Para trocar um arquivo, apague o antigo antes. Se `report.sh` falhar, a tarefa para na linha 2, e o `report.html` antigo continua inteiro.
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`file delete`](/referencia/file-delete/).
+
+## Não confunda
+
+`file copy` deixa o original no lugar.
+
+## Quando não usar
+
+Para vários arquivos de uma vez. Use a pasta inteira, ou ache os arquivos com `folder glob` e repita com `for`.
+
+## Em Bash seria
+
+```bash
+mv -n app.log "logs/$(date +%F).log"
+```

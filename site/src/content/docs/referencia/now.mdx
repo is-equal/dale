@@ -1,0 +1,140 @@
+---
+title: "now"
+description: "A data e a hora de agora."
+example: "words/now.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task start {
+  time = now "utc"
+  print "Started at ${time}"
+}
+```
+
+- **1** Começa a tarefa `start`.
+- **2** `time` recebe a data e a hora de agora.
+- **3** Mostra a frase na tela.
+
+</LineByLine>
+
+`"utc"` dá a data completa. `"seconds"` dá só segundos, e `"file"` serve para nome de arquivo.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale start
+
+Started at 2026-12-22T15:04:05Z
+start   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale star
+
+error: the task star does not exist
+  did you mean: start
+```
+
+O nome da tarefa está errado. A dale mostra o mais parecido.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+time = now
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+time = now "utc"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:8  error: now needs a form
+
+  time = now
+         ^^^
+  Cause: the forms are "utc", "seconds", "file"
+```
+
+Escolha uma das três formas.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task backup {
+  stamp = now "file"
+  run pg_dump --file backup-${stamp}.sql my-app
+}
+```
+
+- **1** Começa a tarefa `backup`.
+- **2** `stamp` recebe a data e a hora de agora.
+- **3** Chama `pg_dump`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/), [`=`](/referencia/igual/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task deploy {
+  start = now "utc"
+  run docker push my-app:latest
+  file "history.log" append "${start} published\n"
+}
+```
+
+- **1** Começa a tarefa `deploy`.
+- **2** `start` recebe a data e a hora de agora.
+- **3** Chama `docker` para enviar a imagem ao servidor de imagens.
+- **4** Acrescenta no fim de `"history.log"`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/), [`=`](/referencia/igual/), [`file append`](/referencia/file-append/).
+
+## Não confunda
+
+`run date` depende do sistema. `now` é igual no Mac e no Linux.
+
+## Quando não usar
+
+Para medir quanto a tarefa demorou. A dale já mostra o tempo.
+
+## Em Bash seria
+
+```bash
+time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+```
+
+## Receitas que usam
+
+- [Guardar um histórico](/receitas/registro/)

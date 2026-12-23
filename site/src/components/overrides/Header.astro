@@ -1,0 +1,162 @@
+---
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect'
+import Search from 'virtual:starlight/components/Search'
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect'
+
+const sections = {
+  root: { nav: 'Partes do site', aprender: 'Aprender', referencia: 'Referência', receitas: 'Receitas', 'bash-e-make': 'Vindo do Bash ou Make', ia: 'IA' },
+  en: { nav: 'Parts of the site', aprender: 'Learn', referencia: 'Reference', receitas: 'Recipes', 'bash-e-make': 'Coming from Bash or Make', ia: 'AI' },
+  es: { nav: 'Partes del sitio', aprender: 'Aprender', referencia: 'Referencia', receitas: 'Recetas', 'bash-e-make': 'Si vienes de Bash o Make', ia: 'IA' },
+}
+
+const { locale, hasSidebar } = Astro.locals.starlightRoute
+const { nav, ...links } = sections[(locale ?? 'root') as keyof typeof sections]
+const base = locale ? `/${locale}/` : '/'
+const page = Astro.url.pathname.slice(base.length).split('/')[0]
+// The sidebar lists these two pages under the reference.
+const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : page
+---
+
+<div class:list={['bar', { alone: !hasSidebar }]}>
+  <a class="title" href={base}>
+    <svg viewBox="0 0 27 32" aria-hidden="true">
+      <circle cx="11.5" cy="20" r="9" />
+      <path d="M22.25 1v30.5" />
+      <path class="play" d="M9 15.4v9.2l7.4-4.6z" />
+    </svg>
+    <span>dale</span>
+  </a>
+  <nav aria-label={nav}>
+    {
+      Object.entries(links).map(([section, text]) => (
+        <a
+          href={`${base}${section}/${section === 'aprender' ? '1/' : ''}`}
+          aria-current={section === current ? 'true' : undefined}
+        >
+          {text}
+        </a>
+      ))
+    }
+  </nav>
+  <div class="search"><Search /></div>
+  <div class="selects">
+    <ThemeSelect />
+    <LanguageSelect />
+  </div>
+</div>
+
+<style>
+  .bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'title search selects' 'nav nav nav';
+    align-items: center;
+    gap: 0.35rem 1rem;
+    height: 100%;
+  }
+  .title {
+    grid-area: title;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--sl-color-white);
+    font-size: 1.45rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .title span {
+    padding-top: 0.2rem;
+  }
+  svg {
+    height: 2rem;
+    fill: none;
+    stroke: var(--sl-color-text-accent);
+    stroke-width: 4.5;
+  }
+  .play {
+    fill: var(--dale-hot);
+    stroke: none;
+  }
+  nav {
+    grid-area: nav;
+    display: flex;
+    gap: 0.25rem;
+    margin-inline: calc(var(--sl-nav-pad-x) * -1);
+    padding-inline: calc(var(--sl-nav-pad-x) - 0.6rem);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  /* On a phone, the menu button of the page takes its room only from the first row. */
+  :global([data-has-sidebar]) nav {
+    margin-inline-end: calc((var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)) * -1);
+  }
+  nav a {
+    flex: none;
+    padding: 0.6rem 0.6rem 0.45rem;
+    border-bottom: 3px solid transparent;
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  nav a:hover {
+    color: var(--sl-color-text-accent);
+  }
+  nav a[aria-current] {
+    border-color: var(--sl-color-text-accent);
+    font-weight: 600;
+  }
+  .search {
+    grid-area: search;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .selects {
+    grid-area: selects;
+    display: none;
+    align-items: center;
+    gap: 1rem;
+  }
+  .alone .selects {
+    display: flex;
+  }
+  .alone .selects :global(starlight-theme-select) {
+    display: none;
+  }
+
+  @media (min-width: 50rem) {
+    :global([data-has-sidebar]) nav {
+      margin-inline-end: calc(var(--sl-nav-pad-x) * -1);
+    }
+    .selects {
+      display: flex;
+    }
+    .alone .selects :global(starlight-theme-select) {
+      display: block;
+    }
+  }
+  @media (min-width: 72rem) {
+    .bar {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-areas: 'title nav search selects';
+      gap: 1.5rem;
+    }
+    nav,
+    :global([data-has-sidebar]) nav {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+  }
+</style>
+
+<style is:global>
+  starlight-lang-select label {
+    --sl-select-width: 8.75em !important;
+  }
+
+  /* The menu button belongs to the first row of the bar. */
+  @media (max-width: 49.99rem) {
+    starlight-menu-button,
+    button[popovertarget='starlight__sidebar'] {
+      top: 0.75rem !important;
+    }
+  }
+</style>

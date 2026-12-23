@@ -1,0 +1,139 @@
+---
+title: "param … = valor"
+description: "Da el valor por defecto, que se usa cuando la persona no dice nada."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task pack {
+  param copies: number = 2
+  print "Copies: ${copies}"
+}
+```
+
+- **1** Empieza la tarea `pack`.
+- **2** Entrada `copies`: un número entero. Sin respuesta, vale `2`.
+- **3** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+`dale pack` usa 2. `dale pack --copies=5` usa 5. Sin el `= 2` del final, la entrada sería obligatoria.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale pack
+
+Copies: 2
+pack   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale pack --copiess=1
+
+error: pack has no param --copiess
+  did you mean: --copies
+```
+
+El nombre de la entrada está mal. dale muestra el más parecido.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+param copies = 2
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+param copies: number = 2
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:14  error: copies has no type
+
+  param copies = 2
+               ^
+  Cause: a type comes before =, like copies: number = 2
+```
+
+Primero el tipo, con dos puntos, y después el valor por defecto. Sin el tipo, dale no tendría cómo revisar lo que la persona escribe.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task serve {
+  param port: number = 8080
+  run npx http-server --port ${port}
+}
+```
+
+- **1** Empieza la tarea `serve`.
+- **2** Entrada `port`: un número entero. Sin respuesta, vale `8080`.
+- **3** Llama a `npx`.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`param`](/es/referencia/param/), [`number`](/es/referencia/number/), [`run`](/es/referencia/run/), [`${nombre}`](/es/referencia/valor/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task open {
+  env BROWSER: text = "firefox"
+  run open -a ${BROWSER} http://localhost:8080
+}
+```
+
+- **1** Empieza la tarea `open`.
+- **2** Lee la variable de entorno `BROWSER`: un texto. Sin respuesta, vale `"firefox"`.
+- **3** Llama a `open`.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`text`](/es/referencia/text/), [`env NOMBRE: tipo`](/es/referencia/env-recebe/), [`run`](/es/referencia/run/), [`${nombre}`](/es/referencia/valor/).
+
+## No confundas
+
+En un paso, como `image = "my-app"`, el signo le da nombre a un valor. En una entrada, solo dice qué vale cuando la persona no elige.
+
+## Cuándo no usarla
+
+Cuando equivocarse sale caro, como dónde publicar. Deja que la persona elija.
+
+## En Bash sería
+
+```bash
+copies="${1:-2}"
+```
+
+## Recetas que la usan
+
+- [Elegir dónde publicar](/es/receitas/escolher/)
+- [Construir antes de publicar](/es/receitas/ordem/)
+- [Armar las opciones de a poco](/es/receitas/argumentos/)

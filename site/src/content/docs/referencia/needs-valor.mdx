@@ -1,0 +1,178 @@
+---
+title: "needs … entrada=valor"
+description: "Entrega um valor para a tarefa que roda antes."
+example: "words/needs-with-values.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task publish {
+  param env: staging or production
+  needs build env=${env}
+  run docker push my-app:${env}
+}
+
+task build {
+  param env: staging or production
+  run docker build --tag my-app:${env} .
+}
+```
+
+- **1** Começa a tarefa `publish`.
+- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **3** Antes, roda a tarefa `build`, com `env=${env}`.
+- **4** Chama `docker` para enviar a imagem ao servidor de imagens.
+- **7** Começa a tarefa `build`.
+- **8** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **9** Chama `docker` para montar a imagem.
+
+</LineByLine>
+
+`build` recebe o mesmo `env` que a pessoa escolheu para `publish`. Nada passa sozinho, nem quando o nome é igual.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale publish --env=staging
+
+build env=staging     done   8.0s
+publish env=staging   done   3.2s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale publish --env=staging
+
+build     failed
+publish   skipped
+```
+
+build falhou, então publish nem começou.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+task publish {
+  needs build version=${version}
+  version = run git describe
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+function build {
+  param version: text
+  run docker build --tag my-app:${version} .
+}
+
+task publish {
+  version = run git describe
+  run build version=${version}
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:23  error: version does not exist yet
+
+    needs build version=${version}
+                        ^^^^^^^^^^
+  Cause: needs runs before the steps, and a step computes version
+```
+
+`needs` roda antes dos passos, quando `version` ainda não existe. Para um valor calculado, faça de `build` uma função e chame com `run`.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task check-admin {
+  needs lint folder=admin
+  in "web/admin" run npm test
+}
+
+task lint {
+  param folder: site or admin
+  in "web/${folder}" run npm run lint
+}
+```
+
+- **1** Começa a tarefa `check-admin`.
+- **2** Antes, roda a tarefa `lint`, com `folder=admin`.
+- **3** Na pasta `"web/admin"`, chama `npm` para rodar os testes.
+- **6** Começa a tarefa `lint`.
+- **7** Entrada `folder`: `site` ou `admin`. É obrigatória.
+- **8** Na pasta `"web/${folder}"`, chama `npm` para procurar erros comuns no código.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`needs`](/referencia/needs/), [`param`](/referencia/param/), [`a or b`](/referencia/escolha/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/), [`in … run`](/referencia/in-run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task check {
+  needs parallel {
+    lint folder=site
+    lint folder=admin
+  }
+}
+
+task lint {
+  param folder: site or admin
+  in "web/${folder}" run npm run lint
+}
+```
+
+- **1** Começa a tarefa `check`.
+- **2** Antes desta tarefa, ao mesmo tempo:
+- **3** `lint` roda antes, com `folder=site`.
+- **4** `lint` roda antes, com `folder=admin`.
+- **8** Começa a tarefa `lint`.
+- **9** Entrada `folder`: `site` ou `admin`. É obrigatória.
+- **10** Na pasta `"web/${folder}"`, chama `npm` para procurar erros comuns no código.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`needs parallel`](/referencia/needs-varias/), [`param`](/referencia/param/), [`a or b`](/referencia/escolha/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/), [`in … run`](/referencia/in-run/).
+
+## Não confunda
+
+`needs build`, sem valor, só pede a tarefa. Quem recebe o valor é o `param` de `build`. No terminal, a entrada leva dois traços, como em `--env=staging`. Dentro do arquivo, não.
+
+## Quando não usar
+
+Quando o valor sai de um comando. Ele ainda não existe nessa hora: use uma `function`.
+
+## Em Bash seria
+
+```bash
+./build.sh staging && ./publish.sh staging
+```
+
+## Receitas que usam
+
+- [Montar antes de publicar](/receitas/ordem/)

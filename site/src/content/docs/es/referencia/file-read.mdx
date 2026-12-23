@@ -1,0 +1,141 @@
+---
+title: "file read"
+description: "Lee un archivo entero como texto."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task version {
+  version = file "version.txt" read
+  print "Version ${version}"
+}
+```
+
+- **1** Empieza la tarea `version`.
+- **2** Lee el archivo `"version.txt"` y guarda el texto en `version`.
+- **3** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+El contenido pasa a ser el valor. Si el archivo no existe, la tarea se detiene.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale version
+
+Version 1.4.0
+version   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale version
+
+tasks.dale:2:3  error: version.txt does not exist
+```
+
+El archivo no existe, así que no hay nada que leer.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+file "version.txt" read
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+version = file "version.txt" read
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the text goes nowhere
+
+  file "version.txt" read
+  ^^^^
+  Cause: read gives a value, and no name keeps it
+```
+
+Dale un nombre a lo que se leyó.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task node {
+  version = file ".nvmrc" read
+  print "This project uses Node ${version}"
+}
+```
+
+- **1** Empieza la tarea `node`.
+- **2** Lee el archivo `".nvmrc"` y guarda el texto en `version`.
+- **3** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`${nombre}`](/es/referencia/valor/), [`print`](/es/referencia/print/), [`=`](/es/referencia/igual/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task check {
+  notes = file "CHANGELOG.md" read
+  has_v2 = text notes contains "v2"
+  if not has_v2 {
+    fail "The changelog does not have v2"
+  }
+}
+```
+
+- **1** Empieza la tarea `check`.
+- **2** Lee el archivo `"CHANGELOG.md"` y guarda el texto en `notes`.
+- **3** Guarda en `has_v2` si `notes` tiene `"v2"`: sí o no.
+- **4** Si la respuesta es no:
+- **5** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`if`](/es/referencia/if/), [`not`](/es/referencia/not/), [`text contains`](/es/referencia/contains/), [`=`](/es/referencia/igual/), [`fail`](/es/referencia/fail/).
+
+## No confundas
+
+`version = run ...` guarda lo que escribió un programa. `file read` lee un archivo.
+
+## Cuándo no usarla
+
+Para un archivo con contraseña. El texto podría aparecer en la pantalla.
+
+## En Bash sería
+
+```bash
+version="$(cat version.txt)"
+```
+
+## Recetas que la usan
+
+- [Detenerse cuando algo no está listo](/es/receitas/conferir/)

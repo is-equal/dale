@@ -1,0 +1,159 @@
+---
+title: "run"
+description: "Chama um programa instalado no computador e, com um nome e `=` na frente, guarda a resposta dele."
+example: "words/run.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task test {
+  run npm ci
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `test`.
+- **2** Chama `npm` para instalar os pacotes do projeto.
+- **3** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+A dale chama npm com a palavra ci, e depois com a palavra `test`. Se um termina com erro, a tarefa para ali. Se o programa perguntar algo, como o `psql`, você responde ali mesmo.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale test
+
+test   done   9.4s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale test
+
+tasks.dale:2:3  error: npm failed with exit code 1
+```
+
+O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run npm ci && npm test
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+run npm ci
+run npm test
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:12  error: && is not part of the language
+
+  run npm ci && npm test
+             ^^
+  Cause: run starts one program directly, without a shell
+```
+
+Cada `run` chama um programa. A segunda linha só roda se a primeira deu certo.
+
+## Guardar a resposta
+
+<LineByLine>
+
+```dale
+task version {
+  version = run git describe --tags
+  print "Version ${version}"
+}
+```
+
+- **1** Começa a tarefa `version`.
+- **2** Roda `git` para achar o nome da versão e guarda a resposta em `version`.
+- **3** Mostra a frase na tela.
+
+</LineByLine>
+
+Com um nome e `=` antes de `run`, a resposta não aparece na tela: ela vira o valor `version`. O valor é o texto que o programa escreveu, sem a última quebra de linha, e não um aviso de que deu certo. Se o programa falha, a tarefa para.
+
+Neste exemplo: [`task`](/referencia/task/), [`${nome}`](/referencia/valor/), [`print`](/referencia/print/), [`=`](/referencia/igual/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task test {
+  id = run docker run --detach postgres:17
+  on exit {
+    run docker rm --force ${id}
+  }
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `test`.
+- **2** Roda `docker` para ligar o contêiner e guarda a resposta em `id`.
+- **3** Daqui em diante, quando a tarefa sair, com sucesso, erro ou Ctrl-C, faz isto:
+- **4** Chama `docker`.
+- **6** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, vale a função. Um `run` com nome na frente não tem bloco `{ }`: para tratar a falha e usar a resposta, veja `output`.
+
+Neste exemplo: [`task`](/referencia/task/), [`${nome}`](/referencia/valor/), [`=`](/referencia/igual/), [`on exit`](/referencia/on-exit/).
+
+## Não confunda
+
+`run` chama programas e funções. Uma tarefa não entra com `run`: use `needs`.
+
+## Quando não usar
+
+Para apagar, criar pasta ou ler arquivo. `file` e `folder` fazem isso, e a dale sabe o que acontece.
+
+## Em Bash seria
+
+```bash
+npm ci
+npm test
+version="$(git describe --tags)"
+```
+
+## Receitas que usam
+
+- [Testar tudo com um comando](/receitas/testar/)
+- [Escolher onde publicar](/receitas/escolher/)
+- [Montar antes de publicar](/receitas/ordem/)
+- [Usar a versão do git](/receitas/versao/)
+- [Testar e não deixar nada ligado](/receitas/limpar/)
+- [Ligar tudo para programar](/receitas/servidores/)
+- [Repetir para cada aplicativo](/receitas/cada/)
+- [Repassar opções para um programa](/receitas/repassar/)
+- [Parar quando algo não está pronto](/receitas/conferir/)
+- [Guardar um histórico](/receitas/registro/)
+- [Não repetir os mesmos passos](/receitas/ajudante/)
+- [Montar as opções aos poucos](/receitas/argumentos/)

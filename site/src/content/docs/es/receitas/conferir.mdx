@@ -1,0 +1,69 @@
+---
+title: "Detenerse cuando algo no está listo"
+description: "Quiero un aviso claro antes de publicar con cambios olvidados."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task ready {
+  help "Checks if the project can be published"
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "Commit your changes first"
+  }
+  notes = file "CHANGELOG.md" read
+  has_todo = text notes contains "TODO"
+  if has_todo {
+    fail "Finish the changelog first"
+  }
+  print "Ready to publish"
+}
+```
+
+- **1** Empieza la tarea `ready`.
+- **2** La frase que aparece en la lista de tareas.
+- **3** Ejecuta `git` para listar los cambios todavía no guardados y guarda la respuesta en `changes`.
+- **4** Si `changes` no está vacío:
+- **5** Detiene la tarea con error y muestra este mensaje.
+- **7** Lee el archivo `"CHANGELOG.md"` y guarda el texto en `notes`.
+- **8** Guarda en `has_todo` si `notes` tiene `"TODO"`: sí o no.
+- **9** Si la respuesta es sí, hace esto:
+- **10** Detiene la tarea con error y muestra este mensaje.
+- **12** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/referencia/task/), [`help`](/es/referencia/help/), [`run`](/es/referencia/run/), [`print`](/es/referencia/print/), [`if`](/es/referencia/if/), [`is, is not`](/es/referencia/is/), [`text contains`](/es/referencia/contains/), [`=`](/es/referencia/igual/), [`fail`](/es/referencia/fail/), [`file read`](/es/referencia/file-read/).
+
+Cada `fail` le dice a la persona qué hacer.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale ready
+
+Ready to publish
+ready   done
+```
+
+`done` quiere decir que terminó bien.
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale ready
+
+tasks.dale:5:5  error: Commit your changes first
+```
+
+La tarea se detuvo a propósito. La frase es de quien la escribió.
+
+</Column>
+</Columns>

@@ -1,0 +1,87 @@
+---
+title: "Confirmar antes do perigoso"
+description: "Publicar em production muda o site que as pessoas usam. Isso não deve acontecer por distração."
+exercise:
+  question: "Antes de publicar, uma pessoa precisa confirmar. Corrija a linha."
+  before: "task publish {"
+  start: "  confirm Updates the live site"
+  after: |2-
+      run docker push my-app
+    }
+  hint: "Texto que uma pessoa vai ler fica entre aspas duplas."
+  solution: "confirm \"Updates the live site\""
+  answers:
+    - match: "confirm \"[^\"]+\""
+      right: true
+      output: |-
+        $ dale publish
+
+        Plan
+          1  publish
+
+        Updates the live site
+        Continue? [y/N]
+      explain: "A frase aparece para quem vai decidir. Diga o que muda no mundo."
+    - match: "confirm \"\""
+      output: |-
+        tasks.dale:2:11  error: confirm has no text
+
+            confirm ""
+                    ^^
+          Cause: the person needs to know what will happen
+      explain: "Sem a frase, a pessoa responderia no escuro."
+    - match: "confirm( [^\\\"].*)?"
+      output: "tasks.dale:2:11  error: the text of confirm has no quotes"
+      explain: "Frase vai entre aspas."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={7} />
+
+- **Confirmação:** uma pergunta que uma pessoa precisa responder antes de a tarefa começar.
+
+<LineByLine new="4">
+
+```dale
+task publish {
+  param env: staging or production = staging
+  needs build env=${env}
+  confirm "Updates the live site"
+  version = run git describe --tags
+  run docker tag my-app:${env} my-app:${version}
+  run docker push my-app:${version}
+}
+```
+
+- **1** Começa a tarefa `publish`.
+- **2** Entrada `env`: `staging` ou `production`. Sem resposta, vale `staging`.
+- **3** Antes, roda a tarefa `build`, com `env=${env}`.
+- **4** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **5** Roda `git` para achar o nome da versão e guarda a resposta em `version`.
+- **6** Chama `docker` para dar outro nome à imagem.
+- **7** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+## O que acontece
+
+`confirm` mostra o que vai rodar e pergunta, antes de qualquer passo. Sem um terminal, como no caso de uma IA, a dale recusa. A pipeline precisa citar a tarefa: `--confirm publish`. A pergunta vale para a tarefa inteira, então aparece também em `staging`.
+
+```terminal
+$ dale publish --env=production
+
+Plan
+  1  test
+  2  build env=production
+  3  publish env=production
+
+Updates the live site
+Continue? [y/N]
+```
+
+Só y continua. N, ou nada, para.
+
+<Exercise {...frontmatter.exercise} />

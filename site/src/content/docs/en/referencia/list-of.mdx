@@ -1,0 +1,142 @@
+---
+title: "list of"
+description: "Accepts several values of the same type."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task greet {
+  param names: list of text = []
+  for name in names {
+    print "Hello, ${name}"
+  }
+}
+```
+
+- **1** Starts the task `greet`.
+- **2** Parameter `names`: a list. With no answer, it is `[]`.
+- **3** For each `name` in `names`:
+- **4** Shows the sentence on the screen.
+
+</LineByLine>
+
+The person repeats the name of the parameter, once for each value. The empty list is written `[]`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale greet --names=Ana --names=Bo
+
+Hello, Ana
+Hello, Bo
+greet   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale greet --namess=1
+
+error: greet has no param --namess
+  did you mean: --names
+```
+
+The name of the parameter is wrong. dale shows the closest one.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+param names: list
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+param names: list of text
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:14  error: list needs the type of its items
+
+  param names: list
+               ^^^^
+  Cause: a list is written as list of TYPE
+```
+
+It does not say what is in the list.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task lint {
+  param files: list of text
+  run npx eslint ${files...}
+}
+```
+
+- **1** Starts the task `lint`.
+- **2** Parameter `files`: a list. Required.
+- **3** Calls `npx` to look for common mistakes in the code.
+
+</LineByLine>
+
+In this example: [`task`](/en/referencia/task/), [`param`](/en/referencia/param/), [`run`](/en/referencia/run/), [`${list...}`](/en/referencia/lista/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task restart {
+  param services: list of text = ["api"]
+  for service in services {
+    run docker compose restart ${service}
+  }
+}
+```
+
+- **1** Starts the task `restart`.
+- **2** Parameter `services`: a list. With no answer, it is `["api"]`.
+- **3** For each `service` in `services`:
+- **4** Calls `docker` to control several programs at once.
+
+</LineByLine>
+
+In this example: [`task`](/en/referencia/task/), [`param`](/en/referencia/param/), [`param … = value`](/en/referencia/default/), [`run`](/en/referencia/run/), [`${name}`](/en/referencia/valor/), [`for … in`](/en/referencia/for/).
+
+## Do not mix up
+
+`text` holds one value. `list of` holds several.
+
+## When not to use it
+
+To pass options on to a program. Use `args`.
+
+## In Bash it would be
+
+```bash
+for name in "$@"; do
+  echo "Hello, $name"
+done
+```

@@ -1,0 +1,139 @@
+---
+title: "file append"
+description: "Põe um texto no fim de um arquivo."
+example: "words/file-append.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task publish {
+  time = now "utc"
+  run docker push my-app:latest
+  file "history.log" append "${time} published\n"
+}
+```
+
+- **1** Começa a tarefa `publish`.
+- **2** `time` recebe a data e a hora de agora.
+- **3** Chama `docker` para enviar a imagem ao servidor de imagens.
+- **4** Acrescenta no fim de `"history.log"`.
+
+</LineByLine>
+
+O que já estava fica. `\n` termina a linha.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale publish
+
+publish   done   3.2s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale publish
+
+tasks.dale:3:3  error: docker failed with exit code 1
+```
+
+O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run echo published >> history.log
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+file "history.log" append "published\n"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:20  error: >> is not part of the language
+
+  run echo published >> history.log
+                     ^^
+  Cause: run starts a program directly, without a shell
+```
+
+`>>` é do Bash. Aqui se escreve `file append`.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task note {
+  param line: text
+  file "notes.txt" append "${line}\n"
+}
+```
+
+- **1** Começa a tarefa `note`.
+- **2** Entrada `line`: um texto. É obrigatória.
+- **3** Acrescenta no fim de `"notes.txt"`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`text`](/referencia/text/), [`${nome}`](/referencia/valor/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task visit {
+  for page in ["home", "cart"] {
+    file "pages.txt" append "${page}\n"
+  }
+}
+```
+
+- **1** Começa a tarefa `visit`.
+- **2** Para cada `page` de `["home", "cart"]`:
+- **3** Acrescenta no fim de `"pages.txt"`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`${nome}`](/referencia/valor/), [`for … in`](/referencia/for/).
+
+## Não confunda
+
+`file write` apaga o que havia.
+
+## Quando não usar
+
+Para mudar uma linha que já existe. Ele só escreve no fim.
+
+## Em Bash seria
+
+```bash
+echo "published" >> history.log
+```
+
+## Receitas que usam
+
+- [Guardar um histórico](/receitas/registro/)

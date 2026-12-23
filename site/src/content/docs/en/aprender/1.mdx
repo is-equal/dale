@@ -1,0 +1,47 @@
+---
+title: "What dale is"
+description: "Every project has commands you repeat: test, build, publish. They are spread over several files, and it is easy to get one wrong."
+exercise:
+  question: "How would you ask for the task `test` in the terminal?"
+  placeholder: "type the command"
+  hint: "It is two words: the tool and the task."
+  solution: "dale test"
+  answers:
+    - match: "dale test"
+      right: true
+      output: |-
+        $ dale test
+
+        test   done   2.1s
+      explain: "That is it. The name of the tool, then the name of the task."
+    - match: "dale"
+      output: |-
+        $ dale
+
+        error: no task was given
+          Cause: this file has the task test
+      explain: "You did not say which task."
+    - match: "dale \\S+"
+      output: |-
+        error: this task does not exist
+          Cause: this file has only the task test
+      explain: "Only the task `test` exists."
+    - match: "(run )?(test|npm test)"
+      output: "error command not found"
+      explain: "Here the terminal is the one answering, and it does not know yet that you want dale."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+
+<LearnProgress step={1} />
+
+- **Task:** a job with a name, made of one or more commands.
+- **Terminal:** the window where you type commands.
+- **Pipeline:** a service that runs the same commands on its own, at every change to the project.
+
+## What happens
+
+dale reads a single file, called `tasks.dale`, and runs the task you ask for. The same file works on your machine and in the pipeline. The example in the next screens is an ordinary project: a site made in JavaScript that you test, package and publish. Its name is my-app.
+
+<Exercise {...frontmatter.exercise} />

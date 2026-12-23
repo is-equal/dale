@@ -1,0 +1,149 @@
+---
+title: "="
+description: "Dá nome a um valor."
+example: "words/value.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task push {
+  image = "my-app:latest"
+  run docker push ${image}
+}
+```
+
+- **1** Começa a tarefa `push`.
+- **2** `image` passa a valer `"my-app:latest"`.
+- **3** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+Daqui em diante, `image` vale `my-app:latest`. Um valor que ninguém usa é erro, porque quase sempre é engano.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale push
+
+push   done   3.2s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale push
+
+tasks.dale:5:1  error: registry comes after a task
+  Cause: values for the whole file go at the top, after include
+```
+
+Um valor do arquivo inteiro foi escrito depois de uma tarefa. Nada rodou. Leve a linha para o topo.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+image = my-app:latest
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+image = "my-app:latest"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:9  error: a text needs quotes
+
+  image = my-app:latest
+          ^^^^^^^^^^^^^
+  Cause: without quotes, my-app is the name of a value
+```
+
+Texto vai entre aspas. Sem elas, a dale procura um valor com esse nome.
+
+## Um valor para o arquivo inteiro
+
+<LineByLine>
+
+```dale
+registry = "registry.example"
+
+task push {
+  run docker push ${registry}/my-app:latest
+}
+```
+
+- **1** `registry` passa a valer `"registry.example"`.
+- **3** Começa a tarefa `push`.
+- **4** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+Fora das tarefas, o valor vale para todas. Ele fica no topo do arquivo, e a ordem é sempre esta: `include`, depois os valores, e por último as tarefas.
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task build {
+  param env: staging or production
+  image = "my-app:${env}"
+  run docker build --tag ${image} .
+  run docker push ${image}
+}
+```
+
+- **1** Começa a tarefa `build`.
+- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **3** `image` passa a valer `"my-app:${env}"`.
+- **4** Chama `docker` para montar a imagem.
+- **5** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+Dentro de uma tarefa, o valor é só dela. Mas ela não pode criar um valor nem uma entrada com um nome que já está no topo: se `registry` está lá, outro `registry` na tarefa é erro. Os valores do topo valem também para os arquivos incluídos, e dois arquivos com o mesmo nome também dão erro.
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`a or b`](/referencia/escolha/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/).
+
+## Não confunda
+
+`env NOME = valor` define uma variável para os programas. `=` é só para este arquivo.
+
+## Quando não usar
+
+Para um valor usado uma vez só. Escreva direto no comando.
+
+## Em Bash seria
+
+```bash
+image="my-app:latest"
+docker push "$image"
+```
+
+## Receitas que usam
+
+- [Parar quando algo não está pronto](/receitas/conferir/)
+- [Guardar um histórico](/receitas/registro/)
+- [Montar as opções aos poucos](/receitas/argumentos/)

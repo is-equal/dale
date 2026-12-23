@@ -1,0 +1,150 @@
+---
+title: "include"
+description: "Junta outro arquivo de tarefas a este."
+example: "words/include/tasks.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+include "release.dale"
+
+task test {
+  run npm test
+}
+```
+
+- **1** Traz as tarefas do arquivo `"release.dale"`.
+- **3** Começa a tarefa `test`.
+- **4** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+As tarefas de `release.dale` aparecem na lista como se estivessem aqui. Os comandos delas também partem da raiz do projeto, a pasta do `tasks.dale`, e não da pasta do arquivo incluído. Para rodar em outra pasta, use `in` dentro da tarefa.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale --help
+
+Tasks
+  test
+  publish
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale test
+
+tasks.dale:3:6  error: the task test already exists
+  Cause: release.dale:1 has a task with this name
+```
+
+release.dale também tem uma tarefa test. Nada rodou. Troque o nome de uma delas.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+task test {
+  run npm test
+}
+
+include "release.dale"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+include "release.dale"
+
+task test {
+  run npm test
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:5:1  error: include comes after a task
+
+  include "release.dale"
+  ^^^^^^^
+  Cause: include goes at the top of the file
+```
+
+`include` vem sempre no início do arquivo. Depois vêm os valores, e por último as tarefas. Quem abre já vê de onde vem cada coisa.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+include "tasks/web.dale"
+include "tasks/api.dale"
+```
+
+- **1** Traz as tarefas do arquivo `"tasks/web.dale"`.
+- **2** Traz as tarefas do arquivo `"tasks/api.dale"`.
+
+</LineByLine>
+
+Os nomes precisam ser diferentes em todos os arquivos: tarefas, funções e valores do topo. Nada substitui nada, e nome repetido é erro.
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+include "tasks/docker.dale"
+
+task publish {
+  needs image
+  run docker push my-app:latest
+}
+```
+
+- **1** Traz as tarefas do arquivo `"tasks/docker.dale"`.
+- **3** Começa a tarefa `publish`.
+- **4** Antes, roda a tarefa `image`.
+- **5** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+Só entram arquivos do próprio projeto. `include` não aceita URL nem arquivo de outro repositório, então tudo o que pode rodar está à vista.
+
+Neste exemplo: [`task`](/referencia/task/), [`needs`](/referencia/needs/), [`run`](/referencia/run/).
+
+## Não confunda
+
+`file read` lê um arquivo como texto. `include` traz tarefas.
+
+## Quando não usar
+
+Num arquivo pequeno. Um lugar só é mais fácil de achar.
+
+## Em Bash seria
+
+```bash
+source ./tasks/web.sh
+```
+
+## Receitas que usam
+
+- [Dividir um arquivo grande](/receitas/dividir/)

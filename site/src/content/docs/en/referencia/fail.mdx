@@ -1,0 +1,156 @@
+---
+title: "fail"
+description: "Stops the task with a message."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task publish {
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "Commit your changes first"
+  }
+  run docker push my-app:latest
+}
+```
+
+- **1** Starts the task `publish`.
+- **2** Runs `git` to list the changes not committed yet and keeps the answer in `changes`.
+- **3** If `changes` is not empty:
+- **4** Stops the task with an error and shows this message.
+- **6** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+If there are changes, the task ends with an error, and the push does not run.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale publish
+
+publish   done   3.2s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale publish
+
+tasks.dale:4:5  error: Commit your changes first
+```
+
+The task stopped on purpose. The sentence comes from whoever wrote it.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+fail "Write the notes first"
+run npm test
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+has_notes = file "notes.txt" exists
+if not has_notes {
+  fail "Write the notes first"
+}
+run npm test
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:1  error: this step never runs
+
+  run npm test
+  ^^^^^^^^^^^^
+  Cause: fail always stops the task
+```
+
+The task ends at `fail`, so `npm test` never runs. Almost always, `fail` goes inside an `if` or an `on error`.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task publish {
+  has_version = file "version.txt" exists
+  if not has_version {
+    fail "Create version.txt first"
+  }
+  run docker push my-app:latest
+}
+```
+
+- **1** Starts the task `publish`.
+- **2** Keeps in `has_version` whether the file `"version.txt"` exists.
+- **3** If `has_version` is no:
+- **4** Stops the task with an error and shows this message.
+- **6** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+In this example: [`task`](/en/referencia/task/), [`run`](/en/referencia/run/), [`if`](/en/referencia/if/), [`not`](/en/referencia/not/), [`file exists`](/en/referencia/file-exists/), [`=`](/en/referencia/igual/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task scale {
+  param copies: number
+  if copies is 0 {
+    fail "Use at least 1, for example --copies=2"
+  }
+  run kubectl scale deploy/my-app --replicas=${copies}
+}
+```
+
+- **1** Starts the task `scale`.
+- **2** Parameter `copies`: a whole number. Required.
+- **3** If `copies` is `0`:
+- **4** Stops the task with an error and shows this message.
+- **6** Calls `kubectl` to restart the API.
+
+</LineByLine>
+
+In this example: [`task`](/en/referencia/task/), [`param`](/en/referencia/param/), [`number`](/en/referencia/number/), [`run`](/en/referencia/run/), [`${name}`](/en/referencia/valor/), [`if`](/en/referencia/if/), [`is, is not`](/en/referencia/is/).
+
+## Do not mix up
+
+`on error` says what to do when a command fails. `fail` is what stops the task, inside it or inside an `if`.
+
+## When not to use it
+
+To check the value of a parameter. Its type already does that.
+
+## In Bash it would be
+
+```bash
+echo "Commit your changes first" >&2
+exit 1
+```
+
+## Recipes that use it
+
+- [Stop when something is not ready](/en/receitas/conferir/)

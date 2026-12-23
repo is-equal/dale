@@ -1,0 +1,142 @@
+---
+title: "a or b"
+description: "Aceita só um dos valores escritos."
+example: "words/param-choice.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task publish {
+  param env: staging or production
+  run docker push my-app:${env}
+}
+```
+
+- **1** Começa a tarefa `publish`.
+- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **3** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+`dale publish --env=staging` passa. Qualquer outra palavra é recusada antes do primeiro passo.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale publish --env=staging
+
+publish env=staging   done   3.2s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale publish --env=staging
+
+tasks.dale:3:3  error: docker failed with exit code 1
+```
+
+O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+$ dale publish --env=stagin
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+$ dale publish --env=staging
+```
+
+</Column>
+</Columns>
+
+```terminal
+error: "stagin" is not a value of param --env
+  Cause: env accepts staging, production
+```
+
+`stagin` não está entre os valores. A mensagem mostra quais são.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task publish {
+  param env: staging or homolog or production = staging
+  run docker push my-app:${env}
+}
+```
+
+- **1** Começa a tarefa `publish`.
+- **2** Entrada `env`: `staging` ou `homolog` ou `production`. Sem resposta, vale `staging`.
+- **3** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`param … = valor`](/referencia/default/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task open {
+  param env: staging or production
+  if env is production {
+    print "This is the live site"
+  }
+  run open https://${env}.my-app.example
+}
+```
+
+- **1** Começa a tarefa `open`.
+- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **3** Se `env` for `production`:
+- **4** Mostra a frase na tela.
+- **6** Chama `open`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/), [`print`](/referencia/print/), [`if`](/referencia/if/), [`is, is not`](/referencia/is/).
+
+## Não confunda
+
+`text` aceita qualquer coisa. Num `if`, `or` junta duas perguntas.
+
+## Quando não usar
+
+Quando os valores mudam toda hora, como um número de versão. Use `text`.
+
+## Em Bash seria
+
+```bash
+case "$1" in
+  staging|production) ;;
+  *) echo "invalid"; exit 1 ;;
+esac
+```
+
+## Receitas que usam
+
+- [Escolher onde publicar](/receitas/escolher/)
+- [Montar antes de publicar](/receitas/ordem/)

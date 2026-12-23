@@ -1,0 +1,156 @@
+---
+title: "confirm"
+description: "Pergunta a uma pessoa antes de começar."
+example: "words/confirm.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task publish {
+  confirm "Updates the live site"
+  run docker push my-app:latest
+}
+```
+
+- **1** Começa a tarefa `publish`.
+- **2** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **3** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático precisa citar a tarefa: `--confirm publish`.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale publish
+
+Plan
+  1  publish
+
+Updates the live site
+Continue? [y/N] y
+
+publish   done   3.2s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale publish
+
+Plan
+  1  publish
+
+Updates the live site
+Continue? [y/N] y
+
+tasks.dale:3:3  error: docker failed with exit code 1
+```
+
+O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run docker push my-app:latest
+confirm "Updates the live site"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+confirm "Updates the live site"
+run docker push my-app:latest
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:1  error: confirm comes after a step
+
+  confirm "Updates the live site"
+  ^^^^^^^
+  Cause: the question comes before anything runs
+```
+
+A pergunta vem antes de tudo, então `confirm` fica antes dos passos.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task reset {
+  help "Starts again with no data"
+  confirm "Deletes the local database"
+  run docker compose down --volumes
+}
+```
+
+- **1** Começa a tarefa `reset`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **4** Chama `docker` para desligar os programas e limpar.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`help`](/referencia/help/), [`run`](/referencia/run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task clean-backup {
+  param month: text
+  confirm "Deletes the backup of one month"
+  file "backups/${month}.dump" delete
+}
+```
+
+- **1** Começa a tarefa `clean-backup`.
+- **2** Entrada `month`: um texto. É obrigatória.
+- **3** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **4** Apaga o arquivo `"backups/${month}.dump"`, se existir.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`text`](/referencia/text/), [`${nome}`](/referencia/valor/), [`file delete`](/referencia/file-delete/).
+
+## Não confunda
+
+`confirm` é a pergunta da dale, antes de tudo. Um programa também pode fazer as dele, na hora em que roda.
+
+## Quando não usar
+
+Numa tarefa do dia a dia. Quem responde sempre y deixa de ler a pergunta.
+
+## Em Bash seria
+
+```bash
+read -rp "Continue? [y/N] " ok
+[ "$ok" = y ] || exit 1
+```
+
+## Receitas que usam
+
+- [Apagar arquivos com segurança](/receitas/apagar/)
+- [Guardar um histórico](/receitas/registro/)

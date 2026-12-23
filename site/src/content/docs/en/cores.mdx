@@ -1,0 +1,34 @@
+---
+title: "What each color says"
+description: "In the examples, the color shows the role of the word. The VS Code extension uses the same roles, and your theme chooses the colors. Here they come from the Catppuccin theme."
+---
+
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task publish {
+  param target: staging or production = staging
+  param tries: number = 3
+  has_env = file ".env" exists
+  if not has_env {
+    fail "There is no .env file"
+  }
+  on exit {
+    print exit_code
+  }
+  run docker push my-app:${target}
+}
+```
+
+- **1** Structure: `task`, `param`, `include`. Name of a task or function: `publish`.
+- **2** Value: `target`. Choice: `staging`, `yes`.
+- **3** Type: `text`, `number`.
+- **4** Ready action: `file … exists`.
+- **5** Flow and running: `if`, `needs`, `run`, `fail`.
+- **6** Text: `"Hello"`.
+- **9** Built-in value: `exit_code`.
+- **11** Outside command, no color: `docker push`.
+
+</LineByLine>

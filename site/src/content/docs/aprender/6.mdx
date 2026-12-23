@@ -1,0 +1,91 @@
+---
+title: "Limpar ao sair"
+description: "O teste agora precisa de um banco de dados ligado. Se o teste falha no meio, o banco não pode ficar ligado para sempre."
+exercise:
+  question: "O banco deve ser desligado sempre, com sucesso ou com erro. Corrija a linha."
+  before: "task test {"
+  start: "  on error {"
+  after: |2-
+        run docker compose down
+      }
+      run docker compose up --detach
+      run npm test
+    }
+  hint: "Ao sair, em inglês, é `on exit`."
+  solution: "on exit {"
+  answers:
+    - match: "on exit \\{"
+      right: true
+      output: "File      ok, 1 task"
+      explain: "`on exit` vale para sucesso, erro e Ctrl-C."
+    - match: "on error \\{"
+      output: |-
+        tasks.dale:2:3  error: on error is outside a command
+
+            on error {
+            ^^^^^^^^
+          Cause: on error goes inside the { } of one command
+      explain: "`on error` existe, mas cuida de um comando só, dentro das chaves dele. E o banco ficaria ligado quando tudo desse certo."
+    - match: "on (fail|failure) \\{"
+      output: |-
+        tasks.dale:2:3  error: this block does not exist
+          Cause: the block for the end of a task is on exit
+      explain: "Mesmo que existisse, o banco ficaria ligado quando tudo desse certo."
+    - match: "on exit"
+      output: |-
+        tasks.dale:2:3  error: on exit has no {
+
+            on exit
+            ^^^^^^^
+          Cause: a block opens with { at the end of the line
+      explain: "Faltou a chave que abre o bloco."
+    - match: "(always|finally) \\{"
+      output: |-
+        tasks.dale:2:3  error: this block does not exist
+          Cause: the block for the end of a task is on exit
+      explain: "A ideia é essa, mas a palavra aqui é outra."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={6} />
+
+- **Docker Compose:** a parte do Docker que liga vários programas de uma vez. up liga, e down desliga.
+
+<LineByLine new="2-5">
+
+```dale
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `test`.
+- **2** Daqui em diante, quando a tarefa sair, com sucesso, erro ou Ctrl-C, faz isto:
+- **3** Chama `docker` para desligar os programas e limpar.
+- **5** Chama `docker` para ligar os programas.
+- **6** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+## O que acontece
+
+`on exit` guarda passos para a hora em que a tarefa sair: com sucesso, com erro ou com Ctrl-C, que é como se interrompe um programa no terminal. Ele vem primeiro porque só vale para o que está abaixo dele.
+
+```terminal
+$ dale test
+
+tasks.dale:6:3  error: npm failed with exit code 1
+
+On exit: done
+```
+
+O teste falhou na linha 6 do arquivo, mas a última linha mostra que a limpeza rodou. O motivo da falha está no que o próprio npm escreve.
+
+<Exercise {...frontmatter.exercise} />

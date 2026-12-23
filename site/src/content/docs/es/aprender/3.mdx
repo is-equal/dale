@@ -1,0 +1,84 @@
+---
+title: "Recibir valores"
+description: "El sitio tiene dos copias: staging, para probar, y production, la de verdad. Una letra equivocada en el nombre puede salir cara."
+exercise:
+  question: "La línea de la entrada `env` está mal. Corrígela."
+  before: "task build {"
+  start: "  param env: staging, production"
+  after: |2-
+      run docker build --tag my-app:${env} .
+    }
+  hint: "Entre una opción y otra va la palabra `or`."
+  solution: "param env: staging or production"
+  answers:
+    - match: "param env: (staging or (homolog or )?production|production or staging)( ?= ?(staging|production))?"
+      right: true
+      output: "File      ok, 1 task"
+      explain: "Las opciones se separan con `or`, y pueden ser tres o más. El = queda para el valor por defecto."
+    - match: "param env: .*, default .*"
+      output: |-
+        tasks.dale:2:37  error: default is not part of the language
+          Cause: a default value comes after =
+      explain: "El valor por defecto viene después de un =."
+    - match: "param env: staging, production"
+      output: |-
+        tasks.dale:2:23  error: production is not expected here
+
+            param env: staging, production
+                                ^^^^^^^^^^
+          Cause: choices are separated by or
+      explain: "dale leyó `staging` como la única opción y no entendió el resto."
+    - match: "param env: text.*"
+      output: "File      ok, 1 task"
+      explain: "Es válido, pero acepta cualquier texto, incluso un nombre equivocado. Prueba a dar solo las dos opciones."
+    - match: "param env ?=.*"
+      output: |-
+        tasks.dale:2:13  error: env has no type
+
+            param env = staging
+                      ^
+          Cause: the choices or a type come before =
+      explain: "El = da solo el valor por defecto. Antes, con dos puntos, la entrada dice qué valores acepta."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={3} />
+
+- **Entrada:** un valor que la persona elige al ejecutar la tarea.
+- **Docker:** un programa que empaqueta el proyecto en una imagen, lista para ejecutarse en cualquier lugar. Aquí, la imagen se llama my-app.
+
+<LineByLine new="5-8">
+
+```dale
+task test {
+  run npm test
+}
+
+task build {
+  param env: staging or production = staging
+  run docker build --tag my-app:${env} .
+}
+```
+
+- **1** Empieza la tarea `test`.
+- **2** Llama a `npm` para ejecutar las pruebas.
+- **5** Empieza la tarea `build`.
+- **6** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **7** Llama a `docker` para construir la imagen.
+
+</LineByLine>
+
+## Qué pasa
+
+`param` crea la entrada `env`, que solo acepta dos palabras. El `= staging` del final es el valor por defecto, que se usa cuando no eliges. En el comando, `${env}` se cambia por el valor. El punto del final es de Docker: quiere decir esta carpeta. Para aceptar más lugares, continúa la lista: `staging or homolog or production`.
+
+```terminal
+$ dale build
+
+build   done   8.0s
+```
+
+<Exercise {...frontmatter.exercise} />

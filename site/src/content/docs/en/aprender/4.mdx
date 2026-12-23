@@ -1,0 +1,102 @@
+---
+title: "A task that needs another"
+description: "Publishing without testing is a risk, and it is easy to forget a step."
+exercise:
+  question: "`publish` needs `build` and should pass `env` along. Fix the line."
+  before: |-
+    task publish {
+      param env: staging or production = staging
+  start: "  needs biuld env=${env}"
+  after: |2-
+      run docker push my-app:${env}
+    }
+  hint: "Compare the name with the name of the task `build`."
+  solution: "needs build env=${env}"
+  answers:
+    - match: "needs build env=\\$\\{env\\}"
+      right: true
+      output: "File      ok, 3 tasks"
+      explain: "`build` gets the same value the person chose."
+    - match: "needs biuld.*"
+      output: |-
+        tasks.dale:3:9  error: the task biuld does not exist
+
+            needs biuld env=${env}
+                  ^^^^^
+          did you mean: build
+      explain: "Two letters swapped. dale shows the closest name that exists in the file."
+    - match: "needs build"
+      output: "File      ok, 3 tasks"
+      explain: "It is valid, but `build` would always use `staging`, its default value. You still have to pass the value."
+    - match: "needs build env=env"
+      output: |-
+        tasks.dale:3:19  error: "env" is not a value of param env
+
+            needs build env=env
+                            ^^^
+          Cause: env accepts staging, production
+      explain: "Without `${ }`, `env` is just a word."
+    - match: "run build env=\\$\\{env\\}"
+      output: |-
+        tasks.dale:3:7  error: build is a task, not a program
+          Cause: needs is what asks for another task
+      explain: "`run` calls programs and functions. To ask for another task, use `needs`."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={4} />
+
+- **Dependency:** a task that has to finish before another one.
+- **Publish:** send the project's image to the place it will be used from. `docker push` does that.
+
+<LineByLine new="7, 11-15">
+
+```dale
+task test {
+  run npm test
+}
+
+task build {
+  param env: staging or production = staging
+  needs test
+  run docker build --tag my-app:${env} .
+}
+
+task publish {
+  param env: staging or production = staging
+  needs build env=${env}
+  run docker push my-app:${env}
+}
+```
+
+- **1** Starts the task `test`.
+- **2** Calls `npm` to run the tests.
+- **5** Starts the task `build`.
+- **6** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **7** First, runs the task `test`.
+- **8** Calls `docker` to build the image.
+- **11** Starts the task `publish`.
+- **12** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **13** First, runs the task `build`, with `env=${env}`.
+- **14** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+## What happens
+
+`publish` needs `build`, and `build` needs `test`: that is what `needs` says. The part `env=${env}` hands `build` the same value you chose.
+
+```terminal
+$ dale publish
+
+test                  done   2.1s
+build env=staging     done   8.0s
+publish env=staging   done   3.4s
+```
+
+You only ask for `publish`, and dale works out the order.
+
+<Exercise {...frontmatter.exercise} />

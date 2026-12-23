@@ -1,0 +1,26 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro'
+
+const texts = {
+  root: 'As saídas de terminal deste site são ilustrações. Não há nada para instalar ainda.',
+  en: 'The terminal output on this site is an illustration. There is nothing to install yet.',
+  es: 'Las salidas de terminal de este sitio son ilustraciones. Todavía no hay nada que instalar.',
+}
+const text = texts[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof texts]
+---
+
+<Default><slot /></Default>
+<p data-pagefind-ignore>{text}</p>
+
+<style>
+  p {
+    margin-top: 1.5rem;
+    color: var(--sl-color-gray-3);
+    font-size: 0.9375rem;
+  }
+  :global([data-has-hero]) p {
+    margin: 0;
+    padding: 1.5rem var(--sl-content-pad-x);
+    text-align: center;
+  }
+</style>

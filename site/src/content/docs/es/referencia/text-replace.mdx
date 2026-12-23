@@ -1,0 +1,151 @@
+---
+title: "text replace"
+description: "Cambia un pedazo de un texto por otro."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task bump {
+  param version: text
+  config = file "compose.yaml" read
+  updated = text config replace 'image: my-app:.*' with "image: my-app:${version}"
+  file "compose.yaml" write updated
+}
+```
+
+- **1** Empieza la tarea `bump`.
+- **2** Entrada `version`: un texto. Es obligatoria.
+- **3** Lee el archivo `"compose.yaml"` y guarda el texto en `config`.
+- **4** Cambia la línea de la imagen en `config` y guarda el texto nuevo en `updated`.
+- **5** Escribe `updated` en el archivo `"compose.yaml"`.
+
+</LineByLine>
+
+`text replace` pide tres cosas: el texto, qué buscar y qué poner en su lugar. Cambia todas las veces que lo encuentra y devuelve un texto nuevo. Si no encuentra nada, la tarea se detiene, para que no creas que lo cambió.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale bump --version=v2
+
+bump   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale bump --version=v2
+
+tasks.dale:4:3  error: nothing to replace in config
+  Cause: no part of the text matches the pattern
+```
+
+El archivo no tiene ninguna línea con ese formato. No se escribió nada.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+config = file "app.toml" read
+config = text config replace "v1" with "v2"
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+config = file "app.toml" read
+updated = text config replace "v1" with "v2"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:1  error: config already has a value
+
+  config = text config replace "v1" with "v2"
+  ^^^^^^
+  Cause: a value does not change after it is created
+```
+
+Un valor no cambia después de creado. El texto nuevo recibe otro nombre.
+
+## Cambiar un texto exacto
+
+<LineByLine>
+
+```dale
+task page {
+  html = file "index.html" read
+  updated = text html replace "http://localhost:8080" with "https://my-app.example"
+  file "dist/index.html" write updated
+}
+```
+
+- **1** Empieza la tarea `page`.
+- **2** Lee el archivo `"index.html"` y guarda el texto en `html`.
+- **3** Cambia la dirección en `html` y guarda el texto nuevo en `updated`.
+- **4** Escribe `updated` en el archivo `"dist/index.html"`.
+
+</LineByLine>
+
+Entre comillas dobles, `text replace` busca el texto exacto. Entre comillas simples, busca un patrón, como en `text find`. El texto nuevo entra como está escrito, solo con los `${ }` cambiados.
+
+En este ejemplo: [`task`](/es/referencia/task/), [`file read`](/es/referencia/file-read/), [`=`](/es/referencia/igual/), [`file write`](/es/referencia/file-write/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task close-notes {
+  notes = file "notes.txt" read
+  has_todo = text notes contains "TODO"
+  if has_todo {
+    updated = text notes replace "TODO" with "DONE"
+    file "notes.txt" write updated
+  }
+}
+```
+
+- **1** Empieza la tarea `close-notes`.
+- **2** Lee el archivo `"notes.txt"` y guarda el texto en `notes`.
+- **3** Guarda en `has_todo` si `notes` tiene `"TODO"`: sí o no.
+- **4** Si la respuesta es sí, hace esto:
+- **5** Cambia `"TODO"` por `"DONE"` y guarda el texto nuevo en `updated`.
+- **6** Escribe `updated` en el archivo `"notes.txt"`.
+
+</LineByLine>
+
+Si es normal no encontrarlo, pregunta antes con `contains`.
+
+En este ejemplo: [`task`](/es/referencia/task/), [`file read`](/es/referencia/file-read/), [`=`](/es/referencia/igual/), [`if`](/es/referencia/if/), [`text contains`](/es/referencia/contains/), [`file write`](/es/referencia/file-write/).
+
+## No confundas
+
+`text find` y `text extract` solo buscan. `text replace` devuelve el texto entero, ya cambiado. El archivo solo cambia con `file write`.
+
+## Cuándo no usarla
+
+Para cambiar un archivo grande o con muchas reglas. Usa el programa propio de ese formato.
+
+## En Bash sería
+
+```bash
+sed -i "s|image: my-app:.*|image: my-app:$version|" compose.yaml
+```

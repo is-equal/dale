@@ -1,0 +1,34 @@
+---
+title: "Qué dice cada color"
+description: "En los ejemplos, el color muestra el papel de la palabra. La extensión de VS Code usa los mismos papeles, y tu tema elige los colores. Aquí son los del tema Catppuccin."
+---
+
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task publish {
+  param target: staging or production = staging
+  param tries: number = 3
+  has_env = file ".env" exists
+  if not has_env {
+    fail "There is no .env file"
+  }
+  on exit {
+    print exit_code
+  }
+  run docker push my-app:${target}
+}
+```
+
+- **1** Estructura: `task`, `param`, `include`. Nombre de tarea o función: `publish`.
+- **2** Valor: `target`. Opción: `staging`, `yes`.
+- **3** Tipo: `text`, `number`.
+- **4** Acción lista: `file … exists`.
+- **5** Flujo y ejecución: `if`, `needs`, `run`, `fail`.
+- **6** Texto: `"Hello"`.
+- **9** Valor listo: `exit_code`.
+- **11** Comando de afuera, sin color: `docker push`.
+
+</LineByLine>

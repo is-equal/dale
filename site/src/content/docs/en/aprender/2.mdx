@@ -1,0 +1,72 @@
+---
+title: "Your first task"
+description: "To test the project, you have to remember a command. Let's give it a name."
+exercise:
+  question: "The step that calls `npm test` is missing. Complete the line."
+  before: "task test {"
+  start: "  "
+  after: "}"
+  hint: "The word that calls a program is `run`."
+  solution: "run npm test"
+  answers:
+    - match: "run npm test"
+      right: true
+      output: "File      ok, 1 task"
+      explain: "The task is complete."
+    - match: "npm test"
+      output: |-
+        tasks.dale:2:3  error: npm is not a step
+
+            npm test
+            ^^^
+          Cause: a program needs run before its name
+      explain: "npm is a program, and `run` is what calls a program."
+    - match: "run"
+      output: |-
+        tasks.dale:2:3  error: run has no command
+
+            run
+            ^^^
+      explain: "`run` needs to know what to call."
+    - match: "do .*"
+      output: |-
+        tasks.dale:2:3  error: do is not a step
+          Cause: run calls a program
+      explain: "`run` is what calls a program."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={2} />
+
+- **npm:** the program this project uses to run the tests.
+- **Step:** each line inside the task.
+
+<LineByLine new="1-3">
+
+```dale
+task test {
+  run npm test
+}
+```
+
+- **1** Starts the task `test`.
+- **2** Calls `npm` to run the tests.
+
+</LineByLine>
+
+## What happens
+
+`task` creates the task `test`. The braces `{` and `}` mark where it starts and ends. `run` calls a program installed on the computer.
+
+```terminal
+$ dale test
+
+test   done   2.1s
+```
+
+`done` means it ended well. If npm failed, you would see `failed`.
+
+<Exercise {...frontmatter.exercise} />

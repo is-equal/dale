@@ -1,0 +1,105 @@
+# Site da dale
+
+A documentação da dale, feita com Astro e Starlight. O site roda só na sua máquina e não é publicado.
+
+## Rodar
+
+Na pasta `site/`:
+
+```sh
+nvm use
+npm ci --ignore-scripts
+npm run dev
+```
+
+Abra <http://localhost:4321>. A página muda quando você salva um arquivo. A busca só funciona no
+site montado: rode `npm run build` e depois `npm run preview`.
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | abre o site para escrever |
+| `npm run build` | monta o site em `dist/` |
+| `npm run preview` | abre o site montado, com a busca |
+| `npm run examples` | grava os exemplos das páginas em `../examples/` |
+| `npm run check` | monta o site e confere os links, os três idiomas e os exemplos |
+
+O primeiro `build` precisa da internet, porque baixa as fontes do Google.
+
+## Onde fica cada coisa
+
+| Pasta ou arquivo | O que tem |
+|---|---|
+| `src/content/docs/` | as páginas em português; `en/` e `es/` têm as traduções |
+| `src/content/docs/aprender/` | o passo a passo, com um exercício por página |
+| `src/content/docs/referencia/` | uma página por palavra da linguagem |
+| `src/content/docs/receitas/` | uma página por objetivo |
+| `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas |
+| `src/components/` | as peças das páginas |
+| `src/styles/dale.css` | cores, letras e espaços |
+| `ec.config.mjs` | os blocos de código |
+| `scripts/` | as conferências |
+
+## Escrever uma página
+
+1. Crie o arquivo `.mdx` com o mesmo nome nas três pastas: português, `en/` e `es/`.
+2. Ponha a página em `src/sidebar.mjs`.
+3. Rode `npm run check`.
+
+O começo do arquivo diz o título e a frase de abertura:
+
+```mdx
+---
+title: "folder glob"
+description: "Acha arquivos e pastas pelo nome, com um padrão."
+example: "words/folder-glob.dale"
+---
+```
+
+`example` só existe na página em português. Ele dá o nome do arquivo em `../examples/`.
+
+### Código explicado linha a linha
+
+O número de cada item é o número da linha do código:
+
+````mdx
+<LineByLine>
+
+```dale
+task test {
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `test`.
+- **2** Chama `npm` para rodar os testes.
+
+</LineByLine>
+````
+
+### Blocos de código
+
+| Bloco | Quando usar |
+|---|---|
+| `dale` | um exemplo completo, que vai para `../examples/` |
+| `dale fragment` | um pedaço, ou um exemplo errado, que não vai para `../examples/` |
+| `terminal` | o que aparece no terminal |
+| `bash`, `make`, `json` | código de outra linguagem |
+
+Dentro do texto, escreva a palavra da linguagem entre crases.
+
+### Duas colunas
+
+`<Columns>` põe lado a lado cada `<Column title="…">`. No celular, uma coluna fica embaixo da outra.
+
+## Traduzir
+
+O texto das três páginas diz a mesma coisa. O código e as saídas de terminal são iguais nas três, em
+inglês. Os links de uma página traduzida começam com `/en/` ou `/es/`.
+
+## Cores do código
+
+As cores vêm de `../editors/vscode/syntaxes/dale.tmLanguage.json`, o mesmo arquivo da extensão do VS
+Code. Por isso, uma palavra nova ganha cor nos dois lugares. O tema é o Catppuccin.
+
+`src/plugins/dale-meaning.mjs` cobre dois casos que a extensão resolve lendo o projeto: o nome de uma
+função depois de `run`, e a opção de uma entrada depois de `is`.

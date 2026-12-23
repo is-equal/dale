@@ -1,0 +1,38 @@
+---
+/** One row: what the person writes today, what it is in dale, and what changes. */
+interface Props {
+  head?: boolean
+}
+const { head = false } = Astro.props
+---
+
+<div class:list={['equal', { head }]}><slot /></div>
+
+<style>
+  .equal {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem 1.5rem;
+    align-items: start;
+    margin: 0;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--sl-color-hairline-light);
+  }
+  .equal > :global(*) {
+    margin: 0;
+    min-width: 0;
+  }
+  .head {
+    padding-block: 0.5rem;
+    border-bottom: 2px solid var(--sl-color-white);
+    font-weight: 600;
+  }
+  @media (max-width: 50rem) {
+    .equal {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .head {
+      display: none;
+    }
+  }
+</style>

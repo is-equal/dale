@@ -1,0 +1,138 @@
+---
+title: "file write"
+description: "Graba un texto en un archivo."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task stamp {
+  time = now "utc"
+  file "built.txt" write time
+}
+```
+
+- **1** Empieza la tarea `stamp`.
+- **2** `time` recibe la fecha y la hora de ahora.
+- **3** Graba `"built.txt"`, en lugar de lo que había.
+
+</LineByLine>
+
+El archivo pasa a tener solo ese texto. Lo que había antes se pierde.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale stamp
+
+stamp   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale stam
+
+error: the task stam does not exist
+  did you mean: stamp
+```
+
+El nombre de la tarea está mal. dale muestra el más parecido.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+file write "built.txt" time
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+file "built.txt" write time
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:6  error: write is not a path
+
+  file write "built.txt" time
+       ^^^^^
+  Cause: the path comes right after file
+```
+
+La ruta va justo después de `file`. Luego va la acción y, al final, el texto.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task version {
+  param value: text
+  file "version.txt" write value
+}
+```
+
+- **1** Empieza la tarea `version`.
+- **2** Entrada `value`: un texto. Es obligatoria.
+- **3** Graba `"version.txt"`, en lugar de lo que había.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`param`](/es/referencia/param/), [`text`](/es/referencia/text/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task commit-file {
+  id = run git rev-parse HEAD
+  folder "dist" create
+  file "dist/commit.txt" write "${id}\n"
+}
+```
+
+- **1** Empieza la tarea `commit-file`.
+- **2** Ejecuta `git` para encontrar el código de la versión actual y guarda la respuesta en `id`.
+- **3** Crea la carpeta `"dist"`, si no existe.
+- **4** Graba `"dist/commit.txt"`, en lugar de lo que había.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`run`](/es/referencia/run/), [`${nombre}`](/es/referencia/valor/), [`=`](/es/referencia/igual/), [`folder create`](/es/referencia/folder-create/).
+
+## No confundas
+
+`file append` conserva lo que había y pone el texto al final.
+
+## Cuándo no usarla
+
+Para guardar un historial. Cada vez borraría la anterior; usa `file append`.
+
+## En Bash sería
+
+```bash
+printf "%s" "$time" > built.txt
+```
+
+## Recetas que la usan
+
+- [Armar las opciones de a poco](/es/receitas/argumentos/)

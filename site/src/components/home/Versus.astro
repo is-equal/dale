@@ -1,0 +1,25 @@
+---
+/** Two columns that a person compares, one under the other on a phone. Each child is one column. */
+---
+
+<div class="versus"><slot /></div>
+
+<style is:global>
+  .versus {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    margin-top: 1.75rem;
+  }
+  .versus > * {
+    margin: 0;
+  }
+  .versus .expressive-code {
+    margin-block: 0.75rem;
+  }
+  @media (max-width: 54rem) {
+    .versus {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

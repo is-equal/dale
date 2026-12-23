@@ -1,0 +1,137 @@
+---
+title: "quiet"
+description: "Esconde a saída do programa, a não ser que ele falhe."
+example: "words/quiet.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task images {
+  quiet run docker pull postgres:17
+}
+```
+
+- **1** Começa a tarefa `images`.
+- **2** Chama `docker` para baixar a imagem. Só mostra a saída se ele falhar.
+
+</LineByLine>
+
+Se tudo der certo, a tela fica limpa. Se falhar, você vê tudo o que o programa escreveu.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale images
+
+images   done   6.0s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale images
+
+tasks.dale:2:3  error: docker failed with exit code 1
+```
+
+O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run quiet docker pull postgres:17
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+quiet run docker pull postgres:17
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:5  error: quiet is not a program
+
+  run quiet docker pull postgres:17
+      ^^^^^
+  Cause: quiet comes before run, and run comes before a program
+```
+
+`quiet` vem antes de `run`, na mesma linha.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task install {
+  in "web" quiet run npm ci
+}
+```
+
+- **1** Começa a tarefa `install`.
+- **2** Na pasta `"web"`, chama `npm` para instalar os pacotes do projeto. Só mostra a saída se ele falhar.
+
+</LineByLine>
+
+A ordem é sempre a mesma: `nome =`, pasta, modo e `run`. Por exemplo, `version = in "web" run npm pkg get version`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Com `nome =`, ele não cabe, porque a resposta já vai para o valor.
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`in … run`](/referencia/in-run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task build {
+  quiet run docker build --tag my-app . {
+    on error {
+      fail "The image did not build"
+    }
+  }
+}
+```
+
+- **1** Começa a tarefa `build`.
+- **2** Chama `docker` para montar a imagem. Só mostra a saída se ele falhar.
+- **3** Se este comando falhar, faz isto:
+- **4** Para a tarefa com erro e mostra esta mensagem.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`fail`](/referencia/fail/), [`on error`](/referencia/on-error/).
+
+## Não confunda
+
+Com `nome =`, a resposta também não aparece na tela, mas fica guardada num valor.
+
+## Quando não usar
+
+Num comando demorado. A pessoa acharia que travou.
+
+## Em Bash seria
+
+```bash
+out="$(docker pull postgres:17 2>&1)" || {
+  echo "$out"
+  exit 1
+}
+```

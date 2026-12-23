@@ -1,0 +1,140 @@
+---
+title: "${lista...}"
+description: "Põe cada item de uma lista como um argumento separado."
+example: "words/list-in-command.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task format {
+  files = ["a.js", "b.js"]
+  run npx prettier --check ${files...}
+}
+```
+
+- **1** Começa a tarefa `format`.
+- **2** `files` passa a valer `["a.js", "b.js"]`.
+- **3** Chama `npx` para conferir o formato dos arquivos.
+
+</LineByLine>
+
+O programa recebe dois argumentos, `a.js` e `b.js`, como se você tivesse escrito os dois. Argumento é cada pedaço que vem depois do nome do programa.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale format
+
+format   done   0.8s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale format
+
+tasks.dale:3:3  error: npx failed with exit code 1
+```
+
+O programa npx falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run npx prettier ${files}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+run npx prettier ${files...}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:18  error: files is a list
+
+  run npx prettier ${files}
+                   ^^^^^^^^
+  Cause: ${files} is one argument, and a list has many
+```
+
+Sem os três pontos, seria um argumento só, e uma lista tem vários.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task lint {
+  param files: list of text
+  run npx eslint ${files...}
+}
+```
+
+- **1** Começa a tarefa `lint`.
+- **2** Entrada `files`: uma lista. É obrigatória.
+- **3** Chama `npx` para procurar erros comuns no código.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`list of`](/referencia/list-of/), [`run`](/referencia/run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task build {
+  pieces = ["build", "--tag", "my-app"]
+  list pieces add "--quiet"
+  run docker ${pieces...} .
+}
+```
+
+- **1** Começa a tarefa `build`.
+- **2** `pieces` passa a valer `["build", "--tag", "my-app"]`.
+- **3** Põe `"--quiet"` no fim da lista `pieces`.
+- **4** Chama `docker`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`=`](/referencia/igual/), [`list … add`](/referencia/add/).
+
+## Não confunda
+
+`${nome}` é para um valor. `${nome...}` é para uma lista.
+
+## Quando não usar
+
+Quando o programa aceita um item por vez. Use `for`.
+
+## Em Bash seria
+
+```bash
+npx prettier --check "${files[@]}"
+```
+
+## Receitas que usam
+
+- [Repassar opções para um programa](/receitas/repassar/)
+- [Não repetir os mesmos passos](/receitas/ajudante/)
+- [Montar as opções aos poucos](/receitas/argumentos/)

@@ -1,0 +1,154 @@
+---
+title: "text contains"
+description: "Pergunta se um texto tem um pedaço."
+example: "words/text-contains.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task send {
+  notes = file "notes.txt" read
+  has_todo = text notes contains "TODO"
+  if has_todo {
+    fail "Finish the notes first"
+  }
+}
+```
+
+- **1** Começa a tarefa `send`.
+- **2** Lê o arquivo `"notes.txt"` e guarda o texto em `notes`.
+- **3** Guarda em `has_todo` se `notes` tem `"TODO"`: sim ou não.
+- **4** Se a resposta for sim, faz isto:
+- **5** Para a tarefa com erro e mostra esta mensagem.
+
+</LineByLine>
+
+`has_todo` guarda sim ou não, e o `if` usa esse nome. Não achar é uma resposta normal, e não um erro. Maiúsculas contam.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale send
+
+send   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale send
+
+tasks.dale:5:5  error: Finish the notes first
+```
+
+A tarefa parou de propósito. A frase é de quem a escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+has_todo = text notes.txt contains "TODO"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+notes = file "notes.txt" read
+has_todo = text notes contains "TODO"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:17  error: notes.txt is not a value
+
+  has_todo = text notes.txt contains "TODO"
+                  ^^^^^^^^^
+  Cause: contains reads a value, and this is a file
+```
+
+`contains` procura num texto. Leia o arquivo antes.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task branch {
+  branch = run git branch --show-current
+  is_release = text branch contains "release"
+  if is_release {
+    print "This is a release branch"
+  }
+}
+```
+
+- **1** Começa a tarefa `branch`.
+- **2** Roda `git` e guarda a resposta em `branch`.
+- **3** Guarda em `is_release` se `branch` tem `"release"`: sim ou não.
+- **4** Se a resposta for sim, faz isto:
+- **5** Mostra a frase na tela.
+
+</LineByLine>
+
+A busca não entra no `if`. Guarde a resposta num nome antes, e use o nome.
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`print`](/referencia/print/), [`if`](/referencia/if/), [`=`](/referencia/igual/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task safe {
+  config = run kubectl config current-context
+  is_test = text config contains "test"
+  if not is_test {
+    fail "This is not the test cluster"
+  }
+}
+```
+
+- **1** Começa a tarefa `safe`.
+- **2** Roda `kubectl` e guarda a resposta em `config`.
+- **3** Guarda em `is_test` se `config` tem `"test"`: sim ou não.
+- **4** Se a resposta for não:
+- **5** Para a tarefa com erro e mostra esta mensagem.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/), [`if`](/referencia/if/), [`not`](/referencia/not/), [`=`](/referencia/igual/), [`fail`](/referencia/fail/).
+
+## Não confunda
+
+`text extract` devolve um pedaço. `contains` só responde sim ou não.
+
+## Quando não usar
+
+Para comparar o texto inteiro. Use `is`: `contains` acha também um pedaço de outra palavra.
+
+## Em Bash seria
+
+```bash
+if grep -q TODO notes.txt; then ...; fi
+```
+
+## Receitas que usam
+
+- [Parar quando algo não está pronto](/receitas/conferir/)

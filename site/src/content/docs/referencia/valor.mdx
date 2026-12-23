@@ -1,0 +1,145 @@
+---
+title: "${nome}"
+description: "Põe um valor dentro de um comando ou de um texto entre aspas."
+example: "words/value-in-command.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+image = "my-app:latest"
+
+task push {
+  run docker push ${image}
+}
+```
+
+- **1** `image` passa a valer `"my-app:latest"`.
+- **3** Começa a tarefa `push`.
+- **4** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+`${image}` é trocado por `my-app:latest`. O valor chega ao programa como um argumento só, mesmo com espaços. Argumento é cada pedaço que o programa recebe depois do nome dele.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale push
+
+push   done   3.2s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale push
+
+tasks.dale:4:3  error: docker failed with exit code 1
+```
+
+O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run docker push $image
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+run docker push ${image}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:17  error: $image needs braces
+
+  run docker push $image
+                  ^^^^^^
+  Cause: image is a value, and in a command a value is ${image}
+```
+
+As chaves são obrigatórias. Assim se vê onde o nome termina.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task logs {
+  param service: text
+  run docker compose logs ${service}
+}
+```
+
+- **1** Começa a tarefa `logs`.
+- **2** Entrada `service`: um texto. É obrigatória.
+- **3** Chama `docker` para controlar vários programas de uma vez.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`text`](/referencia/text/), [`run`](/referencia/run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task save {
+  param name: text
+  day = now "file"
+  file "${name}-${day}.txt" write "Saved\n"
+}
+```
+
+- **1** Começa a tarefa `save`.
+- **2** Entrada `name`: um texto. É obrigatória.
+- **3** `day` recebe a data e a hora de agora.
+- **4** Grava `"${name}-${day}.txt"`, no lugar do que havia.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`param`](/referencia/param/), [`text`](/referencia/text/), [`=`](/referencia/igual/), [`file write`](/referencia/file-write/), [`now`](/referencia/now/).
+
+## Não confunda
+
+Num `if` ou num `for`, o nome vai sozinho: `if watch`.
+
+## Quando não usar
+
+No `if`, no `for` e depois de `=`. Nesses lugares, o nome vai sozinho.
+
+## Em Bash seria
+
+```bash
+docker push "$image"
+```
+
+## Receitas que usam
+
+- [Escolher onde publicar](/receitas/escolher/)
+- [Montar antes de publicar](/receitas/ordem/)
+- [Usar a versão do git](/receitas/versao/)
+- [Repetir para cada aplicativo](/receitas/cada/)
+- [Apagar arquivos com segurança](/receitas/apagar/)
+- [Guardar um histórico](/receitas/registro/)
+- [Montar as opções aos poucos](/receitas/argumentos/)

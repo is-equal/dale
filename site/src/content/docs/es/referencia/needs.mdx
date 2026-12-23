@@ -1,0 +1,157 @@
+---
+title: "needs"
+description: "Dice qué tarea tiene que terminar antes que esta."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task publish {
+  needs build
+  run docker push my-app:latest
+}
+
+task build {
+  run docker build --tag my-app .
+}
+```
+
+- **1** Empieza la tarea `publish`.
+- **2** Antes, ejecuta la tarea `build`.
+- **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
+- **6** Empieza la tarea `build`.
+- **7** Llama a `docker` para construir la imagen.
+
+</LineByLine>
+
+dale ejecuta `build` primero. Si `build` falla, `publish` ni empieza.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale publish
+
+build     done   8.0s
+publish   done   3.2s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale publish
+
+build     failed
+publish   skipped
+```
+
+`build` falló, así que `publish` ni empezó.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+needs biuld
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+needs build
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:7  error: the task biuld does not exist
+
+  needs biuld
+        ^^^^^
+  did you mean: build
+```
+
+No existe una tarea con ese nombre. dale muestra el nombre más parecido.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task test-web {
+  needs install
+  in "web" run npm test
+}
+
+task install {
+  in "web" run npm ci
+}
+```
+
+- **1** Empieza la tarea `test-web`.
+- **2** Antes, ejecuta la tarea `install`.
+- **3** En la carpeta `"web"`, llama a `npm` para ejecutar las pruebas.
+- **6** Empieza la tarea `install`.
+- **7** En la carpeta `"web"`, llama a `npm` para instalar los paquetes del proyecto.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`run`](/es/referencia/run/), [`in … run`](/es/referencia/in-run/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task publish {
+  needs test
+  confirm "Updates the live site"
+  run docker push my-app:latest
+}
+
+task test {
+  run npm test
+}
+```
+
+- **1** Empieza la tarea `publish`.
+- **2** Antes, ejecuta la tarea `test`.
+- **3** Muestra el plan y le pregunta a una persona antes del primer paso.
+- **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
+- **7** Empieza la tarea `test`.
+- **8** Llama a `npm` para ejecutar las pruebas.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/referencia/task/), [`run`](/es/referencia/run/), [`confirm`](/es/referencia/confirm/).
+
+## No confundas
+
+`needs` pide una tarea, que se ejecuta antes de todo. `run` llama a un programa o una función, en la línea en que está.
+
+## Cuándo no usarla
+
+Cuando los pasos solo se ejecutan a veces, dentro de un `if`. Pon esos pasos en una `function` y llámala con `run`.
+
+## En Bash sería
+
+```bash
+./build.sh && ./publish.sh
+```
+
+## Recetas que la usan
+
+- [Construir antes de publicar](/es/receitas/ordem/)

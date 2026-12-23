@@ -1,0 +1,238 @@
+/* Starlight puts its own rules in cascade layers, so the rules of this file win. */
+:root {
+  --sl-font: var(--font-overpass);
+  --sl-font-mono: var(--font-overpass-mono);
+
+  --sl-color-white: #eceef0;
+  --sl-color-gray-1: #dfe2e6;
+  --sl-color-gray-2: #d3d7dc;
+  --sl-color-gray-3: #a9afb8;
+  --sl-color-gray-4: #727985;
+  --sl-color-gray-5: #343942;
+  --sl-color-gray-6: #1a1d22;
+  --sl-color-black: #111316;
+  --sl-color-accent-low: #15254f;
+  --sl-color-accent: #3f74ff;
+  --sl-color-accent-high: #93b4ff;
+  --sl-color-text-invert: #111316;
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+  --sl-color-bg-inline-code: var(--sl-color-gray-6);
+  --sl-color-hairline: var(--sl-color-gray-5);
+  --sl-color-hairline-shade: var(--sl-color-gray-5);
+  --sl-color-orange-high: #ff9a56;
+
+  --dale-field: #0d3596;
+  --dale-hot: #ff9a56;
+
+  --sl-text-body: 1.0625rem;
+  --sl-text-h1: clamp(2.1rem, 1.4rem + 2.6vw, 3.2rem);
+  --sl-text-h2: clamp(1.55rem, 1.3rem + 0.9vw, 2rem);
+  --sl-text-h3: 1.3rem;
+  --sl-text-h4: 1.1rem;
+  --sl-line-height: 1.6;
+  --sl-line-height-headings: 1.12;
+
+  /* The menu of the site has a row of its own until the window is wide enough for one row. */
+  --sl-nav-height: 6.5rem;
+  --sl-sidebar-width: 16rem;
+  --sl-content-width: 54rem;
+  --sl-shadow-sm: none;
+  --sl-shadow-md: none;
+}
+
+:root[data-theme='light'] {
+  --sl-color-white: #14171c;
+  --sl-color-gray-1: #1d2128;
+  --sl-color-gray-2: #2a2f37;
+  --sl-color-gray-3: #565b63;
+  --sl-color-gray-4: #7c828b;
+  --sl-color-gray-5: #d8d8d2;
+  --sl-color-gray-6: #f4f4f1;
+  --sl-color-gray-7: #ffffff;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #dfe8ff;
+  --sl-color-accent: #0b46d0;
+  --sl-color-accent-high: #0b46d0;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-orange-high: #b84600;
+
+  --dale-field: #0b46d0;
+  --dale-hot: #b84600;
+}
+
+@media (min-width: 72rem) {
+  :root {
+    --sl-nav-height: 4.25rem;
+  }
+}
+
+body {
+  font-size: var(--sl-text-body);
+}
+
+:is(code, pre, kbd, input) {
+  font-feature-settings: 'liga' 0, 'calt' 0;
+  font-variant-ligatures: none;
+}
+
+/* Titles */
+:is(h1, h2, h3, h4) {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+main h1.word {
+  font-family: var(--__sl-font-mono);
+  font-weight: 400;
+}
+main p.lead {
+  max-width: 60ch;
+  color: var(--sl-color-gray-2);
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+.content-panel + .content-panel {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Text */
+.sl-markdown-content :is(p, ul, ol):not([class], .not-content *) {
+  max-width: 68ch;
+}
+.sl-markdown-content > h2 {
+  margin-top: 3.25rem;
+}
+.sl-markdown-content > h2:first-child {
+  margin-top: 1rem;
+}
+.sl-markdown-content :is(h2, h3) + :is(p, ul, ol, div, figure) {
+  margin-top: 0.9rem;
+}
+.sl-markdown-content :not(pre) > code {
+  margin-block: 0;
+  padding: 0.12em 0.32em 0.02em;
+  border-radius: 3px;
+  background: var(--sl-color-bg-inline-code);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+.sl-markdown-content :is(h1, h2, h3) > code {
+  padding: 0;
+  background: none;
+  font-weight: 600;
+}
+.sl-markdown-content a {
+  color: var(--sl-color-text-accent);
+  text-underline-offset: 3px;
+}
+.sl-markdown-content a:hover {
+  color: var(--sl-color-white);
+}
+
+/* Tables: rows ruled by thin lines, with no boxes and no stripes. */
+.sl-markdown-content table:not(:where(.not-content *)) {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--sl-color-white);
+  font-size: 1rem;
+}
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+  padding: 0.65rem 1.25rem 0.55rem 0;
+  border-bottom: 1px solid var(--sl-color-hairline);
+  text-align: start;
+  vertical-align: top;
+}
+.sl-markdown-content td:first-child {
+  white-space: nowrap;
+}
+.sl-markdown-content th {
+  color: var(--sl-color-white);
+  font-weight: 800;
+}
+
+/* What a terminal shows has a border and no fill, so that nobody takes it for code to write. */
+.expressive-code .frame.is-terminal .header {
+  display: none;
+}
+.expressive-code .frame.is-terminal pre {
+  border: 1px solid var(--sl-color-hairline) !important;
+  border-radius: 4px !important;
+  background: var(--sl-color-bg) !important;
+}
+
+/* Sidebar and contents */
+.sidebar-content {
+  font-size: 0.97rem;
+}
+.sidebar-content summary .large {
+  font-size: 1rem;
+  font-weight: 800;
+}
+.sidebar-content ul ul li {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+.sidebar-content ul ul li:has(> a) {
+  border-inline-start: 3px solid var(--sl-color-hairline);
+}
+.sidebar-content ul ul a {
+  margin-inline-start: -3px;
+  border-inline-start: 3px solid transparent;
+  border-radius: 0;
+  padding-block: 0.28rem 0.18rem;
+  font-size: 0.95rem;
+}
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:is(:hover, :focus) {
+  border-color: var(--sl-color-text-accent);
+  background: none;
+  color: var(--sl-color-text-accent);
+  font-weight: 600;
+}
+.right-sidebar {
+  border-inline-start: 0;
+}
+
+/* Previous and next */
+.pagination-links a {
+  padding: 1rem 0;
+  border: 0;
+  border-top: 1px solid var(--sl-color-hairline);
+  border-radius: 0;
+}
+
+/* The home is a splash page: each band goes from side to side. */
+[data-has-hero] main {
+  padding: 0;
+}
+[data-has-hero] .content-panel {
+  padding: 0;
+}
+[data-has-hero] .sl-container {
+  max-width: none;
+}
+[data-has-hero] .sl-container > * + * {
+  margin-top: 0;
+}
+[data-has-hero] footer.sl-flex {
+  padding-bottom: 1.5rem;
+}
+
+@media (max-width: 40rem) {
+  main p.lead {
+    font-size: 1.125rem;
+  }
+  .sl-markdown-content table:not(:where(.not-content *)) {
+    font-size: 0.95rem;
+  }
+  .sl-markdown-content td:first-child {
+    white-space: normal;
+  }
+  .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+    padding-inline-end: 0.75rem;
+  }
+}

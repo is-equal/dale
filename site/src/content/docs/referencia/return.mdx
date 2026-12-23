@@ -1,0 +1,170 @@
+---
+title: "return"
+description: "Devolve um valor para quem chamou a função."
+example: "words/return.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+function commit {
+  id = run git rev-parse HEAD
+  return id
+}
+
+task show {
+  id = run commit
+  print id
+}
+```
+
+- **1** Começa `commit`, que só outras tarefas usam.
+- **2** Roda `git` para achar o código da versão atual e guarda a resposta em `id`.
+- **3** Devolve `id` a quem chamou.
+- **6** Começa a tarefa `show`.
+- **7** Chama `commit` e guarda o resultado em `id`.
+- **8** Mostra `id` na tela.
+
+</LineByLine>
+
+A função termina no `return`, e o valor vai para quem escreveu `id = run commit`.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale show
+
+a1b2c3d
+show   done   0.1s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale show
+
+tasks.dale:7:3  error: git failed with exit code 1
+```
+
+O programa git falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu. O passo está em commit, que esta tarefa chama.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+task commit {
+  return "a1b2"
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+function commit {
+  return "a1b2"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:3  error: a task cannot return a value
+
+    return "a1b2"
+    ^^^^^^
+  Cause: only a function returns a value
+```
+
+Só uma função devolve valor. Uma tarefa não tem para quem devolver.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+function app-version {
+  version = file "version.txt" read
+  return version
+}
+
+task show {
+  version = run app-version
+  print version
+}
+```
+
+- **1** Começa `app-version`, que só outras tarefas usam.
+- **2** Lê o arquivo `"version.txt"` e guarda o texto em `version`.
+- **3** Devolve `version` a quem chamou.
+- **6** Começa a tarefa `show`.
+- **7** Chama `app-version` e guarda o resultado em `version`.
+- **8** Mostra `version` na tela.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`function`](/referencia/function/), [`print`](/referencia/print/), [`=`](/referencia/igual/), [`file read`](/referencia/file-read/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+function port {
+  param env: staging or production
+  if env is production {
+    return "443"
+  }
+  return "8080"
+}
+
+task open {
+  param env: staging or production
+  chosen = run port env=${env}
+  print "Port ${chosen}"
+}
+```
+
+- **1** Começa `port`, que só outras tarefas usam.
+- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **3** Se `env` for `production`:
+- **4** Devolve `"443"` a quem chamou.
+- **6** Devolve `"8080"` a quem chamou.
+- **9** Começa a tarefa `open`.
+- **10** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **11** Chama `port`, com `env=${env}`, e guarda o resultado em `chosen`.
+- **12** Mostra a frase na tela.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`function`](/referencia/function/), [`param`](/referencia/param/), [`a or b`](/referencia/escolha/), [`${nome}`](/referencia/valor/), [`print`](/referencia/print/), [`if`](/referencia/if/), [`is, is not`](/referencia/is/), [`=`](/referencia/igual/).
+
+## Não confunda
+
+`print` mostra na tela. `return` entrega o valor a outra parte do arquivo.
+
+## Quando não usar
+
+Para mostrar algo a uma pessoa. Use `print`.
+
+## Em Bash seria
+
+```bash
+commit() {
+  git rev-parse HEAD   # a saída é o "retorno"
+}
+```

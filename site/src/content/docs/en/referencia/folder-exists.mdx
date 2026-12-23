@@ -1,0 +1,157 @@
+---
+title: "folder exists"
+description: "Says whether a folder exists."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task setup {
+  has_packages = folder "node_modules" exists
+  if not has_packages {
+    run npm ci
+  }
+}
+```
+
+- **1** Starts the task `setup`.
+- **2** Keeps in `has_packages` whether the folder `"node_modules"` exists.
+- **3** If `has_packages` is no:
+- **4** Calls `npm` to install the project's packages.
+
+</LineByLine>
+
+The answer, yes or no, becomes a value, and `if` uses that name. A file with that name does not count.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale setup
+
+added 212 packages
+setup   done   6.3s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale setpu
+
+error: the task setpu does not exist
+  did you mean: setup
+```
+
+The name of the task is wrong. dale shows the closest one.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+if folder "dist" exists {
+  print "Found"
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+has_dist = folder "dist" exists
+if has_dist {
+  print "Found"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:18  error: exists does not go inside if
+
+  if folder "dist" exists {
+                   ^^^^^^
+  Cause: exists gives a value, and if asks about a value that has a name
+```
+
+First give the answer a name. Then use the name in `if`.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task publish {
+  has_dist = folder "dist" exists
+  if not has_dist {
+    fail "Run dale build first"
+  }
+  run ./upload dist
+}
+```
+
+- **1** Starts the task `publish`.
+- **2** Keeps in `has_dist` whether the folder `"dist"` exists.
+- **3** If `has_dist` is no:
+- **4** Stops the task with an error and shows this message.
+- **6** Calls `upload` to send the folder `dist`.
+
+</LineByLine>
+
+In this example: [`task`](/en/referencia/task/), [`run`](/en/referencia/run/), [`if`](/en/referencia/if/), [`not`](/en/referencia/not/), [`fail`](/en/referencia/fail/), [`=`](/en/referencia/igual/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task backups {
+  has_backups = folder "backups" exists
+  if has_backups {
+    files = folder "backups" list
+    print files
+  } else {
+    print "No backups yet"
+  }
+}
+```
+
+- **1** Starts the task `backups`.
+- **2** Keeps in `has_backups` whether the folder `"backups"` exists.
+- **3** If `has_backups` is yes:
+- **4** Keeps in `files` what is in the folder `"backups"`.
+- **5** Shows `files` on the screen.
+- **6** If the answer is no, do this:
+- **7** Shows the sentence on the screen.
+
+</LineByLine>
+
+Without the question, `folder list` would give an error when the folder does not exist.
+
+In this example: [`task`](/en/referencia/task/), [`print`](/en/referencia/print/), [`if`](/en/referencia/if/), [`else`](/en/referencia/else/), [`folder list`](/en/referencia/folder-list/), [`=`](/en/referencia/igual/).
+
+## Do not mix up
+
+`file exists` asks about a file. `folder exists` asks about a folder.
+
+## When not to use it
+
+Before `folder create` or `folder delete`. Both already accept the folder as it is.
+
+## In Bash it would be
+
+```bash
+[ -d node_modules ]
+```

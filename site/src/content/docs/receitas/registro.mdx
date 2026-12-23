@@ -1,0 +1,73 @@
+---
+title: "Guardar um histórico"
+description: "Quero saber quando cada versão foi publicada."
+example: "recipes/keep-history.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task publish {
+  param version: text
+  confirm "Updates the live site"
+  run docker push my-app:${version}
+  time = now "utc"
+  folder "logs" create
+  file "logs/history.txt" append "${time} ${version}\n"
+}
+```
+
+- **1** Começa a tarefa `publish`.
+- **2** Entrada `version`: um texto. É obrigatória.
+- **3** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **4** Chama `docker` para enviar a imagem ao servidor de imagens.
+- **5** `time` recebe a data e a hora de agora.
+- **6** Cria a pasta `"logs"`, se não existir.
+- **7** Acrescenta no fim de `"logs/history.txt"`.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/referencia/task/), [`param`](/referencia/param/), [`text`](/referencia/text/), [`run`](/referencia/run/), [`${nome}`](/referencia/valor/), [`=`](/referencia/igual/), [`confirm`](/referencia/confirm/), [`file append`](/referencia/file-append/), [`folder create`](/referencia/folder-create/), [`now`](/referencia/now/).
+
+O registro vem depois do push. Se o push falha, nada é escrito.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale publish --version=v1.4.0
+
+Plan
+  1  publish version=v1.4.0
+
+Updates the live site
+Continue? [y/N] y
+
+publish version=v1.4.0   done
+```
+
+A pessoa respondeu y. `done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale publish --version=v1.4.0
+
+Plan
+  1  publish version=v1.4.0
+
+Updates the live site
+Continue? [y/N] y
+
+tasks.dale:4:3  error: docker failed with exit code 1
+```
+
+O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>

@@ -1,0 +1,111 @@
+---
+/** The line with one station for each step of the tutorial. */
+import { getCollection } from 'astro:content'
+
+interface Props {
+  step: number
+}
+
+const labels = {
+  root: { nav: 'Aprender', step: 'Passo %a de %b' },
+  en: { nav: 'Learn', step: 'Step %a of %b' },
+  es: { nav: 'Aprender', step: 'Paso %a de %b' },
+}
+
+const { step } = Astro.props
+const { locale } = Astro.locals.starlightRoute
+const prefix = locale ? `${locale}/` : ''
+const label = labels[(locale ?? 'root') as keyof typeof labels]
+const steps = (await getCollection('docs'))
+  .map((page) => ({ number: Number(page.id.match(`^${prefix}aprender/(\\d+)$`)?.[1]), title: page.data.title }))
+  .filter(({ number }) => number > 0)
+  .sort((a, b) => a.number - b.number)
+---
+
+<nav class="learn-progress not-content" aria-label={label.nav}>
+  <ol>
+    {
+      steps.map(({ number, title }) => (
+        <li class:list={{ done: number < step }}>
+          <a
+            href={`/${prefix}aprender/${number}/`}
+            aria-current={number === step ? 'step' : undefined}
+            aria-label={`${label.step.replace('%a', String(number)).replace('%b', String(steps.length))}: ${title}`}
+          >
+            <span>{number}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<style>
+  ol {
+    display: flex;
+    margin: 0 0 1.75rem;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    position: relative;
+    flex: 1;
+  }
+  li:last-child {
+    flex: none;
+  }
+  li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset: 20px -22px auto 22px;
+    height: 4px;
+    background: var(--sl-color-gray-5);
+  }
+  li.done::before {
+    background: var(--sl-color-accent-high);
+  }
+  a {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--sl-color-white);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  a::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 3px solid var(--sl-color-gray-5);
+    border-radius: 50%;
+    background: var(--sl-color-bg);
+  }
+  a span {
+    position: relative;
+  }
+  .done a::before {
+    border-color: var(--sl-color-accent-high);
+  }
+  a[aria-current] {
+    color: var(--sl-color-bg);
+  }
+  a[aria-current]::before {
+    border-color: var(--sl-color-accent-high);
+    background: var(--sl-color-accent-high);
+  }
+  @media (max-width: 30rem) {
+    a {
+      width: 34px;
+    }
+    a::before {
+      inset: 8px 3px;
+    }
+    li:not(:last-child)::before {
+      inset-inline: 17px -17px;
+    }
+  }
+</style>

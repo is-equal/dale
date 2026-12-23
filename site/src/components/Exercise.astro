@@ -1,0 +1,244 @@
+---
+/**
+ * The exercise of a tutorial page. Its data is the `exercise` block of the frontmatter:
+ *
+ *   <Exercise {...frontmatter.exercise} />
+ *
+ * `match` is a regular expression for the whole answer, with single spaces. The first one that
+ * matches wins. In the texts, `word` shows code.
+ */
+import { Code } from '@astrojs/starlight/components'
+
+interface Answer {
+  match: string
+  right?: boolean
+  output?: string
+  explain: string
+}
+
+interface Props {
+  question: string
+  before?: string
+  start?: string
+  after?: string
+  placeholder?: string
+  hint: string
+  solution: string
+  answers: Answer[]
+}
+
+const labels = {
+  root: {
+    title: 'Sua vez',
+    check: 'Conferir',
+    hint: 'Dica',
+    show: 'Mostrar uma resposta',
+    unknown: 'Esta resposta não está entre as previstas, então não dá para dizer se funcionaria.',
+    limits: 'Este exercício reconhece só as respostas previstas aqui. Não existe uma dale de verdade por trás.',
+  },
+  en: {
+    title: 'Your turn',
+    check: 'Check',
+    hint: 'Hint',
+    show: 'Show an answer',
+    unknown: 'This is not one of the planned answers, so there is no way to say whether it would work.',
+    limits: 'This exercise only recognizes the answers planned here. There is no real dale behind it.',
+  },
+  es: {
+    title: 'Tu turno',
+    check: 'Revisar',
+    hint: 'Pista',
+    show: 'Mostrar una respuesta',
+    unknown: 'Esta respuesta no está entre las previstas, así que no se puede decir si funcionaría.',
+    limits: 'Este ejercicio reconoce solo las respuestas previstas aquí. No hay una dale de verdad detrás.',
+  },
+}
+
+const { question, before, start = '', after, placeholder, hint, solution, answers } = Astro.props
+const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof labels]
+const completeSolution = start.match(/^\s*/)![0] + solution
+
+function prose(text: string) {
+  const html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return html.replace(/`([^`]+)`/g, '<code>$1</code>')
+}
+---
+
+<dale-exercise class="not-content" data-start={start} data-solution={completeSolution}>
+  <section aria-labelledby="exercise-title">
+    <h2 id="exercise-title">{label.title}</h2>
+    <label for="exercise-answer" set:html={prose(question)} />
+    <div class="sheet">
+      {before && <Code code={before} lang="dale" />}
+      <input
+        id="exercise-answer"
+        value={start}
+        placeholder={placeholder}
+        spellcheck="false"
+        autocapitalize="off"
+        autocomplete="off"
+      />
+      {after && <Code code={after} lang="dale" />}
+    </div>
+    <div class="actions">
+      <button type="button" data-check>{label.check}</button>
+      <button type="button" data-hint>{label.hint}</button>
+      <button type="button" data-show>{label.show}</button>
+    </div>
+    <div class="result" aria-live="polite"></div>
+    <p class="limits">{label.limits}</p>
+    <div hidden>
+      {
+        answers.map(({ match, output, explain }) => (
+          <div data-match={match}>
+            {output && <Code code={output} lang="terminal" frame="none" />}
+            <p set:html={prose(explain)} />
+          </div>
+        ))
+      }
+      <div data-hint-text><p set:html={prose(hint)} /></div>
+      <div data-unknown><p set:html={`${label.unknown} ${prose(hint)}`} /></div>
+    </div>
+  </section>
+</dale-exercise>
+
+<script>
+  import { findAnswer } from './exercise-answer.mjs'
+
+  class Exercise extends HTMLElement {
+    connectedCallback() {
+      const input = this.querySelector('input')!
+      const result = this.querySelector('.result')!
+      const answers = [...this.querySelectorAll<HTMLElement>('[data-match]')]
+      const key = `exercise:${location.pathname}`
+
+      const show = (source: Element) => {
+        result.innerHTML = source.innerHTML
+      }
+      const check = () => {
+        const match = findAnswer(answers.map((answer) => answer.dataset.match!), input.value)
+        show(answers[match] ?? this.querySelector('[data-unknown]')!)
+      }
+      const onClick = (button: string, action: () => void) =>
+        this.querySelector(button)!.addEventListener('click', action)
+
+      input.value = read(key) ?? this.dataset.start!
+      input.addEventListener('input', () => save(key, input.value))
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') check()
+      })
+      onClick('[data-check]', check)
+      onClick('[data-hint]', () => show(this.querySelector('[data-hint-text]')!))
+      onClick('[data-show]', () => {
+        input.value = this.dataset.solution!
+        save(key, input.value)
+        check()
+      })
+    }
+  }
+
+  // Some browsers refuse the storage in a private window. The exercise works without it.
+  function read(key: string) {
+    try {
+      return sessionStorage.getItem(key)
+    } catch {
+      return null
+    }
+  }
+
+  function save(key: string, value: string) {
+    try {
+      sessionStorage.setItem(key, value)
+    } catch {}
+  }
+
+  customElements.define('dale-exercise', Exercise)
+</script>
+
+<style is:global>
+  dale-exercise {
+    display: block;
+    margin-top: 3rem;
+  }
+  dale-exercise section {
+    padding: 1.5rem clamp(1rem, 3vw, 1.9rem) 1.6rem;
+    border: 2px solid var(--sl-color-accent-high);
+    border-radius: 4px;
+  }
+  dale-exercise h2 {
+    margin: 0 0 0.4rem;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-h3);
+    line-height: 1.2;
+  }
+  dale-exercise p {
+    margin: 0;
+    line-height: 1.55;
+  }
+  dale-exercise :is(p, label) code {
+    font-family: var(--__sl-font-mono);
+    font-size: 0.93em;
+  }
+  dale-exercise .sheet {
+    margin-top: 1.1rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  dale-exercise .copy {
+    display: none;
+  }
+  dale-exercise .sheet .expressive-code pre {
+    border: 0;
+    border-radius: 0;
+  }
+  dale-exercise input {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.5rem var(--ec-codePadInl, 1.35rem);
+    border: 0;
+    border-block: 2px solid var(--sl-color-accent-high);
+    border-radius: 0;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font: 1rem/1.5 var(--__sl-font-mono);
+    font-variant-ligatures: none;
+  }
+  dale-exercise input:focus-visible {
+    outline: 3px solid var(--sl-color-accent-high);
+    outline-offset: -3px;
+  }
+  dale-exercise .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  dale-exercise button {
+    min-height: 44px;
+    padding: 0 1.1rem;
+    border: 2px solid var(--sl-color-accent-high);
+    border-radius: 4px;
+    background: none;
+    color: var(--sl-color-accent-high);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  dale-exercise button[data-check] {
+    background: var(--sl-color-accent-high);
+    color: var(--sl-color-bg);
+  }
+  dale-exercise .result:not(:empty) {
+    margin-top: 1.1rem;
+  }
+  dale-exercise .result .expressive-code {
+    margin-bottom: 0.6rem;
+  }
+  dale-exercise .limits {
+    margin-top: 1rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+</style>

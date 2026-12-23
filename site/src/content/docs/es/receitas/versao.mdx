@@ -1,0 +1,60 @@
+---
+title: "Usar la versión de git"
+description: "Quiero que la imagen tenga el mismo nombre que la versión."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task publish {
+  run git describe --tags {
+    on error {
+      fail "Create a tag first: git tag v0.1.0"
+    }
+    run docker tag my-app my-app:${output}
+    run docker push my-app:${output}
+  }
+}
+```
+
+- **1** Empieza la tarea `publish`.
+- **2** Llama a `git` para encontrar el nombre de la versión.
+- **3** Si este comando falla, hace esto:
+- **4** Detiene la tarea con error y muestra este mensaje.
+- **6** Llama a `docker` para darle otro nombre a la imagen.
+- **7** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/referencia/task/), [`run`](/es/referencia/run/), [`${nombre}`](/es/referencia/valor/), [`on error`](/es/referencia/on-error/), [`fail`](/es/referencia/fail/), [`output`](/es/referencia/output/).
+
+La respuesta de git es `output`, usada dos veces. La imagen `my-app` ya debe estar construida.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale publish
+
+publish   done
+```
+
+`done` quiere decir que terminó bien.
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale publish
+
+tasks.dale:4:7  error: Create a tag first: git tag v0.1.0
+```
+
+La tarea se detuvo a propósito. La frase es de quien la escribió.
+
+</Column>
+</Columns>

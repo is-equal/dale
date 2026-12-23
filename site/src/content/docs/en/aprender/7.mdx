@@ -1,0 +1,87 @@
+---
+title: "Confirm before the dangerous part"
+description: "Publishing to production changes the site people use. That should not happen by distraction."
+exercise:
+  question: "Before publishing, a person has to confirm. Fix the line."
+  before: "task publish {"
+  start: "  confirm Updates the live site"
+  after: |2-
+      run docker push my-app
+    }
+  hint: "Text that a person will read goes in double quotes."
+  solution: "confirm \"Updates the live site\""
+  answers:
+    - match: "confirm \"[^\"]+\""
+      right: true
+      output: |-
+        $ dale publish
+
+        Plan
+          1  publish
+
+        Updates the live site
+        Continue? [y/N]
+      explain: "The sentence is shown to whoever decides. Say what changes in the world."
+    - match: "confirm \"\""
+      output: |-
+        tasks.dale:2:11  error: confirm has no text
+
+            confirm ""
+                    ^^
+          Cause: the person needs to know what will happen
+      explain: "Without the sentence, the person would be answering in the dark."
+    - match: "confirm( [^\\\"].*)?"
+      output: "tasks.dale:2:11  error: the text of confirm has no quotes"
+      explain: "The sentence goes in quotes."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={7} />
+
+- **Confirmation:** a question a person has to answer before the task starts.
+
+<LineByLine new="4">
+
+```dale
+task publish {
+  param env: staging or production = staging
+  needs build env=${env}
+  confirm "Updates the live site"
+  version = run git describe --tags
+  run docker tag my-app:${env} my-app:${version}
+  run docker push my-app:${version}
+}
+```
+
+- **1** Starts the task `publish`.
+- **2** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **3** First, runs the task `build`, with `env=${env}`.
+- **4** Shows the plan and asks a person before the first step.
+- **5** Runs `git` to find the version name and keeps the answer in `version`.
+- **6** Calls `docker` to give the image another name.
+- **7** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+## What happens
+
+`confirm` shows what is going to run and asks, before any step. Without a terminal, as with an AI, dale refuses. The pipeline has to name the task: `--confirm publish`. The question covers the whole task, so it also shows up for `staging`.
+
+```terminal
+$ dale publish --env=production
+
+Plan
+  1  test
+  2  build env=production
+  3  publish env=production
+
+Updates the live site
+Continue? [y/N]
+```
+
+Only `y` goes on. `N`, or nothing, stops.
+
+<Exercise {...frontmatter.exercise} />

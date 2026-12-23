@@ -1,0 +1,70 @@
+---
+title: "Parar quando algo não está pronto"
+description: "Quero um aviso claro antes de publicar com mudanças esquecidas."
+example: "recipes/ready-to-publish.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task ready {
+  help "Checks if the project can be published"
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "Commit your changes first"
+  }
+  notes = file "CHANGELOG.md" read
+  has_todo = text notes contains "TODO"
+  if has_todo {
+    fail "Finish the changelog first"
+  }
+  print "Ready to publish"
+}
+```
+
+- **1** Começa a tarefa `ready`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Roda `git` para listar as mudanças ainda não gravadas e guarda a resposta em `changes`.
+- **4** Se `changes` não estiver vazio:
+- **5** Para a tarefa com erro e mostra esta mensagem.
+- **7** Lê o arquivo `"CHANGELOG.md"` e guarda o texto em `notes`.
+- **8** Guarda em `has_todo` se `notes` tem `"TODO"`: sim ou não.
+- **9** Se a resposta for sim, faz isto:
+- **10** Para a tarefa com erro e mostra esta mensagem.
+- **12** Mostra a frase na tela.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/referencia/task/), [`help`](/referencia/help/), [`run`](/referencia/run/), [`print`](/referencia/print/), [`if`](/referencia/if/), [`is, is not`](/referencia/is/), [`text contains`](/referencia/contains/), [`=`](/referencia/igual/), [`fail`](/referencia/fail/), [`file read`](/referencia/file-read/).
+
+Cada `fail` diz à pessoa o que fazer.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale ready
+
+Ready to publish
+ready   done
+```
+
+`done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale ready
+
+tasks.dale:5:5  error: Commit your changes first
+```
+
+A tarefa parou de propósito. A frase é de quem a escreveu.
+
+</Column>
+</Columns>

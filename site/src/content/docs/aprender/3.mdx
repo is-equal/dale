@@ -1,0 +1,84 @@
+---
+title: "Receber valores"
+description: "O site tem duas cópias: staging, para testar, e production, a de verdade. Uma letra errada no nome pode custar caro."
+exercise:
+  question: "A linha da entrada `env` está errada. Corrija."
+  before: "task build {"
+  start: "  param env: staging, production"
+  after: |2-
+      run docker build --tag my-app:${env} .
+    }
+  hint: "Entre uma escolha e outra vai a palavra or."
+  solution: "param env: staging or production"
+  answers:
+    - match: "param env: (staging or (homolog or )?production|production or staging)( ?= ?(staging|production))?"
+      right: true
+      output: "File      ok, 1 task"
+      explain: "As escolhas são separadas por or, e podem ser três ou mais. O = fica para o valor padrão."
+    - match: "param env: .*, default .*"
+      output: |-
+        tasks.dale:2:37  error: default is not part of the language
+          Cause: a default value comes after =
+      explain: "O valor padrão vem depois de um =."
+    - match: "param env: staging, production"
+      output: |-
+        tasks.dale:2:23  error: production is not expected here
+
+            param env: staging, production
+                                ^^^^^^^^^^
+          Cause: choices are separated by or
+      explain: "A dale leu `staging` como a única escolha e não entendeu o resto."
+    - match: "param env: text.*"
+      output: "File      ok, 1 task"
+      explain: "É válido, mas aceita qualquer texto, inclusive um nome errado. Tente dar só as duas escolhas."
+    - match: "param env ?=.*"
+      output: |-
+        tasks.dale:2:13  error: env has no type
+
+            param env = staging
+                      ^
+          Cause: the choices or a type come before =
+      explain: "O = dá só o valor padrão. Antes dele, com dois-pontos, a entrada diz quais valores aceita."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={3} />
+
+- **Entrada:** um valor que a pessoa escolhe ao rodar a tarefa.
+- **Docker:** um programa que empacota o projeto numa imagem, pronta para rodar em qualquer lugar. Aqui, a imagem se chama my-app.
+
+<LineByLine new="5-8">
+
+```dale
+task test {
+  run npm test
+}
+
+task build {
+  param env: staging or production = staging
+  run docker build --tag my-app:${env} .
+}
+```
+
+- **1** Começa a tarefa `test`.
+- **2** Chama `npm` para rodar os testes.
+- **5** Começa a tarefa `build`.
+- **6** Entrada `env`: `staging` ou `production`. Sem resposta, vale `staging`.
+- **7** Chama `docker` para montar a imagem.
+
+</LineByLine>
+
+## O que acontece
+
+`param` cria a entrada `env`, que só aceita duas palavras. O `= staging` no fim é o valor padrão, usado quando você não escolhe. No comando, `${env}` é trocado pelo valor. O ponto no fim é do Docker: quer dizer esta pasta. Para aceitar mais lugares, continue a lista: `staging or homolog or production`.
+
+```terminal
+$ dale build
+
+build   done   8.0s
+```
+
+<Exercise {...frontmatter.exercise} />

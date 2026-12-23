@@ -1,0 +1,72 @@
+---
+title: "Sua primeira tarefa"
+description: "Para testar o projeto, você precisa lembrar de um comando. Vamos dar um nome a ele."
+exercise:
+  question: "Falta o passo que chama `npm test`. Complete a linha."
+  before: "task test {"
+  start: "  "
+  after: "}"
+  hint: "A palavra que chama um programa é `run`."
+  solution: "run npm test"
+  answers:
+    - match: "run npm test"
+      right: true
+      output: "File      ok, 1 task"
+      explain: "A tarefa está completa."
+    - match: "npm test"
+      output: |-
+        tasks.dale:2:3  error: npm is not a step
+
+            npm test
+            ^^^
+          Cause: a program needs run before its name
+      explain: "npm é um programa, e quem chama programa é `run`."
+    - match: "run"
+      output: |-
+        tasks.dale:2:3  error: run has no command
+
+            run
+            ^^^
+      explain: "`run` precisa saber o que chamar."
+    - match: "do .*"
+      output: |-
+        tasks.dale:2:3  error: do is not a step
+          Cause: run calls a program
+      explain: "Quem chama um programa é `run`."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={2} />
+
+- **npm:** o programa que este projeto usa para rodar os testes.
+- **Passo:** cada linha dentro da tarefa.
+
+<LineByLine new="1-3">
+
+```dale
+task test {
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `test`.
+- **2** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+## O que acontece
+
+`task` cria a tarefa `test`. As chaves \{ e \} marcam onde ela começa e termina. `run` chama um programa que está instalado no computador.
+
+```terminal
+$ dale test
+
+test   done   2.1s
+```
+
+done quer dizer que terminou bem. Se o npm falhasse, você veria failed.
+
+<Exercise {...frontmatter.exercise} />

@@ -1,0 +1,91 @@
+---
+title: "Clean up on exit"
+description: "The test now needs a database running. If the test fails halfway, the database cannot stay on forever."
+exercise:
+  question: "The database must always be turned off, on success or on error. Fix the line."
+  before: "task test {"
+  start: "  on error {"
+  after: |2-
+        run docker compose down
+      }
+      run docker compose up --detach
+      run npm test
+    }
+  hint: "The words for leaving are `on exit`."
+  solution: "on exit {"
+  answers:
+    - match: "on exit \\{"
+      right: true
+      output: "File      ok, 1 task"
+      explain: "`on exit` covers success, error and Ctrl-C."
+    - match: "on error \\{"
+      output: |-
+        tasks.dale:2:3  error: on error is outside a command
+
+            on error {
+            ^^^^^^^^
+          Cause: on error goes inside the { } of one command
+      explain: "`on error` exists, but it looks after a single command, inside that command's braces. And the database would stay on whenever everything went well."
+    - match: "on (fail|failure) \\{"
+      output: |-
+        tasks.dale:2:3  error: this block does not exist
+          Cause: the block for the end of a task is on exit
+      explain: "Even if it existed, the database would stay on whenever everything went well."
+    - match: "on exit"
+      output: |-
+        tasks.dale:2:3  error: on exit has no {
+
+            on exit
+            ^^^^^^^
+          Cause: a block opens with { at the end of the line
+      explain: "The brace that opens the block is missing."
+    - match: "(always|finally) \\{"
+      output: |-
+        tasks.dale:2:3  error: this block does not exist
+          Cause: the block for the end of a task is on exit
+      explain: "That is the idea, but the word here is a different one."
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={6} />
+
+- **Docker Compose:** the part of Docker that starts several programs at once. `up` starts them, and `down` stops them.
+
+<LineByLine new="2-5">
+
+```dale
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  run npm test
+}
+```
+
+- **1** Starts the task `test`.
+- **2** From here on, when the task exits, on success, error or Ctrl-C, do this:
+- **3** Calls `docker` to stop the programs and clean up.
+- **5** Calls `docker` to start the programs.
+- **6** Calls `npm` to run the tests.
+
+</LineByLine>
+
+## What happens
+
+`on exit` keeps steps for the moment the task exits: on success, on error or on Ctrl-C, which is how you interrupt a program in the terminal. It comes first because it only covers what is below it.
+
+```terminal
+$ dale test
+
+tasks.dale:6:3  error: npm failed with exit code 1
+
+On exit: done
+```
+
+The test failed on line 6 of the file, but the last line shows that the cleanup ran. The reason for the failure is in what npm itself writes.
+
+<Exercise {...frontmatter.exercise} />

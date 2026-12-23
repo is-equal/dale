@@ -1,0 +1,138 @@
+---
+title: "folder delete"
+description: "Apaga uma pasta com tudo dentro."
+example: "words/folder-delete.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task clean {
+  folder "dist" delete
+}
+```
+
+- **1** Começa a tarefa `clean`.
+- **2** Apaga a pasta `"dist"` com tudo dentro.
+
+</LineByLine>
+
+Se ela não existe, tudo bem. A regra do `confirm` é a mesma de `file delete`. A dale sempre recusa um caminho vazio, a pasta do projeto e a sua pasta pessoal.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale clean
+
+clean   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale clea
+
+error: the task clea does not exist
+  did you mean: clean
+```
+
+O nome da tarefa está errado. A dale mostra o mais parecido.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+folder "" delete
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+folder "dist" delete
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:8  error: the path is empty
+
+  folder "" delete
+         ^^
+  Cause: an empty path is never deleted
+```
+
+Um caminho vazio nunca é apagado, nem com `confirm`.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task fresh {
+  folder "node_modules" delete
+  run npm ci
+}
+```
+
+- **1** Começa a tarefa `fresh`.
+- **2** Apaga a pasta `"node_modules"` com tudo dentro.
+- **3** Chama `npm` para instalar os pacotes do projeto.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`run`](/referencia/run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task clean-all {
+  confirm "Deletes the build files of both apps"
+  for app in ["site", "admin"] {
+    folder "web/${app}/dist" delete
+  }
+}
+```
+
+- **1** Começa a tarefa `clean-all`.
+- **2** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **3** Para cada `app` de `["site", "admin"]`:
+- **4** Apaga a pasta `"web/${app}/dist"` com tudo dentro.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/referencia/task/), [`${nome}`](/referencia/valor/), [`for … in`](/referencia/for/), [`confirm`](/referencia/confirm/).
+
+## Não confunda
+
+`file delete` apaga um arquivo só.
+
+## Quando não usar
+
+Para um arquivo só. Use `file delete`.
+
+## Em Bash seria
+
+```bash
+rm -rf dist
+```
+
+## Receitas que usam
+
+- [Apagar arquivos com segurança](/receitas/apagar/)
