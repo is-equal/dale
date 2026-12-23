@@ -170,7 +170,7 @@ func missingIn(code string, pool []block) string {
 			return text
 		}
 		stub := "task " + called[2] + " {\n"
-		for _, argument := range strings.Fields(called[3]) {
+		for argument := range strings.FieldsSeq(called[3]) {
 			name, _, _ := strings.Cut(argument, "=")
 			stub += "  param " + name + ": text\n  print \"${" + name + "}\"\n"
 		}
