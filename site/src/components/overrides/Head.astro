@@ -1,17 +1,17 @@
 ---
 import Default from '@astrojs/starlight/components/Head.astro'
 import { Font } from 'astro:assets'
-import { indexAddress, markdownAddress } from '~/markdown/address.mjs'
+import { hasMarkdown, indexAddress, markdownAddress } from '~/markdown/address.mjs'
 import HomeLanguage from '../HomeLanguage.astro'
 
-const { id, locale } = Astro.locals.starlightRoute
+const { entry, id, locale } = Astro.locals.starlightRoute
 const isEnglishHome = id === '' && !locale
 const latin = (weight: string) => ({ weight, subset: 'latin', style: 'normal' as const })
 ---
 
 {isEnglishHome && <HomeLanguage />}
 <Default><slot /></Default>
-{id !== '404' && <link rel="alternate" type="text/markdown" href={markdownAddress(id)} />}
+{hasMarkdown(entry) && <link rel="alternate" type="text/markdown" href={markdownAddress(id)} />}
 <link rel="describedby" type="text/plain" href={indexAddress(locale ?? 'root')} />
 {/* Without it, the browser can paint the menu first, beside an empty page. The id is in TwoColumnContent.astro. */}
 <link rel="expect" href="#page-content" blocking="render" />

@@ -4,6 +4,7 @@ import CopyMarkdown from '~/components/CopyMarkdown.astro'
 import DeprecatedNotice from '~/components/DeprecatedNotice.astro'
 import VersionTag from '~/components/VersionTag.astro'
 import WordRules from '~/components/WordRules.astro'
+import { hasMarkdown } from '~/markdown/address.mjs'
 import { postDate } from '~/post-date'
 import { recipeGroups } from '~/sidebar.mjs'
 import { isWord, laterVersionOf, versionOfWord, wordsOfRecipe } from '~/version-plan.mjs'
@@ -29,7 +30,7 @@ const posted = date && postDate(date, lang)
     <h1 id="_top" class:list={{ word: wordPage }}>{title}</h1>
     {version && <VersionTag version={version} linked />}
   </div>
-  {id !== '404' && <CopyMarkdown />}
+  {hasMarkdown(entry) && <CopyMarkdown />}
 </div>
 {
   posted && (

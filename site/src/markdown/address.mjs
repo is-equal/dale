@@ -17,6 +17,11 @@ export function markdownAddress(id) {
   return isHome ? `${pageAddress(id)}index.md` : `${base}/${id}.md`
 }
 
+/** entry: the page of Starlight. The dev server gives the 404 page the id of the address that is missing. */
+export function hasMarkdown(entry) {
+  return !entry.data.head.some(({ attrs }) => attrs?.name === 'robots' && String(attrs.content).includes('noindex'))
+}
+
 export function indexAddress(locale) {
   return `${pageAddress(locale === 'root' ? '' : locale)}llms.txt`
 }

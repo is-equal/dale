@@ -177,6 +177,12 @@ A página inicial em inglês abre no idioma escolhido no seletor ou, sem escolha
 Quem chega a ela por um link do próprio site continua em inglês. As outras páginas abrem no idioma do
 endereço. O código está em `src/components/HomeLanguage.astro`.
 
+## Página que não existe
+
+`src/pages/404.astro` é uma página só para os três idiomas. O endereço diz o idioma, e sem JavaScript os
+três textos aparecem. `src/missing-page.mjs` procura o endereço certo quando ele difere em até duas
+letras. Em `npm run dev`, um endereço sem a barra final mostra uma página do Astro, e não esta.
+
 ## Versões em texto, para IA
 
 O `build` lê o HTML de cada página e escreve estes arquivos. Não escreva nenhum deles à mão:
