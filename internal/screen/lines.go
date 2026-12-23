@@ -72,8 +72,8 @@ var (
 	colorCode = regexp.MustCompile(`^\x1b\[[0-9;:]*m$`)
 	linkCode  = regexp.MustCompile(`^\x1b\]8;[^\x00-\x1f\x7f-\x{9f}]*(\x07|\x1b\\)$`)
 	keptCode  = regexp.MustCompile(`\x1b\[[0-9;:]*m|\x1b\]8;[^\x00-\x1f\x7f-\x{9f}]*(\x07|\x1b\\)`)
-	// anyCode has no code that ends later, because it would take the text of dale that follows.
-	anyCode = regexp.MustCompile(`\x1b\[[0-?]*[@-~]`)
+	// quotedCode has also the codes that diag.Quoted makes visible.
+	quotedCode = regexp.MustCompile(keptCode.String() + `|\\x1b(\[[0-?]*[ -/]*[@-~]|[\]PX^_]…|[ -/]*[0-~])`)
 )
 
 // seen is a clean line, divided into its text and its codes.
@@ -90,8 +90,12 @@ type code struct {
 func visible(line string) seen {
 	var text strings.Builder
 	var codes []code
+	pattern := keptCode
+	if strings.Contains(line, `\x1b`) {
+		pattern = quotedCode
+	}
 	pos := 0
-	for _, place := range keptCode.FindAllStringIndex(line, -1) {
+	for _, place := range pattern.FindAllStringIndex(line, -1) {
 		text.WriteString(line[pos:place[0]])
 		codes = append(codes, code{text.Len(), line[place[0]:place[1]]})
 		pos = place[1]
@@ -103,13 +107,49 @@ func visible(line string) seen {
 // plainText is for the messages of dale. A value inside them can come from a program, so it keeps
 // no color, no code and nothing that turns the direction of the text.
 func plainText(s string) string {
-	s = strings.ToValidUTF8(anyCode.ReplaceAllString(s, ""), "\uFFFD")
-	return strings.Map(func(r rune) rune {
-		if r != '\n' && r != '\t' && unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
-			return -1
+	lines := strings.Split(s, "\n")
+	for i, line := range lines {
+		lines[i] = strings.Map(func(r rune) rune {
+			if unicode.Is(unicode.Bidi_Control, r) {
+				return -1
+			}
+			return r
+		}, withoutCodes(line))
+	}
+	return strings.Join(lines, "\n")
+}
+
+// withoutCodes takes out also the text of a code that never ends. A mark at the end of the line says so,
+// because this code can take a part of a question with it.
+func withoutCodes(line string) string {
+	if utf8.ValidString(line) && !strings.ContainsFunc(line, unicode.IsControl) {
+		return line
+	}
+	var out strings.Builder
+	mark := ""
+	for len(line) > 0 {
+		seq, _, n, _ := ansi.DecodeSequence(line, ansi.NormalState, nil)
+		line = line[n:]
+		if isOpen(seq) {
+			mark = "…"
+			if end := strings.IndexFunc(seq[1:], unicode.IsControl); end >= 0 {
+				line = seq[1+end:] + line
+			}
+			continue
 		}
-		return r
-	}, s)
+		if seq == "\t" || !hasControl(seq) {
+			out.WriteString(strings.ToValidUTF8(seq, "\uFFFD"))
+		}
+	}
+	return out.String() + mark
+}
+
+// isOpen tells whether this is a code with a text, such as a title, that has no end.
+func isOpen(seq string) bool {
+	if len(seq) < 2 || seq[0] != '\x1b' || strings.IndexByte("]PX^_", seq[1]) < 0 {
+		return false
+	}
+	return !strings.HasSuffix(seq, "\a") && !strings.HasSuffix(seq, "\x1b\\")
 }
 
 // cleanLine keeps the text, the colors and the links of a line. It drops the codes that move the

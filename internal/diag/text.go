@@ -102,10 +102,29 @@ func printable(line string) string {
 // without it an emoji of a family comes apart.
 func Quoted(text string) string {
 	const joiner = "\u200d"
-	parts := strings.Split(text, joiner)
+	parts := strings.Split(cutCodes(text), joiner)
 	for i, part := range parts {
 		quoted := strconv.Quote(part)
 		parts[i] = quoted[1 : len(quoted)-1]
 	}
 	return `"` + strings.Join(parts, joiner) + `"`
+}
+
+// cutCodes leaves only the start of a code that holds a text, such as a title, because one without an
+// end can hold a part of a secret.
+func cutCodes(text string) string {
+	if !strings.Contains(text, "\x1b") {
+		return text
+	}
+	var out strings.Builder
+	var state byte
+	for len(text) > 0 {
+		seq, _, n, next := ansi.DecodeSequence(text, state, nil)
+		text, state = text[n:], next
+		if len(seq) > 2 && seq[0] == '\x1b' && strings.IndexByte("]PX^_", seq[1]) >= 0 {
+			seq = seq[:2] + cut
+		}
+		out.WriteString(seq)
+	}
+	return out.String()
 }
