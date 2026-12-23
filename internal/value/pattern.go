@@ -30,20 +30,16 @@ func CompilePattern(source Value, letters string) (*Pattern, error) {
 		return nil, failure(diag.EmptyPattern, source)
 	}
 	p := &Pattern{source: source}
-	var flags string
 	seen := map[rune]bool{}
 	for _, letter := range letters {
 		if !strings.ContainsRune("gims", letter) || seen[letter] {
 			return nil, &Error{ID: diag.PatternLetter, Detail: string(letter)}
 		}
 		seen[letter] = true
-		if letter != 'g' {
-			flags += string(letter)
-		}
 	}
 	p.all, p.multiline = seen['g'], seen['m']
 	expression := source.Reveal()
-	if flags != "" {
+	if flags := strings.ReplaceAll(letters, "g", ""); flags != "" {
 		expression = "(?" + flags + ")" + expression
 	}
 	re, err := regexp.Compile(expression)

@@ -27,8 +27,7 @@ func Read(name string, to Type, from Value) (Value, error) {
 	for i, item := range items {
 		read, err := readScalar(name, to.Items, to.Options, item)
 		if err != nil {
-			var e *Error
-			if errors.As(err, &e) {
+			if e, ok := errors.AsType[*Error](err); ok {
 				e.Item = i + 1
 			}
 			return Value{}, err

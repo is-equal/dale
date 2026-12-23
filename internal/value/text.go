@@ -20,15 +20,13 @@ func Lines(text Value) Value {
 }
 
 func splitLines(s string) []string {
-	if s == "" {
-		return nil
-	}
-	lines := strings.Split(s, "\n")
-	for i := range lines[:len(lines)-1] {
-		lines[i] = strings.TrimSuffix(lines[i], "\r")
-	}
-	if lines[len(lines)-1] == "" {
-		return lines[:len(lines)-1]
+	var lines []string
+	for line := range strings.Lines(s) {
+		// A \r at the end of the text has no \n, so it is not a line break.
+		if text, ended := strings.CutSuffix(line, "\n"); ended {
+			line = strings.TrimSuffix(text, "\r")
+		}
+		lines = append(lines, line)
 	}
 	return lines
 }
