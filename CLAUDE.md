@@ -68,7 +68,7 @@ When a part gets a format, lint, test or build command, add it here in the same 
 ## Conventions
 
 - Docs are in pt-BR, except the pages of `site/`, which have three languages. Code, comments, commits and the agent rules are in plain English.
-- Use Conventional Commits, with no AI attribution trailers.
+- Use Conventional Commits with the subject line only: no body and no trailers.
 - Commit finished work without asking when it passes its checks.
 - Never push; the owner pushes.
 - Ask the owner before you add a dependency and before any cloud action.
