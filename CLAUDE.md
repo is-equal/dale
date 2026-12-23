@@ -27,15 +27,15 @@ Decided parts:
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
   language.
-- `site/`: the docs site, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind, for local
-  use only: do not publish it. `site/README.md` tells how to write a page and change the look.
+- `website/`: the docs site, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind, for local
+  use only: do not publish it. `website/README.md` tells how to write a page and change the look.
 - `examples/`: the `.dale` examples of the docs site, to test the extension. Nothing runs them yet.
-  `npm run examples` in `site/` writes them from the pages, so change the page, not the file. Only
+  `npm run examples` in `website/` writes them from the pages, so change the page, not the file. Only
   `examples/README.md` is written by hand.
 
 When a word of the language changes, change these in the same change:
-1. Its page in `site/src/content/docs/reference/`, `pt-br/reference/` and `es/reference/`.
-2. `site/src/sidebar.mjs`, if the word is new or has a new name.
+1. Its page in `website/src/content/docs/reference/`, `pt-br/reference/` and `es/reference/`.
+2. `website/src/sidebar.mjs`, if the word is new or has a new name.
 3. The grammar and the snippets in `editors/vscode/`.
 4. The examples, with `npm run examples`.
 
@@ -59,16 +59,16 @@ the same files, for the tools that read it.
 
 When a part gets a format, lint, test or build command, add it here in the same change.
 
-- Check `site/` with `npm run check` in that folder. It builds the site and checks the links, the
-  three languages and the examples. Use the Node version of `site/.nvmrc`. Run it too after a change
+- Check `website/` with `npm run check` in that folder. It builds the site and checks the links, the
+  three languages and the examples. Use the Node version of `website/.nvmrc`. Run it too after a change
   to the grammar in `editors/vscode/`, because the site reads that file.
-- Check `editors/vscode/` with `node --test` in that folder, with the Node version of `site/.nvmrc`.
+- Check `editors/vscode/` with `node --test` in that folder, with the Node version of `website/.nvmrc`.
 - Check the agent files with the skill `nudge:doctor`, or with `nudge doctor ai` from the
   repository root. It must report 0 errors.
 
 ## Conventions
 
-- Docs are in pt-BR, except the pages of `site/`, which have three languages. Code, comments, commits and the agent rules are in plain English.
+- Docs are in pt-BR, except the pages of `website/`, which have three languages. Code, comments, commits and the agent rules are in plain English.
 - Use Conventional Commits with the subject line only: no body and no trailers.
 - Commit finished work without asking when it passes its checks.
 - Never push; the owner pushes.

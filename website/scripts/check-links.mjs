@@ -9,7 +9,7 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const docs = fileURLToPath(new URL('../src/content/docs/', import.meta.url))
 
 if (!existsSync(dist)) {
-  console.error('check-links: site/dist does not exist. Run "npm run build" first.')
+  console.error('check-links: website/dist does not exist. Run "npm run build" first.')
   process.exit(1)
 }
 

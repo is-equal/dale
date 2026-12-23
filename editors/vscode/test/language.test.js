@@ -8,10 +8,10 @@ const { words, wordAt } = require('../src/words')
 const snippets = require('../snippets/dale.json')
 const configuration = require('../language-configuration.json')
 
-const SITE = path.join(__dirname, '../../../site')
+const SITE = path.join(__dirname, '../../../website')
 // The engine of the colors comes from the packages of the site. This folder has no package.
 const ENGINE = path.join(SITE, 'node_modules/@shikijs')
-const withoutEngine = fs.existsSync(ENGINE) ? false : 'install the packages of site/ to test the colors'
+const withoutEngine = fs.existsSync(ENGINE) ? false : 'install the packages of website/ to test the colors'
 
 test('each word has the explanation of its reference page', () => {
   for (const { page, says } of words.filter(({ isPart }) => !isPart)) {

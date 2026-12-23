@@ -4,7 +4,7 @@ A documentação da dale, feita com Astro e Starlight. O site roda só na sua m�
 
 ## Rodar
 
-Na pasta `site/`:
+Na pasta `website/`:
 
 ```sh
 nvm use

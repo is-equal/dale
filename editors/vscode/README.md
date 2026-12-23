@@ -111,13 +111,13 @@ outros arquivos. Se a tarefa muda o valor, o link vai para a última mudança an
 
 ## Testar o código
 
-Na pasta `editors/vscode`, com o Node de `site/.nvmrc`:
+Na pasta `editors/vscode`, com o Node de `website/.nvmrc`:
 
 ```sh
 node --test
 ```
 
-Não precisa instalar nada. Os testes das cores usam os pacotes de `site/` e são pulados sem eles.
+Não precisa instalar nada. Os testes das cores usam os pacotes de `website/` e são pulados sem eles.
 
 ## Quando a linguagem mudar
 

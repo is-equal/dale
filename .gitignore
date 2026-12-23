@@ -1,11 +1,11 @@
 # OS
 .DS_Store
 
-# Build output and packages of site/
+# Build output and packages of website/
 node_modules/
 dist/
 .astro/
-site/.ready
+website/.ready
 
 # Secrets: never commit
 .env

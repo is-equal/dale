@@ -2,7 +2,7 @@ const { NAME, TYPE, withoutCommand, withoutRawTexts } = require('./line')
 
 // Each entry explains the words that its pattern puts in parentheses. The first entry that has the
 // word under the mouse wins, so a longer form comes before a shorter one. `says` comes from the
-// description of `page` in site/src/content/docs/reference/. A part of another word, with `isPart`, has
+// description of `page` in website/src/content/docs/reference/. A part of another word, with `isPart`, has
 // its own sentence.
 const words = [
   { page: 'task', title: 'task', at: /^\s*(task)\s/, says: 'Creates a task: a group of steps that you run by name.' },
