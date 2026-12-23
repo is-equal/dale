@@ -1,0 +1,223 @@
+package check
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/syntax"
+)
+
+// edge goes to a task or a function that another one asks for.
+type edge[T any] struct {
+	to T
+	at diag.Place
+}
+
+// visit gives the nodes so that each one comes after the ones that it asks for. It calls onCycle with the nodes
+// of each cycle and with the place of the line that closes it.
+func visit[T comparable](nodes []T, next func(T) []edge[T], onCycle func([]T, diag.Place)) []T {
+	var order, open []T
+	done := map[T]bool{}
+	var enter func(T)
+	enter = func(node T) {
+		open = append(open, node)
+		for _, e := range next(node) {
+			if start := slices.Index(open, e.to); start >= 0 {
+				onCycle(slices.Clone(open[start:]), e.at)
+				continue
+			}
+			if !done[e.to] {
+				enter(e.to)
+			}
+		}
+		open = open[:len(open)-1]
+		done[node] = true
+		order = append(order, node)
+	}
+	for _, node := range nodes {
+		if !done[node] {
+			enter(node)
+		}
+	}
+	return order
+}
+
+// cycleText says a cycle, as in "build needs test, and test needs build".
+func cycleText(names []string, verb string) string {
+	var says []string
+	for i, name := range names {
+		says = append(says, name+" "+verb+" "+names[(i+1)%len(names)])
+	}
+	last := len(says) - 1
+	if last == 0 {
+		return says[0]
+	}
+	return strings.Join(says[:last], ", ") + ", and " + says[last]
+}
+
+// functionOrder gives the functions so that each one comes after the ones that it calls.
+func (c *checker) functionOrder() []*Function {
+	c.inCycle = map[*Function]bool{}
+	calls := func(f *Function) []edge[*Function] { return c.callsOf(f.Decl.Body.Steps) }
+	return visit(c.project.Functions, calls, func(cycle []*Function, at diag.Place) {
+		var names []string
+		for _, function := range cycle {
+			c.inCycle[function] = true
+			names = append(names, function.Decl.Name.Name)
+		}
+		d := diag.New(diag.CallsItself, at, names[0])
+		if len(names) > 1 {
+			d = d.Because(cycleText(names, "calls"))
+		}
+		c.report(d)
+	})
+}
+
+// callsOf gives the functions that the steps call, in the order of the text.
+func (c *checker) callsOf(steps []syntax.Step) []edge[*Function] {
+	var calls []edge[*Function]
+	walk(steps, func(step syntax.Step) {
+		for _, command := range commandsOf(step) {
+			first := command.Words[0]
+			if function := c.project.Function(plainWord(first)); function != nil {
+				calls = append(calls, edge[*Function]{function, first.At})
+			}
+		}
+	})
+	return calls
+}
+
+func commandsOf(step syntax.Step) []*syntax.Command {
+	switch s := step.(type) {
+	case *syntax.Run:
+		return []*syntax.Command{&s.Command}
+	case *syntax.Check:
+		return []*syntax.Command{&s.Command}
+	case *syntax.Assign:
+		return captured(s.Value)
+	case *syntax.EnvSet:
+		return captured(s.Value)
+	case *syntax.Return:
+		return captured(s.Value)
+	case *syntax.Print:
+		return captured(s.Value)
+	}
+	return nil
+}
+
+func captured(e syntax.Expr) []*syntax.Command {
+	switch e := e.(type) {
+	case *syntax.Capture:
+		return []*syntax.Command{&e.Command}
+	case *syntax.Conditional:
+		return append(captured(e.Then), captured(e.Else)...)
+	}
+	return nil
+}
+
+func (c *checker) checkNeeds() {
+	needs := func(task *Task) []edge[*Task] {
+		var edges []edge[*Task]
+		for _, line := range task.Decl.Needs {
+			for _, call := range line.Calls {
+				if target := c.project.Task(call.Task.Name); target != nil {
+					edges = append(edges, edge[*Task]{target, call.Task.At})
+				}
+			}
+		}
+		return edges
+	}
+	visit(c.project.Tasks, needs, func(cycle []*Task, at diag.Place) {
+		var names []string
+		for _, task := range cycle {
+			names = append(names, task.Decl.Name.Name)
+		}
+		c.report(diag.New(diag.NeedsCycle, at, names[0], cycleText(names, "needs")))
+	})
+}
+
+// connect fills what a task gets from its functions and from the top of the files.
+func (c *checker) connect(functions, tasks []*body) {
+	of := map[*Function]*body{}
+	for _, b := range functions {
+		of[b.function] = b
+	}
+	for i, task := range c.project.Tasks {
+		task.Functions = c.allCalls(task.Decl.Body.Steps)
+		reads := map[string]bool{}
+		c.addReads(reads, c.topEnv)
+		c.addReads(reads, tasks[i].reads)
+		for _, function := range task.Functions {
+			c.addReads(reads, of[function].reads)
+			task.addEnv(function.Env...)
+		}
+		for _, variable := range c.topVariables {
+			if reads[variable.Name] {
+				task.addEnv(variable)
+			}
+		}
+	}
+	c.warnEnvPlace(functions, tasks)
+}
+
+func (t *Task) addEnv(variables ...Variable) {
+	for _, variable := range variables {
+		if !slices.ContainsFunc(t.Env, func(v Variable) bool { return v.Name == variable.Name }) {
+			t.Env = append(t.Env, variable)
+		}
+	}
+}
+
+// allCalls gives the functions that the steps call, also through another function.
+func (c *checker) allCalls(steps []syntax.Step) []*Function {
+	var all []*Function
+	var add func([]syntax.Step)
+	add = func(steps []syntax.Step) {
+		for _, call := range c.callsOf(steps) {
+			if !slices.Contains(all, call.to) {
+				all = append(all, call.to)
+				add(call.to.Decl.Body.Steps)
+			}
+		}
+	}
+	add(steps)
+	return all
+}
+
+// addReads adds the names of the top, and the ones that their values read.
+func (c *checker) addReads(all, names map[string]bool) {
+	for name := range names {
+		if !all[name] {
+			all[name] = true
+			c.addReads(all, c.topReads[name])
+		}
+	}
+}
+
+func (c *checker) warnEnvPlace(functions, tasks []*body) {
+	if len(tasks) < 2 {
+		return
+	}
+	forAll := map[string]bool{}
+	c.addReads(forAll, c.topEnv)
+	for _, reads := range c.topReads {
+		c.addReads(forAll, reads)
+	}
+	uses := func(b *body, name string) bool { return b.reads[name] || b.changesTop[name] }
+	for _, variable := range c.topVariables {
+		name := variable.Name
+		if forAll[name] || slices.ContainsFunc(functions, func(b *body) bool { return uses(b, name) }) {
+			continue
+		}
+		var users []string
+		for i, b := range tasks {
+			if uses(b, name) {
+				users = append(users, c.project.Tasks[i].Decl.Name.Name)
+			}
+		}
+		if len(users) == 1 {
+			c.report(diag.New(diag.WarnEnvPlace, variable.Place, users[0], name))
+		}
+	}
+}

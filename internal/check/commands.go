@@ -1,0 +1,323 @@
+package check
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/syntax"
+)
+
+func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
+	call := b.command(&s.Command, st)
+	if call != nil {
+		b.checkCalled(s, call)
+	}
+	if s.Stdin != nil {
+		b.stdin(s.Stdin, st)
+	}
+	if s.Stdout != nil {
+		b.path(s.Stdout, st, "stdout file")
+		if s.Quiet && call == nil {
+			b.report(diag.New(diag.NoStdinHere, b.wordIn(s.Stdout.Place(), "stdout"), "stdout", "quiet already hides the output"))
+		}
+	}
+	command := commandText(&s.Command)
+	works := path{state: st.copy(), when: "if " + command + " works"}
+	if s.Then != nil {
+		works.state, works.ends = b.block(s.Then, works.state, surroundings{block: "run", noConfirm: "run", output: s})
+	}
+	if s.OnError == nil {
+		return merge(false, works)
+	}
+	fails := b.onError(s.OnError, st, command, s)
+	return merge(false, works, fails)
+}
+
+func (b *body) onError(block *syntax.Block, st state, command string, output *syntax.Run) path {
+	if onlyPrints(block.Steps) {
+		b.report(diag.New(diag.WarnOnlyPrints, b.wordIn(block.At, "on error")))
+	}
+	after, ends := b.block(block, st.copy(), surroundings{block: "on error", noConfirm: "on error", exitCode: true, output: output})
+	return path{after, ends, "if " + command + " fails"}
+}
+
+func onlyPrints(steps []syntax.Step) bool {
+	for _, step := range steps {
+		if _, ok := step.(*syntax.Print); !ok {
+			return false
+		}
+	}
+	return len(steps) > 0
+}
+
+func commandText(command *syntax.Command) string {
+	var words []string
+	for _, word := range command.Words {
+		words = append(words, word.Raw)
+	}
+	return strings.Join(words, " ")
+}
+
+// checkCalled looks at the parts of a run that only a program takes.
+func (b *body) checkCalled(s *syntax.Run, call *Call) {
+	name := call.Function.Decl.Name.Name
+	cause := name + " is a function, and only a program takes it"
+	if s.Stdin != nil {
+		b.report(diag.New(diag.NoStdinHere, s.Stdin.At, "stdin", cause))
+	}
+	if s.Stdout != nil {
+		b.report(diag.New(diag.NoStdinHere, b.wordIn(s.Stdout.Place(), "stdout"), "stdout", cause))
+	}
+	if call.Function.Returns != nil {
+		b.report(diag.New(diag.ResultUnused, s.Words[0].At, name))
+	}
+}
+
+func (b *body) stdin(s *syntax.Stdin, st state) {
+	if s.File {
+		b.path(s.Value, st, "stdin file")
+		return
+	}
+	b.oneValue(s.Value, st, "stdin")
+}
+
+func (b *body) check(s *syntax.Check, st state) state {
+	name := plainWord(s.Words[0])
+	_, isValue := st[name]
+	var call *Call
+	if isValue && b.project.Function(name) == nil {
+		b.use(st[name])
+		b.report(diag.New(diag.CheckValue, s.Words[0].At, name))
+	} else {
+		call = b.command(&s.Command, st)
+	}
+	if s.Stdin != nil {
+		b.stdin(s.Stdin, st)
+	}
+	if s.Stdin != nil && call != nil {
+		b.report(diag.New(diag.NoStdinHere, s.Stdin.At, "stdin", call.Function.Decl.Name.Name+" is a function, and only a program takes it"))
+	}
+	if s.OnError == nil {
+		return st
+	}
+	command := commandText(&s.Command)
+	works := path{state: st, when: "if " + command + " works"}
+	after, _ := merge(false, works, b.onError(s.OnError, st, command, nil))
+	return after
+}
+
+// command checks the words of a command. It gives nil if the command starts a program.
+func (b *body) command(command *syntax.Command, st state) *Call {
+	first := command.Words[0]
+	name := plainWord(first)
+	if command.Folder != nil {
+		b.path(command.Folder, st, "in")
+	}
+	if function := b.project.Function(name); function != nil {
+		if command.Folder != nil {
+			b.report(diag.New(diag.NotExpected, b.wordIn(command.Folder.Place(), "in"), "in", name+" is a function, and its steps choose the folder"))
+		}
+		call := &Call{Function: function}
+		b.project.calls[command] = call
+		b.callFunction(call, command.Words, st)
+		return call
+	}
+	b.reportNotProgram(name, command.Words)
+	for i, word := range command.Words {
+		typ := b.word(word, st, i == 0)
+		if i == 0 && typ.List {
+			b.report(diag.New(diag.WrongType, word.At, word.Raw, typ.String(), "the first word of a command is one program"))
+		}
+	}
+	return nil
+}
+
+// plainWord gives a word that has no quotes and no ${ }, or an empty text.
+func plainWord(word syntax.Word) string {
+	if word.Spread != nil || len(word.Parts) != 1 || word.Parts[0].Name != nil || word.Parts[0].Quoted {
+		return ""
+	}
+	return word.Parts[0].Text
+}
+
+func (b *body) reportNotProgram(name string, words []syntax.Word) {
+	if len(words) < 2 {
+		if name == "cd" {
+			b.report(diag.New(diag.CdNoEffect, words[0].At))
+		}
+		return
+	}
+	if name == "cd" {
+		b.report(diag.New(diag.CdNoEffect, through(words[0].At, words[1].At), strings.Trim(words[1].Raw, `"`)))
+	}
+	if name == "quiet" {
+		b.report(diag.New(diag.QuietOrder, words[0].At, words[1].Raw))
+	}
+}
+
+// word checks an argument. The type is a list if the word is ${list...}, or a first word that is a list.
+func (b *body) word(word syntax.Word, st state, first bool) Type {
+	typ := textType
+	if word.Spread != nil {
+		typ = b.read(word.Spread, st, reading{})
+		if !typ.List && !typ.unknown() {
+			b.reportWrong(word.Spread, typ, "... opens a list")
+		}
+	}
+	for _, part := range word.Parts {
+		if part.Name == nil {
+			continue
+		}
+		got := b.read(part.Name, st, reading{})
+		typ = typ.hiddenLike(got)
+		if got.List && first {
+			return got
+		}
+		if got.List {
+			b.report(diag.New(diag.ListAsOne, part.Name.At, part.Name.Name))
+		}
+	}
+	if len(word.Parts) > 0 && word.Parts[0].Name == nil {
+		if rest, found := afterTilde(word.Parts[0].Text, strings.Trim(word.Raw, `"`)); found {
+			b.report(diag.New(diag.WarnTilde, word.At, rest))
+		}
+	}
+	return typ
+}
+
+func (b *body) callFunction(call *Call, words []syntax.Word, st state) {
+	name := call.Function.Decl.Name.Name
+	var args []syntax.Argument
+	for i, word := range words[1:] {
+		if plainWord(word) == "--" {
+			call.Rest = words[i+2:]
+			break
+		}
+		arg, ok := argumentOf(word)
+		if !ok {
+			b.word(word, st, false)
+			b.report(diag.New(diag.CallParam, word.At, name, word.Raw).Because("a function takes name=value, and other words after --"))
+			continue
+		}
+		args = append(args, arg)
+	}
+	for _, word := range call.Rest {
+		b.word(word, st, false)
+	}
+	call.Args = b.arguments(callee{name, functionScope(name), words[0].At, call.Function.Decl.Params}, args, st)
+}
+
+// argumentOf cuts a word such as env=staging.
+func argumentOf(word syntax.Word) (syntax.Argument, bool) {
+	if len(word.Parts) == 0 || word.Parts[0].Name != nil || word.Parts[0].Quoted {
+		return syntax.Argument{}, false
+	}
+	name, rest, found := strings.Cut(word.Parts[0].Text, "=")
+	if !found || name == "" {
+		return syntax.Argument{}, false
+	}
+	skip := len([]rune(name)) + 1
+	value := word
+	value.At.Column += skip
+	value.At.Width = max(word.At.Width-skip, 0)
+	value.Raw = strings.TrimPrefix(word.Raw, name+"=")
+	value.Parts = slices.Clone(word.Parts[1:])
+	if rest != "" {
+		first := word.Parts[0]
+		first.Text = rest
+		first.At.Column += skip
+		first.At.Width -= skip
+		value.Parts = slices.Insert(value.Parts, 0, first)
+	}
+	at := word.At
+	at.Width = skip - 1
+	return syntax.Argument{Node: word.Node, Name: syntax.Name{Node: syntax.Node{At: at}, Name: name}, Value: value}, true
+}
+
+// callee is the task or the function that a line calls.
+type callee struct {
+	name   string
+	scope  string
+	at     diag.Place
+	params []*syntax.Param
+}
+
+// arguments checks the name=value of a call, and gives the value of each param that the call has.
+func (b *body) arguments(to callee, args []syntax.Argument, st state) map[string]syntax.Word {
+	values := map[string]syntax.Word{}
+	for _, arg := range args {
+		typ := b.word(arg.Value, st, false)
+		name := arg.Name.Name
+		i := slices.IndexFunc(to.params, func(p *syntax.Param) bool { return p.Name.Name == name })
+		if i < 0 {
+			var names []string
+			for _, param := range to.params {
+				names = append(names, param.Name.Name)
+			}
+			b.report(diag.New(diag.CallParam, arg.At, to.name, name, diag.Nearest(name, names)))
+			continue
+		}
+		if _, twice := values[name]; twice {
+			d := diag.New(diag.CallParam, arg.At, to.name, name)
+			d.Message = name + " appears twice"
+			b.report(d.Because("a call gives one value to each param"))
+			continue
+		}
+		values[name] = arg.Value
+		if typ.Secret {
+			b.facts[fact{isSecret, to.scope, name}] = true
+		}
+		b.checkArgument(name, arg.Value, b.written(to.params[i].Type), typ)
+	}
+	for _, param := range to.params {
+		if _, given := values[param.Name.Name]; !given && param.Default == nil {
+			d := diag.New(diag.CallParam, to.at, to.name, param.Name.Name)
+			d.Message = to.name + " needs the param " + param.Name.Name
+			b.report(d.Because(param.Name.Name + " has no default"))
+		}
+	}
+	return values
+}
+
+func (b *body) checkArgument(name string, word syntax.Word, param, got Type) {
+	if word.Spread != nil && !param.List && !param.unknown() {
+		b.report(diag.New(diag.WrongType, word.At, word.Spread.Name, got.String(), name+" takes one value"))
+		return
+	}
+	text, constant := joinParts(word.Parts)
+	if word.Spread == nil && constant && !itemOf(param).reads(text) {
+		b.report(diag.New(diag.NotAValueOf, word.At, word.Raw, name).Because(param.accepts(name)))
+	}
+}
+
+func (b *body) needsCall(task *Task, call *syntax.Call, st state) {
+	name := call.Task.Name
+	target := b.project.Task(name)
+	if target == nil {
+		for _, arg := range call.Args {
+			b.word(arg.Value, st, false)
+		}
+		b.reportNoTask(call)
+		return
+	}
+	if !slices.Contains(task.Needs, target) {
+		task.Needs = append(task.Needs, target)
+	}
+	b.arguments(callee{name, taskScope(name), call.Task.At, target.Decl.Params}, call.Args, st)
+}
+
+func (b *body) reportNoTask(call *syntax.Call) {
+	name := call.Task.Name
+	var names []string
+	for _, task := range b.project.Tasks {
+		names = append(names, task.Decl.Name.Name)
+	}
+	d := diag.New(diag.NoTask, call.Task.At, name, diag.Nearest(name, names))
+	if b.project.Function(name) != nil {
+		d = d.Because(name + " is a function, and run calls it").Suggest("")
+	} else if d.Suggestion == "" && len(names) == 1 {
+		d = d.Because("this file has only the task " + names[0])
+	}
+	b.report(d)
+}

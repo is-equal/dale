@@ -1,0 +1,182 @@
+package check
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/syntax"
+)
+
+// assign checks "name = value".
+func (b *body) assign(s *syntax.Assign, st state) {
+	name := s.Name.Name
+	old, exists := st[name]
+	want := unknownType
+	if exists {
+		want = old.value.typ
+	}
+	if s.Type != nil {
+		want = b.written(*s.Type)
+	}
+	typ := b.value(s.Value, st, want)
+	if s.Type != nil {
+		typ = b.convert(s, typ, want)
+	}
+	if literal, ok := s.Value.(*syntax.Version); ok && want.Kind != syntax.VersionType {
+		b.report(diag.New(diag.NoType, literal.At, name).Because("a type comes before =, like " + name + ": version = " + literal.Raw))
+	}
+	if name == "PATH" {
+		b.reportPathEquals(s.Name.At)
+	}
+	now := holding{constant: constantVersion(s.Value), known: b.known(s.Value)}
+	if typ.CanBeNil {
+		now.nilBecause, now.known = nilReason(s.Value), false
+	}
+	if typ.CanBeNil && now.nilBecause == "" {
+		now.nilBecause = fmt.Sprintf("line %d can give it nil", s.At.Line)
+	}
+	typ.CanBeNil = false
+	if !exists {
+		role := LocalValue
+		if b.scope == "" {
+			role = TopValue
+		}
+		b.create(st, &value{name: name, role: role, typ: typ, at: s.Name.At}, now)
+		b.mean(&s.Name, role, st[name].value.typ, now.known)
+		return
+	}
+	if b.canAssign(s, old.value, st) {
+		b.store(name, typ, s.Value, st, now)
+	}
+	b.mean(&s.Name, old.value.role, st[name].value.typ, now.known)
+}
+
+// convert gives the type of "name: type = value", and reports a value that dale can never read in the type.
+func (b *body) convert(s *syntax.Assign, got, want Type) Type {
+	result := want.hiddenLike(got)
+	result.CanBeNil = got.CanBeNil
+	if got.unknown() || want.unknown() {
+		return result
+	}
+	at := s.Value.Place()
+	if got.List != want.List {
+		cause := s.Name.Name + " takes one value"
+		if want.List {
+			cause = "a " + want.String() + " is read from a list, such as the one of text … lines"
+		}
+		b.reportWrong(s.Value, got, cause)
+		return result
+	}
+	text, constant := constantText(s.Value)
+	if constant && !want.reads(text) && want.Kind == syntax.NumberType {
+		b.report(diag.New(diag.NotNumber, at, s.Name.Name, b.raw(at)))
+		return result
+	}
+	if constant && !want.reads(text) && want.Kind == syntax.VersionType {
+		b.report(diag.New(diag.NotVersion, at, s.Name.Name, b.raw(at)))
+		return result
+	}
+	if _, same := unify(want, got); !same && got.Kind != syntax.TextType && want.Kind != syntax.TextType {
+		b.report(diag.New(diag.TwoTypes, at, s.Name.Name, want.String(), b.raw(at), got.String()).
+			Because("a type before = reads a text"))
+	}
+	return result
+}
+
+func (b *body) canAssign(s *syntax.Assign, old *value, st state) bool {
+	if b.scope == "" {
+		return b.isFree(st, s.Name, "value")
+	}
+	return b.canChange(&s.Name, old)
+}
+
+func (b *body) canChange(name *syntax.Name, old *value) bool {
+	if old.role == TopValue {
+		b.report(diag.New(diag.AtTop, name.At, name.Name))
+		return false
+	}
+	if old.fixed != "" {
+		b.report(diag.New(diag.CannotChange, name.At, name.Name).Because(old.fixed))
+		return false
+	}
+	if old.scope == "" {
+		b.changesTop[name.Name] = true
+	}
+	return true
+}
+
+// store gives a value to a name that already has a type.
+func (b *body) store(name string, typ Type, e syntax.Expr, st state, now holding) {
+	v := st[name].value
+	joined, same := unify(v.typ, typ)
+	if !same || v.typ.Kind == syntax.ChoiceType && typ.Kind == syntax.TextType {
+		b.report(diag.New(diag.TwoTypes, e.Place(), name, v.typ.String(), b.raw(e.Place()), typ.String()))
+		joined = v.typ
+	}
+	if !joined.unknown() {
+		v.typ = joined
+	}
+	if typ.Secret {
+		b.hide(v)
+	}
+	if now.nilBecause != "" {
+		b.facts[fact{canBeNil, b.scope, name}] = true
+	}
+	b.changes++
+	now.value, now.change, now.own = v, b.changes, true
+	st[name] = now
+}
+
+func (b *body) envSet(s *syntax.EnvSet, st state) {
+	name := s.Name.Name
+	if name == "PATH" {
+		b.reportPathEquals(s.Name.At)
+		return
+	}
+	typ := b.value(s.Value, st, unknownType)
+	if typ.List {
+		b.report(diag.New(diag.EnvList, s.Value.Place()))
+	}
+	if typ.CanBeNil {
+		b.report(diag.New(diag.NilValue, s.Value.Place(), name).Because("a program has no nil"))
+	}
+	old, exists := st[name]
+	if exists && old.value.scope == "" && b.scope != "" {
+		d := diag.New(diag.AtTop, through(s.At, s.Name.At), name)
+		if old.value.role == EnvValue && old.value.fixed == "" {
+			d = d.Because("to change it in this task, write " + name + " = " + b.raw(s.Value.Place()))
+		}
+		b.report(d)
+		return
+	}
+	now := holding{known: b.known(s.Value)}
+	if !exists {
+		set := &value{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At}
+		if b.scope == "" {
+			set.fixed = "the top of the file gives its value"
+		}
+		b.create(st, set, now)
+	}
+	if exists && (old.value.role != EnvValue || b.scope == "") {
+		b.isFree(st, s.Name, "variable")
+		return
+	}
+	if exists {
+		b.store(name, old.value.typ.hiddenLike(typ), s.Value, st, now)
+	}
+	b.mean(&s.Name, EnvValue, st[name].value.typ, now.known)
+}
+
+func (b *body) reportPathEquals(name diag.Place) {
+	b.report(diag.New(diag.PathEquals, b.wordIn(name, "=")))
+}
+
+func (b *body) envPath(s *syntax.EnvPath, st state) {
+	b.path(s.Folder, st, "env PATH")
+	folder, constant := constantText(s.Folder)
+	// The second character can be the : of C:/tools.
+	if constant && (strings.Contains(folder, ";") || strings.LastIndex(folder, ":") > 1) {
+		b.report(diag.New(diag.PathSeparator, s.Folder.Place()))
+	}
+}
