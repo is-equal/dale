@@ -6,6 +6,8 @@ const group = (label, pt, es, items) => ({
   items,
 })
 
+const openGroup = (...parts) => ({ ...group(...parts), collapsed: false })
+
 export const wordGroups = [
   group('Create tasks', 'Criar tarefas', 'Crear tareas', [
     'reference/task',
@@ -140,12 +142,18 @@ const steps = Array.from({ length: 8 }, (_, index) => `learn/${index + 1}`)
 
 const guides = ['reference/command', 'reference/rules', 'reference/cheat-sheet']
 
+// The title of the page is the name of its group.
+const allRecipes = { slug: 'recipes', label: 'All recipes', translations: { 'pt-BR': 'Todas as receitas', es: 'Todas las recetas' } }
+
+/** A group is a link of the top bar and has its own menu. A page outside the groups has no menu. */
 export const sidebar = [
-  group('Learn', 'Aprender', 'Aprender', steps),
+  group('Learn', 'Aprender', 'Aprender', [
+    openGroup('Tutorial', 'Passo a passo', 'Paso a paso', steps),
+    openGroup('Recipes', 'Receitas', 'Recetas', [allRecipes, ...recipeGroups]),
+    'from-bash-or-make',
+    'ai',
+  ]),
   group('Reference', 'Referência', 'Referencia', ['reference', ...guides, 'built-in-values', 'colors', ...wordGroups]),
-  group('Recipes', 'Receitas', 'Recetas', ['recipes', ...recipeGroups]),
-  'from-bash-or-make',
-  'compare',
-  'versions',
-  'ai',
+  'blog',
+  'blog/roadmap',
 ]

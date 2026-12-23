@@ -2,7 +2,8 @@ import { wordGroups } from './sidebar.mjs'
 import { versions } from './versions.mjs'
 
 const words = wordGroups.flatMap(({ items }) => items)
-const asClass = (id) => id.replaceAll('.', '-')
+
+export const deprecatedLabel = { root: 'deprecated', 'pt-br': 'obsoleta', es: 'obsoleta' }
 
 export function isWord(slug) {
   return words.includes(slug)
@@ -16,25 +17,20 @@ export function wordCount(version) {
   return words.filter((slug) => versionOfWord(slug) === version).length
 }
 
-/** An element with these classes shows only when the reader chose a version older than this one. */
-export function laterClasses({ id }) {
-  return `later since-${asClass(id)}`
+/** The version that brings the last of these words. The first version gives undefined, because it needs no tag. */
+export function laterVersionOf(slugs) {
+  return versions.slice(1).findLast((version) => slugs.some((slug) => versionOfWord(slug) === version))
 }
 
-export function columnClass({ id }) {
-  return `column-${asClass(id)}`
+/** The version that deprecates a word and the word that replaces it, or undefined. */
+export function deprecationOf(slug, plan = versions) {
+  const version = plan.find(({ deprecated = [] }) => deprecated.some(({ word }) => word === slug))
+  return version && { version, replacement: version.deprecated.find(({ word }) => word === slug).replacement }
 }
 
-/** The rules that answer to the choice, which is the data-version of the page. */
-export function versionStyles() {
-  const ids = versions.map(({ id }) => id)
-  const rules = ids.flatMap((chosen, index) => {
-    const root = `:root[data-version="${chosen}"]`
-    const later = ids.slice(index + 1).map((id) => `${root} .later.since-${asClass(id)}`)
-    return [
-      `${root} thead .column-${asClass(chosen)}{background:var(--dale-yellow);color:var(--dale-on-color)}`,
-      ...(later.length > 0 ? [`${later}{display:inline-block}`] : []),
-    ]
-  })
-  return ['.later{display:none}', ...rules].join('')
+/** The words that the code of a recipe uses. The English page lists them all in one line. */
+export function wordsOfRecipe(body) {
+  const line = body.match(/^Words used:.*$/m)?.[0]
+  if (!line) throw new Error('a recipe has no line "Words used:"')
+  return [...line.matchAll(/\(\/(reference\/[\w-]+)\/\)/g)].map(([, slug]) => slug)
 }

@@ -1,16 +1,18 @@
 ---
 /** The index of a section. The names and the sentences come from the pages. */
 import { getCollection } from 'astro:content'
-import { laterClasses, versionOfWord } from '~/version-plan.mjs'
+import { laterVersionOf, wordsOfRecipe } from '~/version-plan.mjs'
 import { withCode } from '~/with-code'
 import { recipeGroupsIn, wordGroupsIn } from '~/word-groups'
+import DeprecatedTag from './DeprecatedTag.astro'
+import VersionTag from './VersionTag.astro'
 
 interface Props {
   of: 'reference' | 'recipes'
 }
 const isWords = Astro.props.of === 'reference'
 const { locale, lang } = Astro.locals.starlightRoute
-const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]))
+const pages = new Map((await getCollection('docs')).map((page) => [page.id, page]))
 
 const groups = isWords ? wordGroupsIn(lang) : recipeGroupsIn(lang)
 const lists = groups.map(({ id, label, items }) => ({
@@ -18,7 +20,8 @@ const lists = groups.map(({ id, label, items }) => ({
   label,
   pages: items.map((slug) => {
     const id = locale ? `${locale}/${slug}` : slug
-    return { href: `/${id}/`, version: versionOfWord(slug), ...pages.get(id)! }
+    const words = isWords ? [slug] : wordsOfRecipe(pages.get(slug)!.body ?? '')
+    return { slug, href: `/${id}/`, version: laterVersionOf(words), ...pages.get(id)!.data }
   }),
 }))
 ---
@@ -28,11 +31,12 @@ const lists = groups.map(({ id, label, items }) => ({
     <section class:list={['page-list', { words: isWords }]}>
       <h2 id={id}>{label}</h2>
       <ul class="not-content">
-        {pages.map(({ href, title, description, version }) => (
+        {pages.map(({ slug, href, title, description, version }) => (
           <li>
             <a href={href}>
-              {title}
-              {isWords && <span class:list={['version-tag ms-2', laterClasses(version)]} data-pagefind-ignore>{version.id}</span>}
+              <span class="me-1">{title}</span>{' '}
+              {version && <VersionTag version={version} />}{' '}
+              <DeprecatedTag slug={slug} />
             </a>
             <span set:html={withCode(description ?? '')} />
           </li>

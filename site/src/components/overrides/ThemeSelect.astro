@@ -13,7 +13,6 @@ const { label, ...options } = texts[(Astro.locals.starlightRoute.locale ?? 'root
   <Select
     icon="sun"
     label={label}
-    width="8.5em"
     options={Object.entries(options).map(([value, text]) => ({
       label: text,
       value: value === 'auto' ? '' : value,

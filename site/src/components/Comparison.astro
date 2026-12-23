@@ -5,19 +5,15 @@ import ComparisonTable from './ComparisonTable.astro'
 
 interface Props {
   label: string
-  /** The rows to show. Without it, the table shows all of them. */
-  only?: string[]
 }
 
-const { label, only } = Astro.props
 const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof (typeof tools)[0]['name']
-const shown = only ? rows.filter(({ id }) => only.includes(id)) : rows
 ---
 
 <ComparisonTable
-  label={label}
+  label={Astro.props.label}
   columns={tools.map(({ id, name }) => ({ name: name[locale], class: id === 'dale' && 'main' }))}
-  rows={shown.map((row) => ({
+  rows={rows.map((row) => ({
     label: row.label[locale],
     cells: row.cells.map(({ answer, href, text }) => ({
       tone: answer,

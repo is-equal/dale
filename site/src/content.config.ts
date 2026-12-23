@@ -34,6 +34,8 @@ export const collections = {
         // The file of ../examples that scripts/examples.mjs writes from the page.
         example: z.string().optional(),
         exercise: exercise.optional(),
+        // The day of a post of the blog: 2026-12-23
+        date: z.date().optional(),
         // How to write a word, one line of dale each. Only in the English page.
         forms: z.array(z.string()).nonempty().optional(),
         // What a word accepts and refuses, in the language of the page.

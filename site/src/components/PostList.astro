@@ -1,0 +1,31 @@
+---
+/** The posts of the blog, newest first. */
+import { getCollection } from 'astro:content'
+import { postDate } from '~/post-date'
+import { withCode } from '~/with-code'
+
+const { locale, lang } = Astro.locals.starlightRoute
+const folder = locale ? `${locale}/blog/` : 'blog/'
+const posts = (await getCollection('docs', ({ id }) => id.startsWith(folder))).map(({ id, data }) => {
+  if (!data.date) throw new Error(`${id}: a post needs a "date"`)
+  return { ...data, id, date: data.date }
+})
+posts.sort((a, b) => b.date.getTime() - a.date.getTime())
+---
+
+<ul class="not-content grid list-none gap-6 p-0">
+  {
+    posts.map(({ id, title, description, date }) => {
+      const { day, text } = postDate(date, lang)
+      return (
+        <li class="press relative bg-surface p-4 text-ink hover:bg-yellow hover:text-on-color has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ink">
+          <time class="text-note" datetime={day}>{text}</time>
+          <h2 class="mt-1 text-xl leading-tight">
+            <a class="text-inherit no-underline outline-none after:absolute after:inset-0" href={`/${id}/`}>{title}</a>
+          </h2>
+          <p class="mt-2 max-w-[43.5em] leading-normal" set:html={withCode(description ?? '')} />
+        </li>
+      )
+    })
+  }
+</ul>

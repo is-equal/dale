@@ -3,9 +3,16 @@
 const inEach = (root, pt, es) => ({ root, 'pt-br': pt, es })
 const feature = (label, href) => ({ label, href: typeof href === 'string' ? inEach(href, href, href) : href })
 
+// The text of a tag comes before the number of the version.
 export const statuses = {
-  planned: inEach('Planned', 'Planejada', 'Planeada'),
+  planned: {
+    label: inEach('Planned', 'Planejada', 'Planeada'),
+    tag: inEach('Planned for version', 'Planejada para a versão', 'Planeada para la versión'),
+  },
 }
+
+// A version can also have "deprecated", a list of { word, replacement }: from this version on, a reader
+// uses the replacement. Both are pages of words, such as 'reference/run'.
 
 export const versions = [
   {

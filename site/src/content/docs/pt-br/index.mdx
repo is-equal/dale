@@ -183,47 +183,47 @@ A estrutura do arquivo já mostra o que a tarefa apaga, lê e chama, com a linha
 
 </Band>
 
-<Band title="Ao lado de outras ferramentas">
+<Band id="compare" title="Ao lado de outras ferramentas">
 
-A dale ainda está em projeto, e as outras já funcionam hoje. Estes seis fatos mostram onde ela ganha e onde perde.
+A dale ganha em algumas linhas e perde em outras. Cada fato leva à página que o comprova. A coluna da dale mostra o que o projeto dela decide.
 
-<Comparison label="Comparação curta com outras ferramentas" only={['check', 'params', 'cleanup', 'cache', 'windows', 'today']} />
+<Comparison label="Comparação entre Bash, Make, just, Task, zx e dale" />
 
-<Button href="/pt-br/compare/">Ver a comparação inteira</Button>
+Verificado em 2026-12-23, na documentação do Bash 5.3, do GNU Make 4.4.1, do just 1.60.0, do Task 3.55.0 e do zx 8.8.5. "Não" quer dizer que a ferramenta não tem nada próprio para isso. Muitas vezes, dá para escrever você mesmo, no shell ou, com o zx, em JavaScript.
 
 </Band>
 
-<Band title="Quando não usar" tone="soft">
+<Band title="Escolha outra se" tone="soft">
 <dl>
 <div>
-<dt>O projeto tem dois comandos.</dt>
+<dt>Builds demorados se repetem à toa: Task</dt>
 <dd>
 
-Escreva os dois no README. Outra ferramenta seria só um peso a mais.
+Ele pula uma tarefa quando os arquivos de origem não mudaram. O Make também faz isso, pelas datas dos arquivos.
 
 </dd>
 </div>
 <div>
-<dt>O trabalho é quase todo lógica.</dt>
+<dt>Você quer uma lista curta de comandos: just</dt>
 <dd>
 
-Contas com decimais, texto complicado e estruturas de dados pedem uma linguagem de programação. Chame o programa com `run`.
+As receitas são linhas de shell num `justfile`. Para só dois comandos, o README basta.
 
 </dd>
 </div>
 <div>
-<dt>Você quer o arquivo mais curto.</dt>
+<dt>O script tem cinco linhas: Bash</dt>
 <dd>
 
-Scripts convertidos costumam ficar do mesmo tamanho ou maiores. O ganho é clareza e verificação, não linhas a menos.
+Na dale, um script costuma ficar do mesmo tamanho ou maior. O ganho é clareza e verificação, não linhas a menos.
 
 </dd>
 </div>
 <div>
-<dt>Você precisa refazer o build só do que mudou.</dt>
+<dt>O trabalho é quase todo lógica: zx</dt>
 <dd>
 
-O Make compara datas de arquivos. A dale não faz isso.
+Contas com decimais, estruturas de dados e pacotes do npm pedem uma linguagem de programação. Com o zx, o script é JavaScript.
 
 </dd>
 </div>

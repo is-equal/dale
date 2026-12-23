@@ -162,8 +162,9 @@
   --sl-line-height: 1.6;
   --sl-line-height-headings: 1.12;
 
-  /* The menu of the site has a row of its own until the window is wide enough for one row. */
-  --sl-nav-height: 6.75rem;
+  /* The top bar of a phone has two rows. The 2px are its border. */
+  --sl-nav-height: calc(--spacing(26) + 2px);
+  --sl-nav-pad-y: --spacing(2);
   --sl-menu-button-size: --spacing(10);
   --sl-sidebar-width: 16rem;
   --sl-content-width: 67.5rem;
@@ -226,17 +227,14 @@
 @media (min-width: 50rem) {
   :root {
     --page-pad: --spacing(12);
-  }
-}
-@media (min-width: 80rem) {
-  :root {
     --sl-nav-height: 4.5rem;
+    --sl-nav-pad-y: --spacing(3);
   }
 }
 /* A phone on its side has little height, so the header has one short row. */
-@media (min-width: 35rem) and (max-height: 30rem) {
+@media (min-width: 40rem) and (max-height: 30rem) {
   :root {
-    --sl-nav-height: 3.5rem;
+    --sl-nav-height: calc(--spacing(14) + 2px);
     --sl-nav-pad-y: --spacing(2);
   }
 }

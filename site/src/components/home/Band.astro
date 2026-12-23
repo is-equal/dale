@@ -2,10 +2,12 @@
 /** One horizontal part of the home. The color goes from side to side. */
 interface Props {
   title: string
+  /** The anchor of the title, for a link from another page. */
+  id?: string
   tone?: 'plain' | 'soft' | 'loud'
 }
 
-const { title, tone = 'plain' } = Astro.props
+const { title, id, tone = 'plain' } = Astro.props
 const tones = {
   plain: '[.band+&]:pt-0',
   soft: 'border-y-2 border-line bg-soft text-on-soft',
@@ -15,7 +17,7 @@ const tones = {
 
 <section class:list={['band m-0 py-12 md:py-16', tones[tone]]} data-tone={tone}>
   <div class="page-width [&>.press]:mt-6">
-    <h2 class="m-0 text-title text-inherit">{title}</h2>
+    <h2 id={id} class="m-0 text-title text-inherit">{title}</h2>
     <slot />
   </div>
 </section>

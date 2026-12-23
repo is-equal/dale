@@ -1,7 +1,7 @@
 ---
 /** What each planned version has, from src/versions.mjs. */
 import { getEntry } from 'astro:content'
-import { columnClass, wordCount } from '~/version-plan.mjs'
+import { wordCount } from '~/version-plan.mjs'
 import { notPlanned, versions } from '~/versions.mjs'
 import ComparisonTable from './ComparisonTable.astro'
 
@@ -47,7 +47,7 @@ const outside = notPlanned.map(({ label, href }) => ({
 <div style="--cell-width: 10rem">
   <ComparisonTable
     label={Astro.props.label}
-    columns={versions.map((version) => ({ name: version.id, class: columnClass(version) }))}
+    columns={versions.map((version) => ({ name: version.id }))}
     rows={[allWords, ...planned, ...outside]}
   />
 </div>

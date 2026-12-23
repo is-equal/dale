@@ -158,7 +158,7 @@ function missingFromSidebar(built, sidebar) {
 }
 
 function slugsOf(items) {
-  return items.flatMap((item) => (typeof item === 'string' ? [item] : slugsOf(item.items)))
+  return items.flatMap((item) => (typeof item === 'string' ? [item] : item.items ? slugsOf(item.items) : [item.slug]))
 }
 
 function badPages({ pages }) {

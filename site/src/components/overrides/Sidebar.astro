@@ -1,41 +1,21 @@
 ---
-import LanguageSelect from 'virtual:starlight/components/LanguageSelect'
-import ThemeSelect from 'virtual:starlight/components/ThemeSelect'
 import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro'
 import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro'
-import VersionSelect from '../VersionSelect.astro'
-
-const { sidebar } = Astro.locals.starlightRoute
-const hasWords = sidebar.some((entry) => entry.type === 'link' && entry.href.endsWith('/reference/'))
 ---
 
-{/* On a phone, the top bar has no room for the pickers of the site. */}
-<div
-  id="menu-pickers"
-  class:list={['sticky top-0 z-1 -mx-(--sl-sidebar-pad-x) -mt-4 border-b-2 border-line bg-page px-(--sl-sidebar-pad-x) py-2', { 'md:hidden': !hasWords }]}
-  data-needs-script
->
-  <div class="flex flex-wrap justify-between gap-2 md:hidden">
-    <ThemeSelect />
-    <LanguageSelect />
-  </div>
-  {hasWords && <div class="mt-2 md:mt-0"><VersionSelect /></div>}
-</div>
-
-<SidebarPersister><SidebarSublist sublist={sidebar} /></SidebarPersister>
+<SidebarPersister><SidebarSublist sublist={Astro.locals.starlightRoute.sidebar} /></SidebarPersister>
 
 {/* Inline, because the menu must be in its place before the page shows. */}
 <script is:inline>
   {
     const menu = document.getElementById('starlight__sidebar')
-    const pickers = document.getElementById('menu-pickers')
     const current = menu.querySelector('[aria-current="page"]')
     // scrollIntoView can also move the page.
     const showCurrentPage = () => {
       // The menu of a phone is closed, or the reader closed the group of the page.
       if (!current?.offsetHeight) return
       const top = current.getBoundingClientRect().top - menu.getBoundingClientRect().top
-      const isInView = top >= pickers.offsetHeight && top + current.offsetHeight <= menu.clientHeight
+      const isInView = top >= 0 && top + current.offsetHeight <= menu.clientHeight
       if (!isInView) menu.scrollTop += top - (menu.clientHeight - current.offsetHeight) / 2
     }
     showCurrentPage()

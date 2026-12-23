@@ -1,0 +1,30 @@
+---
+/** Tells the reader of a deprecated word which word to use. */
+import { getEntry } from 'astro:content'
+import { deprecationOf } from '~/version-plan.mjs'
+
+interface Props {
+  /** The page of the word, without the language: "reference/spawn" */
+  slug: string
+}
+
+const texts = {
+  root: { since: 'Deprecated since version', use: 'Use' },
+  'pt-br': { since: 'Obsoleta desde a versão', use: 'Use' },
+  es: { since: 'Obsoleta desde la versión', use: 'Usa' },
+}
+const { locale } = Astro.locals.starlightRoute
+const text = texts[(locale ?? 'root') as keyof typeof texts]
+const deprecation = deprecationOf(Astro.props.slug)
+const page = deprecation && (locale ? `${locale}/${deprecation.replacement}` : deprecation.replacement)
+const replacement = page && (await getEntry('docs', page))
+---
+
+{
+  deprecation && replacement && (
+    <p class="mt-6 w-fit rounded-base border-2 border-line bg-coral px-4 py-3 leading-normal text-on-color shadow-hard">
+      <strong>{text.since} {deprecation.version.id}.</strong> {text.use}{' '}
+      <a class="font-mono font-semibold text-on-color underline-offset-3 hover:decoration-3" href={`/${page}/`}>{replacement.data.title}</a>.
+    </p>
+  )
+}

@@ -1,72 +1,52 @@
 ---
+import { Icon } from '@astrojs/starlight/components'
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect'
 import Search from 'virtual:starlight/components/Search'
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect'
 
-const sections = {
-  root: { nav: 'Parts of the site', learn: 'Learn', reference: 'Reference', recipes: 'Recipes', 'from-bash-or-make': 'From Bash or Make', compare: 'Compare', ai: 'AI' },
-  'pt-br': { nav: 'Partes do site', learn: 'Aprender', reference: 'Referência', recipes: 'Receitas', 'from-bash-or-make': 'Do Bash ou do Make', compare: 'Comparar', ai: 'IA' },
-  es: { nav: 'Partes del sitio', learn: 'Aprender', reference: 'Referencia', recipes: 'Recetas', 'from-bash-or-make': 'De Bash o de Make', compare: 'Comparar', ai: 'IA' },
+const texts = {
+  root: { nav: 'Parts of the site', learn: 'Learn', reference: 'Reference', blog: 'Blog' },
+  'pt-br': { nav: 'Partes do site', learn: 'Aprender', reference: 'Referência', blog: 'Blog' },
+  es: { nav: 'Partes del sitio', learn: 'Aprender', reference: 'Referencia', blog: 'Blog' },
 }
 
-const { id, locale, hasSidebar } = Astro.locals.starlightRoute
-const { nav, ...links } = sections[(locale ?? 'root') as keyof typeof sections]
+const { id, locale } = Astro.locals.starlightRoute
+const text = texts[(locale ?? 'root') as keyof typeof texts]
 const base = locale ? `/${locale}/` : '/'
 const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length)
-const page = path.slice(base.length).split('/')[0]
-// The bar has no room for a link to each page, so these pages count as part of another one.
-const parents: Record<string, string> = { colors: 'reference', 'built-in-values': 'reference', versions: 'compare' }
-const current = parents[page] ?? page
+const folder = path.slice(base.length).split('/')[0]
+const sections = [
+  { name: text.learn, href: 'learn/1/', folders: ['learn', 'recipes', 'from-bash-or-make', 'ai'] },
+  { name: text.reference, href: 'reference/', folders: ['reference', 'built-in-values', 'colors'] },
+  { name: text.blog, href: 'blog/', folders: ['blog'] },
+]
 ---
 
-<div class:list={['bar', { alone: !hasSidebar }]}>
+<div class="bar">
   <a class="title" href={base}>
     <img src="/logo.svg" alt="dale" width="94" height="40" />
   </a>
-  <nav class="sections" aria-label={nav}>
+  <nav class="sections" aria-label={text.nav}>
     {
       // The hidden bold copy of the text keeps each link in its place on all pages.
-      Object.entries(links).map(([section, text]) => (
+      sections.map(({ name, href, folders }) => (
         <a
-          class="grid h-10 flex-none content-center justify-items-center rounded-base border-2 border-transparent px-2.5 pt-(--drop) text-ink no-underline after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)] hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
-          href={`${base}${section}/${section === 'learn' ? '1/' : ''}`}
-          aria-current={section === current ? 'true' : undefined}
-          data-text={text}
+          class="grid h-10 content-center justify-items-center rounded-base border-2 border-transparent px-2 pt-(--drop) text-ink no-underline after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)] hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
+          href={base + href}
+          aria-current={folders.includes(folder) ? 'true' : undefined}
+          data-text={name}
         >
-          {text}
+          {name}
         </a>
       ))
     }
   </nav>
-  {/* Inline, because the row must be in its place before the page shows. */}
-  <script is:inline>
-    {
-      const row = document.querySelector('nav.sections')
-      const bringToMiddle = (link) => {
-        row.scrollLeft = link.offsetLeft - row.offsetLeft - (row.clientWidth - link.offsetWidth) / 2
-      }
-      const showWhatIsHidden = () => {
-        row.toggleAttribute('data-more-before', row.scrollLeft > 1)
-        row.toggleAttribute('data-more-after', row.scrollLeft + row.clientWidth < row.scrollWidth - 1)
-      }
-      const current = row.querySelector('[aria-current]')
-      if (current) bringToMiddle(current)
-      showWhatIsHidden()
-      row.addEventListener('scroll', showWhatIsHidden, { passive: true })
-      // The keyboard only: a link that moves under a finger loses the tap.
-      row.addEventListener('focusin', ({ target }) => {
-        if (target.matches(':focus-visible')) bringToMiddle(target)
-      })
-      // The row changes its width with the window and with the font.
-      new ResizeObserver(showWhatIsHidden).observe(row)
-      document.fonts.ready.then(showWhatIsHidden)
-    }
-  </script>
-  <div class="search"><Search /></div>
-  <div class="selects">
+  <div class="tools">
+    <Search />
     <ThemeSelect />
     {/* The 404 page is one for the three languages. */}
     {id !== '404' && <LanguageSelect />}
+    <a href="https://github.com/is-equal/dale" aria-label="GitHub"><Icon name="github" size="1.25rem" /></a>
   </div>
 </div>
 
@@ -74,29 +54,24 @@ const current = parents[page] ?? page
   import { base, locales } from '../../address.mjs'
 
   // HomeLanguage.astro reads the choice.
-  const saveLanguage = ({ target }: Event) => {
+  document.querySelector('starlight-lang-select')?.addEventListener('change', ({ target }) => {
     const folder = (target as HTMLSelectElement).value.slice(base.length).split('/')[1]
     try {
       localStorage.setItem('dale-language', folder in locales ? folder : 'root')
     } catch {
       // Without storage, the home page follows the browser.
     }
-  }
-  // The menu of a phone has a picker of its own.
-  document.querySelectorAll('starlight-lang-select').forEach((picker) => picker.addEventListener('change', saveLanguage))
+  })
 </script>
 
 <style>
+  /* Two rows on a phone. The menu button of the page stands at the end of the second one. */
   .bar {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'title search selects' 'nav nav nav';
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
     height: 100%;
-  }
-  .title {
-    grid-area: title;
   }
   .title img {
     display: block;
@@ -104,114 +79,32 @@ const current = parents[page] ?? page
     height: calc(var(--spacing) * 10);
   }
   nav {
-    grid-area: nav;
+    grid-row: 2;
+    grid-column: 1 / -1;
     display: flex;
     gap: calc(var(--spacing) * 1);
-    min-width: 0;
-    margin-inline: calc(var(--sl-nav-pad-x) * -1);
-    padding-inline: calc(var(--sl-nav-pad-x) - calc(var(--spacing) * 3));
-    overflow-x: auto;
-    scrollbar-width: none;
-    --before: 0rem;
-    --after: 0rem;
-    mask-image: linear-gradient(to right, transparent, #000 var(--before) calc(100% - var(--after)), transparent);
+    /* The text of the first link stands under the logo. */
+    margin-inline-start: calc(var(--spacing) * -2 - 2px);
   }
-  nav[data-more-before] {
-    --before: calc(var(--spacing) * 10);
-  }
-  nav[data-more-after] {
-    --after: calc(var(--spacing) * 10);
-  }
-  /* The row cuts what is outside it, so the outline of the focus stays inside the link. */
-  nav a:focus-visible {
-    outline-offset: -5px;
-  }
-  /* On a phone, the menu button of the page takes its room only from the first row. */
-  :global([data-has-sidebar]) nav {
-    margin-inline-end: calc((var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)) * -1);
-  }
-  .search {
-    grid-area: search;
+  .tools {
     display: flex;
     justify-content: flex-end;
-  }
-  .selects {
-    grid-area: selects;
-    display: none;
-    align-items: center;
     gap: calc(var(--spacing) * 2);
   }
-  /* A page with no menu has its pickers here. */
-  .alone .selects {
-    display: flex;
-  }
-  /* Without room for the words, a picker shows only its icon. */
-  @media (max-width: 49.99rem), (max-height: 30rem) {
-    .bar {
-      column-gap: calc(var(--spacing) * 2);
-    }
-    .selects :global(label) {
-      justify-content: center;
-      width: calc(var(--spacing) * 10);
-      padding: 0;
-    }
-    .selects :global(select) {
-      width: 100%;
-      margin: 0;
-      padding: 0;
-      color: transparent;
-    }
-    .selects :global(.label-icon) {
-      inset-inline-start: auto;
-      font-size: 1.25rem;
-    }
-    .selects :global(.caret) {
-      display: none;
-    }
-  }
-
-  @media (min-width: 50rem) {
-    :global([data-has-sidebar]) nav {
-      margin-inline-end: calc(var(--sl-nav-pad-x) * -1);
-    }
-    .selects {
-      display: flex;
-    }
-  }
   /* One row: on a wide window, and on a phone on its side, where a second row costs too much height. */
-  @media (min-width: 80rem), (min-width: 35rem) and (max-height: 30rem) {
+  @media (min-width: 50rem), (min-width: 40rem) and (max-height: 30rem) {
     .bar {
-      grid-template-columns: auto minmax(0, 1fr) auto auto;
-      grid-template-areas: 'title nav search selects';
-      gap: calc(var(--spacing) * 3);
+      grid-template-columns: auto auto minmax(0, 1fr);
     }
-    .selects {
-      gap: calc(var(--spacing) * 3);
-    }
-    nav,
-    :global([data-has-sidebar]) nav {
-      margin-inline: 0;
-      padding-inline: 0;
+    nav {
+      grid-area: auto;
+      margin: 0;
     }
   }
   @media print {
     nav,
-    .search,
-    .bar .selects {
+    .tools {
       display: none;
-    }
-  }
-</style>
-
-<style is:global>
-  starlight-lang-select label {
-    --sl-select-width: 10em !important;
-  }
-
-  /* The menu button belongs to the first row of the bar. */
-  @media (max-width: 49.99rem) {
-    button[popovertarget='starlight__sidebar'] {
-      top: var(--sl-nav-pad-y) !important;
     }
   }
 </style>

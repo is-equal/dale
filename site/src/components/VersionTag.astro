@@ -1,0 +1,17 @@
+---
+/** The number of a version. The tag of a page links to the plan. The tag of a list is part of another link. */
+import { statuses, type versions } from '~/versions.mjs'
+
+interface Props {
+  version: (typeof versions)[0]
+  linked?: boolean
+}
+
+const { version, linked } = Astro.props
+const { locale } = Astro.locals.starlightRoute
+const text = statuses[version.status as keyof typeof statuses].tag[(locale ?? 'root') as 'root']
+const Tag = linked ? 'a' : 'span'
+const href = linked ? `${locale ? `/${locale}` : ''}/blog/roadmap/#v${version.id}` : undefined
+---
+
+<Tag class="version-tag" href={href} title={`${text} ${version.id}`} data-pagefind-ignore><span class="sr-only">{text} </span>{version.id}</Tag>

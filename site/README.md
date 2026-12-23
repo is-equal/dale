@@ -31,11 +31,12 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 | Pasta ou arquivo | O que tem |
 |---|---|
 | `src/content/docs/` | as páginas em inglês, o idioma padrão; `pt-br/` e `es/` têm as traduções |
-| `src/content/docs/learn/` | o passo a passo, com um exercício por página |
+| `src/content/docs/learn/` | o passo a passo, com um exercício por página. Ele, `recipes/`, `from-bash-or-make` e `ai` formam a parte "Aprender" |
 | `src/content/docs/reference/` | uma página por palavra da linguagem, mais o comando `dale`, as regras e a consulta rápida |
 | `src/content/docs/recipes/` | uma página por objetivo |
-| `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas; `src/plugins/section-menu.ts` mostra só a seção da página |
-| `src/comparison.mjs` | os fatos da tabela de comparação, com o link de cada um, nos três idiomas |
+| `src/content/docs/blog/` | os posts: o plano das versões e, depois, os lançamentos |
+| `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas; cada grupo é um link do topo, e `src/plugins/section-menu.ts` mostra só o menu do grupo da página |
+| `src/comparison.mjs` | os fatos da tabela de comparação da página inicial, com o link de cada um, nos três idiomas |
 | `src/versions.mjs` | o plano das versões: o que chega em cada uma, nos três idiomas |
 | `src/address.mjs` | o endereço público do site e a pasta `/dale` |
 | `src/components/` | as peças das páginas |
@@ -109,17 +110,48 @@ Dentro do texto, escreva a palavra da linguagem entre crases.
 ## Versões
 
 Nenhuma versão existe ainda, então o site tem uma cópia só das páginas, com tudo o que está planejado.
-Para mudar o plano, edite `src/versions.mjs`:
+O plano fica em `src/versions.mjs`. O post `blog/roadmap` e as etiquetas da referência e das receitas
+saem dele:
 
 - Uma palavra que nenhuma versão lista chega na primeira.
 - Para levar uma palavra a outra versão, mova o endereço dela para o `words` dessa versão.
+- Para marcar uma palavra como obsoleta, ponha na versão
+  `deprecated: [{ word: 'reference/antiga', replacement: 'reference/nova' }]`. A página dela mostra um
+  aviso com o link da nova, e o menu, o índice e a consulta rápida mostram uma etiqueta.
+- Uma receita ganha a etiqueta da versão mais nova entre as palavras da linha "Words used:" da página
+  em inglês. Essa linha é obrigatória.
 - `npm test` falha se um endereço não existe ou se falta um texto num dos idiomas.
 
-O seletor guarda a escolha no navegador e só marca o que chega depois dela. Ele não esconde nada.
-
-Quando uma versão sair, crie uma tag do git, como `v0.1`, e troque o `status` dela. Para congelar os
+Quando uma versão sair, crie uma tag do git, como `v0.1`, e troque o `status` dela por um novo, que
+você cria em `statuses` com os textos dos três idiomas. Depois, escreva o post. Para congelar os
 docs dessa versão, monte o site a partir da tag, com a base `/dale/0.1`, e publique ao lado do atual.
 Assim, nenhuma página é copiada no repositório.
+
+## Escrever um post
+
+1. Crie o arquivo em `blog/`, nas três pastas, com `title`, `description` e `date`:
+
+   ```mdx
+   ---
+   title: "What comes in each version"
+   description: "One sentence, which the list of posts shows."
+   date: 2026-12-23
+   ---
+   ```
+
+2. Ponha o endereço no fim de `src/sidebar.mjs`, como `'blog/roadmap'`.
+3. Rode `npm run check`.
+
+A lista em `/blog/` se monta sozinha, do mais novo para o mais antigo.
+
+O post de um lançamento tem estas partes, nesta ordem. Se uma parte não tem nada, tire-a:
+
+| Parte | O que tem |
+|---|---|
+| O que quebra | cada mudança que faz um arquivo parar de funcionar, com o código antes e depois |
+| Novo | as palavras e as opções que chegaram, com o link da página de cada uma |
+| Mudou | o que funciona de outro jeito, e as palavras que ficaram obsoletas |
+| Corrigido | os erros que não acontecem mais |
 
 ## Traduzir
 

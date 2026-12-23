@@ -8,7 +8,7 @@ const { locale } = Astro.locals.starlightRoute
 const { text, plan } = texts[(locale ?? 'root') as keyof typeof texts]
 ---
 
-<p data-pagefind-ignore>{text} <a class="whitespace-nowrap text-ink underline-offset-3 hover:decoration-2" href={`${locale ? `/${locale}` : ''}/versions/`}>{plan}</a></p>
+<p data-pagefind-ignore>{text} <a class="whitespace-nowrap text-ink underline-offset-3 hover:decoration-2" href={`${locale ? `/${locale}` : ''}/blog/roadmap/`}>{plan}</a></p>
 
 <style>
   p {

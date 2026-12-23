@@ -39,7 +39,7 @@
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
-  main h1.word + p.lead {
+  main .title-row:has(h1.word) + p.lead {
     margin-top: --spacing(6);
   }
   main p.lead {
@@ -115,26 +115,44 @@
     font-weight: 800;
   }
 
-  /* Header */
-  :is(dale-theme-select, dale-version-select, starlight-lang-select) label {
+  /* Header. A picker shows only its icon, because the text of the select is transparent. */
+  .tools :is(label, a) {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: --spacing(10);
     height: --spacing(10);
-    padding-inline: --spacing(2);
     border: 2px solid var(--dale-line);
     border-radius: var(--dale-radius);
     background: var(--dale-surface);
+    color: var(--sl-color-white);
   }
-  :is(dale-theme-select, dale-version-select, starlight-lang-select) .label-icon {
-    inset-inline-start: --spacing(2);
+  .tools :is(label, a, button[data-open-modal]):hover {
+    border-color: var(--dale-line);
+    background: var(--sl-color-gray-6);
   }
-  :is(dale-theme-select, dale-version-select, starlight-lang-select) .caret {
-    inset-inline-end: --spacing(1);
+  .tools .label-icon {
+    inset-inline-start: auto;
+    font-size: 1.25rem;
   }
-  :is(dale-theme-select, dale-version-select, starlight-lang-select) select {
-    padding-block: var(--drop) 0;
+  .tools .caret {
+    display: none;
+  }
+  .tools select {
+    width: 100%;
     height: 100%;
+    margin: 0;
+    padding: 0;
+    color: transparent;
   }
   .page > .header {
     border-bottom: 2px solid var(--dale-line);
+  }
+  /* The menu button stands in the second row, so the first row takes the whole width. */
+  @media (max-width: 39.99rem), (max-width: 49.99rem) and (min-height: 30.01rem) {
+    .page > .header {
+      padding-inline-end: var(--sl-nav-pad-x);
+    }
   }
   site-search button[data-open-modal],
   button[popovertarget='starlight__sidebar'],
@@ -147,6 +165,7 @@
     color: var(--sl-color-white);
   }
   button[popovertarget='starlight__sidebar'] {
+    top: calc(var(--sl-nav-height) - 2px - var(--sl-nav-pad-y) - var(--sl-menu-button-size));
     align-items: center;
   }
   site-search dialog {
@@ -257,7 +276,7 @@
     }
   }
 
-  /* The tag of a version */
+  /* The tag of a version, and of a word that has a replacement */
   .version-tag {
     display: inline-block;
     flex: none;
@@ -271,8 +290,11 @@
     font-weight: 600;
     line-height: 1.25;
   }
-  .version-tag-later {
-    background: var(--dale-yellow);
+  a.version-tag {
+    text-decoration: none;
+  }
+  a.version-tag:hover {
+    text-decoration: underline;
   }
   .sidebar-content a > .version-tag {
     margin-inline-start: auto;
@@ -281,6 +303,10 @@
     color: var(--dale-on-color);
     font-size: var(--text-sm);
     line-height: 1;
+  }
+  .version-tag.deprecated,
+  .sidebar-content a > .version-tag.deprecated {
+    background: var(--dale-coral);
   }
 
   /* Previous and next */
@@ -433,6 +459,10 @@
   }
   :is(nav.sections a, .sidebar-content :is(summary, a)):not(:hover, [aria-current]) {
     border-color: Canvas;
+  }
+  /* The system would paint the text of a picker over its icon. */
+  .tools select {
+    forced-color-adjust: none;
   }
   nav.sections a[aria-current],
   .sidebar-content a[aria-current='page'] {
