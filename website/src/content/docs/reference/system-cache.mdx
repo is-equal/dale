@@ -1,15 +1,15 @@
 ---
-title: "system_cache"
+title: "@system_cache"
 description: "Holds the full path of the folder where programs keep their cache."
 example: "words/system-cache.dale"
 forms:
-  - 'folder "${system_cache}/PATH" delete'
-  - 'NAME = "${system_cache}/PATH"'
+  - 'folder "${@system_cache}/PATH" delete'
+  - 'NAME = "${@system_cache}/PATH"'
 rules:
-  - 'It is ready to use, also at the top of the file. The name is reserved.'
+  - 'It is ready to use, also at the top of the file. The `@` says that it comes from dale.'
   - 'The path has `/` on the three systems, and no `/` at the end.'
-  - 'Many programs use this folder. Create one for your project inside it, such as `"${system_cache}/my-app"`.'
-  - 'It is outside the project, so dale asks before it deletes there. It never deletes `system_cache` itself.'
+  - 'Many programs use this folder. Create one for your project inside it, such as `"${@system_cache}/my-app"`.'
+  - 'It is outside the project, so dale asks before it deletes there. It never deletes `@system_cache` itself.'
 aliases: ["XDG_CACHE_HOME", "~/.cache", "Library/Caches", "LOCALAPPDATA", "cache folder", "UserCacheDir"]
 ---
 
@@ -23,7 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task clean-cache {
-  folder "${system_cache}/my-app" delete
+  folder "${@system_cache}/my-app" delete
 }
 ```
 
@@ -48,14 +48,14 @@ clean-cache   done
 <Column title="This is right only on Linux">
 
 ```dale fragment
-folder "${home}/.cache/my-app" delete
+folder "${@home}/.cache/my-app" delete
 ```
 
 </Column>
 <Column title="This works on the three systems">
 
 ```dale fragment
-folder "${system_cache}/my-app" delete
+folder "${@system_cache}/my-app" delete
 ```
 
 </Column>
@@ -69,7 +69,7 @@ The first one gives no error. On a Mac or on Windows, that folder does not exist
 
 ```dale
 task e2e {
-  env PLAYWRIGHT_BROWSERS_PATH = "${system_cache}/my-app/browsers"
+  env PLAYWRIGHT_BROWSERS_PATH = "${@system_cache}/my-app/browsers"
   run npx playwright install
   run npx playwright test
 }
@@ -94,8 +94,8 @@ In this example: [`task`](/reference/task/), [`env NAME = value`](/reference/env
 
 ## Easily confused with
 
-- [`system_temp`](/reference/system-temp/) is for files that nobody needs tomorrow.
-- [`home`](/reference/home/) is the whole folder of the person.
+- [`@system_temp`](/reference/system-temp/) is for files that nobody needs tomorrow.
+- [`@home`](/reference/home/) is the whole folder of the person.
 
 ## When not to use it
 

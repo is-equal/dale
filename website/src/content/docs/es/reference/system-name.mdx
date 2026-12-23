@@ -1,5 +1,5 @@
 ---
-title: "system_name"
+title: "@system_name"
 description: "Guarda el nombre del sistema, como `ubuntu`, `debian` o `alpine`."
 rules:
   - 'En Linux, es el `ID` del archivo `/etc/os-release`. Sin él y sin `/usr/lib/os-release`, es `linux`.'
@@ -7,7 +7,7 @@ rules:
   - 'La lista es abierta. Un nombre que dale no conoce es solo una advertencia de `dale --check`.'
   - 'Los nombres van sin comillas, como las opciones de un `param`.'
   - 'Existe en todos lados, también al principio del archivo.'
-  - 'El nombre está reservado: ningún parámetro o valor puede usarlo.'
+  - 'Solo dale crea los nombres con `@`, así que ningún parámetro o valor puede usarlo.'
 aliases: ["distribución", "distro", "os-release", "lsb_release", "Ubuntu", "Debian", "Alpine", "Fedora", "Arch", "musl"]
 ---
 
@@ -21,9 +21,9 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task add-git {
-  if system_name is alpine {
+  if @system_name is alpine {
     run apk add git
-  } else if system_name is ubuntu or system_name is debian {
+  } else if @system_name is ubuntu or @system_name is debian {
     run apt-get install --yes git
   } else {
     fail "Install git, and run this task again"
@@ -41,7 +41,7 @@ task add-git {
 
 </LineByLine>
 
-Cada Linux tiene su propio programa para instalar paquetes, y [`system`](/es/reference/system/) dice solo `linux` para todos. `system_name` los distingue. Los programas de este ejemplo necesitan permiso para instalar, como en un contenedor.
+Cada Linux tiene su propio programa para instalar paquetes, y [`@system`](/es/reference/system/) dice solo `linux` para todos. `@system_name` los distingue. Los programas de este ejemplo necesitan permiso para instalar, como en un contenedor.
 
 ## El error más común
 
@@ -49,7 +49,7 @@ Cada Linux tiene su propio programa para instalar paquetes, y [`system`](/es/ref
 <Column title="Así no funciona">
 
 ```dale fragment
-if system_name is ubunto {
+if @system_name is ubunto {
   run apt-get install --yes git
 }
 ```
@@ -58,7 +58,7 @@ if system_name is ubunto {
 <Column title="Así funciona">
 
 ```dale fragment
-if system_name is ubuntu {
+if @system_name is ubuntu {
   run apt-get install --yes git
 }
 ```
@@ -67,10 +67,10 @@ if system_name is ubuntu {
 </Columns>
 
 ```terminal
-tasks.dale:1:19  warning: dale does not know the system ubunto
+tasks.dale:1:20  warning: dale does not know the system ubunto
 
-  if system_name is ubunto {
-                    ^^^^^^
+  if @system_name is ubunto {
+                     ^^^^^^
   Cause: the closest name is ubuntu
 ```
 
@@ -86,14 +86,14 @@ Es una advertencia, y no un error, porque aparecen sistemas nuevos y dale no pue
 | `arch`, `opensuse-leap`, `opensuse-tumbleweed`, `nixos` | Arch, los dos sistemas openSUSE y NixOS |
 | `macos`, `windows` | macOS y Windows |
 
-Para ver el nombre de tu computadora, usa `print system_name`. Un Raspberry Pi OS de 64 bits dice `debian`, y no `raspbian`.
+Para ver el nombre de tu computadora, usa `print @system_name`. Un Raspberry Pi OS de 64 bits dice `debian`, y no `raspbian`.
 
-dale no agrupa los sistemas por familia. Linux Mint viene de Ubuntu, pero ahí `system_name is ubuntu` es no. Escribe cada nombre que quieras, con `or`.
+dale no agrupa los sistemas por familia. Linux Mint viene de Ubuntu, pero ahí `@system_name is ubuntu` es no. Escribe cada nombre que quieras, con `or`.
 
 ## No confundas
 
-- [`system`](/es/reference/system/) solo tiene tres valores. Úsalo para un paso que es igual en todos los Linux.
-- [`system_version`](/es/reference/system-version/) tiene el número: `24.04`.
+- [`@system`](/es/reference/system/) solo tiene tres valores. Úsalo para un paso que es igual en todos los Linux.
+- [`@system_version`](/es/reference/system-version/) tiene el número: `24.04`.
 
 ## Cuándo no usarla
 

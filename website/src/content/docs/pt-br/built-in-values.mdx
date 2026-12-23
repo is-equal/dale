@@ -1,35 +1,40 @@
 ---
 title: "Valores predefinidos"
-description: "A dale já entrega estes onze valores. Os nomes são reservados: criar um valor com o mesmo nome é erro."
-aliases: ["nomes reservados", "variáveis prontas", "variáveis predefinidas"]
+description: "O que começa com `@` vem da dale. Um nome sem `@` é sempre seu."
+aliases: ["@", "arroba", "nomes reservados", "root", "args", "output", "exit_code", "variáveis prontas", "variáveis predefinidas"]
 ---
 
-- [`root`](/pt-br/reference/root/): O caminho da raiz do projeto. Existe em todo lugar.
-- [`home`](/pt-br/reference/home/): O caminho da sua pasta pessoal. Existe em todo lugar.
-- [`system_temp`](/pt-br/reference/system-temp/): O caminho da pasta temporária do computador. Existe em todo lugar.
-- [`system_cache`](/pt-br/reference/system-cache/): O caminho da pasta em que os programas guardam o cache. Existe em todo lugar.
-- [`system`](/pt-br/reference/system/): O sistema em que a tarefa roda: `macos`, `linux` ou `windows`. Existe em todo lugar.
-- [`system_arch`](/pt-br/reference/system-arch/): O tipo de processador, como `amd64` ou `arm64`. Existe em todo lugar.
-- [`system_name`](/pt-br/reference/system-name/): O nome do sistema, como `ubuntu` ou `alpine`. Existe em todo lugar.
-- [`system_version`](/pt-br/reference/system-version/): A versão do sistema, como `24.04`. Existe em todo lugar.
-- [`args`](/pt-br/reference/args/): O que a pessoa escreve depois de `--`. Existe numa tarefa ou função.
-- [`output`](/pt-br/reference/output/): A saída padrão de um comando. Só existe no bloco dele.
-- [`exit_code`](/pt-br/reference/exit-code/): O código de saída da tarefa, em `on exit`, ou do comando que falhou, em `on error`.
+O que começa com `@` vem da dale. Você só usa, e nenhum parâmetro ou valor seu pode ter um nome com `@`.
 
-Use o nome, sem criá-lo:
+- [`@root`](/pt-br/reference/root/): O caminho da raiz do projeto. Existe em todo lugar.
+- [`@home`](/pt-br/reference/home/): O caminho da sua pasta pessoal. Existe em todo lugar.
+- [`@system_temp`](/pt-br/reference/system-temp/): O caminho da pasta temporária do computador. Existe em todo lugar.
+- [`@system_cache`](/pt-br/reference/system-cache/): O caminho da pasta em que os programas guardam o cache. Existe em todo lugar.
+- [`@system`](/pt-br/reference/system/): O sistema em que a tarefa roda: `macos`, `linux` ou `windows`. Existe em todo lugar.
+- [`@system_arch`](/pt-br/reference/system-arch/): O tipo de processador, como `amd64` ou `arm64`. Existe em todo lugar.
+- [`@system_name`](/pt-br/reference/system-name/): O nome do sistema, como `ubuntu` ou `alpine`. Existe em todo lugar.
+- [`@system_version`](/pt-br/reference/system-version/): A versão do sistema, como `24.04`. Existe em todo lugar.
+- [`@args`](/pt-br/reference/args/): O que a pessoa escreve depois de `--`. Existe numa tarefa ou função.
+- [`@output`](/pt-br/reference/output/): A saída padrão de um comando. Só existe no bloco dele.
+- [`@exit_code`](/pt-br/reference/exit-code/): O código de saída da tarefa, em `on exit`, ou do comando que falhou, em `on error`.
+
+Num texto ou num comando, o nome vai dentro de `${ }`. Nos outros lugares, ele vai sozinho, como em `if @system is macos {`:
 
 ```dale fragment
-print "This is ${system} on ${system_arch}"
+print "This is ${@system} on ${@system_arch}"
 ```
 
-Isto é o que acontece se você cria um valor com o mesmo nome:
+O `@` tem dois motivos. Quem lê o arquivo sabe, sem cores, o que vem da dale. E um valor novo de uma versão futura nunca toma um nome do seu arquivo, então `root = "x"` está certo.
+
+Numa palavra de um comando, um `@` sem `${ }` é texto comum, como em `npm install @scope/pkg` e `user@host`.
+
+Isto é o que acontece se você tenta criar um:
 
 ```terminal
-tasks.dale:2:3  error: system already has a value
+tasks.dale:2:3  error: @system cannot be the name of a value
 
-  system = "linux"
-  ^^^^^^
-  Cause: dale gives system the name of the system
+  @system = "linux"
+  ^^^^^^^
+  Cause: dale gives @system the system of the computer
+  did you mean: system
 ```
-
-Escolha outro nome, como `target_system`.

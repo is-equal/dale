@@ -94,6 +94,7 @@ task publish {
 | `"""text"""` | Text with several lines, or with many quotes inside. |
 | `/pattern/` | A pattern, or regex, after `extract`, `find`, `matches` and `replace`. The letters `g`, `i`, `m` and `s` go after it, as in `/error/i`. |
 | `${name}` | A value, in a command, a text or a pattern. `\${name}` stays as it is. |
+| `@root`, `@args` | [A value that comes from dale](/built-in-values/). In a text or a command: `${@root}`. |
 | `${list...}` | Each item of a list as a separate argument. |
 | `["a", "b"]` | A list. `[]` is an empty one. |
 | `{ }` | A block of steps, or the details of a command. |
@@ -106,7 +107,7 @@ task publish {
 | `nil` | A value that is missing, after an `else nil`. Ask with `is nil` before you use it. |
 | `# comment` | dale skips it, from the `#` to the end of the line. |
 | `\` | At the end of a line, continues the command on the next one. |
-| `--` | What comes after it goes to `args`. |
+| `--` | What comes after it goes to `@args`. |
 
 In a command, `|`, `>`, `&&` and a `*` without quotes [do not exist](/reference/rules/#the-shell-signs-that-do-not-exist).
 

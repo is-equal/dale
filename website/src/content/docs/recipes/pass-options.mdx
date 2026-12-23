@@ -15,7 +15,7 @@ You need: `npm`, with Playwright installed in the folder `web`.
 ```dale
 task e2e {
   help "Runs the browser tests"
-  in "web" run npx playwright test ${args...}
+  in "web" run npx playwright test ${@args...}
 }
 ```
 
@@ -25,7 +25,7 @@ task e2e {
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/), [`in … run`](/reference/in-run/).
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`@args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/), [`in … run`](/reference/in-run/).
 
 `dale e2e -- --grep cart` passes `--grep cart` to Playwright. `dale e2e` passes nothing, so every test runs. If you forget the `--`, dale stops with `e2e has no param --grep`.
 
@@ -48,9 +48,9 @@ $ dale e2e -- --grep cart
 
 tasks.dale:3:3  error: npx failed with exit code 1
 
-    in "web" run npx playwright test ${args...}
+    in "web" run npx playwright test ${@args...}
     ^^^^^^^^^^^^^^^^
-  Cause: args is ["--grep", "cart"]
+  Cause: @args is ["--grep", "cart"]
          folder: web
 ```
 

@@ -176,15 +176,15 @@ run curl --fail --json @- https://api.example.com/pulls {
   on error {
     fail "The API refused the pull request"
   }
-  print output
+  print @output
 }
 ```
 
-`stdin` and [`output`](/reference/output/) go in the same block: the first one is what curl reads, and the other is what it answers. To build a `body` like this one, see [`json { }`](/reference/json-new/).
+`stdin` and [`@output`](/reference/output/) go in the same block: the first one is what curl reads, and the other is what it answers. To build a `body` like this one, see [`json { }`](/reference/json-new/).
 
 ## Easily confused with
 
-[`output`](/reference/output/) is what the program writes. `stdin` is what it reads. To send what it writes to a file, use [`stdout file`](/reference/stdout-file/).
+[`@output`](/reference/output/) is what the program writes. `stdin` is what it reads. To send what it writes to a file, use [`stdout file`](/reference/stdout-file/).
 
 ## When not to use it
 

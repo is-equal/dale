@@ -81,10 +81,10 @@ npx playwright test "$@"
 ```
 
 ```dale fragment
-run npx playwright test ${args...}
+run npx playwright test ${@args...}
 ```
 
-Es lo que la persona escribe después de `--`. [`args`](/es/reference/args/)
+Es lo que la persona escribe después de `--`. [`@args`](/es/reference/args/)
 
 </Equal>
 
@@ -182,10 +182,10 @@ rm -rf ~/.my-app
 ```
 
 ```dale fragment
-folder "${home}/.my-app" delete
+folder "${@home}/.my-app" delete
 ```
 
-`home` es lo que `~` y `$HOME` indican en Bash, y también funciona en Windows. dale pregunta antes de borrar fuera del proyecto. [`home`](/es/reference/home/)
+`@home` es lo que `~` y `$HOME` indican en Bash, y también funciona en Windows. dale pregunta antes de borrar fuera del proyecto. [`@home`](/es/reference/home/)
 
 </Equal>
 
@@ -256,11 +256,11 @@ trap 'echo "Ended with $?"' EXIT
 
 ```dale fragment
 on exit {
-  print "Ended with ${exit_code}"
+  print "Ended with ${@exit_code}"
 }
 ```
 
-Dentro de `on exit`, `exit_code` es el código de salida de la tarea. [`exit_code`](/es/reference/exit-code/)
+Dentro de `on exit`, `@exit_code` es el código de salida de la tarea. [`@exit_code`](/es/reference/exit-code/)
 
 </Equal>
 
@@ -325,7 +325,7 @@ grep TODO notes.txt
 ```dale fragment
 run grep TODO notes.txt {
   on error {
-    if exit_code is not 1 {
+    if @exit_code is not 1 {
       fail "grep did not work"
     }
     print "Nothing to do"
@@ -333,7 +333,7 @@ run grep TODO notes.txt {
 }
 ```
 
-Dentro de `on error`, `exit_code` es el código de salida de ese comando. [`exit_code`](/es/reference/exit-code/#el-código-de-salida-de-un-comando)
+Dentro de `on error`, `@exit_code` es el código de salida de ese comando. [`@exit_code`](/es/reference/exit-code/#el-código-de-salida-de-un-comando)
 
 </Equal>
 
@@ -386,10 +386,10 @@ if [ "$(uname -s)" = Darwin ]; then
 ```
 
 ```dale fragment
-if system is macos {
+if @system is macos {
 ```
 
-Para el procesador, que `uname -m` indica, usa [`system_arch`](/es/reference/system-arch/). [`system`](/es/reference/system/)
+Para el procesador, que `uname -m` indica, usa [`@system_arch`](/es/reference/system-arch/). [`@system`](/es/reference/system/)
 
 </Equal>
 

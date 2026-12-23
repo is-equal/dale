@@ -90,7 +90,8 @@ A mistake or a missing program is an error, and the command fails. Twelve things
 - a value whose name is also a choice, such as `production`, because in `env is production` the choice wins;
 - a function with the [name of a program](/reference/function/#with-the-name-of-a-program), because `run` always calls the function;
 - a `text` whose name looks like a secret, such as `GH_TOKEN`, because its type should be [`secret`](/reference/secret/#the-most-common-mistake);
-- a name that dale does not know in a question about [`system_name`](/reference/system-name/), because new systems appear;
+- a word of a command that is only the name of a value of dale, as in `run echo @root`, because there it is text;
+- a name that dale does not know in a question about [`@system_name`](/reference/system-name/), because new systems appear;
 - a condition that is [hard to read](/reference/if/#a-long-condition), because a name in the line before says what it means;
 - an argument of `run` that starts with `~/`, because `~` is not your [home folder](/reference/home/) in dale;
 - an `env` at the top of the file that [only one task uses](/reference/env-input/#at-the-top-of-the-file), because its place is in that task;
@@ -210,7 +211,7 @@ Empty lines, lines with `#`, an `export` in front and quotes are fine. A `${NAME
 
 ### `--`
 
-Everything after `--` goes to [`args`](/reference/args/), and dale does not interpret it.
+Everything after `--` goes to [`@args`](/reference/args/), and dale does not interpret it.
 
 ```terminal
 $ dale e2e -- --grep login
@@ -219,7 +220,7 @@ $ dale e2e -- --grep login
 e2e   done   12s
 ```
 
-If the task does not use `args`, the words after `--` are an error.
+If the task does not use `@args`, the words after `--` are an error.
 
 ## Where the output goes
 
@@ -230,7 +231,7 @@ If the task does not use `args`, the words after `--` are an error.
 
 dale hides nothing: what a program writes appears at once. There are five exceptions:
 
-- With [`value = run …`](/reference/run/#keep-the-output) or [`output`](/reference/output/), the task keeps the standard output. The error output of the program stays on the screen.
+- With [`value = run …`](/reference/run/#keep-the-output) or [`@output`](/reference/output/), the task keeps the standard output. The error output of the program stays on the screen.
 - With [`stdout file`](/reference/stdout-file/), the standard output goes to a file.
 - With [`quiet`](/reference/quiet/), the output appears only if the program fails.
 - With [`check`](/reference/check/), only the output of the last try appears.
@@ -330,7 +331,7 @@ The exit code is the number that `dale` gives back to whoever called it.
 | 2 | The error comes from dale itself, such as a wrong parameter, a missing file, a mistake in the `.dale` file, or a program that is missing before the first step. `dale --check` gives it too. |
 | 130 | A person pressed Ctrl-C. |
 
-A program can also exit with 1 or 2, so the number alone does not say who failed. The error message does. Inside `on exit`, the task reads this number in [`exit_code`](/reference/exit-code/).
+A program can also exit with 1 or 2, so the number alone does not say who failed. The error message does. Inside `on exit`, the task reads this number in [`@exit_code`](/reference/exit-code/).
 
 ## In a pipeline (CI)
 

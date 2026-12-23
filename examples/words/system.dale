@@ -1,14 +1,14 @@
 # Holds the system that the task runs on: macos, linux or windows.
 
-ending = ".exe" if system is windows else ""
+ending = ".exe" if @system is windows else ""
 
 task hello {
-  print "This is ${system}"
+  print "This is ${@system}"
 }
 
 task install-hook {
   file ".git/hooks/pre-push" write "#!/bin/sh\nnpm test\n"
-  if system is not windows {
+  if @system is not windows {
     run chmod +x .git/hooks/pre-push
   }
 }

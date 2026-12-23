@@ -2,10 +2,10 @@
 
 task install-tool {
   help "Downloads the tool to the folder bin"
-  os = "darwin" if system is macos else "${system}"
-  cpu = "x86_64" if system_arch is amd64 else "${system_arch}"
-  libc = "-musl" if system_name is alpine else ""
-  kind = "zip" if system is windows else "tar.gz"
+  os = "darwin" if @system is macos else "${@system}"
+  cpu = "x86_64" if @system_arch is amd64 else "${@system_arch}"
+  libc = "-musl" if @system_name is alpine else ""
+  kind = "zip" if @system is windows else "tar.gz"
   archive = "tool-${os}-${cpu}${libc}.${kind}"
   url = "https://downloads.example/1.4.0/${archive}"
   work = folder temporary

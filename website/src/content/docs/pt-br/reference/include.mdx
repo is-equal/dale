@@ -119,7 +119,7 @@ O arquivo `tasks/lib.dale` guarda a função:
 
 ```dale fragment
 function compose {
-  run docker compose --file compose.test.yaml ${args...}
+  run docker compose --file compose.test.yaml ${@args...}
 }
 ```
 
@@ -140,10 +140,10 @@ $ dale start
 
 tasks/lib.dale:2:3  error: docker failed with exit code 1
 
-    run docker compose --file compose.test.yaml ${args...}
+    run docker compose --file compose.test.yaml ${@args...}
     ^^^^^^^^^^
   Cause: called from start, at tasks.dale:4:3
-         args is ["up", "--detach"]
+         @args is ["up", "--detach"]
 ```
 
 ## Junto com outras palavras

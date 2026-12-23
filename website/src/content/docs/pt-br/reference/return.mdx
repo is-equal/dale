@@ -175,7 +175,7 @@ function image-id {
     on error {
       return ""
     }
-    return output
+    return @output
   }
 }
 
@@ -189,7 +189,7 @@ task show-image {
 - **2** Chama `docker` para achar o ID da imagem.
 - **3** Se este comando falhar:
 - **4** Devolve um texto vazio a quem chamou.
-- **6** Devolve `output` a quem chamou.
+- **6** Devolve `@output` a quem chamou.
 - **10** Define a tarefa `show-image`.
 - **11** Chama `image-id` e guarda o resultado em `id`.
 - **12** Mostra este texto na tela.
@@ -198,7 +198,7 @@ task show-image {
 
 Cada lado do bloco tem o seu `return`, então a função sempre devolve um valor.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`run`](/pt-br/reference/run/), [`on error`](/pt-br/reference/on-error/), [`output`](/pt-br/reference/output/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`run`](/pt-br/reference/run/), [`on error`](/pt-br/reference/on-error/), [`@output`](/pt-br/reference/output/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/).
 
 ## Junto com outras palavras
 

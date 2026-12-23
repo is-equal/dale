@@ -17,7 +17,7 @@ forms:
     }
 rules:
   - 'It goes before the steps. Only lines that keep a value can come above it, such as `version = run …`.'
-  - 'It can be inside an `if` that tests parameters, environment variables, `system`, values from the top of the file and the values above it.'
+  - 'It can be inside an `if` that tests parameters, environment variables, `@system`, values from the top of the file and the values above it.'
   - 'The message can use the same values, but not a `secret`.'
   - 'It does not go inside a `for`, the block of a command or a `function`.'
   - '`y`, `Y` and `yes` continue. Any other answer stops the task, with the exit code 1.'

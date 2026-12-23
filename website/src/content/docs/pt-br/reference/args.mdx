@@ -1,12 +1,12 @@
 ---
-title: "args"
+title: "@args"
 description: "Guarda tudo o que a pessoa escreve depois de `--` no terminal."
 rules:
-  - "Existe sempre, sem `param`. O nome é reservado."
-  - "Se a tarefa não usa `args`, qualquer coisa depois de `--` é um erro."
+  - "Existe sempre, sem `param`. O `@` diz que ele vem da dale."
+  - "Se a tarefa não usa `@args`, qualquer coisa depois de `--` é um erro."
   - "Numa função, é o que vem depois de `--` no `run` que a chamou."
   - "A dale não confere esses valores."
-  - "Uma tarefa chamada por `needs` não recebe o `args` de quem a pediu."
+  - "Uma tarefa chamada por `needs` não recebe o `@args` de quem a pediu."
 aliases: ["$*", "argv", "rest", "varargs", "argumentos extras", "repassar argumentos", "extra arguments", "pass-through"]
 ---
 
@@ -20,7 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task e2e {
-  run npx playwright test ${args...}
+  run npx playwright test ${@args...}
 }
 ```
 
@@ -29,7 +29,7 @@ task e2e {
 
 </LineByLine>
 
-`dale e2e -- --grep login` entrega `--grep login` direto ao programa, sem a dale interpretar. `args` sempre existe e não precisa de `param`. Se ninguém passar nada, a lista fica vazia.
+`dale e2e -- --grep login` entrega `--grep login` direto ao programa, sem a dale interpretar. `@args` sempre existe e não precisa de `param`. Se ninguém passar nada, a lista fica vazia.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -47,11 +47,11 @@ e2e   done   12s
 ```terminal
 $ dale lint -- --fix
 
-error: lint does not use args
+error: lint does not use @args
   Cause: no step of this task reads the words after --
 ```
 
-A tarefa `lint` não usa `${args...}`. A dale avisa, em vez de ignorar o que a pessoa escreveu.
+A tarefa `lint` não usa `${@args...}`. A dale avisa, em vez de ignorar o que a pessoa escreveu.
 
 </Column>
 </Columns>
@@ -89,7 +89,7 @@ Sem os dois traços, a dale acha que `--grep` é para ela.
 ```dale
 task kubectl {
   help "Runs kubectl on the test cluster"
-  run kubectl --context test ${args...}
+  run kubectl --context test ${@args...}
 }
 ```
 
@@ -109,7 +109,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/
 
 ```dale
 function compose {
-  run docker compose --file compose.test.yaml ${args...}
+  run docker compose --file compose.test.yaml ${@args...}
 }
 
 task stop {
@@ -124,7 +124,7 @@ task stop {
 
 </LineByLine>
 
-Numa função, `args` é o que vem depois de `--` no `run` que a chamou, e não no terminal.
+Numa função, `@args` é o que vem depois de `--` no `run` que a chamou, e não no terminal.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`run`](/pt-br/reference/run/), [`${list...}`](/pt-br/reference/list-value/).
 
@@ -134,7 +134,7 @@ O `npm test` guarda as opções para ele mesmo. Para chegar ao programa que o sc
 
 ```dale fragment
 task test {
-  run npm test -- ${args...}
+  run npm test -- ${@args...}
 }
 ```
 
@@ -144,11 +144,11 @@ $ dale test -- --watch
 
 O `--` do terminal é para a dale, e o do arquivo é para o npm.
 
-`args` é uma lista de textos, então também dá para usá-la num [`for`](/pt-br/reference/for/) ou contar os itens com [`list … size`](/pt-br/reference/list-size/).
+`@args` é uma lista de textos, então também dá para usá-la num [`for`](/pt-br/reference/for/) ou contar os itens com [`list … size`](/pt-br/reference/list-size/).
 
 ## Não confunda
 
-`list of` recebe valores com nome, como `--tag=a --tag=b`, e verifica o tipo. `args` recebe tudo, sem verificar. O nome `args` é reservado, como `root`.
+`list of` recebe valores com nome, como `--tag=a --tag=b`, e verifica o tipo. `@args` recebe tudo, sem verificar.
 
 ## Quando não usar
 

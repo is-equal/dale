@@ -1,15 +1,15 @@
 ---
-title: "home"
+title: "@home"
 description: "Holds the full path of your home folder."
 example: "words/home.dale"
 forms:
-  - 'NAME = "${home}/PATH"'
-  - 'folder "${home}/PATH" delete'
+  - 'NAME = "${@home}/PATH"'
+  - 'folder "${@home}/PATH" delete'
 rules:
-  - 'It is ready to use, also at the top of the file. The name is reserved, so `home = …` is an error.'
+  - 'It is ready to use, also at the top of the file. The `@` says that it comes from dale.'
   - 'The path has `/` on macOS, Linux and Windows.'
-  - '`~` means nothing in dale. Write `"${home}/bin"`, and not `"~/bin"`.'
-  - 'A path in it is outside the project, so dale asks before it deletes there. It never deletes `home` itself.'
+  - '`~` means nothing in dale. Write `"${@home}/bin"`, and not `"~/bin"`.'
+  - 'A path in it is outside the project, so dale asks before it deletes there. It never deletes `@home` itself.'
 aliases: ["~", "tilde", "$HOME", "HOME", "USERPROFILE", "homedir", "expanduser", "home directory", "user folder"]
 ---
 
@@ -23,7 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task reset {
-  folder "${home}/.my-app" delete
+  folder "${@home}/.my-app" delete
 }
 ```
 
@@ -32,7 +32,7 @@ task reset {
 
 </LineByLine>
 
-`${home}` is the folder that `~` means in a shell, such as `/home/ana`. The person who runs the task decides which one it is.
+`${@home}` is the folder that `~` means in a shell, such as `/home/ana`. The person who runs the task decides which one it is.
 
 <Columns>
 <Column title="When it works">
@@ -53,8 +53,8 @@ $ dale reset
 
 tasks.dale:2:11  error: this computer has no home folder
 
-    folder "${home}/.my-app" delete
-            ^^^^^^^
+    folder "${@home}/.my-app" delete
+            ^^^^^^^^
   Cause: HOME is empty, and the system does not know the folder of this user
 ```
 
@@ -76,7 +76,7 @@ folder "~/.my-app" delete
 <Column title="This works">
 
 ```dale fragment
-folder "${home}/.my-app" delete
+folder "${@home}/.my-app" delete
 ```
 
 </Column>
@@ -87,7 +87,7 @@ tasks.dale:1:8  error: ~ is not your home folder in dale
 
   folder "~/.my-app" delete
          ^^^^^^^^^^^
-  did you mean: "${home}/.my-app"
+  did you mean: "${@home}/.my-app"
 ```
 
 In an argument of `run` that starts with `~/`, `dale --check` only warns, because a few programs read the `~` themselves.
@@ -99,8 +99,8 @@ In an argument of `run` that starts with `~/`, `dale --check` only warns, becaus
 ```dale
 task install {
   run go build -o dist/my-app .
-  folder "${home}/bin" create
-  run cp dist/my-app ${home}/bin/my-app
+  folder "${@home}/bin" create
+  run cp dist/my-app ${@home}/bin/my-app
 }
 ```
 
@@ -118,7 +118,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`folder 
 <LineByLine>
 
 ```dale
-config = "${home}/.config/my-app/config.toml"
+config = "${@home}/.config/my-app/config.toml"
 
 task start {
   if not file config exists {
@@ -147,12 +147,12 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`not`](/re
 
 ## Easily confused with
 
-[`root`](/reference/root/) is the project folder. `home` is the folder of the person, and is outside the project.
+[`@root`](/reference/root/) is the project folder. `@home` is the folder of the person, and is outside the project.
 
 ## When not to use it
 
 - For a file of the project. Keep it in the project, so the task gives the same result to everyone.
-- For a cache. Each system has its own place for it, and [`system_cache`](/reference/system-cache/) gives you that place.
+- For a cache. Each system has its own place for it, and [`@system_cache`](/reference/system-cache/) gives you that place.
 
 ## The Bash equivalent
 

@@ -1,17 +1,17 @@
 ---
-title: "system_name"
+title: "@system_name"
 description: "Holds the name of the system, such as `ubuntu`, `debian` or `alpine`."
 example: "words/system-name.dale"
 forms:
-  - "if system_name is alpine { … }"
-  - '"packages-${system_name}"'
+  - "if @system_name is alpine { … }"
+  - '"packages-${@system_name}"'
 rules:
   - 'On Linux, it is the `ID` of the file `/etc/os-release`. Without it or `/usr/lib/os-release`, it is `linux`.'
   - 'On the others, it is `macos` or `windows`.'
   - 'The list is open. A name that dale does not know is only a warning of `dale --check`.'
   - 'The names go without quotes, like the choices of a `param`.'
   - 'It exists everywhere, also at the top of the file.'
-  - 'The name is reserved: no parameter or value can use it.'
+  - 'Only dale makes the names with `@`, so no parameter or value can use it.'
 aliases: ["distribution", "distro", "os-release", "lsb_release", "Ubuntu", "Debian", "Alpine", "Fedora", "Arch", "musl"]
 ---
 
@@ -25,9 +25,9 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task add-git {
-  if system_name is alpine {
+  if @system_name is alpine {
     run apk add git
-  } else if system_name is ubuntu or system_name is debian {
+  } else if @system_name is ubuntu or @system_name is debian {
     run apt-get install --yes git
   } else {
     fail "Install git, and run this task again"
@@ -45,7 +45,7 @@ task add-git {
 
 </LineByLine>
 
-Each Linux has its own program to install packages, and [`system`](/reference/system/) says only `linux` for all of them. `system_name` tells them apart. The programs of this example need permission to install, as in a container.
+Each Linux has its own program to install packages, and [`@system`](/reference/system/) says only `linux` for all of them. `@system_name` tells them apart. The programs of this example need permission to install, as in a container.
 
 ## The most common mistake
 
@@ -53,7 +53,7 @@ Each Linux has its own program to install packages, and [`system`](/reference/sy
 <Column title="This does not work">
 
 ```dale fragment
-if system_name is ubunto {
+if @system_name is ubunto {
   run apt-get install --yes git
 }
 ```
@@ -62,7 +62,7 @@ if system_name is ubunto {
 <Column title="This works">
 
 ```dale fragment
-if system_name is ubuntu {
+if @system_name is ubuntu {
   run apt-get install --yes git
 }
 ```
@@ -71,10 +71,10 @@ if system_name is ubuntu {
 </Columns>
 
 ```terminal
-tasks.dale:1:19  warning: dale does not know the system ubunto
+tasks.dale:1:20  warning: dale does not know the system ubunto
 
-  if system_name is ubunto {
-                    ^^^^^^
+  if @system_name is ubunto {
+                     ^^^^^^
   Cause: the closest name is ubuntu
 ```
 
@@ -90,14 +90,14 @@ It is a warning, and not an error, because new systems appear and dale cannot kn
 | `arch`, `opensuse-leap`, `opensuse-tumbleweed`, `nixos` | Arch, the two openSUSE systems and NixOS |
 | `macos`, `windows` | macOS and Windows |
 
-To see the name of your computer, use `print system_name`. A 64-bit Raspberry Pi OS says `debian`, and not `raspbian`.
+To see the name of your computer, use `print @system_name`. A 64-bit Raspberry Pi OS says `debian`, and not `raspbian`.
 
-dale does not group the systems by family. Linux Mint comes from Ubuntu, but `system_name is ubuntu` is a no there. Write each name that you want, with `or`.
+dale does not group the systems by family. Linux Mint comes from Ubuntu, but `@system_name is ubuntu` is a no there. Write each name that you want, with `or`.
 
 ## Easily confused with
 
-- [`system`](/reference/system/) has only three values. Use it for a step that is the same on every Linux.
-- [`system_version`](/reference/system-version/) has the number: `24.04`.
+- [`@system`](/reference/system/) has only three values. Use it for a step that is the same on every Linux.
+- [`@system_version`](/reference/system-version/) has the number: `24.04`.
 
 ## When not to use it
 

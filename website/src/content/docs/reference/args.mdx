@@ -1,15 +1,15 @@
 ---
-title: "args"
+title: "@args"
 description: "Holds everything the person types after `--` in the terminal."
 example: "words/args.dale"
 forms:
-  - "run COMMAND ${args...}"
+  - "run COMMAND ${@args...}"
 rules:
-  - "It always exists, without a `param`. The name is reserved."
-  - "If the task does not use `args`, anything after `--` is an error."
+  - "It always exists, without a `param`. The `@` says that it comes from dale."
+  - "If the task does not use `@args`, anything after `--` is an error."
   - "In a function, it holds what comes after `--` in the `run` that called it."
   - "dale does not check these values."
-  - "A task called by `needs` does not get the `args` of the task that asked for it."
+  - "A task called by `needs` does not get the `@args` of the task that asked for it."
 aliases: ["$*", "argv", "rest", "varargs", "extra arguments", "pass-through", "forward arguments"]
 ---
 
@@ -23,7 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task e2e {
-  run npx playwright test ${args...}
+  run npx playwright test ${@args...}
 }
 ```
 
@@ -32,7 +32,7 @@ task e2e {
 
 </LineByLine>
 
-`dale e2e -- --grep login` passes `--grep login` straight to the program, and dale does not interpret it. `args` always exists and needs no `param`. If nobody passes anything, the list is empty.
+`dale e2e -- --grep login` passes `--grep login` straight to the program, and dale does not interpret it. `@args` always exists and needs no `param`. If nobody passes anything, the list is empty.
 
 <Columns>
 <Column title="When it works">
@@ -50,11 +50,11 @@ e2e   done   12s
 ```terminal
 $ dale lint -- --fix
 
-error: lint does not use args
+error: lint does not use @args
   Cause: no step of this task reads the words after --
 ```
 
-The task `lint` does not use `${args...}`. dale says so, instead of ignoring what the person typed.
+The task `lint` does not use `${@args...}`. dale says so, instead of ignoring what the person typed.
 
 </Column>
 </Columns>
@@ -92,7 +92,7 @@ Without the two dashes, dale thinks `--grep` is meant for it.
 ```dale
 task kubectl {
   help "Runs kubectl on the test cluster"
-  run kubectl --context test ${args...}
+  run kubectl --context test ${@args...}
 }
 ```
 
@@ -112,7 +112,7 @@ In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`]
 
 ```dale
 function compose {
-  run docker compose --file compose.test.yaml ${args...}
+  run docker compose --file compose.test.yaml ${@args...}
 }
 
 task stop {
@@ -127,7 +127,7 @@ task stop {
 
 </LineByLine>
 
-In a function, `args` is what comes after `--` in the `run` that called it, not in the terminal.
+In a function, `@args` is what comes after `--` in the `run` that called it, not in the terminal.
 
 In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
 
@@ -137,7 +137,7 @@ In this example: [`task`](/reference/task/), [`function`](/reference/function/),
 
 ```dale fragment
 task test {
-  run npm test -- ${args...}
+  run npm test -- ${@args...}
 }
 ```
 
@@ -147,11 +147,11 @@ $ dale test -- --watch
 
 The `--` in the terminal is for dale, and the one in the file is for npm.
 
-`args` is a list of text, so you can also use it in a [`for`](/reference/for/) or count it with [`list … size`](/reference/list-size/).
+`@args` is a list of text, so you can also use it in a [`for`](/reference/for/) or count it with [`list … size`](/reference/list-size/).
 
 ## Easily confused with
 
-`list of` receives named values, like `--tag=a --tag=b`, and checks the type. `args` receives everything, unchecked. The name `args` is reserved, like `root`.
+`list of` receives named values, like `--tag=a --tag=b`, and checks the type. `@args` receives everything, unchecked.
 
 ## When not to use it
 

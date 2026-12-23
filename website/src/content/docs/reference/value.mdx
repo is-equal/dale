@@ -8,6 +8,7 @@ forms:
 rules:
   - "The braces are required. Only a name goes inside them."
   - "The program gets the value as one argument, even with spaces."
+  - "A name with `@`, such as `${@root}`, comes from dale. Without `${ }`, an `@` in a command is common text, as in `npm install @scope/pkg`."
   - "For a list, use `${list...}`. `${list}` is an error."
   - "In `if`, in `for` and after `=`, write the name alone."
   - 'To write `${name}` as it is, put a `\` in front: `"\${name}"`. Braces such as `{{.Id}}` are not part of dale, and stay as they are.'

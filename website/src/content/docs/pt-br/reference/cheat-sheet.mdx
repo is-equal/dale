@@ -94,6 +94,7 @@ task publish {
 | `"""text"""` | Texto de várias linhas, ou com muitas aspas dentro. |
 | `/pattern/` | Um padrão, ou regex, depois de `extract`, `find`, `matches` e `replace`. As letras `g`, `i`, `m` e `s` vão depois dele, como em `/error/i`. |
 | `${name}` | Um valor, num comando, num texto ou num padrão. `\${name}` fica como está. |
+| `@root`, `@args` | [Um valor que vem da dale](/pt-br/built-in-values/). Num texto ou num comando: `${@root}`. |
 | `${list...}` | Cada item de uma lista como um argumento separado. |
 | `["a", "b"]` | Uma lista. `[]` é uma lista vazia. |
 | `{ }` | Um bloco de passos, ou os detalhes de um comando. |
@@ -106,7 +107,7 @@ task publish {
 | `nil` | Um valor que falta, depois de um `else nil`. Pergunte com `is nil` antes de usar. |
 | `# comment` | A dale ignora, do `#` até o fim da linha. |
 | `\` | No fim da linha, continua o comando na linha de baixo. |
-| `--` | O que vem depois vai para `args`. |
+| `--` | O que vem depois vai para `@args`. |
 
 Num comando, `|`, `>`, `&&` e um `*` sem aspas [não existem](/pt-br/reference/rules/#os-sinais-do-shell-que-não-existem).
 

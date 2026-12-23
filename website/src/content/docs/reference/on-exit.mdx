@@ -11,7 +11,7 @@ rules:
   - 'It covers only the steps below it, so put it before them.'
   - 'At least one step has to come after it.'
   - 'It does not change the result of the task. The exception: if everything went well and the cleanup fails, the task fails, with the exit code of the cleanup.'
-  - 'Inside it, `exit_code` says how the task ended.'
+  - 'Inside it, `@exit_code` says how the task ended.'
   - 'It does not run if the task stops before getting to it, or after a `kill -9` of dale or a power cut.'
   - "With several, the last one runs first. If one step fails, the others still run."
 aliases: ["trap", "finally", "defer", "atexit", "teardown", "cleanup", "ensure", "always run"]
@@ -114,14 +114,14 @@ tasks.dale:3:1  error: no step comes after on exit
 ```dale
 task deploy {
   on exit {
-    if exit_code is 0 {
+    if @exit_code is 0 {
       print "The site is live"
     }
-    if exit_code is 130 {
+    if @exit_code is 130 {
       print "Stopped by Ctrl-C"
     }
-    if exit_code is not 0 and exit_code is not 130 {
-      print "Failed with code ${exit_code}"
+    if @exit_code is not 0 and @exit_code is not 130 {
+      print "Failed with code ${@exit_code}"
     }
   }
   run ./deploy.sh
@@ -140,9 +140,9 @@ task deploy {
 
 </LineByLine>
 
-Inside `on exit`, the value `exit_code` says how the task ended: 0 is success, 130 is Ctrl-C, and any other number is a failure. The same number means different things in each program: in grep, 1 means that it found nothing; in npm test, it means a failed test. Compare only with a number from the program's documentation. The block does not change the result: the task exits with the code it already had. There is one exception: if everything went well and the cleanup fails, the task fails with the code of the cleanup.
+Inside `on exit`, the value `@exit_code` says how the task ended: 0 is success, 130 is Ctrl-C, and any other number is a failure. The same number means different things in each program: in grep, 1 means that it found nothing; in npm test, it means a failed test. Compare only with a number from the program's documentation. The block does not change the result: the task exits with the code it already had. There is one exception: if everything went well and the cleanup fails, the task fails with the code of the cleanup.
 
-In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`and, or`](/reference/and-or/), [`exit_code`](/reference/exit-code/).
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`and, or`](/reference/and-or/), [`@exit_code`](/reference/exit-code/).
 
 ## Together with other words
 

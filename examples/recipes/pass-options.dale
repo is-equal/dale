@@ -2,5 +2,5 @@
 
 task e2e {
   help "Runs the browser tests"
-  in "web" run npx playwright test ${args...}
+  in "web" run npx playwright test ${@args...}
 }

@@ -1,8 +1,8 @@
 ---
-title: "output"
+title: "@output"
 description: "Guarda la salida de un comando, dentro del bloque de ese comando."
 rules:
-  - "Solo existe dentro del bloque del comando, también en `on error`. El nombre está reservado."
+  - "Solo existe dentro del bloque del comando, también en `on error`. El `@` dice que viene de dale."
   - '`on error` va antes de los otros pasos. Solo se ejecutan si el comando salió bien.'
   - "Guarda solo la salida estándar, sin el último salto de línea. Esa salida entonces no aparece en la pantalla. La salida de error sí aparece."
   - "Sin `on error`, un comando que falla detiene la tarea."
@@ -23,7 +23,7 @@ task version {
     on error {
       fail "There is no tag yet"
     }
-    print "Version ${output}"
+    print "Version ${@output}"
   }
 }
 ```
@@ -36,7 +36,7 @@ task version {
 
 </LineByLine>
 
-El bloque se ocupa de los dos casos. Si git falla, se ejecuta `on error`. Si sale bien, se ejecuta el resto del bloque, y `output` es el texto que escribió git.
+El bloque se ocupa de los dos casos. Si git falla, se ejecuta `on error`. Si sale bien, se ejecuta el resto del bloque, y `@output` es el texto que escribió git.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -59,7 +59,7 @@ tasks.dale:4:7  error: There is no tag yet
   Cause: git failed with exit code 128
 ```
 
-La primera línea es la salida de error de git, que `output` no guarda. Después viene el mensaje del autor de la tarea.
+La primera línea es la salida de error de git, que `@output` no guarda. Después viene el mensaje del autor de la tarea.
 
 </Column>
 </Columns>
@@ -71,7 +71,7 @@ La primera línea es la salida de error de git, que `output` no guarda. Después
 
 ```dale fragment
 run git describe --tags
-print output
+print @output
 ```
 
 </Column>
@@ -86,14 +86,14 @@ print version
 </Columns>
 
 ```terminal
-tasks.dale:2:7  error: output exists only inside the { } of a command
+tasks.dale:2:7  error: @output exists only inside the { } of a command
 
-  print output
-        ^^^^^^
+  print @output
+        ^^^^^^^
   Cause: outside the block, there is no command to take it from
 ```
 
-`output` solo existe dentro de las llaves del comando. Para usar la salida fuera de ahí, ponle un nombre. El nombre `output` está reservado.
+`@output` solo existe dentro de las llaves del comando. Para usar la salida fuera de ahí, ponle un nombre. El nombre puede ser `output`, como en `output = run git describe --tags`, porque solo el que tiene `@` viene de dale.
 
 ## En el uso diario
 
@@ -102,8 +102,8 @@ tasks.dale:2:7  error: output exists only inside the { } of a command
 ```dale
 task publish {
   run git describe --tags {
-    run docker tag my-app registry.example/my-app:${output}
-    run docker push registry.example/my-app:${output}
+    run docker tag my-app registry.example/my-app:${@output}
+    run docker push registry.example/my-app:${@output}
   }
 }
 ```
@@ -115,7 +115,7 @@ task publish {
 
 </LineByLine>
 
-Los dos comandos del bloque usan la salida de git. Cuando el bloque usa `output`, la salida no aparece en la pantalla.
+Los dos comandos del bloque usan la salida de git. Cuando el bloque usa `@output`, la salida no aparece en la pantalla.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
@@ -127,7 +127,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 task audit {
   run npm audit --json {
     on error {
-      file "audit.json" write output
+      file "audit.json" write @output
       fail "There are problems: read audit.json"
     }
   }
@@ -137,12 +137,12 @@ task audit {
 - **1** Define la tarea `audit`.
 - **2** Llama a `npm` para buscar problemas de seguridad conocidos en los paquetes.
 - **3** Si este comando falla, hace esto:
-- **4** Escribe `output` en el archivo `"audit.json"`.
+- **4** Escribe `@output` en el archivo `"audit.json"`.
 - **5** Detiene la tarea con error y muestra este mensaje.
 
 </LineByLine>
 
-En `on error`, `output` es lo que el programa escribió antes de fallar. Aquí, npm escribe el informe y después falla:
+En `on error`, `@output` es lo que el programa escribió antes de fallar. Aquí, npm escribe el informe y después falla:
 
 ```terminal
 $ dale audit
@@ -160,10 +160,10 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`o
 ```dale
 task changes {
   run git status --porcelain {
-    if output is "" {
+    if @output is "" {
       print "Nothing to commit"
     } else {
-      print output
+      print @output
     }
   }
 }
@@ -171,22 +171,22 @@ task changes {
 
 - **1** Define la tarea `changes`.
 - **2** Llama a `git` para listar los cambios todavía sin commit.
-- **3** Si `output` está vacío:
+- **3** Si `@output` está vacío:
 - **4** Muestra este texto en la pantalla.
 - **5** Si no:
-- **6** Muestra `output` en la pantalla.
+- **6** Muestra `@output` en la pantalla.
 
 </LineByLine>
 
 La salida puede estar vacía. Aquí, vacía quiere decir que no hay cambios.
 
-Si el programa escribe JSON, lee un campo con [`json output get "name"`](/es/reference/json-get/).
+Si el programa escribe JSON, lee un campo con [`json @output get "name"`](/es/reference/json-get/).
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`else`](/es/reference/else/), [`is, is not`](/es/reference/is/).
 
 ## No confundas
 
-Con [un nombre y `=` antes de `run`](/es/reference/run/#guardar-la-salida), la salida vale para toda la tarea, y el comando no acepta `on error` ni pasos. `output` vale solo dentro del bloque.
+Con [un nombre y `=` antes de `run`](/es/reference/run/#guardar-la-salida), la salida vale para toda la tarea, y el comando no acepta `on error` ni pasos. `@output` vale solo dentro del bloque.
 
 ## Cuándo no usarla
 

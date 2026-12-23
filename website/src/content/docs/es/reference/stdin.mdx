@@ -167,15 +167,15 @@ run curl --fail --json @- https://api.example.com/pulls {
   on error {
     fail "The API refused the pull request"
   }
-  print output
+  print @output
 }
 ```
 
-`stdin` y [`output`](/es/reference/output/) van en el mismo bloque: el primero es lo que curl lee, y el otro es lo que responde. Para armar un `body` como este, mira [`json { }`](/es/reference/json-new/).
+`stdin` y [`@output`](/es/reference/output/) van en el mismo bloque: el primero es lo que curl lee, y el otro es lo que responde. Para armar un `body` como este, mira [`json { }`](/es/reference/json-new/).
 
 ## No confundas
 
-[`output`](/es/reference/output/) es lo que el programa escribe. `stdin` es lo que lee. Para enviar lo que escribe a un archivo, usa [`stdout file`](/es/reference/stdout-file/).
+[`@output`](/es/reference/output/) es lo que el programa escribe. `stdin` es lo que lee. Para enviar lo que escribe a un archivo, usa [`stdout file`](/es/reference/stdout-file/).
 
 ## Cuándo no usarla
 

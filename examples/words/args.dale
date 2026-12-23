@@ -1,16 +1,16 @@
 # Holds everything the person types after -- in the terminal.
 
 task e2e {
-  run npx playwright test ${args...}
+  run npx playwright test ${@args...}
 }
 
 task kubectl {
   help "Runs kubectl on the test cluster"
-  run kubectl --context test ${args...}
+  run kubectl --context test ${@args...}
 }
 
 function compose {
-  run docker compose --file compose.test.yaml ${args...}
+  run docker compose --file compose.test.yaml ${@args...}
 }
 
 task stop {

@@ -133,7 +133,7 @@ task open {
 
 </LineByLine>
 
-`on error` se ejecuta una sola vez, cuando se acaba el tiempo, y no en cada intento. Dentro de él, `exit_code` es el código de salida del último intento. Sin `fail` en él, la tarea sigue. Sin `on error`, la tarea se detiene cuando se acaba el tiempo, y [el código de salida de dale](/es/reference/command/#códigos-de-salida) es 1. Si un intento sigue en marcha en ese momento, dale lo termina.
+`on error` se ejecuta una sola vez, cuando se acaba el tiempo, y no en cada intento. Dentro de él, `@exit_code` es el código de salida del último intento. Sin `fail` en él, la tarea sigue. Sin `on error`, la tarea se detiene cuando se acaba el tiempo, y [el código de salida de dale](/es/reference/command/#códigos-de-salida) es 1. Si un intento sigue en marcha en ese momento, dale lo termina.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`fail`](/es/reference/fail/), [`on error`](/es/reference/on-error/).
 

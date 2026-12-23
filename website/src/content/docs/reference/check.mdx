@@ -141,7 +141,7 @@ task open {
 
 </LineByLine>
 
-`on error` runs only once, when the time runs out, and not after each try. Inside it, `exit_code` is the exit code of the last try. Without `fail` in it, the task goes on. Without `on error`, the task stops when the time runs out, and [the exit code of dale](/reference/command/#exit-codes) is 1. If a try is still running at that moment, dale ends it.
+`on error` runs only once, when the time runs out, and not after each try. Inside it, `@exit_code` is the exit code of the last try. Without `fail` in it, the task goes on. Without `on error`, the task stops when the time runs out, and [the exit code of dale](/reference/command/#exit-codes) is 1. If a try is still running at that moment, dale ends it.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/).
 

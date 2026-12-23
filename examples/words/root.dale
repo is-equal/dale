@@ -1,20 +1,20 @@
 # Holds the full path of the main folder of the project.
 
 task logo {
-  in "web" run cp ${root}/logo.svg public/
+  in "web" run cp ${@root}/logo.svg public/
 }
 
 task sdk {
-  in "tools" run ./generate --out ${root}/web/sdk
+  in "tools" run ./generate --out ${@root}/web/sdk
 }
 
 task load-test {
   run docker run --rm \
-    --volume ${root}/tests/load:/scripts \
+    --volume ${@root}/tests/load:/scripts \
     grafana/k6 run /scripts/cart.js
 }
 
 task test {
-  env CONFIG = "${root}/config/test.toml"
+  env CONFIG = "${@root}/config/test.toml"
   in "api" run go test ./...
 }

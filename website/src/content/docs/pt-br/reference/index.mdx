@@ -32,13 +32,13 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [`semver`](/pt-br/reference/version/): Para comparar versões, dê ao valor o tipo `version`.
 - [`sort -V`](/pt-br/reference/version-latest/): Para achar a maior versão de uma lista, use `version … latest`.
 - [`-lt`, `-gt`, `-le`, `-ge`](/pt-br/reference/compare/): Para comparar dois números, use `<`, `>`, `<=` e `>=`.
-- [sistema operacional, `uname`, `platform`](/pt-br/reference/system/): Para saber qual é o sistema, use `system`. Para o processador, use `system_arch`.
+- [sistema operacional, `uname`, `platform`](/pt-br/reference/system/): Para saber qual é o sistema, use `@system`. Para o processador, use `@system_arch`.
 - [`sha256sum`, `checksum`](/pt-br/reference/file-sha256/): Para conferir um download, use `file … sha256`.
 - [`>`, `>>`](/pt-br/reference/file-write/): Para gravar um arquivo, use `file … write`. Para acrescentar no fim, use `file … append`. Para gravar a saída de um programa, use [`stdout file`](/pt-br/reference/stdout-file/).
 - [ignorar erro, `ignore error`, `|| true`, `continue-on-error`](/pt-br/reference/on-error/): Para seguir depois de uma falha, ponha no comando um `on error` sem `fail`.
 - [`set -e`](/pt-br/reference/rules/): Já vem ligado. O primeiro erro interrompe a tarefa.
 - [`exit 1`, `throw`](/pt-br/reference/fail/): Para interromper a tarefa com uma mensagem, use `fail`.
-- [`try`, `catch`, `except`, `$?`](/pt-br/reference/on-error/): Para tratar uma falha, ponha um `on error` no bloco do comando. Ali, o `exit_code` diz como ele falhou.
+- [`try`, `catch`, `except`, `$?`](/pt-br/reference/on-error/): Para tratar uma falha, ponha um `on error` no bloco do comando. Ali, o `@exit_code` diz como ele falhou.
 - [`continue`, `next`](/pt-br/reference/skip/): Para ir ao próximo item de um `for`, use `skip`.
 - [trava, `flock`, `mutex`](/pt-br/reference/lock/): Para duas tarefas não rodarem ao mesmo tempo, dê a elas o mesmo `lock`.
 - [ao mesmo tempo, `make -j`, `concurrency`, `max parallel`](/pt-br/reference/needs-parallel/): Para rodar tarefas ao mesmo tempo, use `needs parallel`. A dale decide quantas.

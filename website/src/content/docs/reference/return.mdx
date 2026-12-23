@@ -179,7 +179,7 @@ function image-id {
     on error {
       return ""
     }
-    return output
+    return @output
   }
 }
 
@@ -193,7 +193,7 @@ task show-image {
 - **2** Calls `docker` to find the ID of the image.
 - **3** If this command fails:
 - **4** Gives an empty text back to the caller.
-- **6** Gives `output` back to the caller.
+- **6** Gives `@output` back to the caller.
 - **10** Defines the task `show-image`.
 - **11** Calls `image-id` and keeps the result in `id`.
 - **12** Shows this text on the screen.
@@ -202,7 +202,7 @@ task show-image {
 
 Each side of the block has its own `return`, so the function always gives a value back.
 
-In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`run`](/reference/run/), [`on error`](/reference/on-error/), [`output`](/reference/output/), [`print`](/reference/print/), [`=`](/reference/equals/).
+In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`run`](/reference/run/), [`on error`](/reference/on-error/), [`@output`](/reference/output/), [`print`](/reference/print/), [`=`](/reference/equals/).
 
 ## Together with other words
 

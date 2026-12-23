@@ -1,35 +1,40 @@
 ---
 title: "Built-in values"
-description: "dale already gives you these eleven values. Their names are reserved: creating another value with the same name is an error."
-aliases: ["reserved names", "built-in variables", "predefined variables"]
+description: "What begins with `@` comes from dale. A name without `@` is always yours."
+aliases: ["@", "at sign", "reserved names", "root", "args", "output", "exit_code", "built-in variables", "predefined variables"]
 ---
 
-- [`root`](/reference/root/): The path of the project's main folder. It exists everywhere.
-- [`home`](/reference/home/): The path of your home folder. It exists everywhere.
-- [`system_temp`](/reference/system-temp/): The path of the temporary folder of the computer. It exists everywhere.
-- [`system_cache`](/reference/system-cache/): The path of the folder where programs keep their cache. It exists everywhere.
-- [`system`](/reference/system/): The system that the task runs on: `macos`, `linux` or `windows`. It exists everywhere.
-- [`system_arch`](/reference/system-arch/): The type of processor, such as `amd64` or `arm64`. It exists everywhere.
-- [`system_name`](/reference/system-name/): The name of the system, such as `ubuntu` or `alpine`. It exists everywhere.
-- [`system_version`](/reference/system-version/): The version of the system, such as `24.04`. It exists everywhere.
-- [`args`](/reference/args/): What the person types after `--`. It exists in a task or a function.
-- [`output`](/reference/output/): The standard output of a command. It exists only in the block of that command.
-- [`exit_code`](/reference/exit-code/): The exit code of the task, in `on exit`, or of the command that failed, in `on error`.
+What begins with `@` comes from dale. You only use it, and no parameter or value of yours can have a name with `@`.
 
-Use the name, without creating it:
+- [`@root`](/reference/root/): The path of the project's main folder. It exists everywhere.
+- [`@home`](/reference/home/): The path of your home folder. It exists everywhere.
+- [`@system_temp`](/reference/system-temp/): The path of the temporary folder of the computer. It exists everywhere.
+- [`@system_cache`](/reference/system-cache/): The path of the folder where programs keep their cache. It exists everywhere.
+- [`@system`](/reference/system/): The system that the task runs on: `macos`, `linux` or `windows`. It exists everywhere.
+- [`@system_arch`](/reference/system-arch/): The type of processor, such as `amd64` or `arm64`. It exists everywhere.
+- [`@system_name`](/reference/system-name/): The name of the system, such as `ubuntu` or `alpine`. It exists everywhere.
+- [`@system_version`](/reference/system-version/): The version of the system, such as `24.04`. It exists everywhere.
+- [`@args`](/reference/args/): What the person types after `--`. It exists in a task or a function.
+- [`@output`](/reference/output/): The standard output of a command. It exists only in the block of that command.
+- [`@exit_code`](/reference/exit-code/): The exit code of the task, in `on exit`, or of the command that failed, in `on error`.
+
+In a text or a command, the name goes inside `${ }`. In the other places, it goes alone, as in `if @system is macos {`:
 
 ```dale fragment
-print "This is ${system} on ${system_arch}"
+print "This is ${@system} on ${@system_arch}"
 ```
 
-This is what happens if you create one with the same name:
+The `@` has two reasons. A person who reads the file knows, without colors, what comes from dale. And a new value of a later version never takes a name of your file, so `root = "x"` is right.
+
+In a word of a command, an `@` without `${ }` is common text, as in `npm install @scope/pkg` and `user@host`.
+
+This is what happens if you try to create one:
 
 ```terminal
-tasks.dale:2:3  error: system already has a value
+tasks.dale:2:3  error: @system cannot be the name of a value
 
-  system = "linux"
-  ^^^^^^
-  Cause: dale gives system the name of the system
+  @system = "linux"
+  ^^^^^^^
+  Cause: dale gives @system the system of the computer
+  did you mean: system
 ```
-
-Choose another name, such as `target_system`.

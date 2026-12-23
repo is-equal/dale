@@ -13,7 +13,7 @@ Você precisa de: `docker` com o Compose.
 
 ```dale
 function compose {
-  run docker compose --project-name my-test --file compose.test.yaml ${args...}
+  run docker compose --project-name my-test --file compose.test.yaml ${@args...}
 }
 
 task start {
@@ -34,7 +34,7 @@ task stop {
 
 </LineByLine>
 
-Palavras usadas: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`args`](/pt-br/reference/args/), [`run`](/pt-br/reference/run/), [`${list...}`](/pt-br/reference/list-value/).
+Palavras usadas: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`@args`](/pt-br/reference/args/), [`run`](/pt-br/reference/run/), [`${list...}`](/pt-br/reference/list-value/).
 
 O nome do projeto fica num lugar só. Como o teste tem um nome próprio, `down --volumes` não mexe nos contêineres nem nos dados que você usa para desenvolver.
 
@@ -57,13 +57,13 @@ $ dale start
 
 tasks.dale:2:3  error: docker failed with exit code 1
 
-    run docker compose --project-name my-test --file compose.test.yaml ${args...}
+    run docker compose --project-name my-test --file compose.test.yaml ${@args...}
     ^^^^^^^^^^
   Cause: called from start, at tasks.dale:6:3
-         args is ["up", "--detach"]
+         @args is ["up", "--detach"]
 ```
 
-O erro aponta o comando dentro de `compose`. `Cause:` diz qual linha chamou a função e o que há em `args`. A saída do programa diz o motivo da falha.
+O erro aponta o comando dentro de `compose`. `Cause:` diz qual linha chamou a função e o que há em `@args`. A saída do programa diz o motivo da falha.
 
 </Column>
 </Columns>

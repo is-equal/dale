@@ -7,7 +7,7 @@ rules:
   - 'Si el archivo existe, el nuevo ocupa su lugar. Si el programa falla, el archivo anterior queda como estaba.'
   - 'La salida de error del programa sigue en la pantalla.'
   - 'La ruta parte de la carpeta del proyecto, y la carpeta de destino tiene que existir.'
-  - 'No se combina con `NAME =`, `output` ni `quiet`, y no va en `check`, en `spawn` ni en el `run` de una función.'
+  - 'No se combina con `NAME =`, `@output` ni `quiet`, y no va en `check`, en `spawn` ni en el `run` de una función.'
 aliases: [">", "redirigir", "guardar salida", "salida a archivo", "redirect", "tee", "pg_dump", "binario"]
 ---
 
@@ -155,7 +155,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`now`](/es/reference/now/), [`f
 
 ## No confundas
 
-[`stdin file`](/es/reference/stdin/#un-archivo) es lo contrario: el programa lee el archivo. [`output`](/es/reference/output/) guarda en un valor lo que escribe el programa.
+[`stdin file`](/es/reference/stdin/#un-archivo) es lo contrario: el programa lee el archivo. [`@output`](/es/reference/output/) guarda en un valor lo que escribe el programa.
 
 ## Cuándo no usarla
 

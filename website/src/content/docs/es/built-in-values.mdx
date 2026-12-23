@@ -1,35 +1,40 @@
 ---
 title: "Valores predefinidos"
-description: "dale tiene once valores con nombre reservado: crear un valor con el mismo nombre es un error."
-aliases: ["nombres reservados", "variables integradas", "variables predefinidas"]
+description: "Lo que empieza con `@` viene de dale. Un nombre sin `@` siempre es tuyo."
+aliases: ["@", "arroba", "nombres reservados", "root", "args", "output", "exit_code", "variables integradas", "variables predefinidas"]
 ---
 
-- [`root`](/es/reference/root/): La ruta de la carpeta del proyecto. Existe en todos lados.
-- [`home`](/es/reference/home/): La ruta de tu carpeta personal. Existe en todos lados.
-- [`system_temp`](/es/reference/system-temp/): La ruta de la carpeta temporal de la computadora. Existe en todos lados.
-- [`system_cache`](/es/reference/system-cache/): La ruta de la carpeta donde los programas guardan su caché. Existe en todos lados.
-- [`system`](/es/reference/system/): El sistema en el que se ejecuta la tarea: `macos`, `linux` o `windows`. Existe en todos lados.
-- [`system_arch`](/es/reference/system-arch/): El tipo de procesador, como `amd64` o `arm64`. Existe en todos lados.
-- [`system_name`](/es/reference/system-name/): El nombre del sistema, como `ubuntu` o `alpine`. Existe en todos lados.
-- [`system_version`](/es/reference/system-version/): La versión del sistema, como `24.04`. Existe en todos lados.
-- [`args`](/es/reference/args/): Lo que la persona escribe después de `--`. Existe en una tarea o función.
-- [`output`](/es/reference/output/): La salida estándar de un comando. Solo existe en el bloque de ese comando.
-- [`exit_code`](/es/reference/exit-code/): El código de salida de la tarea, en `on exit`, o del comando que falló, en `on error`.
+Lo que empieza con `@` viene de dale. Tú solo lo usas, y ningún parámetro o valor tuyo puede tener un nombre con `@`.
 
-Usa el nombre, sin crearlo:
+- [`@root`](/es/reference/root/): La ruta de la carpeta del proyecto. Existe en todos lados.
+- [`@home`](/es/reference/home/): La ruta de tu carpeta personal. Existe en todos lados.
+- [`@system_temp`](/es/reference/system-temp/): La ruta de la carpeta temporal de la computadora. Existe en todos lados.
+- [`@system_cache`](/es/reference/system-cache/): La ruta de la carpeta donde los programas guardan su caché. Existe en todos lados.
+- [`@system`](/es/reference/system/): El sistema en el que se ejecuta la tarea: `macos`, `linux` o `windows`. Existe en todos lados.
+- [`@system_arch`](/es/reference/system-arch/): El tipo de procesador, como `amd64` o `arm64`. Existe en todos lados.
+- [`@system_name`](/es/reference/system-name/): El nombre del sistema, como `ubuntu` o `alpine`. Existe en todos lados.
+- [`@system_version`](/es/reference/system-version/): La versión del sistema, como `24.04`. Existe en todos lados.
+- [`@args`](/es/reference/args/): Lo que la persona escribe después de `--`. Existe en una tarea o función.
+- [`@output`](/es/reference/output/): La salida estándar de un comando. Solo existe en el bloque de ese comando.
+- [`@exit_code`](/es/reference/exit-code/): El código de salida de la tarea, en `on exit`, o del comando que falló, en `on error`.
+
+En un texto o un comando, el nombre va dentro de `${ }`. En los otros lugares va solo, como en `if @system is macos {`:
 
 ```dale fragment
-print "This is ${system} on ${system_arch}"
+print "This is ${@system} on ${@system_arch}"
 ```
 
-Esto es lo que pasa si creas un valor con el mismo nombre:
+El `@` tiene dos razones. Quien lee el archivo sabe, sin colores, qué viene de dale. Y un valor nuevo de una versión futura nunca toma un nombre de tu archivo, así que `root = "x"` está bien.
+
+En una palabra de un comando, un `@` sin `${ }` es texto común, como en `npm install @scope/pkg` y `user@host`.
+
+Esto es lo que pasa si intentas crear uno:
 
 ```terminal
-tasks.dale:2:3  error: system already has a value
+tasks.dale:2:3  error: @system cannot be the name of a value
 
-  system = "linux"
-  ^^^^^^
-  Cause: dale gives system the name of the system
+  @system = "linux"
+  ^^^^^^^
+  Cause: dale gives @system the system of the computer
+  did you mean: system
 ```
-
-Elige otro nombre, como `target_system`.

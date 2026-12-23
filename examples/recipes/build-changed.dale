@@ -5,7 +5,7 @@ task build-changed {
   param since: text = "HEAD~1"
   for service in ["api", "web"] {
     run git diff --name-only ${since} -- services/${service} {
-      if output is not "" {
+      if @output is not "" {
         run docker build --tag ${service} services/${service}
       }
     }

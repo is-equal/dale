@@ -5,7 +5,7 @@ rules:
   - 'Só cobre os passos abaixo dele, então ponha-o antes deles.'
   - 'Pelo menos um passo precisa vir depois dele.'
   - 'Não muda o resultado da tarefa. A exceção: se tudo deu certo e a limpeza falha, a tarefa falha, com o código de saída da limpeza.'
-  - 'Dentro dele, `exit_code` diz como a tarefa terminou.'
+  - 'Dentro dele, `@exit_code` diz como a tarefa terminou.'
   - 'Não roda se a tarefa parar antes de chegar nele, nem depois de um `kill -9` na dale ou de uma queda de energia.'
   - "Com vários, o último roda primeiro. Se um passo falha, os outros ainda rodam."
 aliases: ["ao sair", "limpar no fim", "trap", "finally", "defer", "cleanup", "teardown", "atexit"]
@@ -108,14 +108,14 @@ tasks.dale:3:1  error: no step comes after on exit
 ```dale
 task deploy {
   on exit {
-    if exit_code is 0 {
+    if @exit_code is 0 {
       print "The site is live"
     }
-    if exit_code is 130 {
+    if @exit_code is 130 {
       print "Stopped by Ctrl-C"
     }
-    if exit_code is not 0 and exit_code is not 130 {
-      print "Failed with code ${exit_code}"
+    if @exit_code is not 0 and @exit_code is not 130 {
+      print "Failed with code ${@exit_code}"
     }
   }
   run ./deploy.sh
@@ -134,9 +134,9 @@ task deploy {
 
 </LineByLine>
 
-Dentro de `on exit`, o valor `exit_code` diz como a tarefa terminou: 0 é sucesso, 130 é Ctrl-C, e o resto é falha. O mesmo número quer dizer coisas diferentes em cada programa: no grep, 1 quer dizer que nada foi encontrado; no `npm test`, quer dizer que um teste falhou. Só compare com um número que está na documentação do programa. O bloco não muda o resultado: a tarefa termina com o código que já tinha. Só há uma exceção: se tudo deu certo e a limpeza falha, a tarefa falha com o código da limpeza.
+Dentro de `on exit`, o valor `@exit_code` diz como a tarefa terminou: 0 é sucesso, 130 é Ctrl-C, e o resto é falha. O mesmo número quer dizer coisas diferentes em cada programa: no grep, 1 quer dizer que nada foi encontrado; no `npm test`, quer dizer que um teste falhou. Só compare com um número que está na documentação do programa. O bloco não muda o resultado: a tarefa termina com o código que já tinha. Só há uma exceção: se tudo deu certo e a limpeza falha, a tarefa falha com o código da limpeza.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`print`](/pt-br/reference/print/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`and, or`](/pt-br/reference/and-or/), [`exit_code`](/pt-br/reference/exit-code/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`print`](/pt-br/reference/print/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`and, or`](/pt-br/reference/and-or/), [`@exit_code`](/pt-br/reference/exit-code/).
 
 ## Junto com outras palavras
 

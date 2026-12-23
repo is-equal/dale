@@ -1,12 +1,12 @@
 ---
-title: "system_version"
+title: "@system_version"
 description: "Guarda la versión del sistema, como `24.04` o `15.2`."
 rules:
   - 'Su tipo es `version`, así que va sin comillas en una comparación.'
   - 'En Linux, es el `VERSION_ID` del archivo `/etc/os-release`. Lo que va después de los números se quita.'
   - 'Un Linux sin versiones, como Arch, da `nil`. Comparar o mostrar un `nil` detiene la tarea.'
   - 'En macOS, es la versión del sistema, como `15.2`. En Windows, tiene tres números, como `10.0.26100`.'
-  - 'Existe en todos lados, también al principio del archivo. El nombre está reservado.'
+  - 'Existe en todos lados, también al principio del archivo. El `@` dice que viene de dale.'
 aliases: ["versión del sistema", "VERSION_ID", "sw_vers", "os-release", "lsb_release", "winver", "Windows 11", "release", "build"]
 ---
 
@@ -20,7 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task hello {
-  print "This is ${system_name} ${system_version}"
+  print "This is ${@system_name} ${@system_version}"
 }
 ```
 
@@ -45,9 +45,9 @@ hello   done
 | macOS | `15.2` |
 | Windows | `10.0.26100` |
 
-Windows 11 también empieza con `10.0`. Para preguntar por él, escribe `system_version >= 10.0.22000`. Windows Server 2025 es `10.0.26100`, así que también pasa.
+Windows 11 también empieza con `10.0`. Para preguntar por él, escribe `@system_version >= 10.0.22000`. Windows Server 2025 es `10.0.26100`, así que también pasa.
 
-macOS pasó del 15 directo al 26. `system_version >= 15` sirve para los dos.
+macOS pasó del 15 directo al 26. `@system_version >= 15` sirve para los dos.
 
 ## El error más común
 
@@ -55,7 +55,7 @@ macOS pasó del 15 directo al 26. `system_version >= 15` sirve para los dos.
 <Column title="Así no funciona">
 
 ```dale fragment
-if system_version is "24.04" {
+if @system_version is "24.04" {
   run ./setup.sh
 }
 ```
@@ -64,7 +64,7 @@ if system_version is "24.04" {
 <Column title="Así funciona">
 
 ```dale fragment
-if system_version is 24.04 {
+if @system_version is 24.04 {
   run ./setup.sh
 }
 ```
@@ -73,10 +73,10 @@ if system_version is 24.04 {
 </Columns>
 
 ```terminal
-tasks.dale:1:22  error: system_version is a version, not text
+tasks.dale:1:23  error: @system_version is a version, not text
 
-  if system_version is "24.04" {
-                       ^^^^^^^
+  if @system_version is "24.04" {
+                        ^^^^^^^
   Cause: a version has no quotes: 24.04
 ```
 
@@ -88,10 +88,10 @@ Su tipo es [`version`](/es/reference/version/), y una versión va sin comillas.
 
 ```dale
 task setup {
-  if system_name is not ubuntu or system_version < 22.04 {
+  if @system_name is not ubuntu or @system_version < 22.04 {
     fail "This task needs Ubuntu 22.04 or newer"
   }
-  major = version system_version major
+  major = version @system_version major
   run ./setup.sh ${major}
 }
 ```
@@ -106,15 +106,15 @@ task setup {
 
 Pregunta primero por el nombre. `or` se detiene en el primer sí, así que en Arch dale no llega a la versión.
 
-En este ejemplo: [`task`](/es/reference/task/), [`system_name`](/es/reference/system-name/), [`and, or`](/es/reference/and-or/), [`< <= > >=`](/es/reference/compare/), [`fail`](/es/reference/fail/), [`version`](/es/reference/version/), [`run`](/es/reference/run/).
+En este ejemplo: [`task`](/es/reference/task/), [`@system_name`](/es/reference/system-name/), [`and, or`](/es/reference/and-or/), [`< <= > >=`](/es/reference/compare/), [`fail`](/es/reference/fail/), [`version`](/es/reference/version/), [`run`](/es/reference/run/).
 
 ## Un Linux sin versiones
 
 ```dale fragment
-if system_version is nil {
+if @system_version is nil {
   print "This Linux has no version"
 } else {
-  print "This is version ${system_version}"
+  print "This is version ${@system_version}"
 }
 ```
 

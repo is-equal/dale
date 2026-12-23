@@ -157,7 +157,7 @@ clean-cache   done   0.6s
 ```
 
 - **If the path comes from a step,** as here, dale asks when it gets to that line. In a `for`, it asks for each path.
-- **If dale knows the path before the start,** as in [`folder "${home}/.my-app" delete`](/reference/home/), it asks before the first step. If the task has a `confirm`, there is only one question, and the plan shows the path.
+- **If dale knows the path before the start,** as in [`folder "${@home}/.my-app" delete`](/reference/home/), it asks before the first step. If the task has a `confirm`, there is only one question, and the plan shows the path.
 - **Without a person at the terminal,** the call needs [`--confirm`](/reference/command/#--confirm). Without it, dale stops and deletes nothing.
 
 [The list of effects](/ai/#the-effects-come-from-the-file) marks this path too, so an AI can ask you before it runs the task.

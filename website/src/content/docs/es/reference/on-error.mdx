@@ -5,12 +5,12 @@ rules:
   - 'Va dentro de las llaves de un `run` o de un `check`.'
   - 'En un `run`, solo `stdin` y `timeout` van antes. Los pasos que siguen solo se ejecutan si el comando salió bien.'
   - 'Sin `fail` dentro, la tarea sigue.'
-  - 'Dentro de él, `exit_code` es el código de salida del comando, y `output` es su salida estándar.'
+  - 'Dentro de él, `@exit_code` es el código de salida del comando, y `@output` es su salida estándar.'
   - 'En la llamada a una función, se ocupa de todos los pasos de la función.'
   - 'Un programa que solo se llama con `on error` no tiene que estar instalado.'
   - 'Un `on error` vacío es un error. Uno que solo tiene `print` da una advertencia en `dale --check`.'
   - 'Un nombre solo existe después del bloque si `on error` y los otros pasos lo crean, con el mismo tipo.'
-  - 'También se ejecuta cuando se acaba el `timeout` del comando. En un `run`, `exit_code` es entonces 124.'
+  - 'También se ejecuta cuando se acaba el `timeout` del comando. En un `run`, `@exit_code` es entonces 124.'
   - '`NAME = run …` no acepta `on error`.'
 aliases: ["manejo de errores", "ignorar error", "capturar error", "try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e"]
 ---
@@ -195,7 +195,7 @@ task show-version {
     on error {
       version = "dev"
     }
-    version = output
+    version = @output
   }
   print "Version ${version}"
 }
@@ -212,7 +212,7 @@ task show-version {
 
 `version = run git …` no acepta `on error`, así que una falla detiene la tarea. En el bloque, los dos lados crean `version`, y existe después de él. Si solo un lado crea el valor, usarlo después es un error.
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`output`](/es/reference/output/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`@output`](/es/reference/output/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
 
 ## Guardar lo que escribió el comando
 
@@ -222,7 +222,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=
 task types {
   run npx tsc --noEmit {
     on error {
-      file "types.log" write output
+      file "types.log" write @output
       fail "The errors are in types.log"
     }
   }
@@ -237,9 +237,9 @@ task types {
 
 </LineByLine>
 
-`output` es la salida estándar del comando hasta que falló. Cuando el bloque usa `output`, no aparece en la pantalla. La salida de error sigue apareciendo.
+`@output` es la salida estándar del comando hasta que falló. Cuando el bloque usa `@output`, no aparece en la pantalla. La salida de error sigue apareciendo.
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`file write`](/es/reference/file-write/), [`output`](/es/reference/output/), [`fail`](/es/reference/fail/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`file write`](/es/reference/file-write/), [`@output`](/es/reference/output/), [`fail`](/es/reference/fail/).
 
 ## Un programa que puede faltar
 
@@ -251,7 +251,7 @@ La primera forma es preguntar antes de llamarlo, con [`program … exists`](/es/
 task lint {
   run shellcheck deploy.sh {
     on error {
-      if exit_code is not 127 {
+      if @exit_code is not 127 {
         fail "shellcheck found a problem in deploy.sh"
       }
       print "Install shellcheck to check the script"
@@ -271,7 +271,7 @@ task lint {
 
 </LineByLine>
 
-dale no busca `shellcheck` antes del primer paso, porque la tarea ya dice qué hacer sin él. Si el programa falta, se ejecuta `on error`, y `exit_code` es 127. `dale --check` da solo una advertencia:
+dale no busca `shellcheck` antes del primer paso, porque la tarea ya dice qué hacer sin él. Si el programa falta, se ejecuta `on error`, y `@exit_code` es 127. `dale --check` da solo una advertencia:
 
 ```terminal
 $ dale --check
@@ -283,7 +283,7 @@ tasks.dale:2:7  warning: shellcheck is not installed
   Cause: only lint uses it, with on error
 ```
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`exit_code`](/es/reference/exit-code/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`print`](/es/reference/print/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`@exit_code`](/es/reference/exit-code/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`print`](/es/reference/print/).
 
 ## Junto con otras palabras
 

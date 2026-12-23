@@ -17,12 +17,12 @@ rules:
   - 'It goes inside the braces of a `run` or a `check`.'
   - 'In a `run`, only `stdin` and `timeout` go before it. The steps after it run only if the command worked.'
   - 'Without `fail` in it, the task goes on.'
-  - 'Inside it, `exit_code` is the exit code of the command, and `output` is its standard output.'
+  - 'Inside it, `@exit_code` is the exit code of the command, and `@output` is its standard output.'
   - 'In the call of a function, it covers every step of the function.'
   - 'A program that is called only with `on error` does not have to be installed.'
   - 'An empty `on error` is an error. One that only has `print` gives a warning in `dale --check`.'
   - 'A name exists after the block only if both `on error` and the other steps create it, with the same type.'
-  - 'It also runs when the `timeout` of the command runs out. Then `exit_code` is 124 in a `run`.'
+  - 'It also runs when the `timeout` of the command runs out. Then `@exit_code` is 124 in a `run`.'
   - '`NAME = run …` does not accept `on error`.'
 aliases: ["try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e", "error handling"]
 ---
@@ -207,7 +207,7 @@ task show-version {
     on error {
       version = "dev"
     }
-    version = output
+    version = @output
   }
   print "Version ${version}"
 }
@@ -224,7 +224,7 @@ task show-version {
 
 `version = run git …` does not accept `on error`, so a failure stops the task. In the block, both sides create `version`, and it exists after it. If only one side creates it, using it later is an error.
 
-In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`output`](/reference/output/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`@output`](/reference/output/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 
 ## Keep what the command wrote
 
@@ -234,7 +234,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 task types {
   run npx tsc --noEmit {
     on error {
-      file "types.log" write output
+      file "types.log" write @output
       fail "The errors are in types.log"
     }
   }
@@ -249,9 +249,9 @@ task types {
 
 </LineByLine>
 
-`output` is the standard output of the command until it failed. When the block uses it, it does not appear on the screen. The error output still does.
+`@output` is the standard output of the command until it failed. When the block uses it, it does not appear on the screen. The error output still does.
 
-In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file write`](/reference/file-write/), [`output`](/reference/output/), [`fail`](/reference/fail/).
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file write`](/reference/file-write/), [`@output`](/reference/output/), [`fail`](/reference/fail/).
 
 ## A program that may be missing
 
@@ -263,7 +263,7 @@ The first way is to ask before you call it, with [`program … exists`](/referen
 task lint {
   run shellcheck deploy.sh {
     on error {
-      if exit_code is not 127 {
+      if @exit_code is not 127 {
         fail "shellcheck found a problem in deploy.sh"
       }
       print "Install shellcheck to check the script"
@@ -283,7 +283,7 @@ task lint {
 
 </LineByLine>
 
-dale does not look for `shellcheck` before the first step, because the task already says what to do without it. If the program is missing, `on error` runs, and `exit_code` is 127. `dale --check` gives only a warning:
+dale does not look for `shellcheck` before the first step, because the task already says what to do without it. If the program is missing, `on error` runs, and `@exit_code` is 127. `dale --check` gives only a warning:
 
 ```terminal
 $ dale --check
@@ -295,7 +295,7 @@ tasks.dale:2:7  warning: shellcheck is not installed
   Cause: only lint uses it, with on error
 ```
 
-In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`exit_code`](/reference/exit-code/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`print`](/reference/print/).
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`@exit_code`](/reference/exit-code/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`print`](/reference/print/).
 
 ## Together with other words
 

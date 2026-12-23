@@ -1,7 +1,7 @@
 # Do not repeat the same steps
 
 function compose {
-  run docker compose --project-name my-test --file compose.test.yaml ${args...}
+  run docker compose --project-name my-test --file compose.test.yaml ${@args...}
 }
 
 task start {

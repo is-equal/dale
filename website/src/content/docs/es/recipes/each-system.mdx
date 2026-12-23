@@ -15,10 +15,10 @@ Necesitas: `curl` y `tar`. macOS y Windows ya traen los dos. En Windows, llama a
 ```dale
 task install-tool {
   help "Downloads the tool to the folder bin"
-  os = "darwin" if system is macos else "${system}"
-  cpu = "x86_64" if system_arch is amd64 else "${system_arch}"
-  libc = "-musl" if system_name is alpine else ""
-  kind = "zip" if system is windows else "tar.gz"
+  os = "darwin" if @system is macos else "${@system}"
+  cpu = "x86_64" if @system_arch is amd64 else "${@system_arch}"
+  libc = "-musl" if @system_name is alpine else ""
+  kind = "zip" if @system is windows else "tar.gz"
   archive = "tool-${os}-${cpu}${libc}.${kind}"
   url = "https://downloads.example/1.4.0/${archive}"
   work = folder temporary
@@ -54,7 +54,7 @@ task install-tool {
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`value if … else`](/es/reference/if-else/), [`system`](/es/reference/system/), [`system_arch`](/es/reference/system-arch/), [`system_name`](/es/reference/system-name/), [`folder temporary`](/es/reference/folder-temporary/), [`folder create`](/es/reference/folder-create/), [`run`](/es/reference/run/), [`file read`](/es/reference/file-read/), [`text extract`](/es/reference/text-extract/), [`file sha256`](/es/reference/file-sha256/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`in … run`](/es/reference/in-run/).
+Palabras usadas: [`task`](/es/reference/task/), [`value if … else`](/es/reference/if-else/), [`@system`](/es/reference/system/), [`@system_arch`](/es/reference/system-arch/), [`@system_name`](/es/reference/system-name/), [`folder temporary`](/es/reference/folder-temporary/), [`folder create`](/es/reference/folder-create/), [`run`](/es/reference/run/), [`file read`](/es/reference/file-read/), [`text extract`](/es/reference/text-extract/), [`file sha256`](/es/reference/file-sha256/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`in … run`](/es/reference/in-run/).
 
 Cada autor elige los nombres. Abre la página de descargas de tu herramienta y cambia las líneas 3 a 7 para que coincidan. En una Mac con chip de Apple, el archivo aquí es `tool-darwin-arm64.tar.gz`. En la mayoría de los servidores Linux, es `tool-linux-x86_64.tar.gz`.
 

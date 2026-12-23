@@ -1,11 +1,11 @@
 ---
-title: "system_temp"
+title: "@system_temp"
 description: "Holds the full path of the temporary folder of this computer."
 example: "words/system-temp.dale"
 forms:
-  - 'NAME = "${system_temp}/PATH"'
+  - 'NAME = "${@system_temp}/PATH"'
 rules:
-  - 'It is ready to use, also at the top of the file. The name is reserved.'
+  - 'It is ready to use, also at the top of the file. The `@` says that it comes from dale.'
   - 'The path has `/` on the three systems, and no `/` at the end.'
   - 'dale does not clean it. For a folder that goes away with the task, use `folder temporary`.'
   - 'It is outside the project, so dale asks before it deletes there.'
@@ -22,8 +22,8 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task screenshots {
-  run npx playwright test --output ${system_temp}/my-app-tests
-  print "The screenshots are in ${system_temp}/my-app-tests"
+  run npx playwright test --output ${@system_temp}/my-app-tests
+  print "The screenshots are in ${@system_temp}/my-app-tests"
 }
 ```
 
@@ -48,7 +48,7 @@ file "/tmp/my-app.log" write "Started\n"
 <Column title="This works on the three systems">
 
 ```dale fragment
-file "${system_temp}/my-app.log" write "Started\n"
+file "${@system_temp}/my-app.log" write "Started\n"
 ```
 
 </Column>
@@ -61,7 +61,7 @@ tasks.dale:1:6  error: the folder /tmp does not exist
 
   file "/tmp/my-app.log" write "Started\n"
        ^^^^^^^^^^^^^^^^^
-  did you mean: "${system_temp}/my-app.log"
+  did you mean: "${@system_temp}/my-app.log"
 ```
 
 ## Where the path comes from
@@ -75,7 +75,7 @@ tasks.dale:1:6  error: the folder /tmp does not exist
 ## Easily confused with
 
 - [`folder temporary`](/reference/folder-temporary/) creates a new empty folder and deletes it at the end of the task.
-- [`system_cache`](/reference/system-cache/) is for files that the next run uses again.
+- [`@system_cache`](/reference/system-cache/) is for files that the next run uses again.
 
 ## When not to use it
 

@@ -18,7 +18,7 @@ task build-changed {
   param since: text = "HEAD~1"
   for service in ["api", "web"] {
     run git diff --name-only ${since} -- services/${service} {
-      if output is not "" {
+      if @output is not "" {
         run docker build --tag ${service} services/${service}
       }
     }
@@ -36,7 +36,7 @@ task build-changed {
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`text`](/reference/text/), [`for … in`](/reference/for/), [`run`](/reference/run/), [`output`](/reference/output/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`${name}`](/reference/value/).
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`text`](/reference/text/), [`for … in`](/reference/for/), [`run`](/reference/run/), [`@output`](/reference/output/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`${name}`](/reference/value/).
 
 Each service has its own folder in `services`. git says what changed, not dale. To compare with a branch, use `dale build-changed --since=main`. If a service uses code from another folder, a change there does not count.
 

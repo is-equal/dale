@@ -131,7 +131,7 @@ task open-ticket {
     on error {
       fail "The API refused the ticket"
     }
-    id = json output get "number"
+    id = json @output get "number"
     print "Opened ${id}"
   }
 }
@@ -153,7 +153,7 @@ task open-ticket {
 
 In the messages of dale, `body` shows `${API_TOKEN}` in the place of the token. Send it with `stdin`. In `--json ${body}`, other programs on the computer can see the token while curl runs.
 
-In this example: [`secret`](/reference/secret/), [`stdin`](/reference/stdin/), [`on error`](/reference/on-error/), [`output`](/reference/output/), [`json … get`](/reference/json-get/).
+In this example: [`secret`](/reference/secret/), [`stdin`](/reference/stdin/), [`on error`](/reference/on-error/), [`@output`](/reference/output/), [`json … get`](/reference/json-get/).
 
 ## A list of objects
 

@@ -1,15 +1,15 @@
 # Holds the full path of your home folder.
 
-config = "${home}/.config/my-app/config.toml"
+config = "${@home}/.config/my-app/config.toml"
 
 task reset {
-  folder "${home}/.my-app" delete
+  folder "${@home}/.my-app" delete
 }
 
 task install {
   run go build -o dist/my-app .
-  folder "${home}/bin" create
-  run cp dist/my-app ${home}/bin/my-app
+  folder "${@home}/bin" create
+  run cp dist/my-app ${@home}/bin/my-app
 }
 
 task start {

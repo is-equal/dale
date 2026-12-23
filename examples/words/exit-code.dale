@@ -3,10 +3,10 @@
 
 task test {
   on exit {
-    if exit_code is 0 {
+    if @exit_code is 0 {
       print "All tests passed"
     } else {
-      print "Ended with ${exit_code}"
+      print "Ended with ${@exit_code}"
     }
   }
   run npm test
@@ -14,7 +14,7 @@ task test {
 
 task demo {
   on exit {
-    if exit_code is not 0 {
+    if @exit_code is not 0 {
       run docker compose logs
     }
     run docker compose down
@@ -26,7 +26,7 @@ task demo {
 task todos {
   run grep -rn TODO src {
     on error {
-      if exit_code is not 1 {
+      if @exit_code is not 1 {
         fail "grep could not read the folder src"
       }
       print "There are no notes"
@@ -36,8 +36,8 @@ task todos {
 
 task import {
   on exit {
-    if exit_code is not 0 {
-      file "import.log" append "ended with ${exit_code}\n"
+    if @exit_code is not 0 {
+      file "import.log" append "ended with ${@exit_code}\n"
     }
   }
   run ./import.sh

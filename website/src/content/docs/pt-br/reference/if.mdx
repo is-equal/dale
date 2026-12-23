@@ -191,13 +191,13 @@ if file ".env" exists and file "app.json" exists and not in_pipeline {
 
 ```dale
 task preview {
-  if system is macos {
+  if @system is macos {
     run open http://localhost:8080
   }
-  if system is linux {
+  if @system is linux {
     run xdg-open http://localhost:8080
   }
-  if system is windows {
+  if @system is windows {
     run cmd /c start http://localhost:8080
   }
 }
@@ -229,7 +229,7 @@ tasks.dale:9:9  warning: cmd is not installed
   Cause: only preview uses it, inside an if
 ```
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`system`](/pt-br/reference/system/), [`run`](/pt-br/reference/run/), [`is, is not`](/pt-br/reference/is/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`@system`](/pt-br/reference/system/), [`run`](/pt-br/reference/run/), [`is, is not`](/pt-br/reference/is/).
 
 ## Não confunda
 

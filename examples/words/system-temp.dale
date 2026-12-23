@@ -1,6 +1,6 @@
 # Holds the full path of the temporary folder of this computer.
 
 task screenshots {
-  run npx playwright test --output ${system_temp}/my-app-tests
-  print "The screenshots are in ${system_temp}/my-app-tests"
+  run npx playwright test --output ${@system_temp}/my-app-tests
+  print "The screenshots are in ${@system_temp}/my-app-tests"
 }

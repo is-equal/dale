@@ -28,13 +28,14 @@ Cada passo tem a sua linha. Um bloco abre com `{` no fim da linha e fecha com `}
 
 ## Nomes
 
-Todo nome começa com uma letra. O resto depende do que ele nomeia:
+Todo nome que você cria começa com uma letra. O resto depende do que ele nomeia:
 
 | O nome de | Como escrever | Exemplo |
 |---|---|---|
 | um valor, um parâmetro ou o item de um `for` | letras minúsculas, números e `_` | `web_port` |
 | um parâmetro, no terminal | o mesmo nome, com `-` no lugar de `_` | `--web-port` |
 | uma variável de ambiente | o nome que o programa lê, quase sempre em maiúsculas | `PORT`, `http_proxy` |
+| um valor que a dale entrega | `@` e o nome. Você só usa | `@root` |
 | uma tarefa, uma função ou um lock | letras minúsculas, números, `-` e `_` | `build-image` |
 
 Assim, um valor nunca parece uma variável de ambiente, e `web-port` nunca parece uma subtração. Você chama uma tarefa e uma função como um comando, por isso o nome delas pode ter `-`.
@@ -50,7 +51,7 @@ task build-image {
 - `port` e `PORT` são dois nomes, então `env PORT = "${port}"` está certo. Um valor e uma variável de ambiente com exatamente o mesmo nome são erro.
 - Duas tarefas ou funções que só diferem em `-` e `_` são erro: `build-app` e `build_app`.
 - O mesmo nome em dois arquivos que o `include` junta é erro.
-- Os nomes dos [valores predefinidos](/pt-br/built-in-values/), como `root` e `system`, são reservados.
+- O que começa com `@` vem da dale: veja os [valores predefinidos](/pt-br/built-in-values/). Assim, um valor novo da dale nunca toma um nome do seu arquivo.
 
 ## Onde um valor existe
 
@@ -99,7 +100,7 @@ tasks.dale:1:11  error: run goes inside a task or a function
 
 Assim, `dale --help` e `dale --check` nunca rodam um programa. Leve a linha para a tarefa que usa o valor. Se várias tarefas usam, escreva uma [`function`](/pt-br/reference/function/) que devolve esse valor.
 
-[`file`](/pt-br/reference/file-read/), [`folder`](/pt-br/reference/folder-list/) e [`now`](/pt-br/reference/now/) seguem a mesma regra, porque a resposta pode mudar depois que a dale abre o arquivo. Texto, número, lista, contas, [`system`](/pt-br/reference/system/), [`root`](/pt-br/reference/root/), [`home`](/pt-br/reference/home/), variáveis de ambiente e as ações de `text`, de `list` e de `version` funcionam no topo. Um `json file` não.
+[`file`](/pt-br/reference/file-read/), [`folder`](/pt-br/reference/folder-list/) e [`now`](/pt-br/reference/now/) seguem a mesma regra, porque a resposta pode mudar depois que a dale abre o arquivo. Texto, número, lista, contas, [`@system`](/pt-br/reference/system/), [`@root`](/pt-br/reference/root/), [`@home`](/pt-br/reference/home/), variáveis de ambiente e as ações de `text`, de `list` e de `version` funcionam no topo. Um `json file` não.
 
 ## Caminhos
 
@@ -228,7 +229,7 @@ Se algo está errado, nenhum passo roda. Um programa que só outra tarefa usa n�
 Há duas exceções. Um programa sobre o qual a tarefa pergunta com [`program … exists`](/pt-br/reference/program/), ou que ela só chama com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), não precisa estar instalado, porque a tarefa diz o que fazer sem ele. E um programa dentro de um `if` pode não existir em todos os sistemas, então a dale só procura esse programa quando a tarefa chega nele:
 
 ```dale fragment
-if system is not windows {
+if @system is not windows {
   run chmod +x bin/my-app
 }
 ```
@@ -242,7 +243,7 @@ O mesmo arquivo funciona nos três sistemas, e o Windows não precisa do Bash.
 - **Os caminhos usam `/`** em todos os sistemas. A dale converte para a forma do Windows.
 - **`run npm test` acha o `npm.cmd`** no Windows, então você escreve só `npm`. Do mesmo jeito, `run bin/my-app` acha `bin/my-app.exe`.
 - **Ctrl-C e [`on exit`](/pt-br/reference/on-exit/)** fazem o mesmo nos três sistemas. A dale também [encerra os programas](/pt-br/reference/command/#parar-com-ctrl-c) que iniciou.
-- **[`system`](/pt-br/reference/system/)** diz qual dos três é, para um passo de que só um deles precisa. [`system_arch`](/pt-br/reference/system-arch/), [`system_name`](/pt-br/reference/system-name/) e [`system_version`](/pt-br/reference/system-version/) dão o processador, o nome e a versão.
+- **[`@system`](/pt-br/reference/system/)** diz qual dos três é, para um passo de que só um deles precisa. [`@system_arch`](/pt-br/reference/system-arch/), [`@system_name`](/pt-br/reference/system-name/) e [`@system_version`](/pt-br/reference/system-version/) dão o processador, o nome e a versão.
 
 A dale não traz os programas que você chama. `run grep` e `run ./deploy.sh` dependem do que o computador tem, e um Windows comum não tem `grep` nem um shell para arquivos `.sh`. As palavras [`file`](/pt-br/reference/file-read/), [`folder`](/pt-br/reference/folder-list/) e [`text`](/pt-br/reference/text-find/) funcionam nos três.
 

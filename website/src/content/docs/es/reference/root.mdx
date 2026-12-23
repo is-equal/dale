@@ -1,8 +1,8 @@
 ---
-title: "root"
+title: "@root"
 description: "Guarda la ruta completa de la carpeta del proyecto."
 rules:
-  - 'Ya viene listo. El nombre está reservado, así que `root = …` es un error.'
+  - 'Ya viene listo. El `@` dice que viene de dale.'
   - 'Sigue igual dentro de `in`, que cambia la carpeta.'
   - 'Fuera de `in`, úsalo solo si un programa pide la ruta completa. Una ruta simple ya parte de la carpeta del proyecto.'
 aliases: ["raíz del proyecto", "ruta absoluta", "directorio", "pwd", "cwd", "dirname", "BASH_SOURCE", "CURDIR"]
@@ -18,7 +18,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task logo {
-  in "web" run cp ${root}/logo.svg public/
+  in "web" run cp ${@root}/logo.svg public/
 }
 ```
 
@@ -27,7 +27,7 @@ task logo {
 
 </LineByLine>
 
-`${root}` vale la ruta completa del proyecto, la carpeta de `tasks.dale`, incluso dentro de otra carpeta.
+`${@root}` vale la ruta completa del proyecto, la carpeta de `tasks.dale`, incluso dentro de otra carpeta.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -46,9 +46,9 @@ $ dale logo
 
 tasks.dale:2:3  error: cp failed with exit code 1
 
-    in "web" run cp ${root}/logo.svg public/
+    in "web" run cp ${@root}/logo.svg public/
     ^^^^^^^^^^^^^^^
-  Cause: root is "/home/ana/my-app"
+  Cause: @root is "/home/ana/my-app"
          folder: web
 ```
 
@@ -63,7 +63,6 @@ El programa `cp` falló, y la tarea se detuvo ahí. El motivo está en lo que es
 <Column title="Así no funciona">
 
 ```dale fragment
-root = "/home/ana/my-app"
 print "${root}/web"
 ```
 
@@ -71,21 +70,22 @@ print "${root}/web"
 <Column title="Así funciona">
 
 ```dale fragment
-print "${root}/web"
+print "${@root}/web"
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:1  error: root already has a value
+tasks.dale:1:8  error: root does not exist
 
-  root = "/home/ana/my-app"
-  ^^^^
-  Cause: dale gives root the project folder
+  print "${root}/web"
+         ^^^^^^^
+  Cause: the values that dale gives begin with @
+  did you mean: @root
 ```
 
-`root` ya existe. Tú solo lo usas.
+El `@` es parte del nombre. Un nombre sin él es tuyo, así que `root = "x"` crea otro valor.
 
 ## En el uso diario
 
@@ -93,7 +93,7 @@ tasks.dale:1:1  error: root already has a value
 
 ```dale
 task sdk {
-  in "tools" run ./generate --out ${root}/web/sdk
+  in "tools" run ./generate --out ${@root}/web/sdk
 }
 ```
 
@@ -111,7 +111,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 ```dale
 task load-test {
   run docker run --rm \
-    --volume ${root}/tests/load:/scripts \
+    --volume ${@root}/tests/load:/scripts \
     grafana/k6 run /scripts/cart.js
 }
 ```
@@ -133,13 +133,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ```dale
 task test {
-  env CONFIG = "${root}/config/test.toml"
+  env CONFIG = "${@root}/config/test.toml"
   in "api" run go test ./...
 }
 ```
 
 - **1** Define la tarea `test`.
-- **2** Los próximos programas reciben `CONFIG` con el valor `"${root}/config/test.toml"`.
+- **2** Los próximos programas reciben `CONFIG` con el valor `"${@root}/config/test.toml"`.
 - **3** En la carpeta `"api"`, llama a `go` para ejecutar las pruebas de Go.
 
 </LineByLine>
@@ -148,7 +148,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## No confundas
 
-`in` cambia la carpeta. `${root}` sigue igual.
+`in` cambia la carpeta. `${@root}` sigue igual.
 
 ## Cuándo no usarla
 

@@ -1,12 +1,12 @@
 ---
-title: "system"
+title: "@system"
 description: "Guarda o sistema em que a tarefa roda: `macos`, `linux` ou `windows`."
 rules:
   - 'Vale `macos`, `linux` ou `windows`. Qualquer outro nome no `is` é erro.'
   - 'Existe em todo lugar, inclusive no topo do arquivo.'
   - 'Os nomes dos sistemas vão sem aspas, como as opções de um `param`.'
-  - 'Num texto ou num comando, `${system}` vira o nome.'
-  - 'O nome é reservado: nenhum parâmetro ou valor pode usá-lo.'
+  - 'Num texto ou num comando, `${@system}` vira o nome.'
+  - 'Só a dale cria os nomes com `@`, então nenhum parâmetro ou valor pode usá-lo.'
 aliases: ["sistema operacional", "plataforma", "uname", "SO", "OSTYPE", "process.platform", "GOOS", "Darwin", "macOS", "Linux", "Windows"]
 ---
 
@@ -20,7 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task hello {
-  print "This is ${system}"
+  print "This is ${@system}"
 }
 ```
 
@@ -29,7 +29,7 @@ task hello {
 
 </LineByLine>
 
-`system` já vem pronto em toda tarefa. A dale preenche esse valor antes do primeiro passo.
+`@system` já vem pronto em toda tarefa. A dale preenche esse valor antes do primeiro passo.
 
 ```terminal
 $ dale hello
@@ -46,7 +46,7 @@ No WSL e num contêiner Linux, vale `linux`, mesmo num computador com Windows ou
 <Column title="Assim não funciona">
 
 ```dale fragment
-if system is darwin {
+if @system is darwin {
   run open coverage/index.html
 }
 ```
@@ -55,7 +55,7 @@ if system is darwin {
 <Column title="Assim funciona">
 
 ```dale fragment
-if system is macos {
+if @system is macos {
   run open coverage/index.html
 }
 ```
@@ -64,11 +64,11 @@ if system is macos {
 </Columns>
 
 ```terminal
-tasks.dale:1:14  error: system is never darwin
+tasks.dale:1:15  error: @system is never darwin
 
-  if system is darwin {
-               ^^^^^^
-  Cause: system is macos, linux or windows
+  if @system is darwin {
+                ^^^^^^
+  Cause: @system is macos, linux or windows
 ```
 
 `Darwin` é o nome que o `uname` dá a um Mac. Na dale, é `macos`.
@@ -80,7 +80,7 @@ tasks.dale:1:14  error: system is never darwin
 ```dale
 task install-hook {
   file ".git/hooks/pre-push" write "#!/bin/sh\nnpm test\n"
-  if system is not windows {
+  if @system is not windows {
     run chmod +x .git/hooks/pre-push
   }
 }
@@ -102,7 +102,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`file write`](/pt-br/reference
 <LineByLine>
 
 ```dale
-ending = ".exe" if system is windows else ""
+ending = ".exe" if @system is windows else ""
 
 task version {
   run bin/my-app${ending} --version
@@ -121,9 +121,9 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/)
 
 ## Não confunda
 
-`param` recebe uma opção da pessoa. `system` vem do computador, e ninguém pode mudá-lo na chamada.
+`param` recebe uma opção da pessoa. `@system` vem do computador, e ninguém pode mudá-lo na chamada.
 
-O tipo de processador está em [`system_arch`](/pt-br/reference/system-arch/). Qual é o Linux, em [`system_name`](/pt-br/reference/system-name/).
+O tipo de processador está em [`@system_arch`](/pt-br/reference/system-arch/). Qual é o Linux, em [`@system_name`](/pt-br/reference/system-name/).
 
 ## Quando não usar
 

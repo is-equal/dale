@@ -4,6 +4,7 @@ description: "Põe um valor dentro de um comando ou de um texto entre aspas."
 rules:
   - "As chaves são obrigatórias. Só um nome vai dentro delas."
   - "O programa recebe o valor como um argumento só, mesmo com espaços."
+  - "Um nome com `@`, como `${@root}`, vem da dale. Sem `${ }`, um `@` num comando é texto comum, como em `npm install @scope/pkg`."
   - "Para uma lista, use `${list...}`. `${list}` é um erro."
   - "No `if`, no `for` e depois de `=`, escreva só o nome."
   - 'Para escrever `${name}` sem trocar, ponha uma `\` na frente: `"\${name}"`. Chaves como `{{.Id}}` não são da dale, e ficam como estão.'

@@ -115,7 +115,7 @@ A function does not run from the terminal. A task has to call it.
 
 ```dale
 function compose {
-  run docker compose --file compose.test.yaml ${args...}
+  run docker compose --file compose.test.yaml ${@args...}
 }
 
 task start {
@@ -132,7 +132,7 @@ task start {
 
 `run` calls a function the same way it calls a program. `compose` gives no value back, so it has no `return`.
 
-In this example: [`task`](/reference/task/), [`args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+In this example: [`task`](/reference/task/), [`@args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
 
 ## When one of its steps fails
 
@@ -183,7 +183,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on erro
 ```dale
 function kubectl {
   tool = "kubectl"
-  run ${tool} --context production ${args...}
+  run ${tool} --context production ${@args...}
 }
 
 task publish {
@@ -218,7 +218,7 @@ tasks.dale:2:7  error: kubectl would call itself
   Cause: for the program, write tool = "kubectl" and run ${tool}
 ```
 
-In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`args`](/reference/args/), [`${list...}`](/reference/list-value/).
+In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`@args`](/reference/args/), [`${list...}`](/reference/list-value/).
 
 ## Together with other words
 

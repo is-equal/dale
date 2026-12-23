@@ -1,8 +1,8 @@
 ---
-title: "system_temp"
+title: "@system_temp"
 description: "Guarda la ruta completa de la carpeta temporal de esta computadora."
 rules:
-  - 'Ya viene listo, también al principio del archivo. El nombre está reservado.'
+  - 'Ya viene listo, también al principio del archivo. El `@` dice que viene de dale.'
   - 'La ruta usa `/` en los tres sistemas y no termina con `/`.'
   - 'dale no la limpia. Para una carpeta que desaparece con la tarea, usa `folder temporary`.'
   - 'Está fuera del proyecto, así que dale pregunta antes de borrar ahí.'
@@ -19,8 +19,8 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task screenshots {
-  run npx playwright test --output ${system_temp}/my-app-tests
-  print "The screenshots are in ${system_temp}/my-app-tests"
+  run npx playwright test --output ${@system_temp}/my-app-tests
+  print "The screenshots are in ${@system_temp}/my-app-tests"
 }
 ```
 
@@ -45,7 +45,7 @@ file "/tmp/my-app.log" write "Started\n"
 <Column title="Así funciona en los tres sistemas">
 
 ```dale fragment
-file "${system_temp}/my-app.log" write "Started\n"
+file "${@system_temp}/my-app.log" write "Started\n"
 ```
 
 </Column>
@@ -58,7 +58,7 @@ tasks.dale:1:6  error: the folder /tmp does not exist
 
   file "/tmp/my-app.log" write "Started\n"
        ^^^^^^^^^^^^^^^^^
-  did you mean: "${system_temp}/my-app.log"
+  did you mean: "${@system_temp}/my-app.log"
 ```
 
 ## De dónde sale la ruta
@@ -72,7 +72,7 @@ tasks.dale:1:6  error: the folder /tmp does not exist
 ## No confundas
 
 - [`folder temporary`](/es/reference/folder-temporary/) crea una carpeta nueva y vacía, y la borra al final de la tarea.
-- [`system_cache`](/es/reference/system-cache/) es para archivos que la próxima ejecución aprovecha.
+- [`@system_cache`](/es/reference/system-cache/) es para archivos que la próxima ejecución aprovecha.
 
 ## Cuándo no usarla
 

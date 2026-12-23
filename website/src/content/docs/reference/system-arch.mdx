@@ -1,16 +1,16 @@
 ---
-title: "system_arch"
+title: "@system_arch"
 description: "Holds the type of processor of the computer, such as `amd64` or `arm64`."
 example: "words/system-arch.dale"
 forms:
-  - "if system_arch is arm64 { … }"
-  - '"tool-${system_arch}"'
+  - "if @system_arch is arm64 { … }"
+  - '"tool-${@system_arch}"'
 rules:
   - 'It is one of the names in the table below. Any other name in the `is` is an error, found before anything runs.'
   - 'It is what the computer can run, and not how dale was built.'
   - 'The names go without quotes, like the choices of a `param`.'
   - 'It exists everywhere, also at the top of the file.'
-  - 'The name is reserved: no parameter or value can use it.'
+  - 'Only dale makes the names with `@`, so no parameter or value can use it.'
 aliases: ["architecture", "uname -m", "arch", "CPU", "processor", "GOARCH", "process.arch", "x86_64", "aarch64", "x64", "Apple Silicon", "M1", "Intel", "386"]
 ---
 
@@ -24,7 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task hello {
-  print "This computer is ${system_arch}"
+  print "This computer is ${@system_arch}"
 }
 ```
 
@@ -33,7 +33,7 @@ task hello {
 
 </LineByLine>
 
-A program is built for one type of processor, its architecture. A download page often has one file for each. `system_arch` says which one this computer needs.
+A program is built for one type of processor, its architecture. A download page often has one file for each. `@system_arch` says which one this computer needs.
 
 ```terminal
 $ dale hello
@@ -48,7 +48,7 @@ hello   done
 <Column title="This does not work">
 
 ```dale fragment
-if system_arch is x86_64 {
+if @system_arch is x86_64 {
   run ./build-intel.sh
 }
 ```
@@ -57,7 +57,7 @@ if system_arch is x86_64 {
 <Column title="This works">
 
 ```dale fragment
-if system_arch is amd64 {
+if @system_arch is amd64 {
   run ./build-intel.sh
 }
 ```
@@ -66,10 +66,10 @@ if system_arch is amd64 {
 </Columns>
 
 ```terminal
-tasks.dale:1:19  error: system_arch is never x86_64
+tasks.dale:1:20  error: @system_arch is never x86_64
 
-  if system_arch is x86_64 {
-                    ^^^^^^
+  if @system_arch is x86_64 {
+                     ^^^^^^
   Cause: dale calls it amd64
 ```
 
@@ -107,7 +107,7 @@ macOS is always `amd64` or `arm64`. Windows is `amd64`, `arm64` or `x86`. The ot
 
 ```dale
 task image {
-  platform = "linux/amd64" if system_arch is amd64 else "linux/arm64"
+  platform = "linux/amd64" if @system_arch is amd64 else "linux/arm64"
   run docker build --platform ${platform} --tag my-app:latest .
 }
 ```
@@ -122,7 +122,7 @@ In this example: [`task`](/reference/task/), [`value if … else`](/reference/if
 
 ## Easily confused with
 
-[`system`](/reference/system/) says if it is macOS, Linux or Windows. A Mac can be `amd64` or `arm64`, so a download usually needs both.
+[`@system`](/reference/system/) says if it is macOS, Linux or Windows. A Mac can be `amd64` or `arm64`, so a download usually needs both.
 
 ## When not to use it
 

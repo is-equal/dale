@@ -1,12 +1,12 @@
 ---
-title: "system_arch"
+title: "@system_arch"
 description: "Guarda o tipo de processador do computador, como `amd64` ou `arm64`."
 rules:
   - 'Vale um dos nomes da tabela abaixo. Qualquer outro nome no `is` é erro, achado antes de rodar.'
   - 'É o que o computador consegue rodar, e não como a dale foi compilada.'
   - 'Os nomes vão sem aspas, como as opções de um `param`.'
   - 'Existe em todo lugar, inclusive no topo do arquivo.'
-  - 'O nome é reservado: nenhum parâmetro ou valor pode usá-lo.'
+  - 'Só a dale cria os nomes com `@`, então nenhum parâmetro ou valor pode usá-lo.'
 aliases: ["arquitetura", "processador", "uname -m", "arch", "CPU", "GOARCH", "process.arch", "x86_64", "aarch64", "x64", "Apple Silicon", "M1", "Intel", "386"]
 ---
 
@@ -20,7 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task hello {
-  print "This computer is ${system_arch}"
+  print "This computer is ${@system_arch}"
 }
 ```
 
@@ -29,7 +29,7 @@ task hello {
 
 </LineByLine>
 
-Um programa é compilado para um tipo de processador, a arquitetura dele. Uma página de download costuma ter um arquivo para cada uma. `system_arch` diz de qual este computador precisa.
+Um programa é compilado para um tipo de processador, a arquitetura dele. Uma página de download costuma ter um arquivo para cada uma. `@system_arch` diz de qual este computador precisa.
 
 ```terminal
 $ dale hello
@@ -44,7 +44,7 @@ hello   done
 <Column title="Assim não funciona">
 
 ```dale fragment
-if system_arch is x86_64 {
+if @system_arch is x86_64 {
   run ./build-intel.sh
 }
 ```
@@ -53,7 +53,7 @@ if system_arch is x86_64 {
 <Column title="Assim funciona">
 
 ```dale fragment
-if system_arch is amd64 {
+if @system_arch is amd64 {
   run ./build-intel.sh
 }
 ```
@@ -62,10 +62,10 @@ if system_arch is amd64 {
 </Columns>
 
 ```terminal
-tasks.dale:1:19  error: system_arch is never x86_64
+tasks.dale:1:20  error: @system_arch is never x86_64
 
-  if system_arch is x86_64 {
-                    ^^^^^^
+  if @system_arch is x86_64 {
+                     ^^^^^^
   Cause: dale calls it amd64
 ```
 
@@ -103,7 +103,7 @@ O macOS é sempre `amd64` ou `arm64`. O Windows é `amd64`, `arm64` ou `x86`. Os
 
 ```dale
 task image {
-  platform = "linux/amd64" if system_arch is amd64 else "linux/arm64"
+  platform = "linux/amd64" if @system_arch is amd64 else "linux/arm64"
   run docker build --platform ${platform} --tag my-app:latest .
 }
 ```
@@ -118,7 +118,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`value if … else`](/pt-br/re
 
 ## Não confunda
 
-[`system`](/pt-br/reference/system/) diz se é macOS, Linux ou Windows. Um Mac pode ser `amd64` ou `arm64`, então um download costuma precisar dos dois.
+[`@system`](/pt-br/reference/system/) diz se é macOS, Linux ou Windows. Um Mac pode ser `amd64` ou `arm64`, então um download costuma precisar dos dois.
 
 ## Quando não usar
 

@@ -90,7 +90,8 @@ Una equivocación en el archivo o un programa que falta es un error, y el comand
 - un valor con el nombre de una opción, como `production`, porque en `env is production` tiene prioridad la opción;
 - una función con el [nombre de un programa](/es/reference/function/#con-el-nombre-de-un-programa), porque `run` siempre llama a la función;
 - un `text` con nombre de secreto, como `GH_TOKEN`, porque el tipo correcto es [`secret`](/es/reference/secret/#el-error-más-común);
-- un nombre que dale no conoce en una pregunta sobre [`system_name`](/es/reference/system-name/), porque aparecen sistemas nuevos;
+- una palabra de un comando que es solo el nombre de un valor de dale, como en `run echo @root`, porque ahí es texto;
+- un nombre que dale no conoce en una pregunta sobre [`@system_name`](/es/reference/system-name/), porque aparecen sistemas nuevos;
 - una condición [difícil de leer](/es/reference/if/#una-condición-larga), porque un nombre en la línea anterior dice qué significa;
 - un argumento de `run` que empieza con `~/`, porque `~` no es tu [carpeta personal](/es/reference/home/) en dale;
 - un `env` al principio del archivo que [solo usa una tarea](/es/reference/env-input/#al-principio-del-archivo), porque su lugar es dentro de esa tarea;
@@ -210,7 +211,7 @@ Se aceptan líneas vacías, líneas con `#`, un `export` delante y comillas. Un 
 
 ### `--`
 
-Todo lo que sigue a `--` va a [`args`](/es/reference/args/), y dale no lo interpreta.
+Todo lo que sigue a `--` va a [`@args`](/es/reference/args/), y dale no lo interpreta.
 
 ```terminal
 $ dale e2e -- --grep login
@@ -219,7 +220,7 @@ $ dale e2e -- --grep login
 e2e   done   12s
 ```
 
-Si la tarea no usa `args`, escribir algo después de `--` es un error.
+Si la tarea no usa `@args`, escribir algo después de `--` es un error.
 
 ## A dónde va la salida
 
@@ -230,7 +231,7 @@ Si la tarea no usa `args`, escribir algo después de `--` es un error.
 
 dale no esconde nada: lo que escribe un programa aparece enseguida. Hay cinco excepciones:
 
-- Con [`value = run …`](/es/reference/run/#guardar-la-salida) u [`output`](/es/reference/output/), la tarea guarda la salida estándar. La salida de error del programa sigue en la pantalla.
+- Con [`value = run …`](/es/reference/run/#guardar-la-salida) u [`@output`](/es/reference/output/), la tarea guarda la salida estándar. La salida de error del programa sigue en la pantalla.
 - Con [`stdout file`](/es/reference/stdout-file/), la salida estándar va a un archivo.
 - Con [`quiet`](/es/reference/quiet/), la salida solo aparece si el programa falla.
 - Con [`check`](/es/reference/check/), solo aparece la salida del último intento.
@@ -330,7 +331,7 @@ El código de salida es el número que `dale` devuelve a quien lo llamó.
 | 2 | El error es de dale, como un parámetro equivocado, un archivo que falta, un error en el archivo `.dale` o un programa que falta antes del primer paso. `dale --check` también sale con él. |
 | 130 | Una persona presionó Ctrl-C. |
 
-Un programa también puede terminar con 1 o 2, así que el número no basta para saber quién falló. El mensaje de error sí. Dentro de `on exit`, la tarea lee ese número en [`exit_code`](/es/reference/exit-code/).
+Un programa también puede terminar con 1 o 2, así que el número no basta para saber quién falló. El mensaje de error sí. Dentro de `on exit`, la tarea lee ese número en [`@exit_code`](/es/reference/exit-code/).
 
 ## En un pipeline (CI)
 

@@ -14,7 +14,7 @@ rules:
   - 'If the file exists, the new one takes its place. If the program fails, the old file stays as it was.'
   - 'The error output of the program stays on the screen.'
   - 'The path starts at the main folder of the project, and the folder has to exist.'
-  - 'It does not go with `NAME =`, `output` or `quiet`, nor in `check`, `spawn` or the `run` of a function.'
+  - 'It does not go with `NAME =`, `@output` or `quiet`, nor in `check`, `spawn` or the `run` of a function.'
 aliases: [">", "redirect", "redirection", "save output", "output to file", "tee", "pg_dump", "binary"]
 ---
 
@@ -162,7 +162,7 @@ In this example: [`task`](/reference/task/), [`now`](/reference/now/), [`folder 
 
 ## Easily confused with
 
-[`stdin file`](/reference/stdin/#a-file) is the opposite: the program reads the file. [`output`](/reference/output/) keeps what the program writes in a value.
+[`stdin file`](/reference/stdin/#a-file) is the opposite: the program reads the file. [`@output`](/reference/output/) keeps what the program writes in a value.
 
 ## When not to use it
 

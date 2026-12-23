@@ -16,10 +16,10 @@ You need: `curl` and `tar`. macOS and Windows already have both. On Windows, cal
 ```dale
 task install-tool {
   help "Downloads the tool to the folder bin"
-  os = "darwin" if system is macos else "${system}"
-  cpu = "x86_64" if system_arch is amd64 else "${system_arch}"
-  libc = "-musl" if system_name is alpine else ""
-  kind = "zip" if system is windows else "tar.gz"
+  os = "darwin" if @system is macos else "${@system}"
+  cpu = "x86_64" if @system_arch is amd64 else "${@system_arch}"
+  libc = "-musl" if @system_name is alpine else ""
+  kind = "zip" if @system is windows else "tar.gz"
   archive = "tool-${os}-${cpu}${libc}.${kind}"
   url = "https://downloads.example/1.4.0/${archive}"
   work = folder temporary
@@ -55,7 +55,7 @@ task install-tool {
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`value if … else`](/reference/if-else/), [`system`](/reference/system/), [`system_arch`](/reference/system-arch/), [`system_name`](/reference/system-name/), [`folder temporary`](/reference/folder-temporary/), [`folder create`](/reference/folder-create/), [`run`](/reference/run/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`file sha256`](/reference/file-sha256/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`in … run`](/reference/in-run/).
+Words used: [`task`](/reference/task/), [`value if … else`](/reference/if-else/), [`@system`](/reference/system/), [`@system_arch`](/reference/system-arch/), [`@system_name`](/reference/system-name/), [`folder temporary`](/reference/folder-temporary/), [`folder create`](/reference/folder-create/), [`run`](/reference/run/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`file sha256`](/reference/file-sha256/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`in … run`](/reference/in-run/).
 
 Each author chooses the names. Open the download page of your tool, and change lines 3 to 7 to match it. On a Mac with an Apple chip, the file here is `tool-darwin-arm64.tar.gz`. On most Linux servers, it is `tool-linux-x86_64.tar.gz`.
 

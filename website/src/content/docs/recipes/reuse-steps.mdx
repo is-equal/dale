@@ -14,7 +14,7 @@ You need: `docker` with Compose.
 
 ```dale
 function compose {
-  run docker compose --project-name my-test --file compose.test.yaml ${args...}
+  run docker compose --project-name my-test --file compose.test.yaml ${@args...}
 }
 
 task start {
@@ -35,7 +35,7 @@ task stop {
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`function`](/reference/function/), [`args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+Words used: [`task`](/reference/task/), [`function`](/reference/function/), [`@args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
 
 The project name stays in one place. Because the test has its own name, `down --volumes` does not touch the containers or the data that you use to develop.
 
@@ -58,13 +58,13 @@ $ dale start
 
 tasks.dale:2:3  error: docker failed with exit code 1
 
-    run docker compose --project-name my-test --file compose.test.yaml ${args...}
+    run docker compose --project-name my-test --file compose.test.yaml ${@args...}
     ^^^^^^^^^^
   Cause: called from start, at tasks.dale:6:3
-         args is ["up", "--detach"]
+         @args is ["up", "--detach"]
 ```
 
-The error points at the command in `compose`. `Cause:` says which line called the function, and what `args` holds. The program's output says why it failed.
+The error points at the command in `compose`. `Cause:` says which line called the function, and what `@args` holds. The program's output says why it failed.
 
 </Column>
 </Columns>

@@ -35,7 +35,7 @@ task show-version {
     on error {
       version = "dev"
     }
-    version = output
+    version = @output
   }
   print "Version ${version}"
 }
@@ -43,7 +43,7 @@ task show-version {
 task types {
   run npx tsc --noEmit {
     on error {
-      file "types.log" write output
+      file "types.log" write @output
       fail "The errors are in types.log"
     }
   }
@@ -52,7 +52,7 @@ task types {
 task lint {
   run shellcheck deploy.sh {
     on error {
-      if exit_code is not 127 {
+      if @exit_code is not 127 {
         fail "shellcheck found a problem in deploy.sh"
       }
       print "Install shellcheck to check the script"

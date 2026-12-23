@@ -3,7 +3,7 @@ title: "confirm"
 description: "Muestra el plan y pide la confirmación de una persona antes de empezar la tarea."
 rules:
   - 'Va antes de los pasos. Arriba solo pueden ir líneas que guardan un valor, como `version = run …`.'
-  - 'Puede ir dentro de un `if` que compara parámetros, variables de entorno, `system`, valores del principio del archivo y los valores que están arriba.'
+  - 'Puede ir dentro de un `if` que compara parámetros, variables de entorno, `@system`, valores del principio del archivo y los valores que están arriba.'
   - 'El mensaje puede usar los mismos valores, menos un `secret`.'
   - 'No va dentro de un `for`, del bloque de un comando ni de una `function`.'
   - '`y`, `Y` y `yes` continúan. Cualquier otra respuesta detiene la tarea, con el código de salida 1.'

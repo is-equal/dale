@@ -106,7 +106,7 @@ Uma função não roda pelo terminal. Uma tarefa precisa chamá-la.
 
 ```dale
 function compose {
-  run docker compose --file compose.test.yaml ${args...}
+  run docker compose --file compose.test.yaml ${@args...}
 }
 
 task start {
@@ -123,7 +123,7 @@ task start {
 
 `run` chama uma função do mesmo jeito que chama um programa. `compose` não devolve um valor, então não tem `return`.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`args`](/pt-br/reference/args/), [`run`](/pt-br/reference/run/), [`${list...}`](/pt-br/reference/list-value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`@args`](/pt-br/reference/args/), [`run`](/pt-br/reference/run/), [`${list...}`](/pt-br/reference/list-value/).
 
 ## Quando um passo dela falha
 
@@ -174,7 +174,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 ```dale
 function kubectl {
   tool = "kubectl"
-  run ${tool} --context production ${args...}
+  run ${tool} --context production ${@args...}
 }
 
 task publish {
@@ -209,7 +209,7 @@ tasks.dale:2:7  error: kubectl would call itself
   Cause: for the program, write tool = "kubectl" and run ${tool}
 ```
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`args`](/pt-br/reference/args/), [`${list...}`](/pt-br/reference/list-value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`@args`](/pt-br/reference/args/), [`${list...}`](/pt-br/reference/list-value/).
 
 ## Junto com outras palavras
 

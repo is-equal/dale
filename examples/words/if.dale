@@ -23,13 +23,13 @@ task publish {
 }
 
 task preview {
-  if system is macos {
+  if @system is macos {
     run open http://localhost:8080
   }
-  if system is linux {
+  if @system is linux {
     run xdg-open http://localhost:8080
   }
-  if system is windows {
+  if @system is windows {
     run cmd /c start http://localhost:8080
   }
 }

@@ -5,7 +5,7 @@ rules:
   - 'Solo cubre los pasos que están debajo, así que ponlo antes de ellos.'
   - 'Al menos un paso tiene que ir después.'
   - 'No cambia el resultado de la tarea. La excepción: si todo salió bien y la limpieza falla, la tarea falla, con el código de salida de la limpieza.'
-  - 'Dentro de él, `exit_code` dice cómo terminó la tarea.'
+  - 'Dentro de él, `@exit_code` dice cómo terminó la tarea.'
   - 'No se ejecuta si la tarea se detiene antes de llegar a él, ni después de un `kill -9` a dale o de un corte de luz.'
   - "Con varios, el último se ejecuta primero. Si un paso falla, los otros siguen."
 aliases: ["al salir", "limpiar al final", "trap", "finally", "defer", "cleanup", "teardown", "atexit"]
@@ -108,14 +108,14 @@ tasks.dale:3:1  error: no step comes after on exit
 ```dale
 task deploy {
   on exit {
-    if exit_code is 0 {
+    if @exit_code is 0 {
       print "The site is live"
     }
-    if exit_code is 130 {
+    if @exit_code is 130 {
       print "Stopped by Ctrl-C"
     }
-    if exit_code is not 0 and exit_code is not 130 {
-      print "Failed with code ${exit_code}"
+    if @exit_code is not 0 and @exit_code is not 130 {
+      print "Failed with code ${@exit_code}"
     }
   }
   run ./deploy.sh
@@ -134,9 +134,9 @@ task deploy {
 
 </LineByLine>
 
-Dentro de `on exit`, el valor `exit_code` dice cómo terminó la tarea: 0 es éxito, 130 es Ctrl-C, y el resto es falla. El mismo número quiere decir cosas distintas en cada programa: en grep, 1 es que no encontró nada; en npm test, es una prueba que falló. Compara solo con un número que hayas leído en la documentación del programa. El bloque no cambia el resultado: la tarea termina con el código que ya tenía. Hay una sola excepción: si todo salió bien y la limpieza falla, la tarea falla con el código de la limpieza.
+Dentro de `on exit`, el valor `@exit_code` dice cómo terminó la tarea: 0 es éxito, 130 es Ctrl-C, y el resto es falla. El mismo número quiere decir cosas distintas en cada programa: en grep, 1 es que no encontró nada; en npm test, es una prueba que falló. Compara solo con un número que hayas leído en la documentación del programa. El bloque no cambia el resultado: la tarea termina con el código que ya tenía. Hay una sola excepción: si todo salió bien y la limpieza falla, la tarea falla con el código de la limpieza.
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`and, or`](/es/reference/and-or/), [`exit_code`](/es/reference/exit-code/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`and, or`](/es/reference/and-or/), [`@exit_code`](/es/reference/exit-code/).
 
 ## Junto con otras palabras
 

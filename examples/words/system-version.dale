@@ -1,13 +1,13 @@
 # Holds the version of the system, such as 24.04 or 15.2.
 
 task hello {
-  print "This is ${system_name} ${system_version}"
+  print "This is ${@system_name} ${@system_version}"
 }
 
 task setup {
-  if system_name is not ubuntu or system_version < 22.04 {
+  if @system_name is not ubuntu or @system_version < 22.04 {
     fail "This task needs Ubuntu 22.04 or newer"
   }
-  major = version system_version major
+  major = version @system_version major
   run ./setup.sh ${major}
 }

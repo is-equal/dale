@@ -1,12 +1,12 @@
 ---
-title: "root"
+title: "@root"
 description: "Holds the full path of the main folder of the project."
 example: "words/root.dale"
 forms:
-  - 'run COMMAND ${root}/PATH'
-  - 'NAME = "${root}/PATH"'
+  - 'run COMMAND ${@root}/PATH'
+  - 'NAME = "${@root}/PATH"'
 rules:
-  - 'It is ready to use. The name is reserved, so `root = …` is an error.'
+  - 'It is ready to use. The `@` says that it comes from dale.'
   - 'It stays the same inside `in`, which changes the folder.'
   - 'Outside `in`, use it only if a program asks for a full path. A plain path already starts from the project folder.'
 aliases: ["pwd", "cwd", "dirname", "__dirname", "BASH_SOURCE", "CURDIR", "absolute path", "project root"]
@@ -22,7 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task logo {
-  in "web" run cp ${root}/logo.svg public/
+  in "web" run cp ${@root}/logo.svg public/
 }
 ```
 
@@ -31,7 +31,7 @@ task logo {
 
 </LineByLine>
 
-`${root}` is the full path of the project, the folder of `tasks.dale`, even inside another folder.
+`${@root}` is the full path of the project, the folder of `tasks.dale`, even inside another folder.
 
 <Columns>
 <Column title="When it works">
@@ -50,9 +50,9 @@ $ dale logo
 
 tasks.dale:2:3  error: cp failed with exit code 1
 
-    in "web" run cp ${root}/logo.svg public/
+    in "web" run cp ${@root}/logo.svg public/
     ^^^^^^^^^^^^^^^
-  Cause: root is "/home/ana/my-app"
+  Cause: @root is "/home/ana/my-app"
          folder: web
 ```
 
@@ -67,7 +67,6 @@ The program `cp` failed, and the task stopped there. The program's output says w
 <Column title="This does not work">
 
 ```dale fragment
-root = "/home/ana/my-app"
 print "${root}/web"
 ```
 
@@ -75,21 +74,22 @@ print "${root}/web"
 <Column title="This works">
 
 ```dale fragment
-print "${root}/web"
+print "${@root}/web"
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:1  error: root already has a value
+tasks.dale:1:8  error: root does not exist
 
-  root = "/home/ana/my-app"
-  ^^^^
-  Cause: dale gives root the project folder
+  print "${root}/web"
+         ^^^^^^^
+  Cause: the values that dale gives begin with @
+  did you mean: @root
 ```
 
-`root` already exists, so you only have to use it.
+The `@` is part of the name. A name without it is yours, so `root = "x"` creates another value.
 
 ## In everyday use
 
@@ -97,7 +97,7 @@ tasks.dale:1:1  error: root already has a value
 
 ```dale
 task sdk {
-  in "tools" run ./generate --out ${root}/web/sdk
+  in "tools" run ./generate --out ${@root}/web/sdk
 }
 ```
 
@@ -115,7 +115,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 ```dale
 task load-test {
   run docker run --rm \
-    --volume ${root}/tests/load:/scripts \
+    --volume ${@root}/tests/load:/scripts \
     grafana/k6 run /scripts/cart.js
 }
 ```
@@ -137,13 +137,13 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 ```dale
 task test {
-  env CONFIG = "${root}/config/test.toml"
+  env CONFIG = "${@root}/config/test.toml"
   in "api" run go test ./...
 }
 ```
 
 - **1** Defines the task `test`.
-- **2** The programs that follow get `CONFIG` with the value `"${root}/config/test.toml"`.
+- **2** The programs that follow get `CONFIG` with the value `"${@root}/config/test.toml"`.
 - **3** In the folder `"api"`, calls `go` to run the Go tests.
 
 </LineByLine>
@@ -152,7 +152,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 ## Easily confused with
 
-`in` changes the folder. `${root}` stays the same.
+`in` changes the folder. `${@root}` stays the same.
 
 ## When not to use it
 

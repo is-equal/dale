@@ -10,14 +10,14 @@ task test {
 
 task deploy {
   on exit {
-    if exit_code is 0 {
+    if @exit_code is 0 {
       print "The site is live"
     }
-    if exit_code is 130 {
+    if @exit_code is 130 {
       print "Stopped by Ctrl-C"
     }
-    if exit_code is not 0 and exit_code is not 130 {
-      print "Failed with code ${exit_code}"
+    if @exit_code is not 0 and @exit_code is not 130 {
+      print "Failed with code ${@exit_code}"
     }
   }
   run ./deploy.sh

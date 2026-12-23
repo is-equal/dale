@@ -41,7 +41,7 @@ function image-id {
     on error {
       return ""
     }
-    return output
+    return @output
   }
 }
 

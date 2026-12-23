@@ -1,11 +1,11 @@
 ---
-title: "system_cache"
+title: "@system_cache"
 description: "Guarda la ruta completa de la carpeta donde los programas dejan su caché."
 rules:
-  - 'Ya viene listo, también al principio del archivo. El nombre está reservado.'
+  - 'Ya viene listo, también al principio del archivo. El `@` dice que viene de dale.'
   - 'La ruta usa `/` en los tres sistemas y no termina con `/`.'
-  - 'Muchos programas usan esta carpeta. Crea dentro una para tu proyecto, como `"${system_cache}/my-app"`.'
-  - 'Está fuera del proyecto, así que dale pregunta antes de borrar ahí. Nunca borra la propia `system_cache`.'
+  - 'Muchos programas usan esta carpeta. Crea dentro una para tu proyecto, como `"${@system_cache}/my-app"`.'
+  - 'Está fuera del proyecto, así que dale pregunta antes de borrar ahí. Nunca borra la propia `@system_cache`.'
 aliases: ["carpeta de caché", "XDG_CACHE_HOME", "~/.cache", "Library/Caches", "LOCALAPPDATA", "UserCacheDir"]
 ---
 
@@ -19,7 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task clean-cache {
-  folder "${system_cache}/my-app" delete
+  folder "${@system_cache}/my-app" delete
 }
 ```
 
@@ -44,14 +44,14 @@ clean-cache   done
 <Column title="Así solo es correcto en Linux">
 
 ```dale fragment
-folder "${home}/.cache/my-app" delete
+folder "${@home}/.cache/my-app" delete
 ```
 
 </Column>
 <Column title="Así funciona en los tres sistemas">
 
 ```dale fragment
-folder "${system_cache}/my-app" delete
+folder "${@system_cache}/my-app" delete
 ```
 
 </Column>
@@ -65,7 +65,7 @@ La primera forma no da error. En una Mac o en Windows, esa carpeta no existe, as
 
 ```dale
 task e2e {
-  env PLAYWRIGHT_BROWSERS_PATH = "${system_cache}/my-app/browsers"
+  env PLAYWRIGHT_BROWSERS_PATH = "${@system_cache}/my-app/browsers"
   run npx playwright install
   run npx playwright test
 }
@@ -90,8 +90,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`env NAME = value`](/es/referen
 
 ## No confundas
 
-- [`system_temp`](/es/reference/system-temp/) es para archivos que nadie necesita mañana.
-- [`home`](/es/reference/home/) es la carpeta entera de la persona.
+- [`@system_temp`](/es/reference/system-temp/) es para archivos que nadie necesita mañana.
+- [`@home`](/es/reference/home/) es la carpeta entera de la persona.
 
 ## Cuándo no usarla
 

@@ -19,8 +19,8 @@ task publish {
     on error {
       fail "Create a tag first: git tag v0.1.0"
     }
-    run docker tag my-app registry.example/my-app:${output}
-    run docker push registry.example/my-app:${output}
+    run docker tag my-app registry.example/my-app:${@output}
+    run docker push registry.example/my-app:${@output}
   }
 }
 ```
@@ -34,9 +34,9 @@ task publish {
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/), [`output`](/reference/output/).
+Words used: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/), [`@output`](/reference/output/).
 
-`output` is the text that git wrote, and the block uses it twice. The image `my-app` must already be built.
+`@output` is the text that git wrote, and the block uses it twice. The image `my-app` must already be built.
 
 The name depends on where you are:
 

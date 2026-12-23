@@ -81,10 +81,10 @@ npx playwright test "$@"
 ```
 
 ```dale fragment
-run npx playwright test ${args...}
+run npx playwright test ${@args...}
 ```
 
-It holds what the person types after `--`. [`args`](/reference/args/)
+It holds what the person types after `--`. [`@args`](/reference/args/)
 
 </Equal>
 
@@ -182,10 +182,10 @@ rm -rf ~/.my-app
 ```
 
 ```dale fragment
-folder "${home}/.my-app" delete
+folder "${@home}/.my-app" delete
 ```
 
-`home` is what `~` and `$HOME` mean in Bash, and it works on Windows too. dale asks before it deletes outside the project. [`home`](/reference/home/)
+`@home` is what `~` and `$HOME` mean in Bash, and it works on Windows too. dale asks before it deletes outside the project. [`@home`](/reference/home/)
 
 </Equal>
 
@@ -256,11 +256,11 @@ trap 'echo "Ended with $?"' EXIT
 
 ```dale fragment
 on exit {
-  print "Ended with ${exit_code}"
+  print "Ended with ${@exit_code}"
 }
 ```
 
-Inside `on exit`, `exit_code` is the exit code of the task. [`exit_code`](/reference/exit-code/)
+Inside `on exit`, `@exit_code` is the exit code of the task. [`@exit_code`](/reference/exit-code/)
 
 </Equal>
 
@@ -325,7 +325,7 @@ grep TODO notes.txt
 ```dale fragment
 run grep TODO notes.txt {
   on error {
-    if exit_code is not 1 {
+    if @exit_code is not 1 {
       fail "grep did not work"
     }
     print "Nothing to do"
@@ -333,7 +333,7 @@ run grep TODO notes.txt {
 }
 ```
 
-Inside `on error`, `exit_code` is the exit code of that command. [`exit_code`](/reference/exit-code/#the-exit-code-of-a-command)
+Inside `on error`, `@exit_code` is the exit code of that command. [`@exit_code`](/reference/exit-code/#the-exit-code-of-a-command)
 
 </Equal>
 
@@ -386,10 +386,10 @@ if [ "$(uname -s)" = Darwin ]; then
 ```
 
 ```dale fragment
-if system is macos {
+if @system is macos {
 ```
 
-For the processor, which `uname -m` gives, use [`system_arch`](/reference/system-arch/). [`system`](/reference/system/)
+For the processor, which `uname -m` gives, use [`@system_arch`](/reference/system-arch/). [`@system`](/reference/system/)
 
 </Equal>
 

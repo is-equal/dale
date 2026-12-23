@@ -5,12 +5,12 @@ rules:
   - 'Fica dentro das chaves de um `run` ou de um `check`.'
   - 'Num `run`, só `stdin` e `timeout` ficam antes dele. Os passos depois dele só rodam se o comando deu certo.'
   - 'Sem `fail` nele, a tarefa segue.'
-  - 'Dentro dele, `exit_code` é o código de saída do comando, e `output` é a saída padrão dele.'
+  - 'Dentro dele, `@exit_code` é o código de saída do comando, e `@output` é a saída padrão dele.'
   - 'Na chamada de uma função, ele cuida de todos os passos dela.'
   - 'Um programa chamado só com `on error` não precisa estar instalado.'
   - 'Um `on error` vazio é erro. Um que só tem `print` gera um aviso no `dale --check`.'
   - 'Um nome só existe depois do bloco se o `on error` e os outros passos o criam, com o mesmo tipo.'
-  - 'Também roda quando o `timeout` do comando acaba. Num `run`, o `exit_code` então é 124.'
+  - 'Também roda quando o `timeout` do comando acaba. Num `run`, o `@exit_code` então é 124.'
   - '`NAME = run …` não aceita `on error`.'
 aliases: ["tratar erro", "ignorar erro", "tratamento de erros", "try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e"]
 ---
@@ -195,7 +195,7 @@ task show-version {
     on error {
       version = "dev"
     }
-    version = output
+    version = @output
   }
   print "Version ${version}"
 }
@@ -212,7 +212,7 @@ task show-version {
 
 `version = run git …` não aceita `on error`, então uma falha interrompe a tarefa. No bloco, os dois lados criam `version`, e ele existe depois. Se só um lado cria o valor, usá-lo depois é erro.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`output`](/pt-br/reference/output/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`@output`](/pt-br/reference/output/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
 
 ## Guardar o que o comando escreveu
 
@@ -222,7 +222,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 task types {
   run npx tsc --noEmit {
     on error {
-      file "types.log" write output
+      file "types.log" write @output
       fail "The errors are in types.log"
     }
   }
@@ -237,9 +237,9 @@ task types {
 
 </LineByLine>
 
-`output` é a saída padrão do comando até ele falhar. Quando o bloco usa `output`, ela não aparece na tela. A saída de erro continua aparecendo.
+`@output` é a saída padrão do comando até ele falhar. Quando o bloco usa `@output`, ela não aparece na tela. A saída de erro continua aparecendo.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`file write`](/pt-br/reference/file-write/), [`output`](/pt-br/reference/output/), [`fail`](/pt-br/reference/fail/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`file write`](/pt-br/reference/file-write/), [`@output`](/pt-br/reference/output/), [`fail`](/pt-br/reference/fail/).
 
 ## Um programa que pode faltar
 
@@ -251,7 +251,7 @@ O primeiro jeito é perguntar antes de chamar, com [`program … exists`](/pt-br
 task lint {
   run shellcheck deploy.sh {
     on error {
-      if exit_code is not 127 {
+      if @exit_code is not 127 {
         fail "shellcheck found a problem in deploy.sh"
       }
       print "Install shellcheck to check the script"
@@ -271,7 +271,7 @@ task lint {
 
 </LineByLine>
 
-A dale não procura o `shellcheck` antes do primeiro passo, porque a tarefa já diz o que fazer sem ele. Se o programa falta, o `on error` roda, e `exit_code` é 127. O `dale --check` dá só um aviso:
+A dale não procura o `shellcheck` antes do primeiro passo, porque a tarefa já diz o que fazer sem ele. Se o programa falta, o `on error` roda, e `@exit_code` é 127. O `dale --check` dá só um aviso:
 
 ```terminal
 $ dale --check
@@ -283,7 +283,7 @@ tasks.dale:2:7  warning: shellcheck is not installed
   Cause: only lint uses it, with on error
 ```
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`exit_code`](/pt-br/reference/exit-code/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`print`](/pt-br/reference/print/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`@exit_code`](/pt-br/reference/exit-code/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`print`](/pt-br/reference/print/).
 
 ## Junto com outras palavras
 

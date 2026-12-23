@@ -1,15 +1,15 @@
 ---
-title: "exit_code"
+title: "@exit_code"
 description: "Holds the exit code of the task in `on exit`, or of the command that failed in `on error`."
 example: "words/exit-code.dale"
 forms:
   - |-
     on exit {
-      if exit_code is 0 { … }
+      if @exit_code is 0 { … }
     }
   - |-
     on error {
-      if exit_code is 1 { … }
+      if @exit_code is 1 { … }
     }
 rules:
   - 'It exists only inside `on exit` and `on error`. Anywhere else, it is an error.'
@@ -18,7 +18,7 @@ rules:
   - 'In `on exit`, 0 is success, 1 is a `fail`, 2 is an error of dale itself, 127 is a program that was missing in the middle of the task, and 130 is Ctrl-C.'
   - 'If a command that failed stopped the task, it is the exit code of that command.'
   - 'If a signal killed the program, it is 128 plus the number of the signal, such as 137 for signal 9. On Windows, it is the code that the program gave back.'
-  - 'The name is reserved: no parameter or value can use it.'
+  - 'Only dale makes the names with `@`, so no parameter or value can use it.'
 aliases: ["$?", "exit status", "return code", "status code", "errorlevel", "returncode", "process.exitCode", "124"]
 ---
 
@@ -33,10 +33,10 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task test {
   on exit {
-    if exit_code is 0 {
+    if @exit_code is 0 {
       print "All tests passed"
     } else {
-      print "Ended with ${exit_code}"
+      print "Ended with ${@exit_code}"
     }
   }
   run npm test
@@ -53,7 +53,7 @@ task test {
 
 </LineByLine>
 
-Inside `on exit`, `exit_code` is the number that the task ends with. 0 is success, and 130 is Ctrl-C. If a command failed, it is the exit code of that command. If the task stopped at a `fail`, it is 1. If the error comes from dale itself, it is 2.
+Inside `on exit`, `@exit_code` is the number that the task ends with. 0 is success, and 130 is Ctrl-C. If a command failed, it is the exit code of that command. If the task stopped at a `fail`, it is 1. If the error comes from dale itself, it is 2.
 
 <Columns>
 <Column title="When it works">
@@ -90,7 +90,7 @@ The program `npm` failed, and the task stopped there. The program's output says 
 
 ```dale fragment
 run npm test
-if exit_code is 0 {
+if @exit_code is 0 {
   print "All tests passed"
 }
 ```
@@ -100,7 +100,7 @@ if exit_code is 0 {
 
 ```dale fragment
 on exit {
-  if exit_code is 0 {
+  if @exit_code is 0 {
     print "All tests passed"
   }
 }
@@ -111,14 +111,14 @@ run npm test
 </Columns>
 
 ```terminal
-tasks.dale:2:4  error: exit_code does not exist here
+tasks.dale:2:4  error: @exit_code does not exist here
 
-  if exit_code is 0 {
-     ^^^^^^^^^
+  if @exit_code is 0 {
+     ^^^^^^^^^^
   Cause: it exists only inside on exit and on error
 ```
 
-The code only exists while the task is exiting, or after a command that failed. The name is reserved: none of your parameters or values can be called `exit_code`.
+The code only exists while the task is exiting, or after a command that failed.
 
 ## Only when something fails
 
@@ -127,7 +127,7 @@ The code only exists while the task is exiting, or after a command that failed. 
 ```dale
 task demo {
   on exit {
-    if exit_code is not 0 {
+    if @exit_code is not 0 {
       run docker compose logs
     }
     run docker compose down
@@ -159,7 +159,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 task todos {
   run grep -rn TODO src {
     on error {
-      if exit_code is not 1 {
+      if @exit_code is not 1 {
         fail "grep could not read the folder src"
       }
       print "There are no notes"
@@ -171,7 +171,7 @@ task todos {
 - **1** Defines the task `todos`.
 - **2** Calls `grep` to look for the notes in the code.
 - **3** If this command fails:
-- **4** If `exit_code` is not `1`:
+- **4** If `@exit_code` is not `1`:
 - **5** Stops the task with an error and shows this message.
 - **7** Shows this text on the screen.
 
@@ -189,7 +189,7 @@ tasks.dale:5:9  error: grep could not read the folder src
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on error`](/reference/on-error/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`print`](/reference/print/).
 
-When the [`timeout`](/reference/run/#a-time-limit) of a `run` runs out, `exit_code` in its `on error` is 124. The program `timeout` of Linux uses the same number.
+When the [`timeout`](/reference/run/#a-time-limit) of a `run` runs out, `@exit_code` in its `on error` is 124. The program `timeout` of Linux uses the same number.
 
 ## Together with other words
 
@@ -198,8 +198,8 @@ When the [`timeout`](/reference/run/#a-time-limit) of a `run` runs out, `exit_co
 ```dale
 task import {
   on exit {
-    if exit_code is not 0 {
-      file "import.log" append "ended with ${exit_code}\n"
+    if @exit_code is not 0 {
+      file "import.log" append "ended with ${@exit_code}\n"
     }
   }
   run ./import.sh
@@ -220,7 +220,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 ## Easily confused with
 
-`exit_code` is a number that says how a program or the task ended. `output` is the text that a program wrote.
+`@exit_code` is a number that says how a program or the task ended. `@output` is the text that a program wrote.
 
 ## When not to use it
 

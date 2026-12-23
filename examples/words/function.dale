@@ -11,7 +11,7 @@ task show {
 }
 
 function compose {
-  run docker compose --file compose.test.yaml ${args...}
+  run docker compose --file compose.test.yaml ${@args...}
 }
 
 task start {
@@ -33,7 +33,7 @@ task setup {
 
 function kubectl {
   tool = "kubectl"
-  run ${tool} --context production ${args...}
+  run ${tool} --context production ${@args...}
 }
 
 task publish {

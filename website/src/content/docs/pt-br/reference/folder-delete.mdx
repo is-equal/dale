@@ -154,7 +154,7 @@ clean-cache   done   0.6s
 ```
 
 - **Se o caminho vem de um passo,** como aqui, a dale pergunta quando chega nessa linha. Num `for`, pergunta para cada caminho.
-- **Se a dale sabe o caminho antes de começar,** como em [`folder "${home}/.my-app" delete`](/pt-br/reference/home/), ela pergunta antes do primeiro passo. Se a tarefa tem um `confirm`, a pergunta é uma só, e o plano mostra o caminho.
+- **Se a dale sabe o caminho antes de começar,** como em [`folder "${@home}/.my-app" delete`](/pt-br/reference/home/), ela pergunta antes do primeiro passo. Se a tarefa tem um `confirm`, a pergunta é uma só, e o plano mostra o caminho.
 - **Sem uma pessoa no terminal,** a chamada precisa de [`--confirm`](/pt-br/reference/command/#--confirm). Sem ele, a dale para e não apaga nada.
 
 [A lista de efeitos](/pt-br/ai/#os-efeitos-saem-do-arquivo) também marca esse caminho, então uma IA pode perguntar a você antes de rodar a tarefa.

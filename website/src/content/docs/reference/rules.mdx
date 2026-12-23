@@ -28,13 +28,14 @@ Each step has its own line. A block opens with `{` at the end of a line and clos
 
 ## Names
 
-Every name starts with a letter. The rest depends on what it names:
+Every name that you create starts with a letter. The rest depends on what it names:
 
 | The name of | How to write it | Example |
 |---|---|---|
 | a value, a parameter or the item of a `for` | lower-case letters, numbers and `_` | `web_port` |
 | a parameter, in the terminal | the same name, with `-` in place of `_` | `--web-port` |
 | an environment variable | the name that the program reads, usually in capitals | `PORT`, `http_proxy` |
+| a value that dale gives | `@` and the name. You only use it | `@root` |
 | a task, a function or a lock | lower-case letters, numbers, `-` and `_` | `build-image` |
 
 This way, a value never looks like an environment variable, and `web-port` never looks like a subtraction. You call a task and a function like a command, so their names can have `-`.
@@ -50,7 +51,7 @@ task build-image {
 - `port` and `PORT` are two names, so `env PORT = "${port}"` is right. A value and an environment variable with exactly the same name are an error.
 - Two tasks or functions that differ only in `-` and `_` are an error: `build-app` and `build_app`.
 - The same name in two files that `include` brings together is an error.
-- The names of the [built-in values](/built-in-values/), such as `root` and `system`, are reserved.
+- What begins with `@` comes from dale: see the [built-in values](/built-in-values/). So a new value of dale never takes a name of your file.
 
 ## Where a value exists
 
@@ -99,7 +100,7 @@ tasks.dale:1:11  error: run goes inside a task or a function
 
 That way, `dale --help` and `dale --check` never run a program. Move the line into the task that uses it. If several tasks use it, write a [`function`](/reference/function/) that returns it.
 
-[`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`now`](/reference/now/) follow the same rule, because their answer can change after dale opens the file. Text, numbers, lists, math, [`system`](/reference/system/), [`root`](/reference/root/), [`home`](/reference/home/), environment variables and the `text`, `list` and `version` actions work at the top. A `json file` does not.
+[`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`now`](/reference/now/) follow the same rule, because their answer can change after dale opens the file. Text, numbers, lists, math, [`@system`](/reference/system/), [`@root`](/reference/root/), [`@home`](/reference/home/), environment variables and the `text`, `list` and `version` actions work at the top. A `json file` does not.
 
 ## Paths
 
@@ -228,7 +229,7 @@ If something is wrong, no step runs. A program that only another task uses does 
 There are two exceptions. A program that the task asks about with [`program … exists`](/reference/program/), or calls only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), does not have to be installed, because the task says what to do without it. And a program inside an `if` may not exist on every system, so dale looks for it when the task gets there:
 
 ```dale fragment
-if system is not windows {
+if @system is not windows {
   run chmod +x bin/my-app
 }
 ```
@@ -242,7 +243,7 @@ The same file works on the three systems, and Windows does not need Bash.
 - **Paths use `/`** on every system. dale changes them to the form of Windows.
 - **`run npm test` finds `npm.cmd`** on Windows, so you write only `npm`. In the same way, `run bin/my-app` finds `bin/my-app.exe`.
 - **Ctrl-C and [`on exit`](/reference/on-exit/)** do the same on the three systems. dale also [stops the programs](/reference/command/#stop-with-ctrl-c) that it started.
-- **[`system`](/reference/system/)** says which of the three it is, for a step that only one of them needs. [`system_arch`](/reference/system-arch/), [`system_name`](/reference/system-name/) and [`system_version`](/reference/system-version/) give the processor, the name and the version.
+- **[`@system`](/reference/system/)** says which of the three it is, for a step that only one of them needs. [`@system_arch`](/reference/system-arch/), [`@system_name`](/reference/system-name/) and [`@system_version`](/reference/system-version/) give the processor, the name and the version.
 
 dale does not bring the programs that you call. `run grep` and `run ./deploy.sh` depend on what the computer has, and a common Windows has neither `grep` nor a shell for `.sh` files. The words [`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`text`](/reference/text-find/) work on all three.
 

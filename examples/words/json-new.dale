@@ -22,7 +22,7 @@ task open-ticket {
     on error {
       fail "The API refused the ticket"
     }
-    id = json output get "number"
+    id = json @output get "number"
     print "Opened ${id}"
   }
 }

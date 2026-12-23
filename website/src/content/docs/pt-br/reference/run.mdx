@@ -37,7 +37,7 @@ task test {
 
 A dale chama npm com a palavra `ci`, e depois com a palavra `test`. Se um termina com erro, a tarefa é interrompida ali. O programa é [ligado direto ao terminal](/pt-br/reference/command/#o-que-o-terminal-mostra), então as cores e a barra de progresso dele funcionam. Se ele perguntar algo, como o `psql`, você responde ali mesmo.
 
-A dale não esconde nem guarda a saída, a não ser com `NAME =`, [`output`](/pt-br/reference/output/), [`stdout file`](/pt-br/reference/stdout-file/) ou [`quiet`](/pt-br/reference/quiet/). O que um programa escreve aparece na hora, na mesma saída: a saída padrão ou a saída de erro. As mensagens da dale vão para a saída de erro. Veja [para onde vai a saída](/pt-br/reference/command/#para-onde-vai-a-saída).
+A dale não esconde nem guarda a saída, a não ser com `NAME =`, [`@output`](/pt-br/reference/output/), [`stdout file`](/pt-br/reference/stdout-file/) ou [`quiet`](/pt-br/reference/quiet/). O que um programa escreve aparece na hora, na mesma saída: a saída padrão ou a saída de erro. As mensagens da dale vão para a saída de erro. Veja [para onde vai a saída](/pt-br/reference/command/#para-onde-vai-a-saída).
 
 Antes do primeiro passo, a dale procura os programas da tarefa e das tarefas de que ela precisa, então a falta de um deles não interrompe a tarefa no meio. Ela procura só esses: sem o docker, `dale test` roda. Há duas exceções. Um programa dentro de um `if` só é procurado quando a tarefa chega nele: veja [um programa de outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema). E um programa chamado só com `on error` não precisa estar instalado: veja [um programa que pode faltar](/pt-br/reference/on-error/#um-programa-que-pode-faltar).
 
@@ -174,7 +174,7 @@ $ dale test
 tasks.dale:2:3  error: npm test ran out of time after 10m
 ```
 
-Um [`on error`](/pt-br/reference/on-error/) no mesmo bloco cuida disso, e nele o `exit_code` é 124. O tempo que um programa passa esperando a resposta da pessoa também conta.
+Um [`on error`](/pt-br/reference/on-error/) no mesmo bloco cuida disso, e nele o `@exit_code` é 124. O tempo que um programa passa esperando a resposta da pessoa também conta.
 
 Funciona do mesmo jeito com `quiet`, com `stdin` e com uma `function`, em que conta o tempo da função inteira. Depois de `NAME =`, é a única linha que o bloco aceita:
 
@@ -238,7 +238,7 @@ task test {
 
 </LineByLine>
 
-`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale [sempre chama a função](/pt-br/reference/function/#com-o-nome-de-um-programa). Um `run` com nome na frente não aceita `on error`: para tratar a falha e usar a saída, veja [`output`](/pt-br/reference/output/).
+`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale [sempre chama a função](/pt-br/reference/function/#com-o-nome-de-um-programa). Um `run` com nome na frente não aceita `on error`: para tratar a falha e usar a saída, veja [`@output`](/pt-br/reference/output/).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`on exit`](/pt-br/reference/on-exit/).
 
