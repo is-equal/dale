@@ -51,7 +51,7 @@ func readCall(args []string) (call, error) {
 	}
 	chosen, ok := alone[args[0]]
 	if !ok {
-		return call{}, wrongFirstOption(args[0])
+		return call{}, wrongFirstOption(args)
 	}
 	if len(args) == 1 {
 		return call{mode: chosen}, nil
@@ -76,7 +76,8 @@ func goesAlone(option string) error {
 	return d.Because("it is about the whole file, as in dale " + option)
 }
 
-func wrongFirstOption(word string) error {
+func wrongFirstOption(args []string) error {
+	word := args[0]
 	name, _, _ := strings.Cut(strings.TrimLeft(word, "-"), "=")
 	if slices.Contains(options, name) {
 		d := diag.New(diag.UnknownOption, diag.Place{})
@@ -85,6 +86,9 @@ func wrongFirstOption(word string) error {
 	}
 	d := diag.New(diag.UnknownOption, diag.Place{}, name)
 	d.Message = "dale has no option " + shown(strings.SplitN(word, "=", 2)[0])
+	if slices.ContainsFunc(args[1:], func(w string) bool { return !strings.HasPrefix(w, "-") }) {
+		return d.Because("the name of the task comes first, as in dale TASK --" + shown(name))
+	}
 	if near := diag.Nearest(name, options); near != "" {
 		return d.Suggest("--" + near)
 	}
@@ -139,7 +143,7 @@ func goalOf(project *check.Project, c call) (plan.Goal, error) {
 		if param == nil {
 			return plan.Goal{}, unknownParam(task, option)
 		}
-		if !hasValue || text == "" && param.Type.Kind != syntax.TextType {
+		if !hasValue || text == "" && (param.Type.List || param.Type.Kind != syntax.TextType) {
 			return plan.Goal{}, paramEmpty(param, hasValue, c.words[i+1:])
 		}
 		if len(given[param.Name]) > 0 && !param.Type.List {
@@ -213,14 +217,15 @@ func paramOf(task *check.Task, option string) *check.Variable {
 
 func unknownParam(task *check.Task, option string) error {
 	d := diag.New(diag.UnknownParam, diag.Place{}, task.Decl.Name.Name, shown(option))
-	if right := lang.Option(option); paramOf(task, right) != nil {
-		return d.Suggest("--" + right)
-	}
-	var known []string
+	known := []string{"dry-run", "confirm", "plain"}
 	for _, p := range task.Params {
 		known = append(known, lang.Option(p.Name))
 	}
-	if near := diag.Nearest(option, known); near != "" {
+	right := lang.Option(option)
+	if slices.Contains(known, right) {
+		return d.Suggest("--" + right)
+	}
+	if near := diag.Nearest(right, known); near != "" {
 		return d.Suggest("--" + near)
 	}
 	if task.UsesArgs {
@@ -240,11 +245,17 @@ func noArgument(task *check.Task, before []string, word string) error {
 		}
 		return problem(name + "=" + text).Suggest("--" + option + "=" + shown(text))
 	}
+	option := ""
 	if len(before) > 0 {
-		option, _, _ := strings.Cut(before[len(before)-1], "=")
-		if hidesValue(task, option) {
-			word = "***"
-		}
+		option, _, _ = strings.Cut(before[len(before)-1], "=")
+	}
+	if hidesValue(task, option) {
+		return problem("***").Because("the space ended the value of " + option)
+	}
+	if param := choiceWith(task, word); param != nil {
+		return problem(word).Suggest("--" + lang.Option(param.Name) + "=" + word)
+	}
+	if option != "" {
 		return problem(word).Because("the space ended the value of " + option)
 	}
 	d := problem(word)
@@ -252,6 +263,15 @@ func noArgument(task *check.Task, before []string, word string) error {
 		return d.Because("words for a program come after --")
 	}
 	return d
+}
+
+// choiceWith gives the param that has the word as one of its options.
+func choiceWith(task *check.Task, word string) *check.Variable {
+	i := slices.IndexFunc(task.Params, func(p check.Variable) bool { return slices.Contains(p.Type.Options, word) })
+	if i < 0 {
+		return nil
+	}
+	return &task.Params[i]
 }
 
 func paramEmpty(param *check.Variable, hasEquals bool, after []string) error {

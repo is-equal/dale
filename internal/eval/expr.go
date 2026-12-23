@@ -2,6 +2,7 @@ package eval
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/is-equal/dale/internal/check"
 	"github.com/is-equal/dale/internal/diag"
@@ -127,6 +128,26 @@ func (f *Frame) Preview(t *syntax.Text) string {
 		text += piece.String()
 	}
 	return text
+}
+
+var lineBreaks = strings.NewReplacer("\r", `\r`, "\n", `\n`)
+
+// OneLine gives a text for a question. A line break inside a value stays visible, because a value
+// could add a line that looks like the text of the author or of dale.
+func (f *Frame) OneLine(t *syntax.Text) (string, error) {
+	text := ""
+	for _, part := range t.Parts {
+		piece, err := f.Join([]syntax.Part{part})
+		if err != nil {
+			return "", err
+		}
+		if part.Name == nil {
+			text += piece.String()
+			continue
+		}
+		text += lineBreaks.Replace(piece.String())
+	}
+	return text, nil
 }
 
 // Words gives the arguments of a command. ${list...} gives one for each item.

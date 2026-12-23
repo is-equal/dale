@@ -20,6 +20,9 @@ import (
 type Plan struct {
 	World *eval.World
 	Tasks []*Task
+	Uses  []Use
+	// MissingFile is the error of a known file of stdin that does not exist.
+	MissingFile error
 }
 
 // Task is a task with its values. The same task with other values is another Task.
@@ -77,7 +80,7 @@ func Build(world *eval.World, env host.Env, goal Goal) (*Plan, error) {
 	if _, err := b.add(goal, false); err != nil {
 		return nil, err
 	}
-	return b.plan, nil
+	return b.plan, b.plan.walk()
 }
 
 // reachable gives the tasks that a task needs, and then the task.
@@ -260,7 +263,7 @@ func questions(project *check.Project, frame *eval.Frame, steps []syntax.Step, v
 		}
 		switch s := step.(type) {
 		case *syntax.Assign:
-			preview(project, frame, s)
+			_ = preview(project, frame, s) // walk gives the error
 		case *syntax.Confirm:
 			found = append(found, verb+" "+strconv.Quote(frame.Preview(s.Text)))
 		case *syntax.If:
@@ -277,13 +280,20 @@ func questions(project *check.Project, frame *eval.Frame, steps []syntax.Step, v
 	return found
 }
 
-func preview(project *check.Project, frame *eval.Frame, line *syntax.Assign) {
-	if project.Known(line.Value) {
-		if v, err := frame.Expr(line.Value); err == nil && frame.Assign(line, v) == nil {
-			return
-		}
+// preview gives the name its value, or none if the plan cannot know it.
+func preview(project *check.Project, frame *eval.Frame, line *syntax.Assign) error {
+	if !project.Known(line.Value) {
+		frame.Forget(line.Name.Name)
+		return nil
 	}
-	frame.Forget(line.Name.Name)
+	v, err := frame.Expr(line.Value)
+	if err == nil {
+		err = frame.Assign(line, v)
+	}
+	if err != nil {
+		frame.Forget(line.Name.Name)
+	}
+	return err
 }
 
 // chosen gives the steps of the side of an if that runs. known is false if only a program can tell.

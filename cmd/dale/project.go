@@ -145,12 +145,11 @@ func (p *project) runTask(view screen.Screen, c call) int {
 		view.Note(planned.Text(true) + "\n\nNothing was run.")
 		return 0
 	}
-	uses, err := planned.Programs()
-	if missing := plan.Require(p.check, uses); missing != nil {
+	if missing := plan.Require(p.check, planned.Uses); missing != nil {
 		return show(view, missing, p.sources)
 	}
-	if err != nil {
-		return show(view, err, nil)
+	if planned.MissingFile != nil {
+		return show(view, planned.MissingFile, nil)
 	}
 	return p.start(view, planned, c, resources == "off")
 }

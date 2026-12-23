@@ -33,16 +33,19 @@ type Use struct {
 	Choice  string // the value of a Choice
 	Found   bool
 	literal bool
+	File    string // of a program that dale cannot run
 }
 
-// Programs finds the programs of the plan, and the known files of stdin that are missing.
-func (p *Plan) Programs() ([]Use, error) {
+// walk finds the programs of the plan and the known files of stdin that are missing. Its error is a
+// known value that a line of the plan does not take.
+func (p *Plan) walk() error {
 	w := &walker{world: p.World}
 	for _, task := range p.Tasks {
 		w.begin(task.Name())
 		w.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
 	}
-	return w.settled(), w.missingFile
+	p.Uses, p.MissingFile = w.settled(), w.missingFile
+	return w.wrongValue
 }
 
 // AllPrograms finds the programs of all the tasks of the files, whatever the values are.
@@ -57,7 +60,7 @@ func AllPrograms(world *eval.World, env host.Env) ([]Use, error) {
 		w.begin(task.Decl.Name.Name)
 		w.steps(frame, task.Decl.Body.Steps, situation{})
 	}
-	return w.settled(), nil
+	return w.settled(), w.wrongValue
 }
 
 // Require gives the error of the first program that must exist and does not.
@@ -77,16 +80,30 @@ func Require(project *check.Project, uses []Use) error {
 // NotInstalled names the tasks that need a program.
 func NotInstalled(program string, uses []Use) diag.Diagnostic {
 	var tasks []string
+	file := ""
 	for _, use := range uses {
 		if use.Program == program && use.Need == Always && !slices.Contains(tasks, use.Task) {
 			tasks = append(tasks, use.Task)
+			file = use.File
 		}
 	}
+	d := CannotRun(program, file, diag.Place{})
 	if len(tasks) == 1 {
-		return diag.New(diag.NotInstalled, diag.Place{}, program).Because(tasks[0] + " uses it")
+		return d.Because(tasks[0] + " uses it")
 	}
 	last := len(tasks) - 1
-	return diag.New(diag.NotInstalled, diag.Place{}, program, strings.Join(tasks[:last], ", ")+" and "+tasks[last])
+	return d.Because(strings.Join(tasks[:last], ", ") + " and " + tasks[last] + " use it")
+}
+
+// CannotRun is the error of a program that LookPath did not find. LookPath still gives the file of a
+// name with /, so a file that exists there only lacks the permission.
+func CannotRun(program, file string, at diag.Place) diag.Diagnostic {
+	d := diag.New(diag.NotInstalled, at, program).Because("")
+	if !host.FileExists(file) {
+		return d
+	}
+	d.Message = program + " has no permission to run"
+	return d.Suggest("chmod +x " + program)
 }
 
 // situation is what is around a step.
@@ -94,6 +111,7 @@ type situation struct {
 	need   Need
 	folder syntax.Expr
 	frame  *eval.Frame // of the folder
+	unsure bool        // an earlier step can end the function or the task
 }
 
 type walker struct {
@@ -102,6 +120,7 @@ type walker struct {
 	uses        []Use
 	asked       []string
 	missingFile error
+	wrongValue  error // the first one
 	seen        map[Use]bool
 	// visits counts the steps of the task. After maxVisits, the walker looks at each function and at
 	// each for only once more, without its values, because functions that call others twice double it.
@@ -141,6 +160,34 @@ func (w *walker) settled() []Use {
 func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
 	for _, step := range steps {
 		w.step(frame, step, now)
+		now.unsure = now.unsure || canEnd([]syntax.Step{step})
+	}
+}
+
+// canEnd tells whether one of the steps, also inside a block, ends the function or the task.
+func canEnd(steps []syntax.Step) bool {
+	return slices.ContainsFunc(steps, func(step syntax.Step) bool {
+		switch s := step.(type) {
+		case *syntax.Return, *syntax.Fail:
+			return true
+		case *syntax.In:
+			return canEnd(s.Body.Steps)
+		case *syntax.For:
+			return canEnd(s.Body.Steps)
+		case *syntax.If:
+			return slices.ContainsFunc(bodies(s), canEnd)
+		case *syntax.Run:
+			return s.OnError != nil && canEnd(s.OnError.Steps) || s.Then != nil && canEnd(s.Then.Steps)
+		case *syntax.Check:
+			return s.OnError != nil && canEnd(s.OnError.Steps)
+		}
+		return false
+	})
+}
+
+func (w *walker) refuse(err error, now situation) {
+	if err != nil && w.wrongValue == nil && now.need == Always && !now.unsure && !eval.IsMissing(err) {
+		w.wrongValue = err
 	}
 }
 
@@ -150,7 +197,7 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 	switch s := step.(type) {
 	case *syntax.Assign:
 		w.value(frame, s.Value, now)
-		preview(project, frame, s)
+		w.refuse(preview(project, frame, s), now)
 	case *syntax.EnvSet:
 		w.value(frame, s.Value, now)
 		if v, err := frame.Expr(s.Value); project.Known(s.Value) && err == nil {
@@ -283,7 +330,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 			return
 		}
 		w.brief[call.Function] = w.isTired()
-		w.steps(w.enter(frame, call), call.Function.Decl.Body.Steps, situation{need: now.need})
+		w.steps(w.enter(frame, call, now), call.Function.Decl.Body.Steps, situation{need: now.need, unsure: now.unsure})
 		return
 	}
 	first := c.Words[0]
@@ -302,15 +349,15 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	if !known && strings.Contains(words[0].Reveal(), "/") {
 		return
 	}
-	_, found := frame.Env.LookPath(folder, words[0].Reveal())
+	file, found := frame.Env.LookPath(folder, words[0].Reveal())
 	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
 	w.add(Use{
-		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
+		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal, File: file,
 	})
 }
 
 // enter gives the frame of a function. A param that gets an unknown value has none.
-func (w *walker) enter(frame *eval.Frame, call *check.Call) *eval.Frame {
+func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval.Frame {
 	inside := frame.Enter(nil)
 	for _, declared := range call.Function.Decl.Env {
 		_ = inside.Declare(declared) // a missing variable has no value here
@@ -323,7 +370,11 @@ func (w *walker) enter(frame *eval.Frame, call *check.Call) *eval.Frame {
 			continue
 		}
 		values, err := frame.Arguments([]check.Variable{p}, map[string]syntax.Word{p.Name: word})
-		if err != nil || w.isTired() || !w.world.Project.KnownWord(word) {
+		known := w.world.Project.KnownWord(word)
+		if known {
+			w.refuse(err, now)
+		}
+		if err != nil || w.isTired() || !known {
 			unknown = append(unknown, p.Name)
 			continue
 		}

@@ -82,7 +82,8 @@ func (f *Frame) Nearest(shown string) string {
 
 // NotAValueOf is the error of a value that a param does not take. It has no place.
 func NotAValueOf(err error, p check.Variable) diag.Diagnostic {
-	return diag.New(diag.NotAValueOf, diag.Place{}, got(err), lang.Option(p.Name), p.Name, Accepted(p.Type))
+	d := diag.New(diag.NotAValueOf, diag.Place{}, got(err), lang.Option(p.Name), p.Name, Accepted(p.Type))
+	return d.Suggest(nearestOption(err, p.Type))
 }
 
 func wrongVariable(err error, name string, t check.Type) error {
@@ -90,7 +91,16 @@ func wrongVariable(err error, name string, t check.Type) error {
 	if t.Secret {
 		shown = "${" + name + "}"
 	}
-	return diag.New(diag.EnvValue, diag.Place{}, shown, name, Accepted(t))
+	return diag.New(diag.EnvValue, diag.Place{}, shown, name, Accepted(t)).Suggest(nearestOption(err, t))
+}
+
+// nearestOption gives nothing for a secret, because a near option tells what the value looks like.
+func nearestOption(err error, t check.Type) string {
+	var wrong *value.Error
+	if t.Secret || !errors.As(err, &wrong) {
+		return ""
+	}
+	return diag.Nearest(wrong.Got, t.Options)
 }
 
 func got(err error) string {

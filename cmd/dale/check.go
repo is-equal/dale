@@ -138,7 +138,10 @@ func programWarnings(uses []plan.Use) []diag.Diagnostic {
 			continue
 		}
 		seen = append(seen, use.Program)
-		warnings = append(warnings, diag.New(diag.WarnProgram, use.Place, use.Program, whyOnlyAWarning(use, uses)))
+		d := diag.New(diag.WarnProgram, use.Place, use.Program, whyOnlyAWarning(use, uses))
+		cannot := plan.CannotRun(use.Program, use.File, use.Place)
+		d.Message, d.Suggestion = cannot.Message, cannot.Suggestion
+		warnings = append(warnings, d)
 	}
 	return warnings
 }

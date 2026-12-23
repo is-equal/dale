@@ -14,6 +14,7 @@ import (
 	"github.com/is-equal/dale/internal/check"
 	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/eval"
+	"github.com/is-equal/dale/internal/plan"
 	"github.com/is-equal/dale/internal/proc"
 	"github.com/is-equal/dale/internal/screen"
 	"github.com/is-equal/dale/internal/syntax"
@@ -153,7 +154,7 @@ func (s *scope) program(i invocation) (value.Value, error) {
 	name := words[0].String()
 	file, found := s.frame.Env.LookPath(s.where(), words[0].Reveal())
 	if !found {
-		d := diag.New(diag.NotInstalled, i.at, name).Because("")
+		d := plan.CannotRun(name, file, i.at)
 		d.Code = notFoundCode
 		return value.Value{}, s.commandFailure(i, d)
 	}
@@ -295,7 +296,17 @@ func (s *scope) commandFailure(i invocation, d diag.Diagnostic) *failure {
 	if s.folder.shown != "" {
 		lines = append(lines, "folder: "+s.folder.shown)
 	}
-	return &failure{diag: d.Because(strings.Join(lines, "\n")), source: s.task.r.Sources[i.at.File]}
+	return &failure{diag: d.Because(strings.Join(lines, "\n")), source: withoutBlock(s.task.r.Sources[i.at.File], i.at.Line)}
+}
+
+// withoutBlock takes the { of the block of a command out of its line.
+func withoutBlock(source string, line int) string {
+	lines := strings.Split(source, "\n")
+	if line < 1 || line > len(lines) {
+		return source
+	}
+	lines[line-1] = strings.TrimSuffix(strings.TrimRight(lines[line-1], " \t\r"), "{")
+	return strings.Join(lines, "\n")
 }
 
 // namesOf gives each value of a command and of its folder, once.

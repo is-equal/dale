@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -327,6 +328,126 @@ task serve {
 		{"--web-port", "--web-port has no value"},
 	} {
 		output, order := s.perform(2, nil, "serve", one.word)
+		expectOrder(t, order)
+		expectText(t, output, one.want)
+	}
+}
+
+func TestTheErrorOfACommandShowsItsLineAndTheValuesOfItsBlock(t *testing.T) {
+	s := newStage(t, `
+task build {
+  for app in ["site"] {
+    in "web/${app}" {
+      run act {
+        timeout 1m
+      }
+    }
+  }
+}
+`)
+	if err := os.MkdirAll(filepath.Join(s.folder, "web", "site"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	c := s.start("build")
+	s.next().end(1, "")
+	expectText(t, s.expect(c, 1), `error: act failed with exit code 1
+
+        run act
+        ^^^^^^^
+  Cause: app is "site"
+         folder: web/site`)
+}
+
+func TestAFileWithoutThePermissionToRunSaysHowToFixIt(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no permission to run")
+	}
+	s := newStage(t, `
+task always {
+  run ./deploy.sh
+}
+
+task maybe {
+  if file "deploy.sh" exists {
+    run ./deploy.sh
+  }
+}
+`)
+	if err := os.WriteFile(filepath.Join(s.folder, "deploy.sh"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for word, code := range map[string]int{"always": 2, "maybe": 127, "--check": 2} {
+		output, _ := s.perform(code, nil, word)
+		expectText(t, output, "./deploy.sh has no permission to run")
+		expectText(t, output, "did you mean: chmod +x ./deploy.sh")
+	}
+}
+
+func TestAKnownWrongValueIsRefusedBeforeTheFirstStep(t *testing.T) {
+	s := newStage(t, `
+task call {
+  param to: text
+  run act first
+  run ship env=${to}
+}
+
+task line {
+  param to: text
+  run act first
+  fast: yes or no = to
+  run act ${fast}
+}
+
+task guarded {
+  param to: text
+  answer = run guard to=${to}
+  run act ${answer}
+}
+
+function guard {
+  param to: text
+  if to is "none" {
+    run act guard
+    return "nothing"
+  }
+  run ship env=${to}
+  return "shipped"
+}
+
+function ship {
+  param env: dev or production
+  run act ${env}
+}
+`)
+	for _, words := range [][]string{{"call", "--to=prodution"}, {"line", "--to=prodution"}, {"call", "--to=prodution", "--dry-run"}} {
+		output, order := s.perform(2, nil, words...)
+		expectOrder(t, order)
+		expectText(t, output, `"prodution"`)
+	}
+	_, order := s.perform(0, nil, "guarded", "--to=none")
+	expectOrder(t, order, "guard", "nothing")
+}
+
+func TestAWrongCallSaysTheRightOne(t *testing.T) {
+	s := newStage(t, `
+env STAGE: dev or production = dev
+
+task deploy {
+  param env: staging or production
+  param apps: list of text = []
+  run act ${STAGE} ${env} ${apps...}
+}
+`, "STAGE=prodution")
+	for _, one := range []struct{ words, want string }{
+		{"deploy --env=stagin", "did you mean: staging"},
+		{"deploy --env=staging", "did you mean: production"},
+		{"deploy --env=staging --apps=", "--apps has no value"},
+		{"deploy --dryrun", "did you mean: --dry-run"},
+		{"deploy --dry_run", "did you mean: --dry-run"},
+		{"deploy staging", "did you mean: --env=staging"},
+		{"--env=staging deploy", "the name of the task comes first, as in dale TASK --env"},
+	} {
+		output, order := s.perform(2, nil, strings.Fields(one.words)...)
 		expectOrder(t, order)
 		expectText(t, output, one.want)
 	}

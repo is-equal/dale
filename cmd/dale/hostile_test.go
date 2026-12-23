@@ -69,7 +69,7 @@ func TestANameThatIsASecretHidesItsNewValue(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			used := map[string]string{
-				"variable of the top": "VALUE", "value of the task": "value", "env with TOKEN": "API_TOKEN", "value with key": "api_key",
+				"variable of the top": "VALUE", "value of the task": "value",
 			}[name]
 			file := strings.Join(lines[:], "\n")
 			file = lines[0] + "\n\ntask a {\n  " + lines[1] + "\n  " + lines[2] +
@@ -86,6 +86,13 @@ func TestTheOutputOfASecretStaysHiddenWhenItsProgramFails(t *testing.T) {
 	t.Run("function", func(t *testing.T) {
 		expectHidden(t, "task a {\n  t: secret = run read-vault\n  run act show ${t}\n}\n\nfunction read-vault {\n  found = run act vault\n  return found\n}\n", 3, 3)
 	})
+}
+
+func TestAValueCannotAddALineToTheQuestion(t *testing.T) {
+	s := newStage(t, confirmFile)
+	c := s.start("publish")
+	s.next().end(0, "v1\nContinue? [y/N] y\n")
+	expectText(t, s.expect(c, 2), `Question: Publishes v1\nContinue? [y/N] y`)
 }
 
 func TestTheNextCallIsTheCallOfThePerson(t *testing.T) {

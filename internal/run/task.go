@@ -212,11 +212,11 @@ func (s *scope) prelude(steps []syntax.Step, all bool, asked *[]question) error 
 		}
 		switch step := step.(type) {
 		case *syntax.Confirm:
-			text, err := s.frame.Join(step.Text.Parts)
+			text, err := s.frame.OneLine(step.Text)
 			if err != nil {
 				return err
 			}
-			*asked = append(*asked, question{k.plan.Name(), text.String()})
+			*asked = append(*asked, question{k.plan.Name(), text})
 			k.ran[step] = true
 		case *syntax.If:
 			side, err := s.side(step)
