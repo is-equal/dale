@@ -150,6 +150,9 @@ saem dele:
   aviso com o link da nova, e o menu, o índice e a consulta rápida mostram uma etiqueta.
 - Uma receita ganha a etiqueta da versão mais nova entre as palavras da linha "Words used:" da página
   em inglês. Essa linha é obrigatória.
+- Um link para uma palavra que chega depois da página ganha o número da versão, pelo
+  `src/later-words.mjs`. Então, ponha o link da palavra perto do exemplo que a usa.
+- O exemplo principal de uma página da 0.1 só usa palavras da 0.1.
 - Para dizer numa frase a versão de algo que não é uma palavra, use `<FeatureVersion of="/ai/" />`. O
   número vem da última versão que tem um item com um link para esse endereço em inglês.
 - `npm test` falha se um endereço não existe ou se falta um texto num dos idiomas.

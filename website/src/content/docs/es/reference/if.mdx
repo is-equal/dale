@@ -184,7 +184,7 @@ tasks.dale:2:3  warning: this condition is hard to read
 Un nombre también dice qué significa la pregunta:
 
 ```dale fragment
-in_pipeline = env CI exists
+in_pipeline = text mode contains "ci"
 if file ".env" exists and file "app.json" exists and not in_pipeline {
 ```
 

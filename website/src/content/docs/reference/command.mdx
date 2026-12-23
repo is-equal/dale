@@ -46,10 +46,10 @@ error: the task biuld does not exist
 |---|---|
 | `--help` | Lists the tasks. |
 | `--check` | Checks the file and the computer, and runs nothing. |
-| `--fmt` | Puts the files in the standard format. |
+| `--fmt` | Puts the files in the standard format. Planned for version <FeatureVersion of="/reference/command/#--fmt" />. |
 | `--dry-run` | Shows what the task would do, and runs nothing. |
 | `--confirm` | Approves every question of the call when there is no person. |
-| `--env-file=PATH` | Reads environment variables from a file, such as `.env`. |
+| `--env-file=PATH` | Reads environment variables from a file, such as `.env`. Planned for version <FeatureVersion of="/reference/command/#--env-file" />. |
 | `--plain` | Writes only plain text, without color or animation. |
 | `-- WORDS` | Passes the words after `--` on to a program. |
 
@@ -296,7 +296,7 @@ The bar appears only when dale knows the total. Without a total, only the first 
 | [`needs parallel`](/reference/needs-parallel/) | Each line of the programs at once, with the name of the task in front. Below them, the tasks that run now. |
 | [`spawn`](/reference/spawn/) | Each line with the name of the program in front, also during the next steps. While the task waits, the time and Ctrl-C appear below them. |
 | [`lock`](/reference/lock/) in use | Which task uses it, and the time. |
-| Little [free memory or CPU](/reference/needs-parallel/#how-many-run-at-the-same-time) | Which task waits, and what it waits for. |
+| Little [free memory or CPU](/reference/needs-parallel/#how-many-run-at-the-same-time) | Which task waits, and what it waits for. If a large task starts and may not fit, a `low memory` line says so once. |
 
 At the end, this line goes away, and the list of the tasks with their times stays. `✓` is green, and `✗` is red:
 
@@ -357,7 +357,7 @@ The exit code is the number that `dale` gives back to whoever called it.
 | the code of the program | A program failed and stopped the task. If npm exits with 7, so does dale. |
 | 127 | A program was missing in the middle of the task, as inside an `if`. |
 | 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), the `timeout` of a [`check`](/reference/check/) or of a [`run`](/reference/run/#a-time-limit) ran out, or `dale --fmt --check` found a file out of the format. |
-| 2 | The error comes from dale itself, such as a wrong parameter, a missing file, a mistake in the `.dale` file, or a program that is missing before the first step. `dale --check` gives it too. |
+| 2 | The error comes from dale itself, such as a wrong parameter, a missing file, a mistake in the `.dale` file, or a program that is missing before the first step. A [`confirm`](/reference/confirm/) without a terminal and without `--confirm` gives it too, because there is no person to answer. `dale --check` gives it too. |
 | 130 | A person pressed Ctrl-C. |
 
 A program can also exit with 1 or 2, so the number alone does not say who failed. The error message does. Inside `on exit`, the task reads this number in [`@exit_code`](/reference/exit-code/).

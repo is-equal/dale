@@ -11,13 +11,13 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task publish {
   param target: staging or production = staging
-  param build: number
+  param build: text
   has_env = file ".env" exists
   if not has_env {
     fail "There is no .env file"
   }
   on exit {
-    print @exit_code
+    print @root
   }
   run docker push registry.example/my-app:${target}-${build}
 }
@@ -29,7 +29,7 @@ task publish {
 - **4** Built-in action: `file … exists`, `json … get`.
 - **5** Flow and commands: `if`, `needs`, `run`, `fail`.
 - **6** Text: `"Hello"`.
-- **9** Built-in value: `@exit_code`.
+- **9** Built-in value: `@root`.
 - **11** Outside command, no color: `docker push`.
 
 </LineByLine>

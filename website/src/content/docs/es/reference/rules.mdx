@@ -9,8 +9,6 @@ aliases: ["sintaxis", "gramática", "comillas", "espacios", "comentario", "salto
 El archivo se llama `tasks.dale`, y la carpeta en la que está es la carpeta del proyecto. El orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
 
 ```dale fragment
-include "tasks/docker.dale"
-
 registry = "registry.example"
 
 task push {
@@ -71,15 +69,15 @@ Ninguna otra tarea ve `image`. Y ninguna tarea puede crear otro `registry`, porq
 Un valor que la tarea creó puede cambiar después. El tipo sigue siendo el mismo, y un cambio dentro de un `if` o de un `for` se conserva después de él:
 
 ```dale fragment
-failures = 0
+result = "ok"
 for app in ["site", "admin"] {
   run ./check.sh ${app} {
     on error {
-      failures = failures + 1
+      result = "failed"
     }
   }
 }
-print "${failures} failed"
+print "The check: ${result}"
 ```
 
 Tres cosas nunca cambian: un valor creado al principio del archivo, un parámetro y el nombre de un `for`. Una variable de entorno declarada ahí, como en `env JAVA_HOME: text`, no es una de ellas. Una tarea puede [cambiarla](/es/reference/env-input/#cambiarla-en-una-sola-tarea) con `JAVA_HOME = "/opt/java-17"`, solo para ella.
@@ -141,7 +139,7 @@ Así también se unen textos: `"my-app:${env}-${version}"`. El `+` no une textos
 
 ## Cuentas
 
-Una cuenta va después de `name =`, o a la izquierda de una comparación en un `if`. Escribe una operación a la vez, con un espacio a cada lado del signo:
+[Una cuenta](/es/reference/math/) va después de `name =`, o a la izquierda de una comparación en un `if`. Escribe una operación a la vez, con un espacio a cada lado del signo:
 
 ```dale fragment
 param port: number = 8080

@@ -46,10 +46,10 @@ error: the task biuld does not exist
 |---|---|
 | `--help` | Muestra la lista de tareas. |
 | `--check` | Revisa el archivo y la computadora, sin ejecutar nada. |
-| `--fmt` | Deja los archivos en el formato estándar. |
+| `--fmt` | Deja los archivos en el formato estándar. Planeada para la versión <FeatureVersion of="/reference/command/#--fmt" />. |
 | `--dry-run` | Muestra qué haría la tarea, sin ejecutar nada. |
 | `--confirm` | Aprueba todas las preguntas de la llamada cuando no hay una persona. |
-| `--env-file=PATH` | Lee variables de entorno de un archivo, como `.env`. |
+| `--env-file=PATH` | Lee variables de entorno de un archivo, como `.env`. Planeada para la versión <FeatureVersion of="/reference/command/#--env-file" />. |
 | `--plain` | Escribe solo texto simple, sin color ni animación. |
 | `-- WORDS` | Pasa lo que sigue a `--` a un programa. |
 
@@ -271,7 +271,7 @@ La barra aparece solo cuando dale sabe el total. Sin un total, solo se mueve el 
 | [`needs parallel`](/es/reference/needs-parallel/) | Cada línea de los programas enseguida, con el nombre de la tarea delante. Debajo, las tareas que se ejecutan ahora. |
 | [`spawn`](/es/reference/spawn/) | Cada línea con el nombre del programa delante, también durante los próximos pasos. Mientras la tarea espera, el tiempo y Ctrl-C aparecen debajo. |
 | [`lock`](/es/reference/lock/) en uso | Qué tarea usa el candado, y el tiempo. |
-| Poca [memoria o CPU libre](/es/reference/needs-parallel/#cuántas-se-ejecutan-al-mismo-tiempo) | Qué tarea espera, y qué espera. |
+| Poca [memoria o CPU libre](/es/reference/needs-parallel/#cuántas-se-ejecutan-al-mismo-tiempo) | Qué tarea espera, y qué espera. Si una tarea grande empieza y puede no caber, una línea `low memory` avisa una vez. |
 
 Al final, esa línea desaparece, y queda la lista de las tareas con sus tiempos. `✓` es verde, y `✗` es rojo:
 
@@ -332,7 +332,7 @@ El código de salida es el número que `dale` devuelve a quien lo llamó.
 | el código del programa | Un programa falló y detuvo la tarea. Si npm termina con 7, dale también termina con 7. |
 | 127 | Faltó un programa en medio de la tarea, como dentro de un `if`. |
 | 1 | Un [`fail`](/es/reference/fail/) detuvo la tarea, también dentro de `on error`. O una persona no respondió que sí a un [`confirm`](/es/reference/confirm/), se acabó el `timeout` de un [`check`](/es/reference/check/) o de un [`run`](/es/reference/run/#un-límite-de-tiempo), o `dale --fmt --check` encontró un archivo fuera del formato. |
-| 2 | El error es de dale, como un parámetro equivocado, un archivo que falta, un error en el archivo `.dale` o un programa que falta antes del primer paso. `dale --check` también sale con él. |
+| 2 | El error es de dale, como un parámetro equivocado, un archivo que falta, un error en el archivo `.dale` o un programa que falta antes del primer paso. Un [`confirm`](/es/reference/confirm/) sin terminal y sin `--confirm` también sale con él, porque no hay una persona que responda. `dale --check` también sale con él. |
 | 130 | Una persona presionó Ctrl-C. |
 
 Un programa también puede terminar con 1 o 2, así que el número no basta para saber quién falló. El mensaje de error sí. Dentro de `on exit`, la tarea lee ese número en [`@exit_code`](/es/reference/exit-code/).

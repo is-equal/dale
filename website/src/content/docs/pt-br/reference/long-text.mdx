@@ -27,7 +27,7 @@ task notes {
   - The app starts faster
   - "Save" works on a phone
   """
-  file "notes.md" write "${notes}\n"
+  run gh release create ${version} --notes ${notes}
 }
 ```
 
@@ -37,11 +37,11 @@ task notes {
 - **4** A primeira linha, com o valor de `version`.
 - **7** As aspas de dentro não precisam de `\`.
 - **8** Fecha o texto.
-- **9** Escreve o texto no arquivo `"notes.md"`.
+- **9** Chama `gh` para criar a versão no GitHub, com o texto.
 
 </LineByLine>
 
-No arquivo, as linhas não têm espaço no começo. A dale tira os dois espaços que todas elas têm:
+No GitHub, as linhas não têm espaço no começo. A dale tira os dois espaços que todas elas têm:
 
 ```text
 Version v1.4.0
@@ -66,6 +66,9 @@ notes version=v1.4.0   done
 $ dale notes --version=v1.4.0
 
 tasks.dale:3:11  error: this """ is never closed
+
+    notes = """
+            ^^^
 ```
 
 Faltam as três aspas do fim, então todo o resto do arquivo seria texto. Nada rodou.
@@ -73,7 +76,7 @@ Faltam as três aspas do fim, então todo o resto do arquivo seria texto. Nada r
 </Column>
 </Columns>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`file write`](/pt-br/reference/file-write/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`run`](/pt-br/reference/run/).
 
 ## O erro mais comum
 

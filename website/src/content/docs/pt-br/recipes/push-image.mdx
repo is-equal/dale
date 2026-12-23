@@ -130,6 +130,7 @@ O serviço deixa o job usar o docker, e o runner precisa permitir isso. A imagem
 
 ## O que saber
 
+- **Um `run` comum não esconde um segredo que o próprio programa escreve.** O `quiet run` esconde: ele mostra `***`. Veja [`secret`](/pt-br/reference/secret/#na-saída-de-um-programa).
 - **O docker guarda o login.** Sem um cofre de credenciais, ele grava o token em `~/.docker/config.json`, e quem abre o arquivo consegue lê-lo. O Docker Desktop já vem com um cofre. Num computador que outras pessoas usam, comece os passos com um [`on exit`](/pt-br/reference/on-exit/) que chama `run docker logout ${REGISTRY}`.
 - **Um nome que já existe é substituído,** se o servidor permite. Use a versão ou o commit no nome, como aqui, e não só `latest`.
 - **Uma mudança sem commit também entra na imagem.** Aí a imagem tem um código que não está no commit do nome dela. Antes de usar a tarefa no seu computador, confira com `git status --porcelain`, como em [Parar quando algo não está pronto](/pt-br/recipes/check-before/).

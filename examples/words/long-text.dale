@@ -7,7 +7,7 @@ task notes {
   - The app starts faster
   - "Save" works on a phone
   """
-  file "notes.md" write "${notes}\n"
+  run gh release create ${version} --notes ${notes}
 }
 
 task count-users {

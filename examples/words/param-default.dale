@@ -1,12 +1,12 @@
 # Sets the default value of a parameter, used when the person does not give one.
 
 task pack {
-  param copies: number = 2
-  print "Copies: ${copies}"
+  param format: zip or tar = zip
+  print "Format: ${format}"
 }
 
 task serve {
-  param port: number = 8080
+  param port: text = "8080"
   run npx http-server --port ${port}
 }
 

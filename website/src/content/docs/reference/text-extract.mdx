@@ -4,7 +4,6 @@ description: "Takes only the piece that you need out of a text, with a pattern."
 example: "words/text-extract.dale"
 forms:
   - 'NAME = text VALUE extract /version = ([0-9.]+)/'
-  - 'NAME: number = text VALUE extract /code = ([0-9]+)/'
   - 'NAME = text VALUE extract /PATTERN/g'
 rules:
   - 'The pattern goes between two `/`. With `( )`, only that piece comes back. Without it, the whole match does.'

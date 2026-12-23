@@ -5,8 +5,8 @@ example: "words/program.dale"
 forms:
   - if program NAME exists {
   - NAME = program NAME exists
-  - NAME = program NAME path
-  - NAME = program NAME path else nil
+  - 'NAME = program NAME path # version 0.2'
+  - 'NAME = program NAME path else nil # version 0.3'
 rules:
   - 'Write the name without quotes, as after `run`. For a value, write `${name}`.'
   - '`exists` can go inside an `if`, and gives yes or no.'

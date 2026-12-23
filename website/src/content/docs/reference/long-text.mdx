@@ -34,7 +34,7 @@ task notes {
   - The app starts faster
   - "Save" works on a phone
   """
-  file "notes.md" write "${notes}\n"
+  run gh release create ${version} --notes ${notes}
 }
 ```
 
@@ -44,11 +44,11 @@ task notes {
 - **4** The first line, with the value of `version`.
 - **7** The quotes inside need no `\`.
 - **8** Closes the text.
-- **9** Writes the text to the file `"notes.md"`.
+- **9** Calls `gh` to create the release on GitHub, with the text.
 
 </LineByLine>
 
-In the file, the lines have no space at the start. dale takes away the two spaces that all of them have:
+In the release, the lines have no space at the start. dale takes away the two spaces that all of them have:
 
 ```text
 Version v1.4.0
@@ -69,10 +69,22 @@ notes version=v1.4.0   done
 </Column>
 <Column title="When it fails">
 
+{/* dale
+task notes {
+  param version: text
+  notes = """
+  Version ${version}
+  run gh release create ${version} --notes ${notes}
+}
+*/}
+
 ```terminal
 $ dale notes --version=v1.4.0
 
 tasks.dale:3:11  error: this """ is never closed
+
+    notes = """
+            ^^^
 ```
 
 The last three quotes are missing, so the whole rest of the file would be text. Nothing ran.
@@ -80,7 +92,7 @@ The last three quotes are missing, so the whole rest of the file would be text. 
 </Column>
 </Columns>
 
-In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`file write`](/reference/file-write/).
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`run`](/reference/run/).
 
 ## The most common mistake
 

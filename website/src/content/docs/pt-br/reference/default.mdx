@@ -19,18 +19,18 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task pack {
-  param copies: number = 2
-  print "Copies: ${copies}"
+  param format: zip or tar = zip
+  print "Format: ${format}"
 }
 ```
 
 - **1** Define a tarefa `pack`.
-- **2** Parâmetro `copies`: um número inteiro. O valor padrão é `2`.
+- **2** Parâmetro `format`: `zip` ou `tar`. O valor padrão é `zip`.
 - **3** Mostra este texto na tela.
 
 </LineByLine>
 
-`dale pack` usa 2. `dale pack --copies=5` usa 5. Sem o `= 2` no fim, o parâmetro seria obrigatório.
+`dale pack` usa `zip`. `dale pack --format=tar` usa `tar`. Sem o `= zip` no fim, o parâmetro seria obrigatório.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -38,18 +38,19 @@ task pack {
 ```terminal
 $ dale pack
 
-Copies: 2
-pack copies=2   done
+Format: zip
+pack format=zip   done
 ```
 
 </Column>
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale pack --copies=two
+$ dale pack --format=rar
 
-error: "two" is not a value of param --copies
-  Cause: copies accepts a whole number
+error: "rar" is not a value of param --format
+  Cause: format accepts zip, tar
+  did you mean: tar
 ```
 
 O valor padrão só vale quando a pessoa não informa nenhum. Com um valor errado, nada roda.
@@ -63,25 +64,25 @@ O valor padrão só vale quando a pessoa não informa nenhum. Com um valor errad
 <Column title="Assim não funciona">
 
 ```dale fragment
-param copies = 2
+param format = zip
 ```
 
 </Column>
 <Column title="Assim funciona">
 
 ```dale fragment
-param copies: number = 2
+param format: zip or tar = zip
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:14  error: copies has no type
+tasks.dale:1:14  error: format has no type
 
-  param copies = 2
+  param format = zip
                ^
-  Cause: a type comes before =, like copies: text
+  Cause: a type comes before =, like format: text
 ```
 
 Primeiro o tipo, com dois-pontos, e depois o valor padrão. Sem o tipo, a dale não teria como verificar o que a pessoa digita.
@@ -92,18 +93,18 @@ Primeiro o tipo, com dois-pontos, e depois o valor padrão. Sem o tipo, a dale n
 
 ```dale
 task serve {
-  param port: number = 8080
+  param port: text = "8080"
   run npx http-server --port ${port}
 }
 ```
 
 - **1** Define a tarefa `serve`.
-- **2** Parâmetro `port`: um número inteiro. O valor padrão é `8080`.
+- **2** Parâmetro `port`: um texto. O valor padrão é `"8080"`.
 - **3** Chama `npx`.
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`number`](/pt-br/reference/number/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
 ## Junto com outras palavras
 

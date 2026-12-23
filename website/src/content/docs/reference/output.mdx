@@ -6,7 +6,7 @@ forms:
   - |-
     run COMMAND {
       on error { … }
-      print output
+      print @output
     }
 rules:
   - "It exists only inside the block of the command, also in `on error`. The `@` says that it comes from dale."

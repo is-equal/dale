@@ -9,8 +9,6 @@ aliases: ["sintaxe", "gramática", "aspas", "espaços", "comentário", "quebra d
 O arquivo se chama `tasks.dale`, e a pasta dele é a raiz do projeto. A ordem é sempre a mesma: [`include`](/pt-br/reference/include/), depois os valores do arquivo inteiro, depois as tarefas e funções.
 
 ```dale fragment
-include "tasks/docker.dale"
-
 registry = "registry.example"
 
 task push {
@@ -71,15 +69,15 @@ Nenhuma outra tarefa vê `image`. E nenhuma tarefa pode criar outro `registry`, 
 Um valor que a tarefa criou pode mudar depois. O tipo continua o mesmo, e uma mudança dentro de um `if` ou de um `for` continua valendo depois dele:
 
 ```dale fragment
-failures = 0
+result = "ok"
 for app in ["site", "admin"] {
   run ./check.sh ${app} {
     on error {
-      failures = failures + 1
+      result = "failed"
     }
   }
 }
-print "${failures} failed"
+print "The check: ${result}"
 ```
 
 Três coisas nunca mudam: um valor que o topo do arquivo cria, um parâmetro e o nome de um `for`. Uma variável de ambiente que o topo recebe, como em `env JAVA_HOME: text`, não é uma delas. Uma tarefa pode [mudar essa variável](/pt-br/reference/env-input/#mudar-numa-tarefa-só) com `JAVA_HOME = "/opt/java-17"`, só para ela.
@@ -141,7 +139,7 @@ Mantenha as chaves ao passar um valor para uma tarefa ou função, como em `need
 
 ## Contas
 
-Uma conta vai depois de `name =`, ou à esquerda de uma comparação num `if`. Escreva uma operação de cada vez, com um espaço de cada lado do sinal:
+[Uma conta](/pt-br/reference/math/) vai depois de `name =`, ou à esquerda de uma comparação num `if`. Escreva uma operação de cada vez, com um espaço de cada lado do sinal:
 
 ```dale fragment
 param port: number = 8080

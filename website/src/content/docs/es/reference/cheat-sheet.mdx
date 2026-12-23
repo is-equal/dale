@@ -4,15 +4,18 @@ description: "El lenguaje entero en una página: un archivo de ejemplo, todas la
 aliases: ["cheat sheet", "cheatsheet", "consulta rápida", "guía rápida", "resumen", "todas las palabras", "imprimir"]
 ---
 
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 import WordForms from '~/components/WordForms.astro'
+
+Solo la versión 0.1 se puede usar hoy. Una palabra de una versión posterior tiene el número de esa versión al lado, y dale la rechaza hasta entonces.
 
 ## Un archivo con las palabras más comunes
 
 <LineByLine>
 
 ```dale fragment
-include "tasks/docker.dale"
+# The tasks of my-app
 
 registry = "registry.example"
 
@@ -46,13 +49,13 @@ task publish {
     }
   }
   if target is production {
-    file "releases.log" append "${version}\n"
+    run ./announce.sh ${version}
   }
   run ./deploy.sh ${image}
 }
 ```
 
-- **1** Trae las tareas de otro archivo.
+- **1** Un comentario. dale lo ignora.
 - **3** Un valor que existe en todas las tareas.
 - **5** Define la tarea `test`. La ejecutas con `dale test`.
 - **6** La descripción que aparece en `dale --help`.
@@ -77,7 +80,7 @@ task publish {
 - **30** Si falla:
 - **31** Detiene la tarea con este mensaje.
 - **34** Si la persona eligió `production`:
-- **35** Agrega una línea al final del archivo.
+- **35** Llama a `announce.sh` con la versión.
 - **37** Llama a `deploy.sh`, que también recibe `DEPLOY_TOKEN`.
 
 </LineByLine>
@@ -101,11 +104,11 @@ task publish {
 | `{ }` | Un bloque de pasos, o los detalles de un comando. |
 | `( )` | Agrupa preguntas que tienen `and` y `or`. |
 | `name = value` | Le pone nombre a un valor. |
-| `+` `-` `*` `/` `%` `^` | Una cuenta entre dos números enteros, después de `name =` o a la izquierda de una comparación. `%` es el resto de la división, y `^` es potencia. |
-| `<` `<=` `>` `>=` | Compara dos números o dos versiones, en una condición. |
+| `+` `-` `*` `/` `%` `^` | [Una cuenta](/es/reference/math/) entre dos números enteros, después de `name =` o a la izquierda de una comparación. `%` es el resto de la división, y `^` es potencia. |
+| `<` `<=` `>` `>=` | [Compara](/es/reference/compare/) dos números o dos versiones, en una condición. |
 | `name: type` | El tipo de un parámetro, de una variable de entorno o de un valor que lee la tarea. |
-| `22.4`, `22.x` | Una versión, sin comillas. `22.x`, después de `is`, es cualquier versión que empieza con 22. |
-| `nil` | Un valor que falta, después de un `else nil`. Pregunta con `is nil` antes de usarlo. |
+| `22.4`, `22.x` | [Una versión](/es/reference/version/), sin comillas. `22.x`, después de `is`, es cualquier versión que empieza con 22. |
+| `nil` | [Un valor que falta](/es/reference/nil/), después de un `else nil`. Pregunta con `is nil` antes de usarlo. |
 | `# comment` | dale lo ignora, desde el `#` hasta el final de la línea. |
 | `\` | Al final de la línea, continúa el comando en la siguiente. |
 | `--` | Lo que sigue va a `@args`. |
@@ -120,11 +123,11 @@ Las tres primeras opciones van solas, como en `dale --help`. Las otras van despu
 |---|---|
 | `--help` | Muestra la lista de tareas. |
 | `--check` | Revisa el archivo y la computadora. |
-| `--fmt` | Deja los archivos en el formato estándar. Con `--check` después, solo dice cuáles cambiarían. |
+| `--fmt` | Deja los archivos en el formato estándar. Con `--check` después, solo dice cuáles cambiarían. Planeada para la versión <FeatureVersion of="/reference/command/#--fmt" />. |
 | `--name=value` | Le da un valor a un parámetro de la tarea. |
 | `--dry-run` | Muestra qué haría la tarea. |
 | `--confirm` | Aprueba todas las preguntas sin una persona. |
-| `--env-file=.env` | Lee variables de entorno de un archivo. |
+| `--env-file=.env` | Lee variables de entorno de un archivo. Planeada para la versión <FeatureVersion of="/reference/command/#--env-file" />. |
 | `--plain` | Escribe solo texto simple, sin color ni animación. |
 | `-- WORDS` | Pasa lo que sigue a `--` a un programa. |
 

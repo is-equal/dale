@@ -9,8 +9,6 @@ aliases: ["syntax", "grammar", "quotes", "spaces", "escape", "comment", "line br
 The file is called `tasks.dale`, and its folder is the main folder of the project. The order is always the same: [`include`](/reference/include/), then the values for the whole file, then the tasks and functions.
 
 ```dale fragment
-include "tasks/docker.dale"
-
 registry = "registry.example"
 
 task push {
@@ -71,15 +69,15 @@ No other task sees `image`. And no task can create another `registry`, because t
 A value that the task created can change later. It keeps the same type, and a change inside an `if` or a `for` is still there after it:
 
 ```dale fragment
-failures = 0
+result = "ok"
 for app in ["site", "admin"] {
   run ./check.sh ${app} {
     on error {
-      failures = failures + 1
+      result = "failed"
     }
   }
 }
-print "${failures} failed"
+print "The check: ${result}"
 ```
 
 Three things never change: a value that the top of the file creates, a parameter and the name in a `for`. An environment variable that the top receives, as in `env JAVA_HOME: text`, is not one of them. A task can [change it](/reference/env-input/#change-it-in-one-task) with `JAVA_HOME = "/opt/java-17"`, only for itself.
@@ -141,7 +139,7 @@ This is also how you join texts: `"my-app:${env}-${version}"`. A `+` does not jo
 
 ## Math
 
-Math goes after `name =`, or on the left of a comparison in an `if`. Write one operation at a time, with a space on each side of the sign:
+[Math](/reference/math/) goes after `name =`, or on the left of a comparison in an `if`. Write one operation at a time, with a space on each side of the sign:
 
 ```dale fragment
 param port: number = 8080

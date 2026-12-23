@@ -3,7 +3,7 @@ title: "@system"
 description: "Holds the system that the task runs on: `macos`, `linux` or `windows`."
 example: "words/system.dale"
 forms:
-  - "if system is windows { … }"
+  - "if @system is windows { … }"
   - '"tool-${@system}"'
 rules:
   - 'It is `macos`, `linux` or `windows`. Any other name in the `is` is an error.'

@@ -192,7 +192,7 @@ tasks.dale:2:3  warning: this condition is hard to read
 A name also says what the question means:
 
 ```dale fragment
-in_pipeline = env CI exists
+in_pipeline = text mode contains "ci"
 if file ".env" exists and file "app.json" exists and not in_pipeline {
 ```
 

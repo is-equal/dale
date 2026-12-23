@@ -8,8 +8,8 @@ forms:
       …
     }
   - for NAME in ["A", "B"] {
-  - for NAME in folder "PATH" list {
-  - for NAME in NUMBER to NUMBER {
+  - 'for NAME in folder "PATH" glob "*.ts" {'
+  - 'for NAME in NUMBER to NUMBER { # version 0.2'
 rules:
   - "Write the two names without `${ }`."
   - "The items run one at a time, in the order of the list. An empty list runs no step, and that is not an error."
@@ -212,7 +212,7 @@ tasks.dale:11:5  error: Apps that failed: 1
 
 With `on error`, a failure does not stop the loop, so the tests of every app run. The change to `failures` stays after the `for`. See [how a value changes](/reference/equals/#change-a-value).
 
-In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`in … run`](/reference/in-run/), [`on error`](/reference/on-error/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
+In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`+ - * / % ^`](/reference/math/), [`in … run`](/reference/in-run/), [`on error`](/reference/on-error/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
 
 ## Together with other words
 

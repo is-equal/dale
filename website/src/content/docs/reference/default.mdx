@@ -3,8 +3,8 @@ title: "param … = value"
 description: "Sets the default value of a parameter, used when the person does not give one."
 example: "words/param-default.dale"
 forms:
-  - "param NAME: number = 2"
   - 'param NAME: text = "TEXT"'
+  - 'param NAME: A or B = A'
   - 'env NAME: text = "TEXT"'
 rules:
   - "The default comes after the type. Without a type, it is an error."
@@ -24,18 +24,18 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task pack {
-  param copies: number = 2
-  print "Copies: ${copies}"
+  param format: zip or tar = zip
+  print "Format: ${format}"
 }
 ```
 
 - **1** Defines the task `pack`.
-- **2** Parameter `copies`: a whole number. Defaults to `2`.
+- **2** Parameter `format`: `zip` or `tar`. Defaults to `zip`.
 - **3** Shows this text on the screen.
 
 </LineByLine>
 
-`dale pack` uses 2. `dale pack --copies=5` uses 5. Without the `= 2` at the end, the parameter would be required.
+`dale pack` uses `zip`. `dale pack --format=tar` uses `tar`. Without the `= zip` at the end, the parameter would be required.
 
 <Columns>
 <Column title="When it works">
@@ -43,18 +43,19 @@ task pack {
 ```terminal
 $ dale pack
 
-Copies: 2
-pack copies=2   done
+Format: zip
+pack format=zip   done
 ```
 
 </Column>
 <Column title="When it fails">
 
 ```terminal
-$ dale pack --copies=two
+$ dale pack --format=rar
 
-error: "two" is not a value of param --copies
-  Cause: copies accepts a whole number
+error: "rar" is not a value of param --format
+  Cause: format accepts zip, tar
+  did you mean: tar
 ```
 
 The default is only for a missing value. With a wrong value, nothing runs.
@@ -68,25 +69,25 @@ The default is only for a missing value. With a wrong value, nothing runs.
 <Column title="This does not work">
 
 ```dale fragment
-param copies = 2
+param format = zip
 ```
 
 </Column>
 <Column title="This works">
 
 ```dale fragment
-param copies: number = 2
+param format: zip or tar = zip
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:14  error: copies has no type
+tasks.dale:1:14  error: format has no type
 
-  param copies = 2
+  param format = zip
                ^
-  Cause: a type comes before =, like copies: text
+  Cause: a type comes before =, like format: text
 ```
 
 The type comes first, after a colon, and then the default value. Without a type, dale cannot check what the person types.
@@ -97,18 +98,18 @@ The type comes first, after a colon, and then the default value. Without a type,
 
 ```dale
 task serve {
-  param port: number = 8080
+  param port: text = "8080"
   run npx http-server --port ${port}
 }
 ```
 
 - **1** Defines the task `serve`.
-- **2** Parameter `port`: a whole number. Defaults to `8080`.
+- **2** Parameter `port`: text. Defaults to `"8080"`.
 - **3** Calls `npx`.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`number`](/reference/number/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
 ## Together with other words
 

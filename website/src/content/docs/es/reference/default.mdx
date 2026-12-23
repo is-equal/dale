@@ -19,18 +19,18 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task pack {
-  param copies: number = 2
-  print "Copies: ${copies}"
+  param format: zip or tar = zip
+  print "Format: ${format}"
 }
 ```
 
 - **1** Define la tarea `pack`.
-- **2** Parámetro `copies`: un número entero. El valor por defecto es `2`.
+- **2** Parámetro `format`: `zip` o `tar`. El valor por defecto es `zip`.
 - **3** Muestra este texto en la pantalla.
 
 </LineByLine>
 
-`dale pack` usa 2. `dale pack --copies=5` usa 5. Sin el `= 2` del final, el parámetro sería obligatorio.
+`dale pack` usa `zip`. `dale pack --format=tar` usa `tar`. Sin el `= zip` del final, el parámetro sería obligatorio.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -38,18 +38,19 @@ task pack {
 ```terminal
 $ dale pack
 
-Copies: 2
-pack copies=2   done
+Format: zip
+pack format=zip   done
 ```
 
 </Column>
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale pack --copies=two
+$ dale pack --format=rar
 
-error: "two" is not a value of param --copies
-  Cause: copies accepts a whole number
+error: "rar" is not a value of param --format
+  Cause: format accepts zip, tar
+  did you mean: tar
 ```
 
 El valor por defecto solo se usa cuando la persona no indica ninguno. Con un valor equivocado, no se ejecuta nada.
@@ -63,25 +64,25 @@ El valor por defecto solo se usa cuando la persona no indica ninguno. Con un val
 <Column title="Así no funciona">
 
 ```dale fragment
-param copies = 2
+param format = zip
 ```
 
 </Column>
 <Column title="Así funciona">
 
 ```dale fragment
-param copies: number = 2
+param format: zip or tar = zip
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:14  error: copies has no type
+tasks.dale:1:14  error: format has no type
 
-  param copies = 2
+  param format = zip
                ^
-  Cause: a type comes before =, like copies: text
+  Cause: a type comes before =, like format: text
 ```
 
 Primero el tipo, con dos puntos, y después el valor por defecto. Sin el tipo, dale no tendría cómo revisar lo que la persona escribe.
@@ -92,18 +93,18 @@ Primero el tipo, con dos puntos, y después el valor por defecto. Sin el tipo, d
 
 ```dale
 task serve {
-  param port: number = 8080
+  param port: text = "8080"
   run npx http-server --port ${port}
 }
 ```
 
 - **1** Define la tarea `serve`.
-- **2** Parámetro `port`: un número entero. El valor por defecto es `8080`.
+- **2** Parámetro `port`: un texto. El valor por defecto es `"8080"`.
 - **3** Llama a `npx`.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`number`](/es/reference/number/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## Junto con otras palabras
 
