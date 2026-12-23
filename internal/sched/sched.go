@@ -78,7 +78,7 @@ const (
 	WaitCPU
 	WaitFirstRun
 	WaitTurn  // a task that waits for 1 minute goes first; Holder names it
-	LowMemory // it starts, but there is no room for it
+	LowMemory // it starts, but it may not fit
 )
 
 type Holder struct {
@@ -93,7 +93,6 @@ type Reason struct {
 	Needed  int64
 	Free    int64
 	Missing int64 // what the running tasks did not take yet
-	Margin  int64
 	CPU     float64
 	Busy    float64
 	Cores   float64
@@ -169,6 +168,12 @@ func small(r Request, m Snapshot) bool {
 	return r.Known && r.Memory <= m.Total/20 && r.CPU <= 1
 }
 
+// mayNotFit tells that a warning helps the person. The state of the machine alone is no reason,
+// because macOS can report memory pressure for hours.
+func mayNotFit(r Request, m Snapshot) bool {
+	return r.Memory > m.Free/2 || isStarved(r, m.Now) && r.Memory > m.Total/20
+}
+
 // lasts tells that a task does not end soon, as a server. A server that the person stops leaves no
 // history, so without history 1 minute is enough.
 func (c Claim) lasts(now time.Time) bool {
@@ -236,7 +241,7 @@ func (l *load) add(c Claim, now time.Time) {
 
 func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 	why := Reason{
-		Needed: r.Memory, Free: m.Free, Missing: l.missing, Margin: min(max(m.Total/10, 512*mib), 4*gib),
+		Needed: r.Memory, Free: m.Free, Missing: l.missing,
 		CPU: r.CPU, Busy: l.busy, Cores: m.Cores,
 	}
 	wait := func(k Kind, h Holder) (bool, Reason) {
@@ -249,23 +254,27 @@ func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 		}
 		return wait(WaitCPU, Holder{})
 	}
+	margin := min(max(m.Total/10, 512*mib), 4*gib)
 	room := m.Free - l.missing - r.Memory
-	noRoom := room < why.Margin
+	noRoom := room < margin
 	if l.own == 0 {
 		// The forecast of an unknown task is a guess, so only the state of the machine counts.
 		short := m.Pressure || noRoom
 		if !r.Known {
-			short = m.Pressure || m.Free < why.Margin
+			short = m.Pressure || m.Free < margin
 		}
 		if p.Nested || small(r, m) || !short {
 			return true, Reason{}
 		}
-		helps := l.awaited.holds() > m.Total/20 && room+l.awaited.holds() >= why.Margin
+		helps := l.awaited.holds() > m.Total/20 && room+l.awaited.holds() >= margin
 		if helps && m.Now.Sub(r.Since) < longestWait {
 			if l.awaited.MemoryNow == 0 { // not measured yet
 				return wait(WaitMemory, Holder{})
 			}
 			return wait(WaitMemory, l.awaited.holder())
+		}
+		if !mayNotFit(r, m) {
+			return true, Reason{}
 		}
 		why.Kind = LowMemory
 		return true, why

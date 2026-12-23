@@ -141,10 +141,42 @@ func TestTasksWithoutHistoryStartStepByStep(t *testing.T) {
 	}
 }
 
-func TestOneTaskStartsWithoutRoomAndSaysSo(t *testing.T) {
-	d := sched.Decide(machine(4*gb), nil, []sched.Request{known(1, 9*gb)}, sched.Policy{})
-	if !d[0].Start || d[0].Reason.Kind != sched.LowMemory {
-		t.Fatalf("got %+v", d[0])
+func TestAStartWarnsOnlyWhenTheTaskMayNotFit(t *testing.T) {
+	pressed := sched.Snapshot{Now: now, Total: 16 * gb, Free: 2400 * mb, Cores: 8, Pressure: true}
+	container := sched.Snapshot{Now: now, Total: 512 * mb, Free: 400 * mb, Cores: 2}
+	ranOnce := func(memory int64) sched.Request {
+		r := known(1, memory)
+		r.Known = false
+		return r
+	}
+
+	tests := []struct {
+		name    string
+		machine sched.Snapshot
+		request sched.Request
+		waited  time.Duration
+		warns   bool
+	}{
+		{"a tiny task that ran once, under pressure", pressed, ranOnce(3 * mb), 0, false},
+		{"a tiny task that ran once and waited", pressed, ranOnce(3 * mb), time.Minute, false},
+		{"a tiny known task, under pressure", pressed, known(1, 3*mb), 0, false},
+		{"a task without history, under pressure", pressed, unknown(1), 0, false},
+		{"a medium task, under pressure", pressed, known(1, gb), 0, false},
+		{"a medium task that waited", pressed, known(1, gb), time.Minute, true},
+		{"a task that takes most of the free memory", pressed, known(1, 2*gb), 0, true},
+		{"a task larger than the free memory", machine(4 * gb), known(1, 9*gb), 0, true},
+		{"a small task in a container", container, ranOnce(30 * mb), 0, false},
+		{"a task without history in a container", container, unknown(1), 0, false},
+		{"a large task in a container", container, known(1, 300*mb), 0, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.request.Since = now.Add(-tt.waited)
+			d := sched.Decide(tt.machine, nil, []sched.Request{tt.request}, sched.Policy{})
+			if warned := d[0].Reason.Kind == sched.LowMemory; !d[0].Start || warned != tt.warns {
+				t.Fatalf("start = %v, reason %+v", d[0].Start, d[0].Reason)
+			}
+		})
 	}
 }
 

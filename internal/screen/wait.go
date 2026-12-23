@@ -69,8 +69,8 @@ func holderParts(h sched.Holder, using string) []string {
 }
 
 func lowMemoryText(t Task) string {
-	return fmt.Sprintf("low memory: %s needs about %s, %s free, and dale leaves %s for other programs",
-		t.Name, bytesText(t.Low.Needed), bytesText(t.Low.Free), bytesText(t.Low.Margin))
+	return fmt.Sprintf("low memory: %s starts anyway, needs about %s, %s free; if it gets slow, close other programs",
+		t.Name, bytesText(t.Low.Needed), bytesText(t.Low.Free))
 }
 
 func withParts(text string, parts []string) string {

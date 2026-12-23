@@ -9,7 +9,7 @@ import (
 	"github.com/is-equal/dale/internal/sched"
 )
 
-// container has 512 MB, so no task ever fits.
+// container has 512 MB, so a task of 300 MB may not fit.
 type container struct{}
 
 func (container) Read() (sched.Snapshot, error) {
@@ -21,7 +21,7 @@ func TestACallWarnsOfLowMemoryOnce(t *testing.T) {
 	defer gate.Close()
 	var warnings int
 	for id := sched.RequestID(1); id <= 3; id++ {
-		r := sched.Request{ID: id, Memory: 100 << 20, CPU: 1, Known: true}
+		r := sched.Request{ID: id, Memory: 300 << 20, CPU: 1, Known: true}
 		low, _ := gate.Enter(r, func() proc.Usage { return proc.Usage{} }, func(sched.Reason) {}, func() {}, nil)
 		if low.Kind == sched.LowMemory {
 			warnings++
