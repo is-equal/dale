@@ -66,10 +66,12 @@ func TestANameThatIsASecretHidesItsNewValue(t *testing.T) {
 	for name, lines := range map[string][3]string{
 		"variable of the top": {"env NAME: secret = \"\"", "", "NAME = run act mint"},
 		"value of the task":   {"", "NAME: secret = \"first\"\n  print NAME", "NAME = run act mint"},
+		"env with TOKEN":      {"", "", "env API_TOKEN = run act mint"},
+		"value with key":      {"", "", "api_key = run act mint"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			used := map[string]string{
-				"variable of the top": "VALUE", "value of the task": "value",
+				"variable of the top": "VALUE", "value of the task": "value", "env with TOKEN": "API_TOKEN", "value with key": "api_key",
 			}[name]
 			file := strings.Join(lines[:], "\n")
 			file = lines[0] + "\n\ntask a {\n  " + lines[1] + "\n  " + lines[2] +
