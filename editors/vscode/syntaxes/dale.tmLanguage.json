@@ -1,0 +1,540 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "dale",
+  "scopeName": "source.dale",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#declaration"
+    },
+    {
+      "include": "#param"
+    },
+    {
+      "include": "#needs"
+    },
+    {
+      "include": "#block-word"
+    },
+    {
+      "include": "#statement"
+    },
+    {
+      "include": "#assignment"
+    },
+    {
+      "include": "#command"
+    },
+    {
+      "include": "#data-action"
+    },
+    {
+      "include": "#expression"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.number-sign.dale",
+      "match": "^\\s*#.*$"
+    },
+    "declaration": {
+      "match": "^\\s*(task|function)\\s+([A-Za-z_][\\w-]*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.dale"
+        },
+        "2": {
+          "name": "entity.name.function.dale"
+        }
+      }
+    },
+    "param": {
+      "patterns": [
+        {
+          "begin": "^\\s*(param|env)\\s+([A-Za-z_][\\w-]*)\\s*(:)",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.dale"
+            },
+            "2": {
+              "name": "variable.parameter.dale"
+            },
+            "3": {
+              "name": "punctuation.separator.dale"
+            }
+          },
+          "end": "(?==)|$",
+          "patterns": [
+            {
+              "match": "(?<![\\w-])(yes or no|list of|text|number)(?![\\w-])",
+              "name": "support.type.dale"
+            },
+            {
+              "match": "(?<![\\w-])or(?![\\w-])",
+              "name": "keyword.operator.word.dale"
+            },
+            {
+              "match": "[A-Za-z_][\\w-]*",
+              "name": "constant.other.choice.dale"
+            }
+          ]
+        },
+        {
+          "match": "^\\s*(env)\\s+([A-Za-z_][\\w-]*)\\s*(=)",
+          "captures": {
+            "1": {
+              "name": "storage.type.dale"
+            },
+            "2": {
+              "name": "variable.parameter.dale"
+            },
+            "3": {
+              "name": "keyword.operator.assignment.dale"
+            }
+          }
+        }
+      ]
+    },
+    "needs": {
+      "patterns": [
+        {
+          "begin": "^\\s*(needs)\\s+(parallel)\\s*(\\{)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "keyword.control.dale"
+            },
+            "3": {
+              "name": "punctuation.section.block.dale"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.block.dale"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#comment"
+            },
+            {
+              "include": "#task-call"
+            }
+          ]
+        },
+        {
+          "begin": "^\\s*(needs)\\s+",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.dale"
+            }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "include": "#task-call"
+            }
+          ]
+        }
+      ]
+    },
+    "task-call": {
+      "patterns": [
+        {
+          "match": "([A-Za-z_][\\w-]*)(=)",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.dale"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dale"
+            }
+          }
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#interpolation"
+        },
+        {
+          "match": "(?<!=)(?<![\\w-])[A-Za-z_][\\w-]*(?![\\w-])",
+          "name": "entity.name.function.dale"
+        }
+      ]
+    },
+    "block-word": {
+      "patterns": [
+        {
+          "match": "^\\s*(on)\\s+(error|exit)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "keyword.control.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(?:\\}\\s*)?(else)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(spawn)(?=\\s*\\{)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(interval|limit)\\s+(\\d+(?:ms|s|m|h))(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.type.property-name.dale"
+            },
+            "2": {
+              "name": "constant.numeric.duration.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(name)(?=\\s+\")",
+          "captures": {
+            "1": {
+              "name": "support.type.property-name.dale"
+            }
+          }
+        }
+      ]
+    },
+    "statement": {
+      "patterns": [
+        {
+          "match": "^\\s*(for)\\s+([A-Za-z_][\\w-]*)\\s+(in)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "variable.other.dale"
+            },
+            "3": {
+              "name": "keyword.control.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(if|return|fail|include|confirm)(?=\\s|$)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(print|help)(?=\\s)",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            }
+          }
+        }
+      ]
+    },
+    "assignment": {
+      "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
+      "captures": {
+        "1": {
+          "name": "variable.other.dale"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.dale"
+        }
+      }
+    },
+    "command": {
+      "patterns": [
+        {
+          "match": "(?:(?<=^)|(?<=\\s))(in)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)(?=\\s+(?:quiet\\s+)?run\\s|\\s*\\{)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#string"
+                },
+                {
+                  "include": "#name"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "match": "(?<=\\s)(quiet)(?=\\s+run\\s)",
+          "name": "keyword.control.dale"
+        },
+        {
+          "begin": "(?:^\\s*(check)|(?<![\\w-])(run))\\s+",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "keyword.control.dale"
+            }
+          },
+          "end": "(?=\\s+\\{\\s*$)|(?<![\\\\\\n])$",
+          "patterns": [
+            {
+              "match": "\\G(?:\\$\\{[^}]*\\}|[^\\s\"\\'{}$])+",
+              "name": "entity.name.function.dale"
+            },
+            {
+              "include": "#string"
+            },
+            {
+              "include": "#interpolation"
+            },
+            {
+              "match": "(?<=\\s)--?[A-Za-z][\\w-]*",
+              "name": "constant.other.option.dale"
+            },
+            {
+              "match": "\\\\$",
+              "name": "constant.character.escape.dale"
+            }
+          ]
+        }
+      ]
+    },
+    "data-action": {
+      "patterns": [
+        {
+          "match": "(?<![\\w-])(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(exists|size|read|write|append|delete)|(copy|move)\\s+(to))(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#string"
+                },
+                {
+                  "include": "#name"
+                }
+              ]
+            },
+            "3": {
+              "name": "support.function.dale"
+            },
+            "4": {
+              "name": "support.function.dale"
+            },
+            "5": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\w-])(folder)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(list|glob|create|delete)|(copy|move)\\s+(to))(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#string"
+                },
+                {
+                  "include": "#name"
+                }
+              ]
+            },
+            "3": {
+              "name": "support.function.dale"
+            },
+            "4": {
+              "name": "support.function.dale"
+            },
+            "5": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\w-])(list)\\s+([A-Za-z_][\\w-]*)\\s+(add)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "name": "variable.other.dale"
+            },
+            "3": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(contains|lines|upper|lower)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "name": "variable.other.dale"
+            },
+            "3": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
+          "begin": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(find|extract|replace)(?![\\w-])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "name": "variable.other.dale"
+            },
+            "3": {
+              "name": "support.function.dale"
+            }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "match": "(?<![\\w-])with(?![\\w-])",
+              "name": "support.function.dale"
+            },
+            {
+              "include": "#pattern"
+            },
+            {
+              "include": "#string"
+            },
+            {
+              "include": "#name"
+            }
+          ]
+        },
+        {
+          "match": "(?<![\\w-])(now)(?=\\s+\")",
+          "name": "support.function.dale"
+        }
+      ]
+    },
+    "expression": {
+      "patterns": [
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#interpolation"
+        },
+        {
+          "match": "=",
+          "name": "keyword.operator.assignment.dale"
+        },
+        {
+          "match": "(?<![\\w-])(is not|is|not|and|or|to|in)(?![\\w-])",
+          "name": "keyword.operator.word.dale"
+        },
+        {
+          "match": "(?<![\\w-])(if|else)(?![\\w-])",
+          "name": "keyword.control.dale"
+        },
+        {
+          "match": "(?<![\\w-])(yes|no)(?![\\w-])",
+          "name": "constant.language.dale"
+        },
+        {
+          "match": "(?<![\\w.-])\\d+(?![\\w.])",
+          "name": "constant.numeric.dale"
+        },
+        {
+          "include": "#name"
+        }
+      ]
+    },
+    "name": {
+      "patterns": [
+        {
+          "match": "(?<![\\w-])(root|args|output|exit_code)(?![\\w-])",
+          "name": "variable.language.dale"
+        },
+        {
+          "match": "(?<![\\w-])[A-Za-z_][\\w-]*(?![\\w-])",
+          "name": "variable.other.dale"
+        }
+      ]
+    },
+    "pattern": {
+      "name": "string.regexp.dale",
+      "begin": "'",
+      "end": "'|$"
+    },
+    "string": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.dale",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.dale"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.dale",
+          "begin": "'",
+          "end": "'|$"
+        }
+      ]
+    },
+    "interpolation": {
+      "match": "(\\$\\{)([A-Za-z_][\\w-]*)(\\.\\.\\.)?(\\})",
+      "name": "meta.interpolation.dale",
+      "captures": {
+        "1": {
+          "name": "punctuation.section.embedded.dale"
+        },
+        "2": {
+          "patterns": [
+            {
+              "include": "#name"
+            }
+          ]
+        },
+        "3": {
+          "name": "keyword.operator.spread.dale"
+        },
+        "4": {
+          "name": "punctuation.section.embedded.dale"
+        }
+      }
+    }
+  }
+}

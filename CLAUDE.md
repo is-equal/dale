@@ -22,6 +22,10 @@ Record each answer of the owner in the one file that owns the rule.
 The project is new: its purpose, its parts and its stack are not decided yet. Ask the owner before
 you choose any of them, then record the answer in this section.
 
+Decided parts:
+- `editors/vscode/`: the VS Code extension that highlights `.dale` files. It has only JSON files and no
+  dependency. Change its grammar in the same change as a word of the language.
+
 Agent tools: Claude Code.
 
 ## Rule files

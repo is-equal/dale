@@ -1,0 +1,41 @@
+{
+  "name": "dale",
+  "displayName": "dale",
+  "description": "Syntax highlighting for dale task files",
+  "version": "0.0.1",
+  "private": true,
+  "publisher": "is-equal",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "dale",
+        "aliases": [
+          "dale"
+        ],
+        "extensions": [
+          ".dale"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "dale",
+        "scopeName": "source.dale",
+        "path": "./syntaxes/dale.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[dale]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2
+      }
+    }
+  }
+}
