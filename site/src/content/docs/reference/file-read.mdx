@@ -8,6 +8,7 @@ rules:
   - 'If the file does not exist, the task stops.'
   - 'The text needs a name: `file "PATH" read` alone is an error.'
   - 'It drops one line break from the end of the file. To write the text back, put `\n` at the end.'
+  - 'It changes nothing else: the lines of a file saved on Windows still end with `\r\n`.'
   - 'The path starts from the project folder.'
 aliases: ["cat", "readFile", "readFileSync", "open file", "load file", "file content", "$(<file)"]
 ---

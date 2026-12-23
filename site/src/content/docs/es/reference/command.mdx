@@ -69,10 +69,13 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-Una equivocación en el archivo o un programa que falta es un error, y el comando falla. Cuatro cosas son solo una advertencia, y el código de salida sigue siendo 0:
+Una equivocación en el archivo o un programa que falta es un error, y el comando falla. Siete cosas son solo una advertencia, y el código de salida sigue siendo 0:
 
 - un programa que solo aparece dentro de un `if`;
 - un programa que solo se llama con [`on error`](/es/reference/on-error/#un-programa-que-puede-faltar), porque la tarea dice qué hacer sin él;
+- un programa que es una de las opciones de un valor, como en [`run ${tool}`](/es/reference/run/#un-programa-que-la-persona-elige);
+- una función con el [nombre de un programa](/es/reference/function/#con-el-nombre-de-un-programa), porque `run` siempre llama a la función;
+- una tarea que borra algo [fuera del proyecto](/es/reference/folder-delete/#fuera-del-proyecto) y no tiene `confirm`;
 - un `text` con nombre de secreto, como `GH_TOKEN`, porque el tipo correcto es [`secret`](/es/reference/secret/#el-error-más-común);
 - una variable de entorno que falta o está vacía, porque el pipeline y tu computadora son diferentes.
 

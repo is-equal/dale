@@ -4,7 +4,8 @@ description: "Apaga um arquivo. Se o arquivo não existir, isso não é erro."
 rules:
   - 'A tarefa precisa de `confirm` se o caminho usa um parâmetro ou um valor que só é conhecido na hora de rodar.'
   - 'Um valor não pode sair da parte fixa do caminho. Em `"dist/${name}"`, a dale só apaga o que está dentro de `dist/`.'
-  - 'Se o caminho não tem parte fixa, o limite é a pasta do projeto.'
+  - 'Sem parte fixa, o caminho fica dentro do projeto. Com `confirm`, ele pode ficar fora, se a pergunta mostra o caminho inteiro.'
+  - 'Um caminho fora do projeto é permitido. Se a tarefa não tem `confirm`, o `dale --check` dá um aviso.'
   - 'Se a dale recusa o caminho, ela não apaga nada.'
 aliases: ["excluir arquivo", "deletar", "remover arquivo", "rm", "rm -f", "unlink", "del", "path traversal"]
 ---
@@ -28,7 +29,7 @@ task clean {
 
 </LineByLine>
 
-Se ele já não existe, tudo bem. A tarefa precisa de `confirm` se o caminho fica fora do projeto, usa um parâmetro ou usa um valor que só é conhecido na hora de rodar.
+Se ele já não existe, tudo bem. A tarefa precisa de `confirm` se o caminho usa um parâmetro ou um valor que só é conhecido na hora de rodar. O arquivo também pode ficar [fora do projeto](/pt-br/reference/folder-delete/#fora-do-projeto).
 
 <Columns>
 <Column title="Quando dá certo">

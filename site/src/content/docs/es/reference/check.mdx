@@ -3,6 +3,7 @@ title: "check"
 description: "Repite un comando hasta que salga bien o se acabe el tiempo límite."
 rules:
   - "Acepta lo que acepta `run`: un programa o una función del proyecto, con valores en `${ }`. Un valor solo es un error."
+  - "El nombre del programa también puede ser un valor, como en `check ${tool} info`."
   - "Solo `timeout` es obligatorio. Cuenta toda la espera, y no cada intento."
   - "Sin `interval`, dale espera 1 segundo entre dos intentos."
   - "El orden es `interval`, `timeout` y `on error`."

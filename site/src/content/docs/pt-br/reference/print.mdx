@@ -4,6 +4,7 @@ description: "Mostra um texto na tela, e depois a tarefa segue."
 rules:
   - "Texto vai entre aspas. Sem aspas, é o nome de um valor."
   - "Para pôr um valor dentro do texto, use `${name}`."
+  - "Uma lista mostra um item por linha, sem nada na frente. Uma lista vazia não mostra nada."
   - "O texto vai para a saída padrão. As mensagens da dale vão para a saída de erro."
 aliases: ["imprimir", "escrever na tela", "exibir mensagem", "printf", "console.log", "puts", "stdout"]
 ---
@@ -101,6 +102,42 @@ task build {
 </LineByLine>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
+
+## Mostrar uma lista
+
+<LineByLine>
+
+```dale
+task sources {
+  files = folder "src" glob "*.ts"
+  print files
+}
+```
+
+- **1** Define a tarefa `sources`.
+- **2** Acha os arquivos `"*.ts"` na pasta `"src"` e guarda a lista em `files`.
+- **3** Mostra cada item de `files` na sua linha.
+
+</LineByLine>
+
+```terminal
+$ dale sources
+
+src/app.ts
+src/main.ts
+sources   done
+```
+
+Outro programa pode ler essas linhas, como em `dale sources | xargs wc -l`, porque a linha com `done` vai para a saída de erro. Um item de uma `list of secret` continua escondido.
+
+Para mostrar os itens numa linha só, junte-os antes e depois mostre o texto:
+
+```dale fragment
+names = list files join ", "
+print names
+```
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/), [`folder glob`](/pt-br/reference/folder-glob/), [`list … join`](/pt-br/reference/list-join/).
 
 ## Junto com outras palavras
 

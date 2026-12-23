@@ -5,6 +5,7 @@ rules:
   - 'Se o arquivo não existe, a tarefa é interrompida.'
   - 'O texto precisa de um nome: `file "PATH" read` sozinho é erro.'
   - 'Tira uma quebra de linha do fim do arquivo. Para gravar o texto de volta, ponha `\n` no fim.'
+  - 'Não muda mais nada: as linhas de um arquivo salvo no Windows continuam terminando com `\r\n`.'
   - 'O caminho parte da pasta do projeto.'
 aliases: ["abrir arquivo", "carregar arquivo", "ler arquivo", "cat", "readFile", "readFileSync", "$(<file)"]
 ---

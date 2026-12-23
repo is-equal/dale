@@ -7,8 +7,9 @@ forms:
 rules:
   - 'The task needs `confirm` if the path uses a parameter or a value that is known only at run time.'
   - 'A value cannot leave the fixed part of the path. In `"backups/${month}"`, dale deletes only what is inside `backups/`, and never `backups` itself.'
-  - 'If the path has no fixed part, the limit is the project folder.'
-  - 'dale always refuses the project folder and your home folder.'
+  - 'Without a fixed part, the path stays inside the project. With `confirm`, it can be outside, if the question shows the whole path.'
+  - 'A path outside the project is allowed. If the task has no `confirm`, `dale --check` gives a warning.'
+  - 'dale always refuses the root of the disk, the project folder and your home folder.'
   - 'If the folder does not exist, it is not an error.'
 aliases: ["rm -rf", "rm -r", "rmdir", "rimraf", "rmtree", "remove directory", "path traversal", "clean"]
 ---
@@ -32,7 +33,7 @@ task clean {
 
 </LineByLine>
 
-If it does not exist, that is fine. The `confirm` rule is the same as for `file delete`. dale always refuses an empty path, the project folder and your home folder.
+If it does not exist, that is fine. The `confirm` rule is the same as for `file delete`. dale always refuses an empty path, the root of the disk, the project folder and your home folder.
 
 <Columns>
 <Column title="When it works">
@@ -127,6 +128,34 @@ task clean-all {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`for … in`](/reference/for/), [`confirm`](/reference/confirm/).
+
+## Outside the project
+
+<LineByLine>
+
+```dale
+task clean-cache {
+  confirm "Deletes the cache of the app"
+  folder "/tmp/my-app" delete
+}
+```
+
+- **1** Defines the task `clean-cache`.
+- **2** Shows the plan and asks a person to confirm before the first step.
+- **3** Deletes the folder `"/tmp/my-app"` and everything in it.
+
+</LineByLine>
+
+A task can delete outside the project. Without `confirm`, it still runs, and `dale --check` gives a warning:
+
+```terminal
+tasks.dale:2:10  warning: /tmp/my-app is outside the project
+  Cause: clean-cache deletes it and has no confirm
+```
+
+[The list of effects](/ai/#the-effects-come-from-the-file) marks this path too, so an AI can ask you before it runs the task.
+
+In this example: [`task`](/reference/task/), [`confirm`](/reference/confirm/).
 
 ## Easily confused with
 

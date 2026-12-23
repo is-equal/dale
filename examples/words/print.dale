@@ -9,6 +9,11 @@ task build {
   print "Open dist/index.html"
 }
 
+task sources {
+  files = folder "src" glob "*.ts"
+  print files
+}
+
 task version {
   version = file "version.txt" read
   print "Version ${version}"

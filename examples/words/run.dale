@@ -11,6 +11,11 @@ task version {
   print "Version ${version}"
 }
 
+task build {
+  param tool: docker or podman = docker
+  run ${tool} build --tag my-app .
+}
+
 task test-2 {
   id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {

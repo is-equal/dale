@@ -3,7 +3,7 @@ title: "fail"
 description: "Detiene la tarea con error y muestra tu mensaje."
 rules:
   - 'Casi siempre va dentro de un `if` o de un `on error`.'
-  - 'Los pasos que siguen no se ejecutan, pero lo que está en `on exit` sí.'
+  - 'Nada va después de él en su bloque. Lo que está en `on exit` todavía se ejecuta.'
   - 'En un `on error`, es lo que detiene la tarea. Sin él, la tarea sigue.'
   - 'Después de un comando que falló, el error es tu mensaje, y `Cause:` dice el programa y su código de salida.'
   - 'En una `function`, un camino termina en `return` o en `fail`.'

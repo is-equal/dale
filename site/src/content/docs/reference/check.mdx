@@ -11,6 +11,7 @@ forms:
     }
 rules:
   - "It accepts what `run` accepts: a program or a function of the project, with values in `${ }`. A value alone is an error."
+  - "The name of the program can be a value too, as in `check ${tool} info`."
   - "Only `timeout` is required. It counts the whole wait, not each try."
   - "Without `interval`, dale waits 1 second between two tries."
   - "The order is `interval`, `timeout` and `on error`."

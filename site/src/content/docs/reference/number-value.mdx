@@ -12,6 +12,7 @@ rules:
   - "It reads any text: the output of `run`, a file, an action of `text`, an item of a list or another value."
   - "The text must be a whole number, zero or more. Otherwise, the task stops."
   - "Zeros on the left do not count: `0042` gives 42."
+  - "Spaces and line breaks around the number do not count: `\"   41\"` gives 41. `\"4 1\"` is an error."
   - "`3.7` is an error. To drop the decimals, use `text … floor`."
   - "Here, `number` is the only type that exists."
   - "Math does not go here, because its result is already a number: `next = base + 1`."

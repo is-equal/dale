@@ -39,7 +39,7 @@ task build-image {
 }
 ```
 
-- Two names that differ only in capital letters, or in `-` and `_`, are an error.
+- Two names that differ only in capital letters, or in `-` and `_`, are an error, also when one is an environment variable: `APPS` and `apps`.
 - The same name in two files that `include` brings together is an error.
 - [`root`, `system`, `args`, `output` and `exit_code`](/built-in-values/) are reserved.
 
@@ -204,14 +204,14 @@ if system is not windows {
 }
 ```
 
-If the program is missing at that point, the task stops there.
+If the program is missing at that point, the task stops there. The same happens with `run ${tool}` when the task finds the value of `tool` while it runs: see [a program that the person chooses](/reference/run/#a-program-that-the-person-chooses).
 
 ## macOS, Linux and Windows
 
 The same file works on the three systems, and Windows does not need Bash. The first version is for macOS and Linux, and Windows is planned for version <FeatureVersion of="/reference/rules/#macos-linux-and-windows" />.
 
 - **Paths use `/`** on every system. dale changes them to the form of Windows.
-- **`run npm test` finds `npm.cmd`** on Windows, so you write only `npm`.
+- **`run npm test` finds `npm.cmd`** on Windows, so you write only `npm`. In the same way, `run bin/my-app` finds `bin/my-app.exe`.
 - **Ctrl-C and [`on exit`](/reference/on-exit/)** do the same on the three systems. dale also [stops the programs](/reference/command/#stop-with-ctrl-c) that it started.
 - **[`system`](/reference/system/)** says which of the three it is, for a step that only one of them needs.
 

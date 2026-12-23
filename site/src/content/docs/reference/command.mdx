@@ -69,10 +69,13 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-A mistake or a missing program is an error, and the command fails. Four things are only a warning, and the exit code is still 0:
+A mistake or a missing program is an error, and the command fails. Seven things are only a warning, and the exit code is still 0:
 
 - a program that appears only inside an `if`;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
+- a program that is one of the choices of a value, as in [`run ${tool}`](/reference/run/#a-program-that-the-person-chooses);
+- a function with the [name of a program](/reference/function/#with-the-name-of-a-program), because `run` always calls the function;
+- a task that deletes something [outside the project](/reference/folder-delete/#outside-the-project) and has no `confirm`;
 - a `text` whose name looks like a secret, such as `GH_TOKEN`, because its type should be [`secret`](/reference/secret/#the-most-common-mistake);
 - an environment variable that is missing or empty, because the pipeline and your computer are different.
 

@@ -12,7 +12,8 @@ forms:
   - VALUE = run NAME PARAM=VALUE
 rules:
   - "Only `run` and `check` call it. It does not run from the terminal."
-  - "If a program has the same name, dale calls the function."
+  - "If a program has the same name, `run` always calls the function, and `dale --check` gives a warning."
+  - "A function cannot call itself, not even through another function."
   - "It starts in the project root, even when the call is inside `in`."
   - "The name uses letters, numbers, `-` and `_`, and starts with a letter."
   - "If a step of it fails, the function ends there. An `on error` in the call covers every step."
@@ -126,9 +127,48 @@ task start {
 
 </LineByLine>
 
-`run` calls a function the same way it calls a program. If a function and a program have the same name, dale calls the function, because it is in plain sight in the file.
+`run` calls a function the same way it calls a program.
 
 In this example: [`task`](/reference/task/), [`args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+
+## With the name of a program
+
+<LineByLine>
+
+```dale
+function docker {
+  tool = "docker"
+  run ${tool} --context production ${args...}
+}
+
+task publish {
+  run docker -- push registry.example/my-app:latest
+}
+```
+
+- **1** Defines the function `docker`, which only other tasks use.
+- **2** `tool` now holds `"docker"`.
+- **3** Calls the program `docker` with one more option and everything after `--`.
+- **6** Defines the task `publish`.
+- **7** Calls the function `docker` and passes it everything after `--`.
+
+</LineByLine>
+
+`run docker` always calls the function, because it is in plain sight in the file. `dale --check` gives a warning, so that nobody is surprised:
+
+```terminal
+$ dale --check
+
+File      ok, 1 task
+Machine   ok, 1 warning
+
+tasks.dale:1:10  warning: docker is also the name of a program
+  Cause: docker is a function here, so run docker does not start the program
+```
+
+Inside the function, `run docker` is an error, because the function would call itself for ever. `run ${tool}` starts the program: the name of a program can be a value, and [a value never names a function](/reference/run/#a-program-that-the-person-chooses).
+
+In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`args`](/reference/args/), [`${list...}`](/reference/list-value/).
 
 ## Together with other words
 

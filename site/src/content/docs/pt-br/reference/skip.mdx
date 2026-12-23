@@ -40,13 +40,17 @@ task test-all {
 
 </LineByLine>
 
-Uma pasta sem `package.json` não tem testes para rodar. O `skip` a deixa de fora, e o laço segue com a próxima.
+Uma pasta sem `package.json`, como `web/assets`, não tem testes para rodar. O `skip` a deixa de fora, e o laço segue com a próxima.
 
 <Columns>
 <Column title="Quando dá certo">
 
 ```terminal
 $ dale test-all
+
+▸ web/admin  1 of 3
+▸ web/assets  2 of 3
+▸ web/site  3 of 3
 
 test-all   done   4.3s
 ```
@@ -56,6 +60,8 @@ test-all   done   4.3s
 
 ```terminal
 $ dale test-all
+
+▸ web/admin  1 of 3
 
 tasks.dale:8:5  error: npm failed with exit code 1
 ```

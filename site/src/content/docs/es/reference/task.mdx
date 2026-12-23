@@ -5,6 +5,7 @@ rules:
   - "Se llama desde la terminal, o desde otra tarea con `needs`. `run` no llama a una tarea."
   - "El primer error detiene la tarea."
   - "El nombre usa letras, números, `-` y `_`, y empieza con una letra."
+  - "Puede tener el nombre de un programa, como `open`. Dentro de ella, `run open` todavía llama al programa."
   - "Dos nombres que solo cambian en las mayúsculas, o en `-` y `_`, son un error."
 aliases: ["objetivo", "target", "Makefile", "npm scripts", "package.json", "job", "def"]
 ---

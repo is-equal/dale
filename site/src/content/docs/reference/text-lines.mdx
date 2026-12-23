@@ -6,6 +6,8 @@ forms:
   - 'NAME = text VALUE lines'
 rules:
   - 'It gives back a list, ready for `for` or for `${list...}`.'
+  - 'An empty text gives an empty list, `[]`, so a `for` over it runs no step.'
+  - 'It also splits a file saved on Windows, where each line ends with two characters, `\r\n`.'
   - 'The value comes before `lines`. To split a file, read it first with `file read`.'
   - 'It does not go inside an `if`. Give the list a name first.'
   - 'The original text does not change.'

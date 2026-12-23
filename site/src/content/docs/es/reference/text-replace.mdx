@@ -4,6 +4,7 @@ description: "Reemplaza todas las coincidencias de una palabra o un patrón en u
 rules:
   - 'No encontrar nada es un error, y la tarea se detiene. Si eso es normal, pregunta antes con `text contains`.'
   - 'Las comillas dobles buscan el texto exacto. Las comillas simples buscan un patrón, o regex.'
+  - 'El texto que se busca no puede estar vacío: `""` es un error, porque todo texto lo contiene.'
   - 'Devuelve un texto nuevo, que necesita un nombre. El original no cambia.'
   - 'El archivo solo cambia con `file write`.'
 aliases: ["cambiar texto", "buscar y reemplazar", "sustituir", "sed", "sed -i", "gsub", "envsubst", "template"]

@@ -3,7 +3,7 @@ title: "fail"
 description: "Interrompe a tarefa com erro e mostra a sua mensagem."
 rules:
   - 'Quase sempre fica dentro de um `if` ou de um `on error`.'
-  - 'Os passos depois dele não rodam, mas o que está no `on exit` roda.'
+  - 'Nada vem depois dele no bloco. O que está no `on exit` ainda roda.'
   - 'Num `on error`, é ele que interrompe a tarefa. Sem ele, a tarefa segue.'
   - 'Depois de um comando que falhou, o erro é a sua mensagem, e `Cause:` diz o programa e o código de saída dele.'
   - 'Numa `function`, um caminho termina em `return` ou em `fail`.'

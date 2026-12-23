@@ -4,6 +4,7 @@ description: "Substitui todas as ocorrências de uma palavra ou de um padrão nu
 rules:
   - 'Não achar é erro, e a tarefa é interrompida. Se isso for normal, pergunte antes com `text contains`.'
   - 'Aspas duplas procuram o texto exato. Aspas simples procuram um padrão, ou regex.'
+  - 'O texto procurado não pode ser vazio: `""` é erro, porque todo texto o contém.'
   - 'Devolve um texto novo, que precisa de um nome. O original não muda.'
   - 'O arquivo só muda com `file write`.'
 aliases: ["trocar texto", "localizar e substituir", "replace", "sed", "sed -i", "gsub", "envsubst", "template"]

@@ -3,6 +3,8 @@ title: "text lines"
 description: "Separa um texto numa lista, com um item por linha."
 rules:
   - 'Devolve uma lista, pronta para o `for` ou para `${list...}`.'
+  - 'Um texto vazio dá uma lista vazia, `[]`, então um `for` nela não roda nenhum passo.'
+  - 'Também separa um arquivo salvo no Windows, onde cada linha termina com dois caracteres, `\r\n`.'
   - 'O valor vem antes de `lines`. Para separar um arquivo, leia-o antes com `file read`.'
   - 'Não vai dentro do `if`. Dê antes um nome à lista.'
   - 'O texto original não muda.'

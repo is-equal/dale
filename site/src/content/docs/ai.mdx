@@ -44,6 +44,12 @@ task clean {
 </Column>
 </Columns>
 
+A path outside the project appears whole and marked, so a person or an AI can ask before the task runs:
+
+```json
+"deletes": [{ "path": "/tmp/my-app", "outside_project": true }]
+```
+
 ## `unknown` is the honest part
 
 dale knows that `folder delete` deletes a folder. About `docker`, it only knows the name and the arguments. Instead of making it look safe, it says it does not know, and the AI judges the command or asks you.

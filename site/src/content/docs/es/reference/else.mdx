@@ -1,10 +1,10 @@
 ---
 title: "else"
-description: "Dice qué pasos ejecutar cuando la respuesta del `if` es no."
+description: "Dice qué pasos ejecutar cuando la respuesta del `if` es no, o hace otra pregunta."
 rules:
   - "Es opcional en `if { }`, y obligatorio cuando el `if` elige un valor en una línea."
-  - "`else if` no existe. Pon otro `if` dentro del `else`."
-  - "Después del bloque, un nombre nuevo solo se puede usar si los dos lados lo crean."
+  - "`else if` hace otra pregunta, solo cuando todas las respuestas anteriores son no."
+  - "Después del bloque, un nombre nuevo solo se puede usar si todos los lados lo crean, y uno de ellos es el `else`."
 aliases: ["sino", "de lo contrario", "elif", "elseif", "otherwise", "ternario", "fallback"]
 ---
 
@@ -52,13 +52,13 @@ mode watch=no   done
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale mode
+$ dale mode --watch=true
 
-tasks.dale:5:5  error: else if is not part of the language
-  Cause: another if goes inside the else
+error: "true" is not a value of param --watch
+  Cause: watch accepts yes, no
 ```
 
-Aquí la línea 5 es `} else if test {`. Escribe `} else {` y, dentro, `if test {`.
+Un parámetro `yes or no` solo acepta `yes` o `no`. No se ejecutó ninguno de los dos lados.
 
 </Column>
 </Columns>
@@ -122,6 +122,38 @@ task start {
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`param … = value`](/es/reference/default/), [`yes or no`](/es/reference/yes-no/), [`run`](/es/reference/run/), [`if`](/es/reference/if/).
 
+## Hacer otra pregunta
+
+<LineByLine>
+
+```dale
+task deploy {
+  param env: local or staging or production = local
+  if env is production {
+    run ./deploy.sh
+  } else if env is staging {
+    run ./deploy-staging.sh
+  } else {
+    print "Nothing to deploy"
+  }
+}
+```
+
+- **1** Define la tarea `deploy`.
+- **2** Parámetro `env`: `local`, `staging` o `production`. El valor por defecto es `local`.
+- **3** Si `env` es `production`:
+- **4** Llama a `deploy.sh`.
+- **5** Si no, si `env` es `staging`:
+- **6** Llama a `deploy-staging.sh`.
+- **7** Si no:
+- **8** Muestra este texto en la pantalla.
+
+</LineByLine>
+
+dale pregunta de arriba abajo, y solo se ejecuta el primer lado con la respuesta sí. Puedes escribir varios `else if`. El último `else` es opcional.
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`param … = value`](/es/reference/default/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`print`](/es/reference/print/).
+
 ## Junto con otras palabras
 
 <LineByLine>
@@ -150,7 +182,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/),
 
 ## No confundas
 
-No existe `else if`. Usa otro `if` dentro del `else`.
+[`value if … else`](/es/reference/if-else/) elige uno de dos valores en una sola línea. No acepta `else if`.
 
 ## Cuándo no usarla
 
@@ -161,6 +193,8 @@ Cuando un lado solo detiene la tarea. Un `if` con `fail` deja el resto sin sangr
 ```bash
 if [ "$watch" = yes ]; then
   echo "Development"
+elif [ "$test" = yes ]; then
+  echo "Test"
 else
   echo "Production"
 fi

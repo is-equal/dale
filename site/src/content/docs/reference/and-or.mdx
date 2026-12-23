@@ -5,8 +5,10 @@ example: "words/and-or.dale"
 forms:
   - if A and B {
   - if A or B {
+  - if (A and B) or C {
 rules:
-  - "`and` and `or` on the same line are an error. Keep one answer in a name first."
+  - "With `and` and `or` in the same question, parentheses are required. They say which group is answered first."
+  - "Parentheses go only in a question, never in math. `not` can come before a group: `not (a or b)`."
   - "Each side is a question: a `yes or no` name, or a comparison with `is`."
   - "A command does not go on either side. To run one after another, use two `run` lines."
 aliases: ["&&", "||", "-a", "-o", "logical operators", "both conditions"]
@@ -78,8 +80,7 @@ if fast and staging or force {
 <Column title="This works">
 
 ```dale fragment
-skip_tests = yes if fast and staging else no
-if skip_tests or force {
+if (fast and staging) or force {
   print "Tests skipped"
 }
 ```
@@ -88,14 +89,15 @@ if skip_tests or force {
 </Columns>
 
 ```terminal
-tasks.dale:1:21  error: and and or are on the same line
+tasks.dale:1:21  error: and with or needs parentheses
 
   if fast and staging or force {
                       ^^
-  Cause: the order would be a guess
+  Cause: it can be (fast and staging) or force
+         it can be fast and (staging or force)
 ```
 
-When `and` and `or` are on the same line, it is not clear which one goes first. Keep the first answer in a value and ask again.
+Without parentheses, it is not clear which one goes first, and the two answers can differ. dale shows both ways and runs nothing.
 
 ## In everyday use
 

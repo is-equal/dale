@@ -4,8 +4,9 @@ description: "Apaga uma pasta com tudo dentro, mas nunca um caminho vazio."
 rules:
   - 'A tarefa precisa de `confirm` se o caminho usa um parâmetro ou um valor que só é conhecido na hora de rodar.'
   - 'Um valor não pode sair da parte fixa do caminho. Em `"backups/${month}"`, a dale só apaga o que está dentro de `backups/`, e nunca a própria `backups`.'
-  - 'Se o caminho não tem parte fixa, o limite é a pasta do projeto.'
-  - 'A dale sempre recusa a pasta do projeto e a sua pasta pessoal.'
+  - 'Sem parte fixa, o caminho fica dentro do projeto. Com `confirm`, ele pode ficar fora, se a pergunta mostra o caminho inteiro.'
+  - 'Um caminho fora do projeto é permitido. Se a tarefa não tem `confirm`, o `dale --check` dá um aviso.'
+  - 'A dale sempre recusa a raiz do disco, a pasta do projeto e a sua pasta pessoal.'
   - 'Se a pasta não existe, não é erro.'
 aliases: ["excluir pasta", "deletar pasta", "remover diretório", "rm -rf", "rm -r", "rmdir", "rimraf", "path traversal"]
 ---
@@ -29,7 +30,7 @@ task clean {
 
 </LineByLine>
 
-Se ela não existe, tudo bem. A regra do `confirm` é a mesma de `file delete`. A dale sempre recusa um caminho vazio, a pasta do projeto e a sua pasta pessoal.
+Se ela não existe, tudo bem. A regra do `confirm` é a mesma de `file delete`. A dale sempre recusa um caminho vazio, a raiz do disco, a pasta do projeto e a sua pasta pessoal.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -124,6 +125,34 @@ task clean-all {
 </LineByLine>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`for … in`](/pt-br/reference/for/), [`confirm`](/pt-br/reference/confirm/).
+
+## Fora do projeto
+
+<LineByLine>
+
+```dale
+task clean-cache {
+  confirm "Deletes the cache of the app"
+  folder "/tmp/my-app" delete
+}
+```
+
+- **1** Define a tarefa `clean-cache`.
+- **2** Mostra o plano e pede que uma pessoa confirme antes do primeiro passo.
+- **3** Apaga a pasta `"/tmp/my-app"` e tudo o que está dentro dela.
+
+</LineByLine>
+
+Uma tarefa pode apagar algo fora do projeto. Sem `confirm`, ela ainda roda, e o `dale --check` dá um aviso:
+
+```terminal
+tasks.dale:2:10  warning: /tmp/my-app is outside the project
+  Cause: clean-cache deletes it and has no confirm
+```
+
+[A lista de efeitos](/pt-br/ai/#os-efeitos-saem-do-arquivo) também marca esse caminho, então uma IA pode perguntar a você antes de rodar a tarefa.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`confirm`](/pt-br/reference/confirm/).
 
 ## Não confunda
 

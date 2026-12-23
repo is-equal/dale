@@ -8,6 +8,7 @@ forms:
 rules:
   - "Text goes in quotes. Without quotes, it is the name of a value."
   - "To put a value inside the text, use `${name}`."
+  - "A list shows one item per line, with nothing in front. An empty list shows nothing."
   - "The text goes to the standard output. The messages of dale go to the error output."
 aliases: ["printf", "console.log", "puts", "log message", "stdout", "write to screen"]
 ---
@@ -105,6 +106,42 @@ task build {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
+
+## Show a list
+
+<LineByLine>
+
+```dale
+task sources {
+  files = folder "src" glob "*.ts"
+  print files
+}
+```
+
+- **1** Defines the task `sources`.
+- **2** Finds the files `"*.ts"` in the folder `"src"` and keeps the list in `files`.
+- **3** Shows each item of `files` on its own line.
+
+</LineByLine>
+
+```terminal
+$ dale sources
+
+src/app.ts
+src/main.ts
+sources   done
+```
+
+Another program can read these lines, as in `dale sources | xargs wc -l`, because the `done` line goes to the error output. An item of a `list of secret` stays hidden.
+
+To show the items on one line, join them first, and then show the text:
+
+```dale fragment
+names = list files join ", "
+print names
+```
+
+In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`folder glob`](/reference/folder-glob/), [`list … join`](/reference/list-join/).
 
 ## Together with other words
 

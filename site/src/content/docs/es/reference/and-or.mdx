@@ -2,7 +2,8 @@
 title: "and, or"
 description: "Une dos condiciones en un `if`: con `and`, las dos deben cumplirse; con `or`, basta una."
 rules:
-  - "`and` y `or` en la misma línea son un error. Guarda antes una de las respuestas en un nombre."
+  - "Con `and` y `or` en la misma pregunta, los paréntesis son obligatorios. Dicen qué grupo se responde primero."
+  - "Los paréntesis solo van en una pregunta, nunca en una cuenta. `not` puede ir antes de un grupo: `not (a or b)`."
   - "Cada lado es una pregunta: un nombre `yes or no`, o una comparación con `is`."
   - "Un comando no va en ninguno de los lados. Para ejecutar uno después del otro, usa dos líneas de `run`."
 aliases: ["&&", "||", "operadores lógicos", "y o", "logical operators"]
@@ -74,8 +75,7 @@ if fast and staging or force {
 <Column title="Así funciona">
 
 ```dale fragment
-skip_tests = yes if fast and staging else no
-if skip_tests or force {
+if (fast and staging) or force {
   print "Tests skipped"
 }
 ```
@@ -84,14 +84,15 @@ if skip_tests or force {
 </Columns>
 
 ```terminal
-tasks.dale:1:21  error: and and or are on the same line
+tasks.dale:1:21  error: and with or needs parentheses
 
   if fast and staging or force {
                       ^^
-  Cause: the order would be a guess
+  Cause: it can be (fast and staging) or force
+         it can be fast and (staging or force)
 ```
 
-Mezclar `and` y `or` en la misma línea deja una duda: ¿cuál de las dos va primero? Guarda la primera respuesta en un valor y pregunta otra vez.
+Sin los paréntesis, no está claro cuál va primero, y las dos respuestas pueden ser diferentes. dale muestra las dos formas y no ejecuta nada.
 
 ## En el uso diario
 

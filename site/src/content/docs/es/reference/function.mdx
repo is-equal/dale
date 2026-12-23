@@ -3,7 +3,8 @@ title: "function"
 description: "Agrupa pasos que las tareas reutilizan y llaman con `run`."
 rules:
   - "Solo `run` y `check` la llaman. No se ejecuta desde la terminal."
-  - "Si un programa tiene el mismo nombre, dale llama a la función."
+  - "Si un programa tiene el mismo nombre, `run` siempre llama a la función, y `dale --check` da una advertencia."
+  - "Una función no puede llamarse a sí misma, ni a través de otra función."
   - "Empieza en la raíz del proyecto, aunque la llamada esté dentro de `in`."
   - "El nombre usa letras, números, `-` y `_`, y empieza con una letra."
   - "Si un paso de ella falla, la función termina ahí. Un `on error` en la llamada se ocupa de todos los pasos."
@@ -117,9 +118,48 @@ task start {
 
 </LineByLine>
 
-`run` llama a una función igual que a un programa. Si los dos tienen el mismo nombre, dale llama a la función, porque está a la vista en el archivo.
+`run` llama a una función igual que a un programa.
 
 En este ejemplo: [`task`](/es/reference/task/), [`args`](/es/reference/args/), [`run`](/es/reference/run/), [`${list...}`](/es/reference/list-value/).
+
+## Con el nombre de un programa
+
+<LineByLine>
+
+```dale
+function docker {
+  tool = "docker"
+  run ${tool} --context production ${args...}
+}
+
+task publish {
+  run docker -- push registry.example/my-app:latest
+}
+```
+
+- **1** Define la función `docker`, que solo usan otras tareas.
+- **2** `tool` ahora guarda `"docker"`.
+- **3** Llama al programa `docker` con una opción más y todo lo que va después de `--`.
+- **6** Define la tarea `publish`.
+- **7** Llama a la función `docker` y le pasa todo lo que va después de `--`.
+
+</LineByLine>
+
+`run docker` siempre llama a la función, porque está a la vista en el archivo. `dale --check` da una advertencia, para que nadie se sorprenda:
+
+```terminal
+$ dale --check
+
+File      ok, 1 task
+Machine   ok, 1 warning
+
+tasks.dale:1:10  warning: docker is also the name of a program
+  Cause: docker is a function here, so run docker does not start the program
+```
+
+Dentro de la función, `run docker` es un error, porque la función se llamaría a sí misma sin fin. `run ${tool}` inicia el programa: el nombre de un programa puede ser un valor, y [un valor nunca da el nombre de una función](/es/reference/run/#un-programa-que-la-persona-elige).
+
+En este ejemplo: [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`args`](/es/reference/args/), [`${list...}`](/es/reference/list-value/).
 
 ## Junto con otras palabras
 

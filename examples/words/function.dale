@@ -18,6 +18,15 @@ task start {
   run compose -- up --detach
 }
 
+function docker {
+  tool = "docker"
+  run ${tool} --context production ${args...}
+}
+
+task publish {
+  run docker -- push registry.example/my-app:latest
+}
+
 function image-name {
   param env: staging or production
   version = run git describe --tags

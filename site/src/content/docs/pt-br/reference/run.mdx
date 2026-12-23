@@ -5,6 +5,7 @@ rules:
   - "Se o programa falha, a tarefa para, a não ser que o bloco tenha `on error`."
   - "Com `NAME =` na frente, o comando não tem bloco, e o valor guarda só a saída padrão."
   - "Chama um programa direto, sem shell. `&&` e `|` são um erro."
+  - "O nome do programa pode ser um valor, como em `run ${tool}`. O valor é um nome ou um caminho só, e nunca uma função."
   - "A dale procura os programas antes do primeiro passo. Um programa dentro de um `if` só é procurado quando a tarefa chega nele, e um programa com `on error` pode faltar."
   - "Sem terminal, como na CI, ou com `quiet`, o programa recebe uma entrada vazia."
 aliases: ["executar comando", "chamar programa", "exec", "subprocess", "child_process", "$( )", "stdin"]
@@ -111,6 +112,34 @@ Com um nome e `=` antes de `run`, a saída não aparece na tela: ela vira o valo
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/).
 
+## Um programa que a pessoa escolhe
+
+<LineByLine>
+
+```dale
+task build {
+  param tool: docker or podman = docker
+  run ${tool} build --tag my-app .
+}
+```
+
+- **1** Define a tarefa `build`.
+- **2** Parâmetro `tool`: `docker` ou `podman`. O valor padrão é `docker`.
+- **3** Chama o programa escolhido para criar a imagem.
+
+</LineByLine>
+
+Antes do primeiro passo, a dale procura só o programa escolhido. O `dale --check` dá um aviso para cada opção que não está instalada:
+
+```terminal
+tasks.dale:3:7  warning: podman is not installed
+  Cause: it is one of the choices of tool
+```
+
+Se a tarefa só descobre o valor enquanto roda, a dale procura o programa naquela linha. Se ele falta, a tarefa para ali. O valor nunca é separado em palavras: `"docker compose"` seria um programa com um espaço no nome.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`param … = value`](/pt-br/reference/default/), [`a or b`](/pt-br/reference/choice/), [`${name}`](/pt-br/reference/value/).
+
 ## Junto com outras palavras
 
 <LineByLine>
@@ -133,7 +162,7 @@ task test {
 
 </LineByLine>
 
-`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale chama a função. Um `run` com nome na frente não tem bloco `{ }`: para tratar a falha e usar a saída, veja `output`.
+`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale [sempre chama a função](/pt-br/reference/function/#com-o-nome-de-um-programa). Um `run` com nome na frente não tem bloco `{ }`: para tratar a falha e usar a saída, veja `output`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`on exit`](/pt-br/reference/on-exit/).
 

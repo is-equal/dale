@@ -3,6 +3,7 @@ title: "text find"
 description: "Busca en un texto y guarda las líneas que coinciden con una palabra o un patrón."
 rules:
   - 'Las comillas dobles buscan el texto exacto. Las comillas simples buscan un patrón, o regex.'
+  - 'El texto que se busca no puede estar vacío: `""` es un error, porque todo texto lo contiene.'
   - 'Devuelve una lista de líneas enteras, y no solo la parte que coincide.'
   - 'No encontrar nada da una lista vacía, `[]`, y no es un error.'
   - 'No va dentro de un `if`. Ponle antes un nombre a la lista.'

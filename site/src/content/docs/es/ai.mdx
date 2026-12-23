@@ -44,6 +44,12 @@ task clean {
 </Column>
 </Columns>
 
+Una ruta fuera del proyecto aparece entera y marcada, para que una persona o una IA pueda preguntar antes de ejecutar la tarea:
+
+```json
+"deletes": [{ "path": "/tmp/my-app", "outside_project": true }]
+```
+
 ## `unknown` es la parte honesta
 
 dale sabe que `folder delete` borra una carpeta. De `docker`, sabe solo el nombre y los argumentos. En vez de hacerlo parecer seguro, dice que no sabe, y la IA juzga el comando o te pregunta.

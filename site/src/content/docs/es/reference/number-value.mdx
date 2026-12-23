@@ -5,6 +5,7 @@ rules:
   - "Lee cualquier texto: la salida de `run`, un archivo, una acción de `text`, un elemento de una lista u otro valor."
   - "El texto tiene que ser un número entero, cero o más. Si no lo es, la tarea se detiene."
   - "Los ceros a la izquierda no cuentan: `0042` da 42."
+  - "Los espacios y saltos de línea alrededor del número no cuentan: `\"   41\"` da 41. `\"4 1\"` es un error."
   - "`3.7` es un error. Para descartar los decimales, usa `text … floor`."
   - "Aquí, `number` es el único tipo que existe."
   - "Una cuenta no va aquí, porque su resultado ya es un número: `next = base + 1`."

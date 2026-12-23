@@ -7,7 +7,8 @@ forms:
 rules:
   - 'The task needs `confirm` if the path uses a parameter or a value that is known only at run time.'
   - 'A value cannot leave the fixed part of the path. In `"dist/${name}"`, dale deletes only what is inside `dist/`.'
-  - 'If the path has no fixed part, the limit is the project folder.'
+  - 'Without a fixed part, the path stays inside the project. With `confirm`, it can be outside, if the question shows the whole path.'
+  - 'A path outside the project is allowed. If the task has no `confirm`, `dale --check` gives a warning.'
   - 'If dale refuses the path, it deletes nothing.'
 aliases: ["rm", "rm -f", "unlink", "remove file", "erase", "del", "path traversal"]
 ---
@@ -31,7 +32,7 @@ task clean {
 
 </LineByLine>
 
-If it no longer exists, that is fine. The task needs `confirm` if the path is outside the project, uses a parameter or uses a value that is known only at run time.
+If it no longer exists, that is fine. The task needs `confirm` if the path uses a parameter or a value that is known only at run time. The file can also be [outside the project](/reference/folder-delete/#outside-the-project).
 
 <Columns>
 <Column title="When it works">

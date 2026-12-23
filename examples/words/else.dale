@@ -1,4 +1,5 @@
-# Says which steps to run when the answer to the if is no.
+# Says which steps to run when the answer to the if is no, or asks another
+# question.
 
 task mode {
   param watch: yes or no = no
@@ -15,6 +16,17 @@ task start {
     run npm run dev
   } else {
     run npm start
+  }
+}
+
+task deploy {
+  param env: local or staging or production = local
+  if env is production {
+    run ./deploy.sh
+  } else if env is staging {
+    run ./deploy-staging.sh
+  } else {
+    print "Nothing to deploy"
   }
 }
 

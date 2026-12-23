@@ -39,7 +39,7 @@ task build-image {
 }
 ```
 
-- Dois nomes que só mudam na maiúscula, ou no `-` e no `_`, são erro.
+- Dois nomes que só mudam na maiúscula, ou no `-` e no `_`, são erro, também quando um é uma variável de ambiente: `APPS` e `apps`.
 - O mesmo nome em dois arquivos que o `include` junta é erro.
 - [`root`, `system`, `args`, `output` e `exit_code`](/pt-br/built-in-values/) são reservados.
 
@@ -204,14 +204,14 @@ if system is not windows {
 }
 ```
 
-Se o programa falta nessa hora, a tarefa para ali.
+Se o programa falta nessa hora, a tarefa para ali. O mesmo vale para `run ${tool}` quando a tarefa só descobre o valor de `tool` enquanto roda: veja [um programa que a pessoa escolhe](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe).
 
 ## macOS, Linux e Windows
 
 O mesmo arquivo funciona nos três sistemas, e o Windows não precisa do Bash. A primeira versão é para macOS e Linux, e o Windows está planejado para a versão <FeatureVersion of="/reference/rules/#macos-linux-and-windows" />.
 
 - **Os caminhos usam `/`** em todos os sistemas. A dale converte para a forma do Windows.
-- **`run npm test` acha o `npm.cmd`** no Windows, então você escreve só `npm`.
+- **`run npm test` acha o `npm.cmd`** no Windows, então você escreve só `npm`. Do mesmo jeito, `run bin/my-app` acha `bin/my-app.exe`.
 - **Ctrl-C e [`on exit`](/pt-br/reference/on-exit/)** fazem o mesmo nos três sistemas. A dale também [encerra os programas](/pt-br/reference/command/#parar-com-ctrl-c) que iniciou.
 - **[`system`](/pt-br/reference/system/)** diz qual dos três é, para um passo de que só um deles precisa.
 

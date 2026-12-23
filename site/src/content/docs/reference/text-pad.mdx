@@ -7,6 +7,7 @@ forms:
   - "NAME = text VALUE pad right 12 with \" \""
 rules:
   - "The side is required: `left` or `right`."
+  - "The size is a number, or the name of a value of the type `number`."
   - "`with` is required, and takes a single character."
   - "It accepts a text or a number, and always gives a text: 42 becomes `0042`."
   - "A value that already has the size, or more, stays as it is."

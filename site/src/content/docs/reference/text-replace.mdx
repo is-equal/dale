@@ -8,6 +8,7 @@ forms:
 rules:
   - 'Finding nothing is an error, and the task stops. If that is normal, ask first with `text contains`.'
   - 'Double quotes look for the exact text. Single quotes look for a pattern, or regex.'
+  - 'The text to look for cannot be empty: `""` is an error, because every text contains it.'
   - 'It gives back a new text, which needs a name. The original does not change.'
   - 'The file changes only with `file write`.'
 aliases: ["sed", "sed -i", "gsub", "substitute", "find and replace", "envsubst", "replaceAll", "template"]

@@ -14,6 +14,7 @@ rules:
   - 'Without a person at the terminal, dale refuses. A pipeline answers with `--confirm=TASK`.'
   - '`--confirm=` takes the name of the task that you call, even if the `confirm` is in a task that it needs.'
   - 'It is required to delete a path that is known only at run time.'
+  - 'To delete something outside the project, it is not required, but `dale --check` gives a warning without it.'
 aliases: ["are you sure", "prompt", "read -p", "--yes", "-y", "--force", "approval", "dangerous"]
 ---
 

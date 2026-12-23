@@ -15,3 +15,8 @@ task clean-all {
     folder "web/${app}/dist" delete
   }
 }
+
+task clean-cache {
+  confirm "Deletes the cache of the app"
+  folder "/tmp/my-app" delete
+}

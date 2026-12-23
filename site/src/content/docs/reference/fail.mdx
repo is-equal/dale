@@ -6,7 +6,7 @@ forms:
   - 'fail "MESSAGE"'
 rules:
   - 'It almost always goes inside an `if` or an `on error`.'
-  - 'The steps after it do not run, but what is in `on exit` does.'
+  - 'Nothing comes after it in its block. What is in `on exit` still runs.'
   - 'In an `on error`, it is what stops the task. Without it, the task goes on.'
   - 'After a command that failed, the error is your message, and `Cause:` says the program and its exit code.'
   - 'In a `function`, a path ends in `return` or in `fail`.'
