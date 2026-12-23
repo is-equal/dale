@@ -228,7 +228,7 @@ func cannotRun(one shown) string {
 	switch {
 	case command != "" && command != "dale" && !strings.HasPrefix(command, "dale "):
 		return "a Bash block: the command is not dale"
-	case strings.ContainsAny(command, "|>&;"):
+	case strings.ContainsAny(command, "|<>&;"):
 		return "a Bash block: the command needs a shell"
 	case strings.ContainsAny(text, "⠋⠙⠹⠸✓"):
 		return "shows the screen of a terminal with the live line or the marks"
