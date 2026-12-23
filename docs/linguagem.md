@@ -90,6 +90,11 @@ plain  = any character except space, '"', "'", "$", "\" and  | & ; < > * ? ` { }
 7. `--` é uma palavra comum. Na chamada de uma função, ele separa os parâmetros do `@args` dela. Num programa, a dale o passa adiante.
 8. A primeira palavra não pode ter a forma `NOME=valor` [assign-in-run].
 9. Um `@` sem `${ }` é texto comum, porque ele aparece em muitos comandos: `npm install @scope/pkg`, `user@host`, `curl --data @-`. Só uma palavra inteira igual a um valor pronto, como em `run echo @root`, dá um aviso [warn-ready] que sugere `"${@root}"`.
+10. Um shell com um comando dentro é erro [shell-command] em `run`, `check`, `spawn` e `nome = run`:
+    - **Os shells:** `sh`, `bash`, `dash`, `zsh`, `ksh` e `fish` com `-c`, também em `-lc` e `-ec`; `pwsh` e `powershell` com `-Command`, `-c` ou `-EncodedCommand`; e `cmd /c` ou `cmd /k` com `|`, `&`, `>` ou `<`. Um caminho na frente, `.exe`, maiúsculas e `/usr/bin/env` não mudam a regra.
+    - **Os motivos:** Um shell esconde falhas, como a do primeiro programa de um cano. Um valor dentro do texto vira código. O mesmo texto não funciona nos três sistemas.
+    - **O que pode:** um arquivo de script (`run ./deploy.sh`, `run bash ./deploy.sh`), um shell dentro de outro programa (`docker compose exec db sh -c "…"`, `ssh host …`) e `cmd /c start URL`, porque `start` só existe no `cmd`.
+    - **Quando:** antes de rodar, também se o programa vem de um valor conhecido. Se só um programa dá o valor, a tarefa para naquela linha, mesmo com `on error`.
 
 ### 1.4 Gramática
 
@@ -214,9 +219,8 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
 | Texto | Leituras possíveis | Regra |
 |---|---|---|
-| `file = …`, `name: text = …`, `check = …` | começo de um passo, ou nome de um valor | se o segundo sinal é `=` ou `:`, a linha dá um valor. Qualquer palavra não reservada pode ser nome |
-| `x = file`, `x = file "a" read` | valor chamado `file`, ou ação | é ação só se o terceiro sinal é um verbo da família: `file OPERANDO VERBO` |
-| `x = json file get "a"` | arquivo sem verbo, ou valor chamado `file` | tenta primeiro `json file OPERANDO VERBO`. Aqui `get` seria o operando e falta o verbo, então `file` é o valor |
+| `file = …`, `check = …` | começo de um passo, ou nome de um valor | sempre o começo de um passo. Como nome é erro [reserved]: veja [2.1](#21-nomes) |
+| `if format is text {`, `if format is text x lower {` | opção chamada `text`, ou ação | é a opção se nenhum operando vem depois |
 | `x = folder temporary` | valor `temporary` sem verbo, ou pasta nova | no fim da linha é a pasta nova. Com um verbo depois, é o valor |
 | `param x: text or html` | tipo `text`, ou opção | uma palavra de tipo seguida de `or` é opção. `yes or no` é sempre o tipo |
 | `param x: production` | tipo desconhecido, ou uma opção só | erro. Uma escolha tem duas opções ou mais |
@@ -236,7 +240,6 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 | `port-1` | nome, ou conta | nunca uma conta, porque ela tem espaço dos dois lados. É erro, e sugere `port - 1` se `port` é um número (0.2) |
 | `v1`, `v1.0` | nome, ou versão | `v1` é nome; `v1.0` é versão |
 | `in web run x` | pasta `web`, ou valor `web` | sempre um valor. Uma pasta vai entre aspas |
-| `stdin file "x"`, `stdin file` | arquivo, ou valor `file` | com um operando depois, é o arquivo |
 | `x = run f` antes de um `confirm` | passo, ou linha que guarda um valor | linha que guarda um valor, também se `f` é uma função que muda algo. A dale não sabe o que um programa faz |
 
 ## 2. Nomes, valores e tipos
@@ -252,7 +255,10 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
    | variável de ambiente | qualquer uma que siga `ENV`, quase sempre em maiúsculas | o programa escolhe o nome, como `TF_VAR_region` e `http_proxy` |
 
    A regra não vale para uma opção de `choice`, um campo de `json { }` e o `name` de um `spawn`, porque eles são textos e não nomes de valores.
-2. **Reservados para valores**: `is`, `not`, `and`, `or`, `if`, `else`, `in`, `run`, `yes`, `no`, `nil`, `null`, `true`, `false`.
+2. **Reservados:** toda palavra que pode começar um passo, um valor, uma ação ou um tipo, de todas as versões, porque assim o começo de uma linha tem sempre uma leitura só. Um valor, um `param` ou um `for` com esse nome é erro [reserved], com um nome livre pronto: `version` sugere `app_version`. A tabela está em [names.go](../internal/lang/names.go).
+   - São, por exemplo, `run`, `check`, `lock`, `stdin`, `timeout`, `env`, `file`, `folder`, `text`, `list`, `json`, `version`, `program`, `number`, `secret`, `now` e `is`. `null`, `true` e `false` também, porque são o `nil`, o `yes` e o `no` de outras linguagens.
+   - Uma palavra que só vem depois de outra é livre, como `name`, `path`, `size` e `lines`, porque o lugar dela nunca se confunde.
+   - Uma tarefa, uma função, um `lock`, uma opção de `choice` e uma variável de ambiente também são livres: `task check` está certo. A exceção é uma tarefa chamada `parallel`.
 3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`. O que começa com `@` vem da dale. O `@` tem dois motivos:
    - quem lê sabe, sem cores, o que vem da dale e o que a pessoa criou;
    - um valor pronto novo de uma versão futura nunca quebra um arquivo.
@@ -260,7 +266,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
    Criar um nome com `@`, como em `@x = 1` ou `param @x: text`, é erro [ready-value]. O mesmo nome sem `@` é livre: `root = "x"` e `output = run …` estão certos. Um nome desconhecido com `@` é erro [no-value], com o nome mais próximo. Um que chega depois é [too-early], com a versão. `root` sem um valor com esse nome sugere `@root`.
 
    Não levam `@`: as palavras de um passo, como `run` e `stdin`; `yes`, `no` e `nil`; as opções, como `macos` e `amd64`; e `now`.
-4. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry_run`, `confirm`, `env_file` ou `plain`, porque a opção dele seria uma da dale. `version` pode: veja [4.2](#42-opções).
+4. Nenhum `param` pode se chamar `fmt`, `dry_run`, `env_file` ou `plain`, porque a opção dele seria uma da dale. As outras opções da dale já são palavras reservadas.
 5. Duas tarefas ou funções que só mudam em `-` e `_` são erro, e dois `lock` também. Quase sempre um deles é um erro de digitação. Uma variável de ambiente e um valor só dão erro com o nome exatamente igual, então `param port` com `env PORT = "${port}"` está certo.
 6. Um nome repetido entre arquivos é erro, para tarefa, função e valor do topo.
 7. Uma tarefa e uma função não podem ter o mesmo nome. As duas podem ter o nome de um programa.
@@ -643,7 +649,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 | Opção | O que faz |
 |---|---|
 | `--help`, ou nada | mostra as tarefas e a frase de cada `help` |
-| `--version` | mostra a versão da dale. Só vale sozinha, então `param version` continua permitido depois de uma tarefa |
+| `--version` | mostra a versão da dale. Só vale sozinha |
 | `--check` | confere o arquivo inteiro e procura todos os programas. Um erro sai com 2, e só avisos, com 0 |
 | `--fmt` | grava o formato padrão nos arquivos do projeto e mostra os que mudaram |
 | `--fmt --check` | não muda nada, mostra os que mudariam e sai com 1 |
@@ -747,7 +753,7 @@ O texto, a causa, a sugestão e o código de cada erro e aviso estão em [table.
 ## 6. Uma palavra usada antes da versão dela
 
 1. O parser lê a linguagem inteira desde a 0.1. Uma tabela única no código diz a versão de cada forma, com os mesmos dados de [versions.mjs](../website/src/versions.mjs).
-2. Uma forma de uma versão que ainda não chegou é erro [too-early], com linha e coluna. É a **forma** que conta, como `x = json …`. O nome continua livre: `param version` vale desde a 0.1.
+2. Uma forma de uma versão que ainda não chegou é erro [too-early], com linha e coluna. É a **forma** que conta, como `x = json …`. A palavra já é reservada desde a 0.1, porque assim uma versão nova nunca quebra um arquivo.
 3. Um valor pronto que ainda não chegou também é erro [too-early]. `home` sem `@` é [no-value], e a causa diz a versão de `@home`. Nenhum nome precisa ficar reservado para ele, porque só a dale cria nomes com `@`.
 4. `else nil` em `program … path` chega com o `nil`.
 
