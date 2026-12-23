@@ -8,12 +8,20 @@ forms:
       confirm "MESSAGE"
       …
     }
+  - |-
+    task NAME {
+      if QUESTION {
+        confirm "MESSAGE"
+      }
+      …
+    }
 rules:
   - 'It goes before the steps, because the question comes before anything runs.'
+  - 'It can be inside an `if` that tests only parameters, environment variables, `system` and values from the top of the file.'
   - '`y`, `Y` and `yes` continue. Any other answer stops the task.'
   - 'Without a person at the terminal, dale refuses. A pipeline answers with `--confirm=TASK`.'
   - '`--confirm=` takes the name of the task that you call, even if the `confirm` is in a task that it needs.'
-  - 'It is required to delete a path that is known only at run time.'
+  - 'It is required to delete a path that is known only at run time. A `confirm` inside an `if` covers only a `delete` in the same block.'
   - 'To delete something outside the project, it is not required, but `dale --check` gives a warning without it.'
 aliases: ["are you sure", "prompt", "read -p", "--yes", "-y", "--force", "approval", "dangerous"]
 ---
@@ -125,6 +133,40 @@ In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`]
 
 ## Ask only for production
 
+There are two ways. The first is one task, with the question inside an `if`:
+
+<LineByLine>
+
+```dale
+task publish-app {
+  param env: staging or production
+  if env is production {
+    confirm "Updates the live site"
+  }
+  run docker push registry.example/my-app:${env}
+}
+```
+
+- **1** Defines the task `publish-app`.
+- **2** Parameter `env`: `staging` or `production`. Required.
+- **3** If `env` is `production`:
+- **4** Shows the plan and asks a person to confirm before the first step.
+- **6** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+```terminal
+$ dale publish-app --env=staging
+
+publish-app env=staging   done   3.2s
+```
+
+Here `env` is `staging`, so dale asked nothing. A pipeline needs `--confirm=publish-app` only for `production`. With `staging`, dale ignores it.
+
+The question still comes before anything runs. So the `if` can test only what dale knows before the first step.
+
+The second way is two tasks that call the same function:
+
 <LineByLine>
 
 ```dale
@@ -154,9 +196,9 @@ function push {
 
 </LineByLine>
 
-The question covers the whole task, whatever the values of its parameters. To ask for one place only, make two tasks that call the same function.
+One task is shorter. With two, the name of the command already says that it changes production, and the list of `dale --help` shows both.
 
-In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+In these examples: [`task`](/reference/task/), [`if`](/reference/if/), [`function`](/reference/function/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
 ## Answer in the pipeline
 

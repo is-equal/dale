@@ -83,6 +83,7 @@ export const wordGroups = [
   ]),
   group('Protect', 'Proteger', 'Proteger', [
     'reference/confirm',
+    'reference/lock',
   ]),
   group('Organize files', 'Organizar arquivos', 'Organizar archivos', [
     'reference/include',

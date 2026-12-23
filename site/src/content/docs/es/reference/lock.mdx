@@ -1,0 +1,171 @@
+---
+title: "lock"
+description: "Deja ejecutar solo una tarea con el mismo candado a la vez en la computadora."
+rules:
+  - "El nombre del candado va después del nombre de la tarea, sin comillas. Es fijo, y no un valor."
+  - "Vale en toda la computadora: también en otras terminales y en otros proyectos."
+  - "Mientras el candado está en uso, la tarea espera, sin límite de tiempo. Ctrl-C sale de la espera."
+  - "La tarea toma el candado después de su `needs`, y lo suelta después de su `on exit`."
+  - "Una tarea tiene como máximo un candado. Una función no tiene ninguno."
+aliases: ["candado", "bloqueo", "bloquear", "exclusivo", "dos terminales", "mutex", "flock", "semaphore"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task migrate lock my-app-db {
+  run npm run migrate
+}
+
+task test-api lock my-app-db {
+  run npm test
+}
+```
+
+- **1** Define la tarea `migrate`, con el candado `my-app-db`.
+- **2** Llama a `npm` para cambiar la base de datos.
+- **5** Define la tarea `test-api`, con el mismo candado.
+- **6** Llama a `npm` para ejecutar las pruebas.
+
+</LineByLine>
+
+Las dos tareas usan la misma base de datos, así que una interfiere con la otra. Con el mismo candado, solo una de ellas se ejecuta a la vez, aunque las llames en dos terminales. También impide que la misma tarea se ejecute dos veces al mismo tiempo.
+
+<Columns>
+<Column title="Cuando el candado está libre">
+
+```terminal
+$ dale migrate
+
+migrate   done   3.1s
+```
+
+</Column>
+<Column title="Cuando está en uso">
+
+```terminal
+$ dale migrate
+
+waiting for lock my-app-db: test-api is using it, 40s, in another terminal
+migrate   done   3.1s
+```
+
+`test-api` se ejecutaba en otra terminal. `migrate` esperó a que terminara y empezó sola.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+task migrate lock "my-app-db" {
+  run npm run migrate
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+task migrate lock my-app-db {
+  run npm run migrate
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:19  error: the name of a lock has no quotes
+
+  task migrate lock "my-app-db" {
+                    ^^^^^^^^^^^
+  Cause: it is a name, like the name of the task
+```
+
+El candado tiene un nombre, como lo tiene una tarea. Las reglas son las mismas: letras, números, `-` y `_`.
+
+## Tareas que se ejecutan al mismo tiempo
+
+<LineByLine>
+
+```dale
+task prepare {
+  needs parallel {
+    install
+    seed-users
+    seed-orders
+  }
+}
+
+task install {
+  run npm ci
+}
+
+task seed-users lock my-app-db {
+  run ./seed.sh users
+}
+
+task seed-orders lock my-app-db {
+  run ./seed.sh orders
+}
+```
+
+- **1** Define la tarea `prepare`.
+- **2** Antes de esta tarea, al mismo tiempo:
+- **3** Ejecuta la tarea `install`.
+- **4** Ejecuta la tarea `seed-users`.
+- **5** Ejecuta la tarea `seed-orders`.
+- **9** Define la tarea `install`.
+- **10** Llama a `npm` para instalar los paquetes.
+- **13** Define la tarea `seed-users`, con el candado `my-app-db`.
+- **14** Llama a `seed.sh`, con el argumento `users`.
+- **17** Define la tarea `seed-orders`, con el mismo candado.
+- **18** Llama a `seed.sh`, con el argumento `orders`.
+
+</LineByLine>
+
+El candado también vale dentro de una sola llamada. `install` se ejecuta junto con las otras, pero `seed-users` y `seed-orders` se ejecutan una después de la otra. dale no promete cuál de las dos va primero.
+
+En este ejemplo: [`task`](/es/reference/task/), [`needs parallel`](/es/reference/needs-parallel/), [`run`](/es/reference/run/).
+
+## Elegir el nombre
+
+El candado vale para todos los proyectos de la computadora. Si dos proyectos usan el nombre `database`, uno espera al otro sin motivo. Pon en él el nombre del proyecto, como en `my-app-db`. Usa un nombre general solo para algo que los proyectos comparten de verdad.
+
+## Una tarea que llama a dale
+
+Una tarea con candado puede llamar a un script, y el script puede llamar a `dale` otra vez. El segundo dale nunca espera un candado, porque los dos podrían esperarse para siempre. Si el candado está en uso, se detiene:
+
+```terminal
+error: lock my-app-db is in use by migrate
+  Cause: a task that has a lock called this dale, so it cannot wait
+```
+
+Para ejecutar otra tarea antes, usa [`needs`](/es/reference/needs/). Ella termina antes de que la tarea tome su candado, así que las dos pueden tener el mismo.
+
+## No confundas
+
+[`needs`](/es/reference/needs/) da un orden: una tarea siempre se ejecuta antes que la otra. `lock` no da un orden. Solo impide que las dos se ejecuten al mismo tiempo.
+
+## Cuándo no usarla
+
+- Para decir que una tarea es pesada. Un candado es para tareas que interfieren entre sí.
+- Para proteger algo que usan varias computadoras, como un servidor. El candado solo vale en una computadora.
+
+## Equivalente en Bash
+
+```bash
+flock /tmp/my-app-db.lock npm run migrate
+```
+
+macOS no trae `flock`.

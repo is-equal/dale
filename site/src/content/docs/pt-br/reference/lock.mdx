@@ -1,0 +1,171 @@
+---
+title: "lock"
+description: "Deixa rodar só uma tarefa com a mesma trava por vez no computador."
+rules:
+  - "O nome da trava vem depois do nome da tarefa, sem aspas. Ele é fixo, e não um valor."
+  - "Vale no computador inteiro: também em outros terminais e em outros projetos."
+  - "Enquanto a trava está em uso, a tarefa espera, sem limite de tempo. Ctrl-C sai da espera."
+  - "A tarefa pega a trava depois do `needs` dela, e solta depois do `on exit`."
+  - "Uma tarefa tem no máximo uma trava. Uma função não tem nenhuma."
+aliases: ["trava", "travar", "bloquear", "exclusivo", "dois terminais", "mutex", "flock", "semaphore"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task migrate lock my-app-db {
+  run npm run migrate
+}
+
+task test-api lock my-app-db {
+  run npm test
+}
+```
+
+- **1** Define a tarefa `migrate`, com a trava `my-app-db`.
+- **2** Chama `npm` para mudar o banco de dados.
+- **5** Define a tarefa `test-api`, com a mesma trava.
+- **6** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+As duas tarefas usam o mesmo banco, então uma atrapalha a outra. Com a mesma trava, só uma delas roda por vez, mesmo que você chame as duas em dois terminais. Isso também impede a mesma tarefa de rodar duas vezes ao mesmo tempo.
+
+<Columns>
+<Column title="Quando a trava está livre">
+
+```terminal
+$ dale migrate
+
+migrate   done   3.1s
+```
+
+</Column>
+<Column title="Quando ela está em uso">
+
+```terminal
+$ dale migrate
+
+waiting for lock my-app-db: test-api is using it, 40s, in another terminal
+migrate   done   3.1s
+```
+
+`test-api` rodava em outro terminal. `migrate` esperou ela terminar e começou sozinha.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+task migrate lock "my-app-db" {
+  run npm run migrate
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+task migrate lock my-app-db {
+  run npm run migrate
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:19  error: the name of a lock has no quotes
+
+  task migrate lock "my-app-db" {
+                    ^^^^^^^^^^^
+  Cause: it is a name, like the name of the task
+```
+
+A trava tem um nome, como uma tarefa tem. As regras são as mesmas: letras, números, `-` e `_`.
+
+## Tarefas que rodam ao mesmo tempo
+
+<LineByLine>
+
+```dale
+task prepare {
+  needs parallel {
+    install
+    seed-users
+    seed-orders
+  }
+}
+
+task install {
+  run npm ci
+}
+
+task seed-users lock my-app-db {
+  run ./seed.sh users
+}
+
+task seed-orders lock my-app-db {
+  run ./seed.sh orders
+}
+```
+
+- **1** Define a tarefa `prepare`.
+- **2** Antes desta tarefa, ao mesmo tempo:
+- **3** Roda a tarefa `install`.
+- **4** Roda a tarefa `seed-users`.
+- **5** Roda a tarefa `seed-orders`.
+- **9** Define a tarefa `install`.
+- **10** Chama `npm` para instalar os pacotes.
+- **13** Define a tarefa `seed-users`, com a trava `my-app-db`.
+- **14** Chama `seed.sh`, com o argumento `users`.
+- **17** Define a tarefa `seed-orders`, com a mesma trava.
+- **18** Chama `seed.sh`, com o argumento `orders`.
+
+</LineByLine>
+
+A trava também vale dentro de uma chamada só. `install` roda junto com as outras, mas `seed-users` e `seed-orders` rodam uma depois da outra. A dale não promete qual das duas vem primeiro.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`needs parallel`](/pt-br/reference/needs-parallel/), [`run`](/pt-br/reference/run/).
+
+## Escolher o nome
+
+A trava vale para todos os projetos do computador. Se dois projetos usam o nome `database`, um espera o outro sem motivo. Ponha o nome do projeto nela, como em `my-app-db`. Use um nome geral só para algo que os projetos dividem de verdade.
+
+## Uma tarefa que chama a dale
+
+Uma tarefa com trava pode chamar um script, e o script pode chamar `dale` de novo. A segunda dale nunca espera por uma trava, porque as duas poderiam esperar uma pela outra para sempre. Se a trava está em uso, ela para:
+
+```terminal
+error: lock my-app-db is in use by migrate
+  Cause: a task that has a lock called this dale, so it cannot wait
+```
+
+Para rodar outra tarefa antes, use [`needs`](/pt-br/reference/needs/). Ela termina antes de a tarefa pegar a trava, então as duas podem ter a mesma.
+
+## Não confunda
+
+[`needs`](/pt-br/reference/needs/) dá uma ordem: uma tarefa sempre roda antes da outra. `lock` não dá ordem. Só impede as duas de rodarem ao mesmo tempo.
+
+## Quando não usar
+
+- Para dizer que uma tarefa é pesada. Uma trava é para tarefas que atrapalham uma à outra.
+- Para proteger algo que vários computadores usam, como um servidor. A trava só vale num computador.
+
+## Equivalente em Bash
+
+```bash
+flock /tmp/my-app-db.lock npm run migrate
+```
+
+O macOS não vem com o `flock`.

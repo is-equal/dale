@@ -6,6 +6,7 @@ rules:
   - "Esta tarea solo empieza cuando todas las otras salen bien."
   - "Si una falla, las que ya se están ejecutando terminan, y ninguna otra empieza."
   - "Como máximo 4 tareas se ejecutan al mismo tiempo."
+  - "Las tareas con el mismo `lock` se ejecutan una después de la otra."
   - "Ningún programa de esas tareas recibe lo que escribes."
 aliases: ["paralelo", "en paralelo", "simultáneo", "concurrencia", "concurrently", "make -j", "npm-run-all", "Promise.all"]
 ---

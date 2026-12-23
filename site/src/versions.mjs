@@ -50,7 +50,7 @@ export const versions = [
       'Uma tarefa inicia vários programas, espera por eles e encerra todos, nos três sistemas.',
       'Una tarea inicia varios programas, los espera y los detiene, en los tres sistemas.',
     ),
-    words: ['reference/needs-parallel', 'reference/spawn', 'reference/check'],
+    words: ['reference/needs-parallel', 'reference/lock', 'reference/spawn', 'reference/check'],
     features: [
       feature(
         inEach('Tested on Windows', 'Testada no Windows', 'Probada en Windows'),

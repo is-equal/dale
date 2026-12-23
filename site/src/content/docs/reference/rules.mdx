@@ -221,7 +221,7 @@ dale does not bring the programs that you call. `run grep` and `run ./deploy.sh`
 
 1. **The plan and the question.** If the task has a [`confirm`](/reference/confirm/), or needs a task that has one, dale shows the plan and asks. Nothing has run yet.
 2. **The tasks that it needs.** [`needs`](/reference/needs/) runs one, and [`needs parallel`](/reference/needs-parallel/) runs several at the same time.
-3. **The steps,** from top to bottom.
+3. **The steps,** from top to bottom. A task with a [`lock`](/reference/lock/) first waits until no other task uses it.
 4. **The cleanup** in [`on exit`](/reference/on-exit/).
 
 A task that two others need runs only once. Here, `lint` and `test` both need `install`:

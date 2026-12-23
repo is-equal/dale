@@ -12,6 +12,7 @@ rules:
   - "The first error stops the task."
   - "The name uses letters, numbers, `-` and `_`, and starts with a letter."
   - "It can have the name of a program, such as `open`. In it, `run open` still calls the program."
+  - "To stop two tasks from running at the same time, add a `lock`: `task NAME lock LOCK {`."
   - "Two names that differ only in capital letters, or in `-` and `_`, are an error."
 aliases: ["target", "Makefile", "npm scripts", "package.json", "job", "def"]
 ---

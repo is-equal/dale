@@ -3,10 +3,11 @@ title: "confirm"
 description: "Muestra el plan y pide la confirmación de una persona antes de empezar la tarea."
 rules:
   - 'Va antes de los pasos, porque la pregunta va antes que todo.'
+  - 'Puede ir dentro de un `if` que solo compara parámetros, variables de entorno, `system` y valores del inicio del archivo.'
   - '`y`, `Y` y `yes` continúan. Cualquier otra respuesta detiene la tarea.'
   - 'Sin una persona en la terminal, dale no ejecuta la tarea. Un pipeline responde con `--confirm=TASK`.'
   - '`--confirm=` lleva el nombre de la tarea que llamas, aunque el `confirm` esté en una tarea que ella necesita.'
-  - 'Es obligatorio para borrar una ruta que solo se conoce al ejecutar.'
+  - 'Es obligatorio para borrar una ruta que solo se conoce al ejecutar. Un `confirm` dentro de un `if` solo vale para un `delete` en el mismo bloque.'
   - 'Para borrar algo fuera del proyecto, no es obligatorio, pero sin él `dale --check` da una advertencia.'
 aliases: ["estás seguro", "preguntar antes", "aprobación", "are you sure", "prompt", "read -p", "--yes", "--force"]
 ---
@@ -118,6 +119,40 @@ En este ejemplo: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [
 
 ## Preguntar solo en production
 
+Hay dos formas. La primera es una sola tarea, con la pregunta dentro de un `if`:
+
+<LineByLine>
+
+```dale
+task publish-app {
+  param env: staging or production
+  if env is production {
+    confirm "Updates the live site"
+  }
+  run docker push registry.example/my-app:${env}
+}
+```
+
+- **1** Define la tarea `publish-app`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **3** Si `env` es `production`:
+- **4** Muestra el plan y pide la confirmación de una persona antes del primer paso.
+- **6** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+```terminal
+$ dale publish-app --env=staging
+
+publish-app env=staging   done   3.2s
+```
+
+Aquí `env` es `staging`, así que dale no preguntó nada. Un pipeline solo necesita `--confirm=publish-app` para `production`. Con `staging`, dale ignora la opción.
+
+La pregunta sigue yendo antes que todo. Por eso, el `if` solo puede comparar lo que dale ya sabe antes del primer paso.
+
+La segunda forma son dos tareas que llaman a la misma función:
+
 <LineByLine>
 
 ```dale
@@ -147,9 +182,9 @@ function push {
 
 </LineByLine>
 
-La pregunta vale para la tarea entera, con cualquier valor de los parámetros. Para pedir confirmación solo en un destino, haz dos tareas que llamen a la misma función.
+Una sola tarea es más corta. Con dos, el nombre del comando ya dice que cambia producción, y la lista de `dale --help` muestra las dos.
 
-En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/function/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
+En estos ejemplos: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`function`](/es/reference/function/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## Responder en el pipeline
 

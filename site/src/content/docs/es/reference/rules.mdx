@@ -221,7 +221,7 @@ dale no trae los programas que llamas. `run grep` y `run ./deploy.sh` dependen d
 
 1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Todavía no se ejecutó nada.
 2. **Las tareas que necesita.** [`needs`](/es/reference/needs/) ejecuta una, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo.
-3. **Los pasos,** de arriba hacia abajo.
+3. **Los pasos,** de arriba hacia abajo. Una tarea con un [`lock`](/es/reference/lock/) antes espera hasta que ninguna otra use el candado.
 4. **La limpieza** de [`on exit`](/es/reference/on-exit/).
 
 Una tarea que otras dos necesitan se ejecuta una sola vez. Aquí, `lint` y `test` necesitan `install`:

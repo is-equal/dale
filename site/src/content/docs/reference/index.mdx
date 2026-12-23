@@ -20,6 +20,7 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 - [`ignore error`, `|| true`, `continue-on-error`](/reference/on-error/): To go on after a failure, give the command an `on error` without `fail`.
 - [`catch`, `except`, `$?`](/reference/on-error/): To handle a failure, put an `on error` in the block of the command. There, `exit_code` says how it failed.
 - [`continue`, `next`](/reference/skip/): To go to the next item of a `for`, use `skip`.
+- [`flock`, `mutex`](/reference/lock/): To stop two tasks from running at the same time, give them the same `lock`.
 - [`trap`, `finally`](/reference/on-exit/): To clean up when the task ends, use `on exit`.
 - [`cd`](/reference/in/): To run steps in another folder, use `in`.
 - [`export`](/reference/env-define/): To set an environment variable, write `env NAME = value`.

@@ -1,0 +1,177 @@
+---
+title: "lock"
+description: "Lets only one task with the same lock run at a time on the computer."
+example: "words/lock.dale"
+forms:
+  - |-
+    task NAME lock LOCK {
+      …
+    }
+rules:
+  - "The name of the lock goes after the name of the task, without quotes. It is fixed, and not a value."
+  - "It is valid on the whole computer: in other terminals and in other projects too."
+  - "While the lock is in use, the task waits, with no time limit. Ctrl-C leaves the wait."
+  - "The task takes the lock after its `needs`, and frees it after its `on exit`."
+  - "A task has one lock at most. A function has none."
+aliases: ["mutex", "flock", "semaphore", "exclusive", "only one", "two terminals", "concurrency", "wait"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task migrate lock my-app-db {
+  run npm run migrate
+}
+
+task test-api lock my-app-db {
+  run npm test
+}
+```
+
+- **1** Defines the task `migrate`, with the lock `my-app-db`.
+- **2** Calls `npm` to change the database.
+- **5** Defines the task `test-api`, with the same lock.
+- **6** Calls `npm` to run the tests.
+
+</LineByLine>
+
+The two tasks use the same database, so one disturbs the other. With the same lock, only one of them runs at a time, even if you call them in two terminals. It also stops the same task from running twice at once.
+
+<Columns>
+<Column title="When the lock is free">
+
+```terminal
+$ dale migrate
+
+migrate   done   3.1s
+```
+
+</Column>
+<Column title="When it is in use">
+
+```terminal
+$ dale migrate
+
+waiting for lock my-app-db: test-api is using it, 40s, in another terminal
+migrate   done   3.1s
+```
+
+`test-api` was running in another terminal. `migrate` waited for it to end, and then started on its own.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+task migrate lock "my-app-db" {
+  run npm run migrate
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+task migrate lock my-app-db {
+  run npm run migrate
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:19  error: the name of a lock has no quotes
+
+  task migrate lock "my-app-db" {
+                    ^^^^^^^^^^^
+  Cause: it is a name, like the name of the task
+```
+
+The lock has a name, as a task has. It follows the same rules: letters, numbers, `-` and `_`.
+
+## Tasks that run at the same time
+
+<LineByLine>
+
+```dale
+task prepare {
+  needs parallel {
+    install
+    seed-users
+    seed-orders
+  }
+}
+
+task install {
+  run npm ci
+}
+
+task seed-users lock my-app-db {
+  run ./seed.sh users
+}
+
+task seed-orders lock my-app-db {
+  run ./seed.sh orders
+}
+```
+
+- **1** Defines the task `prepare`.
+- **2** Before this task, at the same time:
+- **3** Runs the task `install`.
+- **4** Runs the task `seed-users`.
+- **5** Runs the task `seed-orders`.
+- **9** Defines the task `install`.
+- **10** Calls `npm` to install the packages.
+- **13** Defines the task `seed-users`, with the lock `my-app-db`.
+- **14** Calls `seed.sh`, with the argument `users`.
+- **17** Defines the task `seed-orders`, with the same lock.
+- **18** Calls `seed.sh`, with the argument `orders`.
+
+</LineByLine>
+
+The lock is also valid inside one call. `install` runs together with the others, but `seed-users` and `seed-orders` run one after the other. dale does not promise which of the two is first.
+
+In this example: [`task`](/reference/task/), [`needs parallel`](/reference/needs-parallel/), [`run`](/reference/run/).
+
+## Choose the name
+
+The lock is valid for every project on the computer. If two projects use the name `database`, one waits for the other for no reason. Put the name of the project in it, as in `my-app-db`. Use a general name only for something that the projects really share.
+
+## A task that calls dale
+
+A task that has a lock can call a script, and the script can call `dale` again. The second dale never waits for a lock, because the two could wait for each other forever. If the lock is in use, it stops:
+
+```terminal
+error: lock my-app-db is in use by migrate
+  Cause: a task that has a lock called this dale, so it cannot wait
+```
+
+To run another task first, use [`needs`](/reference/needs/). It ends before the task takes its lock, so both can have the same one.
+
+## Easily confused with
+
+[`needs`](/reference/needs/) gives an order: one task always runs before the other. `lock` gives no order. It only stops the two from running at the same time.
+
+## When not to use it
+
+- To say that a task is heavy. A lock is for tasks that disturb each other.
+- To protect something that several computers use, such as a server. The lock is valid on one computer only.
+
+## The Bash equivalent
+
+```bash
+flock /tmp/my-app-db.lock npm run migrate
+```
+
+macOS does not come with `flock`.

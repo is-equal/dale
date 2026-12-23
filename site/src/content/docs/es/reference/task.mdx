@@ -6,6 +6,7 @@ rules:
   - "El primer error detiene la tarea."
   - "El nombre usa letras, números, `-` y `_`, y empieza con una letra."
   - "Puede tener el nombre de un programa, como `open`. Dentro de ella, `run open` todavía llama al programa."
+  - "Para que dos tareas no se ejecuten al mismo tiempo, usa un `lock`: `task NAME lock LOCK {`."
   - "Dos nombres que solo cambian en las mayúsculas, o en `-` y `_`, son un error."
 aliases: ["objetivo", "target", "Makefile", "npm scripts", "package.json", "job", "def"]
 ---

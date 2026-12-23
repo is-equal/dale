@@ -13,6 +13,7 @@ rules:
   - "This task starts only when all the others succeed."
   - "If one fails, those already running finish, and no other one starts."
   - "At most 4 tasks run at the same time."
+  - "Tasks with the same `lock` run one after the other."
   - "No program in these tasks receives what you type."
 aliases: ["concurrently", "make -j", "npm-run-all", "Promise.all", "concurrency", "simultaneous", "async"]
 ---

@@ -109,7 +109,7 @@ Nothing was run.
 
 ### `--confirm`
 
-Responde que sí a [`confirm`](/es/reference/confirm/) donde no hay una persona, como en un pipeline. Indica el nombre de la tarea que llamas. Es ese nombre incluso cuando el `confirm` está en una tarea que ella necesita:
+Responde que sí a [`confirm`](/es/reference/confirm/) donde no hay una persona, como en un pipeline. Indica el nombre de la tarea que llamas. Es ese nombre incluso cuando el `confirm` está en una tarea que ella necesita. Si el `confirm` va [dentro de un `if`](/es/reference/confirm/#preguntar-solo-en-production) y dale no tiene que preguntar, ignora la opción.
 
 ```dale fragment
 task release {
@@ -182,6 +182,7 @@ La barra aparece solo cuando dale sabe el total. Sin un total, solo se mueve el 
 | [`check`](/es/reference/check/) | El tiempo y el límite, como `6s of 1m`. |
 | [`needs parallel`](/es/reference/needs-parallel/) | Cada línea de los programas enseguida, con el nombre de la tarea delante. Debajo, las tareas que se ejecutan ahora. |
 | [`spawn`](/es/reference/spawn/) | Cada línea con el nombre del programa delante. Debajo, el tiempo y Ctrl-C. |
+| [`lock`](/es/reference/lock/) en uso | Qué tarea usa el candado, y el tiempo. |
 
 Al final, esa línea desaparece, y queda la lista de las tareas con sus tiempos. `✓` es verde, y `✗` es rojo:
 
@@ -210,7 +211,7 @@ En un pipeline, o cuando una IA llama a dale, no hay una persona que responda. C
 
 - Los programas reciben una entrada vacía. Si uno necesita una respuesta, falla solo y no se queda esperando.
 - `confirm` rechaza la tarea, salvo que la llamada tenga `--confirm=`.
-- dale escribe solo texto simple, sin animación. Mientras se ejecuta un `quiet`, escribe una línea cada 30 segundos.
+- dale escribe solo texto simple, sin animación. Mientras se ejecuta un `quiet`, o una tarea espera un [`lock`](/es/reference/lock/), escribe una línea cada 30 segundos.
 
 ```terminal
 error: publish needs a person to confirm it

@@ -221,7 +221,7 @@ A dale não traz os programas que você chama. `run grep` e `run ./deploy.sh` de
 
 1. **O plano e a pergunta.** Se a tarefa tem um [`confirm`](/pt-br/reference/confirm/), ou precisa de uma tarefa que tem, a dale mostra o plano e pergunta. Nada rodou ainda.
 2. **As tarefas de que ela precisa.** [`needs`](/pt-br/reference/needs/) roda uma, e [`needs parallel`](/pt-br/reference/needs-parallel/) roda várias ao mesmo tempo.
-3. **Os passos,** de cima para baixo.
+3. **Os passos,** de cima para baixo. Uma tarefa com um [`lock`](/pt-br/reference/lock/) antes espera até nenhuma outra usar a trava.
 4. **A limpeza** do [`on exit`](/pt-br/reference/on-exit/).
 
 Uma tarefa de que outras duas precisam roda uma vez só. Aqui, `lint` e `test` precisam de `install`:

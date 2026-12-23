@@ -11,6 +11,14 @@ task reset {
   run docker compose down --volumes
 }
 
+task publish-app {
+  param env: staging or production
+  if env is production {
+    confirm "Updates the live site"
+  }
+  run docker push registry.example/my-app:${env}
+}
+
 task publish-staging {
   run push env=staging
 }

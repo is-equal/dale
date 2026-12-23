@@ -109,7 +109,7 @@ Nothing was run.
 
 ### `--confirm`
 
-Answers yes to [`confirm`](/reference/confirm/) where there is no person to ask, as in a pipeline. Give it the name of the task that you call. It is that name even when the `confirm` is in a task that it needs:
+Answers yes to [`confirm`](/reference/confirm/) where there is no person to ask, as in a pipeline. Give it the name of the task that you call. It is that name even when the `confirm` is in a task that it needs. If the `confirm` is [inside an `if`](/reference/confirm/#ask-only-for-production) and dale does not have to ask, it ignores the option.
 
 ```dale fragment
 task release {
@@ -182,6 +182,7 @@ The bar appears only when dale knows the total. Without a total, only the first 
 | [`check`](/reference/check/) | The time and the limit, such as `6s of 1m`. |
 | [`needs parallel`](/reference/needs-parallel/) | Each line of the programs at once, with the name of the task in front. Below them, the tasks that run now. |
 | [`spawn`](/reference/spawn/) | Each line with the name of the program in front. Below them, the time and Ctrl-C. |
+| [`lock`](/reference/lock/) in use | Which task uses it, and the time. |
 
 At the end, this line goes away, and the list of the tasks with their times stays. `✓` is green, and `✗` is red:
 
@@ -210,7 +211,7 @@ In a pipeline, or when an AI calls dale, there is no person to answer. Three thi
 
 - Programs get an empty input. One that needs an answer fails on its own, and does not wait.
 - `confirm` refuses the task, unless the call has `--confirm=`.
-- dale writes only plain text, without animation. While a `quiet` runs, it writes a line every 30 seconds.
+- dale writes only plain text, without animation. While a `quiet` runs, or while a task waits for a [`lock`](/reference/lock/), it writes a line every 30 seconds.
 
 ```terminal
 error: publish needs a person to confirm it
