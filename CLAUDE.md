@@ -112,6 +112,9 @@ When a part gets a format, lint, test or build command, add it here in the same 
   `filesystem_apply_changes`. They keep the secret files of `nudge.yaml` out, check each file's
   sha256 before a change and keep a backup. Your own file tools stay for images, PDFs and
   notebooks.
+- Before you change how `website/` is built, look up Astro and Starlight in the `astro-docs` MCP server
+  of `.mcp.json`, because their versions are newer than what a model knows. Send it only questions
+  about Astro, and nothing about the project.
 - For your own files outside the project, such as your memory, plans and scratch files, use your
   own file tools.
 - Use the shell to run programs (tests, builds, `go doc`) and to filter their output, for example
