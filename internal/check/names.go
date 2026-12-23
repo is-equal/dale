@@ -79,7 +79,7 @@ type similar struct {
 func (s *similar) add(kind string, name syntax.Name) {
 	if !lang.IsTaskName(name.Name) {
 		s.report(diag.New(diag.BadName, name.At, name.Name, kind, lang.TaskName(name.Name)).
-			Because("it has only lower-case letters, digits, - and _"))
+			Because("use only lower-case letters, digits, - and _"))
 		return
 	}
 	if s.folded == nil {

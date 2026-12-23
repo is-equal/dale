@@ -117,7 +117,7 @@ var table = map[ID]entry{
 	NeverUsed:      {when: inCheck, message: "<name> is never used", suggestion: "<suggestion>"},
 	ResultUnused:   {when: inCheck, message: "the result of <action> is not used", cause: "<action> gives back a value, and no name keeps it"},
 	NameTaken:      {when: inCheck, message: "the <kind> <name> already exists", cause: "<place> has a <other> with this name"},
-	BadName:        {when: inCheck, message: "<name> cannot be the name of a <kind>", cause: "it has only lower-case letters, digits and _", suggestion: "<suggestion>", variants: []string{`it has only lower-case letters, digits, - and _`}},
+	BadName:        {when: inCheck, message: "<name> cannot be the name of a <kind>", cause: "use only lower-case letters, digits and _", suggestion: "<suggestion>", variants: []string{`use only lower-case letters, digits, - and _`}},
 	TooSimilar:     {when: inCheck, message: "<name> and <other> are too similar", cause: "they differ only in - and _"},
 	ReadyValue:     {when: inCheck, message: "<name> already has a value", cause: "dale gives <name> <value>"},
 	Reserved:       {when: inRead, message: "<name> cannot be a name", cause: "<name> is a word of the language"},
