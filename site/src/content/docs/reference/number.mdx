@@ -129,13 +129,27 @@ task scale {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
 
+## Accept only a range
+
+The type has no smallest or largest value of yours. Ask in the first steps, with [`<` and `>`](/reference/compare/):
+
+```dale fragment
+param port: number = 8080
+if port < 1024 or port > 65535 {
+  fail "Use a port from 1024 to 65535"
+}
+run ./serve --port ${port}
+```
+
 ## Easily confused with
 
 `text` also accepts 30, but does not complain about `ten`, and you cannot [calculate](/reference/math/) with it. To read a number from a program or a file, use [`name: number =`](/reference/number-value/).
 
 ## When not to use it
 
-For a number that is really a name, like 1.4.0 or 007. Use `text`.
+For a number that is really a name, like 007. Use [`text`](/reference/text/). For 1.4.0, use [`version`](/reference/version/).
+
+A negative number or one with decimals, like -5 or 0.75, also goes in a `text`. The program receives it as the person wrote it, but dale does not calculate with it.
 
 ## The Bash equivalent
 

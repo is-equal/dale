@@ -1,0 +1,14 @@
+# Sign in and push an image
+
+task push {
+  help "Builds the image and pushes it to the image server"
+  param image: text
+  env REGISTRY: text
+  env REGISTRY_USER: text
+  env REGISTRY_TOKEN: secret
+  run docker login --username ${REGISTRY_USER} --password-stdin ${REGISTRY} {
+    stdin REGISTRY_TOKEN
+  }
+  run docker build --tag ${image} .
+  run docker push ${image}
+}

@@ -6,6 +6,7 @@ rules:
   - "La carpeta tiene que existir. Si no existe, la tarea se detiene."
   - "Después del bloque, la tarea vuelve a la carpeta del proyecto."
   - "Una función llamada dentro del bloque igual empieza en la raíz del proyecto."
+  - "La carpeta puede estar fuera del proyecto. Un `file` en el bloque parte de la raíz."
 aliases: ["cd", "cambiar de carpeta", "entrar en la carpeta", "directorio", "pushd", "cwd", "working directory", "change directory"]
 ---
 
@@ -89,7 +90,7 @@ tasks.dale:1:4  error: the folder wbe does not exist
   did you mean: web
 ```
 
-La carpeta tiene que existir. dale se detiene ahí, en vez de ejecutar en el lugar equivocado.
+La carpeta tiene que existir. dale se detiene ahí, en vez de ejecutar en el lugar equivocado. Si la carpeta puede faltar, créala antes con [`folder … create`](/es/reference/folder-create/).
 
 ## En el uso diario
 
@@ -112,6 +113,17 @@ task build-admin {
 </LineByLine>
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
+
+## Con una función
+
+Una función empieza en la raíz del proyecto, también cuando la llamas dentro del bloque. Así hace lo mismo sin importar desde dónde la llames. Para ejecutarla en otra carpeta, pon `in` dentro de la función:
+
+```dale fragment
+function build {
+  param app: text
+  in "web/${app}" run npm run build
+}
+```
 
 ## Junto con otras palabras
 
@@ -142,11 +154,11 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## No confundas
 
-En `for app in apps`, `in` no habla de carpetas.
+En [`for app in apps`](/es/reference/for/), `in` no habla de carpetas.
 
 ## Cuándo no usarla
 
-Para un solo comando. La forma corta, `in` y `run` en la misma línea, basta.
+Para un solo comando. La forma corta, [`in` y `run` en la misma línea](/es/reference/in-run/), basta.
 
 ## Equivalente en Bash
 

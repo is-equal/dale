@@ -1,0 +1,128 @@
+---
+title: "Rodar as mesmas verificações antes do commit e na CI"
+description: "Quero achar um erro antes do commit, e não dez minutos depois, no pipeline."
+aliases: ["pre-commit", "git hook", "gancho do git", "husky", "lefthook", "core.hooksPath", "GitHub Actions", "GitLab CI"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `git`, e `npm` com o ESLint instalado no projeto.
+
+<LineByLine>
+
+```dale
+task check {
+  help "Runs every check"
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  run npx eslint src
+}
+
+task test {
+  run npm test
+}
+
+task install-hooks {
+  help "Makes git run the checks before each commit"
+  run git config core.hooksPath .githooks
+}
+```
+
+- **1** Define a tarefa `check`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Antes desta tarefa, ao mesmo tempo:
+- **4** Roda a tarefa `lint`.
+- **5** Roda a tarefa `test`.
+- **9** Define a tarefa `lint`.
+- **10** Chama `npx` para procurar erros comuns no código.
+- **13** Define a tarefa `test`.
+- **14** Chama `npm` para rodar os testes.
+- **17** Define a tarefa `install-hooks`.
+- **18** A descrição que aparece na lista de tarefas.
+- **19** Chama `git` para ele procurar os hooks na pasta `.githooks` do projeto.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`needs parallel`](/pt-br/reference/needs-parallel/), [`run`](/pt-br/reference/run/).
+
+Um hook é um programa que o git chama num certo momento. O que se chama `pre-commit` roda antes de cada commit. Crie o arquivo `.githooks/pre-commit`, com um comando só:
+
+```sh
+#!/bin/sh
+exec dale check
+```
+
+Depois, deixe o git rodar o arquivo e ponha-o no commit:
+
+```terminal
+$ chmod +x .githooks/pre-commit
+$ git add --chmod=+x .githooks/pre-commit
+```
+
+A pasta vai para o repositório, mas a configuração da linha 19 não vai. Cada pessoa roda `dale install-hooks` uma vez. Se o projeto tem uma [tarefa `setup`](/pt-br/recipes/setup/), escreva `needs install-hooks` nela, e ninguém esquece.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ git commit --message "Fix the cart"
+
+lint    done
+test    done
+check   done
+```
+
+Em seguida, o git faz o commit.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ git commit --message "Fix the cart"
+
+tasks.dale:10:3  error: npx failed with exit code 1
+
+lint    failed
+test    done
+check   skipped
+```
+
+A dale sai com o código do programa, que não é 0. Por isso o git não faz o commit, e as suas mudanças ficam como estavam.
+
+</Column>
+</Columns>
+
+## Na CI
+
+O pipeline chama a mesma tarefa, depois dos passos que trazem o código e instalam a dale e os pacotes. No GitHub Actions:
+
+```yaml
+- run: dale check
+```
+
+No GitLab:
+
+```yaml
+check:
+  script:
+    - dale check
+```
+
+Uma verificação nova entra só no `tasks.dale`, e vale no hook e no pipeline ao mesmo tempo.
+
+## O que saber
+
+- **O hook não substitui o pipeline.** Qualquer pessoa pode pular o hook com `git commit --no-verify`, ou nunca instalá-lo. Quem protege o projeto é o pipeline.
+- **Ele verifica os arquivos do disco,** e não só o que entra no commit. Um erro num arquivo que você deixou fora do commit também o impede.
+- **Ele precisa ser rápido,** senão as pessoas o pulam. Para olhar só alguns arquivos, veja [Verificar só os arquivos que mudaram](/pt-br/recipes/lint-changed/).
+- **O git ignora um hook sem permissão para rodar.** Se nada acontece no commit, repita o `chmod`.
+- **O git deixa de procurar em `.git/hooks`.** Se você já tem hooks lá, passe-os para `.githooks`.
+
+Para desligar, rode `git config --unset core.hooksPath`.

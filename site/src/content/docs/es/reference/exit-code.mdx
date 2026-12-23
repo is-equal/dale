@@ -3,10 +3,10 @@ title: "exit_code"
 description: "Guarda el código de salida de la tarea, en `on exit`, o del comando que falló, en `on error`."
 rules:
   - 'Solo existe dentro de `on exit` y de `on error`. Fuera de ellos, es un error.'
-  - 'En `on error`, es el código de salida de ese comando. Un programa que falta da 127.'
+  - 'En `on error`, es el código de salida de ese comando. Un programa que falta da 127. En un `check`, es el código del último intento.'
   - 'En `on exit`, 0 es éxito, 1 es un `fail`, 2 es un error de la propia dale, y 130 es Ctrl-C.'
   - 'Si un comando que falló detuvo la tarea, es el código de salida de ese comando.'
-  - 'Si una señal terminó el programa, es 128 más el número de la señal. En Windows, es el código que devolvió el programa.'
+  - 'Si una señal terminó el programa, es 128 más el número de la señal, como 137 para la señal 9. En Windows, es el código que devolvió el programa.'
   - 'El nombre está reservado: ningún parámetro o valor puede usarlo.'
 aliases: ["código de retorno", "código de error", "estado de salida", "$?", "exit status", "return code", "errorlevel"]
 ---

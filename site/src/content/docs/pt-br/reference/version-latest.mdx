@@ -68,16 +68,42 @@ tasks.dale:2:16  error: tags is a list of text
   Cause: latest reads a list of version
 ```
 
-Dê o tipo à lista. Se uma tag não é uma versão, como `beta-test`, a tarefa para e diz qual é.
+Dê o tipo à lista.
+
+## Uma tag que não é uma versão
+
+```terminal
+$ dale last-tag
+
+tasks.dale:3:27  error: item 7 of all is not a version: "vendor-fix"
+```
+
+A tarefa para e diz qual é. O primeiro item é o 0. Para deixar essas tags de fora, peça ao git só as que têm um número depois do `v`: `git tag --list "v[0-9]*"`.
 
 ## Versões de teste e lista vazia
 
 ```dale fragment
-last = version tags latest else 0.0.0
+last = version tags latest else v0.0.0
 newest = version tags latest with prerelease
 ```
 
 `latest` pula versões de teste, como `v2.0.0-rc.1`, para você não publicar uma sem querer. `with prerelease` inclui essas. `else` é para um projeto que ainda não tem versão.
+
+Sem `else`, uma lista vazia ou só com versões de teste interrompe a tarefa:
+
+```terminal
+tasks.dale:4:10  error: version tags latest found no version
+  Cause: the 2 versions in tags are pre-releases
+  did you mean: version tags latest with prerelease
+```
+
+Se as suas tags começam com `v`, escreva o `v` no `else` também. A próxima versão sai com ele, como `v0.1.0`. Com `else 0.0.0`, ela sai como `0.1.0`, e depois `--list "v*"` não acha essa tag.
+
+## Não confunda
+
+A maior versão nem sempre é a última publicada: a `1.9.4` pode sair depois da `2.0.0`. Para a ordem das datas, pergunte ao git, como em [`list … item`](/pt-br/reference/list-item/).
+
+Para calcular a próxima versão, use [`version … bump`](/pt-br/reference/version-bump/).
 
 ## Quando não usar
 
@@ -90,3 +116,7 @@ git tag --list "v*" | sort -V | tail -1
 ```
 
 O `sort -V` não segue o semver: ele põe `v1.0.0` antes de `v1.0.0-rc.1`.
+
+## Receitas que usam esta palavra
+
+- [Lançar uma versão nova](/pt-br/recipes/release/)

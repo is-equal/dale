@@ -34,6 +34,13 @@ Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`json … g
 
 The image `my-app` must already be built. To change the version in the file, see [Publish a new version](/recipes/release/).
 
+Is the version in a file that is not JSON, such as `pyproject.toml` or `Cargo.toml`? Put these two lines in place of line 3. They use [`file read`](/reference/file-read/) and [`text extract`](/reference/text-extract/):
+
+```dale fragment
+content = file "pyproject.toml" read
+version = text content extract '^version = "([^"]+)"'
+```
+
 <Columns>
 <Column title="When it works">
 

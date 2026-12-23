@@ -93,6 +93,20 @@ tasks.dale:1:9  error: a text needs quotes
 
 Text goes in quotes. Without them, dale looks for a value with that name.
 
+## What goes after `=`
+
+| You write | What the name holds |
+|---|---|
+| `app = "my-app"` | A text. |
+| `port = 8080` | A whole number. |
+| `apps = ["site", "admin"]` | A list. `[]` is an [empty one](/reference/add/). |
+| [`branch = run git branch --show-current`](/reference/run/) | What the program writes, as a text. |
+| [`notes = file "notes.txt" read`](/reference/file-read/) | The answer of an action of `file`, `folder`, `text`, `list`, `json` or `version`. |
+| [`next = last + 1`](/reference/math/) | The result of a calculation. |
+| [`mode = "dev" if watch else "build"`](/reference/if-else/) | One of two values. |
+
+To read a text as another type, write the type after the name: [`last: number =`](/reference/number-value/) or [`node: version =`](/reference/version/). A version that you write in the file needs it too: `oldest: version = 22.4`.
+
 ## A value for the whole file
 
 <LineByLine>
@@ -185,7 +199,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a o
 
 ## Easily confused with
 
-`env NAME = value` sets a variable for the programs. A name created with `=` is only for this file.
+[`env NAME = value`](/reference/env-define/) sets a variable for the programs. A name created with `=` is only for this file.
 
 ## When not to use it
 

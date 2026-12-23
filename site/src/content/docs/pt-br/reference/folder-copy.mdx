@@ -6,6 +6,7 @@ rules:
   - 'O novo caminho é completo, com o nome da nova pasta.'
   - 'A pasta de destino precisa existir: em `"backups/today"`, é a `backups`.'
   - 'Se a original não existe, a tarefa é interrompida.'
+  - 'Os arquivos ocultos vão junto, e um link continua sendo um link.'
 aliases: ["copiar diretório", "duplicar pasta", "cp -r", "cp -R", "cp -a", "copytree", "cpSync"]
 ---
 
@@ -50,7 +51,7 @@ $ dale build
 tasks.dale:3:3  error: public does not exist
 ```
 
-A pasta que seria copiada não existe.
+A pasta que seria copiada não existe. A linha 2 já rodou, então agora também não há `dist`.
 
 </Column>
 </Columns>
@@ -124,13 +125,27 @@ task start-project {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`${name}`](/pt-br/reference/value/).
 
+## Se já existe algo no novo caminho
+
+A tarefa `start-project` acima, com um nome que já existe:
+
+```terminal
+$ dale start-project --name=shop
+
+tasks.dale:3:3  error: apps/shop already exists
+  Cause: copy never mixes two folders
+```
+
+Nada mudou em `apps/shop`. Para substituir a pasta, apague-a antes. Para pôr mais arquivos numa pasta que já existe, [copie um por um](/pt-br/reference/file-copy/#mais-de-um-arquivo), porque `folder copy` não junta duas pastas.
+
 ## Não confunda
 
-`folder move` leva a pasta, e a original some.
+[`folder move`](/pt-br/reference/folder-move/) leva a pasta, e a original some.
 
 ## Quando não usar
 
-Para mandar arquivos a outra máquina. Chame um programa, como rsync, com `run`.
+- Para um arquivo só. Use [`file copy`](/pt-br/reference/file-copy/).
+- Para mandar arquivos a outra máquina. Chame um programa, como rsync, com [`run`](/pt-br/reference/run/).
 
 ## Equivalente em Bash
 

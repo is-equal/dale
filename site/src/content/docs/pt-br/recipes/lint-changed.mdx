@@ -1,0 +1,95 @@
+---
+title: "Verificar só os arquivos que mudaram"
+description: "O projeto é grande, e não quero esperar a verificação de todos os arquivos."
+aliases: ["lint-staged", "git diff", "--name-only", "--diff-filter", "arquivos alterados", "eslint", "xargs"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `git`, e `npm` com o ESLint instalado no projeto.
+
+<LineByLine>
+
+```dale
+task lint-changed {
+  help "Looks for mistakes only in the files that changed"
+  param since: text = "HEAD"
+  all = run git diff --name-only --diff-filter=d --merge-base ${since} \
+    -- "*.js" "*.ts"
+  files = text all lines
+  if files is not [] {
+    run npx eslint ${files...}
+  }
+}
+```
+
+- **1** Define a tarefa `lint-changed`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `since`: um texto. O valor padrão é `"HEAD"`, o último commit.
+- **4** Roda `git` para listar o que mudou desde então, sem os arquivos apagados.
+- **5** Só os nomes que terminam em `.js` ou `.ts`. As aspas entregam o padrão ao git.
+- **6** Separa o texto numa lista, com um arquivo por item.
+- **7** Se a lista não estiver vazia:
+- **8** Chama `npx` para verificar os arquivos, cada um como um argumento separado.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`param … = value`](/pt-br/reference/default/), [`text`](/pt-br/reference/text/), [`run`](/pt-br/reference/run/), [`text lines`](/pt-br/reference/text-lines/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`${list...}`](/pt-br/reference/list-value/), [`${name}`](/pt-br/reference/value/).
+
+Duas linhas evitam uma surpresa:
+
+- **`--diff-filter=d`** deixa de fora os arquivos apagados. Sem ele, o ESLint procura um arquivo que não existe mais e falha.
+- **`if files is not []`** cuida do dia em que nenhum arquivo `.js` ou `.ts` mudou. Sem arquivos, o comando vira `npx eslint`, que pode verificar o projeto inteiro.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale lint-changed
+
+lint-changed since=HEAD   done   1.2s
+```
+
+`done` aparece também quando não havia nada para verificar.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale lint-changed
+
+tasks.dale:8:5  error: npx failed with exit code 1
+
+      run npx eslint ${files...}
+      ^^^^^^^
+  Cause: files is ["src/cart.js", "src/menu.ts"]
+```
+
+Acima dessas linhas, o ESLint mostra cada erro. `Cause` diz quais arquivos ele recebeu.
+
+</Column>
+</Columns>
+
+## Uma branch inteira
+
+Para verificar tudo o que a branch mudou, também o que já está num commit, compare com a branch principal:
+
+```terminal
+$ dale lint-changed --since=origin/main
+```
+
+`--merge-base` parte do ponto em que a branch saiu da `main`. Assim, o que outras pessoas mudaram na `main` depois disso não conta.
+
+Num pipeline, o git pode trazer só os últimos commits, e aí ele não conhece `origin/main`. No GitHub Actions, o `actions/checkout` precisa de `fetch-depth: 0`. No GitLab, o job precisa da variável `GIT_DEPTH` com o valor `0`.
+
+## O que saber
+
+- **Um arquivo novo só aparece depois do `git add`,** porque até ali o git não o acompanha.
+- **Uma mudança pode quebrar um arquivo que não mudou.** Se você troca o nome de uma função, o erro fica em quem a chama. Use esta tarefa enquanto trabalha, e deixe o [pipeline verificar tudo](/pt-br/recipes/git-hook/).
+- **Um nome com acento pode não funcionar.** O git o escreve entre aspas, com códigos no lugar das letras. Para ele escrever o nome como é, use `run git -c core.quotePath=false diff …`.
+- **O git dá os caminhos a partir da raiz do repositório.** Se o `tasks.dale` fica numa pasta dentro dele, acrescente `--relative` à linha 4.
+- **O ESLint avisa sobre um arquivo que ele ignora,** se você passa o nome dele. `--no-warn-ignored` desliga esse aviso.
+
+Para serviços inteiros, e não arquivos, veja [Fazer o build só dos serviços que mudaram](/pt-br/recipes/build-changed/).

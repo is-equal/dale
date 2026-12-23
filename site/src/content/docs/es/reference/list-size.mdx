@@ -35,6 +35,30 @@ task check-build {
 
 </LineByLine>
 
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale check-build
+
+12 pages
+check-build   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale check-build
+
+tasks.dale:5:5  error: The build made no page
+```
+
+La carpeta `dist` existe, pero no tiene ninguna página, así que `total` es 0.
+
+</Column>
+</Columns>
+
 En este ejemplo: [`task`](/es/reference/task/), [`folder glob`](/es/reference/folder-glob/), [`< <= > >=`](/es/reference/compare/), [`fail`](/es/reference/fail/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
 
 ## El error más común
@@ -67,9 +91,39 @@ tasks.dale:1:4  error: an action does not go inside an if
 
 Un `if` solo acepta nombres y comparaciones.
 
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task check-todo {
+  notes = file "notes.txt" read
+  found = text notes find "TODO"
+  total = list found size
+  if total > 20 {
+    fail "${total} lines with TODO, and the limit is 20"
+  }
+}
+```
+
+- **1** Define la tarea `check-todo`.
+- **2** Lee el archivo `"notes.txt"` y guarda el texto en `notes`.
+- **3** Guarda en `found` las líneas de `notes` que tienen `"TODO"`.
+- **4** Cuenta cuántas son y guarda el número en `total`.
+- **5** Si hay más de 20:
+- **6** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`text find`](/es/reference/text-find/), [`if`](/es/reference/if/), [`< <= > >=`](/es/reference/compare/), [`fail`](/es/reference/fail/), [`${name}`](/es/reference/value/).
+
 ## No confundas
 
 [`file … size`](/es/reference/file-size/) da el tamaño de un archivo, en bytes.
+
+## Cuándo no usarla
+
+Para solo saber si la lista está vacía. El `if` lo pregunta directamente, con `if files is [] {`. Mira [`is, is not`](/es/reference/is/).
 
 ## Equivalente en Bash
 
@@ -79,3 +133,7 @@ lines="$(wc -l < notes.txt)"
 ```
 
 Para contar las líneas de un texto, haz antes una lista de ellas, con [`text lines`](/es/reference/text-lines/).
+
+## Recetas que usan esta palabra
+
+- [Leer la respuesta de un programa](/es/recipes/json-answer/)

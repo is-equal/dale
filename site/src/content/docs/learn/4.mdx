@@ -16,7 +16,7 @@ exercise:
   answers:
     - match: "needs build env=\\$\\{env\\}"
       right: true
-      output: "File      ok, 3 tasks"
+      output: "File      ok, 4 tasks"
       explain: "`build` gets the same value the person chose."
     - match: "needs biuld.*"
       output: |-
@@ -27,7 +27,7 @@ exercise:
           did you mean: build
       explain: "Two letters are swapped. dale shows the closest name that exists in the file."
     - match: "needs build"
-      output: "File      ok, 3 tasks"
+      output: "File      ok, 4 tasks"
       explain: "It is valid, but `build` would always use `staging`, its default value. The value is still missing."
     - match: "needs build env=env"
       output: |-
@@ -45,7 +45,7 @@ exercise:
           Cause: dale does not read shell variables
       explain: "That is how Bash does it. Here, the name goes between braces: `${env}`."
     - match: 'needs build env=(staging|production)'
-      output: "File      ok, 3 tasks"
+      output: "File      ok, 4 tasks"
       explain: "It is valid, but `build` would always use this place, whatever the person chose."
     - match: 'needs build --env.*'
       explain: "The two dashes are for the terminal. In the file, the name of the parameter goes alone."
@@ -65,18 +65,26 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={4} />
 
 - **Dependency:** a task that has to finish before another one.
+- **Lint:** look for common mistakes in the code, without running it. Here, the script `lint` of npm does this.
 - **Publish:** send the project's image to the server that others get it from. `docker tag` gives the image a name with the address of that server, and `docker push` sends it.
 
-<LineByLine new="7, 11-16">
+<LineByLine new="1-4, 11-14, 17-23">
 
 ```dale
+task lint {
+  run npm run lint
+}
+
 task test {
   run npm test
 }
 
 task build {
   param env: staging or production = staging
-  needs test
+  needs parallel {
+    lint
+    test
+  }
   run docker build --tag my-app:${env} .
 }
 
@@ -88,34 +96,41 @@ task publish {
 }
 ```
 
-- **1** Defines the task `test`.
-- **2** Calls `npm` to run the tests.
-- **5** Defines the task `build`.
-- **6** Parameter `env`: `staging` or `production`. Defaults to `staging`.
-- **7** First, runs the task `test`.
-- **8** Calls `docker` to build the image.
-- **11** Defines the task `publish`.
-- **12** Parameter `env`: `staging` or `production`. Defaults to `staging`.
-- **13** First, runs the task `build`, with `env=${env}`.
-- **14** Calls `docker` to give the image another name.
-- **15** Calls `docker` to push the image to the image server.
+- **1** Defines the task `lint`.
+- **2** Calls `npm` to look for common mistakes in the code.
+- **5** Defines the task `test`.
+- **6** Calls `npm` to run the tests.
+- **9** Defines the task `build`.
+- **10** Parameter `env`: `staging` or `production`. Defaults to `staging`.
+- **11** Before this task, at the same time:
+- **12** Runs the task `lint`.
+- **13** Runs the task `test`.
+- **15** Calls `docker` to build the image.
+- **18** Defines the task `publish`.
+- **19** Parameter `env`: `staging` or `production`. Defaults to `staging`.
+- **20** First, runs the task `build`, with `env=${env}`.
+- **21** Calls `docker` to give the image another name.
+- **22** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
 ## What happens
 
-`publish` needs `build`, and `build` needs `test`: that is what `needs` says. The part `env=${env}` passes the value you chose to `build`.
+`publish` needs `build`: that is what `needs` says. The part `env=${env}` passes the value you chose to `build`.
+
+`build` needs two tasks. Write them in the braces of `needs parallel`, one per line, without commas. They run at the same time, and `build` starts only when both succeed.
 
 ```terminal
 $ dale publish
 
+lint                  done   0.9s
 test                  done   2.1s
 build env=staging     done   8.0s
 publish env=staging   done   3.4s
 ```
 
-You only ask for `publish`, and dale works out the order.
+You only ask for `publish`, and dale works out the order. If `test` fails, dale does not build or publish anything.
 
 <Exercise {...frontmatter.exercise} />
 
-New words: [`needs`](/reference/needs/), [`needs … param=value`](/reference/needs-value/).
+New words: [`needs`](/reference/needs/), [`needs … param=value`](/reference/needs-value/), [`needs parallel`](/reference/needs-parallel/).

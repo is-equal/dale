@@ -12,3 +12,21 @@ aliases: ["reserved names", "built-in variables", "predefined variables"]
 - [`args`](/reference/args/): What the person types after `--`. It exists in a task or a function.
 - [`output`](/reference/output/): The standard output of a command. It exists only in the block of that command.
 - [`exit_code`](/reference/exit-code/): The exit code of the task, in `on exit`, or of the command that failed, in `on error`.
+
+Use the name, without creating it:
+
+```dale fragment
+print "This is ${system} on ${system_arch}"
+```
+
+This is what happens if you create one with the same name:
+
+```terminal
+tasks.dale:2:3  error: system already has a value
+
+  system = "linux"
+  ^^^^^^
+  Cause: dale gives system the name of the system
+```
+
+Choose another name, such as `target_system`.

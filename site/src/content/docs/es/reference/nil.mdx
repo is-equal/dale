@@ -2,7 +2,7 @@
 title: "nil"
 description: "Dice que un campo de un JSON no existe, para que preguntes antes de usarlo."
 rules:
-  - 'Solo viene de un `else nil` que escribes, o de `system_version` en un Linux sin versiones. `NAME = nil` es un error.'
+  - 'Solo viene de un `else nil` que escribes, o de `system_version` y `version … prerelease`. `NAME = nil` es un error.'
   - 'Para usar un valor que puede ser `nil`, pregunta antes con `is nil` o `is not nil`.'
   - 'Preguntar por un valor que nunca es `nil` también es un error.'
   - 'En `set` y en `json { }`, `nil` escribe un `null`.'
@@ -69,7 +69,30 @@ tasks.dale:2:20  error: port can be nil here
   Cause: line 1 has else nil. Ask first with if port is nil
 ```
 
-dale lo encuentra antes de ejecutar nada. Pregunta primero y después usa el valor.
+dale lo encuentra antes de ejecutar nada. Pregunta primero y después usa el valor. Lo mismo vale para `print`, `text`, una cuenta, `<`, `return` y el parámetro de una función.
+
+## Después de qué pregunta existe el valor
+
+| Dónde | Por qué |
+|---|---|
+| Después de un `if port is nil` que termina en `fail`, `skip` o `return` | Sin un puerto, la tarea no llega ahí. |
+| Después de un `if port is nil` que tiene `port = 8080` | Ahora siempre hay un puerto. |
+| Dentro de `if port is not nil`, o en el `else` de `if port is nil` | La pregunta ya se hizo. |
+| Después del `and`, en `if port is not nil and port > 1024` | La primera parte ya se respondió. |
+
+`is` con otro valor no necesita la pregunta: `if port is 80` es no cuando no hay un puerto.
+
+Con `yes or no`, hay tres respuestas: sí, no y `nil`. Por eso, `if draft` también necesita la pregunta antes.
+
+## En una lista
+
+```dale fragment
+names = json release get "assets[].name" else []
+```
+
+Si puede faltar la lista completa, `else []` es mejor que `else nil`: el `for` no se ejecuta, y no hay pregunta. Un `null` en medio de la lista detiene la tarea, con su posición: `tags[2] is null`.
+
+Para buscar los elementos sin un campo, usa [`where "FIELD" is nil`](/es/reference/json-where/).
 
 ## Escribir un null
 
@@ -77,7 +100,9 @@ dale lo encuentra antes de ejecutar nada. Pregunta primero y después usa el val
 json file "config.json" set "proxy" to nil
 ```
 
-En un archivo JSON, lo mismo se llama `null`. dale lo escribe por ti.
+En un archivo JSON, lo mismo se llama `null`. dale lo escribe por ti. Si escribes `null` en dale, el error dice `did you mean: nil`.
+
+Para quitar el campo del archivo, usa [`remove`](/es/reference/json-set/).
 
 ## No confundas
 
@@ -85,7 +110,7 @@ En un archivo JSON, lo mismo se llama `null`. dale lo escribe por ti.
 
 ## Cuándo no usarla
 
-Cuando hay un buen valor por defecto. `else 8080` es más corto y no necesita una pregunta.
+Cuando hay un buen valor por defecto. `else 8080` es más corto y no necesita una pregunta. Para un parámetro o una variable de entorno que puede faltar, usa un [valor por defecto](/es/reference/default/), como `= ""`.
 
 ## Equivalente en Bash
 

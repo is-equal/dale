@@ -133,20 +133,25 @@ Machine   1 problem
 </Fragment>
 </Reason>
 
-<Reason title="The test database does not stay on" href="/reference/on-exit/" link="How to clean up on exit" summary="See the example">
+<Reason title="Fewer extra programs" href="/reference/json-get/" link="How to read JSON" summary="See the example">
 
-A test fails, the script stops, and the container keeps running. What is in `on exit` runs on success, on error or on Ctrl-C, like a `trap … EXIT` in Bash.
+Scripts often call `jq` for JSON and `sort -V` for versions. The plan is for dale to read both itself, on macOS, Linux and Windows, from version <FeatureVersion of="/reference/json-get/" />. It also decides how many tasks run at the same time, by the free memory and CPU.
 
 <Fragment slot="example">
 
 ```dale
-task test {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  run npm test
+task next-version {
+  last: version = json file "package.json" get "version"
+  next = version last bump minor
+  print "After ${last} comes ${next}"
 }
+```
+
+```terminal
+$ dale next-version
+
+After 1.9.3 comes 1.10.0
+next-version   done
 ```
 
 </Fragment>
@@ -198,7 +203,7 @@ The other five work today. dale is a design, and its column shows what that desi
 
 <Comparison label="Comparison of Bash, Make, just, Task, zx and dale" details="Explanations and sources" />
 
-Checked on 2026-12-23, in the docs of Bash 5.3, GNU Make 4.4.1, just 1.60.0, Task 3.55.0 and zx 8.8.5. "No" means that the tool has nothing of its own for it. You can often write it yourself, in the shell or, with zx, in JavaScript.
+Checked on 2026-12-23, in the docs of Bash 5.3, GNU Make 4.4.1, just 1.60.0, Task 3.55.0 and zx 8.8.5. "No" means that the tool has nothing of its own for it. You can often write it yourself.
 
 </Band>
 

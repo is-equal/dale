@@ -20,6 +20,22 @@ task show-2 {
   print version
 }
 
+function is-main {
+  branch = run git branch --show-current
+  if branch is "main" {
+    return yes
+  }
+  return no
+}
+
+task deploy {
+  ready = run is-main
+  if not ready {
+    fail "Go to the branch main first"
+  }
+  run ./deploy.sh
+}
+
 function image-id {
   run docker image inspect --format '{{.Id}}' my-app {
     on error {

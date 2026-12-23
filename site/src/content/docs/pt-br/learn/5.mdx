@@ -55,16 +55,19 @@ import LineByLine from '~/components/LineByLine.astro'
 
 - **git:** o programa que guarda o histórico do projeto, com o nome de cada versão.
 - **Valor:** uma informação com nome, que você usa mais adiante.
+- **Lista:** vários valores em ordem, entre `[` e `]`.
 
-<LineByLine new="4-6">
+<LineByLine new="4-8">
 
 ```dale
 task publish {
   param env: staging or production = staging
   needs build env=${env}
   version = run git describe --tags
-  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
-  run docker push registry.example/my-app:${env}-${version}
+  for tag in ["${env}", "${env}-${version}"] {
+    run docker tag my-app:${env} registry.example/my-app:${tag}
+    run docker push registry.example/my-app:${tag}
+  }
 }
 ```
 
@@ -72,25 +75,31 @@ task publish {
 - **2** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
 - **3** Antes, roda a tarefa `build`, com `env=${env}`.
 - **4** Roda `git` para achar o nome da versão e guarda a saída em `version`.
-- **5** Chama `docker` para dar outro nome à imagem.
-- **6** Chama `docker` para enviar a imagem ao servidor de imagens.
+- **5** Para cada `tag` da lista:
+- **6** Chama `docker` para dar outro nome à imagem.
+- **7** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
 ## O que acontece
 
-`version = run` chama o git e guarda a saída dele em `version`. A saída é o texto que o programa escreveu. `docker tag` dá à imagem um segundo nome, com o destino e a versão, como `registry.example/my-app:staging-v1.2.0`. Se o git falha, a tarefa é interrompida ali, em vez de publicar um nome sem a versão. Aqui aparece só `publish`; `test` e `build` continuam no arquivo.
+`version = run` chama o git e guarda a saída dele em `version`. A saída é o texto que o programa escreveu. Se o git falha, a tarefa é interrompida ali, em vez de publicar um nome sem a versão.
+
+`for` repete os passos das chaves dele, uma vez para cada item da lista. Aqui, a imagem vai para o servidor com dois nomes: `staging`, que é sempre a mais nova, e `staging-v1.2.0`, que fica com esta versão. Na linha do `for`, `tag` vai sem `${ }`. Num comando, vai com.
+
+Aqui aparece só `publish`. As outras tarefas continuam no arquivo.
 
 ```terminal
 $ dale publish
 
+lint                  done   0.9s
 test                  done   2.1s
 build env=staging     done   8.0s
 publish env=staging   done   3.4s
 ```
 
-As três tarefas terminaram bem, na ordem certa.
+As quatro tarefas terminaram bem, na ordem certa.
 
 <Exercise {...frontmatter.exercise} />
 
-Palavra nova: [`=`](/pt-br/reference/equals/).
+Palavras novas: [`=`](/pt-br/reference/equals/), [`for … in`](/pt-br/reference/for/).

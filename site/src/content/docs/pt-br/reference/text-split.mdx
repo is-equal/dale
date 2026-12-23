@@ -4,7 +4,7 @@ description: "Separa um texto numa lista, a cada separador, como uma vírgula."
 rules:
   - "O separador é um texto entre aspas duplas, não um padrão. Ele não pode ser vazio."
   - "Tudo o que está entre dois separadores fica: `a, b` separado a cada `\",\"` dá `a` e ` b`, com o espaço."
-  - "Um pedaço vazio fica na lista: `a,,b` dá três itens."
+  - "Um pedaço vazio fica na lista: `a,,b` dá três itens. Para deixá-lo de fora, use `skip` no `for`."
   - "Se o texto não tem o separador, a lista tem um item. Um texto vazio dá uma lista vazia."
   - "Para pegar um pedaço, use `list … item`: `list parts item 0` é o primeiro."
 aliases: ["dividir", "quebrar", "separado por vírgula", "csv", "delimitador", "texto para lista", "explode", "cut", "IFS"]
@@ -156,7 +156,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`env NAME: type`](/pt-br/refer
 
 ## Quando não usar
 
-Para valores que uma pessoa digita. `param apps: list of text` já dá uma lista. E para um arquivo CSV com vírgulas dentro dos valores: chame um programa que conhece o formato.
+Para valores que uma pessoa digita. `param apps: list of text` já dá uma lista. Para os números de uma versão que pode começar com `v`, use [`version`](/pt-br/reference/version/). E para um arquivo CSV com vírgulas dentro dos valores: chame um programa que conhece o formato.
 
 ## Equivalente em Bash
 

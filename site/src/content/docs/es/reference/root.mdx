@@ -4,7 +4,7 @@ description: "Guarda la ruta completa de la carpeta principal del proyecto."
 rules:
   - 'Ya viene listo. El nombre está reservado, así que `root = …` es un error.'
   - 'Sigue igual dentro de `in`, que cambia la carpeta.'
-  - 'Fuera de `in`, no lo necesitas: una ruta simple ya parte de la carpeta del proyecto.'
+  - 'Fuera de `in`, úsalo solo si un programa pide la ruta completa. Una ruta simple ya parte de la carpeta del proyecto.'
 aliases: ["raíz del proyecto", "ruta absoluta", "directorio", "pwd", "cwd", "dirname", "BASH_SOURCE", "CURDIR"]
 ---
 
@@ -27,7 +27,7 @@ task logo {
 
 </LineByLine>
 
-`${root}` vale la ruta completa del proyecto, incluso dentro de otra carpeta.
+`${root}` vale la ruta completa del proyecto, la carpeta de `tasks.dale`, incluso dentro de otra carpeta.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -104,6 +104,29 @@ task sdk {
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`in … run`](/es/reference/in-run/).
 
+## Un programa que pide la ruta completa
+
+<LineByLine>
+
+```dale
+task load-test {
+  run docker run --rm \
+    --volume ${root}/tests/load:/scripts \
+    grafana/k6 run /scripts/cart.js
+}
+```
+
+- **1** Define la tarea `load-test`.
+- **2** Llama a `docker` para ejecutar un programa en un contenedor.
+- **3** Le da al contenedor la carpeta `tests/load`, con su ruta completa.
+- **4** La imagen `grafana/k6` ejecuta el script `cart.js`.
+
+</LineByLine>
+
+Algunos programas no aceptan una ruta relativa, como las versiones más antiguas de Docker en `--volume`.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
+
 ## Junto con otras palabras
 
 <LineByLine>
@@ -129,7 +152,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## Cuándo no usarla
 
-Fuera de un bloque `in`. Una ruta simple ya parte de la carpeta del proyecto.
+Fuera de un bloque `in`, si el programa acepta una ruta simple. Esa ruta ya parte de la carpeta del proyecto.
 
 ## Equivalente en Bash
 

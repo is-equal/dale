@@ -131,6 +131,8 @@ task report {
 
 La pregunta puede ser cualquiera que `if` acepte.
 
+La línea también sirve al principio del archivo, para todas las tareas. Ahí, la pregunta puede usar [`system`](/es/reference/system/#junto-con-otras-palabras) o una variable de entorno, pero no un parámetro, porque es de una sola tarea.
+
 En este ejemplo: [`task`](/es/reference/task/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## No confundas
@@ -139,7 +141,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`file exists`](/es/reference/fi
 
 ## Cuándo no usarla
 
-Para ejecutar pasos diferentes, o para más de dos valores. Usa `if { }`.
+Para ejecutar pasos diferentes, usa [`if`](/es/reference/if/). Para más de dos valores, usa [`else if`](/es/reference/else/#hacer-otra-pregunta).
 
 ## Equivalente en Bash
 

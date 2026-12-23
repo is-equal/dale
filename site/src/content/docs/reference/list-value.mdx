@@ -8,6 +8,7 @@ rules:
   - "The three dots are required for a list. `${list}` is an error."
   - "An item with spaces is still one argument."
   - "An empty list adds no argument."
+  - "It stands alone, with a space before it. `--app=${apps...}` does not work."
 aliases: ["spread", "array expansion", "splat", "unpack", "xargs", "$@", "join list"]
 ---
 
@@ -130,13 +131,36 @@ task build {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`list … add`](/reference/add/).
 
+## When the list can be empty
+
+```dale fragment
+files = folder "src" glob "*.ts"
+if files is not [] {
+  run npx eslint ${files...}
+}
+```
+
+Without the `if`, an empty list turns the command into `npx eslint`, with no file. Many programs do something else in that case, such as reading the whole folder.
+
+## An option for each item
+
+To write `--app=site --app=admin`, make a second list with [`list … add`](/reference/add/):
+
+```dale fragment
+options = []
+for app in apps {
+  list options add "--app=${app}"
+}
+run ./deploy.sh ${options...}
+```
+
 ## Easily confused with
 
 `${name}` is for a value. `${name...}` is for a list. To make one text from a list, use [`list … join`](/reference/list-join/).
 
 ## When not to use it
 
-When the program takes one item at a time. Use `for`.
+When the program takes one item at a time. Use [`for`](/reference/for/).
 
 ## The Bash equivalent
 
@@ -149,3 +173,4 @@ npx prettier --check "${files[@]}"
 - [Pass options on to a program](/recipes/pass-options/)
 - [Do not repeat the same steps](/recipes/reuse-steps/)
 - [Build up the options bit by bit](/recipes/build-options/)
+- [Check only the files that changed](/recipes/lint-changed/)

@@ -1,0 +1,138 @@
+---
+title: "Iniciar sesión y subir una imagen"
+description: "Quiero un solo comando para subir la imagen, en el pipeline y en mi computadora, sin mostrar la contraseña."
+aliases: ["docker login", "docker push", "registry", "servidor de imágenes", "ghcr", "registro de GitLab", "--password-stdin", "GitHub Actions", "GitLab CI"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Necesitas: `docker`, y un usuario y un token que puedan subir imágenes a tu servidor de imágenes.
+
+<LineByLine>
+
+```dale
+task push {
+  help "Builds the image and pushes it to the image server"
+  param image: text
+  env REGISTRY: text
+  env REGISTRY_USER: text
+  env REGISTRY_TOKEN: secret
+  run docker login --username ${REGISTRY_USER} --password-stdin ${REGISTRY} {
+    stdin REGISTRY_TOKEN
+  }
+  run docker build --tag ${image} .
+  run docker push ${image}
+}
+```
+
+- **1** Define la tarea `push`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Parámetro `image`: un texto. Es obligatorio. Es el nombre completo, con la dirección del servidor.
+- **4** Lee la variable de entorno `REGISTRY`: la dirección del servidor. Es obligatoria.
+- **5** Lee la variable de entorno `REGISTRY_USER`. Es obligatoria.
+- **6** Lee la variable de entorno `REGISTRY_TOKEN`: un secreto. Es obligatoria.
+- **7** Llama a `docker` para iniciar sesión. La opción `--password-stdin` hace que lea la contraseña de su entrada.
+- **8** Entrega el token a esa entrada.
+- **10** Llama a `docker` para construir la imagen.
+- **11** Llama a `docker` para subir la imagen al servidor de imágenes.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`env NAME: type`](/es/reference/env-input/), [`secret`](/es/reference/secret/), [`run`](/es/reference/run/), [`stdin`](/es/reference/stdin/), [`${name}`](/es/reference/value/).
+
+El inicio de sesión va primero, así que un token equivocado detiene la tarea antes de construir la imagen, que tarda. La tarea es la misma en todas partes. Solo cambia de dónde vienen las tres variables.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale push --image=ghcr.io/acme/my-app:v1.4.0
+
+Login Succeeded
+
+push image=ghcr.io/acme/my-app:v1.4.0   done   48s
+```
+
+Entre esas líneas, docker muestra cómo construye y sube la imagen.
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale push --image=ghcr.io/acme/my-app:v1.4.0
+
+Error response from daemon: unauthorized
+tasks.dale:7:3  error: docker failed with exit code 1
+
+    run docker login --username ${REGISTRY_USER} --password-stdin ${REGISTRY}
+    ^^^^^^^^^^
+  Cause: REGISTRY_USER is "ana"
+         REGISTRY is "ghcr.io"
+```
+
+La primera línea es de docker: el servidor rechazó el usuario o el token. No se construyó ninguna imagen.
+
+</Column>
+</Columns>
+
+Si una variable falta o está vacía, ni siquiera se inicia la sesión: `error: push needs the environment variable REGISTRY_TOKEN`.
+
+## En tu computadora
+
+`read` pide el token sin mostrarlo, y el token no queda en el historial de la terminal:
+
+```bash
+export REGISTRY=ghcr.io REGISTRY_USER=ana
+read -rs REGISTRY_TOKEN && export REGISTRY_TOKEN
+dale push --image=ghcr.io/acme/my-app:v1.4.0
+```
+
+Para `ghcr.io`, el token es un personal access token (classic) que pueda escribir paquetes.
+
+## En GitHub Actions
+
+GitHub crea `GITHUB_TOKEN` en cada ejecución. El job le da permiso para escribir paquetes:
+
+```yaml
+permissions:
+  contents: read
+  packages: write
+
+steps:
+  # First, the steps that bring the code and install dale.
+  - run: dale push --image=ghcr.io/acme/my-app:${{ github.sha }}
+    env:
+      REGISTRY: ghcr.io
+      REGISTRY_USER: ${{ github.actor }}
+      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+## En GitLab
+
+GitLab ya tiene la dirección, el usuario y la contraseña del servidor de imágenes del proyecto. Solo cambias los nombres:
+
+```yaml
+push:
+  # An image of yours, with docker and dale.
+  image: registry.example/ci-tools:1.0
+  services:
+    - docker:29.10.2-dind
+  variables:
+    REGISTRY: $CI_REGISTRY
+    REGISTRY_USER: $CI_REGISTRY_USER
+    REGISTRY_TOKEN: $CI_REGISTRY_PASSWORD
+  script:
+    - dale push --image="$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+```
+
+El servicio le permite al job usar docker, y el runner tiene que aceptarlo.
+
+## Qué conviene saber
+
+- **docker guarda la sesión.** Sin un almacén de credenciales, escribe el token en `~/.docker/config.json`, y quien abre el archivo puede leerlo. Docker Desktop ya trae uno. En una computadora que usan otras personas, empieza los pasos con un [`on exit`](/es/reference/on-exit/) que llame a `run docker logout ${REGISTRY}`.
+- **Un nombre que ya existe se reemplaza,** si el servidor lo permite. Usa la versión o el commit en el nombre, como aquí, y no solo `latest`.
+- **La misma imagen en cada entorno** no necesita construirse otra vez. Mira [Elegir dónde publicar](/es/recipes/choose-target/).
+
+Para un programa que lee el token del entorno, mira [Usar un secreto del entorno](/es/recipes/secret/).

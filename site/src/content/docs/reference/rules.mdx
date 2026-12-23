@@ -4,11 +4,9 @@ description: "The rules that apply to every word, in the order that things happe
 aliases: ["syntax", "grammar", "quotes", "spaces", "escape", "comment", "line break", "long line", "multiline", "order", "pipe", "redirect", "scope", "names", "math", "arithmetic", "concat", "mutable"]
 ---
 
-import FeatureVersion from '~/components/FeatureVersion.astro'
-
 ## What is in a file
 
-The file is called `tasks.dale`, and its order is always the same: [`include`](/reference/include/), then the values for the whole file, then the tasks and functions.
+The file is called `tasks.dale`, and its folder is the main folder of the project. The order is always the same: [`include`](/reference/include/), then the values for the whole file, then the tasks and functions.
 
 ```dale fragment
 include "tasks/docker.dale"
@@ -24,7 +22,7 @@ task push {
 }
 ```
 
-A task has an order too: [`help`](/reference/help/), [`param`](/reference/param/), [`env NAME: type`](/reference/env-input/), [`needs`](/reference/needs/), [`confirm`](/reference/confirm/), and then the steps. Leave out what you do not need.
+A task has an order too: [`help`](/reference/help/), [`param`](/reference/param/), [`env NAME: type`](/reference/env-input/), [`needs`](/reference/needs/), [`confirm`](/reference/confirm/), and then the steps. A [`lock`](/reference/lock/) goes in the first line, after the name of the task. Leave out what you do not need.
 
 Each step has its own line. A block opens with `{` at the end of a line and closes with `}`. The indentation is only for people: it does not change the meaning.
 
@@ -109,7 +107,7 @@ Text goes in quotes. Without them, a word is the name of a value. A number has n
 | `"Hello, ${name}"` | Text. `${name}` becomes the value, `\n` is a line break and `\"` is a quote. |
 | `'^v[0-9]+'` | Text exactly as written, with nothing replaced. Use it for a pattern. |
 
-The words of a command need no quotes. Neither does a [choice](/reference/choice/), such as `staging`, wherever you write it.
+The words of a command need no quotes. Neither does a [choice](/reference/choice/), such as `staging`, wherever you write it. In `if env is staging`, dale knows the choices of `env`. A word that is not one of them is an error, which shows the closest one.
 
 ## Values with `${ }`
 
@@ -154,7 +152,7 @@ run git commit --message "Fix the cart"
 
 ## Lists
 
-In a command, a list needs three dots. [`${files...}`](/reference/list-value/) passes each item as a separate argument, and an empty list passes nothing.
+In a command, a list needs three dots. [`${files...}`](/reference/list-value/) passes each item as a separate argument, and an empty list passes nothing. The first item has the position 0, as in [`list parts item 0`](/reference/list-item/).
 
 ```dale fragment
 files = folder "src" glob "*.ts"
@@ -207,7 +205,7 @@ dale reads the whole file and checks it before it runs anything:
 
 - how the file is written, with every name, type and choice;
 - whether something uses each value that you create, because an unused value is almost always a wrong name;
-- the parameters of the call and the environment variables that the task needs;
+- the parameters of the call and the environment variables that the task needs, where an empty one counts as missing;
 - whether the programs of the task, and of the tasks that it needs, are installed.
 
 If something is wrong, no step runs. A program that only another task uses does not matter here: without docker, `dale lint` still runs.
@@ -224,7 +222,7 @@ If the program is missing at that point, the task stops there. The same happens 
 
 ## macOS, Linux and Windows
 
-The same file works on the three systems, and Windows does not need Bash. The first version is for macOS and Linux, and Windows is planned for version <FeatureVersion of="/reference/rules/#macos-linux-and-windows" />.
+The same file works on the three systems, and Windows does not need Bash.
 
 - **Paths use `/`** on every system. dale changes them to the form of Windows.
 - **`run npm test` finds `npm.cmd`** on Windows, so you write only `npm`. In the same way, `run bin/my-app` finds `bin/my-app.exe`.
@@ -315,6 +313,7 @@ tasks.dale:3:3  error: docker failed with exit code 1
 - **A [`fail`](/reference/fail/).**
 - **An error of dale itself,** such as a file that does not exist or a [`check`](/reference/check/) that runs out of time.
 - **Ctrl-C.**
+- **An answer that is not yes** to a [`confirm`](/reference/confirm/). No step runs.
 - **A task that it needs and that failed.** The ones already running finish, no other one starts, and the steps of this task do not run.
 
 ```dale fragment

@@ -116,6 +116,8 @@ tasks.dale:1:11  error: needs has no comma
 
 `needs` sozinho pede uma tarefa só. Para várias, use `needs parallel`, com uma por linha.
 
+O bloco só aceita tarefas, e não passos. Para rodar um comando nele, ponha o comando numa tarefa própria.
+
 ## Quantas rodam ao mesmo tempo
 
 Você não escreve um número. Antes de uma tarefa começar, a dale olha a memória e a CPU livres agora, e quanto essa tarefa usou nas últimas vezes. Se ela não cabe, espera:
@@ -200,6 +202,8 @@ task test {
 
 </LineByLine>
 
+A mesma tarefa pode aparecer de novo com outro valor. Com o mesmo valor, ela roda uma vez só.
+
 Aqui, nenhum programa recebe o que você digita, porque vários rodam ao mesmo tempo.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`needs … param=value`](/pt-br/reference/needs-value/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
@@ -207,6 +211,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`needs … param=value`](/pt-b
 ## Não confunda
 
 Para rodar uma depois da outra, escreva `needs lint` dentro de `test`. Assim a ordem vale sempre.
+
+[`spawn`](/pt-br/reference/spawn/) também roda várias coisas ao mesmo tempo. Mas ele inicia programas, e não tarefas, e eles ficam ligados até o Ctrl-C.
 
 ## Quando não usar
 

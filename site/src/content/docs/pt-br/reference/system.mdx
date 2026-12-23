@@ -12,7 +12,6 @@ aliases: ["sistema operacional", "plataforma", "uname", "SO", "OSTYPE", "process
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
-import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Exemplo básico
@@ -30,7 +29,7 @@ task hello {
 
 </LineByLine>
 
-`system` já vem pronto em toda tarefa. A dale preenche esse valor antes do primeiro passo. O Windows está planejado para a versão <FeatureVersion of="/reference/rules/#macos-linux-and-windows" />.
+`system` já vem pronto em toda tarefa. A dale preenche esse valor antes do primeiro passo.
 
 ```terminal
 $ dale hello
@@ -38,6 +37,8 @@ $ dale hello
 This is macos
 hello   done
 ```
+
+No WSL e num contêiner Linux, vale `linux`, mesmo num computador com Windows ou num Mac. No Git Bash, vale `windows`.
 
 ## O erro mais comum
 

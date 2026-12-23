@@ -123,9 +123,32 @@ task empty {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`folder delete`](/reference/folder-delete/).
 
+## A folder inside another
+
+<LineByLine>
+
+```dale
+task start-app {
+  param name: text
+  folder "apps/${name}/src" create
+  file "apps/${name}/README.md" write "# ${name}\n"
+}
+```
+
+- **1** Defines the task `start-app`.
+- **2** Parameter `name`: text. Required.
+- **3** Creates `apps`, the folder of the app and `src`, whichever is missing.
+- **4** Writes a file in the folder of the app.
+
+</LineByLine>
+
+One line is enough for the whole path.
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`file write`](/reference/file-write/), [`${name}`](/reference/value/).
+
 ## Easily confused with
 
-`file write` creates a file, not a folder.
+[`file write`](/reference/file-write/) creates a file, not a folder.
 
 ## When not to use it
 

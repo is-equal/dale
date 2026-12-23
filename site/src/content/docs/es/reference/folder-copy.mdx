@@ -6,6 +6,7 @@ rules:
   - 'La ruta nueva es completa, con el nombre de la carpeta nueva.'
   - 'La carpeta de destino tiene que existir: en `"backups/today"`, es `backups`.'
   - 'Si la original no existe, la tarea se detiene.'
+  - 'Los archivos ocultos también van, y un enlace sigue siendo un enlace.'
 aliases: ["copiar directorio", "duplicar carpeta", "cp -r", "cp -R", "cp -a", "copytree", "cpSync"]
 ---
 
@@ -50,7 +51,7 @@ $ dale build
 tasks.dale:3:3  error: public does not exist
 ```
 
-La carpeta que se iba a copiar no existe.
+La carpeta que se iba a copiar no existe. La línea 2 ya se ejecutó, así que ahora tampoco hay `dist`.
 
 </Column>
 </Columns>
@@ -124,13 +125,27 @@ task start-project {
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`${name}`](/es/reference/value/).
 
+## Si ya hay algo en la ruta nueva
+
+La tarea `start-project` de arriba, con un nombre que ya existe:
+
+```terminal
+$ dale start-project --name=shop
+
+tasks.dale:3:3  error: apps/shop already exists
+  Cause: copy never mixes two folders
+```
+
+Nada cambió en `apps/shop`. Para reemplazar la carpeta, bórrala antes. Para agregar archivos a una carpeta que ya existe, [cópialos uno por uno](/es/reference/file-copy/#varios-archivos), porque `folder copy` no une dos carpetas.
+
 ## No confundas
 
-`folder move` se lleva la carpeta, y la original desaparece.
+[`folder move`](/es/reference/folder-move/) se lleva la carpeta, y la original desaparece.
 
 ## Cuándo no usarla
 
-Para enviar archivos a otra máquina. Llama a un programa, como rsync, con `run`.
+- Para un solo archivo. Usa [`file copy`](/es/reference/file-copy/).
+- Para enviar archivos a otra máquina. Llama a un programa, como rsync, con [`run`](/es/reference/run/).
 
 ## Equivalente en Bash
 

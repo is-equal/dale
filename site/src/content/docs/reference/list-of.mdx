@@ -5,6 +5,7 @@ example: "words/list-of.dale"
 forms:
   - "param NAME: list of text"
   - "param NAME: list of text = []"
+  - "param NAME: list of number"
 rules:
   - "Without a default, the list needs at least one item."
   - "To accept an empty list, use `= []`."
@@ -136,9 +137,23 @@ task restart {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`for … in`](/reference/for/).
 
+## One value each time
+
+A comma does not separate the items. `--names=Ana,Bo` gives a list with one item, `Ana,Bo`. To receive everything in one text, use `text` and cut it with [`text … split`](/reference/text-split/):
+
+```dale fragment
+param names: text
+items = text names split ","
+for item in items {
+  print "Hello, ${item}"
+}
+```
+
+The items can have other types: `list of number`, [`list of version`](/reference/version/), `list of json` and [`list of secret`](/reference/secret/). dale checks each one before the first step.
+
 ## Easily confused with
 
-`text` holds one value. `list of` holds several. To take one of them, use [`list … item`](/reference/list-item/).
+`text` holds one value. `list of` holds several. To take one of them, use [`list … item`](/reference/list-item/). To count them, use [`list … size`](/reference/list-size/).
 
 ## When not to use it
 

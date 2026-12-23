@@ -38,7 +38,9 @@ task deploy {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`confirm`](/reference/confirm/), [`=`](/reference/equals/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-If the copy or the download fails, nothing restarts. In a pipeline, answer the question with `--confirm`.
+If the copy or the download fails, nothing restarts. `up --detach` does not wait for the app to be ready. To know that it answers, end the task with a [`check`](/reference/check/).
+
+In a pipeline, answer the question with `--confirm`. There, `ssh` must already have the server in its `known_hosts` file, because nobody is there to accept a new server.
 
 Be careful with values that have spaces. ssh joins the words into one text, and the server splits them again. dale cannot protect what runs there.
 

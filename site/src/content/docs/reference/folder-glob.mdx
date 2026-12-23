@@ -10,6 +10,7 @@ rules:
   - 'Finding nothing gives an empty list. A folder that does not exist is an error.'
   - 'Names that start with a dot are left out, unless the pattern starts with a dot, like `".env*"`.'
   - '`.gitignore` has no effect.'
+  - 'Only `*` and `**` have a meaning. `?`, `[ab]` and `{a,b}` are an error.'
 aliases: ["find", "fd", "globstar", "minimatch", "$(wildcard)", "search files", "file extension", "recursive"]
 ---
 
@@ -139,13 +140,53 @@ The names are known only at run time, so read the pattern with care. The `confir
 
 In this example: [`task`](/reference/task/), [`confirm`](/reference/confirm/), [`for … in`](/reference/for/), [`=`](/reference/equals/), [`file delete`](/reference/file-delete/).
 
+## Which pattern to use
+
+In `folder "src"`:
+
+| Pattern | What it finds |
+|---|---|
+| `"*.ts"` | `src/app.ts`, but not `src/cart/total.ts` |
+| `"**/*.ts"` | both |
+| `"cart*"` | every name that starts with `cart`, also a folder |
+| `".env*"` | the names that start with `.env` |
+
+- `**` does not go into folders whose name starts with a dot.
+- The list can have files and folders. There is no way to ask for only one kind, or to say how deep to search. To leave the files out, [ask about each item](/reference/folder-list/#only-the-folders).
+
+## Finding nothing
+
+<LineByLine>
+
+```dale
+task test {
+  files = folder "test" glob "**/*.test.js"
+  if files is [] {
+    fail "There are no tests in the folder test"
+  }
+  run node --test ${files...}
+}
+```
+
+- **1** Defines the task `test`.
+- **2** Keeps the names in the folder `"test"` that match `"**/*.test.js"` in `files`.
+- **3** If `files` is empty:
+- **4** Stops the task with an error and shows this message.
+- **6** Calls `node` with every file in the list.
+
+</LineByLine>
+
+Finding nothing is not an error, and an empty list passes nothing to the command. Some programs then do something else: without files, `node --test` looks for tests on its own. If that is a problem, ask first, as in line 3.
+
+In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+
 ## Easily confused with
 
-`text find` looks for lines inside a text. `folder glob` looks for file names.
+[`text find`](/reference/text-find/) looks for lines inside a text. `folder glob` looks for file names.
 
 ## When not to use it
 
-When finding nothing must be an error. `folder glob` gives back an empty list, so check it with `if files is []`.
+When you want everything directly inside a folder. Use [`folder list`](/reference/folder-list/).
 
 ## The Bash equivalent
 

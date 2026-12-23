@@ -87,6 +87,13 @@ tasks.dale:1:1  error: task test has no {
 
 Toda tarefa abre com `{` e fecha com `}`.
 
+## O que vai dentro
+
+- **Antes dos passos:** a descrição, os parâmetros, as tarefas de que ela precisa e a pergunta, sempre na [mesma ordem](/pt-br/reference/rules/#o-que-um-arquivo-tem).
+- **Os passos,** um por linha. Eles rodam na pasta principal do projeto. Para outra pasta, use [`in`](/pt-br/reference/in/).
+
+Para escolher algo em cada chamada, como em `dale build --env=staging`, dê um [`param`](/pt-br/reference/param/) à tarefa. Um valor criado numa tarefa [só existe nela](/pt-br/reference/rules/#onde-um-valor-existe).
+
 ## Quais nomes são válidos
 
 <LineByLine>
@@ -137,7 +144,7 @@ Neste exemplo: [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/
 
 ## Não confunda
 
-`function` também guarda passos, mas não roda pelo terminal.
+[`function`](/pt-br/reference/function/) também guarda passos, mas não roda pelo terminal.
 
 ## Quando não usar
 

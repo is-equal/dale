@@ -11,6 +11,8 @@ rules:
   - 'The value comes before `lines`. To split a file, read it first with `file read`.'
   - 'It does not go inside an `if`. Give the list a name first.'
   - 'The original text does not change.'
+  - 'Each item is a text. For a list of versions, write the type: `tags: list of version = text all lines`.'
+  - 'An empty line in the middle is an item. The line break at the end adds none.'
 aliases: ["split", "splitlines", "readlines", "mapfile", "readarray", "while read", "line by line", "xargs"]
 ---
 
@@ -155,11 +157,11 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${list.
 
 ## Easily confused with
 
-`text extract` takes out a piece. `text lines` keeps everything, split into lines. To split at a comma or another separator, use [`text split`](/reference/text-split/). To take one line, use [`list … item`](/reference/list-item/).
+[`text extract`](/reference/text-extract/) takes out a piece. `text lines` keeps everything, split into lines. To keep only the lines that have a word, use [`text find`](/reference/text-find/). To split at a comma or another separator, use [`text split`](/reference/text-split/). To take one line, use [`list … item`](/reference/list-item/).
 
 ## When not to use it
 
-When you only want to look for a word. `contains` searches the whole text.
+When you only want to look for a word. [`text contains`](/reference/contains/) searches the whole text.
 
 ## The Bash equivalent
 
@@ -168,3 +170,7 @@ while IFS= read -r name; do
   echo "Hello, $name"
 done <people.txt
 ```
+
+## Recipes that use it
+
+- [Check only the files that changed](/recipes/lint-changed/)

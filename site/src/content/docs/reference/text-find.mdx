@@ -11,6 +11,7 @@ rules:
   - 'It gives back a list of whole lines, not only the piece that matches.'
   - 'Finding nothing gives an empty list, `[]`, and is not an error.'
   - 'It does not go inside an `if`. Give the list a name first.'
+  - 'Capital letters count: `error` does not find `Error`.'
 aliases: ["grep", "egrep", "ripgrep", "rg", "awk", "filter lines", "search", "pipe"]
 ---
 
@@ -120,7 +121,9 @@ task check-log {
 
 </LineByLine>
 
-In double quotes, `text find` looks for the exact text. In single quotes, it looks for a pattern, or regex, as in `text extract`. Here, `^` is the start of the line, and `[0-9]+` is one or more digits.
+In double quotes, `text find` looks for the exact text. In single quotes, it looks for a pattern, or regex, as in `text extract`. Here, `^` is the start of the line, and `[0-9]+` is one or more digits. See [patterns in short](/reference/text-extract/#patterns-in-short).
+
+Capital letters count: `"fix"` does not find `Fix`. The pattern `'[Ff]ix'` finds both.
 
 In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
 
@@ -152,11 +155,11 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 
 ## Easily confused with
 
-`text extract` takes a piece out of the text and stops the task if it finds nothing. `text find` gives back whole lines, and finding nothing is not an error.
+[`text extract`](/reference/text-extract/) takes a piece out of the text and stops the task if it finds nothing. `text find` gives back whole lines, and finding nothing is not an error.
 
 ## When not to use it
 
-When you only want to know whether the text has a word. Use `text contains`, which answers yes or no.
+When you only want to know whether the text has a word. Use [`text contains`](/reference/contains/), which answers yes or no. To know how many lines have it, count the list with [`list … size`](/reference/list-size/).
 
 ## The Bash equivalent
 

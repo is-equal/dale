@@ -12,7 +12,7 @@ exercise:
       output: |-
         $ dale --check
 
-        File      ok, 3 tasks
+        File      ok, 4 tasks
         Machine   ok: docker, git, npm
       explain: "Everything is ready to run."
     - match: "dale check"
@@ -26,9 +26,10 @@ exercise:
       output: |-
         $ dale publish --dry-run
 
-          1  test
-          2  build env=staging
-          3  publish env=staging
+          1  lint
+          2  test
+          3  build env=staging
+          4  publish env=staging
 
         Nothing was run.
       explain: "This does not run anything either, but it answers another question: what would this task do?"
@@ -62,57 +63,91 @@ import LineByLine from '~/components/LineByLine.astro'
 <LineByLine>
 
 ```dale
+task lint {
+  run npm run lint
+}
+
 task test {
   on exit {
     run docker compose down
   }
   run docker compose up --detach
+  check docker compose exec db pg_isready --host localhost {
+    timeout 1m
+    on error {
+      fail "The database did not start"
+    }
+  }
   run npm test
 }
 
 task build {
   param env: staging or production = staging
-  needs test
+  needs parallel {
+    lint
+    test
+  }
   run docker build --tag my-app:${env} .
 }
 
 task publish {
   param env: staging or production = staging
+  env REGISTRY_TOKEN: secret
   needs build env=${env}
-  confirm "Updates the live site"
+  if env is production {
+    confirm "Updates the live site"
+  }
   version = run git describe --tags
-  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
-  run docker push registry.example/my-app:${env}-${version}
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+  for tag in ["${env}", "${env}-${version}"] {
+    run docker tag my-app:${env} registry.example/my-app:${tag}
+    run docker push registry.example/my-app:${tag}
+  }
 }
 ```
 
-- **1** Defines the task `test`.
-- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
-- **3** Calls `docker` to stop the programs and clean up.
-- **5** Calls `docker` to start the programs.
-- **6** Calls `npm` to run the tests.
-- **9** Defines the task `build`.
-- **10** Parameter `env`: `staging` or `production`. Defaults to `staging`.
-- **11** First, runs the task `test`.
-- **12** Calls `docker` to build the image.
-- **15** Defines the task `publish`.
-- **16** Parameter `env`: `staging` or `production`. Defaults to `staging`.
-- **17** First, runs the task `build`, with `env=${env}`.
-- **18** Shows the plan and asks a person to confirm before the first step.
-- **19** Runs `git` to find the version name and keeps the output in `version`.
-- **20** Calls `docker` to give the image another name.
-- **21** Calls `docker` to push the image to the image server.
+- **1** Defines the task `lint`.
+- **2** Calls `npm` to look for common mistakes in the code.
+- **5** Defines the task `test`.
+- **6** From here on, when the task exits, on success, on error or on Ctrl-C:
+- **7** Calls `docker` to stop the programs and clean up.
+- **9** Calls `docker` to start the programs.
+- **10** Repeats `docker` until the database answers:
+- **11** Gives up after 1 minute.
+- **12** If the time runs out:
+- **13** Stops the task with an error and shows this message.
+- **16** Calls `npm` to run the tests.
+- **19** Defines the task `build`.
+- **20** Parameter `env`: `staging` or `production`. Defaults to `staging`.
+- **21** Before this task, at the same time:
+- **22** Runs the task `lint`.
+- **23** Runs the task `test`.
+- **25** Calls `docker` to build the image.
+- **28** Defines the task `publish`.
+- **29** Parameter `env`: `staging` or `production`. Defaults to `staging`.
+- **30** Reads the environment variable `REGISTRY_TOKEN`: a secret. Required.
+- **31** First, runs the task `build`, with `env=${env}`.
+- **32** If `env` is `production`:
+- **33** Shows the plan and asks a person to confirm before the first step.
+- **35** Runs `git` to find the version name and keeps the output in `version`.
+- **36** Calls `docker` to sign in to the image server.
+- **37** Gives it the password, without showing it in the command.
+- **39** For each `tag` in the list:
+- **40** Calls `docker` to give the image another name.
+- **41** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
 ## What happens
 
-The file is ready. `dale --check` looks for mistakes in how it is written and checks that the programs it calls are installed. To see what a task would do without running anything, put `--dry-run` after its name.
+The file is ready. `dale --check` looks for mistakes in how it is written and checks that the programs it calls are installed.
 
 ```terminal
 $ dale --check
 
-File      ok, 3 tasks
+File      ok, 4 tasks
 Machine   1 problem
 
   error: docker is not installed
@@ -125,7 +160,22 @@ docker is missing, and `Cause` says which tasks need it. dale tells you, but nev
 
 dale also checks the file before every task. But then it looks only for the programs of that task and of the tasks it needs. Without docker, a task that only calls `npm` still runs.
 
-Some missing things give only a warning, because your computer may not need them: an environment variable, and a program that appears only inside an `if`. The program may belong to [another system](/reference/if/#a-program-from-another-system). The same goes for a program with an [`on error`](/reference/on-error/#a-program-that-may-be-missing), which says what to do without it.
+Some missing things give only a warning, because your computer may not need them: an environment variable, such as `REGISTRY_TOKEN`, and a program that appears only inside an `if`. The program may belong to [another system](/reference/if/#a-program-from-another-system). The same goes for a program with an [`on error`](/reference/on-error/#a-program-that-may-be-missing), which says what to do without it.
+
+## See the plan of one task
+
+`--check` looks at the whole file. To see what one task would do, put `--dry-run` after its name. It shows the tasks, their values and the questions, and runs nothing:
+
+```terminal
+$ dale publish --env=production --dry-run
+
+  1  lint
+  2  test
+  3  build env=production
+  4  publish env=production   asks "Updates the live site"
+
+Nothing was run.
+```
 
 <Exercise {...frontmatter.exercise} />
 
@@ -133,8 +183,12 @@ Some missing things give only a warning, because your computer may not need them
 
 Choose what you want to do next.
 
-- [Recipes by goal](/recipes/)
-- [Every word](/reference/)
-- [Bash and Make, line by line, in dale](/from-bash-or-make/)
+- **Solve a problem:** [recipes by goal](/recipes/).
+- **Move a script or a Makefile:** [Bash and Make, line by line, in dale](/from-bash-or-make/).
+- **Read and change files:** [`file read`](/reference/file-read/) and the pages after it.
+- **Read a field of a JSON,** such as the answer of an API: [`json … get`](/reference/json-get/).
+- **Compare versions and calculate the next one:** [`version`](/reference/version/).
+- **Reuse steps in several tasks:** [`function`](/reference/function/).
+- **Look up a word:** [every word](/reference/) and [the `dale` command](/reference/command/).
 
 If your editor is VS Code, this project has an extension for it, in the folder `editors/vscode`. It colors `.dale` files, completes the words and opens the definition of a name.

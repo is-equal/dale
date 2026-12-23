@@ -10,6 +10,7 @@ rules:
   - 'Outside the project, dale asks by itself, with the whole path. Without a person, the call needs `--confirm`.'
   - 'dale always refuses the root of the disk, the project folder and your home folder.'
   - 'If the folder does not exist, it is not an error.'
+  - 'If the path is a link, only the link goes away.'
 aliases: ["rm -rf", "rm -r", "rmdir", "rimraf", "rmtree", "remove directory", "path traversal", "clean"]
 ---
 
@@ -165,11 +166,11 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 
 ## Easily confused with
 
-`file delete` deletes a single file.
+[`file delete`](/reference/file-delete/) deletes a single file.
 
 ## When not to use it
 
-For a single file. Use `file delete`.
+To delete only some of the files in a folder. Find them with `folder glob` and repeat with `for`, as in [this example](/reference/folder-glob/#together-with-other-words).
 
 ## The Bash equivalent
 

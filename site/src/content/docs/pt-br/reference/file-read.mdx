@@ -7,6 +7,7 @@ rules:
   - 'Tira uma quebra de linha do fim do arquivo. Para gravar o texto de volta, ponha `\n` no fim.'
   - 'Não muda mais nada: as linhas de um arquivo salvo no Windows continuam terminando com `\r\n`.'
   - 'O caminho parte da pasta do projeto.'
+  - 'Um arquivo que não é texto em UTF-8 é um erro.'
 aliases: ["abrir arquivo", "carregar arquivo", "ler arquivo", "cat", "readFile", "readFileSync", "$(<file)"]
 ---
 
@@ -129,13 +130,61 @@ task check {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`text contains`](/pt-br/reference/contains/), [`=`](/pt-br/reference/equals/), [`fail`](/pt-br/reference/fail/).
 
+## Um número num arquivo
+
+<LineByLine>
+
+```dale
+task next-build {
+  build: number = file "build.txt" read
+  next = build + 1
+  file "build.txt" write "${next}\n"
+}
+```
+
+- **1** Define a tarefa `next-build`.
+- **2** Lê o arquivo `"build.txt"` como um número e guarda em `build`.
+- **3** `next` é `build` mais 1.
+- **4** Grava o número novo no mesmo arquivo.
+
+</LineByLine>
+
+O que vem de um arquivo é texto, mesmo `41`. Com `: number`, a dale o transforma em número e interrompe a tarefa se ele não for um. O `\n` da linha 4 devolve a quebra de linha que o `read` tirou.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`name: number =`](/pt-br/reference/number-value/), [contas](/pt-br/reference/math/), [`file write`](/pt-br/reference/file-write/), [`${name}`](/pt-br/reference/value/).
+
+## Uma linha de cada vez
+
+<LineByLine>
+
+```dale
+task check-sites {
+  content = file "sites.txt" read
+  sites = text content lines
+  for site in sites {
+    run curl --fail ${site}
+  }
+}
+```
+
+- **1** Define a tarefa `check-sites`.
+- **2** Lê o arquivo `"sites.txt"` e guarda o texto em `content`.
+- **3** Transforma o texto numa lista, com um item para cada linha.
+- **4** Para cada `site` de `sites`:
+- **5** Chama `curl` com esse endereço.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`text lines`](/pt-br/reference/text-lines/), [`for … in`](/pt-br/reference/for/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
+
 ## Não confunda
 
 `version = run ...` guarda a saída de um programa. `file read` lê um arquivo.
 
 ## Quando não usar
 
-Para um arquivo com senha. O texto poderia aparecer na tela.
+- Para um campo de um arquivo JSON. [`json … get`](/pt-br/reference/json-get/) lê o campo direto.
+- Para um arquivo com senha. O texto poderia aparecer na tela. Receba a senha como um [`secret`](/pt-br/reference/secret/).
 
 ## Equivalente em Bash
 

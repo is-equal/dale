@@ -11,6 +11,7 @@ rules:
   - 'To know whether a text is empty, compare it with `""`.'
   - "Use it in an `if`, also in the form on one line."
   - "`==` and `!=` are an error."
+  - '`env is "production"`, with quotes on a choice, is an error that shows the right form.'
 aliases: ["equals", "-eq", "-ne", "===", "not equal", "empty string"]
 ---
 
@@ -97,6 +98,38 @@ tasks.dale:1:8  error: == is not part of the language
 ```
 
 The comparison uses the word `is`.
+
+## What goes after `is`
+
+dale looks at the left side to know what the right side is:
+
+| You write | What you compare with |
+|---|---|
+| `env is production` | A [choice](/reference/choice/) of the parameter, without quotes. |
+| `branch is "main"` | A text, in quotes. |
+| `branch is wanted` | Another value, called `wanted`. |
+| `failures is 0` | A number. |
+| `node is 22.x` | A [version](/reference/compare/#any-version-that-starts-with-22): any one that starts with 22. |
+| `files is []` | An empty list. |
+| `port is nil` | [A field that does not exist](/reference/nil/). |
+
+A choice that the parameter does not have is an error, so a typing mistake never becomes a silent "no":
+
+```dale fragment
+param env: staging or production
+if env is prodution {
+```
+
+```terminal
+tasks.dale:2:11  error: env is never prodution
+
+  if env is prodution {
+            ^^^^^^^^^
+  Cause: env is staging or production
+  did you mean: production
+```
+
+dale finds this before anything runs.
 
 ## In everyday use
 

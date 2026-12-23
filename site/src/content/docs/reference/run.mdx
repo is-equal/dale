@@ -70,6 +70,17 @@ The program `npm` failed, and the task stopped there. The program's output says 
 </Column>
 </Columns>
 
+To show your own message, or to go on after the failure, use [`on error`](/reference/on-error/) in the block of the command.
+
+If a program is missing, no step runs:
+
+```terminal
+$ dale test
+
+error: npm is not installed
+  Cause: test uses it
+```
+
 ## The most common mistake
 
 <Columns>
@@ -100,6 +111,22 @@ tasks.dale:1:12  error: && is not part of the language
 
 Each `run` calls one program. The second line runs only if the first one worked, as with `&&` in Bash.
 
+## Spaces, scripts and long lines
+
+```dale fragment
+run git commit --message "Fix the cart"
+run ./deploy.sh ${env}
+run docker build \
+  --file web/Dockerfile \
+  --tag my-app .
+```
+
+- A space separates one argument from the next. For an argument with a space in it, use quotes.
+- A script of the project is a path, such as `./deploy.sh`. `${env}` is always one argument, even if the value has spaces.
+- A `\` at the end of a line continues the command on the next one.
+
+For `>`, `*.ts` and the other signs of the shell, see [what to write in their place](/reference/rules/#the-shell-signs-that-do-not-exist).
+
 ## Keep the output
 
 <LineByLine>
@@ -118,6 +145,8 @@ task version {
 </LineByLine>
 
 With a name and `=` before `run`, the output does not appear on the screen: it becomes the value `version`. The value is the text of the standard output, without the last line break. The error output of the program stays on the screen. It does not say whether the program worked. If the program fails, the task stops.
+
+To read the output as a number, give it the type, as in [`last: number = run ./last-build.sh`](/reference/number-value/). [`version`](/reference/version/) and [`json`](/reference/json-get/) work in the same way. If the output is a password or a token, the type is [`secret`](/reference/secret/), because dale does not know that on its own.
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`=`](/reference/equals/).
 
@@ -171,17 +200,17 @@ task test {
 
 </LineByLine>
 
-`run` also calls a `function` in this file. If a program has the same name, dale [always calls the function](/reference/function/#with-the-name-of-a-program). A `run` with a name in front has no `{ }` block: to handle the failure and use the output, see `output`.
+`run` also calls a `function` in this file. If a program has the same name, dale [always calls the function](/reference/function/#with-the-name-of-a-program). A `run` with a name in front has no `{ }` block: to handle the failure and use the output, see [`output`](/reference/output/).
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`on exit`](/reference/on-exit/).
 
 ## Easily confused with
 
-`run` calls programs and functions. It does not call a task: use `needs` for that.
+`run` calls programs and functions. It does not call a task: use [`needs`](/reference/needs/) for that.
 
 ## When not to use it
 
-To delete something, create a folder or read a file. `file` and `folder` do that, and dale knows what happens.
+To delete something, create a folder or read a file. [`file`](/reference/file-read/) and [`folder`](/reference/folder-create/) do that on every system, and dale knows what happens.
 
 ## The Bash equivalent
 

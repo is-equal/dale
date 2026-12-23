@@ -57,7 +57,12 @@ task release {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`param … = value`](/reference/default/), [`confirm`](/reference/confirm/), [`run`](/reference/run/), [`text lines`](/reference/text-lines/), [`version`](/reference/version/), [`version … latest`](/reference/version-latest/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`else`](/reference/else/), [`version … bump`](/reference/version-bump/), [`text extract`](/reference/text-extract/), [`json … set`](/reference/json-set/), [`${name}`](/reference/value/).
 
-In a pipeline, git may bring only the last commit, without the tags. On GitHub Actions, `actions/checkout` needs `fetch-tags: true` and `fetch-depth: 0`.
+Change it to fit your project:
+
+- **There is a `package-lock.json`.** It has the version too. After line 16, add `run npm install --package-lock-only`, and add `package-lock.json` at the end of line 17.
+- **Other people also publish.** Before line 5, add `run git fetch --tags`, because git lists only the tags that are on your computer.
+- **It runs in a pipeline.** Call `dale release --confirm`, because nobody is there to [answer](/reference/confirm/). On GitHub Actions, `actions/checkout` needs `fetch-depth: 0`, because it brings only the last commit, without the tags.
+- **You publish test versions.** See [`version … bump`](/reference/version-bump/).
 
 <Columns>
 <Column title="When it works">
@@ -90,3 +95,5 @@ The project has no tag that starts with `v`. Nothing was changed. Create the fir
 
 </Column>
 </Columns>
+
+If only the last step fails, the commit and the tag are already on your computer. Do not call `dale release` again, because it would raise the version once more. Fix the cause, and repeat only the push: `git push --atomic origin HEAD v1.3.0`.

@@ -33,7 +33,7 @@ task reviews {
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/), [`json … get`](/es/reference/json-get/), [`json … where`](/es/reference/json-where/), [`list … size`](/es/reference/list-size/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/), [`json … get`](/es/reference/json-get/), [`json … where`](/es/reference/json-where/), [`list … size`](/es/reference/list-size/), [`for … in`](/es/reference/for/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
 
 Muchos programas responden en JSON: `docker inspect`, `kubectl get … --output json`, `npm view … --json`, `aws` y `terraform output -json`. Ejecuta el programa una vez en la terminal para ver los nombres de los campos.
 
@@ -66,3 +66,35 @@ Es lo que aparece con `"[].titel"` en la línea 4. dale muestra los nombres que 
 
 </Column>
 </Columns>
+
+Para mostrar más de un campo de cada elemento, toma los objetos completos y lee cada uno:
+
+<LineByLine>
+
+```dale
+task authors {
+  help "Shows who opened each pull request"
+  answer = run gh pr list --json title,author
+  prs = json answer get "[]"
+  for pr in prs {
+    title = json pr get "title"
+    author = json pr get "author.login"
+    print "${author}: ${title}"
+  }
+}
+```
+
+- **1** Define la tarea `authors`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Ejecuta `gh` para listar los pull requests abiertos, en JSON.
+- **4** Toma cada pull request, con todos sus campos.
+- **5** Para cada `pr` en `prs`:
+- **6** Lee el título.
+- **7** Lee el nombre de la persona, que está dentro de `author`.
+- **8** Muestra los dos en la pantalla.
+
+</LineByLine>
+
+Una dirección en internet funciona igual: `answer = run curl --fail https://api.example/status`. Con `--fail`, curl se detiene cuando el servidor responde con un error, y dale no intenta leer una página de error como JSON.
+
+Si ya conoces jq, mira [cada filtro al lado de la línea en dale](/es/reference/json-get/). Para enviar un JSON, mira [`json { }`](/es/reference/json-new/).

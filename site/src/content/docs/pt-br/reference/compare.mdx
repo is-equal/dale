@@ -43,6 +43,29 @@ task deploy {
 | `>` | É maior? |
 | `>=` | É maior ou igual? |
 
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale deploy --copies=3
+
+deploy copies=3   done   5.2s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale deploy --copies=12
+
+tasks.dale:4:5  error: Use at most 10 copies
+```
+
+A tarefa parou de propósito, antes do `deploy.sh`.
+
+</Column>
+</Columns>
+
 ## O erro mais comum
 
 <Columns>
@@ -96,9 +119,27 @@ task check-node {
 
 Uma parte que falta vale 0, então `22` e `22.0.0` são iguais. A `3.10` é maior que a `3.9`.
 
-Uma versão de teste vem antes da final: `25.0.0-rc.1` é menor que `25`, então passa em `node < 25`. Para pedir "qualquer 24", `node is 24.x` é mais seguro.
+Uma versão de teste vem antes da final: `25.0.0-rc.1` é menor que `25`, então passa em `node < 25`. Para pedir "qualquer 24", [`node is 24.x`](#qualquer-versão-que-começa-com-22) é mais seguro.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`version`](/pt-br/reference/version/), [`run`](/pt-br/reference/run/), [`and, or`](/pt-br/reference/and-or/), [`fail`](/pt-br/reference/fail/), [`${name}`](/pt-br/reference/value/).
+
+## Qualquer versão que começa com 22
+
+```dale fragment
+if node is not 22.x {
+  fail "This project needs Node 22, and you have ${node}"
+}
+```
+
+`22.x` vale por `22.0.0`, `22.11.1` e todas as outras versões que começam com 22. `22.4.x` também funciona. Com `<` ou `>`, o `x` é um erro, porque não fica claro onde ele termina:
+
+```terminal
+tasks.dale:1:12  error: 10.x works only with is
+
+  if node <= 10.x {
+             ^^^^
+  did you mean: < 11
+```
 
 ## Não confunda
 

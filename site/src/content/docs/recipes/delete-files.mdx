@@ -31,7 +31,9 @@ task clean-backup {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/), [`confirm`](/reference/confirm/), [`file delete`](/reference/file-delete/), [`folder delete`](/reference/folder-delete/).
 
-Inside the project, dale deletes without a question. Here a wrong month deletes the wrong backup, so the task has a `confirm`. A month such as `../keys` would leave `backups/`, so dale refuses it and deletes nothing. But dale does not check whether the month makes sense, so read the name in the question before you answer.
+Inside the project, dale deletes without a question. Here a wrong month deletes the wrong backup, so the task has a `confirm`. dale does not check whether the month makes sense, so read the name in the question before you answer. If that backup does not exist, it is not an error, and the task ends with `done`.
+
+In a pipeline, answer the question with `--confirm`.
 
 <Columns>
 <Column title="When it works">
@@ -54,13 +56,13 @@ The person answered `y`. `done` means it succeeded.
 <Column title="When it fails">
 
 ```terminal
-$ dale clean-backup
+$ dale clean-backup --month=../keys
 
-error: clean-backup needs the param --month
-  Cause: month has no default
+tasks.dale:5:8  error: this path is outside backups/
+  Cause: backups/${month}.dump can delete only what is inside backups/
 ```
 
-`month` was not given. Nothing ran.
+This month would leave the folder `backups`. dale refused it before the question, and deleted nothing.
 
 </Column>
 </Columns>

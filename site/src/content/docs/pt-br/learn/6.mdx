@@ -1,6 +1,6 @@
 ---
 title: "Limpar ao terminar"
-description: "O teste agora precisa de um banco de dados em execução. Se o teste falha no meio, o banco não pode ficar em execução para sempre."
+description: "O teste agora precisa de um banco de dados. Se ele falha no meio, o banco não pode continuar rodando."
 exercise:
   question: "O banco deve ser parado sempre, com sucesso ou com erro. Corrija a linha."
   before: "task test {"
@@ -60,9 +60,9 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={6} />
 
-- **Docker Compose:** a parte do Docker que inicia vários programas de uma vez. `up` inicia os programas, e `down` encerra todos eles.
+- **Docker Compose:** a parte do Docker que inicia vários programas de uma vez. `up` inicia os programas, e `down` encerra todos eles. Aqui, ele inicia o banco de dados, que se chama `db`.
 
-<LineByLine new="2-5">
+<LineByLine new="2-11">
 
 ```dale
 task test {
@@ -70,6 +70,12 @@ task test {
     run docker compose down
   }
   run docker compose up --detach
+  check docker compose exec db pg_isready --host localhost {
+    timeout 1m
+    on error {
+      fail "The database did not start"
+    }
+  }
   run npm test
 }
 ```
@@ -78,7 +84,11 @@ task test {
 - **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
 - **3** Chama `docker` para parar os programas e limpar.
 - **5** Chama `docker` para iniciar os programas.
-- **6** Chama `npm` para rodar os testes.
+- **6** Repete `docker` até o banco responder:
+- **7** Desiste depois de 1 minuto.
+- **8** Se o tempo acabar:
+- **9** Interrompe a tarefa com erro e mostra esta mensagem.
+- **12** Chama `npm` para rodar os testes.
 
 </LineByLine>
 
@@ -89,13 +99,30 @@ task test {
 ```terminal
 $ dale test
 
-tasks.dale:6:3  error: npm failed with exit code 1
+tasks.dale:12:3  error: npm failed with exit code 1
 
 On exit: done
 ```
 
-O teste falhou na linha 6 do arquivo, mas a última linha mostra que a limpeza rodou. A saída do próprio npm diz o motivo da falha.
+O teste falhou na linha 12 deste exemplo, mas a última linha mostra que a limpeza rodou. A saída do próprio npm diz o motivo da falha.
+
+## Esperar e dizer o que deu errado
+
+Um banco de dados leva alguns segundos para iniciar. `check` repete um comando até dar certo, e `timeout` é a espera máxima. Aqui, o comando é `pg_isready`, que pergunta ao banco se ele está pronto.
+
+Um comando que falha interrompe a tarefa. Com `on error`, nas chaves de um comando, você decide o que acontece. `fail` interrompe a tarefa com a sua mensagem:
+
+```terminal
+$ dale test
+
+tasks.dale:9:7  error: The database did not start
+  Cause: docker failed with exit code 2
+
+On exit: done
+```
+
+Sem `fail`, a tarefa continua depois do `on error`, como se nada tivesse acontecido. Por isso, só deixe o `fail` de fora quando a falha não importa.
 
 <Exercise {...frontmatter.exercise} />
 
-Palavra nova: [`on exit`](/pt-br/reference/on-exit/).
+Palavras novas: [`on exit`](/pt-br/reference/on-exit/), [`check`](/pt-br/reference/check/), [`on error`](/pt-br/reference/on-error/), [`fail`](/pt-br/reference/fail/).

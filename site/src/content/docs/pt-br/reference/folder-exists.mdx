@@ -33,7 +33,7 @@ task setup {
 
 </LineByLine>
 
-A resposta, sim ou não, vira um valor, e o `if` usa esse nome. Um arquivo com esse nome não conta.
+A resposta, sim ou não, vira um valor, e o `if` usa esse nome. Aqui, uma pasta que falta não é erro: a resposta é não. Um arquivo com esse nome não conta.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -150,11 +150,11 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`print`](/pt-br/reference/prin
 
 ## Não confunda
 
-`file exists` pergunta por um arquivo. `folder exists` pergunta por uma pasta.
+[`file exists`](/pt-br/reference/file-exists/) pergunta por um arquivo. `folder exists` pergunta por uma pasta. Uma pasta vazia também existe: para saber se há algo dentro, use [`folder list`](/pt-br/reference/folder-list/#junto-com-outras-palavras).
 
 ## Quando não usar
 
-Antes de `folder create` ou de `folder delete`. Os dois já aceitam a pasta como ela está.
+Antes de [`folder create`](/pt-br/reference/folder-create/) ou de [`folder delete`](/pt-br/reference/folder-delete/). Os dois já aceitam a pasta como ela está.
 
 ## Equivalente em Bash
 

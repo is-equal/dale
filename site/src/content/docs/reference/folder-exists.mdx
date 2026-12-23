@@ -36,7 +36,7 @@ task setup {
 
 </LineByLine>
 
-The answer, yes or no, becomes a value, and `if` uses that name. A file with that name does not count.
+The answer, yes or no, becomes a value, and `if` uses that name. A missing folder is not an error here: the answer is no. A file with that name does not count.
 
 <Columns>
 <Column title="When it works">
@@ -153,11 +153,11 @@ In this example: [`task`](/reference/task/), [`print`](/reference/print/), [`if`
 
 ## Easily confused with
 
-`file exists` asks about a file. `folder exists` asks about a folder.
+[`file exists`](/reference/file-exists/) asks about a file. `folder exists` asks about a folder. An empty folder also exists: to know whether it has something in it, use [`folder list`](/reference/folder-list/#together-with-other-words).
 
 ## When not to use it
 
-Before `folder create` or `folder delete`. Both work whether the folder exists or not.
+Before [`folder create`](/reference/folder-create/) or [`folder delete`](/reference/folder-delete/). Both work whether the folder exists or not.
 
 ## The Bash equivalent
 

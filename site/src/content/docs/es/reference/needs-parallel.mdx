@@ -116,6 +116,8 @@ tasks.dale:1:11  error: needs has no comma
 
 `needs` pide una sola tarea. Para varias, usa `needs parallel`, con una por línea.
 
+El bloque solo acepta tareas, y no pasos. Para ejecutar un comando en él, pon el comando en una tarea propia.
+
 ## Cuántas se ejecutan al mismo tiempo
 
 No escribes un número. Antes de que empiece una tarea, dale mira la memoria y la CPU libres ahora, y cuánto usó esa tarea las últimas veces. Si no cabe, espera:
@@ -200,6 +202,8 @@ task test {
 
 </LineByLine>
 
+La misma tarea puede aparecer otra vez con otro valor. Con el mismo valor, se ejecuta una sola vez.
+
 Aquí ningún programa recibe lo que escribes, porque varios se ejecutan al mismo tiempo.
 
 En este ejemplo: [`task`](/es/reference/task/), [`needs … param=value`](/es/reference/needs-value/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`in … run`](/es/reference/in-run/).
@@ -207,6 +211,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`needs … param=value`](/es/re
 ## No confundas
 
 Para ejecutar una después de la otra, escribe `needs lint` dentro de `test`. Así el orden vale siempre.
+
+[`spawn`](/es/reference/spawn/) también ejecuta varias cosas al mismo tiempo. Pero inicia programas, y no tareas, y siguen en ejecución hasta Ctrl-C.
 
 ## Cuándo no usarla
 

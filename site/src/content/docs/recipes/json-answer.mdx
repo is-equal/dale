@@ -34,7 +34,7 @@ task reviews {
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`json … get`](/reference/json-get/), [`json … where`](/reference/json-where/), [`list … size`](/reference/list-size/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`json … get`](/reference/json-get/), [`json … where`](/reference/json-where/), [`list … size`](/reference/list-size/), [`for … in`](/reference/for/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 
 Many programs answer in JSON: `docker inspect`, `kubectl get … --output json`, `npm view … --json`, `aws` and `terraform output -json`. Run the program once in the terminal to see the names of the fields.
 
@@ -67,3 +67,35 @@ This is what appears with `"[].titel"` in line 4. dale shows the names that exis
 
 </Column>
 </Columns>
+
+To show more than one field of each item, take the whole objects and read each one:
+
+<LineByLine>
+
+```dale
+task authors {
+  help "Shows who opened each pull request"
+  answer = run gh pr list --json title,author
+  prs = json answer get "[]"
+  for pr in prs {
+    title = json pr get "title"
+    author = json pr get "author.login"
+    print "${author}: ${title}"
+  }
+}
+```
+
+- **1** Defines the task `authors`.
+- **2** The description shown in the list of tasks.
+- **3** Runs `gh` to list the open pull requests, in JSON.
+- **4** Takes each pull request, with all its fields.
+- **5** For each `pr` in `prs`:
+- **6** Reads the title.
+- **7** Reads the name of the person, which is inside `author`.
+- **8** Shows the two on the screen.
+
+</LineByLine>
+
+An address on the internet works in the same way: `answer = run curl --fail https://api.example/status`. With `--fail`, curl stops when the server answers with an error, so dale does not try to read a page of error as JSON.
+
+If you already know jq, see [each filter beside the line in dale](/reference/json-get/). To send a JSON, see [`json { }`](/reference/json-new/).

@@ -9,7 +9,8 @@ rules:
   - 'Nothing comes after it in its block. What is in `on exit` still runs.'
   - 'In an `on error`, it is what stops the task. Without it, the task goes on.'
   - 'After a command that failed, the error is your message, and `Cause:` says the program and its exit code.'
-  - 'In a `function`, a path ends in `return` or in `fail`.'
+  - 'In a `function`, it also stops the task that called it, unless the call has `on error`. In a function that a `check` repeats, it means "not yet".'
+  - 'In a `function` that gives a value back, every path ends in `return` or in `fail`.'
   - 'The task exits with the code 1.'
 aliases: ["exit 1", "throw", "raise", "die", "abort", "panic", "error message", "$(error)"]
 ---
@@ -40,7 +41,7 @@ task publish {
 
 </LineByLine>
 
-If there are changes, the task ends with an error, and the push does not run.
+If there are changes, the task ends with an error, and the push does not run. dale exits with 1, so a pipeline stops too.
 
 <Columns>
 <Column title="When it works">
@@ -145,15 +146,17 @@ task scale {
 
 </LineByLine>
 
+A good message says what to do. It can have values, as in `fail "${copies} is not enough"`. A [`secret`](/reference/secret/) shows only its name.
+
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`number`](/reference/number/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`if`](/reference/if/), [`is, is not`](/reference/is/).
 
 ## Easily confused with
 
-`on error` says what to do when a command fails. `fail` is what stops the task, inside it or inside an `if`. `skip` stops only one item of a `for`.
+`on error` says what to do when a command fails. `fail` is what stops the task, inside it or inside an `if`. [`skip`](/reference/skip/) stops only one item of a `for`.
 
 ## When not to use it
 
-To check what the type of a parameter already checks, such as a word outside its choices.
+To check what the type of a parameter already checks, such as a word outside its choices. And not to stop after a command that failed: the task already stops. Use `fail` there only if your message says more than the program.
 
 ## The Bash equivalent
 

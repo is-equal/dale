@@ -5,8 +5,9 @@ example: "words/not.dale"
 forms:
   - if not NAME {
   - if not A or not B {
+  - if not (A or B) {
 rules:
-  - "It goes before the name of a `yes or no` value."
+  - "It goes before the name of a `yes or no` value, or before a group in parentheses."
   - "`!` is an error."
   - "To say that two values are different, use `is not`."
 aliases: ["negation", "negate", "unless", "opposite", "invert", "is false"]
@@ -116,6 +117,34 @@ task prepare {
 
 In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`fail`](/reference/fail/), [`file exists`](/reference/file-exists/), [`=`](/reference/equals/).
 
+## Before a group
+
+<LineByLine>
+
+```dale
+task docs {
+  param quick: yes or no = no
+  param offline: yes or no = no
+  if not (quick or offline) {
+    run npx linkinator docs
+  }
+  run npm run docs
+}
+```
+
+- **1** Defines the task `docs`.
+- **2** Parameter `quick`: yes or no. Defaults to `no`.
+- **3** Parameter `offline`: yes or no. Defaults to `no`.
+- **4** If `quick` and `offline` are both no:
+- **5** Calls `npx` to check the links.
+- **7** Calls `npm` to build the docs.
+
+</LineByLine>
+
+`not` reverses the answer of the whole group. `not quick and not offline` asks the same.
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`yes or no`](/reference/yes-no/), [`if`](/reference/if/), [`and, or`](/reference/and-or/), [`run`](/reference/run/).
+
 ## Together with other words
 
 <LineByLine>
@@ -142,7 +171,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 ## Easily confused with
 
-`is not` compares two values. `not` reverses a whole question.
+[`is not`](/reference/is/) compares two values. `not` reverses a whole question.
 
 ## When not to use it
 

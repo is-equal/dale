@@ -6,6 +6,7 @@ rules:
   - 'Um valor não pode sair da parte fixa do caminho. Em `"dist/${name}"`, a dale só apaga o que está dentro de `dist/`.'
   - 'Fora do projeto, a dale pergunta sozinha, com o caminho inteiro. Sem uma pessoa, a chamada precisa de `--confirm`.'
   - 'Se a dale recusa o caminho, ela não apaga nada.'
+  - 'Se o caminho é um link, só o link some.'
 aliases: ["excluir arquivo", "deletar", "remover arquivo", "rm", "rm -f", "unlink", "del", "path traversal"]
 ---
 
@@ -123,11 +124,11 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 ## Não confunda
 
-`folder delete` apaga uma pasta com tudo dentro.
+[`folder delete`](/pt-br/reference/folder-delete/) apaga uma pasta com tudo dentro.
 
 ## Quando não usar
 
-Para apagar vários arquivos. Se a pasta pode sumir inteira, use `folder delete`. Se não, use `folder glob` com `for`.
+Para apagar vários arquivos. Se a pasta pode sumir inteira, use `folder delete`. Se não, use `folder glob` com `for`, como [neste exemplo](/pt-br/reference/folder-glob/#junto-com-outras-palavras).
 
 ## Equivalente em Bash
 

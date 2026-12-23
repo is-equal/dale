@@ -4,7 +4,9 @@ description: "Mostra o plano e pede a confirmação de uma pessoa antes de a tar
 rules:
   - 'Fica antes dos passos, porque a pergunta vem antes de tudo.'
   - 'Pode ficar dentro de um `if` que só testa parâmetros, variáveis de ambiente, `system` e valores do topo do arquivo.'
-  - '`y`, `Y` e `yes` continuam. Qualquer outra resposta interrompe a tarefa.'
+  - 'A mensagem pode usar os mesmos valores, menos um `secret`.'
+  - 'Não fica dentro de um `for`, do bloco de um comando nem de uma `function`.'
+  - '`y`, `Y` e `yes` continuam. Qualquer outra resposta interrompe a tarefa, com o código de saída 1.'
   - 'Sem uma pessoa no terminal, a dale recusa. Um pipeline responde com `--confirm`.'
   - '`--confirm` aprova a chamada inteira, com as tarefas do `needs`. Não leva nome.'
   - 'Para apagar algo fora do projeto, você não precisa escrever `confirm`. A dale pergunta sozinha, com o caminho.'
@@ -32,7 +34,7 @@ task publish {
 
 </LineByLine>
 
-A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático aprova com `dale publish --confirm`. Se várias tarefas da chamada têm um `confirm`, a dale pergunta cada um.
+A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Se a pessoa não responder que sim, nenhum passo roda, e a dale sai com 1. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático aprova com `dale publish --confirm`. Se várias tarefas da chamada têm um `confirm`, a dale pergunta cada um.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -150,7 +152,7 @@ publish-app env=staging   done   3.2s
 
 Aqui `env` é `staging`, então a dale não perguntou nada. Um pipeline só precisa de `--confirm` para `production`. Com `staging`, a dale ignora a opção.
 
-A pergunta continua vindo antes de tudo. Por isso, o `if` só pode testar o que a dale já sabe antes do primeiro passo.
+A pergunta continua vindo antes de tudo. Por isso, o `if` só pode testar o que a dale já sabe antes do primeiro passo. Se ele testa um valor que a tarefa calcula, o erro é `confirm comes after a step`. Quando outra tarefa chama esta com [`needs`](/pt-br/reference/needs-value/), o `if` usa os valores dessa chamada.
 
 O segundo jeito são duas tarefas que chamam a mesma função:
 
@@ -264,6 +266,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 Numa tarefa do dia a dia. Quem responde sempre `y` deixa de ler a pergunta.
 
+Nem como proteção. O `confirm` evita um acidente, mas quem pode chamar a tarefa também pode escrever `--confirm`. O que protege a produção é quem tem a senha.
+
 ## Equivalente em Bash
 
 ```bash
@@ -277,3 +281,5 @@ read -rp "Continue? [y/N] " ok
 - [Guardar um histórico](/pt-br/recipes/keep-history/)
 - [Usar um segredo do ambiente](/pt-br/recipes/secret/)
 - [Atualizar o aplicativo num servidor](/pt-br/recipes/deploy-server/)
+- [Liberar o espaço que o Docker ocupa](/pt-br/recipes/clean-docker/)
+- [Fazer e restaurar o backup de um banco](/pt-br/recipes/back-up-database/)

@@ -2,7 +2,7 @@
 title: "yes or no"
 description: "Crea un parámetro que solo acepta dos respuestas: sí o no."
 rules:
-  - "Los únicos valores son `yes` y `no`. `true` y `1` son un error."
+  - "Los únicos valores son `yes` y `no`. Solo un `env` acepta también `true`, `false`, `1` y `0`."
   - "En la terminal, escribe también el valor: `--watch=yes`."
   - "En un `if`, escribe solo el nombre, sin `is`."
 aliases: ["booleano", "verdadero o falso", "activar y desactivar", "boolean", "false", "flag", "switch"]
@@ -132,6 +132,21 @@ task restore {
 </LineByLine>
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`param … = value`](/es/reference/default/), [`run`](/es/reference/run/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`not`](/es/reference/not/).
+
+## Activar una opción de un programa
+
+En un comando, `${watch}` da la palabra `yes`, que la mayoría de los programas no conoce. Agrega la opción solo cuando la respuesta es sí:
+
+```dale fragment
+param watch: yes or no = no
+options = []
+if watch {
+  list options add "--watch"
+}
+run npx vitest ${options...}
+```
+
+Una lista vacía no agrega nada al comando. Si el programa espera una de dos palabras, elígela [en una sola línea](/es/reference/if-else/): `level = "debug" if verbose else "info"`.
 
 ## No confundas
 

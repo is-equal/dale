@@ -6,6 +6,7 @@ rules:
   - 'Não achar nada dá uma lista vazia. Uma pasta que não existe é erro.'
   - 'Nomes que começam com ponto ficam de fora, a não ser que o padrão comece com ponto, como `".env*"`.'
   - 'O `.gitignore` não tem efeito.'
+  - 'Só `*` e `**` têm sentido próprio. `?`, `[ab]` e `{a,b}` são um erro.'
 aliases: ["procurar arquivos", "buscar por extensão", "recursivo", "find", "fd", "wildcard", "globstar", "minimatch"]
 ---
 
@@ -135,13 +136,53 @@ Os nomes só são conhecidos na hora de rodar, então leia o padrão com cuidado
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`confirm`](/pt-br/reference/confirm/), [`for … in`](/pt-br/reference/for/), [`=`](/pt-br/reference/equals/), [`file delete`](/pt-br/reference/file-delete/).
 
+## Qual padrão usar
+
+Em `folder "src"`:
+
+| Padrão | O que ele acha |
+|---|---|
+| `"*.ts"` | `src/app.ts`, mas não `src/cart/total.ts` |
+| `"**/*.ts"` | os dois |
+| `"cart*"` | todo nome que começa com `cart`, também uma pasta |
+| `".env*"` | os nomes que começam com `.env` |
+
+- `**` não entra em pastas com nome que começa com ponto.
+- A lista pode ter arquivos e pastas. Não há como pedir só um dos dois, nem dizer até que profundidade procurar. Para deixar os arquivos de fora, [pergunte sobre cada item](/pt-br/reference/folder-list/#só-as-pastas).
+
+## Quando não acha nada
+
+<LineByLine>
+
+```dale
+task test {
+  files = folder "test" glob "**/*.test.js"
+  if files is [] {
+    fail "There are no tests in the folder test"
+  }
+  run node --test ${files...}
+}
+```
+
+- **1** Define a tarefa `test`.
+- **2** Guarda em `files` os nomes da pasta `"test"` que combinam com `"**/*.test.js"`.
+- **3** Se `files` estiver vazia:
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
+- **6** Chama `node` com todos os arquivos da lista.
+
+</LineByLine>
+
+Não achar nada não é erro, e uma lista vazia não passa nada ao comando. Alguns programas então fazem outra coisa: sem arquivos, `node --test` procura testes por conta própria. Se isso for um problema, pergunte antes, como na linha 3.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`run`](/pt-br/reference/run/), [`${list...}`](/pt-br/reference/list-value/).
+
 ## Não confunda
 
-`text find` procura linhas dentro de um texto. `folder glob` procura nomes de arquivos.
+[`text find`](/pt-br/reference/text-find/) procura linhas dentro de um texto. `folder glob` procura nomes de arquivos.
 
 ## Quando não usar
 
-Se não achar nada precisa ser erro. A lista vem vazia: verifique com `if files is []`.
+Quando você quer tudo o que está no primeiro nível de uma pasta. Use [`folder list`](/pt-br/reference/folder-list/).
 
 ## Equivalente em Bash
 

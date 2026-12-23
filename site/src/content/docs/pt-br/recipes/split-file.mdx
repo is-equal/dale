@@ -36,7 +36,15 @@ task check {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`needs parallel`](/pt-br/reference/needs-parallel/), [`include`](/pt-br/reference/include/).
 
-`check-api` e `check-web` estão nos arquivos incluídos.
+`check-api` e `check-web` estão nos arquivos incluídos. Este é o `tasks/api.dale` inteiro:
+
+```dale fragment
+task check-api {
+  in "api" run go test ./...
+}
+```
+
+A pasta `api` fica na pasta principal do projeto, e não dentro de `tasks`. Um nome só pode existir em um dos arquivos. Se dois arquivos têm uma tarefa `check-api`, a dale para com um erro.
 
 <Columns>
 <Column title="Quando dá certo">

@@ -10,7 +10,7 @@ rules:
   - "The default comes after the type. Without a type, it is an error."
   - "With a default, the parameter is optional."
   - 'For an optional text, use `= ""`. For an optional list, use `= []`.'
-  - "Text goes in quotes. A choice, a number, `yes` and `no` do not."
+  - "Text goes in quotes. A choice, a number, a version, `yes` and `no` do not."
 aliases: ["optional parameter", "optional argument", "fallback", "${1:-default}", "?="]
 ---
 
@@ -128,6 +128,31 @@ task open {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`text`](/reference/text/), [`env NAME: type`](/reference/env-input/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## The default of each type
+
+| Type | Default |
+|---|---|
+| [`text`](/reference/text/) | `= "latest"`, or `= ""` for none |
+| [`number`](/reference/number/) | `= 7` |
+| [`version`](/reference/version/) | `= 22.4` |
+| [`yes or no`](/reference/yes-no/) | `= no` |
+| [`staging or production`](/reference/choice/) | `= staging` |
+| [`list of text`](/reference/list-of/) | `= ["api"]`, or `= []` for none |
+| [`secret`](/reference/secret/) | only `= ""`, so that the secret never stays in the file |
+
+## An optional value
+
+There is no word for "optional". Use the empty text, and ask whether the person gave something:
+
+```dale fragment
+param note: text = ""
+if note is not "" {
+  run ./notify.sh ${note}
+}
+```
+
+In an environment variable, the default also applies [when the variable is empty](/reference/env-input/#a-variable-that-may-be-missing).
 
 ## Easily confused with
 

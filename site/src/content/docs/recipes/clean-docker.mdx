@@ -1,0 +1,124 @@
+---
+title: "Free the space that Docker uses"
+description: "I want to delete the old images and containers without losing the data of a database."
+example: "recipes/clean-docker.dale"
+aliases: ["docker prune", "docker system prune", "disk full", "no space left on device", "volumes", "docker volume prune"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `docker`.
+
+<LineByLine>
+
+```dale
+task clean-docker {
+  help "Deletes the old containers and images that nothing uses"
+  param older: text = "168h"
+  confirm "Deletes unused containers and images created over ${older} ago"
+  run docker container prune --force --filter until=${older}
+  run docker image prune --all --force --filter until=${older}
+}
+
+task clean-volumes {
+  help "Deletes the data of this project that no container uses"
+  confirm "Deletes the unused volumes of my-app. The data does not come back"
+  run docker volume prune --all --force \
+    --filter label=com.docker.compose.project=my-app
+}
+```
+
+- **1** Defines the task `clean-docker`.
+- **2** The description shown in the list of tasks.
+- **3** Parameter `older`: text. Defaults to `"168h"`, which is seven days.
+- **4** Shows the plan and asks a person to confirm before the first step.
+- **5** Calls `docker` to delete the containers that are stopped.
+- **6** Calls `docker` to delete the images that no container uses.
+- **9** Defines the task `clean-volumes`.
+- **10** The description shown in the list of tasks.
+- **11** Shows the plan and asks a person to confirm before the first step.
+- **12** Calls `docker` to delete the volumes that no container uses.
+- **13** Only the ones that Compose created for the project `my-app`.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`text`](/reference/text/), [`confirm`](/reference/confirm/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+docker asks its own question before each `prune`. `--force` turns it off, because `confirm` already asked, once, before everything.
+
+## What you lose
+
+The volumes have their own task because only their data is missed later:
+
+| What goes away | What is lost | How to get it back |
+|---|---|---|
+| Container | Its logs, and the files that it wrote outside a volume. | It does not come back. |
+| Image | Only the copy on this computer. | docker downloads it again, or you build it again. |
+| Volume | The data, such as a whole database. | Only from a [backup](/recipes/back-up-database/). |
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale clean-docker
+
+Plan
+  1  clean-docker older=168h
+
+Deletes unused containers and images created over 168h ago
+Continue? [y/N] y
+
+Total reclaimed space: 212B
+Total reclaimed space: 16.43MB
+
+clean-docker older=168h   done   2.1s
+```
+
+Before each total, docker lists what it deleted.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale clean-docker
+
+Plan
+  1  clean-docker older=168h
+
+Deletes unused containers and images created over 168h ago
+Continue? [y/N] y
+
+Cannot connect to the Docker daemon. Is the docker daemon running?
+tasks.dale:5:3  error: docker failed with exit code 1
+
+    run docker container prune --force --filter until=${older}
+    ^^^^^^^^^^
+  Cause: older is "168h"
+```
+
+Docker is not running. The task stopped at the first command and deleted nothing.
+
+</Column>
+</Columns>
+
+## See it before you delete
+
+The question cannot list the names, because it comes before any command. To see how much space there is to free, and which volumes `clean-volumes` would delete:
+
+```bash
+docker system df
+docker volume ls --filter dangling=true \
+  --filter label=com.docker.compose.project=my-app
+```
+
+## What to know
+
+- **`clean-docker` covers the whole computer,** and not only this project. The images and the stopped containers of the other projects go too.
+- **The age counts from when it was created,** and not from the last use. An old image that you used yesterday goes away if it has no container.
+- **Write the time in hours:** `--older=24h`. docker does not accept days, such as `7d`.
+- **Volumes have no `until`.** docker filters them only by label. Without the label, `--all` deletes the unused volumes of every project.
+- **A stopped container still protects its volume.** After `clean-docker` deletes that container, `clean-volumes` can delete the volume.
+
+To free the cache of the builds too, add `run docker buildx prune --force` at the end of `clean-docker`. The next build takes longer. For a database that exists only during the tests, see [Test and leave nothing running](/recipes/clean-up/).

@@ -56,7 +56,12 @@ task release {
 
 Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`param … = value`](/es/reference/default/), [`confirm`](/es/reference/confirm/), [`run`](/es/reference/run/), [`text lines`](/es/reference/text-lines/), [`version`](/es/reference/version/), [`version … latest`](/es/reference/version-latest/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`else`](/es/reference/else/), [`version … bump`](/es/reference/version-bump/), [`text extract`](/es/reference/text-extract/), [`json … set`](/es/reference/json-set/), [`${name}`](/es/reference/value/).
 
-En un pipeline, git puede traer solo el último commit, sin las etiquetas. En GitHub Actions, `actions/checkout` necesita `fetch-tags: true` y `fetch-depth: 0`.
+Adáptala a tu proyecto:
+
+- **Hay un `package-lock.json`.** También tiene la versión. Después de la línea 16, pon `run npm install --package-lock-only`, y agrega `package-lock.json` al final de la línea 17.
+- **Otras personas también publican.** Antes de la línea 5, pon `run git fetch --tags`, porque git solo lista las etiquetas que están en tu computadora.
+- **Se ejecuta en un pipeline.** Llama a `dale release --confirm`, porque ahí nadie puede [responder](/es/reference/confirm/). En GitHub Actions, `actions/checkout` necesita `fetch-depth: 0`, porque trae solo el último commit, sin las etiquetas.
+- **Publicas versiones de prueba.** Mira [`version … bump`](/es/reference/version-bump/).
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -89,3 +94,5 @@ El proyecto no tiene ninguna etiqueta que empiece con `v`. No se cambió nada. C
 
 </Column>
 </Columns>
+
+Si solo falla el último paso, el commit y la etiqueta ya están en tu computadora. No vuelvas a llamar a `dale release`, porque la versión subiría una vez más. Resuelve la causa y repite solo el push: `git push --atomic origin HEAD v1.3.0`.

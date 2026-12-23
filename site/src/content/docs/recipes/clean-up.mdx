@@ -13,7 +13,7 @@ You need: `npm`, and `docker` with Compose. The database is a Postgres service n
 <LineByLine>
 
 ```dale
-task test {
+task test lock my-app-test {
   on exit {
     run docker compose down --volumes
   }
@@ -28,7 +28,7 @@ task test {
 }
 ```
 
-- **1** Defines the task `test`.
+- **1** Defines the task `test`, with the lock `my-app-test`.
 - **2** From here on, when the task exits, on success, on error or on Ctrl-C:
 - **3** Calls `docker` to stop the programs and clean up.
 - **5** Calls `docker` to start the programs.
@@ -40,9 +40,13 @@ task test {
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/), [`on exit`](/reference/on-exit/), [`check`](/reference/check/).
+Words used: [`task`](/reference/task/), [`lock`](/reference/lock/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/), [`on exit`](/reference/on-exit/), [`check`](/reference/check/).
 
 `on exit` comes first because it covers everything from its own line down. Without `--host localhost`, `pg_isready` can answer too early, while Postgres still prepares its first start.
+
+With the `lock`, a second `dale test` in another terminal waits. Without it, the first one to end would delete the database of the other.
+
+Be careful: `--volumes` deletes the data too. If you use the same `compose.yaml` to develop, give the test its own project name, as in [Do not repeat the same steps](/recipes/reuse-steps/).
 
 <Columns>
 <Column title="When it works">

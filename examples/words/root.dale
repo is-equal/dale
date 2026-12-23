@@ -8,6 +8,12 @@ task sdk {
   in "tools" run ./generate --out ${root}/web/sdk
 }
 
+task load-test {
+  run docker run --rm \
+    --volume ${root}/tests/load:/scripts \
+    grafana/k6 run /scripts/cart.js
+}
+
 task test {
   env CONFIG = "${root}/config/test.toml"
   in "api" run go test ./...

@@ -1,0 +1,129 @@
+---
+title: "Run the same checks before each commit and in CI"
+description: "I want to find a mistake before the commit, and not ten minutes later in the pipeline."
+example: "recipes/git-hook.dale"
+aliases: ["pre-commit", "git hook", "husky", "lefthook", "core.hooksPath", "GitHub Actions", "GitLab CI"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `git`, and `npm` with ESLint installed in the project.
+
+<LineByLine>
+
+```dale
+task check {
+  help "Runs every check"
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  run npx eslint src
+}
+
+task test {
+  run npm test
+}
+
+task install-hooks {
+  help "Makes git run the checks before each commit"
+  run git config core.hooksPath .githooks
+}
+```
+
+- **1** Defines the task `check`.
+- **2** The description shown in the list of tasks.
+- **3** Before this task, at the same time:
+- **4** Runs the task `lint`.
+- **5** Runs the task `test`.
+- **9** Defines the task `lint`.
+- **10** Calls `npx` to look for common mistakes in the code.
+- **13** Defines the task `test`.
+- **14** Calls `npm` to run the tests.
+- **17** Defines the task `install-hooks`.
+- **18** The description shown in the list of tasks.
+- **19** Calls `git` to look for its hooks in the folder `.githooks` of the project.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`needs parallel`](/reference/needs-parallel/), [`run`](/reference/run/).
+
+A hook is a program that git calls at a certain moment. The one called `pre-commit` runs before each commit. Create the file `.githooks/pre-commit`, with one command:
+
+```sh
+#!/bin/sh
+exec dale check
+```
+
+Then let git run it, and commit it:
+
+```terminal
+$ chmod +x .githooks/pre-commit
+$ git add --chmod=+x .githooks/pre-commit
+```
+
+The folder goes to the repository, but the setting of line 19 does not. Each person runs `dale install-hooks` once. If the project has a [`setup` task](/recipes/setup/), write `needs install-hooks` in it, and nobody forgets.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ git commit --message "Fix the cart"
+
+lint    done
+test    done
+check   done
+```
+
+Then git makes the commit.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ git commit --message "Fix the cart"
+
+tasks.dale:10:3  error: npx failed with exit code 1
+
+lint    failed
+test    done
+check   skipped
+```
+
+dale exits with the code of the program, which is not 0. So git makes no commit, and your changes stay as they were.
+
+</Column>
+</Columns>
+
+## In CI
+
+The pipeline calls the same task, after the steps that bring the code and install dale and the packages. On GitHub Actions:
+
+```yaml
+- run: dale check
+```
+
+On GitLab:
+
+```yaml
+check:
+  script:
+    - dale check
+```
+
+A new check goes only in `tasks.dale`, and the hook and the pipeline get it together.
+
+## What to know
+
+- **The hook does not replace the pipeline.** Anyone can skip it with `git commit --no-verify`, or never install it. The pipeline is the one that protects the project.
+- **It checks the files on the disk,** and not only what goes in the commit. A mistake in a file that you left out of the commit stops it too.
+- **It has to be fast,** or people skip it. To look only at some files, see [Check only the files that changed](/recipes/lint-changed/).
+- **git ignores a hook without permission to run.** If nothing happens in the commit, repeat the `chmod`.
+- **git stops looking in `.git/hooks`.** If you already have hooks there, move them to `.githooks`.
+
+To turn it off, run `git config --unset core.hooksPath`.

@@ -60,9 +60,9 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={6} />
 
-- **Docker Compose:** the part of Docker that starts several programs at once. `up` starts them, and `down` stops them.
+- **Docker Compose:** the part of Docker that starts several programs at once. `up` starts them, and `down` stops them. Here, it starts the database, which is called `db`.
 
-<LineByLine new="2-5">
+<LineByLine new="2-11">
 
 ```dale
 task test {
@@ -70,6 +70,12 @@ task test {
     run docker compose down
   }
   run docker compose up --detach
+  check docker compose exec db pg_isready --host localhost {
+    timeout 1m
+    on error {
+      fail "The database did not start"
+    }
+  }
   run npm test
 }
 ```
@@ -78,7 +84,11 @@ task test {
 - **2** From here on, when the task exits, on success, on error or on Ctrl-C:
 - **3** Calls `docker` to stop the programs and clean up.
 - **5** Calls `docker` to start the programs.
-- **6** Calls `npm` to run the tests.
+- **6** Repeats `docker` until the database answers:
+- **7** Gives up after 1 minute.
+- **8** If the time runs out:
+- **9** Stops the task with an error and shows this message.
+- **12** Calls `npm` to run the tests.
 
 </LineByLine>
 
@@ -89,13 +99,30 @@ task test {
 ```terminal
 $ dale test
 
-tasks.dale:6:3  error: npm failed with exit code 1
+tasks.dale:12:3  error: npm failed with exit code 1
 
 On exit: done
 ```
 
-The test failed on line 6 of the file, but the last line shows that the cleanup ran. npm's own output gives the reason for the failure.
+The test failed on line 12 of this example, but the last line shows that the cleanup ran. npm's own output gives the reason for the failure.
+
+## Wait, and say what went wrong
+
+A database takes a few seconds to start. `check` repeats a command until it works, and `timeout` is the longest wait. Here, the command is `pg_isready`, which asks the database whether it is ready.
+
+A command that fails stops the task. With `on error`, in the braces of a command, you decide what happens. `fail` stops the task with your message:
+
+```terminal
+$ dale test
+
+tasks.dale:9:7  error: The database did not start
+  Cause: docker failed with exit code 2
+
+On exit: done
+```
+
+Without `fail`, the task goes on after `on error`, as if nothing had happened. So leave it out only when the failure does not matter.
 
 <Exercise {...frontmatter.exercise} />
 
-New word: [`on exit`](/reference/on-exit/).
+New words: [`on exit`](/reference/on-exit/), [`check`](/reference/check/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/).

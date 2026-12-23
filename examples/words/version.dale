@@ -9,6 +9,15 @@ task check-node {
   run npm ci
 }
 
+task deploy {
+  param release: version
+  current: version = json file "package.json" get "version"
+  if release < current {
+    fail "${release} is older than ${current}"
+  }
+  run ./deploy.sh ${release}
+}
+
 task image {
   content = file "Dockerfile" read
   wanted: version = text content extract 'FROM node:([0-9.]+)'

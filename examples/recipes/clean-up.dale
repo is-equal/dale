@@ -1,6 +1,6 @@
 # Test and leave nothing running
 
-task test {
+task test lock my-app-test {
   on exit {
     run docker compose down --volumes
   }

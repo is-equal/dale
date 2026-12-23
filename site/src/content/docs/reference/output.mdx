@@ -9,9 +9,9 @@ forms:
       print output
     }
 rules:
-  - "It exists only inside the block of the command. The name is reserved."
+  - "It exists only inside the block of the command, also in `on error`. The name is reserved."
   - '`on error` comes before the other steps. They run only if the command worked.'
-  - "It keeps only the standard output, which then does not appear on the screen. The error output still does."
+  - "It keeps only the standard output, without the last line break. That output then does not appear on the screen. The error output still does."
   - "Without `on error`, a command that fails stops the task."
 aliases: ["stdout", "capture output", "command substitution", "backticks", "$( )", "command result"]
 ---
@@ -126,6 +126,40 @@ Both commands in the block use the output of git. When the block uses `output`, 
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
+## After a failure
+
+<LineByLine>
+
+```dale
+task audit {
+  run npm audit --json {
+    on error {
+      file "audit.json" write output
+      fail "There are problems: read audit.json"
+    }
+  }
+}
+```
+
+- **1** Defines the task `audit`.
+- **2** Calls `npm` to look for known security problems in the packages.
+- **3** If this command fails:
+- **4** Writes `output` to the file `"audit.json"`.
+- **5** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+In `on error`, `output` is what the program wrote before it failed. Here, npm writes the report and then fails:
+
+```terminal
+$ dale audit
+
+tasks.dale:5:7  error: There are problems: read audit.json
+  Cause: npm failed with exit code 1
+```
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on error`](/reference/on-error/), [`file write`](/reference/file-write/), [`fail`](/reference/fail/).
+
 ## Together with other words
 
 <LineByLine>
@@ -153,11 +187,13 @@ task changes {
 
 The output can be empty. Here, empty means that there are no changes.
 
+If the program writes JSON, read a field with [`json output get "name"`](/reference/json-get/).
+
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`print`](/reference/print/), [`if`](/reference/if/), [`else`](/reference/else/), [`is, is not`](/reference/is/).
 
 ## Easily confused with
 
-With a name and `=` before `run`, the output is available in the whole task, and the command has no block. `output` is available only inside the block.
+With [a name and `=` before `run`](/reference/run/#keep-the-output), the output is available in the whole task, and the command has no block. `output` is available only inside the block.
 
 ## When not to use it
 
@@ -176,3 +212,4 @@ echo "Version $version"
 ## Recipes that use it
 
 - [Use the version from git](/recipes/git-version/)
+- [Build only the services that changed](/recipes/build-changed/)

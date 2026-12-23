@@ -123,6 +123,8 @@ tasks.dale:1:11  error: needs has no comma
 
 `needs` alone asks for one task. For several tasks, use `needs parallel`, with one task per line.
 
+The block accepts only tasks, and no steps. To run a command in it, put the command in a task of its own.
+
 ## How many run at the same time
 
 You do not write a number. Before a task starts, dale looks at the memory and CPU that are free now, and at what this task used the last times. If the task does not fit, it waits:
@@ -207,6 +209,8 @@ task test {
 
 </LineByLine>
 
+The same task can appear again with a different value. With the same value, it runs only once.
+
 Here no program receives what you type, because several run at the same time.
 
 In this example: [`task`](/reference/task/), [`needs … param=value`](/reference/needs-value/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`in … run`](/reference/in-run/).
@@ -214,6 +218,8 @@ In this example: [`task`](/reference/task/), [`needs … param=value`](/referenc
 ## Easily confused with
 
 To run one after the other, write `needs lint` inside `test`. That way, the order is always the same.
+
+[`spawn`](/reference/spawn/) also runs several things at the same time. But it starts programs, and not tasks, and they stay on until Ctrl-C.
 
 ## When not to use it
 

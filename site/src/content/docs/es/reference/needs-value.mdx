@@ -112,6 +112,16 @@ tasks.dale:2:23  error: version does not exist yet
 
 `needs` se ejecuta antes de los pasos, cuando `version` todavía no existe. Para un valor calculado, convierte `build` en una función y llámala con `run`.
 
+## Qué valores puedes pasar
+
+- Un valor fijo: `env=staging`.
+- Un parámetro de esta tarea, o una variable que ella recibe con [`env NAME: type`](/es/reference/env-input/): `env=${env}`.
+- Un valor del principio del archivo: `registry=${registry}`.
+
+Si el parámetro de la otra tarea es obligatorio, pásale un valor. Si tiene un [valor por defecto](/es/reference/default/), puedes omitirlo.
+
+Todos los valores posibles tienen que servirle a la otra tarea. Si `publish` acepta `local` y `build` no, `env=${env}` es un error antes de ejecutar nada, sin importar qué eligió la persona.
+
 ## En el uso diario
 
 <LineByLine>

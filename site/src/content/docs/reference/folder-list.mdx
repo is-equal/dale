@@ -140,13 +140,42 @@ An empty folder gives an empty list, `[]`. A folder that does not exist is an er
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`=`](/reference/equals/).
 
+## Only the folders
+
+<LineByLine>
+
+```dale
+task test-apps {
+  items = folder "apps" list
+  for item in items {
+    is_folder = folder item exists
+    if is_folder {
+      in item run npm test
+    }
+  }
+}
+```
+
+- **1** Defines the task `test-apps`.
+- **2** Keeps everything in the folder `"apps"` in `items`.
+- **3** For each `item` in `items`:
+- **4** Keeps in `is_folder` whether `item` is a folder: yes or no.
+- **5** If the answer is yes:
+- **6** In the folder `item`, calls `npm` to run the tests.
+
+</LineByLine>
+
+`folder list` cannot give only the folders. A loose file, such as `apps/README.md`, is in the list too, and `in` would stop the task there. `folder exists` answers no for a file, so the task leaves it out.
+
+In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`folder exists`](/reference/folder-exists/), [`if`](/reference/if/), [`in … run`](/reference/in-run/).
+
 ## Easily confused with
 
-`folder glob` gives only what matches a pattern, such as `*.db`.
+[`folder glob`](/reference/folder-glob/) gives only what matches a pattern, such as `*.db`.
 
 ## When not to use it
 
-When only some files matter. Use `folder glob`.
+When only some files matter, or when you also need what is in the folders inside. Use `folder glob`.
 
 ## The Bash equivalent
 

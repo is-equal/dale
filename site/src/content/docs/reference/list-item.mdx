@@ -115,13 +115,23 @@ Item 0 is the current version, and item 1 is the one before it. If there is only
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`text lines`](/reference/text-lines/), [`${name}`](/reference/value/).
 
+## Take the last item
+
+```dale fragment
+total = list tags size
+last = total - 1
+newest = list tags item last
+```
+
+There is no word for the last item, so count the items first with [`list … size`](/reference/list-size/). If the list is empty, the task stops on the second line, because a number never goes below 0.
+
 ## Easily confused with
 
 [`text extract`](/reference/text-extract/) takes a piece out of a text with a pattern. `item` takes a piece by its position, after [`text split`](/reference/text-split/) or [`text lines`](/reference/text-lines/).
 
 ## When not to use it
 
-To go through all the items, use [`for … in`](/reference/for/), which needs no position. For the numbers of a version, use [`version`](/reference/version/).
+To go through all the items, use [`for … in`](/reference/for/), which needs no position. To know whether a list has an item, use a `for` with an [`if`](/reference/if/), because dale has no word for it. For the numbers of a version, use [`version`](/reference/version/).
 
 ## The Bash equivalent
 

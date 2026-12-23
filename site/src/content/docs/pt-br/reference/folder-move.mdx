@@ -6,6 +6,7 @@ rules:
   - 'O novo caminho é completo, com o nome da pasta.'
   - 'A pasta de destino precisa existir: em `"archive/today"`, é a `archive`.'
   - 'Se a original não existe, a tarefa é interrompida.'
+  - 'Se a pasta está fora do projeto, a dale pergunta antes, porque ela sai de lá.'
 aliases: ["renomear pasta", "mover diretório", "mv", "rename", "ren", "os.rename", "shutil.move"]
 ---
 
@@ -52,7 +53,7 @@ $ dale update-site
 tasks.dale:4:3  error: dist does not exist
 ```
 
-O `build.sh` não criou a pasta `dist`, então não há o que mover.
+O `build.sh` não criou a pasta `dist`, então não há o que mover. A linha 3 já rodou, então agora também não há `site`. [Veja como evitar isso](#manter-a-pasta-antiga-até-a-nova-ficar-pronta).
 
 </Column>
 </Columns>
@@ -130,13 +131,55 @@ task rename {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`${name}`](/pt-br/reference/value/).
 
+## Manter a pasta antiga até a nova ficar pronta
+
+<LineByLine>
+
+```dale
+task safe-update {
+  run ./build.sh
+  has_dist = folder "dist" exists
+  if not has_dist {
+    fail "build.sh did not create the folder dist"
+  }
+  folder "site" delete
+  folder "dist" move to "site"
+}
+```
+
+- **1** Define a tarefa `safe-update`.
+- **2** Chama `build.sh`.
+- **3** Guarda em `has_dist` se a pasta `"dist"` existe.
+- **4** Se `has_dist` for não:
+- **5** Interrompe a tarefa com erro, antes de apagar qualquer coisa.
+- **7** Apaga a pasta `"site"`, se ela existir.
+- **8** Move `"dist"` para `"site"`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`folder exists`](/pt-br/reference/folder-exists/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`fail`](/pt-br/reference/fail/), [`folder delete`](/pt-br/reference/folder-delete/).
+
+## Se já existe algo no novo caminho
+
+A tarefa `rename` acima, com um nome que já existe:
+
+```terminal
+$ dale rename --from=store --name=shop
+
+tasks.dale:4:3  error: apps/shop already exists
+  Cause: move never replaces a folder
+```
+
+As duas pastas continuam como estavam. Escolha outro nome ou apague `apps/shop` antes.
+
 ## Não confunda
 
-`folder copy` deixa a original no lugar.
+[`folder copy`](/pt-br/reference/folder-copy/) deixa a original no lugar.
 
 ## Quando não usar
 
-Quando a pasta antiga ainda é usada. Use `folder copy`.
+- Quando a pasta antiga ainda é usada. Use `folder copy`.
+- Para um arquivo só. Use [`file move`](/pt-br/reference/file-move/).
 
 ## Equivalente em Bash
 

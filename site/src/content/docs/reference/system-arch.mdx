@@ -80,10 +80,10 @@ The same processor has several names. dale uses one for each, and the error says
 | Value | Which computers | Other names |
 |---|---|---|
 | `amd64` | Macs with an Intel chip, almost every PC and most servers | `x86_64`, `x64` |
-| `arm64` | Macs with an Apple chip, Raspberry Pi 3, 4 and 5 with a 64-bit system, Windows on ARM, ARM servers | `aarch64`, `armv8` |
+| `arm64` | Macs with an Apple chip, Raspberry Pi 3, 4, 5 and Zero 2 W with a 64-bit system, Windows on ARM, ARM servers | `aarch64`, `armv8` |
 | `x86` | A PC with a 32-bit system | `386`, `i386`, `i686` |
-| `armv7` | Raspberry Pi 2, 3 and 4 with a 32-bit system | `armv7l`, `armhf` |
-| `armv6` | Raspberry Pi 1 and Zero | `armv6l` |
+| `armv7` | Raspberry Pi 2, 3, 4 and Zero 2 W with a 32-bit system | `armv7l`, `armhf` |
+| `armv6` | Raspberry Pi 1, Zero and Zero W | `armv6l` |
 | `armv5` | Old ARM boards and storage servers | `armel` |
 | `riscv64` | Boards with a RISC-V chip | |
 | `loong64` | Computers with a Loongson chip | `loongarch64` |
@@ -134,7 +134,7 @@ When the program chooses on its own. `npm ci` and `docker pull` already get the 
 uname -m
 ```
 
-It gives `x86_64` or `aarch64`. On a Mac, it gives `x86_64` under Rosetta, even with an Apple chip.
+It gives `x86_64` or `aarch64`. On a Mac, it gives `x86_64` under Rosetta, even with an Apple chip. On a Raspberry Pi 4 with a 32-bit system, it can give `aarch64`, because only the kernel has 64 bits.
 
 ## Recipes that use it
 

@@ -7,9 +7,10 @@ forms:
   - 'NAME = json VALUE get "LIST[].FIELD" where "FIELD" > 100'
 rules:
   - 'It comes after `get`, and the path has exactly one `[]`.'
-  - 'It takes `is`, `is not`, `<`, `>`, `and`, `or` and parentheses, as an `if` does.'
-  - 'An item without the field does not match. To find those, use `is nil`.'
+  - 'It takes `is`, `is not`, `<`, `<=`, `>`, `>=`, `and`, `or` and parentheses, as an `if` does.'
+  - 'An item without the field does not match `is`, `<` or `>`. To find those, use `is nil`.'
   - 'If nothing matches, the list is empty. That is not an error.'
+  - 'An item without the field passes in `is not "TEXT"`. In a filter, `yes` finds `true`.'
 aliases: ["filter", "select", "jq select", "query", "search"]
 ---
 
@@ -37,6 +38,18 @@ task failed {
 </LineByLine>
 
 On the left, in quotes, is a field of each item. On the right is the value to compare with it.
+
+## The questions
+
+| After `where` | Which items it keeps |
+|---|---|
+| `"conclusion" is "failure"` | Those with this text in the field. |
+| `"name" is wanted` | Those with the text that is in `wanted`. |
+| `"status.phase" is "Failed"` | The field can be inside another one. |
+| `"conclusion" is nil` | Those where the field is missing or is `null`. |
+| `"conclusion" is not nil` | Those where the field has a value. |
+| `"size" > 1000` | Those with a larger number. |
+| `"size" > 1000 and "state" is "uploaded"` | Those that match both. |
 
 ## The most common mistake
 
@@ -89,7 +102,7 @@ task download {
 
 </LineByLine>
 
-The answer is always a list, even with one item. If nothing matches, the `for` does not run.
+The answer is always a list, even with one item. If nothing matches, the `for` does not run. To take only the first one, use [`list … item`](/reference/list-item/). To count them, use [`list … size`](/reference/list-size/).
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`json … get`](/reference/json-get/), [`for … in`](/reference/for/), [`${name}`](/reference/value/).
 
@@ -99,7 +112,40 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`json �
 names = json release get "assets[].name" where "size" > 1000000
 ```
 
-With [`<` and `>`](/reference/compare/), the value on the right is a number or a version. dale reads the field in the same type.
+With [`<` and `>`](/reference/compare/), the value on the right is a number or a version. dale reads the field in the same type. If it cannot, as with a `"big"` in the place of a number, the task stops.
+
+## The whole object
+
+End the path in `[]` to keep the objects, and read the fields you want in a `for`:
+
+```dale
+task failed-pods {
+  data = run kubectl get pods --output json
+  pods = json data get "items[]" where "status.phase" is "Failed"
+  for pod in pods {
+    name = json pod get "metadata.name"
+    reason = json pod get "status.reason" else "no reason"
+    print "${name}: ${reason}"
+  }
+}
+```
+
+## A harder question
+
+`where` does not look for a piece of a text, and does not take a pattern or two `[]`. For that, use an `if` in the `for`:
+
+```dale
+task linux-files {
+  release = run gh release view --json assets
+  names = json release get "assets[].name"
+  for name in names {
+    for_linux = text name contains "linux"
+    if for_linux {
+      print name
+    }
+  }
+}
+```
 
 ## Easily confused with
 
@@ -107,10 +153,11 @@ With [`<` and `>`](/reference/compare/), the value on the right is a number or a
 
 ## When not to use it
 
-For a harder question, such as a pattern. Go through the items with [`for … in`](/reference/for/), an `if` and [`skip`](/reference/skip/).
+If the program filters by itself, as `gh run list --status failure` does. The answer is smaller and comes faster.
 
 ## The Bash equivalent
 
 ```bash
 jq -r '.[] | select(.conclusion == "failure") | .name' <<<"$runs"
+jq -r '.assets[] | select(.size > 1000000) | .name' <<<"$release"
 ```

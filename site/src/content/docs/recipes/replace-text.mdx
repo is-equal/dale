@@ -46,7 +46,9 @@ task replace-address {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`text`](/reference/text/), [`folder glob`](/reference/folder-glob/), [`for … in`](/reference/for/), [`file read`](/reference/file-read/), [`text contains`](/reference/contains/), [`if`](/reference/if/), [`text replace`](/reference/text-replace/), [`file write`](/reference/file-write/), [`print`](/reference/print/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
 
-`contains` comes first because `text replace` stops the task when it finds nothing. If your project uses git, commit your work before you run this task. Then git shows what changed and can undo it.
+`contains` comes first because `text replace` stops the task when it finds nothing. If no page has the old address, the task changes nothing and ends with `done`.
+
+If your project uses git, commit your work before you run this task. Then git shows what changed and can undo it.
 
 <Columns>
 <Column title="When it works">

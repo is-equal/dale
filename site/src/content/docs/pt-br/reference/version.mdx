@@ -98,6 +98,45 @@ A dale não procura a versão no meio de uma frase, porque poderia pegar o núme
 | `1.3.0-rc.1`, `1.2.3+build.7` | Sim. |
 | `latest`, `>=22`, `go1.27` | Não. A tarefa para. |
 
+Espaços e quebras de linha em volta da versão não contam. Numa comparação, uma parte que falta vale 0, então `22` e `22.0.0` são iguais. Versões de teste e `22.x` estão explicadas em [`< <= > >=`](/pt-br/reference/compare/).
+
+Uma versão escrita no arquivo precisa do tipo: `min: version = 22.4`. Sem ele, `min = 22.4` é erro, porque a dale não tem números decimais.
+
+## Receber uma versão da pessoa
+
+<LineByLine>
+
+```dale
+task deploy {
+  param release: version
+  current: version = json file "package.json" get "version"
+  if release < current {
+    fail "${release} is older than ${current}"
+  }
+  run ./deploy.sh ${release}
+}
+```
+
+- **1** Define a tarefa `deploy`.
+- **2** Parâmetro `release`: uma versão. É obrigatório.
+- **3** Lê o campo `version` de `"package.json"` como versão.
+- **4** Se a versão que a pessoa pediu for mais antiga:
+- **5** Interrompe a tarefa com esta mensagem.
+- **7** Chama `deploy.sh`, com a versão.
+
+</LineByLine>
+
+```terminal
+$ dale deploy --release=latest
+
+error: "latest" is not a value of param --release
+  Cause: a version starts with a number, like 1.2.3
+```
+
+A dale recusa o valor antes do primeiro passo.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`json … get`](/pt-br/reference/json-get/), [`if`](/pt-br/reference/if/), [`< <= > >=`](/pt-br/reference/compare/), [`fail`](/pt-br/reference/fail/), [`run`](/pt-br/reference/run/).
+
 ## As partes de uma versão
 
 <LineByLine>
@@ -121,11 +160,19 @@ task image {
 
 `major`, `minor` e `patch` dão um número. `prerelease` dá um texto, como `rc.1`, ou [`nil`](/pt-br/reference/nil/) numa versão final.
 
+Para tirar só o `v`, use a versão como texto:
+
+```dale fragment
+plain = text tag extract '^v?(.+)$'
+```
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text extract`](/pt-br/reference/text-extract/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
 ## Não confunda
 
 [`system_version`](/pt-br/reference/system-version/) é a versão do sistema. Ela já tem este tipo.
+
+`version` não é um nome reservado. `version = run git describe --tags` cria um valor chamado `version`, e esse valor é um texto.
 
 ## Quando não usar
 

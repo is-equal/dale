@@ -6,7 +6,8 @@ rules:
   - 'Nada vem depois dele no bloco. O que está no `on exit` ainda roda.'
   - 'Num `on error`, é ele que interrompe a tarefa. Sem ele, a tarefa segue.'
   - 'Depois de um comando que falhou, o erro é a sua mensagem, e `Cause:` diz o programa e o código de saída dele.'
-  - 'Numa `function`, um caminho termina em `return` ou em `fail`.'
+  - 'Numa `function`, ele também interrompe a tarefa que a chamou, a não ser que a chamada tenha `on error`. Numa função que um `check` repete, quer dizer "ainda não".'
+  - 'Numa `function` que devolve um valor, todo caminho termina em `return` ou em `fail`.'
   - 'A tarefa sai com o código 1.'
 aliases: ["abortar", "lançar erro", "mensagem de erro", "exit 1", "throw", "raise", "die", "panic"]
 ---
@@ -37,7 +38,7 @@ task publish {
 
 </LineByLine>
 
-Se há mudanças, a tarefa termina com erro, e o push não roda.
+Se há mudanças, a tarefa termina com erro, e o push não roda. A dale sai com 1, então um pipeline também para.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -142,15 +143,17 @@ task scale {
 
 </LineByLine>
 
+Uma boa mensagem diz o que fazer. Ela pode ter valores, como em `fail "${copies} is not enough"`. Um [`secret`](/pt-br/reference/secret/) mostra só o nome.
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`number`](/pt-br/reference/number/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/).
 
 ## Não confunda
 
-`on error` diz o que fazer quando um comando falha. `fail` é o que interrompe a tarefa, dentro dele ou de um `if`. `skip` interrompe só um item de um `for`.
+`on error` diz o que fazer quando um comando falha. `fail` é o que interrompe a tarefa, dentro dele ou de um `if`. [`skip`](/pt-br/reference/skip/) interrompe só um item de um `for`.
 
 ## Quando não usar
 
-Para verificar o que o tipo de um parâmetro já verifica, como uma palavra fora das opções.
+Para verificar o que o tipo de um parâmetro já verifica, como uma palavra fora das opções. Nem para parar depois de um comando que falhou: a tarefa já para sozinha. Ali, só use `fail` se a sua mensagem disser mais do que o programa.
 
 ## Equivalente em Bash
 

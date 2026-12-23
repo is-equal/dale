@@ -24,9 +24,9 @@ task publish {
 ```
 
 - **1** Estructura: `task`, `param`, `include`. Nombre de tarea o función: `publish`.
-- **2** Valor: `target`. Opción: `staging`, `yes`.
-- **3** Tipo: `text`, `number`.
-- **4** Acción predefinida: `file … exists`.
+- **2** Valor: `target`. Opción: `staging`, `yes`, `nil`.
+- **3** Tipo: `text`, `number`, `version`, `json`.
+- **4** Acción predefinida: `file … exists`, `json … get`.
 - **5** Flujo y ejecución: `if`, `needs`, `run`, `fail`.
 - **6** Texto: `"Hello"`.
 - **9** Valor predefinido: `exit_code`.

@@ -14,6 +14,8 @@ rules:
   - "The name of the program can be a value too, as in `check ${tool} info`."
   - "Only `timeout` is required. It counts the whole wait, not each try."
   - "Without `interval`, dale waits 1 second between two tries."
+  - "A time is a number with `ms`, `s`, `m` or `h`, such as `500ms` or `2m`."
+  - "The output of the tries does not appear. If the time runs out, you see the output of the last one."
   - 'The order is `stdin`, `interval`, `timeout` and `on error`.'
   - "Without `on error`, the task stops when the time runs out."
 aliases: ["healthcheck", "retry", "wait", "wait-for-it", "until", "poll", "while"]
@@ -43,7 +45,7 @@ task start {
 - **1** Defines the task `start`.
 - **2** Calls `docker` to start the programs.
 - **3** Repeats `curl` until it works:
-- **4** Tries once every second.
+- **4** Waits 1 second between two tries.
 - **5** Gives up after 1 minute.
 - **6** If the time runs out:
 - **7** Stops the task with an error and shows this message.
@@ -72,11 +74,12 @@ start   done   8.1s
 ```terminal
 $ dale start
 
+curl: (7) Failed to connect to localhost port 8080
 tasks.dale:7:7  error: The app did not start
   Cause: curl failed with exit code 7
 ```
 
-The command did not work within 1 minute. The message comes from whoever wrote the task, and `Cause:` is about the last try.
+The command did not work within 1 minute. The first line is what curl wrote in the last try. dale does not show the other tries. The message comes from whoever wrote the task, and `Cause:` is about the last try.
 
 </Column>
 </Columns>
@@ -137,7 +140,7 @@ task open {
 
 </LineByLine>
 
-`on error` runs only once, when the time runs out, and not after each try. Inside it, `exit_code` is the exit code of the last try. Without `fail` in it, the task goes on. Without `on error`, the task stops when the time runs out.
+`on error` runs only once, when the time runs out, and not after each try. Inside it, `exit_code` is the exit code of the last try. Without `fail` in it, the task goes on. Without `on error`, the task stops when the time runs out, and [the exit code of dale](/reference/command/#exit-codes) is 1. If a try is still running at that moment, dale ends it.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/).
 
@@ -230,7 +233,8 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on exit
 
 ## When not to use it
 
-To hide a program that sometimes fails. Find the cause instead.
+- To hide a program that sometimes fails. Find the cause instead.
+- With a command that changes something, such as a deploy, because it can run many times. Use one that only asks.
 
 ## The Bash equivalent
 

@@ -132,9 +132,23 @@ task restart {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`param … = value`](/pt-br/reference/default/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`for … in`](/pt-br/reference/for/).
 
+## Um valor de cada vez
+
+A vírgula não separa os itens. `--names=Ana,Bo` dá uma lista com um item só, `Ana,Bo`. Para receber tudo num texto, use `text` e corte com [`text … split`](/pt-br/reference/text-split/):
+
+```dale fragment
+param names: text
+items = text names split ","
+for item in items {
+  print "Hello, ${item}"
+}
+```
+
+Os itens podem ter outros tipos: `list of number`, [`list of version`](/pt-br/reference/version/), `list of json` e [`list of secret`](/pt-br/reference/secret/). A dale confere cada um antes do primeiro passo.
+
 ## Não confunda
 
-`text` guarda um valor. `list of` guarda vários. Para pegar um deles, use [`list … item`](/pt-br/reference/list-item/).
+`text` guarda um valor. `list of` guarda vários. Para pegar um deles, use [`list … item`](/pt-br/reference/list-item/). Para contar, use [`list … size`](/pt-br/reference/list-size/).
 
 ## Quando não usar
 

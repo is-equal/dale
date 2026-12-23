@@ -33,7 +33,9 @@ task build-web {
 
 Words used: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`in`](/reference/in/), [`for … in`](/reference/for/).
 
-To include a third site, just add its name to the list.
+To include a third site, just add its name to the list. If one site fails, the next ones do not start.
+
+The sites are built one after the other. To build them at the same time, make a task with a parameter for the site and call it twice in a [`needs parallel`](/reference/needs-parallel/).
 
 <Columns>
 <Column title="When it works">

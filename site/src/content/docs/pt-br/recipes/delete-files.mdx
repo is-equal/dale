@@ -30,7 +30,9 @@ task clean-backup {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`${name}`](/pt-br/reference/value/), [`confirm`](/pt-br/reference/confirm/), [`file delete`](/pt-br/reference/file-delete/), [`folder delete`](/pt-br/reference/folder-delete/).
 
-Dentro do projeto, a dale apaga sem perguntar. Aqui, um mês errado apaga o backup errado, então a tarefa tem um `confirm`. Um mês como `../keys` sairia de `backups/`, então a dale recusa e não apaga nada. Mas ela não verifica se o mês faz sentido, então leia o nome na pergunta antes de responder.
+Dentro do projeto, a dale apaga sem perguntar. Aqui, um mês errado apaga o backup errado, então a tarefa tem um `confirm`. A dale não verifica se o mês faz sentido, então leia o nome na pergunta antes de responder. Se esse backup não existe, não é erro, e a tarefa termina com `done`.
+
+Num pipeline, responda à pergunta com `--confirm`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -53,13 +55,13 @@ A pessoa respondeu `y`. `done` quer dizer que terminou bem.
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale clean-backup
+$ dale clean-backup --month=../keys
 
-error: clean-backup needs the param --month
-  Cause: month has no default
+tasks.dale:5:8  error: this path is outside backups/
+  Cause: backups/${month}.dump can delete only what is inside backups/
 ```
 
-Faltou informar `month`. Nada rodou.
+Esse mês sairia da pasta `backups`. A dale recusou antes da pergunta e não apagou nada.
 
 </Column>
 </Columns>

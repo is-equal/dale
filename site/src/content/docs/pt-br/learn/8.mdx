@@ -12,7 +12,7 @@ exercise:
       output: |-
         $ dale --check
 
-        File      ok, 3 tasks
+        File      ok, 4 tasks
         Machine   ok: docker, git, npm
       explain: "Tudo certo para rodar."
     - match: "dale check"
@@ -26,9 +26,10 @@ exercise:
       output: |-
         $ dale publish --dry-run
 
-          1  test
-          2  build env=staging
-          3  publish env=staging
+          1  lint
+          2  test
+          3  build env=staging
+          4  publish env=staging
 
         Nothing was run.
       explain: "Também não roda nada, mas responde outra pergunta: o que esta tarefa faria?"
@@ -61,57 +62,91 @@ import LineByLine from '~/components/LineByLine.astro'
 <LineByLine>
 
 ```dale
+task lint {
+  run npm run lint
+}
+
 task test {
   on exit {
     run docker compose down
   }
   run docker compose up --detach
+  check docker compose exec db pg_isready --host localhost {
+    timeout 1m
+    on error {
+      fail "The database did not start"
+    }
+  }
   run npm test
 }
 
 task build {
   param env: staging or production = staging
-  needs test
+  needs parallel {
+    lint
+    test
+  }
   run docker build --tag my-app:${env} .
 }
 
 task publish {
   param env: staging or production = staging
+  env REGISTRY_TOKEN: secret
   needs build env=${env}
-  confirm "Updates the live site"
+  if env is production {
+    confirm "Updates the live site"
+  }
   version = run git describe --tags
-  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
-  run docker push registry.example/my-app:${env}-${version}
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+  for tag in ["${env}", "${env}-${version}"] {
+    run docker tag my-app:${env} registry.example/my-app:${tag}
+    run docker push registry.example/my-app:${tag}
+  }
 }
 ```
 
-- **1** Define a tarefa `test`.
-- **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
-- **3** Chama `docker` para parar os programas e limpar.
-- **5** Chama `docker` para iniciar os programas.
-- **6** Chama `npm` para rodar os testes.
-- **9** Define a tarefa `build`.
-- **10** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
-- **11** Antes, roda a tarefa `test`.
-- **12** Chama `docker` para criar a imagem.
-- **15** Define a tarefa `publish`.
-- **16** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
-- **17** Antes, roda a tarefa `build`, com `env=${env}`.
-- **18** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
-- **19** Roda `git` para achar o nome da versão e guarda a saída em `version`.
-- **20** Chama `docker` para dar outro nome à imagem.
-- **21** Chama `docker` para enviar a imagem ao servidor de imagens.
+- **1** Define a tarefa `lint`.
+- **2** Chama `npm` para procurar erros comuns no código.
+- **5** Define a tarefa `test`.
+- **6** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
+- **7** Chama `docker` para parar os programas e limpar.
+- **9** Chama `docker` para iniciar os programas.
+- **10** Repete `docker` até o banco responder:
+- **11** Desiste depois de 1 minuto.
+- **12** Se o tempo acabar:
+- **13** Interrompe a tarefa com erro e mostra esta mensagem.
+- **16** Chama `npm` para rodar os testes.
+- **19** Define a tarefa `build`.
+- **20** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
+- **21** Antes desta tarefa, ao mesmo tempo:
+- **22** Roda a tarefa `lint`.
+- **23** Roda a tarefa `test`.
+- **25** Chama `docker` para criar a imagem.
+- **28** Define a tarefa `publish`.
+- **29** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
+- **30** Lê a variável de ambiente `REGISTRY_TOKEN`: um segredo. É obrigatória.
+- **31** Antes, roda a tarefa `build`, com `env=${env}`.
+- **32** Se `env` for `production`:
+- **33** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **35** Roda `git` para achar o nome da versão e guarda a saída em `version`.
+- **36** Chama `docker` para fazer login no servidor de imagens.
+- **37** Entrega a senha a ele, sem mostrá-la no comando.
+- **39** Para cada `tag` da lista:
+- **40** Chama `docker` para dar outro nome à imagem.
+- **41** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
 ## O que acontece
 
-O arquivo está pronto. `dale --check` procura erros no texto do arquivo e verifica se os programas que ele chama estão instalados. Para ver o que uma tarefa faria, sem rodar nada, ponha `--dry-run` depois do nome dela.
+O arquivo está pronto. `dale --check` procura erros no texto do arquivo e verifica se os programas que ele chama estão instalados.
 
 ```terminal
 $ dale --check
 
-File      ok, 3 tasks
+File      ok, 4 tasks
 Machine   1 problem
 
   error: docker is not installed
@@ -124,7 +159,22 @@ Falta o `docker`, e `Cause` diz quais tarefas precisam dele. A dale avisa, mas n
 
 A dale também verifica o arquivo antes de cada tarefa. Mas aí ela procura só os programas daquela tarefa e das tarefas de que ela precisa. Sem o `docker`, uma tarefa que só chama `npm` roda.
 
-Algumas faltas dão só um aviso, porque o seu computador pode não precisar delas: a de uma variável de ambiente e a de um programa que só aparece dentro de um `if`. O programa pode ser de [outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema). O mesmo vale para um programa com um [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), que diz o que fazer sem ele.
+Algumas faltas dão só um aviso, porque o seu computador pode não precisar delas: a de uma variável de ambiente, como `REGISTRY_TOKEN`, e a de um programa que só aparece dentro de um `if`. O programa pode ser de [outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema). O mesmo vale para um programa com um [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), que diz o que fazer sem ele.
+
+## Ver o plano de uma tarefa
+
+`--check` verifica o arquivo inteiro. Para ver o que uma tarefa faria, ponha `--dry-run` depois do nome dela. Ele mostra as tarefas, os valores e as perguntas, e não roda nada:
+
+```terminal
+$ dale publish --env=production --dry-run
+
+  1  lint
+  2  test
+  3  build env=production
+  4  publish env=production   asks "Updates the live site"
+
+Nothing was run.
+```
 
 <Exercise {...frontmatter.exercise} />
 
@@ -132,8 +182,12 @@ Algumas faltas dão só um aviso, porque o seu computador pode não precisar del
 
 Agora, escolha o que você quer fazer.
 
-- [Receitas por objetivo](/pt-br/recipes/)
-- [Todas as palavras](/pt-br/reference/)
-- [Bash e Make, linha por linha, em dale](/pt-br/from-bash-or-make/)
+- **Resolver um problema:** [receitas por objetivo](/pt-br/recipes/).
+- **Trazer um script ou um Makefile:** [Bash e Make, linha por linha, em dale](/pt-br/from-bash-or-make/).
+- **Ler e mudar arquivos:** [`file read`](/pt-br/reference/file-read/) e as páginas seguintes.
+- **Ler um campo de um JSON,** como a resposta de uma API: [`json … get`](/pt-br/reference/json-get/).
+- **Comparar versões e calcular a próxima:** [`version`](/pt-br/reference/version/).
+- **Usar os mesmos passos em várias tarefas:** [`function`](/pt-br/reference/function/).
+- **Consultar uma palavra:** [todas as palavras](/pt-br/reference/) e [o comando `dale`](/pt-br/reference/command/).
 
 Se o seu editor é o VS Code, este projeto tem uma extensão para ele, na pasta `editors/vscode`. Ela colore os arquivos `.dale`, completa as palavras e abre a definição de um nome.

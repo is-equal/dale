@@ -17,3 +17,17 @@ task check {
     fail "The changelog does not have v2"
   }
 }
+
+task next-build {
+  build: number = file "build.txt" read
+  next = build + 1
+  file "build.txt" write "${next}\n"
+}
+
+task check-sites {
+  content = file "sites.txt" read
+  sites = text content lines
+  for site in sites {
+    run curl --fail ${site}
+  }
+}

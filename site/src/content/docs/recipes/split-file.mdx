@@ -37,7 +37,15 @@ task check {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`needs parallel`](/reference/needs-parallel/), [`include`](/reference/include/).
 
-`check-api` and `check-web` are in the included files.
+`check-api` and `check-web` are in the included files. This is the whole `tasks/api.dale`:
+
+```dale fragment
+task check-api {
+  in "api" run go test ./...
+}
+```
+
+The folder `api` is in the main folder of the project, and not inside `tasks`. A name can exist in only one of the files. If two files have a task `check-api`, dale stops with an error.
 
 <Columns>
 <Column title="When it works">

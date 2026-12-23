@@ -38,6 +38,9 @@ task packages {
 
 </LineByLine>
 
+<Columns>
+<Column title="When it works">
+
 ```terminal
 $ dale packages
 
@@ -46,6 +49,21 @@ astro
 sharp
 packages   done
 ```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale packages
+
+tasks.dale:2:11  error: package.json has no "dependencies"
+  Cause: it has name, private, scripts
+```
+
+The path does not exist, and the task stopped there.
+
+</Column>
+</Columns>
 
 In this example: [`task`](/reference/task/), [`list … size`](/reference/list-size/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 
@@ -78,12 +96,39 @@ tasks.dale:1:39  error: "files" is a list, not an object
 
 Only an object has names. A list has positions.
 
+## The name and the value
+
+<LineByLine>
+
+```dale
+task scripts {
+  names = json file "package.json" keys "scripts"
+  for name in names {
+    command = json file "package.json" get "scripts.${name}"
+    print "${name}: ${command}"
+  }
+}
+```
+
+- **1** Defines the task `scripts`.
+- **2** Keeps the names of the scripts in `names`.
+- **3** For each `name` in `names`:
+- **4** Reads the value of this field.
+- **5** Shows the two on the screen.
+
+</LineByLine>
+
+In a path, `${name}` is always one name, also when it has a dot or a slash in it, such as `@astrojs/mdx`.
+
+In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`json … get`](/reference/json-get/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
 ## When not to use it
 
-To read one field that you know. Use [`json … get`](/reference/json-get/).
+To read one field that you know. Use [`json … get`](/reference/json-get/). To know whether a field exists, read it with [`else nil`](/reference/nil/).
 
 ## The Bash equivalent
 
 ```bash
 jq -r '.dependencies | keys_unsorted[]' package.json
+jq -r '.scripts | to_entries[] | "\(.key): \(.value)"' package.json
 ```

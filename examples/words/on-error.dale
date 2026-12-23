@@ -17,6 +17,38 @@ task deploy {
   }
 }
 
+function ship {
+  run ./build.sh
+  run ./upload.sh
+}
+
+task ship-site {
+  run ship {
+    on error {
+      fail "The new version is not live"
+    }
+  }
+}
+
+task show-version {
+  run git describe --tags {
+    on error {
+      version = "dev"
+    }
+    version = output
+  }
+  print "Version ${version}"
+}
+
+task types {
+  run npx tsc --noEmit {
+    on error {
+      file "types.log" write output
+      fail "The errors are in types.log"
+    }
+  }
+}
+
 task lint {
   run shellcheck deploy.sh {
     on error {

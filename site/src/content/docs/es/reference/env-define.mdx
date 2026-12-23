@@ -126,13 +126,23 @@ La variable también puede recibir la salida de un programa. Si el programa fall
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
+## Con un valor de la tarea
+
+```dale fragment
+param port: number = 3000
+env PORT = "${port}"
+run npm run dev
+```
+
+El valor va entre comillas, con [`${name}`](/es/reference/value/), incluso cuando es un número. Así, la persona elige con `--port=4000`, y el programa lee `PORT`.
+
 ## No confundas
 
 Sin dos puntos, `env` define una variable: `env PORT = "3000"`. Con dos puntos y un tipo, lee la variable de afuera, y el valor del final es solo el valor por defecto: `env PORT: text = "3000"`.
 
 ## Cuándo no usarla
 
-Para guardar un valor que solo usa este archivo. Basta con `=`. Para cambiar una variable que recibe el principio del archivo, mira [cambiarla en una sola tarea](/es/reference/env-input/#cambiarla-en-una-sola-tarea).
+Para guardar un valor que solo usa este archivo. Basta con `=`. Tampoco sirve para cambiar tu terminal: cuando la tarea termina, la variable desaparece. Para cambiar una variable que recibe el principio del archivo, mira [cambiarla en una sola tarea](/es/reference/env-input/#cambiarla-en-una-sola-tarea).
 
 ## Equivalente en Bash
 

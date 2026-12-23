@@ -18,6 +18,19 @@ task start {
   run compose -- up --detach
 }
 
+function migrate {
+  run npm run migrate
+  run npm run seed
+}
+
+task setup {
+  run migrate {
+    on error {
+      fail "The database is not ready"
+    }
+  }
+}
+
 function docker {
   tool = "docker"
   run ${tool} --context production ${args...}

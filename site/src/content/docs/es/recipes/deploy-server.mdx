@@ -37,7 +37,9 @@ task deploy {
 
 Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`confirm`](/es/reference/confirm/), [`=`](/es/reference/equals/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
-Si falla la copia o la descarga, no se reinicia nada. En un pipeline, responde la pregunta con `--confirm`.
+Si falla la copia o la descarga, no se reinicia nada. `up --detach` no espera a que la aplicación esté lista. Para saber si responde, termina la tarea con un [`check`](/es/reference/check/).
+
+En un pipeline, responde la pregunta con `--confirm`. Ahí, `ssh` ya debe tener el servidor en su archivo `known_hosts`, porque no hay nadie para aceptar un servidor nuevo.
 
 Cuidado con los valores que tienen espacios. ssh junta las palabras en un solo texto, y el servidor las vuelve a separar. dale no puede proteger lo que se ejecuta ahí.
 

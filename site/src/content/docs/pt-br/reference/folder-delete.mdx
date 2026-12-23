@@ -7,6 +7,7 @@ rules:
   - 'Fora do projeto, a dale pergunta sozinha, com o caminho inteiro. Sem uma pessoa, a chamada precisa de `--confirm`.'
   - 'A dale sempre recusa a raiz do disco, a pasta do projeto e a sua pasta pessoal.'
   - 'Se a pasta não existe, não é erro.'
+  - 'Se o caminho é um link, só o link some.'
 aliases: ["excluir pasta", "deletar pasta", "remover diretório", "rm -rf", "rm -r", "rmdir", "rimraf", "path traversal"]
 ---
 
@@ -162,11 +163,11 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-`file delete` apaga um arquivo só.
+[`file delete`](/pt-br/reference/file-delete/) apaga um arquivo só.
 
 ## Quando não usar
 
-Para um arquivo só. Use `file delete`.
+Para apagar só alguns arquivos de uma pasta. Ache os arquivos com `folder glob` e repita com `for`, como [neste exemplo](/pt-br/reference/folder-glob/#junto-com-outras-palavras).
 
 ## Equivalente em Bash
 

@@ -9,6 +9,8 @@ rules:
   - "The other task runs before all the steps of this one."
   - "If the other task fails, this one does not start."
   - "It is the only way for a task to call another task."
+  - "Two tasks cannot need each other, not even through another task. It is an error before anything runs."
+  - "A task has only one `needs`. For several tasks, use `needs parallel`."
 aliases: ["dependency", "depends on", "dependsOn", "prerequisite", "pretest", "prebuild", "run before", "task calls task"]
 ---
 
@@ -41,7 +43,7 @@ task build {
 
 dale runs `build` first. If `build` fails, `publish` does not even start.
 
-To run more tasks in order, make a chain: `publish` needs `build`, and `build` needs `test`. dale runs `test`, then `build`, then `publish`. For tasks that do not depend on each other, use `needs parallel`.
+To run more tasks in order, make a chain: `publish` needs `build`, and `build` needs `test`. dale runs `test`, then `build`, then `publish`. For tasks that do not depend on each other, use [`needs parallel`](/reference/needs-parallel/). To choose something in the other task, [pass it a value](/reference/needs-value/).
 
 <Columns>
 <Column title="When it works">
@@ -204,11 +206,24 @@ task test {
 
 </LineByLine>
 
+The question comes before `test` too, because nothing runs before the answer.
+
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`confirm`](/reference/confirm/).
 
 ## Easily confused with
 
-`needs` asks for a task, which runs before all the steps. `run` calls a program or a function at the line where you write it.
+`needs` asks for a task, which runs before all the steps. `run` calls a program or a function at the line where you write it. `run` does not call a task:
+
+```dale fragment
+task publish {
+  run build
+}
+```
+
+```terminal
+tasks.dale:2:7  error: build is a task, not a program
+  Cause: needs is what asks for another task
+```
 
 ## When not to use it
 
@@ -219,6 +234,15 @@ When the steps only run sometimes, inside an `if`. Put those steps in a `functio
 ```bash
 ./build.sh && ./publish.sh
 ```
+
+In make, the other task goes after the colon:
+
+```make
+publish: build
+	docker push registry.example/my-app:latest
+```
+
+There, `build` can also be a file, and make skips it if it is up to date. In dale it is always a task, and it always runs. To skip what did not change, see [this recipe](/recipes/build-changed/).
 
 ## Recipes that use it
 

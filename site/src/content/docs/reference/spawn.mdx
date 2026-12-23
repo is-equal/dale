@@ -11,7 +11,7 @@ forms:
       }
     }
 rules:
-  - "Each line of the block starts a program with `run`."
+  - "Each line of the block starts a program with `run` or `in … run`. No other step goes there."
   - "The task waits in the block until Ctrl-C."
   - "If one program ends, even without an error, the others stop and the task fails."
   - "`name` is optional. Without it, dale shows the name of the program."
@@ -45,7 +45,7 @@ task dev {
 
 Both start together, and the task stays in this block until Ctrl-C, which stops them all. If one goes down, the others stop and the task fails, even if that program ended without an error. Inside `spawn`, every program must keep running.
 
-At the bottom of the terminal, one line shows the elapsed time and Ctrl-C. A program that does not end within 5 seconds after Ctrl-C is [ended by dale](/reference/command/#stop-with-ctrl-c).
+At the bottom of the terminal, one line shows the elapsed time and how to stop, as in `2 running, Ctrl-C stops them`. A program that does not end within 5 seconds after Ctrl-C is [ended by dale](/reference/command/#stop-with-ctrl-c).
 
 <Columns>
 <Column title="When it works">
@@ -135,6 +135,37 @@ The name appears in front of what the program writes. It is optional: without `n
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
+## Clean up at the end
+
+<LineByLine>
+
+```dale
+task dev {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  spawn {
+    run ./api
+    run ./web
+  }
+}
+```
+
+- **1** Defines the task `dev`.
+- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
+- **3** Calls `docker` to stop the programs and clean up.
+- **5** Calls `docker` to start the programs.
+- **6** Starts them all together and waits here until Ctrl-C. If one goes down, stops the others and fails:
+- **7** Calls `api`.
+- **8** Calls `web`.
+
+</LineByLine>
+
+Put the cleanup in `on exit`, before the block. A step after the block never runs, because the task only leaves the block with Ctrl-C or with a failure.
+
+In this example: [`task`](/reference/task/), [`on exit`](/reference/on-exit/), [`run`](/reference/run/).
+
 ## Together with other words
 
 <LineByLine>
@@ -163,17 +194,21 @@ task database {
 
 </LineByLine>
 
-Here no program receives what you type, because several run at the same time.
+To wait until the database is ready, and not only started, put a [`check`](/reference/check/) before the block.
+
+Here no program receives what you type, because several run at the same time. If one of them needs the keyboard, run it alone, in another terminal.
 
 In this example: [`task`](/reference/task/), [`needs`](/reference/needs/), [`run`](/reference/run/), [`in … run`](/reference/in-run/).
 
 ## Easily confused with
 
-`needs parallel` is for tasks that end. `spawn` is for programs that do not end. In many languages, `spawn` starts the program and moves on. Here the task waits in the block.
+[`needs parallel`](/reference/needs-parallel/) is for tasks that end. `spawn` is for programs that do not end. In many languages, `spawn` starts the program and moves on. Here the task waits in the block.
 
 ## When not to use it
 
 For commands that end, like tests. Create a task for each one and list them in a `needs parallel`.
+
+It also does not keep a server running in production: dale does not start again a program that went down. Use Docker or the system for that.
 
 ## The Bash equivalent
 

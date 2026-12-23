@@ -8,7 +8,7 @@ forms:
 rules:
   - "It comes right before `run`, and after `in`."
   - "It does not go with `NAME =`, because the output already goes to the value."
-  - "If the program fails, all its output appears."
+  - "If the program fails, all its output appears, also when there is an `on error`."
   - "The program gets an empty input, so a hidden question never waits for an answer. With `stdin` in the block, it gets that text."
 aliases: ["/dev/null", "silent", "hide output", "mute", "--silent", "suppress output", "no output"]
 ---
@@ -131,6 +131,8 @@ run npm login
 
 With `quiet`, npm gets an empty input. It fails instead of waiting for an answer, and dale shows everything that it wrote.
 
+A question of dale is different. `quiet` does not hide it, as when a function [deletes something outside the project](/reference/folder-delete/#outside-the-project).
+
 ## Together with other words
 
 <LineByLine>
@@ -152,11 +154,13 @@ task build {
 
 </LineByLine>
 
+If docker fails, its output appears first, and then your message. The output appears even if you expect the failure and the task goes on.
+
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/).
 
 ## Easily confused with
 
-With `name =`, the output does not appear on the screen either, but a value keeps it.
+With [`name =`](/reference/run/#keep-the-output), the output does not appear on the screen either, but a value keeps it.
 
 ## When not to use it
 

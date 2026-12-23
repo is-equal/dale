@@ -4,10 +4,14 @@ description: "Takes only the piece that you need out of a text, with a pattern."
 example: "words/text-extract.dale"
 forms:
   - "NAME = text VALUE extract 'version = ([0-9.]+)'"
+  - "NAME: number = text VALUE extract 'code = ([0-9]+)'"
 rules:
   - 'The pattern goes in single quotes, with `( )` around the piece that you want.'
+  - 'If several places match, it takes the first one.'
+  - 'It gives a text. For another type, write it: `NAME: number =` or `NAME: version =`.'
   - 'Finding nothing is an error, and the task stops.'
   - 'It has no block, so it does not accept `on error`.'
+  - 'A pattern has one `( )`. To group something else, use `(?: )`.'
 aliases: ["sed", "awk", "cut", "grep -o", "regex", "match", "capture group", "parse"]
 ---
 
@@ -90,26 +94,43 @@ tasks.dale:1:28  error: the pattern has no ( )
 
 The parentheses say which piece you want.
 
+## Patterns in short
+
+These few signs are enough for most tasks. They work in `text extract`, `text find` and `text replace`.
+
+| Sign | What it matches |
+|---|---|
+| `[0-9]+` | One or more digits. |
+| `[a-z]+` | One or more lowercase letters, without accents. |
+| `[^"]+` | Everything up to the next `"`. |
+| `.*` | Everything up to the end of the line. |
+| `\.` | A dot. A `.` alone is any character. |
+| `^` and `$` | The start and the end of each line, not of the whole text. |
+
+A pattern cannot have a single quote inside. Write a `.` in its place.
+
 ## In everyday use
 
 <LineByLine>
 
 ```dale
-task node {
-  source = file "package.json" read
-  node = text source extract '"node": "([^"]+)"'
-  print "Node ${node}"
+task image {
+  answer = run go version
+  go = text answer extract 'go([0-9.]+)'
+  run docker build --build-arg GO_VERSION=${go} .
 }
 ```
 
-- **1** Defines the task `node`.
-- **2** Reads the file `"package.json"` and keeps the text in `source`.
-- **3** Takes from `source` the piece marked with ( ) and keeps it in `node`.
-- **4** Shows this text on the screen.
+- **1** Defines the task `image`.
+- **2** Asks `go` for its version and keeps the output in `answer`.
+- **3** Takes from `answer` the piece marked with ( ) and keeps it in `go`.
+- **4** Calls `docker` to build the image with the same version of Go.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`=`](/reference/equals/), [`file read`](/reference/file-read/).
+Go answers with a sentence, `go version go1.27.5 darwin/arm64`, and only `1.27.5` matters. To compare it with another version, write [`go: version =`](/reference/version/).
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
 
 ## Together with other words
 
@@ -118,7 +139,7 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`p
 ```dale
 task check {
   source = file "app.toml" read
-  name = text source extract 'name = "([a-z]+)"'
+  name = text source extract 'name = "([^"]+)"'
   if name is not "my-app" {
     fail "This is another app"
   }
@@ -137,11 +158,21 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`is, is no
 
 ## Easily confused with
 
-`contains` only answers yes or no. `extract` gives back the piece. If a separator marks the pieces, as the dots in `1.4.2`, use [`text split`](/reference/text-split/) and [`list … item`](/reference/list-item/). No pattern is needed.
+[`text contains`](/reference/contains/) only answers yes or no. [`text find`](/reference/text-find/) gives back every line that matches, whole. `extract` gives back one piece. If a separator marks the pieces, as the dots in `1.4.2`, use [`text split`](/reference/text-split/) and [`list … item`](/reference/list-item/). No pattern is needed.
 
 ## When not to use it
 
-When finding nothing is normal. Here, finding nothing stops the task.
+When finding nothing is normal, because here it stops the task. Ask first with [`text find`](/reference/text-find/):
+
+```dale fragment
+found = text source find 'code = [0-9]+'
+if found is not [] {
+  code = text source extract 'code = ([0-9]+)'
+  print "Code ${code}"
+}
+```
+
+For JSON, such as `package.json`, use [`json … get`](/reference/json-get/). It reads the field by its name.
 
 ## The Bash equivalent
 
@@ -149,6 +180,9 @@ When finding nothing is normal. Here, finding nothing stops the task.
 code="$(sed -n 's/code = \([0-9]*\)/\1/p' app.toml)"
 ```
 
+If nothing matches, `sed` gives an empty text, with no error.
+
 ## Recipes that use it
 
-- [Use the version from package.json](/recipes/package-version/)
+- [Publish a new version](/recipes/release/)
+- [Download a program for each system](/recipes/each-system/)

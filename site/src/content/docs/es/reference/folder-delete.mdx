@@ -7,6 +7,7 @@ rules:
   - 'Fuera del proyecto, dale pregunta por su cuenta, con la ruta entera. Sin una persona, la llamada necesita `--confirm`.'
   - 'dale siempre rechaza la raíz del disco, la carpeta del proyecto y tu carpeta personal.'
   - 'Si la carpeta no existe, no es un error.'
+  - 'Si la ruta es un enlace, solo se borra el enlace.'
 aliases: ["eliminar carpeta", "quitar directorio", "rm -rf", "rm -r", "rmdir", "rimraf", "rmtree", "path traversal"]
 ---
 
@@ -162,11 +163,11 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=
 
 ## No confundas
 
-`file delete` borra un solo archivo.
+[`file delete`](/es/reference/file-delete/) borra un solo archivo.
 
 ## Cuándo no usarla
 
-Para un solo archivo. Usa `file delete`.
+Para borrar solo algunos archivos de una carpeta. Encuéntralos con `folder glob` y repite con `for`, como en [este ejemplo](/es/reference/folder-glob/#junto-con-otras-palabras).
 
 ## Equivalente en Bash
 

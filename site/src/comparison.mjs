@@ -1,5 +1,3 @@
-import { versionOfWord } from './version-plan.mjs'
-
 // The facts of the comparison table, in the three languages. Each fact has the page that proves it.
 // When you change a fact, open its page again and change the date and the versions in each index.mdx.
 const bash = (page) => `https://www.gnu.org/software/bash/manual/html_node/${page}.html`
@@ -7,8 +5,6 @@ const make = (page) => `https://www.gnu.org/software/make/manual/html_node/${pag
 const just = (page) => `https://just.systems/man/en/${page}.html`
 const task = (page) => `https://taskfile.dev/docs/${page}`
 const zx = (page) => `https://google.github.io/zx/${page}`
-
-const checkVersion = versionOfWord('reference/check').id
 
 const same = (text) => ({ root: text, 'pt-br': text, es: text })
 const cell = (answer, href, root, pt, es) => ({ answer, href, text: { root, 'pt-br': pt, es } })
@@ -46,7 +42,7 @@ export const rows = [
     cell('partly', just('functions'), '`if` and functions for text and files. Loops are shell.', '`if` e funções para texto e arquivos. Os laços são shell.', '`if` y funciones para texto y archivos. Los bucles son shell.'),
     cell('partly', task('guide/conditional-execution#conditional-execution-with-if'), '`for` and text functions. An `if` holds a shell command.', '`for` e funções de texto. O `if` leva um comando de shell.', '`for` y funciones de texto. El `if` lleva un comando de shell.'),
     cell('yes', zx('shell#shell'), 'It is JavaScript, with functions for files and commands.', 'É JavaScript, com funções para arquivos e comandos.', 'Es JavaScript, con funciones para archivos y comandos.'),
-    cell('yes', '/reference/', '`if`, `for`, `file`, `folder` and `text`.', '`if`, `for`, `file`, `folder` e `text`.', '`if`, `for`, `file`, `folder` y `text`.'),
+    cell('yes', '/reference/', '`if`, `for`, `file`, `folder`, `text`, `json` and `version`.', '`if`, `for`, `file`, `folder`, `text`, `json` e `version`.', '`if`, `for`, `file`, `folder`, `text`, `json` y `version`.'),
   ]),
   row('params', 'Typed parameters and fixed choices', 'Parâmetros com tipo e opções fixas', 'Parámetros con tipo y opciones fijas', [
     cell('no', bash('Bourne-Shell-Builtins'), '`getopts` reads the options. You check the values, with a `case`.', '`getopts` lê as opções. Você verifica os valores, com um `case`.', '`getopts` lee las opciones. Tú revisas los valores, con un `case`.'),
@@ -81,9 +77,9 @@ export const rows = [
     cell(
       'yes',
       '/reference/check/',
-      `\`check\` repeats a command, with a time limit. Planned for version ${checkVersion}.`,
-      `\`check\` repete um comando, com tempo limite. Planejado para a versão ${checkVersion}.`,
-      `\`check\` repite un comando, con un tiempo límite. Planeado para la versión ${checkVersion}.`,
+      `\`check\` repeats a command, with a time limit.`,
+      `\`check\` repete um comando, com tempo limite.`,
+      `\`check\` repite un comando, con un tiempo límite.`,
     ),
   ]),
   row('cache', 'Skips what did not change', 'Pula o que não mudou', 'Omite lo que no cambió', [
@@ -100,7 +96,7 @@ export const rows = [
     cell('yes', just('prerequisites'), 'With the `sh` of Git for Windows, or another shell that you set.', 'Com o `sh` do Git for Windows, ou outro shell que você define.', 'Con el `sh` de Git for Windows, u otro shell que definas.'),
     cell('yes', task('faq#are-shell-core-utilities-available-on-windows'), 'It brings the most common Unix commands.', 'Traz os comandos mais comuns do Unix.', 'Trae los comandos más comunes de Unix.'),
     cell('yes', zx('setup#bash'), 'It needs Bash, or you switch to PowerShell.', 'Precisa do Bash, ou você troca para o PowerShell.', 'Necesita Bash, o cambias a PowerShell.'),
-    cell('yes', '/reference/system/', 'Without Bash. Planned for version 0.2, after macOS and Linux.', 'Sem o Bash. Planejado para a versão 0.2, depois do macOS e do Linux.', 'Sin Bash. Planeado para la versión 0.2, después de macOS y Linux.'),
+    cell('yes', '/reference/system/', 'Without Bash.', 'Sem o Bash.', 'Sin Bash.'),
   ]),
   row('language', 'A step can be written in Python, JavaScript or another language, in the same file', 'Um passo pode ser escrito em Python, JavaScript ou outra linguagem, no mesmo arquivo', 'Un paso se puede escribir en Python, JavaScript u otro lenguaje, en el mismo archivo', [
     cell('partly', bash('Redirections'), 'As text that you pass to the program, with `<<`.', 'Como texto que você passa ao programa, com `<<`.', 'Como texto que pasas al programa, con `<<`.'),

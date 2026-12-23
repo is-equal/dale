@@ -9,6 +9,8 @@ rules:
   - "Use it only in a `function`. In a task, it is an error."
   - "It can be inside an `if`, the block of a command or an `on error`. The function ends there."
   - "If a function returns a value, every path in it ends in `return` or `fail`."
+  - "Every `return` of a function gives back the same type."
+  - "`return` alone leaves early a function that gives no value back."
 aliases: ["function result", "return value", "early return", "stdout"]
 ---
 
@@ -128,6 +130,45 @@ task show {
 
 In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`print`](/reference/print/), [`=`](/reference/equals/), [`file read`](/reference/file-read/).
 
+## Answer yes or no
+
+<LineByLine>
+
+```dale
+function is-main {
+  branch = run git branch --show-current
+  if branch is "main" {
+    return yes
+  }
+  return no
+}
+
+task deploy {
+  ready = run is-main
+  if not ready {
+    fail "Go to the branch main first"
+  }
+  run ./deploy.sh
+}
+```
+
+- **1** Defines the function `is-main`, which only other tasks use.
+- **2** Runs `git` to find the current branch and keeps the output in `branch`.
+- **3** If `branch` is `"main"`:
+- **4** Gives `yes` back to the caller.
+- **6** Gives `no` back to the caller.
+- **9** Defines the task `deploy`.
+- **10** Calls `is-main` and keeps the result in `ready`.
+- **11** If `ready` is `no`:
+- **12** Stops the task with an error and shows this message.
+- **14** Calls `deploy.sh`.
+
+</LineByLine>
+
+A `run` does not go inside an `if`, so the answer gets a name first.
+
+In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`run`](/reference/run/), [`=`](/reference/equals/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`not`](/reference/not/), [`fail`](/reference/fail/).
+
 ## In the block of a command
 
 <LineByLine>
@@ -200,6 +241,8 @@ In this example: [`task`](/reference/task/), [`function`](/reference/function/),
 ## Easily confused with
 
 `print` shows a value on the screen. `return` passes the value to another part of the file.
+
+[`fail`](/reference/fail/) also ends a function, but with an error. In Bash, `return 1` says that the function failed. In dale, `return 1` gives back the number 1.
 
 ## When not to use it
 

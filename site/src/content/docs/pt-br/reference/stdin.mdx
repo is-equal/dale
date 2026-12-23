@@ -3,10 +3,10 @@ title: "stdin"
 description: "Entrega um texto à entrada de um programa, como um token que não pode aparecer no comando."
 rules:
   - 'É a primeira linha do bloco de um `run`, antes do `on error`, e só uma vez.'
-  - 'Aceita texto, número, versão ou JSON, e não põe nada no fim. Uma lista vai com um item por linha.'
+  - 'Aceita texto, número, versão ou JSON, e não põe nada no fim. Uma lista vai com um item por linha. `nil` é erro.'
   - 'Um `secret` não aparece no comando, no plano nem num erro.'
   - 'Vale também num `check`, antes do `interval`. Cada tentativa recebe o texto desde o começo.'
-  - 'Não vale em `spawn` nem no `run` de uma função.'
+  - 'Não vale em `spawn`, no `run` de uma função nem em `NAME = run`, que não tem bloco.'
 aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "entrada padrão", "input", "echo | ", "docker login"]
 ---
 
@@ -36,6 +36,31 @@ task login {
 
 A dale envia o texto e fecha a entrada. O programa lê até o fim e segue. O teclado fica com a dale.
 
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale login
+
+Login Succeeded
+login   done   1.1s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale login
+
+Error response from daemon: unauthorized
+tasks.dale:3:3  error: docker failed with exit code 1
+```
+
+A primeira linha é do docker, que recusou o token.
+
+</Column>
+</Columns>
+
 Com `--password ${REGISTRY_TOKEN}`, outros programas do computador conseguem ver o token enquanto o docker roda. Com `stdin`, não.
 
 ## Para quais programas serve
@@ -50,7 +75,9 @@ Um programa que lê tudo da entrada, quase sempre com uma opção própria:
 | `curl` | `--data @-` ou `--json @-` |
 | `psql` | nada, ele sempre lê |
 
-Ele não responde perguntas. Para um programa que faz várias, como `npm init`, use um `run` comum e responda no teclado, ou use a opção do programa que pula as perguntas, como `--yes`.
+Ele não responde perguntas. Para um programa que faz várias, como `npm init`, use um `run` comum e responda no teclado, ou use a opção do programa que pula as perguntas, como `--yes`. O `sudo` e o `ssh` pedem a senha direto no terminal, então o `stdin` não responde a eles.
+
+Se o programa precisa de uma quebra de linha no fim, escreva-a no texto: `stdin "${name}\n"`.
 
 ## O erro mais comum
 
@@ -110,7 +137,7 @@ task apply {
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`on error`](/pt-br/reference/on-error/), [`fail`](/pt-br/reference/fail/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`on error`](/pt-br/reference/on-error/), [`fail`](/pt-br/reference/fail/).
 
 ## Um arquivo
 
@@ -130,7 +157,21 @@ task restore {
 
 </LineByLine>
 
-A dale envia o arquivo como ele é, mesmo que seja grande.
+A dale envia o arquivo como ele é, mesmo que seja grande. Se o arquivo não existe, a tarefa para com um erro. Quando o caminho é conhecido desde o começo, a dale procura o arquivo antes do primeiro passo e antes da pergunta de um [`confirm`](/pt-br/reference/confirm/).
+
+## Guardar a resposta
+
+```dale fragment
+run curl --fail --json @- https://api.example.com/pulls {
+  stdin body
+  on error {
+    fail "The API refused the pull request"
+  }
+  print output
+}
+```
+
+`stdin` e [`output`](/pt-br/reference/output/) ficam no mesmo bloco: o primeiro é o que o curl lê, e o outro é o que ele responde. Para montar um `body` como este, veja [`json { }`](/pt-br/reference/json-new/).
 
 ## Não confunda
 
@@ -146,3 +187,8 @@ Se o programa lê o token de uma variável de ambiente, como o `gh` faz com `GH_
 printf %s "$REGISTRY_TOKEN" |
   docker login --username ci --password-stdin registry.example
 ```
+
+## Receitas que usam esta palavra
+
+- [Fazer login e enviar uma imagem](/pt-br/recipes/push-image/)
+- [Fazer e restaurar o backup de um banco](/pt-br/recipes/back-up-database/)

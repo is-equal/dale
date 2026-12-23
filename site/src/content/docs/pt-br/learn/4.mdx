@@ -16,7 +16,7 @@ exercise:
   answers:
     - match: "needs build env=\\$\\{env\\}"
       right: true
-      output: "File      ok, 3 tasks"
+      output: "File      ok, 4 tasks"
       explain: "`build` recebe o mesmo valor que a pessoa escolheu."
     - match: "needs biuld.*"
       output: |-
@@ -27,7 +27,7 @@ exercise:
           did you mean: build
       explain: "Duas letras trocadas. A dale mostra o nome mais parecido que existe no arquivo."
     - match: "needs build"
-      output: "File      ok, 3 tasks"
+      output: "File      ok, 4 tasks"
       explain: "É válido, mas `build` usaria sempre `staging`, que é o valor padrão dela. Falta passar o valor."
     - match: "needs build env=env"
       output: |-
@@ -45,7 +45,7 @@ exercise:
           Cause: dale does not read shell variables
       explain: "É assim no Bash. Aqui, o nome vai entre chaves: `${env}`."
     - match: 'needs build env=(staging|production)'
-      output: "File      ok, 3 tasks"
+      output: "File      ok, 4 tasks"
       explain: "É válido, mas `build` usaria sempre este lugar, qualquer que fosse a escolha da pessoa."
     - match: 'needs build --env.*'
       explain: "Os dois traços são do terminal. No arquivo, o nome do parâmetro vai sozinho."
@@ -65,18 +65,26 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={4} />
 
 - **Dependência:** uma tarefa que precisa terminar antes de outra.
+- **Lint:** procurar erros comuns no código, sem rodar o código. Aqui, quem faz isso é o script `lint` do npm.
 - **Publicar:** enviar a imagem do projeto para o servidor de onde ela será baixada. `docker tag` dá à imagem um nome com o endereço desse servidor, e `docker push` faz o envio.
 
-<LineByLine new="7, 11-16">
+<LineByLine new="1-4, 11-14, 17-23">
 
 ```dale
+task lint {
+  run npm run lint
+}
+
 task test {
   run npm test
 }
 
 task build {
   param env: staging or production = staging
-  needs test
+  needs parallel {
+    lint
+    test
+  }
   run docker build --tag my-app:${env} .
 }
 
@@ -88,34 +96,41 @@ task publish {
 }
 ```
 
-- **1** Define a tarefa `test`.
-- **2** Chama `npm` para rodar os testes.
-- **5** Define a tarefa `build`.
-- **6** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
-- **7** Antes, roda a tarefa `test`.
-- **8** Chama `docker` para criar a imagem.
-- **11** Define a tarefa `publish`.
-- **12** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
-- **13** Antes, roda a tarefa `build`, com `env=${env}`.
-- **14** Chama `docker` para dar outro nome à imagem.
-- **15** Chama `docker` para enviar a imagem ao servidor de imagens.
+- **1** Define a tarefa `lint`.
+- **2** Chama `npm` para procurar erros comuns no código.
+- **5** Define a tarefa `test`.
+- **6** Chama `npm` para rodar os testes.
+- **9** Define a tarefa `build`.
+- **10** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
+- **11** Antes desta tarefa, ao mesmo tempo:
+- **12** Roda a tarefa `lint`.
+- **13** Roda a tarefa `test`.
+- **15** Chama `docker` para criar a imagem.
+- **18** Define a tarefa `publish`.
+- **19** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
+- **20** Antes, roda a tarefa `build`, com `env=${env}`.
+- **21** Chama `docker` para dar outro nome à imagem.
+- **22** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
 ## O que acontece
 
-`needs` quer dizer "precisa de". `publish` precisa de `build`, e `build` precisa de `test`. A parte `env=${env}` entrega a `build` o mesmo valor que você escolheu.
+`needs` quer dizer "precisa de". Aqui, `publish` precisa de `build`. A parte `env=${env}` entrega a `build` o mesmo valor que você escolheu.
+
+Já `build` precisa de duas tarefas. Escreva as duas nas chaves de `needs parallel`, uma por linha, sem vírgulas. Elas rodam ao mesmo tempo, e `build` só começa quando as duas terminam bem.
 
 ```terminal
 $ dale publish
 
+lint                  done   0.9s
 test                  done   2.1s
 build env=staging     done   8.0s
 publish env=staging   done   3.4s
 ```
 
-Você pede só `publish`, e a dale define a ordem.
+Você pede só `publish`, e a dale define a ordem. Se `test` falha, a dale não cria nem publica a imagem.
 
 <Exercise {...frontmatter.exercise} />
 
-Palavras novas: [`needs`](/pt-br/reference/needs/), [`needs … param=value`](/pt-br/reference/needs-value/).
+Palavras novas: [`needs`](/pt-br/reference/needs/), [`needs … param=value`](/pt-br/reference/needs-value/), [`needs parallel`](/pt-br/reference/needs-parallel/).

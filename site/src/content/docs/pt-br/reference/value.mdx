@@ -6,6 +6,7 @@ rules:
   - "O programa recebe o valor como um argumento só, mesmo com espaços."
   - "Para uma lista, use `${list...}`. `${list}` é um erro."
   - "No `if`, no `for` e depois de `=`, escreva só o nome."
+  - "Entre aspas simples, nada é trocado: `'${name}'` fica como está."
 aliases: ["variável", "interpolação", "juntar textos", "concatenar", "unir textos", "concat", "template string", "interpolation", "f-string"]
 ---
 
@@ -150,6 +151,17 @@ task image {
 Para juntar textos, escreva todos dentro das mesmas aspas. Não existe `concat`, e o `+` é só para [contas](/pt-br/reference/math/). Para juntar os itens de uma lista, use [`list … join`](/pt-br/reference/list-join/).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/).
+
+## O que cada tipo dá
+
+| Tipo | O que `${name}` dá |
+|---|---|
+| Texto, número ou escolha | O valor. |
+| [`version`](/pt-br/reference/version/) | A versão como foi escrita, com ou sem `v`. |
+| [`yes or no`](/pt-br/reference/yes-no/#ligar-uma-opção-de-um-programa) | A palavra `yes` ou `no`. |
+| [`secret`](/pt-br/reference/secret/) | O valor real para o programa, e só o nome nas mensagens da dale. |
+| Uma lista | Um erro. Use [`${list...}`](/pt-br/reference/list-value/) num comando, ou [`list … join`](/pt-br/reference/list-join/) para ter um texto só. |
+| Um valor que pode ser [`nil`](/pt-br/reference/nil/) | Um erro antes de rodar qualquer coisa. Pergunte antes com `is nil`. |
 
 ## Não confunda
 

@@ -120,9 +120,32 @@ task empty {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`folder delete`](/pt-br/reference/folder-delete/).
 
+## Uma pasta dentro da outra
+
+<LineByLine>
+
+```dale
+task start-app {
+  param name: text
+  folder "apps/${name}/src" create
+  file "apps/${name}/README.md" write "# ${name}\n"
+}
+```
+
+- **1** Define a tarefa `start-app`.
+- **2** Parâmetro `name`: um texto. É obrigatório.
+- **3** Cria `apps`, a pasta do app e `src`, se alguma delas faltar.
+- **4** Grava um arquivo na pasta do app.
+
+</LineByLine>
+
+Uma linha basta para o caminho inteiro.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`file write`](/pt-br/reference/file-write/), [`${name}`](/pt-br/reference/value/).
+
 ## Não confunda
 
-`file write` cria um arquivo, não uma pasta.
+[`file write`](/pt-br/reference/file-write/) cria um arquivo, não uma pasta.
 
 ## Quando não usar
 

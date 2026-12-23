@@ -15,3 +15,9 @@ task commit-file {
   folder "dist" create
   file "dist/commit.txt" write "${id}\n"
 }
+
+task app-list {
+  apps = folder "apps" list
+  lines = list apps join "\n"
+  file "apps.txt" write "${lines}\n"
+}

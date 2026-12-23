@@ -6,6 +6,7 @@ rules:
   - 'La ruta nueva es completa, con el nombre del archivo.'
   - 'La carpeta de destino tiene que existir.'
   - 'Si el original no existe, la tarea se detiene.'
+  - 'Si el archivo está fuera del proyecto, dale pregunta antes, porque sale de ahí.'
 aliases: ["renombrar archivo", "cambiar nombre", "mv", "rename", "ren", "os.rename", "shutil.move"]
 ---
 
@@ -50,7 +51,7 @@ $ dale rotate
 tasks.dale:3:3  error: app.log does not exist
 ```
 
-Lo que se iba a copiar o mover no existe. Nada cambió.
+El archivo que se iba a mover no existe. Nada cambió.
 
 </Column>
 </Columns>
@@ -128,13 +129,26 @@ Para reemplazar un archivo, borra antes el anterior. Si `report.sh` falla, la ta
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`file delete`](/es/reference/file-delete/).
 
+## Si ya hay algo en la ruta nueva
+
+La tarea `package` de arriba, llamada dos veces con la misma versión:
+
+```terminal
+$ dale package --version=1.4.0
+
+tasks.dale:4:3  error: dist/app-1.4.0.zip already exists
+  Cause: move never replaces a file
+```
+
+No se perdió nada: `dist/app.zip` sigue donde estaba, y el paquete anterior no cambió. Elige otro nombre o borra antes el archivo anterior.
+
 ## No confundas
 
-`file copy` deja el original en su lugar.
+[`file copy`](/es/reference/file-copy/) deja el original en su lugar.
 
 ## Cuándo no usarla
 
-Para varios archivos a la vez. Usa la carpeta entera, o encuentra los archivos con `folder glob` y repite con `for`.
+Para una carpeta entera. Usa [`folder move`](/es/reference/folder-move/). Para varios archivos, repite con `for`, como en [este ejemplo de `file copy`](/es/reference/file-copy/#varios-archivos), con `move to` en lugar de `copy to`.
 
 ## Equivalente en Bash
 

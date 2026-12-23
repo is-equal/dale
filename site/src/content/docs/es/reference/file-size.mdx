@@ -136,13 +136,85 @@ task report {
 
 En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/).
 
+## Un límite de tamaño
+
+<LineByLine>
+
+```dale
+task check-size {
+  size = file "dist/app.js" size
+  if size > 500000 {
+    fail "dist/app.js has ${size} bytes, and the limit is 500000"
+  }
+}
+```
+
+- **1** Define la tarea `check-size`.
+- **2** Guarda en `size` el tamaño del archivo `"dist/app.js"`, en bytes.
+- **3** Si `size` es mayor que 500000:
+- **4** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`>`](/es/reference/compare/), [`fail`](/es/reference/fail/), [`${name}`](/es/reference/value/).
+
+## Falta o está vacío
+
+Son dos preguntas, porque `size` detiene la tarea cuando el archivo falta. Si preguntas esto en varios lugares, crea una función:
+
+<LineByLine>
+
+```dale
+function has-content {
+  param path: text
+  found = file path exists
+  if not found {
+    return no
+  }
+  size = file path size
+  if size is 0 {
+    return no
+  }
+  return yes
+}
+
+task send-notes {
+  ready = run has-content path=notes.txt
+  if not ready {
+    fail "Write the notes first"
+  }
+  run ./send.sh notes.txt
+}
+```
+
+- **1** Define la función `has-content`.
+- **2** Parámetro `path`: un texto. Es obligatorio.
+- **3** Guarda en `found` si el archivo existe.
+- **4** Si no existe:
+- **5** La respuesta es no, y la función termina aquí.
+- **7** El archivo existe, así que ya se puede preguntar el tamaño.
+- **8** Si está vacío:
+- **9** La respuesta es no.
+- **11** En cualquier otro caso, la respuesta es sí.
+- **14** Define la tarea `send-notes`.
+- **15** Llama a la función y guarda la respuesta en `ready`.
+- **16** Si la respuesta es no:
+- **17** Detiene la tarea con error y muestra este mensaje.
+- **19** Llama a `send.sh`.
+
+</LineByLine>
+
+En este ejemplo: [`function`](/es/reference/function/), [`return`](/es/reference/return/), [`file exists`](/es/reference/file-exists/), [`param`](/es/reference/param/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`run`](/es/reference/run/), [`fail`](/es/reference/fail/).
+
 ## No confundas
 
-`file exists` dice si el archivo existe, aunque esté vacío. Si el archivo puede faltar, pregunta eso primero.
+[`file exists`](/es/reference/file-exists/) dice si el archivo existe, aunque esté vacío. Si el archivo puede faltar, pregunta eso primero.
 
 ## Cuándo no usarla
 
-Cuando basta con que el archivo exista. Usa `file exists`.
+- Cuando basta con que el archivo exista. Usa `file exists`.
+- Para saber si dos archivos son iguales. Usa [`file sha256`](/es/reference/file-sha256/).
+- Para el tamaño de una carpeta. `size` solo acepta un archivo.
 
 ## Equivalente en Bash
 

@@ -13,3 +13,24 @@ task download {
     run curl --fail --location --remote-name ${url}
   }
 }
+
+task failed-pods {
+  data = run kubectl get pods --output json
+  pods = json data get "items[]" where "status.phase" is "Failed"
+  for pod in pods {
+    name = json pod get "metadata.name"
+    reason = json pod get "status.reason" else "no reason"
+    print "${name}: ${reason}"
+  }
+}
+
+task linux-files {
+  release = run gh release view --json assets
+  names = json release get "assets[].name"
+  for name in names {
+    for_linux = text name contains "linux"
+    if for_linux {
+      print name
+    }
+  }
+}

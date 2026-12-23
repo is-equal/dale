@@ -49,6 +49,29 @@ task deploy {
 | `>` | Is it larger? |
 | `>=` | Is it larger, or the same? |
 
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale deploy --copies=3
+
+deploy copies=3   done   5.2s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale deploy --copies=12
+
+tasks.dale:4:5  error: Use at most 10 copies
+```
+
+The task stopped on purpose, before `deploy.sh`.
+
+</Column>
+</Columns>
+
 ## The most common mistake
 
 <Columns>
@@ -102,9 +125,27 @@ task check-node {
 
 A part that is missing counts as 0, so `22` and `22.0.0` are the same. `3.10` is larger than `3.9`.
 
-A test version comes before the final one: `25.0.0-rc.1` is smaller than `25`, so it passes in `node < 25`. To ask for "any 24", `node is 24.x` is safer.
+A test version comes before the final one: `25.0.0-rc.1` is smaller than `25`, so it passes in `node < 25`. To ask for "any 24", [`node is 24.x`](#any-version-that-starts-with-22) is safer.
 
 In this example: [`task`](/reference/task/), [`version`](/reference/version/), [`run`](/reference/run/), [`and, or`](/reference/and-or/), [`fail`](/reference/fail/), [`${name}`](/reference/value/).
+
+## Any version that starts with 22
+
+```dale fragment
+if node is not 22.x {
+  fail "This project needs Node 22, and you have ${node}"
+}
+```
+
+`22.x` stands for `22.0.0`, `22.11.1` and every other version that starts with 22. `22.4.x` works too. With `<` or `>`, the `x` is an error, because it is not clear where it ends:
+
+```terminal
+tasks.dale:1:12  error: 10.x works only with is
+
+  if node <= 10.x {
+             ^^^^
+  did you mean: < 11
+```
 
 ## Easily confused with
 

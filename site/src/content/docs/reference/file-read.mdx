@@ -10,6 +10,7 @@ rules:
   - 'It drops one line break from the end of the file. To write the text back, put `\n` at the end.'
   - 'It changes nothing else: the lines of a file saved on Windows still end with `\r\n`.'
   - 'The path starts from the project folder.'
+  - 'A file that is not text in UTF-8 is an error.'
 aliases: ["cat", "readFile", "readFileSync", "open file", "load file", "file content", "$(<file)"]
 ---
 
@@ -132,13 +133,61 @@ task check {
 
 In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`not`](/reference/not/), [`text contains`](/reference/contains/), [`=`](/reference/equals/), [`fail`](/reference/fail/).
 
+## A number in a file
+
+<LineByLine>
+
+```dale
+task next-build {
+  build: number = file "build.txt" read
+  next = build + 1
+  file "build.txt" write "${next}\n"
+}
+```
+
+- **1** Defines the task `next-build`.
+- **2** Reads the file `"build.txt"` as a number and keeps it in `build`.
+- **3** `next` is `build` plus 1.
+- **4** Writes the new number to the same file.
+
+</LineByLine>
+
+What comes from a file is text, even `41`. With `: number`, dale turns it into a number, and stops the task if it is not one. The `\n` in line 4 puts back the line break that `read` dropped.
+
+In this example: [`task`](/reference/task/), [`name: number =`](/reference/number-value/), [calculations](/reference/math/), [`file write`](/reference/file-write/), [`${name}`](/reference/value/).
+
+## One line at a time
+
+<LineByLine>
+
+```dale
+task check-sites {
+  content = file "sites.txt" read
+  sites = text content lines
+  for site in sites {
+    run curl --fail ${site}
+  }
+}
+```
+
+- **1** Defines the task `check-sites`.
+- **2** Reads the file `"sites.txt"` and keeps the text in `content`.
+- **3** Turns the text into a list, with one item for each line.
+- **4** For each `site` in `sites`:
+- **5** Calls `curl` with that address.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`text lines`](/reference/text-lines/), [`for … in`](/reference/for/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
 ## Easily confused with
 
 `version = run ...` keeps the output of a program. `file read` reads a file.
 
 ## When not to use it
 
-For a file that has a password in it. The text could appear on the screen.
+- For one field of a JSON file. [`json … get`](/reference/json-get/) reads it directly.
+- For a file that has a password in it. The text could appear on the screen. Receive the password as a [`secret`](/reference/secret/).
 
 ## The Bash equivalent
 

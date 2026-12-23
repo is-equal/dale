@@ -7,6 +7,7 @@ rules:
   - 'Quita un salto de línea del final del archivo. Para escribir el texto de vuelta, pon `\n` al final.'
   - 'No cambia nada más: las líneas de un archivo guardado en Windows siguen terminando con `\r\n`.'
   - 'La ruta parte de la carpeta del proyecto.'
+  - 'Un archivo que no es texto en UTF-8 es un error.'
 aliases: ["abrir archivo", "cargar archivo", "leer archivo", "cat", "readFile", "readFileSync", "$(<file)"]
 ---
 
@@ -129,13 +130,61 @@ task check {
 
 En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`text contains`](/es/reference/contains/), [`=`](/es/reference/equals/), [`fail`](/es/reference/fail/).
 
+## Un número en un archivo
+
+<LineByLine>
+
+```dale
+task next-build {
+  build: number = file "build.txt" read
+  next = build + 1
+  file "build.txt" write "${next}\n"
+}
+```
+
+- **1** Define la tarea `next-build`.
+- **2** Lee el archivo `"build.txt"` como un número y lo guarda en `build`.
+- **3** `next` es `build` más 1.
+- **4** Escribe el número nuevo en el mismo archivo.
+
+</LineByLine>
+
+Lo que viene de un archivo es texto, incluso `41`. Con `: number`, dale lo convierte en un número, y detiene la tarea si no lo es. El `\n` de la línea 4 devuelve el salto de línea que quitó `read`.
+
+En este ejemplo: [`task`](/es/reference/task/), [`name: number =`](/es/reference/number-value/), [cuentas](/es/reference/math/), [`file write`](/es/reference/file-write/), [`${name}`](/es/reference/value/).
+
+## Una línea a la vez
+
+<LineByLine>
+
+```dale
+task check-sites {
+  content = file "sites.txt" read
+  sites = text content lines
+  for site in sites {
+    run curl --fail ${site}
+  }
+}
+```
+
+- **1** Define la tarea `check-sites`.
+- **2** Lee el archivo `"sites.txt"` y guarda el texto en `content`.
+- **3** Convierte el texto en una lista, con un elemento por cada línea.
+- **4** Para cada `site` de `sites`:
+- **5** Llama a `curl` con esa dirección.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`text lines`](/es/reference/text-lines/), [`for … in`](/es/reference/for/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
+
 ## No confundas
 
 `version = run ...` guarda lo que escribió un programa. `file read` lee un archivo.
 
 ## Cuándo no usarla
 
-Para un archivo con contraseña. El texto podría aparecer en la pantalla.
+- Para un campo de un archivo JSON. [`json … get`](/es/reference/json-get/) lo lee directamente.
+- Para un archivo que contiene una contraseña. El texto podría aparecer en la pantalla. Recibe la contraseña como un [`secret`](/es/reference/secret/).
 
 ## Equivalente en Bash
 

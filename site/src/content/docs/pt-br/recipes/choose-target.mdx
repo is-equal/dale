@@ -30,7 +30,7 @@ task publish {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`param … = value`](/pt-br/reference/default/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
-Quem não escolhe nada publica em `staging`, que é o site de testes. Um nome errado, como `stagin`, é recusado antes de rodar. Para perguntar a uma pessoa antes de `production`, veja [como pedir confirmação só ali](/pt-br/reference/confirm/#pedir-confirmação-só-em-production).
+Quem não escolhe nada publica em `staging`, que é o site de testes. Para perguntar a uma pessoa antes de `production`, veja [como pedir confirmação só ali](/pt-br/reference/confirm/#pedir-confirmação-só-em-production).
 
 <Columns>
 <Column title="Quando dá certo">
@@ -47,16 +47,13 @@ publish env=staging   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale publish
+$ dale publish --env=stagin
 
-tasks.dale:4:3  error: docker failed with exit code 1
-
-    run docker tag my-app registry.example/my-app:${env}
-    ^^^^^^^^^^
-  Cause: env is staging
+error: "stagin" is not a value of param --env
+  Cause: env accepts staging, production
 ```
 
-O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
+O nome está errado, e a mensagem mostra os certos. Nada rodou.
 
 </Column>
 </Columns>

@@ -128,13 +128,31 @@ task open {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`if`](/reference/if/), [`is, is not`](/reference/is/).
 
+## A wrong option in the file
+
+dale also knows the options inside the task. If an `if` asks for one that does not exist, it is an error before anything runs:
+
+```dale fragment
+param env: staging or production
+if env is prod {
+  print "This is the live site"
+}
+```
+
+```terminal
+tasks.dale:2:11  error: "prod" is not a value of env
+  did you mean: production
+```
+
+The options can also be programs, as in `param tool: docker or podman`. See [a program that the person chooses](/reference/run/#a-program-that-the-person-chooses).
+
 ## Easily confused with
 
 `text` accepts anything. In an `if`, `or` joins two questions.
 
 ## When not to use it
 
-When the values change all the time, like a version number. Use `text`.
+When the values change all the time, like the name of a branch. Use [`text`](/reference/text/). For a version number, use [`version`](/reference/version/). For only two answers, yes and no, use [`yes or no`](/reference/yes-no/).
 
 ## The Bash equivalent
 

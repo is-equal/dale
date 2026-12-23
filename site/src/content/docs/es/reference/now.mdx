@@ -6,6 +6,7 @@ rules:
   - '`"utc"` da `2026-12-22T17:53:55Z`.'
   - '`"seconds"` da los segundos desde 1970, como un número que puede entrar en una cuenta.'
   - '`"file"` da `2026-12-22-175355`, también en UTC.'
+  - 'Va en una tarea o en una función, nunca al principio del archivo.'
 aliases: ["fecha actual", "hora actual", "hoy", "reloj", "date", "timestamp", "datetime", "epoch"]
 ---
 
@@ -105,6 +106,34 @@ task backup {
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/).
 
+## Cuánto tiempo pasó
+
+<LineByLine>
+
+```dale
+task check-backup {
+  last: number = file "last-backup.txt" read
+  time = now "seconds"
+  age = time - last
+  if age > 86400 {
+    fail "The last backup is more than one day old"
+  }
+}
+```
+
+- **1** Define la tarea `check-backup`.
+- **2** Lee del archivo la hora de la última copia de seguridad, como número.
+- **3** `time` recibe la hora de ahora, en segundos.
+- **4** Le resta `last` a `time` y guarda la diferencia en `age`.
+- **5** Si `age` pasa de un día, que tiene 86400 segundos:
+- **6** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+La tarea que hace la copia escribe el archivo, con `file "last-backup.txt" write "${time}"`.
+
+En este ejemplo: [`task`](/es/reference/task/), [`name: number =`](/es/reference/number-value/), [`file read`](/es/reference/file-read/), [`+ - * / % ^`](/es/reference/math/), [`if`](/es/reference/if/), [`< <= > >=`](/es/reference/compare/), [`fail`](/es/reference/fail/).
+
 ## Junto con otras palabras
 
 <LineByLine>
@@ -134,6 +163,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 Para medir cuánto tardó la tarea. dale ya muestra el tiempo.
 
+`now` no tiene la hora local ni otro formato. Si necesitas uno, llama a `date` con [`run`](/es/reference/run/), y recuerda que cambia de un sistema a otro.
+
 ## Equivalente en Bash
 
 ```bash
@@ -143,3 +174,4 @@ time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ## Recetas que usan esta palabra
 
 - [Guardar un historial](/es/recipes/keep-history/)
+- [Respaldar y restaurar una base de datos](/es/recipes/back-up-database/)

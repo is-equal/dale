@@ -10,7 +10,7 @@ forms:
   - for NAME in ["A", "B"] {
 rules:
   - "Write the two names without `${ }`."
-  - "The items run one at a time, in the order of the list."
+  - "The items run one at a time, in the order of the list. An empty list runs no step, and that is not an error."
   - "If a step fails, the task stops, and the other items do not run. With `on error`, the loop goes on."
   - "`skip` goes to the next item."
   - "The name cannot be the same as a value at the top of the file."
@@ -131,6 +131,21 @@ task install {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`in … run`](/reference/in-run/).
 
+## Where the list comes from
+
+| You write | The list has |
+|---|---|
+| `apps = ["site", "admin"]` | The items that you write. |
+| [`param apps: list of text`](/reference/list-of/) | What the person gives in the call. |
+| [`apps = folder "web" list`](/reference/folder-list/) | The files and folders inside a folder. |
+| [`pages = folder "docs" glob "**/*.md"`](/reference/folder-glob/) | The files with a name that matches. |
+| [`names = text answer lines`](/reference/text-lines/) | The lines of a text, such as the output of a program. |
+| [`pods = json answer get "items[]"`](/reference/json-get/) | The items of a JSON list. |
+
+Give the list a name on the line before, and then use the name in the `for`.
+
+`for` only goes through a list. dale has no `while`, and no `for` from 1 to 10. To repeat a command until it works, use [`check`](/reference/check/).
+
 ## Count the failures
 
 <LineByLine>
@@ -199,11 +214,11 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`lis
 
 ## Easily confused with
 
-`${list...}` passes every item to a single command. To leave out one item, use [`skip`](/reference/skip/).
+[`${list...}`](/reference/list-value/) passes every item to a single command. To leave out one item, use [`skip`](/reference/skip/).
 
 ## When not to use it
 
-When the items can run together and are slow. A task with a `param`, listed several times in a `needs parallel`, finishes sooner.
+When the items can run together and are slow. A task with a `param`, listed several times in a [`needs parallel`](/reference/needs-parallel/), finishes sooner.
 
 ## The Bash equivalent
 

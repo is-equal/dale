@@ -3,7 +3,7 @@ title: "for … in"
 description: "Repite los mismos pasos en un bucle, para cada elemento de una lista."
 rules:
   - "Escribe los dos nombres sin `${ }`."
-  - "Los elementos se ejecutan de a uno, en el orden de la lista."
+  - "Los elementos se ejecutan de a uno, en el orden de la lista. Una lista vacía no ejecuta ningún paso, y eso no es un error."
   - "Si un paso falla, la tarea se detiene, y los otros elementos no se ejecutan. Con `on error`, el bucle sigue."
   - "`skip` pasa al siguiente elemento."
   - "El nombre no puede ser igual al de un valor del inicio del archivo."
@@ -124,6 +124,21 @@ task install {
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`in … run`](/es/reference/in-run/).
 
+## De dónde viene la lista
+
+| Escribes | La lista tiene |
+|---|---|
+| `apps = ["site", "admin"]` | Los elementos que escribes. |
+| [`param apps: list of text`](/es/reference/list-of/) | Lo que la persona indica en la llamada. |
+| [`apps = folder "web" list`](/es/reference/folder-list/) | Los archivos y las carpetas que hay en una carpeta. |
+| [`pages = folder "docs" glob "**/*.md"`](/es/reference/folder-glob/) | Los archivos con un nombre que coincide. |
+| [`names = text answer lines`](/es/reference/text-lines/) | Las líneas de un texto, como la salida de un programa. |
+| [`pods = json answer get "items[]"`](/es/reference/json-get/) | Los elementos de una lista de un JSON. |
+
+Ponle un nombre a la lista en la línea anterior, y después usa el nombre en el `for`.
+
+`for` solo recorre una lista. dale no tiene `while` ni un `for` de 1 a 10. Para repetir un comando hasta que salga bien, usa [`check`](/es/reference/check/).
+
 ## Contar las fallas
 
 <LineByLine>
@@ -192,11 +207,11 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## No confundas
 
-`${list...}` le entrega todos los elementos a un solo comando. Para dejar fuera un elemento, usa [`skip`](/es/reference/skip/).
+[`${list...}`](/es/reference/list-value/) le entrega todos los elementos a un solo comando. Para dejar fuera un elemento, usa [`skip`](/es/reference/skip/).
 
 ## Cuándo no usarla
 
-Cuando los elementos pueden ejecutarse juntos y tardan. Una tarea con `param`, pedida varias veces en un `needs parallel`, termina antes.
+Cuando los elementos pueden ejecutarse juntos y tardan. Una tarea con `param`, pedida varias veces en un [`needs parallel`](/es/reference/needs-parallel/), termina antes.
 
 ## Equivalente en Bash
 

@@ -3,7 +3,7 @@ title: "for … in"
 description: "Repete os mesmos passos num laço, para cada item de uma lista."
 rules:
   - "Escreva os dois nomes sem `${ }`."
-  - "Os itens rodam um de cada vez, na ordem da lista."
+  - "Os itens rodam um de cada vez, na ordem da lista. Uma lista vazia não roda nenhum passo, e isso não é erro."
   - "Se um passo falha, a tarefa para, e os outros itens não rodam. Com `on error`, o laço segue."
   - "`skip` vai para o próximo item."
   - "O nome não pode ser igual ao de um valor do topo do arquivo."
@@ -124,6 +124,21 @@ task install {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`in … run`](/pt-br/reference/in-run/).
 
+## De onde vem a lista
+
+| Você escreve | A lista tem |
+|---|---|
+| `apps = ["site", "admin"]` | Os itens que você escreve. |
+| [`param apps: list of text`](/pt-br/reference/list-of/) | O que a pessoa informa na chamada. |
+| [`apps = folder "web" list`](/pt-br/reference/folder-list/) | Os arquivos e as pastas de dentro de uma pasta. |
+| [`pages = folder "docs" glob "**/*.md"`](/pt-br/reference/folder-glob/) | Os arquivos com um nome que combina. |
+| [`names = text answer lines`](/pt-br/reference/text-lines/) | As linhas de um texto, como a saída de um programa. |
+| [`pods = json answer get "items[]"`](/pt-br/reference/json-get/) | Os itens de uma lista de um JSON. |
+
+Dê um nome à lista na linha anterior, e depois use o nome no `for`.
+
+O `for` só percorre uma lista. A dale não tem `while` nem um `for` de 1 a 10. Para repetir um comando até dar certo, use [`check`](/pt-br/reference/check/).
+
 ## Contar as falhas
 
 <LineByLine>
@@ -192,11 +207,11 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-`${list...}` entrega todos os itens a um comando só. Para deixar um item de fora, use [`skip`](/pt-br/reference/skip/).
+[`${list...}`](/pt-br/reference/list-value/) entrega todos os itens a um comando só. Para deixar um item de fora, use [`skip`](/pt-br/reference/skip/).
 
 ## Quando não usar
 
-Quando os itens podem rodar juntos e demoram. Uma tarefa com `param`, pedida várias vezes num `needs parallel`, termina antes.
+Quando os itens podem rodar juntos e demoram. Uma tarefa com `param`, pedida várias vezes num [`needs parallel`](/pt-br/reference/needs-parallel/), termina antes.
 
 ## Equivalente em Bash
 

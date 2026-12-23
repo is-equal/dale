@@ -5,7 +5,7 @@ rules:
   - "O valor padrão vem depois do tipo. Sem o tipo, é um erro."
   - "Com um valor padrão, o parâmetro é opcional."
   - 'Para um texto opcional, use `= ""`. Para uma lista opcional, use `= []`.'
-  - "Texto vai entre aspas. Uma escolha, um número, `yes` e `no` vão sem aspas."
+  - "Texto vai entre aspas. Uma escolha, um número, uma versão, `yes` e `no` vão sem aspas."
 aliases: ["default", "valor default", "parâmetro opcional", "argumento opcional", "default value", "fallback", "${1:-default}", "?="]
 ---
 
@@ -123,6 +123,31 @@ task open {
 </LineByLine>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`text`](/pt-br/reference/text/), [`env NAME: type`](/pt-br/reference/env-input/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
+
+## O valor padrão de cada tipo
+
+| Tipo | Valor padrão |
+|---|---|
+| [`text`](/pt-br/reference/text/) | `= "latest"`, ou `= ""` para nenhum |
+| [`number`](/pt-br/reference/number/) | `= 7` |
+| [`version`](/pt-br/reference/version/) | `= 22.4` |
+| [`yes or no`](/pt-br/reference/yes-no/) | `= no` |
+| [`staging or production`](/pt-br/reference/choice/) | `= staging` |
+| [`list of text`](/pt-br/reference/list-of/) | `= ["api"]`, ou `= []` para nenhum |
+| [`secret`](/pt-br/reference/secret/) | só `= ""`, para o segredo nunca ficar no arquivo |
+
+## Um valor opcional
+
+Não existe uma palavra para "opcional". Use o texto vazio e pergunte se a pessoa informou algo:
+
+```dale fragment
+param note: text = ""
+if note is not "" {
+  run ./notify.sh ${note}
+}
+```
+
+Numa variável de ambiente, o valor padrão também vale [quando a variável está vazia](/pt-br/reference/env-input/#uma-variável-que-pode-faltar).
 
 ## Não confunda
 

@@ -125,13 +125,27 @@ task scale {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/).
 
+## Aceitar só uma faixa
+
+O tipo não deixa definir um mínimo nem um máximo. Pergunte nos primeiros passos, com [`<` e `>`](/pt-br/reference/compare/):
+
+```dale fragment
+param port: number = 8080
+if port < 1024 or port > 65535 {
+  fail "Use a port from 1024 to 65535"
+}
+run ./serve --port ${port}
+```
+
 ## Não confunda
 
 `text` também aceita 30, mas não reclama de `ten`, e não entra numa [conta](/pt-br/reference/math/). Para ler um número de um programa ou de um arquivo, use [`name: number =`](/pt-br/reference/number-value/).
 
 ## Quando não usar
 
-Para um número que é um nome, como 1.4.0 ou 007. Use `text`.
+Para um número que é um nome, como 007. Use [`text`](/pt-br/reference/text/). Para 1.4.0, use [`version`](/pt-br/reference/version/).
+
+Um número negativo ou com decimais, como -5 ou 0.75, também vai num `text`. O programa o recebe como a pessoa escreveu, mas a dale não faz contas com ele.
 
 ## Equivalente em Bash
 

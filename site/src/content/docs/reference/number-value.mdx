@@ -7,9 +7,10 @@ forms:
   - "NAME: number = file \"PATH\" read"
   - "NAME: number = text VALUE extract 'PATTERN'"
   - "NAME: number = list LIST item 0"
+  - "NAME: number = json VALUE get \"PATH\""
   - "NAME: number = VALUE"
 rules:
-  - "It reads any text: the output of `run`, a file, an action of `text`, an item of a list or another value."
+  - "It reads any text: the output of `run`, a file, an action of `text`, an item of a list, a field of a JSON or another value."
   - "The text must be a whole number, zero or more. Otherwise, the task stops."
   - "Zeros on the left do not count: `0042` gives 42."
   - "Spaces and line breaks around the number do not count: `\"   41\"` gives 41. `\"4 1\"` is an error."

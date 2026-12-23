@@ -11,6 +11,15 @@ task backup {
   run pg_dump --file backup-${stamp}.sql my-app
 }
 
+task check-backup {
+  last: number = file "last-backup.txt" read
+  time = now "seconds"
+  age = time - last
+  if age > 86400 {
+    fail "The last backup is more than one day old"
+  }
+}
+
 task deploy {
   start = now "utc"
   run docker push registry.example/my-app:latest

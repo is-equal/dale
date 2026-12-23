@@ -5,6 +5,8 @@ rules:
   - "Só vale numa `function`. Numa tarefa, é um erro."
   - "Pode ficar dentro de um `if`, do bloco de um comando ou de um `on error`. A função termina ali."
   - "Se a função devolve um valor, todo caminho dela termina em `return` ou `fail`."
+  - "Todos os `return` de uma função devolvem o mesmo tipo."
+  - "`return` sozinho sai mais cedo de uma função que não devolve valor."
 aliases: ["retornar", "valor de retorno", "resultado da função", "return value", "stdout"]
 ---
 
@@ -124,6 +126,45 @@ task show {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/), [`file read`](/pt-br/reference/file-read/).
 
+## Responder sim ou não
+
+<LineByLine>
+
+```dale
+function is-main {
+  branch = run git branch --show-current
+  if branch is "main" {
+    return yes
+  }
+  return no
+}
+
+task deploy {
+  ready = run is-main
+  if not ready {
+    fail "Go to the branch main first"
+  }
+  run ./deploy.sh
+}
+```
+
+- **1** Define a função `is-main`, que só outras tarefas usam.
+- **2** Roda `git` para achar a branch atual e guarda a saída em `branch`.
+- **3** Se `branch` for `"main"`:
+- **4** Devolve `yes` a quem chamou.
+- **6** Devolve `no` a quem chamou.
+- **9** Define a tarefa `deploy`.
+- **10** Chama `is-main` e guarda o resultado em `ready`.
+- **11** Se `ready` for `no`:
+- **12** Interrompe a tarefa com erro e mostra esta mensagem.
+- **14** Chama `deploy.sh`.
+
+</LineByLine>
+
+Um `run` não entra num `if`, então a resposta ganha um nome antes.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`not`](/pt-br/reference/not/), [`fail`](/pt-br/reference/fail/).
+
 ## No bloco de um comando
 
 <LineByLine>
@@ -196,6 +237,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/f
 ## Não confunda
 
 `print` mostra na tela. `return` entrega o valor a outra parte do arquivo.
+
+[`fail`](/pt-br/reference/fail/) também encerra uma função, mas com erro. No Bash, `return 1` diz que a função falhou. Na dale, `return 1` devolve o número 1.
 
 ## Quando não usar
 

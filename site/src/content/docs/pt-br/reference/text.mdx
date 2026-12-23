@@ -106,24 +106,26 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 <LineByLine>
 
 ```dale
-task tag {
-  param version: text
-  has_space = text version contains " "
+task branch {
+  param name: text
+  has_space = text name contains " "
   if has_space {
-    fail "A version has no spaces"
+    fail "The name of a branch has no spaces"
   }
-  run git tag ${version}
+  run git switch --create ${name}
 }
 ```
 
-- **1** Define a tarefa `tag`.
-- **2** Parâmetro `version`: um texto. É obrigatório.
-- **3** Guarda em `has_space` se `version` tem `" "`: sim ou não.
+- **1** Define a tarefa `branch`.
+- **2** Parâmetro `name`: um texto. É obrigatório.
+- **3** Guarda em `has_space` se `name` tem `" "`: sim ou não.
 - **4** Se a resposta for sim:
 - **5** Interrompe a tarefa com erro e mostra esta mensagem.
-- **7** Chama `git` para marcar a versão.
+- **7** Chama `git` para criar o branch.
 
 </LineByLine>
+
+O tipo aceita qualquer coisa, então a tarefa confere o que importa. Para mudar um texto ou tirar um pedaço dele, veja [`text replace`](/pt-br/reference/text-replace/), [`text extract`](/pt-br/reference/text-extract/) e [`text split`](/pt-br/reference/text-split/).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`if`](/pt-br/reference/if/), [`text contains`](/pt-br/reference/contains/), [`fail`](/pt-br/reference/fail/), [`=`](/pt-br/reference/equals/).
 
@@ -133,7 +135,7 @@ Se só alguns valores servem, prefira uma lista de opções: `staging or product
 
 ## Quando não usar
 
-Quando só poucos valores servem. Uma lista de opções pega o erro de digitação.
+Quando só poucos valores servem. Uma lista de opções pega o erro de digitação. Para comparar versões ou calcular a próxima, use [`version`](/pt-br/reference/version/).
 
 ## Equivalente em Bash
 

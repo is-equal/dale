@@ -99,10 +99,10 @@ task publish {
 | `( )` | Agrupa preguntas que tienen `and` y `or`. |
 | `name = value` | Le pone nombre a un valor. |
 | `+` `-` `*` `/` `%` `^` | Una cuenta entre dos números enteros, después de `name =`. `%` es el resto de la división, y `^` es potencia. |
-| `<` `<=` `>` `>=` | Compara dos números o dos versiones, en un `if`. |
+| `<` `<=` `>` `>=` | Compara dos números o dos versiones, en una condición. |
 | `name: type` | El tipo de un parámetro, de una variable de entorno o de un valor que lee la tarea. |
-| `22.4`, `22.x` | Una versión, y cualquier versión que empieza con 22. |
-| `nil` | Un valor que no existe. |
+| `22.4`, `22.x` | Una versión, sin comillas. `22.x`, después de `is`, es cualquier versión que empieza con 22. |
+| `nil` | Un valor que falta, después de un `else nil`. Pregunta con `is nil` antes de usarlo. |
 | `# comment` | Una línea que dale ignora. |
 | `\` | Al final de la línea, continúa el comando en la siguiente. |
 | `--` | Lo que sigue va a `args`. |
@@ -117,11 +117,11 @@ Las tres primeras opciones van solas, como en `dale --help`. Las otras van despu
 |---|---|
 | `--help` | Muestra la lista de tareas. |
 | `--check` | Revisa el archivo y la computadora. |
-| `--fmt` | Deja los archivos en el formato estándar. |
+| `--fmt` | Deja los archivos en el formato estándar. Con `--check` después, solo dice cuáles cambiarían. |
 | `--name=value` | Le da un valor a un parámetro de la tarea. |
 | `--dry-run` | Muestra qué haría la tarea. |
 | `--confirm` | Aprueba todas las preguntas sin una persona. |
 | `--plain` | Escribe solo texto simple, sin color ni animación. |
 | `-- WORDS` | Pasa lo que sigue a `--` a un programa. |
 
-Códigos de salida: 0 es éxito, 1 es un `fail`, 2 es un error de dale y 130 es Ctrl-C. Si un programa detuvo la tarea, es el código de ese programa. Mira [el comando dale](/es/reference/command/).
+Códigos de salida: 0 es éxito, 1 es un `fail` o un "no" a `confirm`, 2 es un error de dale y 130 es Ctrl-C. Si un programa detuvo la tarea, es el código de ese programa. Mira [el comando dale](/es/reference/command/).

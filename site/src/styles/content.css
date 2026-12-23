@@ -106,6 +106,10 @@
     /* Less the padding of the code */
     max-width: calc(100% - 0.6em);
   }
+  code.whole > .unbroken-word {
+    max-width: none;
+    white-space: nowrap;
+  }
   .sl-markdown-content :is(h1, h2, h3) > code {
     padding: 0;
     background: none;
@@ -544,12 +548,13 @@
     .sl-markdown-content td:first-child {
       white-space: normal;
     }
-    /* A browser breaks "--check" after its first dash. */
-    .sl-markdown-content td:first-child > code {
-      white-space: nowrap;
-    }
     .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
       padding-inline-end: --spacing(3);
+    }
+    /* Three columns of code do not fit a phone, so a code breaks between its words. */
+    .sl-markdown-content tr:has(> :nth-child(3)) code.whole {
+      white-space: normal;
+      overflow-wrap: break-word;
     }
   }
 

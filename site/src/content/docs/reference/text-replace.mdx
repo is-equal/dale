@@ -117,7 +117,9 @@ task page {
 
 </LineByLine>
 
-In double quotes, `text replace` looks for the exact text. In single quotes, it looks for a pattern, as in `text find`. The new text goes in as written, with only the `${ }` replaced.
+In double quotes, `text replace` looks for the exact text. In single quotes, it looks for a [pattern](/reference/text-extract/#patterns-in-short), as in `text find`. In the first example, `.*` is the rest of the line. To remove a text, write `with ""`.
+
+The new text goes in as written, with only the `${ }` replaced. A sign such as `$1` does not bring back a piece of the old text. To keep a piece, take it out first with [`text extract`](/reference/text-extract/).
 
 In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`${name}`](/reference/value/), [`folder create`](/reference/folder-create/), [`file write`](/reference/file-write/).
 
@@ -151,11 +153,11 @@ In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/
 
 ## Easily confused with
 
-`text find` and `text extract` only search. `text replace` gives back the whole text, with the changes made. The file only changes with `file write`.
+[`text find`](/reference/text-find/) and [`text extract`](/reference/text-extract/) only search. `text replace` gives back the whole text, with the changes made. The file only changes with `file write`.
 
 ## When not to use it
 
-To change a file that is big or has many rules. Use the program made for that format.
+To change a field of a JSON file, use [`json … set`](/reference/json-set/). For another file that is big or has many rules, use the program made for that format.
 
 ## The Bash equivalent
 

@@ -39,6 +39,8 @@ Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [
 
 Cada servicio tiene su propia carpeta en `services`. Quien dice qué cambió es git, no dale. Para comparar con una rama, usa `dale build-changed --since=main`. Si un servicio usa código de otra carpeta, un cambio ahí no cuenta.
 
+En un pipeline, git puede traer solo el último commit, y entonces no conoce `HEAD~1`. En GitHub Actions, `actions/checkout` necesita `fetch-depth: 0`.
+
 <Columns>
 <Column title="Cuando sale bien">
 

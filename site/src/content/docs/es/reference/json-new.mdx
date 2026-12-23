@@ -69,7 +69,7 @@ body = json {
 </Columns>
 
 ```terminal
-tasks.dale:2:5  error: : does not go here
+tasks.dale:2:7  error: : does not go here
 
   text: message
       ^
@@ -92,7 +92,86 @@ body = json {
 }
 ```
 
-`yes` pasa a ser `true`, un número sigue siendo número, y una lista sigue siendo lista. Un nombre con punto va entre comillas.
+Un nombre con punto va entre comillas. Cada valor conserva su tipo:
+
+| En dale | En el JSON |
+|---|---|
+| Un texto, una versión | Un texto, con las comillas y los escapes que necesita. |
+| Un número | Un número. |
+| `yes`, `no` | `true`, `false`. |
+| Una lista | Una lista. |
+| `nil`, o un valor que puede ser `nil` | `null` o el valor. No hace falta preguntar antes. |
+| Un `json` | El propio objeto o la propia lista. |
+
+Para un número decimal o negativo, usa el tipo `json`: `rate: json = "1.5"`.
+
+## Enviarlo y leer la respuesta
+
+<LineByLine>
+
+```dale
+task open-ticket {
+  env API_TOKEN: secret
+  body = json {
+    token = API_TOKEN
+    title = "The disk is full"
+  }
+  run curl --fail --json @- https://api.example/tickets {
+    stdin body
+    on error {
+      fail "The API refused the ticket"
+    }
+    id = json output get "number"
+    print "Opened ${id}"
+  }
+}
+```
+
+- **1** Define la tarea `open-ticket`.
+- **2** Lee la variable de entorno `API_TOKEN`: un secreto. Es obligatoria.
+- **3** Crea un JSON y lo guarda en `body`.
+- **4** El campo `token` tiene el token real.
+- **5** El campo `title` tiene este texto.
+- **7** Llama a `curl` para enviarlo.
+- **8** Le entrega el JSON.
+- **9** Si falla:
+- **10** Detiene la tarea con este mensaje.
+- **12** Lee el campo `number` de la respuesta.
+- **13** Muestra este texto en la pantalla.
+
+</LineByLine>
+
+En los mensajes de dale, `body` muestra `${API_TOKEN}` en lugar del token. Envíalo con `stdin`. En `--json ${body}`, otros programas de la computadora pueden ver el token mientras se ejecuta curl.
+
+En este ejemplo: [`secret`](/es/reference/secret/), [`stdin`](/es/reference/stdin/), [`on error`](/es/reference/on-error/), [`output`](/es/reference/output/), [`json … get`](/es/reference/json-get/).
+
+## Una lista de objetos
+
+Crea la lista vacía y agrega un objeto cada vez:
+
+```dale
+task report {
+  services = []
+  for app in ["site", "admin"] {
+    service = json {
+      name = app
+      port = 80
+    }
+    list services add service
+  }
+  body = json {
+    services = services
+  }
+  print body
+}
+```
+
+```terminal
+$ dale report
+
+{"services":[{"name":"site","port":80},{"name":"admin","port":80}]}
+report   done
+```
 
 ## Un texto que ya es JSON
 
@@ -103,7 +182,7 @@ body = json {
 }
 ```
 
-Sin el tipo `json`, el contenido del archivo entraría como un texto largo.
+Sin el tipo `json`, el contenido del archivo entraría como un texto largo. Si el texto no es JSON, la tarea se detiene en esa línea. Aquí, los comentarios son un error.
 
 ## No confundas
 
@@ -111,7 +190,7 @@ Sin el tipo `json`, el contenido del archivo entraría como un texto largo.
 
 ## Cuándo no usarla
 
-Si el propio programa arma el JSON, como en `gh pr create --title`.
+Si el propio programa arma el JSON, como en `gh pr create --title`. Y para un archivo de configuración que leen las personas, porque el resultado queda en una sola línea. Deja el archivo en el proyecto y cámbialo con [`json … set`](/es/reference/json-set/).
 
 ## Equivalente en Bash
 

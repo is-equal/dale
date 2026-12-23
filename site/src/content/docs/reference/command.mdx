@@ -4,6 +4,8 @@ description: "How to call a task from the terminal, with its parameters, the opt
 aliases: ["command line", "CLI", "options", "flags", "exit code", "exit status", "stdout", "stderr", "CI", "pipeline", "continuous integration", "GitHub Actions", "GitLab CI", "progress bar", "spinner", "animation", "SIGINT"]
 ---
 
+import FeatureVersion from '~/components/FeatureVersion.astro'
+
 ## Run a task
 
 ```dale fragment
@@ -29,6 +31,15 @@ build env=production   done   8.0s
 - The last line shows the parameters, also the ones with a default value. A [`secret`](/reference/secret/) shows only its name.
 - For a [list](/reference/list-of/), repeat the parameter: `--tag=a --tag=b`.
 
+If the call is wrong, nothing runs, and dale shows the closest name:
+
+```terminal
+$ dale biuld
+
+error: the task biuld does not exist
+  did you mean: build
+```
+
 ## Options
 
 | Option | What it does |
@@ -45,7 +56,7 @@ The first three go alone, as in `dale --help`. The only exception is `dale --fmt
 
 ### `--help`
 
-Lists the tasks of the file, with the sentence that each one has in [`help`](/reference/help/).
+Lists the tasks of the file, with the sentence that each one has in [`help`](/reference/help/). `dale` alone does the same. It works from any folder of the project, because dale looks for `tasks.dale` in the folders above.
 
 ```terminal
 $ dale --help
@@ -69,18 +80,36 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-A mistake or a missing program is an error, and the command fails. Six things are only a warning, and the exit code is still 0:
+A mistake or a missing program is an error, and the command fails. Eight things are only a warning, and the exit code is still 0:
 
 - a program that appears only inside an `if`;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
+- an `on error` that [only has `print`](/reference/on-error/#if-you-forget-fail), because it can hide a failure;
 - a program that is one of the choices of a value, as in [`run ${tool}`](/reference/run/#a-program-that-the-person-chooses);
 - a function with the [name of a program](/reference/function/#with-the-name-of-a-program), because `run` always calls the function;
 - a `text` whose name looks like a secret, such as `GH_TOKEN`, because its type should be [`secret`](/reference/secret/#the-most-common-mistake);
+- a name that dale does not know in a question about [`system_name`](/reference/system-name/), because new systems appear;
 - an environment variable that is missing or empty, because the pipeline and your computer are different.
+
+This is a missing program:
+
+```terminal
+$ dale --check
+
+File      ok, 3 tasks
+Machine   1 problem
+
+  error: docker is not installed
+    Cause: test, build and publish use it
+
+  ok: git, npm
+```
 
 Before a task, dale makes this check on its own, but looks only for the programs of that task and of the tasks that it needs. There, a missing variable is an error.
 
 ### `--fmt`
+
+This option is planned for version <FeatureVersion of="/reference/command/#--fmt" />.
 
 It writes the task file, and the files that it includes, in the [standard format](/reference/rules/#comments-and-long-lines). It shows the files that changed. The format has no options.
 
@@ -127,7 +156,7 @@ $ dale release --confirm
 
 confirmed by --confirm: publish, "Updates the live site"
 publish   done   3.2s
-release   done   3.6s
+release   done   0.4s
 ```
 
 A new `confirm` in a task that `release` needs is approved too. `dale release --dry-run` shows all of them.
@@ -161,10 +190,12 @@ If the task does not use `args`, the words after `--` are an error.
 | Standard output | What [`print`](/reference/print/) shows, and the standard output of the programs. |
 | Error output | The messages of dale: the plan, the question, the errors and the result of each task. Also the error output of the programs. |
 
-dale hides nothing: what a program writes appears at once. There are two exceptions:
+dale hides nothing: what a program writes appears at once. There are four exceptions:
 
 - With [`value = run …`](/reference/run/#keep-the-output) or [`output`](/reference/output/), the task keeps the standard output. The error output of the program stays on the screen.
 - With [`quiet`](/reference/quiet/), the output appears only if the program fails.
+- With [`check`](/reference/check/), only the output of the last try appears.
+- On GitHub Actions, the output of each task of a [`needs parallel`](/reference/needs-parallel/) comes together, and not mixed with the others.
 
 So you can keep only what the task shows. Here, the file does not get the `done` line:
 
@@ -206,7 +237,7 @@ At the end, this line goes away, and the list of the tasks with their times stay
 Total 2.7s
 ```
 
-The examples in the other pages show the plain text, as `--plain` writes it.
+The examples in the other pages show the plain text, as `--plain` writes it. dale also writes it on its own when the error output is not a terminal, and with the environment variable `CI` or `TERM=dumb`. `NO_COLOR` removes only the color.
 
 ## If dale waits without a reason
 
@@ -250,8 +281,8 @@ The exit code is the number that `dale` gives back to whoever called it.
 |---|---|
 | 0 | Everything went well. |
 | the code of the program | A program failed and stopped the task. If npm exits with 7, so does dale. |
-| 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. |
-| 2 | The error comes from dale itself, such as a missing file, or a [`check`](/reference/check/) that ran out of time. |
+| 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), a [`check`](/reference/check/) ran out of time, or `dale --fmt --check` found a file out of the format. |
+| 2 | The error comes from dale itself, such as a wrong parameter, a missing file, or a mistake in the `.dale` file. `dale --check` gives it too. |
 | 130 | A person pressed Ctrl-C. |
 
 A program can also exit with 1 or 2, so the number alone does not say who failed. The error message does. Inside `on exit`, the task reads this number in [`exit_code`](/reference/exit-code/).

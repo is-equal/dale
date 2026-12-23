@@ -6,6 +6,7 @@ rules:
   - 'Un valor no puede salir de la parte fija de la ruta. En `"dist/${name}"`, dale solo borra lo que está dentro de `dist/`.'
   - 'Fuera del proyecto, dale pregunta por su cuenta, con la ruta entera. Sin una persona, la llamada necesita `--confirm`.'
   - 'Si dale rechaza la ruta, no borra nada.'
+  - 'Si la ruta es un enlace, solo se borra el enlace.'
 aliases: ["eliminar archivo", "quitar archivo", "rm", "rm -f", "unlink", "del", "path traversal"]
 ---
 
@@ -123,11 +124,11 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
 ## No confundas
 
-`folder delete` borra una carpeta con todo lo que tiene dentro.
+[`folder delete`](/es/reference/folder-delete/) borra una carpeta con todo lo que tiene dentro.
 
 ## Cuándo no usarla
 
-Para borrar varios archivos. Si la carpeta puede desaparecer entera, usa `folder delete`. Si no, usa `folder glob` con `for`.
+Para borrar varios archivos. Si la carpeta puede desaparecer entera, usa `folder delete`. Si no, usa `folder glob` con `for`, como en [este ejemplo](/es/reference/folder-glob/#junto-con-otras-palabras).
 
 ## Equivalente en Bash
 

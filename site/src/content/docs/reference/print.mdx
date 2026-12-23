@@ -9,6 +9,7 @@ rules:
   - "Text goes in quotes. Without quotes, it is the name of a value."
   - "To put a value inside the text, use `${name}`."
   - "A list shows one item per line, with nothing in front. An empty list shows nothing."
+  - "A `secret` shows only its name, such as `${TOKEN}`."
   - "The text goes to the standard output. The messages of dale go to the error output."
 aliases: ["printf", "console.log", "puts", "log message", "stdout", "write to screen"]
 ---
@@ -107,6 +108,8 @@ task build {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
+For more than one line, use one `print` for each, or `\n` inside the text: `print "Done\nOpen dist/index.html"`.
+
 ## Show a list
 
 <LineByLine>
@@ -134,7 +137,7 @@ sources   done
 
 Another program can read these lines, as in `dale sources | xargs wc -l`, because the `done` line goes to the error output. An item of a `list of secret` stays hidden.
 
-To show the items on one line, join them first, and then show the text:
+An action does not go in `print`. To show the items on one line, join them first, and then show the text:
 
 ```dale fragment
 names = list files join ", "
@@ -164,11 +167,12 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=
 
 ## Easily confused with
 
-`fail` shows a message and stops the task.
+[`return`](/reference/return/) gives a value back to whoever called the function. `print` only shows it.
 
 ## When not to use it
 
-To report an error. `fail` shows a message and stops the task.
+- To report an error. [`fail`](/reference/fail/) shows a message and stops the task.
+- To keep a text in a file. Use [`file … write`](/reference/file-write/).
 
 ## The Bash equivalent
 

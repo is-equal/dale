@@ -9,6 +9,7 @@ rules:
   - 'The new path is complete, with the name of the file.'
   - 'The destination folder must exist.'
   - 'If the original does not exist, the task stops.'
+  - 'If the file is outside the project, dale asks first, because it leaves that place.'
 aliases: ["mv", "rename", "rename file", "ren", "os.rename", "shutil.move"]
 ---
 
@@ -131,13 +132,26 @@ To replace a file, delete the old one first. If `report.sh` fails, the task stop
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file delete`](/reference/file-delete/).
 
+## If the new path is taken
+
+The task `package` above, called twice with the same version:
+
+```terminal
+$ dale package --version=1.4.0
+
+tasks.dale:4:3  error: dist/app-1.4.0.zip already exists
+  Cause: move never replaces a file
+```
+
+Nothing was lost: `dist/app.zip` is still where it was, and the old package did not change. Choose another name, or delete the old file first.
+
 ## Easily confused with
 
-`file copy` leaves the original in place.
+[`file copy`](/reference/file-copy/) leaves the original in place.
 
 ## When not to use it
 
-For several files at once. Use the whole folder, or find the files with `folder glob` and repeat with `for`.
+For a whole folder. Use [`folder move`](/reference/folder-move/). For several files, repeat with `for`, as in [this example of `file copy`](/reference/file-copy/#several-files), with `move to` in place of `copy to`.
 
 ## The Bash equivalent
 

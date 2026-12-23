@@ -12,6 +12,7 @@ rules:
   - "In the terminal, write `--name=value` after the name of the task, in any order."
   - "The names `dry-run`, `confirm`, `check`, `fmt`, `plain` and `help` belong to dale."
   - "The name cannot be the same as a value at the top of the file."
+  - "Giving it twice is an error, except in a list. `--name=` is an empty text."
 aliases: ["$1", "flag", "getopts", "argparse", "input", "make VAR=value", "command line option"]
 ---
 
@@ -87,7 +88,22 @@ error: greet has no argument name=Ana
   did you mean: --name=Ana
 ```
 
-In the terminal, every parameter takes two dashes. Use the equals sign without dashes only inside the file, as in `needs build env=staging`.
+In the terminal, every parameter takes two dashes. Use the equals sign without dashes only inside the file, to give a value to a task or a [function](/reference/function/): `needs build env=staging`, `run build env=staging`.
+
+## The types
+
+| In the file | In the terminal |
+|---|---|
+| [`param name: text`](/reference/text/) | `--name=Ana` |
+| [`param days: number`](/reference/number/) | `--days=30` |
+| [`param watch: yes or no`](/reference/yes-no/) | `--watch=yes` |
+| [`param env: staging or production`](/reference/choice/) | `--env=staging` |
+| [`param node: version`](/reference/version/) | `--node=22.4` |
+| [`param files: list of text`](/reference/list-of/) | `--files=a.js --files=b.js` |
+| [`param data: json`](/reference/json-new/) | `--data='{"id": 7}'` |
+| [`param password: secret`](/reference/secret/) | `--password=…`, and dale never shows it |
+
+dale checks the value before the first step. After that, a parameter never changes. For a different value, create another name, as in `tag = text name lower`.
 
 ## In everyday use
 

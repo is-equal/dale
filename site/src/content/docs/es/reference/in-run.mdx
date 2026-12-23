@@ -6,6 +6,7 @@ rules:
   - "La ruta parte de la raíz del proyecto, y la carpeta tiene que existir."
   - "El orden es fijo: `NAME =`, la carpeta, `quiet` y `run`."
   - "`quiet` no se combina con `NAME =`."
+  - "Una función llamada en esta línea igual empieza en la raíz del proyecto."
 aliases: ["cambiar de carpeta", "ejecutar en otra carpeta", "directorio", "pushd", "cwd", "working directory", "npm --prefix", "git -C"]
 ---
 
@@ -123,7 +124,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## No confundas
 
-Para dos pasos o más, usa `in` con llaves.
+[`in`](/es/reference/in/) con llaves sirve para dos pasos o más, y para un paso que no es un `run`, como un [`check`](/es/reference/check/).
 
 ## Cuándo no usarla
 

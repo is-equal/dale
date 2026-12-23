@@ -10,6 +10,7 @@ rules:
   - "The program gets the value as one argument, even with spaces."
   - "For a list, use `${list...}`. `${list}` is an error."
   - "In `if`, in `for` and after `=`, write the name alone."
+  - "In single quotes, nothing is replaced: `'${name}'` stays as it is."
 aliases: ["interpolation", "template string", "variable", "string concatenation", "concat", "concatenate", "join text", "f-string", "placeholder", "expansion"]
 ---
 
@@ -154,6 +155,17 @@ task image {
 To join texts, write them inside the same quotes. There is no `concat`, and `+` is only for [calculations](/reference/math/). To join the items of a list, use [`list … join`](/reference/list-join/).
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`=`](/reference/equals/).
+
+## What each type gives
+
+| Type | What `${name}` gives |
+|---|---|
+| Text, a number or a choice | The value. |
+| [`version`](/reference/version/) | The version as it was written, with or without `v`. |
+| [`yes or no`](/reference/yes-no/#turn-on-an-option-of-a-program) | The word `yes` or `no`. |
+| [`secret`](/reference/secret/) | The real value for the program, and only the name in the messages of dale. |
+| A list | An error. Use [`${list...}`](/reference/list-value/) in a command, or [`list … join`](/reference/list-join/) for one text. |
+| A value that can be [`nil`](/reference/nil/) | An error before anything runs. Ask first with `is nil`. |
 
 ## Easily confused with
 

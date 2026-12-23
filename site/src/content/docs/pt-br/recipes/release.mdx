@@ -56,7 +56,12 @@ task release {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`param … = value`](/pt-br/reference/default/), [`confirm`](/pt-br/reference/confirm/), [`run`](/pt-br/reference/run/), [`text lines`](/pt-br/reference/text-lines/), [`version`](/pt-br/reference/version/), [`version … latest`](/pt-br/reference/version-latest/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`else`](/pt-br/reference/else/), [`version … bump`](/pt-br/reference/version-bump/), [`text extract`](/pt-br/reference/text-extract/), [`json … set`](/pt-br/reference/json-set/), [`${name}`](/pt-br/reference/value/).
 
-Numa pipeline, o git pode trazer só o último commit, sem as tags. No GitHub Actions, o `actions/checkout` precisa de `fetch-tags: true` e `fetch-depth: 0`.
+Adapte ao seu projeto:
+
+- **Existe um `package-lock.json`.** Ele também tem a versão. Depois da linha 16, ponha `run npm install --package-lock-only`, e acrescente `package-lock.json` no fim da linha 17.
+- **Outras pessoas também lançam versões.** Antes da linha 5, ponha `run git fetch --tags`, porque o git só lista as tags que estão no seu computador.
+- **Ela roda numa pipeline.** Chame `dale release --confirm`, porque lá ninguém pode [responder](/pt-br/reference/confirm/). No GitHub Actions, o `actions/checkout` precisa de `fetch-depth: 0`, porque ele traz só o último commit, sem as tags.
+- **Você lança versões de teste.** Veja [`version … bump`](/pt-br/reference/version-bump/).
 
 <Columns>
 <Column title="Quando dá certo">
@@ -89,3 +94,5 @@ O projeto não tem nenhuma tag que começa com `v`. Nada foi mudado. Crie a prim
 
 </Column>
 </Columns>
+
+Se só o último passo falhar, o commit e a tag já estão no seu computador. Não chame `dale release` de novo, porque a versão subiria mais uma vez. Resolva a causa e repita só o push: `git push --atomic origin HEAD v1.3.0`.

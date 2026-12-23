@@ -9,6 +9,7 @@ rules:
   - 'The new path is complete, with the name of the new folder.'
   - 'The destination folder must exist: for `"backups/today"`, it is `backups`.'
   - 'If the original does not exist, the task stops.'
+  - 'Hidden files go too, and a link stays a link.'
 aliases: ["cp -r", "cp -R", "cp -a", "copytree", "cpSync", "duplicate folder", "copy directory"]
 ---
 
@@ -53,7 +54,7 @@ $ dale build
 tasks.dale:3:3  error: public does not exist
 ```
 
-The folder to copy does not exist.
+The folder to copy does not exist. Line 2 already ran, so there is no `dist` now.
 
 </Column>
 </Columns>
@@ -127,13 +128,27 @@ task start-project {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/).
 
+## If the new path is taken
+
+The task `start-project` above, with a name that already exists:
+
+```terminal
+$ dale start-project --name=shop
+
+tasks.dale:3:3  error: apps/shop already exists
+  Cause: copy never mixes two folders
+```
+
+Nothing changed in `apps/shop`. To replace the folder, delete it first. To add files to a folder that already exists, [copy them one by one](/reference/file-copy/#several-files), because `folder copy` does not join two folders.
+
 ## Easily confused with
 
-`folder move` moves the folder, so the original is gone.
+[`folder move`](/reference/folder-move/) moves the folder, so the original is gone.
 
 ## When not to use it
 
-To send files to another machine. Call a program, such as rsync, with `run`.
+- For a single file. Use [`file copy`](/reference/file-copy/).
+- To send files to another machine. Call a program, such as rsync, with [`run`](/reference/run/).
 
 ## The Bash equivalent
 

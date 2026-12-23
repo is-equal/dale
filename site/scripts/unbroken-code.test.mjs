@@ -3,11 +3,15 @@ import { test } from 'node:test'
 import { withUnbrokenCode } from '../src/unbroken-code.mjs'
 
 test('a short code stays on one line', () => {
-  assert.equal(withUnbrokenCode('Use <code dir="auto">dale --check</code>.'), 'Use <code class="whole" dir="auto">dale --check</code>.')
+  assert.equal(withUnbrokenCode('Use <code dir="auto">dale build</code>.'), 'Use <code class="whole" dir="auto">dale build</code>.')
 })
 
 test('a sign that HTML writes with many letters counts as one letter', () => {
   assert.equal(withUnbrokenCode('<code>a &amp;&amp; b &gt; c</code>'), '<code class="whole">a &amp;&amp; b &gt; c</code>')
+})
+
+test('a word with a hyphen stays whole in a short code', () => {
+  assert.equal(withUnbrokenCode('<code>dale --check</code>'), '<code class="whole">dale <span class="unbroken-word">--check</span></code>')
 })
 
 test('a word with a hyphen stays whole in a long code', () => {

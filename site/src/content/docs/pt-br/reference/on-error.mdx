@@ -5,9 +5,10 @@ rules:
   - 'Fica dentro das chaves de um `run` ou de um `check`.'
   - 'Num `run`, vem primeiro, e só o `stdin` fica antes dele. Os passos depois dele só rodam se o comando deu certo.'
   - 'Sem `fail` nele, a tarefa segue.'
-  - 'Dentro dele, `exit_code` é o código de saída do comando.'
+  - 'Dentro dele, `exit_code` é o código de saída do comando, e `output` é a saída padrão dele.'
+  - 'Na chamada de uma função, ele cuida de todos os passos dela.'
   - 'Um programa chamado só com `on error` não precisa estar instalado.'
-  - 'Um `on error` vazio é erro.'
+  - 'Um `on error` vazio é erro. Um que só tem `print` gera um aviso no `dale --check`.'
   - 'Um nome só existe depois do bloco se o `on error` e os outros passos o criam, com o mesmo tipo.'
   - '`NAME = run …` não tem bloco, então não aceita `on error`.'
 aliases: ["tratar erro", "ignorar erro", "tratamento de erros", "try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e"]
@@ -124,9 +125,120 @@ task deploy {
 
 </LineByLine>
 
-O bloco pode ter vários passos. Quem interrompe a tarefa é o `fail`. Num `run`, `on error` vem antes dos outros passos, e os passos depois dele só rodam se o comando deu certo.
+O bloco pode ter vários passos. Quem interrompe a tarefa é o `fail`. Num `run`, `on error` vem antes dos outros passos, e os passos depois dele só rodam se o comando deu certo. Num [`check`](/pt-br/reference/check/), ele fica por último e roda uma vez só, quando o tempo acaba.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/).
+
+## Se você esquecer o `fail`
+
+Isto publica mesmo quando os testes falham:
+
+```dale fragment
+run npm test {
+  on error {
+    print "The tests failed"
+  }
+}
+run npm publish
+```
+
+O `on error` cuida da falha, então a tarefa segue. Se nada mais falhar, a dale ainda sai com 0. Para interromper a tarefa, escreva `fail` no lugar de `print`. O `dale --check` avisa quando um `on error` só tem `print`:
+
+```terminal
+tasks.dale:2:3  warning: this on error only prints, so the task goes on
+  Cause: only fail stops the task
+```
+
+Não é um erro, porque às vezes o certo é seguir, como quando uma notificação não foi enviada.
+
+## Uma mensagem para vários comandos
+
+<LineByLine>
+
+```dale
+function ship {
+  run ./build.sh
+  run ./upload.sh
+}
+
+task ship-site {
+  run ship {
+    on error {
+      fail "The new version is not live"
+    }
+  }
+}
+```
+
+- **1** Define a função `ship`, que só outras tarefas usam.
+- **2** Chama `build.sh`.
+- **3** Chama `upload.sh`.
+- **6** Define a tarefa `ship-site`.
+- **7** Chama a função `ship`.
+- **8** Se algum passo dela falhar:
+- **9** Interrompe a tarefa com erro e mostra esta mensagem.
+
+</LineByLine>
+
+Cada `on error` é de um comando só. Para cuidar de vários, ponha-os numa função. Ela termina no primeiro passo que falha, e o `on error` da chamada roda.
+
+Neste exemplo: [`function`](/pt-br/reference/function/), [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/).
+
+## Um valor para quando falha
+
+<LineByLine>
+
+```dale
+task show-version {
+  run git describe --tags {
+    on error {
+      version = "dev"
+    }
+    version = output
+  }
+  print "Version ${version}"
+}
+```
+
+- **1** Define a tarefa `show-version`.
+- **2** Chama `git` para descobrir o nome da versão.
+- **3** Se este comando falhar:
+- **4** Guarda `"dev"` em `version`.
+- **6** Guarda a saída do git em `version`.
+- **8** Mostra este texto na tela.
+
+</LineByLine>
+
+`version = run git …` não tem bloco, então uma falha interrompe a tarefa. No bloco, os dois lados criam `version`, e ele existe depois. Se só um lado cria o valor, usá-lo depois é erro.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`output`](/pt-br/reference/output/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
+
+## Guardar o que o comando escreveu
+
+<LineByLine>
+
+```dale
+task types {
+  run npx tsc --noEmit {
+    on error {
+      file "types.log" write output
+      fail "The errors are in types.log"
+    }
+  }
+}
+```
+
+- **1** Define a tarefa `types`.
+- **2** Chama `npx` para verificar os tipos do código.
+- **3** Se este comando falhar:
+- **4** Grava a saída do comando em `"types.log"`.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
+
+</LineByLine>
+
+`output` é a saída padrão do comando até ele falhar. Quando o bloco usa `output`, ela não aparece na tela. A saída de erro continua aparecendo.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`file write`](/pt-br/reference/file-write/), [`output`](/pt-br/reference/output/), [`fail`](/pt-br/reference/fail/).
 
 ## Um programa que pode faltar
 
@@ -193,7 +305,7 @@ task start {
 
 </LineByLine>
 
-Sem `fail`, a tarefa segue. Aqui, se a imagem não está no computador, ela é baixada, e a tarefa continua. Cuidado: esquecer o `fail` esconde a falha. Um `on error` vazio é erro, porque a falha sumiria sem ninguém ver.
+Sem `fail`, a tarefa segue. Aqui, se a imagem não está no computador, ela é baixada, e a tarefa continua. Um `on error` vazio é erro, porque a falha sumiria sem ninguém ver.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 

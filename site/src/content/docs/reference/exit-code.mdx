@@ -13,10 +13,10 @@ forms:
     }
 rules:
   - 'It exists only inside `on exit` and `on error`. Anywhere else, it is an error.'
-  - 'In `on error`, it is the exit code of that command. A missing program gives 127.'
+  - 'In `on error`, it is the exit code of that command. A missing program gives 127. In a `check`, it is the code of the last try.'
   - 'In `on exit`, 0 is success, 1 is a `fail`, 2 is an error of dale itself, and 130 is Ctrl-C.'
   - 'If a command that failed stopped the task, it is the exit code of that command.'
-  - 'If a signal killed the program, it is 128 plus the number of the signal. On Windows, it is the code that the program gave back.'
+  - 'If a signal killed the program, it is 128 plus the number of the signal, such as 137 for signal 9. On Windows, it is the code that the program gave back.'
   - 'The name is reserved: no parameter or value can use it.'
 aliases: ["$?", "exit status", "return code", "status code", "errorlevel", "returncode", "process.exitCode"]
 ---

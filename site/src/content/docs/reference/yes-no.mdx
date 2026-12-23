@@ -6,7 +6,7 @@ forms:
   - "param NAME: yes or no = no"
   - "if NAME {"
 rules:
-  - "The only values are `yes` and `no`. `true` and `1` are an error."
+  - "The only values are `yes` and `no`. Only an `env` also accepts `true`, `false`, `1` and `0`."
   - "In the terminal, write the value too: `--watch=yes`."
   - "In an `if`, write the name alone, without `is`."
 aliases: ["boolean", "bool", "false", "flag", "switch", "toggle", "on off"]
@@ -136,6 +136,21 @@ task restore {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`run`](/reference/run/), [`print`](/reference/print/), [`if`](/reference/if/), [`not`](/reference/not/).
+
+## Turn on an option of a program
+
+In a command, `${watch}` gives the word `yes`, and most programs do not know it. Add the option only when the answer is yes:
+
+```dale fragment
+param watch: yes or no = no
+options = []
+if watch {
+  list options add "--watch"
+}
+run npx vitest ${options...}
+```
+
+An empty list adds nothing to the command. If the program expects one of two words, choose it [on one line](/reference/if-else/): `level = "debug" if verbose else "info"`.
 
 ## Easily confused with
 

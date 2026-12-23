@@ -76,10 +76,10 @@ El mismo procesador tiene varios nombres. dale usa uno solo para cada uno, y el 
 | Valor | Qué computadoras | Otros nombres |
 |---|---|---|
 | `amd64` | Mac con chip Intel, casi todas las PC y la mayoría de los servidores | `x86_64`, `x64` |
-| `arm64` | Mac con chip de Apple, Raspberry Pi 3, 4 y 5 con un sistema de 64 bits, Windows en ARM, servidores ARM | `aarch64`, `armv8` |
+| `arm64` | Mac con chip de Apple, Raspberry Pi 3, 4, 5 y Zero 2 W con un sistema de 64 bits, Windows en ARM, servidores ARM | `aarch64`, `armv8` |
 | `x86` | PC con un sistema de 32 bits | `386`, `i386`, `i686` |
-| `armv7` | Raspberry Pi 2, 3 y 4 con un sistema de 32 bits | `armv7l`, `armhf` |
-| `armv6` | Raspberry Pi 1 y Zero | `armv6l` |
+| `armv7` | Raspberry Pi 2, 3, 4 y Zero 2 W con un sistema de 32 bits | `armv7l`, `armhf` |
+| `armv6` | Raspberry Pi 1, Zero y Zero W | `armv6l` |
 | `armv5` | Placas ARM y servidores de archivos antiguos | `armel` |
 | `riscv64` | Placas con un chip RISC-V | |
 | `loong64` | Computadoras con un chip Loongson | `loongarch64` |
@@ -130,7 +130,7 @@ Cuando el programa elige solo. `npm ci` y `docker pull` ya obtienen el archivo c
 uname -m
 ```
 
-Da `x86_64` o `aarch64`. En una Mac, da `x86_64` con Rosetta, aunque tenga un chip de Apple.
+Da `x86_64` o `aarch64`. En una Mac, da `x86_64` con Rosetta, aunque tenga un chip de Apple. En una Raspberry Pi 4 con un sistema de 32 bits, puede dar `aarch64`, porque solo el kernel es de 64 bits.
 
 ## Recetas que usan esta palabra
 

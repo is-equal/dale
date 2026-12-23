@@ -7,6 +7,7 @@ rules:
   - "En la terminal, escribe `--name=value` después del nombre de la tarea, en cualquier orden."
   - "Los nombres `dry-run`, `confirm`, `check`, `fmt`, `plain` y `help` son de dale."
   - "El nombre no puede ser igual al de un valor del inicio del archivo."
+  - "Pasarlo dos veces es un error, salvo en una lista. `--name=` es un texto vacío."
 aliases: ["$1", "entrada", "opción de línea de comandos", "flag", "getopts", "argparse", "input", "make VAR=value"]
 ---
 
@@ -82,7 +83,22 @@ error: greet has no argument name=Ana
   did you mean: --name=Ana
 ```
 
-En la terminal, todo parámetro lleva dos guiones. El signo `=` sin guiones solo se usa dentro del archivo, como en `needs build env=staging`.
+En la terminal, todo parámetro lleva dos guiones. El signo `=` sin guiones solo se usa dentro del archivo, para darle un valor a una tarea o a una [función](/es/reference/function/): `needs build env=staging`, `run build env=staging`.
+
+## Los tipos
+
+| En el archivo | En la terminal |
+|---|---|
+| [`param name: text`](/es/reference/text/) | `--name=Ana` |
+| [`param days: number`](/es/reference/number/) | `--days=30` |
+| [`param watch: yes or no`](/es/reference/yes-no/) | `--watch=yes` |
+| [`param env: staging or production`](/es/reference/choice/) | `--env=staging` |
+| [`param node: version`](/es/reference/version/) | `--node=22.4` |
+| [`param files: list of text`](/es/reference/list-of/) | `--files=a.js --files=b.js` |
+| [`param data: json`](/es/reference/json-new/) | `--data='{"id": 7}'` |
+| [`param password: secret`](/es/reference/secret/) | `--password=…`, y dale nunca muestra el valor |
+
+dale revisa el valor antes del primer paso. Después, un parámetro nunca cambia. Para tener otro valor, crea otro nombre, como en `tag = text name lower`.
 
 ## En el uso diario
 

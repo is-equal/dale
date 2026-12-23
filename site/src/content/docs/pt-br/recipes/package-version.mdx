@@ -33,6 +33,13 @@ Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/hel
 
 O build da imagem `my-app` já precisa estar feito. Para mudar a versão no arquivo, veja [Lançar uma versão nova](/pt-br/recipes/release/).
 
+A versão está num arquivo que não é JSON, como `pyproject.toml` ou `Cargo.toml`? Ponha estas duas linhas no lugar da linha 3. Elas usam [`file read`](/pt-br/reference/file-read/) e [`text extract`](/pt-br/reference/text-extract/):
+
+```dale fragment
+content = file "pyproject.toml" read
+version = text content extract '^version = "([^"]+)"'
+```
+
 <Columns>
 <Column title="Quando dá certo">
 

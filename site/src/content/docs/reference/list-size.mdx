@@ -38,6 +38,30 @@ task check-build {
 
 </LineByLine>
 
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale check-build
+
+12 pages
+check-build   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale check-build
+
+tasks.dale:5:5  error: The build made no page
+```
+
+The folder `dist` exists, but it has no page, so `total` is 0.
+
+</Column>
+</Columns>
+
 In this example: [`task`](/reference/task/), [`folder glob`](/reference/folder-glob/), [`< <= > >=`](/reference/compare/), [`fail`](/reference/fail/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 
 ## The most common mistake
@@ -70,9 +94,39 @@ tasks.dale:1:4  error: an action does not go inside an if
 
 An `if` takes only names and comparisons.
 
+## Together with other words
+
+<LineByLine>
+
+```dale
+task check-todo {
+  notes = file "notes.txt" read
+  found = text notes find "TODO"
+  total = list found size
+  if total > 20 {
+    fail "${total} lines with TODO, and the limit is 20"
+  }
+}
+```
+
+- **1** Defines the task `check-todo`.
+- **2** Reads the file `"notes.txt"` and keeps the text in `notes`.
+- **3** Keeps in `found` the lines of `notes` that have `"TODO"`.
+- **4** Counts them and keeps the number in `total`.
+- **5** If there are more than 20:
+- **6** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text find`](/reference/text-find/), [`if`](/reference/if/), [`< <= > >=`](/reference/compare/), [`fail`](/reference/fail/), [`${name}`](/reference/value/).
+
 ## Easily confused with
 
 [`file … size`](/reference/file-size/) gives the size of a file, in bytes.
+
+## When not to use it
+
+When you only want to know whether the list is empty. An `if` can ask that directly, with `if files is [] {`. See [`is, is not`](/reference/is/).
 
 ## The Bash equivalent
 
@@ -82,3 +136,7 @@ lines="$(wc -l < notes.txt)"
 ```
 
 To count the lines of a text, make a list of them first, with [`text lines`](/reference/text-lines/).
+
+## Recipes that use it
+
+- [Read the answer of a program](/recipes/json-answer/)

@@ -6,7 +6,8 @@ rules:
   - 'Nada va después de él en su bloque. Lo que está en `on exit` todavía se ejecuta.'
   - 'En un `on error`, es lo que detiene la tarea. Sin él, la tarea sigue.'
   - 'Después de un comando que falló, el error es tu mensaje, y `Cause:` dice el programa y su código de salida.'
-  - 'En una `function`, un camino termina en `return` o en `fail`.'
+  - 'En una `function`, también detiene la tarea que la llamó, salvo que la llamada tenga `on error`. En una función que repite un `check`, quiere decir "todavía no".'
+  - 'En una `function` que devuelve un valor, todo camino termina en `return` o en `fail`.'
   - 'La tarea sale con el código 1.'
 aliases: ["abortar", "lanzar error", "mensaje de error", "exit 1", "throw", "raise", "die", "panic"]
 ---
@@ -37,7 +38,7 @@ task publish {
 
 </LineByLine>
 
-Si hay cambios, la tarea termina con error, y el push no se ejecuta.
+Si hay cambios, la tarea termina con error, y el push no se ejecuta. dale termina con 1, así que un pipeline también se detiene.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -142,15 +143,17 @@ task scale {
 
 </LineByLine>
 
+Un buen mensaje dice qué hacer. Puede tener valores, como en `fail "${copies} is not enough"`. Un [`secret`](/es/reference/secret/) muestra solo su nombre.
+
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`number`](/es/reference/number/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/).
 
 ## No confundas
 
-`on error` dice qué hacer cuando un comando falla. `fail` es lo que detiene la tarea, dentro de él o de un `if`. `skip` detiene solo un elemento de un `for`.
+`on error` dice qué hacer cuando un comando falla. `fail` es lo que detiene la tarea, dentro de él o de un `if`. [`skip`](/es/reference/skip/) detiene solo un elemento de un `for`.
 
 ## Cuándo no usarla
 
-Para revisar lo que el tipo de un parámetro ya revisa, como una palabra fuera de las opciones.
+Para revisar lo que el tipo de un parámetro ya revisa, como una palabra fuera de las opciones. Tampoco para detenerte después de un comando que falló: la tarea ya se detiene sola. Ahí, usa `fail` solo si tu mensaje dice más que el programa.
 
 ## Equivalente en Bash
 

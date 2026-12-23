@@ -1,0 +1,139 @@
+---
+title: "Fazer e restaurar o backup de um banco"
+description: "Quero um arquivo com os dados antes de uma mudança arriscada, e um jeito seguro de voltar atrás."
+aliases: ["pg_dump", "pg_restore", "postgres", "psql", "backup", "banco de dados", "dump", "cópia de segurança", "PGPASSWORD"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `pg_dump` e `pg_restore`, que vêm com o Postgres. Aqui, o banco se chama `my-app`.
+
+<LineByLine>
+
+```dale
+task backup {
+  help "Saves the database in a file with the date"
+  env PGHOST: text
+  env PGPASSWORD: secret
+  stamp = now "file"
+  target = "backups/my-app-${stamp}.dump"
+  folder "backups" create
+  run pg_dump --format=custom --no-password --file=${target} my-app {
+    on error {
+      file target delete
+      fail "The backup failed, and no file was kept"
+    }
+  }
+  print "Saved ${target}"
+}
+
+task restore {
+  help "Puts the data of a backup back in the database"
+  param stamp: text
+  env PGHOST: text
+  env PGPASSWORD: secret
+  confirm "Replaces my-app on ${PGHOST} with the backup ${stamp}"
+  run pg_restore --dbname=my-app --no-password \
+    --clean --if-exists --single-transaction {
+    stdin file "backups/my-app-${stamp}.dump"
+  }
+}
+```
+
+- **1** Define a tarefa `backup`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Lê a variável de ambiente `PGHOST`: o endereço do servidor. É obrigatória.
+- **4** Lê a variável de ambiente `PGPASSWORD`: um segredo. É obrigatória.
+- **5** `stamp` recebe a data e a hora de agora, em UTC.
+- **6** Monta o caminho do arquivo.
+- **7** Cria a pasta `"backups"`, se não existir.
+- **8** Chama `pg_dump` para salvar o banco nesse arquivo.
+- **9** Se falhar:
+- **10** Apaga o arquivo, porque ele pode estar incompleto.
+- **11** Interrompe a tarefa com erro e mostra esta mensagem.
+- **14** Mostra este texto na tela.
+- **17** Define a tarefa `restore`.
+- **18** A descrição que aparece na lista de tarefas.
+- **19** Parâmetro `stamp`: um texto. É obrigatório. É a data que está no nome do arquivo.
+- **20** Lê a variável de ambiente `PGHOST`. É obrigatória.
+- **21** Lê a variável de ambiente `PGPASSWORD`: um segredo. É obrigatória.
+- **22** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **23** Chama `pg_restore` para gravar no banco.
+- **24** Ele apaga antes as tabelas antigas, e faz a mudança inteira ou nada dela.
+- **25** Entrega o arquivo do backup à entrada dele.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`env NAME: type`](/pt-br/reference/env-input/), [`text`](/pt-br/reference/text/), [`secret`](/pt-br/reference/secret/), [`now`](/pt-br/reference/now/), [`=`](/pt-br/reference/equals/), [`folder create`](/pt-br/reference/folder-create/), [`run`](/pt-br/reference/run/), [`on error`](/pt-br/reference/on-error/), [`file delete`](/pt-br/reference/file-delete/), [`fail`](/pt-br/reference/fail/), [`print`](/pt-br/reference/print/), [`param`](/pt-br/reference/param/), [`confirm`](/pt-br/reference/confirm/), [`stdin`](/pt-br/reference/stdin/), [`${name}`](/pt-br/reference/value/).
+
+Os programas do Postgres leem `PGHOST` e `PGPASSWORD` do ambiente, então a senha não está em nenhum comando. Eles também leem `PGUSER`, se o seu usuário no banco tem outro nome. Com `--no-password`, eles nunca param para pedir a senha.
+
+A pergunta mostra o endereço do servidor. Leia antes de responder, porque a mesma tarefa pode gravar no seu computador ou na produção.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale backup
+
+Saved backups/my-app-2026-12-23-090512.dump
+backup   done   3.4s
+
+$ dale restore --stamp=2026-12-23-090512
+
+Plan
+  1  restore stamp=2026-12-23-090512
+
+Replaces my-app on localhost with the backup 2026-12-23-090512
+Continue? [y/N] y
+
+restore stamp=2026-12-23-090512   done   5.1s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale backup
+
+pg_dump: error: connection to server at "localhost" (::1), port 5432 failed:
+FATAL:  password authentication failed for user "ana"
+tasks.dale:11:7  error: The backup failed, and no file was kept
+  Cause: pg_dump failed with exit code 1
+```
+
+As primeiras linhas são do `pg_dump`. Os backups que já existiam continuam lá.
+
+</Column>
+</Columns>
+
+Se a restauração falha no meio, `--single-transaction` desfaz tudo, e o banco fica como estava. Se não há um arquivo com essa data, a tarefa para e nada muda:
+
+```terminal
+tasks.dale:25:5  error: backups/my-app-2026-12-01-000000.dump does not exist
+```
+
+## Com o banco no Docker
+
+O `stdin` envia o arquivo para dentro do contêiner, então você não precisa copiá-lo para lá:
+
+```dale fragment
+run docker compose exec -T db pg_restore --username=app --dbname=my-app \
+  --clean --if-exists --single-transaction {
+  stdin file "backups/my-app-${stamp}.dump"
+}
+```
+
+## O que saber
+
+- **Uma tabela criada depois do backup continua lá.** `--clean` só apaga o que o backup tem.
+- **Pare o aplicativo antes de restaurar.** A restauração espera por quem está usando as tabelas.
+- **Ele salva um banco só.** Os usuários do servidor não estão no arquivo. Para eles, o Postgres tem o `pg_dumpall`.
+- **A versão importa.** O `pg_dump` recusa um servidor de versão principal maior que a dele.
+- **O arquivo tem todos os dados,** sem senha. Ponha `backups/` no `.gitignore` e guarde uma cópia fora deste computador.
+- **Em alguns sistemas, outros usuários conseguem ver o ambiente de um programa.** Neles, o Postgres recomenda um [arquivo de senhas](https://www.postgresql.org/docs/current/libpq-pgpass.html). Nesse caso, tire as linhas de `PGPASSWORD`.
+- **Só restaure um backup em que você confia,** porque ele pode executar comandos no banco.
+
+Um backup que ninguém restaurou pode não funcionar. De vez em quando, teste o `dale restore` num servidor de teste. Para apagar os antigos, veja [Apagar arquivos com segurança](/pt-br/recipes/delete-files/).

@@ -53,7 +53,7 @@ $ dale setup
 tasks.dale:4:5  error: .env.example does not exist
 ```
 
-Lo que se iba a copiar o mover no existe. Nada cambió.
+El archivo que se iba a copiar no existe. Nada cambió.
 
 </Column>
 </Columns>
@@ -129,13 +129,61 @@ La carpeta de destino tiene que existir.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
+## Si ya hay algo en la ruta nueva
+
+La tarea `build` de arriba funciona la primera vez. La segunda, la copia ya está ahí:
+
+```terminal
+$ dale build
+
+tasks.dale:3:3  error: dist/LICENSE already exists
+  Cause: copy never replaces a file
+```
+
+Si quieres reemplazarla, dilo en el archivo. Borra antes la copia anterior:
+
+```dale fragment
+file "dist/LICENSE" delete
+file "LICENSE" copy to "dist/LICENSE"
+```
+
+## Varios archivos
+
+<LineByLine>
+
+```dale
+task copy-docs {
+  folder "dist" delete
+  folder "dist" create
+  pages = folder "docs" glob "*.md"
+  for page in pages {
+    name = text page extract '([^/]+)$'
+    file page copy to "dist/${name}"
+  }
+}
+```
+
+- **1** Define la tarea `copy-docs`.
+- **2** Borra la carpeta `"dist"`, para que ninguna copia anterior estorbe.
+- **3** Crea de nuevo la carpeta `"dist"`, ahora vacía.
+- **4** Guarda en `pages` los nombres de la carpeta `"docs"` que coinciden con `"*.md"`.
+- **5** Para cada `page` de `pages`:
+- **6** Saca solo el nombre del archivo: `install.md` de `docs/install.md`.
+- **7** Copia el archivo `page` a la carpeta `dist`, con el mismo nombre.
+
+</LineByLine>
+
+`file copy` copia un archivo a la vez, y la ruta nueva siempre lleva el nombre. Por eso, la línea 6 saca el nombre de la ruta.
+
+En este ejemplo: [`task`](/es/reference/task/), [`folder delete`](/es/reference/folder-delete/), [`folder create`](/es/reference/folder-create/), [`folder glob`](/es/reference/folder-glob/), [`for … in`](/es/reference/for/), [`text extract`](/es/reference/text-extract/), [`${name}`](/es/reference/value/).
+
 ## No confundas
 
-`file move` se lleva el archivo, y el original desaparece. `file copy` deja los dos.
+[`file move`](/es/reference/file-move/) se lleva el archivo, y el original desaparece. `file copy` deja los dos.
 
 ## Cuándo no usarla
 
-Para varios archivos a la vez. Usa la carpeta entera, o encuentra los archivos con `folder glob` y repite con `for`.
+Para una carpeta entera. Usa [`folder copy`](/es/reference/folder-copy/).
 
 ## Equivalente en Bash
 

@@ -11,6 +11,7 @@ rules:
   - 'To end the line, put `\n` at the end of the text.'
   - 'The path comes before `write`, and the text comes after it, with no comma.'
   - 'There is no `>`. Use `file write` in its place.'
+  - 'A list is an error. Join it first with `list … join`.'
 aliases: [">", "redirect", "writeFile", "tee", "echo", "save file", "create file", "overwrite"]
 ---
 
@@ -130,13 +131,43 @@ task commit-file {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`folder create`](/reference/folder-create/).
 
+## Several lines
+
+Put `\n` where each line ends:
+
+```dale fragment
+file ".env.local" write "PORT=8080\nLOG_LEVEL=debug\n"
+```
+
+If the lines come from a list, join them first:
+
+<LineByLine>
+
+```dale
+task app-list {
+  apps = folder "apps" list
+  lines = list apps join "\n"
+  file "apps.txt" write "${lines}\n"
+}
+```
+
+- **1** Defines the task `app-list`.
+- **2** Keeps everything in the folder `"apps"` in `apps`.
+- **3** Joins the items in one text, with a line break between them.
+- **4** Writes `"apps.txt"`, with one item on each line.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`folder list`](/reference/folder-list/), [`list … join`](/reference/list-join/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
+
 ## Easily confused with
 
-`file append` keeps what was there and puts the text at the end.
+[`file append`](/reference/file-append/) keeps what was there and puts the text at the end.
 
 ## When not to use it
 
-To keep a history. Each write erases the one before. Use `file append`.
+- To keep a history. Each write erases the one before. Use `file append`.
+- To change one field of a JSON file. [`json … set`](/reference/json-set/) changes only that field.
 
 ## The Bash equivalent
 

@@ -8,6 +8,8 @@ rules:
   - 'El valor va antes de `lines`. Para separar un archivo, léelo antes con `file read`.'
   - 'No va dentro de un `if`. Ponle antes un nombre a la lista.'
   - 'El texto original no cambia.'
+  - 'Cada elemento es un texto. Para una lista de versiones, escribe el tipo: `tags: list of version = text all lines`.'
+  - 'Una línea vacía en el medio es un elemento. El salto de línea del final no agrega otro.'
 aliases: ["línea por línea", "dividir texto", "split", "splitlines", "mapfile", "readarray", "while read", "xargs"]
 ---
 
@@ -152,11 +154,11 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## No confundas
 
-`text extract` saca una parte. `text lines` guarda todo, separado. Para separar en una coma o en otro separador, usa [`text split`](/es/reference/text-split/). Para tomar una línea, usa [`list … item`](/es/reference/list-item/).
+[`text extract`](/es/reference/text-extract/) saca una parte. `text lines` guarda todo, separado. Para guardar solo las líneas que tienen una palabra, usa [`text find`](/es/reference/text-find/). Para separar en una coma o en otro separador, usa [`text split`](/es/reference/text-split/). Para tomar una línea, usa [`list … item`](/es/reference/list-item/).
 
 ## Cuándo no usarla
 
-Para solo buscar una palabra. `contains` mira el texto entero.
+Para solo buscar una palabra. [`text contains`](/es/reference/contains/) mira el texto entero.
 
 ## Equivalente en Bash
 
@@ -165,3 +167,7 @@ while IFS= read -r name; do
   echo "Hello, $name"
 done <people.txt
 ```
+
+## Recetas que usan esta palabra
+
+- [Revisar solo los archivos que cambiaron](/es/recipes/lint-changed/)

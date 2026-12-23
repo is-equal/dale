@@ -1,13 +1,27 @@
 ---
 title: "O que uma IA enxerga"
-description: "Para saber o que `make publish` faz, um agente abre o Makefile e os scripts que ele chama. Com a dale, ele pergunta e recebe uma lista: o que a tarefa apaga, lê e chama."
+description: "Uma IA já pode ler esta documentação em texto simples. O plano é ela também perguntar à dale o que uma tarefa apaga, lê e chama, em vez de abrir cada script."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import FeatureVersion from '~/components/FeatureVersion.astro'
 
-A lista de efeitos e o MCP estão planejados para a versão <FeatureVersion of="/ai/" />.
+Hoje, só a primeira parte funciona. A dale ainda não roda, então o resto desta página é um plano. A lista de efeitos e o MCP estão planejados para a versão <FeatureVersion of="/ai/" />.
+
+## O que uma IA já pode ler
+
+A documentação também existe em Markdown, sem o menu e sem o HTML:
+
+| Endereço | O que tem |
+|---|---|
+| [`/dale/pt-br/llms.txt`](/pt-br/llms.txt) | O índice das páginas, na forma de [llmstxt.org](https://llmstxt.org). Ele diz quais páginas ler primeiro para escrever um arquivo `.dale`. |
+| `/dale/pt-br/reference/run.md` | Uma página. No endereço de uma página, troque a última `/` por `.md`. |
+| `/dale/llms-full.txt` | Todas as páginas num arquivo só, em inglês. |
+
+O botão **Copiar como Markdown**, ao lado do título da página, copia o mesmo texto para uma conversa. Uma IA na nuvem não consegue abrir um site que só roda no seu computador, então cole o texto lá.
+
+A dale é nova, então uma IA não conhece a linguagem. Antes de pedir um arquivo, passe a ela as [regras](/pt-br/reference/rules/) e a [consulta rápida](/pt-br/reference/cheat-sheet/). Depois, leia o que ela escreveu, porque nenhum programa verifica um arquivo `.dale` ainda.
 
 ## Os efeitos saem do arquivo
 
@@ -44,7 +58,7 @@ task clean {
 </Column>
 </Columns>
 
-Um caminho fora do projeto aparece inteiro e marcado, para uma pessoa ou uma IA poder perguntar antes de a tarefa rodar:
+Um caminho fora do projeto aparece inteiro e marcado, para uma pessoa ou uma IA ver isso antes de a tarefa rodar. A dale também pergunta antes de [apagar ali](/pt-br/reference/folder-delete/):
 
 ```json
 "deletes": [{ "path": "/tmp/my-app", "outside_project": true }]
@@ -65,7 +79,7 @@ MCP é a forma padrão de conectar uma IA a uma ferramenta. Aqui ele só respond
 
 As respostas nunca têm o valor de um [`secret`](/pt-br/reference/secret/), só o nome.
 
-Para rodar, a IA usa o terminal, com a permissão que você deu a ela. Ali, ela recebe [texto simples, sem animação](/pt-br/reference/command/#sem-um-terminal).
+Para rodar, a IA usa o terminal, com a permissão que você deu a ela. Ali, ela recebe [texto simples, sem animação](/pt-br/reference/command/#sem-um-terminal). Um erro é o mesmo texto que uma pessoa vê. Não há JSON de erros.
 
 ## `confirm` evita uma ação por engano
 

@@ -7,6 +7,7 @@ rules:
   - "No terminal, escreva `--name=value` depois do nome da tarefa, em qualquer ordem."
   - "Os nomes `dry-run`, `confirm`, `check`, `fmt`, `plain` e `help` são da dale."
   - "O nome não pode ser igual ao de um valor do topo do arquivo."
+  - "Passar duas vezes é um erro, menos numa lista. `--name=` é um texto vazio."
 aliases: ["$1", "entrada", "opção de linha de comando", "flag", "getopts", "argparse", "input", "make VAR=value"]
 ---
 
@@ -82,7 +83,22 @@ error: greet has no argument name=Ana
   did you mean: --name=Ana
 ```
 
-No terminal, todo parâmetro leva dois traços. O sinal `=` sem traços só se usa dentro do arquivo, como em `needs build env=staging`.
+No terminal, todo parâmetro leva dois traços. O sinal `=` sem traços só se usa dentro do arquivo, para passar um valor a uma tarefa ou a uma [função](/pt-br/reference/function/): `needs build env=staging`, `run build env=staging`.
+
+## Os tipos
+
+| No arquivo | No terminal |
+|---|---|
+| [`param name: text`](/pt-br/reference/text/) | `--name=Ana` |
+| [`param days: number`](/pt-br/reference/number/) | `--days=30` |
+| [`param watch: yes or no`](/pt-br/reference/yes-no/) | `--watch=yes` |
+| [`param env: staging or production`](/pt-br/reference/choice/) | `--env=staging` |
+| [`param node: version`](/pt-br/reference/version/) | `--node=22.4` |
+| [`param files: list of text`](/pt-br/reference/list-of/) | `--files=a.js --files=b.js` |
+| [`param data: json`](/pt-br/reference/json-new/) | `--data='{"id": 7}'` |
+| [`param password: secret`](/pt-br/reference/secret/) | `--password=…`, e a dale nunca mostra o valor |
+
+A dale confere o valor antes do primeiro passo. Depois disso, um parâmetro nunca muda. Para ter outro valor, crie outro nome, como em `tag = text name lower`.
 
 ## No dia a dia
 

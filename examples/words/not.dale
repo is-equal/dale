@@ -14,6 +14,15 @@ task prepare {
   }
 }
 
+task docs {
+  param quick: yes or no = no
+  param offline: yes or no = no
+  if not (quick or offline) {
+    run npx linkinator docs
+  }
+  run npm run docs
+}
+
 task start {
   has_compose = file "compose.yaml" exists
   if not has_compose {

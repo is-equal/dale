@@ -1,0 +1,140 @@
+---
+title: "Back up and restore a database"
+description: "I want a file with the data before a risky change, and a safe way to go back."
+example: "recipes/back-up-database.dale"
+aliases: ["pg_dump", "pg_restore", "postgres", "psql", "backup", "dump", "PGPASSWORD"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `pg_dump` and `pg_restore`, which come with Postgres. Here, the database is called `my-app`.
+
+<LineByLine>
+
+```dale
+task backup {
+  help "Saves the database in a file with the date"
+  env PGHOST: text
+  env PGPASSWORD: secret
+  stamp = now "file"
+  target = "backups/my-app-${stamp}.dump"
+  folder "backups" create
+  run pg_dump --format=custom --no-password --file=${target} my-app {
+    on error {
+      file target delete
+      fail "The backup failed, and no file was kept"
+    }
+  }
+  print "Saved ${target}"
+}
+
+task restore {
+  help "Puts the data of a backup back in the database"
+  param stamp: text
+  env PGHOST: text
+  env PGPASSWORD: secret
+  confirm "Replaces my-app on ${PGHOST} with the backup ${stamp}"
+  run pg_restore --dbname=my-app --no-password \
+    --clean --if-exists --single-transaction {
+    stdin file "backups/my-app-${stamp}.dump"
+  }
+}
+```
+
+- **1** Defines the task `backup`.
+- **2** The description shown in the list of tasks.
+- **3** Reads the environment variable `PGHOST`: the address of the server. Required.
+- **4** Reads the environment variable `PGPASSWORD`: a secret. Required.
+- **5** `stamp` gets the current date and time, in UTC.
+- **6** Puts together the path of the file.
+- **7** Creates the folder `"backups"`, if it does not exist.
+- **8** Calls `pg_dump` to save the database in that file.
+- **9** If it fails:
+- **10** Deletes the file, because it can be incomplete.
+- **11** Stops the task with an error and shows this message.
+- **14** Shows this text on the screen.
+- **17** Defines the task `restore`.
+- **18** The description shown in the list of tasks.
+- **19** Parameter `stamp`: text. Required. It is the date in the name of the file.
+- **20** Reads the environment variable `PGHOST`. Required.
+- **21** Reads the environment variable `PGPASSWORD`: a secret. Required.
+- **22** Shows the plan and asks a person to confirm before the first step.
+- **23** Calls `pg_restore` to write in the database.
+- **24** It deletes the old tables first, and makes the whole change or none of it.
+- **25** Gives the file of the backup to its input.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`env NAME: type`](/reference/env-input/), [`text`](/reference/text/), [`secret`](/reference/secret/), [`now`](/reference/now/), [`=`](/reference/equals/), [`folder create`](/reference/folder-create/), [`run`](/reference/run/), [`on error`](/reference/on-error/), [`file delete`](/reference/file-delete/), [`fail`](/reference/fail/), [`print`](/reference/print/), [`param`](/reference/param/), [`confirm`](/reference/confirm/), [`stdin`](/reference/stdin/), [`${name}`](/reference/value/).
+
+The programs of Postgres read `PGHOST` and `PGPASSWORD` from the environment, so the password is not in any command. They also read `PGUSER`, if your user in the database has another name. With `--no-password`, they never stop to ask for one.
+
+The question shows the address of the server. Read it before you answer, because the same task can write to your computer or to production.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale backup
+
+Saved backups/my-app-2026-12-23-090512.dump
+backup   done   3.4s
+
+$ dale restore --stamp=2026-12-23-090512
+
+Plan
+  1  restore stamp=2026-12-23-090512
+
+Replaces my-app on localhost with the backup 2026-12-23-090512
+Continue? [y/N] y
+
+restore stamp=2026-12-23-090512   done   5.1s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale backup
+
+pg_dump: error: connection to server at "localhost" (::1), port 5432 failed:
+FATAL:  password authentication failed for user "ana"
+tasks.dale:11:7  error: The backup failed, and no file was kept
+  Cause: pg_dump failed with exit code 1
+```
+
+The first lines come from `pg_dump`. The backups that already existed stay there.
+
+</Column>
+</Columns>
+
+If the restore fails in the middle, `--single-transaction` undoes everything, and the database stays as it was. If there is no file with that date, the task stops and nothing changes:
+
+```terminal
+tasks.dale:25:5  error: backups/my-app-2026-12-01-000000.dump does not exist
+```
+
+## With the database in Docker
+
+`stdin` sends the file into the container, so you do not have to copy it there:
+
+```dale fragment
+run docker compose exec -T db pg_restore --username=app --dbname=my-app \
+  --clean --if-exists --single-transaction {
+  stdin file "backups/my-app-${stamp}.dump"
+}
+```
+
+## What to know
+
+- **A table created after the backup stays there.** `--clean` deletes only what the backup has.
+- **Stop the app before you restore.** The restore waits for whoever is using the tables.
+- **It saves one database.** The users of the server are not in the file. For them, Postgres has `pg_dumpall`.
+- **The version matters.** `pg_dump` refuses a server with a larger major version than its own.
+- **The file has all the data,** without a password. Put `backups/` in `.gitignore`, and keep a copy away from this computer.
+- **On some systems, other users can see the environment of a program.** There, Postgres recommends a [password file](https://www.postgresql.org/docs/current/libpq-pgpass.html). Then take out the lines of `PGPASSWORD`.
+- **Only restore a backup that you trust,** because it can run commands in the database.
+
+A backup that nobody restored may not work. Try `dale restore` on a test server from time to time. To delete the old ones, see [Delete files safely](/recipes/delete-files/).

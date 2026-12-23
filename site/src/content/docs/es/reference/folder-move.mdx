@@ -6,6 +6,7 @@ rules:
   - 'La ruta nueva es completa, con el nombre de la carpeta.'
   - 'La carpeta de destino tiene que existir: en `"archive/today"`, es `archive`.'
   - 'Si la original no existe, la tarea se detiene.'
+  - 'Si la carpeta está fuera del proyecto, dale pregunta antes, porque sale de ahí.'
 aliases: ["renombrar carpeta", "mover directorio", "mv", "rename", "ren", "os.rename", "shutil.move"]
 ---
 
@@ -52,7 +53,7 @@ $ dale update-site
 tasks.dale:4:3  error: dist does not exist
 ```
 
-`build.sh` no creó la carpeta `dist`, así que no hay nada que mover.
+`build.sh` no creó la carpeta `dist`, así que no hay nada que mover. La línea 3 ya se ejecutó, así que ahora tampoco hay `site`. [Mira cómo evitarlo](#conservar-la-carpeta-anterior-hasta-tener-la-nueva).
 
 </Column>
 </Columns>
@@ -130,13 +131,55 @@ task rename {
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`${name}`](/es/reference/value/).
 
+## Conservar la carpeta anterior hasta tener la nueva
+
+<LineByLine>
+
+```dale
+task safe-update {
+  run ./build.sh
+  has_dist = folder "dist" exists
+  if not has_dist {
+    fail "build.sh did not create the folder dist"
+  }
+  folder "site" delete
+  folder "dist" move to "site"
+}
+```
+
+- **1** Define la tarea `safe-update`.
+- **2** Llama a `build.sh`.
+- **3** Guarda en `has_dist` si la carpeta `"dist"` existe.
+- **4** Si `has_dist` es no:
+- **5** Detiene la tarea con error, antes de borrar algo.
+- **7** Borra la carpeta `"site"`, si existe.
+- **8** Mueve `"dist"` a `"site"`.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`folder exists`](/es/reference/folder-exists/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/), [`folder delete`](/es/reference/folder-delete/).
+
+## Si ya hay algo en la ruta nueva
+
+La tarea `rename` de arriba, con un nombre que ya existe:
+
+```terminal
+$ dale rename --from=store --name=shop
+
+tasks.dale:4:3  error: apps/shop already exists
+  Cause: move never replaces a folder
+```
+
+Las dos carpetas siguen como estaban. Elige otro nombre o borra antes `apps/shop`.
+
 ## No confundas
 
-`folder copy` deja la original en su lugar.
+[`folder copy`](/es/reference/folder-copy/) deja la original en su lugar.
 
 ## Cuándo no usarla
 
-Cuando la carpeta anterior todavía se usa. Usa `folder copy`.
+- Cuando la carpeta anterior todavía se usa. Usa `folder copy`.
+- Para un solo archivo. Usa [`file move`](/es/reference/file-move/).
 
 ## Equivalente en Bash
 

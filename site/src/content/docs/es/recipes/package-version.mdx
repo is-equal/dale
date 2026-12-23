@@ -33,6 +33,13 @@ Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [
 
 La imagen `my-app` ya tiene que estar construida. Para cambiar la versión en el archivo, mira [Publicar una versión nueva](/es/recipes/release/).
 
+¿La versión está en un archivo que no es JSON, como `pyproject.toml` o `Cargo.toml`? Pon estas dos líneas en lugar de la línea 3. Usan [`file read`](/es/reference/file-read/) y [`text extract`](/es/reference/text-extract/):
+
+```dale fragment
+content = file "pyproject.toml" read
+version = text content extract '^version = "([^"]+)"'
+```
+
 <Columns>
 <Column title="Cuando sale bien">
 

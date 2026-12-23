@@ -3,8 +3,11 @@ title: "text extract"
 description: "Tira de um texto só o pedaço que interessa, com um padrão."
 rules:
   - 'O padrão vai entre aspas simples, com `( )` em volta do pedaço que você quer.'
+  - 'Se vários lugares combinam, vale o primeiro.'
+  - 'Dá um texto. Para outro tipo, escreva-o: `NAME: number =` ou `NAME: version =`.'
   - 'Não achar é erro, e a tarefa é interrompida.'
   - 'Não tem bloco, então não aceita `on error`.'
+  - 'Um padrão tem um só `( )`. Para agrupar outra coisa, use `(?: )`.'
 aliases: ["extrair", "recortar", "expressão regular", "regex", "sed", "awk", "cut", "grep -o"]
 ---
 
@@ -87,26 +90,43 @@ tasks.dale:1:28  error: the pattern has no ( )
 
 Os parênteses dizem qual pedaço você quer.
 
+## Os padrões em resumo
+
+Estes poucos sinais bastam para a maioria das tarefas. Eles valem em `text extract`, `text find` e `text replace`.
+
+| Sinal | Com o que combina |
+|---|---|
+| `[0-9]+` | Um ou mais dígitos. |
+| `[a-z]+` | Uma ou mais letras minúsculas, sem acento. |
+| `[^"]+` | Tudo até a próxima `"`. |
+| `.*` | Tudo até o fim da linha. |
+| `\.` | Um ponto. Um `.` sozinho é qualquer caractere. |
+| `^` e `$` | O começo e o fim de cada linha, e não do texto inteiro. |
+
+Um padrão não pode ter aspas simples dentro. Escreva um `.` no lugar delas.
+
 ## No dia a dia
 
 <LineByLine>
 
 ```dale
-task node {
-  source = file "package.json" read
-  node = text source extract '"node": "([^"]+)"'
-  print "Node ${node}"
+task image {
+  answer = run go version
+  go = text answer extract 'go([0-9.]+)'
+  run docker build --build-arg GO_VERSION=${go} .
 }
 ```
 
-- **1** Define a tarefa `node`.
-- **2** Lê o arquivo `"package.json"` e guarda o texto em `source`.
-- **3** Tira de `source` o pedaço marcado com ( ) e guarda em `node`.
-- **4** Mostra este texto na tela.
+- **1** Define a tarefa `image`.
+- **2** Pergunta a versão ao `go` e guarda a saída em `answer`.
+- **3** Tira de `answer` o pedaço marcado com ( ) e guarda em `go`.
+- **4** Chama `docker` para montar a imagem com a mesma versão do Go.
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/), [`file read`](/pt-br/reference/file-read/).
+O Go responde com uma frase, `go version go1.27.5 darwin/arm64`, e só o `1.27.5` interessa. Para comparar com outra versão, escreva [`go: version =`](/pt-br/reference/version/).
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/).
 
 ## Junto com outras palavras
 
@@ -115,7 +135,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/va
 ```dale
 task check {
   source = file "app.toml" read
-  name = text source extract 'name = "([a-z]+)"'
+  name = text source extract 'name = "([^"]+)"'
   if name is not "my-app" {
     fail "This is another app"
   }
@@ -134,11 +154,21 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [
 
 ## Não confunda
 
-`contains` só responde sim ou não. `extract` devolve o pedaço. Se um separador marca os pedaços, como os pontos de `1.4.2`, use [`text split`](/pt-br/reference/text-split/) e [`list … item`](/pt-br/reference/list-item/). Não precisa de padrão.
+[`text contains`](/pt-br/reference/contains/) só responde sim ou não. [`text find`](/pt-br/reference/text-find/) devolve todas as linhas que combinam, inteiras. `extract` devolve um pedaço só. Se um separador marca os pedaços, como os pontos de `1.4.2`, use [`text split`](/pt-br/reference/text-split/) e [`list … item`](/pt-br/reference/list-item/). Não precisa de padrão.
 
 ## Quando não usar
 
-Quando não achar nada é normal. Aqui, não achar nada interrompe a tarefa.
+Quando não achar nada é normal, porque aqui isso interrompe a tarefa. Pergunte antes com [`text find`](/pt-br/reference/text-find/):
+
+```dale fragment
+found = text source find 'code = [0-9]+'
+if found is not [] {
+  code = text source extract 'code = ([0-9]+)'
+  print "Code ${code}"
+}
+```
+
+Para JSON, como o `package.json`, use [`json … get`](/pt-br/reference/json-get/). Ele lê o campo pelo nome.
 
 ## Equivalente em Bash
 
@@ -146,6 +176,9 @@ Quando não achar nada é normal. Aqui, não achar nada interrompe a tarefa.
 code="$(sed -n 's/code = \([0-9]*\)/\1/p' app.toml)"
 ```
 
+Se nada combina, o `sed` dá um texto vazio, sem erro.
+
 ## Receitas que usam esta palavra
 
-- [Usar a versão do package.json](/pt-br/recipes/package-version/)
+- [Lançar uma versão nova](/pt-br/recipes/release/)
+- [Baixar um programa para cada sistema](/pt-br/recipes/each-system/)

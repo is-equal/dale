@@ -6,6 +6,7 @@ rules:
   - "Si la tarea no usa `args`, cualquier cosa después de `--` es un error."
   - "En una función, es lo que va después de `--` en el `run` que la llamó."
   - "dale no comprueba esos valores."
+  - "Una tarea llamada por `needs` no recibe los `args` de quien la pidió."
 aliases: ["$*", "argv", "rest", "varargs", "argumentos adicionales", "pasar argumentos", "extra arguments", "pass-through"]
 ---
 
@@ -126,6 +127,24 @@ task stop {
 En una función, `args` es lo que viene después de `--` en el `run` que la llamó, y no en la terminal.
 
 En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/function/), [`run`](/es/reference/run/), [`${list...}`](/es/reference/list-value/).
+
+## Con npm
+
+`npm test` se queda con las opciones. Para llegar al programa que llama el script, npm necesita su propio `--`:
+
+```dale fragment
+task test {
+  run npm test -- ${args...}
+}
+```
+
+```terminal
+$ dale test -- --watch
+```
+
+El `--` de la terminal es para dale, y el del archivo es para npm.
+
+`args` es una lista de textos, así que también puedes usarla en un [`for`](/es/reference/for/) o contar sus elementos con [`list … size`](/es/reference/list-size/).
 
 ## No confundas
 

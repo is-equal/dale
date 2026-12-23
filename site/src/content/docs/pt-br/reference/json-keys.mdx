@@ -33,6 +33,9 @@ task packages {
 
 </LineByLine>
 
+<Columns>
+<Column title="Quando dá certo">
+
 ```terminal
 $ dale packages
 
@@ -41,6 +44,21 @@ astro
 sharp
 packages   done
 ```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale packages
+
+tasks.dale:2:11  error: package.json has no "dependencies"
+  Cause: it has name, private, scripts
+```
+
+O caminho não existe, e a tarefa parou ali.
+
+</Column>
+</Columns>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`list … size`](/pt-br/reference/list-size/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
 
@@ -73,12 +91,39 @@ tasks.dale:1:39  error: "files" is a list, not an object
 
 Só um objeto tem nomes. Uma lista tem posições.
 
+## O nome e o valor
+
+<LineByLine>
+
+```dale
+task scripts {
+  names = json file "package.json" keys "scripts"
+  for name in names {
+    command = json file "package.json" get "scripts.${name}"
+    print "${name}: ${command}"
+  }
+}
+```
+
+- **1** Define a tarefa `scripts`.
+- **2** Guarda os nomes dos scripts em `names`.
+- **3** Para cada `name` em `names`:
+- **4** Lê o valor deste campo.
+- **5** Mostra os dois na tela.
+
+</LineByLine>
+
+Num caminho, `${name}` é sempre um nome só, mesmo com um ponto ou uma barra dentro, como `@astrojs/mdx`.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference/for/), [`json … get`](/pt-br/reference/json-get/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
+
 ## Quando não usar
 
-Para ler um campo que você conhece. Use [`json … get`](/pt-br/reference/json-get/).
+Para ler um campo que você conhece. Use [`json … get`](/pt-br/reference/json-get/). Para saber se um campo existe, leia-o com [`else nil`](/pt-br/reference/nil/).
 
 ## Equivalente em Bash
 
 ```bash
 jq -r '.dependencies | keys_unsorted[]' package.json
+jq -r '.scripts | to_entries[] | "\(.key): \(.value)"' package.json
 ```

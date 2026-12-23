@@ -2,7 +2,7 @@
 title: "spawn"
 description: "Inicia vários programas juntos e os mantém em execução até você parar."
 rules:
-  - "Cada linha do bloco inicia um programa com `run`."
+  - "Cada linha do bloco inicia um programa com `run` ou `in … run`. Nenhum outro passo entra ali."
   - "A tarefa espera no bloco até Ctrl-C."
   - "Se um programa termina, mesmo sem erro, os outros param e a tarefa falha."
   - "`name` é opcional. Sem ele, a dale mostra o nome do programa."
@@ -36,7 +36,7 @@ task dev {
 
 Os dois iniciam juntos, e a tarefa fica neste bloco até Ctrl-C, que encerra todos. Se um programa cai, a dale encerra os outros e a tarefa falha, mesmo que ele tenha terminado sem erro: dentro de `spawn`, todos devem continuar em execução.
 
-No fim da tela, uma linha mostra o tempo decorrido e o Ctrl-C. Se um programa não termina em 5 segundos depois do Ctrl-C, [a dale o encerra](/pt-br/reference/command/#parar-com-ctrl-c).
+No fim da tela, uma linha mostra o tempo decorrido e como parar, como em `2 running, Ctrl-C stops them`. Se um programa não termina em 5 segundos depois do Ctrl-C, [a dale o encerra](/pt-br/reference/command/#parar-com-ctrl-c).
 
 <Columns>
 <Column title="Quando dá certo">
@@ -126,6 +126,37 @@ O nome aparece na frente do que o programa escreve. Ele é opcional: sem `name`,
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
+## Limpar no fim
+
+<LineByLine>
+
+```dale
+task dev {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  spawn {
+    run ./api
+    run ./web
+  }
+}
+```
+
+- **1** Define a tarefa `dev`.
+- **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
+- **3** Chama `docker` para parar os programas e limpar.
+- **5** Chama `docker` para iniciar os programas.
+- **6** Inicia todos juntos e fica aqui até Ctrl-C. Se um programa cair, a dale encerra os outros, e a tarefa falha:
+- **7** Chama `api`.
+- **8** Chama `web`.
+
+</LineByLine>
+
+Ponha a limpeza no `on exit`, antes do bloco. Um passo depois do bloco nunca roda, porque a tarefa só sai dele com Ctrl-C ou com uma falha.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`on exit`](/pt-br/reference/on-exit/), [`run`](/pt-br/reference/run/).
+
 ## Junto com outras palavras
 
 <LineByLine>
@@ -154,17 +185,21 @@ task database {
 
 </LineByLine>
 
-Aqui, nenhum programa recebe o que você digita, porque vários rodam ao mesmo tempo.
+Para esperar o banco ficar pronto, e não só iniciar, ponha um [`check`](/pt-br/reference/check/) antes do bloco.
+
+Aqui, nenhum programa recebe o que você digita, porque vários rodam ao mesmo tempo. Se um deles precisa do teclado, rode-o sozinho, em outro terminal.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
 
 ## Não confunda
 
-`needs parallel` junta tarefas que terminam. `spawn` é para programas que não terminam. Em muitas linguagens, `spawn` inicia o programa e segue em frente. Aqui a tarefa espera no bloco.
+[`needs parallel`](/pt-br/reference/needs-parallel/) junta tarefas que terminam. `spawn` é para programas que não terminam. Em muitas linguagens, `spawn` inicia o programa e segue em frente. Aqui a tarefa espera no bloco.
 
 ## Quando não usar
 
 Para comandos que terminam, como testes. Faça uma tarefa para cada e junte todas com `needs parallel`.
+
+Ele também não serve para manter um servidor em produção: a dale não inicia de novo um programa que caiu. Para isso, use o Docker ou o próprio sistema.
 
 ## Equivalente em Bash
 

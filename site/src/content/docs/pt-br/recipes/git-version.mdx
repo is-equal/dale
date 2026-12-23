@@ -1,6 +1,7 @@
 ---
 title: "Usar a versão do git"
 description: "Quero que a imagem tenha o mesmo nome da versão."
+aliases: ["git describe", "git tag", "tag da imagem", "docker tag", "commit"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -35,6 +36,17 @@ task publish {
 Palavras usadas: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`on error`](/pt-br/reference/on-error/), [`fail`](/pt-br/reference/fail/), [`output`](/pt-br/reference/output/).
 
 `output` é o texto que o git escreveu, e o bloco o usa duas vezes. A imagem `my-app` já precisa existir.
+
+O nome depende de onde você está:
+
+| Onde | O que o git escreve |
+|---|---|
+| No commit da tag | `v1.4.0` |
+| 3 commits depois | `v1.4.0-3-g1a2b3c4`: a tag, quantos commits vieram depois dela e o commit atual |
+
+Para publicar só um commit que tem tag, use `git describe --tags --exact-match`. Em qualquer outro commit, o git falha, e o `on error` roda.
+
+No GitHub Actions, o `actions/checkout` precisa de `fetch-depth: 0`, porque ele traz só o último commit, sem as tags. Para achar a maior versão, e não a tag mais próxima, veja [`version … latest`](/pt-br/reference/version-latest/).
 
 <Columns>
 <Column title="Quando dá certo">

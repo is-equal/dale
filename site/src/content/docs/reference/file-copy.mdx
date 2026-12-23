@@ -132,13 +132,61 @@ The destination folder must exist.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
+## If the new path is taken
+
+The task `build` above works the first time. The second time, the copy is already there:
+
+```terminal
+$ dale build
+
+tasks.dale:3:3  error: dist/LICENSE already exists
+  Cause: copy never replaces a file
+```
+
+If you want to replace it, say so. Delete the old copy first:
+
+```dale fragment
+file "dist/LICENSE" delete
+file "LICENSE" copy to "dist/LICENSE"
+```
+
+## Several files
+
+<LineByLine>
+
+```dale
+task copy-docs {
+  folder "dist" delete
+  folder "dist" create
+  pages = folder "docs" glob "*.md"
+  for page in pages {
+    name = text page extract '([^/]+)$'
+    file page copy to "dist/${name}"
+  }
+}
+```
+
+- **1** Defines the task `copy-docs`.
+- **2** Deletes the folder `"dist"`, so that no old copy is in the way.
+- **3** Creates the folder `"dist"` again, now empty.
+- **4** Keeps the names in the folder `"docs"` that match `"*.md"` in `pages`.
+- **5** For each `page` in `pages`:
+- **6** Takes only the name of the file: `install.md` from `docs/install.md`.
+- **7** Copies the file `page` to the folder `dist`, with the same name.
+
+</LineByLine>
+
+`file copy` takes one file at a time, and the new path always has the name. That is why line 6 takes the name out of the path.
+
+In this example: [`task`](/reference/task/), [`folder delete`](/reference/folder-delete/), [`folder create`](/reference/folder-create/), [`folder glob`](/reference/folder-glob/), [`for … in`](/reference/for/), [`text extract`](/reference/text-extract/), [`${name}`](/reference/value/).
+
 ## Easily confused with
 
-`file move` moves the file, so the original is gone. `file copy` keeps both.
+[`file move`](/reference/file-move/) moves the file, so the original is gone. `file copy` keeps both.
 
 ## When not to use it
 
-For several files at once. Use the whole folder, or find the files with `folder glob` and repeat with `for`.
+For a whole folder. Use [`folder copy`](/reference/folder-copy/).
 
 ## The Bash equivalent
 

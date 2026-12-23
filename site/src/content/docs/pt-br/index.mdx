@@ -133,20 +133,25 @@ Machine   1 problem
 </Fragment>
 </Reason>
 
-<Reason title="O banco de teste não fica ligado" href="/pt-br/reference/on-exit/" link="Como limpar ao terminar" summary="Ver o exemplo">
+<Reason title="Menos programas extras" href="/pt-br/reference/json-get/" link="Como ler JSON" summary="Ver o exemplo">
 
-Um teste falha, o script para, e o contêiner continua ligado. O que está em `on exit` roda se a tarefa der certo, se falhar ou se você apertar Ctrl-C, como um `trap … EXIT` no Bash.
+Scripts costumam chamar o `jq` para JSON e o `sort -V` para versões. O plano é a dale ler os dois sozinha, no macOS, no Linux e no Windows, a partir da versão <FeatureVersion of="/reference/json-get/" />. Ela também decide quantas tarefas rodam ao mesmo tempo, pela memória e pela CPU livres.
 
 <Fragment slot="example">
 
 ```dale
-task test {
-  on exit {
-    run docker compose down
-  }
-  run docker compose up --detach
-  run npm test
+task next-version {
+  last: version = json file "package.json" get "version"
+  next = version last bump minor
+  print "After ${last} comes ${next}"
 }
+```
+
+```terminal
+$ dale next-version
+
+After 1.9.3 comes 1.10.0
+next-version   done
 ```
 
 </Fragment>
@@ -198,7 +203,7 @@ As outras cinco já funcionam hoje. A dale ainda está no papel, e a coluna dela
 
 <Comparison label="Comparação entre Bash, Make, just, Task, zx e dale" details="Explicações e fontes" />
 
-Verificado em 2026-12-23, na documentação do Bash 5.3, do GNU Make 4.4.1, do just 1.60.0, do Task 3.55.0 e do zx 8.8.5. "Não" quer dizer que a ferramenta não tem nada próprio para isso. Muitas vezes, dá para escrever você mesmo, no shell ou, com o zx, em JavaScript.
+Verificado em 2026-12-23, na documentação do Bash 5.3, do GNU Make 4.4.1, do just 1.60.0, do Task 3.55.0 e do zx 8.8.5. "Não" quer dizer que a ferramenta não tem nada próprio para isso. Muitas vezes, dá para escrever você mesmo.
 
 </Band>
 

@@ -5,7 +5,7 @@ rules:
   - "El valor por defecto va después del tipo. Sin el tipo, es un error."
   - "Con un valor por defecto, el parámetro es opcional."
   - 'Para un texto opcional, usa `= ""`. Para una lista opcional, usa `= []`.'
-  - "El texto va entre comillas. Una opción, un número, `yes` y `no` van sin comillas."
+  - "El texto va entre comillas. Una opción, un número, una versión, `yes` y `no` van sin comillas."
 aliases: ["valor predeterminado", "default", "parámetro opcional", "argumento opcional", "default value", "fallback", "${1:-default}", "?="]
 ---
 
@@ -123,6 +123,31 @@ task open {
 </LineByLine>
 
 En este ejemplo: [`task`](/es/reference/task/), [`text`](/es/reference/text/), [`env NAME: type`](/es/reference/env-input/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
+
+## El valor por defecto de cada tipo
+
+| Tipo | Valor por defecto |
+|---|---|
+| [`text`](/es/reference/text/) | `= "latest"`, o `= ""` para ninguno |
+| [`number`](/es/reference/number/) | `= 7` |
+| [`version`](/es/reference/version/) | `= 22.4` |
+| [`yes or no`](/es/reference/yes-no/) | `= no` |
+| [`staging or production`](/es/reference/choice/) | `= staging` |
+| [`list of text`](/es/reference/list-of/) | `= ["api"]`, o `= []` para ninguno |
+| [`secret`](/es/reference/secret/) | solo `= ""`, para que el secreto nunca quede en el archivo |
+
+## Un valor opcional
+
+No existe una palabra para "opcional". Usa el texto vacío y pregunta si la persona indicó algo:
+
+```dale fragment
+param note: text = ""
+if note is not "" {
+  run ./notify.sh ${note}
+}
+```
+
+En una variable de entorno, el valor por defecto también se usa [cuando la variable está vacía](/es/reference/env-input/#una-variable-que-puede-faltar).
 
 ## No confundas
 

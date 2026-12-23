@@ -6,6 +6,8 @@ rules:
   - "A outra tarefa roda antes de todos os passos desta."
   - "Se a outra tarefa falha, esta não começa."
   - "É o único jeito de uma tarefa chamar outra."
+  - "Duas tarefas não podem precisar uma da outra, nem por meio de uma terceira. É um erro antes de rodar qualquer coisa."
+  - "Uma tarefa tem só um `needs`. Para várias tarefas, use `needs parallel`."
 aliases: ["dependência", "depende de", "pré-requisito", "rodar antes", "chamar outra tarefa", "dependency", "dependsOn", "pretest"]
 ---
 
@@ -38,7 +40,7 @@ task build {
 
 A dale roda `build` primeiro. Se `build` falha, `publish` nem começa.
 
-Para rodar mais tarefas em ordem, encadeie as tarefas: `publish` precisa de `build`, e `build` precisa de `test`. A dale roda `test`, depois `build`, depois `publish`. Para tarefas que não dependem uma da outra, use `needs parallel`.
+Para rodar mais tarefas em ordem, encadeie as tarefas: `publish` precisa de `build`, e `build` precisa de `test`. A dale roda `test`, depois `build`, depois `publish`. Para tarefas que não dependem uma da outra, use [`needs parallel`](/pt-br/reference/needs-parallel/). Para escolher algo na outra tarefa, [passe um valor para ela](/pt-br/reference/needs-value/).
 
 <Columns>
 <Column title="Quando dá certo">
@@ -201,11 +203,24 @@ task test {
 
 </LineByLine>
 
+A pergunta também vem antes de `test`, porque nada roda antes da resposta.
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`confirm`](/pt-br/reference/confirm/).
 
 ## Não confunda
 
-`needs` pede uma tarefa, que roda antes de todos os passos. `run` chama um programa ou uma função, na linha em que está.
+`needs` pede uma tarefa, que roda antes de todos os passos. `run` chama um programa ou uma função, na linha em que está. `run` não chama uma tarefa:
+
+```dale fragment
+task publish {
+  run build
+}
+```
+
+```terminal
+tasks.dale:2:7  error: build is a task, not a program
+  Cause: needs is what asks for another task
+```
 
 ## Quando não usar
 
@@ -216,6 +231,15 @@ Quando os passos só rodam às vezes, dentro de um `if`. Ponha esses passos numa
 ```bash
 ./build.sh && ./publish.sh
 ```
+
+No make, a outra tarefa vem depois dos dois-pontos:
+
+```make
+publish: build
+	docker push registry.example/my-app:latest
+```
+
+Lá, `build` também pode ser um arquivo, e o make pula o que já está atualizado. Na dale, é sempre uma tarefa, e ela sempre roda. Para pular o que não mudou, veja [esta receita](/pt-br/recipes/build-changed/).
 
 ## Receitas que usam esta palavra
 

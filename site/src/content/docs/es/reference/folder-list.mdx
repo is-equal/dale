@@ -137,13 +137,42 @@ Una carpeta vacía da una lista vacía, `[]`. Una carpeta que no existe es un er
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`=`](/es/reference/equals/).
 
+## Solo las carpetas
+
+<LineByLine>
+
+```dale
+task test-apps {
+  items = folder "apps" list
+  for item in items {
+    is_folder = folder item exists
+    if is_folder {
+      in item run npm test
+    }
+  }
+}
+```
+
+- **1** Define la tarea `test-apps`.
+- **2** Guarda en `items` todo lo que hay en la carpeta `"apps"`.
+- **3** Para cada `item` de `items`:
+- **4** Guarda en `is_folder` si `item` es una carpeta: sí o no.
+- **5** Si la respuesta es sí:
+- **6** En la carpeta `item`, llama a `npm` para ejecutar las pruebas.
+
+</LineByLine>
+
+`folder list` no puede traer solo las carpetas. Un archivo suelto, como `apps/README.md`, también entra en la lista, e `in` detendría la tarea ahí. `folder exists` responde no para un archivo, así que la tarea lo deja fuera.
+
+En este ejemplo: [`task`](/es/reference/task/), [`for … in`](/es/reference/for/), [`folder exists`](/es/reference/folder-exists/), [`if`](/es/reference/if/), [`in … run`](/es/reference/in-run/).
+
 ## No confundas
 
-`folder glob` trae solo lo que coincide con un patrón, como `*.db`.
+[`folder glob`](/es/reference/folder-glob/) trae solo lo que coincide con un patrón, como `*.db`.
 
 ## Cuándo no usarla
 
-Cuando solo interesan algunos archivos. Usa `folder glob`.
+Cuando solo interesan algunos archivos, o cuando también necesitas lo que está en las carpetas de adentro. Usa `folder glob`.
 
 ## Equivalente en Bash
 

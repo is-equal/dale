@@ -9,6 +9,7 @@ rules:
   - 'The new path is complete, with the name of the folder.'
   - 'The destination folder must exist: for `"archive/today"`, it is `archive`.'
   - 'If the original does not exist, the task stops.'
+  - 'If the folder is outside the project, dale asks first, because it leaves that place.'
 aliases: ["mv", "rename folder", "rename directory", "move directory", "ren", "os.rename", "shutil.move"]
 ---
 
@@ -55,7 +56,7 @@ $ dale update-site
 tasks.dale:4:3  error: dist does not exist
 ```
 
-`build.sh` did not create the folder `dist`, so there is nothing to move.
+`build.sh` did not create the folder `dist`, so there is nothing to move. Line 3 already ran, so there is no `site` now either. [See how to avoid this](#keep-the-old-folder-until-the-new-one-is-ready).
 
 </Column>
 </Columns>
@@ -133,13 +134,55 @@ task rename {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/).
 
+## Keep the old folder until the new one is ready
+
+<LineByLine>
+
+```dale
+task safe-update {
+  run ./build.sh
+  has_dist = folder "dist" exists
+  if not has_dist {
+    fail "build.sh did not create the folder dist"
+  }
+  folder "site" delete
+  folder "dist" move to "site"
+}
+```
+
+- **1** Defines the task `safe-update`.
+- **2** Calls `build.sh`.
+- **3** Keeps in `has_dist` whether the folder `"dist"` exists.
+- **4** If `has_dist` is no:
+- **5** Stops the task with an error, before anything is deleted.
+- **7** Deletes the folder `"site"`, if it exists.
+- **8** Moves `"dist"` to `"site"`.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`folder exists`](/reference/folder-exists/), [`if`](/reference/if/), [`not`](/reference/not/), [`fail`](/reference/fail/), [`folder delete`](/reference/folder-delete/).
+
+## If the new path is taken
+
+The task `rename` above, with a name that already exists:
+
+```terminal
+$ dale rename --from=store --name=shop
+
+tasks.dale:4:3  error: apps/shop already exists
+  Cause: move never replaces a folder
+```
+
+Both folders are still as they were. Choose another name, or delete `apps/shop` first.
+
 ## Easily confused with
 
-`folder copy` leaves the original in place.
+[`folder copy`](/reference/folder-copy/) leaves the original in place.
 
 ## When not to use it
 
-When something still uses the old folder. Use `folder copy`.
+- When something still uses the old folder. Use `folder copy`.
+- For a single file. Use [`file move`](/reference/file-move/).
 
 ## The Bash equivalent
 

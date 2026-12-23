@@ -10,3 +10,34 @@ task notify {
     stdin body
   }
 }
+
+task open-ticket {
+  env API_TOKEN: secret
+  body = json {
+    token = API_TOKEN
+    title = "The disk is full"
+  }
+  run curl --fail --json @- https://api.example/tickets {
+    stdin body
+    on error {
+      fail "The API refused the ticket"
+    }
+    id = json output get "number"
+    print "Opened ${id}"
+  }
+}
+
+task report {
+  services = []
+  for app in ["site", "admin"] {
+    service = json {
+      name = app
+      port = 80
+    }
+    list services add service
+  }
+  body = json {
+    services = services
+  }
+  print body
+}

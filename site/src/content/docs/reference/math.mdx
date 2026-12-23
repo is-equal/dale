@@ -161,6 +161,15 @@ mb = kb / 1024
 
 `file … size` and `now "seconds"` already give a number.
 
+To count, give the result to the same name, as in `failures = failures + 1`. See [count the failures](/reference/for/#count-the-failures).
+
+An `env` line takes no calculation. Do it on the line before:
+
+```dale fragment
+next = port + 1
+env DASHBOARD_PORT = "${next}"
+```
+
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`name: number =`](/reference/number-value/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`=`](/reference/equals/), [`${name}`](/reference/value/).
 
 ## Easily confused with

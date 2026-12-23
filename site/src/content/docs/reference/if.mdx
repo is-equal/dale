@@ -146,6 +146,21 @@ task publish {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`is, is not`](/reference/is/).
 
+To ask the person only for `production`, put a `confirm` inside the `if`. See [ask only for production](/reference/confirm/#ask-only-for-production).
+
+## What you can ask
+
+| You write | The answer is yes when |
+|---|---|
+| `if watch` | `watch` is yes. |
+| [`if not watch`](/reference/not/) | `watch` is no. |
+| [`if env is production`](/reference/is/) | The two are the same. `is not` asks the opposite. |
+| [`if copies > 10`](/reference/compare/) | The number is larger. It also works with versions. |
+| [`if port is nil`](/reference/nil/) | `port` does not exist in the JSON. |
+| [`if watch and env is production`](/reference/and-or/) | Both answers are yes. With `or`, one is enough. |
+
+For the steps of the answer no, use [`else`](/reference/else/).
+
 ## A program from another system
 
 <LineByLine>
@@ -194,7 +209,7 @@ In this example: [`task`](/reference/task/), [`system`](/reference/system/), [`r
 
 ## Easily confused with
 
-`if` asks about a value. To know whether a command worked, use the block of the command, with `on error`.
+`if` asks about a value. To know whether a command worked, use the block of the command, with [`on error`](/reference/on-error/).
 
 ## When not to use it
 

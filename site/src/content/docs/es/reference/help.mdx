@@ -29,7 +29,7 @@ task test {
 
 </LineByLine>
 
-Para listar las tareas, ejecuta `dale --help`. La descripción aparece al lado del nombre.
+Para listar las tareas, ejecuta `dale --help`. La descripción aparece al lado del nombre. Una tarea sin `help` también está en la lista, solo con su nombre.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -127,6 +127,8 @@ task publish {
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
+
+No existe `dale publish --help`. Si un parámetro necesita una explicación, ponla en esta frase.
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 

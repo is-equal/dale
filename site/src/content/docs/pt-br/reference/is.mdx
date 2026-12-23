@@ -6,6 +6,7 @@ rules:
   - 'Para saber se um texto está vazio, compare com `""`.'
   - "Vale num `if`, também na forma de uma linha."
   - "`==` e `!=` são um erro."
+  - '`env is "production"`, com aspas numa opção, é um erro que mostra a forma certa.'
 aliases: ["igual a", "texto vazio", "equals", "-eq", "-ne", "==="]
 ---
 
@@ -92,6 +93,38 @@ tasks.dale:1:8  error: == is not part of the language
 ```
 
 A comparação usa a palavra `is`.
+
+## O que vem depois do `is`
+
+A dale olha o lado esquerdo para saber o que é o lado direito:
+
+| Você escreve | Com o que você compara |
+|---|---|
+| `env is production` | Uma [escolha](/pt-br/reference/choice/) do parâmetro, sem aspas. |
+| `branch is "main"` | Um texto, entre aspas. |
+| `branch is wanted` | Outro valor, chamado `wanted`. |
+| `failures is 0` | Um número. |
+| `node is 22.x` | Uma [versão](/pt-br/reference/compare/#qualquer-versão-que-começa-com-22): qualquer uma que começa com 22. |
+| `files is []` | Uma lista vazia. |
+| `port is nil` | [Um campo que não existe](/pt-br/reference/nil/). |
+
+Uma escolha que o parâmetro não tem é um erro. Assim, uma letra trocada nunca vira um "não" sem aviso:
+
+```dale fragment
+param env: staging or production
+if env is prodution {
+```
+
+```terminal
+tasks.dale:2:11  error: env is never prodution
+
+  if env is prodution {
+            ^^^^^^^^^
+  Cause: env is staging or production
+  did you mean: production
+```
+
+A dale acha esse erro antes de rodar qualquer coisa.
 
 ## No dia a dia
 

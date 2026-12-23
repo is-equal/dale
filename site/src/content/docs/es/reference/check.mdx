@@ -6,6 +6,8 @@ rules:
   - "El nombre del programa también puede ser un valor, como en `check ${tool} info`."
   - "Solo `timeout` es obligatorio. Cuenta toda la espera, y no cada intento."
   - "Sin `interval`, dale espera 1 segundo entre dos intentos."
+  - "Un tiempo es un número con `ms`, `s`, `m` o `h`, como `500ms` o `2m`."
+  - "La salida de los intentos no aparece. Si se acaba el tiempo, ves la salida del último."
   - 'El orden es `stdin`, `interval`, `timeout` y `on error`.'
   - "Sin `on error`, la tarea se detiene cuando se acaba el tiempo."
 aliases: ["reintentar", "volver a intentar", "esperar", "healthcheck", "retry", "wait-for-it", "until", "poll"]
@@ -35,7 +37,7 @@ task start {
 - **1** Define la tarea `start`.
 - **2** Llama a `docker` para iniciar los programas.
 - **3** Repite `curl` hasta que salga bien:
-- **4** Lo intenta cada segundo.
+- **4** Espera 1 segundo entre dos intentos.
 - **5** Deja de intentarlo después de 1 minuto.
 - **6** Si se acaba el tiempo, hace esto:
 - **7** Detiene la tarea con error y muestra este mensaje.
@@ -64,11 +66,12 @@ start   done   8.1s
 ```terminal
 $ dale start
 
+curl: (7) Failed to connect to localhost port 8080
 tasks.dale:7:7  error: The app did not start
   Cause: curl failed with exit code 7
 ```
 
-Pasó más de 1 minuto sin que el comando funcionara. El mensaje es el que escribió el autor de la tarea, y `Cause:` habla del último intento.
+Pasó más de 1 minuto sin que el comando funcionara. La primera línea es lo que curl escribió en el último intento. dale no muestra los otros. El mensaje es el que escribió el autor de la tarea, y `Cause:` habla del último intento.
 
 </Column>
 </Columns>
@@ -129,7 +132,7 @@ task open {
 
 </LineByLine>
 
-`on error` se ejecuta una sola vez, cuando se acaba el tiempo, y no en cada intento. Dentro de él, `exit_code` es el código de salida del último intento. Sin `fail` en él, la tarea sigue. Sin `on error`, la tarea se detiene cuando se acaba el tiempo.
+`on error` se ejecuta una sola vez, cuando se acaba el tiempo, y no en cada intento. Dentro de él, `exit_code` es el código de salida del último intento. Sin `fail` en él, la tarea sigue. Sin `on error`, la tarea se detiene cuando se acaba el tiempo, y [el código de salida de dale](/es/reference/command/#códigos-de-salida) es 1. Si un intento sigue en marcha en ese momento, dale lo termina.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`fail`](/es/reference/fail/), [`on error`](/es/reference/on-error/).
 
@@ -222,7 +225,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`o
 
 ## Cuándo no usarla
 
-Para esconder un programa que falla a veces. Descubre la causa.
+- Para esconder un programa que falla a veces. Descubre la causa.
+- Con un comando que cambia algo, como un despliegue, porque puede ejecutarse muchas veces. Usa uno que solo pregunte.
 
 ## Equivalente en Bash
 

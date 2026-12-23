@@ -129,13 +129,61 @@ A pasta de destino precisa existir.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
+## Se já existe algo no novo caminho
+
+A tarefa `build` acima funciona na primeira vez. Na segunda, a cópia já está lá:
+
+```terminal
+$ dale build
+
+tasks.dale:3:3  error: dist/LICENSE already exists
+  Cause: copy never replaces a file
+```
+
+Se você quer substituir, diga isso no arquivo. Apague antes a cópia antiga:
+
+```dale fragment
+file "dist/LICENSE" delete
+file "LICENSE" copy to "dist/LICENSE"
+```
+
+## Mais de um arquivo
+
+<LineByLine>
+
+```dale
+task copy-docs {
+  folder "dist" delete
+  folder "dist" create
+  pages = folder "docs" glob "*.md"
+  for page in pages {
+    name = text page extract '([^/]+)$'
+    file page copy to "dist/${name}"
+  }
+}
+```
+
+- **1** Define a tarefa `copy-docs`.
+- **2** Apaga a pasta `"dist"`, para nenhuma cópia antiga atrapalhar.
+- **3** Cria de novo a pasta `"dist"`, agora vazia.
+- **4** Guarda em `pages` os nomes da pasta `"docs"` que combinam com `"*.md"`.
+- **5** Para cada `page` de `pages`:
+- **6** Tira só o nome do arquivo: `install.md` de `docs/install.md`.
+- **7** Copia o arquivo `page` para a pasta `dist`, com o mesmo nome.
+
+</LineByLine>
+
+`file copy` copia um arquivo por vez, e o novo caminho sempre leva o nome. Por isso, a linha 6 tira o nome de dentro do caminho.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`folder delete`](/pt-br/reference/folder-delete/), [`folder create`](/pt-br/reference/folder-create/), [`folder glob`](/pt-br/reference/folder-glob/), [`for … in`](/pt-br/reference/for/), [`text extract`](/pt-br/reference/text-extract/), [`${name}`](/pt-br/reference/value/).
+
 ## Não confunda
 
-`file move` leva o arquivo, e o original some. `file copy` deixa os dois.
+[`file move`](/pt-br/reference/file-move/) leva o arquivo, e o original some. `file copy` deixa os dois.
 
 ## Quando não usar
 
-Para vários arquivos de uma vez. Use a pasta inteira, ou ache os arquivos com `folder glob` e repita com `for`.
+Para uma pasta inteira. Use [`folder copy`](/pt-br/reference/folder-copy/).
 
 ## Equivalente em Bash
 

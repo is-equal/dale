@@ -5,6 +5,7 @@ rules:
   - "El texto va entre comillas. Sin comillas, es el nombre de un valor."
   - "Para poner un valor dentro del texto, usa `${name}`."
   - "Una lista muestra un elemento por línea, sin nada delante. Una lista vacía no muestra nada."
+  - "De un `secret`, solo aparece el nombre, como `${TOKEN}`."
   - "El texto va a la salida estándar. Los mensajes de dale van a la salida de error."
 aliases: ["imprimir", "escribir en pantalla", "mostrar mensaje", "printf", "console.log", "puts", "stdout"]
 ---
@@ -103,6 +104,8 @@ task build {
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
+Para más de una línea, usa un `print` para cada una, o `\n` dentro del texto: `print "Done\nOpen dist/index.html"`.
+
 ## Mostrar una lista
 
 <LineByLine>
@@ -130,7 +133,7 @@ sources   done
 
 Otro programa puede leer esas líneas, como en `dale sources | xargs wc -l`, porque la línea con `done` va a la salida de error. Un elemento de una `list of secret` sigue escondido.
 
-Para mostrar los elementos en una sola línea, únelos antes y después muestra el texto:
+Una acción no va en `print`. Para mostrar los elementos en una sola línea, únelos antes y después muestra el texto:
 
 ```dale fragment
 names = list files join ", "
@@ -160,11 +163,12 @@ En este ejemplo: [`task`](/es/reference/task/), [`${name}`](/es/reference/value/
 
 ## No confundas
 
-`fail` muestra un mensaje y detiene la tarea.
+[`return`](/es/reference/return/) le devuelve un valor a quien llamó a la función. `print` solo lo muestra.
 
 ## Cuándo no usarla
 
-Para avisar de un error. `fail` muestra un mensaje y detiene la tarea.
+- Para avisar de un error. [`fail`](/es/reference/fail/) muestra un mensaje y detiene la tarea.
+- Para guardar un texto en un archivo. Usa [`file … write`](/es/reference/file-write/).
 
 ## Equivalente en Bash
 

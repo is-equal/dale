@@ -12,3 +12,21 @@ aliases: ["nomes reservados", "variáveis prontas", "variáveis predefinidas"]
 - [`args`](/pt-br/reference/args/): O que a pessoa escreve depois de `--`. Existe numa tarefa ou função.
 - [`output`](/pt-br/reference/output/): A saída padrão de um comando. Só existe no bloco dele.
 - [`exit_code`](/pt-br/reference/exit-code/): O código de saída da tarefa, em `on exit`, ou do comando que falhou, em `on error`.
+
+Use o nome, sem criá-lo:
+
+```dale fragment
+print "This is ${system} on ${system_arch}"
+```
+
+Isto é o que acontece se você cria um valor com o mesmo nome:
+
+```terminal
+tasks.dale:2:3  error: system already has a value
+
+  system = "linux"
+  ^^^^^^
+  Cause: dale gives system the name of the system
+```
+
+Escolha outro nome, como `target_system`.

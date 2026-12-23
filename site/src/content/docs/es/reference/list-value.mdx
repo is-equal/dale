@@ -5,6 +5,7 @@ rules:
   - "Los tres puntos son obligatorios en una lista. `${list}` es un error."
   - "Un elemento con espacios sigue siendo un solo argumento."
   - "Una lista vacía no agrega ningún argumento."
+  - "Va sola, con un espacio antes. `--app=${apps...}` no funciona."
 aliases: ["expandir lista", "desempaquetar", "spread", "splat", "unpack", "xargs", "$@"]
 ---
 
@@ -127,13 +128,36 @@ task build {
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`list … add`](/es/reference/add/).
 
+## Cuando la lista puede estar vacía
+
+```dale fragment
+files = folder "src" glob "*.ts"
+if files is not [] {
+  run npx eslint ${files...}
+}
+```
+
+Sin el `if`, una lista vacía deja el comando como `npx eslint`, sin ningún archivo. Muchos programas hacen otra cosa en ese caso, como leer la carpeta entera.
+
+## Una opción para cada elemento
+
+Para escribir `--app=site --app=admin`, arma una segunda lista con [`list … add`](/es/reference/add/):
+
+```dale fragment
+options = []
+for app in apps {
+  list options add "--app=${app}"
+}
+run ./deploy.sh ${options...}
+```
+
 ## No confundas
 
 `${name}` es para un valor. `${name...}` es para una lista. Para hacer un solo texto de una lista, usa [`list … join`](/es/reference/list-join/).
 
 ## Cuándo no usarla
 
-Cuando el programa acepta un elemento a la vez. Usa `for`.
+Cuando el programa acepta un elemento a la vez. Usa [`for`](/es/reference/for/).
 
 ## Equivalente en Bash
 
@@ -146,3 +170,4 @@ npx prettier --check "${files[@]}"
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
 - [No repetir los mismos pasos](/es/recipes/reuse-steps/)
 - [Agregar las opciones poco a poco](/es/recipes/build-options/)
+- [Revisar solo los archivos que cambiaron](/es/recipes/lint-changed/)

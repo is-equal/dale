@@ -38,7 +38,7 @@ task notes {
 
 </LineByLine>
 
-The answer, yes or no, becomes a value, and `if` uses that name. A folder with that name does not count.
+The answer, yes or no, becomes a value, and `if` uses that name. A missing file is not an error here: the answer is no. A folder with that name does not count.
 
 <Columns>
 <Column title="When it works">
@@ -149,13 +149,34 @@ task note {
 
 In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`else`](/reference/else/), [`file write`](/reference/file-write/), [`file append`](/reference/file-append/), [`=`](/reference/equals/).
 
+## Choose between two files
+
+<LineByLine>
+
+```dale
+task start {
+  has_local = file "config.local.json" exists
+  config = "config.local.json" if has_local else "config.json"
+  run ./serve --config ${config}
+}
+```
+
+- **1** Defines the task `start`.
+- **2** Keeps in `has_local` whether the file `"config.local.json"` exists.
+- **3** `config` is `"config.local.json"` if it exists, and `"config.json"` if not.
+- **4** Calls `serve` with the chosen file.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`value if … else`](/reference/if-else/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
+
 ## Easily confused with
 
-`file size` gives the size. Use it when the file must not be empty either.
+[`file size`](/reference/file-size/) gives the size. Use it when the file must not be empty either.
 
 ## When not to use it
 
-Before `file delete`. It already accepts a file that does not exist.
+Before [`file delete`](/reference/file-delete/). It already accepts a file that does not exist.
 
 ## The Bash equivalent
 

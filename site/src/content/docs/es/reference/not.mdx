@@ -2,7 +2,7 @@
 title: "not"
 description: "Invierte una pregunta, para que el `if` se ejecute cuando la respuesta es no."
 rules:
-  - "Va antes del nombre de un valor `yes or no`."
+  - "Va antes del nombre de un valor `yes or no`, o de un grupo entre paréntesis."
   - "`!` es un error."
   - "Para decir que dos valores son diferentes, usa `is not`."
 aliases: ["negación", "negar", "si no", "contrario", "negation", "unless"]
@@ -112,6 +112,34 @@ task prepare {
 
 En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`fail`](/es/reference/fail/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/).
 
+## Antes de un grupo
+
+<LineByLine>
+
+```dale
+task docs {
+  param quick: yes or no = no
+  param offline: yes or no = no
+  if not (quick or offline) {
+    run npx linkinator docs
+  }
+  run npm run docs
+}
+```
+
+- **1** Define la tarea `docs`.
+- **2** Parámetro `quick`: sí o no. El valor por defecto es `no`.
+- **3** Parámetro `offline`: sí o no. El valor por defecto es `no`.
+- **4** Si `quick` y `offline` son no:
+- **5** Llama a `npx` para revisar los enlaces.
+- **7** Llama a `npm` para construir la documentación.
+
+</LineByLine>
+
+`not` invierte la respuesta de todo el grupo. `not quick and not offline` pregunta lo mismo.
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`yes or no`](/es/reference/yes-no/), [`if`](/es/reference/if/), [`and, or`](/es/reference/and-or/), [`run`](/es/reference/run/).
+
 ## Junto con otras palabras
 
 <LineByLine>
@@ -138,7 +166,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 ## No confundas
 
-`is not` compara dos valores. `not` invierte una pregunta entera.
+[`is not`](/es/reference/is/) compara dos valores. `not` invierte una pregunta entera.
 
 ## Cuándo no usarla
 

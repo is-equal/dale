@@ -19,6 +19,17 @@ task docs {
 }
 
 task dev-2 {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  spawn {
+    run ./api
+    run ./web
+  }
+}
+
+task dev-3 {
   needs database
   spawn {
     run go run ./cmd/api

@@ -18,7 +18,9 @@ forms:
 rules:
   - 'It goes before the steps, because the question comes before anything runs.'
   - 'It can be inside an `if` that tests only parameters, environment variables, `system` and values from the top of the file.'
-  - '`y`, `Y` and `yes` continue. Any other answer stops the task.'
+  - 'The message can use the same values, but not a `secret`.'
+  - 'It does not go inside a `for`, the block of a command or a `function`.'
+  - '`y`, `Y` and `yes` continue. Any other answer stops the task, with the exit code 1.'
   - 'Without a person at the terminal, dale refuses. A pipeline answers with `--confirm`.'
   - '`--confirm` approves the whole call, also the tasks that it needs. It takes no name.'
   - 'To delete something outside the project, you do not have to write it. dale asks by itself, with the path.'
@@ -46,7 +48,7 @@ task publish {
 
 </LineByLine>
 
-dale shows the plan, which is the list of what will run, and waits for the answer. When there is no person at the terminal, it refuses. An automated service approves with `dale publish --confirm`. If several tasks of the call have a `confirm`, dale asks for each one.
+dale shows the plan, which is the list of what will run, and waits for the answer. If the person does not answer yes, no step runs, and dale exits with 1. When there is no person at the terminal, it refuses. An automated service approves with `dale publish --confirm`. If several tasks of the call have a `confirm`, dale asks for each one.
 
 <Columns>
 <Column title="When it works">
@@ -164,7 +166,7 @@ publish-app env=staging   done   3.2s
 
 Here `env` is `staging`, so dale asked nothing. A pipeline needs `--confirm` only for `production`. With `staging`, dale ignores it.
 
-The question still comes before anything runs. So the `if` can test only what dale knows before the first step.
+The question still comes before anything runs. So the `if` can test only what dale knows before the first step. If it tests a value that the task calculates, the error is `confirm comes after a step`. When another task calls this one with [`needs`](/reference/needs-value/), the `if` uses the values of that call.
 
 The second way is two tasks that call the same function:
 
@@ -278,6 +280,8 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 In an everyday task. People who always answer `y` stop reading the question.
 
+And not as protection. `confirm` prevents an accident, but anyone who can call the task can also write `--confirm`. What protects production is who has the password.
+
 ## The Bash equivalent
 
 ```bash
@@ -291,3 +295,5 @@ read -rp "Continue? [y/N] " ok
 - [Keep a history](/recipes/keep-history/)
 - [Use a secret from the environment](/recipes/secret/)
 - [Update the app on a server](/recipes/deploy-server/)
+- [Free the space that Docker uses](/recipes/clean-docker/)
+- [Back up and restore a database](/recipes/back-up-database/)

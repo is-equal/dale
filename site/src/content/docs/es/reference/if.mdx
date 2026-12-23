@@ -139,6 +139,21 @@ task publish {
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`is, is not`](/es/reference/is/).
 
+Para pedir confirmación solo en `production`, pon un `confirm` dentro del `if`. Mira [preguntar solo en production](/es/reference/confirm/#preguntar-solo-en-production).
+
+## Qué se puede preguntar
+
+| Escribes | La respuesta es sí cuando |
+|---|---|
+| `if watch` | `watch` es sí. |
+| [`if not watch`](/es/reference/not/) | `watch` es no. |
+| [`if env is production`](/es/reference/is/) | Los dos son iguales. `is not` pregunta lo contrario. |
+| [`if copies > 10`](/es/reference/compare/) | El número es mayor. También sirve para versiones. |
+| [`if port is nil`](/es/reference/nil/) | `port` no existe en el JSON. |
+| [`if watch and env is production`](/es/reference/and-or/) | Las dos respuestas son sí. Con `or`, basta una. |
+
+Para los pasos de la respuesta no, usa [`else`](/es/reference/else/).
+
 ## Un programa de otro sistema
 
 <LineByLine>
@@ -187,7 +202,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`system`](/es/reference/system/
 
 ## No confundas
 
-`if` pregunta por un valor. Para saber si un comando salió bien, usa el bloque del comando, con `on error`.
+`if` pregunta por un valor. Para saber si un comando salió bien, usa el bloque del comando, con [`on error`](/es/reference/on-error/).
 
 ## Cuándo no usarla
 

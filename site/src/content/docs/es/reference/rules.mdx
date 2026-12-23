@@ -4,11 +4,9 @@ description: "Las reglas que valen para todas las palabras, en el orden en que p
 aliases: ["sintaxis", "gramática", "comillas", "espacios", "comentario", "salto de línea", "línea larga", "orden", "pipe", "redirigir", "alcance", "nombres", "cuentas", "matemáticas", "concatenar", "mutable"]
 ---
 
-import FeatureVersion from '~/components/FeatureVersion.astro'
-
 ## Qué tiene un archivo
 
-El archivo se llama `tasks.dale`, y el orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
+El archivo se llama `tasks.dale`, y su carpeta es la carpeta principal del proyecto. El orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
 
 ```dale fragment
 include "tasks/docker.dale"
@@ -24,7 +22,7 @@ task push {
 }
 ```
 
-Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NAME: type`](/es/reference/env-input/), [`needs`](/es/reference/needs/), [`confirm`](/es/reference/confirm/) y, después, los pasos. Omite lo que no necesites.
+Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NAME: type`](/es/reference/env-input/), [`needs`](/es/reference/needs/), [`confirm`](/es/reference/confirm/) y, después, los pasos. Un [`lock`](/es/reference/lock/) va en la primera línea, después del nombre de la tarea. Omite lo que no necesites.
 
 Cada paso tiene su propia línea. Un bloque se abre con `{` al final de la línea y se cierra con `}`. La sangría es solo para las personas: no cambia el sentido.
 
@@ -109,7 +107,7 @@ El texto va entre comillas. Sin ellas, una palabra es el nombre de un valor. Un 
 | `"Hello, ${name}"` | Texto. `${name}` se convierte en el valor, `\n` es un salto de línea y `\"` es una comilla. |
 | `'^v[0-9]+'` | Texto tal como está, sin reemplazar nada. Úsalo para un patrón. |
 
-Las palabras de un comando no necesitan comillas. Una [opción de `param`](/es/reference/choice/), como `staging`, tampoco, en ningún lugar.
+Las palabras de un comando no necesitan comillas. Una [opción de `param`](/es/reference/choice/), como `staging`, tampoco, en ningún lugar. En `if env is staging`, dale conoce las opciones de `env`. Una palabra que no es una de ellas es un error, y el mensaje muestra la más parecida.
 
 ## Valores con `${ }`
 
@@ -154,7 +152,7 @@ run git commit --message "Fix the cart"
 
 ## Listas
 
-En un comando, una lista necesita tres puntos. [`${files...}`](/es/reference/list-value/) pasa cada elemento como un argumento separado, y una lista vacía no pasa nada.
+En un comando, una lista necesita tres puntos. [`${files...}`](/es/reference/list-value/) pasa cada elemento como un argumento separado, y una lista vacía no pasa nada. El primer elemento tiene la posición 0, como en [`list parts item 0`](/es/reference/list-item/).
 
 ```dale fragment
 files = folder "src" glob "*.ts"
@@ -207,7 +205,7 @@ dale lee el archivo entero y lo revisa antes de ejecutar nada:
 
 - cómo está escrito el archivo, con cada nombre, tipo y opción;
 - si algo usa cada valor que creas, porque un valor sin uso es casi siempre un nombre equivocado;
-- los parámetros de la llamada y las variables de entorno que pide la tarea;
+- los parámetros de la llamada y las variables de entorno que pide la tarea, donde una vacía cuenta como ausente;
 - si los programas de la tarea, y de las tareas que necesita, están instalados.
 
 Si algo está mal, no se ejecuta ningún paso. Un programa que solo usa otra tarea no importa aquí: sin docker, `dale lint` se ejecuta igual.
@@ -224,7 +222,7 @@ Si el programa falta en ese momento, la tarea se detiene ahí. Lo mismo pasa con
 
 ## macOS, Linux y Windows
 
-El mismo archivo funciona en los tres sistemas, y Windows no necesita Bash. La primera versión es para macOS y Linux, y Windows está planeado para la versión <FeatureVersion of="/reference/rules/#macos-linux-and-windows" />.
+El mismo archivo funciona en los tres sistemas, y Windows no necesita Bash.
 
 - **Las rutas usan `/`** en todos los sistemas. dale las convierte a la forma de Windows.
 - **`run npm test` encuentra `npm.cmd`** en Windows, así que escribes solo `npm`. De la misma forma, `run bin/my-app` encuentra `bin/my-app.exe`.
@@ -315,6 +313,7 @@ tasks.dale:3:3  error: docker failed with exit code 1
 - **Un [`fail`](/es/reference/fail/).**
 - **Un error de dale,** como un archivo que no existe o un [`check`](/es/reference/check/) al que se le acaba el tiempo.
 - **Ctrl-C.**
+- **Una respuesta que no es sí** a un [`confirm`](/es/reference/confirm/). No se ejecuta ningún paso.
 - **Una tarea que necesita y que falló.** Las que ya están en marcha terminan, no empieza ninguna otra, y los pasos de esta tarea no se ejecutan.
 
 ```dale fragment

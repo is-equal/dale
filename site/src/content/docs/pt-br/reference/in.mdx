@@ -6,6 +6,7 @@ rules:
   - "A pasta precisa existir. Se não existe, a tarefa para."
   - "Depois do bloco, a tarefa volta à pasta do projeto."
   - "Uma função chamada dentro do bloco ainda começa na raiz do projeto."
+  - "A pasta pode ficar fora do projeto. Um `file` no bloco continua partindo da raiz."
 aliases: ["cd", "mudar de pasta", "entrar na pasta", "diretório", "pushd", "cwd", "working directory", "change directory"]
 ---
 
@@ -89,7 +90,7 @@ tasks.dale:1:4  error: the folder wbe does not exist
   did you mean: web
 ```
 
-A pasta precisa existir. A dale interrompe a tarefa ali, em vez de rodar no lugar errado.
+A pasta precisa existir. A dale interrompe a tarefa ali, em vez de rodar no lugar errado. Se a pasta pode faltar, crie-a antes com [`folder … create`](/pt-br/reference/folder-create/).
 
 ## No dia a dia
 
@@ -112,6 +113,17 @@ task build-admin {
 </LineByLine>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
+
+## Com uma função
+
+Uma função começa na raiz do projeto, também quando é chamada dentro do bloco. Assim, ela faz a mesma coisa de onde quer que seja chamada. Para rodar em outra pasta, ponha o `in` dentro da função:
+
+```dale fragment
+function build {
+  param app: text
+  in "web/${app}" run npm run build
+}
+```
 
 ## Junto com outras palavras
 
@@ -142,11 +154,11 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-Em `for app in apps`, `in` não fala de pasta.
+Em [`for app in apps`](/pt-br/reference/for/), `in` não fala de pasta.
 
 ## Quando não usar
 
-Para um comando só. A forma curta, `in` e `run` na mesma linha, basta.
+Para um comando só. A forma curta, [`in` e `run` na mesma linha](/pt-br/reference/in-run/), basta.
 
 ## Equivalente em Bash
 

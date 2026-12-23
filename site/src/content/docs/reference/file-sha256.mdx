@@ -41,6 +41,29 @@ task verify {
 
 The checksum is a code of 64 letters and digits. If one byte of the file changes, the code changes. It works the same on the three systems, with no program to install.
 
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale verify
+
+verify   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale verify
+
+tasks.dale:6:5  error: The download is not the file that the author published
+```
+
+The two codes are different. The download may be incomplete, or someone changed the file. Do not use it: delete it and download it again.
+
+</Column>
+</Columns>
+
 In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
 
 ## The most common mistake
@@ -105,6 +128,10 @@ If no line has the name, `item 0` stops the task. Give the whole name of the fil
 
 In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text find`](/reference/text-find/), [`list … item`](/reference/list-item/), [`text extract`](/reference/text-extract/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
 
+## Easily confused with
+
+[`file size`](/reference/file-size/) gives only the number of bytes. Two different files can have the same size, but not the same checksum.
+
 ## When not to use it
 
 As the only protection. If the checksum comes from the same server as the file, someone who changes one can change the other. For a download that matters, keep the code of the version in your project.
@@ -115,3 +142,8 @@ As the only protection. If the checksum comes from the same server as the file, 
 sha256sum -c tool.tar.gz.sha256        # Linux
 shasum -a 256 -c tool.tar.gz.sha256    # macOS
 ```
+
+## Recipes that use it
+
+- [Download a program for each system](/recipes/each-system/)
+- [Pack a release with a checksum](/recipes/package-release/)

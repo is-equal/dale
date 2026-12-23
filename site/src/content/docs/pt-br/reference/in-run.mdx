@@ -6,6 +6,7 @@ rules:
   - "O caminho parte da raiz do projeto, e a pasta precisa existir."
   - "A ordem é fixa: `NAME =`, a pasta, `quiet` e `run`."
   - "`quiet` não combina com `NAME =`."
+  - "Uma função chamada nesta linha ainda começa na raiz do projeto."
 aliases: ["mudar de pasta", "rodar em outra pasta", "diretório", "pushd", "cwd", "working directory", "npm --prefix", "git -C"]
 ---
 
@@ -123,7 +124,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-Para dois passos ou mais, use `in` com chaves.
+[`in`](/pt-br/reference/in/) com chaves serve para dois passos ou mais, e para um passo que não é um `run`, como um [`check`](/pt-br/reference/check/).
 
 ## Quando não usar
 

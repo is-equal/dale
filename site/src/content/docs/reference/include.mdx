@@ -9,6 +9,7 @@ rules:
   - 'It accepts only files of the project: no URL and no file from another repository.'
   - 'A name of a task, a function or a value at the top cannot repeat in another file.'
   - 'The paths in the included file also start from the project folder, not from its own folder.'
+  - 'Only `tasks.dale` has `include`. An included file does not include another.'
 aliases: ["source", "import", "require", "load", "-include", "modules", "multiple files"]
 ---
 
@@ -115,6 +116,39 @@ include "tasks/api.dale"
 
 Tasks, functions and values at the top need names that are different across all files. Nothing replaces anything, and a repeated name is an error.
 
+## Share a function
+
+The file `tasks/lib.dale` keeps the function:
+
+```dale fragment
+function compose {
+  run docker compose --file compose.test.yaml ${args...}
+}
+```
+
+The file `tasks.dale` uses it:
+
+```dale fragment
+include "tasks/lib.dale"
+
+task start {
+  run compose -- up --detach
+}
+```
+
+The values at the top of the included file come too. If something fails there, the error shows the name of that file:
+
+```terminal
+$ dale start
+
+tasks/lib.dale:2:3  error: docker failed with exit code 1
+
+    run docker compose --file compose.test.yaml ${args...}
+    ^^^^^^^^^^
+  Cause: called from start, at tasks.dale:4:3
+         args is ["up", "--detach"]
+```
+
 ## Together with other words
 
 <LineByLine>
@@ -141,7 +175,7 @@ In this example: [`task`](/reference/task/), [`needs`](/reference/needs/), [`run
 
 ## Easily confused with
 
-`file read` reads a file as text. `include` brings in tasks.
+[`file read`](/reference/file-read/) reads a file as text. `include` brings in tasks.
 
 ## When not to use it
 

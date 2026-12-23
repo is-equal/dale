@@ -9,6 +9,7 @@ rules:
   - "If the task does not use `args`, anything after `--` is an error."
   - "In a function, it holds what comes after `--` in the `run` that called it."
   - "dale does not check these values."
+  - "A task called by `needs` does not get the `args` of the task that asked for it."
 aliases: ["$*", "argv", "rest", "varargs", "extra arguments", "pass-through", "forward arguments"]
 ---
 
@@ -129,6 +130,24 @@ task stop {
 In a function, `args` is what comes after `--` in the `run` that called it, not in the terminal.
 
 In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+
+## With npm
+
+`npm test` keeps the options for itself. To reach the program that the script calls, npm needs a `--` of its own:
+
+```dale fragment
+task test {
+  run npm test -- ${args...}
+}
+```
+
+```terminal
+$ dale test -- --watch
+```
+
+The `--` in the terminal is for dale, and the one in the file is for npm.
+
+`args` is a list of text, so you can also use it in a [`for`](/reference/for/) or count it with [`list … size`](/reference/list-size/).
 
 ## Easily confused with
 

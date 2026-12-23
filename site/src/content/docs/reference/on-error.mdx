@@ -17,9 +17,10 @@ rules:
   - 'It goes inside the braces of a `run` or a `check`.'
   - 'In a `run`, it comes first, and only `stdin` goes before it. The steps after it run only if the command worked.'
   - 'Without `fail` in it, the task goes on.'
-  - 'Inside it, `exit_code` is the exit code of the command.'
+  - 'Inside it, `exit_code` is the exit code of the command, and `output` is its standard output.'
+  - 'In the call of a function, it covers every step of the function.'
   - 'A program that is called only with `on error` does not have to be installed.'
-  - 'An empty `on error` is an error.'
+  - 'An empty `on error` is an error. One that only has `print` gives a warning in `dale --check`.'
   - 'A name exists after the block only if both `on error` and the other steps create it, with the same type.'
   - '`NAME = run …` has no block, so it does not accept `on error`.'
 aliases: ["try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e", "error handling"]
@@ -136,9 +137,120 @@ task deploy {
 
 </LineByLine>
 
-The block can have several steps. `fail` is what stops the task. In a `run`, `on error` comes before the other steps, and the steps after it only run if the command worked.
+The block can have several steps. `fail` is what stops the task. In a `run`, `on error` comes before the other steps, and the steps after it only run if the command worked. In a [`check`](/reference/check/), it comes last, and runs once, when the time runs out.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/).
+
+## If you forget `fail`
+
+This publishes even when the tests fail:
+
+```dale fragment
+run npm test {
+  on error {
+    print "The tests failed"
+  }
+}
+run npm publish
+```
+
+`on error` takes care of the failure, so the task goes on. If nothing else fails, dale even exits with 0. To stop the task, write `fail` in place of `print`. `dale --check` gives a warning when an `on error` only has `print`:
+
+```terminal
+tasks.dale:2:3  warning: this on error only prints, so the task goes on
+  Cause: only fail stops the task
+```
+
+It is not an error, because sometimes going on is right, as when a notification is not sent.
+
+## One message for several commands
+
+<LineByLine>
+
+```dale
+function ship {
+  run ./build.sh
+  run ./upload.sh
+}
+
+task ship-site {
+  run ship {
+    on error {
+      fail "The new version is not live"
+    }
+  }
+}
+```
+
+- **1** Defines the function `ship`, which only other tasks use.
+- **2** Calls `build.sh`.
+- **3** Calls `upload.sh`.
+- **6** Defines the task `ship-site`.
+- **7** Calls the function `ship`.
+- **8** If any step of it fails:
+- **9** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+Each `on error` belongs to one command. To cover several, put them in a function. It ends at the first step that fails, and the `on error` of the call runs.
+
+In this example: [`function`](/reference/function/), [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/).
+
+## A value for when it fails
+
+<LineByLine>
+
+```dale
+task show-version {
+  run git describe --tags {
+    on error {
+      version = "dev"
+    }
+    version = output
+  }
+  print "Version ${version}"
+}
+```
+
+- **1** Defines the task `show-version`.
+- **2** Calls `git` to find the name of the version.
+- **3** If this command fails:
+- **4** Keeps `"dev"` in `version`.
+- **6** Keeps the output of git in `version`.
+- **8** Shows this text on the screen.
+
+</LineByLine>
+
+`version = run git …` has no block, so a failure stops the task. In the block, both sides create `version`, and it exists after it. If only one side creates it, using it later is an error.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`output`](/reference/output/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+## Keep what the command wrote
+
+<LineByLine>
+
+```dale
+task types {
+  run npx tsc --noEmit {
+    on error {
+      file "types.log" write output
+      fail "The errors are in types.log"
+    }
+  }
+}
+```
+
+- **1** Defines the task `types`.
+- **2** Calls `npx` to check the types of the code.
+- **3** If this command fails:
+- **4** Writes the output of the command to `"types.log"`.
+- **5** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+`output` is the standard output of the command until it failed. When the block uses it, it does not appear on the screen. The error output still does.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file write`](/reference/file-write/), [`output`](/reference/output/), [`fail`](/reference/fail/).
 
 ## A program that may be missing
 
@@ -205,7 +317,7 @@ task start {
 
 </LineByLine>
 
-Without `fail`, the task goes on. Here, if the image is not on the computer, docker downloads it, and the task goes on. Be careful: if you forget `fail`, you hide the failure. An empty `on error` is an error, because the failure would disappear without anyone seeing it.
+Without `fail`, the task goes on. Here, if the image is not on the computer, docker downloads it, and the task goes on. An empty `on error` is an error, because the failure would disappear without anyone seeing it.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 

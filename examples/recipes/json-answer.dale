@@ -8,3 +8,14 @@ task reviews {
   print "${total} to review"
   print titles
 }
+
+task authors {
+  help "Shows who opened each pull request"
+  answer = run gh pr list --json title,author
+  prs = json answer get "[]"
+  for pr in prs {
+    title = json pr get "title"
+    author = json pr get "author.login"
+    print "${author}: ${title}"
+  }
+}

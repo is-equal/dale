@@ -2,6 +2,7 @@
 title: "Use the version from git"
 description: "I want the image to have the same name as the version."
 example: "recipes/git-version.dale"
+aliases: ["git describe", "git tag", "image tag", "docker tag", "commit"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -36,6 +37,17 @@ task publish {
 Words used: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/), [`output`](/reference/output/).
 
 `output` is the text that git wrote, and the block uses it twice. The image `my-app` must already be built.
+
+The name depends on where you are:
+
+| Where | What git writes |
+|---|---|
+| On the commit of the tag | `v1.4.0` |
+| 3 commits after it | `v1.4.0-3-g1a2b3c4`: the tag, how many commits came after it, and the current one |
+
+To publish only a commit that has a tag, use `git describe --tags --exact-match`. On any other commit, git fails, and the `on error` runs.
+
+On GitHub Actions, `actions/checkout` needs `fetch-depth: 0`, because it brings only the last commit, without the tags. To find the largest version, and not the nearest tag, see [`version … latest`](/reference/version-latest/).
 
 <Columns>
 <Column title="When it works">

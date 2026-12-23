@@ -127,6 +127,21 @@ tasks.dale:2:7  warning: the environment variable GH_TOKEN is missing or empty
 
 En este ejemplo: [`task`](/es/reference/task/), [`secret`](/es/reference/secret/), [`run`](/es/reference/run/).
 
+## Una variable que puede faltar
+
+Sin un valor por defecto, una variable ausente o vacía detiene la tarea. Si puede faltar, usa `= ""` y pregunta:
+
+```dale fragment
+env CI: yes or no = no
+if CI {
+  run npx playwright install --with-deps
+}
+```
+
+Los pipelines como GitHub Actions definen `CI` como `true`. En una variable de entorno, `yes or no` también acepta `true`, `false`, `1` y `0`. Para un texto que puede faltar, usa `= ""`.
+
+El tipo también puede ser [`number`](/es/reference/number/), [`version`](/es/reference/version/) o una [elección](/es/reference/choice/), como en `env PORT: number = 3000`. dale revisa el valor antes del primer paso.
+
 ## Cambiarla en una sola tarea
 
 <LineByLine>

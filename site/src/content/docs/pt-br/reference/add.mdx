@@ -4,6 +4,8 @@ description: "Adiciona um item no fim de uma lista, como mais uma opção para u
 rules:
   - 'Muda a própria lista, então não leva nada na frente, nem `NAME =`.'
   - 'Adiciona um item por vez. Para adicionar vários, repita com `for`.'
+  - 'Uma lista vazia, `[]`, recebe o tipo do primeiro `add`.'
+  - 'Um parâmetro, ou uma lista do topo do arquivo, nunca muda.'
   - 'O `+` não adiciona item nem junta duas listas. Ele só aceita números.'
 aliases: ["acrescentar", "incluir na lista", "vetor", "append", "push", "+=", "array", "concat"]
 ---
@@ -118,7 +120,55 @@ task lint {
 
 </LineByLine>
 
+Cada item é um argumento só, mesmo com espaço dentro. Para `--config strict.js`, adicione dois itens: primeiro `"--config"`, depois `"strict.js"`.
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`param … = value`](/pt-br/reference/default/), [`yes or no`](/pt-br/reference/yes-no/), [`run`](/pt-br/reference/run/), [`${list...}`](/pt-br/reference/list-value/), [`if`](/pt-br/reference/if/), [`=`](/pt-br/reference/equals/).
+
+## Começar com uma lista vazia
+
+<LineByLine>
+
+```dale
+task check-apps {
+  failed = []
+  for app in ["site", "admin"] {
+    run ./check.sh ${app} {
+      on error {
+        list failed add app
+      }
+    }
+  }
+  if failed is not [] {
+    names = list failed join ", "
+    fail "Failed: ${names}"
+  }
+}
+```
+
+- **1** Define a tarefa `check-apps`.
+- **2** `failed` começa como uma lista vazia.
+- **3** Para cada `app` de `["site", "admin"]`:
+- **4** Chama `check.sh`.
+- **5** Se ele falhar:
+- **6** Põe `app` no fim da lista `failed`.
+- **10** Se `failed` não estiver vazia:
+- **11** Junta os itens de `failed`, com `", "` entre eles, e guarda o texto em `names`.
+- **12** Interrompe a tarefa com erro e mostra esta mensagem.
+
+</LineByLine>
+
+```terminal
+$ dale check-apps
+
+▸ site  1 of 2
+▸ admin  2 of 2
+
+tasks.dale:12:5  error: Failed: admin
+```
+
+O que o `add` põe na lista dentro de um `for` ou de um `if` continua lá depois do bloco. O primeiro item é um texto, então `failed` só aceita textos dali em diante.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference/for/), [`run`](/pt-br/reference/run/), [`on error`](/pt-br/reference/on-error/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`list … join`](/pt-br/reference/list-join/), [`fail`](/pt-br/reference/fail/).
 
 ## Junto com outras palavras
 

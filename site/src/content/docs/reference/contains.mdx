@@ -7,7 +7,7 @@ forms:
 rules:
   - 'It does not go inside an `if`. Give the answer a name first.'
   - 'It searches a value, not a file. Read the file first with `file read`.'
-  - 'Uppercase and lowercase letters are different.'
+  - 'Uppercase and lowercase letters are different. To ignore that, use `text lower` first.'
   - 'It also finds the text inside another word: `all` is in `small`.'
   - 'The text to look for cannot be empty: `""` is an error, because every text contains it.'
   - 'Finding nothing is the answer no, and not an error.'
@@ -147,11 +147,15 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 ## Easily confused with
 
-`text extract` gives back a piece. `contains` only answers yes or no.
+[`text find`](/reference/text-find/) gives back the lines that match. [`text extract`](/reference/text-extract/) gives back a piece. `contains` only answers yes or no.
 
 ## When not to use it
 
 To compare the whole text. Use `is`, because `contains` also finds the text inside another word.
+
+To search with a pattern, such as `'v[0-9]+'`, use [`text find`](/reference/text-find/). If the list that it gives back is not `[]`, the text has the pattern.
+
+To search in a list, go through the items with [`for`](/reference/for/). `contains` takes only a text.
 
 ## The Bash equivalent
 

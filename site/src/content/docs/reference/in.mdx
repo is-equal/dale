@@ -12,6 +12,7 @@ rules:
   - "The folder has to exist. If it does not, the task stops."
   - "After the block, the task is back in the project folder."
   - "A function called inside the block still starts in the project root."
+  - "The folder can be outside the project. A `file` in the block still starts from the root."
 aliases: ["cd", "chdir", "pushd", "working directory", "cwd", "change directory", "make -C"]
 ---
 
@@ -95,7 +96,7 @@ tasks.dale:1:4  error: the folder wbe does not exist
   did you mean: web
 ```
 
-The folder has to exist. dale stops there, instead of running in the wrong place.
+The folder has to exist. dale stops there, instead of running in the wrong place. If the folder may be missing, create it first with [`folder … create`](/reference/folder-create/).
 
 ## In everyday use
 
@@ -118,6 +119,17 @@ task build-admin {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
+
+## With a function
+
+A function starts in the project root, also when you call it inside the block. So it does the same thing wherever the call is. To run it in another folder, put `in` inside the function:
+
+```dale fragment
+function build {
+  param app: text
+  in "web/${app}" run npm run build
+}
+```
 
 ## Together with other words
 
@@ -148,11 +160,11 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 ## Easily confused with
 
-In `for app in apps`, `in` is not about folders.
+In [`for app in apps`](/reference/for/), `in` is not about folders.
 
 ## When not to use it
 
-For a single command. The short form, `in` and `run` on the same line, is enough.
+For a single command. The short form, [`in` and `run` on the same line](/reference/in-run/), is enough.
 
 ## The Bash equivalent
 

@@ -113,7 +113,9 @@ task page {
 
 </LineByLine>
 
-Entre comillas dobles, `text replace` busca el texto exacto. Entre comillas simples, busca un patrón, como en `text find`. El texto nuevo entra como está escrito, solo con los `${ }` cambiados.
+Entre comillas dobles, `text replace` busca el texto exacto. Entre comillas simples, busca un [patrón](/es/reference/text-extract/#los-patrones-en-resumen), como en `text find`. En el primer ejemplo, `.*` es el resto de la línea. Para quitar un texto, escribe `with ""`.
+
+El texto nuevo entra como está escrito, solo con los `${ }` cambiados. Un signo como `$1` no trae de vuelta una parte del texto anterior. Para conservar una parte, sácala antes con [`text extract`](/es/reference/text-extract/).
 
 En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`${name}`](/es/reference/value/), [`folder create`](/es/reference/folder-create/), [`file write`](/es/reference/file-write/).
 
@@ -147,11 +149,11 @@ En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file
 
 ## No confundas
 
-`text find` y `text extract` solo buscan. `text replace` devuelve el texto entero, ya cambiado. El archivo solo cambia con `file write`.
+[`text find`](/es/reference/text-find/) y [`text extract`](/es/reference/text-extract/) solo buscan. `text replace` devuelve el texto entero, ya cambiado. El archivo solo cambia con `file write`.
 
 ## Cuándo no usarla
 
-Para cambiar un archivo grande o con muchas reglas. Usa el programa propio de ese formato.
+Para cambiar un campo de un archivo JSON, usa [`json … set`](/es/reference/json-set/). Para otro archivo grande o con muchas reglas, usa el programa propio de ese formato.
 
 ## Equivalente en Bash
 

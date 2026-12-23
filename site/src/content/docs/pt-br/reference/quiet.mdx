@@ -4,7 +4,7 @@ description: "Esconde a saída de um programa, a não ser que ele falhe."
 rules:
   - "Vem logo antes de `run`, e depois de `in`."
   - "Não combina com `NAME =`, porque a saída já vai para o valor."
-  - "Se o programa falha, toda a saída dele aparece."
+  - "Se o programa falha, toda a saída dele aparece, mesmo com um `on error`."
   - "O programa recebe uma entrada vazia, então uma pergunta escondida nunca espera uma resposta. Com `stdin` no bloco, ele recebe esse texto."
 aliases: ["/dev/null", "silencioso", "esconder saída", "sem mensagens", "silent", "hide output", "mute"]
 ---
@@ -127,6 +127,8 @@ run npm login
 
 Com `quiet`, o npm recebe uma entrada vazia. Ele falha em vez de esperar uma resposta, e a dale mostra tudo o que ele escreveu.
 
+Uma pergunta da própria dale é diferente. O `quiet` não a esconde, como quando uma função [apaga algo fora do projeto](/pt-br/reference/folder-delete/#fora-do-projeto).
+
 ## Junto com outras palavras
 
 <LineByLine>
@@ -148,11 +150,13 @@ task build {
 
 </LineByLine>
 
+Se o docker falha, a saída dele aparece primeiro, e depois a sua mensagem. A saída aparece mesmo que a falha seja esperada e a tarefa siga.
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/), [`on error`](/pt-br/reference/on-error/).
 
 ## Não confunda
 
-Com `name =`, a saída também não aparece na tela, mas fica guardada num valor.
+Com [`name =`](/pt-br/reference/run/#guardar-a-saída), a saída também não aparece na tela, mas fica guardada num valor.
 
 ## Quando não usar
 

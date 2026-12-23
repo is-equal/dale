@@ -36,7 +36,7 @@ task test {
 
 </LineByLine>
 
-To list the tasks, run `dale --help`. The description appears next to the name.
+To list the tasks, run `dale --help`. The description appears next to the name. A task without `help` is in the list too, only with its name.
 
 <Columns>
 <Column title="When it works">
@@ -134,6 +134,8 @@ task publish {
 - **4** Calls `docker` to push the image to the image server.
 
 </LineByLine>
+
+There is no `dale publish --help`. If a parameter needs an explanation, put it in this sentence.
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 

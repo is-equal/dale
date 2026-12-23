@@ -9,7 +9,7 @@ forms:
 rules:
   - "With `and` and `or` in the same question, parentheses are required. They say which group is answered first."
   - "Parentheses go only in a question, never in math. `not` can come before a group: `not (a or b)`."
-  - "Each side is a question: a `yes or no` name, or a comparison with `is`."
+  - "Each side is a question: a `yes or no` name, or a comparison, such as `env is production` or `copies > 10`."
   - "A command does not go on either side. To run one after another, use two `run` lines."
 aliases: ["&&", "||", "-a", "-o", "logical operators", "both conditions"]
 ---
@@ -99,6 +99,31 @@ tasks.dale:1:21  error: and with or needs parentheses
 
 Without parentheses, it is not clear which one goes first, and the two answers can differ. dale shows both ways and runs nothing.
 
+## Each side is a whole question
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+if env is staging or production {
+  run ./notify.sh
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+if env is staging or env is production {
+  run ./notify.sh
+}
+```
+
+</Column>
+</Columns>
+
+After `or`, dale expects another question, and `production` alone is not one. Repeat `env is`. When you want every choice but one, `if env is not local` is shorter.
+
 ## In everyday use
 
 <LineByLine>
@@ -151,7 +176,7 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`not`](/re
 
 ## Easily confused with
 
-In `param`, `or` separates the accepted values.
+In [`param`](/reference/choice/), `or` separates the accepted values.
 
 ## When not to use it
 

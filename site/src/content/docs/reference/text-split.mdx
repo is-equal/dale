@@ -7,7 +7,7 @@ forms:
 rules:
   - "The separator is a text in double quotes, not a pattern. It cannot be empty."
   - "Everything between two separators stays: `a, b` split at `\",\"` gives `a` and ` b`, with the space."
-  - "An empty piece stays in the list: `a,,b` gives three items."
+  - "An empty piece stays in the list: `a,,b` gives three items. To leave it out, use `skip` in the `for`."
   - "If the text does not have the separator, the list has one item. An empty text gives an empty list."
   - "To take one piece, use `list … item`: `list parts item 0` is the first."
 aliases: ["explode", "comma-separated", "csv", "delimiter", "separator", "tokenize", "cut", "IFS", "text to list"]
@@ -159,7 +159,7 @@ In this example: [`task`](/reference/task/), [`env NAME: type`](/reference/env-i
 
 ## When not to use it
 
-For values that a person types. `param apps: list of text` already gives a list. And for a CSV file with commas inside the values: call a program that knows the format.
+For values that a person types. `param apps: list of text` already gives a list. For the numbers of a version that can start with `v`, use [`version`](/reference/version/). And for a CSV file with commas inside the values: call a program that knows the format.
 
 ## The Bash equivalent
 

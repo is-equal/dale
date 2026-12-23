@@ -4,7 +4,9 @@ description: "Muestra el plan y pide la confirmación de una persona antes de em
 rules:
   - 'Va antes de los pasos, porque la pregunta va antes que todo.'
   - 'Puede ir dentro de un `if` que solo compara parámetros, variables de entorno, `system` y valores del inicio del archivo.'
-  - '`y`, `Y` y `yes` continúan. Cualquier otra respuesta detiene la tarea.'
+  - 'El mensaje puede usar los mismos valores, menos un `secret`.'
+  - 'No va dentro de un `for`, del bloque de un comando ni de una `function`.'
+  - '`y`, `Y` y `yes` continúan. Cualquier otra respuesta detiene la tarea, con el código de salida 1.'
   - 'Sin una persona en la terminal, dale no ejecuta la tarea. Un pipeline responde con `--confirm`.'
   - '`--confirm` aprueba la llamada entera, con las tareas de `needs`. No lleva nombre.'
   - 'Para borrar algo fuera del proyecto, no tienes que escribir `confirm`. dale pregunta por su cuenta, con la ruta.'
@@ -32,7 +34,7 @@ task publish {
 
 </LineByLine>
 
-dale muestra el plan, que es la lista de lo que se va a ejecutar, y espera la respuesta. Cuando no hay una persona en la terminal, dale no ejecuta la tarea. Un servicio automático aprueba con `dale publish --confirm`. Si varias tareas de la llamada tienen un `confirm`, dale pregunta por cada uno.
+dale muestra el plan, que es la lista de lo que se va a ejecutar, y espera la respuesta. Si la persona no responde que sí, no se ejecuta ningún paso, y dale termina con 1. Cuando no hay una persona en la terminal, dale no ejecuta la tarea. Un servicio automático aprueba con `dale publish --confirm`. Si varias tareas de la llamada tienen un `confirm`, dale pregunta por cada uno.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -150,7 +152,7 @@ publish-app env=staging   done   3.2s
 
 Aquí `env` es `staging`, así que dale no preguntó nada. Un pipeline solo necesita `--confirm` para `production`. Con `staging`, dale ignora la opción.
 
-La pregunta sigue yendo antes que todo. Por eso, el `if` solo puede comparar lo que dale ya sabe antes del primer paso.
+La pregunta sigue yendo antes que todo. Por eso, el `if` solo puede comparar lo que dale ya sabe antes del primer paso. Si compara un valor que calcula la tarea, el error es `confirm comes after a step`. Cuando otra tarea llama a esta con [`needs`](/es/reference/needs-value/), el `if` usa los valores de esa llamada.
 
 La segunda forma son dos tareas que llaman a la misma función:
 
@@ -264,6 +266,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 En una tarea del día a día. Quien siempre responde `y` deja de leer la pregunta.
 
+Tampoco como protección. `confirm` evita un accidente, pero quien puede llamar a la tarea también puede escribir `--confirm`. Lo que protege producción es quién tiene la contraseña.
+
 ## Equivalente en Bash
 
 ```bash
@@ -277,3 +281,5 @@ read -rp "Continue? [y/N] " ok
 - [Guardar un historial](/es/recipes/keep-history/)
 - [Usar un secreto del entorno](/es/recipes/secret/)
 - [Actualizar la aplicación en un servidor](/es/recipes/deploy-server/)
+- [Liberar el espacio que ocupa Docker](/es/recipes/clean-docker/)
+- [Respaldar y restaurar una base de datos](/es/recipes/back-up-database/)

@@ -6,6 +6,7 @@ rules:
   - 'No encontrar nada da una lista vacía. Una carpeta que no existe es un error.'
   - 'Los nombres que empiezan con punto quedan fuera, a menos que el patrón empiece con punto, como `".env*"`.'
   - '`.gitignore` no tiene efecto.'
+  - 'Solo `*` y `**` tienen un significado. `?`, `[ab]` y `{a,b}` son un error.'
 aliases: ["buscar archivos", "comodín", "recursivo", "find", "fd", "wildcard", "globstar", "minimatch"]
 ---
 
@@ -135,13 +136,53 @@ Los nombres solo se conocen al ejecutar, así que lee el patrón con cuidado. El
 
 En este ejemplo: [`task`](/es/reference/task/), [`confirm`](/es/reference/confirm/), [`for … in`](/es/reference/for/), [`=`](/es/reference/equals/), [`file delete`](/es/reference/file-delete/).
 
+## Qué patrón usar
+
+En `folder "src"`:
+
+| Patrón | Lo que encuentra |
+|---|---|
+| `"*.ts"` | `src/app.ts`, pero no `src/cart/total.ts` |
+| `"**/*.ts"` | los dos |
+| `"cart*"` | todo nombre que empieza con `cart`, también una carpeta |
+| `".env*"` | los nombres que empiezan con `.env` |
+
+- `**` no entra en carpetas cuyo nombre empieza con punto.
+- La lista puede tener archivos y carpetas. No hay forma de pedir solo uno de los dos, ni de decir hasta qué profundidad buscar. Para dejar fuera los archivos, [pregunta por cada elemento](/es/reference/folder-list/#solo-las-carpetas).
+
+## Cuando no encuentra nada
+
+<LineByLine>
+
+```dale
+task test {
+  files = folder "test" glob "**/*.test.js"
+  if files is [] {
+    fail "There are no tests in the folder test"
+  }
+  run node --test ${files...}
+}
+```
+
+- **1** Define la tarea `test`.
+- **2** Guarda en `files` los nombres de la carpeta `"test"` que coinciden con `"**/*.test.js"`.
+- **3** Si `files` está vacía:
+- **4** Detiene la tarea con error y muestra este mensaje.
+- **6** Llama a `node` con todos los archivos de la lista.
+
+</LineByLine>
+
+No encontrar nada no es un error, y una lista vacía no le pasa nada al comando. Algunos programas entonces hacen otra cosa: sin archivos, `node --test` busca pruebas por su cuenta. Si eso es un problema, pregunta antes, como en la línea 3.
+
+En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`run`](/es/reference/run/), [`${list...}`](/es/reference/list-value/).
+
 ## No confundas
 
-`text find` busca líneas dentro de un texto. `folder glob` busca nombres de archivos.
+[`text find`](/es/reference/text-find/) busca líneas dentro de un texto. `folder glob` busca nombres de archivos.
 
 ## Cuándo no usarla
 
-Si no encontrar nada tiene que ser un error. `folder glob` devuelve una lista vacía: revísala con `if files is []`.
+Cuando quieres todo lo que está directamente dentro de una carpeta. Usa [`folder list`](/es/reference/folder-list/).
 
 ## Equivalente en Bash
 

@@ -1,13 +1,27 @@
 ---
 title: "What an AI agent sees"
-description: "To know what `make publish` does, an agent opens the Makefile and the scripts that it calls. With dale, it asks and gets a list: what the task deletes, reads and calls."
+description: "An AI can already read these docs as plain text. The plan is that it also asks dale what a task deletes, reads and calls, instead of opening every script."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import FeatureVersion from '~/components/FeatureVersion.astro'
 
-The list of effects and MCP are planned for version <FeatureVersion of="/ai/" />.
+Today, only the first section works. dale does not run yet, so the rest of this page is a plan. The list of effects and MCP are planned for version <FeatureVersion of="/ai/" />.
+
+## What an AI can read today
+
+The docs also exist as Markdown, without the menu and the HTML:
+
+| Address | What it has |
+|---|---|
+| [`/dale/llms.txt`](/llms.txt) | The index of the pages, in the form of [llmstxt.org](https://llmstxt.org). It says which pages to read first to write a `.dale` file. |
+| `/dale/reference/run.md` | One page. In the address of a page, change the last `/` to `.md`. |
+| `/dale/llms-full.txt` | All the pages in one file, in English. |
+
+The button **Copy as Markdown**, beside the title of a page, copies the same text for a chat. An AI in the cloud cannot open a site that runs only on your computer, so paste the text there.
+
+dale is new, so an AI does not know the language. Give it the [rules](/reference/rules/) and the [cheat sheet](/reference/cheat-sheet/) before you ask for a file. Then read what it wrote, because no program can check a `.dale` file yet.
 
 ## The effects come from the file
 
@@ -44,7 +58,7 @@ task clean {
 </Column>
 </Columns>
 
-A path outside the project appears whole and marked, so a person or an AI can ask before the task runs:
+A path outside the project appears whole and marked, so a person or an AI sees it before the task runs. dale also asks before it [deletes there](/reference/folder-delete/):
 
 ```json
 "deletes": [{ "path": "/tmp/my-app", "outside_project": true }]
@@ -65,7 +79,7 @@ MCP is the standard way to connect an AI to a tool. Here it only answers:
 
 The answers never have the value of a [`secret`](/reference/secret/), only its name.
 
-To run something, the AI uses the terminal, with the permission you gave it. There, it gets [plain text, without animation](/reference/command/#without-a-terminal).
+To run something, the AI uses the terminal, with the permission you gave it. There, it gets [plain text, without animation](/reference/command/#without-a-terminal). An error is the same text that a person sees. There is no JSON for errors.
 
 ## `confirm` stops what must not happen by mistake
 

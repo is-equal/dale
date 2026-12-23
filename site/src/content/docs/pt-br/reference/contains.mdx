@@ -4,7 +4,7 @@ description: "Verifica se um texto tem uma palavra ou um pedaço de texto."
 rules:
   - 'Não vai dentro do `if`. Dê antes um nome à resposta.'
   - 'Procura num valor, e não num arquivo. Leia antes o arquivo com `file read`.'
-  - 'Letras maiúsculas e minúsculas são diferentes.'
+  - 'Letras maiúsculas e minúsculas são diferentes. Para ignorar isso, use antes `text lower`.'
   - 'Também acha o texto dentro de outra palavra: `all` está em `small`.'
   - 'O texto procurado não pode ser vazio: `""` é erro, porque todo texto o contém.'
   - 'Não achar é a resposta não, e não um erro.'
@@ -144,11 +144,15 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-`text extract` devolve um pedaço. `contains` só responde sim ou não.
+[`text find`](/pt-br/reference/text-find/) devolve as linhas que combinam. [`text extract`](/pt-br/reference/text-extract/) devolve um pedaço. `contains` só responde sim ou não.
 
 ## Quando não usar
 
 Para comparar o texto inteiro. Use `is`: `contains` acha também um pedaço de outra palavra.
+
+Para procurar com um padrão, como `'v[0-9]+'`, use [`text find`](/pt-br/reference/text-find/). Se a lista que ele devolve não é `[]`, o texto tem o padrão.
+
+Para procurar numa lista, percorra os itens com [`for`](/pt-br/reference/for/). O `contains` só aceita um texto.
 
 ## Equivalente em Bash
 

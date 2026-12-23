@@ -110,13 +110,23 @@ O item 0 é a versão atual, e o item 1 é a anterior. Se só há uma tag, a tar
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`text lines`](/pt-br/reference/text-lines/), [`${name}`](/pt-br/reference/value/).
 
+## Pegar o último item
+
+```dale fragment
+total = list tags size
+last = total - 1
+newest = list tags item last
+```
+
+Não existe uma palavra para o último item, então conte os itens antes com [`list … size`](/pt-br/reference/list-size/). Se a lista estiver vazia, a tarefa para na segunda linha, porque um número nunca fica abaixo de 0.
+
 ## Não confunda
 
 [`text extract`](/pt-br/reference/text-extract/) tira um pedaço de um texto com um padrão. `item` pega um pedaço pela posição, depois de [`text split`](/pt-br/reference/text-split/) ou [`text lines`](/pt-br/reference/text-lines/).
 
 ## Quando não usar
 
-Para passar por todos os itens, use [`for … in`](/pt-br/reference/for/), que não precisa de posição. Para os números de uma versão, use [`version`](/pt-br/reference/version/).
+Para passar por todos os itens, use [`for … in`](/pt-br/reference/for/), que não precisa de posição. Para saber se uma lista tem um item, use um `for` com um [`if`](/pt-br/reference/if/), porque a dale não tem uma palavra para isso. Para os números de uma versão, use [`version`](/pt-br/reference/version/).
 
 ## Equivalente em Bash
 

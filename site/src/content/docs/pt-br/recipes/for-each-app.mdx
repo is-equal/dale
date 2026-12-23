@@ -32,7 +32,9 @@ task build-web {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`in`](/pt-br/reference/in/), [`for … in`](/pt-br/reference/for/).
 
-Para incluir um terceiro site, basta pôr o nome dele na lista.
+Para incluir um terceiro site, basta pôr o nome dele na lista. Se um site falha, os próximos não começam.
+
+O build dos sites é feito um depois do outro. Para fazer todos ao mesmo tempo, crie uma tarefa com um parâmetro para o site e chame essa tarefa duas vezes num [`needs parallel`](/pt-br/reference/needs-parallel/).
 
 <Columns>
 <Column title="Quando dá certo">

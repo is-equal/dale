@@ -57,6 +57,25 @@ A tarefa parou antes do build. O `jq` daria a palavra `null`, e a imagem seria `
 </Column>
 </Columns>
 
+## Do jq para a dale
+
+Aqui, o JSON está em `data`. Para um arquivo, escreva `json file "config.json"` no lugar de `json data`.
+
+| O que você quer | No jq | Na dale |
+|---|---|---|
+| Um campo | `.port` | `json data get "port"` |
+| Um campo, ou um valor padrão | `.port // 8080` | `json data get "port" else 8080` |
+| [Um campo, ou nada](/pt-br/reference/nil/) | `.port // empty` | `json data get "port" else nil` |
+| Um campo de todos os itens | `.items[].name` | `json data get "items[].name"` |
+| [Só alguns itens](/pt-br/reference/json-where/) | `.items[] \| select(.kind == "Pod") \| .name` | `json data get "items[].name" where "kind" is "Pod"` |
+| [Quantos itens são](/pt-br/reference/list-size/) | `.items \| length` | `list items size` |
+| [Os nomes dos campos](/pt-br/reference/json-keys/) | `keys_unsorted[]` | `json data keys` |
+| [Mudar um campo](/pt-br/reference/json-set/) | `.port = 3000` | `json data set "port" to 3000` |
+| [Pôr um item numa lista](/pt-br/reference/json-set/) | `.tags += ["new"]` | `json data add "new" to "tags"` |
+| [Tirar um campo](/pt-br/reference/json-set/) | `del(.proxy)` | `json data remove "proxy"` |
+| [Montar um JSON](/pt-br/reference/json-new/) | `{text: $message}` | `body = json { … }` |
+| [Enviar a um programa](/pt-br/reference/stdin/) | `jq … \| curl --json @-` | `stdin body` |
+
 ## O caminho
 
 | Caminho | O que dá |
@@ -66,6 +85,8 @@ A tarefa parou antes do build. O `jq` daria a palavra `null`, e a imagem seria `
 | `"images[0].url"` | O primeiro item de uma lista. Conta a partir de 0. |
 | `"images[-1].url"` | O último item. |
 | `"images[].url"` | O `url` de todos os itens, como uma lista. |
+| `"[].url"` | O mesmo, quando o próprio JSON é uma lista. |
+| `"images"` | A lista inteira, num texto JSON só. Outro `json` pode ler. |
 | `"labels['app.kubernetes.io/name']"` | Um nome com ponto. |
 | `"services.${name}.port"` | Uma parte que muda. É sempre um nome só. |
 
@@ -104,7 +125,36 @@ O ponto no começo é do `jq`. Aqui, o caminho começa pelo nome.
 port: number = json file "config.json" get "port" else 8080
 ```
 
-O `else` dá o valor para quando o campo falta ou é `null`. Um `0`, um `false` ou um texto vazio ficam como estão. Para perguntar se o campo existe, use [`else nil`](/pt-br/reference/nil/).
+O `else` dá o valor para quando o campo falta ou é `null`. Um `0`, um `false` ou um texto vazio ficam como estão. No jq, o `//` troca também um `false`.
+
+| No fim da linha | Se o campo falta |
+|---|---|
+| nada | A tarefa para. |
+| `else 8080` | O valor é `8080`. |
+| `else ""` | O valor é um texto vazio. |
+| [`else nil`](/pt-br/reference/nil/) | Não há valor, e você pergunta com `if port is nil`. |
+| `else []` | A lista fica vazia. Vale para um caminho com `[]`. |
+
+O `else` não esconde os outros erros. Uma resposta que não é JSON, um valor do tipo errado e um campo que falta em só um item da lista ainda interrompem a tarefa.
+
+## Um número, uma versão, sim ou não
+
+Sem um tipo, o valor é um texto. Escreva o tipo para comparar, fazer contas ou usar num `if`:
+
+```dale fragment
+port: number = json data get "port"
+app: version = json data get "version"
+draft: yes or no = json data get "draft"
+sizes: list of number = json data get "assets[].size"
+token: secret = json data get "token"
+```
+
+[`number`](/pt-br/reference/number-value/) lê `8080` e também `"8080"`, entre aspas. Só aceita números inteiros, então deixe um `1.5` como texto. Com [`yes or no`](/pt-br/reference/yes-no/), `true` é sim e `false` é não. Com [`secret`](/pt-br/reference/secret/), a dale nunca mostra o valor.
+
+```terminal
+tasks.dale:1:16  error: "port" is a text, not a number
+  Cause: its value is "http"
+```
 
 ## No dia a dia
 
@@ -131,7 +181,54 @@ task assets {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
 
-Para passar por uma lista de objetos, pegue cada um com `"[]"` e leia de novo: `for pod in pods` e, depois, `name = json pod get "metadata.name"`.
+## Vários campos de cada item
+
+<LineByLine>
+
+```dale
+task list-pods {
+  data = run kubectl get pods --output json
+  pods = json data get "items[]"
+  for pod in pods {
+    name = json pod get "metadata.name"
+    phase = json pod get "status.phase"
+    print "${name}: ${phase}"
+  }
+}
+```
+
+- **1** Define a tarefa `list-pods`.
+- **2** Roda `kubectl` e guarda a resposta em `data`.
+- **3** Pega cada item de `items`. O caminho termina em `[]`, então cada um é um objeto inteiro.
+- **4** Para cada `pod` em `pods`:
+- **5** Lê o nome dele.
+- **6** Lê o estado dele.
+- **7** Mostra os dois na tela.
+
+</LineByLine>
+
+Para passar só por alguns, ponha um filtro com [`where`](/pt-br/reference/json-where/).
+
+Alguns programas escrevem um JSON em cada linha. Separe a saída com [`text lines`](/pt-br/reference/text-lines/) e leia cada linha no `for`.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`for … in`](/pt-br/reference/for/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
+
+## Um arquivo com comentários
+
+O `tsconfig.json` e outros arquivos de configuração têm comentários e uma vírgula depois do último item. `json file` aceita os dois, e o jq não aceita nenhum. Num valor, como a resposta de um programa, eles são erro. Por isso, é melhor ler o arquivo com `json file` do que com `file … read`.
+
+## O que pode dar errado
+
+| Erro | Por quê |
+|---|---|
+| `package.json has no "verison"` | O campo não existe. Se outro tem um nome parecido, a dale mostra: `did you mean: version`. |
+| `"author.email" is null in release` | O campo está lá, mas sem valor. Um `else` cobre este caso também. |
+| `"results[5]" does not exist in data` | A lista é mais curta. A causa diz `results has 3 items, from [0] to [2]`. |
+| `release is not JSON` | A causa dá a linha e a coluna. Se ela diz `it starts with <`, a resposta costuma ser uma página de erro em HTML. |
+
+Um objeto com o mesmo nome duas vezes também interrompe a tarefa, porque cada programa leria um valor diferente.
+
+O `dale --check` acha um caminho mal escrito, um `[]` no lugar errado e um `else` de outro tipo. Ele não acha um campo que falta, porque não roda os programas nem lê o JSON.
 
 ## Não confunda
 
@@ -139,11 +236,29 @@ Para passar por uma lista de objetos, pegue cada um com `"[]"` e leia de novo: `
 
 ## Quando não usar
 
-Para agrupar, ordenar, somar ou juntar dois arquivos. `run jq …` faz isso melhor. Para YAML, peça JSON ao programa, como em `kubectl get pods --output json`.
+O jq é melhor para:
+
+- agrupar, ordenar ou somar;
+- juntar dois arquivos, ou mudar a forma de cada item;
+- procurar um nome em qualquer nível;
+- filtrar com um padrão, ou fazer contas com decimais;
+- gerar um CSV, ou ler um arquivo de muitos megabytes.
+
+Chame-o como qualquer outro programa, com o filtro entre aspas simples:
+
+```dale fragment
+total = run jq '[.items[].price] | add' orders.json
+```
+
+Quem roda a tarefa precisa ter o jq. Para dar a ele um valor em vez de um arquivo, use [`stdin`](/pt-br/reference/stdin/).
+
+Para YAML, peça JSON ao programa, como em `kubectl get pods --output json`.
 
 ## Equivalente em Bash
 
 ```bash
 version="$(jq -er .version package.json)"
 port="$(jq -r '.port // 8080' config.json)"
+kubectl get pods --output json |
+  jq -r '.items[] | "\(.metadata.name): \(.status.phase)"'
 ```

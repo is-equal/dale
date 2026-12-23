@@ -116,6 +116,16 @@ tasks.dale:2:23  error: version does not exist yet
 
 `needs` runs before the steps, when `version` does not exist yet. For a computed value, turn `build` into a function and call it with `run`.
 
+## Which values you can pass
+
+- A fixed value: `env=staging`.
+- A parameter of this task, or a variable that it receives with [`env NAME: type`](/reference/env-input/): `env=${env}`.
+- A value from the top of the file: `registry=${registry}`.
+
+If the parameter of the other task is required, pass it a value. If it has a [default value](/reference/default/), you can leave it out.
+
+Every possible value has to be valid in the other task. If `publish` accepts `local` and `build` does not, `env=${env}` is an error before anything runs, whatever the person chose.
+
 ## In everyday use
 
 <LineByLine>

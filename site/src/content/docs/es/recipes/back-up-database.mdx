@@ -1,0 +1,139 @@
+---
+title: "Respaldar y restaurar una base de datos"
+description: "Quiero un archivo con los datos antes de un cambio riesgoso, y una forma segura de volver atrás."
+aliases: ["pg_dump", "pg_restore", "postgres", "psql", "respaldo", "copia de seguridad", "backup", "dump", "PGPASSWORD"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Necesitas: `pg_dump` y `pg_restore`, que vienen con Postgres. Aquí, la base de datos se llama `my-app`.
+
+<LineByLine>
+
+```dale
+task backup {
+  help "Saves the database in a file with the date"
+  env PGHOST: text
+  env PGPASSWORD: secret
+  stamp = now "file"
+  target = "backups/my-app-${stamp}.dump"
+  folder "backups" create
+  run pg_dump --format=custom --no-password --file=${target} my-app {
+    on error {
+      file target delete
+      fail "The backup failed, and no file was kept"
+    }
+  }
+  print "Saved ${target}"
+}
+
+task restore {
+  help "Puts the data of a backup back in the database"
+  param stamp: text
+  env PGHOST: text
+  env PGPASSWORD: secret
+  confirm "Replaces my-app on ${PGHOST} with the backup ${stamp}"
+  run pg_restore --dbname=my-app --no-password \
+    --clean --if-exists --single-transaction {
+    stdin file "backups/my-app-${stamp}.dump"
+  }
+}
+```
+
+- **1** Define la tarea `backup`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Lee la variable de entorno `PGHOST`: la dirección del servidor. Es obligatoria.
+- **4** Lee la variable de entorno `PGPASSWORD`: un secreto. Es obligatoria.
+- **5** `stamp` recibe la fecha y la hora de ahora, en UTC.
+- **6** Arma la ruta del archivo.
+- **7** Crea la carpeta `"backups"`, si no existe.
+- **8** Llama a `pg_dump` para guardar la base de datos en ese archivo.
+- **9** Si falla:
+- **10** Borra el archivo, porque puede estar incompleto.
+- **11** Detiene la tarea con error y muestra este mensaje.
+- **14** Muestra este texto en la pantalla.
+- **17** Define la tarea `restore`.
+- **18** La descripción que aparece en la lista de tareas.
+- **19** Parámetro `stamp`: un texto. Es obligatorio. Es la fecha que está en el nombre del archivo.
+- **20** Lee la variable de entorno `PGHOST`. Es obligatoria.
+- **21** Lee la variable de entorno `PGPASSWORD`: un secreto. Es obligatoria.
+- **22** Muestra el plan y pide la confirmación de una persona antes del primer paso.
+- **23** Llama a `pg_restore` para escribir en la base de datos.
+- **24** Primero borra las tablas viejas, y hace el cambio entero o nada.
+- **25** Entrega el archivo del respaldo a su entrada.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`env NAME: type`](/es/reference/env-input/), [`text`](/es/reference/text/), [`secret`](/es/reference/secret/), [`now`](/es/reference/now/), [`=`](/es/reference/equals/), [`folder create`](/es/reference/folder-create/), [`run`](/es/reference/run/), [`on error`](/es/reference/on-error/), [`file delete`](/es/reference/file-delete/), [`fail`](/es/reference/fail/), [`print`](/es/reference/print/), [`param`](/es/reference/param/), [`confirm`](/es/reference/confirm/), [`stdin`](/es/reference/stdin/), [`${name}`](/es/reference/value/).
+
+Los programas de Postgres leen `PGHOST` y `PGPASSWORD` del entorno, así que la contraseña no está en ningún comando. También leen `PGUSER`, si tu usuario en la base de datos tiene otro nombre. Con `--no-password`, nunca se detienen a pedir la contraseña.
+
+La pregunta muestra la dirección del servidor. Léela antes de responder, porque la misma tarea puede escribir en tu computadora o en producción.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale backup
+
+Saved backups/my-app-2026-12-23-090512.dump
+backup   done   3.4s
+
+$ dale restore --stamp=2026-12-23-090512
+
+Plan
+  1  restore stamp=2026-12-23-090512
+
+Replaces my-app on localhost with the backup 2026-12-23-090512
+Continue? [y/N] y
+
+restore stamp=2026-12-23-090512   done   5.1s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale backup
+
+pg_dump: error: connection to server at "localhost" (::1), port 5432 failed:
+FATAL:  password authentication failed for user "ana"
+tasks.dale:11:7  error: The backup failed, and no file was kept
+  Cause: pg_dump failed with exit code 1
+```
+
+Las primeras líneas son de `pg_dump`. Los respaldos que ya existían siguen ahí.
+
+</Column>
+</Columns>
+
+Si la restauración falla a la mitad, `--single-transaction` deshace todo, y la base de datos queda como estaba. Si no hay un archivo con esa fecha, la tarea se detiene y nada cambia:
+
+```terminal
+tasks.dale:25:5  error: backups/my-app-2026-12-01-000000.dump does not exist
+```
+
+## Con la base de datos en Docker
+
+`stdin` envía el archivo al contenedor, así que no tienes que copiarlo ahí:
+
+```dale fragment
+run docker compose exec -T db pg_restore --username=app --dbname=my-app \
+  --clean --if-exists --single-transaction {
+  stdin file "backups/my-app-${stamp}.dump"
+}
+```
+
+## Qué conviene saber
+
+- **Una tabla creada después del respaldo sigue ahí.** `--clean` solo borra lo que el respaldo tiene.
+- **Detén la aplicación antes de restaurar.** La restauración espera a quien esté usando las tablas.
+- **Guarda una sola base de datos.** Los usuarios del servidor no están en el archivo. Para ellos, Postgres tiene `pg_dumpall`.
+- **La versión importa.** `pg_dump` rechaza un servidor con una versión principal mayor que la suya.
+- **El archivo tiene todos los datos,** sin contraseña. Pon `backups/` en `.gitignore` y guarda una copia fuera de esta computadora.
+- **En algunos sistemas, otros usuarios pueden ver el entorno de un programa.** En ellos, Postgres recomienda un [archivo de contraseñas](https://www.postgresql.org/docs/current/libpq-pgpass.html). En ese caso, quita las líneas de `PGPASSWORD`.
+- **Restaura solo un respaldo en el que confíes,** porque puede ejecutar comandos en la base de datos.
+
+Un respaldo que nadie restauró puede no funcionar. De vez en cuando, prueba `dale restore` en un servidor de prueba. Para borrar los viejos, mira [Borrar archivos con seguridad](/es/recipes/delete-files/).

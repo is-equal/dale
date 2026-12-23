@@ -62,6 +62,17 @@ O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo
 </Column>
 </Columns>
 
+Para mostrar uma mensagem sua, ou seguir depois da falha, use [`on error`](/pt-br/reference/on-error/) no bloco do comando.
+
+Se falta um programa, nenhum passo roda:
+
+```terminal
+$ dale test
+
+error: npm is not installed
+  Cause: test uses it
+```
+
 ## O erro mais comum
 
 <Columns>
@@ -92,6 +103,22 @@ tasks.dale:1:12  error: && is not part of the language
 
 Cada `run` chama um programa. A segunda linha só roda se a primeira deu certo, como com `&&` no Bash.
 
+## Espaços, scripts e linhas longas
+
+```dale fragment
+run git commit --message "Fix the cart"
+run ./deploy.sh ${env}
+run docker build \
+  --file web/Dockerfile \
+  --tag my-app .
+```
+
+- Um espaço separa um argumento do outro. Para um argumento com espaço dentro, use aspas.
+- Um script do projeto é um caminho, como `./deploy.sh`. `${env}` é sempre um argumento só, mesmo que o valor tenha espaços.
+- Uma `\` no fim da linha continua o comando na linha seguinte.
+
+Para `>`, `*.ts` e os outros sinais do shell, veja [o que escrever no lugar deles](/pt-br/reference/rules/#os-sinais-do-shell-que-não-existem).
+
 ## Guardar a saída
 
 <LineByLine>
@@ -110,6 +137,8 @@ task version {
 </LineByLine>
 
 Com um nome e `=` antes de `run`, a saída não aparece na tela: ela vira o valor `version`. O valor é o texto da saída padrão, sem a última quebra de linha, e não um aviso de que deu certo. A saída de erro do programa continua na tela. Se o programa falha, a tarefa é interrompida.
+
+Para ler a saída como número, dê o tipo, como em [`last: number = run ./last-build.sh`](/pt-br/reference/number-value/). [`version`](/pt-br/reference/version/) e [`json`](/pt-br/reference/json-get/) funcionam do mesmo jeito. Se a saída é uma senha ou um token, o tipo é [`secret`](/pt-br/reference/secret/), porque a dale não descobre isso sozinha.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/).
 
@@ -163,17 +192,17 @@ task test {
 
 </LineByLine>
 
-`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale [sempre chama a função](/pt-br/reference/function/#com-o-nome-de-um-programa). Um `run` com nome na frente não tem bloco `{ }`: para tratar a falha e usar a saída, veja `output`.
+`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale [sempre chama a função](/pt-br/reference/function/#com-o-nome-de-um-programa). Um `run` com nome na frente não tem bloco `{ }`: para tratar a falha e usar a saída, veja [`output`](/pt-br/reference/output/).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`on exit`](/pt-br/reference/on-exit/).
 
 ## Não confunda
 
-`run` chama programas e funções. Ele não chama tarefas: para isso, use `needs`.
+`run` chama programas e funções. Ele não chama tarefas: para isso, use [`needs`](/pt-br/reference/needs/).
 
 ## Quando não usar
 
-Para apagar, criar pasta ou ler arquivo. `file` e `folder` fazem isso, e a dale sabe o que acontece.
+Para apagar, criar pasta ou ler arquivo. [`file`](/pt-br/reference/file-read/) e [`folder`](/pt-br/reference/folder-create/) fazem isso em todos os sistemas, e a dale sabe o que acontece.
 
 ## Equivalente em Bash
 

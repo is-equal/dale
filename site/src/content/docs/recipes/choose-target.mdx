@@ -31,7 +31,7 @@ task publish {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-If you choose nothing, it publishes to `staging`, the test site. A wrong name, like `stagin`, is refused before anything runs. To ask a person before `production`, see [ask only for production](/reference/confirm/#ask-only-for-production).
+If you choose nothing, it publishes to `staging`, the test site. To ask a person before `production`, see [ask only for production](/reference/confirm/#ask-only-for-production).
 
 <Columns>
 <Column title="When it works">
@@ -48,16 +48,13 @@ publish env=staging   done
 <Column title="When it fails">
 
 ```terminal
-$ dale publish
+$ dale publish --env=stagin
 
-tasks.dale:4:3  error: docker failed with exit code 1
-
-    run docker tag my-app registry.example/my-app:${env}
-    ^^^^^^^^^^
-  Cause: env is staging
+error: "stagin" is not a value of param --env
+  Cause: env accepts staging, production
 ```
 
-The program `docker` failed, and the task stopped there. The program's output says why.
+The name is wrong, and the message shows the right ones. Nothing ran.
 
 </Column>
 </Columns>

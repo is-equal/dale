@@ -5,7 +5,9 @@ example: "words/json-get.dale"
 forms:
   - 'NAME = json VALUE get "PATH"'
   - 'NAME = json file "PATH" get "PATH"'
+  - 'NAMES = json VALUE get "LIST[].FIELD"'
   - 'NAME: number = json VALUE get "PATH" else 8080'
+  - 'NAME = json VALUE get "PATH" else nil'
 rules:
   - 'A field that is missing or `null` stops the task, unless there is an `else`.'
   - 'It gives a text. For another type, write it: `number`, `version`, `yes or no`, `secret` or `json`.'
@@ -62,6 +64,25 @@ The task stopped before the build. `jq` would give the word `null`, and the imag
 </Column>
 </Columns>
 
+## From jq to dale
+
+Here, the JSON is in `data`. For a file, write `json file "config.json"` instead of `json data`.
+
+| What you want | In jq | In dale |
+|---|---|---|
+| A field | `.port` | `json data get "port"` |
+| A field, or a default | `.port // 8080` | `json data get "port" else 8080` |
+| [A field, or nothing](/reference/nil/) | `.port // empty` | `json data get "port" else nil` |
+| One field of every item | `.items[].name` | `json data get "items[].name"` |
+| [Only some of the items](/reference/json-where/) | `.items[] \| select(.kind == "Pod") \| .name` | `json data get "items[].name" where "kind" is "Pod"` |
+| [How many items](/reference/list-size/) | `.items \| length` | `list items size` |
+| [The names of the fields](/reference/json-keys/) | `keys_unsorted[]` | `json data keys` |
+| [Change a field](/reference/json-set/) | `.port = 3000` | `json data set "port" to 3000` |
+| [Add an item to a list](/reference/json-set/) | `.tags += ["new"]` | `json data add "new" to "tags"` |
+| [Remove a field](/reference/json-set/) | `del(.proxy)` | `json data remove "proxy"` |
+| [Build a JSON](/reference/json-new/) | `{text: $message}` | `body = json { … }` |
+| [Send it to a program](/reference/stdin/) | `jq … \| curl --json @-` | `stdin body` |
+
 ## The path
 
 | Path | What it gives |
@@ -71,6 +92,8 @@ The task stopped before the build. `jq` would give the word `null`, and the imag
 | `"images[0].url"` | The first item of a list. It counts from 0. |
 | `"images[-1].url"` | The last item. |
 | `"images[].url"` | The `url` of every item, as a list. |
+| `"[].url"` | The same, when the JSON itself is a list. |
+| `"images"` | The whole list, in one JSON text. Another `json` can read it. |
 | `"labels['app.kubernetes.io/name']"` | A name with a dot in it. |
 | `"services.${name}.port"` | A part that changes. It is always one name. |
 
@@ -109,7 +132,36 @@ The dot at the start belongs to `jq`. Here, the path starts with the name.
 port: number = json file "config.json" get "port" else 8080
 ```
 
-`else` gives the value for when the field is missing or is `null`. A `0`, a `false` or an empty text stay as they are. To ask whether the field exists, use [`else nil`](/reference/nil/).
+`else` gives the value for when the field is missing or is `null`. A `0`, a `false` or an empty text stay as they are. In jq, `//` replaces a `false` too.
+
+| At the end of the line | If the field is missing |
+|---|---|
+| nothing | The task stops. |
+| `else 8080` | The value is `8080`. |
+| `else ""` | The value is an empty text. |
+| [`else nil`](/reference/nil/) | There is no value, and you ask with `if port is nil`. |
+| `else []` | The list is empty. It goes with a path that has `[]`. |
+
+`else` does not hide the other errors. An answer that is not JSON, a value of the wrong type and a field that is missing in only one item of the list still stop the task.
+
+## A number, a version, yes or no
+
+Without a type, the value is a text. Write the type to compare it, to do math or to use it in an `if`:
+
+```dale fragment
+port: number = json data get "port"
+app: version = json data get "version"
+draft: yes or no = json data get "draft"
+sizes: list of number = json data get "assets[].size"
+token: secret = json data get "token"
+```
+
+[`number`](/reference/number-value/) reads `8080` and also `"8080"`, in quotes. It takes only whole numbers, so keep a `1.5` as text. With [`yes or no`](/reference/yes-no/), `true` is yes and `false` is no. With [`secret`](/reference/secret/), dale never shows the value.
+
+```terminal
+tasks.dale:1:16  error: "port" is a text, not a number
+  Cause: its value is "http"
+```
 
 ## In everyday use
 
@@ -136,7 +188,54 @@ task assets {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 
-To go through a list of objects, take each one with `"[]"` and read it again: `for pod in pods`, and then `name = json pod get "metadata.name"`.
+## Several fields of each item
+
+<LineByLine>
+
+```dale
+task list-pods {
+  data = run kubectl get pods --output json
+  pods = json data get "items[]"
+  for pod in pods {
+    name = json pod get "metadata.name"
+    phase = json pod get "status.phase"
+    print "${name}: ${phase}"
+  }
+}
+```
+
+- **1** Defines the task `list-pods`.
+- **2** Runs `kubectl` and keeps the answer in `data`.
+- **3** Takes each item of `items`. The path ends in `[]`, so each one is a whole object.
+- **4** For each `pod` in `pods`:
+- **5** Reads the name of this one.
+- **6** Reads its status.
+- **7** Shows the two on the screen.
+
+</LineByLine>
+
+To go through only some of them, add a filter with [`where`](/reference/json-where/).
+
+Some programs write one JSON on each line. Split the output with [`text lines`](/reference/text-lines/), and read each line in the `for`.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`for … in`](/reference/for/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+## A file with comments
+
+`tsconfig.json` and other settings files have comments and a comma after the last item. `json file` accepts both, and jq accepts neither. In a value, such as the answer of a program, they are an error. That is why it is better to read the file with `json file` than with `file … read`.
+
+## What can go wrong
+
+| Error | Why |
+|---|---|
+| `package.json has no "verison"` | The field does not exist. If another one has a similar name, dale shows it: `did you mean: version`. |
+| `"author.email" is null in release` | The field is there, but empty. An `else` covers this too. |
+| `"results[5]" does not exist in data` | The list is shorter. The cause says `results has 3 items, from [0] to [2]`. |
+| `release is not JSON` | The cause gives the line and the column. If it says `it starts with <`, the answer is usually a page in HTML with an error. |
+
+An object with the same name twice stops the task too, because each program would read a different one.
+
+`dale --check` finds a badly written path, a `[]` in the wrong place and an `else` of another type. It does not find a missing field, because it does not run the programs or read the JSON.
 
 ## Easily confused with
 
@@ -144,11 +243,29 @@ To go through a list of objects, take each one with `"[]"` and read it again: `f
 
 ## When not to use it
 
-To group, sort, add up or join two files. `run jq …` does that better. For YAML, ask the program for JSON, as in `kubectl get pods --output json`.
+jq does these things better:
+
+- group, sort or add up;
+- join two files, or change the shape of each item;
+- look for a name at any depth;
+- filter with a pattern, or calculate with decimals;
+- make a CSV, or read a file of many megabytes.
+
+Call it as any other program, with the filter in single quotes:
+
+```dale fragment
+total = run jq '[.items[].price] | add' orders.json
+```
+
+Whoever runs the task needs to have jq. To give it a value instead of a file, use [`stdin`](/reference/stdin/).
+
+For YAML, ask the program for JSON, as in `kubectl get pods --output json`.
 
 ## The Bash equivalent
 
 ```bash
 version="$(jq -er .version package.json)"
 port="$(jq -r '.port // 8080' config.json)"
+kubectl get pods --output json |
+  jq -r '.items[] | "\(.metadata.name): \(.status.phase)"'
 ```

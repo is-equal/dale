@@ -25,7 +25,7 @@ set -euo pipefail
 
 No hay que escribir nada
 
-dale ya funciona así. El primer error detiene la tarea. [`run`](/es/reference/run/)
+dale ya funciona así. El primer error detiene la tarea, y un nombre equivocado es un error antes del primer paso. [`run`](/es/reference/run/)
 
 </Equal>
 
@@ -57,6 +57,34 @@ param env: staging or production
 ```
 
 Un valor fuera de la lista se rechaza antes del primer paso. [`a or b`](/es/reference/choice/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ "$env" = production ]; then
+```
+
+```dale fragment
+if env is production {
+```
+
+Una opción va sin comillas. Si no está en la lista, es un error antes del primer paso. [`is, is not`](/es/reference/is/)
+
+</Equal>
+
+<Equal>
+
+```bash
+npx playwright test "$@"
+```
+
+```dale fragment
+run npx playwright test ${args...}
+```
+
+Es lo que la persona escribe después de `--`. [`args`](/es/reference/args/)
 
 </Equal>
 
@@ -135,6 +163,20 @@ La carpeta vale solo para ese comando. [`in … run`](/es/reference/in-run/)
 <Equal>
 
 ```bash
+docker pull postgres:17 > /dev/null
+```
+
+```dale fragment
+quiet run docker pull postgres:17
+```
+
+Si el programa falla, aparece toda su salida. [`quiet`](/es/reference/quiet/)
+
+</Equal>
+
+<Equal>
+
+```bash
 trap 'docker compose down' EXIT
 ```
 
@@ -161,6 +203,21 @@ on exit {
 ```
 
 Dentro de `on exit`, `exit_code` es el código de salida de la tarea. [`exit_code`](/es/reference/exit-code/)
+
+</Equal>
+
+<Equal>
+
+```bash
+echo "There is no .env file" >&2
+exit 1
+```
+
+```dale fragment
+fail "There is no .env file"
+```
+
+Detiene la tarea, y el código de salida es 1. [`fail`](/es/reference/fail/)
 
 </Equal>
 
@@ -234,6 +291,20 @@ if has_env {
 ```
 
 Sin corchetes ni espacios que causan errores. [`file exists`](/es/reference/file-exists/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ "$(uname -s)" = Darwin ]; then
+```
+
+```dale fragment
+if system is macos {
+```
+
+Para el procesador, que `uname -m` indica, usa [`system_arch`](/es/reference/system-arch/). [`system`](/es/reference/system/)
 
 </Equal>
 
@@ -478,6 +549,36 @@ Un campo que no existe es un error. jq da el texto `null`. [`json … get`](/es/
 <Equal>
 
 ```bash
+jq -r '.[] | select(.size > 100) | .name' \
+  <<<"$data"
+```
+
+```dale fragment
+names = json data get "[].name" where "size" > 100
+```
+
+El resultado es una lista. Si nada coincide, viene vacía. [`json … where`](/es/reference/json-where/)
+
+</Equal>
+
+<Equal>
+
+```bash
+jq '.private = true' package.json > new.json
+mv new.json package.json
+```
+
+```dale fragment
+json file "package.json" set "private" to yes
+```
+
+Solo cambia ese valor. Los espacios y el orden del archivo quedan como estaban. [`json … set`](/es/reference/json-set/)
+
+</Equal>
+
+<Equal>
+
+```bash
 printf %s "$TOKEN" | docker login \
   --username ci --password-stdin
 ```
@@ -502,23 +603,23 @@ if [ "$failures" -gt 3 ]; then
 if failures > 3 {
 ```
 
-Los dos lados son números, o los dos son versiones. [`< <= > >=`](/es/reference/compare/)
+Del mismo modo, `-lt` es `<`, `-le` es `<=` y `-ge` es `>=`. Los dos lados son números, o los dos son versiones. [`< <= > >=`](/es/reference/compare/)
 
 </Equal>
 
 <Equal>
 
 ```bash
-last="$(git tag | sort -V | tail -1)"
+last="$(git tag --list "v*" | sort -V | tail -1)"
 ```
 
 ```dale fragment
-all = run git tag
+all = run git tag --list "v*"
 tags: list of version = text all lines
 last = version tags latest
 ```
 
-Omite las versiones de prueba, como `2.0.0-rc.1`. [`version … latest`](/es/reference/version-latest/)
+Omite las versiones de prueba, como `v2.0.0-rc.1`. `sort -V` pone esa después de `v2.0.0`. Una etiqueta que no es una versión detiene la tarea. [`version … latest`](/es/reference/version-latest/)
 
 </Equal>
 
@@ -539,6 +640,20 @@ Funciona igual en los tres sistemas. [`file sha256`](/es/reference/file-sha256/)
 <Equal>
 
 ```bash
+time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+```
+
+```dale fragment
+time = now "utc"
+```
+
+Para el nombre de un archivo, usa `now "file"`. [`now`](/es/reference/now/)
+
+</Equal>
+
+<Equal>
+
+```bash
 printf '%s\n' "${apps[@]}" | paste -sd , -
 ```
 
@@ -547,6 +662,20 @@ names = list apps join ","
 ```
 
 Para unir dos textos, escribe los dos dentro de las mismas comillas. [`list … join`](/es/reference/list-join/)
+
+</Equal>
+
+<Equal>
+
+```bash
+total="${#apps[@]}"
+```
+
+```dale fragment
+total = list apps size
+```
+
+Para contar líneas, como `wc -l`, haz antes una lista de ellas con [`text lines`](/es/reference/text-lines/). [`list … size`](/es/reference/list-size/)
 
 </Equal>
 
@@ -576,6 +705,20 @@ run prettier ${files...}
 ```
 
 Si nada coincide, la lista viene vacía. En Bash, el programa recibiría `src/*.ts`. [`folder glob`](/es/reference/folder-glob/)
+
+</Equal>
+
+<Equal>
+
+```bash
+mkdir -p dist/site
+```
+
+```dale fragment
+folder "dist/site" create
+```
+
+Crea todas las carpetas de la ruta. Si la carpeta ya existe, no pasa nada. [`folder create`](/es/reference/folder-create/)
 
 </Equal>
 
@@ -635,6 +778,20 @@ El mismo formato de una tarea, con parámetros y tipos. Para llamarla, usa `run 
 
 </Equal>
 
+<Equal>
+
+```bash
+source ./lib.sh
+```
+
+```dale fragment
+include "lib.dale"
+```
+
+Va al principio del archivo y acepta solo archivos del proyecto. [`include`](/es/reference/include/)
+
+</Equal>
+
 ## De Make
 
 <Equal head>
@@ -661,7 +818,7 @@ task test {
 }
 ```
 
-Una tarea es siempre una tarea, nunca un nombre de archivo. Espacio o tab, da igual. [`task`](/es/reference/task/)
+Una tarea es siempre una tarea, nunca un nombre de archivo. Ninguna línea necesita un tab. [`task`](/es/reference/task/)
 
 </Equal>
 
@@ -709,6 +866,20 @@ El valor por defecto queda junto al parámetro. [`param … = value`](/es/refere
 
 <Equal from="Make">
 
+```make
+VERSION := $(shell git describe)
+```
+
+```dale fragment
+version = run git describe
+```
+
+Va dentro de una tarea. Al principio del archivo, un comando es un error. [`run`](/es/reference/run/)
+
+</Equal>
+
+<Equal from="Make">
+
 ```bash
 make -j check
 ```
@@ -720,7 +891,7 @@ needs parallel {
 }
 ```
 
-El archivo ya dice qué se ejecuta en paralelo, y nadie tiene que acordarse del `-j`. [`needs parallel`](/es/reference/needs-parallel/)
+El archivo ya dice qué se ejecuta en paralelo, y dale decide cuántas tareas a la vez, según la memoria y la CPU libres. Con `-j` sin número, Make no tiene límite. [`needs parallel`](/es/reference/needs-parallel/)
 
 </Equal>
 
@@ -734,7 +905,7 @@ make -n publish
 dale publish --dry-run
 ```
 
-No inicia ningún programa.
+No inicia ningún programa. [`--dry-run`](/es/reference/command/#--dry-run)
 
 </Equal>
 
@@ -748,7 +919,7 @@ include db.mk
 include "db.dale"
 ```
 
-Las tareas del otro archivo entran en la misma lista. [`include`](/es/reference/include/)
+Las tareas del otro archivo entran en la misma lista. Un nombre repetido es un error. [`include`](/es/reference/include/)
 
 </Equal>
 
@@ -771,7 +942,11 @@ Si el archivo no existe, no pasa nada. [`file delete`](/es/reference/file-delete
 ## Lo que todavía no tiene equivalente
 
 - Cuentas con decimales
-- Ordenar líneas, como sort
+- Ordenar líneas, como `sort`
+- Crear un archivo temporal, como `mktemp`
+- Mostrar la salida de un programa y guardarla al mismo tiempo, como `tee`
+- Saber si una lista tiene un elemento
+- Leer YAML o TOML. Si el programa responde en JSON, como `kubectl get pods --output json`, lee la respuesta con [`json … get`](/es/reference/json-get/)
 - Reconstruir solo lo que cambió, como hace Make con las fechas. Si el proyecto usa git, [esta receta](/es/recipes/build-changed/) hace una parte
 
 En esos casos, conserva el script y llámalo con `run ./script.sh`. La tarea se encarga de los parámetros, del orden y de la confirmación, y el script hace el resto.

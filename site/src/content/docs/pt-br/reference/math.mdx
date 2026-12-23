@@ -153,6 +153,15 @@ mb = kb / 1024
 
 `file … size` e `now "seconds"` já dão um número.
 
+Para contar, dê o resultado ao mesmo nome, como em `failures = failures + 1`. Veja [contar as falhas](/pt-br/reference/for/#contar-as-falhas).
+
+Uma linha de `env` não aceita uma conta. Faça a conta na linha anterior:
+
+```dale fragment
+next = port + 1
+env DASHBOARD_PORT = "${next}"
+```
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`name: number =`](/pt-br/reference/number-value/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`=`](/pt-br/reference/equals/), [`${name}`](/pt-br/reference/value/).
 
 ## Não confunda

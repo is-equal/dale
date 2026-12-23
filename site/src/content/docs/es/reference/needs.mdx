@@ -6,6 +6,8 @@ rules:
   - "La otra tarea se ejecuta antes de todos los pasos de esta."
   - "Si la otra tarea falla, esta no empieza."
   - "Es la única forma de que una tarea llame a otra."
+  - "Dos tareas no pueden necesitarse entre sí, ni a través de una tercera. Es un error antes de ejecutar nada."
+  - "Una tarea tiene un solo `needs`. Para varias tareas, usa `needs parallel`."
 aliases: ["dependencia", "depende de", "prerrequisito", "ejecutar antes", "llamar a otra tarea", "dependency", "dependsOn", "pretest"]
 ---
 
@@ -38,7 +40,7 @@ task build {
 
 dale ejecuta `build` primero. Si `build` falla, `publish` ni empieza.
 
-Para ejecutar más tareas en orden, encadénalas: `publish` necesita `build`, y `build` necesita `test`. dale ejecuta `test`, después `build`, después `publish`. Para tareas que no dependen una de la otra, usa `needs parallel`.
+Para ejecutar más tareas en orden, encadénalas: `publish` necesita `build`, y `build` necesita `test`. dale ejecuta `test`, después `build`, después `publish`. Para tareas que no dependen una de la otra, usa [`needs parallel`](/es/reference/needs-parallel/). Para elegir algo en la otra tarea, [pásale un valor](/es/reference/needs-value/).
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -201,11 +203,24 @@ task test {
 
 </LineByLine>
 
+La pregunta también va antes de `test`, porque nada se ejecuta antes de la respuesta.
+
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`confirm`](/es/reference/confirm/).
 
 ## No confundas
 
-`needs` pide una tarea, que se ejecuta antes de todos los pasos. `run` llama a un programa o una función, en la línea en que está.
+`needs` pide una tarea, que se ejecuta antes de todos los pasos. `run` llama a un programa o una función, en la línea en que está. `run` no llama a una tarea:
+
+```dale fragment
+task publish {
+  run build
+}
+```
+
+```terminal
+tasks.dale:2:7  error: build is a task, not a program
+  Cause: needs is what asks for another task
+```
 
 ## Cuándo no usarla
 
@@ -216,6 +231,15 @@ Cuando los pasos solo se ejecutan a veces, dentro de un `if`. Pon esos pasos en 
 ```bash
 ./build.sh && ./publish.sh
 ```
+
+En make, la otra tarea va después de los dos puntos:
+
+```make
+publish: build
+	docker push registry.example/my-app:latest
+```
+
+Ahí, `build` también puede ser un archivo, y make omite lo que ya está actualizado. En dale siempre es una tarea, y siempre se ejecuta. Para omitir lo que no cambió, mira [esta receta](/es/recipes/build-changed/).
 
 ## Recetas que usan esta palabra
 

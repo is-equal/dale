@@ -62,7 +62,7 @@ waiting for lock my-app-db: test-api is using it, 40s, in another terminal
 migrate   done   3.1s
 ```
 
-`test-api` was running in another terminal. `migrate` waited for it to end, and then started on its own.
+`test-api` was running in another terminal. `migrate` waited for it to end, and then started on its own. The time of the task does not include the wait.
 
 </Column>
 </Columns>
@@ -148,6 +148,8 @@ In this example: [`task`](/reference/task/), [`needs parallel`](/reference/needs
 
 The lock is valid for every project on the computer. If two projects use the name `database`, one waits for the other for no reason. Put the name of the project in it, as in `my-app-db`. Use a general name only for something that the projects really share.
 
+The name does not change with the parameters. If `deploy` has a lock, `deploy --env=staging` and `deploy --env=production` wait for each other too.
+
 ## A task that calls dale
 
 A task that has a lock can call a script, and the script can call `dale` again. The second dale never waits for a lock, because the two could wait for each other forever. If the lock is in use, it stops:
@@ -158,6 +160,11 @@ error: lock my-app-db is in use by migrate
 ```
 
 To run another task first, use [`needs`](/reference/needs/). It ends before the task takes its lock, so both can have the same one.
+
+## What it does not guarantee
+
+- **Two tasks are not one block.** If a task and the one that it needs have the same lock, the lock is free for a moment between the two. Another terminal can take it there.
+- **A program can stay on without dale.** If somebody kills dale, the lock opens by itself, so nothing stays locked forever. But a program that the task started can still be using the database.
 
 ## Easily confused with
 

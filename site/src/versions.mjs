@@ -49,7 +49,6 @@ export const versions = [
       'El trabajo con archivos, textos y servicios que hoy necesita un script en Bash.',
     ),
     words: [
-      'reference/file-exists',
       'reference/file-size',
       'reference/file-sha256',
       'reference/file-read',
@@ -58,7 +57,6 @@ export const versions = [
       'reference/file-copy',
       'reference/file-move',
       'reference/file-delete',
-      'reference/folder-exists',
       'reference/folder-list',
       'reference/folder-create',
       'reference/folder-copy',

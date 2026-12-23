@@ -2,7 +2,7 @@
 title: "system_name"
 description: "Guarda o nome do sistema, como `ubuntu`, `debian` ou `alpine`."
 rules:
-  - 'No Linux, é o `ID` do arquivo `/etc/os-release`. Sem esse arquivo, é `linux`.'
+  - 'No Linux, é o `ID` do arquivo `/etc/os-release`. Sem ele e sem `/usr/lib/os-release`, é `linux`.'
   - 'Nos outros, é `macos` ou `windows`.'
   - 'A lista é aberta. Um nome que a dale não conhece é só um aviso do `dale --check`.'
   - 'Os nomes vão sem aspas, como as opções de um `param`.'
@@ -83,10 +83,12 @@ tasks.dale:1:19  warning: dale does not know the system ubunto
 | `ubuntu`, `debian`, `linuxmint`, `raspbian` | Ubuntu, Debian e os que vêm deles |
 | `fedora`, `rhel`, `centos`, `rocky`, `almalinux`, `amzn` | Fedora, Red Hat e os que vêm deles. `amzn` é o Amazon Linux |
 | `alpine` | Alpine, comum em contêineres |
-| `arch`, `opensuse-leap`, `nixos` | Arch, openSUSE Leap e NixOS |
+| `arch`, `opensuse-leap`, `opensuse-tumbleweed`, `nixos` | Arch, os dois sistemas openSUSE e NixOS |
 | `macos`, `windows` | macOS e Windows |
 
 Para ver o nome do seu computador, use `print system_name`. Um Raspberry Pi OS de 64 bits diz `debian`, e não `raspbian`.
+
+A dale não junta os sistemas por família. O Linux Mint vem do Ubuntu, mas nele `system_name is ubuntu` é não. Escreva cada nome que você quer, com `or`.
 
 ## Não confunda
 

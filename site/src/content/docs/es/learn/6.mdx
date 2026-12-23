@@ -60,9 +60,9 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={6} />
 
-- **Docker Compose:** la parte de Docker que inicia varios programas a la vez. `up` los inicia y `down` los detiene.
+- **Docker Compose:** la parte de Docker que inicia varios programas a la vez. `up` los inicia y `down` los detiene. Aquí inicia la base de datos, que se llama `db`.
 
-<LineByLine new="2-5">
+<LineByLine new="2-11">
 
 ```dale
 task test {
@@ -70,6 +70,12 @@ task test {
     run docker compose down
   }
   run docker compose up --detach
+  check docker compose exec db pg_isready --host localhost {
+    timeout 1m
+    on error {
+      fail "The database did not start"
+    }
+  }
   run npm test
 }
 ```
@@ -78,7 +84,11 @@ task test {
 - **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Llama a `docker` para detener los programas y limpiar.
 - **5** Llama a `docker` para iniciar los programas.
-- **6** Llama a `npm` para ejecutar las pruebas.
+- **6** Repite `docker` hasta que la base de datos responda:
+- **7** Deja de intentarlo después de 1 minuto.
+- **8** Si se acaba el tiempo:
+- **9** Detiene la tarea con error y muestra este mensaje.
+- **12** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
 
@@ -89,13 +99,30 @@ task test {
 ```terminal
 $ dale test
 
-tasks.dale:6:3  error: npm failed with exit code 1
+tasks.dale:12:3  error: npm failed with exit code 1
 
 On exit: done
 ```
 
-La prueba falló en la línea 6 del archivo, pero la última línea muestra que la limpieza se ejecutó. El motivo de la falla está en lo que escribe el propio npm.
+La prueba falló en la línea 12 de este ejemplo, pero la última línea muestra que la limpieza se ejecutó. El motivo de la falla está en lo que escribe el propio npm.
+
+## Esperar y decir qué salió mal
+
+Una base de datos tarda unos segundos en iniciar. `check` repite un comando hasta que salga bien, y `timeout` es la espera máxima. Aquí, el comando es `pg_isready`, que le pregunta a la base si está lista.
+
+Un comando que falla detiene la tarea. Con `on error`, entre las llaves de un comando, tú decides qué pasa. `fail` detiene la tarea con tu mensaje:
+
+```terminal
+$ dale test
+
+tasks.dale:9:7  error: The database did not start
+  Cause: docker failed with exit code 2
+
+On exit: done
+```
+
+Sin `fail`, la tarea sigue después del `on error`, como si no hubiera pasado nada. Por eso, omite `fail` solo cuando la falla no importa.
 
 <Exercise {...frontmatter.exercise} />
 
-Palabra nueva: [`on exit`](/es/reference/on-exit/).
+Palabras nuevas: [`on exit`](/es/reference/on-exit/), [`check`](/es/reference/check/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/).

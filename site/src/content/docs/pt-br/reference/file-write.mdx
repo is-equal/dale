@@ -7,6 +7,7 @@ rules:
   - 'Para terminar a linha, ponha `\n` no fim do texto.'
   - 'O caminho vem antes de `write`, e o texto vem depois, sem vírgula.'
   - 'Não existe `>`. Use `file write` no lugar.'
+  - 'Uma lista é um erro. Junte os itens antes, com `list … join`.'
 aliases: ["salvar arquivo", "criar arquivo", "escrever", "sobrescrever", ">", "redirect", "writeFile", "tee"]
 ---
 
@@ -126,13 +127,43 @@ task commit-file {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`folder create`](/pt-br/reference/folder-create/).
 
+## Várias linhas
+
+Ponha `\n` onde cada linha termina:
+
+```dale fragment
+file ".env.local" write "PORT=8080\nLOG_LEVEL=debug\n"
+```
+
+Se as linhas vêm de uma lista, junte os itens antes:
+
+<LineByLine>
+
+```dale
+task app-list {
+  apps = folder "apps" list
+  lines = list apps join "\n"
+  file "apps.txt" write "${lines}\n"
+}
+```
+
+- **1** Define a tarefa `app-list`.
+- **2** Guarda em `apps` tudo o que há na pasta `"apps"`.
+- **3** Junta os itens num texto só, com uma quebra de linha entre eles.
+- **4** Grava `"apps.txt"`, com um item em cada linha.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`folder list`](/pt-br/reference/folder-list/), [`list … join`](/pt-br/reference/list-join/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/).
+
 ## Não confunda
 
-`file append` mantém o que havia e põe o texto no fim.
+[`file append`](/pt-br/reference/file-append/) mantém o que havia e põe o texto no fim.
 
 ## Quando não usar
 
-Para guardar um histórico. Cada gravação apaga a anterior. Use `file append`.
+- Para guardar um histórico. Cada gravação apaga a anterior. Use `file append`.
+- Para mudar um campo de um arquivo JSON. [`json … set`](/pt-br/reference/json-set/) muda só esse campo.
 
 ## Equivalente em Bash
 

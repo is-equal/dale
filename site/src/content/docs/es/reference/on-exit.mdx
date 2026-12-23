@@ -4,8 +4,10 @@ description: "Hace la limpieza cuando la tarea termina: con éxito, con error o 
 rules:
   - 'Solo cubre los pasos que están debajo, así que ponlo antes de ellos.'
   - 'Al menos un paso tiene que ir después.'
-  - 'No cambia el resultado de la tarea. La excepción: si todo salió bien y la limpieza falla, la tarea falla.'
+  - 'No cambia el resultado de la tarea. La excepción: si todo salió bien y la limpieza falla, la tarea falla, con el código de salida de la limpieza.'
   - 'Dentro de él, `exit_code` dice cómo terminó la tarea.'
+  - 'No se ejecuta si la tarea se detiene antes de llegar a él, ni después de un `kill -9` a dale o de un corte de luz.'
+  - "Con varios, el último se ejecuta primero. Si un paso falla, los otros siguen."
 aliases: ["al salir", "limpiar al final", "trap", "finally", "defer", "cleanup", "teardown", "atexit"]
 ---
 
@@ -132,7 +134,7 @@ task deploy {
 
 </LineByLine>
 
-Dentro de `on exit`, el valor `exit_code` dice cómo terminó la tarea: 0 es éxito, 130 es Ctrl-C, y el resto es falla. El mismo número quiere decir cosas distintas en cada programa: en grep, 1 es que no encontró nada; en npm test, es una prueba que falló. Compara solo con un número que hayas leído en la documentación del programa. El bloque no cambia el resultado: la tarea termina con el código que ya tenía. Hay una sola excepción: si todo salió bien y la limpieza falla, la tarea falla.
+Dentro de `on exit`, el valor `exit_code` dice cómo terminó la tarea: 0 es éxito, 130 es Ctrl-C, y el resto es falla. El mismo número quiere decir cosas distintas en cada programa: en grep, 1 es que no encontró nada; en npm test, es una prueba que falló. Compara solo con un número que hayas leído en la documentación del programa. El bloque no cambia el resultado: la tarea termina con el código que ya tenía. Hay una sola excepción: si todo salió bien y la limpieza falla, la tarea falla con el código de la limpieza.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`and, or`](/es/reference/and-or/), [`exit_code`](/es/reference/exit-code/).
 
@@ -163,9 +165,16 @@ task integration {
 
 </LineByLine>
 
-`--host localhost` hace que `pg_isready` espere a que Postgres termine su primera preparación.
+`--host localhost` hace que `pg_isready` espere a que Postgres termine su primera preparación. Aquí, `on exit` va después del primer paso, porque usa `id`. Si ese paso falla, no hay contenedor que quitar.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/), [`check`](/es/reference/check/).
+
+## Cuándo no se ejecuta
+
+- **La tarea se detuvo antes de esta línea.** Un paso anterior falló, falta un programa, o la persona no [confirmó](/es/reference/confirm/).
+- **Algo cerró dale a la fuerza,** como un `kill -9` o un corte de luz. Si lo que queda estorba en la próxima ejecución, haz la limpieza también al principio de la tarea.
+
+Después de Ctrl-C, tampoco borra nada [fuera del proyecto](/es/reference/folder-delete/#fuera-del-proyecto), porque en ese momento dale no pregunta. Muestra el error y sigue con el bloque.
 
 ## No confundas
 

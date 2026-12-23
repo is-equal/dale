@@ -6,8 +6,11 @@ rules:
   - "Si un programa tiene el mismo nombre, `run` siempre llama a la función, y `dale --check` da una advertencia."
   - "Una función no puede llamarse a sí misma, ni a través de otra función."
   - "Empieza en la raíz del proyecto, aunque la llamada esté dentro de `in`."
+  - "No ve los valores de la tarea. Pásale cada uno como parámetro."
+  - "Si no devuelve un valor, no necesita `return`."
   - "El nombre usa letras, números, `-` y `_`, y empieza con una letra."
   - "Si un paso de ella falla, la función termina ahí. Un `on error` en la llamada se ocupa de todos los pasos."
+  - "No tiene `needs`. Si devuelve un valor, quien la llama tiene que guardarlo."
 aliases: ["método", "subrutina", "reutilizar código", "tarea interna", "def", "helper", "macro"]
 ---
 
@@ -118,9 +121,51 @@ task start {
 
 </LineByLine>
 
-`run` llama a una función igual que a un programa.
+`run` llama a una función igual que a un programa. `compose` no devuelve un valor, así que no tiene `return`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`args`](/es/reference/args/), [`run`](/es/reference/run/), [`${list...}`](/es/reference/list-value/).
+
+## Cuando falla uno de sus pasos
+
+<LineByLine>
+
+```dale
+function migrate {
+  run npm run migrate
+  run npm run seed
+}
+
+task setup {
+  run migrate {
+    on error {
+      fail "The database is not ready"
+    }
+  }
+}
+```
+
+- **1** Define la función `migrate`, que solo usan otras tareas.
+- **2** Llama a `npm` para cambiar la base de datos.
+- **3** Llama a `npm` para cargar datos en la base.
+- **6** Define la tarea `setup`.
+- **7** Llama a `migrate`.
+- **8** Si falla algún paso de `migrate`:
+- **9** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+```terminal
+$ dale setup
+
+tasks.dale:9:7  error: The database is not ready
+  Cause: npm failed with exit code 1
+```
+
+La función siempre termina en el primer error, así que la segunda línea no se ejecuta si la primera falla. En Bash, `migrate || exit 1` desactiva `set -e` dentro de la función, y la segunda línea se ejecuta igual.
+
+Para repetir la función entera hasta que salga bien, usa [`check`](/es/reference/check/#con-una-función).
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/).
 
 ## Con el nombre de un programa
 
@@ -194,6 +239,8 @@ task push {
 - **10** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
+
+La función no ve el `env` de `push`: la tarea tiene que pasárselo. Solo ve sus propios parámetros y valores, y los valores del principio del archivo.
 
 El nombre sigue la misma regla de las tareas: letras, números, `-` y `_`, empezando con una letra. Los parámetros y los valores también. La barra no es válida: `run tools/build` llama a un programa de la carpeta `tools`.
 

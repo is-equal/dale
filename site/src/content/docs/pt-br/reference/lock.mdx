@@ -56,7 +56,7 @@ waiting for lock my-app-db: test-api is using it, 40s, in another terminal
 migrate   done   3.1s
 ```
 
-`test-api` rodava em outro terminal. `migrate` esperou ela terminar e começou sozinha.
+`test-api` rodava em outro terminal. `migrate` esperou ela terminar e começou sozinha. O tempo da tarefa não conta a espera.
 
 </Column>
 </Columns>
@@ -142,6 +142,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`needs parallel`](/pt-br/refer
 
 A trava vale para todos os projetos do computador. Se dois projetos usam o nome `database`, um espera o outro sem motivo. Ponha o nome do projeto nela, como em `my-app-db`. Use um nome geral só para algo que os projetos dividem de verdade.
 
+O nome não muda com os parâmetros. Se `deploy` tem uma trava, `deploy --env=staging` e `deploy --env=production` também esperam uma pela outra.
+
 ## Uma tarefa que chama a dale
 
 Uma tarefa com trava pode chamar um script, e o script pode chamar `dale` de novo. A segunda dale nunca espera por uma trava, porque as duas poderiam esperar uma pela outra para sempre. Se a trava está em uso, ela para:
@@ -152,6 +154,11 @@ error: lock my-app-db is in use by migrate
 ```
 
 Para rodar outra tarefa antes, use [`needs`](/pt-br/reference/needs/). Ela termina antes de a tarefa pegar a trava, então as duas podem ter a mesma.
+
+## O que ela não garante
+
+- **Duas tarefas não são um bloco só.** Se uma tarefa e a que ela pede têm a mesma trava, a trava fica livre por um instante entre as duas. Outro terminal pode pegá-la ali.
+- **Um programa pode continuar sem a dale.** Se alguém mata a dale, a trava abre sozinha, então nada fica travado para sempre. Mas um programa que a tarefa iniciou ainda pode estar usando o banco.
 
 ## Não confunda
 

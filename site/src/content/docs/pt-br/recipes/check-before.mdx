@@ -42,7 +42,7 @@ task ready {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/), [`print`](/pt-br/reference/print/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`text contains`](/pt-br/reference/contains/), [`=`](/pt-br/reference/equals/), [`fail`](/pt-br/reference/fail/), [`file read`](/pt-br/reference/file-read/).
 
-Cada `fail` diz à pessoa o que fazer.
+Cada `fail` diz à pessoa o que fazer. Para ninguém esquecer desta verificação, escreva [`needs ready`](/pt-br/reference/needs/) na tarefa que publica. Se `ready` falhar, essa tarefa nem começa.
 
 <Columns>
 <Column title="Quando dá certo">

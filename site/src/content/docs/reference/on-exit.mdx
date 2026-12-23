@@ -10,8 +10,10 @@ forms:
 rules:
   - 'It covers only the steps below it, so put it before them.'
   - 'At least one step has to come after it.'
-  - 'It does not change the result of the task. The exception: if everything went well and the cleanup fails, the task fails.'
+  - 'It does not change the result of the task. The exception: if everything went well and the cleanup fails, the task fails, with the exit code of the cleanup.'
   - 'Inside it, `exit_code` says how the task ended.'
+  - 'It does not run if the task stops before getting to it, or after a `kill -9` of dale or a power cut.'
+  - "With several, the last one runs first. If one step fails, the others still run."
 aliases: ["trap", "finally", "defer", "atexit", "teardown", "cleanup", "ensure", "always run"]
 ---
 
@@ -138,7 +140,7 @@ task deploy {
 
 </LineByLine>
 
-Inside `on exit`, the value `exit_code` says how the task ended: 0 is success, 130 is Ctrl-C, and any other number is a failure. The same number means different things in each program: in grep, 1 means that it found nothing; in npm test, it means a failed test. Compare only with a number from the program's documentation. The block does not change the result: the task exits with the code it already had. There is one exception: if everything went well and the cleanup fails, the task fails.
+Inside `on exit`, the value `exit_code` says how the task ended: 0 is success, 130 is Ctrl-C, and any other number is a failure. The same number means different things in each program: in grep, 1 means that it found nothing; in npm test, it means a failed test. Compare only with a number from the program's documentation. The block does not change the result: the task exits with the code it already had. There is one exception: if everything went well and the cleanup fails, the task fails with the code of the cleanup.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`and, or`](/reference/and-or/), [`exit_code`](/reference/exit-code/).
 
@@ -169,9 +171,16 @@ task integration {
 
 </LineByLine>
 
-`--host localhost` makes `pg_isready` wait until Postgres finishes its first start.
+`--host localhost` makes `pg_isready` wait until Postgres finishes its first start. Here `on exit` comes after the first step, because it uses `id`. If that step fails, there is no container to remove.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`check`](/reference/check/).
+
+## When it does not run
+
+- **The task stopped before this line.** A step above it failed, a program is missing, or the person did not [confirm](/reference/confirm/).
+- **Something ended dale by force,** such as `kill -9` or a power cut. If what is left behind breaks the next run, clean up at the start of the task too.
+
+After Ctrl-C, it also does not delete anything [outside the project](/reference/folder-delete/#outside-the-project), because dale does not ask at that moment. It shows the error and goes on with the block.
 
 ## Easily confused with
 

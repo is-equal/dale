@@ -133,6 +133,8 @@ export const recipeGroups = [
   ]),
   group('Test and check', 'Testar e verificar', 'Probar y revisar', [
     'recipes/test',
+    'recipes/lint-changed',
+    'recipes/git-hook',
     'recipes/pass-options',
     'recipes/clean-up',
     'recipes/check-generated',
@@ -151,6 +153,7 @@ export const recipeGroups = [
     'recipes/build-first',
     'recipes/choose-target',
     'recipes/secret',
+    'recipes/push-image',
     'recipes/deploy-server',
     'recipes/keep-history',
   ]),
@@ -160,6 +163,8 @@ export const recipeGroups = [
     'recipes/build-options',
     'recipes/replace-text',
     'recipes/delete-files',
+    'recipes/clean-docker',
+    'recipes/back-up-database',
   ]),
 ]
 

@@ -35,7 +35,7 @@ task notes {
 
 </LineByLine>
 
-A resposta, sim ou não, vira um valor, e o `if` usa esse nome. Uma pasta com esse nome não conta.
+A resposta, sim ou não, vira um valor, e o `if` usa esse nome. Aqui, um arquivo que falta não é erro: a resposta é não. Uma pasta com esse nome não conta.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -146,13 +146,34 @@ task note {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [`else`](/pt-br/reference/else/), [`file write`](/pt-br/reference/file-write/), [`file append`](/pt-br/reference/file-append/), [`=`](/pt-br/reference/equals/).
 
+## Escolher entre dois arquivos
+
+<LineByLine>
+
+```dale
+task start {
+  has_local = file "config.local.json" exists
+  config = "config.local.json" if has_local else "config.json"
+  run ./serve --config ${config}
+}
+```
+
+- **1** Define a tarefa `start`.
+- **2** Guarda em `has_local` se o arquivo `"config.local.json"` existe.
+- **3** `config` é `"config.local.json"`, se ele existir, ou `"config.json"`, se não.
+- **4** Chama `serve` com o arquivo escolhido.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`value if … else`](/pt-br/reference/if-else/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/).
+
 ## Não confunda
 
-`file size` diz o tamanho: use quando o arquivo também não pode estar vazio.
+[`file size`](/pt-br/reference/file-size/) diz o tamanho: use quando o arquivo também não pode estar vazio.
 
 ## Quando não usar
 
-Antes de `file delete`. Ele já aceita um arquivo que não existe.
+Antes de [`file delete`](/pt-br/reference/file-delete/). Ele já aceita um arquivo que não existe.
 
 ## Equivalente em Bash
 

@@ -4,7 +4,7 @@ description: "Guarda o caminho completo da pasta principal do projeto."
 rules:
   - 'Já vem pronto. O nome é reservado, então `root = …` é erro.'
   - 'Continua igual dentro do `in`, que muda a pasta.'
-  - 'Fora do `in`, você não precisa dele: um caminho simples já parte da pasta do projeto.'
+  - 'Fora do `in`, use só se um programa pede o caminho completo. Um caminho simples já parte da pasta do projeto.'
 aliases: ["raiz do projeto", "caminho absoluto", "diretório", "pwd", "cwd", "dirname", "BASH_SOURCE", "CURDIR"]
 ---
 
@@ -27,7 +27,7 @@ task logo {
 
 </LineByLine>
 
-`${root}` vale o caminho completo do projeto, mesmo dentro de outra pasta.
+`${root}` vale o caminho completo do projeto, a pasta do `tasks.dale`, mesmo dentro de outra pasta.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -104,6 +104,29 @@ task sdk {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`in … run`](/pt-br/reference/in-run/).
 
+## Um programa que pede o caminho completo
+
+<LineByLine>
+
+```dale
+task load-test {
+  run docker run --rm \
+    --volume ${root}/tests/load:/scripts \
+    grafana/k6 run /scripts/cart.js
+}
+```
+
+- **1** Define a tarefa `load-test`.
+- **2** Chama `docker` para rodar um programa num contêiner.
+- **3** Dá ao contêiner a pasta `tests/load`, com o caminho completo.
+- **4** A imagem `grafana/k6` roda o script `cart.js`.
+
+</LineByLine>
+
+Alguns programas não aceitam um caminho relativo, como as versões mais antigas do Docker no `--volume`.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
+
 ## Junto com outras palavras
 
 <LineByLine>
@@ -129,7 +152,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Quando não usar
 
-Fora de um bloco `in`. Um caminho simples já parte da pasta do projeto.
+Fora de um bloco `in`, se o programa aceita um caminho simples. Ele já parte da pasta do projeto.
 
 ## Equivalente em Bash
 

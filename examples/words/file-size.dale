@@ -19,3 +19,31 @@ task report {
   size = file "dist/app.zip" size
   print "app.zip has ${size} bytes"
 }
+
+task check-size {
+  size = file "dist/app.js" size
+  if size > 500000 {
+    fail "dist/app.js has ${size} bytes, and the limit is 500000"
+  }
+}
+
+function has-content {
+  param path: text
+  found = file path exists
+  if not found {
+    return no
+  }
+  size = file path size
+  if size is 0 {
+    return no
+  }
+  return yes
+}
+
+task send-notes {
+  ready = run has-content path=notes.txt
+  if not ready {
+    fail "Write the notes first"
+  }
+  run ./send.sh notes.txt
+}

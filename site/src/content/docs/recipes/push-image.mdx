@@ -1,0 +1,139 @@
+---
+title: "Sign in and push an image"
+description: "I want one command that pushes the image, in the pipeline and on my computer, without showing the password."
+example: "recipes/push-image.dale"
+aliases: ["docker login", "docker push", "registry", "ghcr", "GitLab registry", "--password-stdin", "GitHub Actions", "GitLab CI"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `docker`, and a user and a token that can push to your image server.
+
+<LineByLine>
+
+```dale
+task push {
+  help "Builds the image and pushes it to the image server"
+  param image: text
+  env REGISTRY: text
+  env REGISTRY_USER: text
+  env REGISTRY_TOKEN: secret
+  run docker login --username ${REGISTRY_USER} --password-stdin ${REGISTRY} {
+    stdin REGISTRY_TOKEN
+  }
+  run docker build --tag ${image} .
+  run docker push ${image}
+}
+```
+
+- **1** Defines the task `push`.
+- **2** The description shown in the list of tasks.
+- **3** Parameter `image`: text. Required. It is the whole name, with the address of the server.
+- **4** Reads the environment variable `REGISTRY`: the address of the server. Required.
+- **5** Reads the environment variable `REGISTRY_USER`. Required.
+- **6** Reads the environment variable `REGISTRY_TOKEN`: a secret. Required.
+- **7** Calls `docker` to sign in. The option `--password-stdin` makes it read the password from its input.
+- **8** Gives the token to that input.
+- **10** Calls `docker` to build the image.
+- **11** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`text`](/reference/text/), [`env NAME: type`](/reference/env-input/), [`secret`](/reference/secret/), [`run`](/reference/run/), [`stdin`](/reference/stdin/), [`${name}`](/reference/value/).
+
+The sign-in comes first, so a wrong token stops the task before the long build. The task is the same everywhere. Only the place of the three variables changes.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale push --image=ghcr.io/acme/my-app:v1.4.0
+
+Login Succeeded
+
+push image=ghcr.io/acme/my-app:v1.4.0   done   48s
+```
+
+Between these lines, docker shows the build and the push.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale push --image=ghcr.io/acme/my-app:v1.4.0
+
+Error response from daemon: unauthorized
+tasks.dale:7:3  error: docker failed with exit code 1
+
+    run docker login --username ${REGISTRY_USER} --password-stdin ${REGISTRY}
+    ^^^^^^^^^^
+  Cause: REGISTRY_USER is "ana"
+         REGISTRY is "ghcr.io"
+```
+
+The first line comes from docker: the server refused the user or the token. Nothing was built.
+
+</Column>
+</Columns>
+
+If a variable is missing or empty, not even the sign-in runs: `error: push needs the environment variable REGISTRY_TOKEN`.
+
+## On your computer
+
+`read` asks for the token without showing it, and the token does not stay in the history of the terminal:
+
+```bash
+export REGISTRY=ghcr.io REGISTRY_USER=ana
+read -rs REGISTRY_TOKEN && export REGISTRY_TOKEN
+dale push --image=ghcr.io/acme/my-app:v1.4.0
+```
+
+For `ghcr.io`, the token is a personal access token (classic) that can write packages.
+
+## On GitHub Actions
+
+GitHub creates `GITHUB_TOKEN` for each run. The job gives it permission to write packages:
+
+```yaml
+permissions:
+  contents: read
+  packages: write
+
+steps:
+  # First, the steps that bring the code and install dale.
+  - run: dale push --image=ghcr.io/acme/my-app:${{ github.sha }}
+    env:
+      REGISTRY: ghcr.io
+      REGISTRY_USER: ${{ github.actor }}
+      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+## On GitLab
+
+GitLab already has the address, the user and the password of the image server of the project. You only change their names:
+
+```yaml
+push:
+  # An image of yours, with docker and dale.
+  image: registry.example/ci-tools:1.0
+  services:
+    - docker:29.10.2-dind
+  variables:
+    REGISTRY: $CI_REGISTRY
+    REGISTRY_USER: $CI_REGISTRY_USER
+    REGISTRY_TOKEN: $CI_REGISTRY_PASSWORD
+  script:
+    - dale push --image="$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+```
+
+The service lets the job use docker, and the runner must allow it.
+
+## What to know
+
+- **docker keeps the sign-in.** Without a credential store, it writes the token in `~/.docker/config.json`, and anyone who opens the file can read it. Docker Desktop already has a store. On a computer that other people use, start the steps with an [`on exit`](/reference/on-exit/) that calls `run docker logout ${REGISTRY}`.
+- **A name that already exists is replaced,** if the server allows it. Use the version or the commit in the name, as here, and not only `latest`.
+- **The same image for each environment** does not need another build. See [Choose where to publish](/recipes/choose-target/).
+
+For a program that reads the token from the environment, see [Use a secret from the environment](/recipes/secret/).

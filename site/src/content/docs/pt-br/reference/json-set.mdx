@@ -2,9 +2,9 @@
 title: "json … set"
 description: "Muda um campo de um arquivo JSON e deixa o resto do arquivo como estava."
 rules:
-  - 'Muda o arquivo, ou um valor que a tarefa criou.'
+  - 'Muda o arquivo, ou um valor que a tarefa criou. Um parâmetro não muda.'
   - '`set` cria o campo se ele é novo. O objeto em volta precisa existir.'
-  - 'O tipo continua o mesmo. Só um `null` pode virar qualquer coisa.'
+  - 'O tipo continua o mesmo. Só um `null` pode virar qualquer coisa, e qualquer coisa pode virar `nil`.'
   - '`add` põe um item no fim de uma lista.'
   - 'O caminho não tem `[]`. Para mudar vários itens, use um `for`.'
 aliases: ["jq", "editar JSON", "atualizar", "package.json", "remover campo", "jq del"]
@@ -62,6 +62,8 @@ tasks.dale:1:43  error: "replicas" is a number, and "3" is a text
 
 Se não fosse assim, o arquivo pareceria certo, e o programa que o lê falharia. Para mudar o tipo de propósito, tire o campo e grave de novo.
 
+Uma versão entra como texto, `yes` como `true`, e `nil` como `null`.
+
 ## Acrescentar e tirar
 
 <LineByLine>
@@ -81,7 +83,59 @@ task local-config {
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`json … set`](/pt-br/reference/json-set/).
+## Dentro de um objeto que ainda não existe
+
+O `set` só cria o último nome do caminho. Se o `config.json` não tem `server`, então `set "server.port"` para com `config.json has no "server"`. Crie o objeto antes, com [`json { }`](/pt-br/reference/json-new/):
+
+```dale fragment
+server = json {
+  port = 3000
+}
+json file "config.json" set "server" to server
+```
+
+## A resposta de um programa
+
+Sem `file`, a mudança é feita no valor, e nenhum arquivo muda:
+
+<LineByLine>
+
+```dale
+task set-image {
+  param image: text
+  app = run kubectl get deployment my-app --output json
+  json app set "spec.template.spec.containers[0].image" to image
+  json app remove "status"
+  run kubectl apply --filename - {
+    stdin app
+  }
+}
+```
+
+- **1** Define a tarefa `set-image`.
+- **2** Parâmetro `image`: um texto. É obrigatório.
+- **3** Roda `kubectl` para ler o app e guarda a resposta em `app`.
+- **4** Muda a imagem do primeiro contêiner.
+- **5** Tira o campo `status`, que só o servidor escreve.
+- **6** Chama `kubectl` para aplicar a mudança. O `-` faz ele ler a entrada.
+- **7** Entrega o JSON mudado.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`run`](/pt-br/reference/run/), [`stdin`](/pt-br/reference/stdin/).
+
+## Vários campos de uma vez
+
+O caminho aceita um campo por vez. Passe pelos nomes com [`json … keys`](/pt-br/reference/json-keys/):
+
+```dale
+task latest-packages {
+  names = json file "package.json" keys "dependencies"
+  for name in names {
+    json file "package.json" set "dependencies.${name}" to "latest"
+  }
+}
+```
 
 ## Não confunda
 
@@ -96,6 +150,7 @@ Para escrever um JSON novo inteiro. Use [`json { }`](/pt-br/reference/json-new/)
 ```bash
 jq --arg v "$release" '.version = $v' package.json > new.json
 mv new.json package.json
+jq '.origins += ["http://localhost:3000"] | del(.proxy)' config.json
 ```
 
-O `jq` grava o arquivo inteiro de novo, então os espaços podem mudar.
+O `jq` não muda o arquivo. Ele escreve um novo, então o `mv` é necessário, e os espaços podem mudar.

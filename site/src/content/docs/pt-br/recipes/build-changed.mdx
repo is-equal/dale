@@ -39,6 +39,8 @@ Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/hel
 
 Cada serviço tem a própria pasta em `services`. Quem diz o que mudou é o git, não a dale. Para comparar com uma branch, use `dale build-changed --since=main`. Se um serviço usa código de outra pasta, uma mudança lá não conta.
 
+Num pipeline, o git pode trazer só o último commit, e aí ele não conhece `HEAD~1`. No GitHub Actions, o `actions/checkout` precisa de `fetch-depth: 0`.
+
 <Columns>
 <Column title="Quando dá certo">
 

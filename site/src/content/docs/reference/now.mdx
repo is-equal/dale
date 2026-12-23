@@ -11,6 +11,7 @@ rules:
   - '`"utc"` gives `2026-12-22T17:53:55Z`.'
   - '`"seconds"` gives the seconds since 1970, as a number that can go in a calculation.'
   - '`"file"` gives `2026-12-22-175355`, also in UTC.'
+  - 'It goes in a task or a function, never at the top of the file.'
 aliases: ["date", "timestamp", "datetime", "epoch", "unix time", "strftime", "today", "clock"]
 ---
 
@@ -110,6 +111,34 @@ task backup {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
 
+## How much time has passed
+
+<LineByLine>
+
+```dale
+task check-backup {
+  last: number = file "last-backup.txt" read
+  time = now "seconds"
+  age = time - last
+  if age > 86400 {
+    fail "The last backup is more than one day old"
+  }
+}
+```
+
+- **1** Defines the task `check-backup`.
+- **2** Reads the time of the last backup from the file, as a number.
+- **3** `time` gets the current time, in seconds.
+- **4** Takes `last` from `time` and keeps the difference in `age`.
+- **5** If `age` is more than one day, which has 86400 seconds:
+- **6** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+The task that makes the backup writes the file, with `file "last-backup.txt" write "${time}"`.
+
+In this example: [`task`](/reference/task/), [`name: number =`](/reference/number-value/), [`file read`](/reference/file-read/), [`+ - * / % ^`](/reference/math/), [`if`](/reference/if/), [`< <= > >=`](/reference/compare/), [`fail`](/reference/fail/).
+
 ## Together with other words
 
 <LineByLine>
@@ -139,6 +168,8 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 To measure how long the task took. dale already shows the time.
 
+`now` has no local time and no other format. If you need one, call `date` with [`run`](/reference/run/), and remember that it changes from one system to another.
+
 ## The Bash equivalent
 
 ```bash
@@ -148,3 +179,4 @@ time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ## Recipes that use it
 
 - [Keep a history](/recipes/keep-history/)
+- [Back up and restore a database](/recipes/back-up-database/)

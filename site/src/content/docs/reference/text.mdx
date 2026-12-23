@@ -110,24 +110,26 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run
 <LineByLine>
 
 ```dale
-task tag {
-  param version: text
-  has_space = text version contains " "
+task branch {
+  param name: text
+  has_space = text name contains " "
   if has_space {
-    fail "A version has no spaces"
+    fail "The name of a branch has no spaces"
   }
-  run git tag ${version}
+  run git switch --create ${name}
 }
 ```
 
-- **1** Defines the task `tag`.
-- **2** Parameter `version`: text. Required.
-- **3** Keeps in `has_space` whether `version` has `" "`: yes or no.
+- **1** Defines the task `branch`.
+- **2** Parameter `name`: text. Required.
+- **3** Keeps in `has_space` whether `name` has `" "`: yes or no.
 - **4** If the answer is yes:
 - **5** Stops the task with an error and shows this message.
-- **7** Calls `git` to tag the version.
+- **7** Calls `git` to create the branch.
 
 </LineByLine>
+
+The type accepts anything, so the task checks what matters. To change a text or take a piece of it, see [`text replace`](/reference/text-replace/), [`text extract`](/reference/text-extract/) and [`text split`](/reference/text-split/).
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`if`](/reference/if/), [`text contains`](/reference/contains/), [`fail`](/reference/fail/), [`=`](/reference/equals/).
 
@@ -137,7 +139,7 @@ If only some values are valid, use a choice: `staging or production`. For a pass
 
 ## When not to use it
 
-When only a few values are valid. A choice catches a typo.
+When only a few values are valid. A choice catches a typo. To compare versions or calculate the next one, use [`version`](/reference/version/).
 
 ## The Bash equivalent
 

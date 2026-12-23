@@ -6,7 +6,7 @@ forms:
   - "if system_name is alpine { … }"
   - '"packages-${system_name}"'
 rules:
-  - 'On Linux, it is the `ID` of the file `/etc/os-release`. Without that file, it is `linux`.'
+  - 'On Linux, it is the `ID` of the file `/etc/os-release`. Without it or `/usr/lib/os-release`, it is `linux`.'
   - 'On the others, it is `macos` or `windows`.'
   - 'The list is open. A name that dale does not know is only a warning of `dale --check`.'
   - 'The names go without quotes, like the choices of a `param`.'
@@ -87,10 +87,12 @@ It is a warning, and not an error, because new systems appear and dale cannot kn
 | `ubuntu`, `debian`, `linuxmint`, `raspbian` | Ubuntu, Debian and the ones that come from them |
 | `fedora`, `rhel`, `centos`, `rocky`, `almalinux`, `amzn` | Fedora, Red Hat and the ones that come from them. `amzn` is Amazon Linux |
 | `alpine` | Alpine, common in containers |
-| `arch`, `opensuse-leap`, `nixos` | Arch, openSUSE Leap and NixOS |
+| `arch`, `opensuse-leap`, `opensuse-tumbleweed`, `nixos` | Arch, the two openSUSE systems and NixOS |
 | `macos`, `windows` | macOS and Windows |
 
 To see the name of your computer, use `print system_name`. A 64-bit Raspberry Pi OS says `debian`, and not `raspbian`.
+
+dale does not group the systems by family. Linux Mint comes from Ubuntu, but `system_name is ubuntu` is a no there. Write each name that you want, with `or`.
 
 ## Easily confused with
 

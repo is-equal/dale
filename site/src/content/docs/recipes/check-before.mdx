@@ -43,7 +43,7 @@ task ready {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`print`](/reference/print/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`text contains`](/reference/contains/), [`=`](/reference/equals/), [`fail`](/reference/fail/), [`file read`](/reference/file-read/).
 
-Each `fail` tells the person what to do.
+Each `fail` tells the person what to do. So that nobody forgets this check, write [`needs ready`](/reference/needs/) in the task that publishes. If `ready` fails, that task does not start.
 
 <Columns>
 <Column title="When it works">

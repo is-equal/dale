@@ -4,7 +4,7 @@ description: "Separa un texto en una lista, en cada separador, como una coma."
 rules:
   - "El separador es un texto entre comillas dobles, no un patrón. No puede estar vacío."
   - "Todo lo que está entre dos separadores se queda: `a, b` separado en `\",\"` da `a` y ` b`, con el espacio."
-  - "Una parte vacía se queda en la lista: `a,,b` da tres elementos."
+  - "Una parte vacía se queda en la lista: `a,,b` da tres elementos. Para dejarla fuera, usa `skip` en el `for`."
   - "Si el texto no tiene el separador, la lista tiene un elemento. Un texto vacío da una lista vacía."
   - "Para tomar una parte, usa `list … item`: `list parts item 0` es la primera."
 aliases: ["dividir", "partir", "separado por comas", "csv", "delimitador", "texto a lista", "explode", "cut", "IFS"]
@@ -156,7 +156,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`env NAME: type`](/es/reference
 
 ## Cuándo no usarla
 
-Para valores que escribe una persona. `param apps: list of text` ya da una lista. Y para un archivo CSV con comas dentro de los valores: llama a un programa que conozca el formato.
+Para valores que escribe una persona. `param apps: list of text` ya da una lista. Para los números de una versión que puede empezar con `v`, usa [`version`](/es/reference/version/). Y para un archivo CSV con comas dentro de los valores: llama a un programa que conozca el formato.
 
 ## Equivalente en Bash
 

@@ -110,13 +110,23 @@ El elemento 0 es la versión actual, y el elemento 1 es la anterior. Si solo hay
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`text lines`](/es/reference/text-lines/), [`${name}`](/es/reference/value/).
 
+## Tomar el último elemento
+
+```dale fragment
+total = list tags size
+last = total - 1
+newest = list tags item last
+```
+
+No existe una palabra para el último elemento, así que cuenta los elementos antes con [`list … size`](/es/reference/list-size/). Si la lista está vacía, la tarea se detiene en la segunda línea, porque un número nunca baja de 0.
+
 ## No confundas
 
 [`text extract`](/es/reference/text-extract/) saca una parte de un texto con un patrón. `item` toma una parte por su posición, después de [`text split`](/es/reference/text-split/) o [`text lines`](/es/reference/text-lines/).
 
 ## Cuándo no usarla
 
-Para recorrer todos los elementos, usa [`for … in`](/es/reference/for/), que no necesita posición. Para los números de una versión, usa [`version`](/es/reference/version/).
+Para recorrer todos los elementos, usa [`for … in`](/es/reference/for/), que no necesita posición. Para saber si una lista tiene un elemento, usa un `for` con un [`if`](/es/reference/if/), porque dale no tiene una palabra para eso. Para los números de una versión, usa [`version`](/es/reference/version/).
 
 ## Equivalente en Bash
 

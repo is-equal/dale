@@ -4,6 +4,8 @@ description: "Como chamar uma tarefa no terminal, com os parâmetros dela, as op
 aliases: ["linha de comando", "CLI", "opções", "flags", "código de saída", "exit code", "saída padrão", "stdout", "stderr", "CI", "pipeline", "integração contínua", "GitHub Actions", "GitLab CI", "barra de progresso", "animação", "spinner", "SIGINT"]
 ---
 
+import FeatureVersion from '~/components/FeatureVersion.astro'
+
 ## Rodar uma tarefa
 
 ```dale fragment
@@ -29,6 +31,15 @@ build env=production   done   8.0s
 - A última linha mostra os parâmetros, também os que têm valor padrão. Um [`secret`](/pt-br/reference/secret/) mostra só o nome.
 - Para uma [lista](/pt-br/reference/list-of/), repita o parâmetro: `--tag=a --tag=b`.
 
+Se a chamada está errada, nada roda, e a dale mostra o nome mais parecido:
+
+```terminal
+$ dale biuld
+
+error: the task biuld does not exist
+  did you mean: build
+```
+
 ## Opções
 
 | Opção | O que faz |
@@ -45,7 +56,7 @@ As três primeiras vão sozinhas, como em `dale --help`. A única exceção é `
 
 ### `--help`
 
-Mostra as tarefas do arquivo, com a frase que cada uma tem em [`help`](/pt-br/reference/help/).
+Mostra as tarefas do arquivo, com a frase que cada uma tem em [`help`](/pt-br/reference/help/). Só `dale`, sem nada depois, faz o mesmo. Funciona em qualquer pasta do projeto, porque a dale procura o `tasks.dale` nas pastas de cima.
 
 ```terminal
 $ dale --help
@@ -69,18 +80,36 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-Um erro no arquivo ou um programa que falta é erro, e o comando falha. Seis coisas são só um aviso, e o código de saída continua 0:
+Um erro no arquivo ou um programa que falta é erro, e o comando falha. Oito coisas são só um aviso, e o código de saída continua 0:
 
 - um programa que só aparece dentro de um `if`;
 - um programa chamado só com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), porque a tarefa diz o que fazer sem ele;
+- um `on error` que [só tem `print`](/pt-br/reference/on-error/#se-você-esquecer-o-fail), porque ele pode esconder uma falha;
 - um programa que é uma das opções de um valor, como em [`run ${tool}`](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe);
 - uma função com o [nome de um programa](/pt-br/reference/function/#com-o-nome-de-um-programa), porque o `run` sempre chama a função;
 - um `text` com nome de segredo, como `GH_TOKEN`, porque o tipo certo é [`secret`](/pt-br/reference/secret/#o-erro-mais-comum);
+- um nome que a dale não conhece numa pergunta sobre [`system_name`](/pt-br/reference/system-name/), porque surgem sistemas novos;
 - uma variável de ambiente que falta ou está vazia, porque o pipeline e o seu computador são diferentes.
+
+Um programa que falta aparece assim:
+
+```terminal
+$ dale --check
+
+File      ok, 3 tasks
+Machine   1 problem
+
+  error: docker is not installed
+    Cause: test, build and publish use it
+
+  ok: git, npm
+```
 
 Antes de uma tarefa, a dale faz essa verificação sozinha, mas só procura os programas dessa tarefa e das tarefas de que ela precisa. Ali, uma variável que falta é erro.
 
 ### `--fmt`
+
+Esta opção está planejada para a versão <FeatureVersion of="/reference/command/#--fmt" />.
 
 Deixa o arquivo de tarefas, e os que ele inclui, no [formato padrão](/pt-br/reference/rules/#comentários-e-linhas-longas). Mostra os arquivos que mudaram. O formato não tem opções.
 
@@ -127,7 +156,7 @@ $ dale release --confirm
 
 confirmed by --confirm: publish, "Updates the live site"
 publish   done   3.2s
-release   done   3.6s
+release   done   0.4s
 ```
 
 Um `confirm` novo numa tarefa de que `release` precisa também é aprovado. `dale release --dry-run` mostra todos.
@@ -161,10 +190,12 @@ Se a tarefa não usa `args`, escrever algo depois de `--` é erro.
 | Saída padrão | O que o [`print`](/pt-br/reference/print/) mostra e a saída padrão dos programas. |
 | Saída de erro | As mensagens da dale: o plano, a pergunta, os erros e o resultado de cada tarefa. Também a saída de erro dos programas. |
 
-A dale não esconde nada: o que um programa escreve aparece na hora. Há duas exceções:
+A dale não esconde nada: o que um programa escreve aparece na hora. Há quatro exceções:
 
 - Com [`value = run …`](/pt-br/reference/run/#guardar-a-saída) ou [`output`](/pt-br/reference/output/), a tarefa guarda a saída padrão. A saída de erro do programa continua na tela.
 - Com [`quiet`](/pt-br/reference/quiet/), a saída só aparece se o programa falha.
+- Com [`check`](/pt-br/reference/check/), só aparece a saída da última tentativa.
+- No GitHub Actions, a saída de cada tarefa de um [`needs parallel`](/pt-br/reference/needs-parallel/) vem junta, sem se misturar com a das outras.
 
 Assim, dá para guardar só o que a tarefa mostra. Aqui, a linha com `done` não entra no arquivo:
 
@@ -206,7 +237,7 @@ No fim, essa linha some, e fica a lista das tarefas com os tempos. O `✓` é ve
 Total 2.7s
 ```
 
-Os exemplos das outras páginas mostram o texto simples, como o `--plain` escreve.
+Os exemplos das outras páginas mostram o texto simples, como o `--plain` escreve. A dale também escreve assim sozinha quando a saída de erro não é um terminal, e com a variável de ambiente `CI` ou `TERM=dumb`. `NO_COLOR` tira só a cor.
 
 ## Se a dale esperar sem motivo
 
@@ -250,8 +281,8 @@ O código de saída é o número que a `dale` devolve para quem a chamou.
 |---|---|
 | 0 | Deu tudo certo. |
 | o código do programa | Um programa falhou e parou a tarefa. Se o npm sai com 7, a dale também sai com 7. |
-| 1 | Um [`fail`](/pt-br/reference/fail/) parou a tarefa, também dentro de `on error`. |
-| 2 | O erro é da própria dale, como um arquivo que falta ou um [`check`](/pt-br/reference/check/) em que o tempo acabou. |
+| 1 | Um [`fail`](/pt-br/reference/fail/) parou a tarefa, também dentro de `on error`. Ou uma pessoa não respondeu que sim a um [`confirm`](/pt-br/reference/confirm/), o tempo de um [`check`](/pt-br/reference/check/) acabou, ou o `dale --fmt --check` achou um arquivo fora do formato. |
+| 2 | O erro é da própria dale, como um parâmetro errado, um arquivo que falta ou um engano no arquivo `.dale`. O `dale --check` também sai com ele. |
 | 130 | Uma pessoa apertou Ctrl-C. |
 
 Um programa também pode sair com 1 ou 2, então só o número não diz quem falhou. A mensagem de erro diz. Dentro de `on exit`, a tarefa lê esse número em [`exit_code`](/pt-br/reference/exit-code/).

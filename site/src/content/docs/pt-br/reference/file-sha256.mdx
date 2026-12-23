@@ -38,6 +38,29 @@ task verify {
 
 A soma é um código de 64 letras e dígitos. Se um byte do arquivo muda, o código muda. Funciona igual nos três sistemas, sem instalar nenhum programa.
 
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale verify
+
+verify   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale verify
+
+tasks.dale:6:5  error: The download is not the file that the author published
+```
+
+Os dois códigos são diferentes. O download pode estar incompleto, ou alguém mudou o arquivo. Não use esse arquivo: apague e baixe de novo.
+
+</Column>
+</Columns>
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text extract`](/pt-br/reference/text-extract/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/).
 
 ## O erro mais comum
@@ -102,6 +125,10 @@ Se nenhuma linha tem o nome, `item 0` interrompe a tarefa. Dê o nome inteiro do
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text find`](/pt-br/reference/text-find/), [`list … item`](/pt-br/reference/list-item/), [`text extract`](/pt-br/reference/text-extract/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/).
 
+## Não confunda
+
+[`file size`](/pt-br/reference/file-size/) dá só o número de bytes. Dois arquivos diferentes podem ter o mesmo tamanho, mas não a mesma soma.
+
 ## Quando não usar
 
 Como única proteção. Se a soma vem do mesmo servidor que o arquivo, quem troca um consegue trocar o outro. Para um download importante, guarde o código da versão no seu projeto.
@@ -112,3 +139,8 @@ Como única proteção. Se a soma vem do mesmo servidor que o arquivo, quem troc
 sha256sum -c tool.tar.gz.sha256        # Linux
 shasum -a 256 -c tool.tar.gz.sha256    # macOS
 ```
+
+## Receitas que usam esta palavra
+
+- [Baixar um programa para cada sistema](/pt-br/recipes/each-system/)
+- [Empacotar uma versão com soma de verificação](/pt-br/recipes/package-release/)

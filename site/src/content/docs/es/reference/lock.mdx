@@ -56,7 +56,7 @@ waiting for lock my-app-db: test-api is using it, 40s, in another terminal
 migrate   done   3.1s
 ```
 
-`test-api` se ejecutaba en otra terminal. `migrate` esperó a que terminara y empezó sola.
+`test-api` se ejecutaba en otra terminal. `migrate` esperó a que terminara y empezó sola. El tiempo de la tarea no incluye la espera.
 
 </Column>
 </Columns>
@@ -142,6 +142,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`needs parallel`](/es/reference
 
 El candado vale para todos los proyectos de la computadora. Si dos proyectos usan el nombre `database`, uno espera al otro sin motivo. Pon en él el nombre del proyecto, como en `my-app-db`. Usa un nombre general solo para algo que los proyectos comparten de verdad.
 
+El nombre no cambia con los parámetros. Si `deploy` tiene un candado, `deploy --env=staging` y `deploy --env=production` también se esperan entre sí.
+
 ## Una tarea que llama a dale
 
 Una tarea con candado puede llamar a un script, y el script puede llamar a `dale` otra vez. El segundo dale nunca espera un candado, porque los dos podrían esperarse para siempre. Si el candado está en uso, se detiene:
@@ -152,6 +154,11 @@ error: lock my-app-db is in use by migrate
 ```
 
 Para ejecutar otra tarea antes, usa [`needs`](/es/reference/needs/). Ella termina antes de que la tarea tome su candado, así que las dos pueden tener el mismo.
+
+## Qué no garantiza
+
+- **Dos tareas no son un solo bloque.** Si una tarea y la que ella necesita tienen el mismo candado, este queda libre por un instante entre las dos. Otra terminal puede tomarlo ahí.
+- **Un programa puede seguir sin dale.** Si alguien mata a dale, el candado se abre solo, así que nada queda bloqueado para siempre. Pero un programa que inició la tarea todavía puede estar usando la base de datos.
 
 ## No confundas
 

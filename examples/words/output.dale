@@ -16,6 +16,15 @@ task publish {
   }
 }
 
+task audit {
+  run npm audit --json {
+    on error {
+      file "audit.json" write output
+      fail "There are problems: read audit.json"
+    }
+  }
+}
+
 task changes {
   run git status --porcelain {
     if output is "" {

@@ -8,7 +8,7 @@ forms:
 rules:
   - 'It is ready to use. The name is reserved, so `root = …` is an error.'
   - 'It stays the same inside `in`, which changes the folder.'
-  - 'Outside `in`, you do not need it: a plain path already starts from the project folder.'
+  - 'Outside `in`, use it only if a program asks for a full path. A plain path already starts from the project folder.'
 aliases: ["pwd", "cwd", "dirname", "__dirname", "BASH_SOURCE", "CURDIR", "absolute path", "project root"]
 ---
 
@@ -31,7 +31,7 @@ task logo {
 
 </LineByLine>
 
-`${root}` is the full path of the project, even inside another folder.
+`${root}` is the full path of the project, the folder of `tasks.dale`, even inside another folder.
 
 <Columns>
 <Column title="When it works">
@@ -108,6 +108,29 @@ task sdk {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`in … run`](/reference/in-run/).
 
+## A program that asks for a full path
+
+<LineByLine>
+
+```dale
+task load-test {
+  run docker run --rm \
+    --volume ${root}/tests/load:/scripts \
+    grafana/k6 run /scripts/cart.js
+}
+```
+
+- **1** Defines the task `load-test`.
+- **2** Calls `docker` to run a program in a container.
+- **3** Gives the container the folder `tests/load`, with its full path.
+- **4** The image `grafana/k6` runs the script `cart.js`.
+
+</LineByLine>
+
+Some programs do not accept a relative path, such as older versions of Docker in `--volume`.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
 ## Together with other words
 
 <LineByLine>
@@ -133,7 +156,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 ## When not to use it
 
-Outside an `in` block. A plain path already starts from the project folder.
+Outside an `in` block, if the program accepts a plain path. It already starts from the project folder.
 
 ## The Bash equivalent
 

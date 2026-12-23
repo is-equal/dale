@@ -15,8 +15,11 @@ rules:
   - "If a program has the same name, `run` always calls the function, and `dale --check` gives a warning."
   - "A function cannot call itself, not even through another function."
   - "It starts in the project root, even when the call is inside `in`."
+  - "It does not see the values of the task. Pass them as parameters."
+  - "If it gives no value back, it needs no `return`."
   - "The name uses letters, numbers, `-` and `_`, and starts with a letter."
   - "If a step of it fails, the function ends there. An `on error` in the call covers every step."
+  - "It has no `needs`. If it gives a value back, the call has to keep it."
 aliases: ["def", "method", "subroutine", "helper", "macro", "reuse code", "private task"]
 ---
 
@@ -127,9 +130,51 @@ task start {
 
 </LineByLine>
 
-`run` calls a function the same way it calls a program.
+`run` calls a function the same way it calls a program. `compose` gives no value back, so it has no `return`.
 
 In this example: [`task`](/reference/task/), [`args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+
+## When one of its steps fails
+
+<LineByLine>
+
+```dale
+function migrate {
+  run npm run migrate
+  run npm run seed
+}
+
+task setup {
+  run migrate {
+    on error {
+      fail "The database is not ready"
+    }
+  }
+}
+```
+
+- **1** Defines the function `migrate`, which only other tasks use.
+- **2** Calls `npm` to change the database.
+- **3** Calls `npm` to fill the database.
+- **6** Defines the task `setup`.
+- **7** Calls `migrate`.
+- **8** If any step of `migrate` fails:
+- **9** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+```terminal
+$ dale setup
+
+tasks.dale:9:7  error: The database is not ready
+  Cause: npm failed with exit code 1
+```
+
+The function always ends at the first error, so the second line does not run if the first one fails. In Bash, `migrate || exit 1` turns off `set -e` inside the function, and the second line runs anyway.
+
+To repeat the whole function until it works, call it with [`check`](/reference/check/#with-a-function).
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/).
 
 ## With the name of a program
 
@@ -203,6 +248,8 @@ task push {
 - **10** Calls `docker` to push the image to the image server.
 
 </LineByLine>
+
+The function does not see the `env` of `push`: the task has to pass it. It sees only its own parameters and values, and the values at the top of the file.
 
 The name follows the same rule as the name of a task: letters, numbers, `-` and `_`, starting with a letter. Parameters and values follow it too. A slash is not valid: `run tools/build` calls a program in the folder `tools`.
 

@@ -4,7 +4,7 @@ description: "Junta duas condições num `if`: com `and`, as duas precisam ser v
 rules:
   - "Com `and` e `or` na mesma pergunta, os parênteses são obrigatórios. Eles dizem qual grupo é respondido primeiro."
   - "Os parênteses só entram numa pergunta, nunca numa conta. O `not` pode vir antes de um grupo: `not (a or b)`."
-  - "Cada lado é uma pergunta: um nome `yes or no`, ou uma comparação com `is`."
+  - "Cada lado é uma pergunta: um nome `yes or no`, ou uma comparação, como `env is production` ou `copies > 10`."
   - "Um comando não vai em nenhum dos lados. Para rodar um depois do outro, use duas linhas de `run`."
 aliases: ["&&", "||", "operadores lógicos", "e ou", "logical operators"]
 ---
@@ -94,6 +94,31 @@ tasks.dale:1:21  error: and with or needs parentheses
 
 Sem os parênteses, não dá para saber qual dos dois vale primeiro, e as duas respostas podem ser diferentes. A dale mostra os dois jeitos e não roda nada.
 
+## Cada lado é uma pergunta inteira
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if env is staging or production {
+  run ./notify.sh
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+if env is staging or env is production {
+  run ./notify.sh
+}
+```
+
+</Column>
+</Columns>
+
+Depois do `or`, a dale espera outra pergunta, e `production` sozinho não é uma. Repita `env is`. Para aceitar todas as escolhas menos uma, `if env is not local` é mais curto.
+
 ## No dia a dia
 
 <LineByLine>
@@ -146,7 +171,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [
 
 ## Não confunda
 
-Em `param`, `or` separa os valores aceitos.
+Em [`param`](/pt-br/reference/choice/), `or` separa os valores aceitos.
 
 ## Quando não usar
 

@@ -99,10 +99,10 @@ task publish {
 | `( )` | Groups questions that have both `and` and `or`. |
 | `name = value` | Gives a name to a value. |
 | `+` `-` `*` `/` `%` `^` | Math between two whole numbers, after `name =`. `%` is the remainder of a division, and `^` is power. |
-| `<` `<=` `>` `>=` | Compares two numbers or two versions, in an `if`. |
+| `<` `<=` `>` `>=` | Compares two numbers or two versions, in a condition. |
 | `name: type` | The type of a parameter, of an environment variable or of a value that the task reads. |
-| `22.4`, `22.x` | A version, and any version that starts with 22. |
-| `nil` | A value that does not exist. |
+| `22.4`, `22.x` | A version, without quotes. `22.x`, after `is`, is any version that starts with 22. |
+| `nil` | A value that is missing, after an `else nil`. Ask with `is nil` before you use it. |
 | `# comment` | A line that dale skips. |
 | `\` | At the end of a line, continues the command on the next one. |
 | `--` | What comes after it goes to `args`. |
@@ -117,11 +117,11 @@ The first three options go alone, as in `dale --help`. The others go after a tas
 |---|---|
 | `--help` | Lists the tasks. |
 | `--check` | Checks the file and the computer. |
-| `--fmt` | Puts the files in the standard format. |
+| `--fmt` | Puts the files in the standard format. With `--check` after it, only says which ones would change. |
 | `--name=value` | Gives a value to a parameter of the task. |
 | `--dry-run` | Shows what the task would do. |
 | `--confirm` | Approves every question without a person. |
 | `--plain` | Writes only plain text, without color or animation. |
 | `-- WORDS` | Passes the words after `--` on to a program. |
 
-Exit codes: 0 is success, 1 is a `fail`, 2 is an error of dale itself and 130 is Ctrl-C. If a program stopped the task, it is the code of that program. See [the dale command](/reference/command/).
+Exit codes: 0 is success, 1 is a `fail` or a "no" to `confirm`, 2 is an error of dale itself and 130 is Ctrl-C. If a program stopped the task, it is the code of that program. See [the dale command](/reference/command/).

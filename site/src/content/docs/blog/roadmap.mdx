@@ -15,6 +15,16 @@ Each version has everything of the one before it.
 
 <VersionPlan />
 
+## If your file uses a word too early
+
+The error says when the word comes, before anything runs:
+
+```text
+tasks.dale:3:10  error: json comes in version 0.3
+```
+
+The rule is about the form, `json … get`, and not about the name. A `param version` or a value called `json` works in every version.
+
 ## Compare the versions
 
 The name of a row opens the page that explains it. The last rows are outside the plan of every version.

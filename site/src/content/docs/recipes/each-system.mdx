@@ -63,6 +63,15 @@ Each author chooses the names. Open the download page of your tool, and change l
 
 The checksum shows that the file arrived whole. It comes from the same server, so it does not protect you if someone changed both files. For that, keep the code of the version in your project.
 
+Some authors publish one file with the checksums of every download. Then make line 11 download it to `bin/checksums.txt`, and put these lines in place of lines 12 and 13. They find the line of your file and take the code:
+
+```dale fragment
+all = file "bin/checksums.txt" read
+matches = text all find "${archive}"
+line = list matches item 0
+wanted = text line extract '^([0-9a-f]+)'
+```
+
 If the file is the program itself, and not a `tar.gz`, let it run on macOS and Linux with `run chmod +x bin/tool`.
 
 <Columns>

@@ -50,41 +50,56 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={7} />
 
 - **Confirmation:** a question a person has to answer before the task starts.
+- **Environment variable:** a value that the terminal or the pipeline gives to the programs. It keeps a password out of the file.
 
-<LineByLine new="4">
+<LineByLine new="3, 5-7, 9-11">
 
 ```dale
 task publish {
   param env: staging or production = staging
+  env REGISTRY_TOKEN: secret
   needs build env=${env}
-  confirm "Updates the live site"
+  if env is production {
+    confirm "Updates the live site"
+  }
   version = run git describe --tags
-  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
-  run docker push registry.example/my-app:${env}-${version}
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+  for tag in ["${env}", "${env}-${version}"] {
+    run docker tag my-app:${env} registry.example/my-app:${tag}
+    run docker push registry.example/my-app:${tag}
+  }
 }
 ```
 
 - **1** Defines the task `publish`.
 - **2** Parameter `env`: `staging` or `production`. Defaults to `staging`.
-- **3** First, runs the task `build`, with `env=${env}`.
-- **4** Shows the plan and asks a person to confirm before the first step.
-- **5** Runs `git` to find the version name and keeps the output in `version`.
-- **6** Calls `docker` to give the image another name.
-- **7** Calls `docker` to push the image to the image server.
+- **3** Reads the environment variable `REGISTRY_TOKEN`: a secret. Required.
+- **4** First, runs the task `build`, with `env=${env}`.
+- **5** If `env` is `production`:
+- **6** Shows the plan and asks a person to confirm before the first step.
+- **8** Runs `git` to find the version name and keeps the output in `version`.
+- **9** Calls `docker` to sign in to the image server.
+- **10** Gives it the password, without showing it in the command.
+- **12** For each `tag` in the list:
+- **13** Calls `docker` to give the image another name.
+- **14** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
 ## What happens
 
-`confirm` shows what is going to run and asks a person, before any step. Without a terminal, as when an AI runs the task, dale refuses. The pipeline approves with `dale publish --confirm`. It approves the whole call, also a `confirm` in a task that `publish` needs. The question covers the whole task, so it also appears for `staging`.
+`confirm` shows what is going to run and asks a person, before any step. It is inside an `if`, so dale asks only when `env` is `production`. In the `if`, `env` has no `${ }`, and `production` has no quotes.
 
 ```terminal
 $ dale publish --env=production
 
 Plan
-  1  test
-  2  build env=production
-  3  publish env=production
+  1  lint
+  2  test
+  3  build env=production
+  4  publish env=production
 
 Updates the live site
 Continue? [y/N]
@@ -92,6 +107,25 @@ Continue? [y/N]
 
 `y`, `Y` and `yes` continue. Any other answer, or an empty one, stops the task.
 
+Without a terminal, as in a pipeline or when an AI runs the task, dale refuses. The pipeline approves with `--confirm`. It approves every question of the call:
+
+```terminal
+$ dale publish --env=production --confirm
+```
+
+## The password stays out of the file
+
+To receive images, the server asks for a password. `env REGISTRY_TOKEN: secret` reads it from the environment, and `stdin` gives it to `docker login`. In its own messages, dale shows only the name, `${REGISTRY_TOKEN}`.
+
+If the variable is missing or empty, nothing runs:
+
+```terminal
+$ dale publish
+
+error: publish needs the environment variable REGISTRY_TOKEN
+  Cause: REGISTRY_TOKEN is missing or empty, and has no default
+```
+
 <Exercise {...frontmatter.exercise} />
 
-New word: [`confirm`](/reference/confirm/).
+New words: [`confirm`](/reference/confirm/), [`if`](/reference/if/), [`is`](/reference/is/), [`env NAME: type`](/reference/env-input/), [`secret`](/reference/secret/), [`stdin`](/reference/stdin/).

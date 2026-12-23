@@ -14,3 +14,9 @@ task empty {
   folder "dist" create
   run npm run build
 }
+
+task start-app {
+  param name: text
+  folder "apps/${name}/src" create
+  file "apps/${name}/README.md" write "# ${name}\n"
+}

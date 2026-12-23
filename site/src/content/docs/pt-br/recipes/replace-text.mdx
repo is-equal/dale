@@ -45,7 +45,9 @@ task replace-address {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`folder glob`](/pt-br/reference/folder-glob/), [`for … in`](/pt-br/reference/for/), [`file read`](/pt-br/reference/file-read/), [`text contains`](/pt-br/reference/contains/), [`if`](/pt-br/reference/if/), [`text replace`](/pt-br/reference/text-replace/), [`file write`](/pt-br/reference/file-write/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/).
 
-O `contains` vem antes porque o `text replace` interrompe a tarefa quando não encontra nada. Se o projeto usa git, faça um commit antes de rodar esta tarefa. Assim, o git mostra o que mudou e consegue desfazer.
+O `contains` vem antes porque o `text replace` interrompe a tarefa quando não encontra nada. Se nenhuma página tem o endereço antigo, a tarefa não muda nada e termina com `done`.
+
+Se o projeto usa git, faça um commit antes de rodar esta tarefa. Assim, o git mostra o que mudou e consegue desfazer.
 
 <Columns>
 <Column title="Quando dá certo">

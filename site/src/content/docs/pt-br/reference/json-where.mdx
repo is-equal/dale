@@ -3,9 +3,10 @@ title: "json … where"
 description: "Fica só com os itens de uma lista JSON que combinam com uma pergunta."
 rules:
   - 'Vem depois do `get`, e o caminho tem exatamente um `[]`.'
-  - 'Aceita `is`, `is not`, `<`, `>`, `and`, `or` e parênteses, como o `if`.'
-  - 'Um item sem o campo não combina. Para achar esses, use `is nil`.'
+  - 'Aceita `is`, `is not`, `<`, `<=`, `>`, `>=`, `and`, `or` e parênteses, como o `if`.'
+  - 'Um item sem o campo não combina com `is`, `<` nem `>`. Para achar esses, use `is nil`.'
   - 'Se nada combina, a lista fica vazia. Isso não é erro.'
+  - 'Um item sem o campo passa em `is not "TEXT"`. Num filtro, `yes` acha `true`.'
 aliases: ["filtrar", "filtro", "select", "jq select", "procurar"]
 ---
 
@@ -33,6 +34,18 @@ task failed {
 </LineByLine>
 
 À esquerda, entre aspas, fica um campo de cada item. À direita, o valor para comparar.
+
+## As perguntas
+
+| Depois de `where` | Com quais itens fica |
+|---|---|
+| `"conclusion" is "failure"` | Os que têm este texto no campo. |
+| `"name" is wanted` | Os que têm o texto que está em `wanted`. |
+| `"status.phase" is "Failed"` | O campo pode estar dentro de outro. |
+| `"conclusion" is nil` | Aqueles em que o campo falta ou é `null`. |
+| `"conclusion" is not nil` | Aqueles em que o campo tem um valor. |
+| `"size" > 1000` | Os que têm um número maior. |
+| `"size" > 1000 and "state" is "uploaded"` | Os que combinam com as duas. |
 
 ## O erro mais comum
 
@@ -85,7 +98,7 @@ task download {
 
 </LineByLine>
 
-A resposta é sempre uma lista, mesmo com um item. Se nada combina, o `for` não roda.
+A resposta é sempre uma lista, mesmo com um item. Se nada combina, o `for` não roda. Para pegar só o primeiro, use [`list … item`](/pt-br/reference/list-item/). Para contar, use [`list … size`](/pt-br/reference/list-size/).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`json … get`](/pt-br/reference/json-get/), [`for … in`](/pt-br/reference/for/), [`${name}`](/pt-br/reference/value/).
 
@@ -95,7 +108,40 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 names = json release get "assets[].name" where "size" > 1000000
 ```
 
-Com [`<` e `>`](/pt-br/reference/compare/), o valor à direita é um número ou uma versão. A dale lê o campo no mesmo tipo.
+Com [`<` e `>`](/pt-br/reference/compare/), o valor à direita é um número ou uma versão. A dale lê o campo no mesmo tipo. Se não consegue, como com um `"big"` no lugar de um número, a tarefa para.
+
+## O objeto inteiro
+
+Termine o caminho em `[]` para ficar com os objetos e leia os campos que quiser num `for`:
+
+```dale
+task failed-pods {
+  data = run kubectl get pods --output json
+  pods = json data get "items[]" where "status.phase" is "Failed"
+  for pod in pods {
+    name = json pod get "metadata.name"
+    reason = json pod get "status.reason" else "no reason"
+    print "${name}: ${reason}"
+  }
+}
+```
+
+## Uma pergunta mais difícil
+
+O `where` não procura um pedaço de um texto e não aceita um padrão nem dois `[]`. Para isso, use um `if` no `for`:
+
+```dale
+task linux-files {
+  release = run gh release view --json assets
+  names = json release get "assets[].name"
+  for name in names {
+    for_linux = text name contains "linux"
+    if for_linux {
+      print name
+    }
+  }
+}
+```
 
 ## Não confunda
 
@@ -103,10 +149,11 @@ Com [`<` e `>`](/pt-br/reference/compare/), o valor à direita é um número ou 
 
 ## Quando não usar
 
-Para uma pergunta mais difícil, como um padrão. Passe pelos itens com [`for … in`](/pt-br/reference/for/), um `if` e [`skip`](/pt-br/reference/skip/).
+Se o próprio programa filtra, como em `gh run list --status failure`. A resposta é menor e chega mais rápido.
 
 ## Equivalente em Bash
 
 ```bash
 jq -r '.[] | select(.conclusion == "failure") | .name' <<<"$runs"
+jq -r '.assets[] | select(.size > 1000000) | .name' <<<"$release"
 ```

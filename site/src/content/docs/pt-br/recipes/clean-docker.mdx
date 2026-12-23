@@ -1,0 +1,123 @@
+---
+title: "Liberar o espaço que o Docker ocupa"
+description: "Quero apagar as imagens e os contêineres antigos, sem perder os dados de um banco."
+aliases: ["docker prune", "docker system prune", "disco cheio", "no space left on device", "volumes", "docker volume prune"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `docker`.
+
+<LineByLine>
+
+```dale
+task clean-docker {
+  help "Deletes the old containers and images that nothing uses"
+  param older: text = "168h"
+  confirm "Deletes unused containers and images created over ${older} ago"
+  run docker container prune --force --filter until=${older}
+  run docker image prune --all --force --filter until=${older}
+}
+
+task clean-volumes {
+  help "Deletes the data of this project that no container uses"
+  confirm "Deletes the unused volumes of my-app. The data does not come back"
+  run docker volume prune --all --force \
+    --filter label=com.docker.compose.project=my-app
+}
+```
+
+- **1** Define a tarefa `clean-docker`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `older`: um texto. O valor padrão é `"168h"`, que são sete dias.
+- **4** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **5** Chama `docker` para apagar os contêineres parados.
+- **6** Chama `docker` para apagar as imagens que nenhum contêiner usa.
+- **9** Define a tarefa `clean-volumes`.
+- **10** A descrição que aparece na lista de tarefas.
+- **11** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **12** Chama `docker` para apagar os volumes que nenhum contêiner usa.
+- **13** Só os que o Compose criou para o projeto `my-app`.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`param … = value`](/pt-br/reference/default/), [`text`](/pt-br/reference/text/), [`confirm`](/pt-br/reference/confirm/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
+
+O docker faz a própria pergunta antes de cada `prune`. `--force` a desliga, porque o `confirm` já perguntou, uma vez, antes de tudo.
+
+## O que você perde
+
+Os volumes têm uma tarefa própria porque só os dados deles fazem falta depois:
+
+| O que some | O que se perde | Como recuperar |
+|---|---|---|
+| Contêiner | Os logs dele e os arquivos que ele gravou fora de um volume. | Não volta. |
+| Imagem | Só a cópia deste computador. | O docker baixa de novo, ou você faz o build de novo. |
+| Volume | Os dados, como um banco inteiro. | Só de um [backup](/pt-br/recipes/back-up-database/). |
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale clean-docker
+
+Plan
+  1  clean-docker older=168h
+
+Deletes unused containers and images created over 168h ago
+Continue? [y/N] y
+
+Total reclaimed space: 212B
+Total reclaimed space: 16.43MB
+
+clean-docker older=168h   done   2.1s
+```
+
+Antes de cada total, o docker lista o que apagou.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale clean-docker
+
+Plan
+  1  clean-docker older=168h
+
+Deletes unused containers and images created over 168h ago
+Continue? [y/N] y
+
+Cannot connect to the Docker daemon. Is the docker daemon running?
+tasks.dale:5:3  error: docker failed with exit code 1
+
+    run docker container prune --force --filter until=${older}
+    ^^^^^^^^^^
+  Cause: older is "168h"
+```
+
+O Docker não está aberto. A tarefa parou no primeiro comando e não apagou nada.
+
+</Column>
+</Columns>
+
+## Ver antes de apagar
+
+A pergunta não consegue listar os nomes, porque vem antes de qualquer comando. Para ver quanto espaço dá para liberar, e quais volumes a `clean-volumes` apagaria:
+
+```bash
+docker system df
+docker volume ls --filter dangling=true \
+  --filter label=com.docker.compose.project=my-app
+```
+
+## O que saber
+
+- **A `clean-docker` vale para o computador inteiro,** e não só para este projeto. As imagens e os contêineres parados dos outros projetos também somem.
+- **A idade conta da criação,** e não do último uso. Uma imagem antiga que você usou ontem some, se não tem um contêiner.
+- **Escreva o tempo em horas:** `--older=24h`. O docker não aceita dias, como `7d`.
+- **Volumes não têm `until`.** O docker só os filtra por etiqueta. Sem a etiqueta, `--all` apaga os volumes sem uso de todos os projetos.
+- **Um contêiner parado ainda protege o volume dele.** Depois que a `clean-docker` apaga esse contêiner, a `clean-volumes` pode apagar o volume.
+
+Para liberar também o cache dos builds, acrescente `run docker buildx prune --force` no fim da `clean-docker`. O próximo build demora mais. Para um banco que só existe durante os testes, veja [Testar e não deixar nada em execução](/pt-br/recipes/clean-up/).

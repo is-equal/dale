@@ -62,6 +62,15 @@ Cada autor escolhe os nomes. Abra a página de download da sua ferramenta e mude
 
 A soma mostra que o arquivo chegou inteiro. Ela vem do mesmo servidor, então não protege se alguém trocou os dois arquivos. Para isso, guarde o código da versão no seu projeto.
 
+Alguns autores publicam um arquivo só, com as somas de todos os downloads. Nesse caso, faça a linha 11 baixar esse arquivo para `bin/checksums.txt` e ponha estas linhas no lugar das linhas 12 e 13. Elas acham a linha do seu arquivo e tiram o código:
+
+```dale fragment
+all = file "bin/checksums.txt" read
+matches = text all find "${archive}"
+line = list matches item 0
+wanted = text line extract '^([0-9a-f]+)'
+```
+
 Se o arquivo é o próprio programa, e não um `tar.gz`, deixe ele rodar no macOS e no Linux com `run chmod +x bin/tool`.
 
 <Columns>

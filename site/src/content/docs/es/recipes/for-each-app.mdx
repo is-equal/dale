@@ -32,7 +32,9 @@ task build-web {
 
 Palabras usadas: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`in`](/es/reference/in/), [`for … in`](/es/reference/for/).
 
-Para incluir un tercer sitio, basta con poner su nombre en la lista.
+Para incluir un tercer sitio, basta con poner su nombre en la lista. Si un sitio falla, los siguientes no empiezan.
+
+Los sitios se construyen uno después del otro. Para construirlos al mismo tiempo, crea una tarea con un parámetro para el sitio y llámala dos veces en un [`needs parallel`](/es/reference/needs-parallel/).
 
 <Columns>
 <Column title="Cuando sale bien">

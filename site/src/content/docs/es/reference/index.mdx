@@ -5,7 +5,7 @@ description: "Todas las palabras del lenguaje dale. Cada página tiene ejemplos,
 
 import PageList from '~/components/PageList.astro'
 
-Estas páginas no tratan de una sola palabra: [el comando `dale`](/es/reference/command/), [lo que ve una IA](/es/ai/), la [hoja de referencia](/es/reference/cheat-sheet/) y [cómo dale lee y ejecuta un archivo](/es/reference/rules/). Un número junto a una palabra es la versión en la que llega. Mira [qué llega en cada versión](/es/blog/roadmap/).
+Estas páginas no tratan de una sola palabra: [el comando `dale`](/es/reference/command/), [lo que ve una IA](/es/ai/), la [hoja de referencia](/es/reference/cheat-sheet/), los [valores predefinidos](/es/built-in-values/) y [cómo dale lee y ejecuta un archivo](/es/reference/rules/). Un número junto a una palabra es la versión en la que llega. Mira [qué llega en cada versión](/es/blog/roadmap/).
 
 <PageList of="reference" />
 
@@ -16,15 +16,26 @@ Estas páginas no tratan de una sola palabra: [el comando `dale`](/es/reference/
 - [comodín, `wildcard`](/es/reference/folder-glob/): Para encontrar archivos con un patrón como `*.ts`, usa `folder … glob`.
 - [`&&`](/es/reference/run/): En Bash, ejecuta un comando solo si el anterior salió bien. Aquí, escribe un `run` por línea.
 - [`|`, pipe](/es/reference/stdin/): Para darle un valor a un programa que lee su entrada, usa `stdin` en su bloque. Para buscar en la salida de un programa, guárdala en un valor y usa [`text find`](/es/reference/text-find/).
-- [`jq`, `JSON.parse`](/es/reference/json-get/): Para leer un campo de un JSON, usa `json … get`.
-- [`null`, `undefined`](/es/reference/nil/): Un campo que no existe es `nil`.
-- [`semver`, `sort -V`](/es/reference/version/): Para comparar versiones, dale al valor el tipo `version`.
+- [`grep`](/es/reference/text-find/): Para quedarte con las líneas que tienen un texto, usa `text … find`.
+- [`sed`](/es/reference/text-replace/): Para reemplazar un texto, usa `text … replace`.
+- [`cut`, `awk`](/es/reference/text-split/): Para dividir un texto por un separador, usa `text … split`, y toma una parte con `list … item`.
+- [contar, `wc -l`, `length`, `count`](/es/reference/list-size/): Para contar los elementos de una lista, usa `list … size`.
+- [`jq`, `JSON.parse`](/es/reference/json-get/): Para leer un campo de un JSON, usa `json … get`. Para filtrar, como `select`, usa [`json … where`](/es/reference/json-where/).
+- [`yq`, YAML, TOML](/es/reference/json-get/): dale no lee esos formatos. Pídele JSON al programa, como en `kubectl get pods --output json`.
+- [`null`, `undefined`](/es/reference/nil/): Un campo que falta es un error. Para aceptarlo, escribe `else nil` y pregunta con `is nil`.
+- [`semver`](/es/reference/version/): Para comparar versiones, dale al valor el tipo `version`.
+- [`sort -V`](/es/reference/version-latest/): Para encontrar la versión más alta de una lista, usa `version … latest`.
+- [`-lt`, `-gt`, `-le`, `-ge`](/es/reference/compare/): Para comparar dos números, usa `<`, `>`, `<=` y `>=`.
+- [sistema operativo, `uname`, `platform`](/es/reference/system/): Para saber cuál es el sistema, usa `system`. Para el procesador, usa `system_arch`.
 - [`sha256sum`, `checksum`](/es/reference/file-sha256/): Para revisar una descarga, usa `file … sha256`.
 - [`>`, `>>`](/es/reference/file-write/): Para escribir un archivo, usa `file … write`. Para agregar al final, usa `file … append`.
 - [ignorar un error, `ignore error`, `|| true`, `continue-on-error`](/es/reference/on-error/): Para seguir después de una falla, pon en el comando un `on error` sin `fail`.
-- [`catch`, `except`, `$?`](/es/reference/on-error/): Para tratar una falla, pon un `on error` en el bloque del comando. Ahí, `exit_code` dice cómo falló.
+- [`set -e`](/es/reference/rules/): Ya viene activado. El primer error detiene la tarea.
+- [`exit 1`, `throw`](/es/reference/fail/): Para detener la tarea con un mensaje, usa `fail`.
+- [`try`, `catch`, `except`, `$?`](/es/reference/on-error/): Para tratar una falla, pon un `on error` en el bloque del comando. Ahí, `exit_code` dice cómo falló.
 - [`continue`, `next`](/es/reference/skip/): Para pasar al siguiente elemento de un `for`, usa `skip`.
 - [candado, `flock`, `mutex`](/es/reference/lock/): Para que dos tareas no se ejecuten al mismo tiempo, dales el mismo `lock`.
+- [al mismo tiempo, `make -j`, `concurrency`, `max parallel`](/es/reference/needs-parallel/): Para ejecutar tareas al mismo tiempo, usa `needs parallel`. dale decide cuántas.
 - [`trap`, `finally`](/es/reference/on-exit/): Para limpiar cuando la tarea termina, usa `on exit`.
 - [`cd`](/es/reference/in/): Para ejecutar pasos en otra carpeta, usa `in`.
 - [`export`](/es/reference/env-define/): Para definir una variable de entorno, escribe `env NAME = value`.
@@ -35,4 +46,4 @@ Estas páginas no tratan de una sola palabra: [el comando `dale`](/es/reference/
 - [secreto, `secret`](/es/reference/secret/): Una contraseña o un token viene del entorno: `env TOKEN: secret`.
 - [listar tareas](/es/reference/help/): `dale --help` muestra la lista de tareas, y `help` describe cada una.
 - [`$(command)`](/es/reference/run/): En Bash, guarda la salida de un programa. Aquí, escribe `value = run command`.
-- [`default`](/es/reference/default/): El valor por defecto de un parámetro va después de `=`, como en `param copies: number = 2`.
+- [opcional, `default`, `optional`](/es/reference/default/): El valor por defecto de un parámetro va después de `=`, como en `param copies: number = 2`.

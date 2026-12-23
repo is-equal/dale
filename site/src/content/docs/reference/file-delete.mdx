@@ -9,6 +9,7 @@ rules:
   - 'A value cannot leave the fixed part of the path. In `"dist/${name}"`, dale deletes only what is inside `dist/`.'
   - 'Outside the project, dale asks by itself, with the whole path. Without a person, the call needs `--confirm`.'
   - 'If dale refuses the path, it deletes nothing.'
+  - 'If the path is a link, only the link goes away.'
 aliases: ["rm", "rm -f", "unlink", "remove file", "erase", "del", "path traversal"]
 ---
 
@@ -126,11 +127,11 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
 ## Easily confused with
 
-`folder delete` deletes a folder with everything in it.
+[`folder delete`](/reference/folder-delete/) deletes a folder with everything in it.
 
 ## When not to use it
 
-To delete several files. If the whole folder can go, use `folder delete`. If not, use `folder glob` with `for`.
+To delete several files. If the whole folder can go, use `folder delete`. If not, use `folder glob` with `for`, as in [this example](/reference/folder-glob/#together-with-other-words).
 
 ## The Bash equivalent
 

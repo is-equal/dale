@@ -50,41 +50,56 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={7} />
 
 - **Confirmación:** una pregunta que una persona tiene que responder antes de que empiece la tarea.
+- **Variable de entorno:** un valor que la terminal o el pipeline les entrega a los programas. Con ella, una contraseña queda fuera del archivo.
 
-<LineByLine new="4">
+<LineByLine new="3, 5-7, 9-11">
 
 ```dale
 task publish {
   param env: staging or production = staging
+  env REGISTRY_TOKEN: secret
   needs build env=${env}
-  confirm "Updates the live site"
+  if env is production {
+    confirm "Updates the live site"
+  }
   version = run git describe --tags
-  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
-  run docker push registry.example/my-app:${env}-${version}
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+  for tag in ["${env}", "${env}-${version}"] {
+    run docker tag my-app:${env} registry.example/my-app:${tag}
+    run docker push registry.example/my-app:${tag}
+  }
 }
 ```
 
 - **1** Define la tarea `publish`.
 - **2** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
-- **3** Antes, ejecuta la tarea `build`, con `env=${env}`.
-- **4** Muestra el plan y pide la confirmación de una persona antes del primer paso.
-- **5** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
-- **6** Llama a `docker` para darle otro nombre a la imagen.
-- **7** Llama a `docker` para enviar la imagen al servidor de imágenes.
+- **3** Lee la variable de entorno `REGISTRY_TOKEN`: un secreto. Es obligatoria.
+- **4** Antes, ejecuta la tarea `build`, con `env=${env}`.
+- **5** Si `env` es `production`:
+- **6** Muestra el plan y pide la confirmación de una persona antes del primer paso.
+- **8** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
+- **9** Llama a `docker` para iniciar sesión en el servidor de imágenes.
+- **10** Le entrega la contraseña, sin mostrarla en el comando.
+- **12** Para cada `tag` de la lista:
+- **13** Llama a `docker` para darle otro nombre a la imagen.
+- **14** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
 
 ## Qué pasa
 
-`confirm` muestra lo que se va a ejecutar y pide la confirmación de una persona, antes de cualquier paso. Sin una terminal, como en el caso de una IA, dale no ejecuta la tarea. El pipeline aprueba con `dale publish --confirm`. Eso aprueba la llamada entera, también un `confirm` en una tarea que `publish` necesita. La pregunta vale para la tarea entera, así que también aparece en `staging`.
+`confirm` muestra lo que se va a ejecutar y pide la confirmación de una persona, antes de cualquier paso. Está dentro de un `if`, así que dale pregunta solo cuando `env` es `production`. En el `if`, `env` va sin `${ }`, y `production` va sin comillas.
 
 ```terminal
 $ dale publish --env=production
 
 Plan
-  1  test
-  2  build env=production
-  3  publish env=production
+  1  lint
+  2  test
+  3  build env=production
+  4  publish env=production
 
 Updates the live site
 Continue? [y/N]
@@ -92,6 +107,25 @@ Continue? [y/N]
 
 `y`, `Y` y `yes` continúan. Cualquier otra respuesta, o una respuesta vacía, detiene la tarea.
 
+Sin una terminal, como en un pipeline o cuando una IA ejecuta la tarea, dale la rechaza. El pipeline aprueba con `--confirm`, que responde que sí a todas las preguntas de la llamada:
+
+```terminal
+$ dale publish --env=production --confirm
+```
+
+## La contraseña queda fuera del archivo
+
+Para recibir imágenes, el servidor pide una contraseña. `env REGISTRY_TOKEN: secret` la lee del entorno, y `stdin` se la entrega a `docker login`. En sus propios mensajes, dale muestra solo el nombre, `${REGISTRY_TOKEN}`.
+
+Si la variable falta o está vacía, no se ejecuta nada:
+
+```terminal
+$ dale publish
+
+error: publish needs the environment variable REGISTRY_TOKEN
+  Cause: REGISTRY_TOKEN is missing or empty, and has no default
+```
+
 <Exercise {...frontmatter.exercise} />
 
-Palabra nueva: [`confirm`](/es/reference/confirm/).
+Palabras nuevas: [`confirm`](/es/reference/confirm/), [`if`](/es/reference/if/), [`is`](/es/reference/is/), [`env NAME: type`](/es/reference/env-input/), [`secret`](/es/reference/secret/), [`stdin`](/es/reference/stdin/).

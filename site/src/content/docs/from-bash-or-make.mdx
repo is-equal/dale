@@ -25,7 +25,7 @@ set -euo pipefail
 
 Nothing to write
 
-dale already works this way. The first error stops the task. [`run`](/reference/run/)
+dale already works this way. The first error stops the task, and a wrong name is an error before the first step. [`run`](/reference/run/)
 
 </Equal>
 
@@ -57,6 +57,34 @@ param env: staging or production
 ```
 
 A value outside the list is refused before the first step. [`a or b`](/reference/choice/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ "$env" = production ]; then
+```
+
+```dale fragment
+if env is production {
+```
+
+A choice goes without quotes. If it is not in the list, it is an error before the first step. [`is, is not`](/reference/is/)
+
+</Equal>
+
+<Equal>
+
+```bash
+npx playwright test "$@"
+```
+
+```dale fragment
+run npx playwright test ${args...}
+```
+
+It holds what the person types after `--`. [`args`](/reference/args/)
 
 </Equal>
 
@@ -135,6 +163,20 @@ The folder applies only to that command. [`in … run`](/reference/in-run/)
 <Equal>
 
 ```bash
+docker pull postgres:17 > /dev/null
+```
+
+```dale fragment
+quiet run docker pull postgres:17
+```
+
+If the program fails, all its output appears. [`quiet`](/reference/quiet/)
+
+</Equal>
+
+<Equal>
+
+```bash
 trap 'docker compose down' EXIT
 ```
 
@@ -161,6 +203,21 @@ on exit {
 ```
 
 Inside `on exit`, `exit_code` is the exit code of the task. [`exit_code`](/reference/exit-code/)
+
+</Equal>
+
+<Equal>
+
+```bash
+echo "There is no .env file" >&2
+exit 1
+```
+
+```dale fragment
+fail "There is no .env file"
+```
+
+It stops the task, and the exit code is 1. [`fail`](/reference/fail/)
 
 </Equal>
 
@@ -234,6 +291,20 @@ if has_env {
 ```
 
 There are no brackets, and no spaces that can break the line. [`file exists`](/reference/file-exists/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ "$(uname -s)" = Darwin ]; then
+```
+
+```dale fragment
+if system is macos {
+```
+
+For the processor, which `uname -m` gives, use [`system_arch`](/reference/system-arch/). [`system`](/reference/system/)
 
 </Equal>
 
@@ -478,6 +549,36 @@ A field that does not exist is an error. jq gives the text `null`. [`json … ge
 <Equal>
 
 ```bash
+jq -r '.[] | select(.size > 100) | .name' \
+  <<<"$data"
+```
+
+```dale fragment
+names = json data get "[].name" where "size" > 100
+```
+
+The result is a list. If nothing matches, it is empty. [`json … where`](/reference/json-where/)
+
+</Equal>
+
+<Equal>
+
+```bash
+jq '.private = true' package.json > new.json
+mv new.json package.json
+```
+
+```dale fragment
+json file "package.json" set "private" to yes
+```
+
+Only that value changes. The spaces and the order of the file stay. [`json … set`](/reference/json-set/)
+
+</Equal>
+
+<Equal>
+
+```bash
 printf %s "$TOKEN" | docker login \
   --username ci --password-stdin
 ```
@@ -502,23 +603,23 @@ if [ "$failures" -gt 3 ]; then
 if failures > 3 {
 ```
 
-Both sides are numbers, or both are versions. [`< <= > >=`](/reference/compare/)
+In the same way, `-lt` is `<`, `-le` is `<=` and `-ge` is `>=`. Both sides are numbers, or both are versions. [`< <= > >=`](/reference/compare/)
 
 </Equal>
 
 <Equal>
 
 ```bash
-last="$(git tag | sort -V | tail -1)"
+last="$(git tag --list "v*" | sort -V | tail -1)"
 ```
 
 ```dale fragment
-all = run git tag
+all = run git tag --list "v*"
 tags: list of version = text all lines
 last = version tags latest
 ```
 
-It skips test versions, such as `2.0.0-rc.1`. [`version … latest`](/reference/version-latest/)
+It skips test versions, such as `v2.0.0-rc.1`. `sort -V` puts that one after `v2.0.0`. A tag that is not a version stops the task. [`version … latest`](/reference/version-latest/)
 
 </Equal>
 
@@ -539,6 +640,20 @@ It works the same on the three systems. [`file sha256`](/reference/file-sha256/)
 <Equal>
 
 ```bash
+time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+```
+
+```dale fragment
+time = now "utc"
+```
+
+For the name of a file, use `now "file"`. [`now`](/reference/now/)
+
+</Equal>
+
+<Equal>
+
+```bash
 printf '%s\n' "${apps[@]}" | paste -sd , -
 ```
 
@@ -547,6 +662,20 @@ names = list apps join ","
 ```
 
 To join two texts, write both inside the same quotes. [`list … join`](/reference/list-join/)
+
+</Equal>
+
+<Equal>
+
+```bash
+total="${#apps[@]}"
+```
+
+```dale fragment
+total = list apps size
+```
+
+To count lines, as `wc -l` does, make a list of them first, with [`text lines`](/reference/text-lines/). [`list … size`](/reference/list-size/)
 
 </Equal>
 
@@ -576,6 +705,20 @@ run prettier ${files...}
 ```
 
 If nothing matches, the list is empty. In Bash, the program would receive `src/*.ts`. [`folder glob`](/reference/folder-glob/)
+
+</Equal>
+
+<Equal>
+
+```bash
+mkdir -p dist/site
+```
+
+```dale fragment
+folder "dist/site" create
+```
+
+It creates every folder of the path. If the folder already exists, that is fine. [`folder create`](/reference/folder-create/)
 
 </Equal>
 
@@ -635,6 +778,20 @@ It has the same shape as a task, with parameters and types. You call it with `ru
 
 </Equal>
 
+<Equal>
+
+```bash
+source ./lib.sh
+```
+
+```dale fragment
+include "lib.dale"
+```
+
+It goes at the top of the file and accepts only files of the project. [`include`](/reference/include/)
+
+</Equal>
+
 ## From Make
 
 <Equal head>
@@ -661,7 +818,7 @@ task test {
 }
 ```
 
-A task is always a task, never a file name. You can use spaces or tabs. [`task`](/reference/task/)
+A task is always a task, never a file name. No line needs a tab. [`task`](/reference/task/)
 
 </Equal>
 
@@ -709,6 +866,20 @@ The default sits next to the parameter. [`param … = value`](/reference/default
 
 <Equal from="Make">
 
+```make
+VERSION := $(shell git describe)
+```
+
+```dale fragment
+version = run git describe
+```
+
+It goes inside a task. At the top of the file, a command is an error. [`run`](/reference/run/)
+
+</Equal>
+
+<Equal from="Make">
+
 ```bash
 make -j check
 ```
@@ -720,7 +891,7 @@ needs parallel {
 }
 ```
 
-The file says what runs in parallel, so nobody has to remember `-j`. [`needs parallel`](/reference/needs-parallel/)
+The file says what runs in parallel, and dale decides how many at a time, by the free memory and CPU. With `-j` and no number, Make has no limit. [`needs parallel`](/reference/needs-parallel/)
 
 </Equal>
 
@@ -734,7 +905,7 @@ make -n publish
 dale publish --dry-run
 ```
 
-It does not start any program.
+It does not start any program. [`--dry-run`](/reference/command/#--dry-run)
 
 </Equal>
 
@@ -748,7 +919,7 @@ include db.mk
 include "db.dale"
 ```
 
-The tasks of the other file join the same list. [`include`](/reference/include/)
+The tasks of the other file join the same list. A repeated name is an error. [`include`](/reference/include/)
 
 </Equal>
 
@@ -771,7 +942,11 @@ Do you use just, Task or zx? See [the comparison](/#compare).
 ## What has no equivalent yet
 
 - Calculations with decimals
-- Sorting lines, like sort
+- Sorting lines, like `sort`
+- Creating a temporary file, like `mktemp`
+- Showing the output of a program and keeping it at the same time, like `tee`
+- Knowing whether a list has an item
+- Reading YAML or TOML. If the program can answer in JSON, as `kubectl get pods --output json` does, read that with [`json … get`](/reference/json-get/)
 - Rebuilding only what changed, as Make does with dates. If the project uses git, [this recipe](/recipes/build-changed/) does part of it
 
 In these cases, keep the script and call it with `run ./script.sh`. The task takes care of the parameters, the order and the confirmation, and the script does the rest.

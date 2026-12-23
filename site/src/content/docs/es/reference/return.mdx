@@ -5,6 +5,8 @@ rules:
   - "Solo vale en una `function`. En una tarea, es un error."
   - "Puede ir dentro de un `if`, del bloque de un comando o de un `on error`. La función termina ahí."
   - "Si la función devuelve un valor, todos sus caminos terminan en `return` o `fail`."
+  - "Todos los `return` de una función devuelven el mismo tipo."
+  - "`return` solo sale antes de una función que no devuelve un valor."
 aliases: ["retornar", "retorno", "valor de retorno", "resultado de la función", "return value", "stdout"]
 ---
 
@@ -124,6 +126,45 @@ task show {
 
 En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/function/), [`print`](/es/reference/print/), [`=`](/es/reference/equals/), [`file read`](/es/reference/file-read/).
 
+## Responder sí o no
+
+<LineByLine>
+
+```dale
+function is-main {
+  branch = run git branch --show-current
+  if branch is "main" {
+    return yes
+  }
+  return no
+}
+
+task deploy {
+  ready = run is-main
+  if not ready {
+    fail "Go to the branch main first"
+  }
+  run ./deploy.sh
+}
+```
+
+- **1** Define la función `is-main`, que solo usan otras tareas.
+- **2** Ejecuta `git` para encontrar la rama actual y guarda la salida en `branch`.
+- **3** Si `branch` es `"main"`:
+- **4** Le devuelve `yes` a quien llamó.
+- **6** Le devuelve `no` a quien llamó.
+- **9** Define la tarea `deploy`.
+- **10** Llama a `is-main` y guarda el resultado en `ready`.
+- **11** Si `ready` es `no`:
+- **12** Detiene la tarea con error y muestra este mensaje.
+- **14** Llama a `deploy.sh`.
+
+</LineByLine>
+
+Un `run` no va dentro de un `if`, así que la respuesta recibe un nombre antes.
+
+En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/function/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/).
+
 ## En el bloque de un comando
 
 <LineByLine>
@@ -196,6 +237,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/funct
 ## No confundas
 
 `print` muestra un valor en la pantalla. `return` le entrega el valor a otra parte del archivo.
+
+[`fail`](/es/reference/fail/) también termina una función, pero con error. En Bash, `return 1` dice que la función falló. En dale, `return 1` devuelve el número 1.
 
 ## Cuándo no usarla
 

@@ -50,41 +50,56 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={7} />
 
 - **Confirmação:** uma pergunta que uma pessoa precisa responder antes de a tarefa começar.
+- **Variável de ambiente:** um valor que o terminal ou o pipeline entrega aos programas. Com ela, uma senha fica fora do arquivo.
 
-<LineByLine new="4">
+<LineByLine new="3, 5-7, 9-11">
 
 ```dale
 task publish {
   param env: staging or production = staging
+  env REGISTRY_TOKEN: secret
   needs build env=${env}
-  confirm "Updates the live site"
+  if env is production {
+    confirm "Updates the live site"
+  }
   version = run git describe --tags
-  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
-  run docker push registry.example/my-app:${env}-${version}
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+  for tag in ["${env}", "${env}-${version}"] {
+    run docker tag my-app:${env} registry.example/my-app:${tag}
+    run docker push registry.example/my-app:${tag}
+  }
 }
 ```
 
 - **1** Define a tarefa `publish`.
 - **2** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
-- **3** Antes, roda a tarefa `build`, com `env=${env}`.
-- **4** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
-- **5** Roda `git` para achar o nome da versão e guarda a saída em `version`.
-- **6** Chama `docker` para dar outro nome à imagem.
-- **7** Chama `docker` para enviar a imagem ao servidor de imagens.
+- **3** Lê a variável de ambiente `REGISTRY_TOKEN`: um segredo. É obrigatória.
+- **4** Antes, roda a tarefa `build`, com `env=${env}`.
+- **5** Se `env` for `production`:
+- **6** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **8** Roda `git` para achar o nome da versão e guarda a saída em `version`.
+- **9** Chama `docker` para fazer login no servidor de imagens.
+- **10** Entrega a senha a ele, sem mostrá-la no comando.
+- **12** Para cada `tag` da lista:
+- **13** Chama `docker` para dar outro nome à imagem.
+- **14** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
 ## O que acontece
 
-`confirm` mostra o que vai rodar e pede a confirmação de uma pessoa, antes de qualquer passo. Sem um terminal, como no caso de uma IA, a dale recusa. O pipeline aprova com `dale publish --confirm`. Isso aprova a chamada inteira, também um `confirm` numa tarefa de que `publish` precisa. A pergunta vale para a tarefa inteira, então aparece também em `staging`.
+`confirm` mostra o que vai rodar e pede a confirmação de uma pessoa, antes de qualquer passo. Ele está dentro de um `if`, então a dale só pergunta quando `env` é `production`. No `if`, `env` vai sem `${ }`, e `production` vai sem aspas.
 
 ```terminal
 $ dale publish --env=production
 
 Plan
-  1  test
-  2  build env=production
-  3  publish env=production
+  1  lint
+  2  test
+  3  build env=production
+  4  publish env=production
 
 Updates the live site
 Continue? [y/N]
@@ -92,6 +107,25 @@ Continue? [y/N]
 
 `y`, `Y` e `yes` continuam. Qualquer outra resposta, ou uma resposta vazia, interrompe a tarefa.
 
+Sem um terminal, como num pipeline ou quando uma IA roda a tarefa, a dale recusa. O pipeline aprova com `--confirm`, que responde sim a todas as perguntas da chamada:
+
+```terminal
+$ dale publish --env=production --confirm
+```
+
+## A senha fica fora do arquivo
+
+Para receber imagens, o servidor pede uma senha. `env REGISTRY_TOKEN: secret` lê a senha do ambiente, e `stdin` a entrega ao `docker login`. Nas mensagens dela, a dale mostra só o nome, `${REGISTRY_TOKEN}`.
+
+Se a variável falta ou está vazia, nada roda:
+
+```terminal
+$ dale publish
+
+error: publish needs the environment variable REGISTRY_TOKEN
+  Cause: REGISTRY_TOKEN is missing or empty, and has no default
+```
+
 <Exercise {...frontmatter.exercise} />
 
-Palavra nova: [`confirm`](/pt-br/reference/confirm/).
+Palavras novas: [`confirm`](/pt-br/reference/confirm/), [`if`](/pt-br/reference/if/), [`is`](/pt-br/reference/is/), [`env NAME: type`](/pt-br/reference/env-input/), [`secret`](/pt-br/reference/secret/), [`stdin`](/pt-br/reference/stdin/).

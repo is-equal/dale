@@ -7,6 +7,7 @@ rules:
   - 'Devuelve una lista de líneas enteras, y no solo la parte que coincide.'
   - 'No encontrar nada da una lista vacía, `[]`, y no es un error.'
   - 'No va dentro de un `if`. Ponle antes un nombre a la lista.'
+  - 'Las mayúsculas cuentan: `error` no encuentra `Error`.'
 aliases: ["filtrar líneas", "expresión regular", "grep", "egrep", "ripgrep", "awk", "pipe", "tubería"]
 ---
 
@@ -116,7 +117,9 @@ task check-log {
 
 </LineByLine>
 
-Entre comillas dobles, `text find` busca el texto exacto. Entre comillas simples, busca un patrón, o regex, como en `text extract`. Aquí, `^` es el comienzo de la línea, y `[0-9]+` es uno o más dígitos.
+Entre comillas dobles, `text find` busca el texto exacto. Entre comillas simples, busca un patrón, o regex, como en `text extract`. Aquí, `^` es el comienzo de la línea, y `[0-9]+` es uno o más dígitos. Mira [los patrones en resumen](/es/reference/text-extract/#los-patrones-en-resumen).
+
+Las mayúsculas cuentan: `"fix"` no encuentra `Fix`. El patrón `'[Ff]ix'` encuentra los dos.
 
 En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/).
 
@@ -148,11 +151,11 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=
 
 ## No confundas
 
-`text extract` saca una parte del texto y detiene la tarea si no lo encuentra. `text find` devuelve las líneas enteras y acepta no encontrar nada.
+[`text extract`](/es/reference/text-extract/) saca una parte del texto y detiene la tarea si no encuentra nada. `text find` devuelve las líneas enteras y acepta no encontrar nada.
 
 ## Cuándo no usarla
 
-Para solo saber si el texto tiene una palabra. Usa `text contains`, que guarda sí o no.
+Para solo saber si el texto tiene una palabra. Usa [`text contains`](/es/reference/contains/), que guarda sí o no. Para saber cuántas líneas la tienen, cuenta la lista con [`list … size`](/es/reference/list-size/).
 
 ## Equivalente en Bash
 

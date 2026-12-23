@@ -10,11 +10,11 @@ task find {
   run git grep ${word}
 }
 
-task tag {
-  param version: text
-  has_space = text version contains " "
+task branch {
+  param name: text
+  has_space = text name contains " "
   if has_space {
-    fail "A version has no spaces"
+    fail "The name of a branch has no spaces"
   }
-  run git tag ${version}
+  run git switch --create ${name}
 }

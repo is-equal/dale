@@ -88,6 +88,20 @@ tasks.dale:1:9  error: a text needs quotes
 
 El texto va entre comillas. Sin ellas, dale busca un valor con ese nombre.
 
+## Qué va después de `=`
+
+| Escribes | Qué guarda el nombre |
+|---|---|
+| `app = "my-app"` | Un texto. |
+| `port = 8080` | Un número entero. |
+| `apps = ["site", "admin"]` | Una lista. `[]` es una [lista vacía](/es/reference/add/). |
+| [`branch = run git branch --show-current`](/es/reference/run/) | Lo que escribe el programa, como texto. |
+| [`notes = file "notes.txt" read`](/es/reference/file-read/) | La respuesta de una acción de `file`, `folder`, `text`, `list`, `json` o `version`. |
+| [`next = last + 1`](/es/reference/math/) | El resultado de una cuenta. |
+| [`mode = "dev" if watch else "build"`](/es/reference/if-else/) | Uno de dos valores. |
+
+Para leer un texto como otro tipo, escribe el tipo después del nombre: [`last: number =`](/es/reference/number-value/) o [`node: version =`](/es/reference/version/). Una versión escrita en el archivo también necesita el tipo: `oldest: version = 22.4`.
+
 ## Un valor para todo el archivo
 
 <LineByLine>
@@ -180,7 +194,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## No confundas
 
-`env NAME = value` define una variable para los programas. Un nombre creado con `=` es solo para este archivo.
+[`env NAME = value`](/es/reference/env-define/) define una variable para los programas. Un nombre creado con `=` es solo para este archivo.
 
 ## Cuándo no usarla
 

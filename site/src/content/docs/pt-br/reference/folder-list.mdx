@@ -137,13 +137,42 @@ Uma pasta vazia dá uma lista vazia, `[]`. Uma pasta que não existe dá erro. N
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`=`](/pt-br/reference/equals/).
 
+## Só as pastas
+
+<LineByLine>
+
+```dale
+task test-apps {
+  items = folder "apps" list
+  for item in items {
+    is_folder = folder item exists
+    if is_folder {
+      in item run npm test
+    }
+  }
+}
+```
+
+- **1** Define a tarefa `test-apps`.
+- **2** Guarda em `items` tudo o que há na pasta `"apps"`.
+- **3** Para cada `item` de `items`:
+- **4** Guarda em `is_folder` se `item` é uma pasta: sim ou não.
+- **5** Se a resposta for sim:
+- **6** Na pasta `item`, chama `npm` para rodar os testes.
+
+</LineByLine>
+
+`folder list` não consegue trazer só as pastas. Um arquivo solto, como `apps/README.md`, também entra na lista, e o `in` interromperia a tarefa ali. `folder exists` responde não para um arquivo, então a tarefa o deixa de fora.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference/for/), [`folder exists`](/pt-br/reference/folder-exists/), [`if`](/pt-br/reference/if/), [`in … run`](/pt-br/reference/in-run/).
+
 ## Não confunda
 
-`folder glob` traz só o que combina com um padrão, como `*.db`.
+[`folder glob`](/pt-br/reference/folder-glob/) traz só o que combina com um padrão, como `*.db`.
 
 ## Quando não usar
 
-Quando só alguns arquivos interessam. Use `folder glob`.
+Quando só alguns arquivos interessam, ou quando você também precisa do que está nas pastas de dentro. Use `folder glob`.
 
 ## Equivalente em Bash
 

@@ -24,3 +24,9 @@ task note {
     file "notes.txt" write "First\n"
   }
 }
+
+task start {
+  has_local = file "config.local.json" exists
+  config = "config.local.json" if has_local else "config.json"
+  run ./serve --config ${config}
+}

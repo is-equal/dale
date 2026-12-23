@@ -12,7 +12,7 @@ Você precisa de: `npm`, e `docker` com o Compose. O banco é um serviço do Pos
 <LineByLine>
 
 ```dale
-task test {
+task test lock my-app-test {
   on exit {
     run docker compose down --volumes
   }
@@ -27,7 +27,7 @@ task test {
 }
 ```
 
-- **1** Define a tarefa `test`.
+- **1** Define a tarefa `test`, com a trava `my-app-test`.
 - **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
 - **3** Chama `docker` para parar os programas e limpar.
 - **5** Chama `docker` para iniciar os programas.
@@ -39,9 +39,13 @@ task test {
 
 </LineByLine>
 
-Palavras usadas: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/), [`on error`](/pt-br/reference/on-error/), [`on exit`](/pt-br/reference/on-exit/), [`check`](/pt-br/reference/check/).
+Palavras usadas: [`task`](/pt-br/reference/task/), [`lock`](/pt-br/reference/lock/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/), [`on error`](/pt-br/reference/on-error/), [`on exit`](/pt-br/reference/on-exit/), [`check`](/pt-br/reference/check/).
 
 `on exit` vem primeiro porque vale da linha dele em diante. Sem `--host localhost`, o `pg_isready` pode responder cedo demais, enquanto o Postgres ainda prepara o primeiro uso.
+
+Com o `lock`, um segundo `dale test` em outro terminal espera. Sem ele, o primeiro a terminar apagaria o banco do outro.
+
+Cuidado: `--volumes` apaga também os dados. Se você usa o mesmo `compose.yaml` para desenvolver, dê ao teste um nome de projeto próprio, como em [Não repetir os mesmos passos](/pt-br/recipes/reuse-steps/).
 
 <Columns>
 <Column title="Quando dá certo">

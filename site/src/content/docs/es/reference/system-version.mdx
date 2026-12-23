@@ -41,11 +41,13 @@ hello   done
 | Ubuntu | `24.04` |
 | Alpine | `3.22.1` |
 | Debian | `13` |
-| Arch | `nil` |
+| Arch, Debian testing | `nil` |
 | macOS | `15.2` |
 | Windows | `10.0.26100` |
 
-Windows 11 también empieza con `10.0`. Para preguntar por él, escribe `system_version >= 10.0.22000`.
+Windows 11 también empieza con `10.0`. Para preguntar por él, escribe `system_version >= 10.0.22000`. Windows Server 2025 es `10.0.26100`, así que también pasa.
+
+macOS pasó del 15 directo al 26. `system_version >= 15` sirve para los dos.
 
 ## El error más común
 
@@ -105,6 +107,18 @@ task setup {
 Pregunta primero por el nombre. `or` se detiene en el primer sí, así que en Arch dale no llega a la versión.
 
 En este ejemplo: [`task`](/es/reference/task/), [`system_name`](/es/reference/system-name/), [`and, or`](/es/reference/and-or/), [`< <= > >=`](/es/reference/compare/), [`fail`](/es/reference/fail/), [`version`](/es/reference/version/), [`run`](/es/reference/run/).
+
+## Un Linux sin versiones
+
+```dale fragment
+if system_version is nil {
+  print "This Linux has no version"
+} else {
+  print "This is version ${system_version}"
+}
+```
+
+Algunos sistemas reciben actualizaciones todo el tiempo y no tienen un número. Si tu tarea también se ejecuta en ellos, pregunta con [`is nil`](/es/reference/nil/) antes de comparar o mostrar la versión. La imagen de Arch para contenedores es diferente: su versión es una fecha, como `20261018.0.612668`.
 
 ## No confundas
 

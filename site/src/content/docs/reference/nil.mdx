@@ -7,7 +7,7 @@ forms:
   - 'if NAME is nil { … }'
   - 'if NAME is not nil { … }'
 rules:
-  - 'It comes only from an `else nil` that you write, or from `system_version` on a Linux without versions. `NAME = nil` is an error.'
+  - 'It comes only from an `else nil` that you write, or from `system_version` and `version … prerelease`. `NAME = nil` is an error.'
   - 'To use a value that can be `nil`, ask first with `is nil` or `is not nil`.'
   - 'Asking about a value that is never `nil` is an error too.'
   - 'In `set` and in `json { }`, `nil` writes a `null`.'
@@ -74,7 +74,30 @@ tasks.dale:2:20  error: port can be nil here
   Cause: line 1 has else nil. Ask first with if port is nil
 ```
 
-dale finds this before anything runs. Ask first, and then use the value.
+dale finds this before anything runs. Ask first, and then use the value. The same goes for `print`, `text`, math, `<`, `return` and the parameter of a function.
+
+## After which question the value exists
+
+| Where | Why |
+|---|---|
+| After an `if port is nil` that ends in `fail`, `skip` or `return` | Without a port, the task does not get there. |
+| After an `if port is nil` that has `port = 8080` | Now there is always a port. |
+| Inside `if port is not nil`, or in the `else` of `if port is nil` | The question was already asked. |
+| After the `and`, in `if port is not nil and port > 1024` | The first part was already answered. |
+
+`is` with another value needs no question: `if port is 80` is no when there is no port.
+
+With `yes or no`, there are three answers: yes, no and `nil`. So `if draft` also needs the question first.
+
+## In a list
+
+```dale fragment
+names = json release get "assets[].name" else []
+```
+
+If the whole list may be missing, `else []` is better than `else nil`: the `for` does not run, and there is no question. A `null` in the middle of the list stops the task, with its position: `tags[2] is null`.
+
+To look for the items without a field, use [`where "FIELD" is nil`](/reference/json-where/).
 
 ## Write a null
 
@@ -82,7 +105,9 @@ dale finds this before anything runs. Ask first, and then use the value.
 json file "config.json" set "proxy" to nil
 ```
 
-In a JSON file, the same thing is called `null`. dale writes it for you.
+In a JSON file, the same thing is called `null`. dale writes it for you. If you write `null` in dale, the error says `did you mean: nil`.
+
+To take the field out of the file, use [`remove`](/reference/json-set/).
 
 ## Easily confused with
 
@@ -90,7 +115,7 @@ In a JSON file, the same thing is called `null`. dale writes it for you.
 
 ## When not to use it
 
-When there is a good default. `else 8080` is shorter and needs no question.
+When there is a good default. `else 8080` is shorter and needs no question. For a parameter or an environment variable that may be missing, use a [default](/reference/default/), such as `= ""`.
 
 ## The Bash equivalent
 

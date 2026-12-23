@@ -6,6 +6,7 @@ rules:
   - 'O novo caminho é completo, com o nome do arquivo.'
   - 'A pasta de destino precisa existir.'
   - 'Se o original não existe, a tarefa é interrompida.'
+  - 'Se o arquivo está fora do projeto, a dale pergunta antes, porque ele sai de lá.'
 aliases: ["renomear arquivo", "trocar o nome", "mv", "rename", "ren", "os.rename", "shutil.move"]
 ---
 
@@ -128,13 +129,26 @@ Para trocar um arquivo, apague o antigo antes. Se `report.sh` falhar, a tarefa �
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`file delete`](/pt-br/reference/file-delete/).
 
+## Se já existe algo no novo caminho
+
+A tarefa `package` acima, chamada duas vezes com a mesma versão:
+
+```terminal
+$ dale package --version=1.4.0
+
+tasks.dale:4:3  error: dist/app-1.4.0.zip already exists
+  Cause: move never replaces a file
+```
+
+Nada se perdeu: `dist/app.zip` continua onde estava, e o pacote antigo não mudou. Escolha outro nome ou apague antes o arquivo antigo.
+
 ## Não confunda
 
-`file copy` deixa o original no lugar.
+[`file copy`](/pt-br/reference/file-copy/) deixa o original no lugar.
 
 ## Quando não usar
 
-Para vários arquivos de uma vez. Use a pasta inteira, ou ache os arquivos com `folder glob` e repita com `for`.
+Para uma pasta inteira. Use [`folder move`](/pt-br/reference/folder-move/). Para vários arquivos, repita com `for`, como [neste exemplo de `file copy`](/pt-br/reference/file-copy/#mais-de-um-arquivo), com `move to` no lugar de `copy to`.
 
 ## Equivalente em Bash
 

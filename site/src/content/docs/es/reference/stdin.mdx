@@ -3,10 +3,10 @@ title: "stdin"
 description: "Entrega un texto a la entrada de un programa, como un token que no debe aparecer en el comando."
 rules:
   - 'Es la primera línea del bloque de un `run`, antes de `on error`, y solo una vez.'
-  - 'Acepta texto, número, versión o JSON, y no agrega nada al final. Una lista va con un elemento por línea.'
+  - 'Acepta texto, número, versión o JSON, y no agrega nada al final. Una lista va con un elemento por línea. `nil` es un error.'
   - 'Un `secret` no aparece en el comando, en el plan ni en un error.'
   - 'También va en un `check`, antes de `interval`. Cada intento recibe el texto desde el principio.'
-  - 'No va en `spawn` ni en el `run` de una función.'
+  - 'No va en `spawn`, en el `run` de una función ni en `NAME = run`, que no tiene bloque.'
 aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "entrada estándar", "input", "echo | ", "docker login"]
 ---
 
@@ -36,6 +36,31 @@ task login {
 
 dale envía el texto y cierra la entrada. El programa lo lee hasta el final y sigue. El teclado se queda con dale.
 
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale login
+
+Login Succeeded
+login   done   1.1s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale login
+
+Error response from daemon: unauthorized
+tasks.dale:3:3  error: docker failed with exit code 1
+```
+
+La primera línea es de docker, que rechazó el token.
+
+</Column>
+</Columns>
+
 Con `--password ${REGISTRY_TOKEN}`, otros programas de la computadora pueden ver el token mientras docker se ejecuta. Con `stdin`, no.
 
 ## Para qué programas sirve
@@ -50,7 +75,9 @@ Un programa que lee todo de su entrada, casi siempre con una opción propia:
 | `curl` | `--data @-` o `--json @-` |
 | `psql` | nada, siempre la lee |
 
-No responde preguntas. Para un programa que hace varias, como `npm init`, usa un `run` común y responde con el teclado, o usa la opción del programa que omite las preguntas, como `--yes`.
+No responde preguntas. Para un programa que hace varias, como `npm init`, usa un `run` común y responde con el teclado, o usa la opción del programa que omite las preguntas, como `--yes`. `sudo` y `ssh` piden la contraseña directamente en la terminal, así que `stdin` no les responde.
+
+Si el programa necesita un salto de línea al final, escríbelo en el texto: `stdin "${name}\n"`.
 
 ## El error más común
 
@@ -110,7 +137,7 @@ task apply {
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/).
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/).
 
 ## Un archivo
 
@@ -130,7 +157,21 @@ task restore {
 
 </LineByLine>
 
-dale envía el archivo tal como es, aunque sea grande.
+dale envía el archivo tal como es, aunque sea grande. Si el archivo no existe, la tarea se detiene con un error. Cuando la ruta se conoce desde el principio, dale busca el archivo antes del primer paso y antes de la pregunta de un [`confirm`](/es/reference/confirm/).
+
+## Guardar la respuesta
+
+```dale fragment
+run curl --fail --json @- https://api.example.com/pulls {
+  stdin body
+  on error {
+    fail "The API refused the pull request"
+  }
+  print output
+}
+```
+
+`stdin` y [`output`](/es/reference/output/) van en el mismo bloque: el primero es lo que curl lee, y el otro es lo que responde. Para armar un `body` como este, mira [`json { }`](/es/reference/json-new/).
 
 ## No confundas
 
@@ -146,3 +187,8 @@ Si el programa lee el token de una variable de entorno, como hace `gh` con `GH_T
 printf %s "$REGISTRY_TOKEN" |
   docker login --username ci --password-stdin registry.example
 ```
+
+## Recetas que usan esta palabra
+
+- [Iniciar sesión y subir una imagen](/es/recipes/push-image/)
+- [Respaldar y restaurar una base de datos](/es/recipes/back-up-database/)
