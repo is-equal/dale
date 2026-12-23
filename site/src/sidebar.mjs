@@ -99,6 +99,7 @@ export const recipes = [
   'recipes/clean-up',
   'recipes/start-servers',
   'recipes/for-each-app',
+  'recipes/build-changed',
   'recipes/pass-options',
   'recipes/delete-files',
   'recipes/check-before',

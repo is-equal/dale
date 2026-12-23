@@ -1,6 +1,6 @@
 ---
 title: "and, or"
-description: "Joins two questions."
+description: "Joins two questions in an `if`: with `and`, both must be yes; with `or`, one is enough."
 example: "words/and-or.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -22,9 +22,9 @@ task start {
 }
 ```
 
-- **1** Starts the task `start`.
-- **2** Parameter `watch`: yes or no. With no answer, it is `no`.
-- **3** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **1** Defines the task `start`.
+- **2** Parameter `watch`: yes or no. Defaults to `no`.
+- **3** Parameter `env`: `staging` or `production`. Defaults to `staging`.
 - **4** If `watch` is yes and `env` is `production`:
 - **5** Stops the task with an error and shows this message.
 
@@ -45,12 +45,12 @@ start   done
 <Column title="When it fails">
 
 ```terminal
-$ dale start
+$ dale start --watch=yes --env=production
 
 tasks.dale:5:5  error: Do not watch the live site
 ```
 
-The task stopped on purpose. The sentence comes from whoever wrote it.
+The task stopped on purpose. The message comes from whoever wrote the task.
 
 </Column>
 </Columns>
@@ -70,10 +70,7 @@ if fast and staging or force {
 <Column title="This works">
 
 ```dale fragment
-skip = no
-if fast and staging {
-  skip = yes
-}
+skip = yes if fast and staging else no
 if skip or force {
   print "Tests skipped"
 }
@@ -90,7 +87,7 @@ tasks.dale:1:21  error: and and or are on the same line
   Cause: the order would be a guess
 ```
 
-Mixing `and` and `or` on the same line leaves a doubt: which one goes first? Keep the first answer in a value and ask again.
+When `and` and `or` are on the same line, it is not clear which one goes first. Keep the first answer in a value and ask again.
 
 ## In everyday use
 
@@ -107,9 +104,9 @@ task publish {
 }
 ```
 
-- **1** Starts the task `publish`.
+- **1** Defines the task `publish`.
 - **2** Parameter `env`: `staging` or `production`. Required.
-- **3** Parameter `fast`: yes or no. With no answer, it is `no`.
+- **3** Parameter `fast`: yes or no. Defaults to `no`.
 - **4** If `fast` is yes and `env` is `production`:
 - **5** Stops the task with an error and shows this message.
 - **7** Calls `docker` to push the image to the image server.
@@ -132,7 +129,7 @@ task check {
 }
 ```
 
-- **1** Starts the task `check`.
+- **1** Defines the task `check`.
 - **2** Keeps in `has_package` whether the file `"package.json"` exists.
 - **3** Keeps in `has_notes` whether the file `"notes.txt"` exists.
 - **4** If `has_package` is no or `has_notes` is no:
@@ -142,7 +139,7 @@ task check {
 
 In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`not`](/reference/not/), [`fail`](/reference/fail/), [`file exists`](/reference/file-exists/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
 In `param`, `or` separates the accepted values.
 
@@ -150,7 +147,7 @@ In `param`, `or` separates the accepted values.
 
 With three questions or more on the same line. Use an `if` for each one, with its own message.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 if [ "$a" = yes ] && [ "$b" = yes ]; then ...; fi

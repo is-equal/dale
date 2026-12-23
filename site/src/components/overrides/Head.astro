@@ -6,3 +6,11 @@ import { Font } from 'astro:assets'
 <Default><slot /></Default>
 <Font cssVariable="--font-overpass" preload={[{ weight: '400', subset: 'latin', style: 'normal' }]} />
 <Font cssVariable="--font-overpass-mono" />
+{/* These parts do nothing without JavaScript. */}
+<noscript>
+  <style is:inline>
+    :is([data-needs-script], dale-theme-select, starlight-lang-select, site-search) {
+      display: none !important;
+    }
+  </style>
+</noscript>

@@ -98,7 +98,7 @@ tasks.dale:2:13  error: all is a text
 
 ```dale
 task changed {
-  all = run git diff --name-only
+  all = run git diff --name-only --diff-filter=d
   files = text all lines
   for file-name in files {
     print file-name
@@ -114,6 +114,8 @@ task changed {
 
 </LineByLine>
 
+`--diff-filter=d` pede ao git para deixar de fora os arquivos apagados.
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`print`](/pt-br/reference/print/), [`for … in`](/pt-br/reference/for/), [`=`](/pt-br/reference/equals/).
 
 ## Junto com outras palavras
@@ -122,7 +124,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ```dale
 task format {
-  all = run git ls-files --modified
+  all = run git diff --name-only --diff-filter=d
   files = text all lines
   if files is not [] {
     run npx prettier --write ${files...}
@@ -131,10 +133,10 @@ task format {
 ```
 
 - **1** Começa a tarefa `format`.
-- **2** Roda `git` e guarda a resposta em `all`.
+- **2** Roda `git` para mostrar o que mudou e guarda a resposta em `all`.
 - **3** Separa `all` em linhas e guarda em `files`.
 - **4** Se `files` não estiver vazio:
-- **5** Chama `npx` para conferir o formato dos arquivos.
+- **5** Chama `npx` para formatar os arquivos.
 
 </LineByLine>
 

@@ -1,4 +1,4 @@
-# Accepts only one of the written values.
+# Limits a parameter to the values you list, such as staging or production.
 
 task publish {
   param env: staging or production

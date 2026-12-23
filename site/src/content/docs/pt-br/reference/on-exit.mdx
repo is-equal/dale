@@ -37,8 +37,7 @@ Mesmo que `npm test` falhe, o `docker compose down` roda no fim.
 ```terminal
 $ dale test
 
-On exit   done   docker compose down
-test      done   14s
+test   done   14s
 ```
 
 </Column>
@@ -137,7 +136,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ```dale
 task integration {
-  id = run docker run --detach postgres:17
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {
     run docker rm --force ${id}
   }

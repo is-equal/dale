@@ -1,4 +1,4 @@
-# Copies a folder with everything in it.
+# Copies a folder and everything in it to a new path.
 
 task build {
   folder "dist" delete

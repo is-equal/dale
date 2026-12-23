@@ -1,6 +1,6 @@
 ---
 title: "value if … else"
-description: "Chooses between two values in a single line."
+description: "Chooses one of two values with a question, on a single line."
 example: "words/value-if-else.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task start {
 }
 ```
 
-- **1** Starts the task `start`.
-- **2** Parameter `watch`: yes or no. With no answer, it is `no`.
+- **1** Defines the task `start`.
+- **2** Parameter `watch`: yes or no. Defaults to `no`.
 - **3** If `watch` is yes, `mode` is `"dev"`. Otherwise, it is `"build"`.
 - **4** Calls `npm` with the chosen value.
 
 </LineByLine>
 
-It reads: `dev`, if `watch` is yes; otherwise, `build`. The name `mode` always gets one of the two.
+Read it as: `dev` if `watch` is yes; otherwise, `build`. The name `mode` always gets one of the two.
 
 <Columns>
 <Column title="When it works">
@@ -94,14 +94,14 @@ task push {
 }
 ```
 
-- **1** Starts the task `push`.
+- **1** Defines the task `push`.
 - **2** Parameter `env`: `staging` or `production`. Required.
 - **3** If `env` is `"production"`, `tag` is `"latest"`. Otherwise, it is the same as `env`.
 - **4** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
-The sides can be texts or names of values, like `env` here.
+Each side can be text or the name of a value, like `env` here.
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`is, is not`](/reference/is/), [`=`](/reference/equals/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
@@ -117,26 +117,26 @@ task report {
 }
 ```
 
-- **1** Starts the task `report`.
+- **1** Defines the task `report`.
 - **2** Keeps in `has_sales` whether the file `"sales.csv"` exists.
 - **3** If `has_sales` is yes, `source` is `"sales.csv"`. If not, it is `"sample.csv"`.
 - **4** Calls `report` with the chosen file.
 
 </LineByLine>
 
-The question can be any that `if` accepts.
+You can use any question that `if` accepts.
 
 In this example: [`task`](/reference/task/), [`file exists`](/reference/file-exists/), [`=`](/reference/equals/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
-`if { }` chooses which steps run. This one only chooses a value.
+`if { }` chooses which steps run. This form only chooses a value.
 
 ## When not to use it
 
 To run different steps, or for more than two values. Use `if { }`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 if [ "$watch" = yes ]; then mode=dev; else mode=build; fi

@@ -1,4 +1,4 @@
-# It is the answer of a command, inside its block.
+# Holds the output of a command, inside the block of that command.
 
 task version {
   run git describe --tags {

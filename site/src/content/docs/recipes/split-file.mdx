@@ -23,10 +23,10 @@ task check {
 }
 ```
 
-- **1** Brings in the tasks of the file `"tasks/api.dale"`.
-- **2** Brings in the tasks of the file `"tasks/web.dale"`.
-- **4** Starts the task `check`.
-- **5** The sentence shown in the list of tasks.
+- **1** Brings in the tasks from the file `"tasks/api.dale"`.
+- **2** Brings in the tasks from the file `"tasks/web.dale"`.
+- **4** Defines the task `check`.
+- **5** The description shown in the list of tasks.
 - **6** Before this task, at the same time:
 - **7** `check-api` runs first.
 - **8** `check-web` runs first.
@@ -55,6 +55,8 @@ The dependencies finished first, and then the task.
 
 ```terminal
 $ dale check
+
+tasks/api.dale:2:3  error: go failed with exit code 1
 
 check-api   failed
 check-web   done

@@ -1,6 +1,6 @@
 ---
-title: "What an AI sees"
-description: "An agent that only sees `make publish` has to open several files and work it out. With dale, it asks and gets the structure ready to use."
+title: "What an AI agent sees"
+description: "An agent that only sees `make publish` has to open several files and work out what it does. With dale, it asks and gets the structure ready to use."
 ---
 
 import Column from '~/components/Column.astro'
@@ -8,7 +8,7 @@ import Columns from '~/components/Columns.astro'
 
 ## The effects come from the file
 
-Nobody writes this by hand. dale reads the task, adds the ones it calls and lists what may happen.
+Nobody writes this by hand. dale reads the task, adds the tasks that it calls and lists what may happen.
 
 <Columns>
 <Column>
@@ -56,7 +56,7 @@ MCP is the standard way to connect an AI to a tool. Here it only answers:
 
 To run something, the AI uses the terminal, with the permission you gave it.
 
-## confirm holds back what cannot be a mistake
+## confirm stops what must not happen by mistake
 
 <Columns>
 <Column title="You, at the terminal">
@@ -72,7 +72,7 @@ You see the plan and decide.
 <Column title="The pipeline">
 
 ```terminal
-$ dale publish --confirm publish
+$ dale publish --confirm=publish
 
 publish   done   3.4s
 ```
@@ -87,7 +87,7 @@ error: publish needs a person to confirm it
   Cause: there is no terminal to ask
 ```
 
-The message does not teach how to skip the question.
+The message does not say how to skip the question.
 
 </Column>
 </Columns>

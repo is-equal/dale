@@ -1,4 +1,4 @@
-# Creates a task, which you run by name.
+# Creates a task: a group of steps that you run by name.
 
 task test {
   run npm test

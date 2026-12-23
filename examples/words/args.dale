@@ -1,4 +1,4 @@
-# Holds what the person types after -- in the terminal.
+# Holds everything the person types after -- in the terminal.
 
 task e2e {
   run npx playwright test ${args...}

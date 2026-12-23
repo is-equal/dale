@@ -1,4 +1,4 @@
-# A parameter that only accepts a whole number.
+# Creates a parameter that accepts only a whole number.
 
 task report {
   param days: number = 7

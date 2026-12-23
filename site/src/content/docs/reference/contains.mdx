@@ -1,6 +1,6 @@
 ---
 title: "text contains"
-description: "Asks whether a text has a certain piece."
+description: "Checks whether a text contains a word or a piece of text."
 example: "words/text-contains.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -22,15 +22,15 @@ task send {
 }
 ```
 
-- **1** Starts the task `send`.
+- **1** Defines the task `send`.
 - **2** Reads the file `"notes.txt"` and keeps the text in `notes`.
 - **3** Keeps in `has_todo` whether `notes` has `"TODO"`: yes or no.
-- **4** If the answer is yes, it does this:
+- **4** If the answer is yes:
 - **5** Stops the task with an error and shows this message.
 
 </LineByLine>
 
-`has_todo` keeps yes or no, and the `if` uses that name. Not finding it is a normal answer, not an error. Upper and lower case count.
+`has_todo` holds yes or no, and the `if` uses that name. Finding nothing is a normal answer, not an error. Uppercase and lowercase letters are different.
 
 <Columns>
 <Column title="When it works">
@@ -50,7 +50,7 @@ $ dale send
 tasks.dale:5:5  error: Finish the notes first
 ```
 
-The task stopped on purpose. The sentence comes from whoever wrote it.
+The task stopped on purpose. The message comes from whoever wrote the task.
 
 </Column>
 </Columns>
@@ -99,15 +99,15 @@ task branch {
 }
 ```
 
-- **1** Starts the task `branch`.
-- **2** Runs `git` and keeps the answer in `branch`.
+- **1** Defines the task `branch`.
+- **2** Runs `git` and keeps the output in `branch`.
 - **3** Keeps in `is_release` whether `branch` has `"release"`: yes or no.
-- **4** If the answer is yes, it does this:
-- **5** Shows the sentence on the screen.
+- **4** If the answer is yes:
+- **5** Shows this text on the screen.
 
 </LineByLine>
 
-The search does not go inside the `if`. Keep the answer in a name first, and use the name.
+The search does not go inside the `if`. Give the answer a name first, and then use the name.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`print`](/reference/print/), [`if`](/reference/if/), [`=`](/reference/equals/).
 
@@ -125,8 +125,8 @@ task safe {
 }
 ```
 
-- **1** Starts the task `safe`.
-- **2** Runs `kubectl` and keeps the answer in `config`.
+- **1** Defines the task `safe`.
+- **2** Runs `kubectl` and keeps the output in `config`.
 - **3** Keeps in `is_test` whether `config` has `"test"`: yes or no.
 - **4** If the answer is no:
 - **5** Stops the task with an error and shows this message.
@@ -135,15 +135,15 @@ task safe {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`not`](/reference/not/), [`=`](/reference/equals/), [`fail`](/reference/fail/).
 
-## Do not mix up
+## Easily confused with
 
 `text extract` gives back a piece. `contains` only answers yes or no.
 
 ## When not to use it
 
-To compare the whole text. Use `is`: `contains` also finds a piece of another word.
+To compare the whole text. Use `is`, because `contains` also finds the text inside another word.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 if grep -q TODO notes.txt; then ...; fi

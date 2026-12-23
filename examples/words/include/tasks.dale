@@ -1,4 +1,4 @@
-# Adds another task file to this one.
+# Brings the tasks and functions from another file into this one.
 
 include "release.dale"
 include "tasks/web.dale"

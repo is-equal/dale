@@ -1,4 +1,4 @@
-# Takes only the piece you care about out of a text.
+# Takes only the piece that you need out of a text, with a pattern.
 
 task code {
   source = file "app.toml" read

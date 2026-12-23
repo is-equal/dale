@@ -1,4 +1,4 @@
-# Adds one more item to the end of a list.
+# Adds an item to the end of a list, such as one more option for a command.
 
 task build {
   param fresh: yes or no = no

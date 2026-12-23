@@ -11,7 +11,7 @@ exercise:
   hint: "Texto que uma pessoa vai ler fica entre aspas duplas."
   solution: "confirm \"Updates the live site\""
   answers:
-    - match: "confirm \"[^\"]+\""
+    - match: 'confirm "[^"]*[^" ][^"]*"'
       right: true
       output: |-
         $ dale publish
@@ -22,7 +22,7 @@ exercise:
         Updates the live site
         Continue? [y/N]
       explain: "A frase aparece para quem vai decidir. Diga o que muda no mundo."
-    - match: "confirm \"\""
+    - match: 'confirm " *"'
       output: |-
         tasks.dale:2:11  error: confirm has no text
 
@@ -30,6 +30,14 @@ exercise:
                     ^^
           Cause: the person needs to know what will happen
       explain: "Sem a frase, a pessoa responderia no escuro."
+    - match: 'confirm ''.*'''
+      explain: "Aspas simples são para um padrão, usado para procurar num texto. A frase vai entre aspas duplas."
+    - match: 'confirm ?[:(].*'
+      explain: "Não leva dois-pontos nem parênteses: só a palavra, um espaço e o texto."
+    - match: 'confirm "[^"]*'
+      explain: "Faltou a aspa que fecha o texto."
+    - match: '(read|ask|prompt) .*'
+      explain: "A ideia é essa, mas a palavra aqui é `confirm`. Ela também mostra o plano antes da pergunta."
     - match: "confirm( [^\\\"].*)?"
       output: "tasks.dale:2:11  error: the text of confirm has no quotes"
       explain: "Frase vai entre aspas."
@@ -68,7 +76,7 @@ task publish {
 
 ## O que acontece
 
-`confirm` mostra o que vai rodar e pergunta, antes de qualquer passo. Sem um terminal, como no caso de uma IA, a dale recusa. A pipeline precisa citar a tarefa: `--confirm publish`. A pergunta vale para a tarefa inteira, então aparece também em `staging`.
+`confirm` mostra o que vai rodar e pergunta, antes de qualquer passo. Sem um terminal, como no caso de uma IA, a dale recusa. A pipeline precisa citar a tarefa: `--confirm=publish`. A pergunta vale para a tarefa inteira, então aparece também em `staging`.
 
 ```terminal
 $ dale publish --env=production
@@ -82,6 +90,6 @@ Updates the live site
 Continue? [y/N]
 ```
 
-Só y continua. N, ou nada, para.
+Só `y` continua. `N`, ou nada, para.
 
 <Exercise {...frontmatter.exercise} />

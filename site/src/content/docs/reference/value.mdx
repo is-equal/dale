@@ -1,6 +1,6 @@
 ---
 title: "${name}"
-description: "Puts a value inside a command or a text in quotes."
+description: "Puts a value inside a command or inside quoted text."
 example: "words/value-in-command.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -21,12 +21,12 @@ task push {
 ```
 
 - **1** `image` now holds `"my-app:latest"`.
-- **3** Starts the task `push`.
+- **3** Defines the task `push`.
 - **4** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
-`${image}` is replaced by `my-app:latest`. The value reaches the program as a single argument, even with spaces. An argument is each piece the program gets after its name.
+dale replaces `${image}` with `my-app:latest`. The value reaches the program as a single argument, even with spaces. An argument is each of the pieces that the program gets after its name.
 
 <Columns>
 <Column title="When it works">
@@ -46,7 +46,7 @@ $ dale push
 tasks.dale:4:3  error: docker failed with exit code 1
 ```
 
-The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `docker` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -91,8 +91,8 @@ task logs {
 }
 ```
 
-- **1** Starts the task `logs`.
-- **2** Parameter `service`: a text. Required.
+- **1** Defines the task `logs`.
+- **2** Parameter `service`: text. Required.
 - **3** Calls `docker` to control several programs at once.
 
 </LineByLine>
@@ -111,8 +111,8 @@ task save {
 }
 ```
 
-- **1** Starts the task `save`.
-- **2** Parameter `name`: a text. Required.
+- **1** Defines the task `save`.
+- **2** Parameter `name`: text. Required.
 - **3** `day` gets the current date and time.
 - **4** Writes `"${name}-${day}.txt"`, replacing what was there.
 
@@ -120,15 +120,15 @@ task save {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`=`](/reference/equals/), [`file write`](/reference/file-write/), [`now`](/reference/now/).
 
-## Do not mix up
+## Easily confused with
 
-In an `if` or a `for`, the name goes alone: `if watch`.
+In an `if` or a `for`, write the name alone: `if watch`.
 
 ## When not to use it
 
-In `if`, in `for` and after `=`. There, the name goes alone.
+In `if`, in `for` and after `=`. There, write the name alone.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 docker push "$image"
@@ -140,6 +140,7 @@ docker push "$image"
 - [Build before publishing](/recipes/build-first/)
 - [Use the version from git](/recipes/git-version/)
 - [Repeat for each app](/recipes/for-each-app/)
+- [Build only the services that changed](/recipes/build-changed/)
 - [Delete files safely](/recipes/delete-files/)
 - [Keep a history](/recipes/keep-history/)
 - [Build up the options bit by bit](/recipes/build-options/)

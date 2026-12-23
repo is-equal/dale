@@ -1,6 +1,6 @@
 ---
 title: "check"
-description: "Repeats a command until it succeeds, with a time limit."
+description: "Repeats a command until it succeeds, or until a time limit runs out."
 example: "words/check.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -25,17 +25,19 @@ task start {
 }
 ```
 
-- **1** Starts the task `start`.
+- **1** Defines the task `start`.
 - **2** Calls `docker` to start the programs.
 - **3** Repeats `curl` until it works:
-- **4** Tries every 1 second.
+- **4** Tries once every second.
 - **5** Gives up after 1 minute.
-- **6** If the limit runs out, it does this:
+- **6** If the time limit runs out:
 - **7** Stops the task with an error and shows this message.
 
 </LineByLine>
 
-dale runs curl. If it fails, it waits 1 second and runs it again. When it works, the task goes on. If 1 minute passes and it still fails, `on error` runs, and `fail` stops the task. Without `interval`, it is 1 second.
+dale runs curl. If it fails, it waits 1 second and runs it again. When it works, the task goes on. If 1 minute passes and it still fails, `on error` runs, and `fail` stops the task. Without `interval`, the wait is 1 second.
+
+Use it as a healthcheck: to wait for a port, a site or a database to be ready. Other tools call this a retry with a timeout.
 
 <Columns>
 <Column title="When it works">
@@ -56,7 +58,7 @@ $ dale start
 tasks.dale:7:7  error: The app did not start
 ```
 
-More than 1 minute passed and it did not work. The sentence is from whoever wrote the task.
+The command did not work within 1 minute. The message comes from whoever wrote the task.
 
 </Column>
 </Columns>
@@ -108,16 +110,16 @@ task open {
 }
 ```
 
-- **1** Starts the task `open`.
+- **1** Defines the task `open`.
 - **2** Repeats `curl` until it works:
 - **3** Gives up after 30 seconds.
-- **4** If the limit runs out, it does this:
+- **4** If the time limit runs out:
 - **5** Stops the task with an error and shows this message.
 - **8** Calls `open`.
 
 </LineByLine>
 
-`on error` runs only once, when the limit runs out, and not at each try. Without `fail` in it, the task goes on. Without `on error`, the limit already stops the task.
+`on error` runs only once, when the limit runs out, and not after each try. Without `fail` in it, the task goes on. Without `on error`, the task stops when the limit runs out.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/).
 
@@ -138,8 +140,8 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
-- **2** From here on, when the task exits, on success, error or Ctrl-C, do this:
+- **1** Defines the task `test`.
+- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
 - **3** Calls `docker` to stop the programs and clean up.
 - **5** Calls `docker` to start the programs.
 - **6** Repeats `docker` until it works:
@@ -150,19 +152,20 @@ task test {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on exit`](/reference/on-exit/).
 
-## Do not mix up
+## Easily confused with
 
 `run` tries only once. `check` tries again until it works. `dale --check`, in the terminal, is something else: it checks the file and the machine without running anything.
 
 ## When not to use it
 
-To hide a program that fails now and then. Find the cause.
+To hide a program that sometimes fails. Find the cause instead.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 for i in {1..60}; do
   curl --fail localhost:8080 && break
+  [ "$i" -lt 60 ] || exit 1
   sleep 1
 done
 ```

@@ -1,6 +1,6 @@
 ---
 title: "file size"
-description: "Says the size of a file, in bytes."
+description: "Gives the size of a file in bytes, for example to find an empty file."
 example: "words/file-size.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -21,7 +21,7 @@ task send {
 }
 ```
 
-- **1** Starts the task `send`.
+- **1** Defines the task `send`.
 - **2** Keeps the size of the file `"notes.txt"` in `size`, in bytes.
 - **3** If `size` is `0`:
 - **4** Stops the task with an error and shows this message.
@@ -101,7 +101,7 @@ task export {
 }
 ```
 
-- **1** Starts the task `export`.
+- **1** Defines the task `export`.
 - **2** Calls `export.sh`.
 - **3** Keeps the size of the file `"sales.csv"` in `size`, in bytes.
 - **4** If `size` is `0`:
@@ -122,23 +122,23 @@ task report {
 }
 ```
 
-- **1** Starts the task `report`.
+- **1** Defines the task `report`.
 - **2** Keeps the size of the file `"dist/app.zip"` in `size`, in bytes.
-- **3** Shows the sentence on the screen.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`print`](/reference/print/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
 `file exists` says whether the file exists, even if it is empty. If the file may be missing, ask that first.
 
 ## When not to use it
 
-When it is enough that the file exists. Use `file exists`.
+When you only need to know that the file exists. Use `file exists`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 size="$(wc -c < notes.txt)"

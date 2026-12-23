@@ -1,6 +1,6 @@
 ---
 title: "folder move"
-description: "Moves a folder or changes its name."
+description: "Moves a folder to another place, or gives it a new name."
 example: "words/folder-move.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task update-site {
 }
 ```
 
-- **1** Starts the task `update-site`.
+- **1** Defines the task `update-site`.
 - **2** Calls `build.sh`.
 - **3** Deletes the folder `"site"`, if it exists.
 - **4** Moves `"dist"` to `"site"`.
 
 </LineByLine>
 
-The whole folder goes to the new path. If there is already something there, it is an error. That is why `site` is deleted first.
+The whole folder goes to the new path. If something is already there, it is an error. That is why `site` is deleted first.
 
 <Columns>
 <Column title="When it works">
@@ -79,7 +79,7 @@ tasks.dale:1:15  error: rename is not an action of folder
   did you mean: move
 ```
 
-Changing the name and changing the place are the same action: `move`.
+Renaming and moving are the same action: `move`.
 
 ## In everyday use
 
@@ -93,7 +93,7 @@ task archive {
 }
 ```
 
-- **1** Starts the task `archive`.
+- **1** Defines the task `archive`.
 - **2** `day` gets the current date and time.
 - **3** Moves `"reports"` to `"archive/${day}"`.
 - **4** Creates the folder `"reports"`, now empty.
@@ -114,24 +114,24 @@ task rename {
 }
 ```
 
-- **1** Starts the task `rename`.
-- **2** Parameter `from`: a text. Required.
-- **3** Parameter `name`: a text. Required.
+- **1** Defines the task `rename`.
+- **2** Parameter `from`: text. Required.
+- **3** Parameter `name`: text. Required.
 - **4** Moves `"apps/${from}"` to `"apps/${name}"`.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
 `folder copy` leaves the original in place.
 
 ## When not to use it
 
-When the old folder is still used. Use `folder copy`.
+When something still uses the old folder. Use `folder copy`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 rm -rf site

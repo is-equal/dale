@@ -1,4 +1,4 @@
-# Accepts several values of the same type.
+# Creates a parameter that accepts several values of the same type.
 
 task greet {
   param names: list of text = []

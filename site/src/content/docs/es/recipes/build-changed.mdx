@@ -1,0 +1,63 @@
+---
+title: "Construir solo los servicios que cambiaron"
+description: "Tengo varios servicios en un repositorio y no quiero construirlos todos cada vez."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task build-changed {
+  help "Builds the images of the services that changed"
+  param since: text = "HEAD~1"
+  for service in ["api", "web"] {
+    run git diff --name-only ${since} -- services/${service} {
+      if output is not "" {
+        run docker build --tag ${service} services/${service}
+      }
+    }
+  }
+}
+```
+
+- **1** Empieza la tarea `build-changed`.
+- **2** La frase que aparece en la lista de tareas.
+- **3** Entrada `since`: un texto. Sin respuesta, vale `"HEAD~1"`, el commit anterior al último.
+- **4** Para cada `service` de `["api", "web"]`:
+- **5** Ejecuta `git` para listar los archivos de este servicio que cambiaron.
+- **6** Si la lista no está vacía:
+- **7** Llama a `docker` para construir la imagen.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`param … = valor`](/es/reference/default/), [`text`](/es/reference/text/), [`for … in`](/es/reference/for/), [`run`](/es/reference/run/), [`output`](/es/reference/output/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`${nombre}`](/es/reference/value/).
+
+Cada servicio tiene su propia carpeta en `services`. Quien dice qué cambió es git, no dale. Para comparar con una rama, usa `dale build-changed --since=main`. Si un servicio usa código de otra carpeta, un cambio ahí no cuenta.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale build-changed
+
+build-changed   done
+```
+
+`done` quiere decir que terminó bien. Si nada cambió, no se construye ninguna imagen.
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale build-changed --since=mian
+
+tasks.dale:5:5  error: git failed with exit code 128
+```
+
+git no conoce el nombre `mian`, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+
+</Column>
+</Columns>

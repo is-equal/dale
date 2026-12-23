@@ -1,6 +1,6 @@
 ---
 title: "spawn"
-description: "Enciende varios programas juntos y los mantiene encendidos hasta que pares."
+description: "Inicia varios programas juntos y los mantiene en ejecución hasta que los detengas."
 ---
 
 import Column from '~/components/Column.astro'
@@ -21,13 +21,13 @@ task dev {
 ```
 
 - **1** Empieza la tarea `dev`.
-- **2** Enciende todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
+- **2** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
 - **3** Llama a `api`.
 - **4** Llama a `web`.
 
 </LineByLine>
 
-Los dos se encienden juntos, y la tarea se queda en este bloque hasta Ctrl-C, que detiene a todos. Si uno se cae, los otros se detienen y la tarea falla, aunque haya terminado sin error: ahí, todos deben seguir encendidos.
+Los dos se inician juntos, y la tarea se queda en este bloque hasta Ctrl-C, que detiene a todos. Si uno se cae, los otros se detienen y la tarea falla, aunque haya terminado sin error: ahí, todos deben seguir en ejecución.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -105,10 +105,10 @@ task docs {
 ```
 
 - **1** Empieza la tarea `docs`.
-- **2** Enciende todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
-- **3** Llama a `npm` para encender el sitio de la documentación.
+- **2** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
+- **3** Llama a `npm` para iniciar el sitio de la documentación.
 - **4** En la pantalla, aparece como `docs`.
-- **6** Llama a `npm` para encender la búsqueda.
+- **6** Llama a `npm` para iniciar la búsqueda.
 - **7** En la pantalla, aparece como `search`.
 
 </LineByLine>
@@ -137,11 +137,11 @@ task database {
 
 - **1** Empieza la tarea `dev`.
 - **2** Antes, ejecuta la tarea `database`.
-- **3** Enciende todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
-- **4** Llama a `go` para encender la API.
-- **5** En la carpeta `"web"`, llama a `npm` para encender el sitio.
+- **3** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
+- **4** Llama a `go` para iniciar la API.
+- **5** En la carpeta `"web"`, llama a `npm` para iniciar el sitio.
 - **9** Empieza la tarea `database`.
-- **10** Llama a `docker` para encender los programas.
+- **10** Llama a `docker` para iniciar los programas.
 
 </LineByLine>
 
@@ -151,7 +151,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`needs`](/es/reference/needs/),
 
 ## No confundas
 
-`needs parallel` une tareas que terminan. `spawn` es para programas que no terminan. En muchos lenguajes, `spawn` enciende el programa y sigue adelante. Aquí la tarea espera en el bloque.
+`needs parallel` une tareas que terminan. `spawn` es para programas que no terminan. En muchos lenguajes, `spawn` inicia el programa y sigue adelante. Aquí la tarea espera en el bloque.
 
 ## Cuándo no usarla
 
@@ -168,4 +168,4 @@ wait
 
 ## Recetas que la usan
 
-- [Encender todo para programar](/es/recipes/start-servers/)
+- [Iniciar todo para programar](/es/recipes/start-servers/)

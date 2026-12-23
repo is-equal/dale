@@ -33,6 +33,20 @@ exercise:
         tasks.dale:2:3  error: do is not a step
           Cause: run calls a program
       explain: "Quien llama a un programa es `run`."
+    - match: '\$ .*'
+      explain: "El `$` marca una línea que escribes en la terminal. Esta línea va en el archivo, sin él."
+    - match: 'run npm run test'
+      right: true
+      output: "File      ok, 1 task"
+      explain: "También funciona: `npm run test` y `npm test` hacen lo mismo."
+    - match: 'run ["''`]npm test["''`]'
+      explain: "Entre comillas, `npm test` es el nombre de un solo programa. Escribe las palabras sin comillas."
+    - match: 'run npm test ?(;|&|\|).*'
+      explain: "Un `run` llama a un programa, y la línea termina ahí. Los signos `;`, `&&` y `|` no existen aquí."
+    - match: '(- )?(run: ?|@)npm test'
+      explain: "Casi. Otras herramientas lo escriben con ese signo. Aquí es `run`, un espacio y el comando."
+    - match: 'run .*'
+      explain: "El `run` está bien. Ahora dale el comando de este proyecto: `npm test`."
 ---
 
 import Exercise from '~/components/Exercise.astro'

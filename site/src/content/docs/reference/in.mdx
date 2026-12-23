@@ -1,6 +1,6 @@
 ---
 title: "in"
-description: "Runs the steps of the block inside a folder."
+description: "Runs all the steps of a block inside another folder."
 example: "words/in.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -21,14 +21,14 @@ task test-web {
 }
 ```
 
-- **1** Starts the task `test-web`.
+- **1** Defines the task `test-web`.
 - **2** In the folder `"web"`:
 - **3** Calls `npm` to install the project's packages.
 - **4** Calls `npm` to run the tests.
 
 </LineByLine>
 
-Both commands run in the `web` folder. After the block, everything goes back to the project folder.
+Both commands run in the `web` folder. After the block, the task is back in the project folder.
 
 <Columns>
 <Column title="When it works">
@@ -48,7 +48,7 @@ $ dale test-web
 tasks.dale:3:5  error: npm failed with exit code 1
 ```
 
-The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `npm` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -99,7 +99,7 @@ task build-admin {
 }
 ```
 
-- **1** Starts the task `build-admin`.
+- **1** Defines the task `build-admin`.
 - **2** In the folder `"web/admin"`:
 - **3** Calls `npm` to install the project's packages.
 - **4** Calls `npm` to build the site.
@@ -123,7 +123,7 @@ task build-all {
 }
 ```
 
-- **1** Starts the task `build-all`.
+- **1** Defines the task `build-all`.
 - **2** For each `app` in `["site", "admin"]`:
 - **3** In the folder `"web/${app}"`:
 - **4** Calls `npm` to install the project's packages.
@@ -135,7 +135,7 @@ The path always starts from the project root, even in a task that came from anot
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`for … in`](/reference/for/).
 
-## Do not mix up
+## Easily confused with
 
 In `for app in apps`, `in` is not about folders.
 
@@ -143,7 +143,7 @@ In `for app in apps`, `in` is not about folders.
 
 For a single command. The short form, `in` and `run` on the same line, is enough.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 (

@@ -1,4 +1,4 @@
-# Creates a folder.
+# Creates a folder. If the folder already exists, nothing happens.
 
 task prepare {
   folder "dist" create

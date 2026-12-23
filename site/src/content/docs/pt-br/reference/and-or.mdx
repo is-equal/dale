@@ -44,7 +44,7 @@ start   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale start
+$ dale start --watch=yes --env=production
 
 tasks.dale:5:5  error: Do not watch the live site
 ```
@@ -69,10 +69,7 @@ if fast and staging or force {
 <Column title="Assim funciona">
 
 ```dale fragment
-skip = no
-if fast and staging {
-  skip = yes
-}
+skip = yes if fast and staging else no
 if skip or force {
   print "Tests skipped"
 }

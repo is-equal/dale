@@ -1,6 +1,6 @@
 ---
 title: "run"
-description: "Calls a program installed on the computer and, with a name and `=` in front, keeps its answer."
+description: "Calls a program installed on the computer and, with a name and `=` in front, keeps its output."
 example: "words/run.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
+- **1** Defines the task `test`.
 - **2** Calls `npm` to install the project's packages.
 - **3** Calls `npm` to run the tests.
 
 </LineByLine>
 
-dale calls npm with the word `ci`, and then with the word `test`. If one ends with an error, the task stops there. If the program asks something, like `psql`, you answer right there.
+dale calls npm with the word `ci`, and then with the word `test`. If one of them fails, the task stops there. If a program asks you something, as `psql` does, you answer in the same terminal.
 
 <Columns>
 <Column title="When it works">
@@ -45,7 +45,7 @@ $ dale test
 tasks.dale:2:3  error: npm failed with exit code 1
 ```
 
-The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `npm` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -78,9 +78,9 @@ tasks.dale:1:12  error: && is not part of the language
   Cause: run starts one program directly, without a shell
 ```
 
-Each `run` calls one program. The second line only runs if the first one worked.
+Each `run` calls one program. The second line runs only if the first one worked, as with `&&` in Bash.
 
-## Keep the answer
+## Keep the output
 
 <LineByLine>
 
@@ -91,13 +91,13 @@ task version {
 }
 ```
 
-- **1** Starts the task `version`.
-- **2** Runs `git` to find the version name and keeps the answer in `version`.
-- **3** Shows the sentence on the screen.
+- **1** Defines the task `version`.
+- **2** Runs `git` to find the version name and keeps the output in `version`.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
-With a name and `=` before `run`, the answer does not show on the screen: it becomes the value `version`. The value is the text the program wrote, without the last line break, and not a sign that it worked. If the program fails, the task stops.
+With a name and `=` before `run`, the output does not appear on the screen: it becomes the value `version`. The value is the text that the program wrote, without the last line break. It does not say whether the program worked. If the program fails, the task stops.
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`=`](/reference/equals/).
 
@@ -107,7 +107,7 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`p
 
 ```dale
 task test {
-  id = run docker run --detach postgres:17
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {
     run docker rm --force ${id}
   }
@@ -115,27 +115,27 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
-- **2** Runs `docker` to start the container and keeps the answer in `id`.
-- **3** From here on, when the task exits, on success, error or Ctrl-C, do this:
+- **1** Defines the task `test`.
+- **2** Runs `docker` to start the container and keeps the output in `id`.
+- **3** From here on, when the task exits, on success, on error or on Ctrl-C:
 - **4** Calls `docker`.
 - **6** Calls `npm` to run the tests.
 
 </LineByLine>
 
-`run` also calls a `function` in this file. If there is a program with the same name, the function wins. A `run` with a name in front has no `{ }` block: to handle the failure and use the answer, see `output`.
+`run` also calls a `function` in this file. If a program has the same name, dale calls the function. A `run` with a name in front has no `{ }` block: to handle the failure and use the output, see `output`.
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`on exit`](/reference/on-exit/).
 
-## Do not mix up
+## Easily confused with
 
-`run` calls programs and functions. A task is not called with `run`: use `needs`.
+`run` calls programs and functions. It does not call a task: use `needs` for that.
 
 ## When not to use it
 
-To delete, create a folder or read a file. `file` and `folder` do that, and dale knows what happens.
+To delete something, create a folder or read a file. `file` and `folder` do that, and dale knows what happens.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 npm ci
@@ -152,6 +152,7 @@ version="$(git describe --tags)"
 - [Test and leave nothing running](/recipes/clean-up/)
 - [Start everything for development](/recipes/start-servers/)
 - [Repeat for each app](/recipes/for-each-app/)
+- [Build only the services that changed](/recipes/build-changed/)
 - [Pass options on to a program](/recipes/pass-options/)
 - [Stop when something is not ready](/recipes/check-before/)
 - [Keep a history](/recipes/keep-history/)

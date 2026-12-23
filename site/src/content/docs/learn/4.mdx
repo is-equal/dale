@@ -1,8 +1,8 @@
 ---
-title: "A task that needs another"
+title: "A task that needs another one"
 description: "Publishing without testing is a risk, and it is easy to forget a step."
 exercise:
-  question: "`publish` needs `build` and should pass `env` along. Fix the line."
+  question: "`publish` needs `build` and must pass `env` to it. Fix the line."
   before: |-
     task publish {
       param env: staging or production = staging
@@ -24,10 +24,10 @@ exercise:
             needs biuld env=${env}
                   ^^^^^
           did you mean: build
-      explain: "Two letters swapped. dale shows the closest name that exists in the file."
+      explain: "Two letters are swapped. dale shows the closest name that exists in the file."
     - match: "needs build"
       output: "File      ok, 3 tasks"
-      explain: "It is valid, but `build` would always use `staging`, its default value. You still have to pass the value."
+      explain: "It is valid, but `build` would always use `staging`, its default value. The value is still missing."
     - match: "needs build env=env"
       output: |-
         tasks.dale:3:19  error: "env" is not a value of param env
@@ -36,6 +36,20 @@ exercise:
                             ^^^
           Cause: env accepts staging, production
       explain: "Without `${ }`, `env` is just a word."
+    - match: 'needs build env=["'']\$\{env\}["'']'
+      explain: "The name and the value are right. The quotes are not needed: `${env}` stays a single value without them."
+    - match: 'needs build env=\$env'
+      output: |-
+        tasks.dale:3:19  error: $env is not a value
+          Cause: dale does not read shell variables
+      explain: "That is how Bash does it. Here, the name goes between braces: `${env}`."
+    - match: 'needs build env=(staging|production)'
+      output: "File      ok, 3 tasks"
+      explain: "It is valid, but `build` would always use this place, whatever the person chose."
+    - match: 'needs build --env.*'
+      explain: "The two dashes are for the terminal. In the file, the name of the parameter goes alone."
+    - match: 'needs build \$\{env\}'
+      explain: "`build` got a value, but not the name of the parameter that receives it. The name and an = go before the value."
     - match: "run build env=\\$\\{env\\}"
       output: |-
         tasks.dale:3:7  error: build is a task, not a program
@@ -50,7 +64,7 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={4} />
 
 - **Dependency:** a task that has to finish before another one.
-- **Publish:** send the project's image to the place it will be used from. `docker push` does that.
+- **Publish:** send the project's image to the server that others get it from. `docker push` does that.
 
 <LineByLine new="7, 11-15">
 
@@ -72,14 +86,14 @@ task publish {
 }
 ```
 
-- **1** Starts the task `test`.
+- **1** Defines the task `test`.
 - **2** Calls `npm` to run the tests.
-- **5** Starts the task `build`.
-- **6** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **5** Defines the task `build`.
+- **6** Parameter `env`: `staging` or `production`. Defaults to `staging`.
 - **7** First, runs the task `test`.
 - **8** Calls `docker` to build the image.
-- **11** Starts the task `publish`.
-- **12** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **11** Defines the task `publish`.
+- **12** Parameter `env`: `staging` or `production`. Defaults to `staging`.
 - **13** First, runs the task `build`, with `env=${env}`.
 - **14** Calls `docker` to push the image to the image server.
 
@@ -87,7 +101,7 @@ task publish {
 
 ## What happens
 
-`publish` needs `build`, and `build` needs `test`: that is what `needs` says. The part `env=${env}` hands `build` the same value you chose.
+`publish` needs `build`, and `build` needs `test`: that is what `needs` says. The part `env=${env}` passes the value you chose to `build`.
 
 ```terminal
 $ dale publish

@@ -11,7 +11,7 @@ exercise:
   hint: "Después del =, usa la misma palabra que llama a un programa en los otros pasos."
   solution: "version = run git describe --tags"
   answers:
-    - match: "version = run git describe --tags"
+    - match: 'version ?= ?run git describe( --[\w=-]+)*'
       right: true
       output: "File      ok, 1 task"
       explain: "Con `version =` delante, la respuesta de git pasa a ser el valor. Si git falla, la tarea se detiene aquí, en vez de seguir con un nombre vacío."
@@ -23,11 +23,21 @@ exercise:
                       ^^^
           Cause: a program needs run before its name
       explain: "dale buscó un valor llamado `git`."
-    - match: "version = \\$\\(.*\\)"
+    - match: 'version ?= ?"?\$\(.*\)"?'
       output: |-
         tasks.dale:2:13  error: $( ) is not part of the language
           Cause: there is no shell here, and run calls the program
       explain: "Así es en Bash. Aquí, quien llama a un programa es siempre `run`."
+    - match: 'version ?= ?"?`.*`"?'
+      explain: "El acento grave es una forma antigua de `$( )` en Bash. Aquí, quien llama a un programa es siempre `run`."
+    - match: 'version ?= ?run .*\|.*'
+      explain: "El signo `|` no existe aquí. Primero guarda la respuesta entera, y después trabaja con ella en la línea siguiente."
+    - match: 'version ?= ?run ["''].*'
+      explain: "Entre comillas, el comando entero es el nombre de un solo programa. Escribe las palabras sin comillas."
+    - match: '\$.*=.*'
+      explain: "Al crear un valor, el nombre va sin `$`. La forma `${version}` es para usarlo después."
+    - match: 'version ?= ?run .*'
+      explain: "El `run` está en el lugar correcto. Pero este comando no da el nombre de la versión, como sí lo da `git describe`."
     - match: "run git describe --tags"
       output: |-
         tasks.dale:3:26  error: version does not exist

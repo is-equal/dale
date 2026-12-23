@@ -1,4 +1,4 @@
-# Puts each item of a list as a separate argument.
+# Passes each item of a list to a command as a separate argument.
 
 task format {
   files = ["a.js", "b.js"]

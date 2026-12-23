@@ -1,4 +1,4 @@
-# A parameter that accepts any text.
+# Creates a parameter that accepts any text, even a number.
 
 task greet {
   param name: text

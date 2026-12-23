@@ -30,7 +30,7 @@ task clean-backup {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`${nome}`](/pt-br/reference/value/), [`confirm`](/pt-br/reference/confirm/), [`file delete`](/pt-br/reference/file-delete/), [`folder delete`](/pt-br/reference/folder-delete/).
 
-O caminho usa uma entrada, então `confirm` é obrigatório. Sem ele, a dale recusa a tarefa. A dale não confere se o mês faz sentido, então leia o nome na pergunta antes de responder.
+O caminho usa uma entrada, então `confirm` é obrigatório. Sem ele, a dale recusa a tarefa. Um mês como `../keys` sairia de `backups/`, então a dale recusa e não apaga nada. Mas ela não confere se o mês faz sentido, então leia o nome na pergunta antes de responder.
 
 <Columns>
 <Column title="Quando dá certo">

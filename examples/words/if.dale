@@ -1,4 +1,4 @@
-# Runs the steps only when the answer is yes.
+# Runs the steps in a block only when the answer is yes.
 
 task start {
   param watch: yes or no = no

@@ -33,6 +33,20 @@ exercise:
         tasks.dale:2:3  error: do is not a step
           Cause: run calls a program
       explain: "`run` is what calls a program."
+    - match: '\$ .*'
+      explain: "The `$` marks a line that you type in the terminal. This line goes in the file, without it."
+    - match: 'run npm run test'
+      right: true
+      output: "File      ok, 1 task"
+      explain: "This works too: `npm run test` and `npm test` do the same."
+    - match: 'run ["''`]npm test["''`]'
+      explain: "In quotes, `npm test` is the name of a single program. Write the words without quotes."
+    - match: 'run npm test ?(;|&|\|).*'
+      explain: "One `run` calls one program, and the line ends there. The signs `;`, `&&` and `|` do not exist here."
+    - match: '(- )?(run: ?|@)npm test'
+      explain: "Almost. Other tools write it with this sign. Here, it is `run`, a space and the command."
+    - match: 'run .*'
+      explain: "`run` is right. Now give it the command of this project: `npm test`."
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -52,7 +66,7 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
+- **1** Defines the task `test`.
 - **2** Calls `npm` to run the tests.
 
 </LineByLine>
@@ -67,6 +81,6 @@ $ dale test
 test   done   2.1s
 ```
 
-`done` means it ended well. If npm failed, you would see `failed`.
+`done` means it succeeded. If npm fails, you see `failed`.
 
 <Exercise {...frontmatter.exercise} />

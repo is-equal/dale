@@ -1,8 +1,8 @@
 ---
 title: "What dale is"
-description: "Every project has commands you repeat: test, build, publish. They are spread over several files, and it is easy to get one wrong."
+description: "Every project has commands you repeat: test, build, publish. They are spread across several files, and it is easy to get one wrong."
 exercise:
-  question: "How would you ask for the task `test` in the terminal?"
+  question: "What do you type in the terminal to run the task `test`?"
   placeholder: "type the command"
   hint: "It is two words: the tool and the task."
   solution: "dale test"
@@ -13,7 +13,7 @@ exercise:
         $ dale test
 
         test   done   2.1s
-      explain: "That is it. The name of the tool, then the name of the task."
+      explain: "That is right: the name of the tool, then the name of the task."
     - match: "dale"
       output: |-
         $ dale
@@ -21,14 +21,24 @@ exercise:
         error: no task was given
           Cause: this file has the task test
       explain: "You did not say which task."
+    - match: '\$ dale test'
+      explain: "Almost. The `$` only marks a line that you type in the terminal. Leave it out."
+    - match: 'dale (run test|--?test)'
+      explain: "The name of the task comes right after `dale`, with no other word and no dashes."
     - match: "dale \\S+"
       output: |-
         error: this task does not exist
           Cause: this file has only the task test
       explain: "Only the task `test` exists."
-    - match: "(run )?(test|npm test)"
-      output: "error command not found"
-      explain: "Here the terminal is the one answering, and it does not know yet that you want dale."
+    - match: 'test'
+      explain: "The terminal has its own command called `test`, and it shows nothing. The name of the tool comes first."
+    - match: 'npm( run)? test'
+      explain: "This runs the tests without dale. It works, but then you have to remember the command. The task remembers it for you."
+    - match: '(make|just|task) test'
+      explain: "The idea is the same, but this is another tool."
+    - match: 'run test'
+      output: "error command not found: run"
+      explain: "This answer comes from the terminal, which does not know yet that you want dale."
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -38,10 +48,20 @@ import LearnProgress from '~/components/LearnProgress.astro'
 
 - **Task:** a job with a name, made of one or more commands.
 - **Terminal:** the window where you type commands.
-- **Pipeline:** a service that runs the same commands on its own, at every change to the project.
+- **Pipeline:** a service that runs the same commands automatically, each time the project changes.
 
 ## What happens
 
-dale reads a single file, called `tasks.dale`, and runs the task you ask for. The same file works on your machine and in the pipeline. The example in the next screens is an ordinary project: a site made in JavaScript that you test, package and publish. Its name is my-app.
+dale reads a single file, called `tasks.dale`, and runs the task you ask for. The same file works on your machine and in the pipeline. The example on the next screens is an ordinary project: a JavaScript site that you test, build and publish. Its name is my-app.
+
+To run a task, write the name of the tool and then the name of the task:
+
+```terminal
+$ dale test
+
+test   done   2.1s
+```
+
+`done` means it succeeded, and the number is the time it took.
 
 <Exercise {...frontmatter.exercise} />

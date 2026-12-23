@@ -1,4 +1,4 @@
-# A yes or no parameter.
+# Creates a parameter that accepts only two answers: yes or no.
 
 task start {
   param watch: yes or no = no

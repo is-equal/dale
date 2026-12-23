@@ -1,6 +1,6 @@
 ---
 title: "Las tareas del proyecto en un archivo que se lee"
-description: "Documentación de dale, un lenguaje pequeño para escribir las tareas de un proyecto en lugar de scripts de Bash y Makefile. Enseña paso a paso, con ejercicios cortos, una página de referencia por palabra, recetas listas y una guía para quien viene de Bash o de Make. La herramienta todavía es un diseño."
+description: "dale es un lenguaje pequeño para las tareas de un proyecto, en lugar de scripts de Bash y Makefile. Aprende paso a paso. La herramienta todavía es un diseño."
 template: splash
 hero: {}
 ---
@@ -93,8 +93,6 @@ $ dale publish --env=productoin
 
 error: "productoin" is not a value of param --env
   Cause: env accepts staging, production
-
-Nothing was run.
 ```
 
 La tarea dice qué valores acepta. dale la rechaza antes del primer paso y muestra cuáles son.
@@ -129,7 +127,7 @@ Machine   1 problem
 
 <Reason title="La limpieza siempre ocurre" href="/es/reference/on-exit/" link="Cómo limpiar al salir">
 
-Lo que está en `on exit` se ejecuta con éxito, con error o con Ctrl-C. Nada queda encendido por olvido.
+Lo que está en `on exit` se ejecuta con éxito, con error o con Ctrl-C. Nada queda en ejecución por olvido.
 
 <Fragment slot="example">
 

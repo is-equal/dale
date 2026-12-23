@@ -1,4 +1,4 @@
-# Moves a file or changes its name.
+# Moves a file to another folder, or gives it a new name.
 
 task rotate {
   day = now "file"

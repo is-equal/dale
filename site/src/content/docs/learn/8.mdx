@@ -21,7 +21,7 @@ exercise:
 
         error: the task check does not exist
           did you mean: dale --check
-      explain: "Almost. A word without dashes is always a task in the file. What belongs to dale itself takes two dashes."
+      explain: "Almost. A word without dashes is always a task in the file. An option of dale itself takes two dashes."
     - match: "dale \\S+ --dry-run"
       output: |-
         $ dale publish --dry-run
@@ -32,6 +32,18 @@ exercise:
 
         Nothing was run.
       explain: "This does not run anything either, but it answers another question: what would this task do?"
+    - match: '\$ dale --check'
+      explain: "Almost. The `$` only marks a line that you type in the terminal. Leave it out."
+    - match: 'dale -(check|c)'
+      explain: "Almost. It has one dash, and an option of dale takes two."
+    - match: '(--)?check'
+      explain: "The name of the tool is missing at the start."
+    - match: 'dale --check .+'
+      explain: "The option goes alone, because it checks the whole file."
+    - match: 'dale --dry-run.*'
+      explain: "This option goes after the name of a task, and it answers another question: what would this task do?"
+    - match: 'dale --help'
+      explain: "This one lists the tasks. It does not check anything."
     - match: "dale (--)?(doctor|test|build|publish|validate|lint|verify)"
       explain: "Not this one. The option is named after what it does: it checks."
 example: tutorial.dale
@@ -74,20 +86,20 @@ task publish {
 }
 ```
 
-- **1** Starts the task `test`.
-- **2** From here on, when the task exits, on success, error or Ctrl-C, do this:
+- **1** Defines the task `test`.
+- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
 - **3** Calls `docker` to stop the programs and clean up.
 - **5** Calls `docker` to start the programs.
 - **6** Calls `npm` to run the tests.
-- **9** Starts the task `build`.
-- **10** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **9** Defines the task `build`.
+- **10** Parameter `env`: `staging` or `production`. Defaults to `staging`.
 - **11** First, runs the task `test`.
 - **12** Calls `docker` to build the image.
-- **15** Starts the task `publish`.
-- **16** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **15** Defines the task `publish`.
+- **16** Parameter `env`: `staging` or `production`. Defaults to `staging`.
 - **17** First, runs the task `build`, with `env=${env}`.
-- **18** Shows the plan and asks a person before the first step.
-- **19** Runs `git` to find the version name and keeps the answer in `version`.
+- **18** Shows the plan and asks a person to confirm before the first step.
+- **19** Runs `git` to find the version name and keeps the output in `version`.
 - **20** Calls `docker` to give the image another name.
 - **21** Calls `docker` to push the image to the image server.
 
@@ -95,7 +107,7 @@ task publish {
 
 ## What happens
 
-The file is ready. `dale --check` looks for writing mistakes in it and sees whether the programs it calls are installed. The same check happens on its own before every task. To see what a task would do without running anything, put `--dry-run` after its name.
+The file is ready. `dale --check` looks for mistakes in how it is written and checks that the programs it calls are installed. The same check runs automatically before every task. To see what a task would do without running anything, put `--dry-run` after its name.
 
 ```terminal
 $ dale --check
@@ -115,8 +127,10 @@ docker is missing, and `Cause` says which tasks need it. dale tells you, but nev
 
 ## You wrote a whole file
 
-From here, follow what you want to do.
+Choose what you want to do next.
 
 - [Recipes by goal](/recipes/)
 - [Every word](/reference/)
-- [Bring in a script you already have](/from-bash-or-make/)
+- [Convert a script you already have](/from-bash-or-make/)
+
+If your editor is VS Code, this project has an extension for it, in the folder `editors/vscode`. It colors `.dale` files, completes the words and opens the definition of a name.

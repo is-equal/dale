@@ -1,4 +1,4 @@
-# Says whether a folder exists.
+# Checks whether a folder exists and answers yes or no.
 
 task setup {
   has_packages = folder "node_modules" exists

@@ -1,8 +1,8 @@
 ---
 title: "Receive values"
-description: "The site has two copies: staging, for testing, and production, the real one. One wrong letter in the name can be expensive."
+description: "The site has two copies: staging, for testing, and production, the real one. One wrong letter in the name can be costly."
 exercise:
-  question: "The line of the parameter `env` is wrong. Fix it."
+  question: "The line that creates the parameter `env` is wrong. Fix it."
   before: "task build {"
   start: "  param env: staging, production"
   after: |2-
@@ -11,7 +11,9 @@ exercise:
   hint: "The word `or` goes between one choice and the next."
   solution: "param env: staging or production"
   answers:
-    - match: "param env: (staging or (homolog or )?production|production or staging)( ?= ?(staging|production))?"
+    - match: 'param env:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
+      explain: "The list is right, but the default value has to be one of its choices."
+    - match: 'param env:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       right: true
       output: "File      ok, 1 task"
       explain: "The choices are separated by `or`, and there can be three or more. The = is for the default value."
@@ -30,7 +32,19 @@ exercise:
       explain: "dale read `staging` as the only choice and did not understand the rest."
     - match: "param env: text.*"
       output: "File      ok, 1 task"
-      explain: "It is valid, but it accepts any text, including a wrong name. Try giving only the two choices."
+      explain: "It is valid, but it accepts any text, including a wrong name. Try to allow only the two choices."
+    - match: 'param env:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+      explain: "It is valid, but the site has two places, `staging` and `production`, and the list needs both."
+    - match: 'param env: .*["''].*'
+      explain: "A choice has no quotes. Quotes are for text."
+    - match: 'param env: .*[|/].*'
+      explain: "Other tools separate the choices with this sign. Here, a word does it: `or`."
+    - match: 'param env: .*,.*'
+      explain: "There is still a comma. With `or`, the list has no comma."
+    - match: 'param (--|\$).*'
+      explain: "In this line, the name is only `env`. The two dashes are for the terminal, and `${ }` is for the place where you use the value."
+    - match: '(--)?env ?[:=].*'
+      explain: "The word that creates a parameter is missing: the line starts with `param`."
     - match: "param env ?=.*"
       output: |-
         tasks.dale:2:13  error: env has no type
@@ -47,8 +61,8 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={3} />
 
-- **Option:** a value the person chooses when running the task.
-- **Docker:** a program that packs the project into an image, ready to run anywhere. Here, the image is called my-app.
+- **Parameter:** a value the person chooses when running the task.
+- **Docker:** a program that packages the project into an image, ready to run anywhere. Here, the image is called my-app.
 
 <LineByLine new="5-8">
 
@@ -63,17 +77,17 @@ task build {
 }
 ```
 
-- **1** Starts the task `test`.
+- **1** Defines the task `test`.
 - **2** Calls `npm` to run the tests.
-- **5** Starts the task `build`.
-- **6** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **5** Defines the task `build`.
+- **6** Parameter `env`: `staging` or `production`. Defaults to `staging`.
 - **7** Calls `docker` to build the image.
 
 </LineByLine>
 
 ## What happens
 
-`param` creates the parameter `env`, which only accepts two words. The `= staging` at the end is the default value, used when you do not choose. In the command, `${env}` is replaced by the value. The dot at the end belongs to Docker: it means this folder. To accept more places, keep going with the list: `staging or homolog or production`.
+`param` creates the parameter `env`, which accepts only two words. The `= staging` at the end is the default value, used when you do not choose one. In the command, `${env}` is replaced by the value. The dot at the end belongs to Docker: it means this folder. To accept more values, make the list longer: `staging or homolog or production`.
 
 ```terminal
 $ dale build

@@ -11,7 +11,9 @@ exercise:
   hint: "Entre una opción y otra va la palabra `or`."
   solution: "param env: staging or production"
   answers:
-    - match: "param env: (staging or (homolog or )?production|production or staging)( ?= ?(staging|production))?"
+    - match: 'param env:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
+      explain: "La lista está bien, pero el valor por defecto tiene que ser una de sus opciones."
+    - match: 'param env:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       right: true
       output: "File      ok, 1 task"
       explain: "Las opciones se separan con `or`, y pueden ser tres o más. El = queda para el valor por defecto."
@@ -30,7 +32,19 @@ exercise:
       explain: "dale leyó `staging` como la única opción y no entendió el resto."
     - match: "param env: text.*"
       output: "File      ok, 1 task"
-      explain: "Es válido, pero acepta cualquier texto, incluso un nombre equivocado. Prueba a dar solo las dos opciones."
+      explain: "Es válido, pero acepta cualquier texto, incluso un nombre equivocado. Intenta dar solo las dos opciones."
+    - match: 'param env:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+      explain: "Es válido, pero el sitio tiene dos lugares, `staging` y `production`, y la lista necesita los dos."
+    - match: 'param env: .*["''].*'
+      explain: "Una opción va sin comillas. Las comillas son para texto."
+    - match: 'param env: .*[|/].*'
+      explain: "Otras herramientas separan las opciones con ese signo. Aquí es una palabra: `or`."
+    - match: 'param env: .*,.*'
+      explain: "Todavía queda una coma. Con `or`, la lista no lleva coma."
+    - match: 'param (--|\$).*'
+      explain: "En esta línea, el nombre es solo `env`. Los dos guiones son de la terminal, y `${ }` es del lugar donde usas el valor."
+    - match: '(--)?env ?[:=].*'
+      explain: "Falta la palabra que crea una entrada: la línea empieza con `param`."
     - match: "param env ?=.*"
       output: |-
         tasks.dale:2:13  error: env has no type

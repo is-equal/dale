@@ -1,6 +1,6 @@
 ---
 title: "text replace"
-description: "Swaps a piece of a text for another."
+description: "Replaces every match of a word or a pattern in a text."
 example: "words/text-replace.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -17,19 +17,19 @@ task bump {
   param version: text
   config = file "compose.yaml" read
   updated = text config replace 'image: my-app:.*' with "image: my-app:${version}"
-  file "compose.yaml" write updated
+  file "compose.yaml" write "${updated}\n"
 }
 ```
 
-- **1** Starts the task `bump`.
-- **2** Parameter `version`: a text. Required.
+- **1** Defines the task `bump`.
+- **2** Parameter `version`: text. Required.
 - **3** Reads the file `"compose.yaml"` and keeps the text in `config`.
 - **4** Replaces the image line in `config` and keeps the new text in `updated`.
 - **5** Writes `updated` to the file `"compose.yaml"`.
 
 </LineByLine>
 
-`text replace` asks for three things: the text, what to look for and what to put in its place. It replaces every match and gives back a new text. If it finds nothing, the task stops, so you do not think it was replaced.
+`text replace` needs three things: the text, what to look for and what to put in its place. It replaces every match and gives back a new text. If it finds nothing, the task stops, so that you do not think it replaced something. `file read` drops the last line break of the file, so `\n` puts it back.
 
 <Columns>
 <Column title="When it works">
@@ -84,7 +84,7 @@ tasks.dale:2:1  error: config already has a value
   Cause: a value does not change after it is created
 ```
 
-A value does not change after it is created. The new text gets another name.
+A value does not change after you create it. Give the new text another name.
 
 ## Replace an exact text
 
@@ -94,11 +94,11 @@ A value does not change after it is created. The new text gets another name.
 task page {
   html = file "index.html" read
   updated = text html replace "http://localhost:8080" with "https://my-app.example"
-  file "dist/index.html" write updated
+  file "dist/index.html" write "${updated}\n"
 }
 ```
 
-- **1** Starts the task `page`.
+- **1** Defines the task `page`.
 - **2** Reads the file `"index.html"` and keeps the text in `html`.
 - **3** Replaces the address in `html` and keeps the new text in `updated`.
 - **4** Writes `updated` to the file `"dist/index.html"`.
@@ -107,7 +107,7 @@ task page {
 
 In double quotes, `text replace` looks for the exact text. In single quotes, it looks for a pattern, as in `text find`. The new text goes in as written, with only the `${ }` replaced.
 
-In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`file write`](/reference/file-write/).
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`${name}`](/reference/value/), [`file write`](/reference/file-write/).
 
 ## Together with other words
 
@@ -119,15 +119,15 @@ task close-notes {
   has_todo = text notes contains "TODO"
   if has_todo {
     updated = text notes replace "TODO" with "DONE"
-    file "notes.txt" write updated
+    file "notes.txt" write "${updated}\n"
   }
 }
 ```
 
-- **1** Starts the task `close-notes`.
+- **1** Defines the task `close-notes`.
 - **2** Reads the file `"notes.txt"` and keeps the text in `notes`.
 - **3** Keeps in `has_todo` whether `notes` has `"TODO"`: yes or no.
-- **4** If the answer is yes, it does this:
+- **4** If the answer is yes:
 - **5** Replaces `"TODO"` with `"DONE"` and keeps the new text in `updated`.
 - **6** Writes `updated` to the file `"notes.txt"`.
 
@@ -135,18 +135,18 @@ task close-notes {
 
 If finding nothing is normal, ask first with `contains`.
 
-In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`if`](/reference/if/), [`text contains`](/reference/contains/), [`file write`](/reference/file-write/).
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`if`](/reference/if/), [`text contains`](/reference/contains/), [`${name}`](/reference/value/), [`file write`](/reference/file-write/).
 
-## Do not mix up
+## Easily confused with
 
-`text find` and `text extract` only search. `text replace` gives back the whole text, already changed. The file only changes with `file write`.
+`text find` and `text extract` only search. `text replace` gives back the whole text, with the changes made. The file only changes with `file write`.
 
 ## When not to use it
 
 To change a file that is big or has many rules. Use the program made for that format.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
-sed -i "s|image: my-app:.*|image: my-app:$version|" compose.yaml
+sed -i.bak "s|image: my-app:.*|image: my-app:$version|" compose.yaml
 ```

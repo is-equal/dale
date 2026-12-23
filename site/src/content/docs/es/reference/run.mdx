@@ -77,7 +77,7 @@ tasks.dale:1:12  error: && is not part of the language
   Cause: run starts one program directly, without a shell
 ```
 
-Cada `run` llama a un programa. La segunda línea solo se ejecuta si la primera salió bien.
+Cada `run` llama a un programa. La segunda línea solo se ejecuta si la primera salió bien, como con `&&` en Bash.
 
 ## Guardar la respuesta
 
@@ -106,7 +106,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`${nombre}`](/es/reference/valu
 
 ```dale
 task test {
-  id = run docker run --detach postgres:17
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {
     run docker rm --force ${id}
   }
@@ -115,7 +115,7 @@ task test {
 ```
 
 - **1** Empieza la tarea `test`.
-- **2** Ejecuta `docker` para encender el contenedor y guarda la respuesta en `id`.
+- **2** Ejecuta `docker` para iniciar el contenedor y guarda la respuesta en `id`.
 - **3** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
 - **4** Llama a `docker`.
 - **6** Llama a `npm` para ejecutar las pruebas.
@@ -148,9 +148,10 @@ version="$(git describe --tags)"
 - [Elegir dónde publicar](/es/recipes/choose-target/)
 - [Construir antes de publicar](/es/recipes/build-first/)
 - [Usar la versión de git](/es/recipes/git-version/)
-- [Probar y no dejar nada encendido](/es/recipes/clean-up/)
-- [Encender todo para programar](/es/recipes/start-servers/)
+- [Probar y no dejar nada en ejecución](/es/recipes/clean-up/)
+- [Iniciar todo para programar](/es/recipes/start-servers/)
 - [Repetir para cada aplicación](/es/recipes/for-each-app/)
+- [Construir solo los servicios que cambiaron](/es/recipes/build-changed/)
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
 - [Detenerse cuando algo no está listo](/es/recipes/check-before/)
 - [Guardar un historial](/es/recipes/keep-history/)

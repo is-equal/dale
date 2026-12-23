@@ -1,6 +1,6 @@
 ---
 title: "return"
-description: "Gives a value back to whoever called the function."
+description: "Ends a function and gives a value back to its caller."
 example: "words/return.dale"
 ---
 
@@ -8,13 +8,13 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
 ```dale
 function commit {
-  id = run git rev-parse HEAD
+  id = run git rev-parse --short HEAD
   return id
 }
 
@@ -24,16 +24,16 @@ task show {
 }
 ```
 
-- **1** Starts `commit`, which only other tasks use.
-- **2** Runs `git` to find the code of the current version and keeps the answer in `id`.
+- **1** Defines the function `commit`, which only other tasks use.
+- **2** Runs `git` to find the ID of the current commit and keeps the output in `id`.
 - **3** Gives `id` back to the caller.
-- **6** Starts the task `show`.
+- **6** Defines the task `show`.
 - **7** Calls `commit` and keeps the result in `id`.
 - **8** Shows `id` on the screen.
 
 </LineByLine>
 
-The function ends at `return`, and the value goes to whoever wrote `id = run commit`.
+The function ends at `return`, and the value goes to the line `id = run commit`.
 
 <Columns>
 <Column title="When it works">
@@ -54,7 +54,7 @@ $ dale show
 tasks.dale:7:3  error: git failed with exit code 1
 ```
 
-The program `git` failed, and the task stopped there. The reason is in what the program itself wrote. The step is in `commit`, which this task calls.
+The program `git` failed, and the task stopped there. The program's output says why. The step is in `commit`, which this task calls.
 
 </Column>
 </Columns>
@@ -90,7 +90,7 @@ tasks.dale:2:3  error: a task cannot return a value
   Cause: only a function returns a value
 ```
 
-Only a function gives a value back. A task has nobody to give it to.
+Only a function gives a value back. A task has no caller to give it to.
 
 ## In everyday use
 
@@ -108,10 +108,10 @@ task show {
 }
 ```
 
-- **1** Starts `app-version`, which only other tasks use.
+- **1** Defines the function `app-version`, which only other tasks use.
 - **2** Reads the file `"version.txt"` and keeps the text in `version`.
 - **3** Gives `version` back to the caller.
-- **6** Starts the task `show`.
+- **6** Defines the task `show`.
 - **7** Calls `app-version` and keeps the result in `version`.
 - **8** Shows `version` on the screen.
 
@@ -139,32 +139,32 @@ task open {
 }
 ```
 
-- **1** Starts `port`, which only other tasks use.
+- **1** Defines the function `port`, which only other tasks use.
 - **2** Parameter `env`: `staging` or `production`. Required.
 - **3** If `env` is `production`:
 - **4** Gives `"443"` back to the caller.
 - **6** Gives `"8080"` back to the caller.
-- **9** Starts the task `open`.
+- **9** Defines the task `open`.
 - **10** Parameter `env`: `staging` or `production`. Required.
 - **11** Calls `port`, with `env=${env}`, and keeps the result in `chosen`.
-- **12** Shows the sentence on the screen.
+- **12** Shows this text on the screen.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
-`print` shows it on the screen. `return` hands the value to another part of the file.
+`print` shows a value on the screen. `return` passes the value to another part of the file.
 
 ## When not to use it
 
 To show something to a person. Use `print`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 commit() {
-  git rev-parse HEAD   # the output is the "return"
+  git rev-parse --short HEAD   # the output is the "return"
 }
 ```

@@ -11,7 +11,7 @@ interface Props {
 const { run, runBroken, states } = Astro.props
 const tasks = ['test', 'build', 'publish']
 const block = [
-  'm-0 grid min-w-0 gap-1 rounded-base border-2 border-line bg-surface px-3 pt-3.5 pb-3 leading-tight text-ink shadow-hard md:px-4',
+  'm-0 grid min-w-0 gap-1 rounded-base border-2 border-line bg-surface px-2 pt-3.5 pb-3 leading-tight sm:px-3 text-ink shadow-hard md:px-4',
   'data-[state=running]:stripes data-[state=running]:text-on-color',
   'data-[state=done]:bg-mint data-[state=done]:text-on-color',
   'data-[state=failed]:bg-coral data-[state=failed]:text-on-color',
@@ -23,23 +23,23 @@ const block = [
   <div class="relative">
     <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-line"></div>
     <ol
-      class="wrap relative grid list-none grid-cols-3 gap-[clamp(--spacing(3),5vw,--spacing(16))] py-0"
+      class="page-width relative grid list-none grid-cols-3 gap-[clamp(--spacing(3),5vw,--spacing(16))] py-0"
       aria-live="polite"
     >
       {
         tasks.map((task) => (
-          <li class:list={block} data-state="done">
-            <b class="font-mono text-base font-semibold sm:text-xl">{task}</b>
-            <span>{states.done}</span>
+          <li class:list={block} data-state="done" aria-atomic="true">
+            <b class="font-mono text-sm font-semibold sm:text-xl">{task}</b>
+            <span class="text-sm sm:text-base">{states.done}</span>
           </li>
         ))
       }
     </ol>
   </div>
-  <div class="wrap mt-6 flex flex-wrap items-center gap-3">
+  <div class="page-width mt-6 flex flex-wrap items-center gap-3">
     <div class="me-2 [&_code]:bg-transparent [&_code]:p-0 [&_code]:font-mono [&_p]:m-0"><slot /></div>
-    <Button data-play="works">{run}</Button>
-    <Button data-play="fails">{runBroken}</Button>
+    <Button data-play="works" data-needs-script>{run}</Button>
+    <Button data-play="fails" data-needs-script>{runBroken}</Button>
   </div>
 </task-line>
 

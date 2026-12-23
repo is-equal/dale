@@ -1,6 +1,6 @@
 ---
 title: "now"
-description: "The current date and time."
+description: "Gives the current date and time, as a full date, in seconds or for a file name."
 example: "words/now.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task start {
 }
 ```
 
-- **1** Starts the task `start`.
+- **1** Defines the task `start`.
 - **2** `time` gets the current date and time.
-- **3** Shows the sentence on the screen.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
-`"utc"` gives the full date. `"seconds"` gives only seconds, and `"file"` works for a file name.
+`"utc"` gives the full date. `"seconds"` gives only seconds, and `"file"` gives a form that works in a file name.
 
 <Columns>
 <Column title="When it works">
@@ -92,7 +92,7 @@ task backup {
 }
 ```
 
-- **1** Starts the task `backup`.
+- **1** Defines the task `backup`.
 - **2** `stamp` gets the current date and time.
 - **3** Calls `pg_dump`.
 
@@ -112,16 +112,16 @@ task deploy {
 }
 ```
 
-- **1** Starts the task `deploy`.
+- **1** Defines the task `deploy`.
 - **2** `start` gets the current date and time.
 - **3** Calls `docker` to push the image to the image server.
-- **4** Adds to the end of `"history.log"`.
+- **4** Adds text to the end of `"history.log"`.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`file append`](/reference/file-append/).
 
-## Do not mix up
+## Easily confused with
 
 `run date` depends on the system. `now` is the same on Mac and Linux.
 
@@ -129,7 +129,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 To measure how long the task took. dale already shows the time.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"

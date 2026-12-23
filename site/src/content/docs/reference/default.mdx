@@ -1,6 +1,6 @@
 ---
 title: "param … = value"
-description: "Gives the default value, used when the person says nothing."
+description: "Sets the default value of a parameter, used when the person does not give one."
 example: "words/param-default.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,9 +19,9 @@ task pack {
 }
 ```
 
-- **1** Starts the task `pack`.
-- **2** Parameter `copies`: a whole number. With no answer, it is `2`.
-- **3** Shows the sentence on the screen.
+- **1** Defines the task `pack`.
+- **2** Parameter `copies`: a whole number. Defaults to `2`.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
@@ -79,7 +79,7 @@ tasks.dale:1:14  error: copies has no type
   Cause: a type comes before =, like copies: number = 2
 ```
 
-First the type, after a colon, and then the default value. Without the type, dale could not check what the person types.
+The type comes first, after a colon, and then the default value. Without a type, dale cannot check what the person types.
 
 ## In everyday use
 
@@ -92,8 +92,8 @@ task serve {
 }
 ```
 
-- **1** Starts the task `serve`.
-- **2** Parameter `port`: a whole number. With no answer, it is `8080`.
+- **1** Defines the task `serve`.
+- **2** Parameter `port`: a whole number. Defaults to `8080`.
 - **3** Calls `npx`.
 
 </LineByLine>
@@ -111,23 +111,23 @@ task open {
 }
 ```
 
-- **1** Starts the task `open`.
-- **2** Reads the environment variable `BROWSER`: a text. With no answer, it is `"firefox"`.
+- **1** Defines the task `open`.
+- **2** Reads the environment variable `BROWSER`: text. Defaults to `"firefox"`.
 - **3** Calls `open`.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`text`](/reference/text/), [`env NAME: type`](/reference/env-input/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
-In a step, like `image = "my-app"`, the sign gives a name to a value. In a parameter, it only says what applies when the person does not choose.
+In a step, like `image = "my-app"`, the `=` gives a name to a value. In a parameter, it only sets the value to use when the person does not choose one.
 
 ## When not to use it
 
-When a mistake is expensive, like where to publish. Let the person choose.
+For a choice where a mistake is costly. In the place to publish, the default can be the harmless one, like `staging`, but never `production`: the person has to write it.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 copies="${1:-2}"
@@ -137,4 +137,5 @@ copies="${1:-2}"
 
 - [Choose where to publish](/recipes/choose-target/)
 - [Build before publishing](/recipes/build-first/)
+- [Build only the services that changed](/recipes/build-changed/)
 - [Build up the options bit by bit](/recipes/build-options/)

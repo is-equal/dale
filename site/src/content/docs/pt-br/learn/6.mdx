@@ -39,6 +39,14 @@ exercise:
             ^^^^^^^
           Cause: a block opens with { at the end of the line
       explain: "Faltou a chave que abre o bloco."
+    - match: 'on exit\{'
+      explain: "As palavras estão certas. Só faltou o espaço antes de `{`."
+    - match: 'on exit ?(:|do|then)'
+      explain: "As palavras estão certas. O bloco abre com `{`, como a tarefa."
+    - match: '(on_exit|on-exit|onexit|exit) ?\{'
+      explain: "Quase. São duas palavras, com um espaço entre elas."
+    - match: 'trap .*'
+      explain: "`trap` é a forma do Bash. Na dale, a limpeza vai num bloco da própria tarefa."
     - match: "(always|finally) \\{"
       output: |-
         tasks.dale:2:3  error: this block does not exist
@@ -52,7 +60,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={6} />
 
-- **Docker Compose:** a parte do Docker que liga vários programas de uma vez. up liga, e down desliga.
+- **Docker Compose:** a parte do Docker que liga vários programas de uma vez. `up` liga, e `down` desliga.
 
 <LineByLine new="2-5">
 

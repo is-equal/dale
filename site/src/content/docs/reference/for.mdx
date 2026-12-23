@@ -1,6 +1,6 @@
 ---
 title: "for … in"
-description: "Repeats the steps for each item of a list."
+description: "Repeats the same steps in a loop, for each item in a list."
 example: "words/for.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -20,13 +20,13 @@ task test-all {
 }
 ```
 
-- **1** Starts the task `test-all`.
+- **1** Defines the task `test-all`.
 - **2** For each `app` in `["site", "admin"]`:
 - **3** In the folder `"web/${app}"`, calls `npm` to run the tests.
 
 </LineByLine>
 
-The steps run twice: once with `app` as `site`, and once as `admin`.
+This is a loop. The steps run twice: once with `app` as `site`, and once as `admin`.
 
 <Columns>
 <Column title="When it works">
@@ -46,7 +46,7 @@ $ dale test-all
 tasks.dale:3:5  error: npm failed with exit code 1
 ```
 
-The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `npm` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -84,7 +84,7 @@ tasks.dale:2:5  error: a name in for has no ${ }
   Cause: for takes the plain name
 ```
 
-In a `for`, the names go alone, without `${ }`.
+In a `for`, write the names alone, without `${ }`.
 
 ## In everyday use
 
@@ -98,7 +98,7 @@ task install {
 }
 ```
 
-- **1** Starts the task `install`.
+- **1** Defines the task `install`.
 - **2** For each `app` in `["site", "admin"]`:
 - **3** In the folder `"web/${app}"`, calls `npm` to install the project's packages.
 
@@ -119,7 +119,7 @@ task stop {
 }
 ```
 
-- **1** Starts the task `stop`.
+- **1** Defines the task `stop`.
 - **2** Parameter `services`: a list. Required.
 - **3** For each `service` in `services`:
 - **4** Calls `docker` to control several programs at once.
@@ -128,15 +128,15 @@ task stop {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`list of`](/reference/list-of/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
-`${list...}` hands every item to a single command.
+`${list...}` passes every item to a single command.
 
 ## When not to use it
 
-When the items can run together and are slow. A task with a `param`, asked for several times in a `needs parallel`, ends sooner.
+When the items can run together and are slow. A task with a `param`, listed several times in a `needs parallel`, finishes sooner.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 for app in site admin; do
@@ -147,3 +147,4 @@ done
 ## Recipes that use it
 
 - [Repeat for each app](/recipes/for-each-app/)
+- [Build only the services that changed](/recipes/build-changed/)

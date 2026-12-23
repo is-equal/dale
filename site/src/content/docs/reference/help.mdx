@@ -1,6 +1,6 @@
 ---
 title: "help"
-description: "Explains the task in one sentence."
+description: "Describes a task in one sentence, for the list of tasks."
 example: "words/help.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
-- **2** The sentence shown in the list of tasks.
+- **1** Defines the task `test`.
+- **2** The description shown in the list of tasks.
 - **3** Calls `npm` to run the tests.
 
 </LineByLine>
 
-The sentence appears next to the name when someone asks for the list of tasks with `dale --help`.
+To list the tasks, run `dale --help`. The description appears next to the name.
 
 <Columns>
 <Column title="When it works">
@@ -46,7 +46,7 @@ $ dale test
 tasks.dale:3:3  error: npm failed with exit code 1
 ```
 
-The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `npm` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -97,8 +97,8 @@ task clean {
 }
 ```
 
-- **1** Starts the task `clean`.
-- **2** The sentence shown in the list of tasks.
+- **1** Defines the task `clean`.
+- **2** The description shown in the list of tasks.
 - **3** Deletes the folder `"dist"` with everything in it.
 
 </LineByLine>
@@ -117,8 +117,8 @@ task publish {
 }
 ```
 
-- **1** Starts the task `publish`.
-- **2** The sentence shown in the list of tasks.
+- **1** Defines the task `publish`.
+- **2** The description shown in the list of tasks.
 - **3** Parameter `env`: `staging` or `production`. Required.
 - **4** Calls `docker` to push the image to the image server.
 
@@ -126,15 +126,15 @@ task publish {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
-A comment with `#` is only for whoever reads the file. `help` shows up in the terminal.
+A comment with `#` is only for people who read the file. `help` appears in the terminal.
 
 ## When not to use it
 
 In a function, which is not in the list. A comment is enough there.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 # Checks the code
@@ -150,4 +150,5 @@ In a function, which is not in the list. A comment is enough there.
 - [Delete files safely](/recipes/delete-files/)
 - [Stop when something is not ready](/recipes/check-before/)
 - [Split a large file](/recipes/split-file/)
+- [Build only the services that changed](/recipes/build-changed/)
 - [Build up the options bit by bit](/recipes/build-options/)

@@ -1,6 +1,6 @@
 ---
 title: "list of"
-description: "Accepts several values of the same type."
+description: "Creates a parameter that accepts several values of the same type."
 example: "words/list-of.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -21,14 +21,14 @@ task greet {
 }
 ```
 
-- **1** Starts the task `greet`.
-- **2** Parameter `names`: a list. With no answer, it is `[]`.
+- **1** Defines the task `greet`.
+- **2** Parameter `names`: a list. Defaults to `[]`.
 - **3** For each `name` in `names`:
-- **4** Shows the sentence on the screen.
+- **4** Shows this text on the screen.
 
 </LineByLine>
 
-The person repeats the name of the parameter, once for each value. The empty list is written `[]`.
+The person repeats the name of the parameter, once for each value. Write an empty list as `[]`.
 
 <Columns>
 <Column title="When it works">
@@ -83,7 +83,7 @@ tasks.dale:1:14  error: list needs the type of its items
   Cause: a list is written as list of TYPE
 ```
 
-It does not say what is in the list.
+The line does not say what is in the list.
 
 ## In everyday use
 
@@ -96,7 +96,7 @@ task lint {
 }
 ```
 
-- **1** Starts the task `lint`.
+- **1** Defines the task `lint`.
 - **2** Parameter `files`: a list. Required.
 - **3** Calls `npx` to look for common mistakes in the code.
 
@@ -117,8 +117,8 @@ task restart {
 }
 ```
 
-- **1** Starts the task `restart`.
-- **2** Parameter `services`: a list. With no answer, it is `["api"]`.
+- **1** Defines the task `restart`.
+- **2** Parameter `services`: a list. Defaults to `["api"]`.
 - **3** For each `service` in `services`:
 - **4** Calls `docker` to control several programs at once.
 
@@ -126,7 +126,7 @@ task restart {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`for … in`](/reference/for/).
 
-## Do not mix up
+## Easily confused with
 
 `text` holds one value. `list of` holds several.
 
@@ -134,7 +134,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`par
 
 To pass options on to a program. Use `args`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 for name in "$@"; do

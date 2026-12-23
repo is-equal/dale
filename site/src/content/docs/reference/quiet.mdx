@@ -1,6 +1,6 @@
 ---
 title: "quiet"
-description: "Hides the program's output, unless it fails."
+description: "Hides the output of a program, unless the program fails."
 example: "words/quiet.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -18,12 +18,12 @@ task images {
 }
 ```
 
-- **1** Starts the task `images`.
+- **1** Defines the task `images`.
 - **2** Calls `docker` to download the image. Shows the output only if it fails.
 
 </LineByLine>
 
-If everything goes well, the screen stays clean. If it fails, you see everything the program wrote.
+If the program succeeds, the screen stays clean. If it fails, you see everything that the program wrote.
 
 <Columns>
 <Column title="When it works">
@@ -43,7 +43,7 @@ $ dale images
 tasks.dale:2:3  error: docker failed with exit code 1
 ```
 
-The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `docker` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -87,12 +87,12 @@ task install {
 }
 ```
 
-- **1** Starts the task `install`.
+- **1** Defines the task `install`.
 - **2** In the folder `"web"`, calls `npm` to install the project's packages. Shows the output only if it fails.
 
 </LineByLine>
 
-The order is always the same: `name =`, folder, mode and `run`. For example, `version = in "web" run npm pkg get version`, or `in "web" quiet run npm ci`. The only mode is `quiet`. With `name =`, it does not fit, because the answer already goes to the value.
+The order is always the same: `name =`, folder, mode and `run`. For example, `id = in "web" run git rev-parse HEAD`, or `in "web" quiet run npm ci`. The only mode is `quiet`. You cannot use it with `name =`, because the output already goes to the value.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`in … run`](/reference/in-run/).
 
@@ -110,24 +110,24 @@ task build {
 }
 ```
 
-- **1** Starts the task `build`.
+- **1** Defines the task `build`.
 - **2** Calls `docker` to build the image. Shows the output only if it fails.
-- **3** If this command fails, it does this:
+- **3** If this command fails:
 - **4** Stops the task with an error and shows this message.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/).
 
-## Do not mix up
+## Easily confused with
 
-With `name =`, the answer does not show on the screen either, but it is kept in a value.
+With `name =`, the output does not appear on the screen either, but a value keeps it.
 
 ## When not to use it
 
-In a slow command. The person would think it froze.
+For a slow command. The person would think that it froze.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 out="$(docker pull postgres:17 2>&1)" || {

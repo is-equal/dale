@@ -20,10 +20,10 @@ task clean-backup {
 }
 ```
 
-- **1** Starts the task `clean-backup`.
-- **2** The sentence shown in the list of tasks.
-- **3** Parameter `month`: a text. Required.
-- **4** Shows the plan and asks a person before the first step.
+- **1** Defines the task `clean-backup`.
+- **2** The description shown in the list of tasks.
+- **3** Parameter `month`: text. Required.
+- **4** Shows the plan and asks a person to confirm before the first step.
 - **5** Deletes the file `"backups/${month}.dump"`, if it exists.
 - **6** Deletes the folder `"backups/tmp"` with everything in it.
 
@@ -31,7 +31,7 @@ task clean-backup {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/), [`confirm`](/reference/confirm/), [`file delete`](/reference/file-delete/), [`folder delete`](/reference/folder-delete/).
 
-The path uses a parameter, so `confirm` is required. Without it, dale refuses the task. dale does not check whether the month makes sense, so read the name in the question before you answer.
+The path uses a parameter, so `confirm` is required. Without it, dale refuses the task. A month such as `../keys` would leave `backups/`, so dale refuses it and deletes nothing. But dale does not check whether the month makes sense, so read the name in the question before you answer.
 
 <Columns>
 <Column title="When it works">
@@ -48,7 +48,7 @@ Continue? [y/N] y
 clean-backup month=2026-08   done
 ```
 
-The person answered y. `done` means it ended well.
+The person answered `y`. `done` means it succeeded.
 
 </Column>
 <Column title="When it fails">

@@ -23,8 +23,8 @@ task test {
 
 - **1** Empieza la tarea `test`.
 - **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
-- **3** Llama a `docker` para apagar los programas y limpiar.
-- **5** Llama a `docker` para encender los programas.
+- **3** Llama a `docker` para detener los programas y limpiar.
+- **5** Llama a `docker` para iniciar los programas.
 - **6** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
@@ -37,8 +37,7 @@ Aunque `npm test` falle, `docker compose down` se ejecuta al final.
 ```terminal
 $ dale test
 
-On exit   done   docker compose down
-test      done   14s
+test   done   14s
 ```
 
 </Column>
@@ -92,7 +91,7 @@ tasks.dale:3:1  error: no step comes after on exit
   Cause: on exit protects only the steps below it
 ```
 
-`on exit` vale desde su línea en adelante. Al final, una falla anterior dejaría todo encendido.
+`on exit` vale desde su línea en adelante. Al final, una falla anterior dejaría todo en ejecución.
 
 ## Saber cómo terminó
 
@@ -137,7 +136,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ```dale
 task integration {
-  id = run docker run --detach postgres:17
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {
     run docker rm --force ${id}
   }
@@ -149,7 +148,7 @@ task integration {
 ```
 
 - **1** Empieza la tarea `integration`.
-- **2** Ejecuta `docker` para encender el contenedor y guarda la respuesta en `id`.
+- **2** Ejecuta `docker` para iniciar el contenedor y guarda la respuesta en `id`.
 - **3** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
 - **4** Llama a `docker`.
 - **6** Repite `docker` hasta que salga bien:
@@ -178,4 +177,4 @@ npm test
 
 ## Recetas que la usan
 
-- [Probar y no dejar nada encendido](/es/recipes/clean-up/)
+- [Probar y no dejar nada en ejecución](/es/recipes/clean-up/)

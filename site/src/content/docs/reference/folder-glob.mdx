@@ -1,6 +1,6 @@
 ---
 title: "folder glob"
-description: "Finds files and folders by name, with a pattern."
+description: "Finds files and folders by name, with a pattern such as `*.ts`."
 example: "words/folder-glob.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task format {
 }
 ```
 
-- **1** Starts the task `format`.
+- **1** Defines the task `format`.
 - **2** Keeps the names in the folder `"src"` that match `"*.ts"` in `files`.
 - **3** Calls `npx` with every file in the list.
 
 </LineByLine>
 
-In the pattern, `*` stands for any part of the name. `*.ts` means: everything that ends in .ts. It gives back a list of paths, such as `src/app.ts`.
+In the pattern, `*` is a wildcard: it stands for any part of the name. `*.ts` means everything that ends in .ts. `folder glob` gives back a list of paths, such as `src/app.ts`.
 
 <Columns>
 <Column title="When it works">
@@ -78,7 +78,7 @@ tasks.dale:1:26  error: * does not work in run
   Cause: run starts one program directly, without a shell
 ```
 
-What turns `*.ts` into file names is `folder glob`. `run` only calls the program.
+`folder glob` is what turns `*.ts` into file names. `run` only calls the program.
 
 ## In everyday use
 
@@ -93,14 +93,14 @@ task images {
 }
 ```
 
-- **1** Starts the task `images`.
+- **1** Defines the task `images`.
 - **2** Keeps the names in the folder `"site"` that match `"**/*.png"` in `images`.
 - **3** For each `image` in `images`:
 - **4** Calls `shrink.sh`.
 
 </LineByLine>
 
-Two asterisks, `**`, also enter the folders inside. Names that start with a dot, like `.env`, stay out. To get them, start the pattern with a dot, like `.env*`. The `.gitignore` does not count: `dist` and other files that git ignores also appear.
+Two asterisks, `**`, also search the folders inside. Names that start with a dot, like `.env`, are left out. To include them, start the pattern with a dot, like `.env*`. `.gitignore` has no effect: `dist` and other files that git ignores also appear.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`for … in`](/reference/for/), [`=`](/reference/equals/).
 
@@ -118,8 +118,8 @@ task clean-logs {
 }
 ```
 
-- **1** Starts the task `clean-logs`.
-- **2** Shows the plan and asks before starting.
+- **1** Defines the task `clean-logs`.
+- **2** Shows the plan and asks a person to confirm before the first step.
 - **3** Keeps the names in the folder `"logs"` that match `"*.log"` in `logs`.
 - **4** For each `log` in `logs`:
 - **5** Deletes the file `log`.
@@ -130,15 +130,15 @@ The paths are known only at run time. That is why deleting this way requires `co
 
 In this example: [`task`](/reference/task/), [`confirm`](/reference/confirm/), [`for … in`](/reference/for/), [`=`](/reference/equals/), [`file delete`](/reference/file-delete/).
 
-## Do not mix up
+## Easily confused with
 
 `text find` looks for lines inside a text. `folder glob` looks for file names.
 
 ## When not to use it
 
-If finding nothing must be an error. The list comes back empty: check it with `if files is []`.
+When finding nothing must be an error. `folder glob` gives back an empty list, so check it with `if files is []`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 npx prettier --write src/*.ts

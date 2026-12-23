@@ -1,6 +1,6 @@
 ---
-title: "Confirm before the dangerous part"
-description: "Publishing to production changes the site people use. That should not happen by distraction."
+title: "Confirm before a dangerous step"
+description: "Publishing to production changes the site people use. That should not happen by accident."
 exercise:
   question: "Before publishing, a person has to confirm. Fix the line."
   before: "task publish {"
@@ -11,7 +11,7 @@ exercise:
   hint: "Text that a person will read goes in double quotes."
   solution: "confirm \"Updates the live site\""
   answers:
-    - match: "confirm \"[^\"]+\""
+    - match: 'confirm "[^"]*[^" ][^"]*"'
       right: true
       output: |-
         $ dale publish
@@ -21,18 +21,26 @@ exercise:
 
         Updates the live site
         Continue? [y/N]
-      explain: "The sentence is shown to whoever decides. Say what changes in the world."
-    - match: "confirm \"\""
+      explain: "The person who decides sees this message. Say what will really change."
+    - match: 'confirm " *"'
       output: |-
         tasks.dale:2:11  error: confirm has no text
 
             confirm ""
                     ^^
           Cause: the person needs to know what will happen
-      explain: "Without the sentence, the person would be answering in the dark."
+      explain: "Without the message, the person would not know what they are agreeing to."
+    - match: 'confirm ''.*'''
+      explain: "Single quotes are for a pattern, used to search a text. A message goes in double quotes."
+    - match: 'confirm ?[:(].*'
+      explain: "There is no colon and no parenthesis: only the word, a space and the text."
+    - match: 'confirm "[^"]*'
+      explain: "The quote that closes the text is missing."
+    - match: '(read|ask|prompt) .*'
+      explain: "The idea is right, but the word here is `confirm`. It also shows the plan before the question."
     - match: "confirm( [^\\\"].*)?"
       output: "tasks.dale:2:11  error: the text of confirm has no quotes"
-      explain: "The sentence goes in quotes."
+      explain: "The message goes in quotes."
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -56,11 +64,11 @@ task publish {
 }
 ```
 
-- **1** Starts the task `publish`.
-- **2** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **1** Defines the task `publish`.
+- **2** Parameter `env`: `staging` or `production`. Defaults to `staging`.
 - **3** First, runs the task `build`, with `env=${env}`.
-- **4** Shows the plan and asks a person before the first step.
-- **5** Runs `git` to find the version name and keeps the answer in `version`.
+- **4** Shows the plan and asks a person to confirm before the first step.
+- **5** Runs `git` to find the version name and keeps the output in `version`.
 - **6** Calls `docker` to give the image another name.
 - **7** Calls `docker` to push the image to the image server.
 
@@ -68,7 +76,7 @@ task publish {
 
 ## What happens
 
-`confirm` shows what is going to run and asks, before any step. Without a terminal, as with an AI, dale refuses. The pipeline has to name the task: `--confirm publish`. The question covers the whole task, so it also shows up for `staging`.
+`confirm` shows what is going to run and asks a person, before any step. Without a terminal, as when an AI runs the task, dale refuses. The pipeline has to name the task: `--confirm=publish`. The question covers the whole task, so it also appears for `staging`.
 
 ```terminal
 $ dale publish --env=production
@@ -82,6 +90,6 @@ Updates the live site
 Continue? [y/N]
 ```
 
-Only `y` goes on. `N`, or nothing, stops.
+Only `y` continues. `N`, or an empty answer, stops the task.
 
 <Exercise {...frontmatter.exercise} />

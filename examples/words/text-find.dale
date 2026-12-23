@@ -1,4 +1,4 @@
-# Searches a text and keeps the lines it finds.
+# Searches a text and keeps the lines that match a word or a pattern.
 
 task fixes {
   log = run git log --oneline
@@ -17,7 +17,7 @@ task check-log {
 }
 
 task lint-changed {
-  all = run git diff --name-only
+  all = run git diff --name-only --diff-filter=d
   files = text all find '\.ts$'
   if files is not [] {
     run npx eslint ${files...}

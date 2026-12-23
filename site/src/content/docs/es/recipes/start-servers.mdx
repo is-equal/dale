@@ -1,6 +1,6 @@
 ---
-title: "Encender todo para programar"
-description: "Quiero la API y el sitio encendidos, y apagar los dos a la vez."
+title: "Iniciar todo para programar"
+description: "Quiero la API y el sitio en ejecución, y detener los dos a la vez."
 ---
 
 import Column from '~/components/Column.astro'
@@ -23,9 +23,9 @@ task dev {
 - **1** Empieza la tarea `dev`.
 - **2** La frase que aparece en la lista de tareas.
 - **3** Los próximos programas reciben `API_URL` con el valor `"http://localhost:8080"`.
-- **4** Enciende todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
-- **5** Llama a `go` para encender la API.
-- **6** En la carpeta `"web"`, llama a `npm` para encender el sitio.
+- **4** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
+- **5** Llama a `go` para iniciar la API.
+- **6** En la carpeta `"web"`, llama a `npm` para iniciar el sitio.
 
 </LineByLine>
 
@@ -43,7 +43,7 @@ go  | ready
 npm | ready
 ```
 
-Todos encendidos. Cada línea dice de qué programa vino. Ctrl-C detiene todo.
+Todos están en ejecución. Cada línea dice de qué programa vino. Ctrl-C detiene todo.
 
 </Column>
 <Column title="Cuando sale mal">

@@ -1,4 +1,4 @@
-# Starts several programs together and keeps them running until you stop.
+# Starts several programs together and keeps them running until you stop them.
 
 task dev {
   spawn {

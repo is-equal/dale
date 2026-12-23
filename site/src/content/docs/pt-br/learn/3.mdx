@@ -8,13 +8,15 @@ exercise:
   after: |2-
       run docker build --tag my-app:${env} .
     }
-  hint: "Entre uma escolha e outra vai a palavra or."
+  hint: "Entre uma escolha e outra vai a palavra `or`."
   solution: "param env: staging or production"
   answers:
-    - match: "param env: (staging or (homolog or )?production|production or staging)( ?= ?(staging|production))?"
+    - match: 'param env:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
+      explain: "A lista está certa, mas o valor padrão precisa ser uma das escolhas dela."
+    - match: 'param env:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       right: true
       output: "File      ok, 1 task"
-      explain: "As escolhas são separadas por or, e podem ser três ou mais. O = fica para o valor padrão."
+      explain: "As escolhas são separadas por `or`, e podem ser três ou mais. O = fica para o valor padrão."
     - match: "param env: .*, default .*"
       output: |-
         tasks.dale:2:37  error: default is not part of the language
@@ -31,6 +33,18 @@ exercise:
     - match: "param env: text.*"
       output: "File      ok, 1 task"
       explain: "É válido, mas aceita qualquer texto, inclusive um nome errado. Tente dar só as duas escolhas."
+    - match: 'param env:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+      explain: "É válido, mas o site tem dois lugares, `staging` e `production`, e a lista precisa dos dois."
+    - match: 'param env: .*["''].*'
+      explain: "Uma escolha vai sem aspas. Aspas são para texto."
+    - match: 'param env: .*[|/].*'
+      explain: "Outras ferramentas separam as escolhas com esse sinal. Aqui é uma palavra: `or`."
+    - match: 'param env: .*,.*'
+      explain: "Ainda sobrou uma vírgula. Com `or`, a lista não leva vírgula."
+    - match: 'param (--|\$).*'
+      explain: "Nesta linha, o nome é só `env`. Os dois traços são do terminal, e `${ }` é do lugar em que você usa o valor."
+    - match: '(--)?env ?[:=].*'
+      explain: "Falta a palavra que cria uma entrada: a linha começa com `param`."
     - match: "param env ?=.*"
       output: |-
         tasks.dale:2:13  error: env has no type

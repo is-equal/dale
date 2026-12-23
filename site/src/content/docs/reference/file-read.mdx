@@ -1,6 +1,6 @@
 ---
 title: "file read"
-description: "Reads a whole file as text."
+description: "Reads a whole file as text, to use its content in the task."
 example: "words/file-read.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,9 +19,9 @@ task version {
 }
 ```
 
-- **1** Starts the task `version`.
+- **1** Defines the task `version`.
 - **2** Reads the file `"version.txt"` and keeps the text in `version`.
-- **3** Shows the sentence on the screen.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
@@ -78,7 +78,7 @@ tasks.dale:1:1  error: the text goes nowhere
   Cause: read gives a value, and no name keeps it
 ```
 
-Give a name to what was read.
+Give the text a name.
 
 ## In everyday use
 
@@ -91,9 +91,9 @@ task node {
 }
 ```
 
-- **1** Starts the task `node`.
+- **1** Defines the task `node`.
 - **2** Reads the file `".nvmrc"` and keeps the text in `version`.
-- **3** Shows the sentence on the screen.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
@@ -113,7 +113,7 @@ task check {
 }
 ```
 
-- **1** Starts the task `check`.
+- **1** Defines the task `check`.
 - **2** Reads the file `"CHANGELOG.md"` and keeps the text in `notes`.
 - **3** Keeps in `has_v2` whether `notes` has `"v2"`: yes or no.
 - **4** If the answer is no:
@@ -123,15 +123,15 @@ task check {
 
 In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`not`](/reference/not/), [`text contains`](/reference/contains/), [`=`](/reference/equals/), [`fail`](/reference/fail/).
 
-## Do not mix up
+## Easily confused with
 
-`version = run ...` keeps what a program wrote. `file read` reads a file.
+`version = run ...` keeps the output of a program. `file read` reads a file.
 
 ## When not to use it
 
-For a file with a password. The text could show up on the screen.
+For a file that has a password in it. The text could appear on the screen.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 version="$(cat version.txt)"

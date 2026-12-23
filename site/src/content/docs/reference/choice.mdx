@@ -1,6 +1,6 @@
 ---
 title: "a or b"
-description: "Accepts only one of the written values."
+description: "Limits a parameter to the values you list, such as staging or production."
 example: "words/param-choice.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task publish {
 }
 ```
 
-- **1** Starts the task `publish`.
+- **1** Defines the task `publish`.
 - **2** Parameter `env`: `staging` or `production`. Required.
 - **3** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
-`dale publish --env=staging` passes. Any other word is refused before the first step.
+dale accepts `dale publish --env=staging`. It refuses a value outside the list before the first step.
 
 <Columns>
 <Column title="When it works">
@@ -45,7 +45,7 @@ $ dale publish --env=staging
 tasks.dale:3:3  error: docker failed with exit code 1
 ```
 
-The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `docker` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -87,8 +87,8 @@ task publish {
 }
 ```
 
-- **1** Starts the task `publish`.
-- **2** Parameter `env`: `staging` or `homolog` or `production`. With no answer, it is `staging`.
+- **1** Defines the task `publish`.
+- **2** Parameter `env`: `staging` or `homolog` or `production`. Defaults to `staging`.
 - **3** Calls `docker` to push the image to the image server.
 
 </LineByLine>
@@ -109,17 +109,17 @@ task open {
 }
 ```
 
-- **1** Starts the task `open`.
+- **1** Defines the task `open`.
 - **2** Parameter `env`: `staging` or `production`. Required.
 - **3** If `env` is `production`:
-- **4** Shows the sentence on the screen.
+- **4** Shows this text on the screen.
 - **6** Calls `open`.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`if`](/reference/if/), [`is, is not`](/reference/is/).
 
-## Do not mix up
+## Easily confused with
 
 `text` accepts anything. In an `if`, `or` joins two questions.
 
@@ -127,7 +127,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run
 
 When the values change all the time, like a version number. Use `text`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 case "$1" in

@@ -1,0 +1,64 @@
+---
+title: "Build only the services that changed"
+description: "I have several services in one repository and do not want to build them all each time."
+example: "recipes/build-changed.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task build-changed {
+  help "Builds the images of the services that changed"
+  param since: text = "HEAD~1"
+  for service in ["api", "web"] {
+    run git diff --name-only ${since} -- services/${service} {
+      if output is not "" {
+        run docker build --tag ${service} services/${service}
+      }
+    }
+  }
+}
+```
+
+- **1** Defines the task `build-changed`.
+- **2** The description shown in the list of tasks.
+- **3** Parameter `since`: text. Defaults to `"HEAD~1"`, the commit before the last one.
+- **4** For each `service` in `["api", "web"]`:
+- **5** Runs `git` to list the files of this service that changed.
+- **6** If the list is not empty:
+- **7** Calls `docker` to build the image.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`text`](/reference/text/), [`for … in`](/reference/for/), [`run`](/reference/run/), [`output`](/reference/output/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`${name}`](/reference/value/).
+
+Each service has its own folder in `services`. git says what changed, not dale. To compare with a branch, use `dale build-changed --since=main`. If a service uses code from another folder, a change there does not count.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale build-changed
+
+build-changed   done
+```
+
+`done` means it succeeded. If nothing changed, no image is built.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale build-changed --since=mian
+
+tasks.dale:5:5  error: git failed with exit code 128
+```
+
+git does not know the name `mian`, and the task stopped there. The program's output says why.
+
+</Column>
+</Columns>

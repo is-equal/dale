@@ -1,6 +1,6 @@
 ---
 title: "file copy"
-description: "Copies a file."
+description: "Copies a file to a new path, and never replaces an existing file."
 example: "words/file-copy.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -21,14 +21,14 @@ task setup {
 }
 ```
 
-- **1** Starts the task `setup`.
+- **1** Defines the task `setup`.
 - **2** Keeps in `has_env` whether the file `".env"` exists.
 - **3** If `has_env` is no:
 - **4** Copies `".env.example"` to `".env"`.
 
 </LineByLine>
 
-The path after `to` is the path of the new file, with its name. If there is already something there, it is an error, and nothing changes. That is why the task asks first whether `.env` exists.
+The path after `to` is the path of the new file, including its name. If something is already there, it is an error, and nothing changes. That is why the task asks first whether `.env` exists.
 
 <Columns>
 <Column title="When it works">
@@ -48,7 +48,7 @@ $ dale setup
 tasks.dale:4:5  error: .env.example does not exist
 ```
 
-What would be copied or moved does not exist. Nothing changed.
+The file to copy does not exist. Nothing changed.
 
 </Column>
 </Columns>
@@ -80,7 +80,7 @@ tasks.dale:1:21  error: to is missing
   Cause: the new path comes after to
 ```
 
-The `to` separates the two paths: from where and to where.
+`to` separates the two paths: the original and the copy.
 
 ## In everyday use
 
@@ -93,7 +93,7 @@ task backup {
 }
 ```
 
-- **1** Starts the task `backup`.
+- **1** Defines the task `backup`.
 - **2** `day` gets the current date and time.
 - **3** Copies `"app.db"` to `"backups/${day}.db"`.
 
@@ -112,7 +112,7 @@ task build {
 }
 ```
 
-- **1** Starts the task `build`.
+- **1** Defines the task `build`.
 - **2** Calls `build.sh`.
 - **3** Copies `"LICENSE"` to `"dist/LICENSE"`.
 
@@ -122,15 +122,15 @@ The destination folder must exist.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
-## Do not mix up
+## Easily confused with
 
-`file move` takes the file, and the original is gone. `file copy` leaves both.
+`file move` moves the file, so the original is gone. `file copy` keeps both.
 
 ## When not to use it
 
 For several files at once. Use the whole folder, or find the files with `folder glob` and repeat with `for`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 [ -f .env ] || cp .env.example .env

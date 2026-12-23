@@ -1,6 +1,6 @@
 ---
 title: "file move"
-description: "Moves a file or changes its name."
+description: "Moves a file to another folder, or gives it a new name."
 example: "words/file-move.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task rotate {
 }
 ```
 
-- **1** Starts the task `rotate`.
+- **1** Defines the task `rotate`.
 - **2** `day` gets the current date and time.
 - **3** Moves `"app.log"` to `"logs/${day}.log"`.
 
 </LineByLine>
 
-Changing the place and changing the name are the same action. If there is already something at the destination, it is an error, and nothing changes. Here, the date makes each name different. The destination folder must exist.
+Moving and renaming are the same action. If something is already at the destination, it is an error, and nothing changes. Here, the date makes each name different. The destination folder must exist.
 
 <Columns>
 <Column title="When it works">
@@ -45,7 +45,7 @@ $ dale rotate
 tasks.dale:3:3  error: app.log does not exist
 ```
 
-What would be copied or moved does not exist. Nothing changed.
+The file to move does not exist. Nothing changed.
 
 </Column>
 </Columns>
@@ -77,7 +77,7 @@ tasks.dale:1:24  error: logs/ is a folder
   Cause: the path after to is the full path of the file
 ```
 
-The path after `to` is always complete, with the name of the file.
+The path after `to` is always complete, including the name of the file.
 
 ## In everyday use
 
@@ -91,8 +91,8 @@ task package {
 }
 ```
 
-- **1** Starts the task `package`.
-- **2** Parameter `version`: a text. Required.
+- **1** Defines the task `package`.
+- **2** Parameter `version`: text. Required.
 - **3** Calls `build.sh`.
 - **4** Moves `"dist/app.zip"` to `"dist/app-${version}.zip"`.
 
@@ -112,18 +112,18 @@ task report {
 }
 ```
 
-- **1** Starts the task `report`.
+- **1** Defines the task `report`.
 - **2** Calls `report.sh`.
 - **3** Deletes the file `"report.html"`, if it exists.
 - **4** Moves `"new.html"` to `"report.html"`.
 
 </LineByLine>
 
-To replace a file, delete the old one first. If `report.sh` fails, the task stops at line 2, and the old `report.html` stays whole.
+To replace a file, delete the old one first. If `report.sh` fails, the task stops at line 2, and the old `report.html` stays as it was.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file delete`](/reference/file-delete/).
 
-## Do not mix up
+## Easily confused with
 
 `file copy` leaves the original in place.
 
@@ -131,8 +131,10 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file de
 
 For several files at once. Use the whole folder, or find the files with `folder glob` and repeat with `for`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
-mv -n app.log "logs/$(date +%F).log"
+new="logs/$(date +%F).log"
+[ ! -e "$new" ] || exit 1
+mv app.log "$new"
 ```

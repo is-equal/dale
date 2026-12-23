@@ -1,4 +1,4 @@
-# Says whether a file exists.
+# Checks whether a file exists and answers yes or no.
 
 task notes {
   has_notes = file "notes.txt" exists

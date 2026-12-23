@@ -1,4 +1,4 @@
-# Reads a whole file as text.
+# Reads a whole file as text, to use its content in the task.
 
 task version {
   version = file "version.txt" read

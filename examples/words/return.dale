@@ -1,7 +1,7 @@
-# Gives a value back to whoever called the function.
+# Ends a function and gives a value back to its caller.
 
 function commit {
-  id = run git rev-parse HEAD
+  id = run git rev-parse --short HEAD
   return id
 }
 

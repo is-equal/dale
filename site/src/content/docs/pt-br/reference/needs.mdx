@@ -32,6 +32,8 @@ task build {
 
 A dale roda `build` primeiro. Se `build` falha, `publish` nem começa.
 
+Para rodar mais tarefas em ordem, faça uma corrente: `publish` precisa de `build`, e `build` precisa de `test`. A dale roda `test`, depois `build`, depois `publish`. Para tarefas que não dependem uma da outra, use `needs parallel`.
+
 <Columns>
 <Column title="Quando dá certo">
 
@@ -47,6 +49,8 @@ publish   done   3.2s
 
 ```terminal
 $ dale publish
+
+tasks.dale:7:3  error: docker failed with exit code 1
 
 build     failed
 publish   skipped

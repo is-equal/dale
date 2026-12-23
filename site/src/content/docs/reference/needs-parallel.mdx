@@ -1,6 +1,6 @@
 ---
 title: "needs parallel"
-description: "Runs several tasks before this one, in parallel."
+description: "Runs several tasks at the same time, before this one starts."
 example: "words/needs-parallel.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -29,18 +29,18 @@ task test {
 }
 ```
 
-- **1** Starts the task `check`.
+- **1** Defines the task `check`.
 - **2** Before this task, at the same time:
 - **3** `lint` runs first.
 - **4** `test` runs first.
-- **8** Starts the task `lint`.
+- **8** Defines the task `lint`.
 - **9** Calls `npx` to look for common mistakes in the code.
-- **12** Starts the task `test`.
+- **12** Defines the task `test`.
 - **13** Calls `npm` to run the tests.
 
 </LineByLine>
 
-`lint` and `test` run at the same time. `check` only starts when both end well. If one in the list needs the other, with a `needs` of its own, dale respects that order.
+`lint` and `test` run at the same time. `check` starts only when both succeed. If one task in the list needs the other, with its own `needs`, dale respects that order.
 
 <Columns>
 <Column title="When it works">
@@ -59,11 +59,14 @@ check   done
 ```terminal
 $ dale check
 
+tasks.dale:9:3  error: npx failed with exit code 1
+
 lint    failed
+test    done
 check   skipped
 ```
 
-`lint` failed, so `check` did not even start.
+`lint` failed, so `check` did not even start. `test` was already running, so it finished.
 
 </Column>
 </Columns>
@@ -98,7 +101,7 @@ tasks.dale:1:11  error: needs has no comma
   Cause: several tasks go in needs parallel { }, one per line
 ```
 
-`needs` alone asks for one task. For several, use `needs parallel`, with one per line.
+`needs` alone asks for one task. For several tasks, use `needs parallel`, with one task per line.
 
 ## In everyday use
 
@@ -122,14 +125,14 @@ task check-admin {
 }
 ```
 
-- **1** Starts the task `check-web`.
-- **2** The sentence shown in the list of tasks.
+- **1** Defines the task `check-web`.
+- **2** The description shown in the list of tasks.
 - **3** Before this task, at the same time:
 - **4** `check-site` runs first.
 - **5** `check-admin` runs first.
-- **9** Starts the task `check-site`.
+- **9** Defines the task `check-site`.
 - **10** In the folder `"web/site"`, calls `npm` to run the tests.
-- **13** Starts the task `check-admin`.
+- **13** Defines the task `check-admin`.
 - **14** In the folder `"web/admin"`, calls `npm` to run the tests.
 
 </LineByLine>
@@ -156,11 +159,11 @@ task test {
 }
 ```
 
-- **1** Starts the task `check`.
+- **1** Defines the task `check`.
 - **2** Before this task, at the same time:
 - **3** `test` runs first, with `folder=api`.
 - **4** `test` runs first, with `folder=web`.
-- **8** Starts the task `test`.
+- **8** Defines the task `test`.
 - **9** Parameter `folder`: `api` or `web`. Required.
 - **10** In the folder `folder`, calls `test.sh`.
 
@@ -170,20 +173,23 @@ Here no program receives what you type, because several run at the same time.
 
 In this example: [`task`](/reference/task/), [`needs … param=value`](/reference/needs-value/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`in … run`](/reference/in-run/).
 
-## Do not mix up
+## Easily confused with
 
-To run one after the other, write `needs lint` inside `test`. That way the order always holds.
+To run one after the other, write `needs lint` inside `test`. That way, the order is always the same.
 
 ## When not to use it
 
-When a task in the list needs what another one did. Write that in the task that depends on it, with its own `needs`.
+When a task in the list needs the result of another one. Write a `needs` in the task that depends on it.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 ./lint.sh & a=$!
 ./test.sh & b=$!
-wait "$a" && wait "$b"
+code=0
+wait "$a" || code=1
+wait "$b" || code=1
+exit "$code"
 ```
 
 ## Recipes that use it

@@ -1,4 +1,4 @@
-# Adds a text to the end of a file.
+# Adds text to the end of a file and keeps what was already there.
 
 task publish {
   time = now "utc"

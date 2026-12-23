@@ -1,6 +1,6 @@
 ---
 title: "include"
-description: "Adds another task file to this one."
+description: "Brings the tasks and functions from another file into this one."
 example: "words/include/tasks.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -20,8 +20,8 @@ task test {
 }
 ```
 
-- **1** Brings in the tasks of the file `"release.dale"`.
-- **3** Starts the task `test`.
+- **1** Brings in the tasks from the file `"release.dale"`.
+- **3** Defines the task `test`.
 - **4** Calls `npm` to run the tests.
 
 </LineByLine>
@@ -36,7 +36,7 @@ $ dale --help
 
 Tasks
   test
-  publish
+  release
 ```
 
 </Column>
@@ -89,7 +89,7 @@ tasks.dale:5:1  error: include comes after a task
   Cause: include goes at the top of the file
 ```
 
-`include` always goes at the start of the file. Then come the values, and the tasks last. Whoever opens it sees where everything comes from.
+`include` always goes at the start of the file. Then come the values, and the tasks come last. Anyone who opens the file sees where everything comes from.
 
 ## In everyday use
 
@@ -100,12 +100,12 @@ include "tasks/web.dale"
 include "tasks/api.dale"
 ```
 
-- **1** Brings in the tasks of the file `"tasks/web.dale"`.
-- **2** Brings in the tasks of the file `"tasks/api.dale"`.
+- **1** Brings in the tasks from the file `"tasks/web.dale"`.
+- **2** Brings in the tasks from the file `"tasks/api.dale"`.
 
 </LineByLine>
 
-Names have to be different across all files: tasks, functions and values at the top. Nothing replaces anything, and a repeated name is an error.
+Tasks, functions and values at the top need names that are different across all files. Nothing replaces anything, and a repeated name is an error.
 
 ## Together with other words
 
@@ -120,8 +120,8 @@ task publish {
 }
 ```
 
-- **1** Brings in the tasks of the file `"tasks/docker.dale"`.
-- **3** Starts the task `publish`.
+- **1** Brings in the tasks from the file `"tasks/docker.dale"`.
+- **3** Defines the task `publish`.
 - **4** First, runs the task `image`.
 - **5** Calls `docker` to push the image to the image server.
 
@@ -131,15 +131,15 @@ Only files of the project itself are allowed. `include` does not accept a URL or
 
 In this example: [`task`](/reference/task/), [`needs`](/reference/needs/), [`run`](/reference/run/).
 
-## Do not mix up
+## Easily confused with
 
-`file read` reads a file as text. `include` brings tasks.
+`file read` reads a file as text. `include` brings in tasks.
 
 ## When not to use it
 
-In a small file. A single place is easier to find.
+When the file is small. Everything is easier to find in a single place.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 source ./tasks/web.sh

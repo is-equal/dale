@@ -1,4 +1,4 @@
-# Copies a file.
+# Copies a file to a new path, and never replaces an existing file.
 
 task setup {
   has_env = file ".env" exists

@@ -36,6 +36,8 @@ task start {
 
 A dale roda o curl. Se ele falha, espera 1 segundo e roda de novo. Quando dá certo, a tarefa segue. Se 1 minuto passa sem dar certo, roda o `on error`, e o `fail` para a tarefa. Sem `interval`, vale 1 segundo.
 
+Use como um healthcheck: para esperar uma porta, um site ou um banco ficar pronto. Outras ferramentas chamam isso de retry com timeout, ou nova tentativa com tempo limite.
+
 <Columns>
 <Column title="Quando dá certo">
 
@@ -162,6 +164,7 @@ Para esconder um programa que falha às vezes. Descubra a causa.
 ```bash
 for i in {1..60}; do
   curl --fail localhost:8080 && break
+  [ "$i" -lt 60 ] || exit 1
   sleep 1
 done
 ```

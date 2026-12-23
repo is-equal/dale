@@ -1,6 +1,6 @@
 ---
 title: "not"
-description: "Reverses the question."
+description: "Reverses a question, so the `if` runs when the answer is no."
 example: "words/not.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -21,7 +21,7 @@ task send {
 }
 ```
 
-- **1** Starts the task `send`.
+- **1** Defines the task `send`.
 - **2** Keeps in `has_notes` whether the file `"notes.txt"` exists.
 - **3** If `has_notes` is no:
 - **4** Stops the task with an error and shows this message.
@@ -48,7 +48,7 @@ $ dale send
 tasks.dale:4:5  error: Write the notes first
 ```
 
-The task stopped on purpose. The sentence comes from whoever wrote it.
+The task stopped on purpose. The message comes from whoever wrote the task.
 
 </Column>
 </Columns>
@@ -84,7 +84,7 @@ tasks.dale:1:4  error: ! is not part of the language
   Cause: a question is inverted with not
 ```
 
-The `!` sign does not exist here.
+There is no `!` here.
 
 ## In everyday use
 
@@ -99,7 +99,7 @@ task prepare {
 }
 ```
 
-- **1** Starts the task `prepare`.
+- **1** Defines the task `prepare`.
 - **2** Keeps in `has_env` whether the file `".env"` exists.
 - **3** If `has_env` is no:
 - **4** Stops the task with an error and shows this message.
@@ -122,7 +122,7 @@ task start {
 }
 ```
 
-- **1** Starts the task `start`.
+- **1** Defines the task `start`.
 - **2** Keeps in `has_compose` whether the file `"compose.yaml"` exists.
 - **3** If `has_compose` is no:
 - **4** Stops the task with an error and shows this message.
@@ -132,7 +132,7 @@ task start {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`fail`](/reference/fail/), [`file exists`](/reference/file-exists/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
 `is not` compares two values. `not` reverses a whole question.
 
@@ -140,8 +140,8 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 To compare two values. `is not` reads better.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
-if [ ! -e notes.txt ]; then ...; fi
+if [ ! -f notes.txt ]; then ...; fi
 ```

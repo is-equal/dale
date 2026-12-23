@@ -36,6 +36,20 @@ exercise:
                             ^^^
           Cause: env accepts staging, production
       explain: "Sem `${ }`, `env` é só uma palavra."
+    - match: 'needs build env=["'']\$\{env\}["'']'
+      explain: "O nome e o valor estão certos. As aspas não fazem falta: `${env}` já é um valor só sem elas."
+    - match: 'needs build env=\$env'
+      output: |-
+        tasks.dale:3:19  error: $env is not a value
+          Cause: dale does not read shell variables
+      explain: "É assim no Bash. Aqui, o nome vai entre chaves: `${env}`."
+    - match: 'needs build env=(staging|production)'
+      output: "File      ok, 3 tasks"
+      explain: "É válido, mas `build` usaria sempre este lugar, qualquer que fosse a escolha da pessoa."
+    - match: 'needs build --env.*'
+      explain: "Os dois traços são do terminal. No arquivo, o nome da entrada vai sozinho."
+    - match: 'needs build \$\{env\}'
+      explain: "`build` recebeu um valor, mas não o nome da entrada que fica com ele. O nome e um = vêm antes do valor."
     - match: "run build env=\\$\\{env\\}"
       output: |-
         tasks.dale:3:7  error: build is a task, not a program

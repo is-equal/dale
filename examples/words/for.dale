@@ -1,4 +1,4 @@
-# Repeats the steps for each item of a list.
+# Repeats the same steps in a loop, for each item in a list.
 
 task test-all {
   for app in ["site", "admin"] {

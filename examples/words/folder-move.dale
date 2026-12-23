@@ -1,4 +1,4 @@
-# Moves a folder or changes its name.
+# Moves a folder to another place, or gives it a new name.
 
 task update-site {
   run ./build.sh

@@ -133,5 +133,7 @@ Para vários arquivos de uma vez. Use a pasta inteira, ou ache os arquivos com `
 ## Em Bash seria
 
 ```bash
-mv -n app.log "logs/$(date +%F).log"
+new="logs/$(date +%F).log"
+[ ! -e "$new" ] || exit 1
+mv app.log "$new"
 ```

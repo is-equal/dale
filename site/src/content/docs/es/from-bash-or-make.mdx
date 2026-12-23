@@ -210,7 +210,7 @@ for app in site admin; do
 for app in ["site", "admin"] {
 ```
 
-La lista es un valor, no texto cortado en los espacios. [`for … in`](/es/reference/for/)
+Cada elemento va entre comillas, así que puede tener espacios. [`for … in`](/es/reference/for/)
 
 </Equal>
 
@@ -280,16 +280,16 @@ El signo `|` no existe aquí. La salida pasa a ser un valor, y buscas en él. [`
 <Equal>
 
 ```bash
-sed -i 's/v1/v2/' app.toml
+sed -i.bak 's/v1/v2/' app.toml
 ```
 
 ```dale fragment
 config = file "app.toml" read
 updated = text config replace "v1" with "v2"
-file "app.toml" write updated
+file "app.toml" write "${updated}\n"
 ```
 
-Cambia todas las veces. Si no encuentra nada, es un error. [`text replace`](/es/reference/text-replace/)
+Cambia todas las veces. Si no encuentra nada, es un error. `file read` quita el último salto de línea, y `\n` lo vuelve a poner. [`text replace`](/es/reference/text-replace/)
 
 </Equal>
 
@@ -346,7 +346,7 @@ cp a.txt b.txt
 file "a.txt" copy to "b.txt"
 ```
 
-Para una carpeta entera, `folder … copy to`. [`file copy`](/es/reference/file-copy/)
+Si `b.txt` ya existe, es un error. Para una carpeta entera, `folder … copy to`. [`file copy`](/es/reference/file-copy/)
 
 </Equal>
 
@@ -360,7 +360,7 @@ mv dist site
 folder "dist" move to "site"
 ```
 
-Para un archivo, `file … move to`. [`folder move`](/es/reference/folder-move/)
+Si `site` ya existe, es un error. Para un archivo, `file … move to`. [`folder move`](/es/reference/folder-move/)
 
 </Equal>
 
@@ -523,11 +523,20 @@ Si el archivo no existe, no pasa nada. [`file delete`](/es/reference/file-delete
 
 </Equal>
 
+## just, Task y los scripts de npm
+
+Estas herramientas ya funcionan hoy, y dale todavía es un diseño. Cada una es la mejor opción en algunos casos:
+
+- **just** ejecuta recetas cortas de shell desde un `justfile`, en Linux, macOS y Windows. Elígela para una lista de comandos cortos, con la sintaxis que ya conoces de Make.
+- **Task** lee un archivo YAML y puede omitir una tarea cuando sus archivos de origen no cambiaron. También puede limitar una variable a una lista de valores. Elígela para no repetir construcciones lentas.
+- **los scripts de npm** están en `package.json` y encuentran los programas que instaló el proyecto. Elígelos cuando el proyecto ya usa npm y cada comando cabe en una línea.
+- **dale** tiene un pequeño lenguaje propio, sin shell. Es para tareas de varios pasos, en las que equivocarse sale caro: revisa el archivo entero antes del primer paso, muestra el plan y limpia al final.
+
 ## Lo que todavía no tiene traducción
 
 - Cuentas
 - Ordenar y contar líneas, como sort y wc
 - Aceptar solo un código de salida elegido, y no cualquier falla
-- Reconstruir solo lo que cambió, como hace Make con las fechas
+- Reconstruir solo lo que cambió, como hace Make con las fechas. Si el proyecto usa git, [esta receta](/es/recipes/build-changed/) hace una parte
 
 En esos casos, conserva el script y llámalo con `run ./script.sh`. La tarea se encarga de las entradas, del orden y de la confirmación, y el script hace el resto.

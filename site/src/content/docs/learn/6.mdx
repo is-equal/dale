@@ -1,8 +1,8 @@
 ---
 title: "Clean up on exit"
-description: "The test now needs a database running. If the test fails halfway, the database cannot stay on forever."
+description: "The test now needs a running database. If the test fails halfway, the database must not keep running forever."
 exercise:
-  question: "The database must always be turned off, on success or on error. Fix the line."
+  question: "The database must always be stopped, on success or on error. Fix the line."
   before: "task test {"
   start: "  on error {"
   after: |2-
@@ -11,7 +11,7 @@ exercise:
       run docker compose up --detach
       run npm test
     }
-  hint: "The words for leaving are `on exit`."
+  hint: "The words for the moment when the task exits are `on exit`."
   solution: "on exit {"
   answers:
     - match: "on exit \\{"
@@ -25,12 +25,12 @@ exercise:
             on error {
             ^^^^^^^^
           Cause: on error goes inside the { } of one command
-      explain: "`on error` exists, but it looks after a single command, inside that command's braces. And the database would stay on whenever everything went well."
+      explain: "`on error` exists, but it belongs to a single command, inside that command's braces. The database would also keep running whenever everything went well."
     - match: "on (fail|failure) \\{"
       output: |-
         tasks.dale:2:3  error: this block does not exist
           Cause: the block for the end of a task is on exit
-      explain: "Even if it existed, the database would stay on whenever everything went well."
+      explain: "Even if it existed, the database would keep running whenever everything went well."
     - match: "on exit"
       output: |-
         tasks.dale:2:3  error: on exit has no {
@@ -39,11 +39,19 @@ exercise:
             ^^^^^^^
           Cause: a block opens with { at the end of the line
       explain: "The brace that opens the block is missing."
+    - match: 'on exit\{'
+      explain: "The words are right. Only the space before `{` is missing."
+    - match: 'on exit ?(:|do|then)'
+      explain: "The words are right. The block opens with `{`, as the task does."
+    - match: '(on_exit|on-exit|onexit|exit) ?\{'
+      explain: "Almost. There are two words, with a space between them."
+    - match: 'trap .*'
+      explain: "`trap` is how Bash does it. In dale, the cleanup goes in a block that belongs to the task."
     - match: "(always|finally) \\{"
       output: |-
         tasks.dale:2:3  error: this block does not exist
           Cause: the block for the end of a task is on exit
-      explain: "That is the idea, but the word here is a different one."
+      explain: "That is the idea, but dale uses a different word."
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -66,8 +74,8 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
-- **2** From here on, when the task exits, on success, error or Ctrl-C, do this:
+- **1** Defines the task `test`.
+- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
 - **3** Calls `docker` to stop the programs and clean up.
 - **5** Calls `docker` to start the programs.
 - **6** Calls `npm` to run the tests.
@@ -76,7 +84,7 @@ task test {
 
 ## What happens
 
-`on exit` keeps steps for the moment the task exits: on success, on error or on Ctrl-C, which is how you interrupt a program in the terminal. It comes first because it only covers what is below it.
+`on exit` holds the steps to run when the task exits: on success, on error or on Ctrl-C, which is how you interrupt a program in the terminal. It comes first because it only covers what is below it.
 
 ```terminal
 $ dale test
@@ -86,6 +94,6 @@ tasks.dale:6:3  error: npm failed with exit code 1
 On exit: done
 ```
 
-The test failed on line 6 of the file, but the last line shows that the cleanup ran. The reason for the failure is in what npm itself writes.
+The test failed on line 6 of the file, but the last line shows that the cleanup ran. npm's own output gives the reason for the failure.
 
 <Exercise {...frontmatter.exercise} />

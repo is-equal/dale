@@ -1,6 +1,6 @@
 ---
 title: "Build up the options bit by bit"
-description: "I want a report for a few days, complete only when the data exists."
+description: "I want a report for a few days, and the full version only when the data exists."
 example: "recipes/build-arguments.dale"
 ---
 
@@ -25,10 +25,10 @@ task report {
 }
 ```
 
-- **1** Starts the task `report`.
-- **2** The sentence shown in the list of tasks.
-- **3** Parameter `days`: a whole number. With no answer, it is `7`.
-- **4** Parameter `full`: yes or no. With no answer, it is `no`.
+- **1** Defines the task `report`.
+- **2** The description shown in the list of tasks.
+- **3** Parameter `days`: a whole number. Defaults to `7`.
+- **4** Parameter `full`: yes or no. Defaults to `no`.
 - **5** `pieces` now holds `["--days", "${days}"]`.
 - **6** Keeps in `has_sales` whether the file `"sales.csv"` exists.
 - **7** If `full` is yes and `has_sales` is yes:
@@ -40,7 +40,7 @@ task report {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`yes or no`](/reference/yes-no/), [`number`](/reference/number/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`${list...}`](/reference/list-value/), [`if`](/reference/if/), [`and, or`](/reference/and-or/), [`=`](/reference/equals/), [`list … add`](/reference/add/), [`file exists`](/reference/file-exists/), [`file write`](/reference/file-write/).
 
-The list `pieces` starts small and only grows when both questions answer yes. If you ask for `full` and the file sales.csv is missing, the report comes out short, with no warning.
+The list `pieces` starts small and grows only when the answer to both questions is yes. If you ask for `full` and the file sales.csv is missing, the report comes out short, with no warning.
 
 <Columns>
 <Column title="When it works">
@@ -51,7 +51,7 @@ $ dale report
 report   done
 ```
 
-`done` means it ended well.
+`done` means it succeeded.
 
 </Column>
 <Column title="When it fails">
@@ -62,7 +62,7 @@ $ dale report
 tasks.dale:10:3  error: report failed with exit code 1
 ```
 
-The program `report` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `report` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>

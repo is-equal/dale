@@ -1,7 +1,7 @@
-# Holds steps that tasks call with run.
+# Groups steps that tasks can reuse and call with run.
 
 function commit {
-  id = run git rev-parse HEAD
+  id = run git rev-parse --short HEAD
   return id
 }
 

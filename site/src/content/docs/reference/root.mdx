@@ -1,6 +1,6 @@
 ---
 title: "root"
-description: "The path of the project's main folder."
+description: "Holds the full path of the main folder of the project."
 example: "words/root.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task logo {
 }
 ```
 
-- **1** Starts the task `logo`.
+- **1** Defines the task `logo`.
 - **2** In the folder `"web"`, calls `cp`.
 
 </LineByLine>
@@ -43,7 +43,7 @@ $ dale logo
 tasks.dale:2:3  error: cp failed with exit code 1
 ```
 
-The program `cp` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `cp` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -76,7 +76,7 @@ tasks.dale:1:1  error: root already has a value
   Cause: dale gives root the project folder
 ```
 
-`root` already exists. You just use it.
+`root` already exists, so you only have to use it.
 
 ## In everyday use
 
@@ -88,7 +88,7 @@ task sdk {
 }
 ```
 
-- **1** Starts the task `sdk`.
+- **1** Defines the task `sdk`.
 - **2** In the folder `"tools"`, calls `generate`.
 
 </LineByLine>
@@ -106,15 +106,15 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
-- **2** The next programs get `CONFIG` with the value `"${root}/config/test.toml"`.
+- **1** Defines the task `test`.
+- **2** The programs that follow get `CONFIG` with the value `"${root}/config/test.toml"`.
 - **3** In the folder `"api"`, calls `go` to run the Go tests.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`in … run`](/reference/in-run/), [`env NAME = value`](/reference/env-define/).
 
-## Do not mix up
+## Easily confused with
 
 `in` changes the folder. `${root}` stays the same.
 
@@ -122,7 +122,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 Outside an `in` block. A plain path already starts from the project folder.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 root="$(cd "$(dirname "$0")" && pwd)"

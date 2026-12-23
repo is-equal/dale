@@ -1,0 +1,18 @@
+---
+// A page in src/content/docs would also become /pt-br/404/ and /es/404/, and no server uses those.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro'
+
+const frontmatter = {
+  title: 'Page not found',
+  description: 'There is no page at this address.',
+  template: 'splash' as const,
+  pagefind: false,
+  head: [{ tag: 'meta' as const, attrs: { name: 'robots', content: 'noindex' } }],
+}
+---
+
+<StarlightPage frontmatter={frontmatter}>
+  <p><a href="/">Go to the home page</a></p>
+  <p lang="pt-BR">Não há nenhuma página neste endereço. <a href="/pt-br/">Ir para a página inicial</a></p>
+  <p lang="es">No hay ninguna página en esta dirección. <a href="/es/">Ir a la página de inicio</a></p>
+</StarlightPage>

@@ -1,6 +1,6 @@
 ---
 title: "Stop when something is not ready"
-description: "I want a clear warning before publishing with forgotten changes."
+description: "I want a clear warning before I publish with changes that I forgot."
 example: "recipes/ready-to-publish.dale"
 ---
 
@@ -26,16 +26,16 @@ task ready {
 }
 ```
 
-- **1** Starts the task `ready`.
-- **2** The sentence shown in the list of tasks.
-- **3** Runs `git` to list the changes not committed yet and keeps the answer in `changes`.
+- **1** Defines the task `ready`.
+- **2** The description shown in the list of tasks.
+- **3** Runs `git` to list the changes that are not committed yet and keeps the output in `changes`.
 - **4** If `changes` is not empty:
 - **5** Stops the task with an error and shows this message.
 - **7** Reads the file `"CHANGELOG.md"` and keeps the text in `notes`.
 - **8** Keeps in `has_todo` whether `notes` has `"TODO"`: yes or no.
-- **9** If the answer is yes, it does this:
+- **9** If the answer is yes:
 - **10** Stops the task with an error and shows this message.
-- **12** Shows the sentence on the screen.
+- **12** Shows this text on the screen.
 
 </LineByLine>
 
@@ -53,7 +53,7 @@ Ready to publish
 ready   done
 ```
 
-`done` means it ended well.
+`done` means it succeeded.
 
 </Column>
 <Column title="When it fails">
@@ -64,7 +64,7 @@ $ dale ready
 tasks.dale:5:5  error: Commit your changes first
 ```
 
-The task stopped on purpose. The sentence comes from whoever wrote it.
+The task stopped on purpose. The message comes from whoever wrote the task.
 
 </Column>
 </Columns>

@@ -91,7 +91,7 @@ task install {
 
 </LineByLine>
 
-El orden es siempre el mismo: `nombre =`, carpeta, modo y `run`. Por ejemplo, `version = in "web" run npm pkg get version`, o `in "web" quiet run npm ci`. El único modo es `quiet`. Con `nombre =`, no cabe, porque la respuesta ya va al valor.
+El orden es siempre el mismo: `nombre =`, carpeta, modo y `run`. Por ejemplo, `id = in "web" run git rev-parse HEAD`, o `in "web" quiet run npm ci`. El único modo es `quiet`. Con `nombre =`, no cabe, porque la respuesta ya va al valor.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`in … run`](/es/reference/in-run/).
 

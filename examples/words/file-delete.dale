@@ -1,4 +1,4 @@
-# Deletes a file.
+# Deletes a file. If the file does not exist, that is not an error.
 
 task clean {
   file "dist/old.zip" delete

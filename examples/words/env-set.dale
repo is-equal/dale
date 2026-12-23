@@ -1,4 +1,4 @@
-# Sets a variable for the commands that follow.
+# Sets an environment variable for the commands that follow.
 
 task test {
   env LOG_LEVEL = "error"

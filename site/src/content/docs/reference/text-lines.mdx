@@ -1,6 +1,6 @@
 ---
 title: "text lines"
-description: "Splits a text into lines."
+description: "Splits a text into a list, with one item per line."
 example: "words/text-lines.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -22,15 +22,15 @@ task people {
 }
 ```
 
-- **1** Starts the task `people`.
+- **1** Defines the task `people`.
 - **2** Reads the file `"people.txt"` and keeps the text in `all`.
 - **3** Splits `all` into lines and keeps them in `names`.
 - **4** For each `name` in `names`:
-- **5** Shows the sentence on the screen.
+- **5** Shows this text on the screen.
 
 </LineByLine>
 
-It becomes a list, with one item per line.
+The text becomes a list, with one item per line.
 
 <Columns>
 <Column title="When it works">
@@ -99,7 +99,7 @@ tasks.dale:2:13  error: all is a text
 
 ```dale
 task changed {
-  all = run git diff --name-only
+  all = run git diff --name-only --diff-filter=d
   files = text all lines
   for file-name in files {
     print file-name
@@ -107,13 +107,15 @@ task changed {
 }
 ```
 
-- **1** Starts the task `changed`.
-- **2** Runs `git` to show what changed and keeps the answer in `all`.
+- **1** Defines the task `changed`.
+- **2** Runs `git` to show what changed and keeps the output in `all`.
 - **3** Splits `all` into lines and keeps them in `files`.
 - **4** For each `file-name` in `files`:
 - **5** Shows `file-name` on the screen.
 
 </LineByLine>
+
+`--diff-filter=d` tells git to leave out the deleted files.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`print`](/reference/print/), [`for … in`](/reference/for/), [`=`](/reference/equals/).
 
@@ -123,7 +125,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`print`]
 
 ```dale
 task format {
-  all = run git ls-files --modified
+  all = run git diff --name-only --diff-filter=d
   files = text all lines
   if files is not [] {
     run npx prettier --write ${files...}
@@ -131,25 +133,25 @@ task format {
 }
 ```
 
-- **1** Starts the task `format`.
-- **2** Runs `git` and keeps the answer in `all`.
+- **1** Defines the task `format`.
+- **2** Runs `git` to show what changed and keeps the output in `all`.
 - **3** Splits `all` into lines and keeps them in `files`.
 - **4** If `files` is not empty:
-- **5** Calls `npx` to check the format of the files.
+- **5** Calls `npx` to format the files.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
-`text extract` takes out a piece. `text lines` keeps everything, separated.
+`text extract` takes out a piece. `text lines` keeps everything, split into lines.
 
 ## When not to use it
 
-To just look for a word. `contains` looks at the whole text.
+When you only want to look for a word. `contains` searches the whole text.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 while IFS= read -r name; do

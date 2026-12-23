@@ -125,7 +125,7 @@ task start {
 - **2** Guarda en `has_compose` si el archivo `"compose.yaml"` existe.
 - **3** Si `has_compose` es no:
 - **4** Detiene la tarea con error y muestra este mensaje.
-- **6** Llama a `docker` para encender los programas.
+- **6** Llama a `docker` para iniciar los programas.
 
 </LineByLine>
 
@@ -142,5 +142,5 @@ Para comparar dos valores. `is not` se lee mejor.
 ## En Bash sería
 
 ```bash
-if [ ! -e notes.txt ]; then ...; fi
+if [ ! -f notes.txt ]; then ...; fi
 ```

@@ -1,6 +1,6 @@
 ---
 title: "text find"
-description: "Searches a text and keeps the lines it finds."
+description: "Searches a text and keeps the lines that match a word or a pattern."
 example: "words/text-find.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -22,8 +22,8 @@ task fixes {
 }
 ```
 
-- **1** Starts the task `fixes`.
-- **2** Runs `git` and keeps the answer in `log`.
+- **1** Defines the task `fixes`.
+- **2** Runs `git` and keeps the output in `log`.
 - **3** Looks for `"fix"` in `log` and keeps the lines in `fixes`.
 - **4** For each `line` in `fixes`:
 - **5** Shows `line` on the screen.
@@ -51,7 +51,7 @@ $ dale fixes
 tasks.dale:2:3  error: git failed with exit code 1
 ```
 
-The program `git` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `git` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -100,7 +100,7 @@ task check-log {
 }
 ```
 
-- **1** Starts the task `check-log`.
+- **1** Defines the task `check-log`.
 - **2** Reads the file `"server.log"` and keeps the text in `log`.
 - **3** Looks for `'^ERROR [0-9]+'` in `log` and keeps the lines in `errors`.
 - **4** If `errors` is not empty:
@@ -118,7 +118,7 @@ In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/
 
 ```dale
 task lint-changed {
-  all = run git diff --name-only
+  all = run git diff --name-only --diff-filter=d
   files = text all find '\.ts$'
   if files is not [] {
     run npx eslint ${files...}
@@ -126,27 +126,27 @@ task lint-changed {
 }
 ```
 
-- **1** Starts the task `lint-changed`.
-- **2** Runs `git` to show what changed and keeps the answer in `all`.
+- **1** Defines the task `lint-changed`.
+- **2** Runs `git` to show what changed and keeps the output in `all`.
 - **3** Looks for `'\.ts$'` in `all` and keeps the lines in `files`.
 - **4** If `files` is not empty:
 - **5** Calls `npx` to look for common mistakes in the code.
 
 </LineByLine>
 
-First comes the text, then what to do with it. Every `text` word follows this order. The list can go straight to a command. Here only the .ts files that changed are passed: `$` is the end of the line.
+The text comes first, and then what to do with it. Every `text` word follows this order. The list can go straight to a command. Here, eslint gets only the .ts files that changed: `$` is the end of the line.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`${list...}`](/reference/list-value/).
 
-## Do not mix up
+## Easily confused with
 
-`text extract` takes a piece out of the text and stops the task if it finds nothing. `text find` gives back whole lines and accepts finding nothing.
+`text extract` takes a piece out of the text and stops the task if it finds nothing. `text find` gives back whole lines, and finding nothing is not an error.
 
 ## When not to use it
 
-To only know whether the text has a word. Use `text contains`, which keeps yes or no.
+When you only want to know whether the text has a word. Use `text contains`, which answers yes or no.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 git log --oneline | grep fix || true

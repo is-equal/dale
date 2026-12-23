@@ -1,5 +1,5 @@
 ---
-title: "Probar y no dejar nada encendido"
+title: "Probar y no dejar nada en ejecución"
 description: "Quiero una base de datos solo para la prueba, que desaparezca al final."
 ---
 
@@ -27,8 +27,8 @@ task test {
 
 - **1** Empieza la tarea `test`.
 - **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
-- **3** Llama a `docker` para apagar los programas y limpiar.
-- **5** Llama a `docker` para encender los programas.
+- **3** Llama a `docker` para detener los programas y limpiar.
+- **5** Llama a `docker` para iniciar los programas.
 - **6** Repite `docker` hasta que salga bien:
 - **7** Se rinde después de 1 minuto.
 - **8** Si se acaba el límite, hace esto:

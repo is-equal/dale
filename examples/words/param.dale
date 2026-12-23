@@ -1,4 +1,4 @@
-# Creates a parameter, which the person fills in when running the task.
+# Creates a parameter: a value that the person gives when running the task.
 
 task greet {
   param name: text

@@ -1,6 +1,6 @@
 ---
 title: "on error"
-description: "Says what to do when a command fails."
+description: "Says what to do when a command fails: stop, undo something or go on."
 example: "words/on-error.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -22,14 +22,14 @@ task infra {
 }
 ```
 
-- **1** Starts the task `infra`.
+- **1** Defines the task `infra`.
 - **2** Calls `terraform` to check that the configuration is valid.
-- **3** If this command fails, it does this:
+- **3** If this command fails:
 - **4** Stops the task with an error and shows this message.
 
 </LineByLine>
 
-The braces after the command hold what is only for it. If terraform fails, `fail` stops the task and shows your sentence, which says what to do.
+The braces after the command hold what applies only to that command. If terraform fails, `fail` stops the task and shows your message, which says what to do.
 
 <Columns>
 <Column title="When it works">
@@ -49,7 +49,7 @@ $ dale infra
 tasks.dale:4:7  error: Fix the infra files first
 ```
 
-The task stopped on purpose. The sentence comes from whoever wrote it.
+The task stopped on purpose. The message comes from whoever wrote the task.
 
 </Column>
 </Columns>
@@ -88,7 +88,7 @@ tasks.dale:2:1  error: on error is outside a command
   Cause: on error goes inside the { } of one command
 ```
 
-`on error` goes inside the braces of the command. Loose in the task, there is no way to know which command it looks after.
+`on error` goes inside the braces of the command. Outside them, there is no way to know which command it belongs to.
 
 ## Undo before stopping
 
@@ -105,15 +105,15 @@ task deploy {
 }
 ```
 
-- **1** Starts the task `deploy`.
+- **1** Defines the task `deploy`.
 - **2** Calls `deploy.sh`.
-- **3** If this command fails, it does this:
+- **3** If this command fails:
 - **4** Calls `rollback.sh` to go back to the previous version.
 - **5** Stops the task with an error and shows this message.
 
 </LineByLine>
 
-The block can have several steps. What stops the task is `fail`. In a `run`, `on error` always comes first in the block, and the steps after it only run if the command worked.
+The block can have several steps. `fail` is what stops the task. In a `run`, `on error` always comes first in the block, and the steps after it only run if the command worked.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/).
 
@@ -132,27 +132,27 @@ task start {
 }
 ```
 
-- **1** Starts the task `start`.
+- **1** Defines the task `start`.
 - **2** Calls `docker` to see whether the image is already on the computer.
-- **3** If this command fails, it does this:
+- **3** If this command fails:
 - **4** Calls `docker` to download the image.
 - **7** Calls `docker` to start the programs.
 
 </LineByLine>
 
-Without `fail`, the task goes on. Here, if the image is not on the computer, it is pulled, and the task goes on. Be careful: forgetting `fail` hides the failure. An empty `on error` is an error, because the failure would disappear without anyone seeing it.
+Without `fail`, the task goes on. Here, if the image is not on the computer, docker downloads it, and the task goes on. Be careful: if you forget `fail`, you hide the failure. An empty `on error` is an error, because the failure would disappear without anyone seeing it.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
-## Do not mix up
+## Easily confused with
 
 `on exit` always runs at the end of the task. `on error` only acts when that command fails.
 
 ## When not to use it
 
-Only to stop the task. Without a block, a command that fails already stops everything.
+When you only want to stop the task. Without a block, a command that fails already stops everything.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 terraform validate || {

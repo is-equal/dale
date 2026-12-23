@@ -117,7 +117,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file
 
 ```dale
 task lint-changed {
-  all = run git diff --name-only
+  all = run git diff --name-only --diff-filter=d
   files = text all find '\.ts$'
   if files is not [] {
     run npx eslint ${files...}

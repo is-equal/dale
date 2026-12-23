@@ -32,6 +32,18 @@ exercise:
 
         Nothing was run.
       explain: "Também não roda nada, mas responde outra pergunta: o que esta tarefa faria?"
+    - match: '\$ dale --check'
+      explain: "Quase. O `$` só marca uma linha que você escreve no terminal. Deixe-o de fora."
+    - match: 'dale -(check|c)'
+      explain: "Quase. Aí tem um traço só, e uma opção da dale leva dois."
+    - match: '(--)?check'
+      explain: "Faltou o nome da ferramenta no começo."
+    - match: 'dale --check .+'
+      explain: "A opção vai sozinha, porque confere o arquivo inteiro."
+    - match: 'dale --dry-run.*'
+      explain: "Esta opção vem depois do nome de uma tarefa, e responde outra pergunta: o que esta tarefa faria?"
+    - match: 'dale --help'
+      explain: "Esta mostra a lista de tarefas. Não confere nada."
     - match: "dale (--)?(doctor|test|build|publish|validate|lint|verify)"
       explain: "Não é este. A opção tem o nome do que ela faz: conferir, em inglês."
 ---
@@ -108,7 +120,7 @@ Machine   1 problem
   ok: git, npm
 ```
 
-Falta o docker, e Cause diz quais tarefas precisam dele. A dale avisa, mas nunca instala nada.
+Falta o docker, e `Cause` diz quais tarefas precisam dele. A dale avisa, mas nunca instala nada.
 
 <Exercise {...frontmatter.exercise} />
 
@@ -119,3 +131,5 @@ Daqui, siga pelo que você quer fazer.
 - [Receitas por objetivo](/pt-br/recipes/)
 - [Todas as palavras](/pt-br/reference/)
 - [Trazer um script que já existe](/pt-br/from-bash-or-make/)
+
+Se o seu editor é o VS Code, este projeto tem uma extensão para ele, na pasta `editors/vscode`. Ela colore os arquivos `.dale`, completa as palavras e abre a definição de um nome.

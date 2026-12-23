@@ -1,0 +1,63 @@
+---
+title: "Montar só os serviços que mudaram"
+description: "Tenho vários serviços num repositório e não quero montar todos a cada vez."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task build-changed {
+  help "Builds the images of the services that changed"
+  param since: text = "HEAD~1"
+  for service in ["api", "web"] {
+    run git diff --name-only ${since} -- services/${service} {
+      if output is not "" {
+        run docker build --tag ${service} services/${service}
+      }
+    }
+  }
+}
+```
+
+- **1** Começa a tarefa `build-changed`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Entrada `since`: um texto. Sem resposta, vale `"HEAD~1"`, o commit antes do último.
+- **4** Para cada `service` de `["api", "web"]`:
+- **5** Roda `git` para listar os arquivos deste serviço que mudaram.
+- **6** Se a lista não estiver vazia:
+- **7** Chama `docker` para montar a imagem.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`param … = valor`](/pt-br/reference/default/), [`text`](/pt-br/reference/text/), [`for … in`](/pt-br/reference/for/), [`run`](/pt-br/reference/run/), [`output`](/pt-br/reference/output/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`${nome}`](/pt-br/reference/value/).
+
+Cada serviço tem a própria pasta em `services`. Quem diz o que mudou é o git, não a dale. Para comparar com uma branch, use `dale build-changed --since=main`. Se um serviço usa código de outra pasta, uma mudança lá não conta.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale build-changed
+
+build-changed   done
+```
+
+`done` quer dizer que terminou bem. Se nada mudou, nenhuma imagem é montada.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale build-changed --since=mian
+
+tasks.dale:5:5  error: git failed with exit code 128
+```
+
+O git não conhece o nome `mian`, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>

@@ -21,13 +21,23 @@ exercise:
         error: no task was given
           Cause: this file has the task test
       explain: "Faltou dizer qual tarefa."
+    - match: '\$ dale test'
+      explain: "Quase. O `$` só marca uma linha que você escreve no terminal. Deixe-o de fora."
+    - match: 'dale (run test|--?test)'
+      explain: "O nome da tarefa vem logo depois de `dale`, sem outra palavra e sem traços."
     - match: "dale \\S+"
       output: |-
         error: this task does not exist
           Cause: this file has only the task test
       explain: "Só existe a tarefa `test`."
-    - match: "(run )?(test|npm test)"
-      output: "error command not found"
+    - match: 'test'
+      explain: "O terminal já tem um comando chamado `test`, e ele não mostra nada. O nome da ferramenta vem antes."
+    - match: 'npm( run)? test'
+      explain: "Isso roda os testes sem a dale. Funciona, mas aí você precisa lembrar do comando. A tarefa lembra por você."
+    - match: '(make|just|task) test'
+      explain: "A ideia é a mesma, mas essa é outra ferramenta."
+    - match: 'run test'
+      output: "error command not found: run"
       explain: "Aqui quem responde é o terminal, que ainda não sabe que você quer a dale."
 ---
 
@@ -43,5 +53,15 @@ import LearnProgress from '~/components/LearnProgress.astro'
 ## O que acontece
 
 A dale lê um arquivo só, chamado tasks.dale, e roda a tarefa que você pedir. O mesmo arquivo serve na sua máquina e na pipeline. O exemplo das próximas telas é um projeto comum: um site feito em JavaScript, que você testa, empacota e publica. O nome dele é my-app.
+
+Para rodar uma tarefa, escreva o nome da ferramenta e depois o nome da tarefa:
+
+```terminal
+$ dale test
+
+test   done   2.1s
+```
+
+`done` quer dizer que terminou bem, e o número é o tempo que levou.
 
 <Exercise {...frontmatter.exercise} />

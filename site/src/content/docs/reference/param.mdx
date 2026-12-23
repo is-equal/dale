@@ -1,6 +1,6 @@
 ---
 title: "param"
-description: "Creates a parameter, which the person fills in when running the task."
+description: "Creates a parameter: a value that the person gives when running the task."
 example: "words/param.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,9 +19,9 @@ task greet {
 }
 ```
 
-- **1** Starts the task `greet`.
-- **2** Parameter `name`: a text. Required.
-- **3** Shows the sentence on the screen.
+- **1** Defines the task `greet`.
+- **2** Parameter `name`: text. Required.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
@@ -76,7 +76,7 @@ error: greet has no argument name=Ana
   did you mean: --name=Ana
 ```
 
-In the terminal, every parameter takes two dashes. The equals sign alone is only for inside the file, as in `needs build env=staging`.
+In the terminal, every parameter takes two dashes. Use the equals sign without dashes only inside the file, as in `needs build env=staging`.
 
 ## In everyday use
 
@@ -89,13 +89,13 @@ task logs {
 }
 ```
 
-- **1** Starts the task `logs`.
+- **1** Defines the task `logs`.
 - **2** Parameter `service`: `api` or `web`. Required.
 - **3** Calls `docker` to control several programs at once.
 
 </LineByLine>
 
-The format is always `dale`, the name of the task and then the arguments, as in `dale logs --service=api --dry-run`. Nothing goes before the name. Only `dale --help` and `dale --check` do without a task. Among the arguments the order does not matter, except after `--`, which sends the rest to a program.
+The format is always `dale`, the name of the task and then the arguments, as in `dale logs --service=api --dry-run`. Nothing goes before the name. Only `dale --help` and `dale --check` need no task. The order of the arguments does not matter, except after `--`, which sends the rest to a program.
 
 In this example: [`task`](/reference/task/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
@@ -111,26 +111,26 @@ task report {
 }
 ```
 
-- **1** Starts the task `report`.
-- **2** Parameter `format`: `html` or `json`. With no answer, it is `html`.
-- **3** Parameter `days`: a whole number. With no answer, it is `7`.
+- **1** Defines the task `report`.
+- **2** Parameter `format`: `html` or `json`. Defaults to `html`.
+- **3** Parameter `days`: a whole number. Defaults to `7`.
 - **4** Calls `report`.
 
 </LineByLine>
 
-The value starts after the first `=`, and may contain others. If it has a space, use quotes: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check` and `--help` belong to dale itself, so no `param` can have those names. Each command runs one task. To run several, create a task that calls the others with `needs`.
+The value starts after the first `=`, and may contain other `=` signs. If the value has a space, use quotes: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check` and `--help` belong to dale itself, so no `param` can have those names. Each command runs one task. To run several, create a task that calls the others with `needs`.
 
 In this example: [`task`](/reference/task/), [`param … = value`](/reference/default/), [`a or b`](/reference/choice/), [`number`](/reference/number/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
-`env` also receives a value, but from a variable on the computer, not from whoever is typing.
+`env` also receives a value, but from a variable on the computer, not from the person at the terminal.
 
 ## When not to use it
 
-For a password. It would stay in the terminal history. Receive it with `env`.
+For a password. It would stay in the terminal history. Read it with `env` instead.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 name="${1:?give a name}"
@@ -143,4 +143,5 @@ echo "Hello, $name"
 - [Build before publishing](/recipes/build-first/)
 - [Delete files safely](/recipes/delete-files/)
 - [Keep a history](/recipes/keep-history/)
+- [Build only the services that changed](/recipes/build-changed/)
 - [Build up the options bit by bit](/recipes/build-options/)

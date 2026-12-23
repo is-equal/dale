@@ -1,6 +1,6 @@
 ---
 title: "needs"
-description: "Says which task has to finish before this one."
+description: "Says which task has to finish before this one starts."
 example: "words/needs.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -23,15 +23,17 @@ task build {
 }
 ```
 
-- **1** Starts the task `publish`.
+- **1** Defines the task `publish`.
 - **2** First, runs the task `build`.
 - **3** Calls `docker` to push the image to the image server.
-- **6** Starts the task `build`.
+- **6** Defines the task `build`.
 - **7** Calls `docker` to build the image.
 
 </LineByLine>
 
 dale runs `build` first. If `build` fails, `publish` does not even start.
+
+To run more tasks in order, make a chain: `publish` needs `build`, and `build` needs `test`. dale runs `test`, then `build`, then `publish`. For tasks that do not depend on each other, use `needs parallel`.
 
 <Columns>
 <Column title="When it works">
@@ -48,6 +50,8 @@ publish   done   3.2s
 
 ```terminal
 $ dale publish
+
+tasks.dale:7:3  error: docker failed with exit code 1
 
 build     failed
 publish   skipped
@@ -102,10 +106,10 @@ task install {
 }
 ```
 
-- **1** Starts the task `test-web`.
+- **1** Defines the task `test-web`.
 - **2** First, runs the task `install`.
 - **3** In the folder `"web"`, calls `npm` to run the tests.
-- **6** Starts the task `install`.
+- **6** Defines the task `install`.
 - **7** In the folder `"web"`, calls `npm` to install the project's packages.
 
 </LineByLine>
@@ -128,26 +132,26 @@ task test {
 }
 ```
 
-- **1** Starts the task `publish`.
+- **1** Defines the task `publish`.
 - **2** First, runs the task `test`.
-- **3** Shows the plan and asks a person before the first step.
+- **3** Shows the plan and asks a person to confirm before the first step.
 - **4** Calls `docker` to push the image to the image server.
-- **7** Starts the task `test`.
+- **7** Defines the task `test`.
 - **8** Calls `npm` to run the tests.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`confirm`](/reference/confirm/).
 
-## Do not mix up
+## Easily confused with
 
-`needs` asks for a task, which runs before everything. `run` calls a program or a function, on the line where it is.
+`needs` asks for a task, which runs before all the steps. `run` calls a program or a function at the line where you write it.
 
 ## When not to use it
 
 When the steps only run sometimes, inside an `if`. Put those steps in a `function` and call it with `run`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 ./build.sh && ./publish.sh

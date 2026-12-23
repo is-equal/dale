@@ -6,19 +6,22 @@ interface Props {
 const { head = false } = Astro.props
 ---
 
-<div class:list={['equal', { head }]}><slot /></div>
+<div class:list={['equal', { head }]}><div class="row"><slot /></div></div>
 
 <style>
   .equal {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6);
-    align-items: start;
+    container-type: inline-size;
     margin: 0;
     padding-block: calc(var(--spacing) * 4);
     border-bottom: 1px solid var(--sl-color-hairline-light);
   }
-  .equal > :global(*) {
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--spacing) * 4) calc(var(--spacing) * 6);
+    align-items: start;
+  }
+  .row > :global(*) {
     margin: 0;
     min-width: 0;
   }
@@ -27,12 +30,32 @@ const { head = false } = Astro.props
     border-bottom: 2px solid var(--sl-color-white);
     font-weight: 600;
   }
-  @media (max-width: 50rem) {
-    .equal {
-      grid-template-columns: minmax(0, 1fr);
+  .head .row {
+    display: none;
+  }
+  /* The two codes side by side, with what changes under them */
+  @container (min-width: 28rem) {
+    .row,
+    .head .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .head {
+    .row > :global(:nth-child(3)) {
+      grid-column: 1 / -1;
+    }
+    .head .row > :global(:nth-child(3)) {
       display: none;
+    }
+  }
+  @container (min-width: 40rem) {
+    .row,
+    .head .row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .row > :global(:nth-child(3)),
+    .head .row > :global(:nth-child(3)) {
+      display: block;
+      grid-column: auto;
     }
   }
 </style>

@@ -21,7 +21,8 @@ site montado: rode `npm run build` e depois `npm run preview`.
 | `npm run build` | monta o site em `dist/` |
 | `npm run preview` | abre o site montado, com a busca |
 | `npm run examples` | grava os exemplos das páginas em `../examples/` |
-| `npm run check` | monta o site e confere os links, os três idiomas e os exemplos |
+| `npm test` | testa as conferências |
+| `npm run check` | roda os testes, monta o site e confere os links, os três idiomas e os exemplos |
 
 O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 
@@ -34,6 +35,7 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 | `src/content/docs/reference/` | uma página por palavra da linguagem |
 | `src/content/docs/recipes/` | uma página por objetivo |
 | `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas |
+| `src/address.mjs` | o endereço público do site e a pasta `/dale` |
 | `src/components/` | as peças das páginas |
 | `src/styles/tokens.css` | o design system: cores dos três modos, tamanhos de letra, raio e sombra |
 | `src/styles/content.css` | o visual do que vem do Markdown e do Starlight |

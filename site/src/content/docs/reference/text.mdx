@@ -1,6 +1,6 @@
 ---
 title: "text"
-description: "A parameter that accepts any text."
+description: "Creates a parameter that accepts any text, even a number."
 example: "words/text.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,9 +19,9 @@ task greet {
 }
 ```
 
-- **1** Starts the task `greet`.
-- **2** Parameter `name`: a text. Required.
-- **3** Shows the sentence on the screen.
+- **1** Defines the task `greet`.
+- **2** Parameter `name`: text. Required.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
@@ -76,7 +76,7 @@ error: greet has no argument Lima
   Cause: the space ended the value of --name
 ```
 
-Without quotes, the terminal separates Lima from the name, and dale does not know what to do with that word.
+Without quotes, the terminal splits `Lima` from the name, and dale does not know what to do with that word.
 
 ## In everyday use
 
@@ -89,8 +89,8 @@ task find {
 }
 ```
 
-- **1** Starts the task `find`.
-- **2** Parameter `word`: a text. Required.
+- **1** Defines the task `find`.
+- **2** Parameter `word`: text. Required.
 - **3** Calls `git`.
 
 </LineByLine>
@@ -112,10 +112,10 @@ task tag {
 }
 ```
 
-- **1** Starts the task `tag`.
-- **2** Parameter `version`: a text. Required.
+- **1** Defines the task `tag`.
+- **2** Parameter `version`: text. Required.
 - **3** Keeps in `has_space` whether `version` has `" "`: yes or no.
-- **4** If the answer is yes, it does this:
+- **4** If the answer is yes:
 - **5** Stops the task with an error and shows this message.
 - **7** Calls `git` to tag the version.
 
@@ -123,15 +123,15 @@ task tag {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`if`](/reference/if/), [`text contains`](/reference/contains/), [`fail`](/reference/fail/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
-If only some values will do, prefer a choice: `staging or production`.
+If only some values are valid, use a choice: `staging or production`.
 
 ## When not to use it
 
-When only a few values will do. A choice catches the typo.
+When only a few values are valid. A choice catches a typo.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 word="$1"

@@ -3,9 +3,11 @@ interface Props {
   title?: string
 }
 const { title } = Astro.props
+// The columns of a recipe come right after its title. On the other pages they are part of a section.
+const Title = /(?:^|\/)recipes\//.test(Astro.locals.starlightRoute.id) ? 'h2' : 'h3'
 ---
 
 <div class="column">
-  {title && <h3>{title}</h3>}
+  {title && <Title>{title}</Title>}
   <slot />
 </div>

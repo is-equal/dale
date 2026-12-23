@@ -1,4 +1,4 @@
-# The path of the project's main folder.
+# Holds the full path of the main folder of the project.
 
 task logo {
   in "web" run cp ${root}/logo.svg public/

@@ -24,7 +24,7 @@ task test {
 
 </LineByLine>
 
-A dale chama npm com a palavra ci, e depois com a palavra `test`. Se um termina com erro, a tarefa para ali. Se o programa perguntar algo, como o `psql`, você responde ali mesmo.
+A dale chama npm com a palavra `ci`, e depois com a palavra `test`. Se um termina com erro, a tarefa para ali. Se o programa perguntar algo, como o `psql`, você responde ali mesmo.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -77,7 +77,7 @@ tasks.dale:1:12  error: && is not part of the language
   Cause: run starts one program directly, without a shell
 ```
 
-Cada `run` chama um programa. A segunda linha só roda se a primeira deu certo.
+Cada `run` chama um programa. A segunda linha só roda se a primeira deu certo, como com `&&` no Bash.
 
 ## Guardar a resposta
 
@@ -106,7 +106,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`${nome}`](/pt-br/reference/va
 
 ```dale
 task test {
-  id = run docker run --detach postgres:17
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {
     run docker rm --force ${id}
   }
@@ -151,6 +151,7 @@ version="$(git describe --tags)"
 - [Testar e não deixar nada ligado](/pt-br/recipes/clean-up/)
 - [Ligar tudo para programar](/pt-br/recipes/start-servers/)
 - [Repetir para cada aplicativo](/pt-br/recipes/for-each-app/)
+- [Montar só os serviços que mudaram](/pt-br/recipes/build-changed/)
 - [Repassar opções para um programa](/pt-br/recipes/pass-options/)
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)
 - [Guardar um histórico](/pt-br/recipes/keep-history/)

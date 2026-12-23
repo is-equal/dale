@@ -1,6 +1,6 @@
 ---
 title: "file delete"
-description: "Deletes a file."
+description: "Deletes a file. If the file does not exist, that is not an error."
 example: "words/file-delete.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -18,12 +18,12 @@ task clean {
 }
 ```
 
-- **1** Starts the task `clean`.
+- **1** Defines the task `clean`.
 - **2** Deletes the file `"dist/old.zip"`, if it exists.
 
 </LineByLine>
 
-If it no longer exists, that is fine. The task needs `confirm` if the path is outside the project, uses a parameter or uses a value only known when running.
+If it no longer exists, that is fine. The task needs `confirm` if the path is outside the project, uses a parameter or uses a value that is known only at run time.
 
 <Columns>
 <Column title="When it works">
@@ -83,7 +83,7 @@ tasks.dale:3:8  error: this path is known only at run time
   Cause: name comes from a param, so the task needs confirm
 ```
 
-The path depends on `name`, which the person chooses at that moment. That is why someone has to agree first.
+The path depends on `name`, which the person chooses when running the task. That is why someone has to confirm first.
 
 ## In everyday use
 
@@ -96,9 +96,9 @@ task reset-session {
 }
 ```
 
-- **1** Starts the task `reset-session`.
+- **1** Defines the task `reset-session`.
 - **2** Deletes the file `".session"`, if it exists.
-- **3** Shows the sentence on the screen.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
@@ -115,7 +115,7 @@ task build {
 }
 ```
 
-- **1** Starts the task `build`.
+- **1** Defines the task `build`.
 - **2** Deletes the file `"dist/app.zip"`, if it exists.
 - **3** Calls `pack`.
 
@@ -123,7 +123,7 @@ task build {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
-## Do not mix up
+## Easily confused with
 
 `folder delete` deletes a folder with everything in it.
 
@@ -131,7 +131,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
 To delete several files. If the whole folder can go, use `folder delete`. If not, use `folder glob` with `for`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 rm -f dist/old.zip

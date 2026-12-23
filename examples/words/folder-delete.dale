@@ -1,4 +1,4 @@
-# Deletes a folder with everything in it.
+# Deletes a folder and everything in it, but never an empty path.
 
 task clean {
   folder "dist" delete

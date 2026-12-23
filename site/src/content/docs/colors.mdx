@@ -1,6 +1,6 @@
 ---
-title: "What each color says"
-description: "In the examples, the color shows the role of the word. The VS Code extension uses the same roles, and your theme chooses the colors. Here they come from the Catppuccin theme."
+title: "What each color means"
+description: "In the examples, the color shows the role of a word. The VS Code extension uses the same roles with your theme. Here, the theme is Catppuccin."
 ---
 
 import LineByLine from '~/components/LineByLine.astro'
@@ -10,7 +10,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task publish {
   param target: staging or production = staging
-  param tries: number = 3
+  param build: number
   has_env = file ".env" exists
   if not has_env {
     fail "There is no .env file"
@@ -18,17 +18,19 @@ task publish {
   on exit {
     print exit_code
   }
-  run docker push my-app:${target}
+  run docker push my-app:${target}-${build}
 }
 ```
 
 - **1** Structure: `task`, `param`, `include`. Name of a task or function: `publish`.
 - **2** Value: `target`. Choice: `staging`, `yes`.
 - **3** Type: `text`, `number`.
-- **4** Ready action: `file … exists`.
-- **5** Flow and running: `if`, `needs`, `run`, `fail`.
+- **4** Built-in action: `file … exists`.
+- **5** Flow and commands: `if`, `needs`, `run`, `fail`.
 - **6** Text: `"Hello"`.
 - **9** Built-in value: `exit_code`.
 - **11** Outside command, no color: `docker push`.
 
 </LineByLine>
+
+The extension is in the folder `editors/vscode` of this project. It also completes the words and opens the definition of a name.

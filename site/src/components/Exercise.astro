@@ -34,7 +34,7 @@ const labels = {
     check: 'Check',
     hint: 'Hint',
     show: 'Show an answer',
-    unknown: 'This is not one of the planned answers, so there is no way to say whether it would work.',
+    unknown: 'This is not one of the planned answers, so there is no way to say whether it would work. Try again, or open the hint.',
     limits: 'This exercise only recognizes the answers planned here. There is no real dale behind it.',
   },
   'pt-br': {
@@ -42,7 +42,7 @@ const labels = {
     check: 'Conferir',
     hint: 'Dica',
     show: 'Mostrar uma resposta',
-    unknown: 'Esta resposta não está entre as previstas, então não dá para dizer se funcionaria.',
+    unknown: 'Esta resposta não está entre as previstas, então não dá para dizer se funcionaria. Tente de novo ou abra a dica.',
     limits: 'Este exercício reconhece só as respostas previstas aqui. Não existe uma dale de verdade por trás.',
   },
   es: {
@@ -50,7 +50,7 @@ const labels = {
     check: 'Revisar',
     hint: 'Pista',
     show: 'Mostrar una respuesta',
-    unknown: 'Esta respuesta no está entre las previstas, así que no se puede decir si funcionaría.',
+    unknown: 'Esta respuesta no está entre las previstas, así que no se puede decir si funcionaría. Prueba otra vez o abre la pista.',
     limits: 'Este ejercicio reconoce solo las respuestas previstas aquí. No hay una dale de verdad detrás.',
   },
 }
@@ -65,19 +65,21 @@ function prose(text: string) {
 }
 ---
 
-<dale-exercise class="not-content mt-12 block" data-start={start} data-solution={completeSolution}>
+<dale-exercise class="not-content mt-12 block" data-needs-script data-start={start} data-solution={completeSolution}>
   <section class="rounded-base border-2 border-line bg-surface p-4 shadow-[6px_6px_0_var(--color-coral)] md:p-6" aria-labelledby="exercise-title">
     <h2 id="exercise-title" class="mb-2 text-xl leading-tight text-ink">{label.title}</h2>
     <label for="exercise-answer" set:html={prose(question)} />
     <div class="sheet mt-4 overflow-hidden rounded-base border-2 border-line">
       {before && <Code code={before} lang="dale" />}
-      <input
+      {/* Not an input, because an answer that is wider than a phone must continue on a second line. */}
+      <textarea
         id="exercise-answer"
-        value={start}
+        rows="1"
         placeholder={placeholder}
         spellcheck="false"
         autocapitalize="off"
         autocomplete="off"
+        set:text={start}
       />
       {after && <Code code={after} lang="dale" />}
     </div>
@@ -98,7 +100,7 @@ function prose(text: string) {
         ))
       }
       <div data-hint-text><p set:html={prose(hint)} /></div>
-      <div data-unknown><p set:html={`${label.unknown} ${prose(hint)}`} /></div>
+      <div data-unknown><p>{label.unknown}</p></div>
     </div>
   </section>
 </dale-exercise>
@@ -108,13 +110,15 @@ function prose(text: string) {
 
   class Exercise extends HTMLElement {
     connectedCallback() {
-      const input = this.querySelector('input')!
+      const input = this.querySelector('textarea')!
       const result = this.querySelector('.result')!
       const answers = [...this.querySelectorAll<HTMLElement>('[data-match]')]
       const key = `exercise:${location.pathname}`
 
+      // A screen reader says the same answer again only if the text goes away first.
       const show = (source: Element) => {
-        result.innerHTML = source.innerHTML
+        result.replaceChildren()
+        setTimeout(() => (result.innerHTML = source.innerHTML), 50)
       }
       const check = () => {
         const match = findAnswer(answers.map((answer) => answer.dataset.match!), input.value)
@@ -126,7 +130,9 @@ function prose(text: string) {
       input.value = read(key) ?? this.dataset.start!
       input.addEventListener('input', () => save(key, input.value))
       input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') check()
+        if (event.key !== 'Enter') return
+        event.preventDefault()
+        check()
       })
       onClick('[data-check]', check)
       onClick('[data-hint]', () => show(this.querySelector('[data-hint-text]')!))
@@ -175,8 +181,10 @@ function prose(text: string) {
     border: 0;
     border-radius: 0;
   }
-  dale-exercise input {
+  dale-exercise textarea {
     display: block;
+    field-sizing: content;
+    resize: none;
     width: 100%;
     min-height: calc(var(--spacing) * 12);
     padding: calc(var(--spacing) * 2) var(--ec-codePadInl, 1.35rem);
@@ -188,7 +196,7 @@ function prose(text: string) {
     font: 1rem/1.5 var(--__sl-font-mono);
     font-variant-ligatures: none;
   }
-  dale-exercise input:focus-visible {
+  dale-exercise textarea:focus-visible {
     outline: 3px solid var(--sl-color-accent-high);
     outline-offset: -3px;
   }
@@ -199,9 +207,9 @@ function prose(text: string) {
   dale-exercise .result .expressive-code pre {
     border-style: dashed;
   }
-  /* A smaller letter in a field makes a phone zoom in, so only a wide window aligns it with the code. */
-  @media (min-width: 50rem) {
-    dale-exercise input {
+  /* A smaller letter in a field makes a phone zoom in, so only a mouse gets the size of the code. */
+  @media (min-width: 50rem) and (pointer: fine) {
+    dale-exercise textarea {
       font-size: var(--text-note);
     }
   }

@@ -13,7 +13,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 function commit {
-  id = run git rev-parse HEAD
+  id = run git rev-parse --short HEAD
   return id
 }
 
@@ -154,7 +154,7 @@ Quando os passos servem a uma tarefa só. Escreva direto nela.
 
 ```bash
 commit() {
-  git rev-parse HEAD
+  git rev-parse --short HEAD
 }
 id="$(commit)"
 ```

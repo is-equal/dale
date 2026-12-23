@@ -1,6 +1,6 @@
 ---
 title: "confirm"
-description: "Asks a person before starting."
+description: "Shows the plan and asks a person to confirm before the task starts."
 example: "words/confirm.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task publish {
 }
 ```
 
-- **1** Starts the task `publish`.
-- **2** Shows the plan and asks a person before the first step.
+- **1** Defines the task `publish`.
+- **2** Shows the plan and asks a person to confirm before the first step.
 - **3** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
-dale shows the plan, which is the list of what will run, and waits for the answer. When there is no person at the terminal, it refuses. An automatic service has to name the task: `--confirm publish`.
+dale shows the plan, which is the list of what will run, and waits for the answer. When there is no person at the terminal, it refuses. An automated service has to name the task: `--confirm=publish`.
 
 <Columns>
 <Column title="When it works">
@@ -57,7 +57,7 @@ Continue? [y/N] y
 tasks.dale:3:3  error: docker failed with exit code 1
 ```
 
-The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `docker` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -91,7 +91,7 @@ tasks.dale:2:1  error: confirm comes after a step
   Cause: the question comes before anything runs
 ```
 
-The question comes before everything, so `confirm` goes before the steps.
+The question comes before anything runs, so `confirm` goes before the steps.
 
 ## In everyday use
 
@@ -105,14 +105,49 @@ task reset {
 }
 ```
 
-- **1** Starts the task `reset`.
-- **2** The sentence shown in the list of tasks.
-- **3** Shows the plan and asks a person before the first step.
+- **1** Defines the task `reset`.
+- **2** The description shown in the list of tasks.
+- **3** Shows the plan and asks a person to confirm before the first step.
 - **4** Calls `docker` to stop the programs and clean up.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/).
+
+## Ask only for production
+
+<LineByLine>
+
+```dale
+task publish-staging {
+  run push env=staging
+}
+
+task publish-production {
+  confirm "Updates the live site"
+  run push env=production
+}
+
+function push {
+  param env: staging or production
+  run docker push my-app:${env}
+}
+```
+
+- **1** Defines the task `publish-staging`.
+- **2** Calls `push`, with `env=staging`.
+- **5** Defines the task `publish-production`.
+- **6** Shows the plan and asks a person to confirm before the first step.
+- **7** Calls `push`, with `env=production`.
+- **10** Defines the function `push`, which only other tasks use.
+- **11** Parameter `env`: `staging` or `production`. Required.
+- **12** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+The question covers the whole task, whatever the values of its parameters. To ask for one place only, make two tasks that call the same function.
+
+In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
 ## Together with other words
 
@@ -126,24 +161,24 @@ task clean-backup {
 }
 ```
 
-- **1** Starts the task `clean-backup`.
-- **2** Parameter `month`: a text. Required.
-- **3** Shows the plan and asks a person before the first step.
+- **1** Defines the task `clean-backup`.
+- **2** Parameter `month`: text. Required.
+- **3** Shows the plan and asks a person to confirm before the first step.
 - **4** Deletes the file `"backups/${month}.dump"`, if it exists.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/), [`file delete`](/reference/file-delete/).
 
-## Do not mix up
+## Easily confused with
 
-`confirm` is dale's question, before everything. A program can also ask its own, when it runs.
+`confirm` is dale's question, asked before anything runs. A program can also ask its own questions while it runs.
 
 ## When not to use it
 
-In an everyday task. People who always answer y stop reading the question.
+In an everyday task. People who always answer `y` stop reading the question.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 read -rp "Continue? [y/N] " ok

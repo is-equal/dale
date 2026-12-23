@@ -1,4 +1,4 @@
-# Compares two values.
+# Compares two values, to know whether they are equal or different.
 
 task publish {
   param env: staging or production

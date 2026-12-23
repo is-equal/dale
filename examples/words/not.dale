@@ -1,4 +1,4 @@
-# Reverses the question.
+# Reverses a question, so the if runs when the answer is no.
 
 task send {
   has_notes = file "notes.txt" exists

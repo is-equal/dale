@@ -1,4 +1,4 @@
-# Cleans up when the task exits: on success, error or Ctrl-C.
+# Cleans up when the task exits: on success, on error or on Ctrl-C.
 
 task test {
   on exit {
@@ -24,7 +24,7 @@ task deploy {
 }
 
 task integration {
-  id = run docker run --detach postgres:17
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {
     run docker rm --force ${id}
   }

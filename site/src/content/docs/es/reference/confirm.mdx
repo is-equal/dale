@@ -24,7 +24,7 @@ task publish {
 
 </LineByLine>
 
-dale muestra el plan, que es la lista de lo que se va a ejecutar, y espera la respuesta. Cuando no hay una persona en la terminal, se niega. Un servicio automático tiene que citar la tarea: `--confirm publish`.
+dale muestra el plan, que es la lista de lo que se va a ejecutar, y espera la respuesta. Cuando no hay una persona en la terminal, se niega. Un servicio automático tiene que citar la tarea: `--confirm=publish`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -107,11 +107,46 @@ task reset {
 - **1** Empieza la tarea `reset`.
 - **2** La frase que aparece en la lista de tareas.
 - **3** Muestra el plan y le pregunta a una persona antes del primer paso.
-- **4** Llama a `docker` para apagar los programas y limpiar.
+- **4** Llama a `docker` para detener los programas y limpiar.
 
 </LineByLine>
 
 En este ejemplo: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/).
+
+## Preguntar solo en production
+
+<LineByLine>
+
+```dale
+task publish-staging {
+  run push env=staging
+}
+
+task publish-production {
+  confirm "Updates the live site"
+  run push env=production
+}
+
+function push {
+  param env: staging or production
+  run docker push my-app:${env}
+}
+```
+
+- **1** Empieza la tarea `publish-staging`.
+- **2** Llama a `push`, con `env=staging`.
+- **5** Empieza la tarea `publish-production`.
+- **6** Muestra el plan y le pregunta a una persona antes del primer paso.
+- **7** Llama a `push`, con `env=production`.
+- **10** Empieza la función `push`, que solo usan otras tareas.
+- **11** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **12** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+La pregunta vale para la tarea entera, con cualquier valor de las entradas. Para preguntar en un solo lugar, haz dos tareas que llamen a la misma función.
+
+En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/function/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
 
 ## Junto con otras palabras
 
@@ -140,7 +175,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## Cuándo no usarla
 
-En una tarea del día a día. Quien siempre responde y deja de leer la pregunta.
+En una tarea del día a día. Quien siempre responde `y` deja de leer la pregunta.
 
 ## En Bash sería
 

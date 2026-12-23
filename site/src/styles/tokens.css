@@ -71,8 +71,11 @@
   }
 }
 
-/* The width of the home: its bands and the header start and end on the same lines. */
-@utility wrap {
+/*
+ * The width of the home: its bands and the header start and end on the same lines. The name is not
+ * "wrap", because each code block has that class.
+ */
+@utility page-width {
   width: 100%;
   max-width: calc(var(--container-page) + 2 * var(--page-pad));
   margin-inline: auto;
@@ -108,42 +111,42 @@
   --sl-font: var(--font-overpass);
   --sl-font-mono: var(--font-overpass-mono);
 
-  --sl-color-white: #f2e9d6;
-  --sl-color-gray-1: #e6dcc8;
-  --sl-color-gray-2: #dbd0ba;
-  --sl-color-gray-3: #b3a891;
-  --sl-color-gray-4: #8f8571;
-  --sl-color-gray-5: #4a4337;
-  --sl-color-gray-6: #38332a;
-  --sl-color-black: #1c1915;
-  --sl-color-accent-low: #4a2a1f;
-  --sl-color-accent: #e3907a;
-  --sl-color-accent-high: #efa28e;
-  --sl-color-text-invert: #1c1915;
+  --sl-color-white: #1a1a1a;
+  --sl-color-gray-1: #1a1a1a;
+  --sl-color-gray-2: #2b2b2b;
+  --sl-color-gray-3: #3f3f3f;
+  --sl-color-gray-4: #767676;
+  --sl-color-gray-5: #c6c6c6;
+  --sl-color-gray-6: #eeeeee;
+  --sl-color-gray-7: #ffffff;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #ffe3d3;
+  --sl-color-accent: #b3331a;
+  --sl-color-accent-high: #b3331a;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-orange-high: #b84600;
   --sl-color-bg-nav: var(--sl-color-black);
   --sl-color-bg-sidebar: var(--sl-color-black);
   --sl-color-bg-inline-code: var(--sl-color-gray-6);
   --sl-color-hairline: var(--sl-color-gray-5);
   --sl-color-hairline-shade: var(--sl-color-gray-5);
-  --sl-color-orange-high: #ff9a56;
 
   /* Flat colors for blocks. The text on them is always --dale-on-color. */
-  --dale-yellow: #e3c462;
-  --dale-coral: #e3907a;
-  --dale-mint: #9ccbb3;
-  --dale-sky: #a8c0e6;
-  --dale-on-color: #1c1915;
-  /* The line and the shadow of a block. A black shadow does not show on a dark page. */
-  --dale-line: #7a6f5c;
-  --dale-shadow: #7a6f5c;
-  --dale-surface: #2a261f;
-  --dale-code: #2a261f;
-  /* The large areas of the home are dark at night, because a bright field dazzles. */
-  --dale-field: #1c1915;
-  --dale-on-field: #f2e9d6;
-  --dale-dots: #4a4337;
-  --dale-soft: #2a261f;
-  --dale-on-soft: #dbd0ba;
+  --dale-yellow: #ffd84d;
+  --dale-coral: #ff6b4a;
+  --dale-mint: #a7e0c4;
+  --dale-sky: #b9d3ff;
+  --dale-on-color: #1a1a1a;
+  /* The line and the shadow of a block */
+  --dale-line: #1a1a1a;
+  --dale-shadow: #1a1a1a;
+  --dale-surface: #ffffff;
+  --dale-code: #f7f7f5;
+  --dale-field: #ffd84d;
+  --dale-on-field: #1a1a1a;
+  --dale-dots: #e0b72a;
+  --dale-soft: #b9d3ff;
+  --dale-on-soft: #1a1a1a;
   --dale-radius: 3px;
 
   /* The capitals of Overpass stand high in their line. This space above a label puts them in the middle. */
@@ -160,52 +163,57 @@
 
   /* The menu of the site has a row of its own until the window is wide enough for one row. */
   --sl-nav-height: 6.75rem;
+  --sl-menu-button-size: --spacing(10);
   --sl-sidebar-width: 16rem;
   --sl-content-width: 54rem;
   --sl-shadow-sm: none;
   --sl-shadow-md: none;
 }
 
-:root[data-theme='light'] {
-  --sl-color-white: #1a1a1a;
-  --sl-color-gray-1: #1a1a1a;
-  --sl-color-gray-2: #2b2b2b;
-  --sl-color-gray-3: #3f3f3f;
-  --sl-color-gray-4: #767676;
-  --sl-color-gray-5: #c6c6c6;
-  --sl-color-gray-6: #eeeeee;
-  --sl-color-gray-7: #ffffff;
-  --sl-color-black: #ffffff;
-  --sl-color-accent-low: #ffe3d3;
-  --sl-color-accent: #b3331a;
-  --sl-color-accent-high: #b3331a;
-  --sl-color-text-invert: #ffffff;
-  --sl-color-orange-high: #b84600;
+/* The other modes are for the screen only, because paper is white. */
+@media screen {
+  :root[data-theme='dark'] {
+    --sl-color-white: #f2e9d6;
+    --sl-color-gray-1: #e6dcc8;
+    --sl-color-gray-2: #dbd0ba;
+    --sl-color-gray-3: #b3a891;
+    --sl-color-gray-4: #8f8571;
+    --sl-color-gray-5: #4a4337;
+    --sl-color-gray-6: #38332a;
+    --sl-color-black: #1c1915;
+    --sl-color-accent-low: #4a2a1f;
+    --sl-color-accent: #e3907a;
+    --sl-color-accent-high: #efa28e;
+    --sl-color-text-invert: #1c1915;
+    --sl-color-orange-high: #ff9a56;
 
-  --dale-yellow: #ffd84d;
-  --dale-coral: #ff6b4a;
-  --dale-mint: #a7e0c4;
-  --dale-sky: #b9d3ff;
-  --dale-on-color: #1a1a1a;
-  --dale-line: #1a1a1a;
-  --dale-shadow: #1a1a1a;
-  --dale-surface: #ffffff;
-  --dale-code: #f7f7f5;
-  --dale-field: #ffd84d;
-  --dale-on-field: #1a1a1a;
-  --dale-dots: #e0b72a;
-  --dale-soft: #b9d3ff;
-  --dale-on-soft: #1a1a1a;
-}
+    --dale-yellow: #e3c462;
+    --dale-coral: #e3907a;
+    --dale-mint: #9ccbb3;
+    --dale-sky: #a8c0e6;
+    --dale-on-color: #1c1915;
+    /* A black shadow does not show on a dark page. */
+    --dale-line: #7a6f5c;
+    --dale-shadow: #7a6f5c;
+    --dale-surface: #2a261f;
+    --dale-code: #2a261f;
+    /* The large areas of the home are dark at night, because a bright field dazzles. */
+    --dale-field: #1c1915;
+    --dale-on-field: #f2e9d6;
+    --dale-dots: #4a4337;
+    --dale-soft: #2a261f;
+    --dale-on-soft: #dbd0ba;
+  }
 
-/* Warm is the light theme on a cream page, so data-theme stays "light". */
-:root[data-theme='light'][data-tone='warm'] {
-  --sl-color-gray-5: #cdbe99;
-  --sl-color-gray-6: #ecdfbc;
-  --sl-color-gray-7: #fff3d4;
-  --sl-color-black: #fff3d4;
-  --dale-surface: #fffaec;
-  --dale-code: #fffaec;
+  /* Warm is the light theme on a cream page, so data-theme stays "light". */
+  :root[data-theme='light'][data-tone='warm'] {
+    --sl-color-gray-5: #cdbe99;
+    --sl-color-gray-6: #ecdfbc;
+    --sl-color-gray-7: #fff3d4;
+    --sl-color-black: #fff3d4;
+    --dale-surface: #fffaec;
+    --dale-code: #fffaec;
+  }
 }
 
 @media (min-width: 50rem) {
@@ -216,5 +224,12 @@
 @media (min-width: 80rem) {
   :root {
     --sl-nav-height: 4.5rem;
+  }
+}
+/* A phone on its side has little height, so the header has one short row. */
+@media (min-width: 35rem) and (max-height: 30rem) {
+  :root {
+    --sl-nav-height: 3.5rem;
+    --sl-nav-pad-y: --spacing(2);
   }
 }

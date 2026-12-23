@@ -1,11 +1,10 @@
 import starlight from '@astrojs/starlight'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, fontProviders, passthroughImageService } from 'astro/config'
+import { base, locales, site } from './src/address.mjs'
 import { sidebar } from './src/sidebar.mjs'
 
-// The address on GitHub Pages. A search engine and a link preview need it whole.
-const site = 'https://is-equal.github.io'
-const base = '/dale'
+// A link preview needs the whole address.
 const preview = `${site}${base}/preview.png`
 
 const letters = { provider: fontProviders.google(), subsets: ['latin', 'latin-ext'] }
@@ -38,14 +37,11 @@ export default defineConfig({
     starlight({
       title: 'dale',
       defaultLocale: 'root',
-      locales: {
-        root: { label: 'English', lang: 'en' },
-        'pt-br': { label: 'Português (BR)', lang: 'pt-BR' },
-        // The Spanish is of Latin America. A search engine and the sitemap accept "es", not "es-419".
-        es: { label: 'Español (LatAm)', lang: 'es' },
-      },
+      locales,
       sidebar,
-      routeMiddleware: './src/plugins/plain-description.ts',
+      routeMiddleware: './src/plugins/page-head.ts',
+      // src/pages/404.astro replaces it.
+      disable404Route: true,
       customCss: ['./src/styles/index.css'],
       favicon: '/favicon.svg',
       head: [

@@ -1,6 +1,6 @@
 ---
 title: "folder exists"
-description: "Says whether a folder exists."
+description: "Checks whether a folder exists and answers yes or no."
 example: "words/folder-exists.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -21,7 +21,7 @@ task setup {
 }
 ```
 
-- **1** Starts the task `setup`.
+- **1** Defines the task `setup`.
 - **2** Keeps in `has_packages` whether the folder `"node_modules"` exists.
 - **3** If `has_packages` is no:
 - **4** Calls `npm` to install the project's packages.
@@ -103,7 +103,7 @@ task publish {
 }
 ```
 
-- **1** Starts the task `publish`.
+- **1** Defines the task `publish`.
 - **2** Keeps in `has_dist` whether the folder `"dist"` exists.
 - **3** If `has_dist` is no:
 - **4** Stops the task with an error and shows this message.
@@ -129,29 +129,29 @@ task backups {
 }
 ```
 
-- **1** Starts the task `backups`.
+- **1** Defines the task `backups`.
 - **2** Keeps in `has_backups` whether the folder `"backups"` exists.
 - **3** If `has_backups` is yes:
 - **4** Keeps in `files` what is in the folder `"backups"`.
 - **5** Shows `files` on the screen.
-- **6** If the answer is no, do this:
-- **7** Shows the sentence on the screen.
+- **6** Otherwise:
+- **7** Shows this text on the screen.
 
 </LineByLine>
 
-Without the question, `folder list` would give an error when the folder does not exist.
+Without this check, `folder list` gives an error when the folder does not exist.
 
 In this example: [`task`](/reference/task/), [`print`](/reference/print/), [`if`](/reference/if/), [`else`](/reference/else/), [`folder list`](/reference/folder-list/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
 `file exists` asks about a file. `folder exists` asks about a folder.
 
 ## When not to use it
 
-Before `folder create` or `folder delete`. Both already accept the folder as it is.
+Before `folder create` or `folder delete`. Both work whether the folder exists or not.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 [ -d node_modules ]

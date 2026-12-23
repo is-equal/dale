@@ -1,8 +1,8 @@
 ---
 title: "Limpiar al salir"
-description: "La prueba ahora necesita una base de datos encendida. Si la prueba falla a la mitad, la base no puede quedar encendida para siempre."
+description: "La prueba ahora necesita una base de datos en ejecución. Si la prueba falla a la mitad, la base no puede seguir en ejecución para siempre."
 exercise:
-  question: "La base de datos debe apagarse siempre, con éxito o con error. Corrige la línea."
+  question: "La base de datos debe detenerse siempre, con éxito o con error. Corrige la línea."
   before: "task test {"
   start: "  on error {"
   after: |2-
@@ -25,12 +25,12 @@ exercise:
             on error {
             ^^^^^^^^
           Cause: on error goes inside the { } of one command
-      explain: "`on error` existe, pero se ocupa de un solo comando, dentro de sus llaves. Y la base quedaría encendida cuando todo saliera bien."
+      explain: "`on error` existe, pero se ocupa de un solo comando, dentro de sus llaves. Y la base seguiría en ejecución cuando todo saliera bien."
     - match: "on (fail|failure) \\{"
       output: |-
         tasks.dale:2:3  error: this block does not exist
           Cause: the block for the end of a task is on exit
-      explain: "Aunque existiera, la base quedaría encendida cuando todo saliera bien."
+      explain: "Aunque existiera, la base seguiría en ejecución cuando todo saliera bien."
     - match: "on exit"
       output: |-
         tasks.dale:2:3  error: on exit has no {
@@ -39,6 +39,14 @@ exercise:
             ^^^^^^^
           Cause: a block opens with { at the end of the line
       explain: "Faltó la llave que abre el bloque."
+    - match: 'on exit\{'
+      explain: "Las palabras están bien. Solo faltó el espacio antes de `{`."
+    - match: 'on exit ?(:|do|then)'
+      explain: "Las palabras están bien. El bloque se abre con `{`, como la tarea."
+    - match: '(on_exit|on-exit|onexit|exit) ?\{'
+      explain: "Casi. Son dos palabras, con un espacio entre ellas."
+    - match: 'trap .*'
+      explain: "`trap` es la forma de Bash. En dale, la limpieza va en un bloque de la propia tarea."
     - match: "(always|finally) \\{"
       output: |-
         tasks.dale:2:3  error: this block does not exist
@@ -52,7 +60,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={6} />
 
-- **Docker Compose:** la parte de Docker que enciende varios programas a la vez. `up` enciende y `down` apaga.
+- **Docker Compose:** la parte de Docker que inicia varios programas a la vez. `up` los inicia y `down` los detiene.
 
 <LineByLine new="2-5">
 
@@ -68,8 +76,8 @@ task test {
 
 - **1** Empieza la tarea `test`.
 - **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
-- **3** Llama a `docker` para apagar los programas y limpiar.
-- **5** Llama a `docker` para encender los programas.
+- **3** Llama a `docker` para detener los programas y limpiar.
+- **5** Llama a `docker` para iniciar los programas.
 - **6** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>

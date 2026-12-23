@@ -1,6 +1,6 @@
 ---
 title: "on exit"
-description: "Cleans up when the task exits: on success, error or Ctrl-C."
+description: "Cleans up when the task exits: on success, on error or on Ctrl-C."
 example: "words/on-exit.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -22,8 +22,8 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
-- **2** From here on, when the task exits, on success, error or Ctrl-C, do this:
+- **1** Defines the task `test`.
+- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
 - **3** Calls `docker` to stop the programs and clean up.
 - **5** Calls `docker` to start the programs.
 - **6** Calls `npm` to run the tests.
@@ -38,8 +38,7 @@ Even if `npm test` fails, `docker compose down` runs at the end.
 ```terminal
 $ dale test
 
-On exit   done   docker compose down
-test      done   14s
+test   done   14s
 ```
 
 </Column>
@@ -53,7 +52,7 @@ tasks.dale:5:3  error: docker failed with exit code 1
 On exit: done
 ```
 
-The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote. What was in `on exit` ran anyway.
+The program `docker` failed, and the task stopped there. The program's output says why. What was in `on exit` ran anyway.
 
 </Column>
 </Columns>
@@ -93,9 +92,9 @@ tasks.dale:3:1  error: no step comes after on exit
   Cause: on exit protects only the steps below it
 ```
 
-`on exit` covers everything from its line down. At the end, a failure before it would leave everything running.
+`on exit` covers everything from its line down. If you put it at the end, a failure before it would leave everything running.
 
-## Know how it ended
+## Find out how the task ended
 
 <LineByLine>
 
@@ -116,19 +115,19 @@ task deploy {
 }
 ```
 
-- **1** Starts the task `deploy`.
-- **2** From here on, when the task exits, on success, error or Ctrl-C, do this:
-- **3** If the task went well:
-- **4** Shows the sentence on the screen.
+- **1** Defines the task `deploy`.
+- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
+- **3** If the task succeeded:
+- **4** Shows this text on the screen.
 - **6** If the person pressed Ctrl-C:
-- **7** Shows the sentence on the screen.
-- **9** If the task did not go well and it was not Ctrl-C:
-- **10** Shows the sentence on the screen.
+- **7** Shows this text on the screen.
+- **9** If the task did not succeed and it was not Ctrl-C:
+- **10** Shows this text on the screen.
 - **13** Calls `deploy.sh`.
 
 </LineByLine>
 
-Inside `on exit`, the value `exit_code` says how the task ended: 0 is success, 130 is Ctrl-C, and the rest is failure. The same number means different things in each program: in grep, 1 is nothing found; in npm test, it is a failed test. Only compare with a number you read in the program's documentation. The block does not change the result: the task exits with the code it already had. There is one exception: if everything went well and the cleanup fails, the task fails.
+Inside `on exit`, the value `exit_code` says how the task ended: 0 is success, 130 is Ctrl-C, and any other number is a failure. The same number means different things in each program: in grep, 1 means that it found nothing; in npm test, it means a failed test. Compare only with a number from the program's documentation. The block does not change the result: the task exits with the code it already had. There is one exception: if everything went well and the cleanup fails, the task fails.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`and, or`](/reference/and-or/), [`exit_code`](/reference/exit-code/).
 
@@ -138,7 +137,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 ```dale
 task integration {
-  id = run docker run --detach postgres:17
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {
     run docker rm --force ${id}
   }
@@ -149,9 +148,9 @@ task integration {
 }
 ```
 
-- **1** Starts the task `integration`.
-- **2** Runs `docker` to start the container and keeps the answer in `id`.
-- **3** From here on, when the task exits, on success, error or Ctrl-C, do this:
+- **1** Defines the task `integration`.
+- **2** Runs `docker` to start the container and keeps the output in `id`.
+- **3** From here on, when the task exits, on success, on error or on Ctrl-C:
 - **4** Calls `docker`.
 - **6** Repeats `docker` until it works:
 - **7** Gives up after 1 minute, and the task stops with an error.
@@ -161,15 +160,15 @@ task integration {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`check`](/reference/check/).
 
-## Do not mix up
+## Easily confused with
 
-`on error` looks after one command, only when it fails. `on exit` looks after the exit of the whole task.
+`on error` is for one command, and runs only when that command fails. `on exit` is for the end of the whole task.
 
 ## When not to use it
 
 For something that should happen only if everything went well. Put it in the last steps.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 trap 'docker compose down' EXIT

@@ -1,6 +1,6 @@
 ---
 title: "args"
-description: "Holds what the person types after `--` in the terminal."
+description: "Holds everything the person types after `--` in the terminal."
 example: "words/args.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -18,12 +18,12 @@ task e2e {
 }
 ```
 
-- **1** Starts the task `e2e`.
-- **2** Calls `npx` to run the browser tests, with what came after `--`.
+- **1** Defines the task `e2e`.
+- **2** Calls `npx` to run the browser tests, with everything after `--`.
 
 </LineByLine>
 
-`dale e2e -- --grep login` hands `--grep login` straight to the program, without dale interpreting it. `args` is there from the start and needs no `param`. If nobody passes anything, the list is empty.
+`dale e2e -- --grep login` passes `--grep login` straight to the program, and dale does not interpret it. `args` always exists and needs no `param`. If nobody passes anything, the list is empty.
 
 <Columns>
 <Column title="When it works">
@@ -87,13 +87,13 @@ task kubectl {
 }
 ```
 
-- **1** Starts the task `kubectl`.
-- **2** The sentence shown in the list of tasks.
-- **3** Calls `kubectl`, with what came after `--`.
+- **1** Defines the task `kubectl`.
+- **2** The description shown in the list of tasks.
+- **3** Calls `kubectl`, with everything after `--`.
 
 </LineByLine>
 
-In the help, the task appears as `kubectl [-- args]`, so the person knows more can be passed.
+In the help, the task appears as `kubectl [-- args]`, so the person knows that it accepts more arguments.
 
 In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
 
@@ -111,10 +111,10 @@ task stop {
 }
 ```
 
-- **1** Starts `compose`, which only other tasks use.
-- **2** Calls `docker` to control several programs at once, with what came after `--`.
-- **5** Starts the task `stop`.
-- **6** Calls `compose` now, and passes what comes after `--`.
+- **1** Defines the function `compose`, which only other tasks use.
+- **2** Calls `docker` to control several programs at once, with everything after `--`.
+- **5** Defines the task `stop`.
+- **6** Calls `compose` and passes it everything after `--`.
 
 </LineByLine>
 
@@ -122,7 +122,7 @@ In a function, `args` is what comes after `--` in the `run` that called it, not 
 
 In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
 
-## Do not mix up
+## Easily confused with
 
 `list of` receives named values, like `--tag=a --tag=b`, and checks the type. `args` receives everything, unchecked. The name `args` is reserved, like `root`.
 
@@ -130,7 +130,7 @@ In this example: [`task`](/reference/task/), [`function`](/reference/function/),
 
 When you know which options matter. A `param` with a type checks the value.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 npx playwright test "$@"

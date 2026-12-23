@@ -32,6 +32,18 @@ exercise:
 
         Nothing was run.
       explain: "Tampoco ejecuta nada, pero responde otra pregunta: ¿qué haría esta tarea?"
+    - match: '\$ dale --check'
+      explain: "Casi. El `$` solo marca una línea que escribes en la terminal. No lo escribas."
+    - match: 'dale -(check|c)'
+      explain: "Casi. Ahí hay un solo guion, y una opción de dale lleva dos."
+    - match: '(--)?check'
+      explain: "Falta el nombre de la herramienta al principio."
+    - match: 'dale --check .+'
+      explain: "La opción va sola, porque revisa el archivo entero."
+    - match: 'dale --dry-run.*'
+      explain: "Esta opción va después del nombre de una tarea, y responde otra pregunta: ¿qué haría esta tarea?"
+    - match: 'dale --help'
+      explain: "Esta muestra la lista de tareas. No revisa nada."
     - match: "dale (--)?(doctor|test|build|publish|validate|lint|verify)"
       explain: "No es esta. La opción tiene el nombre de lo que hace: revisar, en inglés."
 ---
@@ -75,8 +87,8 @@ task publish {
 
 - **1** Empieza la tarea `test`.
 - **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
-- **3** Llama a `docker` para apagar los programas y limpiar.
-- **5** Llama a `docker` para encender los programas.
+- **3** Llama a `docker` para detener los programas y limpiar.
+- **5** Llama a `docker` para iniciar los programas.
 - **6** Llama a `npm` para ejecutar las pruebas.
 - **9** Empieza la tarea `build`.
 - **10** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
@@ -119,3 +131,5 @@ Desde aquí, sigue por lo que quieres hacer.
 - [Recetas por objetivo](/es/recipes/)
 - [Todas las palabras](/es/reference/)
 - [Traer un script que ya existe](/es/from-bash-or-make/)
+
+Si tu editor es VS Code, este proyecto tiene una extensión para él, en la carpeta `editors/vscode`. Colorea los archivos `.dale`, completa las palabras y abre la definición de un nombre.

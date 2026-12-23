@@ -1,6 +1,6 @@
 ---
 title: "folder delete"
-description: "Deletes a folder with everything in it."
+description: "Deletes a folder and everything in it, but never an empty path."
 example: "words/folder-delete.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -18,8 +18,8 @@ task clean {
 }
 ```
 
-- **1** Starts the task `clean`.
-- **2** Deletes the folder `"dist"` with everything in it.
+- **1** Defines the task `clean`.
+- **2** Deletes the folder `"dist"` and everything in it.
 
 </LineByLine>
 
@@ -89,8 +89,8 @@ task fresh {
 }
 ```
 
-- **1** Starts the task `fresh`.
-- **2** Deletes the folder `"node_modules"` with everything in it.
+- **1** Defines the task `fresh`.
+- **2** Deletes the folder `"node_modules"` and everything in it.
 - **3** Calls `npm` to install the project's packages.
 
 </LineByLine>
@@ -110,16 +110,16 @@ task clean-all {
 }
 ```
 
-- **1** Starts the task `clean-all`.
-- **2** Shows the plan and asks a person before the first step.
+- **1** Defines the task `clean-all`.
+- **2** Shows the plan and asks a person to confirm before the first step.
 - **3** For each `app` in `["site", "admin"]`:
-- **4** Deletes the folder `"web/${app}/dist"` with everything in it.
+- **4** Deletes the folder `"web/${app}/dist"` and everything in it.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`for … in`](/reference/for/), [`confirm`](/reference/confirm/).
 
-## Do not mix up
+## Easily confused with
 
 `file delete` deletes a single file.
 
@@ -127,7 +127,7 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`f
 
 For a single file. Use `file delete`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 rm -rf dist

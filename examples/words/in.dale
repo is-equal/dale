@@ -1,4 +1,4 @@
-# Runs the steps of the block inside a folder.
+# Runs all the steps of a block inside another folder.
 
 task test-web {
   in "web" {

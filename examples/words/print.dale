@@ -1,4 +1,4 @@
-# Shows a sentence on the screen.
+# Shows text on the screen, and then the task goes on.
 
 task hello {
   print "The app is ready"

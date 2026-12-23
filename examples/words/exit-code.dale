@@ -1,4 +1,4 @@
-# Says which exit code the task is ending with.
+# Holds the exit code of the task while it exits, inside on exit.
 
 task test {
   on exit {

@@ -1,4 +1,4 @@
-# Asks whether a text has a certain piece.
+# Checks whether a text contains a word or a piece of text.
 
 task send {
   notes = file "notes.txt" read

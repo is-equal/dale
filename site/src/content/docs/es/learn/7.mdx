@@ -11,7 +11,7 @@ exercise:
   hint: "El texto que va a leer una persona va entre comillas dobles."
   solution: "confirm \"Updates the live site\""
   answers:
-    - match: "confirm \"[^\"]+\""
+    - match: 'confirm "[^"]*[^" ][^"]*"'
       right: true
       output: |-
         $ dale publish
@@ -22,7 +22,7 @@ exercise:
         Updates the live site
         Continue? [y/N]
       explain: "La frase aparece para quien va a decidir. Di qué cambia en el mundo."
-    - match: "confirm \"\""
+    - match: 'confirm " *"'
       output: |-
         tasks.dale:2:11  error: confirm has no text
 
@@ -30,6 +30,14 @@ exercise:
                     ^^
           Cause: the person needs to know what will happen
       explain: "Sin la frase, la persona respondería a ciegas."
+    - match: 'confirm ''.*'''
+      explain: "Las comillas simples son para un patrón, que sirve para buscar en un texto. La frase va entre comillas dobles."
+    - match: 'confirm ?[:(].*'
+      explain: "No lleva dos puntos ni paréntesis: solo la palabra, un espacio y el texto."
+    - match: 'confirm "[^"]*'
+      explain: "Falta la comilla que cierra el texto."
+    - match: '(read|ask|prompt) .*'
+      explain: "La idea es esa, pero aquí la palabra es `confirm`. También muestra el plan antes de la pregunta."
     - match: "confirm( [^\\\"].*)?"
       output: "tasks.dale:2:11  error: the text of confirm has no quotes"
       explain: "La frase va entre comillas."
@@ -68,7 +76,7 @@ task publish {
 
 ## Qué pasa
 
-`confirm` muestra lo que se va a ejecutar y pregunta, antes de cualquier paso. Sin una terminal, como en el caso de una IA, dale se niega. El pipeline tiene que citar la tarea: `--confirm publish`. La pregunta vale para la tarea entera, así que también aparece en `staging`.
+`confirm` muestra lo que se va a ejecutar y pregunta, antes de cualquier paso. Sin una terminal, como en el caso de una IA, dale se niega. El pipeline tiene que citar la tarea: `--confirm=publish`. La pregunta vale para la tarea entera, así que también aparece en `staging`.
 
 ```terminal
 $ dale publish --env=production

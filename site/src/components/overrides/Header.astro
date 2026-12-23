@@ -9,7 +9,7 @@ const sections = {
   es: { nav: 'Partes del sitio', learn: 'Aprender', reference: 'Referencia', recipes: 'Recetas', 'from-bash-or-make': 'Si vienes de Bash o Make', ai: 'IA' },
 }
 
-const { locale, hasSidebar } = Astro.locals.starlightRoute
+const { id, locale, hasSidebar } = Astro.locals.starlightRoute
 const { nav, ...links } = sections[(locale ?? 'root') as keyof typeof sections]
 const base = locale ? `/${locale}/` : '/'
 const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length)
@@ -22,7 +22,7 @@ const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : pag
   <a class="title" href={base}>
     <img src="/logo.svg" alt="dale" width="94" height="40" />
   </a>
-  <nav aria-label={nav}>
+  <nav class="sections" aria-label={nav}>
     {
       Object.entries(links).map(([section, text]) => (
         <a
@@ -35,10 +35,35 @@ const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : pag
       ))
     }
   </nav>
+  {/* Inline, because the row must be in its place before the page shows. */}
+  <script is:inline>
+    {
+      const row = document.querySelector('nav.sections')
+      const bringToMiddle = (link) => {
+        row.scrollLeft = link.offsetLeft - row.offsetLeft - (row.clientWidth - link.offsetWidth) / 2
+      }
+      const showWhatIsHidden = () => {
+        row.toggleAttribute('data-more-before', row.scrollLeft > 1)
+        row.toggleAttribute('data-more-after', row.scrollLeft + row.clientWidth < row.scrollWidth - 1)
+      }
+      const current = row.querySelector('[aria-current]')
+      if (current) bringToMiddle(current)
+      showWhatIsHidden()
+      row.addEventListener('scroll', showWhatIsHidden, { passive: true })
+      // The keyboard only: a link that moves under a finger loses the tap.
+      row.addEventListener('focusin', ({ target }) => {
+        if (target.matches(':focus-visible')) bringToMiddle(target)
+      })
+      // The row changes its width with the window and with the font.
+      new ResizeObserver(showWhatIsHidden).observe(row)
+      document.fonts.ready.then(showWhatIsHidden)
+    }
+  </script>
   <div class="search"><Search /></div>
   <div class="selects">
     <ThemeSelect />
-    <LanguageSelect />
+    {/* The 404 page is one for the three languages. */}
+    {id !== '404' && <LanguageSelect />}
   </div>
 </div>
 
@@ -63,10 +88,24 @@ const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : pag
     grid-area: nav;
     display: flex;
     gap: calc(var(--spacing) * 1);
+    min-width: 0;
     margin-inline: calc(var(--sl-nav-pad-x) * -1);
     padding-inline: calc(var(--sl-nav-pad-x) - calc(var(--spacing) * 3));
     overflow-x: auto;
     scrollbar-width: none;
+    --before: 0rem;
+    --after: 0rem;
+    mask-image: linear-gradient(to right, transparent, #000 var(--before) calc(100% - var(--after)), transparent);
+  }
+  nav[data-more-before] {
+    --before: calc(var(--spacing) * 10);
+  }
+  nav[data-more-after] {
+    --after: calc(var(--spacing) * 10);
+  }
+  /* The row cuts what is outside it, so the outline of the focus stays inside the link. */
+  nav a:focus-visible {
+    outline-offset: -5px;
   }
   /* On a phone, the menu button of the page takes its room only from the first row. */
   :global([data-has-sidebar]) nav {
@@ -81,13 +120,35 @@ const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : pag
     grid-area: selects;
     display: none;
     align-items: center;
-    gap: calc(var(--spacing) * 3);
+    gap: calc(var(--spacing) * 2);
   }
+  /* A page with no menu has its pickers here. */
   .alone .selects {
     display: flex;
   }
-  .alone .selects :global(dale-theme-select) {
-    display: none;
+  /* Without room for the words, a picker shows only its icon. */
+  @media (max-width: 49.99rem), (max-height: 30rem) {
+    .bar {
+      column-gap: calc(var(--spacing) * 2);
+    }
+    .selects :global(label) {
+      justify-content: center;
+      width: calc(var(--spacing) * 10);
+      padding: 0;
+    }
+    .selects :global(select) {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      color: transparent;
+    }
+    .selects :global(.label-icon) {
+      inset-inline-start: auto;
+      font-size: 1.25rem;
+    }
+    .selects :global(.caret) {
+      display: none;
+    }
   }
 
   @media (min-width: 50rem) {
@@ -97,14 +158,15 @@ const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : pag
     .selects {
       display: flex;
     }
-    .alone .selects :global(dale-theme-select) {
-      display: block;
-    }
   }
-  @media (min-width: 80rem) {
+  /* One row: on a wide window, and on a phone on its side, where a second row costs too much height. */
+  @media (min-width: 80rem), (min-width: 35rem) and (max-height: 30rem) {
     .bar {
       grid-template-columns: auto minmax(0, 1fr) auto auto;
       grid-template-areas: 'title nav search selects';
+      gap: calc(var(--spacing) * 3);
+    }
+    .selects {
       gap: calc(var(--spacing) * 3);
     }
     nav,
@@ -122,9 +184,8 @@ const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : pag
 
   /* The menu button belongs to the first row of the bar. */
   @media (max-width: 49.99rem) {
-    starlight-menu-button,
     button[popovertarget='starlight__sidebar'] {
-      top: 0.75rem !important;
+      top: var(--sl-nav-pad-y) !important;
     }
   }
 </style>

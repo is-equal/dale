@@ -1,6 +1,6 @@
 ---
 title: "env NAME: type"
-description: "Receives a variable that already exists on the computer."
+description: "Reads an environment variable that already exists on the computer."
 example: "words/env-read.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,15 @@ task downloads {
 }
 ```
 
-- **1** Starts the task `downloads`.
-- **2** Reads the environment variable `HOME`: a text. Required.
+- **1** Defines the task `downloads`.
+- **2** Reads the environment variable `HOME`: text. Required.
 - **3** Calls `ls`.
 
 </LineByLine>
 
 dale reads `HOME` from the system. If it does not exist, dale says so before running.
+
+This is also how a task receives a secret, such as a password or a token: the value stays out of the file. The plan shows only the name, as in `${TOKEN}`. But if you put the value in a `run` line, other programs on the computer can see it.
 
 <Columns>
 <Column title="When it works">
@@ -46,7 +48,7 @@ $ dale downloads
 tasks.dale:3:3  error: ls failed with exit code 1
 ```
 
-The program `ls` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `ls` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -79,7 +81,7 @@ tasks.dale:1:8  error: $HOME is not a value
   Cause: dale does not read shell variables in a command
 ```
 
-dale does not read variables on its own. Declare it first, and use it with braces.
+dale does not read variables on its own. Declare the variable first, and use it with braces.
 
 ## In everyday use
 
@@ -92,9 +94,9 @@ task login {
 }
 ```
 
-- **1** Starts the task `login`.
-- **2** Reads the environment variable `REGISTRY_USER`: a text. Required.
-- **3** Calls `docker`. It can talk to the person.
+- **1** Defines the task `login`.
+- **2** Reads the environment variable `REGISTRY_USER`: text. Required.
+- **3** Calls `docker`, which can ask the person questions.
 
 </LineByLine>
 
@@ -111,23 +113,23 @@ task open {
 }
 ```
 
-- **1** Starts the task `open`.
-- **2** Reads the environment variable `APP_URL`: a text. With no answer, it is `"http://localhost:8080"`.
+- **1** Defines the task `open`.
+- **2** Reads the environment variable `APP_URL`: text. Defaults to `"http://localhost:8080"`.
 - **3** Calls `open`.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`param … = value`](/reference/default/), [`text`](/reference/text/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
-With a colon and a type, `env` receives, even with a default value at the end: `env PORT: text = "3000"`. Without the colon, it sets: `env PORT = "3000"`.
+With a colon and a type, `env` reads a variable, even with a default value at the end: `env PORT: text = "3000"`. Without the colon, it sets one: `env PORT = "3000"`.
 
 ## When not to use it
 
-When the person should choose the value each time. Use `param`, which shows up in the help.
+When the person should choose the value each time. Use `param`, which appears in the help.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 : "${HOME:?HOME is not set}"

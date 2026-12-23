@@ -1,6 +1,6 @@
 ---
 title: "list … add"
-description: "Adds one more item to the end of a list."
+description: "Adds an item to the end of a list, such as one more option for a command."
 example: "words/list-add.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -23,8 +23,8 @@ task build {
 }
 ```
 
-- **1** Starts the task `build`.
-- **2** Parameter `fresh`: yes or no. With no answer, it is `no`.
+- **1** Defines the task `build`.
+- **2** Parameter `fresh`: yes or no. Defaults to `no`.
 - **3** `pieces` now holds `["build", "--tag", "my-app"]`.
 - **4** If `fresh` is yes:
 - **5** Adds `"--no-cache"` to the end of the list `pieces`.
@@ -52,7 +52,7 @@ $ dale build
 tasks.dale:7:3  error: docker failed with exit code 1
 ```
 
-The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `docker` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -84,7 +84,7 @@ tasks.dale:1:17  error: + is not part of the language
   Cause: a list grows with list … add
 ```
 
-The `+` sign does not exist here. To add one more item, use `list`, the name of the list and `add`.
+There is no `+` here. To add one more item, use `list`, the name of the list and `add`.
 
 ## In everyday use
 
@@ -101,8 +101,8 @@ task lint {
 }
 ```
 
-- **1** Starts the task `lint`.
-- **2** Parameter `strict`: yes or no. With no answer, it is `no`.
+- **1** Defines the task `lint`.
+- **2** Parameter `strict`: yes or no. Defaults to `no`.
 - **3** `pieces` now holds `["src"]`.
 - **4** If `strict` is yes:
 - **5** Adds `"--max-warnings=0"` to the end of the list `pieces`.
@@ -127,7 +127,7 @@ task labels {
 }
 ```
 
-- **1** Starts the task `labels`.
+- **1** Defines the task `labels`.
 - **2** Parameter `names`: a list. Required.
 - **3** `pieces` now holds `["build", "."]`.
 - **4** For each `name` in `names`:
@@ -138,15 +138,15 @@ task labels {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`list of`](/reference/list-of/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`${list...}`](/reference/list-value/), [`for … in`](/reference/for/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
-The `text` family gives back a new value and does not change the text. `list … add` changes the list itself, so it has no `name =` in front.
+The `text` words give back a new value and do not change the text. `list … add` changes the list itself, so it has no `name =` in front.
 
 ## When not to use it
 
 When the list is always the same. Write every item at once.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 args=(build)

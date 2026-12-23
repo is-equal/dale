@@ -1,6 +1,6 @@
 ---
 title: "Build before publishing"
-description: "I want publishing to always use a new, tested version."
+description: "I want to always publish a version that is new and tested."
 example: "recipes/build-first.dale"
 ---
 
@@ -28,15 +28,15 @@ task test {
 }
 ```
 
-- **1** Starts the task `publish`.
-- **2** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **1** Defines the task `publish`.
+- **2** Parameter `env`: `staging` or `production`. Defaults to `staging`.
 - **3** First, runs the task `build`, with `env=${env}`.
 - **4** Calls `docker` to push the image to the image server.
-- **7** Starts the task `build`.
+- **7** Defines the task `build`.
 - **8** Parameter `env`: `staging` or `production`. Required.
 - **9** First, runs the task `test`.
 - **10** Calls `docker` to build the image.
-- **13** Starts the task `test`.
+- **13** Defines the task `test`.
 - **14** Calls `npm` to run the tests.
 
 </LineByLine>

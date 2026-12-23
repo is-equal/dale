@@ -1,4 +1,4 @@
-# Lists what is inside a folder.
+# Lists the files and folders directly inside a folder.
 
 task backups {
   backups = folder "backups" list

@@ -1,6 +1,6 @@
 ---
 title: "text upper"
-description: "Turns a text into capital letters."
+description: "Changes a text to uppercase, for example for a variable name."
 example: "words/text-upper.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -20,10 +20,10 @@ task token {
 }
 ```
 
-- **1** Starts the task `token`.
+- **1** Defines the task `token`.
 - **2** Parameter `service`: `api` or `web`. Required.
-- **3** Turns `service` into capital letters and keeps it in `name`.
-- **4** Shows the sentence on the screen.
+- **3** Changes `service` to uppercase and keeps it in `name`.
+- **4** Shows this text on the screen.
 
 </LineByLine>
 
@@ -96,9 +96,9 @@ task titles {
 }
 ```
 
-- **1** Starts the task `titles`.
+- **1** Defines the task `titles`.
 - **2** For each `app` in the list:
-- **3** Turns `app` into capital letters and keeps it in `title`.
+- **3** Changes `app` to uppercase and keeps it in `title`.
 - **4** Shows `title` on the screen.
 
 </LineByLine>
@@ -117,24 +117,24 @@ task branch {
 }
 ```
 
-- **1** Starts the task `branch`.
-- **2** Runs `git` and keeps the answer in `current`.
-- **3** Turns `current` into capital letters and keeps it in `name`.
-- **4** Shows the sentence on the screen.
+- **1** Defines the task `branch`.
+- **2** Runs `git` and keeps the output in `current`.
+- **3** Changes `current` to uppercase and keeps it in `name`.
+- **4** Shows this text on the screen.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
-`text lower` does the opposite. Both change only letters, with or without accents: numbers and signs stay the same.
+`text lower` does the opposite. Both change only letters, with or without accents. Numbers and symbols stay the same.
 
 ## When not to use it
 
-For a fixed text. Write it in capital letters from the start.
+For fixed text. Write it in uppercase from the start.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 name="$(tr '[:lower:]' '[:upper:]' <<<"$service")"

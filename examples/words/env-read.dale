@@ -1,4 +1,4 @@
-# Receives a variable that already exists on the computer.
+# Reads an environment variable that already exists on the computer.
 
 task downloads {
   env HOME: text

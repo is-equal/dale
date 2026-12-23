@@ -16,7 +16,7 @@ task bump {
   param version: text
   config = file "compose.yaml" read
   updated = text config replace 'image: my-app:.*' with "image: my-app:${version}"
-  file "compose.yaml" write updated
+  file "compose.yaml" write "${updated}\n"
 }
 ```
 
@@ -28,7 +28,7 @@ task bump {
 
 </LineByLine>
 
-`text replace` pide tres cosas: el texto, qué buscar y qué poner en su lugar. Cambia todas las veces que lo encuentra y devuelve un texto nuevo. Si no encuentra nada, la tarea se detiene, para que no creas que lo cambió.
+`text replace` pide tres cosas: el texto, qué buscar y qué poner en su lugar. Cambia todas las veces que lo encuentra y devuelve un texto nuevo. Si no encuentra nada, la tarea se detiene, para que no creas que lo cambió. `file read` quita el último salto de línea del archivo, y `\n` lo vuelve a poner.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -93,7 +93,7 @@ Un valor no cambia después de creado. El texto nuevo recibe otro nombre.
 task page {
   html = file "index.html" read
   updated = text html replace "http://localhost:8080" with "https://my-app.example"
-  file "dist/index.html" write updated
+  file "dist/index.html" write "${updated}\n"
 }
 ```
 
@@ -106,7 +106,7 @@ task page {
 
 Entre comillas dobles, `text replace` busca el texto exacto. Entre comillas simples, busca un patrón, como en `text find`. El texto nuevo entra como está escrito, solo con los `${ }` cambiados.
 
-En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`file write`](/es/reference/file-write/).
+En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`${nombre}`](/es/reference/value/), [`file write`](/es/reference/file-write/).
 
 ## Junto con otras palabras
 
@@ -118,7 +118,7 @@ task close-notes {
   has_todo = text notes contains "TODO"
   if has_todo {
     updated = text notes replace "TODO" with "DONE"
-    file "notes.txt" write updated
+    file "notes.txt" write "${updated}\n"
   }
 }
 ```
@@ -134,7 +134,7 @@ task close-notes {
 
 Si es normal no encontrarlo, pregunta antes con `contains`.
 
-En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`text contains`](/es/reference/contains/), [`file write`](/es/reference/file-write/).
+En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`text contains`](/es/reference/contains/), [`${nombre}`](/es/reference/value/), [`file write`](/es/reference/file-write/).
 
 ## No confundas
 
@@ -147,5 +147,5 @@ Para cambiar un archivo grande o con muchas reglas. Usa el programa propio de es
 ## En Bash sería
 
 ```bash
-sed -i "s|image: my-app:.*|image: my-app:$version|" compose.yaml
+sed -i.bak "s|image: my-app:.*|image: my-app:$version|" compose.yaml
 ```

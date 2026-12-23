@@ -1,4 +1,4 @@
-# Finds files and folders by name, with a pattern.
+# Finds files and folders by name, with a pattern such as *.ts.
 
 task format {
   files = folder "src" glob "*.ts"

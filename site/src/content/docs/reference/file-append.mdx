@@ -1,6 +1,6 @@
 ---
 title: "file append"
-description: "Adds a text to the end of a file."
+description: "Adds text to the end of a file and keeps what was already there."
 example: "words/file-append.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -20,10 +20,10 @@ task publish {
 }
 ```
 
-- **1** Starts the task `publish`.
+- **1** Defines the task `publish`.
 - **2** `time` gets the current date and time.
 - **3** Calls `docker` to push the image to the image server.
-- **4** Adds to the end of `"history.log"`.
+- **4** Adds text to the end of `"history.log"`.
 
 </LineByLine>
 
@@ -47,7 +47,7 @@ $ dale publish
 tasks.dale:3:3  error: docker failed with exit code 1
 ```
 
-The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `docker` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -79,7 +79,7 @@ tasks.dale:1:20  error: >> is not part of the language
   Cause: run starts a program directly, without a shell
 ```
 
-`>>` is from Bash. Here you write `file append`.
+`>>` belongs to Bash. Here, write `file append`.
 
 ## In everyday use
 
@@ -92,9 +92,9 @@ task note {
 }
 ```
 
-- **1** Starts the task `note`.
-- **2** Parameter `line`: a text. Required.
-- **3** Adds to the end of `"notes.txt"`.
+- **1** Defines the task `note`.
+- **2** Parameter `line`: text. Required.
+- **3** Adds text to the end of `"notes.txt"`.
 
 </LineByLine>
 
@@ -112,23 +112,23 @@ task visit {
 }
 ```
 
-- **1** Starts the task `visit`.
+- **1** Defines the task `visit`.
 - **2** For each `page` in `["home", "cart"]`:
-- **3** Adds to the end of `"pages.txt"`.
+- **3** Adds text to the end of `"pages.txt"`.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`for … in`](/reference/for/).
 
-## Do not mix up
+## Easily confused with
 
 `file write` erases what was there.
 
 ## When not to use it
 
-To change a line that already exists. It only writes at the end.
+To change a line that already exists. `file append` only writes at the end.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 echo "published" >> history.log

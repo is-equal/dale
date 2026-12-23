@@ -1,4 +1,4 @@
-# Writes a text to a file.
+# Writes text to a file and replaces what was there.
 
 task stamp {
   time = now "utc"

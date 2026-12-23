@@ -1,6 +1,6 @@
 ---
 title: "file exists"
-description: "Says whether a file exists."
+description: "Checks whether a file exists and answers yes or no."
 example: "words/file-exists.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -22,7 +22,7 @@ task notes {
 }
 ```
 
-- **1** Starts the task `notes`.
+- **1** Defines the task `notes`.
 - **2** Keeps in `has_notes` whether the file `"notes.txt"` exists.
 - **3** If `has_notes` is yes:
 - **4** Reads the file `"notes.txt"` and keeps the text in `notes`.
@@ -105,7 +105,7 @@ task setup {
 }
 ```
 
-- **1** Starts the task `setup`.
+- **1** Defines the task `setup`.
 - **2** Keeps in `has_env` whether the file `".env"` exists.
 - **3** If `has_env` is no:
 - **4** Stops the task with an error and shows this message.
@@ -130,26 +130,26 @@ task note {
 }
 ```
 
-- **1** Starts the task `note`.
+- **1** Defines the task `note`.
 - **2** Keeps in `has_notes` whether the file `"notes.txt"` exists.
 - **3** If `has_notes` is yes:
-- **4** Adds to the end of `"notes.txt"`.
-- **5** If the answer is no, do this:
+- **4** Adds text to the end of `"notes.txt"`.
+- **5** Otherwise:
 - **6** Writes `"notes.txt"`, replacing what was there.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`else`](/reference/else/), [`file write`](/reference/file-write/), [`file append`](/reference/file-append/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
-`file size` says the size: use it when the file also cannot be empty.
+`file size` gives the size. Use it when the file must not be empty either.
 
 ## When not to use it
 
 Before `file delete`. It already accepts a file that does not exist.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 [ -f notes.txt ]

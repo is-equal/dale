@@ -58,11 +58,14 @@ check   done
 ```terminal
 $ dale check
 
+tasks.dale:9:3  error: npx failed with exit code 1
+
 lint    failed
+test    done
 check   skipped
 ```
 
-`lint` falló, así que `check` ni empezó.
+`lint` falló, así que `check` ni empezó. `test` ya se estaba ejecutando, así que terminó.
 
 </Column>
 </Columns>
@@ -182,7 +185,10 @@ Cuando una tarea de la lista necesita lo que hizo la otra. Escribe eso en la tar
 ```bash
 ./lint.sh & a=$!
 ./test.sh & b=$!
-wait "$a" && wait "$b"
+code=0
+wait "$a" || code=1
+wait "$b" || code=1
+exit "$code"
 ```
 
 ## Recetas que la usan

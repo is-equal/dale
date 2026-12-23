@@ -4,7 +4,7 @@
     font-size: var(--sl-text-body);
   }
 
-  :is(code, pre, kbd, input) {
+  :is(code, pre, kbd, input, textarea) {
     font-feature-settings: 'liga' 0, 'calt' 0;
     font-variant-ligatures: none;
   }
@@ -143,14 +143,18 @@
   .page > .header {
     border-bottom: 2px solid var(--dale-line);
   }
-  site-search button[data-open-modal] {
-    border-color: var(--dale-line);
+  site-search button[data-open-modal],
+  button[popovertarget='starlight__sidebar'],
+  button[popovertarget='starlight__sidebar']:has(~ :popover-open) {
+    justify-content: center;
+    min-width: --spacing(10);
+    border: 2px solid var(--dale-line);
     border-radius: var(--dale-radius);
+    background: var(--dale-surface);
+    color: var(--sl-color-white);
   }
-  @media (min-width: 50rem) {
-    site-search button[data-open-modal] {
-      border-width: 2px;
-    }
+  button[popovertarget='starlight__sidebar'] {
+    align-items: center;
   }
   site-search dialog {
     border: 2px solid var(--dale-line) !important;
@@ -168,6 +172,13 @@
   }
 
   /* The contents of the page on a narrow window */
+  mobile-starlight-toc summary {
+    font-size: var(--text-sm);
+  }
+  mobile-starlight-toc .dropdown a {
+    align-items: center;
+    min-height: --spacing(11);
+  }
   mobile-starlight-toc summary .toggle {
     border: 2px solid var(--dale-line);
     border-radius: var(--dale-radius);
@@ -211,6 +222,18 @@
     background: var(--dale-yellow);
     color: var(--dale-on-color);
     font-weight: 600;
+  }
+  /* A finger needs more height than a mouse. */
+  @media (max-width: 49.99rem), (pointer: coarse) {
+    .sidebar-content :is(summary, a) {
+      min-height: --spacing(11);
+    }
+  }
+  @media (max-width: 49.99rem) {
+    .sidebar-content,
+    .sidebar-content ul ul :is(a, .large) {
+      font-size: 1rem;
+    }
   }
   .right-sidebar {
     border-inline-start: 0;
@@ -268,9 +291,6 @@
     main p.lead {
       font-size: 1.125rem;
     }
-    .sl-markdown-content table:not(:where(.not-content *)) {
-      font-size: var(--text-note);
-    }
     .sl-markdown-content td:first-child {
       white-space: normal;
     }
@@ -308,6 +328,26 @@
 .expressive-code .frame:not(.is-terminal) pre {
   background: var(--dale-code) !important;
   box-shadow: var(--code-shadow, 4px 4px 0 var(--dale-shadow));
+}
+
+/*
+ * The next row of a broken line starts under its own indent. The indent of a line such as "    ^^^^"
+ * can be wider than a phone, so it has a limit.
+ */
+.expressive-code pre.wrap .ec-line .code {
+  --indent: min(var(--ecIndent, 0ch), 10ch);
+  padding-inline-start: calc(var(--indent) + var(--ec-codePadInl));
+  text-indent: calc(-1 * var(--indent));
+}
+
+/* Paper is white, so the code takes the colors of the light theme, which --1 holds. */
+@media print {
+  .expressive-code {
+    --ec-codeFg: var(--sl-color-white) !important;
+  }
+  .expressive-code .ec-line span[style^='--'] {
+    color: var(--1, inherit) !important;
+  }
 }
 
 /* What a terminal shows has a dashed border and no shadow, so that nobody takes it for code to write. */

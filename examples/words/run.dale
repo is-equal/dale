@@ -1,4 +1,4 @@
-# Calls a program installed on the computer and, with a name and = in front, keeps its answer.
+# Calls a program installed on the computer and, with a name and = in front, keeps its output.
 
 task test {
   run npm ci
@@ -11,7 +11,7 @@ task version {
 }
 
 task test-2 {
-  id = run docker run --detach postgres:17
+  id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {
     run docker rm --force ${id}
   }

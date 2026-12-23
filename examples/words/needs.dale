@@ -1,4 +1,4 @@
-# Says which task has to finish before this one.
+# Says which task has to finish before this one starts.
 
 task publish {
   needs build

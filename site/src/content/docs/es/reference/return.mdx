@@ -13,7 +13,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 function commit {
-  id = run git rev-parse HEAD
+  id = run git rev-parse --short HEAD
   return id
 }
 
@@ -164,6 +164,6 @@ Para mostrarle algo a una persona. Usa `print`.
 
 ```bash
 commit() {
-  git rev-parse HEAD   # la salida es el "return"
+  git rev-parse --short HEAD   # la salida es el "return"
 }
 ```

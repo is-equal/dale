@@ -1,6 +1,6 @@
 ---
 title: "in … run"
-description: "Runs a single command inside a folder."
+description: "Runs a single command inside another folder of the project."
 example: "words/in-run.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task test-web {
 }
 ```
 
-- **1** Starts the task `test-web`.
+- **1** Defines the task `test-web`.
 - **2** In the folder `"web"`, calls `npm` to run the tests.
 
 </LineByLine>
@@ -43,7 +43,7 @@ $ dale test-web
 tasks.dale:2:3  error: npm failed with exit code 1
 ```
 
-The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `npm` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -76,7 +76,7 @@ tasks.dale:1:5  error: cd has no effect here
   Cause: each run starts a new program
 ```
 
-`cd` changes folder and ends. The npm on the next line starts again in the project folder.
+`cd` changes the folder and ends. The npm on the next line starts again in the project folder.
 
 ## In everyday use
 
@@ -88,12 +88,12 @@ task test-api {
 }
 ```
 
-- **1** Starts the task `test-api`.
+- **1** Defines the task `test-api`.
 - **2** In the folder `"api"`, calls `go` to run the Go tests.
 
 </LineByLine>
 
-The order is always the same: `name =`, folder, mode and `run`. For example, `version = in "web" run npm pkg get version`, or `in "web" quiet run npm ci`. The only mode is `quiet`. With `name =`, it does not fit, because the answer already goes to the value.
+The order is always the same: `name =`, folder, mode and `run`. For example, `id = in "web" run git rev-parse HEAD`, or `in "web" quiet run npm ci`. The only mode is `quiet`. You cannot use it with `name =`, because the output already goes to the value.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
@@ -108,7 +108,7 @@ task test-web {
 }
 ```
 
-- **1** Starts the task `test-web`.
+- **1** Defines the task `test-web`.
 - **2** Parameter `app`: `site` or `admin`. Required.
 - **3** In the folder `"web/${app}"`, calls `npm` to run the tests.
 
@@ -116,15 +116,15 @@ task test-web {
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
 For two steps or more, use `in` with braces.
 
 ## When not to use it
 
-For two steps in a row in the same folder. The block does not repeat its name.
+For two steps in a row in the same folder. With a block, you write the folder's name only once.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 (cd web && npm test)

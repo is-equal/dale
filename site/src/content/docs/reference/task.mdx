@@ -1,6 +1,6 @@
 ---
 title: "task"
-description: "Creates a task, which you run by name."
+description: "Creates a task: a group of steps that you run by name."
 example: "words/task.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
+- **1** Defines the task `test`.
 - **2** Calls `npm` to run the tests.
 
 </LineByLine>
@@ -43,7 +43,7 @@ $ dale test
 tasks.dale:2:3  error: npm failed with exit code 1
 ```
 
-The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `npm` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -91,8 +91,8 @@ task build-image {
 }
 ```
 
-- **1** Starts the task `build-image`.
-- **2** The sentence shown in the list of tasks.
+- **1** Defines the task `build-image`.
+- **2** The description shown in the list of tasks.
 - **3** Calls `docker` to build the image.
 
 </LineByLine>
@@ -116,19 +116,19 @@ task test {
 }
 ```
 
-- **1** Starts the task `release`.
+- **1** Defines the task `release`.
 - **2** First, runs the task `test`.
 - **3** Calls `release.sh`.
-- **6** Starts the task `test`.
+- **6** Defines the task `test`.
 - **7** Calls `npm` to run the tests.
 
 </LineByLine>
 
-`Test` and `test` are different names. But two names that differ only in capital letters, or in `-` and `_`, are an error, because it is easy to mix them up.
+`Test` and `test` are different names. But two names that differ only in capital letters, or in `-` and `_`, are an error, because they are easy to confuse.
 
 In this example: [`needs`](/reference/needs/), [`run`](/reference/run/).
 
-## Do not mix up
+## Easily confused with
 
 `function` also holds steps, but it does not run from the terminal.
 
@@ -136,7 +136,7 @@ In this example: [`needs`](/reference/needs/), [`run`](/reference/run/).
 
 For a command you will run only once. Type it straight into the terminal.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 test() {
@@ -154,6 +154,7 @@ test() {
 - [Test and leave nothing running](/recipes/clean-up/)
 - [Start everything for development](/recipes/start-servers/)
 - [Repeat for each app](/recipes/for-each-app/)
+- [Build only the services that changed](/recipes/build-changed/)
 - [Pass options on to a program](/recipes/pass-options/)
 - [Delete files safely](/recipes/delete-files/)
 - [Stop when something is not ready](/recipes/check-before/)

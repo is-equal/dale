@@ -67,10 +67,10 @@ for (const { line } of notes) {
 }
 
 let number = 0
-const placedCode = code.replace(/<div class="ec-line/g, () => {
-  const indent = lines[number].match(/^ */)![0].length
+const placedCode = code.replace(/<div class="ec-line([^"]*)"(?: style="([^"]*)")?/g, (_, classes, style = '') => {
   number++
-  return `<div style="--line:${number};--indent:${indent}ch" class="${added.includes(number) ? 'is-new ' : ''}ec-line`
+  const isNew = added.includes(number) ? ' is-new' : ''
+  return `<div class="ec-line${classes}${isNew}" style="--line:${number};${style}"`
 })
 const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof labels]
 ---
@@ -100,6 +100,8 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     --station: 16px;
     --rail: var(--dale-coral);
     --new-row: color-mix(in srgb, var(--dale-yellow) 30%, transparent);
+    --new-bar: inset 4px 0 0 var(--dale-line);
+    container-type: inline-size;
     margin-block: calc(var(--spacing) * 6);
   }
   .line-by-line code {
@@ -121,12 +123,14 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     border-radius: var(--dale-radius);
     background: var(--new-row);
     border: 2px solid var(--dale-line);
+    box-shadow: var(--new-bar);
   }
   .line-by-line .lines {
     font-family: var(--__sl-font);
   }
   .line-by-line .is-new {
     background: var(--new-row);
+    box-shadow: var(--new-bar);
   }
   .line-by-line ol {
     list-style: none;
@@ -138,6 +142,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     grid-template-columns: 1.75rem minmax(0, 1fr);
     gap: calc(var(--spacing) * 3);
     padding-block: calc(var(--spacing) * 1);
+    font-size: 1rem;
     line-height: 1.5;
   }
   .line-by-line .number {
@@ -155,7 +160,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     display: none;
   }
 
-  @media (min-width: 50rem) {
+  @container (min-width: 36rem) {
     /* The wrappers of the code step aside, so that each line and its note share one grid row. */
     .line-by-line .lines {
       position: relative;
@@ -183,15 +188,13 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       z-index: 1;
       padding-block: calc(var(--spacing) * 1);
       background: none;
+      box-shadow: none;
       font-family: var(--__sl-font-mono);
       font-size: var(--sl-text-code);
       line-height: 1.5rem;
     }
     .line-by-line .expressive-code .ec-line .code {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      padding-inline: calc(calc(var(--spacing) * 4) + var(--indent) + 2ch) 0;
-      text-indent: calc(0rem - var(--indent) - 2ch);
+      padding-inline-end: 0;
     }
     .line-by-line .expressive-code .copy {
       position: absolute;
@@ -204,6 +207,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       grid-row: var(--line);
       grid-column: 1 / -1;
       background: var(--new-row);
+      box-shadow: var(--new-bar);
     }
     .line-by-line .rail {
       display: block;

@@ -1,4 +1,4 @@
-# Hands a value to the task that runs first.
+# Passes a value to the task that has to run before this one.
 
 task publish {
   param env: staging or production

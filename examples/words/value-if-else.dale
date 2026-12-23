@@ -1,4 +1,4 @@
-# Chooses between two values in a single line.
+# Chooses one of two values with a question, on a single line.
 
 task start {
   param watch: yes or no = no

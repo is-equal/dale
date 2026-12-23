@@ -1,4 +1,4 @@
-# Gives the default value, used when the person says nothing.
+# Sets the default value of a parameter, used when the person does not give one.
 
 task pack {
   param copies: number = 2

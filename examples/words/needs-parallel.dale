@@ -1,4 +1,4 @@
-# Runs several tasks before this one, in parallel.
+# Runs several tasks at the same time, before this one starts.
 
 task check {
   needs parallel {

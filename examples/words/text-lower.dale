@@ -1,4 +1,4 @@
-# Turns a text into small letters.
+# Changes a text to lowercase, for example for a Docker image name.
 
 task image {
   param name: text

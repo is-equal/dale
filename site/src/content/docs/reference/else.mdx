@@ -1,6 +1,6 @@
 ---
 title: "else"
-description: "Says what to do when the answer of the `if` is no."
+description: "Says which steps to run when the answer to the `if` is no."
 example: "words/else.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -23,12 +23,12 @@ task mode {
 }
 ```
 
-- **1** Starts the task `mode`.
-- **2** Parameter `watch`: yes or no. With no answer, it is `no`.
+- **1** Defines the task `mode`.
+- **2** Parameter `watch`: yes or no. Defaults to `no`.
 - **3** If `watch` is yes:
-- **4** Shows the sentence on the screen.
-- **5** If the answer is no, do this:
-- **6** Shows the sentence on the screen.
+- **4** Shows this text on the screen.
+- **5** Otherwise:
+- **6** Shows this text on the screen.
 
 </LineByLine>
 
@@ -107,11 +107,11 @@ task start {
 }
 ```
 
-- **1** Starts the task `start`.
-- **2** Parameter `watch`: yes or no. With no answer, it is `no`.
+- **1** Defines the task `start`.
+- **2** Parameter `watch`: yes or no. Defaults to `no`.
 - **3** If `watch` is yes:
 - **4** Calls `npm`.
-- **5** If the answer is no, do this:
+- **5** Otherwise:
 - **6** Calls `npm`.
 
 </LineByLine>
@@ -133,26 +133,26 @@ task notes {
 }
 ```
 
-- **1** Starts the task `notes`.
+- **1** Defines the task `notes`.
 - **2** Keeps in `has_notes` whether the file `"notes.txt"` exists.
 - **3** If `has_notes` is yes:
-- **4** Shows the sentence on the screen.
-- **5** If the answer is no, do this:
-- **6** Shows the sentence on the screen.
+- **4** Shows this text on the screen.
+- **5** Otherwise:
+- **6** Shows this text on the screen.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`print`](/reference/print/), [`if`](/reference/if/), [`file exists`](/reference/file-exists/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
 There is no `else if`. Use another `if` inside the `else`.
 
 ## When not to use it
 
-When one side only stops the task. An `if` with `fail` leaves the rest without indentation.
+When one side only stops the task. With `fail` in an `if`, the other steps need no indentation.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 if [ "$watch" = yes ]; then

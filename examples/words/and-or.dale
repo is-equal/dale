@@ -1,4 +1,4 @@
-# Joins two questions.
+# Joins two questions in an if: with and, both must be yes; with or, one is enough.
 
 task start {
   param watch: yes or no = no

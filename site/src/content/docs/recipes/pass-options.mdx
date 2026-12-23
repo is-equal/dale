@@ -17,15 +17,15 @@ task e2e {
 }
 ```
 
-- **1** Starts the task `e2e`.
-- **2** The sentence shown in the list of tasks.
-- **3** In the folder `"web"`, calls `npx` to run the browser tests, with what came after `--`.
+- **1** Defines the task `e2e`.
+- **2** The description shown in the list of tasks.
+- **3** In the folder `"web"`, calls `npx` to run the browser tests, with everything typed after `--`.
 
 </LineByLine>
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/), [`in … run`](/reference/in-run/).
 
-`dale e2e -- --grep cart` hands `--grep cart` to Playwright.
+`dale e2e -- --grep cart` passes `--grep cart` to Playwright.
 
 <Columns>
 <Column title="When it works">
@@ -36,7 +36,7 @@ $ dale e2e -- --grep cart
 e2e   done
 ```
 
-`done` means it ended well.
+`done` means it succeeded.
 
 </Column>
 <Column title="When it fails">
@@ -47,7 +47,7 @@ $ dale e2e -- --grep cart
 tasks.dale:3:3  error: npx failed with exit code 1
 ```
 
-The program `npx` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `npx` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>

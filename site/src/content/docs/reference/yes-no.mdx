@@ -1,6 +1,6 @@
 ---
 title: "yes or no"
-description: "A yes or no parameter."
+description: "Creates a parameter that accepts only two answers: yes or no."
 example: "words/yes-no.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -21,14 +21,14 @@ task start {
 }
 ```
 
-- **1** Starts the task `start`.
-- **2** Parameter `watch`: yes or no. With no answer, it is `no`.
+- **1** Defines the task `start`.
+- **2** Parameter `watch`: yes or no. Defaults to `no`.
 - **3** If `watch` is yes:
-- **4** Shows the sentence on the screen.
+- **4** Shows this text on the screen.
 
 </LineByLine>
 
-`dale start --watch=yes` gives the parameter `watch` the value yes. The `if` uses the name alone, without comparing.
+`dale start --watch=yes` gives the parameter `watch` the value `yes`. The `if` uses the name alone, without comparing.
 
 <Columns>
 <Column title="When it works">
@@ -95,8 +95,8 @@ task build {
 }
 ```
 
-- **1** Starts the task `build`.
-- **2** Parameter `fresh`: yes or no. With no answer, it is `no`.
+- **1** Defines the task `build`.
+- **2** Parameter `fresh`: yes or no. Defaults to `no`.
 - **3** If `fresh` is yes:
 - **4** Deletes the folder `"dist"` with everything in it.
 - **6** Calls `npm` to build the site.
@@ -119,25 +119,25 @@ task restore {
 }
 ```
 
-- **1** Starts the task `restore`.
-- **2** Parameter `backup`: yes or no. With no answer, it is `yes`.
+- **1** Defines the task `restore`.
+- **2** Parameter `backup`: yes or no. Defaults to `yes`.
 - **3** If `backup` is no:
-- **4** Shows the sentence on the screen.
+- **4** Shows this text on the screen.
 - **6** Calls `restore.sh`.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`run`](/reference/run/), [`print`](/reference/print/), [`if`](/reference/if/), [`not`](/reference/not/).
 
-## Do not mix up
+## Easily confused with
 
-A choice, like `staging or production`, needs `is` to compare. `yes or no` answers the `if` on its own.
+A choice, like `staging or production`, needs `is` for the comparison. A `yes or no` parameter answers the `if` on its own.
 
 ## When not to use it
 
-When a third case may appear. A choice with names grows better.
+When a third case may appear. A choice with names is easier to extend.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 watch="${WATCH:-0}"

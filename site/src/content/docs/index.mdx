@@ -1,6 +1,6 @@
 ---
 title: "Your project's tasks in a file you can read"
-description: "Documentation for dale, a small language for writing a project's tasks instead of Bash scripts and a Makefile. It teaches step by step, with short exercises, a reference page for each word, ready-made recipes and a guide for people coming from Bash or Make. The tool is still a design."
+description: "dale is a small language for project tasks, in place of Bash scripts and Makefiles. Learn it step by step. The tool itself is still a design."
 template: splash
 hero: {}
 ---
@@ -44,9 +44,9 @@ task publish {
   </TaskLine>
 </Opening>
 
-<Band title="One wrong letter, two endings">
+<Band title="One typo, two outcomes">
 
-Someone types `productoin` instead of `production`. The script looks right, and this is the kind of mistake that gets through.
+Someone types `productoin` instead of `production`. The script looks right, and this kind of mistake is easy to miss.
 
 <Versus>
 <div>
@@ -93,11 +93,9 @@ $ dale publish --env=productoin
 
 error: "productoin" is not a value of param --env
   Cause: env accepts staging, production
-
-Nothing was run.
 ```
 
-The task says which values it accepts. dale refuses before the first step and shows them.
+The task says which values it accepts. dale refuses the wrong one before the first step and shows the right ones.
 
 </div>
 </Versus>
@@ -110,7 +108,7 @@ You can do this check in Bash, with a `case`. The difference is that someone has
 
 <Reason title="Mistakes show up early" href="/learn/8/" link="How to check">
 
-A wrong name, a value that was never set, a program missing from the computer: `dale --check` finds it before any step.
+A wrong name, a value that was never set, a program missing from the computer: `dale --check` finds it before any step runs.
 
 <Fragment slot="example">
 
@@ -146,7 +144,7 @@ task test {
 </Fragment>
 </Reason>
 
-<Reason title="Dangerous things ask first" href="/reference/confirm/" link="How to ask for confirmation">
+<Reason title="Dangerous tasks ask first" href="/reference/confirm/" link="How to ask for confirmation">
 
 A task with `confirm` shows the plan and waits for a person. Without a terminal, it refuses.
 
@@ -169,7 +167,7 @@ Continue? [y/N]
 
 <Reason title="An AI understands it without guessing" href="/ai/" link="What the AI gets">
 
-What the task deletes, reads and calls comes from the structure of the file itself, with line and name.
+The structure of the file itself shows what the task deletes, reads and calls, with the line and the name.
 
 <Fragment slot="example">
 
@@ -197,7 +195,7 @@ Write both in the README. Another tool is just extra weight.
 </dd>
 </div>
 <div>
-<dt>The logic is the work.</dt>
+<dt>The work is mostly logic.</dt>
 <dd>
 
 Arithmetic, complicated text and data structures need a programming language. Call the program with `run`.

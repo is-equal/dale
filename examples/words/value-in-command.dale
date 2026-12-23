@@ -1,4 +1,4 @@
-# Puts a value inside a command or a text in quotes.
+# Puts a value inside a command or inside quoted text.
 
 image = "my-app:latest"
 

@@ -1,4 +1,4 @@
-# Says the size of a file, in bytes.
+# Gives the size of a file in bytes, for example to find an empty file.
 
 task send {
   size = file "notes.txt" size

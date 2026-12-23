@@ -1,6 +1,6 @@
 ---
 title: "env NAME = value"
-description: "Sets a variable for the commands that follow."
+description: "Sets an environment variable for the commands that follow."
 example: "words/env-set.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task test {
 }
 ```
 
-- **1** Starts the task `test`.
-- **2** The next programs get `LOG_LEVEL` with the value `"error"`.
+- **1** Defines the task `test`.
+- **2** The programs that follow get `LOG_LEVEL` with the value `"error"`.
 - **3** Calls `npm` to run the tests.
 
 </LineByLine>
 
-npm and the next programs of this task get `LOG_LEVEL` with the value `error`.
+npm and the programs that follow in this task get `LOG_LEVEL` with the value `error`.
 
 <Columns>
 <Column title="When it works">
@@ -45,7 +45,7 @@ $ dale test
 tasks.dale:3:3  error: npm failed with exit code 1
 ```
 
-The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `npm` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -91,8 +91,8 @@ task dev {
 }
 ```
 
-- **1** Starts the task `dev`.
-- **2** The next programs get `API_URL` with the value `"http://localhost:8080"`.
+- **1** Defines the task `dev`.
+- **2** The programs that follow get `API_URL` with the value `"http://localhost:8080"`.
 - **3** In the folder `"web"`, calls `npm`.
 
 </LineByLine>
@@ -110,25 +110,25 @@ task build {
 }
 ```
 
-- **1** Starts the task `build`.
-- **2** Runs `git` to find the version name and puts the answer in the variable `APP_VERSION`.
+- **1** Defines the task `build`.
+- **2** Runs `git` to find the version name and puts the output in the variable `APP_VERSION`.
 - **3** Calls `npm` to build the site.
 
 </LineByLine>
 
-The variable can also take a program's answer. If the program fails, the task stops before npm.
+The variable can also take the output of a program. If the program fails, the task stops before npm runs.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
-## Do not mix up
+## Easily confused with
 
-Without a colon, `env` sets: `env PORT = "3000"`. With a colon and a type, it receives from outside, and the value at the end is only the default: `env PORT: text = "3000"`.
+Without a colon, `env` sets a variable: `env PORT = "3000"`. With a colon and a type, it reads the variable from outside, and the value at the end is only the default: `env PORT: text = "3000"`.
 
 ## When not to use it
 
 To keep a value that only this file uses. `=` is enough.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 export LOG_LEVEL=error

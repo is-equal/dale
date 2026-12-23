@@ -1,4 +1,4 @@
-# Stops the task with a message.
+# Stops the task with an error and shows your message.
 
 task publish {
   changes = run git status --porcelain

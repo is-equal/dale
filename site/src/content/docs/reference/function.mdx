@@ -1,6 +1,6 @@
 ---
 title: "function"
-description: "Holds steps that tasks call with `run`."
+description: "Groups steps that tasks can reuse and call with `run`."
 example: "words/function.dale"
 ---
 
@@ -8,13 +8,13 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
 ```dale
 function commit {
-  id = run git rev-parse HEAD
+  id = run git rev-parse --short HEAD
   return id
 }
 
@@ -24,10 +24,10 @@ task show {
 }
 ```
 
-- **1** Starts `commit`, which only other tasks use.
-- **2** Runs `git` to find the code of the current version and keeps the answer in `id`.
+- **1** Defines the function `commit`, which only other tasks use.
+- **2** Runs `git` to find the ID of the current commit and keeps the output in `id`.
 - **3** Gives `id` back to the caller.
-- **6** Starts the task `show`.
+- **6** Defines the task `show`.
 - **7** Calls `commit` and keeps the result in `id`.
 - **8** Shows `id` on the screen.
 
@@ -54,7 +54,7 @@ $ dale show
 tasks.dale:7:3  error: git failed with exit code 1
 ```
 
-The program `git` failed, and the task stopped there. The reason is in what the program itself wrote. The step is in `commit`, which this task calls.
+The program `git` failed, and the task stopped there. The program's output says why. The step is in `commit`, which this task calls.
 
 </Column>
 </Columns>
@@ -99,14 +99,14 @@ task start {
 }
 ```
 
-- **1** Starts `compose`, which only other tasks use.
-- **2** Calls `docker` to control several programs at once, with what came after `--`.
-- **5** Starts the task `start`.
-- **6** Calls `compose` now, and passes what comes after `--`.
+- **1** Defines the function `compose`, which only other tasks use.
+- **2** Calls `docker` to control several programs at once, with everything after `--`.
+- **5** Defines the task `start`.
+- **6** Calls `compose` and passes it everything after `--`.
 
 </LineByLine>
 
-`run` calls a function the same way it calls a program. If both have the same name, the function wins, since it is right there in the file.
+`run` calls a function the same way it calls a program. If a function and a program have the same name, dale calls the function, because it is in plain sight in the file.
 
 In this example: [`task`](/reference/task/), [`args`](/reference/args/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
 
@@ -128,34 +128,34 @@ task push {
 }
 ```
 
-- **1** Starts `image-name`, which only other tasks use.
+- **1** Defines the function `image-name`, which only other tasks use.
 - **2** Parameter `env`: `staging` or `production`. Required.
-- **3** Runs `git` to find the version name and keeps the answer in `version`.
+- **3** Runs `git` to find the version name and keeps the output in `version`.
 - **4** Gives `"my-app:${env}-${version}"` back to the caller.
-- **7** Starts the task `push`.
+- **7** Defines the task `push`.
 - **8** Parameter `env`: `staging` or `production`. Required.
 - **9** Calls `image-name`, with `env=${env}`, and keeps the result in `image`.
 - **10** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
-The name follows the same rule as tasks: letters, numbers, `-` and `_`, starting with a letter. Parameters and values too. The slash is not valid: `run tools/build` calls a program in the folder `tools`.
+The name follows the same rule as the name of a task: letters, numbers, `-` and `_`, starting with a letter. Parameters and values follow it too. A slash is not valid: `run tools/build` calls a program in the folder `tools`.
 
 In this example: [`task`](/reference/task/), [`return`](/reference/return/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
 
-## Do not mix up
+## Easily confused with
 
-`task` is in the list, runs from the terminal and is pulled into another one with `needs`. `function` is internal, and is called with `run`, among the steps.
+A `task` appears in the list and runs from the terminal, and another task asks for it with `needs`. A `function` is internal, and a step calls it with `run`.
 
 ## When not to use it
 
-When the steps serve a single task. Write them directly in it.
+When only one task uses the steps. Write them directly in that task.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 commit() {
-  git rev-parse HEAD
+  git rev-parse --short HEAD
 }
 id="$(commit)"
 ```

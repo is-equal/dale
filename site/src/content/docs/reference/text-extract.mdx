@@ -1,6 +1,6 @@
 ---
 title: "text extract"
-description: "Takes only the piece you care about out of a text."
+description: "Takes only the piece that you need out of a text, with a pattern."
 example: "words/text-extract.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task code {
 }
 ```
 
-- **1** Starts the task `code`.
+- **1** Defines the task `code`.
 - **2** Reads the file `"app.toml"` and keeps the text in `source`.
 - **3** Takes from `source` the piece marked with ( ) and keeps it in `code`.
-- **4** Shows the sentence on the screen.
+- **4** Shows this text on the screen.
 
 </LineByLine>
 
-The text in single quotes is a pattern: a model of what to look for. `[0-9]+` means one or more digits. Only the part in parentheses comes back. If nothing in the text follows the model, the task stops.
+The text in single quotes is a pattern: a model of what to look for. `[0-9]+` means one or more digits. `text extract` gives back only the part in parentheses. If nothing in the text matches the pattern, the task stops.
 
 <Columns>
 <Column title="When it works">
@@ -94,10 +94,10 @@ task node {
 }
 ```
 
-- **1** Starts the task `node`.
+- **1** Defines the task `node`.
 - **2** Reads the file `"package.json"` and keeps the text in `source`.
 - **3** Takes from `source` the piece marked with ( ) and keeps it in `node`.
-- **4** Shows the sentence on the screen.
+- **4** Shows this text on the screen.
 
 </LineByLine>
 
@@ -117,7 +117,7 @@ task check {
 }
 ```
 
-- **1** Starts the task `check`.
+- **1** Defines the task `check`.
 - **2** Reads the file `"app.toml"` and keeps the text in `source`.
 - **3** Takes from `source` the piece marked with ( ) and keeps it in `name`.
 - **4** If `name` is not `"my-app"`:
@@ -127,15 +127,15 @@ task check {
 
 In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`=`](/reference/equals/), [`fail`](/reference/fail/), [`file read`](/reference/file-read/).
 
-## Do not mix up
+## Easily confused with
 
 `contains` only answers yes or no. `extract` gives back the piece.
 
 ## When not to use it
 
-When not finding it is normal. Here, not finding it stops the task.
+When finding nothing is normal. Here, finding nothing stops the task.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 code="$(sed -n 's/code = \([0-9]*\)/\1/p' app.toml)"

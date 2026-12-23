@@ -1,6 +1,6 @@
 ---
 title: "Coming from Bash or Make"
-description: "You already know what you want to say. Here is how to say it."
+description: "You already know how to do it in Bash or Make. Here is how to write the same thing in dale."
 ---
 
 import Equal from '~/components/Equal.astro'
@@ -11,7 +11,7 @@ import Equal from '~/components/Equal.astro'
 
 You write
 
-Here it is
+In dale
 
 What changes
 
@@ -25,7 +25,7 @@ set -euo pipefail
 
 Nothing to write
 
-It already works this way. The first error stops the task. [`run`](/reference/run/)
+dale already works this way. The first error stops the task. [`run`](/reference/run/)
 
 </Equal>
 
@@ -39,7 +39,7 @@ name="$1"
 param name: text
 ```
 
-The parameter has a name and a type, and shows up in the help. [`param`](/reference/param/)
+The parameter has a name and a type, and appears in the help. [`param`](/reference/param/)
 
 </Equal>
 
@@ -70,7 +70,7 @@ version="$(git describe)"
 version = run git describe
 ```
 
-The value is the text the program wrote. If the command fails, the task stops. [`run`](/reference/run/)
+The value is the text that the program writes. If the command fails, the task stops. [`run`](/reference/run/)
 
 </Equal>
 
@@ -196,7 +196,7 @@ has_env = file ".env" exists
 if has_env {
 ```
 
-No brackets and no spaces that break things. [`file exists`](/reference/file-exists/)
+There are no brackets, and no spaces that can break the line. [`file exists`](/reference/file-exists/)
 
 </Equal>
 
@@ -210,7 +210,7 @@ for app in site admin; do
 for app in ["site", "admin"] {
 ```
 
-The list is a value, not text split at the spaces. [`for … in`](/reference/for/)
+Each item goes in quotes, so an item can have a space. [`for … in`](/reference/for/)
 
 </Equal>
 
@@ -224,7 +224,7 @@ read -p "Sure? " ok
 confirm "Updates the live site"
 ```
 
-It asks once, before everything, and shows the plan. [`confirm`](/reference/confirm/)
+It asks once, before anything runs, and shows the plan. [`confirm`](/reference/confirm/)
 
 </Equal>
 
@@ -258,7 +258,7 @@ spawn {
 }
 ```
 
-The task stays in the block until Ctrl-C. If one goes down, it stops the others and says which one. [`spawn`](/reference/spawn/)
+The task stays in the block until Ctrl-C. If one program stops, dale stops the others and says which one it was. [`spawn`](/reference/spawn/)
 
 </Equal>
 
@@ -273,23 +273,23 @@ log = run git log --oneline
 fixes = text log find "fix"
 ```
 
-The `|` sign does not exist here. The output becomes a value, and you search it. [`text find`](/reference/text-find/)
+There is no `|` here. The output becomes a value, and you search that value. [`text find`](/reference/text-find/)
 
 </Equal>
 
 <Equal>
 
 ```bash
-sed -i 's/v1/v2/' app.toml
+sed -i.bak 's/v1/v2/' app.toml
 ```
 
 ```dale fragment
 config = file "app.toml" read
 updated = text config replace "v1" with "v2"
-file "app.toml" write updated
+file "app.toml" write "${updated}\n"
 ```
 
-Replaces every match. Finding nothing is an error. [`text replace`](/reference/text-replace/)
+Replaces every match. Finding nothing is an error. `file read` drops the last line break, so `\n` puts it back. [`text replace`](/reference/text-replace/)
 
 </Equal>
 
@@ -303,7 +303,7 @@ name="$(tr a-z A-Z <<<"$app")"
 name = text app upper
 ```
 
-For small letters, `text lower`. [`text upper`](/reference/text-upper/)
+For lowercase, use `text lower`. [`text upper`](/reference/text-upper/)
 
 </Equal>
 
@@ -317,7 +317,7 @@ echo "done" >> log.txt
 file "log.txt" append "done\n"
 ```
 
-The `>` sign does not exist here. [`file append`](/reference/file-append/)
+There is no `>` here. [`file append`](/reference/file-append/)
 
 </Equal>
 
@@ -346,7 +346,7 @@ cp a.txt b.txt
 file "a.txt" copy to "b.txt"
 ```
 
-For a whole folder, `folder … copy to`. [`file copy`](/reference/file-copy/)
+If `b.txt` already exists, it is an error. For a whole folder, use `folder … copy to`. [`file copy`](/reference/file-copy/)
 
 </Equal>
 
@@ -360,7 +360,7 @@ mv dist site
 folder "dist" move to "site"
 ```
 
-For a file, `file … move to`. [`folder move`](/reference/folder-move/)
+If `site` already exists, it is an error. For a file, use `file … move to`. [`folder move`](/reference/folder-move/)
 
 </Equal>
 
@@ -388,7 +388,7 @@ build() { ...; }
 function build { ... }
 ```
 
-Same shape as a task, with parameters and types. Here you call it with `run build`. [`function`](/reference/function/)
+It has the same shape as a task, with parameters and types. You call it with `run build`. [`function`](/reference/function/)
 
 </Equal>
 
@@ -398,7 +398,7 @@ Same shape as a task, with parameters and types. Here you call it with `run buil
 
 You write
 
-Here it is
+In dale
 
 What changes
 
@@ -418,7 +418,7 @@ task test {
 }
 ```
 
-A task is always a task, never a file name. Spaces or tabs, either is fine. [`task`](/reference/task/)
+A task is always a task, never a file name. You can use spaces or tabs. [`task`](/reference/task/)
 
 </Equal>
 
@@ -477,7 +477,7 @@ needs parallel {
 }
 ```
 
-The parallel run is written in the file, and nobody has to remember `-j`. [`needs parallel`](/reference/needs-parallel/)
+The file says what runs in parallel, so nobody has to remember `-j`. [`needs parallel`](/reference/needs-parallel/)
 
 </Equal>
 
@@ -523,11 +523,20 @@ If the file does not exist, that is fine. [`file delete`](/reference/file-delete
 
 </Equal>
 
-## What has no translation yet
+## just, Task and npm scripts
+
+These tools already work today, and dale is still a design. Each one is the better choice in some cases:
+
+- **just** runs short shell recipes from a `justfile`, on Linux, macOS and Windows. Choose it for a list of short commands in the syntax you know from Make.
+- **Task** reads a YAML file and can skip a task when its source files did not change. It can also limit a variable to a list of values. Choose it to avoid repeating slow builds.
+- **npm scripts** stay in `package.json` and find the programs that the project installed. Choose them when the project already uses npm and each command fits on one line.
+- **dale** has its own small language, without a shell. It is for tasks with several steps, where a mistake is costly: it checks the whole file before the first step, shows the plan and cleans up at the end.
+
+## What has no equivalent yet
 
 - Arithmetic
 - Sorting and counting lines, like sort and wc
-- Accepting only one chosen exit code, and not any failure
-- Rebuilding only what changed, as Make does with dates
+- Accepting one specific exit code, instead of any failure
+- Rebuilding only what changed, as Make does with dates. If the project uses git, [this recipe](/recipes/build-changed/) does part of it
 
 In these cases, keep the script and call it with `run ./script.sh`. The task takes care of the parameters, the order and the confirmation, and the script does the rest.

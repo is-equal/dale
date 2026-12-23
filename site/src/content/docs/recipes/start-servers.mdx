@@ -1,6 +1,6 @@
 ---
 title: "Start everything for development"
-description: "I want the API and the site running, and to stop both at once."
+description: "I want to start the API and the site together, and to stop both at once."
 example: "recipes/dev-servers.dale"
 ---
 
@@ -21,10 +21,10 @@ task dev {
 }
 ```
 
-- **1** Starts the task `dev`.
-- **2** The sentence shown in the list of tasks.
-- **3** The next programs get `API_URL` with the value `"http://localhost:8080"`.
-- **4** Starts them all together and stays here until Ctrl-C. If one goes down, stops the others and fails:
+- **1** Defines the task `dev`.
+- **2** The description shown in the list of tasks.
+- **3** The programs that follow get `API_URL` with the value `"http://localhost:8080"`.
+- **4** Starts them all together and waits here until Ctrl-C. If one goes down, stops the others and fails:
 - **5** Calls `go` to start the API.
 - **6** In the folder `"web"`, calls `npm` to start the site.
 
@@ -56,7 +56,7 @@ tasks.dale:5:5  error: go stopped with exit code 1
   Cause: every program here must keep running
 ```
 
-The program `go`, which is the API, went down. dale stopped the other one and said which one it was.
+The program `go`, which is the API, went down. dale stopped the other program and said which one went down.
 
 </Column>
 </Columns>

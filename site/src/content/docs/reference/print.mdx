@@ -1,6 +1,6 @@
 ---
 title: "print"
-description: "Shows a sentence on the screen."
+description: "Shows text on the screen, and then the task goes on."
 example: "words/print.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -18,12 +18,12 @@ task hello {
 }
 ```
 
-- **1** Starts the task `hello`.
-- **2** Shows the sentence on the screen.
+- **1** Defines the task `hello`.
+- **2** Shows this text on the screen.
 
 </LineByLine>
 
-The sentence shows in the terminal, and the task goes on.
+The text appears in the terminal, and the task goes on.
 
 <Columns>
 <Column title="When it works">
@@ -77,7 +77,7 @@ tasks.dale:1:7  error: a text needs quotes
   Cause: without quotes, The is the name of a value
 ```
 
-A text goes in quotes.
+Text goes in quotes.
 
 ## In everyday use
 
@@ -90,9 +90,9 @@ task build {
 }
 ```
 
-- **1** Starts the task `build`.
+- **1** Defines the task `build`.
 - **2** Calls `npm` to build the site.
-- **3** Shows the sentence on the screen.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
@@ -109,23 +109,23 @@ task version {
 }
 ```
 
-- **1** Starts the task `version`.
+- **1** Defines the task `version`.
 - **2** Reads the file `"version.txt"` and keeps the text in `version`.
-- **3** Shows the sentence on the screen.
+- **3** Shows this text on the screen.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`file read`](/reference/file-read/).
 
-## Do not mix up
+## Easily confused with
 
-`fail` shows the sentence and stops the task.
+`fail` shows a message and stops the task.
 
 ## When not to use it
 
-To report an error. `fail` shows the sentence and stops the task.
+To report an error. `fail` shows a message and stops the task.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 echo "The app is ready"

@@ -1,4 +1,4 @@
-# Asks a person before starting.
+# Shows the plan and asks a person to confirm before the task starts.
 
 task publish {
   confirm "Updates the live site"
@@ -9,6 +9,20 @@ task reset {
   help "Starts again with no data"
   confirm "Deletes the local database"
   run docker compose down --volumes
+}
+
+task publish-staging {
+  run push env=staging
+}
+
+task publish-production {
+  confirm "Updates the live site"
+  run push env=production
+}
+
+function push {
+  param env: staging or production
+  run docker push my-app:${env}
 }
 
 task clean-backup {

@@ -1,4 +1,4 @@
-# Says what to do when the answer of the if is no.
+# Says which steps to run when the answer to the if is no.
 
 task mode {
   param watch: yes or no = no

@@ -1,6 +1,6 @@
 ---
 title: "spawn"
-description: "Starts several programs together and keeps them running until you stop."
+description: "Starts several programs together and keeps them running until you stop them."
 example: "words/spawn.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -21,14 +21,14 @@ task dev {
 }
 ```
 
-- **1** Starts the task `dev`.
-- **2** Starts them all together and stays here until Ctrl-C. If one goes down, stops the others and fails:
+- **1** Defines the task `dev`.
+- **2** Starts them all together and waits here until Ctrl-C. If one goes down, stops the others and fails:
 - **3** Calls `api`.
 - **4** Calls `web`.
 
 </LineByLine>
 
-Both start together, and the task stays in this block until Ctrl-C, which stops them all. If one goes down, the others stop and the task fails, even if it ended without an error: here, all of them should keep running.
+Both start together, and the task stays in this block until Ctrl-C, which stops them all. If one goes down, the others stop and the task fails, even if that program ended without an error. Inside `spawn`, every program must keep running.
 
 <Columns>
 <Column title="When it works">
@@ -50,7 +50,7 @@ tasks.dale:3:5  error: api stopped with exit code 1
   Cause: every program here must keep running
 ```
 
-`api` went down. dale stopped the other one and said which one it was. If both go down, it shows the first.
+`api` went down. dale stopped the other program and said which one went down. If both go down, it shows the first one.
 
 </Column>
 </Columns>
@@ -86,7 +86,7 @@ tasks.dale:2:3  error: npm is not a step
   Cause: a program needs run before its name
 ```
 
-Inside `spawn`, each program is called with `run`, like anywhere else.
+Inside `spawn`, call each program with `run`, as you do anywhere else.
 
 ## Give each one a name
 
@@ -105,8 +105,8 @@ task docs {
 }
 ```
 
-- **1** Starts the task `docs`.
-- **2** Starts them all together and stays here until Ctrl-C. If one goes down, stops the others and fails:
+- **1** Defines the task `docs`.
+- **2** Starts them all together and waits here until Ctrl-C. If one goes down, stops the others and fails:
 - **3** Calls `npm` to start the documentation site.
 - **4** On the screen, it appears as `docs`.
 - **6** Calls `npm` to start the search.
@@ -114,7 +114,7 @@ task docs {
 
 </LineByLine>
 
-The name appears in front of what the program writes. It is optional: without `name`, dale uses the program's name. If two are the same, as here, it uses the whole command.
+The name appears in front of what the program writes. It is optional: without `name`, dale uses the program's name. If two names are the same, as they would be here, it uses the whole command.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
@@ -136,12 +136,12 @@ task database {
 }
 ```
 
-- **1** Starts the task `dev`.
+- **1** Defines the task `dev`.
 - **2** First, runs the task `database`.
-- **3** Starts them all together and stays here until Ctrl-C. If one goes down, stops the others and fails:
+- **3** Starts them all together and waits here until Ctrl-C. If one goes down, stops the others and fails:
 - **4** Calls `go` to start the API.
 - **5** In the folder `"web"`, calls `npm` to start the site.
-- **9** Starts the task `database`.
+- **9** Defines the task `database`.
 - **10** Calls `docker` to start the programs.
 
 </LineByLine>
@@ -150,15 +150,15 @@ Here no program receives what you type, because several run at the same time.
 
 In this example: [`task`](/reference/task/), [`needs`](/reference/needs/), [`run`](/reference/run/), [`in … run`](/reference/in-run/).
 
-## Do not mix up
+## Easily confused with
 
-`needs parallel` joins tasks that end. `spawn` is for programs that do not end. In many languages, `spawn` starts the program and moves on. Here the task waits in the block.
+`needs parallel` is for tasks that end. `spawn` is for programs that do not end. In many languages, `spawn` starts the program and moves on. Here the task waits in the block.
 
 ## When not to use it
 
-For commands that end, like tests. Make a task for each one and join them with `needs parallel`.
+For commands that end, like tests. Create a task for each one and list them in a `needs parallel`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 trap 'kill $(jobs -p)' EXIT

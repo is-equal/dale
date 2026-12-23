@@ -1,6 +1,6 @@
 ---
 title: "text lower"
-description: "Turns a text into small letters."
+description: "Changes a text to lowercase, for example for a Docker image name."
 example: "words/text-lower.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task image {
 }
 ```
 
-- **1** Starts the task `image`.
-- **2** Parameter `name`: a text. Required.
-- **3** Turns `name` into small letters and keeps it in `small`.
+- **1** Defines the task `image`.
+- **2** Parameter `name`: text. Required.
+- **3** Changes `name` to lowercase and keeps it in `small`.
 - **4** Calls `docker` to build the image.
 
 </LineByLine>
 
-Docker only accepts image names in small letters. `dale image --name=MyApp` builds the image `myapp`.
+Docker accepts only lowercase image names. `dale image --name=MyApp` builds the image `myapp`.
 
 <Columns>
 <Column title="When it works">
@@ -47,7 +47,7 @@ $ dale image --name=MyApp
 tasks.dale:4:3  error: docker failed with exit code 1
 ```
 
-The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote.
+The program `docker` failed, and the task stopped there. The program's output says why.
 
 </Column>
 </Columns>
@@ -80,9 +80,9 @@ tasks.dale:1:10  error: only a name goes inside ${ }
   Cause: text lower gives back a value, so give it a name first
 ```
 
-Inside `${ }` goes only the name of a value.
+Only the name of a value goes inside `${ }`.
 
-## Search without minding capital letters
+## Search and ignore capital letters
 
 <LineByLine>
 
@@ -97,11 +97,11 @@ task check-notes {
 }
 ```
 
-- **1** Starts the task `check-notes`.
+- **1** Defines the task `check-notes`.
 - **2** Reads the file `"notes.txt"` and keeps the text in `notes`.
-- **3** Turns `notes` into small letters and keeps it in `small`.
+- **3** Changes `notes` to lowercase and keeps it in `small`.
 - **4** Keeps in `has_todo` whether `small` has `"todo"`: yes or no.
-- **5** If the answer is yes, it does this:
+- **5** If the answer is yes:
 - **6** Stops the task with an error and shows this message.
 
 </LineByLine>
@@ -122,26 +122,26 @@ task package-name {
 }
 ```
 
-- **1** Starts the task `package-name`.
+- **1** Defines the task `package-name`.
 - **2** Runs `uname` and keeps the name of the system in `system`.
-- **3** Turns `system` into small letters and keeps it in `small`.
-- **4** Shows the sentence on the screen.
+- **3** Changes `system` to lowercase and keeps it in `small`.
+- **4** Shows this text on the screen.
 
 </LineByLine>
 
-On a Mac, `uname` answers `Darwin`, and the name becomes `my-app-darwin`.
+On a Mac, `uname` prints `Darwin`, and the name becomes `my-app-darwin`.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
-`text upper` does the opposite. `text replace` swaps one piece for another.
+`text upper` does the opposite. `text replace` replaces one piece of text with another.
 
 ## When not to use it
 
-For a fixed text. Write it in small letters from the start.
+For fixed text. Write it in lowercase from the start.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 small="$(tr '[:upper:]' '[:lower:]' <<<"$name")"

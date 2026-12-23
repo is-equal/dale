@@ -1,6 +1,6 @@
 ---
 title: "folder copy"
-description: "Copies a folder with everything in it."
+description: "Copies a folder and everything in it to a new path."
 example: "words/folder-copy.dale"
 ---
 
@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## The simplest one
+## Basic example
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task build {
 }
 ```
 
-- **1** Starts the task `build`.
+- **1** Defines the task `build`.
 - **2** Deletes the folder `"dist"`, if it exists.
 - **3** Copies `"public"` to `"dist"`.
 
 </LineByLine>
 
-The path after `to` is the path of the new folder. It must not exist yet, so two folders are never mixed. That is why `dist` is deleted first.
+The path after `to` is the path of the new folder. It must not exist yet, so the contents of two folders never mix. That is why `dist` is deleted first.
 
 <Columns>
 <Column title="When it works">
@@ -45,7 +45,7 @@ $ dale build
 tasks.dale:3:3  error: public does not exist
 ```
 
-The folder that would be copied does not exist.
+The folder to copy does not exist.
 
 </Column>
 </Columns>
@@ -90,7 +90,7 @@ task backup {
 }
 ```
 
-- **1** Starts the task `backup`.
+- **1** Defines the task `backup`.
 - **2** `day` gets the current date and time.
 - **3** Copies `"uploads"` to `"backups/${day}"`.
 
@@ -109,23 +109,23 @@ task start-project {
 }
 ```
 
-- **1** Starts the task `start-project`.
-- **2** Parameter `name`: a text. Required.
+- **1** Defines the task `start-project`.
+- **2** Parameter `name`: text. Required.
 - **3** Copies `"template"` to `"apps/${name}"`.
 
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/).
 
-## Do not mix up
+## Easily confused with
 
-`folder move` takes the folder, and the original is gone.
+`folder move` moves the folder, so the original is gone.
 
 ## When not to use it
 
 To send files to another machine. Call a program, such as rsync, with `run`.
 
-## In Bash it would be
+## The Bash equivalent
 
 ```bash
 rm -rf dist

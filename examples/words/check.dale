@@ -1,4 +1,4 @@
-# Repeats a command until it succeeds, with a time limit.
+# Repeats a command until it succeeds, or until a time limit runs out.
 
 task start {
   run docker compose up --detach

@@ -92,7 +92,7 @@ task test-api {
 
 </LineByLine>
 
-El orden es siempre el mismo: `nombre =`, carpeta, modo y `run`. Por ejemplo, `version = in "web" run npm pkg get version`, o `in "web" quiet run npm ci`. El único modo es `quiet`. Con `nombre =`, no cabe, porque la respuesta ya va al valor.
+El orden es siempre el mismo: `nombre =`, carpeta, modo y `run`. Por ejemplo, `id = in "web" run git rev-parse HEAD`, o `in "web" quiet run npm ci`. El único modo es `quiet`. Con `nombre =`, no cabe, porque la respuesta ya va al valor.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
@@ -131,5 +131,5 @@ Para dos pasos seguidos en la misma carpeta. El bloque no repite su nombre.
 
 ## Recetas que la usan
 
-- [Encender todo para programar](/es/recipes/start-servers/)
+- [Iniciar todo para programar](/es/recipes/start-servers/)
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
