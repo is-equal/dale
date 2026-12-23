@@ -5,6 +5,7 @@ import { wordCount } from '~/version-plan.mjs'
 import { statuses, versions } from '~/versions.mjs'
 import { withCode } from '~/with-code'
 
+const newWordsLabel = { root: 'New words', 'pt-br': 'Palavras novas', es: 'Palabras nuevas' }
 const wordsLabel = { root: 'words of the language', 'pt-br': 'palavras da linguagem', es: 'palabras del lenguaje' }
 const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof wordsLabel
 const address = (href: string) => (locale === 'root' ? href : `/${locale}${href}`)
@@ -15,9 +16,9 @@ const wordItems = (words: string[]) =>
 const plans = await Promise.all(
   versions.map(async (version, index) => ({
     version,
+    words: await wordItems(version.words),
     items: [
       ...(index === 0 ? [{ label: `${wordCount(version)} ${wordsLabel[locale]}`, href: '/reference/' }] : []),
-      ...(await wordItems(version.words)),
       ...version.features.map(({ label, href }) => ({ label: label[locale], href: href?.[locale] })),
     ],
   })),
@@ -26,19 +27,27 @@ const plans = await Promise.all(
 
 <ol class="not-content mt-6 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2">
   {
-    plans.map(({ version, items }) => (
+    plans.map(({ version, words, items }) => (
       <li id={`v${version.id}`} class="rounded-base border-2 border-line bg-surface p-4 text-ink shadow-hard">
         <p class="flex flex-wrap items-center gap-2">
           <strong class="me-1 font-mono text-2xl leading-tight">{version.id}</strong>
           <span class="version-tag">{statuses[version.status as keyof typeof statuses].label[locale]}</span>
         </p>
         <h3 class="mt-2 text-xl leading-tight">{version.name[locale]}</h3>
-        <p class="mt-2 leading-normal">{version.goal[locale]}</p>
+        <p class="mt-2 leading-normal" set:html={withCode(version.goal[locale])} />
         <ul class="mt-3 list-disc space-y-1 ps-5 leading-normal">
           {items.map(({ label, href }) => (
             <li>{href ? <a href={address(href)} set:html={withCode(label)} /> : <Fragment set:html={withCode(label)} />}</li>
           ))}
         </ul>
+        {words.length > 0 && (
+          <>
+            <p class="mt-4 font-bold">{newWordsLabel[locale]}</p>
+            <ul class="mt-2 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 leading-normal">
+              {words.map(({ label, href }) => <li><a href={address(href)} set:html={withCode(label)} /></li>)}
+            </ul>
+          </>
+        )}
       </li>
     ))
   }

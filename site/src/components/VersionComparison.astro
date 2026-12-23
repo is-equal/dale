@@ -1,6 +1,5 @@
 ---
 /** What each planned version has, from src/versions.mjs. */
-import { getEntry } from 'astro:content'
 import { wordCount } from '~/version-plan.mjs'
 import { notPlanned, versions } from '~/versions.mjs'
 import ComparisonTable from './ComparisonTable.astro'
@@ -29,13 +28,9 @@ const allWords = {
   cells: cellsSince(0).map((cell, index) => ({ ...cell, text: `${wordsUntil(index)} ${text.count}` })),
 }
 
-const rowsOf = async ({ words, features }: (typeof versions)[0], index: number) => [
-  ...(await Promise.all(
-    words.map(async (slug) => ({ label: `\`${(await getEntry('docs', slug))!.data.title}\``, href: `/${slug}/`, cells: cellsSince(index) })),
-  )),
-  ...features.map(({ label, href }) => ({ label: label[locale], href: href?.[locale], cells: cellsSince(index) })),
-]
-const planned = (await Promise.all(versions.map(rowsOf))).flat()
+const planned = versions.flatMap(({ features }, index) =>
+  features.map(({ label, href }) => ({ label: label[locale], href: href?.[locale], cells: cellsSince(index) })),
+)
 const outside = notPlanned.map(({ label, href }) => ({
   label: label[locale],
   href: href?.[locale],
