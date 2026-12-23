@@ -5,7 +5,7 @@ description: "Todas as palavras da linguagem dale. Cada uma tem uma página com 
 
 import PageList from '~/components/PageList.astro'
 
-Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/reference/command/), [como a dale lê e roda um arquivo](/pt-br/reference/rules/) e a [consulta rápida](/pt-br/reference/cheat-sheet/).
+Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/reference/command/), [como a dale lê e roda um arquivo](/pt-br/reference/rules/) e a [consulta rápida](/pt-br/reference/cheat-sheet/). Para saber quais palavras chegam primeiro, leia [o plano das versões](/pt-br/versions/).
 
 <PageList of="reference" />
 
@@ -27,5 +27,5 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [`interactive`](/pt-br/reference/run/): Um programa que faz perguntas não precisa de nada especial. Você responde no mesmo terminal.
 - [segredo, `secret`](/pt-br/reference/env-input/): Uma senha ou um token vem do ambiente: `env TOKEN: text`.
 - [listar tarefas](/pt-br/reference/help/): `dale --help` mostra a lista de tarefas, e `help` descreve cada uma.
-- [`$(comando)`](/pt-br/reference/run/): No Bash, guarda a saída de um programa. Aqui é `valor = run comando`.
-- [`default`](/pt-br/reference/default/): O valor padrão de um parâmetro: `param copies: number = 2`.
+- [`$(comando)`](/pt-br/reference/run/): No Bash, guarda a saída de um programa. Aqui, escreva `valor = run comando`.
+- [`default`](/pt-br/reference/default/): O valor padrão de um parâmetro vem depois de `=`, como em `param copies: number = 2`.

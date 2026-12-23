@@ -8,7 +8,7 @@ exercise:
       param env: staging or production = staging
   start: "  version = git describe --tags"
   after: |2-
-      run docker push my-app:${env}-${version}
+      run docker push registry.example/my-app:${env}-${version}
     }
   hint: "Después del =, usa la misma palabra que llama a un programa en los otros pasos."
   solution: "version = run git describe --tags"
@@ -42,7 +42,7 @@ exercise:
       explain: "El `run` está en el lugar correcto. Pero este comando no da el nombre de la versión, como sí lo da `git describe`."
     - match: "run git describe --tags"
       output: |-
-        tasks.dale:4:33  error: version does not exist
+        tasks.dale:4:50  error: version does not exist
           Cause: no line gives it a value
       explain: "git se ejecuta y la salida aparece en la pantalla, pero nadie la guarda. Falta darle un nombre."
 ---
@@ -63,8 +63,8 @@ task publish {
   param env: staging or production = staging
   needs build env=${env}
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${env}-${version}
-  run docker push my-app:${env}-${version}
+  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker push registry.example/my-app:${env}-${version}
 }
 ```
 
@@ -79,7 +79,7 @@ task publish {
 
 ## Qué pasa
 
-`version = run` llama a git y guarda su salida en `version`. La salida es el texto que escribió el programa. `docker tag` le da a la imagen un segundo nombre, con el destino y la versión, como `my-app:staging-v1.2.0`. Si git falla, la tarea se detiene ahí, en vez de publicar un nombre sin la versión. Aquí aparece solo `publish`; `test` y `build` siguen en el archivo.
+`version = run` llama a git y guarda su salida en `version`. La salida es el texto que escribió el programa. `docker tag` le da a la imagen un segundo nombre, con el destino y la versión, como `registry.example/my-app:staging-v1.2.0`. Si git falla, la tarea se detiene ahí, en vez de publicar un nombre sin la versión. Aquí aparece solo `publish`; `test` y `build` siguen en el archivo.
 
 ```terminal
 $ dale publish

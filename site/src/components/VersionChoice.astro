@@ -1,0 +1,18 @@
+---
+// Puts the version that the reader chose on the page. VersionSelect.astro saves the choice.
+import { versionStyles } from '~/version-plan.mjs'
+import { versions } from '~/versions.mjs'
+---
+
+{/* Inline, because the marks must be in their place before the page shows. */}
+<script is:inline define:vars={{ ids: versions.map(({ id }) => id) }}>
+  window.showVersion = () => {
+    let choice
+    try {
+      choice = localStorage.getItem('dale-version')
+    } catch {}
+    document.documentElement.dataset.version = ids.includes(choice) ? choice : 'all'
+  }
+  showVersion()
+</script>
+<style is:inline set:html={versionStyles()}></style>

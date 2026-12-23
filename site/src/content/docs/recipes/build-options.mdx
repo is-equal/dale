@@ -8,6 +8,8 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
+You need: a program of your own named `report`, in the main folder of the project.
+
 <LineByLine>
 
 ```dale
@@ -40,7 +42,7 @@ task report {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`yes or no`](/reference/yes-no/), [`number`](/reference/number/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`${list...}`](/reference/list-value/), [`if`](/reference/if/), [`and, or`](/reference/and-or/), [`=`](/reference/equals/), [`list … add`](/reference/add/), [`file exists`](/reference/file-exists/), [`file write`](/reference/file-write/).
 
-The list `pieces` starts small and grows only when the answer to both questions is yes. If you ask for `full` and the file sales.csv is missing, the report comes out short, with no warning.
+The list `pieces` starts small and grows only when the answer to both questions is yes. If you ask for `full` and the file `sales.csv` is missing, the report comes out short, with no warning.
 
 <Columns>
 <Column title="When it works">

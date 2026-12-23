@@ -19,13 +19,17 @@ task publish {
   if env is production {
     run ./notify.sh
   }
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 
 task preview {
   if system is macos {
     run open http://localhost:8080
-  } else {
+  }
+  if system is linux {
     run xdg-open http://localhost:8080
+  }
+  if system is windows {
+    run cmd /c start http://localhost:8080
   }
 }

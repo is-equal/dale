@@ -2,7 +2,7 @@
 title: "list … add"
 description: "Agrega un elemento al final de una lista, como una opción más para un comando."
 rules:
-  - 'Cambia la propia lista, así que no lleva nada delante: ni `NAME =`.'
+  - 'Cambia la propia lista, así que no lleva nada delante, ni `NAME =`.'
   - 'Agrega un elemento cada vez. Para agregar varios, repite con `for`.'
   - 'El `+` no agrega un elemento ni une dos listas. Solo acepta números.'
 aliases: ["añadir", "arreglo", "append", "push", "+=", "array", "concat"]
@@ -81,11 +81,11 @@ list pieces add "--no-cache"
 </Columns>
 
 ```terminal
-tasks.dale:1:17  error: + takes two numbers
+tasks.dale:1:10  error: pieces is a list
 
   pieces = pieces + "--no-cache"
-                  ^
-  Cause: pieces is a list, and a list grows with list … add
+           ^^^^^^
+  Cause: + takes two numbers, and a list grows with list … add
 ```
 
 El `+` es solo para [cuentas](/es/reference/math/). Para agregar un elemento, usa `list`, el nombre de la lista y `add`.
@@ -153,9 +153,9 @@ Cuando la lista es siempre la misma. Escribe todos los elementos de una vez.
 ## Equivalente en Bash
 
 ```bash
-args=(build)
-args+=(--no-cache)
-docker "${args[@]}" .
+pieces=(build --tag my-app)
+pieces+=(--no-cache)
+docker "${pieces[@]}" .
 ```
 
 ## Recetas que usan esta palabra

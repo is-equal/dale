@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-You need: `npm`, and `docker` signed in to your image server.
+You need: `npm`, and `docker` signed in to your image server. Here, its address is `registry.example`.
 
 <LineByLine>
 
@@ -16,13 +16,13 @@ You need: `npm`, and `docker` signed in to your image server.
 task publish {
   param env: staging or production = staging
   needs build env=${env}
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 
 task build {
   param env: staging or production
   needs test
-  run docker build --tag my-app:${env} .
+  run docker build --tag registry.example/my-app:${env} .
 }
 
 task test {

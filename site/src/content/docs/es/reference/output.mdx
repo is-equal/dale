@@ -100,8 +100,8 @@ tasks.dale:2:7  error: output exists only inside the { } of a command
 ```dale
 task publish {
   run git describe --tags {
-    run docker tag my-app my-app:${output}
-    run docker push my-app:${output}
+    run docker tag my-app registry.example/my-app:${output}
+    run docker push registry.example/my-app:${output}
   }
 }
 ```

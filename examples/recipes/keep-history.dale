@@ -3,7 +3,7 @@
 task publish {
   param version: text
   confirm "Updates the live site"
-  run docker push my-app:${version}
+  run docker push registry.example/my-app:${version}
   time = now "utc"
   folder "logs" create
   file "logs/history.txt" append "${time} ${version}\n"

@@ -77,12 +77,12 @@ O valor é o texto que o programa escreveu. Se o comando falha, a tarefa é inte
 <Equal>
 
 ```bash
-echo "$HOME"
+echo "$API_URL"
 ```
 
 ```dale fragment
-env HOME: text
-print HOME
+env API_URL: text
+print API_URL
 ```
 
 A tarefa declara o que lê do ambiente. [`env NOME: tipo`](/pt-br/reference/env-input/)
@@ -295,7 +295,7 @@ O sinal `|` não existe aqui. A saída vira um valor, e você procura nele. [`te
 <Equal>
 
 ```bash
-sed -i.bak 's/v1/v2/' app.toml
+sed -i.bak 's/v1/v2/g' app.toml
 ```
 
 ```dale fragment
@@ -397,11 +397,11 @@ Tira os espaços e as quebras de linha dos dois lados. [`text trim`](/pt-br/refe
 <Equal>
 
 ```bash
-IFS=, read -ra apps <<<"$APPS"
+IFS=, read -ra apps <<<"$APP_LIST"
 ```
 
 ```dale fragment
-apps = text APPS split ","
+apps = text APP_LIST split ","
 ```
 
 O separador pode ter mais de um caractere. [`text split`](/pt-br/reference/text-split/)

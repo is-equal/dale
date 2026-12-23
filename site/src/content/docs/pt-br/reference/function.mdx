@@ -105,7 +105,7 @@ task start {
 ```
 
 - **1** Define a função `compose`, que só outras tarefas usam.
-- **2** Chama `docker` para controlar vários programas de uma vez, com o que veio depois de `--`.
+- **2** Chama `docker compose` com o arquivo de teste e tudo o que veio depois de `--`.
 - **5** Define a tarefa `start`.
 - **6** Chama `compose` e passa o que vem depois de `--`.
 
@@ -123,7 +123,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`args`](/pt-br/reference/args/
 function image-name {
   param env: staging or production
   version = run git describe --tags
-  return "my-app:${env}-${version}"
+  return "registry.example/my-app:${env}-${version}"
 }
 
 task push {
@@ -136,7 +136,7 @@ task push {
 - **1** Define a função `image-name`, que só outras tarefas usam.
 - **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **3** Roda `git` para achar o nome da versão e guarda a saída em `version`.
-- **4** Devolve `"my-app:${env}-${version}"` a quem chamou.
+- **4** Devolve `"registry.example/my-app:${env}-${version}"` a quem chamou.
 - **7** Define a tarefa `push`.
 - **8** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **9** Chama `image-name`, com `env=${env}`, e guarda o resultado em `image`.

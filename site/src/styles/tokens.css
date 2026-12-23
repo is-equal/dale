@@ -72,7 +72,7 @@
 }
 
 /*
- * The width of the home: its bands and the header start and end on the same lines. The name is not
+ * The width of the home: its bands start and end on the same lines. The name is not
  * "wrap", because each code block has that class.
  */
 @utility page-width {

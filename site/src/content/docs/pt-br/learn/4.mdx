@@ -8,7 +8,7 @@ exercise:
       param env: staging or production = staging
   start: "  needs biuld env=${env}"
   after: |2-
-      run docker push my-app:${env}
+      run docker push registry.example/my-app:${env}
     }
   hint: "Compare o nome com o da tarefa `build`."
   solution: "needs build env=${env}"
@@ -27,7 +27,7 @@ exercise:
       explain: "Duas letras trocadas. A dale mostra o nome mais parecido que existe no arquivo."
     - match: "needs build"
       output: "File      ok, 3 tasks"
-      explain: "É válido, mas `build` usaria sempre `staging`, que é o valor padrão dele. Falta passar o valor."
+      explain: "É válido, mas `build` usaria sempre `staging`, que é o valor padrão dela. Falta passar o valor."
     - match: "needs build env=env"
       output: |-
         tasks.dale:3:19  error: "env" is not a value of param env
@@ -76,13 +76,13 @@ task test {
 task build {
   param env: staging or production = staging
   needs test
-  run docker build --tag my-app:${env} .
+  run docker build --tag registry.example/my-app:${env} .
 }
 
 task publish {
   param env: staging or production = staging
   needs build env=${env}
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 

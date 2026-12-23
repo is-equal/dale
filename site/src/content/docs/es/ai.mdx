@@ -8,7 +8,7 @@ import Columns from '~/components/Columns.astro'
 
 ## Los efectos salen del archivo
 
-Nadie escribe esto a mano. dale lee la tarea, incluye las tareas que llama y lista lo que puede pasar.
+Nadie escribe esto a mano. dale lee la tarea, incluye las tareas que necesita y las funciones que llama, y lista lo que puede pasar.
 
 <Columns>
 <Column>
@@ -41,7 +41,7 @@ task clean {
 </Column>
 </Columns>
 
-## unknown es la parte honesta
+## `unknown` es la parte honesta
 
 dale sabe que `folder delete` borra una carpeta. De `docker`, sabe solo el nombre y los argumentos. En vez de hacerlo parecer seguro, dice que no sabe, y la IA juzga el comando o te pregunta.
 
@@ -51,7 +51,7 @@ MCP es la forma estándar de conectar una IA a una herramienta. Aquí solo respo
 
 - **¿Qué tareas existen?** nombres, descripciones y parámetros con tipos
 - **¿Qué hace esta?** pasos, dependencias y efectos
-- **¿Y si env es staging?** lo mismo que `--dry-run`
+- **¿Y si `env` es `staging`?** lo mismo que `--dry-run`
 - **¿Está todo bien?** lo mismo que `--check`
 
 Para ejecutar, la IA usa la terminal, con el permiso que le diste.

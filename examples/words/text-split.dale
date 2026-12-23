@@ -1,8 +1,8 @@
 # Splits a text into a list, at each separator, such as a comma.
 
 task deploy {
-  env APPS: text
-  apps = text APPS split ","
+  env APP_LIST: text
+  apps = text APP_LIST split ","
   for app in apps {
     run ./deploy.sh ${app}
   }
@@ -16,8 +16,8 @@ task image {
 }
 
 task test {
-  env APPS: text = "site,admin"
-  apps = text APPS split ","
+  env APP_LIST: text = "site,admin"
+  apps = text APP_LIST split ","
   names = list apps join " and "
   print "Testing ${names}"
   run npx jest ${apps...}

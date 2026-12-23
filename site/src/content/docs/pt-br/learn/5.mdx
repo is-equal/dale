@@ -8,7 +8,7 @@ exercise:
       param env: staging or production = staging
   start: "  version = git describe --tags"
   after: |2-
-      run docker push my-app:${env}-${version}
+      run docker push registry.example/my-app:${env}-${version}
     }
   hint: "Depois do =, use a mesma palavra que chama um programa nos outros passos."
   solution: "version = run git describe --tags"
@@ -42,7 +42,7 @@ exercise:
       explain: "O `run` está no lugar certo. Mas este comando não dá o nome da versão, como o `git describe` dá."
     - match: "run git describe --tags"
       output: |-
-        tasks.dale:4:33  error: version does not exist
+        tasks.dale:4:50  error: version does not exist
           Cause: no line gives it a value
       explain: "O git roda e a saída aparece na tela, mas ninguém guarda. Falta dar um nome a ela."
 ---
@@ -63,8 +63,8 @@ task publish {
   param env: staging or production = staging
   needs build env=${env}
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${env}-${version}
-  run docker push my-app:${env}-${version}
+  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker push registry.example/my-app:${env}-${version}
 }
 ```
 
@@ -79,7 +79,7 @@ task publish {
 
 ## O que acontece
 
-`version = run` chama o git e guarda a saída dele em `version`. A saída é o texto que o programa escreveu. `docker tag` dá à imagem um segundo nome, com o destino e a versão, como `my-app:staging-v1.2.0`. Se o git falha, a tarefa é interrompida ali, em vez de publicar um nome sem a versão. Aqui aparece só `publish`; `test` e `build` continuam no arquivo.
+`version = run` chama o git e guarda a saída dele em `version`. A saída é o texto que o programa escreveu. `docker tag` dá à imagem um segundo nome, com o destino e a versão, como `registry.example/my-app:staging-v1.2.0`. Se o git falha, a tarefa é interrompida ali, em vez de publicar um nome sem a versão. Aqui aparece só `publish`; `test` e `build` continuam no arquivo.
 
 ```terminal
 $ dale publish

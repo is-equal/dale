@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-You need: `docker`, signed in to your image server.
+You need: `docker`, signed in to your image server. Here, its address is `registry.example`.
 
 <LineByLine>
 
@@ -16,7 +16,7 @@ You need: `docker`, signed in to your image server.
 task publish {
   param version: text
   confirm "Updates the live site"
-  run docker push my-app:${version}
+  run docker push registry.example/my-app:${version}
   time = now "utc"
   folder "logs" create
   file "logs/history.txt" append "${time} ${version}\n"
@@ -27,7 +27,7 @@ task publish {
 - **2** Parameter `version`: text. Required.
 - **3** Shows the plan and asks a person to confirm before the first step.
 - **4** Calls `docker` to push the image to the image server.
-- **5** `time` gets the current date and time.
+- **5** `time` gets the current date and time, in UTC.
 - **6** Creates the folder `"logs"`, if it does not exist.
 - **7** Adds to the end of `"logs/history.txt"`.
 

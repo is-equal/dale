@@ -131,7 +131,7 @@ task publish {
   if env is production and branch is not "main" {
     fail "Publish only from main"
   }
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 

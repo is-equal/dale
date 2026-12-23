@@ -124,7 +124,7 @@ In this example: [`task`](/reference/task/), [`folder delete`](/reference/folder
 task publish {
   help "Sends the image; env chooses which one"
   param env: staging or production
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 

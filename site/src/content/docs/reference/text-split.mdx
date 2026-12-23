@@ -23,8 +23,8 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task deploy {
-  env APPS: text
-  apps = text APPS split ","
+  env APP_LIST: text
+  apps = text APP_LIST split ","
   for app in apps {
     run ./deploy.sh ${app}
   }
@@ -32,20 +32,20 @@ task deploy {
 ```
 
 - **1** Defines the task `deploy`.
-- **2** Reads the environment variable `APPS`: text. Required.
-- **3** Splits `APPS` at each `","` and keeps the list in `apps`.
+- **2** Reads the environment variable `APP_LIST`: text. Required.
+- **3** Splits `APP_LIST` at each `","` and keeps the list in `apps`.
 - **4** For each `app` in `apps`:
 - **5** Calls `deploy.sh`.
 
 </LineByLine>
 
-An environment variable holds only one text. When it carries several values, there is usually a comma between them.
+An environment variable holds only one text. When it carries several values, there is usually a comma between them. The calls below are for Bash and zsh. In PowerShell, you [set the variable first](/reference/env-input/).
 
 <Columns>
 <Column title="When it works">
 
 ```terminal
-$ APPS=site,admin dale deploy
+$ APP_LIST=site,admin dale deploy
 
 site is live
 admin is live
@@ -56,7 +56,7 @@ deploy   done   9.2s
 <Column title="When it fails">
 
 ```terminal
-$ APPS="site, admin" dale deploy
+$ APP_LIST="site, admin" dale deploy
 
 site is live
 
@@ -74,24 +74,24 @@ tasks.dale:5:5  error: ./deploy.sh failed with exit code 1
 <Column title="This does not work">
 
 ```dale fragment
-apps = text APPS split ""
+apps = text APP_LIST split ""
 ```
 
 </Column>
 <Column title="This works">
 
 ```dale fragment
-apps = text APPS split ","
+apps = text APP_LIST split ","
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:24  error: the separator is empty
+tasks.dale:1:28  error: the separator is empty
 
-  apps = text APPS split ""
-                         ^^
+  apps = text APP_LIST split ""
+                             ^^
   Cause: split needs to know where one item ends
 ```
 
@@ -128,8 +128,8 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 ```dale
 task test {
-  env APPS: text = "site,admin"
-  apps = text APPS split ","
+  env APP_LIST: text = "site,admin"
+  apps = text APP_LIST split ","
   names = list apps join " and "
   print "Testing ${names}"
   run npx jest ${apps...}
@@ -137,8 +137,8 @@ task test {
 ```
 
 - **1** Defines the task `test`.
-- **2** Reads the environment variable `APPS`: text. Defaults to `"site,admin"`.
-- **3** Splits `APPS` at each `","` and keeps the list in `apps`.
+- **2** Reads the environment variable `APP_LIST`: text. Defaults to `"site,admin"`.
+- **3** Splits `APP_LIST` at each `","` and keeps the list in `apps`.
 - **4** Joins the items of `apps`, with `" and "` between them, and keeps the text in `names`.
 - **5** Shows this text on the screen.
 - **6** Calls `npx` to run the tests.
@@ -160,7 +160,7 @@ For values that a person types. `param apps: list of text` already gives a list.
 ## The Bash equivalent
 
 ```bash
-IFS=, read -ra apps <<<"$APPS"
+IFS=, read -ra apps <<<"$APP_LIST"
 for app in "${apps[@]}"; do
   ./deploy.sh "$app"
 done

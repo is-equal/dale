@@ -1,0 +1,199 @@
+---
+/**
+ * A table of answers. Where it does not fit, each row becomes a block, and each cell shows the name of
+ * its column. The roles stay in the HTML, because "display" can take the table away from a screen reader.
+ */
+import { withCode } from '~/with-code'
+
+interface Props {
+  label: string
+  /** The class "main" makes a column stand out. */
+  columns: { name: string; class?: string | false }[]
+  /** A link has no language: "/reference/". A tone is one of the colors below. */
+  rows: {
+    label: string
+    href?: string
+    cells: { tone: string; answer: string; href?: string; text?: string }[]
+  }[]
+}
+
+const { label, columns, rows } = Astro.props
+const { locale } = Astro.locals.starlightRoute
+const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}${href}` : href)
+---
+
+<div class="comparison not-content">
+  <table role="table" aria-label={label}>
+    <thead role="rowgroup">
+      <tr role="row">
+        <td role="cell"></td>
+        {columns.map((column) => <th role="columnheader" scope="col" class:list={[column.class]}>{column.name}</th>)}
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {
+        rows.map((row) => (
+          <tr role="row">
+            <th role="rowheader" scope="row">
+              {row.href ? <a href={address(row.href)} set:html={withCode(row.label)} /> : <Fragment set:html={withCode(row.label)} />}
+            </th>
+            {row.cells.map(({ tone, answer, href, text }, index) => (
+              <td role="cell" class:list={[columns[index].class]}>
+                <span class="column" aria-hidden="true">{columns[index].name}</span>
+                <strong class={tone}>{answer}</strong>
+                {text && (href ? <a href={address(href)} set:html={withCode(text)} /> : <span set:html={withCode(text)} />)}
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .comparison {
+    container-type: inline-size;
+    margin-top: calc(var(--spacing) * 6);
+  }
+  table,
+  tbody {
+    display: block;
+    width: 100%;
+    font-size: var(--text-note);
+    line-height: 1.4;
+  }
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  th {
+    font-weight: 900;
+    text-align: start;
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--cell-width, 13rem)), 1fr));
+    margin-bottom: calc(var(--spacing) * 6);
+    overflow: hidden;
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
+    background: var(--dale-surface);
+    color: var(--sl-color-white);
+    box-shadow: 4px 4px 0 var(--dale-shadow);
+  }
+  tbody th {
+    grid-column: 1 / -1;
+    padding: calc(var(--spacing) * 3);
+    border-bottom: 2px solid var(--dale-line);
+    font-size: var(--text-lg);
+    line-height: 1.25;
+  }
+  td {
+    padding: calc(var(--spacing) * 3);
+  }
+  tbody td {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: start;
+    align-items: center;
+    gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    /* Each cell draws the line above it. The first line hides under the title of the row. */
+    margin-top: -1px;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  .column {
+    font-weight: 600;
+  }
+  strong ~ * {
+    grid-column: 1 / -1;
+  }
+  strong {
+    padding: var(--drop) calc(var(--spacing) * 2) 0;
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
+    color: var(--dale-on-color);
+    font-weight: 600;
+  }
+  .yes {
+    background: var(--dale-mint);
+  }
+  .partly {
+    background: var(--dale-sky);
+  }
+  .no {
+    background: var(--dale-coral);
+  }
+  .arrives {
+    background: var(--dale-yellow);
+  }
+  .later-on {
+    background: none;
+    color: inherit;
+  }
+  a {
+    text-decoration-thickness: 1px !important;
+  }
+  a:hover {
+    text-decoration-thickness: 3px !important;
+  }
+
+  @container (min-width: 50rem) {
+    table {
+      display: table;
+      table-layout: fixed;
+      border: 2px solid var(--dale-line);
+      border-collapse: collapse;
+      background: var(--dale-surface);
+      color: var(--sl-color-white);
+      box-shadow: 4px 4px 0 var(--dale-shadow);
+      font-size: var(--text-sm);
+    }
+    thead {
+      display: table-header-group;
+      position: static;
+      clip-path: none;
+    }
+    tbody {
+      display: table-row-group;
+      font-size: inherit;
+    }
+    tbody tr {
+      display: table-row;
+      border: 0;
+      box-shadow: none;
+    }
+    :is(th, td),
+    tbody :is(th, td) {
+      display: table-cell;
+      padding: calc(var(--spacing) * 2);
+      border: 0;
+      border-bottom: 1px solid var(--sl-color-hairline);
+      font-size: inherit;
+      vertical-align: top;
+      overflow-wrap: break-word;
+    }
+    thead :is(th, td) {
+      padding-top: calc(calc(var(--spacing) * 2) + var(--drop));
+      border-bottom: 2px solid var(--dale-line);
+    }
+    thead .main {
+      background: var(--dale-yellow);
+      color: var(--dale-on-color);
+    }
+    .main {
+      border-inline-start: 2px solid var(--dale-line) !important;
+    }
+    .column {
+      display: none;
+    }
+    strong {
+      display: block;
+      width: fit-content;
+      margin-bottom: calc(var(--spacing) * 1);
+    }
+  }
+</style>

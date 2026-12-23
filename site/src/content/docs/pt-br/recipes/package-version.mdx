@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Você precisa de: `npm`, e `docker` com login feito no servidor de imagens.
+Você precisa de: `npm`, e `docker` com login feito no servidor de imagens. Aqui, o endereço dele é `registry.example`.
 
 <LineByLine>
 
@@ -17,8 +17,8 @@ task publish {
   help "Pushes the image with the version from package.json"
   field = run npm pkg get version
   version = text field extract '"(.+)"'
-  run docker tag my-app my-app:${version}
-  run docker push my-app:${version}
+  run docker tag my-app registry.example/my-app:${version}
+  run docker push registry.example/my-app:${version}
 }
 ```
 

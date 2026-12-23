@@ -23,7 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task publish {
   param env: staging or production
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 
@@ -92,7 +92,7 @@ error: "stagin" is not a value of param --env
 ```dale
 task publish {
   param env: staging or demo or production = staging
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 

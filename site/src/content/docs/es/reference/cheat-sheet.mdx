@@ -69,7 +69,7 @@ task publish {
 - **22** Un parámetro: `dale publish --target=production`.
 - **23** Lee una variable de entorno. Es obligatoria.
 - **24** Antes, ejecuta la tarea `test`.
-- **25** Pregunta a una persona antes de ejecutar algo.
+- **25** Pregunta a una persona antes de ejecutar nada.
 - **26** Guarda la salida de un programa en `version`.
 - **27** Arma un texto con otros valores.
 - **28** Pasa el valor como un solo argumento.
@@ -98,7 +98,7 @@ task publish {
 | `{ }` | Un bloque de pasos, o los detalles de un comando. |
 | `nombre = valor` | Le pone nombre a un valor. |
 | `+` `-` `*` `/` `%` `^` | Una cuenta entre dos números enteros, después de `nombre =`. `%` es el resto de la división, y `^` es potencia. |
-| `nombre: tipo` | El tipo de un parámetro o de una variable de entorno. |
+| `nombre: tipo` | El tipo de un parámetro, de una variable de entorno o de un valor leído como número. |
 | `# comentario` | Una línea que dale ignora. |
 | `\` | Al final de la línea, continúa el comando en la siguiente. |
 | `--` | Lo que sigue va a `args`. |

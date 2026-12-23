@@ -7,7 +7,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Necesitas: `git`, y `docker` con la sesión iniciada en el servidor de imágenes.
+Necesitas: `git`, y `docker` con la sesión iniciada en el servidor de imágenes. Aquí, su dirección es `registry.example`.
 
 <LineByLine>
 
@@ -17,8 +17,8 @@ task publish {
     on error {
       fail "Create a tag first: git tag v0.1.0"
     }
-    run docker tag my-app my-app:${output}
-    run docker push my-app:${output}
+    run docker tag my-app registry.example/my-app:${output}
+    run docker push registry.example/my-app:${output}
   }
 }
 ```

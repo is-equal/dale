@@ -1,6 +1,7 @@
 ---
 /** The index of a section. The names and the sentences come from the pages. */
 import { getCollection } from 'astro:content'
+import { laterClasses, versionOfWord } from '~/version-plan.mjs'
 import { withCode } from '~/with-code'
 import { recipeGroupsIn, wordGroupsIn } from '~/word-groups'
 
@@ -17,7 +18,7 @@ const lists = groups.map(({ id, label, items }) => ({
   label,
   pages: items.map((slug) => {
     const id = locale ? `${locale}/${slug}` : slug
-    return { href: `/${id}/`, ...pages.get(id)! }
+    return { href: `/${id}/`, version: versionOfWord(slug), ...pages.get(id)! }
   }),
 }))
 ---
@@ -27,9 +28,12 @@ const lists = groups.map(({ id, label, items }) => ({
     <section class:list={['page-list', { words: isWords }]}>
       <h2 id={id}>{label}</h2>
       <ul class="not-content">
-        {pages.map(({ href, title, description }) => (
+        {pages.map(({ href, title, description, version }) => (
           <li>
-            <a href={href}>{title}</a>
+            <a href={href}>
+              {title}
+              {isWords && <span class:list={['version-tag ms-2', laterClasses(version)]} data-pagefind-ignore>{version.id}</span>}
+            </a>
             <span set:html={withCode(description ?? '')} />
           </li>
         ))}

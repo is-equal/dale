@@ -108,7 +108,7 @@ task publish {
   if fast and env is production {
     fail "The live site always gets the full tests"
   }
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 

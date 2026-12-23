@@ -132,7 +132,7 @@ task publish {
   if env is production {
     run ./notify.sh
   }
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 
@@ -154,8 +154,12 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a o
 task preview {
   if system is macos {
     run open http://localhost:8080
-  } else {
+  }
+  if system is linux {
     run xdg-open http://localhost:8080
+  }
+  if system is windows {
+    run cmd /c start http://localhost:8080
   }
 }
 ```
@@ -163,12 +167,14 @@ task preview {
 - **1** Defines the task `preview`.
 - **2** If the task runs on a Mac:
 - **3** Calls `open` to open the page in the browser.
-- **4** Otherwise:
-- **5** Calls `xdg-open`, which does the same on Linux.
+- **5** If it runs on Linux:
+- **6** Calls `xdg-open`, which does the same.
+- **8** If it runs on Windows:
+- **9** Calls `cmd`, which does the same with `start`.
 
 </LineByLine>
 
-A Mac has no `xdg-open`, and Linux has no such `open`. So dale looks for a program inside an `if` only when the task gets there. If it is missing at that point, the task stops. dale looks for the other programs before the first step.
+A Mac has neither `xdg-open` nor `cmd`, and Linux has no such `open`. So dale looks for a program inside an `if` only when the task gets there. If it is missing at that point, the task stops. dale looks for the other programs before the first step.
 
 `dale --check` looks at the whole file, but for a program like this it only gives a warning. The command still succeeds. On a Mac:
 
@@ -176,13 +182,15 @@ A Mac has no `xdg-open`, and Linux has no such `open`. So dale looks for a progr
 $ dale --check
 
 File      ok, 1 task
-Machine   ok, 1 warning
+Machine   ok, 2 warnings
 
-tasks.dale:5:9  warning: xdg-open is not installed
+tasks.dale:6:9  warning: xdg-open is not installed
+  Cause: only preview uses it, inside an if
+tasks.dale:9:9  warning: cmd is not installed
   Cause: only preview uses it, inside an if
 ```
 
-In this example: [`task`](/reference/task/), [`system`](/reference/system/), [`run`](/reference/run/), [`is, is not`](/reference/is/), [`else`](/reference/else/).
+In this example: [`task`](/reference/task/), [`system`](/reference/system/), [`run`](/reference/run/), [`is, is not`](/reference/is/).
 
 ## Easily confused with
 

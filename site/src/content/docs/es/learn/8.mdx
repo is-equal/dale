@@ -45,7 +45,7 @@ exercise:
     - match: 'dale --help'
       explain: "Esta muestra la lista de tareas. No revisa nada."
     - match: "dale (--)?(doctor|test|build|publish|validate|lint|verify)"
-      explain: "No es esta. La opción tiene el nombre de lo que hace: revisar, en inglés."
+      explain: "No es este. La opción tiene el nombre de lo que hace: revisar, en inglés."
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -54,7 +54,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={8} />
 
-- **--check:** la opción que revisa el archivo y la computadora, sin ejecutar ninguna tarea.
+- **`--check`:** la opción que revisa el archivo y la computadora, sin ejecutar ninguna tarea.
 
 ## El archivo completo
 
@@ -72,7 +72,7 @@ task test {
 task build {
   param env: staging or production = staging
   needs test
-  run docker build --tag my-app:${env} .
+  run docker build --tag registry.example/my-app:${env} .
 }
 
 task publish {
@@ -80,8 +80,8 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${env}-${version}
-  run docker push my-app:${env}-${version}
+  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker push registry.example/my-app:${env}-${version}
 }
 ```
 

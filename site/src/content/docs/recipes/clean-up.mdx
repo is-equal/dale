@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-You need: `npm`, and `docker` with Compose.
+You need: `npm`, and `docker` with Compose. The database is a Postgres service named `db` in `compose.yaml`.
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task test {
     run docker compose down --volumes
   }
   run docker compose up --detach
-  check docker compose exec db pg_isready {
+  check docker compose exec db pg_isready --host localhost {
     timeout 1m
     on error {
       fail "The database did not start"
@@ -42,7 +42,7 @@ task test {
 
 Words used: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/), [`on exit`](/reference/on-exit/), [`check`](/reference/check/).
 
-`on exit` comes first because it covers everything from its own line down.
+`on exit` comes first because it covers everything from its own line down. Without `--host localhost`, `pg_isready` can answer too early, while Postgres still prepares its first start.
 
 <Columns>
 <Column title="When it works">

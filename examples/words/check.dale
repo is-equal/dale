@@ -26,7 +26,7 @@ task test {
     run docker compose down
   }
   run docker compose up --detach
-  check docker compose exec db pg_isready {
+  check docker compose exec db pg_isready --host localhost {
     timeout 1m
   }
   run npm test

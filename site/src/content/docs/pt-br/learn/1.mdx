@@ -31,13 +31,13 @@ exercise:
           Cause: this file has only the task test
       explain: "Só existe a tarefa `test`."
     - match: 'test'
-      explain: "O terminal já tem um comando chamado `test`, e ele não mostra nada. O nome da ferramenta vem antes."
+      explain: "No macOS e no Linux, o terminal já tem um comando chamado `test`, e ele não mostra nada. O nome da ferramenta vem antes."
     - match: 'npm( run)? test'
       explain: "Isso roda os testes sem a dale. Funciona, mas aí você precisa lembrar do comando. A tarefa lembra por você."
     - match: '(make|just|task) test'
       explain: "A ideia é a mesma, mas essa é outra ferramenta."
     - match: 'run test'
-      output: "error command not found: run"
+      output: "command not found: run"
       explain: "Aqui quem responde é o terminal, que ainda não sabe que você quer a dale."
 ---
 
@@ -66,7 +66,7 @@ task test {
 task build {
   param env: staging or production = staging
   needs test
-  run docker build --tag my-app:${env} .
+  run docker build --tag registry.example/my-app:${env} .
 }
 
 task publish {
@@ -74,8 +74,8 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${env}-${version}
-  run docker push my-app:${env}-${version}
+  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker push registry.example/my-app:${env}-${version}
 }
 ```
 

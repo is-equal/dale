@@ -3,7 +3,7 @@
 registry = "registry.example"
 
 task push {
-  image = "my-app:latest"
+  image = "registry.example/my-app:latest"
   run docker push ${image}
 }
 
@@ -22,7 +22,7 @@ task weight {
 
 task build {
   param env: staging or production
-  image = "my-app:${env}"
+  image = "registry.example/my-app:${env}"
   run docker build --tag ${image} .
   run docker push ${image}
 }

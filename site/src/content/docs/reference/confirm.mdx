@@ -27,7 +27,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task publish {
   confirm "Updates the live site"
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 ```
 
@@ -60,8 +60,8 @@ publish   done   3.2s
 ```terminal
 $ dale publish
 
-tasks.dale:2:3  error: publish needs a person to confirm
-  Cause: there is no terminal, and --confirm=publish is missing
+error: publish needs a person to confirm it
+  Cause: there is no terminal to ask
 ```
 
 Here a pipeline called the task, and nobody was there to answer. Nothing ran.
@@ -75,7 +75,7 @@ Here a pipeline called the task, and nobody was there to answer. Nothing ran.
 <Column title="This does not work">
 
 ```dale fragment
-run docker push my-app:latest
+run docker push registry.example/my-app:latest
 confirm "Updates the live site"
 ```
 
@@ -84,7 +84,7 @@ confirm "Updates the live site"
 
 ```dale fragment
 confirm "Updates the live site"
-run docker push my-app:latest
+run docker push registry.example/my-app:latest
 ```
 
 </Column>
@@ -137,7 +137,7 @@ task publish-production {
 
 function push {
   param env: staging or production
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 
@@ -168,7 +168,7 @@ task release {
 
 task publish {
   confirm "Updates the live site"
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 ```
 

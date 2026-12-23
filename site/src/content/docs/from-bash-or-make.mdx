@@ -77,12 +77,12 @@ The value is the text that the program writes. If the command fails, the task st
 <Equal>
 
 ```bash
-echo "$HOME"
+echo "$API_URL"
 ```
 
 ```dale fragment
-env HOME: text
-print HOME
+env API_URL: text
+print API_URL
 ```
 
 The task declares what it reads from the environment. [`env NAME: type`](/reference/env-input/)
@@ -295,7 +295,7 @@ There is no `|` here. The output becomes a value, and you search that value. [`t
 <Equal>
 
 ```bash
-sed -i.bak 's/v1/v2/' app.toml
+sed -i.bak 's/v1/v2/g' app.toml
 ```
 
 ```dale fragment
@@ -397,11 +397,11 @@ It removes the spaces and the line breaks at both ends. [`text trim`](/reference
 <Equal>
 
 ```bash
-IFS=, read -ra apps <<<"$APPS"
+IFS=, read -ra apps <<<"$APP_LIST"
 ```
 
 ```dale fragment
-apps = text APPS split ","
+apps = text APP_LIST split ","
 ```
 
 The separator can have more than one character. [`text split`](/reference/text-split/)

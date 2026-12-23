@@ -117,7 +117,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 ```dale
 task deploy {
   start = now "utc"
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
   file "history.log" append "${start} published\n"
 }
 ```

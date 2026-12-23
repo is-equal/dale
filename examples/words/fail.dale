@@ -5,7 +5,7 @@ task publish {
   if changes is not "" {
     fail "Commit your changes first"
   }
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 
 task publish-2 {
@@ -13,7 +13,7 @@ task publish-2 {
   if not has_version {
     fail "Create version.txt first"
   }
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 
 task scale {

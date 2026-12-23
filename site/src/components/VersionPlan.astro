@@ -1,0 +1,57 @@
+---
+/** One block for each planned version, from src/versions.mjs. */
+import { getEntry } from 'astro:content'
+import { laterClasses, wordCount } from '~/version-plan.mjs'
+import { statuses, versions } from '~/versions.mjs'
+import { withCode } from '~/with-code'
+import VersionSelect from './VersionSelect.astro'
+
+const texts = {
+  root: { choose: 'Choose a version. This page and the reference mark what arrives after it.', after: 'Later than the version you chose', words: 'words of the language' },
+  'pt-br': { choose: 'Escolha uma versão. Esta página e a referência marcam o que chega depois dela.', after: 'Depois da versão que você escolheu', words: 'palavras da linguagem' },
+  es: { choose: 'Elige una versión. Esta página y la referencia marcan lo que llega después.', after: 'Después de la versión que elegiste', words: 'palabras del lenguaje' },
+}
+const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof texts
+const text = texts[locale]
+const address = (href: string) => (locale === 'root' ? href : `/${locale}${href}`)
+
+const wordItems = (words: string[]) =>
+  Promise.all(words.map(async (slug) => ({ label: `\`${(await getEntry('docs', slug))!.data.title}\``, href: `/${slug}/` })))
+
+const plans = await Promise.all(
+  versions.map(async (version, index) => ({
+    version,
+    items: [
+      ...(index === 0 ? [{ label: `${wordCount(version)} ${text.words}`, href: '/reference/' }] : []),
+      ...(await wordItems(version.words)),
+      ...version.features.map(({ label, href }) => ({ label: label[locale], href: href?.[locale] })),
+    ],
+  })),
+)
+---
+
+<div class="not-content mt-4 flex flex-wrap items-center gap-x-4 gap-y-2" data-needs-script>
+  <div class="w-56"><VersionSelect /></div>
+  <p>{text.choose}</p>
+</div>
+
+<ol class="not-content mt-6 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2">
+  {
+    plans.map(({ version, items }) => (
+      <li id={`v${version.id}`} class="rounded-base border-2 border-line bg-surface p-4 text-ink shadow-hard">
+        <p class="flex flex-wrap items-center gap-2">
+          <strong class="me-1 pt-(--drop) font-mono text-2xl leading-tight">{version.id}</strong>
+          <span class="version-tag">{statuses[version.status as keyof typeof statuses][locale]}</span>
+          <span class:list={['version-tag version-tag-later', laterClasses(version)]}>{text.after}</span>
+        </p>
+        <h3 class="mt-2 text-xl leading-tight">{version.name[locale]}</h3>
+        <p class="mt-2 leading-normal">{version.goal[locale]}</p>
+        <ul class="mt-3 list-disc space-y-1 ps-5 leading-normal">
+          {items.map(({ label, href }) => (
+            <li>{href ? <a href={address(href)} set:html={withCode(label)} /> : <Fragment set:html={withCode(label)} />}</li>
+          ))}
+        </ul>
+      </li>
+    ))
+  }
+</ol>

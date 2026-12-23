@@ -6,10 +6,10 @@ task hello {
   print "This is ${system}"
 }
 
-task build {
-  run go build -o bin/ ./cmd/my-app
+task install-hook {
+  file ".git/hooks/pre-push" write "#!/bin/sh\nnpm test\n"
   if system is not windows {
-    run chmod +x bin/my-app
+    run chmod +x .git/hooks/pre-push
   }
 }
 

@@ -26,12 +26,12 @@ task test {
 
 task build {
   needs test
-  run docker build --tag my-app .
+  run docker build --tag registry.example/my-app .
 }
 
 task publish {
   needs build
-  run docker push my-app
+  run docker push registry.example/my-app
 }
 ```
 
@@ -59,15 +59,13 @@ Someone types `productoin` instead of `production`. The script looks right, and 
 set -euo pipefail
 
 env="$1"
-docker build --tag "my-app:$env" .
-docker push "my-app:$env"
+docker build --tag "registry.example/my-app:$env" .
+docker push "registry.example/my-app:$env"
 ```
 
 ```terminal
 $ ./publish.sh productoin
 
-Successfully tagged my-app:productoin
-The push refers to repository [my-app]
 productoin: digest: sha256:4f1c...
 
 $ echo $?
@@ -84,8 +82,8 @@ Bash did what it was told: it pushed an image with the wrong name and said every
 ```dale
 task publish {
   param env: staging or production
-  run docker build --tag my-app:${env} .
-  run docker push my-app:${env}
+  run docker build --tag registry.example/my-app:${env} .
+  run docker push registry.example/my-app:${env}
 }
 ```
 
@@ -175,7 +173,7 @@ The structure of the file itself shows what the task deletes, reads and calls, w
 ```json frame="none"
 "effects": {
   "deletes": ["dist"],
-  "runs": ["docker push my-app"],
+  "runs": ["docker push registry.example/my-app"],
   "unknown": ["docker"]
 }
 ```

@@ -50,11 +50,11 @@ coverage   done
 ```terminal
 $ dale coverage
 
-tasks.dale:3:3  error: total is not a number
+tasks.dale:3:18  error: total is not a number
   Cause: the text is "87.4%"
 ```
 
-O arquivo tem um `%` depois do número. Tire antes só o número com [`text extract`](/pt-br/reference/text-extract/).
+O arquivo tem um `%` depois do número. Antes, tire só o número com [`text extract`](/pt-br/reference/text-extract/).
 
 </Column>
 </Columns>
@@ -111,7 +111,7 @@ task speed {
 
 </LineByLine>
 
-O `curl` escreve um tempo como `0.243781`, que dá 0. A partir de um segundo, a tarefa falha.
+O `curl` escreve um tempo como `0.243781`, que dá 0. A partir de um segundo, a tarefa falha. No Windows, escreva `NUL` no lugar de `/dev/null`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`${nome}`](/pt-br/reference/value/).
 
@@ -136,7 +136,7 @@ task test {
 
 </LineByLine>
 
-Cada teste pode levar o dobro da média de sempre. Se o arquivo tem `1843.6`, o limite é 3686.
+Cada teste pode levar o dobro da média habitual. Se o arquivo tem `1843.6`, o limite é 3686.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`+ - * / % ^`](/pt-br/reference/math/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
 

@@ -99,7 +99,7 @@ task release {
 
 task publish {
   confirm "Updates the live site"
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 ```
 

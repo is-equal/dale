@@ -25,18 +25,18 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task push {
-  image = "my-app:latest"
+  image = "registry.example/my-app:latest"
   run docker push ${image}
 }
 ```
 
 - **1** Defines the task `push`.
-- **2** `image` now holds `"my-app:latest"`.
+- **2** `image` now holds `"registry.example/my-app:latest"`.
 - **3** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
-From here on, `image` is `my-app:latest`. A value that nothing uses is an error, because it is almost always a mistake.
+From here on, `image` is `registry.example/my-app:latest`. A value that nothing uses is an error, because it is almost always a mistake.
 
 <Columns>
 <Column title="When it works">
@@ -75,7 +75,7 @@ image = my-app:latest
 <Column title="This works">
 
 ```dale fragment
-image = "my-app:latest"
+image = "registry.example/my-app:latest"
 ```
 
 </Column>
@@ -163,7 +163,7 @@ In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`
 ```dale
 task build {
   param env: staging or production
-  image = "my-app:${env}"
+  image = "registry.example/my-app:${env}"
   run docker build --tag ${image} .
   run docker push ${image}
 }
@@ -171,7 +171,7 @@ task build {
 
 - **1** Defines the task `build`.
 - **2** Parameter `env`: `staging` or `production`. Required.
-- **3** `image` now holds `"my-app:${env}"`.
+- **3** `image` now holds `"registry.example/my-app:${env}"`.
 - **4** Calls `docker` to build the image.
 - **5** Calls `docker` to push the image to the image server.
 
@@ -192,7 +192,7 @@ For a value used only once. Write it directly in the command.
 ## The Bash equivalent
 
 ```bash
-image="my-app:latest"
+image="registry.example/my-app:latest"
 docker push "$image"
 ```
 

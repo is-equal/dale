@@ -20,7 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task publish {
   time = now "utc"
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
   file "history.log" append "${time} published\n"
 }
 ```

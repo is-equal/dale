@@ -36,6 +36,7 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 | `src/content/docs/recipes/` | uma página por objetivo |
 | `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas; `src/plugins/section-menu.ts` mostra só a seção da página |
 | `src/comparison.mjs` | os fatos da tabela de comparação, com o link de cada um, nos três idiomas |
+| `src/versions.mjs` | o plano das versões: o que chega em cada uma, nos três idiomas |
 | `src/address.mjs` | o endereço público do site e a pasta `/dale` |
 | `src/components/` | as peças das páginas |
 | `src/styles/tokens.css` | o design system: cores dos três modos, tamanhos de letra, raio e sombra |
@@ -104,6 +105,21 @@ Dentro do texto, escreva a palavra da linguagem entre crases.
 ### Duas colunas
 
 `<Columns>` põe lado a lado cada `<Column title="…">`. No celular, uma coluna fica embaixo da outra.
+
+## Versões
+
+Nenhuma versão existe ainda, então o site tem uma cópia só das páginas, com tudo o que está planejado.
+Para mudar o plano, edite `src/versions.mjs`:
+
+- Uma palavra que nenhuma versão lista chega na primeira.
+- Para levar uma palavra a outra versão, mova o endereço dela para o `words` dessa versão.
+- `npm test` falha se um endereço não existe ou se falta um texto num dos idiomas.
+
+O seletor guarda a escolha no navegador e só marca o que chega depois dela. Ele não esconde nada.
+
+Quando uma versão sair, crie uma tag do git, como `v0.1`, e troque o `status` dela. Para congelar os
+docs dessa versão, monte o site a partir da tag, com a base `/dale/0.1`, e publique ao lado do atual.
+Assim, nenhuma página é copiada no repositório.
 
 ## Traduzir
 

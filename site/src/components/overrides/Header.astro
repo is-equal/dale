@@ -14,8 +14,9 @@ const { nav, ...links } = sections[(locale ?? 'root') as keyof typeof sections]
 const base = locale ? `/${locale}/` : '/'
 const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length)
 const page = path.slice(base.length).split('/')[0]
-// The sidebar lists these two pages under the reference.
-const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : page
+// The bar has no room for a link to each page, so these pages count as part of another one.
+const parents: Record<string, string> = { colors: 'reference', 'built-in-values': 'reference', versions: 'compare' }
+const current = parents[page] ?? page
 ---
 
 <div class:list={['bar', { alone: !hasSidebar }]}>

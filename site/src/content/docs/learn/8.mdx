@@ -55,7 +55,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={8} />
 
-- **--check:** the option that checks the file and the computer without running any task.
+- **`--check`:** the option that checks the file and the computer without running any task.
 
 ## The complete file
 
@@ -73,7 +73,7 @@ task test {
 task build {
   param env: staging or production = staging
   needs test
-  run docker build --tag my-app:${env} .
+  run docker build --tag registry.example/my-app:${env} .
 }
 
 task publish {
@@ -81,8 +81,8 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${env}-${version}
-  run docker push my-app:${env}-${version}
+  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker push registry.example/my-app:${env}-${version}
 }
 ```
 

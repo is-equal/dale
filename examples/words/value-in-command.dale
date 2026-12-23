@@ -1,6 +1,6 @@
 # Puts a value inside a command or inside quoted text.
 
-image = "my-app:latest"
+image = "registry.example/my-app:latest"
 
 task push {
   run docker push ${image}

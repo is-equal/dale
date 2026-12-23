@@ -28,7 +28,7 @@ task integration {
   on exit {
     run docker rm --force ${id}
   }
-  check docker exec ${id} pg_isready {
+  check docker exec ${id} pg_isready --host localhost {
     timeout 1m
   }
   run npm run integration

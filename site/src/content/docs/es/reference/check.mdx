@@ -140,7 +140,7 @@ task test {
     run docker compose down
   }
   run docker compose up --detach
-  check docker compose exec db pg_isready {
+  check docker compose exec db pg_isready --host localhost {
     timeout 1m
   }
   run npm test
@@ -156,6 +156,8 @@ task test {
 - **9** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
+
+`--host localhost` hace que `pg_isready` espere a que Postgres termine su primera preparación.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`on exit`](/es/reference/on-exit/).
 

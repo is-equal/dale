@@ -11,7 +11,7 @@ rules:
   - 'It exists only inside `on exit`. Anywhere else, it is an error.'
   - '0 is success, 1 is a `fail`, 2 is an error of dale itself, and 130 is Ctrl-C.'
   - 'If a command that failed stopped the task, it is the exit code of that command.'
-  - 'If a signal killed the program, it is 128 plus the number of the signal.'
+  - 'If a signal killed the program, it is 128 plus the number of the signal. On Windows, it is the code that the program gave back.'
   - 'The name is reserved: no parameter or value can use it.'
 aliases: ["$?", "exit status", "return code", "status code", "errorlevel", "returncode", "process.exitCode"]
 ---
@@ -134,7 +134,7 @@ task demo {
 - **1** Defines the task `demo`.
 - **2** From here on, when the task exits, on success, on error or on Ctrl-C:
 - **3** If the task did not succeed:
-- **4** Calls `docker` to control several programs at once.
+- **4** Calls `docker` to show the logs of the programs.
 - **6** Calls `docker` to stop the programs and clean up.
 - **8** Calls `docker` to start the programs.
 - **9** Calls `demo.sh`.

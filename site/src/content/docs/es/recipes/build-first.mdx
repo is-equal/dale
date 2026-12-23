@@ -7,7 +7,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Necesitas: `npm`, y `docker` con la sesión iniciada en el servidor de imágenes.
+Necesitas: `npm`, y `docker` con la sesión iniciada en el servidor de imágenes. Aquí, su dirección es `registry.example`.
 
 <LineByLine>
 
@@ -15,13 +15,13 @@ Necesitas: `npm`, y `docker` con la sesión iniciada en el servidor de imágenes
 task publish {
   param env: staging or production = staging
   needs build env=${env}
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 
 task build {
   param env: staging or production
   needs test
-  run docker build --tag my-app:${env} .
+  run docker build --tag registry.example/my-app:${env} .
 }
 
 task test {
@@ -72,7 +72,7 @@ build env=staging     skipped
 publish env=staging   skipped
 ```
 
-`test` falló (failed), así que `build` y `publish` se omitieron (skipped).
+`test` falló (`failed`), así que `build` y `publish` se omitieron (`skipped`).
 
 </Column>
 </Columns>

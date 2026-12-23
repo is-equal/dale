@@ -84,7 +84,7 @@ tasks.dale:1:8  error: now needs a form
   Cause: the forms are "utc", "seconds", "file"
 ```
 
-Escolha uma das três formas.
+Escolha um dos três formatos.
 
 ## No dia a dia
 
@@ -112,7 +112,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 ```dale
 task deploy {
   start = now "utc"
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
   file "history.log" append "${start} published\n"
 }
 ```
@@ -120,7 +120,7 @@ task deploy {
 - **1** Define a tarefa `deploy`.
 - **2** `start` recebe a data e a hora de agora.
 - **3** Chama `docker` para enviar a imagem ao servidor de imagens.
-- **4** Acrescenta no fim de `"history.log"`.
+- **4** Acrescenta um texto no fim de `"history.log"`.
 
 </LineByLine>
 

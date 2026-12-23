@@ -50,11 +50,11 @@ coverage   done
 ```terminal
 $ dale coverage
 
-tasks.dale:3:3  error: total is not a number
+tasks.dale:3:18  error: total is not a number
   Cause: the text is "87.4%"
 ```
 
-El archivo tiene un `%` después del número. Saca antes solo el número con [`text extract`](/es/reference/text-extract/).
+El archivo tiene un `%` después del número. Antes, saca solo el número con [`text extract`](/es/reference/text-extract/).
 
 </Column>
 </Columns>
@@ -111,7 +111,7 @@ task speed {
 
 </LineByLine>
 
-`curl` escribe un tiempo como `0.243781`, que da 0. A partir de un segundo, la tarea falla.
+`curl` escribe un tiempo como `0.243781`, que da 0. A partir de un segundo, la tarea falla. En Windows, escribe `NUL` en lugar de `/dev/null`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`${nombre}`](/es/reference/value/).
 

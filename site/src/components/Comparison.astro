@@ -1,11 +1,7 @@
 ---
-/**
- * The comparison with other tools. Where it does not fit, each row becomes a block, and each cell shows
- * the name of its tool. The roles stay in the HTML, because "display" can take the table away from a
- * screen reader.
- */
+/** The comparison with other tools. */
 import { answers, rows, tools } from '~/comparison.mjs'
-import { withCode } from '~/with-code'
+import ComparisonTable from './ComparisonTable.astro'
 
 interface Props {
   label: string
@@ -16,172 +12,18 @@ interface Props {
 const { label, only } = Astro.props
 const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof (typeof tools)[0]['name']
 const shown = only ? rows.filter(({ id }) => only.includes(id)) : rows
-const address = (href: string) => (href.startsWith('/') && locale !== 'root' ? `/${locale}${href}` : href)
 ---
 
-<div class="comparison not-content">
-  <table role="table" aria-label={label}>
-    <thead role="rowgroup">
-      <tr role="row">
-        <td role="cell"></td>
-        {tools.map(({ id, name }) => <th role="columnheader" scope="col" class={id}>{name[locale]}</th>)}
-      </tr>
-    </thead>
-    <tbody role="rowgroup">
-      {
-        shown.map((row) => (
-          <tr role="row">
-            <th role="rowheader" scope="row">{row.label[locale]}</th>
-            {row.cells.map(({ answer, href, text }, index) => (
-              <td role="cell" class={tools[index].id}>
-                <span class="tool" aria-hidden="true">{tools[index].name[locale]}</span>
-                <strong class={answer}>{answers[answer as keyof typeof answers][locale]}</strong>
-                {href ? <a href={address(href)} set:html={withCode(text[locale])} /> : <span>{text[locale]}</span>}
-              </td>
-            ))}
-          </tr>
-        ))
-      }
-    </tbody>
-  </table>
-</div>
-
-<style>
-  .comparison {
-    container-type: inline-size;
-    margin-top: calc(var(--spacing) * 6);
-  }
-  table,
-  tbody {
-    display: block;
-    width: 100%;
-    font-size: var(--text-note);
-    line-height: 1.4;
-  }
-  thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  th {
-    font-weight: 900;
-    text-align: start;
-  }
-  tbody tr {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-    margin-bottom: calc(var(--spacing) * 6);
-    overflow: hidden;
-    border: 2px solid var(--dale-line);
-    border-radius: var(--dale-radius);
-    background: var(--dale-surface);
-    color: var(--sl-color-white);
-    box-shadow: 4px 4px 0 var(--dale-shadow);
-  }
-  tbody th {
-    grid-column: 1 / -1;
-    padding: calc(var(--spacing) * 3);
-    border-bottom: 2px solid var(--dale-line);
-    font-size: var(--text-lg);
-    line-height: 1.25;
-  }
-  td {
-    padding: calc(var(--spacing) * 3);
-  }
-  tbody td {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-content: start;
-    align-items: center;
-    gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
-    /* Each cell draws the line above it. The first line hides under the title of the row. */
-    margin-top: -1px;
-    border-top: 1px solid var(--sl-color-hairline);
-  }
-  .tool {
-    font-weight: 600;
-  }
-  strong ~ * {
-    grid-column: 1 / -1;
-  }
-  strong {
-    padding: var(--drop) calc(var(--spacing) * 2) 0;
-    border: 2px solid var(--dale-line);
-    border-radius: var(--dale-radius);
-    color: var(--dale-on-color);
-    font-weight: 600;
-  }
-  .yes {
-    background: var(--dale-mint);
-  }
-  .partly {
-    background: var(--dale-sky);
-  }
-  .no {
-    background: var(--dale-coral);
-  }
-  a {
-    text-decoration-thickness: 1px !important;
-  }
-  a:hover {
-    text-decoration-thickness: 3px !important;
-  }
-
-  @container (min-width: 50rem) {
-    table {
-      display: table;
-      table-layout: fixed;
-      border: 2px solid var(--dale-line);
-      border-collapse: collapse;
-      background: var(--dale-surface);
-      color: var(--sl-color-white);
-      box-shadow: 4px 4px 0 var(--dale-shadow);
-      font-size: var(--text-sm);
-    }
-    thead {
-      display: table-header-group;
-      position: static;
-      clip-path: none;
-    }
-    tbody {
-      display: table-row-group;
-      font-size: inherit;
-    }
-    tbody tr {
-      display: table-row;
-      border: 0;
-      box-shadow: none;
-    }
-    :is(th, td),
-    tbody :is(th, td) {
-      display: table-cell;
-      padding: calc(var(--spacing) * 2);
-      border: 0;
-      border-bottom: 1px solid var(--sl-color-hairline);
-      font-size: inherit;
-      vertical-align: top;
-      overflow-wrap: break-word;
-    }
-    thead :is(th, td) {
-      padding-top: calc(calc(var(--spacing) * 2) + var(--drop));
-      border-bottom: 2px solid var(--dale-line);
-    }
-    thead .dale {
-      background: var(--dale-yellow);
-      color: var(--dale-on-color);
-    }
-    .dale {
-      border-inline-start: 2px solid var(--dale-line) !important;
-    }
-    .tool {
-      display: none;
-    }
-    strong {
-      display: block;
-      width: fit-content;
-      margin-bottom: calc(var(--spacing) * 1);
-    }
-  }
-</style>
+<ComparisonTable
+  label={label}
+  columns={tools.map(({ id, name }) => ({ name: name[locale], class: id === 'dale' && 'main' }))}
+  rows={shown.map((row) => ({
+    label: row.label[locale],
+    cells: row.cells.map(({ answer, href, text }) => ({
+      tone: answer,
+      answer: answers[answer as keyof typeof answers][locale],
+      href,
+      text: text[locale],
+    })),
+  }))}
+/>

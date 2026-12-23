@@ -5,7 +5,7 @@ rules:
   - 'Solo existe dentro de `on exit`. Fuera de él, es un error.'
   - '0 es éxito, 1 es un `fail`, 2 es un error de la propia dale, y 130 es Ctrl-C.'
   - 'Si un comando que falló detuvo la tarea, es el código de salida de ese comando.'
-  - 'Si una señal terminó el programa, es 128 más el número de la señal.'
+  - 'Si una señal terminó el programa, es 128 más el número de la señal. En Windows, es el código que devolvió el programa.'
   - 'El nombre está reservado: ningún parámetro o valor puede usarlo.'
 aliases: ["código de retorno", "código de error", "estado de salida", "$?", "exit status", "return code", "errorlevel"]
 ---
@@ -128,7 +128,7 @@ task demo {
 - **1** Define la tarea `demo`.
 - **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Si la tarea no salió bien:
-- **4** Llama a `docker` para controlar varios programas a la vez.
+- **4** Llama a `docker` para mostrar los logs de los programas.
 - **6** Llama a `docker` para detener los programas y limpiar.
 - **8** Llama a `docker` para iniciar los programas.
 - **9** Llama a `demo.sh`.

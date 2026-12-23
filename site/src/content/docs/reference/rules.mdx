@@ -118,7 +118,7 @@ admin_port = port + 1
 run ./serve --port ${port} --admin-port ${admin_port}
 ```
 
-- The signs are `+`, `-`, `*`, `/`, `%` (the rest of a division) and `^` (power).
+- The signs are `+`, `-`, `*`, `/`, `%` (the remainder of a division) and `^` (power).
 - The spaces are required, because `port-1` is a name.
 - Numbers are whole, from 0 up: `7 / 2` gives 3. A result below 0, or a division by 0, stops the task.
 - What a program writes is text. To use it as a number, give it the type: `last: number = run ./last-build.sh`.
@@ -185,13 +185,11 @@ dale reads the whole file and checks it before it runs anything:
 
 If something is wrong, no step runs. A program that only another task uses does not matter here: without docker, `dale lint` still runs.
 
-There is one exception. A program inside an `if` may exist on one system only, so dale looks for it when the task gets there:
+There is one exception. A program inside an `if` may not exist on every system, so dale looks for it when the task gets there:
 
 ```dale fragment
-if system is macos {
-  run open coverage/index.html
-} else {
-  run xdg-open coverage/index.html
+if system is not windows {
+  run chmod +x bin/my-app
 }
 ```
 
@@ -206,7 +204,7 @@ The same file works on the three systems, and Windows does not need Bash:
 - **Ctrl-C and [`on exit`](/reference/on-exit/)** do the same on the three systems. dale also stops the programs that it started.
 - **[`system`](/reference/system/)** says which of the three it is, for a step that only one of them needs.
 
-The programs that you call are up to you. `run grep` and `run ./deploy.sh` depend on what the computer has, and a common Windows has neither `grep` nor a shell for `.sh` files. The words [`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`text`](/reference/text-find/) work on all three.
+dale does not bring the programs that you call. `run grep` and `run ./deploy.sh` depend on what the computer has, and a common Windows has neither `grep` nor a shell for `.sh` files. The words [`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`text`](/reference/text-find/) work on all three.
 
 ## The order of a run
 

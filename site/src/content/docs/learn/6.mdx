@@ -84,7 +84,7 @@ task test {
 
 ## What happens
 
-`on exit` holds the steps to run when the task exits: on success, on error or on Ctrl-C, which is how you interrupt a program in the terminal. It comes first because it only covers what is below it.
+`on exit` holds the steps to run when the task exits: on success, on error or on Ctrl-C. Ctrl-C is how you interrupt a program in the terminal. `on exit` comes first because it only covers what is below it.
 
 ```terminal
 $ dale test

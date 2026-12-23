@@ -2,7 +2,7 @@
 
 task publish {
   confirm "Updates the live site"
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 
 task reset {
@@ -22,7 +22,7 @@ task publish-production {
 
 function push {
   param env: staging or production
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 
 task release {

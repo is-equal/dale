@@ -19,7 +19,7 @@ task publish {
   on exit {
     print exit_code
   }
-  run docker push my-app:${target}-${build}
+  run docker push registry.example/my-app:${target}-${build}
 }
 ```
 

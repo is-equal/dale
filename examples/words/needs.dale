@@ -2,11 +2,11 @@
 
 task publish {
   needs build
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 
 task build {
-  run docker build --tag my-app .
+  run docker build --tag registry.example/my-app .
 }
 
 task test-web {
@@ -42,7 +42,7 @@ task install-2 {
 task publish-2 {
   needs test-2
   confirm "Updates the live site"
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 
 task test-2 {

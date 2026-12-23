@@ -6,7 +6,7 @@ exercise:
   before: "task publish {"
   start: "  confirm Updates the live site"
   after: |2-
-      run docker push my-app
+      run docker push registry.example/my-app
     }
   hint: "El texto que va a leer una persona va entre comillas dobles."
   solution: "confirm \"Updates the live site\""
@@ -59,8 +59,8 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag my-app:${env} my-app:${env}-${version}
-  run docker push my-app:${env}-${version}
+  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker push registry.example/my-app:${env}-${version}
 }
 ```
 

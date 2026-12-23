@@ -23,9 +23,9 @@ Qué cambia
 set -euo pipefail
 ```
 
-Nada que escribir
+No hay que escribir nada
 
-Ya es así. El primer error detiene la tarea. [`run`](/es/reference/run/)
+dale ya funciona así. El primer error detiene la tarea. [`run`](/es/reference/run/)
 
 </Equal>
 
@@ -77,12 +77,12 @@ El valor es el texto que escribió el programa. Si el comando falla, la tarea se
 <Equal>
 
 ```bash
-echo "$HOME"
+echo "$API_URL"
 ```
 
 ```dale fragment
-env HOME: text
-print HOME
+env API_URL: text
+print API_URL
 ```
 
 La tarea declara lo que lee del entorno. [`env NOMBRE: tipo`](/es/reference/env-input/)
@@ -295,7 +295,7 @@ El signo `|` no existe aquí. La salida pasa a ser un valor, y buscas en él. [`
 <Equal>
 
 ```bash
-sed -i.bak 's/v1/v2/' app.toml
+sed -i.bak 's/v1/v2/g' app.toml
 ```
 
 ```dale fragment
@@ -397,11 +397,11 @@ Quita los espacios y los saltos de línea de los dos lados. [`text trim`](/es/re
 <Equal>
 
 ```bash
-IFS=, read -ra apps <<<"$APPS"
+IFS=, read -ra apps <<<"$APP_LIST"
 ```
 
 ```dale fragment
-apps = text APPS split ","
+apps = text APP_LIST split ","
 ```
 
 El separador puede tener más de un carácter. [`text split`](/es/reference/text-split/)

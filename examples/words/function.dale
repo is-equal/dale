@@ -21,7 +21,7 @@ task start {
 function image-name {
   param env: staging or production
   version = run git describe --tags
-  return "my-app:${env}-${version}"
+  return "registry.example/my-app:${env}-${version}"
 }
 
 task push {

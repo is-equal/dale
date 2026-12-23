@@ -7,7 +7,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Você precisa de: `docker`, com login feito no servidor de imagens.
+Você precisa de: `docker`, com login feito no servidor de imagens. Aqui, o endereço dele é `registry.example`.
 
 <LineByLine>
 
@@ -15,8 +15,8 @@ Você precisa de: `docker`, com login feito no servidor de imagens.
 task publish {
   help "Sends the image"
   param env: staging or production = staging
-  run docker tag my-app my-app:${env}
-  run docker push my-app:${env}
+  run docker tag my-app registry.example/my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 

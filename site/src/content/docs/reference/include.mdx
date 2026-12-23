@@ -124,7 +124,7 @@ include "tasks/docker.dale"
 
 task publish {
   needs image
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 ```
 

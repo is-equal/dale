@@ -90,7 +90,7 @@ export const rows = [
     cell('yes', just('prerequisites'), 'It needs `sh`, or you set another shell.', 'Precisa do `sh`, ou você define outro shell.', 'Necesita `sh`, o defines otro shell.'),
     cell('yes', task('faq#are-shell-core-utilities-available-on-windows'), 'It brings the most common Unix commands.', 'Traz os comandos mais comuns do Unix.', 'Trae los comandos más comunes de Unix.'),
     cell('yes', zx('setup#bash'), 'It needs Bash, or you switch to PowerShell.', 'Precisa do Bash, ou você troca para o PowerShell.', 'Necesita Bash, o cambias a PowerShell.'),
-    cell('yes', '/reference/rules/', 'The same file works there, without Bash.', 'O mesmo arquivo funciona lá, sem o Bash.', 'El mismo archivo funciona ahí, sin Bash.'),
+    cell('yes', '/versions/', 'The same file works there, without Bash. See in which version.', 'O mesmo arquivo funciona lá, sem o Bash. Veja em qual versão.', 'El mismo archivo funciona ahí, sin Bash. Mira en qué versión.'),
   ]),
   row('today', 'You can use it today', 'Dá para usar hoje', 'Se puede usar hoy', [
     version('5.3', 'https://ftp.gnu.org/gnu/bash/'),

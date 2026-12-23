@@ -20,12 +20,12 @@ import LineByLine from '~/components/LineByLine.astro'
 task publish {
   param env: staging or production
   needs build env=${env}
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 
 task build {
   param env: staging or production
-  run docker build --tag my-app:${env} .
+  run docker build --tag registry.example/my-app:${env} .
 }
 ```
 

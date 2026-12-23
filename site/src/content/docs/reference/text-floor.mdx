@@ -53,7 +53,7 @@ coverage   done
 ```terminal
 $ dale coverage
 
-tasks.dale:3:3  error: total is not a number
+tasks.dale:3:18  error: total is not a number
   Cause: the text is "87.4%"
 ```
 
@@ -114,7 +114,7 @@ task speed {
 
 </LineByLine>
 
-`curl` writes a time such as `0.243781`, which gives 0. From one second on, the task fails.
+`curl` writes a time such as `0.243781`, which gives 0. From one second on, the task fails. On Windows, write `NUL` in place of `/dev/null`.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`${name}`](/reference/value/).
 

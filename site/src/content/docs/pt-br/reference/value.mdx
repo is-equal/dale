@@ -18,20 +18,20 @@ import LineByLine from '~/components/LineByLine.astro'
 <LineByLine>
 
 ```dale
-image = "my-app:latest"
+image = "registry.example/my-app:latest"
 
 task push {
   run docker push ${image}
 }
 ```
 
-- **1** `image` passa a valer `"my-app:latest"`.
+- **1** `image` passa a valer `"registry.example/my-app:latest"`.
 - **3** Define a tarefa `push`.
 - **4** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
-`${image}` é trocado por `my-app:latest`. O valor chega ao programa como um argumento só, mesmo com espaços. Argumento é cada pedaço que o programa recebe depois do nome dele.
+`${image}` é trocado por `registry.example/my-app:latest`. O valor chega ao programa como um argumento só, mesmo com espaços. Argumento é cada pedaço que o programa recebe depois do nome dele.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -99,7 +99,7 @@ task logs {
 
 - **1** Define a tarefa `logs`.
 - **2** Parâmetro `service`: um texto. É obrigatório.
-- **3** Chama `docker` para controlar vários programas de uma vez.
+- **3** Chama `docker` para mostrar os logs de `service`.
 
 </LineByLine>
 

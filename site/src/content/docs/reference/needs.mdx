@@ -23,11 +23,11 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task publish {
   needs build
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 
 task build {
-  run docker build --tag my-app .
+  run docker build --tag registry.example/my-app .
 }
 ```
 
@@ -187,7 +187,7 @@ In this example: [`task`](/reference/task/), [`needs parallel`](/reference/needs
 task publish {
   needs test
   confirm "Updates the live site"
-  run docker push my-app:latest
+  run docker push registry.example/my-app:latest
 }
 
 task test {

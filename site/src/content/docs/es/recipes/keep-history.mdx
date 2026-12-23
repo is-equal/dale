@@ -7,7 +7,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Necesitas: `docker`, con la sesión iniciada en el servidor de imágenes.
+Necesitas: `docker`, con la sesión iniciada en el servidor de imágenes. Aquí, su dirección es `registry.example`.
 
 <LineByLine>
 
@@ -15,7 +15,7 @@ Necesitas: `docker`, con la sesión iniciada en el servidor de imágenes.
 task publish {
   param version: text
   confirm "Updates the live site"
-  run docker push my-app:${version}
+  run docker push registry.example/my-app:${version}
   time = now "utc"
   folder "logs" create
   file "logs/history.txt" append "${time} ${version}\n"
@@ -26,7 +26,7 @@ task publish {
 - **2** Parámetro `version`: un texto. Es obligatorio.
 - **3** Muestra el plan y pide la confirmación de una persona antes del primer paso.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
-- **5** `time` recibe la fecha y la hora de ahora.
+- **5** `time` recibe la fecha y la hora de ahora, en UTC.
 - **6** Crea la carpeta `"logs"`, si no existe.
 - **7** Agrega al final de `"logs/history.txt"`.
 

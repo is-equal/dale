@@ -146,5 +146,6 @@ export const sidebar = [
   group('Recipes', 'Receitas', 'Recetas', ['recipes', ...recipeGroups]),
   'from-bash-or-make',
   'compare',
+  'versions',
   'ai',
 ]

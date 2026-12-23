@@ -7,7 +7,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Você precisa de: `npm`, e `docker` com o Compose.
+Você precisa de: `npm`, e `docker` com o Compose. O banco é um serviço do Postgres chamado `db` no `compose.yaml`.
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task test {
     run docker compose down --volumes
   }
   run docker compose up --detach
-  check docker compose exec db pg_isready {
+  check docker compose exec db pg_isready --host localhost {
     timeout 1m
     on error {
       fail "The database did not start"
@@ -41,7 +41,7 @@ task test {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/), [`on error`](/pt-br/reference/on-error/), [`on exit`](/pt-br/reference/on-exit/), [`check`](/pt-br/reference/check/).
 
-`on exit` vem primeiro porque vale da linha dele em diante.
+`on exit` vem primeiro porque vale da linha dele em diante. Sem `--host localhost`, o `pg_isready` pode responder cedo demais, enquanto o Postgres ainda prepara o primeiro uso.
 
 <Columns>
 <Column title="Quando dá certo">

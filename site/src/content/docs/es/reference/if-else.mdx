@@ -95,7 +95,7 @@ El `else` es obligatorio. Sin él, `mode` quedaría sin valor cuando `watch` es 
 task push {
   param env: staging or production
   tag = "latest" if env is production else env
-  run docker push my-app:${tag}
+  run docker push registry.example/my-app:${tag}
 }
 ```
 

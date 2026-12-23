@@ -14,7 +14,7 @@ task start {
 }
 
 task test {
-  cores: number = run getconf _NPROCESSORS_ONLN
+  cores: number = run node --print "os.availableParallelism()"
   half = cores / 2
   if half is 0 {
     half = 1

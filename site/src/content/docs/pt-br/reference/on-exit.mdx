@@ -146,7 +146,7 @@ task integration {
   on exit {
     run docker rm --force ${id}
   }
-  check docker exec ${id} pg_isready {
+  check docker exec ${id} pg_isready --host localhost {
     timeout 1m
   }
   run npm run integration
@@ -162,6 +162,8 @@ task integration {
 - **9** Chama `npm`.
 
 </LineByLine>
+
+`--host localhost` faz o `pg_isready` esperar o Postgres terminar a primeira preparação.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`check`](/pt-br/reference/check/).
 

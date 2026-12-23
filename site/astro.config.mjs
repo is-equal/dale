@@ -39,7 +39,7 @@ export default defineConfig({
       defaultLocale: 'root',
       locales,
       sidebar,
-      routeMiddleware: ['./src/plugins/page-head.ts', './src/plugins/section-menu.ts', './src/plugins/reference-contents.ts'],
+      routeMiddleware: ['./src/plugins/page-head.ts', './src/plugins/section-menu.ts', './src/plugins/version-tags.ts', './src/plugins/reference-contents.ts'],
       // src/pages/404.astro replaces it.
       disable404Route: true,
       customCss: ['./src/styles/index.css'],

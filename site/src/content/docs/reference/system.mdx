@@ -80,16 +80,16 @@ tasks.dale:1:14  error: system is never darwin
 <LineByLine>
 
 ```dale
-task build {
-  run go build -o bin/ ./cmd/my-app
+task install-hook {
+  file ".git/hooks/pre-push" write "#!/bin/sh\nnpm test\n"
   if system is not windows {
-    run chmod +x bin/my-app
+    run chmod +x .git/hooks/pre-push
   }
 }
 ```
 
-- **1** Defines the task `build`.
-- **2** Calls `go` to build the program in the folder `bin`.
+- **1** Defines the task `install-hook`.
+- **2** Writes the script that git runs before each push.
 - **3** If the system is not Windows:
 - **4** Calls `chmod` to let the file run as a program.
 
@@ -97,7 +97,7 @@ task build {
 
 Windows has no `chmod` and does not need it. A program inside an `if` does not have to exist on the other systems. See [a program from another system](/reference/if/#a-program-from-another-system).
 
-In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`is, is not`](/reference/is/).
+In this example: [`task`](/reference/task/), [`file write`](/reference/file-write/), [`run`](/reference/run/), [`if`](/reference/if/), [`is, is not`](/reference/is/).
 
 ## Together with other words
 

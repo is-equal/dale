@@ -13,7 +13,7 @@ rules:
   - "One calculation per line: two numbers and one sign. There are no parentheses."
   - "It goes only after `NAME =`, never inside `if`, `run` or `${ }`."
   - "A space goes on each side of the sign, because `port-1` is a name."
-  - "Only whole numbers: `7 / 2` gives 3, and `7 % 2`, the rest of the division, gives 1."
+  - "Only whole numbers: `7 / 2` gives 3, and `7 % 2`, the remainder of the division, gives 1."
   - "`^` is the power: `2 ^ 10` gives 1024."
   - "Dividing by zero, a result below zero or a result above 9223372036854775807 stops the task."
 aliases: ["math", "arithmetic", "calculate", "add", "plus", "increment", "subtract", "minus", "multiply", "divide", "modulo", "remainder", "power", "exponent", "expr", "$(( ))"]
@@ -131,7 +131,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`num
 
 ```dale
 task test {
-  cores: number = run getconf _NPROCESSORS_ONLN
+  cores: number = run node --print "os.availableParallelism()"
   half = cores / 2
   if half is 0 {
     half = 1
@@ -141,7 +141,7 @@ task test {
 ```
 
 - **1** Defines the task `test`.
-- **2** Asks the system how many processors it has and keeps the number in `cores`.
+- **2** Asks `node` how many processors the computer has and keeps the number in `cores`.
 - **3** Divides `cores` by 2 and keeps the result in `half`.
 - **4** If `half` is `0`:
 - **5** Changes `half` to `1`.

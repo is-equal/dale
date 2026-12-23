@@ -84,11 +84,11 @@ list pieces add "--no-cache"
 </Columns>
 
 ```terminal
-tasks.dale:1:17  error: + takes two numbers
+tasks.dale:1:10  error: pieces is a list
 
   pieces = pieces + "--no-cache"
-                  ^
-  Cause: pieces is a list, and a list grows with list … add
+           ^^^^^^
+  Cause: + takes two numbers, and a list grows with list … add
 ```
 
 `+` is only for [calculations](/reference/math/). To add one more item, use `list`, the name of the list and `add`.
@@ -156,9 +156,9 @@ When the list is always the same. Write every item at once.
 ## The Bash equivalent
 
 ```bash
-args=(build)
-args+=(--no-cache)
-docker "${args[@]}" .
+pieces=(build --tag my-app)
+pieces+=(--no-cache)
+docker "${pieces[@]}" .
 ```
 
 ## Recipes that use it

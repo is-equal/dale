@@ -18,40 +18,42 @@ import LineByLine from '~/components/LineByLine.astro'
 <LineByLine>
 
 ```dale
-task downloads {
-  env HOME: text
-  run ls ${HOME}/Downloads
+task health {
+  env API_URL: text
+  run curl --fail ${API_URL}/health
 }
 ```
 
-- **1** Define la tarea `downloads`.
-- **2** Lee la variable de entorno `HOME`: un texto. Es obligatoria.
-- **3** Llama a `ls`.
+- **1** Define la tarea `health`.
+- **2** Lee la variable de entorno `API_URL`: un texto. Es obligatoria.
+- **3** Llama a `curl` para ver si la API responde.
 
 </LineByLine>
 
-dale lee `HOME` del sistema, y los programas que ejecuta la tarea también reciben la variable. Si falta o está vacía, dale avisa antes del primer paso. Con un valor por defecto, como en `env PORT: text = "3000"`, dale usa ese valor.
+dale lee `API_URL` del entorno, y los programas que ejecuta la tarea también reciben la variable. Si falta o está vacía, dale avisa antes del primer paso. Con un valor por defecto, como en `env PORT: text = "3000"`, dale usa ese valor.
 
-Así también recibe una tarea un secreto, como una contraseña o un token: el valor queda fuera del archivo. El plan muestra solo el nombre, como `${TOKEN}`. Pero si pones el valor en una línea de `run`, otros programas de la computadora pueden verlo.
+Para definir una variable en una sola llamada, escribe `NOMBRE=valor dale tarea` en Bash o zsh. En PowerShell, escribe `$env:NOMBRE = "valor"` en la línea anterior. Ahí, la variable vale hasta que cierres la terminal.
+
+Con `env`, una tarea también recibe un secreto, como una contraseña o un token: el valor queda fuera del archivo. El plan muestra solo el nombre, como `${TOKEN}`. Pero si pones el valor en una línea de `run`, otros programas de la computadora pueden verlo.
 
 <Columns>
 <Column title="Cuando sale bien">
 
 ```terminal
-$ dale downloads
+$ dale health
 
-photo.png
-downloads   done
+ok
+health   done   0.2s
 ```
 
 </Column>
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale downloads
+$ dale health
 
-error: downloads needs the environment variable HOME
-  Cause: HOME is missing or empty, and has no default
+error: health needs the environment variable API_URL
+  Cause: API_URL is missing or empty, and has no default
 ```
 
 Una variable vacía cuenta como ausente. No se ejecutó nada.
@@ -65,25 +67,25 @@ Una variable vacía cuenta como ausente. No se ejecutó nada.
 <Column title="Así no funciona">
 
 ```dale fragment
-run ls $HOME/Downloads
+run curl --fail $API_URL/health
 ```
 
 </Column>
 <Column title="Así funciona">
 
 ```dale fragment
-env HOME: text
-run ls ${HOME}/Downloads
+env API_URL: text
+run curl --fail ${API_URL}/health
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:8  error: $HOME is not a value
+tasks.dale:1:17  error: $API_URL is not a value
 
-  run ls $HOME/Downloads
-         ^^^^^
+  run curl --fail $API_URL/health
+                  ^^^^^^^^
   Cause: dale does not read shell variables in a command
 ```
 
@@ -127,15 +129,15 @@ En este ejemplo: [`task`](/es/reference/task/), [`text`](/es/reference/text/), [
 <LineByLine>
 
 ```dale
-task open {
+task audit {
   env APP_URL: text = "http://localhost:8080"
-  run open ${APP_URL}
+  run npx lighthouse ${APP_URL}
 }
 ```
 
-- **1** Define la tarea `open`.
+- **1** Define la tarea `audit`.
 - **2** Lee la variable de entorno `APP_URL`: un texto. El valor por defecto es `"http://localhost:8080"`.
-- **3** Llama a `open`.
+- **3** Llama a `npx` para medir la velocidad del sitio.
 
 </LineByLine>
 
@@ -152,8 +154,8 @@ Cuando la persona debe elegir el valor cada vez. Usa `param`, que aparece en la 
 ## Equivalente en Bash
 
 ```bash
-: "${HOME:?HOME is not set}"
-ls "$HOME/Downloads"
+: "${API_URL:?API_URL is not set}"
+curl --fail "$API_URL/health"
 ```
 
 ## Recetas que usan esta palabra

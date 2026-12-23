@@ -8,7 +8,7 @@ import Columns from '~/components/Columns.astro'
 
 ## The effects come from the file
 
-Nobody writes this by hand. dale reads the task, adds the tasks that it calls and lists what may happen.
+Nobody writes this by hand. dale reads the task, adds the tasks that it needs and the functions that it calls, and lists what may happen.
 
 <Columns>
 <Column>
@@ -41,7 +41,7 @@ task clean {
 </Column>
 </Columns>
 
-## unknown is the honest part
+## `unknown` is the honest part
 
 dale knows that `folder delete` deletes a folder. About `docker`, it only knows the name and the arguments. Instead of making it look safe, it says it does not know, and the AI judges the command or asks you.
 
@@ -51,12 +51,12 @@ MCP is the standard way to connect an AI to a tool. Here it only answers:
 
 - **Which tasks exist?** names, descriptions and parameters with types
 - **What does this one do?** steps, dependencies and effects
-- **What if env is staging?** the same as `--dry-run`
+- **What if `env` is `staging`?** the same as `--dry-run`
 - **Is everything right?** the same as `--check`
 
 To run something, the AI uses the terminal, with the permission you gave it.
 
-## confirm stops what must not happen by mistake
+## `confirm` stops what must not happen by mistake
 
 <Columns>
 <Column title="You, at the terminal">

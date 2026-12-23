@@ -125,7 +125,7 @@ task publish {
   if env is production {
     run ./notify.sh
   }
-  run docker push my-app:${env}
+  run docker push registry.example/my-app:${env}
 }
 ```
 
@@ -147,8 +147,12 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 task preview {
   if system is macos {
     run open http://localhost:8080
-  } else {
+  }
+  if system is linux {
     run xdg-open http://localhost:8080
+  }
+  if system is windows {
+    run cmd /c start http://localhost:8080
   }
 }
 ```
@@ -156,26 +160,30 @@ task preview {
 - **1** Define a tarefa `preview`.
 - **2** Se a tarefa roda num Mac:
 - **3** Chama `open` para abrir a página no navegador.
-- **4** Senão:
-- **5** Chama `xdg-open`, que faz o mesmo no Linux.
+- **5** Se ela roda no Linux:
+- **6** Chama `xdg-open`, que faz o mesmo.
+- **8** Se ela roda no Windows:
+- **9** Chama `cmd`, que faz o mesmo com `start`.
 
 </LineByLine>
 
-O Mac não tem `xdg-open`, e o Linux não tem esse `open`. Por isso, a dale só procura um programa dentro de um `if` quando a tarefa chega nele. Se ele faltar ali, a tarefa para. Os outros programas a dale procura antes do primeiro passo.
+O Mac não tem `xdg-open` nem `cmd`, e o Linux não tem esse `open`. Por isso, a dale só procura um programa dentro de um `if` quando a tarefa chega nele. Se ele faltar ali, a tarefa para. Os outros programas a dale procura antes do primeiro passo.
 
-`dale --check` confere o arquivo inteiro, mas, para um programa assim, dá só um aviso. O comando termina bem. Num Mac:
+`dale --check` verifica o arquivo inteiro, mas, para um programa assim, dá só um aviso. O comando termina bem. Num Mac:
 
 ```terminal
 $ dale --check
 
 File      ok, 1 task
-Machine   ok, 1 warning
+Machine   ok, 2 warnings
 
-tasks.dale:5:9  warning: xdg-open is not installed
+tasks.dale:6:9  warning: xdg-open is not installed
+  Cause: only preview uses it, inside an if
+tasks.dale:9:9  warning: cmd is not installed
   Cause: only preview uses it, inside an if
 ```
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`system`](/pt-br/reference/system/), [`run`](/pt-br/reference/run/), [`is, is not`](/pt-br/reference/is/), [`else`](/pt-br/reference/else/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`system`](/pt-br/reference/system/), [`run`](/pt-br/reference/run/), [`is, is not`](/pt-br/reference/is/).
 
 ## Não confunda
 

@@ -6,7 +6,7 @@ exercise:
   before: "task build {"
   start: "  param env: staging, production"
   after: |2-
-      run docker build --tag my-app:${env} .
+      run docker build --tag registry.example/my-app:${env} .
     }
   hint: "Entre uma opção e outra vai a palavra `or`."
   solution: "param env: staging or production"
@@ -62,7 +62,7 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={3} />
 
 - **Parâmetro:** um valor que a pessoa escolhe ao rodar a tarefa.
-- **Docker:** um programa que empacota o projeto numa imagem, pronta para rodar em qualquer lugar. Aqui, a imagem se chama my-app.
+- **Docker:** um programa que empacota o projeto numa imagem, pronta para rodar em qualquer lugar. Aqui, a imagem se chama `registry.example/my-app`: o endereço do servidor que a guarda e o nome dela.
 
 <LineByLine new="5-8">
 
@@ -73,7 +73,7 @@ task test {
 
 task build {
   param env: staging or production = staging
-  run docker build --tag my-app:${env} .
+  run docker build --tag registry.example/my-app:${env} .
 }
 ```
 

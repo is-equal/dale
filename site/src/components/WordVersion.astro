@@ -1,0 +1,23 @@
+---
+/** The version in which a word arrives. */
+import { laterClasses, versionOfWord } from '~/version-plan.mjs'
+
+interface Props {
+  /** The page of the word, without the language: "reference/spawn" */
+  slug: string
+}
+
+const texts = {
+  root: { planned: 'Planned for version', after: 'Later than the version you chose' },
+  'pt-br': { planned: 'Planejada para a versão', after: 'Depois da versão que você escolheu' },
+  es: { planned: 'Planeada para la versión', after: 'Después de la versión que elegiste' },
+}
+const { locale } = Astro.locals.starlightRoute
+const text = texts[(locale ?? 'root') as keyof typeof texts]
+const version = versionOfWord(Astro.props.slug)
+---
+
+<p class="mt-4 flex flex-wrap items-center gap-2 text-note" data-pagefind-ignore>
+  <a class="text-ink underline-offset-3 hover:decoration-3" href={`${locale ? `/${locale}` : ''}/versions/#v${version.id}`}>{text.planned} {version.id}</a>
+  <span class:list={['version-tag version-tag-later', laterClasses(version)]}>{text.after}</span>
+</p>

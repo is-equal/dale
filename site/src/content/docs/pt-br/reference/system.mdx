@@ -29,7 +29,7 @@ task hello {
 
 </LineByLine>
 
-`system` já vem pronto em toda tarefa. A dale o preenche antes do primeiro passo.
+`system` já vem pronto em toda tarefa. A dale preenche esse valor antes do primeiro passo.
 
 ```terminal
 $ dale hello
@@ -76,16 +76,16 @@ tasks.dale:1:14  error: system is never darwin
 <LineByLine>
 
 ```dale
-task build {
-  run go build -o bin/ ./cmd/my-app
+task install-hook {
+  file ".git/hooks/pre-push" write "#!/bin/sh\nnpm test\n"
   if system is not windows {
-    run chmod +x bin/my-app
+    run chmod +x .git/hooks/pre-push
   }
 }
 ```
 
-- **1** Define a tarefa `build`.
-- **2** Chama `go` para gerar o programa na pasta `bin`.
+- **1** Define a tarefa `install-hook`.
+- **2** Grava o script que o git roda antes de cada push.
 - **3** Se o sistema não for Windows:
 - **4** Chama `chmod` para o arquivo poder rodar como programa.
 
@@ -93,7 +93,7 @@ task build {
 
 O Windows não tem `chmod` nem precisa dele. Um programa dentro de um `if` não precisa existir nos outros sistemas. Veja [um programa de outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema).
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`file write`](/pt-br/reference/file-write/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/).
 
 ## Junto com outras palavras
 

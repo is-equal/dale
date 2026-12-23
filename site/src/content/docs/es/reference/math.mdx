@@ -123,7 +123,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ```dale
 task test {
-  cores: number = run getconf _NPROCESSORS_ONLN
+  cores: number = run node --print "os.availableParallelism()"
   half = cores / 2
   if half is 0 {
     half = 1
@@ -133,7 +133,7 @@ task test {
 ```
 
 - **1** Define la tarea `test`.
-- **2** Le pregunta al sistema cuántos procesadores tiene y guarda el número en `cores`.
+- **2** Le pregunta a `node` cuántos procesadores tiene la computadora y guarda el número en `cores`.
 - **3** Divide `cores` entre 2 y guarda el resultado en `half`.
 - **4** Si `half` es `0`:
 - **5** Cambia `half` a `1`.

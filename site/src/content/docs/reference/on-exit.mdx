@@ -152,7 +152,7 @@ task integration {
   on exit {
     run docker rm --force ${id}
   }
-  check docker exec ${id} pg_isready {
+  check docker exec ${id} pg_isready --host localhost {
     timeout 1m
   }
   run npm run integration
@@ -168,6 +168,8 @@ task integration {
 - **9** Calls `npm`.
 
 </LineByLine>
+
+`--host localhost` makes `pg_isready` wait until Postgres finishes its first start.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`check`](/reference/check/).
 

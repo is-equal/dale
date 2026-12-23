@@ -3,7 +3,7 @@ title: "text split"
 description: "Separa um texto numa lista, a cada separador, como uma vírgula."
 rules:
   - "O separador é um texto entre aspas duplas, não um padrão. Ele não pode ser vazio."
-  - "Tudo o que está entre dois separadores fica: `a, b` separado em `\",\"` dá `a` e ` b`, com o espaço."
+  - "Tudo o que está entre dois separadores fica: `a, b` separado a cada `\",\"` dá `a` e ` b`, com o espaço."
   - "Um pedaço vazio fica na lista: `a,,b` dá três itens."
   - "Se o texto não tem o separador, a lista tem um item. Um texto vazio dá uma lista vazia."
   - "Para pegar um pedaço, use `list … item`: `list parts item 1` é o primeiro."
@@ -20,8 +20,8 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task deploy {
-  env APPS: text
-  apps = text APPS split ","
+  env APP_LIST: text
+  apps = text APP_LIST split ","
   for app in apps {
     run ./deploy.sh ${app}
   }
@@ -29,20 +29,20 @@ task deploy {
 ```
 
 - **1** Define a tarefa `deploy`.
-- **2** Lê a variável de ambiente `APPS`: um texto. É obrigatória.
-- **3** Separa `APPS` a cada `","` e guarda a lista em `apps`.
+- **2** Lê a variável de ambiente `APP_LIST`: um texto. É obrigatória.
+- **3** Separa `APP_LIST` a cada `","` e guarda a lista em `apps`.
 - **4** Para cada `app` de `apps`:
 - **5** Chama `deploy.sh`.
 
 </LineByLine>
 
-Uma variável de ambiente guarda um texto só. Quando ela leva vários valores, costuma haver uma vírgula entre eles.
+Uma variável de ambiente guarda um texto só. Quando ela leva vários valores, costuma haver uma vírgula entre eles. As chamadas abaixo são para Bash e zsh. No PowerShell, [defina a variável antes](/pt-br/reference/env-input/).
 
 <Columns>
 <Column title="Quando dá certo">
 
 ```terminal
-$ APPS=site,admin dale deploy
+$ APP_LIST=site,admin dale deploy
 
 site is live
 admin is live
@@ -53,7 +53,7 @@ deploy   done   9.2s
 <Column title="Quando dá errado">
 
 ```terminal
-$ APPS="site, admin" dale deploy
+$ APP_LIST="site, admin" dale deploy
 
 site is live
 
@@ -71,24 +71,24 @@ tasks.dale:5:5  error: ./deploy.sh failed with exit code 1
 <Column title="Assim não funciona">
 
 ```dale fragment
-apps = text APPS split ""
+apps = text APP_LIST split ""
 ```
 
 </Column>
 <Column title="Assim funciona">
 
 ```dale fragment
-apps = text APPS split ","
+apps = text APP_LIST split ","
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:24  error: the separator is empty
+tasks.dale:1:28  error: the separator is empty
 
-  apps = text APPS split ""
-                         ^^
+  apps = text APP_LIST split ""
+                             ^^
   Cause: split needs to know where one item ends
 ```
 
@@ -125,8 +125,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ```dale
 task test {
-  env APPS: text = "site,admin"
-  apps = text APPS split ","
+  env APP_LIST: text = "site,admin"
+  apps = text APP_LIST split ","
   names = list apps join " and "
   print "Testing ${names}"
   run npx jest ${apps...}
@@ -134,8 +134,8 @@ task test {
 ```
 
 - **1** Define a tarefa `test`.
-- **2** Lê a variável de ambiente `APPS`: um texto. O valor padrão é `"site,admin"`.
-- **3** Separa `APPS` a cada `","` e guarda a lista em `apps`.
+- **2** Lê a variável de ambiente `APP_LIST`: um texto. O valor padrão é `"site,admin"`.
+- **3** Separa `APP_LIST` a cada `","` e guarda a lista em `apps`.
 - **4** Junta os itens de `apps`, com `" and "` entre eles, e guarda o texto em `names`.
 - **5** Mostra este texto na tela.
 - **6** Chama `npx` para rodar os testes.
@@ -148,7 +148,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`env NOME: tipo`](/pt-br/refer
 
 ## Não confunda
 
-[`text lines`](/pt-br/reference/text-lines/) separa em cada linha. [`text extract`](/pt-br/reference/text-extract/) tira um pedaço que combina com um padrão, quando nenhum separador marca onde ele começa e termina.
+[`text lines`](/pt-br/reference/text-lines/) separa linha por linha. [`text extract`](/pt-br/reference/text-extract/) tira um pedaço que combina com um padrão, quando nenhum separador marca onde ele começa e termina.
 
 ## Quando não usar
 
@@ -157,7 +157,7 @@ Para valores que uma pessoa digita. `param apps: list of text` já dá uma lista
 ## Equivalente em Bash
 
 ```bash
-IFS=, read -ra apps <<<"$APPS"
+IFS=, read -ra apps <<<"$APP_LIST"
 for app in "${apps[@]}"; do
   ./deploy.sh "$app"
 done

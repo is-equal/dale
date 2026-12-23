@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { locales } from '../src/address.mjs'
+import { wordGroups } from '../src/sidebar.mjs'
+import { versionOfWord } from '../src/version-plan.mjs'
+import { notPlanned, statuses, versions } from '../src/versions.mjs'
+import { versionProblems } from './version-problems.mjs'
+
+const text = { root: 'Text', es: 'Texto' }
+const version = (id, changes = {}) => ({ id, status: 'planned', name: text, goal: text, words: [], features: [], ...changes })
+const problemsOf = (versions, notPlanned = []) =>
+  versionProblems({ versions, notPlanned, statuses: { planned: text }, words: ['reference/run', 'reference/spawn'], locales: ['root', 'es'] })
+
+test('the plan of the site has no problem', () => {
+  const words = wordGroups.flatMap(({ items }) => items)
+  assert.deepEqual(versionProblems({ versions, notPlanned, statuses, words, locales: Object.keys(locales) }), [])
+})
+
+test('a word that no version lists belongs to the first version', () => {
+  assert.equal(versionOfWord('reference/a-new-word'), versions[0])
+})
+
+for (const [rule, plan, expected] of [
+  ['a word that does not exist', [version('0.1', { words: ['reference/gone'] })], /reference\/gone is not a word/],
+  ['a word in two versions', [version('0.1', { words: ['reference/run'] }), version('0.2', { words: ['reference/run'] })], /arrives twice/],
+  ['an id in two versions', [version('0.1'), version('0.1')], /0\.1: two versions/],
+  ['a status that does not exist', [version('0.1', { status: 'soon' })], /the status soon does not exist/],
+  ['a name without its translation', [version('0.1', { name: { root: 'Only English' } })], /"Only English" has no text in "es"/],
+  ['a feature without its link in one language', [version('0.1', { features: [{ label: text, href: { root: '/a/' } }] })], /"\/a\/" has no text in "es"/],
+]) {
+  test(`${rule} is a problem`, () => {
+    const problems = problemsOf(plan)
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], expected)
+  })
+}
