@@ -4,11 +4,20 @@ const vscode = require('vscode')
 
 const tokenTypes = new vscode.SemanticTokensLegend(['enumMember', 'function'])
 
+const reservedNames = {
+  root: 'The full path of the main folder of the project.',
+  args: 'The list of what the person types after `--`. In a function, what comes after `--` in the `run` that calls it.',
+  output: 'The answer of the command. It exists only inside the block of that command.',
+  exit_code:
+    'The exit code that the task ends with. It exists only inside `on exit`. 0 is success, 1 is a `fail`, 2 is an error of dale and 130 is Ctrl-C. If a command failed, it is the code of that command.',
+}
+
 function activate(context) {
   const files = { language: 'dale', scheme: 'file' }
   context.subscriptions.push(
     vscode.languages.registerDocumentLinkProvider(files, { provideDocumentLinks: includeLinks }),
     vscode.languages.registerDefinitionProvider(files, { provideDefinition: findDefinition }),
+    vscode.languages.registerHoverProvider(files, { provideHover: explainReservedName }),
     vscode.languages.registerDocumentSemanticTokensProvider(
       files,
       { provideDocumentSemanticTokens: colorByMeaning },
@@ -45,6 +54,12 @@ function findIncluded(name, folder, project) {
 function isInside(target, root) {
   const relative = path.relative(root, target)
   return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)
+}
+
+function explainReservedName(document, position) {
+  const name = variableName(document, position)
+  if (!name || !Object.hasOwn(reservedNames, name)) return undefined
+  return new vscode.Hover(new vscode.MarkdownString(`**${name}** (built in)\n\n${reservedNames[name]}`))
 }
 
 async function findDefinition(document, position) {

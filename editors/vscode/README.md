@@ -28,6 +28,7 @@ cor para dois papéis.
 | Tipo | `text`, `number`, `list of` |
 | Opção | `staging or production`, `yes or no` |
 | Valor | `target`, `${target}` |
+| Valor pronto | `root`, `args`, `output`, `exit_code` |
 | Comando de fora | `docker push --tag`, sem cor |
 
 O nome depois de `run` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
@@ -36,6 +37,18 @@ O nome depois de `run` só ganha cor se o projeto tem uma `function` com esse no
 As opções de uma entrada, como `staging or production`, têm cor própria. Numa pergunta, como em
 `env is production`, a palavra só ganha essa cor se está na lista da entrada. Sem a cor, confira se
 o nome está certo.
+
+## Valores prontos
+
+A dale já entrega quatro valores, e os nomes deles são reservados. Pare o mouse sobre um deles para
+ler a explicação.
+
+| Nome | O que é | Onde existe |
+|---|---|---|
+| `root` | o caminho da pasta principal do projeto | em todo lugar |
+| `args` | o que a pessoa escreve depois de `--` | numa tarefa ou função |
+| `output` | a resposta do comando | no bloco desse comando |
+| `exit_code` | o código de saída da tarefa | em `on exit` |
 
 ## Completar palavras
 

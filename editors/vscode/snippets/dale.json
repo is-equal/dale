@@ -317,5 +317,25 @@
     "prefix": "now",
     "description": "The date and time",
     "body": "${1:time} = now \"${2|utc,seconds,file|}\""
+  },
+  "root": {
+    "prefix": "root",
+    "description": "The path of the main folder of the project",
+    "body": "\\${root}"
+  },
+  "args": {
+    "prefix": "args",
+    "description": "What the person types after --",
+    "body": "\\${args...}"
+  },
+  "output": {
+    "prefix": "output",
+    "description": "The answer of the command, inside its block",
+    "body": "output"
+  },
+  "exit_code": {
+    "prefix": "exit_code",
+    "description": "The code that the task ends with, inside on exit",
+    "body": "exit_code"
   }
 }

@@ -512,7 +512,7 @@
       "patterns": [
         {
           "match": "(?<![\\w-])(root|args|output|exit_code)(?![\\w-])",
-          "name": "variable.parameter.dale"
+          "name": "variable.other.constant.dale"
         },
         {
           "match": "(?<![\\w-])[A-Za-z_][\\w-]*(?![\\w-])",
