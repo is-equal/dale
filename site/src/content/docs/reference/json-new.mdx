@@ -1,0 +1,130 @@
+---
+title: "json { }"
+description: "Builds a JSON from values, with the quotes in the right places."
+example: "words/json-new.dale"
+forms:
+  - |-
+    NAME = json {
+      FIELD = VALUE
+      FIELD {
+        FIELD = VALUE
+      }
+    }
+  - 'NAME: json = VALUE'
+rules:
+  - 'Each line is `FIELD = VALUE`. A block is an object inside this one.'
+  - 'A `secret` stays hidden in the messages of dale, and goes in the JSON with its real value.'
+  - '`nil` writes a `null`.'
+  - 'The result is on a single line.'
+  - '`NAME: json = VALUE` says that a text is already JSON, and checks it.'
+aliases: ["jq -n", "JSON.stringify", "request body", "curl --data", "webhook", "payload"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task notify {
+  param message: text
+  body = json {
+    text = message
+    username = "deploy"
+  }
+  run curl --fail --json @- https://chat.example/hooks/deploy {
+    stdin body
+  }
+}
+```
+
+- **1** Defines the task `notify`.
+- **2** Parameter `message`: text. Required.
+- **3** Creates a JSON and keeps it in `body`.
+- **4** The field `text` has the message.
+- **5** The field `username` has this text.
+- **7** Calls `curl` to send it. `--json @-` makes it read its input.
+- **8** Gives it the JSON.
+
+</LineByLine>
+
+A message with quotes or a line break works too. dale writes them in the form that JSON needs.
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`run`](/reference/run/), [`stdin`](/reference/stdin/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+body = json {
+  text: message
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+body = json {
+  text = message
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:5  error: : does not go here
+
+  text: message
+      ^
+  Cause: a field of json takes =, as in text = message
+```
+
+Inside the block, each field is written as any other value: a name, `=` and the value.
+
+## One object inside another
+
+```dale fragment
+body = json {
+  title = title
+  draft = yes
+  labels = ["fix", "site"]
+  "app.version" = 3
+  base {
+    ref = "main"
+  }
+}
+```
+
+`yes` becomes `true`, a number stays a number, and a list stays a list. A name with a dot goes in quotes.
+
+## A text that is already JSON
+
+```dale fragment
+config: json = file "config.json" read
+body = json {
+  config = config
+}
+```
+
+Without the type `json`, the content of the file would go in as one long text.
+
+## Easily confused with
+
+[`json … set`](/reference/json-set/) changes a JSON that already exists.
+
+## When not to use it
+
+If the program builds the JSON itself, as in `gh pr create --title`.
+
+## The Bash equivalent
+
+```bash
+body="$(jq -n --arg text "$message" '{text: $text, username: "deploy"}')"
+```

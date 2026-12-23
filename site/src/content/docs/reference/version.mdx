@@ -1,0 +1,143 @@
+---
+title: "version"
+description: "Reads a text as a version, so that you can compare it and calculate the next one."
+example: "words/version.dale"
+forms:
+  - 'NAME: version = run COMMAND'
+  - 'NAMES: list of version = text VALUE lines'
+  - 'param NAME: version'
+  - 'env NAME: version'
+  - 'NAME = version VALUE major'
+rules:
+  - 'It reads any text: the output of `run`, a file, an action of `text` or another value.'
+  - 'A text that is not a version stops the task.'
+  - 'In a condition, it goes without quotes: `node < 22.4`, `node is 22.x`.'
+  - 'The order is the one of semver: `1.9.0`, `1.10.0-rc.1`, `1.10.0`. What comes after `+` does not count.'
+  - 'On the screen, it appears as it was written, with or without `v`.'
+aliases: ["semver", "semantic version", "sort -V", "parse version", "major", "minor", "patch", "node version"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task check-node {
+  node: version = run node --version
+  if node < 22 {
+    fail "Node 22 or newer is needed, and you have ${node}"
+  }
+  run npm ci
+}
+```
+
+- **1** Defines the task `check-node`.
+- **2** Runs `node`, reads the output as a version and keeps it in `node`.
+- **3** If it is older than 22:
+- **4** Stops the task with this message.
+- **6** Calls `npm` to install the packages.
+
+</LineByLine>
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale check-node
+
+check-node   done   6.1s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale check-node
+
+tasks.dale:4:5  error: Node 22 or newer is needed, and you have v20.11.0
+```
+
+</Column>
+</Columns>
+
+The message shows `v20.11.0`, as node wrote it. For the comparison, the `v` does not count.
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+go: version = run go version
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+answer = run go version
+go: version = text answer extract 'go([0-9.]+)'
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:15  error: the text is not a version
+
+  go: version = run go version
+                ^^^^^^^^^^^^^^
+  Cause: the text is "go version go1.27.5 darwin/arm64"
+```
+
+dale does not look for the version in the middle of a sentence, because it could take the wrong number. Take the piece out first.
+
+## What it accepts
+
+| Text | Is it a version? |
+|---|---|
+| `1.2.3`, `v1.2.3` | Yes. |
+| `22`, `22.4`, `24.04`, `10.0.26100.1` | Yes, from one to four numbers. |
+| `1.3.0-rc.1`, `1.2.3+build.7` | Yes. |
+| `latest`, `>=22`, `go1.27` | No. The task stops. |
+
+## The parts of a version
+
+<LineByLine>
+
+```dale
+task image {
+  content = file "Dockerfile" read
+  wanted: version = text content extract 'FROM node:([0-9.]+)'
+  major = version wanted major
+  run docker build --tag my-app:node${major} .
+}
+```
+
+- **1** Defines the task `image`.
+- **2** Reads the file `"Dockerfile"`.
+- **3** Takes the version of Node out of it and keeps it in `wanted`.
+- **4** Keeps only the first number.
+- **5** Calls `docker` to build the image, with a tag such as `my-app:node22`.
+
+</LineByLine>
+
+`major`, `minor` and `patch` give a number. `prerelease` gives a text, such as `rc.1`, or [`nil`](/reference/nil/) in a final version.
+
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Easily confused with
+
+[`system_version`](/reference/system-version/) is the version of the system. It already has this type.
+
+## When not to use it
+
+When you only show the version or put it in a name. A text is enough. And for ranges such as `^1.2`, which npm uses: write `v >= 1.2 and v < 2`.
+
+## The Bash equivalent
+
+Bash has no versions. People sort the two with `sort -V` and look at which one comes first.

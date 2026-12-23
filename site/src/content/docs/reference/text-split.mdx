@@ -9,7 +9,7 @@ rules:
   - "Everything between two separators stays: `a, b` split at `\",\"` gives `a` and ` b`, with the space."
   - "An empty piece stays in the list: `a,,b` gives three items."
   - "If the text does not have the separator, the list has one item. An empty text gives an empty list."
-  - "To take one piece, use `list … item`: `list parts item 1` is the first."
+  - "To take one piece, use `list … item`: `list parts item 0` is the first."
 aliases: ["explode", "comma-separated", "csv", "delimiter", "separator", "tokenize", "cut", "IFS", "text to list"]
 ---
 
@@ -109,7 +109,7 @@ Say what is between the items. `split` does not break a text into letters.
 task image {
   param version: text
   parts = text version split "."
-  major = list parts item 1
+  major = list parts item 0
   run docker build --tag my-app:${version} --tag my-app:${major} .
 }
 ```

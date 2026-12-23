@@ -1,0 +1,100 @@
+---
+title: "nil"
+description: "Says that a field of a JSON does not exist, so that you can ask before using it."
+example: "words/nil.dale"
+forms:
+  - 'NAME = json VALUE get "PATH" else nil'
+  - 'if NAME is nil { … }'
+  - 'if NAME is not nil { … }'
+rules:
+  - 'It comes only from an `else nil` that you write, or from `system_version` on a Linux without versions. `NAME = nil` is an error.'
+  - 'To use a value that can be `nil`, ask first with `is nil` or `is not nil`.'
+  - 'Asking about a value that is never `nil` is an error too.'
+  - 'In `set` and in `json { }`, `nil` writes a `null`.'
+  - 'A list never has `nil` in it.'
+aliases: ["null", "undefined", "None", "missing", "optional", "jq //", "empty"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task serve {
+  port: number = json file "config.json" get "port" else nil
+  if port is nil {
+    fail "Set a port in config.json"
+  }
+  run ./serve --port ${port}
+}
+```
+
+- **1** Defines the task `serve`.
+- **2** Reads `port` from the file, as a number. If it is not there, `port` is `nil`.
+- **3** If there is no port:
+- **4** Stops the task with this message.
+- **6** Calls `serve`. Here, dale knows that `port` has a value.
+
+</LineByLine>
+
+`nil` is not an empty text and not 0. It means that there is nothing there.
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+port = json data get "port" else nil
+run ./serve --port ${port}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+port = json data get "port" else nil
+if port is not nil {
+  run ./serve --port ${port}
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:20  error: port can be nil here
+
+  run ./serve --port ${port}
+                     ^^^^^^^
+  Cause: line 1 has else nil. Ask first with if port is nil
+```
+
+dale finds this before anything runs. Ask first, and then use the value.
+
+## Write a null
+
+```dale fragment
+json file "config.json" set "proxy" to nil
+```
+
+In a JSON file, the same thing is called `null`. dale writes it for you.
+
+## Easily confused with
+
+`""` is a text that exists and is empty. `[]` is a list with no items. `nil` is a value that does not exist.
+
+## When not to use it
+
+When there is a good default. `else 8080` is shorter and needs no question.
+
+## The Bash equivalent
+
+```bash
+port="$(jq -r '.port // empty' config.json)"
+if [ -z "$port" ]; then exit 1; fi
+```

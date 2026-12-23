@@ -9,7 +9,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-You need: `npm`, `tar` and `shasum`. A Mac already has the last two. Windows has `tar`, but not `shasum`.
+You need: `npm` and `tar`. macOS, Windows and almost every Linux already have `tar`.
 
 <LineByLine>
 
@@ -21,8 +21,8 @@ task package {
   run npm run build
   folder "release" create
   run tar -czf release/${name} dist
-  sum = in "release" run shasum -a 256 ${name}
-  file "release/${name}.sha256" write "${sum}\n"
+  hash = file "release/${name}" sha256
+  file "release/${name}.sha256" write "${hash}  ${name}\n"
 }
 ```
 
@@ -33,16 +33,16 @@ task package {
 - **5** Calls `npm` to build the site.
 - **6** Creates the folder `"release"`, if it does not exist.
 - **7** Calls `tar` to pack the folder `dist` into one file.
-- **8** In the folder `"release"`, runs `shasum` and keeps the output in `sum`.
-- **9** Writes `sum` to a file next to the package.
+- **8** Calculates the checksum of the package.
+- **9** Writes it to a file next to the package, with the name of the package.
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`text`](/reference/text/), [`=`](/reference/equals/), [`${name}`](/reference/value/), [`run`](/reference/run/), [`in … run`](/reference/in-run/), [`folder create`](/reference/folder-create/), [`file write`](/reference/file-write/).
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`text`](/reference/text/), [`=`](/reference/equals/), [`${name}`](/reference/value/), [`run`](/reference/run/), [`file sha256`](/reference/file-sha256/), [`folder create`](/reference/folder-create/), [`file write`](/reference/file-write/).
 
-The checksum is a code that changes if the file changes. Whoever downloads both files runs `shasum -a 256 -c my-app-v1.4.0.tar.gz.sha256`. The command runs inside `release`, so the checksum file has only the name of the package, without the folder.
+The checksum is a code that changes if the file changes. The file has the format that other tools read: the code, two spaces and the name.
 
-If your Linux has no `shasum`, use `sha256sum ${name}`. The result is the same.
+Whoever downloads both files checks them with `shasum -a 256 -c my-app-v1.4.0.tar.gz.sha256`, or with `sha256sum -c` on Linux. In dale, see [`file sha256`](/reference/file-sha256/).
 
 <Columns>
 <Column title="When it works">

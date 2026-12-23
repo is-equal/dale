@@ -1,0 +1,149 @@
+---
+title: "json … get"
+description: "Lee un campo de un JSON, en un archivo o en la respuesta de un programa."
+rules:
+  - 'Un campo que falta o es `null` detiene la tarea, salvo que haya un `else`.'
+  - 'Da un texto. Para otro tipo, escríbelo: `number`, `version`, `yes or no`, `secret` o `json`.'
+  - 'Con `[]` en la ruta, da una lista. Sin eso, un solo valor.'
+  - 'La ruta va entre comillas y escrita ahí mismo, para que dale pueda revisarla.'
+  - 'Un archivo JSON puede tener comentarios. Una respuesta que no es JSON detiene la tarea, con la línea y la columna.'
+aliases: ["jq", "JSON", "leer JSON", "campo", "clave", "JSONPath", "JSON.parse", "fromJSON", "package.json"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task image {
+  version = json file "package.json" get "version"
+  run docker build --tag my-app:${version} .
+}
+```
+
+- **1** Define la tarea `image`.
+- **2** Lee el campo `version` de `"package.json"` y lo guarda en `version`.
+- **3** Llama a `docker` para construir la imagen.
+
+</LineByLine>
+
+El valor viene sin comillas, listo para usar.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale image
+
+image   done   9.4s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale image
+
+tasks.dale:2:13  error: package.json has no "version"
+  Cause: it has name, private, scripts
+```
+
+La tarea se detuvo antes de construir. `jq` daría la palabra `null`, y la imagen sería `my-app:null`.
+
+</Column>
+</Columns>
+
+## La ruta
+
+| Ruta | Qué da |
+|---|---|
+| `"version"` | Un campo. |
+| `"author.email"` | Un campo dentro de otro. |
+| `"images[0].url"` | El primer elemento de una lista. Cuenta desde 0. |
+| `"images[-1].url"` | El último elemento. |
+| `"images[].url"` | El `url` de todos los elementos, como una lista. |
+| `"labels['app.kubernetes.io/name']"` | Un nombre con punto. |
+| `"services.${name}.port"` | Una parte que cambia. Siempre es un solo nombre. |
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+tag = json release get ".tagName"
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+tag = json release get "tagName"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:24  error: a path does not start with a dot
+
+  tag = json release get ".tagName"
+                         ^^^^^^^^^^
+  did you mean: "tagName"
+```
+
+El punto al principio es de `jq`. Aquí, la ruta empieza por el nombre.
+
+## Un campo que puede faltar
+
+```dale fragment
+port: number = json file "config.json" get "port" else 8080
+```
+
+`else` da el valor para cuando el campo falta o es `null`. Un `0`, un `false` o un texto vacío quedan como están. Para preguntar si el campo existe, usa [`else nil`](/es/reference/nil/).
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task assets {
+  release = run gh release view --json tagName,assets
+  tag = json release get "tagName"
+  names = json release get "assets[].name"
+  print "Files of ${tag}:"
+  print names
+}
+```
+
+- **1** Define la tarea `assets`.
+- **2** Ejecuta `gh` para leer el último lanzamiento y guarda la respuesta en `release`.
+- **3** Lee el campo `tagName` y lo guarda en `tag`.
+- **4** Lee el nombre de cada archivo y guarda la lista en `names`.
+- **5** Muestra este texto en la pantalla.
+- **6** Muestra los nombres, uno por línea.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
+
+Para recorrer una lista de objetos, toma cada uno con `"[]"` y vuelve a leerlo: `for pod in pods` y, después, `name = json pod get "metadata.name"`.
+
+## No confundas
+
+[`text extract`](/es/reference/text-extract/) saca una parte de cualquier texto, con un patrón. Para JSON, `get` es más seguro, porque conoce el formato.
+
+## Cuándo no usarla
+
+Para agrupar, ordenar, sumar o juntar dos archivos. `run jq …` lo hace mejor. Para YAML, pídele JSON al programa, como en `kubectl get pods --output json`.
+
+## Equivalente en Bash
+
+```bash
+version="$(jq -er .version package.json)"
+port="$(jq -r '.port // 8080' config.json)"
+```

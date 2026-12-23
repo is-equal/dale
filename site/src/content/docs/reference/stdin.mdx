@@ -1,0 +1,157 @@
+---
+title: "stdin"
+description: "Gives a text to the input of a program, such as a token that must not appear in the command."
+example: "words/stdin.dale"
+forms:
+  - |-
+    run COMMAND {
+      stdin NAME
+      on error { … }
+    }
+  - 'stdin "TEXT ${NAME}"'
+  - 'stdin file "PATH"'
+rules:
+  - 'It is the first line in the block of a `run`, before `on error`, and only once.'
+  - 'It takes a text, a number, a version or JSON, and adds nothing to the end. A list goes with one item per line.'
+  - 'A `secret` does not appear in the command, in the plan or in an error.'
+  - 'It also goes in a `check`, before `interval`. Each try gets the text from the start.'
+  - 'It does not go in `spawn`, or in the `run` of a function.'
+aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "standard input", "input", "echo | ", "docker login"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task login {
+  env REGISTRY_TOKEN: secret
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+}
+```
+
+- **1** Defines the task `login`.
+- **2** Reads the environment variable `REGISTRY_TOKEN`: a secret. Required.
+- **3** Calls `docker` to sign in. The option `--password-stdin` makes it read the password from its input.
+- **4** Gives the token to that input.
+
+</LineByLine>
+
+dale sends the text and closes the input. The program reads it to the end and goes on. The keyboard stays with dale.
+
+With `--password ${REGISTRY_TOKEN}`, other programs on the computer can see the token while docker runs. With `stdin`, they cannot.
+
+## Which programs it fits
+
+A program that reads everything from its input, usually after an option of its own:
+
+| Program | What makes it read the input |
+|---|---|
+| `docker login` | `--password-stdin` |
+| `gh auth login` | `--with-token` |
+| `kubectl apply` | `--filename -` |
+| `curl` | `--data @-` or `--json @-` |
+| `psql` | nothing, it always does |
+
+It does not answer questions. For a program that asks several, such as `npm init`, use a plain `run` and answer on the keyboard, or use the option of the program that skips the questions, such as `--yes`.
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+REGISTRY_TOKEN | run docker login --password-stdin
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+run docker login --password-stdin {
+  stdin REGISTRY_TOKEN
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:16  error: | is not part of the language
+
+  REGISTRY_TOKEN | run docker login --password-stdin
+                 ^
+  Cause: a program reads a value with stdin, in its block
+```
+
+`stdin` goes in the block of the command that reads it.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task apply {
+  param env: staging or production
+  manifest = run kubectl kustomize infra/${env}
+  run kubectl apply --filename - {
+    stdin manifest
+    on error {
+      fail "The cluster refused the change"
+    }
+  }
+}
+```
+
+- **1** Defines the task `apply`.
+- **2** Parameter `env`: `staging` or `production`. Required.
+- **3** Runs `kubectl` to put the files together and keeps the output in `manifest`.
+- **4** Calls `kubectl` to apply the change. The `-` makes it read the input.
+- **5** Gives it the text in `manifest`.
+- **6** If it fails:
+- **7** Stops the task with this message.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/).
+
+## A file
+
+<LineByLine>
+
+```dale
+task restore {
+  run docker compose exec -T db psql --username app {
+    stdin file "backup.sql"
+  }
+}
+```
+
+- **1** Defines the task `restore`.
+- **2** Calls `psql` in the container `db`.
+- **3** Gives it the file `"backup.sql"`.
+
+</LineByLine>
+
+dale sends the file as it is, also when it is large.
+
+## Easily confused with
+
+[`output`](/reference/output/) is what the program writes. `stdin` is what it reads.
+
+## When not to use it
+
+If the program reads the token from an environment variable, as `gh` does with `GH_TOKEN`. Declaring it with [`env`](/reference/env-input/) is enough.
+
+## The Bash equivalent
+
+```bash
+printf %s "$REGISTRY_TOKEN" |
+  docker login --username ci --password-stdin registry.example
+```

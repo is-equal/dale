@@ -1,12 +1,12 @@
 ---
 title: "list … item"
-description: "Pega um item de uma lista, pela posição dele."
+description: "Pega um item de uma lista, pela posição."
 rules:
-  - "O primeiro item é o 1, não o 0."
-  - "A posição é um número ou o nome de um valor que guarda um número."
-  - "Uma posição que não existe interrompe a tarefa."
-  - "Um item de `text … split` ou de `text … lines` é um texto. Para fazer contas com ele, escreva `NAME: number =`."
-  - "A lista não muda."
+  - 'O primeiro item é o 0.'
+  - 'A posição é um número ou o nome de um valor que guarda um número.'
+  - 'Uma posição que não existe interrompe a tarefa. Não há posição negativa.'
+  - 'Um item de `text … split` ou de `text … lines` é um texto. Para fazer contas com ele, escreva `NAME: number =`.'
+  - 'A lista não muda.'
 aliases: ["índice", "posição", "primeiro item", "elemento", "array", "[0]", "cut -d", "awk"]
 ---
 
@@ -20,46 +20,46 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task tags {
-  param version: text
-  parts = text version split "."
-  major = list parts item 1
-  minor = list parts item 2
+  param tag: text
+  parts = text tag split "."
+  major = list parts item 0
+  minor = list parts item 1
   print "Tags: ${major} and ${major}.${minor}"
 }
 ```
 
 - **1** Define a tarefa `tags`.
-- **2** Parâmetro `version`: um texto. É obrigatório.
-- **3** Separa `version` a cada `"."` e guarda a lista em `parts`.
+- **2** Parâmetro `tag`: um texto. É obrigatório.
+- **3** Separa `tag` a cada `"."` e guarda a lista em `parts`.
 - **4** Guarda o primeiro item de `parts` em `major`.
 - **5** Guarda o segundo item de `parts` em `minor`.
 - **6** Mostra este texto na tela.
 
 </LineByLine>
 
-A versão `1.4.2` vira a lista `["1", "4", "2"]`. O item 1 é `1`, e o item 2 é `4`.
+O texto `1.4.2` vira a lista `["1", "4", "2"]`. O primeiro item é o item 0, como na maioria das linguagens e no JSON.
 
 <Columns>
 <Column title="Quando dá certo">
 
 ```terminal
-$ dale tags --version=1.4.2
+$ dale tags --tag=1.4.2
 
 Tags: 1 and 1.4
-tags version=1.4.2   done
+tags tag=1.4.2   done
 ```
 
 </Column>
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale tags --version=1
+$ dale tags --tag=1
 
-tasks.dale:5:27  error: parts has no item 2
-  Cause: the list has 1 item
+tasks.dale:5:27  error: parts has no item 1
+  Cause: parts has 1 item, and it is item 0
 ```
 
-A versão `1` não tem ponto, então a lista tem um item só.
+O texto `1` não tem ponto, então a lista tem um item só.
 
 </Column>
 </Columns>
@@ -70,59 +70,22 @@ A versão `1` não tem ponto, então a lista tem um item só.
 <Column title="Assim não funciona">
 
 ```dale fragment
-major = list parts item 0
+first = list parts item 1
 ```
 
 </Column>
 <Column title="Assim funciona">
 
 ```dale fragment
-major = list parts item 1
+first = list parts item 0
 ```
 
 </Column>
 </Columns>
 
-```terminal
-tasks.dale:1:25  error: there is no item 0
-
-  major = list parts item 0
-                          ^
-  Cause: the first item is 1
-```
-
-Muitas linguagens contam a partir de 0. Aqui você conta como as pessoas: primeiro, segundo, terceiro.
+O item 1 é o segundo. Se a lista tem dois itens, nenhum erro aparece, e a tarefa usa o errado.
 
 ## No dia a dia
-
-<LineByLine>
-
-```dale
-task next-version {
-  version = file "version.txt" read
-  parts = text version split "."
-  major = list parts item 1
-  minor: number = list parts item 2
-  next = minor + 1
-  file "version.txt" write "${major}.${next}.0\n"
-}
-```
-
-- **1** Define a tarefa `next-version`.
-- **2** Lê o arquivo `"version.txt"` e guarda o texto em `version`.
-- **3** Separa `version` a cada `"."` e guarda a lista em `parts`.
-- **4** Guarda o primeiro item de `parts` em `major`.
-- **5** Guarda o segundo item de `parts` em `minor`, como número.
-- **6** Soma 1 a `minor` e guarda o resultado em `next`.
-- **7** Grava a versão nova no arquivo `"version.txt"`.
-
-</LineByLine>
-
-`1.4.2` vira `1.5.0`. O item é um texto, e com `: number` a tarefa pode somar 1 a ele.
-
-Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text split`](/pt-br/reference/text-split/), [`name: number =`](/pt-br/reference/number-value/), [`+ - * / % ^`](/pt-br/reference/math/), [`file write`](/pt-br/reference/file-write/), [`${name}`](/pt-br/reference/value/).
-
-## Junto com outras palavras
 
 <LineByLine>
 
@@ -130,7 +93,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/
 task rollback {
   all = run git tag --sort=-creatordate
   tags = text all lines
-  previous = list tags item 2
+  previous = list tags item 1
   run ./deploy.sh ${previous}
 }
 ```
@@ -143,7 +106,7 @@ task rollback {
 
 </LineByLine>
 
-O item 1 é a versão atual, e o item 2 é a anterior. Se só há uma tag, a tarefa para antes de `deploy.sh`.
+O item 0 é a versão atual, e o item 1 é a anterior. Se só há uma tag, a tarefa para antes de `deploy.sh`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`text lines`](/pt-br/reference/text-lines/), [`${name}`](/pt-br/reference/value/).
 
@@ -153,14 +116,14 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Quando não usar
 
-Para passar por todos os itens. Use [`for … in`](/pt-br/reference/for/), que não precisa de posição.
+Para passar por todos os itens, use [`for … in`](/pt-br/reference/for/), que não precisa de posição. Para os números de uma versão, use [`version`](/pt-br/reference/version/).
 
 ## Equivalente em Bash
 
 ```bash
-IFS=. read -ra parts <<<"$version"
+IFS=. read -ra parts <<<"$tag"
 major="${parts[0]}"
 minor="${parts[1]}"
 ```
 
-O Bash conta a partir de 0, e uma posição que não existe dá um texto vazio, sem erro.
+O Bash também conta a partir de 0, mas uma posição que não existe dá um texto vazio, sem erro.

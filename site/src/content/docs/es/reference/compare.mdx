@@ -1,0 +1,117 @@
+---
+title: "< <= > >="
+description: "Compara dos números o dos versiones, para saber cuál es mayor."
+rules:
+  - 'Los dos lados son números, o los dos son versiones. Un texto es un error.'
+  - 'Va en un `if`, también en la forma de una línea, y en el `where` de `json`. Lleva un espacio a cada lado.'
+  - 'Escribe la versión sin comillas y sin `v`: `node < 22.4`.'
+  - '`22.x` quiere decir cualquier versión que empieza con 22. Solo va con `is` e `is not`.'
+  - '`1 < port < 9` es un error. Escribe `port > 1 and port < 9`.'
+aliases: ["menor que", "mayor que", "al menos", "como máximo", "-lt", "-gt", "-le", "-ge", "sort -V", "versión mínima"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task deploy {
+  param copies: number = 2
+  if copies > 10 {
+    fail "Use at most 10 copies"
+  }
+  run ./deploy.sh ${copies}
+}
+```
+
+- **1** Define la tarea `deploy`.
+- **2** Parámetro `copies`: un número entero. Si falta, vale `2`.
+- **3** Si `copies` es mayor que 10:
+- **4** Detiene la tarea con este mensaje.
+- **6** Llama a `deploy.sh`, con el número de copias.
+
+</LineByLine>
+
+| Signo | Pregunta |
+|---|---|
+| `<` | ¿Es menor? |
+| `<=` | ¿Es menor o igual? |
+| `>` | ¿Es mayor? |
+| `>=` | ¿Es mayor o igual? |
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+failures = file "failures.txt" read
+if failures > 3 {
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+failures: number = file "failures.txt" read
+if failures > 3 {
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:4  error: failures is a text, and > compares numbers and versions
+
+  if failures > 3 {
+     ^^^^^^^^
+  Cause: as text, "10" comes before "9"
+```
+
+Lo que viene de un archivo o de un programa es texto. Indica el tipo, `number` o [`version`](/es/reference/version/).
+
+## Dos versiones
+
+<LineByLine>
+
+```dale
+task check-node {
+  node: version = run node --version
+  if node < 22.4 or node >= 25 {
+    fail "This project needs Node from 22.4 to 24, and you have ${node}"
+  }
+}
+```
+
+- **1** Define la tarea `check-node`.
+- **2** Ejecuta `node`, lee la salida como versión y la guarda en `node`.
+- **3** Si es anterior a la 22.4, o si es la 25 o una más nueva:
+- **4** Detiene la tarea con este mensaje.
+
+</LineByLine>
+
+Una parte que falta vale 0, así que `22` y `22.0.0` son iguales. La `3.10` es mayor que la `3.9`.
+
+Una versión de prueba va antes de la final: `25.0.0-rc.1` es menor que `25`, así que pasa en `node < 25`. Para pedir "cualquier 24", `node is 24.x` es más seguro.
+
+En este ejemplo: [`task`](/es/reference/task/), [`version`](/es/reference/version/), [`run`](/es/reference/run/), [`and, or`](/es/reference/and-or/), [`fail`](/es/reference/fail/), [`${name}`](/es/reference/value/).
+
+## No confundas
+
+En un `run`, `>` es un error, porque parecería escribir en un archivo. Para eso, usa [`file … write`](/es/reference/file-write/).
+
+## Cuándo no usarla
+
+Para saber si dos valores son iguales. Usa [`is`](/es/reference/is/).
+
+## Equivalente en Bash
+
+```bash
+[ "$copies" -gt 10 ]
+```
+
+Los signos de Bash son `-lt`, `-le`, `-gt` y `-ge`. No tiene ninguno para versiones.

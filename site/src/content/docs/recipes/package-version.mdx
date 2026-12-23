@@ -9,15 +9,14 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-You need: `npm`, and `docker` signed in to your image server. Here, its address is `registry.example`.
+You need: `docker` signed in to your image server. Here, its address is `registry.example`.
 
 <LineByLine>
 
 ```dale
 task publish {
   help "Pushes the image with the version from package.json"
-  field = run npm pkg get version
-  version = text field extract '"(.+)"'
+  version = json file "package.json" get "version"
   run docker tag my-app registry.example/my-app:${version}
   run docker push registry.example/my-app:${version}
 }
@@ -25,16 +24,15 @@ task publish {
 
 - **1** Defines the task `publish`.
 - **2** The description shown in the list of tasks.
-- **3** Runs `npm` to read the version and keeps the output in `field`, for example `"1.4.0"`, with the quotes.
-- **4** Takes the piece between the quotes and keeps it in `version`.
-- **5** Calls `docker` to give the image another name.
-- **6** Calls `docker` to push the image to the image server.
+- **3** Reads the field `version` of the file and keeps it in `version`.
+- **4** Calls `docker` to give the image another name.
+- **5** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`=`](/reference/equals/), [`text extract`](/reference/text-extract/), [`${name}`](/reference/value/).
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`json … get`](/reference/json-get/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-The image `my-app` must already be built. dale has no word for JSON, so npm reads the file. For another JSON file, use a program such as [jq](https://jqlang.org/).
+The image `my-app` must already be built. To change the version in the file, see [Publish a new version](/recipes/release/).
 
 <Columns>
 <Column title="When it works">
@@ -53,11 +51,11 @@ publish   done
 ```terminal
 $ dale publish
 
-tasks.dale:4:3  error: nothing to extract from field
-  Cause: no part of the text matches the pattern
+tasks.dale:3:42  error: package.json has no "version"
+  Cause: it has name, private, scripts
 ```
 
-The file has no `version`. In this case, npm prints `{}` and does not fail. `text extract` finds no quotes and stops the task, so nothing was pushed.
+The error shows the fields that the file has. The task stopped there, so nothing was pushed.
 
 </Column>
 </Columns>

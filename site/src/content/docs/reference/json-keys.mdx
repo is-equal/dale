@@ -1,0 +1,89 @@
+---
+title: "json … keys"
+description: "Lists the names of the fields of a JSON object."
+example: "words/json-keys.dale"
+forms:
+  - 'NAME = json VALUE keys'
+  - 'NAME = json VALUE keys "PATH"'
+  - 'NAME = json file "PATH" keys "PATH"'
+rules:
+  - 'The names come as a list, in the order of the file.'
+  - 'Without a path, it lists the names of the whole object.'
+  - 'A path that does not exist, or that is not an object, stops the task.'
+aliases: ["jq keys", "Object.keys", "field names", "dependencies", "properties"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task packages {
+  names = json file "package.json" keys "dependencies"
+  total = list names size
+  print "${total} packages:"
+  print names
+}
+```
+
+- **1** Defines the task `packages`.
+- **2** Keeps the names of the packages in `names`.
+- **3** Counts them.
+- **4** Shows this text on the screen.
+- **5** Shows the names, one per line.
+
+</LineByLine>
+
+```terminal
+$ dale packages
+
+2 packages:
+astro
+sharp
+packages   done
+```
+
+In this example: [`task`](/reference/task/), [`list … size`](/reference/list-size/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+names = json file "package.json" keys "files"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+names = json file "package.json" get "files[]"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:39  error: "files" is a list, not an object
+
+  names = json file "package.json" keys "files"
+                                        ^^^^^^^
+  Cause: a list has items, and get "files[]" reads them
+```
+
+Only an object has names. A list has positions.
+
+## When not to use it
+
+To read one field that you know. Use [`json … get`](/reference/json-get/).
+
+## The Bash equivalent
+
+```bash
+jq -r '.dependencies | keys_unsorted[]' package.json
+```

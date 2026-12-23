@@ -99,7 +99,10 @@ task publish {
 | `( )` | Groups questions that have both `and` and `or`. |
 | `name = value` | Gives a name to a value. |
 | `+` `-` `*` `/` `%` `^` | Math between two whole numbers, after `name =`. `%` is the remainder of a division, and `^` is power. |
-| `name: type` | The type of a parameter, of an environment variable or of a value read as a number. |
+| `<` `<=` `>` `>=` | Compares two numbers or two versions, in an `if`. |
+| `name: type` | The type of a parameter, of an environment variable or of a value that the task reads. |
+| `22.4`, `22.x` | A version, and any version that starts with 22. |
+| `nil` | A value that does not exist. |
 | `# comment` | A line that dale skips. |
 | `\` | At the end of a line, continues the command on the next one. |
 | `--` | What comes after it goes to `args`. |
@@ -117,7 +120,7 @@ The first three options go alone, as in `dale --help`. The others go after a tas
 | `--fmt` | Puts the files in the standard format. |
 | `--name=value` | Gives a value to a parameter of the task. |
 | `--dry-run` | Shows what the task would do. |
-| `--confirm=TASK` | Answers `confirm` without a person. |
+| `--confirm` | Approves every question without a person. |
 | `--plain` | Writes only plain text, without color or animation. |
 | `-- WORDS` | Passes the words after `--` on to a program. |
 

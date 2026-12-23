@@ -1,0 +1,68 @@
+---
+title: "Ler a resposta de um programa"
+description: "O programa responde em JSON, e quero só alguns campos."
+aliases: ["jq", "JSON", "gh", "docker inspect", "kubectl", "API"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `gh`, o programa do GitHub, com login feito.
+
+<LineByLine>
+
+```dale
+task reviews {
+  help "Shows the pull requests that wait for a review"
+  prs = run gh pr list --json title,reviewDecision
+  titles = json prs get "[].title" where "reviewDecision" is "REVIEW_REQUIRED"
+  total = list titles size
+  print "${total} to review"
+  print titles
+}
+```
+
+- **1** Define a tarefa `reviews`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Roda `gh` para listar os pull requests abertos, em JSON.
+- **4** Guarda os títulos dos que esperam uma revisão.
+- **5** Conta quantos são.
+- **6** Mostra este texto na tela.
+- **7** Mostra os títulos, um por linha.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/), [`json … get`](/pt-br/reference/json-get/), [`json … where`](/pt-br/reference/json-where/), [`list … size`](/pt-br/reference/list-size/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
+
+Muitos programas respondem em JSON: `docker inspect`, `kubectl get … --output json`, `npm view … --json`, `aws` e `terraform output -json`. Rode o programa uma vez no terminal para ver os nomes dos campos.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale reviews
+
+2 to review
+Fix the cart
+Use the new logo
+reviews   done   0.9s
+```
+
+Sem nada para revisar, mostra só `0 to review`.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale reviews
+
+tasks.dale:4:12  error: prs[0] has no "titel"
+  Cause: it has title, reviewDecision
+  did you mean: title
+```
+
+É o que aparece com `"[].titel"` na linha 4. A dale mostra os nomes que existem.
+
+</Column>
+</Columns>

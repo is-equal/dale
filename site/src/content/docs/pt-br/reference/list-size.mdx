@@ -1,0 +1,81 @@
+---
+title: "list … size"
+description: "Conta os itens de uma lista."
+rules:
+  - 'Dá um número. Uma lista vazia dá 0.'
+  - 'Não vai dentro de um `if`. Dê um nome ao tamanho antes.'
+aliases: ["contar", "quantidade", "length", "wc -l", "len", "jq length"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task check-build {
+  files = folder "dist" glob "**/*.html"
+  total = list files size
+  if total < 1 {
+    fail "The build made no page"
+  }
+  print "${total} pages"
+}
+```
+
+- **1** Define a tarefa `check-build`.
+- **2** Acha as páginas que o build criou e guarda a lista em `files`.
+- **3** Conta quantas são e guarda o número em `total`.
+- **4** Se não há nenhuma:
+- **5** Interrompe a tarefa com esta mensagem.
+- **7** Mostra este texto na tela.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`folder glob`](/pt-br/reference/folder-glob/), [`< <= > >=`](/pt-br/reference/compare/), [`fail`](/pt-br/reference/fail/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if list files size > 10 {
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+total = list files size
+if total > 10 {
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:4  error: an action does not go inside an if
+
+  if list files size > 10 {
+     ^^^^^^^^^^^^^^^
+  Cause: give the answer a name first, on the line above
+```
+
+Um `if` só aceita nomes e comparações.
+
+## Não confunda
+
+[`file … size`](/pt-br/reference/file-size/) dá o tamanho de um arquivo, em bytes.
+
+## Equivalente em Bash
+
+```bash
+total="${#files[@]}"
+lines="$(wc -l < notes.txt)"
+```
+
+Para contar as linhas de um texto, faça antes uma lista delas, com [`text lines`](/pt-br/reference/text-lines/).

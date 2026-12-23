@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Necesitas: `npm`, `tar` y `shasum`. Una Mac ya tiene los dos últimos. Windows tiene `tar`, pero no `shasum`.
+Necesitas: `npm` y `tar`. macOS, Windows y casi todos los Linux ya tienen `tar`.
 
 <LineByLine>
 
@@ -20,8 +20,8 @@ task package {
   run npm run build
   folder "release" create
   run tar -czf release/${name} dist
-  sum = in "release" run shasum -a 256 ${name}
-  file "release/${name}.sha256" write "${sum}\n"
+  hash = file "release/${name}" sha256
+  file "release/${name}.sha256" write "${hash}  ${name}\n"
 }
 ```
 
@@ -32,16 +32,16 @@ task package {
 - **5** Llama a `npm` para construir el sitio.
 - **6** Crea la carpeta `"release"`, si no existe.
 - **7** Llama a `tar` para juntar la carpeta `dist` en un solo archivo.
-- **8** En la carpeta `"release"`, ejecuta `shasum` y guarda la salida en `sum`.
-- **9** Escribe `sum` en un archivo al lado del paquete.
+- **8** Calcula la suma de verificación del paquete.
+- **9** La escribe en un archivo al lado del paquete, con el nombre del paquete.
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`=`](/es/reference/equals/), [`${name}`](/es/reference/value/), [`run`](/es/reference/run/), [`in … run`](/es/reference/in-run/), [`folder create`](/es/reference/folder-create/), [`file write`](/es/reference/file-write/).
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`=`](/es/reference/equals/), [`${name}`](/es/reference/value/), [`run`](/es/reference/run/), [`file sha256`](/es/reference/file-sha256/), [`folder create`](/es/reference/folder-create/), [`file write`](/es/reference/file-write/).
 
-La suma de verificación es un código que cambia si el archivo cambia. Quien descarga los dos archivos ejecuta `shasum -a 256 -c my-app-v1.4.0.tar.gz.sha256`. El comando se ejecuta dentro de `release`, así que el archivo de la suma tiene solo el nombre del paquete, sin la carpeta.
+La suma de verificación es un código que cambia si el archivo cambia. Su archivo tiene el formato que leen otras herramientas: el código, dos espacios y el nombre.
 
-Si tu Linux no tiene `shasum`, usa `sha256sum ${name}`. El resultado es el mismo.
+Quien descarga los dos archivos los revisa con `shasum -a 256 -c my-app-v1.4.0.tar.gz.sha256`, o con `sha256sum -c` en Linux. En dale, mira [`file sha256`](/es/reference/file-sha256/).
 
 <Columns>
 <Column title="Cuando sale bien">

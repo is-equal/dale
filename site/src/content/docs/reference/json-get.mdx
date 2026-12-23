@@ -1,0 +1,154 @@
+---
+title: "json … get"
+description: "Reads a field from a JSON, in a file or in the answer of a program."
+example: "words/json-get.dale"
+forms:
+  - 'NAME = json VALUE get "PATH"'
+  - 'NAME = json file "PATH" get "PATH"'
+  - 'NAME: number = json VALUE get "PATH" else 8080'
+rules:
+  - 'A field that is missing or `null` stops the task, unless there is an `else`.'
+  - 'It gives a text. For another type, write it: `number`, `version`, `yes or no`, `secret` or `json`.'
+  - 'With `[]` in the path, it gives a list. Without it, one value.'
+  - 'The path goes in quotes and is written right there, so that dale can check it.'
+  - 'A JSON file can have comments. An answer that is not JSON stops the task, with the line and the column.'
+aliases: ["jq", "JSON", "parse", "field", "key", "JSONPath", "JSON.parse", "fromJSON", "package.json"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task image {
+  version = json file "package.json" get "version"
+  run docker build --tag my-app:${version} .
+}
+```
+
+- **1** Defines the task `image`.
+- **2** Reads the field `version` of `"package.json"` and keeps it in `version`.
+- **3** Calls `docker` to build the image.
+
+</LineByLine>
+
+The value comes without quotes, ready to use.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale image
+
+image   done   9.4s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale image
+
+tasks.dale:2:13  error: package.json has no "version"
+  Cause: it has name, private, scripts
+```
+
+The task stopped before the build. `jq` would give the word `null`, and the image would be `my-app:null`.
+
+</Column>
+</Columns>
+
+## The path
+
+| Path | What it gives |
+|---|---|
+| `"version"` | A field. |
+| `"author.email"` | A field inside another one. |
+| `"images[0].url"` | The first item of a list. It counts from 0. |
+| `"images[-1].url"` | The last item. |
+| `"images[].url"` | The `url` of every item, as a list. |
+| `"labels['app.kubernetes.io/name']"` | A name with a dot in it. |
+| `"services.${name}.port"` | A part that changes. It is always one name. |
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+tag = json release get ".tagName"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+tag = json release get "tagName"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:24  error: a path does not start with a dot
+
+  tag = json release get ".tagName"
+                         ^^^^^^^^^^
+  did you mean: "tagName"
+```
+
+The dot at the start belongs to `jq`. Here, the path starts with the name.
+
+## A field that may be missing
+
+```dale fragment
+port: number = json file "config.json" get "port" else 8080
+```
+
+`else` gives the value for when the field is missing or is `null`. A `0`, a `false` or an empty text stay as they are. To ask whether the field exists, use [`else nil`](/reference/nil/).
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task assets {
+  release = run gh release view --json tagName,assets
+  tag = json release get "tagName"
+  names = json release get "assets[].name"
+  print "Files of ${tag}:"
+  print names
+}
+```
+
+- **1** Defines the task `assets`.
+- **2** Runs `gh` to read the last release and keeps the answer in `release`.
+- **3** Reads the field `tagName` and keeps it in `tag`.
+- **4** Reads the name of each file and keeps the list in `names`.
+- **5** Shows this text on the screen.
+- **6** Shows the names, one per line.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+To go through a list of objects, take each one with `"[]"` and read it again: `for pod in pods`, and then `name = json pod get "metadata.name"`.
+
+## Easily confused with
+
+[`text extract`](/reference/text-extract/) takes a piece out of any text, with a pattern. For JSON, `get` is safer, because it knows the format.
+
+## When not to use it
+
+To group, sort, add up or join two files. `run jq …` does that better. For YAML, ask the program for JSON, as in `kubectl get pods --output json`.
+
+## The Bash equivalent
+
+```bash
+version="$(jq -er .version package.json)"
+port="$(jq -r '.port // 8080' config.json)"
+```

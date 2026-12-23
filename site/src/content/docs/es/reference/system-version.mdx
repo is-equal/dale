@@ -1,11 +1,11 @@
 ---
 title: "system_version"
-description: "Guarda la versión del sistema, como texto, por ejemplo `24.04` o `15.2`."
+description: "Guarda la versión del sistema, como `24.04` o `15.2`."
 rules:
-  - 'Es un texto, así que va entre comillas en el `is`, que compara el texto entero.'
-  - 'En Linux, es el `VERSION_ID` del archivo `/etc/os-release`. Un Linux sin versiones, como Arch, da un texto vacío.'
+  - 'Su tipo es `version`, así que va sin comillas en una comparación.'
+  - 'En Linux, es el `VERSION_ID` del archivo `/etc/os-release`. Lo que va después de los números se quita.'
+  - 'Un Linux sin versiones, como Arch, da `nil`. Comparar o mostrar un `nil` detiene la tarea.'
   - 'En macOS, es la versión del sistema, como `15.2`. En Windows, tiene tres números, como `10.0.26100`.'
-  - 'dale no compara qué versión es más nueva.'
   - 'Existe en todos lados, también al inicio del archivo. El nombre está reservado.'
 aliases: ["versión del sistema", "VERSION_ID", "sw_vers", "os-release", "lsb_release", "winver", "Windows 11", "release", "build"]
 ---
@@ -41,25 +41,16 @@ hello   done
 | Ubuntu | `24.04` |
 | Alpine | `3.22.1` |
 | Debian | `13` |
-| Arch | un texto vacío |
+| Arch | `nil` |
 | macOS | `15.2` |
 | Windows | `10.0.26100` |
 
-Windows 11 también empieza con `10.0`. El último número los distingue: a partir de `22000`, es Windows 11.
+Windows 11 también empieza con `10.0`. Para preguntar por él, escribe `system_version >= 10.0.22000`.
 
 ## El error más común
 
 <Columns>
 <Column title="Así no funciona">
-
-```dale fragment
-if system_version is 24.04 {
-  run ./setup.sh
-}
-```
-
-</Column>
-<Column title="Así funciona">
 
 ```dale fragment
 if system_version is "24.04" {
@@ -68,52 +59,52 @@ if system_version is "24.04" {
 ```
 
 </Column>
+<Column title="Así funciona">
+
+```dale fragment
+if system_version is 24.04 {
+  run ./setup.sh
+}
+```
+
+</Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:22  error: 24.04 is not a whole number
+tasks.dale:1:22  error: system_version is a version, not text
 
-  if system_version is 24.04 {
-                       ^^^^^
-  Cause: system_version is a text, and a text goes in quotes
+  if system_version is "24.04" {
+                       ^^^^^^^
+  Cause: a version has no quotes: 24.04
 ```
 
-Una versión puede tener más de un punto, como `3.22.1`. Por eso es un texto, y no un número.
+Su tipo es [`version`](/es/reference/version/), y una versión va sin comillas.
 
-## Solo el primer número
+## En el uso diario
 
 <LineByLine>
 
 ```dale
 task setup {
-  if system_name is not ubuntu {
-    fail "This task is only for Ubuntu"
+  if system_name is not ubuntu or system_version < 22.04 {
+    fail "This task needs Ubuntu 22.04 or newer"
   }
-  major: number = text system_version extract '^([0-9]+)'
-  if major is 22 or major is 24 {
-    run ./setup.sh ${major}
-  } else {
-    fail "Ubuntu ${system_version} is not tested"
-  }
+  major = version system_version major
+  run ./setup.sh ${major}
 }
 ```
 
 - **1** Define la tarea `setup`.
-- **2** Si el sistema no es Ubuntu:
+- **2** Si el sistema no es Ubuntu, o si es anterior a 22.04:
 - **3** Detiene la tarea con este mensaje.
-- **5** Saca el primer número de la versión y lo guarda en `major`.
-- **6** Si es `22` o `24`:
-- **7** Llama a `setup.sh`, con ese número.
-- **8** En cualquier otra versión:
-- **9** Detiene la tarea con este mensaje.
+- **5** Guarda solo el primer número de la versión.
+- **6** Llama a `setup.sh`, con ese número.
 
 </LineByLine>
 
-Prueba el nombre antes. En un Linux sin versiones el texto está vacío, así que `extract` no encuentra nada y detiene la tarea.
+Pregunta primero por el nombre. `or` se detiene en el primer sí, así que en Arch dale no llega a la versión.
 
-dale tiene `is` e `is not`, y no puede preguntar por "24 o más nueva". Escribe las versiones que probaste, como aquí.
-
-En este ejemplo: [`task`](/es/reference/task/), [`system_name`](/es/reference/system-name/), [`fail`](/es/reference/fail/), [`name: number =`](/es/reference/number-value/), [`text extract`](/es/reference/text-extract/), [`else`](/es/reference/else/), [`and, or`](/es/reference/and-or/).
+En este ejemplo: [`task`](/es/reference/task/), [`system_name`](/es/reference/system-name/), [`and, or`](/es/reference/and-or/), [`< <= > >=`](/es/reference/compare/), [`fail`](/es/reference/fail/), [`version`](/es/reference/version/), [`run`](/es/reference/run/).
 
 ## No confundas
 
@@ -121,7 +112,7 @@ Es la versión del sistema, y no la de dale ni la de tu proyecto.
 
 ## Cuándo no usarla
 
-Para saber si un programa es lo bastante nuevo. Pregúntale al propio programa, como en `run node --version`.
+Para saber si un programa es lo bastante nuevo. Pregúntale al propio programa, como en [`version`](/es/reference/version/).
 
 ## Equivalente en Bash
 

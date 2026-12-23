@@ -1,0 +1,123 @@
+---
+title: "< <= > >="
+description: "Compares two numbers or two versions, to know which one is larger."
+example: "words/compare.dale"
+forms:
+  - 'if NAME > 3 { … }'
+  - 'if NAME >= 22.4 { … }'
+  - 'if NAME < OTHER { … }'
+  - 'if NAME is 22.x { … }'
+rules:
+  - 'Both sides are numbers, or both are versions. A text is an error.'
+  - 'It goes in an `if`, also in the form on one line, and in the `where` of `json`. A space goes on each side.'
+  - 'Write a version without quotes and without `v`: `node < 22.4`.'
+  - '`22.x` means any version that starts with 22. It goes only with `is` and `is not`.'
+  - '`1 < port < 9` is an error. Write `port > 1 and port < 9`.'
+aliases: ["less than", "greater than", "at least", "at most", "-lt", "-gt", "-le", "-ge", "sort -V", "range", "minimum version"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task deploy {
+  param copies: number = 2
+  if copies > 10 {
+    fail "Use at most 10 copies"
+  }
+  run ./deploy.sh ${copies}
+}
+```
+
+- **1** Defines the task `deploy`.
+- **2** Parameter `copies`: a whole number. Defaults to `2`.
+- **3** If `copies` is larger than 10:
+- **4** Stops the task with this message.
+- **6** Calls `deploy.sh`, with the number of copies.
+
+</LineByLine>
+
+| Sign | Question |
+|---|---|
+| `<` | Is it smaller? |
+| `<=` | Is it smaller, or the same? |
+| `>` | Is it larger? |
+| `>=` | Is it larger, or the same? |
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+failures = file "failures.txt" read
+if failures > 3 {
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+failures: number = file "failures.txt" read
+if failures > 3 {
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:4  error: failures is a text, and > compares numbers and versions
+
+  if failures > 3 {
+     ^^^^^^^^
+  Cause: as text, "10" comes before "9"
+```
+
+What a file or a program gives is a text. Give it the type, `number` or [`version`](/reference/version/).
+
+## Two versions
+
+<LineByLine>
+
+```dale
+task check-node {
+  node: version = run node --version
+  if node < 22.4 or node >= 25 {
+    fail "This project needs Node from 22.4 to 24, and you have ${node}"
+  }
+}
+```
+
+- **1** Defines the task `check-node`.
+- **2** Runs `node`, reads the output as a version and keeps it in `node`.
+- **3** If it is older than 22.4, or if it is 25 or newer:
+- **4** Stops the task with this message.
+
+</LineByLine>
+
+A part that is missing counts as 0, so `22` and `22.0.0` are the same. `3.10` is larger than `3.9`.
+
+A test version comes before the final one: `25.0.0-rc.1` is smaller than `25`, so it passes in `node < 25`. To ask for "any 24", `node is 24.x` is safer.
+
+In this example: [`task`](/reference/task/), [`version`](/reference/version/), [`run`](/reference/run/), [`and, or`](/reference/and-or/), [`fail`](/reference/fail/), [`${name}`](/reference/value/).
+
+## Easily confused with
+
+In a `run`, `>` is an error, because it would look like writing to a file. For that, use [`file … write`](/reference/file-write/).
+
+## When not to use it
+
+To know whether two values are the same. Use [`is`](/reference/is/).
+
+## The Bash equivalent
+
+```bash
+[ "$copies" -gt 10 ]
+```
+
+The signs of Bash are `-lt`, `-le`, `-gt` and `-ge`. It has none for versions.

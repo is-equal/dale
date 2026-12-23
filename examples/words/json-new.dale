@@ -1,0 +1,12 @@
+# Builds a JSON from values, with the quotes in the right places.
+
+task notify {
+  param message: text
+  body = json {
+    text = message
+    username = "deploy"
+  }
+  run curl --fail --json @- https://chat.example/hooks/deploy {
+    stdin body
+  }
+}

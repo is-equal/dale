@@ -14,7 +14,7 @@ rules:
   - "The name of the program can be a value too, as in `check ${tool} info`."
   - "Only `timeout` is required. It counts the whole wait, not each try."
   - "Without `interval`, dale waits 1 second between two tries."
-  - "The order is `interval`, `timeout` and `on error`."
+  - 'The order is `stdin`, `interval`, `timeout` and `on error`.'
   - "Without `on error`, the task stops when the time runs out."
 aliases: ["healthcheck", "retry", "wait", "wait-for-it", "until", "poll", "while"]
 ---

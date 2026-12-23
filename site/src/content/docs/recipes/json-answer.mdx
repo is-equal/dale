@@ -1,0 +1,69 @@
+---
+title: "Read the answer of a program"
+description: "The program answers in JSON, and I want only a few fields of it."
+example: "recipes/json-answer.dale"
+aliases: ["jq", "JSON", "gh", "docker inspect", "kubectl", "API"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `gh`, the program of GitHub, signed in.
+
+<LineByLine>
+
+```dale
+task reviews {
+  help "Shows the pull requests that wait for a review"
+  prs = run gh pr list --json title,reviewDecision
+  titles = json prs get "[].title" where "reviewDecision" is "REVIEW_REQUIRED"
+  total = list titles size
+  print "${total} to review"
+  print titles
+}
+```
+
+- **1** Defines the task `reviews`.
+- **2** The description shown in the list of tasks.
+- **3** Runs `gh` to list the open pull requests, in JSON.
+- **4** Keeps the titles of those that wait for a review.
+- **5** Counts them.
+- **6** Shows this text on the screen.
+- **7** Shows the titles, one per line.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`json … get`](/reference/json-get/), [`json … where`](/reference/json-where/), [`list … size`](/reference/list-size/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+Many programs answer in JSON: `docker inspect`, `kubectl get … --output json`, `npm view … --json`, `aws` and `terraform output -json`. Run the program once in the terminal to see the names of the fields.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale reviews
+
+2 to review
+Fix the cart
+Use the new logo
+reviews   done   0.9s
+```
+
+With nothing to review, it shows only `0 to review`.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale reviews
+
+tasks.dale:4:12  error: prs[0] has no "titel"
+  Cause: it has title, reviewDecision
+  did you mean: title
+```
+
+This is what appears with `"[].titel"` in line 4. dale shows the names that exist.
+
+</Column>
+</Columns>

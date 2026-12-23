@@ -15,7 +15,11 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 - [`retry`, `timeout`, `healthcheck`](/reference/check/): To try again, or to wait for a port or a database, use `check` with a `timeout`.
 - [`wildcard`](/reference/folder-glob/): To find files with a pattern such as `*.ts`, use `folder … glob`.
 - [`&&`](/reference/run/): In Bash, it runs a command only if the one before it worked. Here, write one `run` per line.
-- [`|`, pipe](/reference/text-find/): Keep the output in a value, as in `log = run git log`, and search it with `text find`.
+- [`|`, pipe](/reference/stdin/): To give a value to a program that reads its input, use `stdin` in its block. To search the output of a program, keep it in a value and use [`text find`](/reference/text-find/).
+- [`jq`, `JSON.parse`](/reference/json-get/): To read a field of a JSON, use `json … get`.
+- [`null`, `undefined`](/reference/nil/): A field that does not exist is `nil`.
+- [`semver`, `sort -V`](/reference/version/): To compare versions, give the value the type `version`.
+- [`sha256sum`, `checksum`](/reference/file-sha256/): To check a download, use `file … sha256`.
 - [`>`, `>>`](/reference/file-write/): To write a file, use `file … write`. To add to the end of it, use `file … append`.
 - [`ignore error`, `|| true`, `continue-on-error`](/reference/on-error/): To go on after a failure, give the command an `on error` without `fail`.
 - [`catch`, `except`, `$?`](/reference/on-error/): To handle a failure, put an `on error` in the block of the command. There, `exit_code` says how it failed.

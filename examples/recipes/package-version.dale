@@ -2,8 +2,7 @@
 
 task publish {
   help "Pushes the image with the version from package.json"
-  field = run npm pkg get version
-  version = text field extract '"(.+)"'
+  version = json file "package.json" get "version"
   run docker tag my-app registry.example/my-app:${version}
   run docker push registry.example/my-app:${version}
 }

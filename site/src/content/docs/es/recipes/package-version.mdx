@@ -8,15 +8,14 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Necesitas: `npm`, y `docker` con la sesión iniciada en el servidor de imágenes. Aquí, su dirección es `registry.example`.
+Necesitas: `docker` con la sesión iniciada en el servidor de imágenes. Aquí, su dirección es `registry.example`.
 
 <LineByLine>
 
 ```dale
 task publish {
   help "Pushes the image with the version from package.json"
-  field = run npm pkg get version
-  version = text field extract '"(.+)"'
+  version = json file "package.json" get "version"
   run docker tag my-app registry.example/my-app:${version}
   run docker push registry.example/my-app:${version}
 }
@@ -24,16 +23,15 @@ task publish {
 
 - **1** Define la tarea `publish`.
 - **2** La descripción que aparece en la lista de tareas.
-- **3** Ejecuta `npm` para leer la versión y guarda la salida en `field`, por ejemplo `"1.4.0"`, con las comillas.
-- **4** Saca la parte entre comillas y la guarda en `version`.
-- **5** Llama a `docker` para darle otro nombre a la imagen.
-- **6** Llama a `docker` para enviar la imagen al servidor de imágenes.
+- **3** Lee el campo `version` del archivo y lo guarda en `version`.
+- **4** Llama a `docker` para darle otro nombre a la imagen.
+- **5** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`text extract`](/es/reference/text-extract/), [`${name}`](/es/reference/value/).
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`json … get`](/es/reference/json-get/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
-La imagen `my-app` ya tiene que estar construida. dale no tiene una palabra para JSON, así que npm lee el archivo. Para otro archivo JSON, usa un programa como [jq](https://jqlang.org/).
+La imagen `my-app` ya tiene que estar construida. Para cambiar la versión en el archivo, mira [Publicar una versión nueva](/es/recipes/release/).
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -52,11 +50,11 @@ publish   done
 ```terminal
 $ dale publish
 
-tasks.dale:4:3  error: nothing to extract from field
-  Cause: no part of the text matches the pattern
+tasks.dale:3:42  error: package.json has no "version"
+  Cause: it has name, private, scripts
 ```
 
-El archivo no tiene `version`. En ese caso, npm muestra `{}` y no falla. `text extract` no encuentra las comillas y detiene la tarea, así que no se envió nada.
+El error muestra los campos que tiene el archivo. La tarea se detuvo ahí, así que no se envió nada.
 
 </Column>
 </Columns>

@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Você precisa de: `curl` e `tar`. O macOS e o Windows já vêm com os dois. Para conferir o arquivo, a tarefa chama um programa que cada sistema já tem.
+Você precisa de: `curl` e `tar`. O macOS e o Windows já vêm com os dois.
 
 <LineByLine>
 
@@ -24,25 +24,13 @@ task install-tool {
   folder "bin" create
   run curl --fail --location --output bin/${archive} ${url}
   run curl --fail --location --output bin/${archive}.sha256 ${url}.sha256
-  run check-archive archive=${archive}
-  in "bin" run tar -xf ${archive}
-}
-
-function check-archive {
-  param archive: text
-  if system is windows {
-    published = file "bin/${archive}.sha256" read
-    wanted = text published extract '^([0-9a-f]+)'
-    answer = run certutil -hashfile bin/${archive} SHA256
-    is_same = text answer contains "${wanted}"
-    if not is_same {
-      fail "The file is not the one that the author published"
-    }
-  } else if system is macos {
-    in "bin" run shasum -a 256 -c ${archive}.sha256
-  } else {
-    in "bin" run sha256sum -c ${archive}.sha256
+  published = file "bin/${archive}.sha256" read
+  wanted = text published extract '^([0-9a-f]+)'
+  hash = file "bin/${archive}" sha256
+  if hash is not wanted {
+    fail "The file is not the one that the author published"
   }
+  in "bin" run tar -xf ${archive}
 }
 ```
 
@@ -57,25 +45,16 @@ function check-archive {
 - **9** Cria a pasta `"bin"`, se não existir.
 - **10** Chama `curl` para baixar o arquivo.
 - **11** Chama `curl` para baixar a soma de verificação dele.
-- **12** Chama `check-archive`, com o nome do arquivo.
-- **13** Na pasta `"bin"`, chama `tar` para abrir o arquivo.
-- **16** Define a função `check-archive`, que só outras tarefas usam.
-- **17** Parâmetro `archive`: um texto. É obrigatório.
-- **18** No Windows:
-- **19** Lê a soma que o autor publicou.
-- **20** Tira só o código, sem o nome do arquivo.
-- **21** Roda `certutil` para calcular a soma do arquivo.
-- **22** Verifica se as duas são iguais.
-- **23** Se não forem:
-- **24** Interrompe a tarefa com esta mensagem.
-- **26** Num Mac:
-- **27** Chama `shasum` para comparar o arquivo com a soma.
-- **28** No Linux:
-- **29** Chama `sha256sum`, que faz o mesmo.
+- **12** Lê a soma que o autor publicou.
+- **13** Tira só o código, sem o nome do arquivo.
+- **14** Calcula a soma do arquivo que chegou.
+- **15** Se forem diferentes:
+- **16** Interrompe a tarefa com esta mensagem.
+- **18** Na pasta `"bin"`, chama `tar` para abrir o arquivo.
 
 </LineByLine>
 
-Palavras usadas: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`value if … else`](/pt-br/reference/if-else/), [`system`](/pt-br/reference/system/), [`system_arch`](/pt-br/reference/system-arch/), [`system_name`](/pt-br/reference/system-name/), [`folder create`](/pt-br/reference/folder-create/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/), [`file read`](/pt-br/reference/file-read/), [`text extract`](/pt-br/reference/text-extract/), [`text contains`](/pt-br/reference/contains/), [`else if`](/pt-br/reference/else/), [`fail`](/pt-br/reference/fail/).
+Palavras usadas: [`task`](/pt-br/reference/task/), [`value if … else`](/pt-br/reference/if-else/), [`system`](/pt-br/reference/system/), [`system_arch`](/pt-br/reference/system-arch/), [`system_name`](/pt-br/reference/system-name/), [`folder create`](/pt-br/reference/folder-create/), [`run`](/pt-br/reference/run/), [`file read`](/pt-br/reference/file-read/), [`text extract`](/pt-br/reference/text-extract/), [`file sha256`](/pt-br/reference/file-sha256/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`in … run`](/pt-br/reference/in-run/).
 
 Cada autor escolhe os nomes. Abra a página de download da sua ferramenta e mude as linhas 3 a 7 para ficarem iguais. Num Mac com chip da Apple, o arquivo aqui é `tool-darwin-arm64.tar.gz`. Na maioria dos servidores Linux, é `tool-linux-x86_64.tar.gz`.
 
@@ -91,11 +70,10 @@ Se o arquivo é o próprio programa, e não um `tar.gz`, deixe ele rodar no macO
 ```terminal
 $ dale install-tool
 
-tool-darwin-arm64.tar.gz: OK
 install-tool   done
 ```
 
-A primeira linha é do `shasum`. `done` quer dizer que terminou bem.
+`done` quer dizer que terminou bem.
 
 </Column>
 <Column title="Quando dá errado">

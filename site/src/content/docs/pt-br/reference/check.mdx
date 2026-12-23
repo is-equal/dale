@@ -6,7 +6,7 @@ rules:
   - "O nome do programa também pode ser um valor, como em `check ${tool} info`."
   - "Só o `timeout` é obrigatório. Ele conta a espera toda, e não cada tentativa."
   - "Sem `interval`, a dale espera 1 segundo entre duas tentativas."
-  - "A ordem é `interval`, `timeout` e `on error`."
+  - 'A ordem é `stdin`, `interval`, `timeout` e `on error`.'
   - "Sem `on error`, a tarefa é interrompida quando o tempo acaba."
 aliases: ["tentar de novo", "esperar", "aguardar", "healthcheck", "retry", "wait-for-it", "until", "poll"]
 ---

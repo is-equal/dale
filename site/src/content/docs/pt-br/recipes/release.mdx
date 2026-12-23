@@ -1,0 +1,91 @@
+---
+title: "Lançar uma versão nova"
+description: "Quero um comando que ache a última versão, suba o número, grave no package.json e crie a tag."
+aliases: ["semver", "npm version", "bump", "git tag", "lançamento", "versão"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Você precisa de: `git`, e pelo menos uma tag, como `v0.1.0`.
+
+<LineByLine>
+
+```dale
+task release {
+  help "Publishes a new version: package.json, commit, tag and push"
+  param part: major or minor or patch = patch
+  confirm "Creates a new version and sends it to everyone"
+  all = run git tag --list "v*"
+  tags: list of version = text all lines
+  last = version tags latest
+  if part is major {
+    next = version last bump major
+  } else if part is minor {
+    next = version last bump minor
+  } else {
+    next = version last bump patch
+  }
+  plain = text next extract '^v?(.+)$'
+  json file "package.json" set "version" to plain
+  run git commit --message "chore: release ${next}" package.json
+  run git tag ${next}
+  run git push --atomic origin HEAD ${next}
+}
+```
+
+- **1** Define a tarefa `release`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `part`: qual número sobe. Se faltar, vale `patch`.
+- **4** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **5** Pede ao `git` as tags que começam com `v`.
+- **6** Lê cada uma como versão.
+- **7** Guarda a maior em `last`.
+- **8** Sobe o número que a pessoa escolheu:
+- **9** `v1.2.3` vira `v2.0.0`.
+- **11** `v1.2.3` vira `v1.3.0`.
+- **13** `v1.2.3` vira `v1.2.4`.
+- **15** Tira o `v`, porque o npm não usa.
+- **16** Grava a versão nova em `"package.json"`.
+- **17** Chama `git` para fazer o commit desse arquivo.
+- **18** Chama `git` para criar a tag.
+- **19** Chama `git` para enviar o commit e a tag juntos.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`param … = value`](/pt-br/reference/default/), [`confirm`](/pt-br/reference/confirm/), [`run`](/pt-br/reference/run/), [`text lines`](/pt-br/reference/text-lines/), [`version`](/pt-br/reference/version/), [`version … latest`](/pt-br/reference/version-latest/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`else`](/pt-br/reference/else/), [`version … bump`](/pt-br/reference/version-bump/), [`text extract`](/pt-br/reference/text-extract/), [`json … set`](/pt-br/reference/json-set/), [`${name}`](/pt-br/reference/value/).
+
+Numa pipeline, o git pode trazer só o último commit, sem as tags. No GitHub Actions, o `actions/checkout` precisa de `fetch-tags: true` e `fetch-depth: 0`.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale release --part=minor
+
+Plan
+  1  release
+
+Creates a new version and sends it to everyone
+Continue? [y/N] y
+
+release part=minor   done   3.8s
+```
+
+`done` quer dizer que terminou bem.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale release
+
+tasks.dale:7:10  error: version tags latest found no version
+  Cause: tags is empty
+```
+
+O projeto não tem nenhuma tag que começa com `v`. Nada foi mudado. Crie a primeira com `git tag v0.1.0`.
+
+</Column>
+</Columns>

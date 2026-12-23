@@ -30,7 +30,7 @@ export const versions = [
       feature(inEach('`--check` looks for mistakes', '`--check` procura erros', '`--check` busca errores'), '/reference/command/#--check'),
       feature(inEach('`--fmt` formats the files', '`--fmt` formata os arquivos', '`--fmt` da formato a los archivos'), '/reference/command/#--fmt'),
       feature(inEach('`--dry-run` shows the plan', '`--dry-run` mostra o plano', '`--dry-run` muestra el plan'), '/reference/command/#--dry-run'),
-      feature(inEach('`--confirm=` for a pipeline', '`--confirm=` para um pipeline', '`--confirm=` para un pipeline'), '/reference/command/#--confirm'),
+      feature(inEach('`--confirm` for a pipeline', '`--confirm` para um pipeline', '`--confirm` para un pipeline'), '/reference/command/#--confirm'),
       feature(
         inEach('The time and the progress in the terminal', 'O tempo e o progresso no terminal', 'El tiempo y el progreso en la terminal'),
         inEach('/reference/command/#what-the-terminal-shows', '/reference/command/#o-que-o-terminal-mostra', '/reference/command/#qué-muestra-la-terminal'),
@@ -50,7 +50,7 @@ export const versions = [
       'Uma tarefa inicia vários programas, espera por eles e encerra todos, nos três sistemas.',
       'Una tarea inicia varios programas, los espera y los detiene, en los tres sistemas.',
     ),
-    words: ['reference/needs-parallel', 'reference/lock', 'reference/spawn', 'reference/check'],
+    words: ['reference/needs-parallel', 'reference/lock', 'reference/spawn', 'reference/check', 'reference/json-set'],
     features: [
       feature(
         inEach('Tested on Windows', 'Testada no Windows', 'Probada en Windows'),

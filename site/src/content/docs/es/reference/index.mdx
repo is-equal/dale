@@ -15,7 +15,11 @@ Estas páginas no tratan de una sola palabra: [el comando `dale`](/es/reference/
 - [reintentar, `retry`, `timeout`, `healthcheck`](/es/reference/check/): Para intentar de nuevo, o para esperar un puerto o una base de datos, usa `check` con un `timeout`.
 - [comodín, `wildcard`](/es/reference/folder-glob/): Para encontrar archivos con un patrón como `*.ts`, usa `folder … glob`.
 - [`&&`](/es/reference/run/): En Bash, ejecuta un comando solo si el anterior salió bien. Aquí, escribe un `run` por línea.
-- [`|`, pipe](/es/reference/text-find/): Guarda la salida en un valor, como en `log = run git log`, y busca en él con `text find`.
+- [`|`, pipe](/es/reference/stdin/): Para darle un valor a un programa que lee su entrada, usa `stdin` en su bloque. Para buscar en la salida de un programa, guárdala en un valor y usa [`text find`](/es/reference/text-find/).
+- [`jq`, `JSON.parse`](/es/reference/json-get/): Para leer un campo de un JSON, usa `json … get`.
+- [`null`, `undefined`](/es/reference/nil/): Un campo que no existe es `nil`.
+- [`semver`, `sort -V`](/es/reference/version/): Para comparar versiones, dale al valor el tipo `version`.
+- [`sha256sum`, `checksum`](/es/reference/file-sha256/): Para revisar una descarga, usa `file … sha256`.
 - [`>`, `>>`](/es/reference/file-write/): Para escribir un archivo, usa `file … write`. Para agregar al final, usa `file … append`.
 - [ignorar un error, `ignore error`, `|| true`, `continue-on-error`](/es/reference/on-error/): Para seguir después de una falla, pon en el comando un `on error` sin `fail`.
 - [`catch`, `except`, `$?`](/es/reference/on-error/): Para tratar una falla, pon un `on error` en el bloque del comando. Ahí, `exit_code` dice cómo falló.

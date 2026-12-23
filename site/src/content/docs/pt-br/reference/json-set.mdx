@@ -1,0 +1,101 @@
+---
+title: "json … set"
+description: "Muda um campo de um arquivo JSON e deixa o resto do arquivo como estava."
+rules:
+  - 'Muda o arquivo, ou um valor que a tarefa criou.'
+  - '`set` cria o campo se ele é novo. O objeto em volta precisa existir.'
+  - 'O tipo continua o mesmo. Só um `null` pode virar qualquer coisa.'
+  - '`add` põe um item no fim de uma lista.'
+  - 'O caminho não tem `[]`. Para mudar vários itens, use um `for`.'
+aliases: ["jq", "editar JSON", "atualizar", "package.json", "remover campo", "jq del"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task set-version {
+  param release: version
+  json file "package.json" set "version" to release
+}
+```
+
+- **1** Define a tarefa `set-version`.
+- **2** Parâmetro `release`: uma versão. É obrigatório.
+- **3** Grava no campo `version` de `"package.json"`.
+
+</LineByLine>
+
+Só aquele valor muda. Os espaços, a ordem e os comentários ficam, então o git mostra uma linha mudada.
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+json file "deploy.json" set "replicas" to "3"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+json file "deploy.json" set "replicas" to 3
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:43  error: "replicas" is a number, and "3" is a text
+
+  json file "deploy.json" set "replicas" to "3"
+                                            ^^^
+  Cause: set keeps the type that the field already has
+```
+
+Se não fosse assim, o arquivo pareceria certo, e o programa que o lê falharia. Para mudar o tipo de propósito, tire o campo e grave de novo.
+
+## Acrescentar e tirar
+
+<LineByLine>
+
+```dale
+task local-config {
+  json file "config.json" set "server.port" to 3000
+  json file "config.json" add "http://localhost:3000" to "origins"
+  json file "config.json" remove "proxy"
+}
+```
+
+- **1** Define a tarefa `local-config`.
+- **2** Muda a porta. Ela fica dentro de `server`.
+- **3** Põe mais um endereço no fim da lista `origins`.
+- **4** Tira o campo `proxy`. Se ele não está lá, nada acontece.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`json … set`](/pt-br/reference/json-set/).
+
+## Não confunda
+
+`remove` tira um campo de um JSON. [`file … delete`](/pt-br/reference/file-delete/) apaga o arquivo.
+
+## Quando não usar
+
+Para escrever um JSON novo inteiro. Use [`json { }`](/pt-br/reference/json-new/).
+
+## Equivalente em Bash
+
+```bash
+jq --arg v "$release" '.version = $v' package.json > new.json
+mv new.json package.json
+```
+
+O `jq` grava o arquivo inteiro de novo, então os espaços podem mudar.

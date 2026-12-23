@@ -10,7 +10,7 @@ forms:
     }
 rules:
   - "It exists only inside the block of the command. The name is reserved."
-  - "`on error` comes first in the block. The other steps run only if the command worked."
+  - '`on error` comes before the other steps. They run only if the command worked.'
   - "It keeps only the standard output, which then does not appear on the screen. The error output still does."
   - "Without `on error`, a command that fails stops the task."
 aliases: ["stdout", "capture output", "command substitution", "backticks", "$( )", "command result"]

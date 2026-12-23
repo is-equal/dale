@@ -99,7 +99,10 @@ task publish {
 | `( )` | Agrupa preguntas que tienen `and` y `or`. |
 | `name = value` | Le pone nombre a un valor. |
 | `+` `-` `*` `/` `%` `^` | Una cuenta entre dos números enteros, después de `name =`. `%` es el resto de la división, y `^` es potencia. |
-| `name: type` | El tipo de un parámetro, de una variable de entorno o de un valor leído como número. |
+| `<` `<=` `>` `>=` | Compara dos números o dos versiones, en un `if`. |
+| `name: type` | El tipo de un parámetro, de una variable de entorno o de un valor que lee la tarea. |
+| `22.4`, `22.x` | Una versión, y cualquier versión que empieza con 22. |
+| `nil` | Un valor que no existe. |
 | `# comment` | Una línea que dale ignora. |
 | `\` | Al final de la línea, continúa el comando en la siguiente. |
 | `--` | Lo que sigue va a `args`. |
@@ -117,7 +120,7 @@ Las tres primeras opciones van solas, como en `dale --help`. Las otras van despu
 | `--fmt` | Deja los archivos en el formato estándar. |
 | `--name=value` | Le da un valor a un parámetro de la tarea. |
 | `--dry-run` | Muestra qué haría la tarea. |
-| `--confirm=TASK` | Responde a `confirm` sin una persona. |
+| `--confirm` | Aprueba todas las preguntas sin una persona. |
 | `--plain` | Escribe solo texto simple, sin color ni animación. |
 | `-- WORDS` | Pasa lo que sigue a `--` a un programa. |
 

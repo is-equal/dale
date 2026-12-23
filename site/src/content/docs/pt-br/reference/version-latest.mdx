@@ -1,0 +1,92 @@
+---
+title: "version … latest"
+description: "Acha a maior versão de uma lista, como as tags do git."
+rules:
+  - 'A lista tem o tipo `list of version`.'
+  - 'Uma versão de teste, como `2.0.0-rc.1`, não conta, a não ser que você escreva `with prerelease`.'
+  - 'Se não há uma versão para escolher, a tarefa para, a não ser que haja um `else`.'
+aliases: ["sort -V", "maior versão", "mais nova", "última tag", "git tag"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task last-tag {
+  all = run git tag --list "v*"
+  tags: list of version = text all lines
+  last = version tags latest
+  print last
+}
+```
+
+- **1** Define a tarefa `last-tag`.
+- **2** Pede ao `git` as tags que começam com `v`.
+- **3** Lê cada linha como versão e guarda a lista em `tags`.
+- **4** Guarda a maior em `last`.
+- **5** Mostra na tela.
+
+</LineByLine>
+
+Com `v1.9.0` e `v1.10.0`, dá `v1.10.0`. Como texto, a última seria `v1.9.0`.
+
+A dale só olha a lista que você passa. Ela não pergunta sozinha ao git, ao npm nem a nenhum servidor.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`version`](/pt-br/reference/version/), [`text lines`](/pt-br/reference/text-lines/), [`print`](/pt-br/reference/print/).
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+tags = text all lines
+last = version tags latest
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+tags: list of version = text all lines
+last = version tags latest
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:16  error: tags is a list of text
+
+  last = version tags latest
+                 ^^^^
+  Cause: latest reads a list of version
+```
+
+Dê o tipo à lista. Se uma tag não é uma versão, como `beta-test`, a tarefa para e diz qual é.
+
+## Versões de teste e lista vazia
+
+```dale fragment
+last = version tags latest else 0.0.0
+newest = version tags latest with prerelease
+```
+
+`latest` pula versões de teste, como `v2.0.0-rc.1`, para você não publicar uma sem querer. `with prerelease` inclui essas. `else` é para um projeto que ainda não tem versão.
+
+## Quando não usar
+
+Para a última tag da branch atual. Isso é `git describe --tags --abbrev=0`.
+
+## Equivalente em Bash
+
+```bash
+git tag --list "v*" | sort -V | tail -1
+```
+
+O `sort -V` não segue o semver: ele põe `v1.0.0` antes de `v1.0.0-rc.1`.

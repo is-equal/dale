@@ -90,7 +90,7 @@ tasks.dale:1:11  error: run goes inside a task or a function
 
 That way, `dale --help` and `dale --check` never run a program, and [`confirm`](/reference/confirm/) always asks before the first one. Move the line into the task that uses it. If several tasks use it, write a [`function`](/reference/function/) that returns it.
 
-[`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`now`](/reference/now/) follow the same rule, because their answer can change after dale opens the file. Text, numbers, lists, math, [`system`](/reference/system/), [`root`](/reference/root/), environment variables and the `text` and `list` actions work at the top.
+[`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`now`](/reference/now/) follow the same rule, because their answer can change after dale opens the file. Text, numbers, lists, math, [`system`](/reference/system/), [`root`](/reference/root/), environment variables and the `text`, `list` and `version` actions work at the top. A `json file` does not.
 
 ## Paths
 
@@ -139,7 +139,7 @@ run ./serve --port ${port} --admin-port ${admin_port}
 - The signs are `+`, `-`, `*`, `/`, `%` (the remainder of a division) and `^` (power).
 - The spaces are required, because `port-1` is a name.
 - Numbers are whole, from 0 up: `7 / 2` gives 3. A result below 0, or a division by 0, stops the task.
-- What a program writes is text. To use it as a number, give it the type: `last: number = run ./last-build.sh`.
+- What a program writes is text. To use it as a number, give it the type: `last: number = run ./last-build.sh`. `version` and `json` work in the same way.
 - There is no math in an `env` line. Do it on the line before, and give the value to `env`: `env NEXT_PORT = "${next}"`.
 
 ## Commands and spaces
@@ -187,7 +187,7 @@ The standard format is the same in every project:
 |---|---|
 | `a && b`, `a ; b` | One [`run`](/reference/run/) per line. The second one runs only if the first one worked. |
 | `a \|\| b` | [`on error`](/reference/on-error/), in the block of the command. |
-| `a \| b` | `log = run a`, and then [`text find`](/reference/text-find/) or another `text` word. |
+| `a \| b` | `log = run a`, and then [`text find`](/reference/text-find/), or [`stdin`](/reference/stdin/) to give it to a program. |
 | `a > file` | [`file … write`](/reference/file-write/) |
 | `a >> file` | [`file … append`](/reference/file-append/) |
 | `*.ts` | [`folder … glob`](/reference/folder-glob/) |

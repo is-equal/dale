@@ -1,0 +1,114 @@
+---
+title: "file sha256"
+description: "Calcula a soma de verificação de um arquivo, para saber se um download é o certo."
+rules:
+  - 'Dá um texto de 64 letras minúsculas e dígitos.'
+  - 'Um arquivo que não existe interrompe a tarefa, e uma pasta também.'
+  - 'Não vai dentro de um `if`. Dê um nome à resposta antes.'
+aliases: ["soma de verificação", "checksum", "hash", "shasum", "sha256sum", "certutil", "conferir download"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task verify {
+  published = file "tool.tar.gz.sha256" read
+  wanted = text published extract '^([0-9a-f]+)'
+  hash = file "tool.tar.gz" sha256
+  if hash is not wanted {
+    fail "The download is not the file that the author published"
+  }
+}
+```
+
+- **1** Define a tarefa `verify`.
+- **2** Lê o arquivo com a soma que o autor publicou.
+- **3** Tira só o código, sem o nome do arquivo.
+- **4** Calcula a soma do arquivo que você tem.
+- **5** Se forem diferentes:
+- **6** Interrompe a tarefa com esta mensagem.
+
+</LineByLine>
+
+A soma é um código de 64 letras e dígitos. Se um byte do arquivo muda, o código muda. Funciona igual nos três sistemas, sem instalar nenhum programa.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text extract`](/pt-br/reference/text-extract/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/).
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+hash = file "tool.tar.gz" sha256
+if hash is "9F86D081…" {
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+hash = file "tool.tar.gz" sha256
+if hash is "9f86d081…" {
+```
+
+</Column>
+</Columns>
+
+O código da dale tem letras minúsculas, e o `is` vê diferença entre `F` e `f`. Nenhum erro aparece: a resposta é só não. Se o código publicado tem letras maiúsculas, mude antes, com [`text lower`](/pt-br/reference/text-lower/).
+
+## Um arquivo com várias somas
+
+Muitos projetos publicam um arquivo com uma linha para cada download:
+
+```txt
+9f86d081884c7d65…  tool-linux-amd64.tar.gz
+2c26b46b68ffc68f…  tool-darwin-arm64.tar.gz
+```
+
+<LineByLine>
+
+```dale
+task verify-linux {
+  sums = file "checksums.txt" read
+  found = text sums find "tool-linux-amd64.tar.gz"
+  line = list found item 0
+  wanted = text line extract '^([0-9a-f]+)'
+  hash = file "tool-linux-amd64.tar.gz" sha256
+  if hash is not wanted {
+    fail "The download is not the file that the author published"
+  }
+}
+```
+
+- **1** Define a tarefa `verify-linux`.
+- **2** Lê o arquivo com todas as somas.
+- **3** Fica com as linhas que têm o nome do download.
+- **4** Pega a primeira.
+- **5** Tira só o código.
+- **6** Calcula a soma do arquivo.
+- **7** Se forem diferentes:
+- **8** Interrompe a tarefa com esta mensagem.
+
+</LineByLine>
+
+Se nenhuma linha tem o nome, `item 0` interrompe a tarefa. Dê o nome inteiro do arquivo, porque `tool` sozinho está em todas as linhas.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text find`](/pt-br/reference/text-find/), [`list … item`](/pt-br/reference/list-item/), [`text extract`](/pt-br/reference/text-extract/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/).
+
+## Quando não usar
+
+Como única proteção. Se a soma vem do mesmo servidor que o arquivo, quem troca um consegue trocar o outro. Para um download importante, guarde o código da versão no seu projeto.
+
+## Equivalente em Bash
+
+```bash
+sha256sum -c tool.tar.gz.sha256        # Linux
+shasum -a 256 -c tool.tar.gz.sha256    # macOS
+```

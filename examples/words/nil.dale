@@ -1,0 +1,10 @@
+# Says that a field of a JSON does not exist, so that you can ask before using
+# it.
+
+task serve {
+  port: number = json file "config.json" get "port" else nil
+  if port is nil {
+    fail "Set a port in config.json"
+  }
+  run ./serve --port ${port}
+}

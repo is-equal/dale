@@ -1,0 +1,15 @@
+# Keeps only the items of a JSON list that match a question.
+
+task failed {
+  runs = run gh run list --json name,conclusion
+  names = json runs get "[].name" where "conclusion" is "failure"
+  print names
+}
+
+task download {
+  release = run gh release view --json assets
+  urls = json release get "assets[].url" where "name" is "tool.tar.gz"
+  for url in urls {
+    run curl --fail --location --remote-name ${url}
+  }
+}

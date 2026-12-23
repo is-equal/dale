@@ -7,7 +7,7 @@ forms:
   - if NAME is not "TEXT" {
   - if NAME is 0 {
 rules:
-  - "Text goes in quotes. A choice and a number do not."
+  - 'Text goes in quotes. A choice, a number, a version and `nil` do not.'
   - 'To know whether a text is empty, compare it with `""`.'
   - "Use it in an `if`, also in the form on one line."
   - "`==` and `!=` are an error."
@@ -148,7 +148,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a o
 
 ## Easily confused with
 
-`=` gives a name to a value. `is` only compares.
+`=` gives a name to a value. `is` only compares. To know which of two numbers or versions is larger, use [`<` and `>`](/reference/compare/).
 
 ## When not to use it
 

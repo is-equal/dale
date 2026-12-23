@@ -1,0 +1,97 @@
+---
+title: "version … latest"
+description: "Finds the largest version in a list, such as the tags of git."
+example: "words/version-latest.dale"
+forms:
+  - 'NAME = version LIST latest'
+  - 'NAME = version LIST latest else 0.0.0'
+  - 'NAME = version LIST latest with prerelease'
+rules:
+  - 'The list has the type `list of version`.'
+  - 'A test version, such as `2.0.0-rc.1`, does not count, unless you write `with prerelease`.'
+  - 'If there is no version to choose, the task stops, unless there is an `else`.'
+aliases: ["sort -V", "max", "newest", "last tag", "highest version", "git tag"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task last-tag {
+  all = run git tag --list "v*"
+  tags: list of version = text all lines
+  last = version tags latest
+  print last
+}
+```
+
+- **1** Defines the task `last-tag`.
+- **2** Asks `git` for the tags that start with `v`.
+- **3** Reads each line as a version and keeps the list in `tags`.
+- **4** Keeps the largest one in `last`.
+- **5** Shows it on the screen.
+
+</LineByLine>
+
+With `v1.9.0` and `v1.10.0`, it gives `v1.10.0`. As text, `v1.9.0` would come last.
+
+dale looks only at the list that you give. It does not ask git, npm or any server on its own.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`version`](/reference/version/), [`text lines`](/reference/text-lines/), [`print`](/reference/print/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+tags = text all lines
+last = version tags latest
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+tags: list of version = text all lines
+last = version tags latest
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:16  error: tags is a list of text
+
+  last = version tags latest
+                 ^^^^
+  Cause: latest reads a list of version
+```
+
+Give the list its type. If a tag is not a version, such as `beta-test`, the task stops and says which one.
+
+## Test versions and an empty list
+
+```dale fragment
+last = version tags latest else 0.0.0
+newest = version tags latest with prerelease
+```
+
+`latest` skips test versions, such as `v2.0.0-rc.1`, so that you do not publish one by accident. `with prerelease` includes them. `else` is for a project that has no version yet.
+
+## When not to use it
+
+For the last tag of the current branch. That is `git describe --tags --abbrev=0`.
+
+## The Bash equivalent
+
+```bash
+git tag --list "v*" | sort -V | tail -1
+```
+
+`sort -V` does not follow semver: it puts `v1.0.0` before `v1.0.0-rc.1`.

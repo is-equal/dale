@@ -1,0 +1,68 @@
+---
+title: "Leer la respuesta de un programa"
+description: "El programa responde en JSON, y quiero solo algunos campos."
+aliases: ["jq", "JSON", "gh", "docker inspect", "kubectl", "API"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Necesitas: `gh`, el programa de GitHub, con la sesión iniciada.
+
+<LineByLine>
+
+```dale
+task reviews {
+  help "Shows the pull requests that wait for a review"
+  prs = run gh pr list --json title,reviewDecision
+  titles = json prs get "[].title" where "reviewDecision" is "REVIEW_REQUIRED"
+  total = list titles size
+  print "${total} to review"
+  print titles
+}
+```
+
+- **1** Define la tarea `reviews`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Ejecuta `gh` para listar los pull requests abiertos, en JSON.
+- **4** Guarda los títulos de los que esperan una revisión.
+- **5** Cuenta cuántos son.
+- **6** Muestra este texto en la pantalla.
+- **7** Muestra los títulos, uno por línea.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/), [`json … get`](/es/reference/json-get/), [`json … where`](/es/reference/json-where/), [`list … size`](/es/reference/list-size/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
+
+Muchos programas responden en JSON: `docker inspect`, `kubectl get … --output json`, `npm view … --json`, `aws` y `terraform output -json`. Ejecuta el programa una vez en la terminal para ver los nombres de los campos.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale reviews
+
+2 to review
+Fix the cart
+Use the new logo
+reviews   done   0.9s
+```
+
+Sin nada que revisar, muestra solo `0 to review`.
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale reviews
+
+tasks.dale:4:12  error: prs[0] has no "titel"
+  Cause: it has title, reviewDecision
+  did you mean: title
+```
+
+Es lo que aparece con `"[].titel"` en la línea 4. dale muestra los nombres que existen.
+
+</Column>
+</Columns>

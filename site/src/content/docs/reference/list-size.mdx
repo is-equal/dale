@@ -1,0 +1,84 @@
+---
+title: "list … size"
+description: "Counts the items of a list."
+example: "words/list-size.dale"
+forms:
+  - 'NAME = list LIST size'
+rules:
+  - 'It gives a number. An empty list gives 0.'
+  - 'It does not go inside an `if`. Give the size a name first.'
+aliases: ["count", "length", "wc -l", "len", "jq length", "how many"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task check-build {
+  files = folder "dist" glob "**/*.html"
+  total = list files size
+  if total < 1 {
+    fail "The build made no page"
+  }
+  print "${total} pages"
+}
+```
+
+- **1** Defines the task `check-build`.
+- **2** Finds the pages that the build made and keeps the list in `files`.
+- **3** Counts them and keeps the number in `total`.
+- **4** If there is none:
+- **5** Stops the task with this message.
+- **7** Shows this text on the screen.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`folder glob`](/reference/folder-glob/), [`< <= > >=`](/reference/compare/), [`fail`](/reference/fail/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+if list files size > 10 {
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+total = list files size
+if total > 10 {
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:4  error: an action does not go inside an if
+
+  if list files size > 10 {
+     ^^^^^^^^^^^^^^^
+  Cause: give the answer a name first, on the line above
+```
+
+An `if` takes only names and comparisons.
+
+## Easily confused with
+
+[`file … size`](/reference/file-size/) gives the size of a file, in bytes.
+
+## The Bash equivalent
+
+```bash
+total="${#files[@]}"
+lines="$(wc -l < notes.txt)"
+```
+
+To count the lines of a text, make a list of them first, with [`text lines`](/reference/text-lines/).

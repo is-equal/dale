@@ -15,7 +15,7 @@ forms:
     }
 rules:
   - 'It goes inside the braces of a `run` or a `check`.'
-  - 'In a `run`, it comes first. The steps after it run only if the command worked.'
+  - 'In a `run`, it comes first, and only `stdin` goes before it. The steps after it run only if the command worked.'
   - 'Without `fail` in it, the task goes on.'
   - 'Inside it, `exit_code` is the exit code of the command.'
   - 'A program that is called only with `on error` does not have to be installed.'
@@ -136,7 +136,7 @@ task deploy {
 
 </LineByLine>
 
-The block can have several steps. `fail` is what stops the task. In a `run`, `on error` always comes first in the block, and the steps after it only run if the command worked.
+The block can have several steps. `fail` is what stops the task. In a `run`, `on error` comes before the other steps, and the steps after it only run if the command worked.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/).
 

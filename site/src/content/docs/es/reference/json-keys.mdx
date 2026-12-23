@@ -1,0 +1,84 @@
+---
+title: "json … keys"
+description: "Lista los nombres de los campos de un objeto JSON."
+rules:
+  - 'Los nombres vienen como una lista, en el orden del archivo.'
+  - 'Sin una ruta, lista los nombres del objeto completo.'
+  - 'Una ruta que no existe, o que no es un objeto, detiene la tarea.'
+aliases: ["jq keys", "Object.keys", "nombres de los campos", "dependencias", "claves"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task packages {
+  names = json file "package.json" keys "dependencies"
+  total = list names size
+  print "${total} packages:"
+  print names
+}
+```
+
+- **1** Define la tarea `packages`.
+- **2** Guarda los nombres de los paquetes en `names`.
+- **3** Cuenta cuántos son.
+- **4** Muestra este texto en la pantalla.
+- **5** Muestra los nombres, uno por línea.
+
+</LineByLine>
+
+```terminal
+$ dale packages
+
+2 packages:
+astro
+sharp
+packages   done
+```
+
+En este ejemplo: [`task`](/es/reference/task/), [`list … size`](/es/reference/list-size/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+names = json file "package.json" keys "files"
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+names = json file "package.json" get "files[]"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:39  error: "files" is a list, not an object
+
+  names = json file "package.json" keys "files"
+                                        ^^^^^^^
+  Cause: a list has items, and get "files[]" reads them
+```
+
+Solo un objeto tiene nombres. Una lista tiene posiciones.
+
+## Cuándo no usarla
+
+Para leer un campo que conoces. Usa [`json … get`](/es/reference/json-get/).
+
+## Equivalente en Bash
+
+```bash
+jq -r '.dependencies | keys_unsorted[]' package.json
+```

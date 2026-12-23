@@ -1,0 +1,92 @@
+---
+title: "Publish a new version"
+description: "I want one command that finds the last version, raises it, writes it in package.json and creates the tag."
+example: "recipes/release.dale"
+aliases: ["semver", "npm version", "bump", "git tag", "changelog", "version"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `git`, and at least one tag, such as `v0.1.0`.
+
+<LineByLine>
+
+```dale
+task release {
+  help "Publishes a new version: package.json, commit, tag and push"
+  param part: major or minor or patch = patch
+  confirm "Creates a new version and sends it to everyone"
+  all = run git tag --list "v*"
+  tags: list of version = text all lines
+  last = version tags latest
+  if part is major {
+    next = version last bump major
+  } else if part is minor {
+    next = version last bump minor
+  } else {
+    next = version last bump patch
+  }
+  plain = text next extract '^v?(.+)$'
+  json file "package.json" set "version" to plain
+  run git commit --message "chore: release ${next}" package.json
+  run git tag ${next}
+  run git push --atomic origin HEAD ${next}
+}
+```
+
+- **1** Defines the task `release`.
+- **2** The description shown in the list of tasks.
+- **3** Parameter `part`: which number goes up. Defaults to `patch`.
+- **4** Shows the plan and asks a person to confirm before the first step.
+- **5** Asks `git` for the tags that start with `v`.
+- **6** Reads each one as a version.
+- **7** Keeps the largest one in `last`.
+- **8** Raises the number that the person chose:
+- **9** `v1.2.3` becomes `v2.0.0`.
+- **11** `v1.2.3` becomes `v1.3.0`.
+- **13** `v1.2.3` becomes `v1.2.4`.
+- **15** Takes the `v` out, because npm does not use it.
+- **16** Writes the new version in `"package.json"`.
+- **17** Calls `git` to commit that file.
+- **18** Calls `git` to create the tag.
+- **19** Calls `git` to send the commit and the tag together.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`param … = value`](/reference/default/), [`confirm`](/reference/confirm/), [`run`](/reference/run/), [`text lines`](/reference/text-lines/), [`version`](/reference/version/), [`version … latest`](/reference/version-latest/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`else`](/reference/else/), [`version … bump`](/reference/version-bump/), [`text extract`](/reference/text-extract/), [`json … set`](/reference/json-set/), [`${name}`](/reference/value/).
+
+In a pipeline, git may bring only the last commit, without the tags. On GitHub Actions, `actions/checkout` needs `fetch-tags: true` and `fetch-depth: 0`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale release --part=minor
+
+Plan
+  1  release
+
+Creates a new version and sends it to everyone
+Continue? [y/N] y
+
+release part=minor   done   3.8s
+```
+
+`done` means it succeeded.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale release
+
+tasks.dale:7:10  error: version tags latest found no version
+  Cause: tags is empty
+```
+
+The project has no tag that starts with `v`. Nothing was changed. Create the first one with `git tag v0.1.0`.
+
+</Column>
+</Columns>

@@ -6,7 +6,7 @@ rules:
   - "Todo lo que está entre dos separadores se queda: `a, b` separado en `\",\"` da `a` y ` b`, con el espacio."
   - "Una parte vacía se queda en la lista: `a,,b` da tres elementos."
   - "Si el texto no tiene el separador, la lista tiene un elemento. Un texto vacío da una lista vacía."
-  - "Para tomar una parte, usa `list … item`: `list parts item 1` es la primera."
+  - "Para tomar una parte, usa `list … item`: `list parts item 0` es la primera."
 aliases: ["dividir", "partir", "separado por comas", "csv", "delimitador", "texto a lista", "explode", "cut", "IFS"]
 ---
 
@@ -106,7 +106,7 @@ Di qué hay entre los elementos. `split` no separa un texto en letras.
 task image {
   param version: text
   parts = text version split "."
-  major = list parts item 1
+  major = list parts item 0
   run docker build --tag my-app:${version} --tag my-app:${major} .
 }
 ```

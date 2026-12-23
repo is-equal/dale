@@ -8,6 +8,7 @@ rules:
   - "O nome do programa pode ser um valor, como em `run ${tool}`. O valor é um nome ou um caminho só, e nunca uma função."
   - "A dale procura os programas antes do primeiro passo. Um programa dentro de um `if` só é procurado quando a tarefa chega nele, e um programa com `on error` pode faltar."
   - "Sem terminal, como na CI, ou com `quiet`, o programa recebe uma entrada vazia."
+  - 'Para dar um valor à entrada dele, escreva `stdin NAME` no bloco.'
 aliases: ["executar comando", "chamar programa", "exec", "subprocess", "child_process", "$( )", "stdin"]
 ---
 

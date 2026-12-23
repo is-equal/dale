@@ -32,6 +32,7 @@ export const wordGroups = [
   ]),
   group('Run programs', 'Rodar programas', 'Ejecutar programas', [
     'reference/run',
+    'reference/stdin',
     'reference/output',
     'reference/value',
     'reference/list-value',
@@ -47,6 +48,7 @@ export const wordGroups = [
     'reference/else',
     'reference/if-else',
     'reference/is',
+    'reference/compare',
     'reference/not',
     'reference/and-or',
     'reference/for',
@@ -58,6 +60,7 @@ export const wordGroups = [
     'reference/number-value',
     'reference/add',
     'reference/list-item',
+    'reference/list-size',
     'reference/list-join',
     'reference/root',
     'reference/system',
@@ -77,6 +80,19 @@ export const wordGroups = [
     'reference/text-floor',
     'reference/now',
   ]),
+  group('JSON', 'JSON', 'JSON', [
+    'reference/json-get',
+    'reference/json-where',
+    'reference/json-keys',
+    'reference/json-set',
+    'reference/json-new',
+    'reference/nil',
+  ]),
+  group('Versions', 'Versões', 'Versiones', [
+    'reference/version',
+    'reference/version-bump',
+    'reference/version-latest',
+  ]),
   group('Handle failures', 'Lidar com falhas', 'Manejar fallas', [
     'reference/on-error',
     'reference/fail',
@@ -92,6 +108,7 @@ export const wordGroups = [
     'reference/include',
     'reference/file-exists',
     'reference/file-size',
+    'reference/file-sha256',
     'reference/file-read',
     'reference/file-write',
     'reference/file-append',
@@ -119,6 +136,7 @@ export const recipeGroups = [
     'recipes/pass-options',
     'recipes/clean-up',
     'recipes/check-generated',
+    'recipes/json-answer',
   ]),
   group('Build and package', 'Fazer o build e empacotar', 'Construir y empaquetar', [
     'recipes/for-each-app',
@@ -129,6 +147,7 @@ export const recipeGroups = [
   ]),
   group('Publish', 'Publicar', 'Publicar', [
     'recipes/check-before',
+    'recipes/release',
     'recipes/build-first',
     'recipes/choose-target',
     'recipes/secret',

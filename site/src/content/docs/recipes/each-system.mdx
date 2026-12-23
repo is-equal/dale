@@ -9,7 +9,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-You need: `curl` and `tar`. macOS and Windows already have both. For the check, the task calls a program that each system already has.
+You need: `curl` and `tar`. macOS and Windows already have both.
 
 <LineByLine>
 
@@ -25,25 +25,13 @@ task install-tool {
   folder "bin" create
   run curl --fail --location --output bin/${archive} ${url}
   run curl --fail --location --output bin/${archive}.sha256 ${url}.sha256
-  run check-archive archive=${archive}
-  in "bin" run tar -xf ${archive}
-}
-
-function check-archive {
-  param archive: text
-  if system is windows {
-    published = file "bin/${archive}.sha256" read
-    wanted = text published extract '^([0-9a-f]+)'
-    answer = run certutil -hashfile bin/${archive} SHA256
-    is_same = text answer contains "${wanted}"
-    if not is_same {
-      fail "The file is not the one that the author published"
-    }
-  } else if system is macos {
-    in "bin" run shasum -a 256 -c ${archive}.sha256
-  } else {
-    in "bin" run sha256sum -c ${archive}.sha256
+  published = file "bin/${archive}.sha256" read
+  wanted = text published extract '^([0-9a-f]+)'
+  hash = file "bin/${archive}" sha256
+  if hash is not wanted {
+    fail "The file is not the one that the author published"
   }
+  in "bin" run tar -xf ${archive}
 }
 ```
 
@@ -58,25 +46,16 @@ function check-archive {
 - **9** Creates the folder `"bin"`, if it does not exist.
 - **10** Calls `curl` to download the file.
 - **11** Calls `curl` to download its checksum.
-- **12** Calls `check-archive`, with the name of the file.
-- **13** In the folder `"bin"`, calls `tar` to open the file.
-- **16** Defines the function `check-archive`, which only other tasks use.
-- **17** Parameter `archive`: text. Required.
-- **18** On Windows:
-- **19** Reads the checksum that the author published.
-- **20** Takes only the code, without the name of the file.
-- **21** Runs `certutil` to calculate the checksum of the file.
-- **22** Checks whether the two are the same.
-- **23** If they are not:
-- **24** Stops the task with this message.
-- **26** On a Mac:
-- **27** Calls `shasum` to compare the file with its checksum.
-- **28** On Linux:
-- **29** Calls `sha256sum`, which does the same.
+- **12** Reads the checksum that the author published.
+- **13** Takes only the code, without the name of the file.
+- **14** Calculates the checksum of the file that arrived.
+- **15** If they are different:
+- **16** Stops the task with this message.
+- **18** In the folder `"bin"`, calls `tar` to open the file.
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`function`](/reference/function/), [`value if … else`](/reference/if-else/), [`system`](/reference/system/), [`system_arch`](/reference/system-arch/), [`system_name`](/reference/system-name/), [`folder create`](/reference/folder-create/), [`run`](/reference/run/), [`in … run`](/reference/in-run/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`text contains`](/reference/contains/), [`else if`](/reference/else/), [`fail`](/reference/fail/).
+Words used: [`task`](/reference/task/), [`value if … else`](/reference/if-else/), [`system`](/reference/system/), [`system_arch`](/reference/system-arch/), [`system_name`](/reference/system-name/), [`folder create`](/reference/folder-create/), [`run`](/reference/run/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`file sha256`](/reference/file-sha256/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`in … run`](/reference/in-run/).
 
 Each author chooses the names. Open the download page of your tool, and change lines 3 to 7 to match it. On a Mac with an Apple chip, the file here is `tool-darwin-arm64.tar.gz`. On most Linux servers, it is `tool-linux-x86_64.tar.gz`.
 
@@ -92,11 +71,10 @@ If the file is the program itself, and not a `tar.gz`, let it run on macOS and L
 ```terminal
 $ dale install-tool
 
-tool-darwin-arm64.tar.gz: OK
 install-tool   done
 ```
 
-The first line comes from `shasum`. `done` means it succeeded.
+`done` means it succeeded.
 
 </Column>
 <Column title="When it fails">

@@ -1,25 +1,16 @@
 # Takes one item out of a list, by its position.
 
 task tags {
-  param version: text
-  parts = text version split "."
-  major = list parts item 1
-  minor = list parts item 2
+  param tag: text
+  parts = text tag split "."
+  major = list parts item 0
+  minor = list parts item 1
   print "Tags: ${major} and ${major}.${minor}"
-}
-
-task next-version {
-  version = file "version.txt" read
-  parts = text version split "."
-  major = list parts item 1
-  minor: number = list parts item 2
-  next = minor + 1
-  file "version.txt" write "${major}.${next}.0\n"
 }
 
 task rollback {
   all = run git tag --sort=-creatordate
   tags = text all lines
-  previous = list tags item 2
+  previous = list tags item 1
   run ./deploy.sh ${previous}
 }

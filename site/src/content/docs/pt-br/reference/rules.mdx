@@ -90,7 +90,7 @@ tasks.dale:1:11  error: run goes inside a task or a function
 
 Assim, `dale --help` e `dale --check` nunca rodam um programa, e o [`confirm`](/pt-br/reference/confirm/) sempre pergunta antes do primeiro. Leve a linha para a tarefa que usa o valor. Se várias tarefas usam, escreva uma [`function`](/pt-br/reference/function/) que devolve esse valor.
 
-[`file`](/pt-br/reference/file-read/), [`folder`](/pt-br/reference/folder-list/) e [`now`](/pt-br/reference/now/) seguem a mesma regra, porque a resposta pode mudar depois que a dale abre o arquivo. Texto, número, lista, contas, [`system`](/pt-br/reference/system/), [`root`](/pt-br/reference/root/), variáveis de ambiente e as ações de `text` e de `list` funcionam no topo.
+[`file`](/pt-br/reference/file-read/), [`folder`](/pt-br/reference/folder-list/) e [`now`](/pt-br/reference/now/) seguem a mesma regra, porque a resposta pode mudar depois que a dale abre o arquivo. Texto, número, lista, contas, [`system`](/pt-br/reference/system/), [`root`](/pt-br/reference/root/), variáveis de ambiente e as ações de `text`, de `list` e de `version` funcionam no topo. Um `json file` não.
 
 ## Caminhos
 
@@ -139,7 +139,7 @@ run ./serve --port ${port} --admin-port ${admin_port}
 - Os sinais são `+`, `-`, `*`, `/`, `%` (o resto da divisão) e `^` (potência).
 - Os espaços são obrigatórios, porque `port-1` é um nome.
 - Os números são inteiros, de 0 para cima: `7 / 2` dá 3. Um resultado abaixo de 0, ou uma divisão por 0, interrompe a tarefa.
-- O que um programa escreve é texto. Para usar como número, dê o tipo: `last: number = run ./last-build.sh`.
+- O que um programa escreve é texto. Para usar como número, dê o tipo: `last: number = run ./last-build.sh`. `version` e `json` funcionam do mesmo jeito.
 - Uma linha de `env` não tem conta. Faça a conta na linha anterior e passe o valor ao `env`: `env NEXT_PORT = "${next}"`.
 
 ## Comandos e espaços
@@ -187,7 +187,7 @@ O `run` inicia um programa direto, sem um shell. Por isso, estes sinais são err
 |---|---|
 | `a && b`, `a ; b` | Um [`run`](/pt-br/reference/run/) por linha. O segundo só roda se o primeiro deu certo. |
 | `a \|\| b` | [`on error`](/pt-br/reference/on-error/), no bloco do comando. |
-| `a \| b` | `log = run a` e, depois, [`text find`](/pt-br/reference/text-find/) ou outra palavra de `text`. |
+| `a \| b` | `log = run a` e, depois, [`text find`](/pt-br/reference/text-find/), ou [`stdin`](/pt-br/reference/stdin/) para entregar a um programa. |
 | `a > file` | [`file … write`](/pt-br/reference/file-write/) |
 | `a >> file` | [`file … append`](/pt-br/reference/file-append/) |
 | `*.ts` | [`folder … glob`](/pt-br/reference/folder-glob/) |

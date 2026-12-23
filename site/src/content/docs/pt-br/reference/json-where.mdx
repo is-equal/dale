@@ -1,0 +1,112 @@
+---
+title: "json … where"
+description: "Fica só com os itens de uma lista JSON que combinam com uma pergunta."
+rules:
+  - 'Vem depois do `get`, e o caminho tem exatamente um `[]`.'
+  - 'Aceita `is`, `is not`, `<`, `>`, `and`, `or` e parênteses, como o `if`.'
+  - 'Um item sem o campo não combina. Para achar esses, use `is nil`.'
+  - 'Se nada combina, a lista fica vazia. Isso não é erro.'
+aliases: ["filtrar", "filtro", "select", "jq select", "procurar"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task failed {
+  runs = run gh run list --json name,conclusion
+  names = json runs get "[].name" where "conclusion" is "failure"
+  print names
+}
+```
+
+- **1** Define a tarefa `failed`.
+- **2** Roda `gh` para listar as últimas execuções das pipelines e guarda a resposta em `runs`.
+- **3** Guarda os nomes das que falharam.
+- **4** Mostra os nomes, um por linha.
+
+</LineByLine>
+
+À esquerda, entre aspas, fica um campo de cada item. À direita, o valor para comparar.
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+url = json release get "url" where "name" is "a"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+urls = json release get "assets[].url" where "name" is "a"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:30  error: where needs a list
+
+  url = json release get "url" where "name" is "a"
+                               ^^^^^
+  Cause: the path "url" has no []
+```
+
+O filtro olha cada item de uma lista, então o caminho precisa de `[]`.
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task download {
+  release = run gh release view --json assets
+  urls = json release get "assets[].url" where "name" is "tool.tar.gz"
+  for url in urls {
+    run curl --fail --location --remote-name ${url}
+  }
+}
+```
+
+- **1** Define a tarefa `download`.
+- **2** Roda `gh` para listar os arquivos do último lançamento.
+- **3** Guarda o endereço do arquivo com este nome.
+- **4** Para cada `url` em `urls`:
+- **5** Chama `curl` para baixar o arquivo.
+
+</LineByLine>
+
+A resposta é sempre uma lista, mesmo com um item. Se nada combina, o `for` não roda.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`json … get`](/pt-br/reference/json-get/), [`for … in`](/pt-br/reference/for/), [`${name}`](/pt-br/reference/value/).
+
+## Números e versões
+
+```dale fragment
+names = json release get "assets[].name" where "size" > 1000000
+```
+
+Com [`<` e `>`](/pt-br/reference/compare/), o valor à direita é um número ou uma versão. A dale lê o campo no mesmo tipo.
+
+## Não confunda
+
+[`text find`](/pt-br/reference/text-find/) fica com linhas de um texto. `where` fica com itens de uma lista JSON.
+
+## Quando não usar
+
+Para uma pergunta mais difícil, como um padrão. Passe pelos itens com [`for … in`](/pt-br/reference/for/), um `if` e [`skip`](/pt-br/reference/skip/).
+
+## Equivalente em Bash
+
+```bash
+jq -r '.[] | select(.conclusion == "failure") | .name' <<<"$runs"
+```

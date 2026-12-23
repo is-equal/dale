@@ -1,0 +1,26 @@
+# Gives a text to the input of a program, such as a token that must not appear
+# in the command.
+
+task login {
+  env REGISTRY_TOKEN: secret
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+}
+
+task apply {
+  param env: staging or production
+  manifest = run kubectl kustomize infra/${env}
+  run kubectl apply --filename - {
+    stdin manifest
+    on error {
+      fail "The cluster refused the change"
+    }
+  }
+}
+
+task restore {
+  run docker compose exec -T db psql --username app {
+    stdin file "backup.sql"
+  }
+}

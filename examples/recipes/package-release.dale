@@ -7,6 +7,6 @@ task package {
   run npm run build
   folder "release" create
   run tar -czf release/${name} dist
-  sum = in "release" run shasum -a 256 ${name}
-  file "release/${name}.sha256" write "${sum}\n"
+  hash = file "release/${name}" sha256
+  file "release/${name}.sha256" write "${hash}  ${name}\n"
 }

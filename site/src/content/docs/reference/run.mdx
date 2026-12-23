@@ -16,6 +16,7 @@ rules:
   - "The name of the program can be a value, as in `run ${tool}`. The value is one name or one path, and never a function."
   - "dale looks for the programs before the first step. A program inside an `if` waits until the task gets there, and one with `on error` may be missing."
   - "Without a terminal, as in CI, or with `quiet`, the program gets an empty input."
+  - 'To give a value to its input, write `stdin NAME` in the block.'
 aliases: ["exec", "execute", "subprocess", "child_process", "backticks", "$( )", "stdin"]
 ---
 

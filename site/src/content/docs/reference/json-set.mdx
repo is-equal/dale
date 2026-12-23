@@ -1,0 +1,107 @@
+---
+title: "json … set"
+description: "Changes one field of a JSON file and leaves the rest of the file as it was."
+example: "words/json-set.dale"
+forms:
+  - 'json file "PATH" set "PATH" to VALUE'
+  - 'json file "PATH" add VALUE to "PATH"'
+  - 'json file "PATH" remove "PATH"'
+  - 'json NAME set "PATH" to VALUE'
+rules:
+  - 'It changes the file, or a value that the task created.'
+  - '`set` creates the field if it is new. The object around it has to exist.'
+  - 'The type stays the same. Only `null` can become anything.'
+  - '`add` puts an item at the end of a list.'
+  - 'The path has no `[]`. To change several items, use a `for`.'
+aliases: ["jq", "edit JSON", "update", "package.json", "remove field", "jq del", "append"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task set-version {
+  param release: version
+  json file "package.json" set "version" to release
+}
+```
+
+- **1** Defines the task `set-version`.
+- **2** Parameter `release`: a version. Required.
+- **3** Writes it in the field `version` of `"package.json"`.
+
+</LineByLine>
+
+Only that value changes. The spaces, the order and the comments stay, so git shows one line changed.
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+json file "deploy.json" set "replicas" to "3"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+json file "deploy.json" set "replicas" to 3
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:43  error: "replicas" is a number, and "3" is a text
+
+  json file "deploy.json" set "replicas" to "3"
+                                            ^^^
+  Cause: set keeps the type that the field already has
+```
+
+Otherwise, the file would look right, and the program that reads it would fail. To change the type on purpose, remove the field and set it again.
+
+## Add and remove
+
+<LineByLine>
+
+```dale
+task local-config {
+  json file "config.json" set "server.port" to 3000
+  json file "config.json" add "http://localhost:3000" to "origins"
+  json file "config.json" remove "proxy"
+}
+```
+
+- **1** Defines the task `local-config`.
+- **2** Changes the port. It is inside `server`.
+- **3** Puts one more address at the end of the list `origins`.
+- **4** Takes the field `proxy` out. If it is not there, nothing happens.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`json … set`](/reference/json-set/).
+
+## Easily confused with
+
+`remove` takes a field out of a JSON. [`file … delete`](/reference/file-delete/) deletes the file.
+
+## When not to use it
+
+To write a whole new JSON. Use [`json { }`](/reference/json-new/).
+
+## The Bash equivalent
+
+```bash
+jq --arg v "$release" '.version = $v' package.json > new.json
+mv new.json package.json
+```
+
+`jq` writes the whole file again, so its spaces may change.

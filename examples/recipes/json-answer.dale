@@ -1,0 +1,10 @@
+# Read the answer of a program
+
+task reviews {
+  help "Shows the pull requests that wait for a review"
+  prs = run gh pr list --json title,reviewDecision
+  titles = json prs get "[].title" where "reviewDecision" is "REVIEW_REQUIRED"
+  total = list titles size
+  print "${total} to review"
+  print titles
+}

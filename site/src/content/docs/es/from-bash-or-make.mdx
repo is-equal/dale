@@ -454,10 +454,85 @@ major="$(cut -d. -f1 <<<"$version")"
 
 ```dale fragment
 parts = text version split "."
-major = list parts item 1
+major = list parts item 0
 ```
 
-Los dos cuentan desde 1. Una posición que no existe es un error. [`list … item`](/es/reference/list-item/)
+`cut` cuenta desde 1, y dale desde 0. Una posición que no existe es un error. [`list … item`](/es/reference/list-item/)
+
+</Equal>
+
+<Equal>
+
+```bash
+name="$(jq -r .name package.json)"
+```
+
+```dale fragment
+name = json file "package.json" get "name"
+```
+
+Un campo que no existe es un error. jq da el texto `null`. [`json … get`](/es/reference/json-get/)
+
+</Equal>
+
+<Equal>
+
+```bash
+printf %s "$TOKEN" | docker login \
+  --username ci --password-stdin
+```
+
+```dale fragment
+run docker login --username ci --password-stdin {
+  stdin TOKEN
+}
+```
+
+El token no aparece en el comando. [`stdin`](/es/reference/stdin/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ "$failures" -gt 3 ]; then
+```
+
+```dale fragment
+if failures > 3 {
+```
+
+Los dos lados son números, o los dos son versiones. [`< <= > >=`](/es/reference/compare/)
+
+</Equal>
+
+<Equal>
+
+```bash
+last="$(git tag | sort -V | tail -1)"
+```
+
+```dale fragment
+all = run git tag
+tags: list of version = text all lines
+last = version tags latest
+```
+
+Omite las versiones de prueba, como `2.0.0-rc.1`. [`version … latest`](/es/reference/version-latest/)
+
+</Equal>
+
+<Equal>
+
+```bash
+hash="$(sha256sum tool.zip | cut -d' ' -f1)"
+```
+
+```dale fragment
+hash = file "tool.zip" sha256
+```
+
+Funciona igual en los tres sistemas. [`file sha256`](/es/reference/file-sha256/)
 
 </Equal>
 
@@ -542,7 +617,7 @@ rm -rf dist
 folder "dist" delete
 ```
 
-Rechaza una ruta vacía y, con un valor calculado, exige `confirm`. [`folder delete`](/es/reference/folder-delete/)
+Rechaza una ruta vacía, y pregunta antes de borrar algo fuera del proyecto. [`folder delete`](/es/reference/folder-delete/)
 
 </Equal>
 
@@ -696,7 +771,7 @@ Si el archivo no existe, no pasa nada. [`file delete`](/es/reference/file-delete
 ## Lo que todavía no tiene equivalente
 
 - Cuentas con decimales
-- Ordenar y contar líneas, como sort y wc
+- Ordenar líneas, como sort
 - Reconstruir solo lo que cambió, como hace Make con las fechas. Si el proyecto usa git, [esta receta](/es/recipes/build-changed/) hace una parte
 
 En esos casos, conserva el script y llámalo con `run ./script.sh`. La tarea se encarga de los parámetros, del orden y de la confirmación, y el script hace el resto.

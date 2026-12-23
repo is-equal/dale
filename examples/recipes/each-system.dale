@@ -11,23 +11,11 @@ task install-tool {
   folder "bin" create
   run curl --fail --location --output bin/${archive} ${url}
   run curl --fail --location --output bin/${archive}.sha256 ${url}.sha256
-  run check-archive archive=${archive}
-  in "bin" run tar -xf ${archive}
-}
-
-function check-archive {
-  param archive: text
-  if system is windows {
-    published = file "bin/${archive}.sha256" read
-    wanted = text published extract '^([0-9a-f]+)'
-    answer = run certutil -hashfile bin/${archive} SHA256
-    is_same = text answer contains "${wanted}"
-    if not is_same {
-      fail "The file is not the one that the author published"
-    }
-  } else if system is macos {
-    in "bin" run shasum -a 256 -c ${archive}.sha256
-  } else {
-    in "bin" run sha256sum -c ${archive}.sha256
+  published = file "bin/${archive}.sha256" read
+  wanted = text published extract '^([0-9a-f]+)'
+  hash = file "bin/${archive}" sha256
+  if hash is not wanted {
+    fail "The file is not the one that the author published"
   }
+  in "bin" run tar -xf ${archive}
 }

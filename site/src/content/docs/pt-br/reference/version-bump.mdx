@@ -1,0 +1,106 @@
+---
+title: "version … bump"
+description: "Calcula a próxima versão, pelas regras do semver."
+rules:
+  - 'O resultado é sempre maior que a versão de antes.'
+  - 'A versão precisa de três números.'
+  - 'O `v` fica. O que vem depois de `+` sai.'
+  - '`prerelease` e `release` são só para uma versão de teste.'
+aliases: ["npm version", "incrementar", "lançamento", "próxima versão", "semver inc", "rc", "beta"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task next {
+  param last: version
+  final = version last bump minor
+  test = version last bump minor with "rc"
+  print "Next: ${final}, or ${test} to try it first"
+}
+```
+
+- **1** Define a tarefa `next`.
+- **2** Parâmetro `last`: uma versão. É obrigatório.
+- **3** Sobe o segundo número e põe 0 no terceiro.
+- **4** Faz o mesmo, mas para uma versão de teste.
+- **5** Mostra este texto na tela.
+
+</LineByLine>
+
+```terminal
+$ dale next --last=v1.9.3
+
+Next: v1.10.0, or v1.10.0-rc.1 to try it first
+next last=v1.9.3   done
+```
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`version`](/pt-br/reference/version/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
+
+## Todas as formas
+
+| De | Ação | Para |
+|---|---|---|
+| `1.2.3` | `bump major` | `2.0.0` |
+| `1.2.3` | `bump minor` | `1.3.0` |
+| `1.2.3` | `bump patch` | `1.2.4` |
+| `1.2.3` | `bump minor with "rc"` | `1.3.0-rc.1` |
+| `1.3.0-rc.1` | `bump prerelease` | `1.3.0-rc.2` |
+| `1.3.0-beta.4` | `bump prerelease with "rc"` | `1.3.0-rc.1` |
+| `1.3.0-rc.2` | `bump release` | `1.3.0` |
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+node: version = 22.4
+next = version node bump minor
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+node: version = 22.4.0
+next = version node bump minor
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:21  error: bump needs three numbers, and node is 22.4
+
+  next = version node bump minor
+                      ^^^^
+```
+
+O semver só define a próxima versão para três números. Uma data, como `24.04`, não tem uma próxima que a dale possa saber.
+
+## Não confunda
+
+Ele só calcula. Para gravar a versão nova num arquivo, use [`json … set`](/pt-br/reference/json-set/). Para criar a tag, chame o `git`.
+
+## Quando não usar
+
+Se uma ferramenta já escolhe a versão a partir dos commits, como o release-please.
+
+## Equivalente em Bash
+
+```bash
+npm version minor --no-git-tag-version
+```
+
+O `npm` faz isso no `package.json`. Diferente do npm, a primeira versão de teste aqui é `rc.1`, e não `rc.0`.
+
+## Receitas que usam esta palavra
+
+- [Lançar uma versão nova](/pt-br/recipes/release/)

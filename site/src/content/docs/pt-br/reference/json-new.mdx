@@ -1,0 +1,120 @@
+---
+title: "json { }"
+description: "Monta um JSON com valores, com as aspas nos lugares certos."
+rules:
+  - 'Cada linha é `FIELD = VALUE`. Um bloco é um objeto dentro deste.'
+  - 'Um `secret` continua escondido nas mensagens da dale e entra no JSON com o valor real.'
+  - '`nil` grava um `null`.'
+  - 'O resultado fica numa linha só.'
+  - '`NAME: json = VALUE` diz que um texto já é JSON, e confere.'
+aliases: ["jq -n", "JSON.stringify", "corpo da requisição", "curl --data", "webhook", "payload"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task notify {
+  param message: text
+  body = json {
+    text = message
+    username = "deploy"
+  }
+  run curl --fail --json @- https://chat.example/hooks/deploy {
+    stdin body
+  }
+}
+```
+
+- **1** Define a tarefa `notify`.
+- **2** Parâmetro `message`: um texto. É obrigatório.
+- **3** Cria um JSON e guarda em `body`.
+- **4** O campo `text` tem a mensagem.
+- **5** O campo `username` tem este texto.
+- **7** Chama `curl` para enviar. `--json @-` faz ele ler a entrada.
+- **8** Entrega o JSON.
+
+</LineByLine>
+
+Uma mensagem com aspas ou quebra de linha também funciona. A dale escreve na forma que o JSON pede.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`run`](/pt-br/reference/run/), [`stdin`](/pt-br/reference/stdin/).
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+body = json {
+  text: message
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+body = json {
+  text = message
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:5  error: : does not go here
+
+  text: message
+      ^
+  Cause: a field of json takes =, as in text = message
+```
+
+Dentro do bloco, cada campo é escrito como qualquer outro valor: um nome, `=` e o valor.
+
+## Um objeto dentro de outro
+
+```dale fragment
+body = json {
+  title = title
+  draft = yes
+  labels = ["fix", "site"]
+  "app.version" = 3
+  base {
+    ref = "main"
+  }
+}
+```
+
+`yes` vira `true`, um número continua número, e uma lista continua lista. Um nome com ponto vai entre aspas.
+
+## Um texto que já é JSON
+
+```dale fragment
+config: json = file "config.json" read
+body = json {
+  config = config
+}
+```
+
+Sem o tipo `json`, o conteúdo do arquivo entraria como um texto comprido.
+
+## Não confunda
+
+[`json … set`](/pt-br/reference/json-set/) muda um JSON que já existe.
+
+## Quando não usar
+
+Se o próprio programa monta o JSON, como em `gh pr create --title`.
+
+## Equivalente em Bash
+
+```bash
+body="$(jq -n --arg text "$message" '{text: $text, username: "deploy"}')"
+```

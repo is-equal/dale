@@ -1,0 +1,148 @@
+---
+title: "stdin"
+description: "Entrega un texto a la entrada de un programa, como un token que no debe aparecer en el comando."
+rules:
+  - 'Es la primera línea del bloque de un `run`, antes de `on error`, y solo una vez.'
+  - 'Acepta texto, número, versión o JSON, y no agrega nada al final. Una lista va con un elemento por línea.'
+  - 'Un `secret` no aparece en el comando, en el plan ni en un error.'
+  - 'También va en un `check`, antes de `interval`. Cada intento recibe el texto desde el principio.'
+  - 'No va en `spawn` ni en el `run` de una función.'
+aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "entrada estándar", "input", "echo | ", "docker login"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task login {
+  env REGISTRY_TOKEN: secret
+  run docker login --username ci --password-stdin registry.example {
+    stdin REGISTRY_TOKEN
+  }
+}
+```
+
+- **1** Define la tarea `login`.
+- **2** Lee la variable de entorno `REGISTRY_TOKEN`: un secreto. Es obligatoria.
+- **3** Llama a `docker` para iniciar sesión. La opción `--password-stdin` hace que lea la contraseña de su entrada.
+- **4** Entrega el token a esa entrada.
+
+</LineByLine>
+
+dale envía el texto y cierra la entrada. El programa lo lee hasta el final y sigue. El teclado se queda con dale.
+
+Con `--password ${REGISTRY_TOKEN}`, otros programas de la computadora pueden ver el token mientras docker se ejecuta. Con `stdin`, no.
+
+## Para qué programas sirve
+
+Un programa que lee todo de su entrada, casi siempre con una opción propia:
+
+| Programa | Qué hace que lea la entrada |
+|---|---|
+| `docker login` | `--password-stdin` |
+| `gh auth login` | `--with-token` |
+| `kubectl apply` | `--filename -` |
+| `curl` | `--data @-` o `--json @-` |
+| `psql` | nada, siempre la lee |
+
+No responde preguntas. Para un programa que hace varias, como `npm init`, usa un `run` común y responde con el teclado, o usa la opción del programa que omite las preguntas, como `--yes`.
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+REGISTRY_TOKEN | run docker login --password-stdin
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+run docker login --password-stdin {
+  stdin REGISTRY_TOKEN
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:16  error: | is not part of the language
+
+  REGISTRY_TOKEN | run docker login --password-stdin
+                 ^
+  Cause: a program reads a value with stdin, in its block
+```
+
+`stdin` va en el bloque del comando que lo lee.
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task apply {
+  param env: staging or production
+  manifest = run kubectl kustomize infra/${env}
+  run kubectl apply --filename - {
+    stdin manifest
+    on error {
+      fail "The cluster refused the change"
+    }
+  }
+}
+```
+
+- **1** Define la tarea `apply`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **3** Ejecuta `kubectl` para juntar los archivos y guarda la salida en `manifest`.
+- **4** Llama a `kubectl` para aplicar el cambio. El `-` hace que lea la entrada.
+- **5** Le entrega el texto de `manifest`.
+- **6** Si falla:
+- **7** Detiene la tarea con este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/).
+
+## Un archivo
+
+<LineByLine>
+
+```dale
+task restore {
+  run docker compose exec -T db psql --username app {
+    stdin file "backup.sql"
+  }
+}
+```
+
+- **1** Define la tarea `restore`.
+- **2** Llama a `psql` en el contenedor `db`.
+- **3** Le entrega el archivo `"backup.sql"`.
+
+</LineByLine>
+
+dale envía el archivo tal como es, aunque sea grande.
+
+## No confundas
+
+[`output`](/es/reference/output/) es lo que el programa escribe. `stdin` es lo que lee.
+
+## Cuándo no usarla
+
+Si el programa lee el token de una variable de entorno, como hace `gh` con `GH_TOKEN`. Basta con declararla con [`env`](/es/reference/env-input/).
+
+## Equivalente en Bash
+
+```bash
+printf %s "$REGISTRY_TOKEN" |
+  docker login --username ci --password-stdin registry.example
+```

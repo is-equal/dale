@@ -454,10 +454,85 @@ major="$(cut -d. -f1 <<<"$version")"
 
 ```dale fragment
 parts = text version split "."
-major = list parts item 1
+major = list parts item 0
 ```
 
-Os dois contam a partir de 1. Uma posição que não existe é erro. [`list … item`](/pt-br/reference/list-item/)
+O `cut` conta a partir de 1, e a dale a partir de 0. Uma posição que não existe é erro. [`list … item`](/pt-br/reference/list-item/)
+
+</Equal>
+
+<Equal>
+
+```bash
+name="$(jq -r .name package.json)"
+```
+
+```dale fragment
+name = json file "package.json" get "name"
+```
+
+Um campo que não existe é erro. O jq dá o texto `null`. [`json … get`](/pt-br/reference/json-get/)
+
+</Equal>
+
+<Equal>
+
+```bash
+printf %s "$TOKEN" | docker login \
+  --username ci --password-stdin
+```
+
+```dale fragment
+run docker login --username ci --password-stdin {
+  stdin TOKEN
+}
+```
+
+O token não aparece no comando. [`stdin`](/pt-br/reference/stdin/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ "$failures" -gt 3 ]; then
+```
+
+```dale fragment
+if failures > 3 {
+```
+
+Os dois lados são números, ou os dois são versões. [`< <= > >=`](/pt-br/reference/compare/)
+
+</Equal>
+
+<Equal>
+
+```bash
+last="$(git tag | sort -V | tail -1)"
+```
+
+```dale fragment
+all = run git tag
+tags: list of version = text all lines
+last = version tags latest
+```
+
+Pula versões de teste, como `2.0.0-rc.1`. [`version … latest`](/pt-br/reference/version-latest/)
+
+</Equal>
+
+<Equal>
+
+```bash
+hash="$(sha256sum tool.zip | cut -d' ' -f1)"
+```
+
+```dale fragment
+hash = file "tool.zip" sha256
+```
+
+Funciona igual nos três sistemas. [`file sha256`](/pt-br/reference/file-sha256/)
 
 </Equal>
 
@@ -542,7 +617,7 @@ rm -rf dist
 folder "dist" delete
 ```
 
-Recusa caminho vazio e, com valor calculado, exige `confirm`. [`folder delete`](/pt-br/reference/folder-delete/)
+Recusa um caminho vazio, e pergunta antes de apagar algo fora do projeto. [`folder delete`](/pt-br/reference/folder-delete/)
 
 </Equal>
 
@@ -696,7 +771,7 @@ Você usa just, Task ou zx? Veja [a comparação](/pt-br/#compare).
 ## O que ainda não tem equivalente
 
 - Contas com decimais
-- Ordenar e contar linhas, como sort e wc
+- Ordenar linhas, como sort
 - Refazer o build só do que mudou, como o Make faz com datas. Se o projeto usa git, [esta receita](/pt-br/recipes/build-changed/) faz uma parte disso
 
 Nesses casos, mantenha o script e chame com `run ./script.sh`. A tarefa cuida dos parâmetros, da ordem e da confirmação, e o script faz o resto.

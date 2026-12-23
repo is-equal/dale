@@ -1,0 +1,116 @@
+---
+title: "json … where"
+description: "Keeps only the items of a JSON list that match a question."
+example: "words/json-where.dale"
+forms:
+  - 'NAME = json VALUE get "LIST[].FIELD" where "FIELD" is "TEXT"'
+  - 'NAME = json VALUE get "LIST[].FIELD" where "FIELD" > 100'
+rules:
+  - 'It comes after `get`, and the path has exactly one `[]`.'
+  - 'It takes `is`, `is not`, `<`, `>`, `and`, `or` and parentheses, as an `if` does.'
+  - 'An item without the field does not match. To find those, use `is nil`.'
+  - 'If nothing matches, the list is empty. That is not an error.'
+aliases: ["filter", "select", "jq select", "query", "search"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task failed {
+  runs = run gh run list --json name,conclusion
+  names = json runs get "[].name" where "conclusion" is "failure"
+  print names
+}
+```
+
+- **1** Defines the task `failed`.
+- **2** Runs `gh` to list the last runs of the pipelines and keeps the answer in `runs`.
+- **3** Keeps the names of those that failed.
+- **4** Shows the names, one per line.
+
+</LineByLine>
+
+On the left, in quotes, is a field of each item. On the right is the value to compare with it.
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+url = json release get "url" where "name" is "a"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+urls = json release get "assets[].url" where "name" is "a"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:30  error: where needs a list
+
+  url = json release get "url" where "name" is "a"
+                               ^^^^^
+  Cause: the path "url" has no []
+```
+
+The filter looks at each item of a list, so the path needs `[]`.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task download {
+  release = run gh release view --json assets
+  urls = json release get "assets[].url" where "name" is "tool.tar.gz"
+  for url in urls {
+    run curl --fail --location --remote-name ${url}
+  }
+}
+```
+
+- **1** Defines the task `download`.
+- **2** Runs `gh` to list the files of the last release.
+- **3** Keeps the address of the file with this name.
+- **4** For each `url` in `urls`:
+- **5** Calls `curl` to download it.
+
+</LineByLine>
+
+The answer is always a list, even with one item. If nothing matches, the `for` does not run.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`json … get`](/reference/json-get/), [`for … in`](/reference/for/), [`${name}`](/reference/value/).
+
+## Numbers and versions
+
+```dale fragment
+names = json release get "assets[].name" where "size" > 1000000
+```
+
+With [`<` and `>`](/reference/compare/), the value on the right is a number or a version. dale reads the field in the same type.
+
+## Easily confused with
+
+[`text find`](/reference/text-find/) keeps the lines of a text. `where` keeps the items of a JSON list.
+
+## When not to use it
+
+For a harder question, such as a pattern. Go through the items with [`for … in`](/reference/for/), an `if` and [`skip`](/reference/skip/).
+
+## The Bash equivalent
+
+```bash
+jq -r '.[] | select(.conclusion == "failure") | .name' <<<"$runs"
+```

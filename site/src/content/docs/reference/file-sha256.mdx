@@ -1,0 +1,117 @@
+---
+title: "file sha256"
+description: "Calculates the checksum of a file, to know whether a download is the right one."
+example: "words/file-sha256.dale"
+forms:
+  - 'NAME = file "PATH" sha256'
+rules:
+  - 'It gives a text of 64 small letters and digits.'
+  - 'A file that does not exist stops the task, and so does a folder.'
+  - 'It does not go inside an `if`. Give the answer a name first.'
+aliases: ["checksum", "hash", "shasum", "sha256sum", "certutil", "digest", "verify download"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task verify {
+  published = file "tool.tar.gz.sha256" read
+  wanted = text published extract '^([0-9a-f]+)'
+  hash = file "tool.tar.gz" sha256
+  if hash is not wanted {
+    fail "The download is not the file that the author published"
+  }
+}
+```
+
+- **1** Defines the task `verify`.
+- **2** Reads the file with the checksum that the author published.
+- **3** Takes only the code, without the name of the file.
+- **4** Calculates the checksum of the file that you have.
+- **5** If they are different:
+- **6** Stops the task with this message.
+
+</LineByLine>
+
+The checksum is a code of 64 letters and digits. If one byte of the file changes, the code changes. It works the same on the three systems, with no program to install.
+
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+hash = file "tool.tar.gz" sha256
+if hash is "9F86D081…" {
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+hash = file "tool.tar.gz" sha256
+if hash is "9f86d081…" {
+```
+
+</Column>
+</Columns>
+
+The code of dale has small letters, and `is` sees a difference between `F` and `f`. No error appears: the answer is just no. If the published code has capital letters, change it first, with [`text lower`](/reference/text-lower/).
+
+## One file with many checksums
+
+Many projects publish a file with one line for each download:
+
+```txt
+9f86d081884c7d65…  tool-linux-amd64.tar.gz
+2c26b46b68ffc68f…  tool-darwin-arm64.tar.gz
+```
+
+<LineByLine>
+
+```dale
+task verify-linux {
+  sums = file "checksums.txt" read
+  found = text sums find "tool-linux-amd64.tar.gz"
+  line = list found item 0
+  wanted = text line extract '^([0-9a-f]+)'
+  hash = file "tool-linux-amd64.tar.gz" sha256
+  if hash is not wanted {
+    fail "The download is not the file that the author published"
+  }
+}
+```
+
+- **1** Defines the task `verify-linux`.
+- **2** Reads the file with all the checksums.
+- **3** Keeps the lines that have the name of the download.
+- **4** Takes the first one.
+- **5** Takes only the code.
+- **6** Calculates the checksum of the file.
+- **7** If they are different:
+- **8** Stops the task with this message.
+
+</LineByLine>
+
+If no line has the name, `item 0` stops the task. Give the whole name of the file, because `tool` alone is in every line.
+
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text find`](/reference/text-find/), [`list … item`](/reference/list-item/), [`text extract`](/reference/text-extract/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
+
+## When not to use it
+
+As the only protection. If the checksum comes from the same server as the file, someone who changes one can change the other. For a download that matters, keep the code of the version in your project.
+
+## The Bash equivalent
+
+```bash
+sha256sum -c tool.tar.gz.sha256        # Linux
+shasum -a 256 -c tool.tar.gz.sha256    # macOS
+```
