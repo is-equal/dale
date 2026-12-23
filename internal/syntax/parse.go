@@ -20,12 +20,7 @@ func Parse(path, source string) (*File, []diag.Diagnostic) {
 	file := &File{Path: path, Source: source}
 	for p.skipEmptyLines(); p.pos < len(p.text); p.skipEmptyLines() {
 		p.closed, p.unclosed, p.misplaced = false, false, nil
-		start := p.pos
-		p.readTop(file)
-		if p.pos == start {
-			p.broken = true
-			p.endLine()
-		}
+		p.readStatement(func() { p.readTop(file) })
 	}
 	p.reportShellNames()
 	file.Comments = p.comments
@@ -35,86 +30,72 @@ func Parse(path, source string) (*File, []diag.Diagnostic) {
 	return file, p.diagnostics
 }
 
-// reportShellNames tells $image, which only needs braces, from $API_URL, which no line declares.
 func (p *parser) reportShellNames() {
+	common := slices.AppendSeq(lang.ReadyValues(lang.Current), maps.Keys(p.names[0]))
+	slices.Sort(common)
 	for _, s := range p.shellNames {
-		if s.plain {
-			d := diag.New(diag.ShellVariable, s.at, s.name).Because("here a value has only its name, without $").Suggest("")
-			if known := p.scopeNames(s.scope); slices.Contains(known, s.name) {
-				d = d.Suggest(s.name)
-			} else if slices.Contains(known, "@"+s.name) {
-				d = d.Suggest("@" + s.name)
-			}
-			p.diagnostics = append(p.diagnostics, d)
-			continue
-		}
-		ready := "@" + strings.TrimPrefix(s.name, "@")
-		if p.names[0][s.name] != 0 || p.names[s.scope][s.name] != 0 {
-			p.diagnostics = append(p.diagnostics, diag.New(diag.NeedsBraces, s.at, s.name))
-			continue
-		}
-		if _, isReady := lang.ReadyValue(ready); isReady {
-			d := diag.New(diag.NeedsBraces, s.at, ready)
-			d.Message = "$" + s.name + " needs braces"
-			p.diagnostics = append(p.diagnostics, d)
-			continue
-		}
-		d := diag.New(diag.ShellVariable, s.at, s.name)
-		if strings.ToUpper(s.name) == s.name {
-			d = d.Because("dale reads a variable only after a line such as env " + s.name + ": text, and then it is ${" + s.name + "}")
-		}
-		if near := diag.Nearest(s.name, p.scopeNames(s.scope)); near != "" {
-			d = diag.New(diag.ShellVariable, s.at, s.name)
-			d = d.Suggest("${" + near + "}")
-		}
-		p.diagnostics = append(p.diagnostics, d)
+		known := slices.AppendSeq(slices.Clone(common), maps.Keys(p.names[s.scope]))
+		slices.Sort(known)
+		p.diagnostics = append(p.diagnostics, p.explain(s, known))
 	}
 }
 
-// scopeNames gives the names that a task or a function can use, in order.
-func (p *parser) scopeNames(scope int) []string {
-	names := slices.AppendSeq(lang.ReadyValues(lang.Current), maps.Keys(p.names[0]))
-	names = slices.AppendSeq(names, maps.Keys(p.names[scope]))
-	slices.Sort(names)
-	return names
+// explain tells $image, which only needs braces, from $API_URL, which no line declares. known has the names that the
+// task or the function can use, in order.
+func (p *parser) explain(s shellName, known []string) diag.Diagnostic {
+	d := diag.New(diag.ShellVariable, s.at, s.name)
+	if s.plain {
+		d = d.Because("here a value has only its name, without $").Suggest("")
+		for _, name := range []string{s.name, "@" + s.name} {
+			if slices.Contains(known, name) {
+				return d.Suggest(name)
+			}
+		}
+		return d
+	}
+	if p.names[0][s.name] != 0 || p.names[s.scope][s.name] != 0 {
+		return diag.New(diag.NeedsBraces, s.at, s.name)
+	}
+	ready := "@" + strings.TrimPrefix(s.name, "@")
+	if _, isReady := lang.ReadyValue(ready); isReady {
+		d = diag.New(diag.NeedsBraces, s.at, ready)
+		d.Message = "$" + s.name + " needs braces"
+		return d
+	}
+	if near := diag.Nearest(s.name, known); near != "" {
+		return d.Suggest("${" + near + "}")
+	}
+	if strings.ToUpper(s.name) == s.name {
+		return d.Because("dale reads a variable only after a line such as env " + s.name + ": text, and then it is ${" + s.name + "}")
+	}
+	return d
 }
 
 // readTop reads a line of the top of the file, with the whole block of a task or of a function.
 func (p *parser) readTop(file *File) {
-	p.atTop, p.block, p.inHeader = true, 0, false
+	p.atTop, p.part = true, stepPart
 	t := p.peek()
 	hasTasks := len(file.Tasks)+len(file.Functions) > 0
 	switch {
 	case p.isAssignment() || t.is("env"):
-		if name := p.look(0); hasTasks {
-			if t.is("env") && !p.isAssignment() {
-				name = p.look(1)
-			}
-			p.report(diag.New(diag.ValueLate, p.place(t.from, t.to), name.text))
+		if hasTasks {
+			p.reportLateValue(t)
 		}
-		mistakes := p.mistakes
-		if step := p.readStep(); step != nil && mistakes == p.mistakes {
-			file.Top = append(file.Top, step)
-		}
+		file.Top = appendRight(p, file.Top, p.readStep)
 	case t.is("include"):
-		if hasTasks || len(file.Top) > 0 {
-			piece := "a task"
-			if !hasTasks {
-				piece = "a value"
-			}
-			p.report(diag.New(diag.IncludeLate, p.place(t.from, t.to), piece))
+		if hasTasks {
+			p.report(diag.New(diag.IncludeLate, p.placeOf(t), "a task"))
+		} else if len(file.Top) > 0 {
+			p.report(diag.New(diag.IncludeLate, p.placeOf(t), "a value"))
 		}
-		p.next()
-		p.arrives(lang.Include, t.from, t.to)
-		include := &Include{Node: p.node(t.from, t.to), Path: p.readOnlyText("include", "the path of the file goes in quotes")}
-		if p.endLine() {
-			file.Includes = append(file.Includes, include)
-		}
+		p.readInclude(file)
 	case t.is("task", "function"):
 		p.atTop = false
 		p.scope++
-		p.enterBlock()
+		around := p.reported
+		p.reported = false
 		p.readDefinition(file)
+		p.reported = around
 	case t.is("}") && p.owed > 0:
 		p.owed--
 		p.next()
@@ -123,11 +104,28 @@ func (p *parser) readTop(file *File) {
 		p.unexpected(t, "no block is open here")
 		p.closed = false
 		p.endLine()
-	case t.kind == word && isStepWord(t.text):
-		p.fail(diag.New(diag.RunAtTop, p.place(t.from, t.to), t.text))
+	case isStepWord(t.text):
+		p.fail(diag.New(diag.RunAtTop, p.placeOf(t), t.text))
 		p.skipStatement()
 	default:
 		p.failTop(t)
+	}
+}
+
+func (p *parser) reportLateValue(first token) {
+	name := first.text
+	if !p.isAssignment() {
+		name = p.look(1).text
+	}
+	p.report(diag.New(diag.ValueLate, p.placeOf(first), name))
+}
+
+func (p *parser) readInclude(file *File) {
+	node := p.nodeOf(p.next())
+	p.arrives(lang.Include, node.At)
+	include := &Include{node, p.readOnlyText("include", "the path of the file goes in quotes")}
+	if p.endLine() {
+		file.Includes = append(file.Includes, include)
 	}
 }
 
@@ -136,18 +134,20 @@ func isStepWord(text string) bool {
 }
 
 func (p *parser) failTop(t token) {
+	const cause = "the top of a file has include, values, env, task and function"
 	if t.kind == word {
-		p.fail(diag.New(diag.NotExpected, p.place(t.from, t.to), t.text).
-			Because("the top of a file has include, values, env, task and function").
-			Suggest(diag.Nearest(t.text, []string{"task", "function", "include", "env"})))
+		near := diag.Nearest(t.text, []string{"task", "function", "include", "env"})
+		p.fail(diag.New(diag.NotExpected, p.placeOf(t), t.text).Because(cause).Suggest(near))
 	}
-	p.unexpected(t, "the top of a file has include, values, env, task and function")
+	p.unexpected(t, cause)
 	p.skipStatement()
 }
 
 // The order of the lines of a task.
+type taskPart int
+
 const (
-	helpPart = iota
+	helpPart taskPart = iota
 	paramPart
 	needsPart
 	stepPart
@@ -160,20 +160,17 @@ func (p *parser) readDefinition(file *File) {
 	task := &Task{Name: p.readDefinedName(keyword)}
 	task.Node = p.node(keyword.from, p.pos)
 	if lock := p.peek(); isTask && p.accept("lock") {
-		p.arrives(lang.Lock, lock.from, lock.to)
+		p.arrives(lang.Lock, p.placeOf(lock))
 		task.Lock = p.readLockName()
 	}
-	o := p.openBlock(keyword.from, "a "+keyword.text+" keeps its steps inside { }")
-	task.Body.Node = o.brace
-	mistakes, part := p.mistakes, helpPart
-	task.Body.End = p.readLines(o, func() {
-		p.inHeader = part < stepPart
-		part = max(part, p.readTaskLine(task, isTask, part))
+	p.part = helpPart
+	o := p.openBlock(keyword.from)
+	// A tab in the line of the { does not hide that the task is empty.
+	o.mistakes = p.mistakes
+	body := p.readBlock(o, p.piece(keyword.from, p.scan(keyword.to).to), func() {
+		p.part = max(p.part, p.readTaskLine(task, isTask))
 	})
-	isEmpty := part == helpPart && task.Help == nil
-	if o.isOpen && isEmpty && mistakes == p.mistakes {
-		p.reportEmpty(o, p.piece(keyword.from, p.scan(keyword.to).to), "")
-	}
+	task.Body.Node, task.Body.End = body.Node, body.End
 	p.endLine()
 	if isTask {
 		file.Tasks = append(file.Tasks, task)
@@ -186,75 +183,58 @@ func (p *parser) readDefinition(file *File) {
 
 func (p *parser) readDefinedName(keyword token) Name {
 	t := p.peek()
-	if t.kind != word {
-		p.unexpectedOrMissing("the name", "a name with no quotes comes after "+keyword.text)
-		return Name{}
-	}
 	if t.is("parallel") {
-		p.report(diag.New(diag.Reserved, p.place(t.from, t.to), t.text).Because("needs parallel opens a block"))
+		p.report(diag.New(diag.Reserved, p.placeOf(t), t.text).Because("needs parallel opens a block"))
 	}
-	if t.text[0] == '_' {
+	if t.kind == word && t.text[0] == '_' {
 		p.unexpected(t, "a name starts with a letter")
+		return p.nameOf(t)
 	}
-	p.next()
-	return Name{p.node(t.from, t.to), t.text}
+	return p.readName("the name", "a name with no quotes comes after "+keyword.text)
 }
 
 func (p *parser) readLockName() *Name {
 	t := p.peek()
 	if t.kind == quoted {
-		p.fail(diag.New(diag.LockQuotes, p.place(t.from, t.to)))
+		p.fail(diag.New(diag.LockQuotes, p.placeOf(t)))
 	}
-	if t.kind != word {
-		p.unexpectedOrMissing("the name of the lock", "a name with no quotes comes after lock")
+	name := p.readName("the name of the lock", "a name with no quotes comes after lock")
+	if name.Name == "" {
 		return nil
 	}
-	p.next()
-	return &Name{p.node(t.from, t.to), t.text}
+	return &name
 }
 
-// readTaskLine reads one line of the body, and gives the part of the task that the line belongs to. part is the one
-// of the lines above.
-func (p *parser) readTaskLine(task *Task, isTask bool, part int) int {
-	t := p.peek()
-	mistakes := p.mistakes
+// readTaskLine reads one line of the body, and gives the part of the task that the line belongs to.
+func (p *parser) readTaskLine(task *Task, isTask bool) taskPart {
+	t, mistakes := p.peek(), p.mistakes
 	switch {
 	case p.isAssignment():
 	case t.is("help", "needs") && !isTask:
 		p.unexpected(t, "only a task has "+t.text)
 		p.skipStatement()
-		return part
+		return p.part
 	case t.is("help"):
-		if part > helpPart || task.Help != nil {
-			p.report(diag.New(diag.HelpLate, p.place(t.from, t.to)))
+		if p.part > helpPart || task.Help != nil {
+			p.report(diag.New(diag.HelpLate, p.placeOf(t)))
 		}
 		p.next()
 		task.Help = p.readSentence(t, "dale --help shows the text of help")
 		p.endLine()
 		return helpPart
 	case t.is("param"):
-		p.checkOrder(t, part, paramPart)
-		if param := p.readParam(); mistakes == p.mistakes {
-			task.Params = append(task.Params, param)
-		}
+		task.Params = appendRight(p, task.Params, p.readParam)
 		return paramPart
 	case p.isEnvDecl():
-		p.checkOrder(t, part, paramPart)
-		if decl, ok := p.readEnv().(*EnvDecl); ok && mistakes == p.mistakes {
-			task.Env = append(task.Env, decl)
-		}
+		task.Env = appendRight(p, task.Env, p.readEnvDecl)
 		return paramPart
 	case t.is("needs"):
-		p.checkOrder(t, part, needsPart)
-		if needs := p.readNeeds(); mistakes == p.mistakes {
-			task.Needs = append(task.Needs, needs)
-		}
+		task.Needs = appendRight(p, task.Needs, p.readNeeds)
 		return needsPart
 	}
-	steps := len(task.Body.Steps)
-	task.Body.Steps = p.addStep(task.Body.Steps)
-	if len(task.Body.Steps) == steps && p.mistakes > mistakes && t.kind == word && !isStepWord(t.text) {
-		return part
+	task.Body.Steps = appendRight(p, task.Body.Steps, p.readStep)
+	if p.mistakes > mistakes && t.kind == word && !isStepWord(t.text) {
+		return p.part
 	}
 	return stepPart
 }
@@ -263,13 +243,14 @@ func (p *parser) isEnvDecl() bool {
 	return p.peek().is("env") && p.look(1).kind == word && p.look(2).is(":")
 }
 
-func (p *parser) checkOrder(t token, part, own int) {
-	if part > own {
-		p.report(diag.New(diag.ParamLate, p.place(t.from, t.to), t.text))
+func (p *parser) checkOrder(own taskPart) {
+	if t := p.peek(); p.part > own {
+		p.report(diag.New(diag.ParamLate, p.placeOf(t), t.text))
 	}
 }
 
 func (p *parser) readParam() *Param {
+	p.checkOrder(paramPart)
 	keyword, t := p.next(), p.peek()
 	defer p.endLine()
 	if t.kind != word || t.text[0] == '_' {
@@ -277,36 +258,30 @@ func (p *parser) readParam() *Param {
 		return nil
 	}
 	p.next()
-	p.know(t)
-	if !p.accept(":") && !p.peek().is("=") {
-		p.unexpectedOrMissing(":", "a type or the choices come after :, as in param "+t.text+": text")
-	}
-	param := &Param{Node: p.node(keyword.from, t.to), Name: Name{p.node(t.from, t.to), t.text}, Type: p.readType(t.text)}
-	p.learn(t.text, &param.Type, nil)
-	param.Default = p.readDefault()
+	param := &Param{Node: p.node(keyword.from, t.to), Name: p.nameOf(t)}
+	param.Type, param.Default = p.readDeclaration(t, "a type or the choices come after :, as in param "+t.text+": text")
 	return param
 }
 
+func (p *parser) readEnvDecl() *EnvDecl {
+	p.checkOrder(paramPart)
+	defer p.endLine()
+	decl, _ := p.readEnv().(*EnvDecl)
+	return decl
+}
+
 func (p *parser) readNeeds() *Needs {
+	p.checkOrder(needsPart)
 	keyword := p.next()
-	needs := &Needs{Node: p.node(keyword.from, keyword.to)}
+	defer p.endLine()
 	if !p.accept("parallel") {
-		needs.Calls = []*Call{p.readCall()}
-		p.endLine()
-		return needs
+		return &Needs{Node: p.nodeOf(keyword), Calls: []*Call{p.readCall()}}
 	}
-	needs.Parallel = true
-	needs.Node = p.node(keyword.from, p.pos)
-	mistakes := p.mistakes
-	o := p.openBlock(keyword.from, "")
-	p.readLines(o, func() {
+	needs := &Needs{Node: p.node(keyword.from, p.pos), Parallel: true}
+	p.readBlock(p.openBlock(keyword.from), "needs parallel", func() {
 		needs.Calls = append(needs.Calls, p.readCall())
 		p.endLine()
 	})
-	if len(needs.Calls) == 0 && mistakes == p.mistakes {
-		p.reportEmpty(o, "needs parallel", "")
-	}
-	p.endLine()
 	return needs
 }
 
@@ -317,12 +292,12 @@ func (p *parser) readCall() *Call {
 		return nil
 	}
 	p.next()
-	call := &Call{Node: p.node(t.from, t.to), Task: Name{p.node(t.from, t.to), t.text}}
+	call := &Call{Node: p.nodeOf(t), Task: p.nameOf(t)}
 	if comma := p.peek(); comma.is(",") {
-		p.fail(diag.New(diag.Comma, p.place(comma.from, comma.to)))
+		p.fail(diag.New(diag.Comma, p.placeOf(comma)))
 	}
 	for _, w := range p.readWords() {
-		if strings.HasSuffix(w.Raw, ",") && !p.broken {
+		if strings.HasSuffix(w.Raw, ",") {
 			p.fail(diag.New(diag.Comma, after(w.At, len([]rune(w.Raw))-1)))
 		}
 		argument, ok := w.Argument()
@@ -354,7 +329,7 @@ var foreignSteps = map[string]string{
 // failStep reports a line that is not a step, and goes over it.
 func (p *parser) failStep(t token) {
 	defer p.skipStatement()
-	at, second := p.place(t.from, t.to), p.look(1)
+	at, second := p.placeOf(t), p.look(1)
 	cause, isForeign := foreignSteps[t.text]
 	setting := p.nextSetting()
 	_, last := p.restOfLine()
@@ -381,7 +356,7 @@ func (p *parser) failStep(t token) {
 		p.unexpected(t, t.text+" goes at the start of a task")
 	case t.is("$") && !p.isGap(t.to):
 		p.readDollarAtom("=")
-	case t.kind != word && p.isPath(t):
+	case t.is("/", ".", "~") && !p.isGap(t.to):
 		to := p.looseEnd(t.from)
 		piece := p.piece(t.from, to)
 		p.fail(diag.New(diag.NotAStep, p.place(t.from, to), piece, "run "+piece))
@@ -393,20 +368,16 @@ func (p *parser) failStep(t token) {
 		p.failUnknownBlock(t, "")
 	case second.kind == sign && p.isGap(second.to) && shellSigns[second.text] != "" && !second.is("{"):
 		if second.is("|") {
-			p.fail(diag.New(diag.ShellSign, p.place(second.from, second.to), "|").Because("a program reads a value with stdin, in its block"))
+			p.fail(diag.New(diag.ShellSign, p.placeOf(second), "|").Because("a program reads a value with stdin, in its block"))
 		}
-		p.failShell(p.place(second.from, second.to), second.text, "")
-	case second.kind == sign && foreignSigns[second.text].cause != "":
+		p.failShell(p.placeOf(second), second.text, "")
+	case second.kind == sign && foreignPieces[second.text].cause != "":
 		p.unexpected(second, "")
 	case last == '{' && second.is("{"):
 		p.failUnknownBlock(t, t.text)
 	default:
 		p.failNotAStep(t)
 	}
-}
-
-func (p *parser) isPath(t token) bool {
-	return t.is("/", ".", "~") && !p.isGap(t.to)
 }
 
 func (p *parser) failNotAStep(t token) {
@@ -424,7 +395,7 @@ func (p *parser) failNotAStep(t token) {
 		return
 	}
 	known := stepWords
-	if p.inHeader {
+	if p.part < stepPart {
 		known = append([]string{"help", "param", "needs"}, stepWords...)
 	}
 	if near := diag.Nearest(name, known); near != "" && len(name) > 2 {

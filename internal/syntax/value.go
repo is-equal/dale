@@ -23,41 +23,40 @@ func otherWord(text string) string {
 // readAtom reads a written value or a name. before is the word that the value comes after, for the messages.
 func (p *parser) readAtom(before string) Expr {
 	t := p.peek()
+	cause := "a value comes after " + before
 	switch t.kind {
 	case quoted:
 		return p.readText()
 	case number:
 		return p.readNumber()
 	case version:
-		if isSum(t.text) {
-			p.unexpected(t, "a calculation has a space on each side of its sign")
-			return nil
+		if !isSum(t.text) {
+			p.next()
+			p.arrivesInText(lang.VersionType, t)
+			return &Version{Node: p.nodeOf(t), Raw: t.text}
 		}
-		p.next()
-		p.arrivesInText(lang.VersionType, t)
-		return &Version{Node: p.node(t.from, t.to), Raw: t.text}
+		cause = spacesInMath
 	case badNumber:
 		p.failNumber(t)
-		return nil
 	case wildcard:
-		p.unexpected(t, t.text+" goes only after is")
-		return nil
+		cause = t.text + " goes only after is"
 	case duration:
-		p.unexpected(t, "a time goes only after timeout and interval")
-		return nil
+		cause = "a time goes only after timeout and interval"
 	case word:
-		return p.readWordAtom(before)
-	case end:
-		p.missing("the value", "a value comes after "+before)
-		return nil
+		return p.readWordAtom(cause)
+	case sign:
+		return p.readSignAtom(before, cause)
 	}
-	return p.readSignAtom(before)
+	p.unexpectedOrMissing("the value", cause)
+	return nil
 }
+
+const spacesInMath = "a calculation has a space on each side of its sign"
 
 // arrivesInText reports a number or a version, which a text can replace in this version if nothing calculates with it.
 func (p *parser) arrivesInText(form lang.Form, t token) {
 	known := len(p.diagnostics)
-	p.arrives(form, t.from, t.to)
+	p.arrives(form, p.placeOf(t))
 	next := p.peek()
 	if len(p.diagnostics) == known || !(next.kind == end || next.is("{", "if", "else", "and", "or")) {
 		return
@@ -75,15 +74,15 @@ func (p *parser) readNumber() *Number {
 	p.arrivesInText(lang.Number, t)
 	value, err := strconv.ParseInt(t.text, 10, 64)
 	if err != nil {
-		p.report(diag.New(diag.TooBig, p.place(t.from, t.to)))
+		p.report(diag.New(diag.TooBig, p.placeOf(t)))
 	}
-	return &Number{Node: p.node(t.from, t.to), Value: value, Raw: t.text}
+	return &Number{Node: p.nodeOf(t), Value: value, Raw: t.text}
 }
 
 var byteUnits = map[string]string{"KB": "000", "MB": "000000", "GB": "000000000", "TB": "000000000000"}
 
 func (p *parser) failNumber(t token) {
-	d := diag.New(diag.NotANumberHere, p.place(t.from, t.to), p.piece(t.from, t.to)).Because("")
+	d := diag.New(diag.NotANumberHere, p.placeOf(t), p.piece(t.from, t.to)).Because("")
 	digits := strings.TrimRight(t.text, "KMGTB")
 	if zeros, ok := byteUnits[strings.TrimPrefix(t.text, digits)]; ok && !strings.Contains(digits, ".") {
 		d = d.Because("size counts bytes").Suggest(digits + zeros)
@@ -94,64 +93,58 @@ func (p *parser) failNumber(t token) {
 	p.fail(d)
 }
 
-func (p *parser) readWordAtom(before string) Expr {
+// readWordAtom reads a word as a value. cause says what goes here, for a word that is not one.
+func (p *parser) readWordAtom(cause string) Expr {
 	t := p.peek()
 	if p.isGlued(t.to) {
 		p.failLoose(t)
 		return nil
 	}
-	node := p.node(t.from, t.to)
-	if correct := otherWord(t.text); correct != "" {
+	name, correct := p.nameOf(t), otherWord(t.text)
+	switch {
+	case correct != "":
 		p.next()
-		d := diag.New(diag.OtherWord, node.At, t.text, correct)
+		d := diag.New(diag.OtherWord, name.At, t.text, correct)
 		if correct == "nil" && !lang.Arrived(lang.Nil) {
 			d = d.Because(helps("a value that can be missing is nil", lang.Nil)).Suggest("")
 		}
 		p.report(d)
-		return &Name{Node: node, Name: t.text}
-	}
-	if t.is("yes", "no") {
+		return &name
+	case t.is("yes", "no"):
 		p.next()
-		return &YesNo{Node: node, Value: t.text == "yes"}
-	}
-	if t.is("nil") {
+		return &YesNo{name.Node, t.text == "yes"}
+	case t.is("nil"):
 		p.next()
-		p.arrives(lang.Nil, t.from, t.to)
-		return &Nil{node}
-	}
-	if lang.IsReserved(t.text) {
-		p.unexpected(t, "a value comes after "+before)
+		p.arrives(lang.Nil, name.At)
+		return &Nil{name.Node}
+	case lang.IsReserved(t.text):
+		p.unexpected(t, cause)
 		return nil
 	}
 	p.next()
-	return &Name{Node: node, Name: t.text}
+	return &name
 }
 
 // failLoose reports a piece with no quotes, such as notes.txt or my-app:latest.
 func (p *parser) failLoose(t token) {
 	to := p.looseEnd(t.to)
-	at, piece := p.place(t.from, to), p.piece(t.from, to)
-	if strings.ContainsRune("+*%^", p.at(t.to)) {
-		p.fail(diag.New(diag.NotExpected, at, piece).Because("a calculation has a space on each side of its sign"))
-		return
+	piece := p.piece(t.from, to)
+	d := diag.New(diag.NotAValue, p.place(t.from, to), piece)
+	name, isEnv := strings.CutPrefix(piece, "env.")
+	switch {
+	case strings.ContainsRune("+*%^", p.at(t.to)):
+		d = diag.New(diag.NotExpected, d.Place, piece).Because(spacesInMath)
+	case p.at(t.to) == ':':
+		d = diag.New(diag.TextNeedsQuotes, d.Place, t.text, `"`+piece+`"`)
+	case t.text[0] == '@':
+		d = d.Suggest(`"${` + t.text + "}" + strings.TrimPrefix(piece, t.text) + `"`)
+	case isEnv:
+		d = d.Because("the line env " + name + ": text reads the variable, and then its value is " + name).Suggest("")
 	}
-	if p.at(t.to) == ':' {
-		p.fail(diag.New(diag.TextNeedsQuotes, at, t.text, `"`+piece+`"`))
-		return
-	}
-	if t.text[0] == '@' {
-		p.fail(diag.New(diag.NotAValue, at, piece).Suggest(`"${` + t.text + "}" + strings.TrimPrefix(piece, t.text) + `"`))
-		return
-	}
-	if name, isEnv := strings.CutPrefix(piece, "env."); isEnv {
-		p.fail(diag.New(diag.NotAValue, at, piece).
-			Because("the line env " + name + ": text reads the variable, and then its value is " + name).Suggest(""))
-		return
-	}
-	p.fail(diag.New(diag.NotAValue, at, piece))
+	p.fail(d)
 }
 
-func (p *parser) readSignAtom(before string) Expr {
+func (p *parser) readSignAtom(before, cause string) Expr {
 	t := p.peek()
 	switch t.text {
 	case "[":
@@ -163,19 +156,16 @@ func (p *parser) readSignAtom(before string) Expr {
 	case "/", ".", "~":
 		to := p.looseEnd(t.from)
 		p.fail(diag.New(diag.NotAValue, p.place(t.from, to), p.piece(t.from, to)))
-		return nil
 	case "`":
 		to := t.to
 		for !p.isEnd(to) && p.at(to) != '`' {
 			to++
 		}
-		p.failCapture(p.place(t.from, t.to), t.text, p.piece(t.to, to))
-		return nil
+		p.failCapture(p.placeOf(t), t.text, p.piece(t.to, to))
 	case "-":
-		p.unexpected(t, "the smallest number is 0")
-		return nil
+		cause = "the smallest number is 0"
 	}
-	p.unexpected(t, "a value comes after "+before)
+	p.unexpected(t, cause)
 	return nil
 }
 
@@ -207,15 +197,14 @@ func (p *parser) readDollarAtom(before string) Expr {
 		p.broken = true
 		return nil
 	}
-	if !isAnyName(before) {
-		p.report(diag.New(diag.NotExpected, d.name.At, "${ }").Because("a value has its plain name here").Suggest(d.name.Name))
-		return d.name
-	}
-	kind := "value"
+	error := diag.New(diag.NoBracesHere, d.name.At, "value", before, d.name.Name)
 	if before == "for" {
-		kind = "name"
+		error = diag.New(diag.NoBracesHere, d.name.At, "name", before, d.name.Name)
 	}
-	p.report(diag.New(diag.NoBracesHere, d.name.At, kind, before, d.name.Name))
+	if !isAnyName(before) {
+		error = diag.New(diag.NotExpected, d.name.At, "${ }").Because("a value has its plain name here").Suggest(d.name.Name)
+	}
+	p.report(error)
 	return d.name
 }
 
@@ -302,7 +291,7 @@ func (p *parser) readMath(left Expr, from int) Expr {
 		return left
 	}
 	if !p.isGap(t.to) {
-		p.unexpected(t, "a calculation has a space on each side of its sign")
+		p.unexpected(t, spacesInMath)
 		return left
 	}
 	if t.is("+") && p.failJoinedTexts(left, from) {
@@ -313,12 +302,12 @@ func (p *parser) readMath(left Expr, from int) Expr {
 	if t.is("%", "^") {
 		form = lang.MathRest
 	}
-	p.arrives(form, t.from, t.to)
+	p.arrives(form, p.placeOf(t))
 	right := p.readAtom(t.text)
 	if next := p.peek(); next.is(mathSigns...) {
 		p.unexpected(next, "a line has one calculation")
 	}
-	return &Math{Node: p.node(from, p.pos), Left: left, Op: t.text, OpAt: p.place(t.from, t.to), Right: right}
+	return &Math{Node: p.node(from, p.pos), Left: left, Op: t.text, OpAt: p.placeOf(t), Right: right}
 }
 
 // failJoinedTexts reports "a" + b or "a", b. A text has its values inside. It gives false if no side is a text or a
@@ -350,7 +339,7 @@ func (p *parser) failJoinedTexts(left Expr, from int) bool {
 	p.pos, p.broken = start, false
 	sign = p.peek()
 	if first == listValue || second == listValue {
-		p.fail(diag.New(diag.NotExpected, p.place(sign.from, sign.to), sign.text).
+		p.fail(diag.New(diag.NotExpected, p.placeOf(sign), sign.text).
 			Because("a + does not join lists. A list gets an item with list name add"))
 		return true
 	}
@@ -364,18 +353,6 @@ func (p *parser) failJoinedTexts(left Expr, from int) bool {
 	}
 	p.fail(d)
 	return true
-}
-
-func (p *parser) kindIn(e Expr) valueKind {
-	switch e := e.(type) {
-	case *Text:
-		return textValue
-	case *List:
-		return listValue
-	case *Name:
-		return p.kindOf(e.Name)
-	}
-	return 0
 }
 
 func insideText(e Expr) (text string, ok bool) {
@@ -402,7 +379,7 @@ func (p *parser) readValueOf(name string) Expr {
 	}
 	if t.is("json") && second.is("{") {
 		p.next()
-		p.arrives(lang.NewJSON, t.from, t.to)
+		p.arrives(lang.NewJSON, p.placeOf(t))
 		return p.readNewJSON(t.from)
 	}
 	if p.isTemporaryFolder() {
@@ -436,7 +413,7 @@ func (p *parser) isTemporaryFolder() bool {
 func (p *parser) readTemporaryFolder() *TemporaryFolder {
 	folder := p.next()
 	p.next()
-	p.arrives(lang.TemporaryFolder, folder.from, p.pos)
+	p.arrives(lang.TemporaryFolder, p.place(folder.from, p.pos))
 	p.refuseAtTop(folder)
 	return &TemporaryFolder{p.node(folder.from, p.pos)}
 }
@@ -444,7 +421,7 @@ func (p *parser) readTemporaryFolder() *TemporaryFolder {
 // refuseAtTop reports a word that uses the computer outside a task or a function.
 func (p *parser) refuseAtTop(t token) {
 	if p.atTop {
-		p.report(diag.New(diag.RunAtTop, p.place(t.from, t.to), t.text))
+		p.report(diag.New(diag.RunAtTop, p.placeOf(t), t.text))
 	}
 }
 
@@ -455,11 +432,11 @@ func (p *parser) checkLeftover(value Expr, first token) {
 		return
 	}
 	if first.is("now") {
-		p.fail(diag.New(diag.NowForm, p.place(first.from, first.to)).Because(NowForms()))
+		p.fail(diag.New(diag.NowForm, p.placeOf(first)).Because(NowForms()))
 		return
 	}
 	if verbFamily[first.text] != "" && t.is("file", "folder", "text", "list", "json") {
-		p.fail(diag.New(diag.NotExpected, p.place(first.from, first.to), first.text).
+		p.fail(diag.New(diag.NotExpected, p.placeOf(first), first.text).
 			Because(`an action comes after what it works on, as in file "…" read`))
 		return
 	}
@@ -471,7 +448,7 @@ func (p *parser) checkLeftover(value Expr, first token) {
 		p.unexpected(t, "a variable has its line, as in env "+t.text+": text, and then only its name")
 		return
 	}
-	p.fail(diag.New(diag.ProgramAsValue, p.place(first.from, first.to), first.text))
+	p.fail(diag.New(diag.ProgramAsValue, p.placeOf(first), first.text))
 }
 
 // verbFamily has the family of a verb that a person writes right after the name of a value.
@@ -505,7 +482,7 @@ func (p *parser) missesFamily(name token) bool {
 	if !slices.Contains(verbsAlone, verb.text) {
 		to = p.scan(verb.to).to
 	}
-	d := diag.New(diag.NeedsFamily, p.place(name.from, name.to), verb.text, family, name.text).
+	d := diag.New(diag.NeedsFamily, p.placeOf(name), verb.text, family, name.text).
 		Suggest(family + " " + p.piece(name.from, to))
 	if form := lang.FormOf(family, verb.text); !lang.Arrived(form) {
 		d = d.Because(form.Name() + " comes in version " + lang.Since(form).String()).Suggest("")
@@ -516,12 +493,12 @@ func (p *parser) missesFamily(name token) bool {
 
 func (p *parser) readConditional(name string, then Expr, from int) Expr {
 	at := p.next()
-	question := p.readQuestion(elseOfValue)
+	question := questions{parser: p, rule: elseOfValue}.read()
 	if !p.accept("else") {
 		if t := p.peek(); t.kind != end {
 			p.unexpected(t, "else and the other value come after the question")
 		}
-		p.fail(diag.New(diag.NoElse, p.place(at.from, at.to), name))
+		p.fail(diag.New(diag.NoElse, p.placeOf(at), name))
 	}
 	return &Conditional{Then: then, Question: question, Else: p.readAtom("else"), Node: p.node(from, p.pos)}
 }
@@ -529,32 +506,13 @@ func (p *parser) readConditional(name string, then Expr, from int) Expr {
 // readCapture reads a run that gives a value.
 func (p *parser) readCapture() Expr {
 	from := p.peek().from
-	folder := p.readInFolder()
-	run := p.peek()
-	if !p.accept("run") {
-		p.unexpectedOrMissing("run", "run comes after in and its folder")
-	}
-	p.refuseAtTop(run)
-	capture := &Capture{Folder: folder, Words: p.readCommand(run)}
-	capture.Node = p.commandNode(from, capture.Words)
-	if p.hasBlock() {
-		o := p.openBlock(from, "")
-		capture.Timeout = p.readSettings(o, "a run after =", []string{"timeout"}, false).timeout
-	}
-	return capture
-}
-
-func (p *parser) readInFolder() Expr {
-	if !p.accept("in") {
-		return nil
-	}
-	return p.readOperand("in")
+	node, command := p.readInRun()
+	return &Capture{node, command, p.readSettings(from, "a run after =", false, "timeout").timeout}
 }
 
 func (p *parser) readNewJSON(from int) *NewJSON {
 	object := &NewJSON{Node: p.node(from, p.pos)}
-	o := p.openBlock(from, "")
-	object.End = p.readLines(o, func() {
+	object.End = p.readLines(p.openBlock(from), func() {
 		if field, ok := p.readField(); ok {
 			object.Fields = append(object.Fields, field)
 		}
@@ -572,7 +530,7 @@ func (p *parser) readField() (field Field, ok bool) {
 			p.unexpected(key, "a field of json is name = value")
 		}
 		p.next()
-		node := p.node(key.from, key.to)
+		node := p.nodeOf(key)
 		field.Key = Text{Node: node, Parts: []Part{{Node: node, Text: key.text}}, Raw: key.text}
 	default:
 		p.unexpected(key, "a field of json is name = value")
@@ -583,7 +541,7 @@ func (p *parser) readField() (field Field, ok bool) {
 		return field, p.endLine()
 	}
 	if t := p.peek(); t.is(":") {
-		p.fail(diag.New(diag.JSONColon, p.place(t.from, t.to)))
+		p.fail(diag.New(diag.JSONColon, p.placeOf(t)))
 	}
 	if !p.accept("=") {
 		p.unexpectedOrMissing("=", "a field of json is name = value")
@@ -601,49 +559,51 @@ var baseTypes = map[string]Kind{
 
 var typeForms = map[Kind]lang.Form{NumberType: lang.Number, VersionType: lang.VersionType, JSONType: lang.JSONType}
 
+// readType reads the type of a name.
 func (p *parser) readType(name string) Type {
 	t := p.peek()
-	if t.kind == end {
+	switch {
+	case t.kind == end:
 		p.fail(diag.New(diag.NoType, p.place(p.pos-1, p.pos), name))
-	}
-	if t.is("=") {
-		p.fail(diag.New(diag.NoType, p.place(t.from, t.to), name))
-	}
-	if t.is("list") && !p.look(1).is("or") {
+	case t.is("="):
+		p.fail(diag.New(diag.NoType, p.placeOf(t), name))
+	case t.is("list") && !p.look(1).is("or"):
 		return p.readListType()
-	}
-	if t.is("yes") {
+	case t.is("yes"):
 		return p.readYesNoType()
-	}
-	if t.kind == quoted {
+	case t.kind == quoted:
 		p.failQuotedType(t, name)
-	}
-	if t.kind != word {
+	case t.kind != word:
 		p.unexpected(t, "a type or a choice comes after :")
-		return Type{Kind: UnknownType}
 	}
 	p.next()
-	options := []Name{{p.node(t.from, t.to), t.text}}
-	if p.peek().is("or") {
+	node, options := p.nodeOf(t), []Name{p.nameOf(t)}
+	next := p.peek()
+	if next.is("or") {
 		return p.readChoice(options)
 	}
-	if p.peek().is("[") {
-		p.unexpected(p.peek(), "a list is written as list of TYPE")
+	if next.is("[") {
+		p.unexpected(next, "a list is written as list of TYPE")
 	}
-	if comma := p.peek(); comma.is(",", "|", "/") && p.look(1).kind == word {
-		to := comma.from
-		for next := comma; next.is(comma.text) && p.scan(next.to).kind == word; next = p.scan(to) {
-			to = p.scan(next.to).to
-		}
-		all := strings.Join(strings.Fields(strings.ReplaceAll(p.piece(t.from, to), comma.text, " or ")), " ")
-		p.fail(diag.New(diag.ChoiceComma, p.place(t.from, to)).Suggest(all))
+	if next.is(",", "|", "/") && p.look(1).kind == word {
+		p.failChoiceSigns(t.from, next)
 	}
 	kind, known := baseTypes[t.text]
 	if !known {
-		return Type{Node: p.node(t.from, t.to), Kind: UnknownType, Options: options}
+		return Type{Node: node, Kind: UnknownType, Options: options}
 	}
-	p.arrives(typeForms[kind], t.from, t.to)
-	return Type{Node: p.node(t.from, t.to), Kind: kind}
+	p.arrives(typeForms[kind], node.At)
+	return Type{Node: node, Kind: kind}
+}
+
+// failChoiceSigns reports a, b or a | b as a type. from is where the first choice starts.
+func (p *parser) failChoiceSigns(from int, sign token) {
+	to := sign.from
+	for next := sign; next.is(sign.text) && p.scan(next.to).kind == word; next = p.scan(to) {
+		to = p.scan(next.to).to
+	}
+	all := strings.Join(strings.Fields(strings.ReplaceAll(p.piece(from, to), sign.text, " or ")), " ")
+	p.fail(diag.New(diag.ChoiceComma, p.place(from, to)).Suggest(all))
 }
 
 // failQuotedType reports "a" or "b" as a type, or a value that comes right after the :.
@@ -654,7 +614,7 @@ func (p *parser) failQuotedType(t token, name string) {
 		if name == "help" {
 			cause = "help has no :, as in help " + t.text
 		}
-		p.fail(diag.New(diag.NotExpected, p.place(t.from, t.to), t.text).Because(cause))
+		p.fail(diag.New(diag.NotExpected, p.placeOf(t), t.text).Because(cause))
 		return
 	}
 	to := t.to
@@ -669,7 +629,7 @@ func (p *parser) readListType() Type {
 	list := p.next()
 	hasOf := p.accept("of")
 	if t := p.peek(); !hasOf || t.kind == end || t.is("=") {
-		p.fail(diag.New(diag.ListNoType, p.place(list.from, list.to)))
+		p.fail(diag.New(diag.ListNoType, p.placeOf(list)))
 	}
 	if t := p.peek(); t.is("list") {
 		p.unexpected(t, "a list does not have another list")
@@ -697,11 +657,8 @@ func (p *parser) readChoice(options []Name) Type {
 			p.unexpectedOrMissing("a choice", "a choice is a word that starts with a letter, with no quotes")
 		}
 		p.next()
-		options = append(options, Name{p.node(t.from, t.to), t.text})
+		options = append(options, p.nameOf(t))
 	}
-	at := options[0].At
-	if last := options[len(options)-1].At; last.Line == at.Line {
-		at.Width = last.Column + last.Width - at.Column
-	}
+	at := upTo(options[0].At, options[len(options)-1].At)
 	return Type{Node: Node{at}, Kind: ChoiceType, Options: options}
 }

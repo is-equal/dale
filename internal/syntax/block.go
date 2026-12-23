@@ -15,8 +15,7 @@ const maxDepth = 100
 
 func (p *parser) enter() bool {
 	if p.depth == maxDepth {
-		t := p.peek()
-		p.fail(diag.New(diag.NotExpected, p.place(t.from, t.to), "another level").Because("a file has at most 100 levels"))
+		p.fail(diag.New(diag.NotExpected, p.placeOf(p.peek()), "another level").Because("a file has at most 100 levels"))
 		// Nothing after so many levels has a sense.
 		p.muted++
 		return false
@@ -27,16 +26,13 @@ func (p *parser) enter() bool {
 
 func (p *parser) leave() { p.depth-- }
 
-func (p *parser) enterBlock() {
-	p.blocks++
-	p.block = p.blocks
-}
-
 // opener is the line that opens a block.
 type opener struct {
 	from   int
 	brace  Node
 	isOpen bool
+	// known and mistakes count the diagnostics and the mistakes from before the block.
+	known, mistakes int
 }
 
 // hasBlock tells whether the line opens a block, also if the parser did not understand the rest of the line.
@@ -50,29 +46,29 @@ func (p *parser) hasBlock() bool {
 
 // openBlock reads the { of a statement and goes to the next line. from is where the statement starts. If the { is
 // missing but the lines below look like a block, the block counts as open.
-func (p *parser) openBlock(from int, noBlockCause string) opener {
-	o := opener{from: from, isOpen: p.hasBlock()}
+func (p *parser) openBlock(from int) opener {
+	o := opener{from: from, isOpen: p.hasBlock(), known: len(p.diagnostics), mistakes: p.mistakes}
 	t := p.peek()
 	switch {
 	case p.broken:
 	case t.is("{"):
 		p.next()
-		o.brace = p.node(t.from, t.to)
+		o.brace = p.nodeOf(t)
 		if rest := p.peek(); rest.kind != end {
 			p.unexpected(rest, "{ is the last sign of its line")
 			_, last := p.restOfLine()
 			o.isOpen, p.closed = last != '}', false
 		}
 	case t.kind == end:
-		if noBlockCause == "" {
-			noBlockCause = "a block opens with { at the end of the line"
+		cause := "a block opens with { at the end of the line"
+		if statement := p.scan(from); statement.is("task", "function") {
+			cause = "a " + statement.text + " keeps its steps inside { }"
 		}
 		o.isOpen = p.blockFollows(from)
-		p.fail(diag.New(diag.NoBlock, p.place(from, p.pos), p.piece(from, p.pos)).Because(noBlockCause))
+		p.fail(diag.New(diag.NoBlock, p.place(from, p.pos), p.piece(from, p.pos)).Because(cause))
 	default:
 		p.unexpected(t, "the line ends with { here")
-		_, last := p.restOfLine()
-		o.isOpen = last == '{'
+		o.isOpen = p.hasBlock()
 	}
 	p.endLine()
 	if start := p.scan(p.pos); o.isOpen && start.is("{") && p.scan(start.to).kind == end {
@@ -111,10 +107,10 @@ func (p *parser) readLines(o opener, readLine func()) diag.Place {
 		return o.brace.At
 	}
 	defer p.leave()
-	// The line of a task has its own block already.
-	if around := p.block; p.depth > 1 {
-		p.enterBlock()
-		defer func() { p.block = around }()
+	// The line of a task has the errors of its block already.
+	if around := p.reported; p.depth > 1 {
+		p.reported = false
+		defer func() { p.reported = around }()
 	}
 	for {
 		if p.closed {
@@ -132,14 +128,19 @@ func (p *parser) readLines(o opener, readLine func()) diag.Place {
 			if p.misplaced == nil && p.column(t.from) < p.indentation(o.from) {
 				p.misplaced = &o
 			}
-			return p.place(t.from, t.to)
+			return p.placeOf(t)
 		}
-		start := p.pos
-		readLine()
-		if p.pos == start {
-			p.broken = true
-			p.endLine()
-		}
+		p.readStatement(readLine)
+	}
+}
+
+// readStatement reads a statement, and goes over its line if the reader did not move.
+func (p *parser) readStatement(read func()) {
+	start := p.pos
+	read()
+	if p.pos == start {
+		p.broken = true
+		p.endLine()
 	}
 }
 
@@ -161,38 +162,49 @@ func (p *parser) reportUnclosed(o opener) {
 	if p.misplaced != nil {
 		o = *p.misplaced
 	}
+	line := p.lineOf(o.from)
 	// The block looks empty only because the } of another one closed it.
-	p.diagnostics = slices.DeleteFunc(p.diagnostics, func(d diag.Diagnostic) bool {
-		return d.ID == diag.EmptyBlock && d.Place.Line == p.lineOf(o.from)
-	})
+	isAboutBlock := func(d diag.Diagnostic) bool { return d.ID == diag.EmptyBlock && d.Place.Line == line }
+	p.diagnostics = append(p.diagnostics[:o.known], slices.DeleteFunc(p.diagnostics[o.known:], isAboutBlock)...)
 	// The } explains the other errors of the block.
-	delete(p.reported, p.block)
-	p.report(diag.New(diag.OpenBlock, p.place(o.from, p.lineEnd(o.from)), strconv.Itoa(p.lineOf(o.from))).Because(cause))
+	p.reported = false
+	p.report(diag.New(diag.OpenBlock, p.place(o.from, p.lineEnd(o.from)), strconv.Itoa(line)).Because(cause))
 }
 
-// readBlock reads a block that has only steps. emptyCause says why a block with no step is bad.
-func (p *parser) readBlock(from int, name, emptyCause string) Block {
-	mistakes := p.mistakes
-	o := p.openBlock(from, "")
-	block := Block{Node: o.brace}
-	block.End = p.readLines(o, func() { block.Steps = p.addStep(block.Steps) })
-	if o.isOpen && len(block.Steps) == 0 && mistakes == p.mistakes {
-		p.reportEmpty(o, name, emptyCause)
+// readBlock reads the lines of a block that must have one or more. name is its statement, for the error of an empty
+// one.
+func (p *parser) readBlock(o opener, name string, readLine func()) Block {
+	isEmpty := true
+	end := p.readLines(o, func() {
+		isEmpty = false
+		readLine()
+	})
+	if o.isOpen && isEmpty && o.mistakes == p.mistakes {
+		empty := diag.New(diag.EmptyBlock, p.place(o.from, o.from+len(name)), name)
+		if name == "on error" {
+			empty = empty.Because("the failure would disappear")
+		}
+		p.report(empty)
 	}
+	return Block{Node: o.brace, End: end}
+}
+
+// readSteps reads a block that has only steps.
+func (p *parser) readSteps(from int, name string) Block {
+	var steps []Step
+	block := p.readBlock(p.openBlock(from), name, func() { steps = appendRight(p, steps, p.readStep) })
+	block.Steps = steps
 	return block
 }
 
-func (p *parser) reportEmpty(o opener, name, cause string) {
-	p.report(diag.New(diag.EmptyBlock, p.place(o.from, o.from+len(name)), name).Because(cause))
-}
-
-func (p *parser) addStep(steps []Step) []Step {
+// appendRight reads a piece and adds it to the others, unless it has an error.
+func appendRight[T any](p *parser, pieces []T, read func() T) []T {
 	mistakes := p.mistakes
-	step := p.readStep()
-	if step == nil || mistakes != p.mistakes {
-		return steps
+	piece := read()
+	if mistakes != p.mistakes {
+		return pieces
 	}
-	return append(steps, step)
+	return append(pieces, piece)
 }
 
 // skipStatement goes over a line that already has its error, with its block if it opens one.
@@ -201,8 +213,7 @@ func (p *parser) skipStatement() {
 	defer func() { p.muted-- }()
 	for {
 		p.broken = true
-		o := p.openBlock(p.pos, "")
-		p.readLines(o, p.skipStatement)
+		p.readLines(p.openBlock(p.pos), p.skipStatement)
 		if !p.peek().is("else") {
 			p.endLine()
 			return
@@ -218,63 +229,67 @@ type settings struct {
 	timeout  *Duration
 	onError  *Block
 	name     *Text
-	block    *Block
+	// block is nil if the command has no block.
+	block *Block
 }
 
 var settingWords = []string{"stdin", "stdout", "interval", "timeout", "on error", "name"}
 
 // nextSetting gives the setting that the line starts with, or "" if the line is a step.
 func (p *parser) nextSetting() string {
-	t, second := p.peek(), p.look(1)
-	if t.is("on") && second.is("error") {
+	t := p.peek()
+	if t.is("on") && p.look(1).is("error") {
 		return "on error"
 	}
-	if t.kind != word || p.isAssignment() || !slices.Contains(settingWords, t.text) {
+	if p.isAssignment() || !slices.Contains(settingWords, t.text) {
 		return ""
 	}
 	return t.text
 }
 
-// readSettings reads the block of a command. owner names the command in the messages, and order has the settings
-// that it takes, in the order in which they go.
-func (p *parser) readSettings(o opener, owner string, order []string, takesSteps bool) settings {
-	s := settings{block: &Block{Node: o.brace}}
-	mistakes, last := p.mistakes, -1
-	s.block.End = p.readLines(o, func() {
-		around := p.inCommand
+// readSettings reads the block of a command, if it has one. owner names the command in the messages, and order has
+// the settings that it takes, in the order in which they go.
+func (p *parser) readSettings(from int, owner string, takesSteps bool, order ...string) settings {
+	var s settings
+	if !p.hasBlock() {
+		return s
+	}
+	last, inCommand := -1, p.inCommand
+	var steps []Step
+	o := p.openBlock(from)
+	o.mistakes = p.mistakes
+	block := p.readBlock(o, p.scan(from).text, func() {
 		p.inCommand = true
-		defer func() { p.inCommand = around }()
 		t, word := p.peek(), p.nextSetting()
 		if word == "" && takesSteps {
-			s.block.Steps = p.addStep(s.block.Steps)
+			steps = appendRight(p, steps, p.readStep)
 			last = len(order)
 			return
 		}
 		rank := slices.Index(order, word)
 		if rank < 0 {
-			p.refuseSetting(t, word, owner, order)
+			p.refuseSetting(t, word, owner+" takes only "+strings.Join(order, ", "))
 			return
 		}
 		if rank == last {
-			p.report(diag.New(diag.NotExpected, p.place(t.from, t.to), "another "+word).Because("a command has only one"))
+			p.report(diag.New(diag.NotExpected, p.placeOf(t), "another "+word).Because("a command has only one"))
 		}
 		if rank < last {
-			p.report(diag.New(diag.ParamLate, p.place(t.from, t.to), word).
+			p.report(diag.New(diag.ParamLate, p.placeOf(t), word).
 				Because("the order in the block is " + strings.Join(order, ", ") + " and the steps"))
 		}
 		last = max(last, rank)
 		p.readSetting(&s, word)
 	})
-	if o.isOpen && last < 0 && mistakes == p.mistakes {
-		p.reportEmpty(o, p.scan(o.from).text, "")
-	}
+	p.inCommand = inCommand
+	block.Steps = steps
+	s.block = &block
 	return s
 }
 
-func (p *parser) refuseSetting(t token, word, owner string, order []string) {
-	cause := owner + " takes only " + strings.Join(order, ", ")
+func (p *parser) refuseSetting(t token, word, cause string) {
 	if word == "stdin" || word == "stdout" {
-		p.fail(diag.New(diag.NoStdinHere, p.place(t.from, t.to), word, cause))
+		p.fail(diag.New(diag.NoStdinHere, p.placeOf(t), word, cause))
 	}
 	p.unexpected(t, cause)
 	p.skipStatement()
@@ -286,16 +301,7 @@ func (p *parser) readSetting(s *settings, word string) {
 	case "stdin":
 		s.stdin = p.readStdin(t)
 	case "stdout":
-		p.arrives(lang.StdoutFile, t.from, t.to)
-		if next := p.peek(); !next.is("file") {
-			path := `"…"`
-			if next.kind == quoted {
-				path = next.text
-			}
-			p.fail(diag.New(diag.StdoutForm, p.place(t.from, t.to), path))
-		}
-		p.next()
-		s.stdout = p.readOperand("file")
+		s.stdout = p.readStdout(t)
 	case "interval":
 		s.interval = p.readDuration()
 	case "timeout":
@@ -304,19 +310,29 @@ func (p *parser) readSetting(s *settings, word string) {
 		s.name = p.readOnlyText(word, "the name appears in front of each line of the program")
 	case "on error":
 		p.next()
-		block := p.readBlock(t.from, word, "the failure would disappear")
+		block := p.readSteps(t.from, word)
 		s.onError = &block
 	}
 	p.endLine()
 }
 
 func (p *parser) readStdin(t token) *Stdin {
-	stdin := &Stdin{Node: p.node(t.from, t.to)}
 	if p.peek().is("file") && p.look(1).kind != end {
 		p.next()
-		stdin.File, stdin.Value = true, p.readOperand("file")
-		return stdin
+		return &Stdin{Node: p.nodeOf(t), File: true, Value: p.readOperand("file")}
 	}
-	stdin.Value = p.readAtom("stdin")
-	return stdin
+	return &Stdin{Node: p.nodeOf(t), Value: p.readAtom("stdin")}
+}
+
+func (p *parser) readStdout(t token) Expr {
+	p.arrives(lang.StdoutFile, p.placeOf(t))
+	if next := p.peek(); !next.is("file") {
+		path := `"…"`
+		if next.kind == quoted {
+			path = next.text
+		}
+		p.fail(diag.New(diag.StdoutForm, p.placeOf(t), path))
+	}
+	p.next()
+	return p.readOperand("file")
 }

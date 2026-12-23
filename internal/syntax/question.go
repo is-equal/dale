@@ -18,14 +18,6 @@ type questions struct {
 	joint  string
 }
 
-func (p *parser) readQuestion(rule elseRule) Question {
-	return questions{parser: p, rule: rule}.read()
-}
-
-func (p *parser) readWhereQuestion() Question {
-	return questions{parser: p, rule: elseOfAction, inWhere: true}.read()
-}
-
 func (q questions) read() Question {
 	if !q.enter() {
 		return nil
@@ -65,31 +57,23 @@ func (q questions) failMixed(from int, first, second token) {
 	q.broken = false
 	right := strings.TrimSpace(q.piece(start, q.pos))
 	left, middle = strings.TrimSpace(left), strings.TrimSpace(middle)
-	q.fail(diag.New(diag.Parentheses, q.place(second.from, second.to),
+	q.fail(diag.New(diag.Parentheses, q.placeOf(second),
 		"("+left+" "+first.text+" "+middle+") "+second.text+" "+right+"\n"+
 			"it can be "+left+" "+first.text+" ("+middle+" "+second.text+" "+right+")"))
 }
 
 func (q questions) readPart() Question {
-	t := q.peek()
-	if t.is("(") {
-		return q.readGroup()
+	not := q.peek()
+	if !q.accept("not") {
+		return q.readTerm()
 	}
-	if !t.is("not") {
-		return q.readComparison()
+	first := q.peek()
+	question := q.readTerm()
+	if comparison, ok := question.(*Comparison); ok && !first.is("(") {
+		left := strings.TrimSpace(q.piece(first.from, q.pos))
+		q.fail(diag.New(diag.NotWithIs, q.placeOf(not)).Suggest(inverted(left, comparison.Op)))
 	}
-	q.next()
-	if q.peek().is("(") {
-		group := q.readGroup()
-		return &Not{Node: q.node(t.from, q.pos), Question: group}
-	}
-	start := q.peek().from
-	question := q.readComparison()
-	if comparison, ok := question.(*Comparison); ok {
-		left := strings.TrimSpace(q.piece(start, q.pos))
-		q.fail(diag.New(diag.NotWithIs, q.place(t.from, t.to)).Suggest(inverted(left, comparison.Op)))
-	}
-	return &Not{Node: q.node(t.from, q.pos), Question: question}
+	return &Not{Node: q.node(not.from, q.pos), Question: question}
 }
 
 var opposites = map[string]string{"is": "is not", "is not": "is", "<": ">=", "<=": ">", ">": "<=", ">=": "<"}
@@ -99,8 +83,11 @@ func inverted(comparison, op string) string {
 	return left + " " + opposites[op] + " " + right
 }
 
-func (q questions) readGroup() Question {
-	q.next()
+// readTerm reads a comparison, or a question in parentheses.
+func (q questions) readTerm() Question {
+	if !q.accept("(") {
+		return q.readComparison()
+	}
 	question := q.read()
 	if !q.accept(")") {
 		q.unexpectedOrMissing(")", "a ( has its ) in the same line")
@@ -120,16 +107,16 @@ func (q questions) readComparison() Question {
 		}
 	case op.is("<", "<=", ">", ">="):
 		q.next()
-		q.arrives(lang.Compare, op.from, op.to)
+		q.arrives(lang.Compare, q.placeOf(op))
 	case op.is("="):
-		q.fail(diag.New(diag.NotInLanguage, q.place(op.from, op.to), "= in a question").
+		q.fail(diag.New(diag.NotInLanguage, q.placeOf(op), "= in a question").
 			Because("two values are compared with is").Suggest("is"))
 		return nil
 	default:
 		return q.readAsked(left, from)
 	}
 	right := q.readRight(op)
-	return &Comparison{Node: q.node(from, q.pos), Left: left, Op: op.text, OpAt: q.place(op.from, op.to), Right: right}
+	return &Comparison{Node: q.node(from, q.pos), Left: left, Op: op.text, OpAt: q.placeOf(op), Right: right}
 }
 
 func (q questions) readAsked(left Expr, from int) Question {
@@ -153,7 +140,7 @@ func (q questions) readLeft() Expr {
 		return q.readOnlyText("where", "the path of the field comes in quotes")
 	}
 	if t.is("run", "quiet", "in") {
-		q.fail(diag.New(diag.RunInIf, q.place(t.from, t.to), "if"))
+		q.fail(diag.New(diag.RunInIf, q.placeOf(t), "if"))
 		return nil
 	}
 	if q.isAction() {
@@ -166,7 +153,7 @@ func (q questions) readLeft() Expr {
 	}
 	if t.kind == quoted || t.kind == version || t.kind == number {
 		if next := q.look(1); q.before != "" && !next.is(mathSigns...) && !next.is("is", "<", "<=", ">", ">=") {
-			q.fail(diag.New(diag.NotAQuestion, q.place(t.from, t.to), q.piece(t.from, t.to), q.joint, q.before+" "+q.piece(t.from, t.to)))
+			q.fail(diag.New(diag.NotAQuestion, q.placeOf(t), q.piece(t.from, t.to), q.joint, q.before+" "+q.piece(t.from, t.to)))
 			return nil
 		}
 	}
@@ -187,14 +174,14 @@ func (q questions) readRight(op token) Expr {
 	t := q.peek()
 	if t.kind == wildcard {
 		q.next()
-		q.arrives(lang.VersionType, t.from, t.to)
+		q.arrives(lang.VersionType, q.placeOf(t))
 		if !op.is("is", "is not") {
-			q.fail(diag.New(diag.XOnlyIs, q.place(t.from, t.to), t.text, withoutWildcard(op.text, t.text)))
+			q.fail(diag.New(diag.XOnlyIs, q.placeOf(t), t.text, withoutWildcard(op.text, t.text)))
 		}
-		return &Wildcard{Node: q.node(t.from, t.to), Raw: t.text}
+		return &Wildcard{Node: q.nodeOf(t), Raw: t.text}
 	}
 	if q.isAction() || q.isTemporaryFolder() {
-		q.fail(diag.New(diag.ActionRight, q.place(t.from, t.to)))
+		q.fail(diag.New(diag.ActionRight, q.placeOf(t)))
 		return nil
 	}
 	right := q.readAtom(op.text)
@@ -203,8 +190,6 @@ func (q questions) readRight(op token) Expr {
 	}
 	return right
 }
-
-func (p *parser) posOf(at diag.Place) int { return p.lineStarts[at.Line-1] + at.Column - 1 }
 
 // withoutWildcard gives the same comparison with a whole version, such as < 11 for <= 10.x.
 func withoutWildcard(op, wildcard string) string {

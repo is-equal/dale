@@ -8,17 +8,6 @@ import (
 	"github.com/is-equal/dale/internal/lang"
 )
 
-// letters is the content of a text or of a pattern, with the position of each character in the file.
-type letters struct {
-	runes []rune
-	at    []int
-}
-
-func (l *letters) add(r rune, at int) {
-	l.runes = append(l.runes, r)
-	l.at = append(l.at, at)
-}
-
 func runeAt(runes []rune, i int) rune {
 	if i >= len(runes) {
 		return 0
@@ -38,16 +27,21 @@ func (p *parser) textEnd(pos int) (to int, whole bool) {
 	if p.isLong(pos) {
 		return p.longEnd(pos + 3)
 	}
-	for pos++; pos < len(p.text) && !p.isLineBreak(pos); pos++ {
+	to = p.findSign('"', pos+1)
+	if p.at(to) != '"' {
+		return to, false
+	}
+	return to + 1, true
+}
+
+// findSign finds a sign with no \ before it, or the end of the line.
+func (p *parser) findSign(sign rune, pos int) int {
+	for ; pos < len(p.text) && !p.isLineBreak(pos) && p.at(pos) != sign; pos++ {
 		if p.at(pos) == '\\' && !p.isLineBreak(pos+1) {
 			pos++
-			continue
-		}
-		if p.at(pos) == '"' {
-			return pos + 1, true
 		}
 	}
-	return min(pos, len(p.text)), false
+	return min(pos, len(p.text))
 }
 
 func (p *parser) longEnd(pos int) (to int, whole bool) {
@@ -81,12 +75,13 @@ func (p *parser) readText() *Text {
 		return &Text{Node: p.node(from, to)}
 	}
 	p.pos = to
+	parts := partList{p: p}
 	if long {
-		content := p.longContent(from+3, to-3)
-		return &Text{Node: p.node(from, to), Parts: p.textParts(content), Long: true, Raw: p.raw(from, to)}
+		parts.addLong(from+3, to-3)
+	} else {
+		parts.addText(from+1, to-1)
 	}
-	content := p.contentOf(from+1, to-1)
-	return &Text{Node: p.node(from, to), Parts: p.textParts(content), Raw: p.raw(from, to)}
+	return &Text{Node: p.node(from, to), Parts: parts.all(), Long: long, Raw: p.raw(from, to)}
 }
 
 // failOpenQuote tells a text of several lines from a text whose " somebody forgot.
@@ -126,65 +121,7 @@ func (p *parser) closingLine(pos int) int {
 	return 0
 }
 
-func (p *parser) contentOf(from, to int) letters {
-	var content letters
-	for pos := from; pos < to; pos++ {
-		content.add(p.at(pos), pos)
-	}
-	return content
-}
-
-// longContent takes out the line break after the first quotes, the one before the last quotes if they are alone
-// in their line, and the indentation that all the lines have. The line of the first quotes does not count for
-// the indentation, because its text starts after the quotes.
-func (p *parser) longContent(from, to int) letters {
-	type line struct{ from, to int }
-	lines := []line{{from, min(p.lineEnd(from), to)}}
-	for lines[len(lines)-1].to < to {
-		start := p.nextLine(lines[len(lines)-1].to)
-		lines = append(lines, line{start, min(p.lineEnd(start), to)})
-	}
-
-	last := len(lines) - 1
-	indent, found := "", false
-	for i := 1; i <= last; i++ {
-		textStart := min(p.skipBlanks(lines[i].from), lines[i].to)
-		if textStart == lines[i].to && i != last {
-			continue
-		}
-		blanks := p.raw(lines[i].from, textStart)
-		if !found {
-			indent, found = blanks, true
-		}
-		indent = commonStart(indent, blanks)
-	}
-
-	var content letters
-	for i, l := range lines {
-		if i == last && i > 0 && p.skipBlanks(l.from) >= l.to {
-			break
-		}
-		if i > 1 || i == 1 && lines[0].from < lines[0].to {
-			content.add('\n', lines[i-1].to)
-		}
-		if i > 0 {
-			l.from += len(indent)
-		}
-		for pos := l.from; pos < l.to; pos++ {
-			content.add(p.at(pos), pos)
-		}
-	}
-	return content
-}
-
-func commonStart(a, b string) string {
-	for !strings.HasPrefix(b, a) {
-		a = a[:len(a)-1]
-	}
-	return a
-}
-
-// partList collects the parts of a text or of a word. Fixed pieces that touch become one part.
+// partList collects the parts of a text, of a pattern or of a word. Fixed pieces that touch become one part.
 type partList struct {
 	p        *parser
 	parts    []Part
@@ -217,43 +154,100 @@ func (l *partList) flush() {
 	l.fixed.Reset()
 }
 
+func (l *partList) all() []Part {
+	l.flush()
+	return l.parts
+}
+
 var escapes = map[rune]string{'"': `"`, '\\': `\`, '$': "$", 'n': "\n", 't': "\t"}
 
-func (p *parser) textParts(content letters) []Part {
-	parts := partList{p: p}
-	for i := 0; i < len(content.runes); {
-		r, at := content.runes[i], content.at[i]
-		if r == '\\' {
-			escaped, ok := escapes[runeAt(content.runes, i+1)]
-			if !ok && p.isLineBreak(at+1) {
-				p.report(diag.New(diag.BadEscape, p.place(at, at+1), `\`).Because(`inside a text, a \ does not join two lines`))
+// addText adds a piece of the file that is inside quotes, and gives where it stopped. A \ at the end takes the
+// character after the piece too.
+func (l *partList) addText(from, to int) int {
+	for from < to {
+		switch l.p.at(from) {
+		case '\\':
+			l.add(l.p.escaped(from), true, from, from+2)
+			from += 2
+		case '$':
+			d := l.addDollar(from, to, true)
+			if d.spread {
+				l.p.report(diag.New(diag.WholeArgument, d.name.At, d.name.Name))
 			}
-			if !ok {
-				p.report(diag.New(diag.BadEscape, p.place(at, at+2), p.piece(at, at+2)))
-			}
-			parts.add(escaped, true, at, at+2)
-			i += 2
-			continue
+			from += d.length
+		default:
+			l.add(string(l.p.at(from)), true, from, from+1)
+			from++
 		}
-		if r != '$' {
-			parts.add(string(r), true, at, at+1)
-			i++
-			continue
-		}
-		d := p.dollar(content.runes[i:], at)
-		if d.spread {
-			p.report(diag.New(diag.WholeArgument, d.name.At, d.name.Name))
-		}
-		if d.name != nil {
-			parts.addPart(Part{Node: d.name.Node, Name: d.name, Quoted: true})
-		}
-		if d.length == 0 {
-			parts.add("$", true, at, at+1)
-		}
-		i += max(1, d.length)
 	}
-	parts.flush()
-	return parts.parts
+	return from
+}
+
+func (p *parser) escaped(at int) string {
+	text, ok := escapes[p.at(at+1)]
+	if !ok && p.isLineBreak(at+1) {
+		p.report(diag.New(diag.BadEscape, p.place(at, at+1), `\`).Because(`inside a text, a \ does not join two lines`))
+	}
+	if !ok {
+		p.report(diag.New(diag.BadEscape, p.place(at, at+2), p.piece(at, at+2)))
+	}
+	return text
+}
+
+// addLong adds the text between two """. It takes out the line break after the first quotes, the one before the last
+// quotes if they are alone in their line, and the indentation that all the lines have. The line of the first quotes
+// does not count for the indentation, because its text starts after the quotes.
+func (l *partList) addLong(from, to int) {
+	p := l.p
+	first := min(p.lineEnd(from), to)
+	at := l.addText(from, first)
+	indent := p.commonIndent(first, to)
+	for end := first; end < to; {
+		start := p.nextLine(end)
+		next := min(p.lineEnd(start), to)
+		if next == to && p.skipBlanks(start) >= to {
+			return
+		}
+		if at == end && end > from {
+			l.add("\n", true, end, end+1)
+		}
+		at, end = l.addText(min(start+indent, next), next), next
+	}
+}
+
+// commonIndent counts the blanks that start each line with text and the last line, in the lines after the one of pos.
+func (p *parser) commonIndent(pos, to int) int {
+	indent, found := "", false
+	for pos < to {
+		start := p.nextLine(pos)
+		pos = min(p.lineEnd(start), to)
+		textStart := min(p.skipBlanks(start), pos)
+		if textStart == pos && pos != to {
+			continue
+		}
+		blanks := p.raw(start, textStart)
+		if !found {
+			indent, found = blanks, true
+		}
+		for !strings.HasPrefix(blanks, indent) {
+			indent = indent[:len(indent)-1]
+		}
+	}
+	return len(indent)
+}
+
+// addDollar adds what the $ at a place starts, up to the end of the text or of the file. A ${name...} outside quotes
+// stays out, because it is a whole argument.
+func (l *partList) addDollar(at, to int, quoted bool) dollar {
+	d := l.p.dollar(l.p.text[at:to], at)
+	if d.length == 0 {
+		l.add("$", quoted, at, at+1)
+		d.length = 1
+	}
+	if d.name != nil && (quoted || !d.spread) {
+		l.addPart(Part{Node: d.name.Node, Name: d.name, Quoted: quoted})
+	}
+	return d
 }
 
 // dollar is what a $ starts: ${name}, ${name...}, or a form of the shell, which already has its error and has no
@@ -373,25 +367,22 @@ func (p *parser) readPattern() *Pattern {
 		p.report(diag.New(diag.EmptyPattern, p.place(from, to+1)))
 	}
 	p.checkLetters(to+1, p.pos)
+	parts := partList{p: p}
+	parts.addPattern(from+1, to)
 	return &Pattern{
 		Node:    p.node(from, p.pos),
-		Parts:   p.patternParts(p.contentOf(from+1, to)),
+		Parts:   parts.all(),
 		Letters: p.raw(to+1, p.pos),
 		Raw:     p.raw(from, p.pos),
 	}
 }
 
 func (p *parser) patternEnd(from int) int {
-	for pos := from + 1; pos < len(p.text) && !p.isLineBreak(pos); pos++ {
-		if p.at(pos) == '\\' && !p.isLineBreak(pos+1) {
-			pos++
-			continue
-		}
-		if p.at(pos) == '/' {
-			return pos
-		}
+	to := p.findSign('/', from+1)
+	if p.at(to) != '/' {
+		return -1
 	}
-	return -1
+	return to
 }
 
 // wholePattern gives the last / of a pattern that has a / without \, such as /[^/]+/ or /a/b/. to is its first /.
@@ -437,57 +428,47 @@ func (p *parser) checkLetters(from, to int) {
 	}
 }
 
-func (p *parser) patternParts(content letters) []Part {
-	parts := partList{p: p}
-	for i := 0; i < len(content.runes); {
-		r, at := content.runes[i], content.at[i]
-		if r == '\\' {
-			escaped := string(content.runes[i:min(i+2, len(content.runes))])
-			if escaped == `\/` {
-				escaped = "/"
-			}
-			parts.add(escaped, true, at, at+2)
-			i += 2
+// addPattern adds the inside of a pattern. Only a $ that starts a whole ${name} is a value, because any other one is the
+// end of the text.
+func (l *partList) addPattern(from, to int) {
+	for from < to {
+		if l.p.raw(from, from+2) == `\/` {
+			l.add("/", true, from, from+2)
+			from += 2
 			continue
 		}
-		if name, length := valueIn(content.runes[i:]); length > 0 {
-			node := p.node(at, at+length)
-			parts.addPart(Part{Node: node, Name: &Name{Node: node, Name: name}, Quoted: true})
-			i += length
+		if l.p.at(from) == '\\' {
+			l.add(l.p.raw(from, min(from+2, to)), true, from, from+2)
+			from += 2
 			continue
 		}
-		parts.add(string(r), true, at, at+1)
-		i++
+		if l.p.isValue(from) {
+			from += l.addDollar(from, to, true).length
+			continue
+		}
+		l.add(string(l.p.at(from)), true, from, from+1)
+		from++
 	}
-	parts.flush()
-	return parts.parts
 }
 
-// valueIn reads a ${name} at the start. In a pattern, any other $ is the end of the text.
-func valueIn(runes []rune) (name string, length int) {
-	if runeAt(runes, 0) != '$' || runeAt(runes, 1) != '{' {
-		return "", 0
+// isValue tells whether a whole ${name} starts at pos.
+func (p *parser) isValue(pos int) bool {
+	if p.at(pos) != '$' || p.at(pos+1) != '{' {
+		return false
 	}
-	to := 2
-	if runeAt(runes, to) == '@' {
+	to := pos + 2
+	for isNamed(p.at(to)) || p.at(to) == '@' {
 		to++
 	}
-	for isNamed(runeAt(runes, to)) {
-		to++
-	}
-	name = string(runes[2:to])
-	if runeAt(runes, to) != '}' || !isValueName(name) {
-		return "", 0
-	}
-	return name, to + 1
+	return p.at(to) == '}' && isValueName(p.raw(pos+2, to))
 }
 
 // readSingleQuotes reads '...' as a text, so that the rest of the line is still checked.
 func (p *parser) readSingleQuotes(asPattern bool) *Text {
 	p.cross()
-	from, stop := p.pos, p.lineEnd(p.pos)
+	from := p.pos
 	to := from + 1
-	for to < stop && p.at(to) != '\'' {
+	for to < len(p.text) && !p.isLineBreak(to) && p.at(to) != '\'' {
 		to++
 	}
 	if p.at(to) != '\'' {

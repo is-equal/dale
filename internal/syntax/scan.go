@@ -47,10 +47,9 @@ type parser struct {
 
 	diagnostics []diag.Diagnostic
 	comments    []Comment
-	// block is the innermost { } around pos, and 0 is the top of the file. A block shows only its first mistake,
-	// because the others are often an effect of it.
-	block, blocks int
-	reported      map[int]bool
+	// reported is true if the innermost { } around pos, or the top of the file, already has an error. A block shows
+	// only its first mistake, because the others are often an effect of it.
+	reported bool
 
 	// broken is true from an error until the end of its line. The rest of the line then looks empty, so one
 	// mistake gives one error.
@@ -71,9 +70,10 @@ type parser struct {
 	owed        int
 	tabReported bool
 	depth       int
-	// inCommand is true for the lines right inside the { } of a command, and inHeader before the first step of a
-	// task.
-	inCommand, inHeader bool
+	// inCommand is true for the lines inside the { } of a command.
+	inCommand bool
+	// part is the furthest part of the task that the lines above reached.
+	part taskPart
 
 	// atTop is true outside tasks and functions, where no line can use the computer.
 	atTop bool
@@ -102,7 +102,7 @@ type shellName struct {
 }
 
 func newParser(path, source string) *parser {
-	p := &parser{path: path, text: []rune(source), lineStarts: []int{0}, names: map[int]map[string]valueKind{}, reported: map[int]bool{}}
+	p := &parser{path: path, text: []rune(source), lineStarts: []int{0}, names: map[int]map[string]valueKind{}}
 	for i, r := range p.text {
 		if r == '\n' {
 			p.lineStarts = append(p.lineStarts, i+1)
@@ -129,7 +129,7 @@ func isHidden(r rune) bool {
 
 // hiddenIn finds a character that nobody can see in a piece or right after it, outside quotes.
 func (p *parser) hiddenIn(at diag.Place) int {
-	from := p.lineStarts[at.Line-1] + at.Column - 1
+	from := p.posOf(at)
 	for pos := from; pos <= from+at.Width && pos < len(p.text) && !p.isLineBreak(pos) && p.at(pos) != '"'; pos++ {
 		if isHidden(p.at(pos)) {
 			return pos
@@ -159,9 +159,13 @@ func (p *parser) place(from, to int) diag.Place {
 	return diag.Place{File: p.path, Line: line, Column: from - p.lineStarts[line-1] + 1, Width: max(1, to-from)}
 }
 
-func (p *parser) node(from, to int) Node {
-	return Node{At: p.place(from, to)}
-}
+func (p *parser) posOf(at diag.Place) int { return p.lineStarts[at.Line-1] + at.Column - 1 }
+
+func (p *parser) node(from, to int) Node { return Node{p.place(from, to)} }
+
+func (p *parser) placeOf(t token) diag.Place { return p.place(t.from, t.to) }
+func (p *parser) nodeOf(t token) Node        { return p.node(t.from, t.to) }
+func (p *parser) nameOf(t token) Name        { return Name{p.nodeOf(t), t.text} }
 
 func (p *parser) raw(from, to int) string {
 	return string(p.text[from:min(to, len(p.text))])
@@ -215,10 +219,10 @@ func (p *parser) keep(d diag.Diagnostic) {
 
 // takesError tells whether the block still has no error, and counts the one that comes.
 func (p *parser) takesError() bool {
-	if p.muted > 0 || p.broken || p.reported[p.block] {
+	if p.muted > 0 || p.broken || p.reported {
 		return false
 	}
-	p.reported[p.block] = true
+	p.reported = true
 	return true
 }
 
@@ -229,16 +233,14 @@ func (p *parser) fail(d diag.Diagnostic) {
 }
 
 // arrives reports a form of a later version, once for each line.
-func (p *parser) arrives(form lang.Form, from, to int) {
-	since := lang.Since(form)
-	if since <= lang.Current {
+func (p *parser) arrives(form lang.Form, at diag.Place) {
+	if lang.Arrived(form) {
 		return
 	}
-	at := p.place(from, to)
 	if last := len(p.diagnostics) - 1; last >= 0 && p.diagnostics[last].ID == diag.TooEarly && p.diagnostics[last].Place.Line == at.Line {
 		return
 	}
-	p.report(diag.New(diag.TooEarly, at, form.Name(), since.String()))
+	p.report(diag.New(diag.TooEarly, at, form.Name(), lang.Since(form).String()))
 }
 
 func isLetter(r rune) bool { return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' }
@@ -378,13 +380,10 @@ func (p *parser) look(n int) token {
 }
 
 func (p *parser) next() token {
-	if p.broken || p.lineEnded {
-		return p.peek()
+	if !p.broken && !p.lineEnded {
+		p.cross()
 	}
-	if p.cross(); p.broken {
-		return p.peek()
-	}
-	t := p.scan(p.pos)
+	t := p.peek()
 	p.pos = t.to
 	return t
 }
@@ -399,6 +398,10 @@ func (p *parser) accept(text string) bool {
 }
 
 var longSigns = []string{"==", "!=", "<=", ">=", "&&", "||", ">>", "<<", "+=", "-=", "++"}
+
+func (p *parser) token(kind kind, from, to int) token {
+	return token{kind, p.raw(from, to), from, to}
+}
 
 // scan reads the token after the gap at pos. It changes nothing.
 func (p *parser) scan(pos int) token {
@@ -415,12 +418,12 @@ func (p *parser) scan(pos int) token {
 	}
 	if r == '"' {
 		to, _ := p.textEnd(pos)
-		return token{quoted, p.raw(pos, to), pos, to}
+		return p.token(quoted, pos, to)
 	}
-	if long := p.raw(pos, pos+2); slices.Contains(longSigns, long) {
-		return token{sign, long, pos, pos + 2}
+	if slices.Contains(longSigns, p.raw(pos, pos+2)) {
+		return p.token(sign, pos, pos+2)
 	}
-	return token{sign, string(r), pos, pos + 1}
+	return p.token(sign, pos, pos+1)
 }
 
 func (p *parser) scanWord(pos int) token {
@@ -430,10 +433,10 @@ func (p *parser) scanWord(pos int) token {
 	}
 	if p.at(pos) == 'v' && isDigit(p.at(pos+1)) {
 		if t := p.scanNumber(pos + 1); t.kind == version && t.to > to {
-			return token{version, p.raw(pos, t.to), pos, t.to}
+			return p.token(version, pos, t.to)
 		}
 	}
-	return token{word, p.raw(pos, to), pos, to}
+	return p.token(word, pos, to)
 }
 
 func (p *parser) scanNumber(pos int) token {
@@ -443,10 +446,10 @@ func (p *parser) scanNumber(pos int) token {
 		parts++
 	}
 	if parts < 4 && p.at(to) == '.' && p.at(to+1) == 'x' && !p.isGlued(to+2) {
-		return token{wildcard, p.raw(pos, to+2), pos, to + 2}
+		return p.token(wildcard, pos, to+2)
 	}
 	if unit := p.unitEnd(to); parts == 1 && unit > to && !p.isGlued(unit) {
-		return token{duration, p.raw(pos, unit), pos, unit}
+		return p.token(duration, pos, unit)
 	}
 	isVersion := parts > 1
 	for _, mark := range "-+" {
@@ -456,12 +459,12 @@ func (p *parser) scanNumber(pos int) token {
 	}
 	if p.isGlued(to) {
 		to = p.looseEnd(to)
-		return token{badNumber, p.raw(pos, to), pos, to}
+		return p.token(badNumber, pos, to)
 	}
 	if isVersion {
-		return token{version, p.raw(pos, to), pos, to}
+		return p.token(version, pos, to)
 	}
-	return token{number, p.raw(pos, to), pos, to}
+	return p.token(number, pos, to)
 }
 
 func (p *parser) digits(pos int) int {
@@ -472,33 +475,27 @@ func (p *parser) digits(pos int) int {
 }
 
 func (p *parser) unitEnd(pos int) int {
-	if p.at(pos) == 'm' && p.at(pos+1) == 's' {
-		return pos + 2
-	}
-	if r := p.at(pos); r == 's' || r == 'm' || r == 'h' {
-		return pos + 1
+	for _, unit := range []string{"ms", "s", "m", "h"} {
+		if p.raw(pos, pos+len(unit)) == unit {
+			return pos + len(unit)
+		}
 	}
 	return pos
 }
 
 // labelEnd reads the -rc.1 or the +build of a version, or gives pos if there is none.
 func (p *parser) labelEnd(pos int, mark rune) int {
-	if p.at(pos) != mark {
-		return pos
-	}
-	to := pos
-	for to == pos || p.at(to) == '.' {
-		start := to + 1
-		next := start
-		for isNamed(p.at(next)) && p.at(next) != '_' {
-			next++
+	for p.at(pos) == mark {
+		to := pos + 1
+		for isNamed(p.at(to)) && p.at(to) != '_' {
+			to++
 		}
-		if next == start {
-			return to
+		if to == pos+1 {
+			break
 		}
-		to = next
+		pos, mark = to, '.'
 	}
-	return to
+	return pos
 }
 
 // isGlued tells whether something that is not a separator touches the piece that ends at pos.
@@ -524,12 +521,13 @@ func (p *parser) endLine() bool {
 		p.lineEnded, p.broken = false, false
 		return true
 	}
-	if t := p.peek(); t.is("task", "function") && p.look(1).kind == word && p.isAfterBrace(t.from) {
-		p.report(diag.New(diag.NotExpected, p.place(t.from, t.to), t.text).Because("a task starts in its own line, after the }"))
+	if t := p.peek(); p.startsDefinition() && p.isAfterBrace(t.from) {
+		p.report(diag.New(diag.NotExpected, p.placeOf(t), t.text).Because("a task starts in its own line, after the }"))
 		p.pos = t.from
 		return false
-	} else if t.kind != end {
-		p.unexpected(t, "")
+	}
+	if p.peek().kind != end {
+		p.unexpected(p.peek(), "")
 	}
 	if !p.broken {
 		p.cross()
@@ -607,12 +605,8 @@ func (p *parser) unexpected(t token, cause string) {
 			cause = "} starts its own line"
 		}
 	}
-	if t.is("then", "do") {
-		p.fail(diag.New(diag.NotInLanguage, p.place(t.from, t.to), t.text).Because("a block opens with { at the end of the line, and closes with }"))
-		return
-	}
-	if foreign, ok := foreignSigns[t.text]; ok && t.kind == sign {
-		p.fail(diag.New(diag.NotInLanguage, p.place(t.from, t.to), t.text).Because(foreign.cause).Suggest(foreign.suggestion))
+	if foreign, ok := foreignPieces[t.text]; ok {
+		p.fail(diag.New(diag.NotInLanguage, p.placeOf(t), t.text).Because(foreign.cause).Suggest(foreign.suggestion))
 		return
 	}
 	if t.is("'") {
@@ -620,7 +614,7 @@ func (p *parser) unexpected(t token, cause string) {
 		p.broken = true
 		return
 	}
-	p.fail(diag.New(diag.NotExpected, p.place(t.from, t.to), p.piece(t.from, t.to)).Because(cause))
+	p.fail(diag.New(diag.NotExpected, p.placeOf(t), p.piece(t.from, t.to)).Because(cause))
 }
 
 // helps adds the version to an advice about a form that this version does not have.
@@ -638,7 +632,7 @@ func (p *parser) missing(part, cause string) {
 	}
 	at := p.place(p.pos, p.pos+1)
 	if t := p.peek(); t.kind != end {
-		at = p.place(t.from, t.to)
+		at = p.placeOf(t)
 	}
 	p.fail(diag.New(diag.MissingPart, at, part).Because(cause))
 }
@@ -653,15 +647,17 @@ func (p *parser) unexpectedOrMissing(part, cause string) {
 	p.unexpected(t, cause)
 }
 
-// foreignSigns has signs of other languages.
-var foreignSigns = map[string]struct{ cause, suggestion string }{
-	"==": {"two values are compared with is", "is"},
-	"!=": {"two values are compared with is not", "is not"},
-	"!":  {"a question is inverted with not", "not"},
-	"&&": {"two questions are joined with and", "and"},
-	"||": {"two questions are joined with or", "or"},
-	"+=": {"a value changes in a whole line, as in total = total + 1", ""},
-	"-=": {"a value changes in a whole line, as in total = total - 1", ""},
-	"++": {"a value changes in a whole line, as in total = total + 1", ""},
-	";":  {"each step has its own line", ""},
+// foreignPieces has signs and words of other languages that can be inside a line.
+var foreignPieces = map[string]struct{ cause, suggestion string }{
+	"==":   {"two values are compared with is", "is"},
+	"!=":   {"two values are compared with is not", "is not"},
+	"!":    {"a question is inverted with not", "not"},
+	"&&":   {"two questions are joined with and", "and"},
+	"||":   {"two questions are joined with or", "or"},
+	"+=":   {"a value changes in a whole line, as in total = total + 1", ""},
+	"-=":   {"a value changes in a whole line, as in total = total - 1", ""},
+	"++":   {"a value changes in a whole line, as in total = total + 1", ""},
+	";":    {"each step has its own line", ""},
+	"then": {"a block opens with { at the end of the line, and closes with }", ""},
+	"do":   {"a block opens with { at the end of the line, and closes with }", ""},
 }

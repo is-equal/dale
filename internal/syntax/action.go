@@ -41,36 +41,28 @@ func (p *parser) isAction() bool {
 
 // readAction reads an action. isAction must be true.
 func (p *parser) readAction(rule elseRule) *Action {
-	family := p.next()
-	a := &Action{}
-	switch family.text {
+	first, a := p.next(), &Action{}
+	family := first.text
+	switch family {
 	case "now":
-		p.readNow(a, family)
+		p.readNow(a, first)
 	case "env":
 		p.readEnvAction(a)
-	case "program":
-		p.readProgramAction(a, rule)
-	case "file", "folder":
-		p.readPathAction(a, family.text)
-	case "text":
-		p.readTextAction(a)
-	case "list":
-		p.readListAction(a)
-	case "json":
-		p.readJSONAction(a, rule)
-	case "version":
-		p.readVersionAction(a, rule)
+	default:
+		p.readSubject(a, family)
+		verb := p.readVerb(a, family)
+		p.readRest(a, verb, rule)
 	}
-	if a.FromFile || family.is("now", "program", "file", "folder") {
-		p.refuseAtTop(family)
+	if a.FromFile || first.is("now", "program", "file", "folder") {
+		p.refuseAtTop(first)
 	}
-	p.arrives(a.Form, family.from, p.pos)
-	a.Node = p.node(family.from, p.pos)
+	a.Node = p.node(first.from, p.pos)
+	p.arrives(a.Form, a.At)
 	return a
 }
 
 func (p *parser) readNow(a *Action, now token) {
-	a.Form, a.Verb = lang.Now, p.place(now.from, now.to)
+	a.Form, a.Verb = lang.Now, p.placeOf(now)
 	if p.peek().kind == end {
 		p.fail(diag.New(diag.NowForm, a.Verb).Because(NowForms()))
 		return
@@ -87,31 +79,77 @@ func NowForms() string {
 }
 
 func (p *parser) readEnvAction(a *Action) {
-	name := p.next()
-	verb := p.next()
-	a.Verb = p.place(verb.from, verb.to)
+	name, verb := p.next(), p.next()
+	a.Verb = p.placeOf(verb)
 	if verb.is("contains") {
 		a.Form, a.Argument = lang.EnvPathContains, p.readOperand("contains")
 		return
 	}
-	a.Form, a.Subject = lang.EnvExists, &Name{p.node(name.from, name.to), name.text}
+	subject := p.nameOf(name)
+	a.Form, a.Subject = lang.EnvExists, &subject
 }
 
-func (p *parser) readProgramAction(a *Action, rule elseRule) {
+// readSubject reads what an action works on.
+func (p *parser) readSubject(a *Action, family string) {
+	switch family {
+	case "file", "folder":
+		if t := p.peek(); slices.Contains(lang.Verbs(family), t.text) && p.look(1).kind == quoted {
+			p.fail(diag.New(diag.PathFirst, p.placeOf(t), t.text, family))
+		}
+		a.Subject = p.readOperand(family)
+	case "program":
+		a.Subject = p.readProgramName()
+	case "json":
+		if a.FromFile = p.isJSONFile(); a.FromFile {
+			p.next()
+			a.Subject = p.readOperand("file")
+			return
+		}
+		a.Subject = p.readSubjectName(family)
+	default:
+		a.Subject = p.readSubjectName(family)
+	}
+}
+
+func (p *parser) readProgramName() Expr {
 	p.cross()
 	if t := p.peek(); t.kind == quoted {
-		p.fail(diag.New(diag.ProgramQuotes, p.place(t.from, t.to), strings.Trim(p.piece(t.from, t.to), `"`), p.look(1).text))
-		return
+		p.fail(diag.New(diag.ProgramQuotes, p.placeOf(t), strings.Trim(p.piece(t.from, t.to), `"`), p.look(1).text))
+		return nil
 	}
 	program := p.readWord()
 	if len(program.Parts) == 1 && program.Parts[0].Name != nil {
-		a.Subject = program.Parts[0].Name
-	} else {
-		a.Subject = &Text{Node: program.Node, Parts: program.Parts, Raw: program.Raw}
+		return program.Parts[0].Name
 	}
-	if p.readVerb(a, "program") == "path" {
-		p.readElse(a, rule)
+	return &Text{Node: program.Node, Parts: program.Parts, Raw: program.Raw}
+}
+
+// isJSONFile tells json file "a.json" get from json file get, where file is the name of a value.
+func (p *parser) isJSONFile() bool {
+	path := p.look(1)
+	isPath := path.kind == word && (p.isGlued(path.to) || slices.Contains(lang.Verbs("json"), p.look(2).text))
+	return p.peek().is("file") && (path.kind == quoted || isPath)
+}
+
+// readSubjectName reads the name of the value that text, list, json and version work on.
+func (p *parser) readSubjectName(family string) Expr {
+	t := p.peek()
+	if t.is("$") {
+		return p.readDollarAtom(family)
 	}
+	if t.kind != word {
+		p.unexpected(t, family+" works on the name of a value, so give this one a name in the line before")
+		return nil
+	}
+	if p.isGlued(t.to) {
+		to := p.looseEnd(t.to)
+		p.fail(diag.New(diag.NotAValue, p.place(t.from, to), p.piece(t.from, to)).
+			Because(family + " works on a value, and this is not its name. To read a file, use file read first").Suggest(""))
+		return nil
+	}
+	p.next()
+	name := p.nameOf(t)
+	return &name
 }
 
 // otherVerbs has the names that other tools give to an action.
@@ -125,53 +163,98 @@ var otherVerbs = map[string]string{
 func (p *parser) readVerb(a *Action, family string) string {
 	verbs, now := lang.Verbs(family), lang.VerbsNow(family)
 	t := p.peek()
-	if len(now) == 0 && !slices.Contains(verbs, t.text) {
-		p.arrives(lang.FormOf(family, verbs[0]), t.from, t.to)
-		p.broken = true
-		return ""
-	}
+	isVerb := slices.Contains(verbs, t.text)
 	has := family + " has " + strings.Join(now, ", ")
-	if t.kind == end || t.is("{") {
+	switch {
+	case len(now) == 0 && !isVerb:
+		p.arrives(lang.FormOf(family, verbs[0]), p.placeOf(t))
+		p.broken = true
+	case t.kind == end || t.is("{"):
 		p.missing("the action", has)
-		return ""
-	}
-	if t.kind != word {
+	case t.kind != word:
 		p.unexpected(t, "the action comes here. "+has)
-		return ""
+	case !isVerb:
+		p.failVerb(t, family, has)
+	default:
+		p.next()
+		a.Form, a.Verb = lang.FormOf(family, t.text), p.placeOf(t)
+		return t.text
 	}
-	if !slices.Contains(verbs, t.text) {
-		suggestion := diag.Nearest(t.text, verbs)
-		if other := otherVerbs[t.text]; slices.Contains(verbs, other) {
-			suggestion = other
-		}
-		d := diag.New(diag.UnknownAction, p.place(t.from, t.to), t.text, family).Suggest(suggestion)
-		if form := lang.FormOf(family, suggestion); suggestion == "" || !lang.Arrived(form) {
-			d = d.Because(has).Suggest("")
-		}
-		p.fail(d)
-		return ""
-	}
-	p.next()
-	a.Form, a.Verb = lang.Form(family+" "+t.text), p.place(t.from, t.to)
-	return t.text
+	return ""
 }
 
-func (p *parser) readPathAction(a *Action, family string) {
-	if t := p.peek(); slices.Contains(lang.Verbs(family), t.text) && p.look(1).kind == quoted {
-		p.fail(diag.New(diag.PathFirst, p.place(t.from, t.to), t.text, family))
-		return
+func (p *parser) failVerb(t token, family, has string) {
+	suggestion := diag.Nearest(t.text, lang.Verbs(family))
+	if other := otherVerbs[t.text]; slices.Contains(lang.Verbs(family), other) {
+		suggestion = other
 	}
-	a.Subject = p.readOperand(family)
-	switch verb := p.readVerb(a, family); verb {
-	case "temporary":
+	d := diag.New(diag.UnknownAction, p.placeOf(t), t.text, family).Suggest(suggestion)
+	if suggestion == "" || !lang.Arrived(lang.FormOf(family, suggestion)) {
+		d = d.Because(has).Suggest("")
+	}
+	p.fail(d)
+}
+
+// readRest reads what comes after the verb.
+func (p *parser) readRest(a *Action, verb string, rule elseRule) {
+	switch a.Form {
+	case lang.TemporaryFolder:
 		p.unexpected(p.peek(), "folder temporary has no path, because dale chooses one")
-	case "glob":
+	case lang.FolderGlob:
 		a.Argument = p.readOperand(verb)
-	case "write", "append":
+	case lang.FileWrite, lang.FileAppend, lang.ListContains, lang.ListAdd:
 		a.Argument = p.readAtom(verb)
-	case "copy", "move":
+	case lang.FileCopy, lang.FileMove, lang.FolderCopy, lang.FolderMove:
 		p.readJoint("to", "the new path comes after to")
 		a.Argument = p.readOperand("to")
+	case lang.TextContains, lang.TextSplit:
+		p.refusePattern(verb)
+		a.Argument = p.readOperand(verb)
+	case lang.TextFind:
+		p.readTextOrPattern(a, verb)
+	case lang.TextReplace:
+		p.readTextOrPattern(a, verb)
+		p.readJoint("with", "the new text comes after with")
+		a.With = p.readOperand("with")
+	case lang.TextExtract, lang.TextMatches:
+		p.readOnlyPattern(a, verb)
+	case lang.TextPadLeft:
+		p.readPad(a)
+	case lang.ListItem:
+		a.Argument = p.readTerm(verb)
+	case lang.ListJoin:
+		if t := p.peek(); t.kind == end || t.is("{") {
+			p.fail(diag.New(diag.NoSeparator, a.Verb))
+		}
+		a.Argument = p.readOperand(verb)
+	case lang.JSONGet, lang.JSONKeys:
+		if a.Form == lang.JSONGet || p.peek().kind == quoted {
+			a.Path = p.readPath(verb)
+		}
+		p.readWhere(a, rule)
+		p.readElse(a, rule)
+	case lang.JSONSet:
+		a.Path = p.readPath(verb)
+		p.readJoint("to", "the new value comes after to")
+		a.Argument = p.readAtom("to")
+	case lang.JSONAdd:
+		a.Argument = p.readAtom(verb)
+		p.readJoint("to", "the path of the list comes after to")
+		a.Path = p.readPath("to")
+	case lang.JSONRemove:
+		a.Path = p.readPath(verb)
+	case lang.VersionPart:
+		a.Part = verb
+	case lang.VersionBump:
+		p.readBump(a)
+	case lang.VersionLatest:
+		if p.accept("with") {
+			p.readJoint("prerelease", "the only form is with prerelease")
+			a.Prerelease = true
+		}
+		p.readElse(a, rule)
+	case lang.ProgramPath:
+		p.readElse(a, rule)
 	}
 }
 
@@ -182,54 +265,21 @@ func (p *parser) readJoint(joint, cause string) {
 	}
 }
 
-// readSubjectName reads the name of the value that text, list, json and version work on.
-func (p *parser) readSubjectName(a *Action, family string) {
-	t := p.peek()
-	if t.is("$") {
-		if name, ok := p.readDollarAtom(family).(*Name); ok {
-			a.Subject = name
-		}
-		return
-	}
-	if t.kind != word {
-		p.unexpected(t, family+" works on the name of a value, so give this one a name in the line before")
-		return
-	}
-	if p.isGlued(t.to) {
-		to := p.looseEnd(t.to)
-		p.fail(diag.New(diag.NotAValue, p.place(t.from, to), p.piece(t.from, to)).
-			Because(family + " works on a value, and this is not its name. To read a file, use file read first").Suggest(""))
-		return
-	}
-	p.next()
-	a.Subject = &Name{p.node(t.from, t.to), t.text}
+// readPath reads the path of a field of json.
+func (p *parser) readPath(before string) *Text {
+	return p.readOnlyText(before, "the path of the field comes in quotes")
 }
 
-func (p *parser) readTextAction(a *Action) {
-	p.readSubjectName(a, "text")
-	if t := p.peek(); t.is("pad") {
-		p.readPad(a)
+func (p *parser) refusePattern(verb string) {
+	t := p.peek()
+	if !t.is("/") {
 		return
 	}
-	switch verb := p.readVerb(a, "text"); verb {
-	case "contains", "split":
-		if t := p.peek(); t.is("/") {
-			d := diag.New(diag.PatternInContains, p.place(t.from, max(t.to, p.patternEnd(t.from)+1)), verb)
-			if !lang.Arrived(lang.TextMatches) {
-				d = d.Because("a pattern goes after text … extract").Suggest("")
-			}
-			p.fail(d)
-		}
-		a.Argument = p.readOperand(verb)
-	case "find":
-		p.readTextOrPattern(a, verb)
-	case "replace":
-		p.readTextOrPattern(a, verb)
-		p.readJoint("with", "the new text comes after with")
-		a.With = p.readOperand("with")
-	case "extract", "matches":
-		p.readOnlyPattern(a, verb)
+	d := diag.New(diag.PatternInContains, p.place(t.from, max(t.to, p.patternEnd(t.from)+1)), verb)
+	if !lang.Arrived(lang.TextMatches) {
+		d = d.Because("a pattern goes after text … extract").Suggest("")
 	}
+	p.fail(d)
 }
 
 func (p *parser) readTextOrPattern(a *Action, verb string) {
@@ -242,93 +292,37 @@ func (p *parser) readTextOrPattern(a *Action, verb string) {
 
 func (p *parser) readOnlyPattern(a *Action, verb string) {
 	t := p.peek()
-	if t.is("/") {
+	d := diag.New(diag.PatternNeeded, p.placeOf(t), verb).Because("a pattern goes between / and /")
+	switch {
+	case t.is("/"):
 		a.Pattern = p.readPattern()
 		return
-	}
-	if t.is("'") {
+	case t.is("'"):
 		p.readSingleQuotes(true)
 		return
-	}
-	if t.kind == quoted {
+	case t.kind == quoted:
 		inside := strings.ReplaceAll(strings.Trim(p.piece(t.from, t.to), `"`), `\\`, `\`)
-		p.fail(diag.New(diag.PatternNeeded, p.place(t.from, t.to), verb, inOtherQuotes(inside, true)))
-		return
+		d = diag.New(diag.PatternNeeded, d.Place, verb, inOtherQuotes(inside, true))
+	case t.kind == end:
+		d.Place = a.Verb
 	}
-	at := p.place(t.from, t.to)
-	if t.kind == end {
-		at = a.Verb
-	}
-	p.fail(diag.New(diag.PatternNeeded, at, verb).Because("a pattern goes between / and /"))
+	p.fail(d)
 }
 
 func (p *parser) readPad(a *Action) {
-	pad := p.next()
-	a.Verb = p.place(pad.from, pad.to)
-	t := p.peek()
-	if !t.is("left", "right") {
-		at := p.place(t.from, t.to)
-		if t.kind == end {
-			at = a.Verb
-		}
+	side, at := p.peek(), a.Verb
+	if side.kind != end {
+		at = p.placeOf(side)
+	}
+	if !side.is("left", "right") {
 		p.fail(diag.New(diag.PadSide, at))
 		return
 	}
 	p.next()
-	a.Form = lang.Form("text pad " + t.text)
-	a.Argument = p.readTerm(t.text)
+	a.Form = lang.Form("text pad " + side.text)
+	a.Argument = p.readTerm(side.text)
 	p.readJoint("with", "the character that fills the space comes after with")
 	a.With = p.readOnlyText("with", "")
-}
-
-func (p *parser) readListAction(a *Action) {
-	p.readSubjectName(a, "list")
-	switch verb := p.readVerb(a, "list"); verb {
-	case "item":
-		a.Argument = p.readTerm(verb)
-	case "join":
-		if t := p.peek(); t.kind == end || t.is("{") {
-			p.fail(diag.New(diag.NoSeparator, a.Verb))
-		}
-		a.Argument = p.readOperand(verb)
-	case "contains", "add":
-		a.Argument = p.readAtom(verb)
-	}
-}
-
-func (p *parser) readJSONAction(a *Action, rule elseRule) {
-	second := p.look(1)
-	isVerb := slices.Contains(lang.Verbs("json"), p.look(2).text)
-	if p.peek().is("file") && (second.kind == quoted || second.kind == word && (isVerb || p.isGlued(second.to))) {
-		p.next()
-		a.FromFile, a.Subject = true, p.readOperand("file")
-	} else {
-		p.readSubjectName(a, "json")
-	}
-
-	const pathCause = "the path of the field comes in quotes"
-	switch verb := p.readVerb(a, "json"); verb {
-	case "get":
-		a.Path = p.readOnlyText(verb, pathCause)
-		p.readWhere(a, rule)
-		p.readElse(a, rule)
-	case "keys":
-		if p.peek().kind == quoted {
-			a.Path = p.readText()
-		}
-		p.readWhere(a, rule)
-		p.readElse(a, rule)
-	case "set":
-		a.Path = p.readOnlyText(verb, pathCause)
-		p.readJoint("to", "the new value comes after to")
-		a.Argument = p.readAtom("to")
-	case "add":
-		a.Argument = p.readAtom(verb)
-		p.readJoint("to", "the path of the list comes after to")
-		a.Path = p.readOnlyText("to", pathCause)
-	case "remove":
-		a.Path = p.readOnlyText(verb, pathCause)
-	}
 }
 
 func (p *parser) readWhere(a *Action, rule elseRule) {
@@ -337,10 +331,10 @@ func (p *parser) readWhere(a *Action, rule elseRule) {
 		return
 	}
 	if rule != elseOfAction {
-		p.fail(diag.New(diag.NameFirst, p.place(t.from, t.to), t.text))
+		p.fail(diag.New(diag.NameFirst, p.placeOf(t), t.text))
 	}
 	p.next()
-	a.Where = p.readWhereQuestion()
+	a.Where = questions{parser: p, inWhere: true}.read()
 }
 
 func (p *parser) readElse(a *Action, rule elseRule) {
@@ -349,7 +343,7 @@ func (p *parser) readElse(a *Action, rule elseRule) {
 		return
 	}
 	if rule == elseOfNobody {
-		p.fail(diag.New(diag.NameFirst, p.place(t.from, t.to), t.text))
+		p.fail(diag.New(diag.NameFirst, p.placeOf(t), t.text))
 	}
 	p.next()
 	a.Else = p.readAtom("else")
@@ -357,27 +351,12 @@ func (p *parser) readElse(a *Action, rule elseRule) {
 
 var versionParts = []string{"major", "minor", "patch", "prerelease", "release"}
 
-func (p *parser) readVersionAction(a *Action, rule elseRule) {
-	p.readSubjectName(a, "version")
-	switch verb := p.readVerb(a, "version"); verb {
-	case "major", "minor", "patch", "prerelease":
-		a.Form, a.Part = lang.VersionPart, verb
-	case "latest":
-		if p.accept("with") {
-			p.readJoint("prerelease", "the only form is with prerelease")
-			a.Prerelease = true
-		}
-		p.readElse(a, rule)
-	case "bump":
-		t := p.peek()
-		if !t.is(versionParts...) {
-			p.unexpectedOrMissing("the part of the version", "bump has "+strings.Join(versionParts, ", "))
-			return
-		}
-		p.next()
-		a.Part = t.text
-		if p.accept("with") {
-			a.With = p.readOnlyText("with", "")
-		}
+func (p *parser) readBump(a *Action) {
+	if t := p.peek(); !t.is(versionParts...) {
+		p.unexpectedOrMissing("the part of the version", "bump has "+strings.Join(versionParts, ", "))
+	}
+	a.Part = p.next().text
+	if p.accept("with") {
+		a.With = p.readOnlyText("with", "")
 	}
 }
