@@ -12,7 +12,7 @@ import (
 type places struct{ root, home, temp, bin string }
 
 var (
-	resultTime  = regexp.MustCompile(`\b(done|failed)   [0-9][0-9.hms]*(, waited .*)?$`)
+	resultTime  = regexp.MustCompile(`\b(done|failed) {3,}[0-9][0-9.hms]*(, waited .*)?$`)
 	timeStamp   = regexp.MustCompile(`\d{4}-\d\d-\d\d(-\d{6}|T\d\d:\d\d:\d\dZ)`)
 	shownTemp   = regexp.MustCompile(`/tmp/dale-[\w-]+`)
 	shownHome   = regexp.MustCompile(`/home/ana\b|/Users/you\b`)
@@ -67,6 +67,37 @@ func normal(text string) []string {
 		start = end
 	}
 	return lines
+}
+
+// withoutCounters drops the line `▸ task  1 of 4` of each task, because the pages leave it out:
+// reference/command.mdx says so. The lines of a `for` stay.
+func withoutCounters(lines []string, code string) []string {
+	tasks := definitions(code)
+	var kept []string
+	for _, line := range lines {
+		item := itemLine.FindStringSubmatch(line + " ")
+		isCounter := item != nil && strings.HasPrefix(tasks[item[1]], "task")
+		isSecondBlank := line == "" && (len(kept) == 0 || kept[len(kept)-1] == "")
+		if !isCounter && !isSecondBlank {
+			kept = append(kept, line)
+		}
+	}
+	return kept
+}
+
+// difference names a difference that many examples share.
+func difference(want, got []string) string {
+	plain := func(lines []string) string {
+		return strings.Join(slices.DeleteFunc(slices.Clone(lines), func(l string) bool { return l == "" }), "\n")
+	}
+	page, dale := plain(want), plain(got)
+	if page == dale {
+		return "ONLY blank lines differ\n"
+	}
+	if rest, found := strings.CutPrefix(dale, page+"\n"); found && strings.HasSuffix(rest, "failed") && !strings.Contains(rest, "\n") {
+		return "ONLY the page has no result line of the failed task\n"
+	}
+	return ""
 }
 
 type match int

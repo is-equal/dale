@@ -24,37 +24,64 @@ type world struct {
 type call struct {
 	line    int
 	name    string // the value that keeps the output, or ""
+	folder  string // of the `in` around it
 	program string
 	args    []string
 	quiet   bool
+	// usesOutput is true for a command whose block has a line with `output`.
+	usesOutput bool
 }
 
 var (
-	callLine   = regexp.MustCompile(`^\s*(?:(?:env )?([\w-]+)\s*(?::[^=]*)?=\s*)?(?:in "[^"]*" )?(quiet )?(?:run|check) +(.+?)(?: *\{)?\s*$`)
-	word       = regexp.MustCompile(`(?:"(?:[^"\\]|\\.)*"|[^\s"])+`)
-	headline   = regexp.MustCompile(`^(\S+\.dale):(\d+):\d+  (error|warning): (.*)$`)
-	failedWith = regexp.MustCompile(`([\w./-]+)(?: [\w-]+)? (?:failed|stopped) with exit code (\d+)$`)
-	missing    = regexp.MustCompile(`([\w./-]+) is not installed`)
-	fileRead   = regexp.MustCompile(`(?:([\w-]+) = )?(?:text )?file "([^"$]+)" (?:read|copy|move|sha256|size|append)`)
-	inFolder   = regexp.MustCompile(`\bin "([^"]+)"`)
-	envInput   = regexp.MustCompile(`(?m)^\s*env ([A-Z_a-z]\w*): *([^=\n]+?)\s*$`)
-	printed    = regexp.MustCompile(`(?m)^\s*(?:print|confirm|fail) "((?:[^"\\]|\\.)*)"`)
-	printName  = regexp.MustCompile(`(?m)^\s*print ([\w-]+)\s*$`)
-	hole       = regexp.MustCompile(`\\\$\\\{([\w-]+)\\\}`)
-	causeValue = regexp.MustCompile(`^\s*(?:Cause: )?([\w-]+) is "([^"]*)"$`)
-	programAsk = regexp.MustCompile(`\bprogram ([\w.-]+) (?:exists|path)`)
-	itemLine   = regexp.MustCompile(`^▸ (\S+) `)
-	daleLine   = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
+	callLine     = regexp.MustCompile(`^\s*(?:(?:env )?([\w-]+)\s*(?::[^=]*)?=\s*)?(?:in "[^"]*" )?(quiet )?(?:run|check) +(.+?)(?: *\{)?\s*$`)
+	word         = regexp.MustCompile(`(?:"(?:[^"\\]|\\.)*"|[^\s"])+`)
+	headline     = regexp.MustCompile(`^(\S+\.dale):(\d+):\d+  (error|warning): (.*)$`)
+	failedWith   = regexp.MustCompile(`([\w./-]+)(?: [\w-]+)? (?:failed|stopped) with exit code (\d+)$`)
+	missing      = regexp.MustCompile(`([\w./-]+) is not installed`)
+	fileRead     = regexp.MustCompile(`(?:([\w-]+) = )?(?:text )?file "([^"$]+)" (?:read|copy|move|sha256|size|append)`)
+	inFolder     = regexp.MustCompile(`\bin "([^"]+)"`)
+	envInput     = regexp.MustCompile(`(?m)^\s*env ([A-Z_a-z]\w*): *([^=\n]+?)\s*$`)
+	printed      = regexp.MustCompile(`(?m)^\s*(?:print|confirm|fail) "((?:[^"\\]|\\.)*)"`)
+	printName    = regexp.MustCompile(`(?m)^\s*print ([\w-]+)\s*$`)
+	hole         = regexp.MustCompile(`\\\$\\\{([\w-]+)\\\}`)
+	causeValue   = regexp.MustCompile(`^\s*(?:Cause: )?([\w-]+) is "([^"]*)"$`)
+	causeList    = regexp.MustCompile(`^\s*(?:Cause: )?[\w-]+ is \[(".*")\]$`)
+	options      = regexp.MustCompile(`(?m)^\s*param ([\w-]+): *([\w-]+(?: or [\w-]+)+)`)
+	openFolder   = regexp.MustCompile(`^\s*in "([^"]*)" (?:.*\brun|.*\bcheck|\{)`)
+	insertion    = regexp.MustCompile(`\$\{[^}]*\}`)
+	textValue    = regexp.MustCompile(`(?m)^\s*([\w-]+) = "([\w.-]+)"`)
+	outputName   = regexp.MustCompile(`\boutput\b`)
+	existsAsk    = regexp.MustCompile(`\b(file|folder) "([^"$]+)" exists`)
+	folderList   = regexp.MustCompile(`\bfolder "([^"$]+)" (?:list|glob)`)
+	searchedText = regexp.MustCompile(`\b(?:contains|find) "([^"$]+)"`)
+	extracted    = regexp.MustCompile(`([\w-]+) = text [\w-]+ extract /([^(/]*)\([^)/]*\)([^/]*)/`)
+	programAsk   = regexp.MustCompile(`\bprogram ([\w.-]+) (?:exists|path)`)
+	itemLine     = regexp.MustCompile(`^▸ (\S+) `)
+	daleLine     = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
 )
 
 func calls(code string) []call {
 	var all []call
 	lines := strings.Split(code, "\n")
+	var folders []string // of the open blocks
 	for i := 0; i < len(lines); i++ {
 		first, line := i+1, lines[i]
 		for strings.HasSuffix(line, `\`) && i+1 < len(lines) {
 			i++
 			line = strings.TrimSuffix(line, `\`) + lines[i]
+		}
+		if strings.HasPrefix(strings.TrimSpace(line), "}") && len(folders) > 0 {
+			folders = folders[:len(folders)-1]
+		}
+		folder := ""
+		if len(folders) > 0 {
+			folder = folders[len(folders)-1]
+		}
+		if in := openFolder.FindStringSubmatch(line); in != nil {
+			folder = in[1]
+		}
+		if strings.HasSuffix(line, "{") {
+			folders = append(folders, folder)
 		}
 		found := callLine.FindStringSubmatch(line)
 		if found == nil {
@@ -67,9 +94,24 @@ func calls(code string) []call {
 			}
 			words = append(words, argument(w))
 		}
-		all = append(all, call{line: first, name: found[1], quiet: found[2] != "", program: words[0], args: words[1:]})
+		// bin/my-app${ending} is bin/my-app, except on Windows.
+		if name := unquote.Replace(insertion.ReplaceAllString(word.FindString(found[3]), "")); name != "" {
+			words[0] = name
+		}
+		usesOutput := strings.HasSuffix(line, "{") && outputName.MatchString(blockAfter(lines, i))
+		all = append(all, call{usesOutput: usesOutput, line: first, folder: folder, name: found[1], quiet: found[2] != "", program: words[0], args: words[1:]})
 	}
 	return all
+}
+
+// blockAfter gives the lines from a line that opens a block to the "}" of the same indent.
+func blockAfter(lines []string, open int) string {
+	indent := lines[open][:len(lines[open])-len(strings.TrimLeft(lines[open], " "))]
+	end := slices.Index(lines[open:], indent+"}")
+	if end < 0 {
+		return ""
+	}
+	return strings.Join(lines[open+1:open+end], "\n")
 }
 
 var unquote = strings.NewReplacer(`\"`, `"`, `\\`, `\`, `\$`, `$`, `\n`, "\n", `\t`, "\t", `"`, ``)
@@ -84,7 +126,50 @@ func argument(w string) string {
 	return unquote.Replace(w)
 }
 
-func buildWorld(code string, output []string) world {
+// guesses gives texts for the programs whose answer the page does not show.
+func guesses(code string, output []string) []string {
+	all := []string{"", "some text"}
+	for _, searched := range searchedText.FindAllStringSubmatch(code, -1) {
+		all = append(all, searched[1])
+	}
+	values, claimed := shownValues(code, output)
+	for _, taken := range extracted.FindAllStringSubmatch(code, -1) {
+		if value, known := values[taken[1]]; known {
+			all = append(all, taken[2]+value+taken[3])
+		}
+	}
+	if lines := unclaimed(output, claimed); len(lines) > 0 {
+		all = append(all, strings.Join(lines, "\n"))
+	}
+	for _, template := range printed.FindAllStringSubmatch(code, -1) {
+		if list := captures(template[1], output); len(list) > 1 {
+			all = append(all, strings.Join(list, "\n"))
+		}
+	}
+	for _, line := range output {
+		if list := causeList.FindStringSubmatch(line); list != nil {
+			all = append(all, strings.Join(shellWords(strings.ReplaceAll(list[1], ",", " ")), "\n"))
+		}
+	}
+	return all
+}
+
+// captures gives what the first ${name} of a printed text holds in each line of the output.
+func captures(template string, output []string) []string {
+	pattern := hole.ReplaceAllString(regexp.QuoteMeta(template), "(.*?)")
+	if !strings.Contains(pattern, "(.*?)") {
+		return nil
+	}
+	var found []string
+	for _, line := range output {
+		if match := regexp.MustCompile("^" + pattern + "$").FindStringSubmatch(line); match != nil {
+			found = append(found, match[1])
+		}
+	}
+	return found
+}
+
+func buildWorld(code string, output []string, guess string) world {
 	w := world{env: map[string]string{}, files: map[string]string{}}
 	all := calls(code)
 	text := strings.Join(output, "\n")
@@ -95,12 +180,12 @@ func buildWorld(code string, output []string) world {
 	if hasFailing {
 		w.rules = append(w.rules, failing)
 	}
-	w.addValues(all, values)
-	w.addProgramLines(code, all, programLines(code, output, claimed), hasFailing)
+	w.addValues(all, values, guess)
+	w.addProgramLines(code, all, programLines(code, output, claimed, hasFailing), hasFailing)
 	for _, c := range all {
 		w.rules = append(w.rules, rule{Program: path.Base(c.program), Args: c.args})
 	}
-	w.addFiles(code, output, values)
+	w.addFiles(code, output, values, guess)
 	w.addEnv(code, text, values)
 	return w
 }
@@ -109,18 +194,37 @@ func (w *world) addPrograms(code string, all []call, output string) {
 	functions := regexp.MustCompile(`(?m)^function ([\w-]+)`).FindAllStringSubmatch(code, -1)
 	names := []string{}
 	for _, c := range all {
+		if strings.Contains(c.program, "/") {
+			names = append(names, "./"+path.Join(c.folder, c.program))
+			continue
+		}
 		names = append(names, c.program)
+	}
+	// A program can come from a value: run ${tool}.
+	for _, choice := range options.FindAllStringSubmatch(code, -1) {
+		if strings.Contains(code, "run ${"+choice[1]+"}") {
+			names = append(names, strings.Split(choice[2], " or ")...)
+		}
+	}
+	for _, name := range names {
+		if slices.ContainsFunc(functions, func(f []string) bool { return f[1] == name }) {
+			names = slices.DeleteFunc(names, func(n string) bool { return n == name })
+		}
+	}
+	for _, value := range textValue.FindAllStringSubmatch(code, -1) {
+		if strings.Contains(code, "run ${"+value[1]+"}") {
+			names = append(names, value[2])
+		}
 	}
 	for _, asked := range programAsk.FindAllStringSubmatch(code, -1) {
 		names = append(names, asked[1])
 	}
 	for _, name := range names {
-		isFunction := slices.ContainsFunc(functions, func(f []string) bool { return f[1] == name })
-		isMissing := slices.ContainsFunc(missing.FindAllStringSubmatch(output, -1), func(m []string) bool { return m[1] == name })
-		if name == "*" || name == "**" || isFunction || isMissing || slices.Contains(w.programs, name) {
+		isMissing := strings.Contains(output, "nstall "+name) || slices.ContainsFunc(missing.FindAllStringSubmatch(output, -1), func(m []string) bool { return m[1] == strings.TrimPrefix(name, "./") || m[1] == name })
+		if name == "*" || name == "**" || isMissing || slices.Contains(w.programs, name) {
 			continue
 		}
-		if !strings.HasPrefix(name, "./") && strings.ContainsAny(name, `/\`) {
+		if !isInside(name) || strings.Contains(name, `\`) {
 			continue
 		}
 		w.programs = append(w.programs, name)
@@ -190,14 +294,22 @@ func shownValues(code string, output []string) (values map[string]string, claime
 }
 
 // programLines gives the lines of the output that no part of dale writes, up to the first error.
-func programLines(code string, output []string, claimed map[int]bool) []string {
+func programLines(code string, output []string, claimed map[int]bool, hasFailing bool) []string {
+	lines := unclaimed(output, claimed)
+	if !hasFailing && printName.MatchString(code) {
+		lines = slices.DeleteFunc(lines, func(l string) bool { return !prefixed.MatchString(l) })
+	}
+	return lines
+}
+
+func unclaimed(output []string, claimed map[int]bool) []string {
 	var lines []string
 	for i, line := range output {
 		if headline.MatchString(line) || strings.HasPrefix(line, "error: ") || strings.HasPrefix(line, "warning: ") {
 			break
 		}
 		question := i+1 < len(output) && strings.HasPrefix(output[i+1], "Continue?")
-		if claimed[i] || question || daleLine.MatchString(line) || (printName.MatchString(code) && !prefixed.MatchString(line)) {
+		if claimed[i] || question || daleLine.MatchString(line) {
 			continue
 		}
 		lines = append(lines, line)
@@ -205,14 +317,21 @@ func programLines(code string, output []string, claimed map[int]bool) []string {
 	return lines
 }
 
-func (w *world) addValues(all []call, values map[string]string) {
+func (w *world) addValues(all []call, values map[string]string, guess string) {
 	for _, c := range all {
-		if c.name == "" {
+		name := c.name
+		if name == "" && c.usesOutput {
+			name = "output"
+		}
+		if name == "" {
 			continue
 		}
-		value, known := values[c.name]
+		value, known := values[name]
 		if !known {
 			w.unknown = append(w.unknown, strings.Join(append([]string{c.program}, c.args...), " "))
+			if guess != "" {
+				w.rules = append(w.rules, rule{Program: path.Base(c.program), Args: c.args, Stdout: guess + "\n"})
+			}
 			continue
 		}
 		w.rules = append(w.rules, rule{Program: path.Base(c.program), Args: c.args, Stdout: value + "\n"})
@@ -256,14 +375,35 @@ func (w *world) addProgramLines(code string, all []call, lines []string, hasFail
 	}
 }
 
-func (w *world) addFiles(code string, output []string, values map[string]string) {
+func (w *world) addFiles(code string, output []string, values map[string]string, guess string) {
 	text := strings.Join(output, "\n")
+	if guess != "" {
+		for _, asked := range existsAsk.FindAllStringSubmatch(code, -1) {
+			if asked[1] == "file" && isInside(asked[2]) {
+				w.files[asked[2]] = guess + "\n"
+			}
+		}
+	}
+	for _, listed := range folderList.FindAllStringSubmatch(code, -1) {
+		if strings.Contains(text, listed[1]+" does not exist") || !isInside(listed[1]) {
+			continue
+		}
+		w.folders = append(w.folders, listed[1])
+		for _, line := range output {
+			if strings.HasPrefix(line, listed[1]+"/") {
+				w.files[line] = ""
+			}
+		}
+	}
 	for _, found := range fileRead.FindAllStringSubmatch(code, -1) {
 		name, file := found[1], found[2]
 		if strings.Contains(text, file+" does not exist") || !isInside(file) {
 			continue
 		}
 		w.files[file] = "my-app\n"
+		if guess != "" {
+			w.files[file] = guess + "\n"
+		}
 		if value, known := values[name]; known {
 			w.files[file] = value + "\n"
 		}

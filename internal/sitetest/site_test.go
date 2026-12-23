@@ -50,6 +50,7 @@ type runner struct {
 }
 
 var (
+	longLimit    = regexp.MustCompile(`ran out of time after \d+[mh]`)
 	tooEarly     = regexp.MustCompile(`comes in version ([0-9.]+)`)
 	included     = regexp.MustCompile(`(?m)^include "([^"]+)"`)
 	assignment   = regexp.MustCompile(`^([A-Z_]+)=("[^"]*"|\S*) +`)
@@ -99,17 +100,18 @@ func (r *runner) collect(repository string) ([]example, error) {
 	var all []example
 	for _, page := range slices.Sorted(maps.Keys(pages)) {
 		blocks := readBlocks(pages[page])
+		pool := append(daleBlocks(blocks), earlierPages(page, pages)...)
 		var examples []example
 		for _, one := range readShown(blocks) {
 			what := "$ " + one.command
 			if one.command == "" {
 				what = strings.TrimSpace(strings.Join(one.output, " "))
 			}
-			examples = append(examples, example{page, one.line, what, func() (status, string) { return r.runShown(one) }})
+			examples = append(examples, example{page, one.line, what, func() (status, string) { return r.runShown(one, pool) }})
 		}
 		for _, b := range blocks {
 			if b.lang == "dale" {
-				examples = append(examples, example{page, b.line, "dale code", func() (status, string) { return r.checkBlock(b) }})
+				examples = append(examples, example{page, b.line, "dale code", func() (status, string) { return r.checkBlock(b, pool) }})
 			}
 		}
 		if version, isLater := later[page]; isLater {
@@ -139,25 +141,35 @@ func (r *runner) collect(repository string) ([]example, error) {
 }
 
 // checkBlock proves that dale accepts the code of a page. A piece goes inside a task.
-func (r *runner) checkBlock(b block) (status, string) {
+func (r *runner) checkBlock(b block, pool []block) (status, string) {
 	if b.column == "This does not work" {
 		return notPossible, "a mistake shown as a fragment: its error block is the example"
 	}
-	code := b.code
-	if !regexp.MustCompile(`(?m)^(task|function|include) `).MatchString(code) {
-		code = "task example {\n" + code + "}\n"
+	var first status
+	var why string
+	sources := sourcesOf(b, "", pool)
+	if sources[len(sources)-1].wrapped {
+		sources = sources[1:]
 	}
-	status, detail := r.check(code)
-	if status == failed && b.fragment {
+	for _, from := range sources {
+		status, detail := r.check(from.code)
+		if status == passed {
+			return passed, ""
+		}
+		if first == "" {
+			first, why = status, detail
+		}
+	}
+	if first == failed && b.fragment {
 		return notPossible, "only a fragment"
 	}
-	return status, detail
+	return first, why
 }
 
 func (r *runner) check(code string) (status, string) {
-	w := buildWorld(code, nil)
+	w := buildWorld(code, nil, "")
 	project, env, at, err := r.prepare(code, w)
-	if errors.Is(err, errNoFile) {
+	if errors.Is(err, errNoFile) || errors.Is(err, errTwoKinds) {
 		return notPossible, err.Error()
 	}
 	if err != nil {
@@ -176,28 +188,35 @@ func (r *runner) check(code string) (status, string) {
 	return passed, ""
 }
 
-func (r *runner) runShown(one shown) (status, string) {
+func (r *runner) runShown(one shown, pool []block) (status, string) {
 	if reason := cannotRun(one); reason != "" {
 		return notPossible, reason
 	}
-	var best status
-	var why string
-	for _, source := range one.sources {
-		codes := []string{source.code}
-		if !regexp.MustCompile(`(?m)^(task|function|include) `).MatchString(source.code) {
-			codes = append(codes, "task example {\n"+source.code+"}\n")
-		}
-		for i, code := range codes {
-			status, detail := r.compare(one, code, i > 0)
-			if status == passed {
-				return passed, ""
-			}
-			if best == "" || (best == failed && status == notPossible) {
-				best, why = status, detail
+	var impossible, closest string
+	most := -1
+	for _, b := range one.sources {
+		for _, from := range shownFiles(one, b, pool) {
+			for _, guess := range guesses(from.code, one.output) {
+				status, detail, same := r.compare(one, from, guess)
+				if status == passed {
+					return passed, ""
+				}
+				if status == notPossible && !from.added {
+					impossible = detail
+				}
+				if status == failed && same > most {
+					closest, most = detail, same
+				}
 			}
 		}
 	}
-	return best, why
+	if impossible == "" {
+		impossible = incomplete(one, pool)
+	}
+	if impossible != "" {
+		return notPossible, impossible
+	}
+	return failed, closest
 }
 
 func cannotRun(one shown) string {
@@ -213,6 +232,8 @@ func cannotRun(one shown) string {
 		return "a Bash block: the command needs a shell"
 	case strings.ContainsAny(text, "⠋⠙⠹⠸✓"):
 		return "shows the screen of a terminal with the live line or the marks"
+	case longLimit.MatchString(text):
+		return "shows a time limit of minutes"
 	case strings.Contains(text, "waiting"):
 		return "needs another task or a full computer at the same time"
 	case strings.Contains(text, "ubuntu") || strings.Contains(text, "s390x") || strings.Contains(text, "has no home folder"):
@@ -227,52 +248,64 @@ func cannotRun(one shown) string {
 	return ""
 }
 
-func (r *runner) compare(one shown, code string, wrapped bool) (status, string) {
+// compare also gives how many lines of the page dale wrote, to show the closest try of a failure.
+func (r *runner) compare(one shown, from source, guess string) (result status, detail string, same int) {
+	code := from.code
 	if outsidePaths.MatchString(code) && one.command != "" {
-		return notPossible, "the code changes a path outside the project"
+		return notPossible, "the code changes a path outside the project", 0
 	}
-	w := buildWorld(code, one.output)
+	w := buildWorld(code, one.output, guess)
 	project, env, at, err := r.prepare(code, w)
-	if errors.Is(err, errNoFile) {
-		return notPossible, err.Error()
+	if errors.Is(err, errNoFile) || errors.Is(err, errTwoKinds) {
+		return notPossible, err.Error(), 0
 	}
 	if err != nil {
-		return failed, err.Error()
+		return failed, err.Error(), 0
 	}
 	want := normalPage(one.output)
 	next, how := sessionFor(one, code, w, at)
 	next.program, next.dir, next.env = r.dale, project, append(env, next.env...)
 	done, err := runSession(next)
 	if err != nil {
-		return failed, err.Error()
+		return failed, err.Error(), 0
 	}
 	if version := tooEarly.FindStringSubmatch(done.output); version != nil {
-		return notPossible, "a word of version " + version[1]
+		return notPossible, "a word of version " + version[1], 0
 	}
 	if done.timedOut && strings.Contains(code, "check ") {
-		return notPossible, "the check waits longer than the runner"
+		return notPossible, "the check waits longer than the runner", 0
 	}
-	got := normalRun(done.output, at)
-	if wrapped {
+	got := withoutCounters(normalRun(done.output, at), code)
+	if from.wrapped {
 		got = unwrapped(got)
 	}
 	sameExit := one.command == "" || done.stopped || done.exit == w.exit
 	if matches(want, got, how) && sameExit && !done.timedOut {
-		return passed, ""
+		return passed, "", 0
 	}
-	detail := fmt.Sprintf("exit %d, want %d\n--- page\n%s\n--- dale\n%s", done.exit, w.exit, strings.Join(want, "\n"), strings.Join(got, "\n"))
+	for _, line := range want {
+		if line != "" && slices.Contains(got, line) {
+			same++
+		}
+	}
+	detail = difference(want, got) + fmt.Sprintf("exit %d, want %d\n--- page\n%s\n--- dale\n%s", done.exit, w.exit, strings.Join(want, "\n"), strings.Join(got, "\n"))
 	if done.timedOut {
 		detail = "dale did not end\n" + detail
 	}
 	if len(w.unknown) > 0 {
 		detail = "the page shows no answer for: " + strings.Join(w.unknown, "; ") + "\n" + detail
 	}
-	return failed, detail
+	return failed, detail, same
 }
 
 // sessionFor gives the call of dale that the page shows and how much of the output the page has.
-// Without a command, the page shows an error of the file, which `dale --check` also finds.
+// Without a command, the page shows an error of the file, which `dale --check` also finds, or a
+// program that failed in the first task.
 func sessionFor(one shown, code string, w world, at places) (session, match) {
+	firstTask := regexp.MustCompile(`(?m)^task ([\w-]+)`).FindStringSubmatch(code)
+	if one.command == "" && firstTask != nil && slices.ContainsFunc(one.output, failedWith.MatchString) {
+		return session{args: firstTask[1:]}, inside
+	}
 	if one.command == "" {
 		return session{args: []string{"--check"}}, inside
 	}
@@ -282,7 +315,7 @@ func sessionFor(one shown, code string, w world, at places) (session, match) {
 		next.env = append(next.env, found[1]+"="+strings.Trim(found[2], `"`))
 		command = command[len(found[0]):]
 	}
-	next.args = strings.Fields(command)[1:]
+	next.args = shellWords(command)[1:]
 	text := strings.Join(one.output, "\n")
 	next.terminal = strings.Contains(text, "[y/N]")
 	if next.terminal {
@@ -291,16 +324,22 @@ func sessionFor(one shown, code string, w world, at places) (session, match) {
 	if strings.Contains(text, "[y/N] y") {
 		next.answer = "y"
 	}
+	if strings.TrimSpace(text) == "" {
+		how = start // the page shows only the command
+	}
 	waits := next.terminal && next.answer == ""
 	if waits || (strings.Contains(code, "spawn {") && w.exit == 0) {
 		want := normalPage(one.output)
 		how = start
-		next.enough = func(output string) bool { return matches(want, normalRun(output, at), start) }
+		next.enough = func(output string) bool { return matches(want, withoutCounters(normalRun(output, at), code), start) }
 	}
 	return next, how
 }
 
-var errNoFile = errors.New("needs a file that the page does not show")
+var (
+	errNoFile   = errors.New("needs a file that the page does not show")
+	errTwoKinds = errors.New("uses one path as a program and as a folder")
+)
 
 // prepare makes a new project with the code and the fake programs, and the environment of dale.
 // PATH has only the fakes, so no real program of this computer runs.
@@ -343,8 +382,11 @@ func (r *runner) prepare(code string, w world) (project string, env []string, at
 	}
 	for _, program := range w.programs {
 		folder := at.bin
-		if strings.HasPrefix(program, "./") {
+		if strings.Contains(program, "/") {
 			folder = at.root
+		}
+		if info, err := os.Stat(filepath.Join(folder, program)); err == nil && info.IsDir() {
+			return "", nil, at, errTwoKinds
 		}
 		if err := installProgram(filepath.Join(folder, program)); err != nil {
 			return "", nil, at, err
@@ -369,6 +411,7 @@ func (r *runner) prepare(code string, w world) (project string, env []string, at
 		"TEMP=" + at.temp,
 		"SystemRoot=" + os.Getenv("SystemRoot"),
 		"NO_COLOR=1",
+		"LANG=C.UTF-8",
 		"DALE_RESOURCES=off",
 		scriptVariable + "=" + script,
 	}

@@ -17,6 +17,7 @@ type block struct {
 	column   string
 	section  int
 	line     int
+	note     string // the text after it, up to the next block
 }
 
 // shown is one command of a page with its output, or an output without a command.
@@ -24,6 +25,7 @@ type shown struct {
 	line    int
 	command string
 	output  []string
+	note    string // the text of the page between this output and the next code
 	// The dale blocks that can be the source, the most likely first.
 	sources []block
 }
@@ -50,6 +52,9 @@ func readBlocks(page string) []block {
 		}
 		fence := fenceStart.FindStringSubmatch(line)
 		if fence == nil {
+			if len(blocks) > 0 {
+				blocks[len(blocks)-1].note += line + "\n"
+			}
 			continue
 		}
 		start := i + 1
@@ -76,7 +81,7 @@ func readShown(blocks []block) []shown {
 			continue
 		}
 		for _, one := range splitCommands(b) {
-			one.sources = sourcesFor(one.command, blocks[:i], b.section)
+			one.sources = byExcerpt(sourcesFor(one.command, blocks[:i], b.section), one.output)
 			all = append(all, one)
 		}
 	}
@@ -87,11 +92,11 @@ func splitCommands(terminal block) []shown {
 	var all []shown
 	for i, line := range strings.Split(strings.TrimRight(terminal.code, "\n"), "\n") {
 		if command, found := strings.CutPrefix(line, "$ "); found {
-			all = append(all, shown{line: terminal.line + i, command: command})
+			all = append(all, shown{line: terminal.line + i, command: command, note: terminal.note})
 			continue
 		}
 		if len(all) == 0 {
-			all = append(all, shown{line: terminal.line + i})
+			all = append(all, shown{line: terminal.line + i, note: terminal.note})
 		}
 		last := &all[len(all)-1]
 		last.output = append(last.output, line)
@@ -99,7 +104,7 @@ func splitCommands(terminal block) []shown {
 	return all
 }
 
-// sourcesFor takes the nearest block that defines the task of the command. Without one, it takes
+// sourcesFor takes the blocks that define the task of the command, the nearest first. Without one, it takes
 // the blocks of the same section, or all the blocks above when the section has none.
 func sourcesFor(command string, above []block, section int) []block {
 	var all, near []block
@@ -114,10 +119,9 @@ func sourcesFor(command string, above []block, section int) []block {
 	}
 	if task := taskOf(command); task != "" {
 		definesTask := regexp.MustCompile(`(?m)^task ` + regexp.QuoteMeta(task) + `( |$)`)
-		for _, b := range slices.Concat(near, all) {
-			if definesTask.MatchString(b.code) {
-				return []block{b}
-			}
+		defining := slices.DeleteFunc(slices.Clone(all), func(b block) bool { return !definesTask.MatchString(b.code) })
+		if len(defining) > 0 {
+			return defining
 		}
 	}
 	if len(near) > 0 {
@@ -126,9 +130,18 @@ func sourcesFor(command string, above []block, section int) []block {
 	return all
 }
 
+// shellWords splits a command of a page. The pages use only double quotes.
+func shellWords(command string) []string {
+	words := word.FindAllString(command, -1)
+	for i, w := range words {
+		words[i] = unquote.Replace(w)
+	}
+	return words
+}
+
 // taskOf gives "" for a command that names no task.
 func taskOf(command string) string {
-	words := strings.Fields(command)
+	words := shellWords(command)
 	at := slices.Index(words, "dale")
 	if at < 0 || at+1 >= len(words) || strings.HasPrefix(words[at+1], "-") {
 		return ""
