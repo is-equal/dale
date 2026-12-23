@@ -15,7 +15,7 @@ if (!existsSync(dist)) {
 
 const { pageCount, problems: siteProblems } = checkSite({ dist, site, base, locales, sidebar })
 const texts = readTexts(dist, docs)
-const problems = [...siteProblems, ...textProblems(texts, { base, locales })]
+const problems = [...siteProblems, ...textProblems(texts, { site, base, locales })]
 if (problems.length > 0) {
   console.error(`${problems.join('\n')}\n\ncheck-links: ${problems.length} problems in ${pageCount} pages`)
   process.exit(1)

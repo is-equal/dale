@@ -1,5 +1,5 @@
-import { locales } from '../address.mjs'
-import { fullAddress, indexAddress, localeOf, markdownAddress, markdownLink } from './address.mjs'
+import { locales, site } from '../address.mjs'
+import { fullAddress, indexAddress, localeOf, markdownAddress, markdownLink, pageAddress } from './address.mjs'
 import { attributesOf } from './html-tree.mjs'
 import { toMarkdown } from './to-markdown.mjs'
 
@@ -58,6 +58,7 @@ export function indexFile(locale, pages, sidebar) {
   return `${[
     '# dale',
     `> ${home.description}`,
+    `Base URL: ${site}${pageAddress(home.id)}`,
     advice,
     start(linkOf(page('reference/rules')), linkOf(page('reference/cheat-sheet'))),
     `- [${full}](${fullAddress})\n- ${languages}: ${others.join(', ')}`,

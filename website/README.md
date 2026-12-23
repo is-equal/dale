@@ -1,6 +1,7 @@
 # Site da dale
 
-A documentação da dale, feita com Astro e Starlight. O site roda só na sua máquina e não é publicado.
+A documentação da dale, feita com Astro e Starlight. O site fica em
+<https://is-equal.github.io/dale/>.
 
 ## Rodar
 
@@ -183,6 +184,18 @@ endereço. O código está em `src/components/HomeLanguage.astro`.
 três textos aparecem. `src/missing-page.mjs` procura o endereço certo quando ele difere em até duas
 letras. Em `npm run dev`, um endereço sem a barra final mostra uma página do Astro, e não esta.
 
+## Publicar
+
+Um push na `main` publica o site no GitHub Pages, depois que todos os jobs de
+`../.github/workflows/ci.yml` passam. O job `deploy` usa o site que o job `website` já montou. Um pull
+request nunca publica.
+
+- No GitHub, **Settings → Pages → Source** precisa ser "GitHub Actions".
+- O endereço público fica em `src/address.mjs`. Os links, o sitemap e o `llms.txt` saem dele.
+- O site não tem `robots.txt`, porque os buscadores só leem o da raiz do domínio, que não é deste
+  repositório. Sem ele, os buscadores podem ler tudo.
+- Os buscadores acham o sitemap pelo `<link rel="sitemap">` das páginas, ou pelo Search Console.
+
 ## Versões em texto, para IA
 
 O `build` lê o HTML de cada página e escreve estes arquivos. Não escreva nenhum deles à mão:
@@ -201,8 +214,7 @@ O `build` lê o HTML de cada página e escreve estes arquivos. Não escreva nenh
   monta todas as páginas. Depois de uma mudança em `src/markdown/`, abra o servidor de novo.
 - Eles ficam fora do sitemap, porque repetem as páginas. Cada página aponta para o seu com
   `<link rel="alternate">`, e para o `llms.txt` do idioma dela com `<link rel="describedby">`.
-- O `llms.txt` não tem a linha `Base URL:`, porque o site ainda não tem endereço público. Sem ela, os
-  links valem a partir do endereço do próprio arquivo.
+- A linha `Base URL:` de cada `llms.txt` dá o endereço público da pasta dele, também em `npm run dev`.
 
 ## Cores do código
 

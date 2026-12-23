@@ -32,8 +32,8 @@ Decided parts:
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
   language.
-- `website/`: the docs site, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind, for local
-  use only: do not publish it. `website/README.md` tells how to write a page and change the look.
+- `website/`: the docs site, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind. The
+  pipeline publishes it on GitHub Pages from `main`. `website/README.md` tells how to write a page and change the look.
 - `.github/`: the pipeline of GitHub Actions and the settings of Dependabot. The pipeline runs only on
   Ubuntu, so test macOS and Windows by hand.
 - `examples/`: the `.dale` examples of the docs site, to test the extension. Nothing runs them yet.
