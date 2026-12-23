@@ -1,13 +1,13 @@
 ---
 title: "param"
-description: "Cria uma entrada, que a pessoa preenche ao rodar a tarefa."
+description: "Cria um parâmetro: um valor que a pessoa informa ao rodar a tarefa."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,9 +18,9 @@ task greet {
 }
 ```
 
-- **1** Começa a tarefa `greet`.
-- **2** Entrada `name`: um texto. É obrigatória.
-- **3** Mostra a frase na tela.
+- **1** Define a tarefa `greet`.
+- **2** Parâmetro `name`: um texto. É obrigatório.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -46,7 +46,7 @@ error: greet needs the param --name
   Cause: name has no default
 ```
 
-Faltou informar name. Nada rodou.
+Faltou informar `name`. Nada rodou.
 
 </Column>
 </Columns>
@@ -75,9 +75,9 @@ error: greet has no argument name=Ana
   did you mean: --name=Ana
 ```
 
-No terminal, toda entrada leva dois traços. O igual sozinho é só para dentro do arquivo, como em `needs build env=staging`.
+No terminal, todo parâmetro leva dois traços. O sinal `=` sem traços só se usa dentro do arquivo, como em `needs build env=staging`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -88,8 +88,8 @@ task logs {
 }
 ```
 
-- **1** Começa a tarefa `logs`.
-- **2** Entrada `service`: `api` ou `web`. É obrigatória.
+- **1** Define a tarefa `logs`.
+- **2** Parâmetro `service`: `api` ou `web`. É obrigatório.
 - **3** Chama `docker` para controlar vários programas de uma vez.
 
 </LineByLine>
@@ -110,9 +110,9 @@ task report {
 }
 ```
 
-- **1** Começa a tarefa `report`.
-- **2** Entrada `format`: `html` ou `json`. Sem resposta, vale `html`.
-- **3** Entrada `days`: um número inteiro. Sem resposta, vale `7`.
+- **1** Define a tarefa `report`.
+- **2** Parâmetro `format`: `html` ou `json`. O valor padrão é `html`.
+- **3** Parâmetro `days`: um número inteiro. O valor padrão é `7`.
 - **4** Chama `report`.
 
 </LineByLine>
@@ -129,18 +129,18 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param … = valor`](/pt-br/re
 
 Para uma senha. Ela ficaria no histórico do terminal. Receba com `env`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 name="${1:?give a name}"
 echo "Hello, $name"
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Escolher onde publicar](/pt-br/recipes/choose-target/)
-- [Montar antes de publicar](/pt-br/recipes/build-first/)
+- [Fazer o build antes de publicar](/pt-br/recipes/build-first/)
 - [Apagar arquivos com segurança](/pt-br/recipes/delete-files/)
 - [Guardar um histórico](/pt-br/recipes/keep-history/)
-- [Montar só os serviços que mudaram](/pt-br/recipes/build-changed/)
+- [Fazer o build só dos serviços que mudaram](/pt-br/recipes/build-changed/)
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)

@@ -1,13 +1,13 @@
 ---
 title: "folder exists"
-description: "Dice si una carpeta existe."
+description: "Revisa si una carpeta existe y responde sí o no."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -20,7 +20,7 @@ task setup {
 }
 ```
 
-- **1** Empieza la tarea `setup`.
+- **1** Define la tarea `setup`.
 - **2** Guarda en `has_packages` si la carpeta `"node_modules"` existe.
 - **3** Si `has_packages` es no:
 - **4** Llama a `npm` para instalar los paquetes del proyecto.
@@ -86,9 +86,9 @@ tasks.dale:1:18  error: exists does not go inside if
   Cause: exists gives a value, and if asks about a value that has a name
 ```
 
-Primero dale un nombre a la respuesta. Después usa el nombre en `if`.
+Primero ponle un nombre a la respuesta. Después usa el nombre en `if`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -102,7 +102,7 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
+- **1** Define la tarea `publish`.
 - **2** Guarda en `has_dist` si la carpeta `"dist"` existe.
 - **3** Si `has_dist` es no:
 - **4** Detiene la tarea con error y muestra este mensaje.
@@ -128,13 +128,13 @@ task backups {
 }
 ```
 
-- **1** Empieza la tarea `backups`.
+- **1** Define la tarea `backups`.
 - **2** Guarda en `has_backups` si la carpeta `"backups"` existe.
 - **3** Si `has_backups` es sí:
 - **4** Guarda en `files` lo que hay en la carpeta `"backups"`.
 - **5** Muestra `files` en la pantalla.
-- **6** Si la respuesta es no, hace esto:
-- **7** Muestra la frase en la pantalla.
+- **6** Si no:
+- **7** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -150,7 +150,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/),
 
 Antes de `folder create` o `folder delete`. Los dos ya aceptan la carpeta como está.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 [ -d node_modules ]

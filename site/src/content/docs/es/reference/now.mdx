@@ -1,13 +1,13 @@
 ---
 title: "now"
-description: "La fecha y la hora de ahora."
+description: "Da la fecha y la hora actuales, como fecha completa, en segundos o para un nombre de archivo."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,9 +18,9 @@ task start {
 }
 ```
 
-- **1** Empieza la tarea `start`.
+- **1** Define la tarea `start`.
 - **2** `time` recibe la fecha y la hora de ahora.
-- **3** Muestra la frase en la pantalla.
+- **3** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -80,7 +80,7 @@ tasks.dale:1:8  error: now needs a form
 
 Elige una de las tres formas.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -91,7 +91,7 @@ task backup {
 }
 ```
 
-- **1** Empieza la tarea `backup`.
+- **1** Define la tarea `backup`.
 - **2** `stamp` recibe la fecha y la hora de ahora.
 - **3** Llama a `pg_dump`.
 
@@ -111,7 +111,7 @@ task deploy {
 }
 ```
 
-- **1** Empieza la tarea `deploy`.
+- **1** Define la tarea `deploy`.
 - **2** `start` recibe la fecha y la hora de ahora.
 - **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
 - **4** Agrega al final de `"history.log"`.
@@ -128,12 +128,12 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 Para medir cuánto tardó la tarea. dale ya muestra el tiempo.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Guardar un historial](/es/recipes/keep-history/)

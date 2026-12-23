@@ -7,7 +7,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -20,8 +20,8 @@ task dev {
 }
 ```
 
-- **1** Empieza la tarea `dev`.
-- **2** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
+- **1** Define la tarea `dev`.
+- **2** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si un programa se cae, detiene los demás y falla:
 - **3** Llama a `api`.
 - **4** Llama a `web`.
 
@@ -104,8 +104,8 @@ task docs {
 }
 ```
 
-- **1** Empieza la tarea `docs`.
-- **2** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
+- **1** Define la tarea `docs`.
+- **2** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si un programa se cae, detiene los demás y falla:
 - **3** Llama a `npm` para iniciar el sitio de la documentación.
 - **4** En la pantalla, aparece como `docs`.
 - **6** Llama a `npm` para iniciar la búsqueda.
@@ -113,7 +113,7 @@ task docs {
 
 </LineByLine>
 
-El nombre aparece delante de lo que escribe el programa. Es opcional: sin `name`, dale usa el nombre del programa. Si dos son iguales, como aquí, usa el comando entero.
+El nombre aparece delante de lo que escribe el programa. Es opcional: sin `name`, dale usa el nombre del programa. Si dos nombres fueran iguales, como lo serían aquí sin `name`, usaría el comando entero.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
@@ -135,12 +135,12 @@ task database {
 }
 ```
 
-- **1** Empieza la tarea `dev`.
+- **1** Define la tarea `dev`.
 - **2** Antes, ejecuta la tarea `database`.
-- **3** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si uno se cae, detiene a los otros y falla:
+- **3** Inicia todos juntos y se queda aquí hasta Ctrl-C. Si un programa se cae, detiene los demás y falla:
 - **4** Llama a `go` para iniciar la API.
 - **5** En la carpeta `"web"`, llama a `npm` para iniciar el sitio.
-- **9** Empieza la tarea `database`.
+- **9** Define la tarea `database`.
 - **10** Llama a `docker` para iniciar los programas.
 
 </LineByLine>
@@ -157,7 +157,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`needs`](/es/reference/needs/),
 
 Para comandos que terminan, como las pruebas. Haz una tarea para cada uno y únelas con `needs parallel`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 trap 'kill $(jobs -p)' EXIT
@@ -166,6 +166,6 @@ trap 'kill $(jobs -p)' EXIT
 wait
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
-- [Iniciar todo para programar](/es/recipes/start-servers/)
+- [Iniciar todo para desarrollar](/es/recipes/start-servers/)

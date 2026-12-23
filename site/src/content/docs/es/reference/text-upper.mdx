@@ -1,13 +1,13 @@
 ---
 title: "text upper"
-description: "Pasa un texto a mayúsculas."
+description: "Pasa un texto a mayúsculas, por ejemplo para el nombre de una variable."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -19,10 +19,10 @@ task token {
 }
 ```
 
-- **1** Empieza la tarea `token`.
-- **2** Entrada `service`: `api` o `web`. Es obligatoria.
+- **1** Define la tarea `token`.
+- **2** Parámetro `service`: `api` o `web`. Es obligatorio.
 - **3** Pasa `service` a mayúsculas y lo guarda en `name`.
-- **4** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -82,7 +82,7 @@ tasks.dale:1:1  error: the result of text upper is not used
 
 `text upper` no cambia el valor. Devuelve otro, que necesita un nombre.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -95,7 +95,7 @@ task titles {
 }
 ```
 
-- **1** Empieza la tarea `titles`.
+- **1** Define la tarea `titles`.
 - **2** Para cada `app` de la lista:
 - **3** Pasa `app` a mayúsculas y lo guarda en `title`.
 - **4** Muestra `title` en la pantalla.
@@ -116,10 +116,10 @@ task branch {
 }
 ```
 
-- **1** Empieza la tarea `branch`.
-- **2** Ejecuta `git` y guarda la respuesta en `current`.
+- **1** Define la tarea `branch`.
+- **2** Ejecuta `git` y guarda la salida en `current`.
 - **3** Pasa `current` a mayúsculas y lo guarda en `name`.
-- **4** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -133,7 +133,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=
 
 Para un texto fijo. Escríbelo directamente en mayúsculas.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 name="$(tr '[:lower:]' '[:upper:]' <<<"$service")"

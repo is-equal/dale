@@ -1,6 +1,6 @@
 ---
-title: "Confirmar antes de lo peligroso"
-description: "Publicar en production cambia el sitio que usa la gente. Eso no debe pasar por distracción."
+title: "Confirmar antes de un paso peligroso"
+description: "Publicar en production cambia el sitio que usa la gente. Eso no debe pasar por accidente."
 exercise:
   question: "Antes de publicar, una persona tiene que confirmar. Corrige la línea."
   before: "task publish {"
@@ -21,7 +21,7 @@ exercise:
 
         Updates the live site
         Continue? [y/N]
-      explain: "La frase aparece para quien va a decidir. Di qué cambia en el mundo."
+      explain: "El mensaje aparece para quien va a decidir. Di qué va a cambiar en la práctica."
     - match: 'confirm " *"'
       output: |-
         tasks.dale:2:11  error: confirm has no text
@@ -29,9 +29,9 @@ exercise:
             confirm ""
                     ^^
           Cause: the person needs to know what will happen
-      explain: "Sin la frase, la persona respondería a ciegas."
+      explain: "Sin el mensaje, la persona respondería sin saber qué va a pasar."
     - match: 'confirm ''.*'''
-      explain: "Las comillas simples son para un patrón, que sirve para buscar en un texto. La frase va entre comillas dobles."
+      explain: "Las comillas simples son para un patrón, que sirve para buscar en un texto. El mensaje va entre comillas dobles."
     - match: 'confirm ?[:(].*'
       explain: "No lleva dos puntos ni paréntesis: solo la palabra, un espacio y el texto."
     - match: 'confirm "[^"]*'
@@ -40,7 +40,7 @@ exercise:
       explain: "La idea es esa, pero aquí la palabra es `confirm`. También muestra el plan antes de la pregunta."
     - match: "confirm( [^\\\"].*)?"
       output: "tasks.dale:2:11  error: the text of confirm has no quotes"
-      explain: "La frase va entre comillas."
+      explain: "El mensaje va entre comillas."
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -64,11 +64,11 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **1** Define la tarea `publish`.
+- **2** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
 - **3** Antes, ejecuta la tarea `build`, con `env=${env}`.
-- **4** Muestra el plan y le pregunta a una persona antes del primer paso.
-- **5** Ejecuta `git` para encontrar el nombre de la versión y guarda la respuesta en `version`.
+- **4** Muestra el plan y pide la confirmación de una persona antes del primer paso.
+- **5** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
 - **6** Llama a `docker` para darle otro nombre a la imagen.
 - **7** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
@@ -76,7 +76,7 @@ task publish {
 
 ## Qué pasa
 
-`confirm` muestra lo que se va a ejecutar y pregunta, antes de cualquier paso. Sin una terminal, como en el caso de una IA, dale se niega. El pipeline tiene que citar la tarea: `--confirm=publish`. La pregunta vale para la tarea entera, así que también aparece en `staging`.
+`confirm` muestra lo que se va a ejecutar y pide la confirmación de una persona, antes de cualquier paso. Sin una terminal, como en el caso de una IA, dale no ejecuta la tarea. El pipeline tiene que indicar el nombre de la tarea: `--confirm=publish`. La pregunta vale para la tarea entera, así que también aparece en `staging`.
 
 ```terminal
 $ dale publish --env=production
@@ -90,6 +90,6 @@ Updates the live site
 Continue? [y/N]
 ```
 
-Solo `y` continúa. `N`, o nada, se detiene.
+Solo `y` continúa. `N` o una respuesta vacía detiene la tarea.
 
 <Exercise {...frontmatter.exercise} />

@@ -18,9 +18,9 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
-- **2** A frase que aparece na lista de tarefas.
-- **3** Entrada `env`: `staging` ou `production`. Sem resposta, vale `staging`.
+- **1** Define a tarefa `publish`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
 - **4** Chama `docker` para dar outro nome à imagem.
 - **5** Chama `docker` para enviar a imagem ao servidor de imagens.
 
@@ -50,7 +50,7 @@ $ dale publish
 tasks.dale:4:3  error: docker failed with exit code 1
 ```
 
-O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>

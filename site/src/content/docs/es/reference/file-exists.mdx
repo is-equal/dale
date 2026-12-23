@@ -1,13 +1,13 @@
 ---
 title: "file exists"
-description: "Dice si un archivo existe."
+description: "Revisa si un archivo existe y responde sí o no."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -21,7 +21,7 @@ task notes {
 }
 ```
 
-- **1** Empieza la tarea `notes`.
+- **1** Define la tarea `notes`.
 - **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
 - **3** Si `has_notes` es sí:
 - **4** Lee el archivo `"notes.txt"` y guarda el texto en `notes`.
@@ -88,9 +88,9 @@ tasks.dale:1:21  error: exists does not go inside if
   Cause: exists gives a value, and if asks about a value that has a name
 ```
 
-Primero dale un nombre a la respuesta. Después usa el nombre en `if`.
+Primero ponle un nombre a la respuesta. Después usa el nombre en `if`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -104,7 +104,7 @@ task setup {
 }
 ```
 
-- **1** Empieza la tarea `setup`.
+- **1** Define la tarea `setup`.
 - **2** Guarda en `has_env` si el archivo `".env"` existe.
 - **3** Si `has_env` es no:
 - **4** Detiene la tarea con error y muestra este mensaje.
@@ -129,12 +129,12 @@ task note {
 }
 ```
 
-- **1** Empieza la tarea `note`.
+- **1** Define la tarea `note`.
 - **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
 - **3** Si `has_notes` es sí:
 - **4** Agrega al final de `"notes.txt"`.
-- **5** Si la respuesta es no, hace esto:
-- **6** Graba `"notes.txt"`, en lugar de lo que había.
+- **5** Si no:
+- **6** Escribe `"notes.txt"`, en lugar de lo que había.
 
 </LineByLine>
 
@@ -148,12 +148,12 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`els
 
 Antes de `file delete`. Ya acepta un archivo que no existe.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 [ -f notes.txt ]
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

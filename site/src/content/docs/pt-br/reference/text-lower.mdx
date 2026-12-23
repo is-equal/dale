@@ -1,13 +1,13 @@
 ---
 title: "text lower"
-description: "Passa um texto para letras minúsculas."
+description: "Passa um texto para letras minúsculas, por exemplo para o nome de uma imagem do Docker."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -19,14 +19,14 @@ task image {
 }
 ```
 
-- **1** Começa a tarefa `image`.
-- **2** Entrada `name`: um texto. É obrigatória.
+- **1** Define a tarefa `image`.
+- **2** Parâmetro `name`: um texto. É obrigatório.
 - **3** Passa `name` para minúsculas e guarda em `small`.
-- **4** Chama `docker` para montar a imagem.
+- **4** Chama `docker` para criar a imagem.
 
 </LineByLine>
 
-O Docker só aceita nome de imagem em minúsculas. `dale image --name=MyApp` monta a imagem `myapp`.
+O Docker só aceita nome de imagem em minúsculas. `dale image --name=MyApp` cria a imagem `myapp`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -46,7 +46,7 @@ $ dale image --name=MyApp
 tasks.dale:4:3  error: docker failed with exit code 1
 ```
 
-O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -81,7 +81,7 @@ tasks.dale:1:10  error: only a name goes inside ${ }
 
 Dentro de `${ }` vai só o nome de um valor.
 
-## Procurar sem ligar para maiúsculas
+## Procurar sem diferenciar maiúsculas
 
 <LineByLine>
 
@@ -96,12 +96,12 @@ task check-notes {
 }
 ```
 
-- **1** Começa a tarefa `check-notes`.
+- **1** Define a tarefa `check-notes`.
 - **2** Lê o arquivo `"notes.txt"` e guarda o texto em `notes`.
 - **3** Passa `notes` para minúsculas e guarda em `small`.
 - **4** Guarda em `has_todo` se `small` tem `"todo"`: sim ou não.
-- **5** Se a resposta for sim, faz isto:
-- **6** Para a tarefa com erro e mostra esta mensagem.
+- **5** Se a resposta for sim:
+- **6** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -121,10 +121,10 @@ task package-name {
 }
 ```
 
-- **1** Começa a tarefa `package-name`.
+- **1** Define a tarefa `package-name`.
 - **2** Roda `uname` e guarda o nome do sistema em `system`.
 - **3** Passa `system` para minúsculas e guarda em `small`.
-- **4** Mostra a frase na tela.
+- **4** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -134,13 +134,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-`text upper` faz o contrário. `text replace` troca um pedaço por outro.
+`text upper` faz o contrário. `text replace` substitui um pedaço por outro.
 
 ## Quando não usar
 
 Para um texto fixo. Escreva já em minúsculas.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 small="$(tr '[:upper:]' '[:lower:]' <<<"$name")"

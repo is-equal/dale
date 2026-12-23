@@ -1,13 +1,13 @@
 ---
 title: "file size"
-description: "Dice el tamaño de un archivo, en bytes."
+description: "Da el tamaño de un archivo en bytes, por ejemplo para encontrar un archivo vacío."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -20,7 +20,7 @@ task send {
 }
 ```
 
-- **1** Empieza la tarea `send`.
+- **1** Define la tarea `send`.
 - **2** Guarda en `size` el tamaño del archivo `"notes.txt"`, en bytes.
 - **3** Si `size` es `0`:
 - **4** Detiene la tarea con error y muestra este mensaje.
@@ -84,9 +84,9 @@ tasks.dale:1:21  error: size does not go inside if
   Cause: size gives a value, and if asks about a value that has a name
 ```
 
-Primero dale un nombre al tamaño. Después pregunta por él.
+Primero ponle un nombre al tamaño. Después pregunta por él.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -100,7 +100,7 @@ task export {
 }
 ```
 
-- **1** Empieza la tarea `export`.
+- **1** Define la tarea `export`.
 - **2** Llama a `export.sh`.
 - **3** Guarda en `size` el tamaño del archivo `"sales.csv"`, en bytes.
 - **4** Si `size` es `0`:
@@ -121,9 +121,9 @@ task report {
 }
 ```
 
-- **1** Empieza la tarea `report`.
+- **1** Define la tarea `report`.
 - **2** Guarda en `size` el tamaño del archivo `"dist/app.zip"`, en bytes.
-- **3** Muestra la frase en la pantalla.
+- **3** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -137,7 +137,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/),
 
 Cuando basta con que el archivo exista. Usa `file exists`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 size="$(wc -c < notes.txt)"

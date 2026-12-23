@@ -1,6 +1,6 @@
 ---
-title: "Montar só os serviços que mudaram"
-description: "Tenho vários serviços num repositório e não quero montar todos a cada vez."
+title: "Fazer o build só dos serviços que mudaram"
+description: "Tenho vários serviços num repositório e não quero fazer o build de todos a cada vez."
 ---
 
 import Column from '~/components/Column.astro'
@@ -23,13 +23,13 @@ task build-changed {
 }
 ```
 
-- **1** Começa a tarefa `build-changed`.
-- **2** A frase que aparece na lista de tarefas.
-- **3** Entrada `since`: um texto. Sem resposta, vale `"HEAD~1"`, o commit antes do último.
+- **1** Define a tarefa `build-changed`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `since`: um texto. O valor padrão é `"HEAD~1"`, o commit antes do último.
 - **4** Para cada `service` de `["api", "web"]`:
 - **5** Roda `git` para listar os arquivos deste serviço que mudaram.
 - **6** Se a lista não estiver vazia:
-- **7** Chama `docker` para montar a imagem.
+- **7** Chama `docker` para criar a imagem.
 
 </LineByLine>
 
@@ -46,7 +46,7 @@ $ dale build-changed
 build-changed   done
 ```
 
-`done` quer dizer que terminou bem. Se nada mudou, nenhuma imagem é montada.
+`done` quer dizer que terminou bem. Se nada mudou, nenhuma imagem é criada.
 
 </Column>
 <Column title="Quando dá errado">
@@ -57,7 +57,7 @@ $ dale build-changed --since=mian
 tasks.dale:5:5  error: git failed with exit code 128
 ```
 
-O git não conhece o nome `mian`, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O git não conhece o nome `mian`, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>

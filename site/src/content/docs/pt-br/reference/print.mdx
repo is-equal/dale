@@ -1,13 +1,13 @@
 ---
 title: "print"
-description: "Mostra uma frase na tela."
+description: "Mostra um texto na tela, e depois a tarefa segue."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -17,12 +17,12 @@ task hello {
 }
 ```
 
-- **1** Começa a tarefa `hello`.
-- **2** Mostra a frase na tela.
+- **1** Define a tarefa `hello`.
+- **2** Mostra este texto na tela.
 
 </LineByLine>
 
-A frase aparece no terminal, e a tarefa segue.
+O texto aparece no terminal, e a tarefa segue.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -78,7 +78,7 @@ tasks.dale:1:7  error: a text needs quotes
 
 Um texto vai entre aspas.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -89,9 +89,9 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
-- **2** Chama `npm` para montar o site.
-- **3** Mostra a frase na tela.
+- **1** Define a tarefa `build`.
+- **2** Chama `npm` para fazer o build do site.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -108,9 +108,9 @@ task version {
 }
 ```
 
-- **1** Começa a tarefa `version`.
+- **1** Define a tarefa `version`.
 - **2** Lê o arquivo `"version.txt"` e guarda o texto em `version`.
-- **3** Mostra a frase na tela.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -118,18 +118,18 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`${nome}`](/pt-br/reference/va
 
 ## Não confunda
 
-`fail` mostra a frase e para a tarefa.
+`fail` mostra uma mensagem e interrompe a tarefa.
 
 ## Quando não usar
 
-Para avisar de um erro. `fail` mostra a frase e para a tarefa.
+Para avisar de um erro. `fail` mostra uma mensagem e interrompe a tarefa.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 echo "The app is ready"
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)

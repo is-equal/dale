@@ -1,13 +1,13 @@
 ---
 title: "on error"
-description: "Diz o que fazer quando um comando falha."
+description: "Diz o que fazer quando um comando falha: parar, desfazer algo ou seguir."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -21,14 +21,14 @@ task infra {
 }
 ```
 
-- **1** Começa a tarefa `infra`.
-- **2** Chama `terraform` para conferir se a configuração é válida.
-- **3** Se este comando falhar, faz isto:
-- **4** Para a tarefa com erro e mostra esta mensagem.
+- **1** Define a tarefa `infra`.
+- **2** Chama `terraform` para verificar se a configuração é válida.
+- **3** Se este comando falhar:
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-As chaves depois do comando guardam o que vale só para ele. Se o terraform falha, o `fail` para a tarefa e mostra a sua frase, que diz o que fazer.
+As chaves depois do comando guardam o que vale só para ele. Se o terraform falha, o `fail` interrompe a tarefa e mostra a sua mensagem, que diz o que fazer.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -48,7 +48,7 @@ $ dale infra
 tasks.dale:4:7  error: Fix the infra files first
 ```
 
-A tarefa parou de propósito. A frase é de quem a escreveu.
+A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
 
 </Column>
 </Columns>
@@ -104,15 +104,15 @@ task deploy {
 }
 ```
 
-- **1** Começa a tarefa `deploy`.
+- **1** Define a tarefa `deploy`.
 - **2** Chama `deploy.sh`.
-- **3** Se este comando falhar, faz isto:
+- **3** Se este comando falhar:
 - **4** Chama `rollback.sh` para voltar à versão anterior.
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-O bloco pode ter vários passos. Quem para a tarefa é o `fail`. Num `run`, `on error` é sempre o primeiro do bloco, e os passos depois dele só rodam se o comando deu certo.
+O bloco pode ter vários passos. Quem interrompe a tarefa é o `fail`. Num `run`, `on error` é sempre o primeiro do bloco, e os passos depois dele só rodam se o comando deu certo.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/).
 
@@ -131,11 +131,11 @@ task start {
 }
 ```
 
-- **1** Começa a tarefa `start`.
+- **1** Define a tarefa `start`.
 - **2** Chama `docker` para ver se a imagem já está no computador.
-- **3** Se este comando falhar, faz isto:
+- **3** Se este comando falhar:
 - **4** Chama `docker` para baixar a imagem.
-- **7** Chama `docker` para ligar os programas.
+- **7** Chama `docker` para iniciar os programas.
 
 </LineByLine>
 
@@ -149,9 +149,9 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 ## Quando não usar
 
-Só para parar a tarefa. Sem bloco, um comando que falha já para tudo.
+Só para interromper a tarefa. Sem bloco, um comando que falha já interrompe tudo.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 terraform validate || {
@@ -160,7 +160,7 @@ terraform validate || {
 }
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Usar a versão do git](/pt-br/recipes/git-version/)
-- [Testar e não deixar nada ligado](/pt-br/recipes/clean-up/)
+- [Testar e não deixar nada em execução](/pt-br/recipes/clean-up/)

@@ -1,13 +1,13 @@
 ---
 title: "in"
-description: "Ejecuta los pasos del bloque dentro de una carpeta."
+description: "Ejecuta todos los pasos de un bloque dentro de otra carpeta."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -20,7 +20,7 @@ task test-web {
 }
 ```
 
-- **1** Empieza la tarea `test-web`.
+- **1** Define la tarea `test-web`.
 - **2** En la carpeta `"web"`:
 - **3** Llama a `npm` para instalar los paquetes del proyecto.
 - **4** Llama a `npm` para ejecutar las pruebas.
@@ -85,7 +85,7 @@ tasks.dale:1:4  error: the folder wbe does not exist
 
 La carpeta tiene que existir. dale se detiene ahí, en vez de ejecutar en el lugar equivocado.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -98,7 +98,7 @@ task build-admin {
 }
 ```
 
-- **1** Empieza la tarea `build-admin`.
+- **1** Define la tarea `build-admin`.
 - **2** En la carpeta `"web/admin"`:
 - **3** Llama a `npm` para instalar los paquetes del proyecto.
 - **4** Llama a `npm` para construir el sitio.
@@ -122,7 +122,7 @@ task build-all {
 }
 ```
 
-- **1** Empieza la tarea `build-all`.
+- **1** Define la tarea `build-all`.
 - **2** Para cada `app` de `["site", "admin"]`:
 - **3** En la carpeta `"web/${app}"`:
 - **4** Llama a `npm` para instalar los paquetes del proyecto.
@@ -142,7 +142,7 @@ En `for app in apps`, `in` no habla de carpetas.
 
 Para un solo comando. La forma corta, `in` y `run` en la misma línea, basta.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 (
@@ -152,6 +152,6 @@ Para un solo comando. La forma corta, `in` y `run` en la misma línea, basta.
 )
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Repetir para cada aplicación](/es/recipes/for-each-app/)

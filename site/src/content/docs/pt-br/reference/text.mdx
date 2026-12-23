@@ -1,13 +1,13 @@
 ---
 title: "text"
-description: "Uma entrada que aceita qualquer texto."
+description: "Cria um parâmetro que aceita qualquer texto, até um número."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,9 +18,9 @@ task greet {
 }
 ```
 
-- **1** Começa a tarefa `greet`.
-- **2** Entrada `name`: um texto. É obrigatória.
-- **3** Mostra a frase na tela.
+- **1** Define a tarefa `greet`.
+- **2** Parâmetro `name`: um texto. É obrigatório.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -46,7 +46,7 @@ error: greet needs the param --name
   Cause: name has no default
 ```
 
-Faltou informar name. Nada rodou.
+Faltou informar `name`. Nada rodou.
 
 </Column>
 </Columns>
@@ -75,9 +75,9 @@ error: greet has no argument Lima
   Cause: the space ended the value of --name
 ```
 
-Sem aspas, o terminal separa Lima do nome, e a dale não sabe o que fazer com essa palavra.
+Sem aspas, o terminal separa `Lima` do nome, e a dale não sabe o que fazer com essa palavra.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -88,8 +88,8 @@ task find {
 }
 ```
 
-- **1** Começa a tarefa `find`.
-- **2** Entrada `word`: um texto. É obrigatória.
+- **1** Define a tarefa `find`.
+- **2** Parâmetro `word`: um texto. É obrigatório.
 - **3** Chama `git`.
 
 </LineByLine>
@@ -111,11 +111,11 @@ task tag {
 }
 ```
 
-- **1** Começa a tarefa `tag`.
-- **2** Entrada `version`: um texto. É obrigatória.
+- **1** Define a tarefa `tag`.
+- **2** Parâmetro `version`: um texto. É obrigatório.
 - **3** Guarda em `has_space` se `version` tem `" "`: sim ou não.
-- **4** Se a resposta for sim, faz isto:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **4** Se a resposta for sim:
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 - **7** Chama `git` para marcar a versão.
 
 </LineByLine>
@@ -124,20 +124,20 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-Se só alguns valores servem, prefira uma escolha: `staging or production`.
+Se só alguns valores servem, prefira uma lista de opções: `staging or production`.
 
 ## Quando não usar
 
-Quando só poucos valores servem. Uma escolha pega o erro de digitação.
+Quando só poucos valores servem. Uma lista de opções pega o erro de digitação.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 word="$1"
 git grep "$word"
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Apagar arquivos com segurança](/pt-br/recipes/delete-files/)
 - [Guardar um histórico](/pt-br/recipes/keep-history/)

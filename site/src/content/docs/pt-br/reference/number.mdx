@@ -1,13 +1,13 @@
 ---
 title: "number"
-description: "Uma entrada que só aceita número inteiro."
+description: "Cria um parâmetro que só aceita número inteiro."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,9 +18,9 @@ task report {
 }
 ```
 
-- **1** Começa a tarefa `report`.
-- **2** Entrada `days`: um número inteiro. Sem resposta, vale `7`.
-- **3** Mostra a frase na tela.
+- **1** Define a tarefa `report`.
+- **2** Parâmetro `days`: um número inteiro. O valor padrão é `7`.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -46,7 +46,7 @@ error: report has no param --dayss
   did you mean: --days
 ```
 
-O nome da entrada está errado. A dale mostra o mais parecido.
+O nome do parâmetro está errado. A dale mostra o mais parecido.
 
 </Column>
 </Columns>
@@ -77,7 +77,7 @@ error: "ten" is not a value of param --days
 
 `ten` é uma palavra, não um número.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -88,8 +88,8 @@ task load {
 }
 ```
 
-- **1** Começa a tarefa `load`.
-- **2** Entrada `users`: um número inteiro. Sem resposta, vale `5`.
+- **1** Define a tarefa `load`.
+- **2** Parâmetro `users`: um número inteiro. O valor padrão é `5`.
 - **3** Chama `k6`.
 
 </LineByLine>
@@ -110,10 +110,10 @@ task scale {
 }
 ```
 
-- **1** Começa a tarefa `scale`.
-- **2** Entrada `copies`: um número inteiro. É obrigatória.
+- **1** Define a tarefa `scale`.
+- **2** Parâmetro `copies`: um número inteiro. É obrigatório.
 - **3** Se `copies` for `0`:
-- **4** Para a tarefa com erro e mostra esta mensagem.
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 - **6** Chama `kubectl` para mudar o número de cópias.
 
 </LineByLine>
@@ -128,12 +128,12 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 Para um número que é um nome, como 1.4.0 ou 007. Use `text`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 [[ $1 =~ ^[0-9]+$ ]] || exit 1
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)

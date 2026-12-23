@@ -1,13 +1,13 @@
 ---
 title: "text lines"
-description: "Separa un texto en líneas."
+description: "Separa un texto en una lista, con un elemento por línea."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -21,15 +21,15 @@ task people {
 }
 ```
 
-- **1** Empieza la tarea `people`.
+- **1** Define la tarea `people`.
 - **2** Lee el archivo `"people.txt"` y guarda el texto en `all`.
 - **3** Separa `all` en líneas y las guarda en `names`.
 - **4** Para cada `name` de `names`:
-- **5** Muestra la frase en la pantalla.
+- **5** Muestra este texto en la pantalla.
 
 </LineByLine>
 
-Pasa a ser una lista, con un elemento por línea.
+El texto pasa a ser una lista, con un elemento por línea.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -92,7 +92,7 @@ tasks.dale:2:13  error: all is a text
 
 `for` necesita una lista, y `all` todavía es un solo texto.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -106,8 +106,8 @@ task changed {
 }
 ```
 
-- **1** Empieza la tarea `changed`.
-- **2** Ejecuta `git` para mostrar qué cambió y guarda la respuesta en `all`.
+- **1** Define la tarea `changed`.
+- **2** Ejecuta `git` para mostrar qué cambió y guarda la salida en `all`.
 - **3** Separa `all` en líneas y las guarda en `files`.
 - **4** Para cada `file-name` de `files`:
 - **5** Muestra `file-name` en la pantalla.
@@ -132,8 +132,8 @@ task format {
 }
 ```
 
-- **1** Empieza la tarea `format`.
-- **2** Ejecuta `git` para mostrar qué cambió y guarda la respuesta en `all`.
+- **1** Define la tarea `format`.
+- **2** Ejecuta `git` para mostrar qué cambió y guarda la salida en `all`.
 - **3** Separa `all` en líneas y las guarda en `files`.
 - **4** Si `files` no está vacío:
 - **5** Llama a `npx` para dar formato a los archivos.
@@ -144,13 +144,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## No confundas
 
-`text extract` saca un pedazo. `text lines` guarda todo, separado.
+`text extract` saca una parte. `text lines` guarda todo, separado.
 
 ## Cuándo no usarla
 
 Para solo buscar una palabra. `contains` mira el texto entero.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 while IFS= read -r name; do

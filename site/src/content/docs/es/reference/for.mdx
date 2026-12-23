@@ -1,13 +1,13 @@
 ---
 title: "for … in"
-description: "Repite los pasos para cada elemento de una lista."
+description: "Repite los mismos pasos en un bucle, para cada elemento de una lista."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task test-all {
 }
 ```
 
-- **1** Empieza la tarea `test-all`.
+- **1** Define la tarea `test-all`.
 - **2** Para cada `app` de `["site", "admin"]`:
 - **3** En la carpeta `"web/${app}"`, llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
 
-Esto es un bucle, o loop. Los pasos se ejecutan dos veces: una con `app` valiendo `site`, otra con `admin`.
+Esto es un bucle, o loop. Los pasos se ejecutan dos veces: una con `app` igual a `site`, otra con `admin`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -85,7 +85,7 @@ tasks.dale:2:5  error: a name in for has no ${ }
 
 En el `for`, los nombres van solos, sin `${ }`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -97,7 +97,7 @@ task install {
 }
 ```
 
-- **1** Empieza la tarea `install`.
+- **1** Define la tarea `install`.
 - **2** Para cada `app` de `["site", "admin"]`:
 - **3** En la carpeta `"web/${app}"`, llama a `npm` para instalar los paquetes del proyecto.
 
@@ -118,8 +118,8 @@ task stop {
 }
 ```
 
-- **1** Empieza la tarea `stop`.
-- **2** Entrada `services`: una lista. Es obligatoria.
+- **1** Define la tarea `stop`.
+- **2** Parámetro `services`: una lista. Es obligatorio.
 - **3** Para cada `service` de `services`:
 - **4** Llama a `docker` para controlar varios programas a la vez.
 
@@ -135,7 +135,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 Cuando los elementos pueden ejecutarse juntos y tardan. Una tarea con `param`, pedida varias veces en un `needs parallel`, termina antes.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 for app in site admin; do
@@ -143,7 +143,7 @@ for app in site admin; do
 done
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Repetir para cada aplicación](/es/recipes/for-each-app/)
 - [Construir solo los servicios que cambiaron](/es/recipes/build-changed/)

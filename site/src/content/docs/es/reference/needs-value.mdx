@@ -1,13 +1,13 @@
 ---
-title: "needs … entrada=valor"
-description: "Le entrega un valor a la tarea que se ejecuta antes."
+title: "needs … parámetro=valor"
+description: "Le pasa un valor a la tarea que se ejecuta antes que esta."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -24,17 +24,17 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **1** Define la tarea `publish`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **3** Antes, ejecuta la tarea `build`, con `env=${env}`.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
-- **7** Empieza la tarea `build`.
-- **8** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **7** Define la tarea `build`.
+- **8** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **9** Llama a `docker` para construir la imagen.
 
 </LineByLine>
 
-`build` recibe el mismo `env` que la persona eligió para `publish`. Nada se pasa solo, ni cuando el nombre es igual.
+`build` recibe el mismo `env` que la persona eligió para `publish`. dale no pasa ningún valor por su cuenta, ni cuando el nombre es igual.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -103,7 +103,7 @@ tasks.dale:2:23  error: version does not exist yet
 
 `needs` se ejecuta antes de los pasos, cuando `version` todavía no existe. Para un valor calculado, convierte `build` en una función y llámala con `run`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -119,11 +119,11 @@ task lint {
 }
 ```
 
-- **1** Empieza la tarea `check-admin`.
+- **1** Define la tarea `check-admin`.
 - **2** Antes, ejecuta la tarea `lint`, con `folder=admin`.
 - **3** En la carpeta `"web/admin"`, llama a `npm` para ejecutar las pruebas.
-- **6** Empieza la tarea `lint`.
-- **7** Entrada `folder`: `site` o `admin`. Es obligatoria.
+- **6** Define la tarea `lint`.
+- **7** Parámetro `folder`: `site` o `admin`. Es obligatorio.
 - **8** En la carpeta `"web/${folder}"`, llama a `npm` para buscar errores comunes en el código.
 
 </LineByLine>
@@ -148,12 +148,12 @@ task lint {
 }
 ```
 
-- **1** Empieza la tarea `check`.
+- **1** Define la tarea `check`.
 - **2** Antes de esta tarea, al mismo tiempo:
 - **3** `lint` se ejecuta antes, con `folder=site`.
 - **4** `lint` se ejecuta antes, con `folder=admin`.
-- **8** Empieza la tarea `lint`.
-- **9** Entrada `folder`: `site` o `admin`. Es obligatoria.
+- **8** Define la tarea `lint`.
+- **9** Parámetro `folder`: `site` o `admin`. Es obligatorio.
 - **10** En la carpeta `"web/${folder}"`, llama a `npm` para buscar errores comunes en el código.
 
 </LineByLine>
@@ -162,18 +162,18 @@ En este ejemplo: [`task`](/es/reference/task/), [`needs parallel`](/es/reference
 
 ## No confundas
 
-`needs build`, sin valor, solo pide la tarea. Quien recibe el valor es el `param` de `build`. En la terminal, la entrada lleva dos guiones, como en `--env=staging`. Dentro del archivo, no.
+`needs build`, sin valor, solo pide la tarea. Quien recibe el valor es el `param` de `build`. En la terminal, el parámetro lleva dos guiones, como en `--env=staging`. Dentro del archivo, no.
 
 ## Cuándo no usarla
 
 Cuando el valor sale de un comando. En ese momento todavía no existe: usa una `function`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 ./build.sh staging && ./publish.sh staging
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Construir antes de publicar](/es/recipes/build-first/)

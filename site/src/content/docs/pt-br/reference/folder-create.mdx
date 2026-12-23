@@ -1,13 +1,13 @@
 ---
 title: "folder create"
-description: "Cria uma pasta."
+description: "Cria uma pasta. Se a pasta já existir, nada acontece."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task prepare {
 }
 ```
 
-- **1** Começa a tarefa `prepare`.
+- **1** Define a tarefa `prepare`.
 - **2** Cria a pasta `"dist"`, se não existir.
 
 </LineByLine>
@@ -76,7 +76,7 @@ tasks.dale:1:1  error: mkdir failed with exit code 1
 
 Funciona na primeira vez. Na segunda, a pasta já existe, e `mkdir` falha. `folder create` não falha.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -87,7 +87,7 @@ task report {
 }
 ```
 
-- **1** Começa a tarefa `report`.
+- **1** Define a tarefa `report`.
 - **2** Cria a pasta `"reports"`, se não existir.
 - **3** Chama `report`.
 
@@ -107,10 +107,10 @@ task empty {
 }
 ```
 
-- **1** Começa a tarefa `empty`.
+- **1** Define a tarefa `empty`.
 - **2** Apaga a pasta `"dist"` com tudo dentro.
 - **3** Cria a pasta `"dist"`, se não existir.
-- **4** Chama `npm` para montar o site.
+- **4** Chama `npm` para fazer o build do site.
 
 </LineByLine>
 
@@ -122,14 +122,14 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Quando não usar
 
-Antes de um programa que já cria a pasta sozinho.
+Antes de um programa que já cria a pasta por conta própria.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 mkdir -p dist
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Guardar um histórico](/pt-br/recipes/keep-history/)

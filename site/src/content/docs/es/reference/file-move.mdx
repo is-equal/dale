@@ -1,13 +1,13 @@
 ---
 title: "file move"
-description: "Mueve un archivo o le cambia el nombre."
+description: "Mueve un archivo a otra carpeta o le cambia el nombre."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task rotate {
 }
 ```
 
-- **1** Empieza la tarea `rotate`.
+- **1** Define la tarea `rotate`.
 - **2** `day` recibe la fecha y la hora de ahora.
 - **3** Mueve `"app.log"` a `"logs/${day}.log"`.
 
@@ -78,7 +78,7 @@ tasks.dale:1:24  error: logs/ is a folder
 
 La ruta después de `to` siempre es completa, con el nombre del archivo.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -90,8 +90,8 @@ task package {
 }
 ```
 
-- **1** Empieza la tarea `package`.
-- **2** Entrada `version`: un texto. Es obligatoria.
+- **1** Define la tarea `package`.
+- **2** Parámetro `version`: un texto. Es obligatorio.
 - **3** Llama a `build.sh`.
 - **4** Mueve `"dist/app.zip"` a `"dist/app-${version}.zip"`.
 
@@ -111,7 +111,7 @@ task report {
 }
 ```
 
-- **1** Empieza la tarea `report`.
+- **1** Define la tarea `report`.
 - **2** Llama a `report.sh`.
 - **3** Borra el archivo `"report.html"`, si existe.
 - **4** Mueve `"new.html"` a `"report.html"`.
@@ -130,7 +130,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`f
 
 Para varios archivos a la vez. Usa la carpeta entera, o encuentra los archivos con `folder glob` y repite con `for`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 new="logs/$(date +%F).log"

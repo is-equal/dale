@@ -1,13 +1,13 @@
 ---
 title: "folder create"
-description: "Crea una carpeta."
+description: "Crea una carpeta. Si la carpeta ya existe, no pasa nada."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task prepare {
 }
 ```
 
-- **1** Empieza la tarea `prepare`.
+- **1** Define la tarea `prepare`.
 - **2** Crea la carpeta `"dist"`, si no existe.
 
 </LineByLine>
@@ -76,7 +76,7 @@ tasks.dale:1:1  error: mkdir failed with exit code 1
 
 Funciona la primera vez. La segunda, la carpeta ya existe, y `mkdir` falla. `folder create` no falla.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -87,7 +87,7 @@ task report {
 }
 ```
 
-- **1** Empieza la tarea `report`.
+- **1** Define la tarea `report`.
 - **2** Crea la carpeta `"reports"`, si no existe.
 - **3** Llama a `report`.
 
@@ -107,7 +107,7 @@ task empty {
 }
 ```
 
-- **1** Empieza la tarea `empty`.
+- **1** Define la tarea `empty`.
 - **2** Borra la carpeta `"dist"` con todo lo que tiene dentro.
 - **3** Crea la carpeta `"dist"`, si no existe.
 - **4** Llama a `npm` para construir el sitio.
@@ -122,14 +122,14 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`f
 
 ## Cuándo no usarla
 
-Antes de un programa que ya crea la carpeta solo.
+Antes de un programa que ya crea la carpeta por su cuenta.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 mkdir -p dist
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Guardar un historial](/es/recipes/keep-history/)

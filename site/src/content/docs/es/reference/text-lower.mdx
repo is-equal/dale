@@ -1,13 +1,13 @@
 ---
 title: "text lower"
-description: "Pasa un texto a minúsculas."
+description: "Pasa un texto a minúsculas, por ejemplo para el nombre de una imagen de Docker."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -19,14 +19,14 @@ task image {
 }
 ```
 
-- **1** Empieza la tarea `image`.
-- **2** Entrada `name`: un texto. Es obligatoria.
+- **1** Define la tarea `image`.
+- **2** Parámetro `name`: un texto. Es obligatorio.
 - **3** Pasa `name` a minúsculas y lo guarda en `small`.
 - **4** Llama a `docker` para construir la imagen.
 
 </LineByLine>
 
-Docker solo acepta nombres de imagen en minúsculas. `dale image --name=MyApp` arma la imagen `myapp`.
+Docker solo acepta nombres de imagen en minúsculas. `dale image --name=MyApp` construye la imagen `myapp`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -96,7 +96,7 @@ task check-notes {
 }
 ```
 
-- **1** Empieza la tarea `check-notes`.
+- **1** Define la tarea `check-notes`.
 - **2** Lee el archivo `"notes.txt"` y guarda el texto en `notes`.
 - **3** Pasa `notes` a minúsculas y lo guarda en `small`.
 - **4** Guarda en `has_todo` si `small` tiene `"todo"`: sí o no.
@@ -121,10 +121,10 @@ task package-name {
 }
 ```
 
-- **1** Empieza la tarea `package-name`.
+- **1** Define la tarea `package-name`.
 - **2** Ejecuta `uname` y guarda el nombre del sistema en `system`.
 - **3** Pasa `system` a minúsculas y lo guarda en `small`.
-- **4** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -134,13 +134,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=
 
 ## No confundas
 
-`text upper` hace lo contrario. `text replace` cambia un pedazo por otro.
+`text upper` hace lo contrario. `text replace` reemplaza una parte del texto por otra.
 
 ## Cuándo no usarla
 
 Para un texto fijo. Escríbelo directamente en minúsculas.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 small="$(tr '[:upper:]' '[:lower:]' <<<"$name")"

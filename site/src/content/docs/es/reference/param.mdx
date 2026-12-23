@@ -1,13 +1,13 @@
 ---
 title: "param"
-description: "Crea una entrada, que la persona completa al ejecutar la tarea."
+description: "Crea un parámetro: un valor que indica la persona al ejecutar la tarea."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,9 +18,9 @@ task greet {
 }
 ```
 
-- **1** Empieza la tarea `greet`.
-- **2** Entrada `name`: un texto. Es obligatoria.
-- **3** Muestra la frase en la pantalla.
+- **1** Define la tarea `greet`.
+- **2** Parámetro `name`: un texto. Es obligatorio.
+- **3** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -75,9 +75,9 @@ error: greet has no argument name=Ana
   did you mean: --name=Ana
 ```
 
-En la terminal, toda entrada lleva dos guiones. El igual solo es para dentro del archivo, como en `needs build env=staging`.
+En la terminal, todo parámetro lleva dos guiones. El signo `=` sin guiones solo se usa dentro del archivo, como en `needs build env=staging`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -88,8 +88,8 @@ task logs {
 }
 ```
 
-- **1** Empieza la tarea `logs`.
-- **2** Entrada `service`: `api` o `web`. Es obligatoria.
+- **1** Define la tarea `logs`.
+- **2** Parámetro `service`: `api` o `web`. Es obligatorio.
 - **3** Llama a `docker` para controlar varios programas a la vez.
 
 </LineByLine>
@@ -110,14 +110,14 @@ task report {
 }
 ```
 
-- **1** Empieza la tarea `report`.
-- **2** Entrada `format`: `html` o `json`. Sin respuesta, vale `html`.
-- **3** Entrada `days`: un número entero. Sin respuesta, vale `7`.
+- **1** Define la tarea `report`.
+- **2** Parámetro `format`: `html` o `json`. El valor por defecto es `html`.
+- **3** Parámetro `days`: un número entero. El valor por defecto es `7`.
 - **4** Llama a `report`.
 
 </LineByLine>
 
-El valor empieza después del primer `=`, y puede tener otros. Con espacio, usa comillas: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check` y `--help` son de la propia dale, así que ningún `param` puede tener esos nombres. Cada comando ejecuta una tarea. Para ejecutar varias, crea una tarea que llame a las otras con `needs`.
+El valor empieza después del primer `=`, y puede tener otros signos `=`. Si el valor tiene un espacio, usa comillas: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check` y `--help` son opciones de dale, así que ningún `param` puede tener esos nombres. Cada comando ejecuta una tarea. Para ejecutar varias, crea una tarea que llame a las otras con `needs`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`param … = valor`](/es/reference/default/), [`a or b`](/es/reference/choice/), [`number`](/es/reference/number/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
 
@@ -129,18 +129,18 @@ En este ejemplo: [`task`](/es/reference/task/), [`param … = valor`](/es/refere
 
 Para una contraseña. Quedaría en el historial de la terminal. Recíbela con `env`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 name="${1:?give a name}"
 echo "Hello, $name"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Elegir dónde publicar](/es/recipes/choose-target/)
 - [Construir antes de publicar](/es/recipes/build-first/)
 - [Borrar archivos con seguridad](/es/recipes/delete-files/)
 - [Guardar un historial](/es/recipes/keep-history/)
 - [Construir solo los servicios que cambiaron](/es/recipes/build-changed/)
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

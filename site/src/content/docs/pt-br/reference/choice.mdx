@@ -1,13 +1,13 @@
 ---
 title: "a or b"
-description: "Aceita só um dos valores escritos."
+description: "Limita um parâmetro aos valores que você lista, como staging ou production."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,8 +18,8 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
-- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **1** Define a tarefa `publish`.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **3** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
@@ -44,7 +44,7 @@ $ dale publish --env=staging
 tasks.dale:3:3  error: docker failed with exit code 1
 ```
 
-O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -75,7 +75,7 @@ error: "stagin" is not a value of param --env
 
 `stagin` não está entre os valores. A mensagem mostra quais são.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -86,8 +86,8 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
-- **2** Entrada `env`: `staging` ou `homolog` ou `production`. Sem resposta, vale `staging`.
+- **1** Define a tarefa `publish`.
+- **2** Parâmetro `env`: `staging` ou `homolog` ou `production`. O valor padrão é `staging`.
 - **3** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
@@ -108,10 +108,10 @@ task open {
 }
 ```
 
-- **1** Começa a tarefa `open`.
-- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **1** Define a tarefa `open`.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **3** Se `env` for `production`:
-- **4** Mostra a frase na tela.
+- **4** Mostra este texto na tela.
 - **6** Chama `open`.
 
 </LineByLine>
@@ -120,13 +120,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-`text` aceita qualquer coisa. Num `if`, `or` junta duas perguntas.
+`text` aceita qualquer coisa. Num `if`, `or` junta duas condições.
 
 ## Quando não usar
 
 Quando os valores mudam toda hora, como um número de versão. Use `text`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 case "$1" in
@@ -135,7 +135,7 @@ case "$1" in
 esac
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Escolher onde publicar](/pt-br/recipes/choose-target/)
-- [Montar antes de publicar](/pt-br/recipes/build-first/)
+- [Fazer o build antes de publicar](/pt-br/recipes/build-first/)

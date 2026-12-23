@@ -1,13 +1,13 @@
 ---
 title: "and, or"
-description: "Junta duas perguntas."
+description: "Junta duas condições num `if`: com `and`, as duas precisam ser verdadeiras; com `or`, basta uma."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -21,15 +21,15 @@ task start {
 }
 ```
 
-- **1** Começa a tarefa `start`.
-- **2** Entrada `watch`: sim ou não. Sem resposta, vale `no`.
-- **3** Entrada `env`: `staging` ou `production`. Sem resposta, vale `staging`.
+- **1** Define a tarefa `start`.
+- **2** Parâmetro `watch`: sim ou não. O valor padrão é `no`.
+- **3** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
 - **4** Se `watch` for sim e `env` for `production`:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-Com `and`, as duas precisam ser sim. Com `or`, basta uma.
+Com `and`, as duas precisam ser verdadeiras. Com `or`, basta uma.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -49,7 +49,7 @@ $ dale start --watch=yes --env=production
 tasks.dale:5:5  error: Do not watch the live site
 ```
 
-A tarefa parou de propósito. A frase é de quem a escreveu.
+A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
 
 </Column>
 </Columns>
@@ -86,9 +86,9 @@ tasks.dale:1:21  error: and and or are on the same line
   Cause: the order would be a guess
 ```
 
-Misturar `and` e `or` na mesma linha deixa dúvida: qual das duas vale primeiro? Guarde a primeira resposta num valor e pergunte de novo.
+Misturar `and` e `or` na mesma linha deixa dúvida: qual dos dois vale primeiro? Guarde a primeira resposta num valor e pergunte de novo.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -103,11 +103,11 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
-- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
-- **3** Entrada `fast`: sim ou não. Sem resposta, vale `no`.
+- **1** Define a tarefa `publish`.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **3** Parâmetro `fast`: sim ou não. O valor padrão é `no`.
 - **4** Se `fast` for sim e `env` for `production`:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 - **7** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
@@ -128,11 +128,11 @@ task check {
 }
 ```
 
-- **1** Começa a tarefa `check`.
+- **1** Define a tarefa `check`.
 - **2** Guarda em `has_package` se o arquivo `"package.json"` existe.
 - **3** Guarda em `has_notes` se o arquivo `"notes.txt"` existe.
 - **4** Se `has_package` for não ou `has_notes` for não:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -144,14 +144,14 @@ Em `param`, `or` separa os valores aceitos.
 
 ## Quando não usar
 
-Com três perguntas ou mais na mesma linha. Use um `if` para cada uma, com a sua mensagem.
+Com três condições ou mais na mesma linha. Use um `if` para cada uma, com uma mensagem própria.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 if [ "$a" = yes ] && [ "$b" = yes ]; then ...; fi
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)

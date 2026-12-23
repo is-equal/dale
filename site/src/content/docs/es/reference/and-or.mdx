@@ -1,13 +1,13 @@
 ---
 title: "and, or"
-description: "Une dos preguntas."
+description: "Une dos condiciones en un `if`: con `and`, las dos deben cumplirse; con `or`, basta una."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -21,9 +21,9 @@ task start {
 }
 ```
 
-- **1** Empieza la tarea `start`.
-- **2** Entrada `watch`: sí o no. Sin respuesta, vale `no`.
-- **3** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **1** Define la tarea `start`.
+- **2** Parámetro `watch`: sí o no. El valor por defecto es `no`.
+- **3** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
 - **4** Si `watch` es sí y `env` es `production`:
 - **5** Detiene la tarea con error y muestra este mensaje.
 
@@ -49,7 +49,7 @@ $ dale start --watch=yes --env=production
 tasks.dale:5:5  error: Do not watch the live site
 ```
 
-La tarea se detuvo a propósito. La frase es de quien la escribió.
+La tarea se detuvo a propósito. El mensaje es el que escribió el autor de la tarea.
 
 </Column>
 </Columns>
@@ -88,7 +88,7 @@ tasks.dale:1:21  error: and and or are on the same line
 
 Mezclar `and` y `or` en la misma línea deja una duda: ¿cuál de las dos va primero? Guarda la primera respuesta en un valor y pregunta otra vez.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -103,9 +103,9 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
-- **3** Entrada `fast`: sí o no. Sin respuesta, vale `no`.
+- **1** Define la tarea `publish`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **3** Parámetro `fast`: sí o no. El valor por defecto es `no`.
 - **4** Si `fast` es sí y `env` es `production`:
 - **5** Detiene la tarea con error y muestra este mensaje.
 - **7** Llama a `docker` para enviar la imagen al servidor de imágenes.
@@ -128,7 +128,7 @@ task check {
 }
 ```
 
-- **1** Empieza la tarea `check`.
+- **1** Define la tarea `check`.
 - **2** Guarda en `has_package` si el archivo `"package.json"` existe.
 - **3** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
 - **4** Si `has_package` es no o `has_notes` es no:
@@ -146,12 +146,12 @@ En `param`, `or` separa los valores aceptados.
 
 Con tres preguntas o más en la misma línea. Usa un `if` para cada una, con su mensaje.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 if [ "$a" = yes ] && [ "$b" = yes ]; then ...; fi
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

@@ -1,13 +1,13 @@
 ---
 title: "list of"
-description: "Acepta varios valores del mismo tipo."
+description: "Crea un parámetro que acepta varios valores del mismo tipo."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task greet {
 }
 ```
 
-- **1** Empieza la tarea `greet`.
-- **2** Entrada `names`: una lista. Sin respuesta, vale `[]`.
+- **1** Define la tarea `greet`.
+- **2** Parámetro `names`: una lista. El valor por defecto es `[]`.
 - **3** Para cada `name` de `names`:
-- **4** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
 
 </LineByLine>
 
-La persona repite el nombre de la entrada, una vez por cada valor. La lista vacía se escribe `[]`.
+La persona repite el nombre del parámetro, una vez por cada valor. La lista vacía se escribe `[]`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -50,7 +50,7 @@ error: greet has no param --namess
   did you mean: --names
 ```
 
-El nombre de la entrada está mal. dale muestra el más parecido.
+El nombre del parámetro está mal. dale muestra el más parecido.
 
 </Column>
 </Columns>
@@ -84,7 +84,7 @@ tasks.dale:1:14  error: list needs the type of its items
 
 Falta decir qué hay en la lista.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -95,8 +95,8 @@ task lint {
 }
 ```
 
-- **1** Empieza la tarea `lint`.
-- **2** Entrada `files`: una lista. Es obligatoria.
+- **1** Define la tarea `lint`.
+- **2** Parámetro `files`: una lista. Es obligatorio.
 - **3** Llama a `npx` para buscar errores comunes en el código.
 
 </LineByLine>
@@ -116,8 +116,8 @@ task restart {
 }
 ```
 
-- **1** Empieza la tarea `restart`.
-- **2** Entrada `services`: una lista. Sin respuesta, vale `["api"]`.
+- **1** Define la tarea `restart`.
+- **2** Parámetro `services`: una lista. El valor por defecto es `["api"]`.
 - **3** Para cada `service` de `services`:
 - **4** Llama a `docker` para controlar varios programas a la vez.
 
@@ -133,7 +133,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 Para pasarle opciones a un programa. Usa `args`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 for name in "$@"; do

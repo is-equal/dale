@@ -1,13 +1,13 @@
 ---
 title: "file write"
-description: "Grava um texto num arquivo."
+description: "Grava um texto num arquivo e substitui o que havia."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task stamp {
 }
 ```
 
-- **1** Começa a tarefa `stamp`.
+- **1** Define a tarefa `stamp`.
 - **2** `time` recebe a data e a hora de agora.
 - **3** Grava `"built.txt"`, no lugar do que havia.
 
@@ -79,7 +79,7 @@ tasks.dale:1:6  error: write is not a path
 
 O caminho vem logo depois de `file`. Depois vem a ação e, por fim, o texto.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -90,8 +90,8 @@ task version {
 }
 ```
 
-- **1** Começa a tarefa `version`.
-- **2** Entrada `value`: um texto. É obrigatória.
+- **1** Define a tarefa `version`.
+- **2** Parâmetro `value`: um texto. É obrigatório.
 - **3** Grava `"version.txt"`, no lugar do que havia.
 
 </LineByLine>
@@ -110,8 +110,8 @@ task commit-file {
 }
 ```
 
-- **1** Começa a tarefa `commit-file`.
-- **2** Roda `git` para achar o código da versão atual e guarda a resposta em `id`.
+- **1** Define a tarefa `commit-file`.
+- **2** Roda `git` para obter o ID do commit atual e guarda a saída em `id`.
 - **3** Cria a pasta `"dist"`, se não existir.
 - **4** Grava `"dist/commit.txt"`, no lugar do que havia.
 
@@ -125,14 +125,14 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Quando não usar
 
-Para guardar um histórico. Cada vez apagaria a anterior; use `file append`.
+Para guardar um histórico. Cada gravação apaga a anterior. Use `file append`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 printf "%s" "$time" > built.txt
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)

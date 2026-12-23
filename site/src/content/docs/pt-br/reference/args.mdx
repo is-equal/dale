@@ -1,13 +1,13 @@
 ---
 title: "args"
-description: "Guarda o que a pessoa escreve depois de `--` no terminal."
+description: "Guarda tudo o que a pessoa escreve depois de `--` no terminal."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -17,12 +17,12 @@ task e2e {
 }
 ```
 
-- **1** Começa a tarefa `e2e`.
+- **1** Define a tarefa `e2e`.
 - **2** Chama `npx` para rodar os testes no navegador, com o que veio depois de `--`.
 
 </LineByLine>
 
-`dale e2e -- --grep login` entrega `--grep login` direto ao programa, sem a dale interpretar. `args` já vem pronto, e não precisa de `param`. Se ninguém passar nada, a lista fica vazia.
+`dale e2e -- --grep login` entrega `--grep login` direto ao programa, sem a dale interpretar. `args` sempre existe e não precisa de `param`. Se ninguém passar nada, a lista fica vazia.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -44,7 +44,7 @@ error: lint does not use args
   Cause: no step of this task reads the words after --
 ```
 
-A tarefa lint não usa `${args...}`. A dale avisa, em vez de ignorar o que a pessoa escreveu.
+A tarefa `lint` não usa `${args...}`. A dale avisa, em vez de ignorar o que a pessoa escreveu.
 
 </Column>
 </Columns>
@@ -75,7 +75,7 @@ error: e2e has no param --grep
 
 Sem os dois traços, a dale acha que `--grep` é para ela.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -86,8 +86,8 @@ task kubectl {
 }
 ```
 
-- **1** Começa a tarefa `kubectl`.
-- **2** A frase que aparece na lista de tarefas.
+- **1** Define a tarefa `kubectl`.
+- **2** A descrição que aparece na lista de tarefas.
 - **3** Chama `kubectl`, com o que veio depois de `--`.
 
 </LineByLine>
@@ -110,10 +110,10 @@ task stop {
 }
 ```
 
-- **1** Começa `compose`, que só outras tarefas usam.
+- **1** Define a função `compose`, que só outras tarefas usam.
 - **2** Chama `docker` para controlar vários programas de uma vez, com o que veio depois de `--`.
-- **5** Começa a tarefa `stop`.
-- **6** Chama `compose` agora, e passa o que vem depois de `--`.
+- **5** Define a tarefa `stop`.
+- **6** Chama `compose` e passa o que vem depois de `--`.
 
 </LineByLine>
 
@@ -123,19 +123,19 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/f
 
 ## Não confunda
 
-`list of` recebe valores com nome, como `--tag=a --tag=b`, e confere o tipo. `args` recebe tudo, sem conferir. O nome `args` é reservado, como `root`.
+`list of` recebe valores com nome, como `--tag=a --tag=b`, e verifica o tipo. `args` recebe tudo, sem verificar. O nome `args` é reservado, como `root`.
 
 ## Quando não usar
 
-Quando você conhece as opções que importam. Um `param` com tipo confere o valor.
+Quando você conhece as opções que importam. Um `param` com tipo verifica o valor.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 npx playwright test "$@"
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Repassar opções para um programa](/pt-br/recipes/pass-options/)
 - [Não repetir os mesmos passos](/pt-br/recipes/reuse-steps/)

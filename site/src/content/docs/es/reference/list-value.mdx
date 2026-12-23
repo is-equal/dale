@@ -1,13 +1,13 @@
 ---
 title: "${lista...}"
-description: "Pone cada elemento de una lista como un argumento separado."
+description: "Le pasa a un comando cada elemento de una lista como un argumento separado."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task format {
 }
 ```
 
-- **1** Empieza la tarea `format`.
+- **1** Define la tarea `format`.
 - **2** `files` pasa a valer `["a.js", "b.js"]`.
 - **3** Llama a `npx` para revisar el formato de los archivos.
 
 </LineByLine>
 
-El programa recibe dos argumentos, `a.js` y `b.js`, como si hubieras escrito los dos. Un argumento es cada pedazo que viene después del nombre del programa.
+El programa recibe dos argumentos, `a.js` y `b.js`, como si hubieras escrito los dos. Un argumento es cada parte que viene después del nombre del programa.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -76,9 +76,9 @@ tasks.dale:1:18  error: files is a list
   Cause: ${files} is one argument, and a list has many
 ```
 
-Sin los tres puntos, sería un solo argumento, y una lista tiene varios.
+Sin los tres puntos, `files` sería un solo argumento, y una lista tiene varios.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -89,8 +89,8 @@ task lint {
 }
 ```
 
-- **1** Empieza la tarea `lint`.
-- **2** Entrada `files`: una lista. Es obligatoria.
+- **1** Define la tarea `lint`.
+- **2** Parámetro `files`: una lista. Es obligatorio.
 - **3** Llama a `npx` para buscar errores comunes en el código.
 
 </LineByLine>
@@ -109,7 +109,7 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `build`.
+- **1** Define la tarea `build`.
 - **2** `pieces` pasa a valer `["build", "--tag", "my-app"]`.
 - **3** Pone `"--quiet"` al final de la lista `pieces`.
 - **4** Llama a `docker`.
@@ -126,14 +126,14 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=
 
 Cuando el programa acepta un elemento a la vez. Usa `for`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 npx prettier --check "${files[@]}"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
 - [No repetir los mismos pasos](/es/recipes/reuse-steps/)
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

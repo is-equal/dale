@@ -1,13 +1,13 @@
 ---
 title: "text extract"
-description: "Saca de un texto solo el pedazo que interesa."
+description: "Saca de un texto solo la parte que necesitas, con un patrón."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -19,14 +19,14 @@ task code {
 }
 ```
 
-- **1** Empieza la tarea `code`.
+- **1** Define la tarea `code`.
 - **2** Lee el archivo `"app.toml"` y guarda el texto en `source`.
-- **3** Saca de `source` el pedazo marcado con ( ) y lo guarda en `code`.
-- **4** Muestra la frase en la pantalla.
+- **3** Saca de `source` la parte marcada con ( ) y la guarda en `code`.
+- **4** Muestra este texto en la pantalla.
 
 </LineByLine>
 
-El texto entre comillas simples es un patrón: un modelo de lo que hay que buscar. `[0-9]+` quiere decir uno o más números. Vuelve solo la parte entre paréntesis. Si nada en el texto sigue el modelo, la tarea se detiene.
+El texto entre comillas simples es un patrón: un modelo de lo que hay que buscar. `[0-9]+` quiere decir uno o más dígitos. `text extract` devuelve solo la parte entre paréntesis. Si nada en el texto sigue el modelo, la tarea se detiene.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -79,9 +79,9 @@ tasks.dale:1:28  error: the pattern has no ( )
   Cause: the part in ( ) is the part that comes back
 ```
 
-Los paréntesis dicen qué pedazo quieres.
+Los paréntesis dicen qué parte quieres.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -93,10 +93,10 @@ task node {
 }
 ```
 
-- **1** Empieza la tarea `node`.
+- **1** Define la tarea `node`.
 - **2** Lee el archivo `"package.json"` y guarda el texto en `source`.
-- **3** Saca de `source` el pedazo marcado con ( ) y lo guarda en `node`.
-- **4** Muestra la frase en la pantalla.
+- **3** Saca de `source` la parte marcada con ( ) y la guarda en `node`.
+- **4** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -116,9 +116,9 @@ task check {
 }
 ```
 
-- **1** Empieza la tarea `check`.
+- **1** Define la tarea `check`.
 - **2** Lee el archivo `"app.toml"` y guarda el texto en `source`.
-- **3** Saca de `source` el pedazo marcado con ( ) y lo guarda en `name`.
+- **3** Saca de `source` la parte marcada con ( ) y la guarda en `name`.
 - **4** Si `name` es diferente de `"my-app"`:
 - **5** Detiene la tarea con error y muestra este mensaje.
 
@@ -128,13 +128,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`is,
 
 ## No confundas
 
-`contains` solo responde sí o no. `extract` devuelve el pedazo.
+`contains` solo responde sí o no. `extract` devuelve la parte.
 
 ## Cuándo no usarla
 
 Cuando no encontrarlo es normal. Aquí, no encontrarlo detiene la tarea.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 code="$(sed -n 's/code = \([0-9]*\)/\1/p' app.toml)"

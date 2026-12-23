@@ -25,16 +25,16 @@ task ready {
 }
 ```
 
-- **1** Empieza la tarea `ready`.
-- **2** La frase que aparece en la lista de tareas.
-- **3** Ejecuta `git` para listar los cambios todavía no guardados y guarda la respuesta en `changes`.
+- **1** Define la tarea `ready`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Ejecuta `git` para listar los cambios todavía sin commit y guarda la salida en `changes`.
 - **4** Si `changes` no está vacío:
 - **5** Detiene la tarea con error y muestra este mensaje.
 - **7** Lee el archivo `"CHANGELOG.md"` y guarda el texto en `notes`.
 - **8** Guarda en `has_todo` si `notes` tiene `"TODO"`: sí o no.
 - **9** Si la respuesta es sí, hace esto:
 - **10** Detiene la tarea con error y muestra este mensaje.
-- **12** Muestra la frase en la pantalla.
+- **12** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -63,7 +63,7 @@ $ dale ready
 tasks.dale:5:5  error: Commit your changes first
 ```
 
-La tarea se detuvo a propósito. La frase es de quien la escribió.
+La tarea se detuvo a propósito. El mensaje es el que escribió el autor de la tarea.
 
 </Column>
 </Columns>

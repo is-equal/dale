@@ -1,13 +1,13 @@
 ---
 title: "folder delete"
-description: "Borra una carpeta con todo lo que tiene dentro."
+description: "Borra una carpeta con todo lo que tiene dentro, pero nunca una ruta vacía."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task clean {
 }
 ```
 
-- **1** Empieza la tarea `clean`.
+- **1** Define la tarea `clean`.
 - **2** Borra la carpeta `"dist"` con todo lo que tiene dentro.
 
 </LineByLine>
@@ -77,7 +77,7 @@ tasks.dale:1:8  error: the path is empty
 
 Una ruta vacía nunca se borra, ni con `confirm`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -88,7 +88,7 @@ task fresh {
 }
 ```
 
-- **1** Empieza la tarea `fresh`.
+- **1** Define la tarea `fresh`.
 - **2** Borra la carpeta `"node_modules"` con todo lo que tiene dentro.
 - **3** Llama a `npm` para instalar los paquetes del proyecto.
 
@@ -109,8 +109,8 @@ task clean-all {
 }
 ```
 
-- **1** Empieza la tarea `clean-all`.
-- **2** Muestra el plan y le pregunta a una persona antes del primer paso.
+- **1** Define la tarea `clean-all`.
+- **2** Muestra el plan y pide la confirmación de una persona antes del primer paso.
 - **3** Para cada `app` de `["site", "admin"]`:
 - **4** Borra la carpeta `"web/${app}/dist"` con todo lo que tiene dentro.
 
@@ -126,12 +126,12 @@ En este ejemplo: [`task`](/es/reference/task/), [`${nombre}`](/es/reference/valu
 
 Para un solo archivo. Usa `file delete`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 rm -rf dist
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Borrar archivos con seguridad](/es/recipes/delete-files/)

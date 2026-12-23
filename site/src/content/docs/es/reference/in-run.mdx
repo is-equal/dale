@@ -1,13 +1,13 @@
 ---
 title: "in … run"
-description: "Ejecuta un solo comando dentro de una carpeta."
+description: "Ejecuta un solo comando dentro de otra carpeta del proyecto."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task test-web {
 }
 ```
 
-- **1** Empieza la tarea `test-web`.
+- **1** Define la tarea `test-web`.
 - **2** En la carpeta `"web"`, llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
@@ -77,7 +77,7 @@ tasks.dale:1:5  error: cd has no effect here
 
 `cd` cambia de carpeta y termina. El npm de la línea siguiente empieza otra vez en la carpeta del proyecto.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -87,12 +87,12 @@ task test-api {
 }
 ```
 
-- **1** Empieza la tarea `test-api`.
+- **1** Define la tarea `test-api`.
 - **2** En la carpeta `"api"`, llama a `go` para ejecutar las pruebas de Go.
 
 </LineByLine>
 
-El orden es siempre el mismo: `nombre =`, carpeta, modo y `run`. Por ejemplo, `id = in "web" run git rev-parse HEAD`, o `in "web" quiet run npm ci`. El único modo es `quiet`. Con `nombre =`, no cabe, porque la respuesta ya va al valor.
+El orden es siempre el mismo: `nombre =`, carpeta, modo y `run`. Por ejemplo, `id = in "web" run git rev-parse HEAD`, o `in "web" quiet run npm ci`. El único modo es `quiet`. No se puede usar con `nombre =`, porque la salida ya va al valor.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
@@ -107,8 +107,8 @@ task test-web {
 }
 ```
 
-- **1** Empieza la tarea `test-web`.
-- **2** Entrada `app`: `site` o `admin`. Es obligatoria.
+- **1** Define la tarea `test-web`.
+- **2** Parámetro `app`: `site` o `admin`. Es obligatorio.
 - **3** En la carpeta `"web/${app}"`, llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
@@ -123,13 +123,13 @@ Para dos pasos o más, usa `in` con llaves.
 
 Para dos pasos seguidos en la misma carpeta. El bloque no repite su nombre.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 (cd web && npm test)
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
-- [Iniciar todo para programar](/es/recipes/start-servers/)
+- [Iniciar todo para desarrollar](/es/recipes/start-servers/)
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)

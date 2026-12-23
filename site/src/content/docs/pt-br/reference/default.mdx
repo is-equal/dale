@@ -1,13 +1,13 @@
 ---
 title: "param … = valor"
-description: "Dá o valor padrão, usado quando a pessoa não diz nada."
+description: "Define o valor padrão de um parâmetro, usado quando a pessoa não informa nenhum."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task pack {
 }
 ```
 
-- **1** Começa a tarefa `pack`.
-- **2** Entrada `copies`: um número inteiro. Sem resposta, vale `2`.
-- **3** Mostra a frase na tela.
+- **1** Define a tarefa `pack`.
+- **2** Parâmetro `copies`: um número inteiro. O valor padrão é `2`.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
-`dale pack` usa 2. `dale pack --copies=5` usa 5. Sem o `= 2` no fim, a entrada seria obrigatória.
+`dale pack` usa 2. `dale pack --copies=5` usa 5. Sem o `= 2` no fim, o parâmetro seria obrigatório.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -46,7 +46,7 @@ error: pack has no param --copiess
   did you mean: --copies
 ```
 
-O nome da entrada está errado. A dale mostra o mais parecido.
+O nome do parâmetro está errado. A dale mostra o mais parecido.
 
 </Column>
 </Columns>
@@ -78,9 +78,9 @@ tasks.dale:1:14  error: copies has no type
   Cause: a type comes before =, like copies: number = 2
 ```
 
-Primeiro o tipo, com dois-pontos, e depois o valor padrão. Sem o tipo, a dale não teria como conferir o que a pessoa digita.
+Primeiro o tipo, com dois-pontos, e depois o valor padrão. Sem o tipo, a dale não teria como verificar o que a pessoa digita.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -91,8 +91,8 @@ task serve {
 }
 ```
 
-- **1** Começa a tarefa `serve`.
-- **2** Entrada `port`: um número inteiro. Sem resposta, vale `8080`.
+- **1** Define a tarefa `serve`.
+- **2** Parâmetro `port`: um número inteiro. O valor padrão é `8080`.
 - **3** Chama `npx`.
 
 </LineByLine>
@@ -110,8 +110,8 @@ task open {
 }
 ```
 
-- **1** Começa a tarefa `open`.
-- **2** Lê a variável de ambiente `BROWSER`: um texto. Sem resposta, vale `"firefox"`.
+- **1** Define a tarefa `open`.
+- **2** Lê a variável de ambiente `BROWSER`: um texto. O valor padrão é `"firefox"`.
 - **3** Chama `open`.
 
 </LineByLine>
@@ -120,21 +120,21 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`text`](/pt-br/reference/text/
 
 ## Não confunda
 
-Num passo, como `image = "my-app"`, o sinal dá nome a um valor. Numa entrada, ele diz só o que vale quando a pessoa não escolhe.
+Num passo, como `image = "my-app"`, o sinal dá nome a um valor. Num parâmetro, ele só define o valor usado quando a pessoa não escolhe.
 
 ## Quando não usar
 
-Para uma escolha em que errar custa caro. No lugar de publicar, o padrão pode ser o que não faz estrago, como `staging`, mas nunca `production`: esse a pessoa precisa escrever.
+Para uma escolha em que errar custa caro. No destino da publicação, o valor padrão pode ser o que não faz estrago, como `staging`, mas nunca `production`: esse a pessoa precisa escrever.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 copies="${1:-2}"
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Escolher onde publicar](/pt-br/recipes/choose-target/)
-- [Montar antes de publicar](/pt-br/recipes/build-first/)
-- [Montar só os serviços que mudaram](/pt-br/recipes/build-changed/)
+- [Fazer o build antes de publicar](/pt-br/recipes/build-first/)
+- [Fazer o build só dos serviços que mudaram](/pt-br/recipes/build-changed/)
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)

@@ -2,7 +2,7 @@
 title: "Recibir valores"
 description: "El sitio tiene dos copias: staging, para probar, y production, la de verdad. Una letra equivocada en el nombre puede salir cara."
 exercise:
-  question: "La línea de la entrada `env` está mal. Corrígela."
+  question: "La línea que crea el parámetro `env` está mal. Corrígela."
   before: "task build {"
   start: "  param env: staging, production"
   after: |2-
@@ -32,7 +32,7 @@ exercise:
       explain: "dale leyó `staging` como la única opción y no entendió el resto."
     - match: "param env: text.*"
       output: "File      ok, 1 task"
-      explain: "Es válido, pero acepta cualquier texto, incluso un nombre equivocado. Intenta dar solo las dos opciones."
+      explain: "Es válido, pero acepta cualquier texto, incluso un nombre equivocado. Intenta aceptar solo las dos opciones."
     - match: 'param env:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       explain: "Es válido, pero el sitio tiene dos lugares, `staging` y `production`, y la lista necesita los dos."
     - match: 'param env: .*["''].*'
@@ -44,7 +44,7 @@ exercise:
     - match: 'param (--|\$).*'
       explain: "En esta línea, el nombre es solo `env`. Los dos guiones son de la terminal, y `${ }` es del lugar donde usas el valor."
     - match: '(--)?env ?[:=].*'
-      explain: "Falta la palabra que crea una entrada: la línea empieza con `param`."
+      explain: "Falta la palabra que crea un parámetro: la línea empieza con `param`."
     - match: "param env ?=.*"
       output: |-
         tasks.dale:2:13  error: env has no type
@@ -52,7 +52,7 @@ exercise:
             param env = staging
                       ^
           Cause: the choices or a type come before =
-      explain: "El = da solo el valor por defecto. Antes, con dos puntos, la entrada dice qué valores acepta."
+      explain: "El = da solo el valor por defecto. Antes, con dos puntos, el parámetro dice qué valores acepta."
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -61,7 +61,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={3} />
 
-- **Entrada:** un valor que la persona elige al ejecutar la tarea.
+- **Parámetro:** un valor que la persona elige al ejecutar la tarea.
 - **Docker:** un programa que empaqueta el proyecto en una imagen, lista para ejecutarse en cualquier lugar. Aquí, la imagen se llama my-app.
 
 <LineByLine new="5-8">
@@ -77,17 +77,17 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `test`.
+- **1** Define la tarea `test`.
 - **2** Llama a `npm` para ejecutar las pruebas.
-- **5** Empieza la tarea `build`.
-- **6** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **5** Define la tarea `build`.
+- **6** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
 - **7** Llama a `docker` para construir la imagen.
 
 </LineByLine>
 
 ## Qué pasa
 
-`param` crea la entrada `env`, que solo acepta dos palabras. El `= staging` del final es el valor por defecto, que se usa cuando no eliges. En el comando, `${env}` se cambia por el valor. El punto del final es de Docker: quiere decir esta carpeta. Para aceptar más lugares, continúa la lista: `staging or homolog or production`.
+`param` crea el parámetro `env`, que solo acepta dos palabras. El `= staging` del final es el valor por defecto, que se usa cuando no eliges. En el comando, `${env}` se cambia por el valor. El punto del final es de Docker: quiere decir esta carpeta. Para aceptar más lugares, continúa la lista: `staging or homolog or production`.
 
 ```terminal
 $ dale build

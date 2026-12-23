@@ -8,7 +8,7 @@ import Columns from '~/components/Columns.astro'
 
 ## Os efeitos saem do arquivo
 
-Ninguém escreve isto à mão. A dale lê a tarefa, soma as que ela chama e lista o que pode acontecer.
+Ninguém escreve isto à mão. A dale lê a tarefa, inclui as tarefas que ela chama e lista o que pode acontecer.
 
 <Columns>
 <Column>
@@ -47,16 +47,16 @@ A dale sabe que `folder delete` apaga uma pasta. Do `docker`, ela sabe só o nom
 
 ## MCP: pergunta, não executa
 
-MCP é o jeito padrão de ligar uma IA a uma ferramenta. Aqui ele só responde:
+MCP é a forma padrão de conectar uma IA a uma ferramenta. Aqui ele só responde:
 
-- **Quais tarefas existem?** nomes, descrições e entradas com tipos
+- **Quais tarefas existem?** nomes, descrições e parâmetros com tipos
 - **O que esta faz?** passos, dependências e efeitos
-- **E se env for staging?** o mesmo que `--dry-run`
+- **E se `env` for `staging`?** o mesmo que `--dry-run`
 - **Está tudo certo?** o mesmo que `--check`
 
 Para rodar, a IA usa o terminal, com a permissão que você deu a ela.
 
-## `confirm` segura o que não pode ser engano
+## `confirm` evita uma ação por engano
 
 <Columns>
 <Column title="Você, no terminal">
@@ -69,7 +69,7 @@ Continue? [y/N]
 Vê o plano e decide.
 
 </Column>
-<Column title="A pipeline">
+<Column title="O pipeline">
 
 ```terminal
 $ dale publish --confirm=publish
@@ -77,7 +77,7 @@ $ dale publish --confirm=publish
 publish   done   3.4s
 ```
 
-Precisa citar a tarefa pelo nome.
+Precisa informar o nome da tarefa.
 
 </Column>
 <Column title="Uma IA, sem terminal">

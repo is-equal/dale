@@ -1,13 +1,13 @@
 ---
 title: "function"
-description: "Guarda passos que as tarefas chamam com `run`."
+description: "Agrupa passos que as tarefas reutilizam e chamam com `run`."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -23,10 +23,10 @@ task show {
 }
 ```
 
-- **1** Começa `commit`, que só outras tarefas usam.
-- **2** Roda `git` para achar o código da versão atual e guarda a resposta em `id`.
+- **1** Define a função `commit`, que só outras tarefas usam.
+- **2** Roda `git` para obter o ID do commit atual e guarda a saída em `id`.
 - **3** Devolve `id` a quem chamou.
-- **6** Começa a tarefa `show`.
+- **6** Define a tarefa `show`.
 - **7** Chama `commit` e guarda o resultado em `id`.
 - **8** Mostra `id` na tela.
 
@@ -53,7 +53,7 @@ $ dale show
 tasks.dale:7:3  error: git failed with exit code 1
 ```
 
-O programa git falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu. O passo está em commit, que esta tarefa chama.
+O programa `git` falhou, e a tarefa parou ali. A saída do programa diz o motivo. O passo está em `commit`, que esta tarefa chama.
 
 </Column>
 </Columns>
@@ -82,9 +82,9 @@ error: commit cannot run from the terminal
   Cause: commit is a function, and only a task can call it
 ```
 
-Uma função não roda pelo terminal. Uma tarefa precisa chamar.
+Uma função não roda pelo terminal. Uma tarefa precisa chamá-la.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -98,14 +98,14 @@ task start {
 }
 ```
 
-- **1** Começa `compose`, que só outras tarefas usam.
+- **1** Define a função `compose`, que só outras tarefas usam.
 - **2** Chama `docker` para controlar vários programas de uma vez, com o que veio depois de `--`.
-- **5** Começa a tarefa `start`.
-- **6** Chama `compose` agora, e passa o que vem depois de `--`.
+- **5** Define a tarefa `start`.
+- **6** Chama `compose` e passa o que vem depois de `--`.
 
 </LineByLine>
 
-`run` chama uma função do mesmo jeito que chama um programa. Se os dois tiverem o mesmo nome, vale a função, que está à vista no arquivo.
+`run` chama uma função do mesmo jeito que chama um programa. Se os dois tiverem o mesmo nome, a dale chama a função, porque ela está à vista no arquivo.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`args`](/pt-br/reference/args/), [`run`](/pt-br/reference/run/), [`${lista...}`](/pt-br/reference/list-value/).
 
@@ -127,30 +127,30 @@ task push {
 }
 ```
 
-- **1** Começa `image-name`, que só outras tarefas usam.
-- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
-- **3** Roda `git` para achar o nome da versão e guarda a resposta em `version`.
+- **1** Define a função `image-name`, que só outras tarefas usam.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **3** Roda `git` para achar o nome da versão e guarda a saída em `version`.
 - **4** Devolve `"my-app:${env}-${version}"` a quem chamou.
-- **7** Começa a tarefa `push`.
-- **8** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **7** Define a tarefa `push`.
+- **8** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **9** Chama `image-name`, com `env=${env}`, e guarda o resultado em `image`.
 - **10** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
-O nome segue a mesma regra das tarefas: letras, números, `-` e `_`, começando por letra. Entradas e valores também. A barra não vale: `run tools/build` chama um programa da pasta `tools`.
+O nome segue a mesma regra das tarefas: letras, números, `-` e `_`, começando por letra. Parâmetros e valores também. A barra não é válida: `run tools/build` chama um programa da pasta `tools`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`return`](/pt-br/reference/return/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/).
 
 ## Não confunda
 
-`task` aparece na lista, roda pelo terminal e entra em outra com `needs`. `function` é interna, e entra com `run`, no meio dos passos.
+`task` aparece na lista, roda pelo terminal, e outra tarefa a pede com `needs`. `function` é interna, e um passo a chama com `run`.
 
 ## Quando não usar
 
 Quando os passos servem a uma tarefa só. Escreva direto nela.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 commit() {
@@ -159,6 +159,6 @@ commit() {
 id="$(commit)"
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Não repetir os mesmos passos](/pt-br/recipes/reuse-steps/)

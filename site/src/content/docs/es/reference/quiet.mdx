@@ -7,7 +7,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task images {
 }
 ```
 
-- **1** Empieza la tarea `images`.
+- **1** Define la tarea `images`.
 - **2** Llama a `docker` para descargar la imagen. Muestra la salida solo si falla.
 
 </LineByLine>
@@ -76,7 +76,7 @@ tasks.dale:1:5  error: quiet is not a program
 
 `quiet` va antes de `run`, en la misma línea.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -86,12 +86,12 @@ task install {
 }
 ```
 
-- **1** Empieza la tarea `install`.
+- **1** Define la tarea `install`.
 - **2** En la carpeta `"web"`, llama a `npm` para instalar los paquetes del proyecto. Muestra la salida solo si falla.
 
 </LineByLine>
 
-El orden es siempre el mismo: `nombre =`, carpeta, modo y `run`. Por ejemplo, `id = in "web" run git rev-parse HEAD`, o `in "web" quiet run npm ci`. El único modo es `quiet`. Con `nombre =`, no cabe, porque la respuesta ya va al valor.
+El orden es siempre el mismo: `nombre =`, carpeta, modo y `run`. Por ejemplo, `id = in "web" run git rev-parse HEAD`, o `in "web" quiet run npm ci`. El único modo es `quiet`. No se puede usar con `nombre =`, porque la salida ya va al valor.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`in … run`](/es/reference/in-run/).
 
@@ -109,7 +109,7 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `build`.
+- **1** Define la tarea `build`.
 - **2** Llama a `docker` para construir la imagen. Muestra la salida solo si falla.
 - **3** Si este comando falla, hace esto:
 - **4** Detiene la tarea con error y muestra este mensaje.
@@ -120,13 +120,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`f
 
 ## No confundas
 
-Con `nombre =`, la respuesta tampoco aparece en la pantalla, pero queda guardada en un valor.
+Con `nombre =`, la salida tampoco aparece en la pantalla, pero queda guardada en un valor.
 
 ## Cuándo no usarla
 
-En un comando lento. La persona pensaría que se trabó.
+En un comando lento. La persona pensaría que se bloqueó.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 out="$(docker pull postgres:17 2>&1)" || {

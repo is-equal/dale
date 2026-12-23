@@ -17,7 +17,7 @@ task test {
   }
   run docker compose up --detach
   check docker compose exec db pg_isready {
-    limit 1m
+    timeout 1m
     on error {
       fail "The database did not start"
     }
@@ -32,7 +32,7 @@ task test {
 - **5** Calls `docker` to start the programs.
 - **6** Repeats `docker` until it works:
 - **7** Gives up after 1 minute.
-- **8** If the time limit runs out:
+- **8** If the time runs out:
 - **9** Stops the task with an error and shows this message.
 - **12** Calls `npm` to run the tests.
 

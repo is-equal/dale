@@ -1,13 +1,13 @@
 ---
 title: "output"
-description: "Es la respuesta de un comando, dentro de su bloque."
+description: "Guarda la salida de un comando, dentro del bloque de ese comando."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -22,11 +22,11 @@ task version {
 }
 ```
 
-- **1** Empieza la tarea `version`.
+- **1** Define la tarea `version`.
 - **2** Llama a `git` para encontrar el nombre de la versión.
 - **3** Si este comando falla, hace esto:
 - **4** Detiene la tarea con error y muestra este mensaje.
-- **6** Muestra la frase en la pantalla.
+- **6** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -51,7 +51,7 @@ $ dale version
 tasks.dale:4:7  error: There is no tag yet
 ```
 
-La tarea se detuvo a propósito. La frase es de quien la escribió.
+La tarea se detuvo a propósito. El mensaje es el que escribió el autor de la tarea.
 
 </Column>
 </Columns>
@@ -85,9 +85,9 @@ tasks.dale:2:7  error: output exists only inside the { } of a command
   Cause: outside the block, there is no command to take it from
 ```
 
-`output` solo existe dentro de las llaves del comando. Para usar la respuesta fuera de ahí, dale un nombre. El nombre `output` está reservado.
+`output` solo existe dentro de las llaves del comando. Para usar la salida fuera de ahí, ponle un nombre. El nombre `output` está reservado.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -100,14 +100,14 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
+- **1** Define la tarea `publish`.
 - **2** Llama a `git` para encontrar el nombre de la versión.
 - **3** Llama a `docker` para darle otro nombre a la imagen.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
 
-Los dos comandos del bloque usan la respuesta de git. Cuando el bloque usa `output`, la respuesta no aparece en la pantalla.
+Los dos comandos del bloque usan la salida de git. Cuando el bloque usa `output`, la salida no aparece en la pantalla.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
 
@@ -127,28 +127,28 @@ task changes {
 }
 ```
 
-- **1** Empieza la tarea `changes`.
-- **2** Llama a `git` para listar los cambios aún no guardados.
+- **1** Define la tarea `changes`.
+- **2** Llama a `git` para listar los cambios todavía sin commit.
 - **3** Si `output` está vacío:
-- **4** Muestra la frase en la pantalla.
-- **5** Si la respuesta es no, hace esto:
+- **4** Muestra este texto en la pantalla.
+- **5** Si no:
 - **6** Muestra `output` en la pantalla.
 
 </LineByLine>
 
-La respuesta puede estar vacía. Aquí, vacía quiere decir que no hay cambios.
+La salida puede estar vacía. Aquí, vacía quiere decir que no hay cambios.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`else`](/es/reference/else/), [`is, is not`](/es/reference/is/).
 
 ## No confundas
 
-Con un nombre y `=` antes de `run`, la respuesta vale para toda la tarea, y el comando no tiene bloque. `output` vale solo dentro del bloque.
+Con un nombre y `=` antes de `run`, la salida vale para toda la tarea, y el comando no tiene bloque. `output` vale solo dentro del bloque.
 
 ## Cuándo no usarla
 
-Cuando la respuesta se usa lejos del comando. Ahí, dale un nombre.
+Cuando usas la salida lejos del comando. En ese caso, ponle un nombre.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 version="$(git describe --tags)" || {
@@ -158,6 +158,6 @@ version="$(git describe --tags)" || {
 echo "Version $version"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Usar la versión de git](/es/recipes/git-version/)

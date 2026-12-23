@@ -1,13 +1,13 @@
 ---
 title: "on exit"
-description: "Hace la limpieza cuando la tarea sale: con éxito, error o Ctrl-C."
+description: "Hace la limpieza cuando la tarea termina: con éxito, con error o por Ctrl-C."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -21,8 +21,8 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
-- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `test`.
+- **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Llama a `docker` para detener los programas y limpiar.
 - **5** Llama a `docker` para iniciar los programas.
 - **6** Llama a `npm` para ejecutar las pruebas.
@@ -91,7 +91,7 @@ tasks.dale:3:1  error: no step comes after on exit
   Cause: on exit protects only the steps below it
 ```
 
-`on exit` vale desde su línea en adelante. Al final, una falla anterior dejaría todo en ejecución.
+`on exit` vale desde su línea en adelante. Si lo pones al final, una falla anterior deja todo en ejecución.
 
 ## Saber cómo terminó
 
@@ -114,19 +114,19 @@ task deploy {
 }
 ```
 
-- **1** Empieza la tarea `deploy`.
-- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `deploy`.
+- **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Si la tarea salió bien:
-- **4** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
 - **6** Si la persona presionó Ctrl-C:
-- **7** Muestra la frase en la pantalla.
+- **7** Muestra este texto en la pantalla.
 - **9** Si la tarea no salió bien y no fue un Ctrl-C:
-- **10** Muestra la frase en la pantalla.
+- **10** Muestra este texto en la pantalla.
 - **13** Llama a `deploy.sh`.
 
 </LineByLine>
 
-Dentro de `on exit`, el valor `exit_code` dice cómo terminó la tarea: 0 es éxito, 130 es Ctrl-C, y el resto es falla. El mismo número quiere decir cosas distintas en cada programa: en grep, 1 es que no encontró nada; en npm test, es una prueba que falló. Compara solo con un número que hayas leído en la documentación del programa. El bloque no cambia el resultado: la tarea sale con el código que ya tenía. Hay una sola excepción: si todo salió bien y la limpieza falla, la tarea falla.
+Dentro de `on exit`, el valor `exit_code` dice cómo terminó la tarea: 0 es éxito, 130 es Ctrl-C, y el resto es falla. El mismo número quiere decir cosas distintas en cada programa: en grep, 1 es que no encontró nada; en npm test, es una prueba que falló. Compara solo con un número que hayas leído en la documentación del programa. El bloque no cambia el resultado: la tarea termina con el código que ya tenía. Hay una sola excepción: si todo salió bien y la limpieza falla, la tarea falla.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`and, or`](/es/reference/and-or/), [`exit_code`](/es/reference/exit-code/).
 
@@ -141,18 +141,18 @@ task integration {
     run docker rm --force ${id}
   }
   check docker exec ${id} pg_isready {
-    limit 1m
+    timeout 1m
   }
   run npm run integration
 }
 ```
 
-- **1** Empieza la tarea `integration`.
-- **2** Ejecuta `docker` para iniciar el contenedor y guarda la respuesta en `id`.
-- **3** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `integration`.
+- **2** Ejecuta `docker` para iniciar el contenedor y guarda la salida en `id`.
+- **3** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **4** Llama a `docker`.
 - **6** Repite `docker` hasta que salga bien:
-- **7** Desiste después de 1 minuto, y la tarea se detiene con error.
+- **7** Deja de intentarlo después de 1 minuto, y la tarea se detiene con error.
 - **9** Llama a `npm`.
 
 </LineByLine>
@@ -161,13 +161,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## No confundas
 
-`on error` se ocupa de un comando, solo cuando falla. `on exit` se ocupa de la salida de toda la tarea.
+`on error` se ocupa de un comando, solo cuando falla. `on exit` se ocupa del final de toda la tarea.
 
 ## Cuándo no usarla
 
 Para algo que debe pasar solo si todo salió bien. Ponlo en los últimos pasos.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 trap 'docker compose down' EXIT
@@ -175,6 +175,6 @@ docker compose up --detach
 npm test
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Probar y no dejar nada en ejecución](/es/recipes/clean-up/)

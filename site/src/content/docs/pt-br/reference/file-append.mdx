@@ -1,13 +1,13 @@
 ---
 title: "file append"
-description: "Põe um texto no fim de um arquivo."
+description: "Acrescenta um texto no fim de um arquivo e mantém o que já havia."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -19,7 +19,7 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
+- **1** Define a tarefa `publish`.
 - **2** `time` recebe a data e a hora de agora.
 - **3** Chama `docker` para enviar a imagem ao servidor de imagens.
 - **4** Acrescenta no fim de `"history.log"`.
@@ -46,7 +46,7 @@ $ dale publish
 tasks.dale:3:3  error: docker failed with exit code 1
 ```
 
-O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -80,7 +80,7 @@ tasks.dale:1:20  error: >> is not part of the language
 
 `>>` é do Bash. Aqui se escreve `file append`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -91,8 +91,8 @@ task note {
 }
 ```
 
-- **1** Começa a tarefa `note`.
-- **2** Entrada `line`: um texto. É obrigatória.
+- **1** Define a tarefa `note`.
+- **2** Parâmetro `line`: um texto. É obrigatório.
 - **3** Acrescenta no fim de `"notes.txt"`.
 
 </LineByLine>
@@ -111,7 +111,7 @@ task visit {
 }
 ```
 
-- **1** Começa a tarefa `visit`.
+- **1** Define a tarefa `visit`.
 - **2** Para cada `page` de `["home", "cart"]`:
 - **3** Acrescenta no fim de `"pages.txt"`.
 
@@ -127,12 +127,12 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`${nome}`](/pt-br/reference/va
 
 Para mudar uma linha que já existe. Ele só escreve no fim.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 echo "published" >> history.log
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Guardar um histórico](/pt-br/recipes/keep-history/)

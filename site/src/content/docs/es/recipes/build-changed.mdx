@@ -23,9 +23,9 @@ task build-changed {
 }
 ```
 
-- **1** Empieza la tarea `build-changed`.
-- **2** La frase que aparece en la lista de tareas.
-- **3** Entrada `since`: un texto. Sin respuesta, vale `"HEAD~1"`, el commit anterior al último.
+- **1** Define la tarea `build-changed`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Parámetro `since`: un texto. El valor por defecto es `"HEAD~1"`, el commit anterior al último.
 - **4** Para cada `service` de `["api", "web"]`:
 - **5** Ejecuta `git` para listar los archivos de este servicio que cambiaron.
 - **6** Si la lista no está vacía:

@@ -1,13 +1,13 @@
 ---
 title: "if"
-description: "Só faz os passos quando a resposta é sim."
+description: "Roda os passos de um bloco só quando a resposta é sim."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task start {
 }
 ```
 
-- **1** Começa a tarefa `start`.
-- **2** Entrada `watch`: sim ou não. Sem resposta, vale `no`.
+- **1** Define a tarefa `start`.
+- **2** Parâmetro `watch`: sim ou não. O valor padrão é `no`.
 - **3** Se `watch` for sim:
-- **4** Mostra a frase na tela.
+- **4** Mostra este texto na tela.
 
 </LineByLine>
 
-Se `watch` é `yes`, a frase aparece. Se é no, a dale pula o bloco.
+Se `watch` é `yes`, o texto aparece. Se é `no`, a dale pula o bloco.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -49,7 +49,7 @@ error: start has no param --watchs
   did you mean: --watch
 ```
 
-O nome da entrada está errado. A dale mostra o mais parecido.
+O nome do parâmetro está errado. A dale mostra o mais parecido.
 
 </Column>
 </Columns>
@@ -87,7 +87,7 @@ tasks.dale:1:4  error: a value in if has no ${ }
 
 No `if`, o nome vai sozinho, sem `${ }`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -100,10 +100,10 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
-- **2** Entrada `minify`: sim ou não. Sem resposta, vale `no`.
+- **1** Define a tarefa `build`.
+- **2** Parâmetro `minify`: sim ou não. O valor padrão é `no`.
 - **3** Se `minify` for sim:
-- **4** Chama `npm` para montar o site.
+- **4** Chama `npm` para fazer o build do site.
 
 </LineByLine>
 
@@ -123,8 +123,8 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
-- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **1** Define a tarefa `publish`.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **3** Se `env` for `production`:
 - **4** Chama `notify.sh`.
 - **6** Chama `docker` para enviar a imagem ao servidor de imagens.
@@ -141,7 +141,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 Para escolher entre muitos casos com vários passos. Duas tarefas podem ficar mais claras.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 if [ "$watch" = yes ]; then
@@ -149,8 +149,8 @@ if [ "$watch" = yes ]; then
 fi
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)
-- [Montar só os serviços que mudaram](/pt-br/recipes/build-changed/)
+- [Fazer o build só dos serviços que mudaram](/pt-br/recipes/build-changed/)
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)

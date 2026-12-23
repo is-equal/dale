@@ -1,13 +1,13 @@
 ---
 title: "args"
-description: "Guarda lo que la persona escribe después de `--` en la terminal."
+description: "Guarda todo lo que la persona escribe después de `--` en la terminal."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -17,12 +17,12 @@ task e2e {
 }
 ```
 
-- **1** Empieza la tarea `e2e`.
+- **1** Define la tarea `e2e`.
 - **2** Llama a `npx` para ejecutar las pruebas en el navegador, con lo que vino después de `--`.
 
 </LineByLine>
 
-`dale e2e -- --grep login` le entrega `--grep login` directo al programa, sin que dale lo interprete. `args` ya viene listo, y no necesita `param`. Si nadie pasa nada, la lista queda vacía.
+`dale e2e -- --grep login` le entrega `--grep login` directo al programa, sin que dale lo interprete. `args` siempre existe y no necesita `param`. Si nadie pasa nada, la lista queda vacía.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -73,9 +73,9 @@ error: e2e has no param --grep
   Cause: words for a program come after --
 ```
 
-Sin los dos guiones, dale cree que `--grep` es para ella.
+Sin los dos guiones, dale cree que `--grep` es una opción suya.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -86,8 +86,8 @@ task kubectl {
 }
 ```
 
-- **1** Empieza la tarea `kubectl`.
-- **2** La frase que aparece en la lista de tareas.
+- **1** Define la tarea `kubectl`.
+- **2** La descripción que aparece en la lista de tareas.
 - **3** Llama a `kubectl`, con lo que vino después de `--`.
 
 </LineByLine>
@@ -110,10 +110,10 @@ task stop {
 }
 ```
 
-- **1** Empieza `compose`, que solo usan otras tareas.
+- **1** Define la función `compose`, que solo usan otras tareas.
 - **2** Llama a `docker` para controlar varios programas a la vez, con lo que vino después de `--`.
-- **5** Empieza la tarea `stop`.
-- **6** Llama a `compose` ahora, y le pasa lo que viene después de `--`.
+- **5** Define la tarea `stop`.
+- **6** Llama a `compose` y le pasa lo que viene después de `--`.
 
 </LineByLine>
 
@@ -129,13 +129,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/funct
 
 Cuando conoces las opciones que importan. Un `param` con tipo revisa el valor.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 npx playwright test "$@"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
 - [No repetir los mismos pasos](/es/recipes/reuse-steps/)

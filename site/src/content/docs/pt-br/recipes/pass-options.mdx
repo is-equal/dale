@@ -16,8 +16,8 @@ task e2e {
 }
 ```
 
-- **1** Começa a tarefa `e2e`.
-- **2** A frase que aparece na lista de tarefas.
+- **1** Define a tarefa `e2e`.
+- **2** A descrição que aparece na lista de tarefas.
 - **3** Na pasta `"web"`, chama `npx` para rodar os testes no navegador, com o que veio depois de `--`.
 
 </LineByLine>
@@ -46,7 +46,7 @@ $ dale e2e -- --grep cart
 tasks.dale:3:3  error: npx failed with exit code 1
 ```
 
-O programa npx falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `npx` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>

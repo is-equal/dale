@@ -1,13 +1,13 @@
 ---
 title: "in … run"
-description: "Roda um comando só dentro de uma pasta."
+description: "Roda um único comando dentro de outra pasta do projeto."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task test-web {
 }
 ```
 
-- **1** Começa a tarefa `test-web`.
+- **1** Define a tarefa `test-web`.
 - **2** Na pasta `"web"`, chama `npm` para rodar os testes.
 
 </LineByLine>
@@ -42,7 +42,7 @@ $ dale test-web
 tasks.dale:2:3  error: npm failed with exit code 1
 ```
 
-O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -77,7 +77,7 @@ tasks.dale:1:5  error: cd has no effect here
 
 `cd` muda de pasta e termina. O `npm` da linha seguinte começa de novo na pasta do projeto.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -87,12 +87,12 @@ task test-api {
 }
 ```
 
-- **1** Começa a tarefa `test-api`.
+- **1** Define a tarefa `test-api`.
 - **2** Na pasta `"api"`, chama `go` para rodar os testes de Go.
 
 </LineByLine>
 
-A ordem é sempre a mesma: `nome =`, pasta, modo e `run`. Por exemplo, `id = in "web" run git rev-parse HEAD`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Com `nome =`, ele não cabe, porque a resposta já vai para o valor.
+A ordem é sempre a mesma: `nome =`, pasta, modo e `run`. Por exemplo, `id = in "web" run git rev-parse HEAD`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Ele não pode ser usado com `nome =`, porque a saída já vai para o valor.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
@@ -107,8 +107,8 @@ task test-web {
 }
 ```
 
-- **1** Começa a tarefa `test-web`.
-- **2** Entrada `app`: `site` ou `admin`. É obrigatória.
+- **1** Define a tarefa `test-web`.
+- **2** Parâmetro `app`: `site` ou `admin`. É obrigatório.
 - **3** Na pasta `"web/${app}"`, chama `npm` para rodar os testes.
 
 </LineByLine>
@@ -123,13 +123,13 @@ Para dois passos ou mais, use `in` com chaves.
 
 Para dois passos seguidos na mesma pasta. O bloco não repete o nome dela.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 (cd web && npm test)
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
-- [Ligar tudo para programar](/pt-br/recipes/start-servers/)
+- [Iniciar tudo para desenvolver](/pt-br/recipes/start-servers/)
 - [Repassar opções para um programa](/pt-br/recipes/pass-options/)

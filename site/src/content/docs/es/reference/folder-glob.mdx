@@ -1,13 +1,13 @@
 ---
 title: "folder glob"
-description: "Encuentra archivos y carpetas por el nombre, con un patrón."
+description: "Encuentra archivos y carpetas por el nombre, con un patrón como `*.ts`."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task format {
 }
 ```
 
-- **1** Empieza la tarea `format`.
+- **1** Define la tarea `format`.
 - **2** Guarda en `files` los nombres de la carpeta `"src"` que coinciden con `"*.ts"`.
 - **3** Llama a `npx` con todos los archivos de la lista.
 
 </LineByLine>
 
-En el patrón, `*` es un comodín: vale por cualquier parte del nombre. `*.ts` quiere decir: todo lo que termina en .ts. Devuelve una lista de rutas, como `src/app.ts`.
+En el patrón, `*` es un comodín: vale por cualquier parte del nombre. `*.ts` quiere decir: todo lo que termina en .ts. `folder glob` devuelve una lista de rutas, como `src/app.ts`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -79,7 +79,7 @@ tasks.dale:1:26  error: * does not work in run
 
 Quien cambia `*.ts` por nombres de archivos es `folder glob`. `run` solo llama al programa.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -92,14 +92,14 @@ task images {
 }
 ```
 
-- **1** Empieza la tarea `images`.
+- **1** Define la tarea `images`.
 - **2** Guarda en `images` los nombres de la carpeta `"site"` que coinciden con `"**/*.png"`.
 - **3** Para cada `image` de `images`:
 - **4** Llama a `shrink.sh`.
 
 </LineByLine>
 
-Dos asteriscos, `**`, entran también en las carpetas de adentro. Los nombres que empiezan con punto, como `.env`, quedan afuera. Para traerlos, empieza el patrón con punto, como `.env*`. El `.gitignore` no cuenta: `dist` y otros archivos que git ignora también aparecen.
+Dos asteriscos, `**`, entran también en las carpetas de adentro. Los nombres que empiezan con punto, como `.env`, quedan afuera. Para traerlos, empieza el patrón con punto, como `.env*`. El `.gitignore` no tiene efecto aquí: `dist` y otros archivos que git ignora también aparecen.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`for … in`](/es/reference/for/), [`=`](/es/reference/equals/).
 
@@ -117,8 +117,8 @@ task clean-logs {
 }
 ```
 
-- **1** Empieza la tarea `clean-logs`.
-- **2** Muestra el plan y pregunta antes de empezar.
+- **1** Define la tarea `clean-logs`.
+- **2** Muestra el plan y pide la confirmación de una persona antes del primer paso.
 - **3** Guarda en `logs` los nombres de la carpeta `"logs"` que coinciden con `"*.log"`.
 - **4** Para cada `log` de `logs`:
 - **5** Borra el archivo `log`.
@@ -135,9 +135,9 @@ En este ejemplo: [`task`](/es/reference/task/), [`confirm`](/es/reference/confir
 
 ## Cuándo no usarla
 
-Si no encontrar nada tiene que ser un error. La lista viene vacía: revísala con `if files is []`.
+Si no encontrar nada tiene que ser un error. `folder glob` devuelve una lista vacía: revísala con `if files is []`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 npx prettier --write src/*.ts

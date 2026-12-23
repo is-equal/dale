@@ -1,10 +1,10 @@
 ---
-title: "Conferir antes de rodar"
-description: "Você troca de computador, e a tarefa quebra no meio porque falta um programa."
+title: "Verificar antes de rodar"
+description: "Você troca de computador, e a tarefa falha no meio porque falta um programa."
 exercise:
-  question: "Qual comando confere o arquivo e o computador sem rodar nenhuma tarefa?"
+  question: "Qual comando verifica o arquivo e o computador sem rodar nenhuma tarefa?"
   placeholder: "escreva o comando"
-  hint: "Conferir, em inglês, é `check`. Como é da própria dale, e não uma tarefa sua, leva dois traços."
+  hint: "Verificar, em inglês, é `check`. Como é da própria dale, e não uma tarefa sua, leva dois traços."
   solution: "dale --check"
   answers:
     - match: "dale --check"
@@ -39,13 +39,13 @@ exercise:
     - match: '(--)?check'
       explain: "Faltou o nome da ferramenta no começo."
     - match: 'dale --check .+'
-      explain: "A opção vai sozinha, porque confere o arquivo inteiro."
+      explain: "A opção vai sozinha, porque verifica o arquivo inteiro."
     - match: 'dale --dry-run.*'
       explain: "Esta opção vem depois do nome de uma tarefa, e responde outra pergunta: o que esta tarefa faria?"
     - match: 'dale --help'
-      explain: "Esta mostra a lista de tarefas. Não confere nada."
+      explain: "Esta mostra a lista de tarefas. Não verifica nada."
     - match: "dale (--)?(doctor|test|build|publish|validate|lint|verify)"
-      explain: "Não é este. A opção tem o nome do que ela faz: conferir, em inglês."
+      explain: "Não é este. A opção tem o nome do que ela faz: verificar, em inglês."
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -54,7 +54,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 <LearnProgress step={8} />
 
-- **`--check`:** a opção que confere o arquivo e o computador, sem rodar nenhuma tarefa.
+- **`--check`:** a opção que verifica o arquivo e o computador, sem rodar nenhuma tarefa.
 
 ## O arquivo completo
 
@@ -85,20 +85,20 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `test`.
-- **2** Daqui em diante, quando a tarefa sair, com sucesso, erro ou Ctrl-C, faz isto:
-- **3** Chama `docker` para desligar os programas e limpar.
-- **5** Chama `docker` para ligar os programas.
+- **1** Define a tarefa `test`.
+- **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
+- **3** Chama `docker` para parar os programas e limpar.
+- **5** Chama `docker` para iniciar os programas.
 - **6** Chama `npm` para rodar os testes.
-- **9** Começa a tarefa `build`.
-- **10** Entrada `env`: `staging` ou `production`. Sem resposta, vale `staging`.
+- **9** Define a tarefa `build`.
+- **10** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
 - **11** Antes, roda a tarefa `test`.
-- **12** Chama `docker` para montar a imagem.
-- **15** Começa a tarefa `publish`.
-- **16** Entrada `env`: `staging` ou `production`. Sem resposta, vale `staging`.
+- **12** Chama `docker` para criar a imagem.
+- **15** Define a tarefa `publish`.
+- **16** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
 - **17** Antes, roda a tarefa `build`, com `env=${env}`.
-- **18** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
-- **19** Roda `git` para achar o nome da versão e guarda a resposta em `version`.
+- **18** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **19** Roda `git` para achar o nome da versão e guarda a saída em `version`.
 - **20** Chama `docker` para dar outro nome à imagem.
 - **21** Chama `docker` para enviar a imagem ao servidor de imagens.
 
@@ -106,7 +106,7 @@ task publish {
 
 ## O que acontece
 
-O arquivo está pronto. `dale --check` procura erros de escrita nele e vê se os programas que ele chama estão instalados. A mesma conferência acontece sozinha antes de cada tarefa. Para ver o que uma tarefa faria, sem rodar nada, ponha `--dry-run` depois do nome dela.
+O arquivo está pronto. `dale --check` procura erros no texto do arquivo e verifica se os programas que ele chama estão instalados. A mesma verificação é feita automaticamente antes de cada tarefa. Para ver o que uma tarefa faria, sem rodar nada, ponha `--dry-run` depois do nome dela.
 
 ```terminal
 $ dale --check
@@ -120,16 +120,16 @@ Machine   1 problem
   ok: git, npm
 ```
 
-Falta o docker, e `Cause` diz quais tarefas precisam dele. A dale avisa, mas nunca instala nada.
+Falta o `docker`, e `Cause` diz quais tarefas precisam dele. A dale avisa, mas nunca instala nada.
 
 <Exercise {...frontmatter.exercise} />
 
 ## Você escreveu um arquivo inteiro
 
-Daqui, siga pelo que você quer fazer.
+Agora, escolha o que você quer fazer.
 
 - [Receitas por objetivo](/pt-br/recipes/)
 - [Todas as palavras](/pt-br/reference/)
-- [Trazer um script que já existe](/pt-br/from-bash-or-make/)
+- [Converter um script que já existe](/pt-br/from-bash-or-make/)
 
 Se o seu editor é o VS Code, este projeto tem uma extensão para ele, na pasta `editors/vscode`. Ela colore os arquivos `.dale`, completa as palavras e abre a definição de um nome.

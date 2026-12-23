@@ -1,13 +1,13 @@
 ---
 title: "task"
-description: "Crea una tarea, que ejecutas por su nombre."
+description: "Crea una tarea: un grupo de pasos que ejecutas por su nombre."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
+- **1** Define la tarea `test`.
 - **2** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
@@ -77,9 +77,9 @@ tasks.dale:1:1  error: task test has no {
   Cause: a task keeps its steps inside { }
 ```
 
-Toda tarea abre con `{` y cierra con `}`.
+Toda tarea se abre con `{` y se cierra con `}`.
 
-## Qué nombres valen
+## Qué nombres son válidos
 
 <LineByLine>
 
@@ -90,13 +90,13 @@ task build-image {
 }
 ```
 
-- **1** Empieza la tarea `build-image`.
-- **2** La frase que aparece en la lista de tareas.
+- **1** Define la tarea `build-image`.
+- **2** La descripción que aparece en la lista de tareas.
 - **3** Llama a `docker` para construir la imagen.
 
 </LineByLine>
 
-El nombre usa letras, números, `-` y `_`, y empieza con una letra, como `build-image`. Espacios, puntos, acentos y `/` no valen, porque la barra quiere decir ruta de archivo.
+El nombre usa letras, números, `-` y `_`, y empieza con una letra, como `build-image`. Espacios, puntos, acentos y `/` no son válidos, porque la barra quiere decir ruta de archivo.
 
 En este ejemplo: [`help`](/es/reference/help/), [`run`](/es/reference/run/).
 
@@ -115,10 +115,10 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `release`.
+- **1** Define la tarea `release`.
 - **2** Antes, ejecuta la tarea `test`.
 - **3** Llama a `release.sh`.
-- **6** Empieza la tarea `test`.
+- **6** Define la tarea `test`.
 - **7** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
@@ -135,7 +135,7 @@ En este ejemplo: [`needs`](/es/reference/needs/), [`run`](/es/reference/run/).
 
 Para un comando que vas a ejecutar una sola vez. Escríbelo directo en la terminal.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 test() {
@@ -144,14 +144,14 @@ test() {
 "$@"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Probar todo con un comando](/es/recipes/test/)
 - [Elegir dónde publicar](/es/recipes/choose-target/)
 - [Construir antes de publicar](/es/recipes/build-first/)
 - [Usar la versión de git](/es/recipes/git-version/)
 - [Probar y no dejar nada en ejecución](/es/recipes/clean-up/)
-- [Iniciar todo para programar](/es/recipes/start-servers/)
+- [Iniciar todo para desarrollar](/es/recipes/start-servers/)
 - [Repetir para cada aplicación](/es/recipes/for-each-app/)
 - [Construir solo los servicios que cambiaron](/es/recipes/build-changed/)
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
@@ -160,4 +160,4 @@ test() {
 - [Guardar un historial](/es/recipes/keep-history/)
 - [No repetir los mismos pasos](/es/recipes/reuse-steps/)
 - [Dividir un archivo grande](/es/recipes/split-file/)
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

@@ -1,6 +1,6 @@
 ---
 title: "Borrar archivos con seguridad"
-description: "Quiero borrar los backups de un mes, sin borrar otra cosa por error."
+description: "Quiero borrar las copias de seguridad de un mes, sin borrar otra cosa por error."
 ---
 
 import Column from '~/components/Column.astro'
@@ -19,10 +19,10 @@ task clean-backup {
 }
 ```
 
-- **1** Empieza la tarea `clean-backup`.
-- **2** La frase que aparece en la lista de tareas.
-- **3** Entrada `month`: un texto. Es obligatoria.
-- **4** Muestra el plan y le pregunta a una persona antes del primer paso.
+- **1** Define la tarea `clean-backup`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Parámetro `month`: un texto. Es obligatorio.
+- **4** Muestra el plan y pide la confirmación de una persona antes del primer paso.
 - **5** Borra el archivo `"backups/${month}.dump"`, si existe.
 - **6** Borra la carpeta `"backups/tmp"` con todo lo que tiene dentro.
 
@@ -30,7 +30,7 @@ task clean-backup {
 
 Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`${nombre}`](/es/reference/value/), [`confirm`](/es/reference/confirm/), [`file delete`](/es/reference/file-delete/), [`folder delete`](/es/reference/folder-delete/).
 
-La ruta usa una entrada, así que `confirm` es obligatorio. Sin él, dale rechaza la tarea. Un mes como `../keys` saldría de `backups/`, así que dale lo rechaza y no borra nada. Pero dale no revisa si el mes tiene sentido, así que lee el nombre en la pregunta antes de responder.
+La ruta usa un parámetro, así que `confirm` es obligatorio. Sin él, dale rechaza la tarea. Un mes como `../keys` saldría de `backups/`, así que dale lo rechaza y no borra nada. Pero dale no revisa si el mes tiene sentido, así que lee el nombre en la pregunta antes de responder.
 
 <Columns>
 <Column title="Cuando sale bien">

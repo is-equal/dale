@@ -1,13 +1,13 @@
 ---
 title: "file copy"
-description: "Copia un archivo."
+description: "Copia un archivo a una ruta nueva, y nunca reemplaza un archivo que ya existe."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -20,7 +20,7 @@ task setup {
 }
 ```
 
-- **1** Empieza la tarea `setup`.
+- **1** Define la tarea `setup`.
 - **2** Guarda en `has_env` si el archivo `".env"` existe.
 - **3** Si `has_env` es no:
 - **4** Copia `".env.example"` a `".env"`.
@@ -81,7 +81,7 @@ tasks.dale:1:21  error: to is missing
 
 El `to` separa las dos rutas: de dónde y a dónde.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -92,7 +92,7 @@ task backup {
 }
 ```
 
-- **1** Empieza la tarea `backup`.
+- **1** Define la tarea `backup`.
 - **2** `day` recibe la fecha y la hora de ahora.
 - **3** Copia `"app.db"` a `"backups/${day}.db"`.
 
@@ -111,7 +111,7 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `build`.
+- **1** Define la tarea `build`.
 - **2** Llama a `build.sh`.
 - **3** Copia `"LICENSE"` a `"dist/LICENSE"`.
 
@@ -129,7 +129,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
 Para varios archivos a la vez. Usa la carpeta entera, o encuentra los archivos con `folder glob` y repite con `for`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 [ -f .env ] || cp .env.example .env

@@ -1,13 +1,13 @@
 ---
 title: "return"
-description: "Le devuelve un valor a quien llamó a la función."
+description: "Termina la función y le devuelve un valor a quien la llamó."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -23,16 +23,16 @@ task show {
 }
 ```
 
-- **1** Empieza `commit`, que solo usan otras tareas.
-- **2** Ejecuta `git` para encontrar el código de la versión actual y guarda la respuesta en `id`.
+- **1** Define la función `commit`, que solo usan otras tareas.
+- **2** Ejecuta `git` para obtener el ID del commit actual y guarda la salida en `id`.
 - **3** Le devuelve `id` a quien llamó.
-- **6** Empieza la tarea `show`.
+- **6** Define la tarea `show`.
 - **7** Llama a `commit` y guarda el resultado en `id`.
 - **8** Muestra `id` en la pantalla.
 
 </LineByLine>
 
-La función termina en el `return`, y el valor va para quien escribió `id = run commit`.
+La función termina en el `return`, y el valor va a la línea `id = run commit`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -91,7 +91,7 @@ tasks.dale:2:3  error: a task cannot return a value
 
 Solo una función devuelve un valor. Una tarea no tiene a quién devolvérselo.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -107,10 +107,10 @@ task show {
 }
 ```
 
-- **1** Empieza `app-version`, que solo usan otras tareas.
+- **1** Define la función `app-version`, que solo usan otras tareas.
 - **2** Lee el archivo `"version.txt"` y guarda el texto en `version`.
 - **3** Le devuelve `version` a quien llamó.
-- **6** Empieza la tarea `show`.
+- **6** Define la tarea `show`.
 - **7** Llama a `app-version` y guarda el resultado en `version`.
 - **8** Muestra `version` en la pantalla.
 
@@ -138,15 +138,15 @@ task open {
 }
 ```
 
-- **1** Empieza `port`, que solo usan otras tareas.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **1** Define la función `port`, que solo usan otras tareas.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **3** Si `env` es `production`:
 - **4** Le devuelve `"443"` a quien llamó.
 - **6** Le devuelve `"8080"` a quien llamó.
-- **9** Empieza la tarea `open`.
-- **10** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **9** Define la tarea `open`.
+- **10** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **11** Llama a `port`, con `env=${env}`, y guarda el resultado en `chosen`.
-- **12** Muestra la frase en la pantalla.
+- **12** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -154,13 +154,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/funct
 
 ## No confundas
 
-`print` muestra en la pantalla. `return` le entrega el valor a otra parte del archivo.
+`print` muestra un valor en la pantalla. `return` le entrega el valor a otra parte del archivo.
 
 ## Cuándo no usarla
 
 Para mostrarle algo a una persona. Usa `print`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 commit() {

@@ -1,13 +1,13 @@
 ---
 title: "file write"
-description: "Graba un texto en un archivo."
+description: "Escribe texto en un archivo y reemplaza lo que había."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,9 +18,9 @@ task stamp {
 }
 ```
 
-- **1** Empieza la tarea `stamp`.
+- **1** Define la tarea `stamp`.
 - **2** `time` recibe la fecha y la hora de ahora.
-- **3** Graba `"built.txt"`, en lugar de lo que había.
+- **3** Escribe `"built.txt"`, en lugar de lo que había.
 
 </LineByLine>
 
@@ -79,7 +79,7 @@ tasks.dale:1:6  error: write is not a path
 
 La ruta va justo después de `file`. Luego va la acción y, al final, el texto.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -90,9 +90,9 @@ task version {
 }
 ```
 
-- **1** Empieza la tarea `version`.
-- **2** Entrada `value`: un texto. Es obligatoria.
-- **3** Graba `"version.txt"`, en lugar de lo que había.
+- **1** Define la tarea `version`.
+- **2** Parámetro `value`: un texto. Es obligatorio.
+- **3** Escribe `"version.txt"`, en lugar de lo que había.
 
 </LineByLine>
 
@@ -110,10 +110,10 @@ task commit-file {
 }
 ```
 
-- **1** Empieza la tarea `commit-file`.
-- **2** Ejecuta `git` para encontrar el código de la versión actual y guarda la respuesta en `id`.
+- **1** Define la tarea `commit-file`.
+- **2** Ejecuta `git` para obtener el ID del commit actual y guarda la salida en `id`.
 - **3** Crea la carpeta `"dist"`, si no existe.
-- **4** Graba `"dist/commit.txt"`, en lugar de lo que había.
+- **4** Escribe `"dist/commit.txt"`, en lugar de lo que había.
 
 </LineByLine>
 
@@ -125,14 +125,14 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## Cuándo no usarla
 
-Para guardar un historial. Cada vez borraría la anterior; usa `file append`.
+Para guardar un historial. Cada escritura borra la anterior. Usa `file append`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 printf "%s" "$time" > built.txt
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

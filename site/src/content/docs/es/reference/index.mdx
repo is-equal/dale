@@ -1,6 +1,6 @@
 ---
-title: "Referencia"
-description: "El lenguaje entero. Cada palabra tiene una página con ejemplos, el error más común y lo que no hace."
+title: "Referencia del lenguaje"
+description: "Todas las palabras del lenguaje dale. Cada una tiene una página con ejemplos, el error más común y lo que no hace."
 ---
 
 import PageList from '~/components/PageList.astro'
@@ -10,18 +10,18 @@ import PageList from '~/components/PageList.astro'
 ## ¿Buscas otro nombre?
 
 - [bucle, `loop`, `while`](/es/reference/for/): Para repetir pasos con cada elemento de una lista, usa `for … in`. Para repetir un comando hasta que salga bien, usa `check`.
-- [reintentar, `retry`, `timeout`, `healthcheck`](/es/reference/check/): Para intentar de nuevo, o para esperar un puerto o una base de datos, usa `check` con un `limit`.
+- [reintentar, `retry`, `timeout`, `healthcheck`](/es/reference/check/): Para intentar de nuevo, o para esperar un puerto o una base de datos, usa `check` con un `timeout`.
 - [comodín, `wildcard`](/es/reference/folder-glob/): Para encontrar archivos con un patrón como `*.ts`, usa `folder … glob`.
 - [`&&`](/es/reference/run/): En Bash, ejecuta un comando solo si el anterior salió bien. Aquí, escribe un `run` por línea.
 - [secreto, `secret`](/es/reference/env-input/): Una contraseña o un token viene del entorno: `env TOKEN: text`.
 - [listar tareas](/es/reference/help/): `dale --help` muestra la lista de tareas, y `help` describe cada una.
-- [`$(comando)`](/es/reference/run/): En Bash, guarda la respuesta de un programa. Aquí es valor = run comando.
-- [`output of`](/es/reference/run/): Guardar la respuesta de un programa: valor = run comando.
-- [`default`](/es/reference/default/): El valor por defecto de una entrada: param copies: number = 2.
-- [`option`](/es/reference/param/): El nombre antiguo de param.
-- [`interactive`](/es/reference/run/): Ya no existe: `run` ya deja que el programa converse contigo.
+- [`$(comando)`](/es/reference/run/): En Bash, guarda la salida de un programa. Aquí, escribe `valor = run comando`.
+- [`output of`](/es/reference/run/): Para guardar la salida de un programa, escribe `valor = run comando`.
+- [`default`](/es/reference/default/): El valor por defecto de un parámetro va después de `=`, como en `param copies: number = 2`.
+- [`option`](/es/reference/param/): El nombre antiguo de `param`.
+- [`interactive`](/es/reference/run/): Ya no existe: `run` ya deja que el programa haga preguntas.
 - [`works`](/es/reference/on-error/): Ya no existe: usa el bloque del comando, con `on error`.
-- [`on success`](/es/reference/output/): Ya no existe: los pasos después de `on error` ya se ejecutan solo si salió bien.
+- [`on success`](/es/reference/output/): Ya no existe: los pasos después de `on error` ya se ejecutan solo si el comando salió bien.
 - [`continue`](/es/reference/on-error/): Ya no existe: sin `fail` en `on error`, la tarea ya sigue.
 - [`add … to`](/es/reference/add/): La forma antigua de `list … add`.
 - [`has-content`](/es/reference/file-size/): Ya no existe: guarda `file size` y compáralo con 0.

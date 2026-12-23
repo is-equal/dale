@@ -1,5 +1,5 @@
 ---
-title: "Armar las opciones de a poco"
+title: "Agregar las opciones poco a poco"
 description: "Quiero un informe de algunos días, completo solo cuando los datos existen."
 ---
 
@@ -24,22 +24,22 @@ task report {
 }
 ```
 
-- **1** Empieza la tarea `report`.
-- **2** La frase que aparece en la lista de tareas.
-- **3** Entrada `days`: un número entero. Sin respuesta, vale `7`.
-- **4** Entrada `full`: sí o no. Sin respuesta, vale `no`.
+- **1** Define la tarea `report`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Parámetro `days`: un número entero. El valor por defecto es `7`.
+- **4** Parámetro `full`: sí o no. El valor por defecto es `no`.
 - **5** `pieces` pasa a valer `["--days", "${days}"]`.
 - **6** Guarda en `has_sales` si el archivo `"sales.csv"` existe.
 - **7** Si `full` es sí y `has_sales` es sí:
 - **8** Pone `"--full"` al final de la lista `pieces`.
 - **10** Llama a `report`.
-- **11** Graba `"last-report.txt"`, en lugar de lo que había.
+- **11** Escribe `"last-report.txt"`, en lugar de lo que había.
 
 </LineByLine>
 
 Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`param … = valor`](/es/reference/default/), [`yes or no`](/es/reference/yes-no/), [`number`](/es/reference/number/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`${lista...}`](/es/reference/list-value/), [`if`](/es/reference/if/), [`and, or`](/es/reference/and-or/), [`=`](/es/reference/equals/), [`list … add`](/es/reference/add/), [`file exists`](/es/reference/file-exists/), [`file write`](/es/reference/file-write/).
 
-La lista `pieces` empieza pequeña y solo crece cuando las dos preguntas dan sí. Si pides `full` y falta el archivo sales.csv, el informe sale corto, sin aviso.
+La lista `pieces` empieza pequeña y solo crece cuando se cumplen las dos condiciones. Si pides `full` y falta el archivo sales.csv, el informe sale corto, sin aviso.
 
 <Columns>
 <Column title="Cuando sale bien">

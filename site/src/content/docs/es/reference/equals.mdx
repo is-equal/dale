@@ -1,13 +1,13 @@
 ---
 title: "="
-description: "Le da nombre a un valor."
+description: "Le da nombre a un valor, para una tarea o para todo el archivo."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task push {
 }
 ```
 
-- **1** Empieza la tarea `push`.
+- **1** Define la tarea `push`.
 - **2** `image` pasa a valer `"my-app:latest"`.
 - **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
@@ -45,7 +45,7 @@ tasks.dale:5:1  error: registry comes after a task
   Cause: values for the whole file go at the top, after include
 ```
 
-Aquí el archivo tiene un segundo valor, `registry`, escrito después de la tarea. Nada se ejecutó. Lleva la línea arriba.
+Aquí el archivo tiene un segundo valor, `registry`, escrito después de la tarea. Nada se ejecutó. Mueve la línea al principio del archivo.
 
 </Column>
 </Columns>
@@ -92,12 +92,12 @@ task push {
 ```
 
 - **1** `registry` pasa a valer `"registry.example"`.
-- **3** Empieza la tarea `push`.
+- **3** Define la tarea `push`.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
 
-Fuera de las tareas, el valor vale para todas. Va arriba en el archivo, y el orden es siempre este: `include`, después los valores, y al final las tareas.
+Fuera de las tareas, el valor vale para todas. Va al principio del archivo, y el orden es siempre este: `include`, después los valores, y al final las tareas.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
 
@@ -114,35 +114,35 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `build`.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **1** Define la tarea `build`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **3** `image` pasa a valer `"my-app:${env}"`.
 - **4** Llama a `docker` para construir la imagen.
 - **5** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
 
-Dentro de una tarea, el valor es solo de ella. Pero la tarea no puede crear un valor ni una entrada con un nombre que ya está arriba: si `registry` está ahí, otro `registry` en la tarea es un error. Los valores de arriba valen también para los archivos incluidos, y el mismo nombre en dos archivos también es un error.
+Dentro de una tarea, el valor es solo de ella. Pero la tarea no puede crear un valor ni un parámetro con un nombre que ya está al principio del archivo: si `registry` está ahí, otro `registry` en la tarea es un error. Los valores del principio del archivo valen también para los archivos incluidos, y el mismo nombre en dos archivos también es un error.
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
 
 ## No confundas
 
-`env NOMBRE = valor` define una variable para los programas. `=` es solo para este archivo.
+`env NOMBRE = valor` define una variable para los programas. Un nombre creado con `=` es solo para este archivo.
 
 ## Cuándo no usarla
 
 Para un valor usado una sola vez. Escríbelo directo en el comando.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 image="my-app:latest"
 docker push "$image"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Detenerse cuando algo no está listo](/es/recipes/check-before/)
 - [Guardar un historial](/es/recipes/keep-history/)
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

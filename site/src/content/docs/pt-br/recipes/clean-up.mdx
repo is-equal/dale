@@ -1,5 +1,5 @@
 ---
-title: "Testar e não deixar nada ligado"
+title: "Testar e não deixar nada em execução"
 description: "Quero um banco só para o teste, que suma no fim."
 ---
 
@@ -16,7 +16,7 @@ task test {
   }
   run docker compose up --detach
   check docker compose exec db pg_isready {
-    limit 1m
+    timeout 1m
     on error {
       fail "The database did not start"
     }
@@ -25,14 +25,14 @@ task test {
 }
 ```
 
-- **1** Começa a tarefa `test`.
-- **2** Daqui em diante, quando a tarefa sair, com sucesso, erro ou Ctrl-C, faz isto:
-- **3** Chama `docker` para desligar os programas e limpar.
-- **5** Chama `docker` para ligar os programas.
+- **1** Define a tarefa `test`.
+- **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
+- **3** Chama `docker` para parar os programas e limpar.
+- **5** Chama `docker` para iniciar os programas.
 - **6** Repete `docker` até dar certo:
 - **7** Desiste depois de 1 minuto.
-- **8** Se o limite acabar, faz isto:
-- **9** Para a tarefa com erro e mostra esta mensagem.
+- **8** Se o tempo acabar:
+- **9** Interrompe a tarefa com erro e mostra esta mensagem.
 - **12** Chama `npm` para rodar os testes.
 
 </LineByLine>
@@ -63,7 +63,7 @@ tasks.dale:9:7  error: The database did not start
 On exit: done
 ```
 
-Passou de 1 minuto sem dar certo. A frase é de quem escreveu a tarefa. O que estava em `on exit` rodou mesmo assim.
+O comando não deu certo em 1 minuto. A mensagem é a que o autor da tarefa escreveu. O que estava em `on exit` rodou mesmo assim.
 
 </Column>
 </Columns>

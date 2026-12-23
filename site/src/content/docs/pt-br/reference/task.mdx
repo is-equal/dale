@@ -1,13 +1,13 @@
 ---
 title: "task"
-description: "Cria uma tarefa, que você roda pelo nome."
+description: "Cria uma tarefa: um grupo de passos que você roda pelo nome."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -17,12 +17,12 @@ task test {
 }
 ```
 
-- **1** Começa a tarefa `test`.
+- **1** Define a tarefa `test`.
 - **2** Chama `npm` para rodar os testes.
 
 </LineByLine>
 
-No terminal, `dale test` roda os passos entre as chaves, de cima para baixo. O primeiro erro para a tarefa.
+No terminal, `dale test` roda os passos entre as chaves, de cima para baixo. O primeiro erro interrompe a tarefa.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -42,7 +42,7 @@ $ dale test
 tasks.dale:2:3  error: npm failed with exit code 1
 ```
 
-O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -79,7 +79,7 @@ tasks.dale:1:1  error: task test has no {
 
 Toda tarefa abre com `{` e fecha com `}`.
 
-## Que nomes valem
+## Quais nomes são válidos
 
 <LineByLine>
 
@@ -90,13 +90,13 @@ task build-image {
 }
 ```
 
-- **1** Começa a tarefa `build-image`.
-- **2** A frase que aparece na lista de tarefas.
-- **3** Chama `docker` para montar a imagem.
+- **1** Define a tarefa `build-image`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Chama `docker` para criar a imagem.
 
 </LineByLine>
 
-O nome usa letras, números, `-` e `_`, e começa por letra, como `build-image`. Espaço, ponto, acento e `/` não valem, porque a barra quer dizer caminho de arquivo.
+O nome usa letras, números, `-` e `_`, e começa por letra, como `build-image`. Espaço, ponto, acento e `/` não são válidos, porque a barra quer dizer caminho de arquivo.
 
 Neste exemplo: [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/).
 
@@ -115,10 +115,10 @@ task test {
 }
 ```
 
-- **1** Começa a tarefa `release`.
+- **1** Define a tarefa `release`.
 - **2** Antes, roda a tarefa `test`.
 - **3** Chama `release.sh`.
-- **6** Começa a tarefa `test`.
+- **6** Define a tarefa `test`.
 - **7** Chama `npm` para rodar os testes.
 
 </LineByLine>
@@ -135,7 +135,7 @@ Neste exemplo: [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/
 
 Para um comando que você vai rodar uma vez só. Escreva direto no terminal.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 test() {
@@ -144,16 +144,16 @@ test() {
 "$@"
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Testar tudo com um comando](/pt-br/recipes/test/)
 - [Escolher onde publicar](/pt-br/recipes/choose-target/)
-- [Montar antes de publicar](/pt-br/recipes/build-first/)
+- [Fazer o build antes de publicar](/pt-br/recipes/build-first/)
 - [Usar a versão do git](/pt-br/recipes/git-version/)
-- [Testar e não deixar nada ligado](/pt-br/recipes/clean-up/)
-- [Ligar tudo para programar](/pt-br/recipes/start-servers/)
+- [Testar e não deixar nada em execução](/pt-br/recipes/clean-up/)
+- [Iniciar tudo para desenvolver](/pt-br/recipes/start-servers/)
 - [Repetir para cada aplicativo](/pt-br/recipes/for-each-app/)
-- [Montar só os serviços que mudaram](/pt-br/recipes/build-changed/)
+- [Fazer o build só dos serviços que mudaram](/pt-br/recipes/build-changed/)
 - [Repassar opções para um programa](/pt-br/recipes/pass-options/)
 - [Apagar arquivos com segurança](/pt-br/recipes/delete-files/)
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)

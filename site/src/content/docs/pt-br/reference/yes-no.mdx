@@ -1,13 +1,13 @@
 ---
 title: "yes or no"
-description: "Uma entrada de sim ou não."
+description: "Cria um parâmetro que só aceita duas respostas: sim ou não."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task start {
 }
 ```
 
-- **1** Começa a tarefa `start`.
-- **2** Entrada `watch`: sim ou não. Sem resposta, vale `no`.
+- **1** Define a tarefa `start`.
+- **2** Parâmetro `watch`: sim ou não. O valor padrão é `no`.
 - **3** Se `watch` for sim:
-- **4** Mostra a frase na tela.
+- **4** Mostra este texto na tela.
 
 </LineByLine>
 
-`dale start --watch=yes` dá o valor `yes` à entrada `watch`. O `if` usa o nome sozinho, sem comparar.
+`dale start --watch=yes` dá o valor `yes` ao parâmetro `watch`. O `if` usa o nome sozinho, sem comparar.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -49,7 +49,7 @@ error: start has no param --watchs
   did you mean: --watch
 ```
 
-O nome da entrada está errado. A dale mostra o mais parecido.
+O nome do parâmetro está errado. A dale mostra o mais parecido.
 
 </Column>
 </Columns>
@@ -80,7 +80,7 @@ error: "true" is not a value of param --watch
 
 Os únicos valores são `yes` e `no`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -94,11 +94,11 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
-- **2** Entrada `fresh`: sim ou não. Sem resposta, vale `no`.
+- **1** Define a tarefa `build`.
+- **2** Parâmetro `fresh`: sim ou não. O valor padrão é `no`.
 - **3** Se `fresh` for sim:
 - **4** Apaga a pasta `"dist"` com tudo dentro.
-- **6** Chama `npm` para montar o site.
+- **6** Chama `npm` para fazer o build do site.
 
 </LineByLine>
 
@@ -118,10 +118,10 @@ task restore {
 }
 ```
 
-- **1** Começa a tarefa `restore`.
-- **2** Entrada `backup`: sim ou não. Sem resposta, vale `yes`.
+- **1** Define a tarefa `restore`.
+- **2** Parâmetro `backup`: sim ou não. O valor padrão é `yes`.
 - **3** Se `backup` for não:
-- **4** Mostra a frase na tela.
+- **4** Mostra este texto na tela.
 - **6** Chama `restore.sh`.
 
 </LineByLine>
@@ -130,19 +130,19 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-Uma escolha, como `staging or production`, precisa de `is` para comparar. `yes or no` responde sozinho no `if`.
+Uma lista de opções, como `staging or production`, precisa de `is` para comparar. `yes or no` responde sozinho no `if`.
 
 ## Quando não usar
 
-Quando pode surgir um terceiro caso. Uma escolha com nomes cresce melhor.
+Quando pode surgir um terceiro caso. Uma lista de opções com nomes é mais fácil de ampliar.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 watch="${WATCH:-0}"
 if [ "$watch" = 1 ]; then ...; fi
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)

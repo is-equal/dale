@@ -4,9 +4,9 @@ import Search from 'virtual:starlight/components/Search'
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect'
 
 const sections = {
-  root: { nav: 'Parts of the site', learn: 'Learn', reference: 'Reference', recipes: 'Recipes', 'from-bash-or-make': 'Coming from Bash or Make', ai: 'AI' },
-  'pt-br': { nav: 'Partes do site', learn: 'Aprender', reference: 'Referência', recipes: 'Receitas', 'from-bash-or-make': 'Vindo do Bash ou Make', ai: 'IA' },
-  es: { nav: 'Partes del sitio', learn: 'Aprender', reference: 'Referencia', recipes: 'Recetas', 'from-bash-or-make': 'Si vienes de Bash o Make', ai: 'IA' },
+  root: { nav: 'Parts of the site', learn: 'Learn', reference: 'Reference', recipes: 'Recipes', 'from-bash-or-make': 'From Bash or Make', compare: 'Compare', ai: 'AI' },
+  'pt-br': { nav: 'Partes do site', learn: 'Aprender', reference: 'Referência', recipes: 'Receitas', 'from-bash-or-make': 'Do Bash ou do Make', compare: 'Comparar', ai: 'IA' },
+  es: { nav: 'Partes del sitio', learn: 'Aprender', reference: 'Referencia', recipes: 'Recetas', 'from-bash-or-make': 'De Bash o de Make', compare: 'Comparar', ai: 'IA' },
 }
 
 const { id, locale, hasSidebar } = Astro.locals.starlightRoute
@@ -24,11 +24,13 @@ const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : pag
   </a>
   <nav class="sections" aria-label={nav}>
     {
+      // The hidden bold copy of the text keeps each link in its place on all pages.
       Object.entries(links).map(([section, text]) => (
         <a
-          class="flex h-10 flex-none items-center rounded-base border-2 border-transparent px-2.5 pt-(--drop) text-ink no-underline hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
+          class="grid h-10 flex-none content-center justify-items-center rounded-base border-2 border-transparent px-2.5 pt-(--drop) text-ink no-underline after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)] hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
           href={`${base}${section}/${section === 'learn' ? '1/' : ''}`}
           aria-current={section === current ? 'true' : undefined}
+          data-text={text}
         >
           {text}
         </a>
@@ -66,6 +68,22 @@ const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : pag
     {id !== '404' && <LanguageSelect />}
   </div>
 </div>
+
+<script>
+  import { base, locales } from '../../address.mjs'
+
+  // HomeLanguage.astro reads the choice.
+  const saveLanguage = ({ target }: Event) => {
+    const folder = (target as HTMLSelectElement).value.slice(base.length).split('/')[1]
+    try {
+      localStorage.setItem('dale-language', folder in locales ? folder : 'root')
+    } catch {
+      // Without storage, the home page follows the browser.
+    }
+  }
+  // The menu of a phone has a picker of its own.
+  document.querySelectorAll('starlight-lang-select').forEach((picker) => picker.addEventListener('change', saveLanguage))
+</script>
 
 <style>
   .bar {
@@ -173,6 +191,13 @@ const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : pag
     :global([data-has-sidebar]) nav {
       margin-inline: 0;
       padding-inline: 0;
+    }
+  }
+  @media print {
+    nav,
+    .search,
+    .bar .selects {
+      display: none;
     }
   }
 </style>

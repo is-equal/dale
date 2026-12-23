@@ -1,13 +1,13 @@
 ---
 title: "env NOME: tipo"
-description: "Recebe uma variável que já existe no computador."
+description: "Lê uma variável de ambiente que já existe no computador."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task downloads {
 }
 ```
 
-- **1** Começa a tarefa `downloads`.
+- **1** Define a tarefa `downloads`.
 - **2** Lê a variável de ambiente `HOME`: um texto. É obrigatória.
 - **3** Chama `ls`.
 
 </LineByLine>
 
-A dale lê `HOME` do sistema. Se ela não existir, avisa antes de rodar.
+A dale lê `HOME` do sistema. Se ela não existir, a dale avisa antes de rodar.
 
 Também é assim que uma tarefa recebe um segredo, como uma senha ou um token: o valor fica fora do arquivo. O plano mostra só o nome, como `${TOKEN}`. Mas, se você põe o valor numa linha de `run`, outros programas do computador podem vê-lo.
 
@@ -47,7 +47,7 @@ $ dale downloads
 tasks.dale:3:3  error: ls failed with exit code 1
 ```
 
-O programa ls falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `ls` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -80,9 +80,9 @@ tasks.dale:1:8  error: $HOME is not a value
   Cause: dale does not read shell variables in a command
 ```
 
-A dale não lê variáveis sozinha. Declare antes, e use com chaves.
+A dale não lê variáveis por conta própria. Declare a variável antes, e use com chaves.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -93,9 +93,9 @@ task login {
 }
 ```
 
-- **1** Começa a tarefa `login`.
+- **1** Define a tarefa `login`.
 - **2** Lê a variável de ambiente `REGISTRY_USER`: um texto. É obrigatória.
-- **3** Chama `docker`. Ele pode conversar com a pessoa.
+- **3** Chama `docker`. Ele pode fazer perguntas à pessoa.
 
 </LineByLine>
 
@@ -112,8 +112,8 @@ task open {
 }
 ```
 
-- **1** Começa a tarefa `open`.
-- **2** Lê a variável de ambiente `APP_URL`: um texto. Sem resposta, vale `"http://localhost:8080"`.
+- **1** Define a tarefa `open`.
+- **2** Lê a variável de ambiente `APP_URL`: um texto. O valor padrão é `"http://localhost:8080"`.
 - **3** Chama `open`.
 
 </LineByLine>
@@ -122,13 +122,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param … = valor`](/pt-br/re
 
 ## Não confunda
 
-Com dois-pontos e tipo, `env` recebe, mesmo com um valor padrão no fim: `env PORT: text = "3000"`. Sem dois-pontos, ele define: `env PORT = "3000"`.
+Com dois-pontos e tipo, `env` lê uma variável, mesmo com um valor padrão no fim: `env PORT: text = "3000"`. Sem dois-pontos, ele define uma: `env PORT = "3000"`.
 
 ## Quando não usar
 
 Quando a pessoa deve escolher o valor a cada vez. Use `param`, que aparece na ajuda.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 : "${HOME:?HOME is not set}"

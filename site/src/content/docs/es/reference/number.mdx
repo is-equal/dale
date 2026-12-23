@@ -1,13 +1,13 @@
 ---
 title: "number"
-description: "Una entrada que solo acepta un número entero."
+description: "Crea un parámetro que solo acepta un número entero."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task report {
 }
 ```
 
-- **1** Empieza la tarea `report`.
-- **2** Entrada `days`: un número entero. Sin respuesta, vale `7`.
-- **3** Muestra la frase en la pantalla.
+- **1** Define la tarea `report`.
+- **2** Parámetro `days`: un número entero. El valor por defecto es `7`.
+- **3** Muestra este texto en la pantalla.
 
 </LineByLine>
 
-`dale report --days=30` pasa. `--days=ten` se rechaza antes de empezar.
+dale acepta `dale report --days=30`. Rechaza `--days=ten` antes de empezar la tarea.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -46,7 +46,7 @@ error: report has no param --dayss
   did you mean: --days
 ```
 
-El nombre de la entrada está mal. dale muestra el más parecido.
+El nombre del parámetro está mal. dale muestra el más parecido.
 
 </Column>
 </Columns>
@@ -77,7 +77,7 @@ error: "ten" is not a value of param --days
 
 `ten` es una palabra, no un número.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -88,8 +88,8 @@ task load {
 }
 ```
 
-- **1** Empieza la tarea `load`.
-- **2** Entrada `users`: un número entero. Sin respuesta, vale `5`.
+- **1** Define la tarea `load`.
+- **2** Parámetro `users`: un número entero. El valor por defecto es `5`.
 - **3** Llama a `k6`.
 
 </LineByLine>
@@ -110,8 +110,8 @@ task scale {
 }
 ```
 
-- **1** Empieza la tarea `scale`.
-- **2** Entrada `copies`: un número entero. Es obligatoria.
+- **1** Define la tarea `scale`.
+- **2** Parámetro `copies`: un número entero. Es obligatorio.
 - **3** Si `copies` es `0`:
 - **4** Detiene la tarea con error y muestra este mensaje.
 - **6** Llama a `kubectl` para cambiar el número de copias.
@@ -128,12 +128,12 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 Para un número que es un nombre, como 1.4.0 o 007. Usa `text`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 [[ $1 =~ ^[0-9]+$ ]] || exit 1
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

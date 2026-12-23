@@ -1,13 +1,13 @@
 ---
 title: "file size"
-description: "Diz o tamanho de um arquivo, em bytes."
+description: "Dá o tamanho de um arquivo em bytes, por exemplo para achar um arquivo vazio."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task send {
 }
 ```
 
-- **1** Começa a tarefa `send`.
+- **1** Define a tarefa `send`.
 - **2** Guarda em `size` o tamanho do arquivo `"notes.txt"`, em bytes.
 - **3** Se `size` for `0`:
-- **4** Para a tarefa com erro e mostra esta mensagem.
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-O tamanho vira um valor, e o `if` pergunta por ele. 0 quer dizer que o arquivo está vazio. Se o arquivo não existe, a tarefa para com erro.
+O tamanho vira um valor, e o `if` pergunta por ele. 0 quer dizer que o arquivo está vazio. Se o arquivo não existe, a tarefa é interrompida com erro.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -86,7 +86,7 @@ tasks.dale:1:21  error: size does not go inside if
 
 Primeiro dê um nome ao tamanho. Depois pergunte por ele.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -100,11 +100,11 @@ task export {
 }
 ```
 
-- **1** Começa a tarefa `export`.
+- **1** Define a tarefa `export`.
 - **2** Chama `export.sh`.
 - **3** Guarda em `size` o tamanho do arquivo `"sales.csv"`, em bytes.
 - **4** Se `size` for `0`:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -121,9 +121,9 @@ task report {
 }
 ```
 
-- **1** Começa a tarefa `report`.
+- **1** Define a tarefa `report`.
 - **2** Guarda em `size` o tamanho do arquivo `"dist/app.zip"`, em bytes.
-- **3** Mostra a frase na tela.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -137,7 +137,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`print`](/pt-br/reference/prin
 
 Quando basta o arquivo existir. Use `file exists`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 size="$(wc -c < notes.txt)"

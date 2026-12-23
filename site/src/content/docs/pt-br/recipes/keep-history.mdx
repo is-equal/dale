@@ -20,9 +20,9 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
-- **2** Entrada `version`: um texto. É obrigatória.
-- **3** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **1** Define a tarefa `publish`.
+- **2** Parâmetro `version`: um texto. É obrigatório.
+- **3** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **4** Chama `docker` para enviar a imagem ao servidor de imagens.
 - **5** `time` recebe a data e a hora de agora.
 - **6** Cria a pasta `"logs"`, se não existir.
@@ -49,7 +49,7 @@ Continue? [y/N] y
 publish version=v1.4.0   done
 ```
 
-A pessoa respondeu y. `done` quer dizer que terminou bem.
+A pessoa respondeu `y`. `done` quer dizer que terminou bem.
 
 </Column>
 <Column title="Quando dá errado">
@@ -66,7 +66,7 @@ Continue? [y/N] y
 tasks.dale:4:3  error: docker failed with exit code 1
 ```
 
-O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>

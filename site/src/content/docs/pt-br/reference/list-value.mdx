@@ -1,13 +1,13 @@
 ---
 title: "${lista...}"
-description: "Põe cada item de uma lista como um argumento separado."
+description: "Passa cada item de uma lista a um comando como um argumento separado."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,9 +18,9 @@ task format {
 }
 ```
 
-- **1** Começa a tarefa `format`.
+- **1** Define a tarefa `format`.
 - **2** `files` passa a valer `["a.js", "b.js"]`.
-- **3** Chama `npx` para conferir o formato dos arquivos.
+- **3** Chama `npx` para verificar o formato dos arquivos.
 
 </LineByLine>
 
@@ -44,7 +44,7 @@ $ dale format
 tasks.dale:3:3  error: npx failed with exit code 1
 ```
 
-O programa npx falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `npx` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -78,7 +78,7 @@ tasks.dale:1:18  error: files is a list
 
 Sem os três pontos, seria um argumento só, e uma lista tem vários.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -89,8 +89,8 @@ task lint {
 }
 ```
 
-- **1** Começa a tarefa `lint`.
-- **2** Entrada `files`: uma lista. É obrigatória.
+- **1** Define a tarefa `lint`.
+- **2** Parâmetro `files`: uma lista. É obrigatório.
 - **3** Chama `npx` para procurar erros comuns no código.
 
 </LineByLine>
@@ -109,7 +109,7 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
+- **1** Define a tarefa `build`.
 - **2** `pieces` passa a valer `["build", "--tag", "my-app"]`.
 - **3** Põe `"--quiet"` no fim da lista `pieces`.
 - **4** Chama `docker`.
@@ -126,13 +126,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Quando o programa aceita um item por vez. Use `for`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 npx prettier --check "${files[@]}"
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Repassar opções para um programa](/pt-br/recipes/pass-options/)
 - [Não repetir os mesmos passos](/pt-br/recipes/reuse-steps/)

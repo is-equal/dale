@@ -1,13 +1,13 @@
 ---
 title: "list … add"
-description: "Põe mais um item no fim de uma lista."
+description: "Adiciona um item no fim de uma lista, como mais uma opção para um comando."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -22,8 +22,8 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
-- **2** Entrada `fresh`: sim ou não. Sem resposta, vale `no`.
+- **1** Define a tarefa `build`.
+- **2** Parâmetro `fresh`: sim ou não. O valor padrão é `no`.
 - **3** `pieces` passa a valer `["build", "--tag", "my-app"]`.
 - **4** Se `fresh` for sim:
 - **5** Põe `"--no-cache"` no fim da lista `pieces`.
@@ -51,7 +51,7 @@ $ dale build
 tasks.dale:7:3  error: docker failed with exit code 1
 ```
 
-O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -85,7 +85,7 @@ tasks.dale:1:17  error: + is not part of the language
 
 O sinal `+` não existe aqui. Para pôr mais um item, use `list`, o nome da lista e `add`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -100,8 +100,8 @@ task lint {
 }
 ```
 
-- **1** Começa a tarefa `lint`.
-- **2** Entrada `strict`: sim ou não. Sem resposta, vale `no`.
+- **1** Define a tarefa `lint`.
+- **2** Parâmetro `strict`: sim ou não. O valor padrão é `no`.
 - **3** `pieces` passa a valer `["src"]`.
 - **4** Se `strict` for sim:
 - **5** Põe `"--max-warnings=0"` no fim da lista `pieces`.
@@ -126,8 +126,8 @@ task labels {
 }
 ```
 
-- **1** Começa a tarefa `labels`.
-- **2** Entrada `names`: uma lista. É obrigatória.
+- **1** Define a tarefa `labels`.
+- **2** Parâmetro `names`: uma lista. É obrigatório.
 - **3** `pieces` passa a valer `["build", "."]`.
 - **4** Para cada `name` de `names`:
 - **5** Põe `"--label=${name}"` no fim da lista `pieces`.
@@ -139,13 +139,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-A família `text` devolve um valor novo e não muda o texto. `list … add` muda a própria lista, por isso não leva `nome =` na frente.
+As palavras de `text` devolvem um valor novo e não mudam o texto. `list … add` muda a própria lista, por isso não leva `nome =` na frente.
 
 ## Quando não usar
 
 Quando a lista é sempre a mesma. Escreva todos os itens de uma vez.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 args=(build)
@@ -153,6 +153,6 @@ args+=(--no-cache)
 docker "${args[@]}" .
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)

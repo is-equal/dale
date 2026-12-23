@@ -1,13 +1,13 @@
 ---
 title: "spawn"
-description: "Liga vários programas juntos e os mantém ligados até você parar."
+description: "Inicia vários programas juntos e os mantém em execução até você parar."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task dev {
 }
 ```
 
-- **1** Começa a tarefa `dev`.
-- **2** Liga todos juntos e fica aqui até Ctrl-C. Se um cair, para os outros e falha:
+- **1** Define a tarefa `dev`.
+- **2** Inicia todos juntos e fica aqui até Ctrl-C. Se um programa cair, a dale encerra os outros, e a tarefa falha:
 - **3** Chama `api`.
 - **4** Chama `web`.
 
 </LineByLine>
 
-Os dois ligam juntos, e a tarefa fica neste bloco até Ctrl-C, que para todos. Se um cai, os outros param e a tarefa falha, mesmo que ele tenha terminado sem erro: ali, todos devem continuar ligados.
+Os dois iniciam juntos, e a tarefa fica neste bloco até Ctrl-C, que encerra todos. Se um programa cai, a dale encerra os outros e a tarefa falha, mesmo que ele tenha terminado sem erro: dentro de `spawn`, todos devem continuar em execução.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -49,7 +49,7 @@ tasks.dale:3:5  error: api stopped with exit code 1
   Cause: every program here must keep running
 ```
 
-api caiu. A dale parou o outro e disse quem caiu. Se os dois caírem, ela mostra o primeiro.
+`api` caiu. A dale encerrou o outro e disse qual caiu. Se os dois caírem, ela mostra o primeiro.
 
 </Column>
 </Columns>
@@ -104,16 +104,16 @@ task docs {
 }
 ```
 
-- **1** Começa a tarefa `docs`.
-- **2** Liga todos juntos e fica aqui até Ctrl-C. Se um cair, para os outros e falha:
-- **3** Chama `npm` para ligar o site da documentação.
+- **1** Define a tarefa `docs`.
+- **2** Inicia todos juntos e fica aqui até Ctrl-C. Se um programa cair, a dale encerra os outros, e a tarefa falha:
+- **3** Chama `npm` para iniciar o site da documentação.
 - **4** Na tela, ele aparece como `docs`.
-- **6** Chama `npm` para ligar a busca.
+- **6** Chama `npm` para iniciar a busca.
 - **7** Na tela, ele aparece como `search`.
 
 </LineByLine>
 
-O nome aparece na frente do que o programa escreve. Ele é opcional: sem `name`, a dale usa o nome do programa. Se dois forem iguais, como aqui, ela usa o comando inteiro.
+O nome aparece na frente do que o programa escreve. Ele é opcional: sem `name`, a dale usa o nome do programa. Se dois nomes fossem iguais, como seriam aqui sem `name`, ela usaria o comando inteiro.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
@@ -135,29 +135,29 @@ task database {
 }
 ```
 
-- **1** Começa a tarefa `dev`.
+- **1** Define a tarefa `dev`.
 - **2** Antes, roda a tarefa `database`.
-- **3** Liga todos juntos e fica aqui até Ctrl-C. Se um cair, para os outros e falha:
-- **4** Chama `go` para ligar a API.
-- **5** Na pasta `"web"`, chama `npm` para ligar o site.
-- **9** Começa a tarefa `database`.
-- **10** Chama `docker` para ligar os programas.
+- **3** Inicia todos juntos e fica aqui até Ctrl-C. Se um programa cair, a dale encerra os outros, e a tarefa falha:
+- **4** Chama `go` para iniciar a API.
+- **5** Na pasta `"web"`, chama `npm` para iniciar o site.
+- **9** Define a tarefa `database`.
+- **10** Chama `docker` para iniciar os programas.
 
 </LineByLine>
 
-Aqui nenhum programa recebe o que você digita, porque vários rodam ao mesmo tempo.
+Aqui, nenhum programa recebe o que você digita, porque vários rodam ao mesmo tempo.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
 
 ## Não confunda
 
-`needs parallel` junta tarefas que terminam. `spawn` é para programas que não terminam. Em muitas linguagens, `spawn` liga o programa e segue em frente. Aqui a tarefa espera no bloco.
+`needs parallel` junta tarefas que terminam. `spawn` é para programas que não terminam. Em muitas linguagens, `spawn` inicia o programa e segue em frente. Aqui a tarefa espera no bloco.
 
 ## Quando não usar
 
-Para comandos que terminam, como testes. Faça uma tarefa para cada e junte com `needs parallel`.
+Para comandos que terminam, como testes. Faça uma tarefa para cada e junte todas com `needs parallel`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 trap 'kill $(jobs -p)' EXIT
@@ -166,6 +166,6 @@ trap 'kill $(jobs -p)' EXIT
 wait
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
-- [Ligar tudo para programar](/pt-br/recipes/start-servers/)
+- [Iniciar tudo para desenvolver](/pt-br/recipes/start-servers/)

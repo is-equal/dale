@@ -1,13 +1,13 @@
 ---
 title: "folder move"
-description: "Mueve una carpeta o le cambia el nombre."
+description: "Mueve una carpeta a otro lugar o le cambia el nombre."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -19,7 +19,7 @@ task update-site {
 }
 ```
 
-- **1** Empieza la tarea `update-site`.
+- **1** Define la tarea `update-site`.
 - **2** Llama a `build.sh`.
 - **3** Borra la carpeta `"site"`, si existe.
 - **4** Mueve `"dist"` a `"site"`.
@@ -80,7 +80,7 @@ tasks.dale:1:15  error: rename is not an action of folder
 
 Cambiar el nombre y cambiar de lugar son la misma acción: `move`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -92,7 +92,7 @@ task archive {
 }
 ```
 
-- **1** Empieza la tarea `archive`.
+- **1** Define la tarea `archive`.
 - **2** `day` recibe la fecha y la hora de ahora.
 - **3** Mueve `"reports"` a `"archive/${day}"`.
 - **4** Crea la carpeta `"reports"`, ahora vacía.
@@ -113,9 +113,9 @@ task rename {
 }
 ```
 
-- **1** Empieza la tarea `rename`.
-- **2** Entrada `from`: un texto. Es obligatoria.
-- **3** Entrada `name`: un texto. Es obligatoria.
+- **1** Define la tarea `rename`.
+- **2** Parámetro `from`: un texto. Es obligatorio.
+- **3** Parámetro `name`: un texto. Es obligatorio.
 - **4** Mueve `"apps/${from}"` a `"apps/${name}"`.
 
 </LineByLine>
@@ -130,7 +130,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 Cuando la carpeta anterior todavía se usa. Usa `folder copy`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 rm -rf site

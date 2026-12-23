@@ -1,13 +1,13 @@
 ---
 title: "root"
-description: "O caminho da pasta principal do projeto."
+description: "Guarda o caminho completo da pasta principal do projeto."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task logo {
 }
 ```
 
-- **1** Começa a tarefa `logo`.
+- **1** Define a tarefa `logo`.
 - **2** Na pasta `"web"`, chama `cp`.
 
 </LineByLine>
@@ -42,7 +42,7 @@ $ dale logo
 tasks.dale:2:3  error: cp failed with exit code 1
 ```
 
-O programa cp falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `cp` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -77,7 +77,7 @@ tasks.dale:1:1  error: root already has a value
 
 `root` já existe. Você só usa.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -87,7 +87,7 @@ task sdk {
 }
 ```
 
-- **1** Começa a tarefa `sdk`.
+- **1** Define a tarefa `sdk`.
 - **2** Na pasta `"tools"`, chama `generate`.
 
 </LineByLine>
@@ -105,7 +105,7 @@ task test {
 }
 ```
 
-- **1** Começa a tarefa `test`.
+- **1** Define a tarefa `test`.
 - **2** Os próximos programas recebem `CONFIG` com o valor `"${root}/config/test.toml"`.
 - **3** Na pasta `"api"`, chama `go` para rodar os testes de Go.
 
@@ -121,7 +121,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Fora de um bloco `in`. Um caminho simples já parte da pasta do projeto.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 root="$(cd "$(dirname "$0")" && pwd)"

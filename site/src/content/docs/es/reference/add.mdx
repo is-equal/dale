@@ -1,13 +1,13 @@
 ---
 title: "list … add"
-description: "Pone un elemento más al final de una lista."
+description: "Agrega un elemento al final de una lista, como una opción más para un comando."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -22,8 +22,8 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `build`.
-- **2** Entrada `fresh`: sí o no. Sin respuesta, vale `no`.
+- **1** Define la tarea `build`.
+- **2** Parámetro `fresh`: sí o no. El valor por defecto es `no`.
 - **3** `pieces` pasa a valer `["build", "--tag", "my-app"]`.
 - **4** Si `fresh` es sí:
 - **5** Pone `"--no-cache"` al final de la lista `pieces`.
@@ -85,7 +85,7 @@ tasks.dale:1:17  error: + is not part of the language
 
 El signo `+` no existe aquí. Para agregar un elemento, usa `list`, el nombre de la lista y `add`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -100,8 +100,8 @@ task lint {
 }
 ```
 
-- **1** Empieza la tarea `lint`.
-- **2** Entrada `strict`: sí o no. Sin respuesta, vale `no`.
+- **1** Define la tarea `lint`.
+- **2** Parámetro `strict`: sí o no. El valor por defecto es `no`.
 - **3** `pieces` pasa a valer `["src"]`.
 - **4** Si `strict` es sí:
 - **5** Pone `"--max-warnings=0"` al final de la lista `pieces`.
@@ -126,8 +126,8 @@ task labels {
 }
 ```
 
-- **1** Empieza la tarea `labels`.
-- **2** Entrada `names`: una lista. Es obligatoria.
+- **1** Define la tarea `labels`.
+- **2** Parámetro `names`: una lista. Es obligatorio.
 - **3** `pieces` pasa a valer `["build", "."]`.
 - **4** Para cada `name` de `names`:
 - **5** Pone `"--label=${name}"` al final de la lista `pieces`.
@@ -139,13 +139,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## No confundas
 
-La familia `text` devuelve un valor nuevo y no cambia el texto. `list … add` cambia la lista misma, por eso no lleva `nombre =` delante.
+Las palabras de `text` devuelven un valor nuevo y no cambian el texto. `list … add` cambia la lista misma, por eso no lleva `nombre =` delante.
 
 ## Cuándo no usarla
 
 Cuando la lista es siempre la misma. Escribe todos los elementos de una vez.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 args=(build)
@@ -153,6 +153,6 @@ args+=(--no-cache)
 docker "${args[@]}" .
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

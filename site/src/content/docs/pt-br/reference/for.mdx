@@ -1,13 +1,13 @@
 ---
 title: "for … in"
-description: "Repete os passos para cada item de uma lista."
+description: "Repete os mesmos passos num laço, para cada item de uma lista."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -19,13 +19,13 @@ task test-all {
 }
 ```
 
-- **1** Começa a tarefa `test-all`.
+- **1** Define a tarefa `test-all`.
 - **2** Para cada `app` de `["site", "admin"]`:
 - **3** Na pasta `"web/${app}"`, chama `npm` para rodar os testes.
 
 </LineByLine>
 
-Isto é um laço, ou loop. Os passos rodam duas vezes: uma com `app` valendo `site`, outra com `admin`.
+Isto é um laço, ou loop. Os passos rodam duas vezes: uma com `app` igual a `site`, outra com `app` igual a `admin`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -45,7 +45,7 @@ $ dale test-all
 tasks.dale:3:5  error: npm failed with exit code 1
 ```
 
-O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -85,7 +85,7 @@ tasks.dale:2:5  error: a name in for has no ${ }
 
 No `for`, os nomes vão sozinhos, sem `${ }`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -97,7 +97,7 @@ task install {
 }
 ```
 
-- **1** Começa a tarefa `install`.
+- **1** Define a tarefa `install`.
 - **2** Para cada `app` de `["site", "admin"]`:
 - **3** Na pasta `"web/${app}"`, chama `npm` para instalar os pacotes do projeto.
 
@@ -118,8 +118,8 @@ task stop {
 }
 ```
 
-- **1** Começa a tarefa `stop`.
-- **2** Entrada `services`: uma lista. É obrigatória.
+- **1** Define a tarefa `stop`.
+- **2** Parâmetro `services`: uma lista. É obrigatório.
 - **3** Para cada `service` de `services`:
 - **4** Chama `docker` para controlar vários programas de uma vez.
 
@@ -135,7 +135,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 Quando os itens podem rodar juntos e demoram. Uma tarefa com `param`, pedida várias vezes num `needs parallel`, termina antes.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 for app in site admin; do
@@ -143,7 +143,7 @@ for app in site admin; do
 done
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Repetir para cada aplicativo](/pt-br/recipes/for-each-app/)
-- [Montar só os serviços que mudaram](/pt-br/recipes/build-changed/)
+- [Fazer o build só dos serviços que mudaram](/pt-br/recipes/build-changed/)

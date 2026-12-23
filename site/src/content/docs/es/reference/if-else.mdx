@@ -1,13 +1,13 @@
 ---
 title: "valor if … else"
-description: "Elige entre dos valores en una sola línea."
+description: "Elige entre dos valores con una pregunta, en una sola línea."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -19,8 +19,8 @@ task start {
 }
 ```
 
-- **1** Empieza la tarea `start`.
-- **2** Entrada `watch`: sí o no. Sin respuesta, vale `no`.
+- **1** Define la tarea `start`.
+- **2** Parámetro `watch`: sí o no. El valor por defecto es `no`.
 - **3** Si `watch` es sí, `mode` vale `"dev"`. Si no, vale `"build"`.
 - **4** Llama a `npm` con el valor elegido.
 
@@ -81,7 +81,7 @@ tasks.dale:1:14  error: if has no else
 
 El `else` es obligatorio. Sin él, `mode` quedaría sin valor cuando `watch` es no.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -93,8 +93,8 @@ task push {
 }
 ```
 
-- **1** Empieza la tarea `push`.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **1** Define la tarea `push`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **3** Si `env` es `"production"`, `tag` vale `"latest"`. Si no, vale lo mismo que `env`.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
@@ -116,7 +116,7 @@ task report {
 }
 ```
 
-- **1** Empieza la tarea `report`.
+- **1** Define la tarea `report`.
 - **2** Guarda en `has_sales` si el archivo `"sales.csv"` existe.
 - **3** Si `has_sales` es sí, `source` es `"sales.csv"`. Si no, es `"sample.csv"`.
 - **4** Llama a `report` con el archivo elegido.
@@ -129,13 +129,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`file exists`](/es/reference/fi
 
 ## No confundas
 
-`if { }` elige qué pasos ejecutar. Este solo elige un valor.
+`if { }` elige qué pasos ejecutar. Esta forma solo elige un valor.
 
 ## Cuándo no usarla
 
 Para ejecutar pasos diferentes, o para más de dos valores. Usa `if { }`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 if [ "$watch" = yes ]; then mode=dev; else mode=build; fi

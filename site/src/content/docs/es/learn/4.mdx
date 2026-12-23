@@ -24,7 +24,7 @@ exercise:
             needs biuld env=${env}
                   ^^^^^
           did you mean: build
-      explain: "Dos letras cambiadas. dale muestra el nombre más parecido que existe en el archivo."
+      explain: "Dos letras invertidas. dale muestra el nombre más parecido que existe en el archivo."
     - match: "needs build"
       output: "File      ok, 3 tasks"
       explain: "Es válido, pero `build` usaría siempre `staging`, que es su valor por defecto. Falta pasar el valor."
@@ -37,7 +37,7 @@ exercise:
           Cause: env accepts staging, production
       explain: "Sin `${ }`, `env` es solo una palabra."
     - match: 'needs build env=["'']\$\{env\}["'']'
-      explain: "El nombre y el valor están bien. Las comillas no hacen falta: `${env}` ya es un solo valor sin ellas."
+      explain: "El nombre y el valor están bien. Las comillas no son necesarias: `${env}` ya es un solo valor sin ellas."
     - match: 'needs build env=\$env'
       output: |-
         tasks.dale:3:19  error: $env is not a value
@@ -47,9 +47,9 @@ exercise:
       output: "File      ok, 3 tasks"
       explain: "Es válido, pero `build` usaría siempre este lugar, sin importar lo que eligió la persona."
     - match: 'needs build --env.*'
-      explain: "Los dos guiones son de la terminal. En el archivo, el nombre de la entrada va solo."
+      explain: "Los dos guiones son de la terminal. En el archivo, el nombre del parámetro va solo."
     - match: 'needs build \$\{env\}'
-      explain: "`build` recibió un valor, pero no el nombre de la entrada que se queda con él. El nombre y un = van antes del valor."
+      explain: "`build` recibió un valor, pero no el nombre del parámetro que lo recibe. El nombre y un = van antes del valor."
     - match: "run build env=\\$\\{env\\}"
       output: |-
         tasks.dale:3:7  error: build is a task, not a program
@@ -64,7 +64,7 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={4} />
 
 - **Dependencia:** una tarea que tiene que terminar antes que otra.
-- **Publicar:** enviar la imagen del proyecto al lugar desde donde se va a usar. `docker push` hace eso.
+- **Publicar:** enviar la imagen del proyecto al servidor desde donde se va a descargar. `docker push` hace eso.
 
 <LineByLine new="7, 11-15">
 
@@ -86,14 +86,14 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `test`.
+- **1** Define la tarea `test`.
 - **2** Llama a `npm` para ejecutar las pruebas.
-- **5** Empieza la tarea `build`.
-- **6** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **5** Define la tarea `build`.
+- **6** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
 - **7** Antes, ejecuta la tarea `test`.
 - **8** Llama a `docker` para construir la imagen.
-- **11** Empieza la tarea `publish`.
-- **12** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **11** Define la tarea `publish`.
+- **12** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
 - **13** Antes, ejecuta la tarea `build`, con `env=${env}`.
 - **14** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
@@ -101,7 +101,7 @@ task publish {
 
 ## Qué pasa
 
-`needs` quiere decir necesita. `publish` necesita `build`, y `build` necesita `test`. La parte `env=${env}` le entrega a `build` el mismo valor que elegiste.
+`needs` quiere decir "necesita". `publish` necesita `build`, y `build` necesita `test`. La parte `env=${env}` le entrega a `build` el mismo valor que elegiste.
 
 ```terminal
 $ dale publish
@@ -111,6 +111,6 @@ build env=staging     done   8.0s
 publish env=staging   done   3.4s
 ```
 
-Solo pides `publish`, y dale descubre el orden.
+Solo pides `publish`, y dale determina el orden.
 
 <Exercise {...frontmatter.exercise} />

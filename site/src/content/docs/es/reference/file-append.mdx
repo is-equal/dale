@@ -1,13 +1,13 @@
 ---
 title: "file append"
-description: "Pone un texto al final de un archivo."
+description: "Agrega texto al final de un archivo y conserva lo que ya había."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -19,7 +19,7 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
+- **1** Define la tarea `publish`.
 - **2** `time` recibe la fecha y la hora de ahora.
 - **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
 - **4** Agrega al final de `"history.log"`.
@@ -80,7 +80,7 @@ tasks.dale:1:20  error: >> is not part of the language
 
 `>>` es de Bash. Aquí se escribe `file append`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -91,8 +91,8 @@ task note {
 }
 ```
 
-- **1** Empieza la tarea `note`.
-- **2** Entrada `line`: un texto. Es obligatoria.
+- **1** Define la tarea `note`.
+- **2** Parámetro `line`: un texto. Es obligatorio.
 - **3** Agrega al final de `"notes.txt"`.
 
 </LineByLine>
@@ -111,7 +111,7 @@ task visit {
 }
 ```
 
-- **1** Empieza la tarea `visit`.
+- **1** Define la tarea `visit`.
 - **2** Para cada `page` de `["home", "cart"]`:
 - **3** Agrega al final de `"pages.txt"`.
 
@@ -125,14 +125,14 @@ En este ejemplo: [`task`](/es/reference/task/), [`${nombre}`](/es/reference/valu
 
 ## Cuándo no usarla
 
-Para cambiar una línea que ya existe. Solo escribe al final.
+Para cambiar una línea que ya existe. `file append` solo escribe al final.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 echo "published" >> history.log
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Guardar un historial](/es/recipes/keep-history/)

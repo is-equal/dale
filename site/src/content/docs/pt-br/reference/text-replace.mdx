@@ -1,13 +1,13 @@
 ---
 title: "text replace"
-description: "Troca um pedaço de um texto por outro."
+description: "Substitui todas as ocorrências de uma palavra ou de um padrão num texto."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,15 +20,15 @@ task bump {
 }
 ```
 
-- **1** Começa a tarefa `bump`.
-- **2** Entrada `version`: um texto. É obrigatória.
+- **1** Define a tarefa `bump`.
+- **2** Parâmetro `version`: um texto. É obrigatório.
 - **3** Lê o arquivo `"compose.yaml"` e guarda o texto em `config`.
 - **4** Troca a linha da imagem em `config` e guarda o texto novo em `updated`.
 - **5** Escreve `updated` no arquivo `"compose.yaml"`.
 
 </LineByLine>
 
-`text replace` pede três coisas: o texto, o que procurar e o que pôr no lugar. Troca todas as vezes que achar e devolve um texto novo. Se não achar nada, a tarefa para, para você não achar que trocou. O `file read` tira a última quebra de linha do arquivo, e o `\n` a põe de volta.
+`text replace` pede três coisas: o texto, o que procurar e o que pôr no lugar. Substitui todas as ocorrências e devolve um texto novo. Se não encontrar nada, a tarefa é interrompida, para você não pensar que houve troca. O `file read` tira a última quebra de linha do arquivo, e o `\n` a põe de volta.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -97,7 +97,7 @@ task page {
 }
 ```
 
-- **1** Começa a tarefa `page`.
+- **1** Define a tarefa `page`.
 - **2** Lê o arquivo `"index.html"` e guarda o texto em `html`.
 - **3** Troca o endereço em `html` e guarda o texto novo em `updated`.
 - **4** Escreve `updated` no arquivo `"dist/index.html"`.
@@ -123,16 +123,16 @@ task close-notes {
 }
 ```
 
-- **1** Começa a tarefa `close-notes`.
+- **1** Define a tarefa `close-notes`.
 - **2** Lê o arquivo `"notes.txt"` e guarda o texto em `notes`.
 - **3** Guarda em `has_todo` se `notes` tem `"TODO"`: sim ou não.
-- **4** Se a resposta for sim, faz isto:
+- **4** Se a resposta for sim:
 - **5** Troca `"TODO"` por `"DONE"` e guarda o texto novo em `updated`.
 - **6** Escreve `updated` no arquivo `"notes.txt"`.
 
 </LineByLine>
 
-Se não achar for normal, pergunte antes com `contains`.
+Se não encontrar nada for normal, pergunte antes com `contains`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`text contains`](/pt-br/reference/contains/), [`${nome}`](/pt-br/reference/value/), [`file write`](/pt-br/reference/file-write/).
 
@@ -144,7 +144,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/
 
 Para mudar um arquivo grande ou com muitas regras. Use o programa próprio daquele formato.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 sed -i.bak "s|image: my-app:.*|image: my-app:$version|" compose.yaml

@@ -1,13 +1,13 @@
 ---
 title: "file copy"
-description: "Copia um arquivo."
+description: "Copia um arquivo para outro caminho e nunca substitui um arquivo que já existe."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,7 +20,7 @@ task setup {
 }
 ```
 
-- **1** Começa a tarefa `setup`.
+- **1** Define a tarefa `setup`.
 - **2** Guarda em `has_env` se o arquivo `".env"` existe.
 - **3** Se `has_env` for não:
 - **4** Copia `".env.example"` para `".env"`.
@@ -47,7 +47,7 @@ $ dale setup
 tasks.dale:4:5  error: .env.example does not exist
 ```
 
-O que seria copiado ou movido não existe. Nada mudou.
+O arquivo que seria copiado não existe. Nada mudou.
 
 </Column>
 </Columns>
@@ -81,7 +81,7 @@ tasks.dale:1:21  error: to is missing
 
 O `to` separa os dois caminhos: de onde e para onde.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -92,7 +92,7 @@ task backup {
 }
 ```
 
-- **1** Começa a tarefa `backup`.
+- **1** Define a tarefa `backup`.
 - **2** `day` recebe a data e a hora de agora.
 - **3** Copia `"app.db"` para `"backups/${day}.db"`.
 
@@ -111,7 +111,7 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
+- **1** Define a tarefa `build`.
 - **2** Chama `build.sh`.
 - **3** Copia `"LICENSE"` para `"dist/LICENSE"`.
 
@@ -129,7 +129,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 Para vários arquivos de uma vez. Use a pasta inteira, ou ache os arquivos com `folder glob` e repita com `for`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 [ -f .env ] || cp .env.example .env

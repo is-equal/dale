@@ -1,13 +1,13 @@
 ---
 title: "exit_code"
-description: "Dice con qué código de salida, o exit code, está terminando la tarea."
+description: "Guarda el código de salida de la tarea mientras termina, dentro de `on exit`."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -24,17 +24,17 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
-- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `test`.
+- **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Si la tarea salió bien:
-- **4** Muestra la frase en la pantalla.
-- **5** Si la respuesta es no, hace esto:
-- **6** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
+- **5** Si no:
+- **6** Muestra este texto en la pantalla.
 - **9** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
 
-`exit_code` es un número que solo existe dentro de `on exit`. El 0 es éxito, y 130 es Ctrl-C. Si un comando falló, es el código que devolvió. Si la tarea se detuvo en un `fail`, es 1. Si el error es de la propia dale, es 2.
+`exit_code` es un número que solo existe dentro de `on exit`. El 0 es éxito, y 130 es Ctrl-C. Si un comando falló, es el código de salida de ese comando. Si la tarea se detuvo en un `fail`, es 1. Si el error es de dale, es 2.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -99,7 +99,7 @@ tasks.dale:2:4  error: exit_code exists only inside on exit
   Cause: before the end, the task has no exit code
 ```
 
-El código solo existe cuando la tarea está saliendo. El nombre está reservado: ninguna entrada ni valor tuyo puede llamarse `exit_code`.
+El código solo existe mientras la tarea termina. El nombre está reservado: ningún parámetro ni valor tuyo puede llamarse `exit_code`.
 
 ## Solo cuando algo falla
 
@@ -118,8 +118,8 @@ task demo {
 }
 ```
 
-- **1** Empieza la tarea `demo`.
-- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `demo`.
+- **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Si la tarea no salió bien:
 - **4** Llama a `docker` para controlar varios programas a la vez.
 - **6** Llama a `docker` para detener los programas y limpiar.
@@ -147,8 +147,8 @@ task import {
 }
 ```
 
-- **1** Empieza la tarea `import`.
-- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `import`.
+- **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Si la tarea no salió bien:
 - **4** Agrega al final de `"import.log"`.
 - **7** Llama a `import.sh`.
@@ -167,7 +167,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 Para decidir el próximo paso después de un comando. Ahí usa el bloque del comando, con `on error`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 trap 'code=$?; [ $code -eq 0 ] || docker compose logs; docker compose down' EXIT

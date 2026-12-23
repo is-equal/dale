@@ -16,7 +16,7 @@ task test {
   }
   run docker compose up --detach
   check docker compose exec db pg_isready {
-    limit 1m
+    timeout 1m
     on error {
       fail "The database did not start"
     }
@@ -25,13 +25,13 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
-- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `test`.
+- **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Llama a `docker` para detener los programas y limpiar.
 - **5** Llama a `docker` para iniciar los programas.
 - **6** Repite `docker` hasta que salga bien:
-- **7** Se rinde después de 1 minuto.
-- **8** Si se acaba el límite, hace esto:
+- **7** Deja de intentarlo después de 1 minuto.
+- **8** Si se acaba el tiempo, hace esto:
 - **9** Detiene la tarea con error y muestra este mensaje.
 - **12** Llama a `npm` para ejecutar las pruebas.
 
@@ -63,7 +63,7 @@ tasks.dale:9:7  error: The database did not start
 On exit: done
 ```
 
-Pasó más de 1 minuto sin salir bien. La frase es de quien escribió la tarea. Lo que estaba en `on exit` se ejecutó igual.
+Pasó más de 1 minuto sin que el comando funcionara. El mensaje es el que escribió el autor de la tarea. Lo que estaba en `on exit` se ejecutó igual.
 
 </Column>
 </Columns>

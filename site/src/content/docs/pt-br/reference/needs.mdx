@@ -1,13 +1,13 @@
 ---
 title: "needs"
-description: "Diz qual tarefa precisa terminar antes desta."
+description: "Diz qual tarefa precisa terminar antes de esta começar."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -22,17 +22,17 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
+- **1** Define a tarefa `publish`.
 - **2** Antes, roda a tarefa `build`.
 - **3** Chama `docker` para enviar a imagem ao servidor de imagens.
-- **6** Começa a tarefa `build`.
-- **7** Chama `docker` para montar a imagem.
+- **6** Define a tarefa `build`.
+- **7** Chama `docker` para criar a imagem.
 
 </LineByLine>
 
 A dale roda `build` primeiro. Se `build` falha, `publish` nem começa.
 
-Para rodar mais tarefas em ordem, faça uma corrente: `publish` precisa de `build`, e `build` precisa de `test`. A dale roda `test`, depois `build`, depois `publish`. Para tarefas que não dependem uma da outra, use `needs parallel`.
+Para rodar mais tarefas em ordem, encadeie as tarefas: `publish` precisa de `build`, e `build` precisa de `test`. A dale roda `test`, depois `build`, depois `publish`. Para tarefas que não dependem uma da outra, use `needs parallel`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -56,7 +56,7 @@ build     failed
 publish   skipped
 ```
 
-build falhou, então publish nem começou.
+`build` falhou, então `publish` nem começou.
 
 </Column>
 </Columns>
@@ -90,7 +90,7 @@ tasks.dale:1:7  error: the task biuld does not exist
 
 Não existe tarefa com esse nome. A dale mostra o nome mais parecido.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -105,10 +105,10 @@ task install {
 }
 ```
 
-- **1** Começa a tarefa `test-web`.
+- **1** Define a tarefa `test-web`.
 - **2** Antes, roda a tarefa `install`.
 - **3** Na pasta `"web"`, chama `npm` para rodar os testes.
-- **6** Começa a tarefa `install`.
+- **6** Define a tarefa `install`.
 - **7** Na pasta `"web"`, chama `npm` para instalar os pacotes do projeto.
 
 </LineByLine>
@@ -131,11 +131,11 @@ task test {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
+- **1** Define a tarefa `publish`.
 - **2** Antes, roda a tarefa `test`.
-- **3** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **3** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **4** Chama `docker` para enviar a imagem ao servidor de imagens.
-- **7** Começa a tarefa `test`.
+- **7** Define a tarefa `test`.
 - **8** Chama `npm` para rodar os testes.
 
 </LineByLine>
@@ -144,18 +144,18 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-`needs` pede uma tarefa, que roda antes de tudo. `run` chama um programa ou uma função, na linha em que está.
+`needs` pede uma tarefa, que roda antes de todos os passos. `run` chama um programa ou uma função, na linha em que está.
 
 ## Quando não usar
 
 Quando os passos só rodam às vezes, dentro de um `if`. Ponha esses passos numa `function` e chame com `run`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 ./build.sh && ./publish.sh
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
-- [Montar antes de publicar](/pt-br/recipes/build-first/)
+- [Fazer o build antes de publicar](/pt-br/recipes/build-first/)

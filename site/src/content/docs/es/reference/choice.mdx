@@ -1,13 +1,13 @@
 ---
 title: "a or b"
-description: "Acepta solo uno de los valores escritos."
+description: "Limita un parámetro a los valores que escribes, como staging o production."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **1** Define la tarea `publish`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
 
-`dale publish --env=staging` pasa. Cualquier otra palabra se rechaza antes del primer paso.
+dale acepta `dale publish --env=staging`. Rechaza un valor fuera de la lista antes del primer paso.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -75,7 +75,7 @@ error: "stagin" is not a value of param --env
 
 `stagin` no está entre los valores. El mensaje muestra cuáles son.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -86,8 +86,8 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** Entrada `env`: `staging` o `homolog` o `production`. Sin respuesta, vale `staging`.
+- **1** Define la tarea `publish`.
+- **2** Parámetro `env`: `staging` o `homolog` o `production`. El valor por defecto es `staging`.
 - **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
@@ -108,10 +108,10 @@ task open {
 }
 ```
 
-- **1** Empieza la tarea `open`.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **1** Define la tarea `open`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **3** Si `env` es `production`:
-- **4** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
 - **6** Llama a `open`.
 
 </LineByLine>
@@ -124,9 +124,9 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## Cuándo no usarla
 
-Cuando los valores cambian a cada rato, como un número de versión. Usa `text`.
+Cuando los valores cambian todo el tiempo, como un número de versión. Usa `text`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 case "$1" in
@@ -135,7 +135,7 @@ case "$1" in
 esac
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Elegir dónde publicar](/es/recipes/choose-target/)
 - [Construir antes de publicar](/es/recipes/build-first/)

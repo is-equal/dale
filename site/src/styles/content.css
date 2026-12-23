@@ -43,7 +43,7 @@
     margin-top: --spacing(6);
   }
   main p.lead {
-    max-width: 60ch;
+    max-width: 38.5em;
     color: var(--sl-color-gray-2);
     font-size: 1.25rem;
     line-height: 1.5;
@@ -53,15 +53,12 @@
     padding-top: 0;
   }
 
-  /* Text */
+  /* Text. A width in ch changes when the font arrives, because a zero has a different width in each font. */
   .sl-markdown-content :is(p, ul, ol):not([class], .not-content *) {
-    max-width: 68ch;
+    max-width: 43.5em;
   }
   .sl-markdown-content > h2 {
     margin-top: --spacing(12);
-  }
-  .sl-markdown-content > h2:first-child {
-    margin-top: --spacing(6);
   }
   .sl-markdown-content :is(h2, h3) + :is(p, ul, ol, div, figure) {
     margin-top: --spacing(4);
@@ -192,6 +189,13 @@
     font-size: 1rem;
     font-weight: 900;
   }
+  .sidebar-content a.large {
+    font-size: var(--text-note);
+    font-weight: 400;
+  }
+  .sidebar-content .top-level > li:has(> a) + li:has(> a) {
+    margin-top: 0;
+  }
   /* A group and a page have rows of the same height, and the pages of a group stand one step to the right. */
   .sidebar-content :is(summary, a) {
     display: flex;
@@ -231,6 +235,7 @@
   }
   @media (max-width: 49.99rem) {
     .sidebar-content,
+    .sidebar-content a.large,
     .sidebar-content ul ul :is(a, .large) {
       font-size: 1rem;
     }
@@ -315,13 +320,18 @@
     line-height: 1.25;
   }
   .band dd {
-    max-width: 56ch;
+    max-width: 36em;
     margin: --spacing(1) 0 0;
     padding: 0;
   }
   .band dd p {
     margin: 0;
   }
+}
+
+/* The space after the opening sentence comes only from the panel. This rule wins over the margins of the components. */
+.sl-markdown-content > :first-child {
+  margin-top: 0;
 }
 
 /* Code to write has a hard shadow. */
@@ -340,13 +350,58 @@
   text-indent: calc(-1 * var(--indent));
 }
 
+/* The header of a terminal is hidden, so its button stands as high as the button of the other blocks. */
+.expressive-code .frame.is-terminal {
+  --button-spacing: 0.4rem;
+}
+.expressive-code .frame:not(:has(.copy)) .ec-line .code {
+  padding-inline-end: var(--ec-codePadInl);
+}
+/* Without a mouse, the copy button always shows. It is 2.5rem wide and as high as two lines. */
+@media (hover: none) {
+  .expressive-code :where(.frame:has(.copy) .ec-line:nth-child(-n + 2)) .code {
+    padding-inline-end: calc(2.5rem + var(--ec-codePadInl));
+  }
+}
+
 /* Paper is white, so the code takes the colors of the light theme, which --1 holds. */
 @media print {
+  :root {
+    color-scheme: light;
+  }
+  .page > .header {
+    height: auto;
+  }
+  .sl-heading-wrapper {
+    break-after: avoid;
+  }
   .expressive-code {
     --ec-codeFg: var(--sl-color-white) !important;
   }
   .expressive-code .ec-line span[style^='--'] {
     color: var(--1, inherit) !important;
+  }
+}
+
+/*
+ * High contrast: the system replaces the colors, so a transparent border shows and a yellow
+ * background does not.
+ */
+@media (forced-colors: active) {
+  mark {
+    color: CanvasText;
+  }
+  :is(nav.sections a, .sidebar-content :is(summary, a)):not(:hover, [aria-current]) {
+    border-color: Canvas;
+  }
+  nav.sections a[aria-current],
+  .sidebar-content a[aria-current='page'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    outline-color: HighlightText;
+    outline-offset: -5px;
+    background: Highlight;
+    color: HighlightText;
   }
 }
 

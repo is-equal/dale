@@ -37,7 +37,7 @@ exercise:
           Cause: env accepts staging, production
       explain: "Sem `${ }`, `env` é só uma palavra."
     - match: 'needs build env=["'']\$\{env\}["'']'
-      explain: "O nome e o valor estão certos. As aspas não fazem falta: `${env}` já é um valor só sem elas."
+      explain: "O nome e o valor estão certos. As aspas não são necessárias: `${env}` já é um valor só sem elas."
     - match: 'needs build env=\$env'
       output: |-
         tasks.dale:3:19  error: $env is not a value
@@ -47,9 +47,9 @@ exercise:
       output: "File      ok, 3 tasks"
       explain: "É válido, mas `build` usaria sempre este lugar, qualquer que fosse a escolha da pessoa."
     - match: 'needs build --env.*'
-      explain: "Os dois traços são do terminal. No arquivo, o nome da entrada vai sozinho."
+      explain: "Os dois traços são do terminal. No arquivo, o nome do parâmetro vai sozinho."
     - match: 'needs build \$\{env\}'
-      explain: "`build` recebeu um valor, mas não o nome da entrada que fica com ele. O nome e um = vêm antes do valor."
+      explain: "`build` recebeu um valor, mas não o nome do parâmetro que o recebe. O nome e um = vêm antes do valor."
     - match: "run build env=\\$\\{env\\}"
       output: |-
         tasks.dale:3:7  error: build is a task, not a program
@@ -64,7 +64,7 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={4} />
 
 - **Dependência:** uma tarefa que precisa terminar antes de outra.
-- **Publicar:** enviar a imagem do projeto para o lugar de onde ela será usada. `docker push` faz isso.
+- **Publicar:** enviar a imagem do projeto para o servidor de onde ela será baixada. `docker push` faz isso.
 
 <LineByLine new="7, 11-15">
 
@@ -86,14 +86,14 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `test`.
+- **1** Define a tarefa `test`.
 - **2** Chama `npm` para rodar os testes.
-- **5** Começa a tarefa `build`.
-- **6** Entrada `env`: `staging` ou `production`. Sem resposta, vale `staging`.
+- **5** Define a tarefa `build`.
+- **6** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
 - **7** Antes, roda a tarefa `test`.
-- **8** Chama `docker` para montar a imagem.
-- **11** Começa a tarefa `publish`.
-- **12** Entrada `env`: `staging` ou `production`. Sem resposta, vale `staging`.
+- **8** Chama `docker` para criar a imagem.
+- **11** Define a tarefa `publish`.
+- **12** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
 - **13** Antes, roda a tarefa `build`, com `env=${env}`.
 - **14** Chama `docker` para enviar a imagem ao servidor de imagens.
 
@@ -101,7 +101,7 @@ task publish {
 
 ## O que acontece
 
-`needs` quer dizer precisa de. `publish` precisa de `build`, e `build` precisa de `test`. A parte `env=${env}` entrega a `build` o mesmo valor que você escolheu.
+`needs` quer dizer "precisa de". `publish` precisa de `build`, e `build` precisa de `test`. A parte `env=${env}` entrega a `build` o mesmo valor que você escolheu.
 
 ```terminal
 $ dale publish
@@ -111,6 +111,6 @@ build env=staging     done   8.0s
 publish env=staging   done   3.4s
 ```
 
-Você pede só `publish`, e a dale descobre a ordem.
+Você pede só `publish`, e a dale define a ordem.
 
 <Exercise {...frontmatter.exercise} />

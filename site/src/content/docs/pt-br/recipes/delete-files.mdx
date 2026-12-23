@@ -19,10 +19,10 @@ task clean-backup {
 }
 ```
 
-- **1** Começa a tarefa `clean-backup`.
-- **2** A frase que aparece na lista de tarefas.
-- **3** Entrada `month`: um texto. É obrigatória.
-- **4** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **1** Define a tarefa `clean-backup`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `month`: um texto. É obrigatório.
+- **4** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **5** Apaga o arquivo `"backups/${month}.dump"`, se existir.
 - **6** Apaga a pasta `"backups/tmp"` com tudo dentro.
 
@@ -30,7 +30,7 @@ task clean-backup {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`${nome}`](/pt-br/reference/value/), [`confirm`](/pt-br/reference/confirm/), [`file delete`](/pt-br/reference/file-delete/), [`folder delete`](/pt-br/reference/folder-delete/).
 
-O caminho usa uma entrada, então `confirm` é obrigatório. Sem ele, a dale recusa a tarefa. Um mês como `../keys` sairia de `backups/`, então a dale recusa e não apaga nada. Mas ela não confere se o mês faz sentido, então leia o nome na pergunta antes de responder.
+O caminho usa um parâmetro, então `confirm` é obrigatório. Sem ele, a dale recusa a tarefa. Um mês como `../keys` sairia de `backups/`, então a dale recusa e não apaga nada. Mas ela não verifica se o mês faz sentido, então leia o nome na pergunta antes de responder.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -47,7 +47,7 @@ Continue? [y/N] y
 clean-backup month=2026-08   done
 ```
 
-A pessoa respondeu y. `done` quer dizer que terminou bem.
+A pessoa respondeu `y`. `done` quer dizer que terminou bem.
 
 </Column>
 <Column title="Quando dá errado">
@@ -59,7 +59,7 @@ error: clean-backup needs the param --month
   Cause: month has no default
 ```
 
-Faltou informar month. Nada rodou.
+Faltou informar `month`. Nada rodou.
 
 </Column>
 </Columns>

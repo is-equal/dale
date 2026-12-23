@@ -1,13 +1,13 @@
 ---
 title: "folder list"
-description: "Lista lo que hay dentro de una carpeta."
+description: "Lista los archivos y las carpetas que están directamente dentro de una carpeta."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -20,7 +20,7 @@ task backups {
 }
 ```
 
-- **1** Empieza la tarea `backups`.
+- **1** Define la tarea `backups`.
 - **2** Guarda en `backups` todo lo que hay en la carpeta `"backups"`.
 - **3** Para cada `backup` de `backups`:
 - **4** Muestra `backup` en la pantalla.
@@ -81,9 +81,9 @@ tasks.dale:1:1  error: the list goes nowhere
   Cause: list gives a value, and no name keeps it
 ```
 
-La lista es un valor. Dale un nombre.
+La lista es un valor. Ponle un nombre.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -96,7 +96,7 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `build`.
+- **1** Define la tarea `build`.
 - **2** Guarda en `apps` todo lo que hay en la carpeta `"apps"`.
 - **3** Para cada `app` de `apps`:
 - **4** En la carpeta `app`, llama a `npm`.
@@ -119,7 +119,7 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
+- **1** Define la tarea `publish`.
 - **2** Guarda en `items` todo lo que hay en la carpeta `"dist"`.
 - **3** Si `items` está vacía:
 - **4** Detiene la tarea con error y muestra este mensaje.
@@ -139,7 +139,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 Cuando solo interesan algunos archivos. Usa `folder glob`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 for backup in backups/*; do

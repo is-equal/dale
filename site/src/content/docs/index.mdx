@@ -6,6 +6,7 @@ hero: {}
 ---
 
 import Button from '~/components/Button.astro'
+import Comparison from '~/components/Comparison.astro'
 import Band from '~/components/home/Band.astro'
 import Opening from '~/components/home/Opening.astro'
 import Reason from '~/components/home/Reason.astro'
@@ -181,6 +182,16 @@ The structure of the file itself shows what the task deletes, reads and calls, w
 
 </Fragment>
 </Reason>
+
+</Band>
+
+<Band title="Next to other tools">
+
+dale is still a design, and the others work today. These six facts show where it wins and where it loses.
+
+<Comparison label="Short comparison with other tools" only={['check', 'params', 'cleanup', 'cache', 'windows', 'today']} />
+
+<Button href="/compare/">See the whole comparison</Button>
 
 </Band>
 

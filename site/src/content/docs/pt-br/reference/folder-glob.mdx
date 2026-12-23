@@ -1,13 +1,13 @@
 ---
 title: "folder glob"
-description: "Acha arquivos e pastas pelo nome, com um padrão."
+description: "Acha arquivos e pastas pelo nome, com um padrão como `*.ts`."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task format {
 }
 ```
 
-- **1** Começa a tarefa `format`.
+- **1** Define a tarefa `format`.
 - **2** Guarda em `files` os nomes da pasta `"src"` que combinam com `"*.ts"`.
 - **3** Chama `npx` com todos os arquivos da lista.
 
 </LineByLine>
 
-No padrão, `*` é um curinga: vale por qualquer pedaço do nome. `*.ts` quer dizer: tudo que termina em .ts. Volta uma lista de caminhos, como `src/app.ts`.
+No padrão, `*` é um curinga: vale por qualquer pedaço do nome. `*.ts` quer dizer: tudo que termina em .ts. `folder glob` devolve uma lista de caminhos, como `src/app.ts`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -79,7 +79,7 @@ tasks.dale:1:26  error: * does not work in run
 
 Quem troca `*.ts` por nomes de arquivos é o `folder glob`. O `run` só chama o programa.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -92,14 +92,14 @@ task images {
 }
 ```
 
-- **1** Começa a tarefa `images`.
+- **1** Define a tarefa `images`.
 - **2** Guarda em `images` os nomes da pasta `"site"` que combinam com `"**/*.png"`.
 - **3** Para cada `image` de `images`:
 - **4** Chama `shrink.sh`.
 
 </LineByLine>
 
-Dois asteriscos, `**`, entram também nas pastas de dentro. Nomes que começam com ponto, como `.env`, ficam de fora. Para trazer, comece o padrão com ponto, como `.env*`. O `.gitignore` não conta: `dist` e outros arquivos que o git ignora também aparecem.
+Dois asteriscos, `**`, entram também nas pastas de dentro. Nomes que começam com ponto, como `.env`, ficam de fora. Para incluir esses nomes, comece o padrão com ponto, como `.env*`. O `.gitignore` não tem efeito aqui: `dist` e outros arquivos que o git ignora também aparecem.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`for … in`](/pt-br/reference/for/), [`=`](/pt-br/reference/equals/).
 
@@ -117,15 +117,15 @@ task clean-logs {
 }
 ```
 
-- **1** Começa a tarefa `clean-logs`.
-- **2** Mostra o plano e pergunta antes de começar.
+- **1** Define a tarefa `clean-logs`.
+- **2** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **3** Guarda em `logs` os nomes da pasta `"logs"` que combinam com `"*.log"`.
 - **4** Para cada `log` de `logs`:
 - **5** Apaga o arquivo `log`.
 
 </LineByLine>
 
-Os caminhos só se conhecem ao rodar. Por isso, apagar assim exige `confirm`.
+Os caminhos só são conhecidos na hora de rodar. Por isso, apagar assim exige `confirm`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`confirm`](/pt-br/reference/confirm/), [`for … in`](/pt-br/reference/for/), [`=`](/pt-br/reference/equals/), [`file delete`](/pt-br/reference/file-delete/).
 
@@ -135,9 +135,9 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`confirm`](/pt-br/reference/co
 
 ## Quando não usar
 
-Se não achar nada precisa ser erro. A lista vem vazia: confira com `if files is []`.
+Se não achar nada precisa ser erro. A lista vem vazia: verifique com `if files is []`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 npx prettier --write src/*.ts

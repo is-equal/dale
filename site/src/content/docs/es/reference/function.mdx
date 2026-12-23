@@ -1,13 +1,13 @@
 ---
 title: "function"
-description: "Guarda pasos que las tareas llaman con `run`."
+description: "Agrupa pasos que las tareas reutilizan y llaman con `run`."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -23,10 +23,10 @@ task show {
 }
 ```
 
-- **1** Empieza `commit`, que solo usan otras tareas.
-- **2** Ejecuta `git` para encontrar el código de la versión actual y guarda la respuesta en `id`.
+- **1** Define la función `commit`, que solo usan otras tareas.
+- **2** Ejecuta `git` para obtener el ID del commit actual y guarda la salida en `id`.
 - **3** Le devuelve `id` a quien llamó.
-- **6** Empieza la tarea `show`.
+- **6** Define la tarea `show`.
 - **7** Llama a `commit` y guarda el resultado en `id`.
 - **8** Muestra `id` en la pantalla.
 
@@ -84,7 +84,7 @@ error: commit cannot run from the terminal
 
 Una función no se ejecuta desde la terminal. Una tarea tiene que llamarla.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -98,14 +98,14 @@ task start {
 }
 ```
 
-- **1** Empieza `compose`, que solo usan otras tareas.
+- **1** Define la función `compose`, que solo usan otras tareas.
 - **2** Llama a `docker` para controlar varios programas a la vez, con lo que vino después de `--`.
-- **5** Empieza la tarea `start`.
-- **6** Llama a `compose` ahora, y le pasa lo que viene después de `--`.
+- **5** Define la tarea `start`.
+- **6** Llama a `compose` y le pasa lo que viene después de `--`.
 
 </LineByLine>
 
-`run` llama a una función igual que a un programa. Si los dos tienen el mismo nombre, vale la función, que está a la vista en el archivo.
+`run` llama a una función igual que a un programa. Si los dos tienen el mismo nombre, dale llama a la función, porque está a la vista en el archivo.
 
 En este ejemplo: [`task`](/es/reference/task/), [`args`](/es/reference/args/), [`run`](/es/reference/run/), [`${lista...}`](/es/reference/list-value/).
 
@@ -127,30 +127,30 @@ task push {
 }
 ```
 
-- **1** Empieza `image-name`, que solo usan otras tareas.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
-- **3** Ejecuta `git` para encontrar el nombre de la versión y guarda la respuesta en `version`.
+- **1** Define la función `image-name`, que solo usan otras tareas.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **3** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
 - **4** Le devuelve `"my-app:${env}-${version}"` a quien llamó.
-- **7** Empieza la tarea `push`.
-- **8** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **7** Define la tarea `push`.
+- **8** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **9** Llama a `image-name`, con `env=${env}`, y guarda el resultado en `image`.
 - **10** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
 
-El nombre sigue la misma regla de las tareas: letras, números, `-` y `_`, empezando con una letra. Las entradas y los valores también. La barra no vale: `run tools/build` llama a un programa de la carpeta `tools`.
+El nombre sigue la misma regla de las tareas: letras, números, `-` y `_`, empezando con una letra. Los parámetros y los valores también. La barra no es válida: `run tools/build` llama a un programa de la carpeta `tools`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`return`](/es/reference/return/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`=`](/es/reference/equals/).
 
 ## No confundas
 
-`task` aparece en la lista, se ejecuta desde la terminal y entra en otra con `needs`. `function` es interna, y entra con `run`, en medio de los pasos.
+`task` aparece en la lista y se ejecuta desde la terminal, y otra tarea la pide con `needs`. `function` es interna, y un paso la llama con `run`.
 
 ## Cuándo no usarla
 
 Cuando los pasos sirven a una sola tarea. Escríbelos directo en ella.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 commit() {
@@ -159,6 +159,6 @@ commit() {
 id="$(commit)"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [No repetir los mismos pasos](/es/recipes/reuse-steps/)

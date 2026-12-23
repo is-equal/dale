@@ -1,6 +1,6 @@
 ---
 title: "Lo que ve una IA"
-description: "Un agente que solo ve `make publish` tiene que abrir varios archivos y deducir. Con dale, pregunta y recibe la estructura lista."
+description: "Un agente que solo ve `make publish` tiene que abrir varios archivos y deducir. Con dale, pregunta y recibe la estructura lista para usar."
 ---
 
 import Column from '~/components/Column.astro'
@@ -8,7 +8,7 @@ import Columns from '~/components/Columns.astro'
 
 ## Los efectos salen del archivo
 
-Nadie escribe esto a mano. dale lee la tarea, suma las que ella llama y lista lo que puede pasar.
+Nadie escribe esto a mano. dale lee la tarea, incluye las tareas que llama y lista lo que puede pasar.
 
 <Columns>
 <Column>
@@ -49,14 +49,14 @@ dale sabe que `folder delete` borra una carpeta. De `docker`, sabe solo el nombr
 
 MCP es la forma estándar de conectar una IA a una herramienta. Aquí solo responde:
 
-- **¿Qué tareas existen?** nombres, descripciones y entradas con tipos
+- **¿Qué tareas existen?** nombres, descripciones y parámetros con tipos
 - **¿Qué hace esta?** pasos, dependencias y efectos
 - **¿Y si env es staging?** lo mismo que `--dry-run`
 - **¿Está todo bien?** lo mismo que `--check`
 
 Para ejecutar, la IA usa la terminal, con el permiso que le diste.
 
-## confirm frena lo que no puede ser un error
+## `confirm` evita una acción por error
 
 <Columns>
 <Column title="Tú, en la terminal">
@@ -77,7 +77,7 @@ $ dale publish --confirm=publish
 publish   done   3.4s
 ```
 
-Tiene que citar la tarea por su nombre.
+Tiene que indicar el nombre de la tarea.
 
 </Column>
 <Column title="Una IA, sin terminal">
@@ -92,7 +92,7 @@ El mensaje no enseña a saltarse la pregunta.
 </Column>
 </Columns>
 
-## Dónde esto no protege
+## Cuándo esto no protege
 
 - Una IA con acceso a la terminal puede escribir `--confirm` por su cuenta. `confirm` evita accidentes, no ataques.
 - Los efectos ayudan a la IA a decidir, y puede decidir mal.

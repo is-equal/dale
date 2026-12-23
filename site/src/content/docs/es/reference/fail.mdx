@@ -1,13 +1,13 @@
 ---
 title: "fail"
-description: "Detiene la tarea con un mensaje."
+description: "Detiene la tarea con error y muestra tu mensaje."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -21,8 +21,8 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** Ejecuta `git` para listar los cambios todavía no guardados y guarda la respuesta en `changes`.
+- **1** Define la tarea `publish`.
+- **2** Ejecuta `git` para listar los cambios todavía sin commit y guarda la salida en `changes`.
 - **3** Si `changes` no está vacío:
 - **4** Detiene la tarea con error y muestra este mensaje.
 - **6** Llama a `docker` para enviar la imagen al servidor de imágenes.
@@ -49,7 +49,7 @@ $ dale publish
 tasks.dale:4:5  error: Commit your changes first
 ```
 
-La tarea se detuvo a propósito. La frase es de quien la escribió.
+La tarea se detuvo a propósito. El mensaje es el que escribió el autor de la tarea.
 
 </Column>
 </Columns>
@@ -88,7 +88,7 @@ tasks.dale:2:1  error: this step never runs
 
 La tarea termina en `fail`, así que `npm test` nunca se ejecuta. Casi siempre, `fail` va dentro de un `if` o de un `on error`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -102,7 +102,7 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
+- **1** Define la tarea `publish`.
 - **2** Guarda en `has_version` si el archivo `"version.txt"` existe.
 - **3** Si `has_version` es no:
 - **4** Detiene la tarea con error y muestra este mensaje.
@@ -126,8 +126,8 @@ task scale {
 }
 ```
 
-- **1** Empieza la tarea `scale`.
-- **2** Entrada `copies`: un número entero. Es obligatoria.
+- **1** Define la tarea `scale`.
+- **2** Parámetro `copies`: un número entero. Es obligatorio.
 - **3** Si `copies` es `0`:
 - **4** Detiene la tarea con error y muestra este mensaje.
 - **6** Llama a `kubectl` para cambiar el número de copias.
@@ -142,15 +142,15 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## Cuándo no usarla
 
-Para revisar lo que el tipo de una entrada ya revisa, como una palabra fuera de las opciones.
+Para revisar lo que el tipo de un parámetro ya revisa, como una palabra fuera de las opciones.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 echo "Commit your changes first" >&2
 exit 1
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Detenerse cuando algo no está listo](/es/recipes/check-before/)

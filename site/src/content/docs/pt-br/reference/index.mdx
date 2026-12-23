@@ -1,6 +1,6 @@
 ---
-title: "Referência"
-description: "A linguagem inteira. Cada palavra tem uma página com exemplos, o erro mais comum e o que ela não faz."
+title: "Referência da linguagem"
+description: "Todas as palavras da linguagem dale. Cada uma tem uma página com exemplos, o erro mais comum e o que ela não faz."
 ---
 
 import PageList from '~/components/PageList.astro'
@@ -10,18 +10,18 @@ import PageList from '~/components/PageList.astro'
 ## Procurando por outro nome?
 
 - [laço, `loop`, `while`](/pt-br/reference/for/): Para repetir passos com cada item de uma lista, use `for … in`. Para repetir um comando até dar certo, use `check`.
-- [`retry`, `timeout`, `healthcheck`](/pt-br/reference/check/): Para tentar de novo, ou para esperar uma porta ou um banco, use `check` com um `limit`.
+- [`retry`, `timeout`, `healthcheck`](/pt-br/reference/check/): Para tentar de novo, ou para esperar uma porta ou um banco, use `check` com um `timeout`.
 - [curinga, `wildcard`](/pt-br/reference/folder-glob/): Para achar arquivos com um padrão como `*.ts`, use `folder … glob`.
 - [`&&`](/pt-br/reference/run/): No Bash, roda um comando só se o anterior deu certo. Aqui, escreva um `run` por linha.
 - [segredo, `secret`](/pt-br/reference/env-input/): Uma senha ou um token vem do ambiente: `env TOKEN: text`.
 - [listar tarefas](/pt-br/reference/help/): `dale --help` mostra a lista de tarefas, e `help` descreve cada uma.
-- [`$(comando)`](/pt-br/reference/run/): No Bash, guarda a resposta de um programa. Aqui é `valor = run comando`.
-- [`output of`](/pt-br/reference/run/): Guardar a resposta de um programa: `valor = run comando`.
-- [`default`](/pt-br/reference/default/): O valor padrão de uma entrada: `param copies: number = 2`.
+- [`$(comando)`](/pt-br/reference/run/): No Bash, guarda a saída de um programa. Aqui é `valor = run comando`.
+- [`output of`](/pt-br/reference/run/): Guardar a saída de um programa: `valor = run comando`.
+- [`default`](/pt-br/reference/default/): O valor padrão de um parâmetro: `param copies: number = 2`.
 - [`option`](/pt-br/reference/param/): O nome antigo de `param`.
-- [`interactive`](/pt-br/reference/run/): Não existe mais: `run` já deixa o programa conversar com você.
+- [`interactive`](/pt-br/reference/run/): Não existe mais: `run` já deixa o programa fazer perguntas.
 - [`works`](/pt-br/reference/on-error/): Não existe mais: use o bloco do comando, com `on error`.
-- [`on success`](/pt-br/reference/output/): Não existe mais: os passos depois do `on error` já só rodam se deu certo.
+- [`on success`](/pt-br/reference/output/): Não existe mais: os passos depois do `on error` já rodam apenas se o comando deu certo.
 - [`continue`](/pt-br/reference/on-error/): Não existe mais: sem `fail` no `on error`, a tarefa já segue.
 - [`add … to`](/pt-br/reference/add/): A forma antiga de `list … add`.
 - [`has-content`](/pt-br/reference/file-size/): Não existe mais: guarde `file size` e compare com 0.

@@ -34,7 +34,8 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 | `src/content/docs/learn/` | o passo a passo, com um exercício por página |
 | `src/content/docs/reference/` | uma página por palavra da linguagem |
 | `src/content/docs/recipes/` | uma página por objetivo |
-| `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas |
+| `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas; `src/plugins/section-menu.ts` mostra só a seção da página |
+| `src/comparison.mjs` | os fatos da tabela de comparação, com o link de cada um, nos três idiomas |
 | `src/address.mjs` | o endereço público do site e a pasta `/dale` |
 | `src/components/` | as peças das páginas |
 | `src/styles/tokens.css` | o design system: cores dos três modos, tamanhos de letra, raio e sombra |
@@ -83,7 +84,7 @@ task test {
 }
 ```
 
-- **1** Começa a tarefa `test`.
+- **1** Define a tarefa `test`.
 - **2** Chama `npm` para rodar os testes.
 
 </LineByLine>
@@ -95,7 +96,7 @@ task test {
 |---|---|
 | `dale` | um exemplo completo, que vai para `../examples/` |
 | `dale fragment` | um pedaço, ou um exemplo errado, que não vai para `../examples/` |
-| `terminal` | o que aparece no terminal |
+| `terminal` | o que aparece no terminal; o botão copia só as linhas que começam com `$ `, e sem elas não há botão |
 | `bash`, `make`, `json` | código de outra linguagem |
 
 Dentro do texto, escreva a palavra da linguagem entre crases.
@@ -110,10 +111,16 @@ O texto das três páginas diz a mesma coisa. O código e as saídas de terminal
 inglês. Os links de uma página traduzida começam com `/pt-br/` ou
 `/es/`. O espanhol é o da América Latina, com palavras neutras.
 
+## Idioma de quem visita
+
+A página inicial em inglês abre no idioma escolhido no seletor ou, sem escolha, no idioma do navegador.
+Quem chega a ela por um link do próprio site continua em inglês. As outras páginas abrem no idioma do
+endereço. O código está em `src/components/HomeLanguage.astro`.
+
 ## Cores do código
 
 As cores vêm de `../editors/vscode/syntaxes/dale.tmLanguage.json`, o mesmo arquivo da extensão do VS
 Code. Por isso, uma palavra nova ganha cor nos dois lugares. O tema é o Catppuccin.
 
 `src/plugins/dale-meaning.mjs` cobre dois casos que a extensão resolve lendo o projeto: o nome de uma
-função depois de `run`, e a opção de uma entrada depois de `is`.
+função depois de `run`, e a opção de um parâmetro depois de `is`.

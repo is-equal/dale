@@ -1,13 +1,13 @@
 ---
 title: "text lines"
-description: "Separa um texto em linhas."
+description: "Separa um texto numa lista, com um item por linha."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -21,15 +21,15 @@ task people {
 }
 ```
 
-- **1** Começa a tarefa `people`.
+- **1** Define a tarefa `people`.
 - **2** Lê o arquivo `"people.txt"` e guarda o texto em `all`.
 - **3** Separa `all` em linhas e guarda em `names`.
 - **4** Para cada `name` de `names`:
-- **5** Mostra a frase na tela.
+- **5** Mostra este texto na tela.
 
 </LineByLine>
 
-Vira uma lista, com um item por linha.
+O texto vira uma lista, com um item por linha.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -92,7 +92,7 @@ tasks.dale:2:13  error: all is a text
 
 `for` precisa de uma lista, e `all` ainda é um texto só.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -106,8 +106,8 @@ task changed {
 }
 ```
 
-- **1** Começa a tarefa `changed`.
-- **2** Roda `git` para mostrar o que mudou e guarda a resposta em `all`.
+- **1** Define a tarefa `changed`.
+- **2** Roda `git` para mostrar o que mudou e guarda a saída em `all`.
 - **3** Separa `all` em linhas e guarda em `files`.
 - **4** Para cada `file-name` de `files`:
 - **5** Mostra `file-name` na tela.
@@ -132,8 +132,8 @@ task format {
 }
 ```
 
-- **1** Começa a tarefa `format`.
-- **2** Roda `git` para mostrar o que mudou e guarda a resposta em `all`.
+- **1** Define a tarefa `format`.
+- **2** Roda `git` para mostrar o que mudou e guarda a saída em `all`.
 - **3** Separa `all` em linhas e guarda em `files`.
 - **4** Se `files` não estiver vazio:
 - **5** Chama `npx` para formatar os arquivos.
@@ -150,7 +150,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Para só procurar uma palavra. `contains` olha o texto inteiro.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 while IFS= read -r name; do

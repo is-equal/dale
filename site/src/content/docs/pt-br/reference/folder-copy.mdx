@@ -1,13 +1,13 @@
 ---
 title: "folder copy"
-description: "Copia uma pasta com tudo dentro."
+description: "Copia uma pasta, com tudo dentro, para outro caminho."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
+- **1** Define a tarefa `build`.
 - **2** Apaga a pasta `"dist"`, se ela existir.
 - **3** Copia `"public"` para `"dist"`.
 
@@ -78,7 +78,7 @@ tasks.dale:1:6  error: public is a folder
 
 Para pastas, a linha começa com `folder`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -89,7 +89,7 @@ task backup {
 }
 ```
 
-- **1** Começa a tarefa `backup`.
+- **1** Define a tarefa `backup`.
 - **2** `day` recebe a data e a hora de agora.
 - **3** Copia `"uploads"` para `"backups/${day}"`.
 
@@ -108,8 +108,8 @@ task start-project {
 }
 ```
 
-- **1** Começa a tarefa `start-project`.
-- **2** Entrada `name`: um texto. É obrigatória.
+- **1** Define a tarefa `start-project`.
+- **2** Parâmetro `name`: um texto. É obrigatório.
 - **3** Copia `"template"` para `"apps/${name}"`.
 
 </LineByLine>
@@ -124,7 +124,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 Para mandar arquivos a outra máquina. Chame um programa, como rsync, com `run`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 rm -rf dist

@@ -1,6 +1,6 @@
 ---
 title: "Testar tudo com um comando"
-description: "Quero conferir o projeto inteiro sem lembrar de cada comando."
+description: "Quero verificar o projeto inteiro sem lembrar de cada comando."
 ---
 
 import Column from '~/components/Column.astro'
@@ -27,14 +27,14 @@ task test {
 }
 ```
 
-- **1** Começa a tarefa `check`.
-- **2** A frase que aparece na lista de tarefas.
+- **1** Define a tarefa `check`.
+- **2** A descrição que aparece na lista de tarefas.
 - **3** Antes desta tarefa, ao mesmo tempo:
 - **4** `lint` roda antes.
 - **5** `test` roda antes.
-- **9** Começa a tarefa `lint`.
+- **9** Define a tarefa `lint`.
 - **10** Chama `npx` para procurar erros comuns no código.
-- **13** Começa a tarefa `test`.
+- **13** Define a tarefa `test`.
 - **14** Chama `npm` para rodar os testes.
 
 </LineByLine>
@@ -69,7 +69,7 @@ test    done
 check   skipped
 ```
 
-lint falhou (failed), então check foi pulada (skipped).
+`lint` falhou (`failed`), então `check` foi pulada (`skipped`).
 
 </Column>
 </Columns>

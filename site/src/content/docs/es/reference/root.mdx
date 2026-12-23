@@ -1,13 +1,13 @@
 ---
 title: "root"
-description: "La ruta de la carpeta principal del proyecto."
+description: "Guarda la ruta completa de la carpeta principal del proyecto."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task logo {
 }
 ```
 
-- **1** Empieza la tarea `logo`.
+- **1** Define la tarea `logo`.
 - **2** En la carpeta `"web"`, llama a `cp`.
 
 </LineByLine>
@@ -77,7 +77,7 @@ tasks.dale:1:1  error: root already has a value
 
 `root` ya existe. Tú solo lo usas.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -87,7 +87,7 @@ task sdk {
 }
 ```
 
-- **1** Empieza la tarea `sdk`.
+- **1** Define la tarea `sdk`.
 - **2** En la carpeta `"tools"`, llama a `generate`.
 
 </LineByLine>
@@ -105,7 +105,7 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
+- **1** Define la tarea `test`.
 - **2** Los próximos programas reciben `CONFIG` con el valor `"${root}/config/test.toml"`.
 - **3** En la carpeta `"api"`, llama a `go` para ejecutar las pruebas de Go.
 
@@ -121,7 +121,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 Fuera de un bloque `in`. Una ruta simple ya parte de la carpeta del proyecto.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 root="$(cd "$(dirname "$0")" && pwd)"

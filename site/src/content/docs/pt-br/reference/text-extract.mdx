@@ -1,13 +1,13 @@
 ---
 title: "text extract"
-description: "Tira de um texto só o pedaço que interessa."
+description: "Tira de um texto só o pedaço que interessa, com um padrão."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -19,14 +19,14 @@ task code {
 }
 ```
 
-- **1** Começa a tarefa `code`.
+- **1** Define a tarefa `code`.
 - **2** Lê o arquivo `"app.toml"` e guarda o texto em `source`.
 - **3** Tira de `source` o pedaço marcado com ( ) e guarda em `code`.
-- **4** Mostra a frase na tela.
+- **4** Mostra este texto na tela.
 
 </LineByLine>
 
-O texto entre aspas simples é um padrão: um modelo do que procurar. `[0-9]+` quer dizer um ou mais números. Volta só a parte entre parênteses. Se nada no texto segue o modelo, a tarefa para.
+O texto entre aspas simples é um padrão: um modelo do que procurar. `[0-9]+` quer dizer um ou mais dígitos. `text extract` devolve só a parte entre parênteses. Se nada no texto segue o padrão, a tarefa é interrompida.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -81,7 +81,7 @@ tasks.dale:1:28  error: the pattern has no ( )
 
 Os parênteses dizem qual pedaço você quer.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -93,10 +93,10 @@ task node {
 }
 ```
 
-- **1** Começa a tarefa `node`.
+- **1** Define a tarefa `node`.
 - **2** Lê o arquivo `"package.json"` e guarda o texto em `source`.
 - **3** Tira de `source` o pedaço marcado com ( ) e guarda em `node`.
-- **4** Mostra a frase na tela.
+- **4** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -116,11 +116,11 @@ task check {
 }
 ```
 
-- **1** Começa a tarefa `check`.
+- **1** Define a tarefa `check`.
 - **2** Lê o arquivo `"app.toml"` e guarda o texto em `source`.
 - **3** Tira de `source` o pedaço marcado com ( ) e guarda em `name`.
 - **4** Se `name` for diferente de `"my-app"`:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -132,9 +132,9 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [
 
 ## Quando não usar
 
-Quando não achar é normal. Aqui, não achar para a tarefa.
+Quando não achar nada é normal. Aqui, não achar nada interrompe a tarefa.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 code="$(sed -n 's/code = \([0-9]*\)/\1/p' app.toml)"

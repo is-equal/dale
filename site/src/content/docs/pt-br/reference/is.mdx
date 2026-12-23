@@ -1,13 +1,13 @@
 ---
 title: "is, is not"
-description: "Compara dois valores."
+description: "Compara dois valores, para saber se são iguais ou diferentes."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,10 +20,10 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
-- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **1** Define a tarefa `publish`.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **3** Se `env` for `production`:
-- **4** Mostra a frase na tela.
+- **4** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -49,7 +49,7 @@ error: publish needs the param --env
   Cause: env has no default
 ```
 
-Faltou informar env. Nada rodou.
+Faltou informar `env`. Nada rodou.
 
 </Column>
 </Columns>
@@ -87,7 +87,7 @@ tasks.dale:1:8  error: == is not part of the language
 
 A comparação usa a palavra `is`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -100,10 +100,10 @@ task clean-tree {
 }
 ```
 
-- **1** Começa a tarefa `clean-tree`.
-- **2** Roda `git` para listar as mudanças ainda não gravadas e guarda a resposta em `changes`.
+- **1** Define a tarefa `clean-tree`.
+- **2** Roda `git` para listar as mudanças ainda sem commit e guarda a saída em `changes`.
 - **3** Se `changes` não estiver vazio:
-- **4** Para a tarefa com erro e mostra esta mensagem.
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -124,11 +124,11 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
-- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
-- **3** Roda `git` e guarda a resposta em `branch`.
+- **1** Define a tarefa `publish`.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **3** Roda `git` e guarda a saída em `branch`.
 - **4** Se `env` for `production` e `branch` for diferente de `"main"`:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 - **7** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
@@ -143,13 +143,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 Com `yes or no`. O nome sozinho já responde: `if watch`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 [ "$env" = production ]
 [ "$env" != production ]
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)

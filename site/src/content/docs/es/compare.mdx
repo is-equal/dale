@@ -1,0 +1,37 @@
+---
+title: "Comparar"
+description: "dale es para tareas de proyecto con varios pasos, en las que equivocarse sale caro. Todavía no existe, y las otras herramientas de esta página sí."
+tableOfContents: false
+---
+
+import Comparison from '~/components/Comparison.astro'
+
+## Los hechos
+
+Cada hecho lleva a la página que lo demuestra. La columna de dale muestra lo que decide el diseño, y nadie puede ejecutarla todavía.
+
+<Comparison label="Comparación entre Bash, Make, just, Task, scripts de npm y dale" />
+
+Revisado el 2026-12-23, en la documentación de Bash 5.3, GNU Make 4.4.1, just 1.60.0, Task 3.55.0 y npm 12.2.3. "No" quiere decir que la herramienta no tiene nada propio para eso. Muchas veces puedes escribirlo tú, en el shell.
+
+## Elige otra si
+
+- **Necesitas una herramienta hoy.** Cualquiera de las otras ya funciona. dale, no.
+- **Las compilaciones lentas se repiten sin necesidad: Task.** Omite una tarea cuando sus archivos de origen no cambiaron. Make también lo hace, por las fechas de los archivos.
+- **Quieres una lista corta de comandos: just.** Las recetas son líneas de shell en un `justfile`, con una sintaxis parecida a la de Make.
+- **El script tiene cinco líneas: Bash.** Otra herramienta solo sería una carga más.
+- **Construyes archivos a partir de otros archivos: Make.** Se hizo para eso.
+- **El proyecto ya usa npm, y cada comando cabe en una línea: scripts de npm.** Están en `package.json` y encuentran los programas que instaló el proyecto.
+- **Cada proyecto necesita su propia versión de Node o de Python: mise.** [Instala las herramientas](https://mise.jdx.dev/dev-tools/) y también [ejecuta tareas](https://mise.jdx.dev/tasks/).
+- **El equipo usa Windows.** La primera versión de dale lo deja fuera.
+
+## Elige dale si
+
+Esto es lo que ofrece el diseño. Solo vale cuando la herramienta exista.
+
+- **Un valor equivocado sale caro.** La tarea dice qué valores acepta, y dale rechaza los demás antes del primer paso. Mira [`param`](/es/reference/param/).
+- **Una persona tiene que aceptar antes.** dale muestra el plan y pregunta una vez, antes de ejecutar nada. Mira [`confirm`](/es/reference/confirm/).
+- **La tarea inicia servicios.** Espera a que estén listos y los detiene al final. Mira [`check`](/es/reference/check/) y [`on exit`](/es/reference/on-exit/).
+- **Quieres leer la lógica sin saber shell.** Las condiciones, los archivos y los textos tienen palabras propias. Mira [todas las palabras](/es/reference/).
+
+Para ver la misma línea en los dos lenguajes, lee [Si vienes de Bash o de Make](/es/from-bash-or-make/).

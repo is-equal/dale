@@ -46,7 +46,7 @@ exercise:
     - match: '(- )?(run: ?|@)npm test'
       explain: "Casi. Otras herramientas lo escriben con ese signo. Aquí es `run`, un espacio y el comando."
     - match: 'run .*'
-      explain: "El `run` está bien. Ahora dale el comando de este proyecto: `npm test`."
+      explain: "El `run` está bien. Ahora agrega el comando de este proyecto: `npm test`."
 ---
 
 import Exercise from '~/components/Exercise.astro'
@@ -66,7 +66,7 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
+- **1** Define la tarea `test`.
 - **2** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>

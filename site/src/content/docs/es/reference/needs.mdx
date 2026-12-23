@@ -7,7 +7,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -22,17 +22,17 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
+- **1** Define la tarea `publish`.
 - **2** Antes, ejecuta la tarea `build`.
 - **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
-- **6** Empieza la tarea `build`.
+- **6** Define la tarea `build`.
 - **7** Llama a `docker` para construir la imagen.
 
 </LineByLine>
 
 dale ejecuta `build` primero. Si `build` falla, `publish` ni empieza.
 
-Para ejecutar más tareas en orden, haz una cadena: `publish` necesita `build`, y `build` necesita `test`. dale ejecuta `test`, después `build`, después `publish`. Para tareas que no dependen una de la otra, usa `needs parallel`.
+Para ejecutar más tareas en orden, encadénalas: `publish` necesita `build`, y `build` necesita `test`. dale ejecuta `test`, después `build`, después `publish`. Para tareas que no dependen una de la otra, usa `needs parallel`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -90,7 +90,7 @@ tasks.dale:1:7  error: the task biuld does not exist
 
 No existe una tarea con ese nombre. dale muestra el nombre más parecido.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -105,10 +105,10 @@ task install {
 }
 ```
 
-- **1** Empieza la tarea `test-web`.
+- **1** Define la tarea `test-web`.
 - **2** Antes, ejecuta la tarea `install`.
 - **3** En la carpeta `"web"`, llama a `npm` para ejecutar las pruebas.
-- **6** Empieza la tarea `install`.
+- **6** Define la tarea `install`.
 - **7** En la carpeta `"web"`, llama a `npm` para instalar los paquetes del proyecto.
 
 </LineByLine>
@@ -131,11 +131,11 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
+- **1** Define la tarea `publish`.
 - **2** Antes, ejecuta la tarea `test`.
-- **3** Muestra el plan y le pregunta a una persona antes del primer paso.
+- **3** Muestra el plan y pide la confirmación de una persona antes del primer paso.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
-- **7** Empieza la tarea `test`.
+- **7** Define la tarea `test`.
 - **8** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
@@ -144,18 +144,18 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`c
 
 ## No confundas
 
-`needs` pide una tarea, que se ejecuta antes de todo. `run` llama a un programa o una función, en la línea en que está.
+`needs` pide una tarea, que se ejecuta antes de todos los pasos. `run` llama a un programa o una función, en la línea en que está.
 
 ## Cuándo no usarla
 
 Cuando los pasos solo se ejecutan a veces, dentro de un `if`. Pon esos pasos en una `function` y llámala con `run`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 ./build.sh && ./publish.sh
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Construir antes de publicar](/es/recipes/build-first/)

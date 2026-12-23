@@ -1,13 +1,13 @@
 ---
 title: "else"
-description: "Dice qué hacer cuando la respuesta del `if` es no."
+description: "Dice qué pasos ejecutar cuando la respuesta del `if` es no."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -22,12 +22,12 @@ task mode {
 }
 ```
 
-- **1** Empieza la tarea `mode`.
-- **2** Entrada `watch`: sí o no. Sin respuesta, vale `no`.
+- **1** Define la tarea `mode`.
+- **2** Parámetro `watch`: sí o no. El valor por defecto es `no`.
 - **3** Si `watch` es sí:
-- **4** Muestra la frase en la pantalla.
-- **5** Si la respuesta es no, hace esto:
-- **6** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
+- **5** Si no:
+- **6** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -53,7 +53,7 @@ error: mode has no param --watchs
   did you mean: --watch
 ```
 
-El nombre de la entrada está mal. dale muestra el más parecido.
+El nombre del parámetro está mal. dale muestra el más parecido.
 
 </Column>
 </Columns>
@@ -91,7 +91,7 @@ tasks.dale:4:7  error: mode can have no value here
 
 Si `watch` es `no`, `mode` nunca recibe un valor. Con `else`, recibe un valor en los dos casos.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -106,11 +106,11 @@ task start {
 }
 ```
 
-- **1** Empieza la tarea `start`.
-- **2** Entrada `watch`: sí o no. Sin respuesta, vale `no`.
+- **1** Define la tarea `start`.
+- **2** Parámetro `watch`: sí o no. El valor por defecto es `no`.
 - **3** Si `watch` es sí:
 - **4** Llama a `npm`.
-- **5** Si la respuesta es no, hace esto:
+- **5** Si no:
 - **6** Llama a `npm`.
 
 </LineByLine>
@@ -132,12 +132,12 @@ task notes {
 }
 ```
 
-- **1** Empieza la tarea `notes`.
+- **1** Define la tarea `notes`.
 - **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
 - **3** Si `has_notes` es sí:
-- **4** Muestra la frase en la pantalla.
-- **5** Si la respuesta es no, hace esto:
-- **6** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
+- **5** Si no:
+- **6** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -151,7 +151,7 @@ No existe `else if`. Usa otro `if` dentro del `else`.
 
 Cuando un lado solo detiene la tarea. Un `if` con `fail` deja el resto sin sangría.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 if [ "$watch" = yes ]; then

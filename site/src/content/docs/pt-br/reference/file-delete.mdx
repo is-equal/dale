@@ -1,13 +1,13 @@
 ---
 title: "file delete"
-description: "Apaga um arquivo."
+description: "Apaga um arquivo. Se o arquivo não existir, isso não é erro."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -17,12 +17,12 @@ task clean {
 }
 ```
 
-- **1** Começa a tarefa `clean`.
+- **1** Define a tarefa `clean`.
 - **2** Apaga o arquivo `"dist/old.zip"`, se existir.
 
 </LineByLine>
 
-Se ele já não existe, tudo bem. A tarefa precisa de `confirm` se o caminho fica fora do projeto, usa uma entrada ou usa um valor que só se conhece ao rodar.
+Se ele já não existe, tudo bem. A tarefa precisa de `confirm` se o caminho fica fora do projeto, usa um parâmetro ou usa um valor que só é conhecido na hora de rodar.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -82,9 +82,9 @@ tasks.dale:3:8  error: this path is known only at run time
   Cause: name comes from a param, so the task needs confirm
 ```
 
-O caminho depende de `name`, que a pessoa escolhe na hora. Por isso, alguém precisa concordar antes.
+O caminho depende de `name`, que a pessoa escolhe na hora. Por isso, alguém precisa confirmar antes.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -95,9 +95,9 @@ task reset-session {
 }
 ```
 
-- **1** Começa a tarefa `reset-session`.
+- **1** Define a tarefa `reset-session`.
 - **2** Apaga o arquivo `".session"`, se existir.
-- **3** Mostra a frase na tela.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -114,7 +114,7 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
+- **1** Define a tarefa `build`.
 - **2** Apaga o arquivo `"dist/app.zip"`, se existir.
 - **3** Chama `pack`.
 
@@ -130,12 +130,12 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 Para apagar vários arquivos. Se a pasta pode sumir inteira, use `folder delete`. Se não, use `folder glob` com `for`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 rm -f dist/old.zip
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Apagar arquivos com segurança](/pt-br/recipes/delete-files/)

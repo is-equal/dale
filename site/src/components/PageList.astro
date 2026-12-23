@@ -1,8 +1,9 @@
 ---
 /** The index of a section. The names and the sentences come from the pages. */
 import { getCollection } from 'astro:content'
-import { recipes, wordGroups } from '~/sidebar.mjs'
+import { recipes } from '~/sidebar.mjs'
 import { withCode } from '~/with-code'
+import { wordGroupsIn } from '~/word-groups'
 
 interface Props {
   of: 'reference' | 'recipes'
@@ -11,10 +12,11 @@ const isWords = Astro.props.of === 'reference'
 const { locale, lang } = Astro.locals.starlightRoute
 const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]))
 
-const groups = isWords ? wordGroups : [{ label: '', translations: {}, items: recipes }]
-const lists = groups.map(({ label, translations, items }) => ({
-  label: (translations as Record<string, string>)[lang] ?? label,
-  pages: (items as string[]).map((slug) => {
+const groups = isWords ? wordGroupsIn(lang) : [{ id: undefined, label: '', items: recipes }]
+const lists = groups.map(({ id, label, items }) => ({
+  id,
+  label,
+  pages: items.map((slug) => {
     const id = locale ? `${locale}/${slug}` : slug
     return { href: `/${id}/`, ...pages.get(id)! }
   }),
@@ -22,9 +24,9 @@ const lists = groups.map(({ label, translations, items }) => ({
 ---
 
 {
-  lists.map(({ label, pages }) => (
+  lists.map(({ id, label, pages }) => (
     <section class:list={['page-list', { words: isWords }]}>
-      {label && <h2>{label}</h2>}
+      {label && <h2 id={id}>{label}</h2>}
       <ul>
         {pages.map(({ href, title, description }) => (
           <li>
@@ -41,7 +43,10 @@ const lists = groups.map(({ label, translations, items }) => ({
   ul {
     list-style: none;
     padding: 0;
-    margin: calc(var(--spacing) * 3) 0 0;
+    margin: 0;
+  }
+  h2 + ul {
+    margin-top: calc(var(--spacing) * 3);
   }
   li {
     display: grid;

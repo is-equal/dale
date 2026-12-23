@@ -23,12 +23,12 @@ task stop {
 }
 ```
 
-- **1** Começa `compose`, que só outras tarefas usam.
+- **1** Define a função `compose`, que só outras tarefas usam.
 - **2** Chama `docker` para controlar vários programas de uma vez, com o que veio depois de `--`.
-- **5** Começa a tarefa `start`.
-- **6** Chama `compose` agora, e passa o que vem depois de `--`.
-- **9** Começa a tarefa `stop`.
-- **10** Chama `compose` agora, e passa o que vem depois de `--`.
+- **5** Define a tarefa `start`.
+- **6** Chama `compose` e passa o que vem depois de `--`.
+- **9** Define a tarefa `stop`.
+- **10** Chama `compose` e passa o que vem depois de `--`.
 
 </LineByLine>
 
@@ -56,7 +56,7 @@ $ dale start
 tasks.dale:6:3  error: docker failed with exit code 1
 ```
 
-O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu. O passo está em compose, que esta tarefa chama.
+O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo. O passo está em `compose`, que esta tarefa chama.
 
 </Column>
 </Columns>

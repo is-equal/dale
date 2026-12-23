@@ -27,20 +27,20 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **1** Define la tarea `publish`.
+- **2** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
 - **3** Antes, ejecuta la tarea `build`, con `env=${env}`.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
-- **7** Empieza la tarea `build`.
-- **8** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **7** Define la tarea `build`.
+- **8** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **9** Antes, ejecuta la tarea `test`.
 - **10** Llama a `docker` para construir la imagen.
-- **13** Empieza la tarea `test`.
+- **13** Define la tarea `test`.
 - **14** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`needs`](/es/reference/needs/), [`needs … entrada=valor`](/es/reference/needs-value/), [`param`](/es/reference/param/), [`param … = valor`](/es/reference/default/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+Palabras usadas: [`task`](/es/reference/task/), [`needs`](/es/reference/needs/), [`needs … parámetro=valor`](/es/reference/needs-value/), [`param`](/es/reference/param/), [`param … = valor`](/es/reference/default/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
 
 Solo pides `publish`. El orden sale de los `needs`: `test`, `build` y `publish`.
 

@@ -116,5 +116,6 @@ export const sidebar = [
   group('Reference', 'Referência', 'Referencia', ['reference', 'built-in-values', 'colors', ...wordGroups]),
   group('Recipes', 'Receitas', 'Recetas', ['recipes', ...recipes]),
   'from-bash-or-make',
+  'compare',
   'ai',
 ]

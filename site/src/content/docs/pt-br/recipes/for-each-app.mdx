@@ -1,6 +1,6 @@
 ---
 title: "Repetir para cada aplicativo"
-description: "Quero instalar e montar os dois sites sem copiar os comandos."
+description: "Quero instalar e fazer o build dos dois sites sem copiar os comandos."
 ---
 
 import Column from '~/components/Column.astro'
@@ -20,11 +20,11 @@ task build-web {
 }
 ```
 
-- **1** Começa a tarefa `build-web`.
+- **1** Define a tarefa `build-web`.
 - **2** Para cada `app` de `["site", "admin"]`:
 - **3** Na pasta `"web/${app}"`:
 - **4** Chama `npm` para instalar os pacotes do projeto.
-- **5** Chama `npm` para montar o site.
+- **5** Chama `npm` para fazer o build do site.
 
 </LineByLine>
 
@@ -52,7 +52,7 @@ $ dale build-web
 tasks.dale:4:7  error: npm failed with exit code 1
 ```
 
-O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>

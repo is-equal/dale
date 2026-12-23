@@ -25,16 +25,16 @@ task ready {
 }
 ```
 
-- **1** Começa a tarefa `ready`.
-- **2** A frase que aparece na lista de tarefas.
-- **3** Roda `git` para listar as mudanças ainda não gravadas e guarda a resposta em `changes`.
+- **1** Define a tarefa `ready`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Roda `git` para listar as mudanças ainda sem commit e guarda a saída em `changes`.
 - **4** Se `changes` não estiver vazio:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 - **7** Lê o arquivo `"CHANGELOG.md"` e guarda o texto em `notes`.
 - **8** Guarda em `has_todo` se `notes` tem `"TODO"`: sim ou não.
-- **9** Se a resposta for sim, faz isto:
-- **10** Para a tarefa com erro e mostra esta mensagem.
-- **12** Mostra a frase na tela.
+- **9** Se a resposta for sim:
+- **10** Interrompe a tarefa com erro e mostra esta mensagem.
+- **12** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -63,7 +63,7 @@ $ dale ready
 tasks.dale:5:5  error: Commit your changes first
 ```
 
-A tarefa parou de propósito. A frase é de quem a escreveu.
+A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
 
 </Column>
 </Columns>

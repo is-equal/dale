@@ -1,13 +1,13 @@
 ---
 title: "return"
-description: "Devolve um valor para quem chamou a função."
+description: "Encerra a função e devolve um valor a quem a chamou."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -23,16 +23,16 @@ task show {
 }
 ```
 
-- **1** Começa `commit`, que só outras tarefas usam.
-- **2** Roda `git` para achar o código da versão atual e guarda a resposta em `id`.
+- **1** Define a função `commit`, que só outras tarefas usam.
+- **2** Roda `git` para obter o ID do commit atual e guarda a saída em `id`.
 - **3** Devolve `id` a quem chamou.
-- **6** Começa a tarefa `show`.
+- **6** Define a tarefa `show`.
 - **7** Chama `commit` e guarda o resultado em `id`.
 - **8** Mostra `id` na tela.
 
 </LineByLine>
 
-A função termina no `return`, e o valor vai para quem escreveu `id = run commit`.
+A função termina no `return`, e o valor vai para a linha `id = run commit`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -53,7 +53,7 @@ $ dale show
 tasks.dale:7:3  error: git failed with exit code 1
 ```
 
-O programa git falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu. O passo está em commit, que esta tarefa chama.
+O programa `git` falhou, e a tarefa parou ali. A saída do programa diz o motivo. O passo está em `commit`, que esta tarefa chama.
 
 </Column>
 </Columns>
@@ -91,7 +91,7 @@ tasks.dale:2:3  error: a task cannot return a value
 
 Só uma função devolve valor. Uma tarefa não tem para quem devolver.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -107,10 +107,10 @@ task show {
 }
 ```
 
-- **1** Começa `app-version`, que só outras tarefas usam.
+- **1** Define a função `app-version`, que só outras tarefas usam.
 - **2** Lê o arquivo `"version.txt"` e guarda o texto em `version`.
 - **3** Devolve `version` a quem chamou.
-- **6** Começa a tarefa `show`.
+- **6** Define a tarefa `show`.
 - **7** Chama `app-version` e guarda o resultado em `version`.
 - **8** Mostra `version` na tela.
 
@@ -138,15 +138,15 @@ task open {
 }
 ```
 
-- **1** Começa `port`, que só outras tarefas usam.
-- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **1** Define a função `port`, que só outras tarefas usam.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **3** Se `env` for `production`:
 - **4** Devolve `"443"` a quem chamou.
 - **6** Devolve `"8080"` a quem chamou.
-- **9** Começa a tarefa `open`.
-- **10** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **9** Define a tarefa `open`.
+- **10** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **11** Chama `port`, com `env=${env}`, e guarda o resultado em `chosen`.
-- **12** Mostra a frase na tela.
+- **12** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -160,7 +160,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/f
 
 Para mostrar algo a uma pessoa. Use `print`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 commit() {

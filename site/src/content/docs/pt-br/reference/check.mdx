@@ -1,13 +1,13 @@
 ---
 title: "check"
-description: "Repete um comando até ele dar certo, com um limite de tempo."
+description: "Repete um comando até ele dar certo, ou até acabar um limite de tempo."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -16,7 +16,7 @@ task start {
   run docker compose up --detach
   check curl --fail localhost:8080 {
     interval 1s
-    limit 1m
+    timeout 1m
     on error {
       fail "The app did not start"
     }
@@ -24,19 +24,21 @@ task start {
 }
 ```
 
-- **1** Começa a tarefa `start`.
-- **2** Chama `docker` para ligar os programas.
+- **1** Define a tarefa `start`.
+- **2** Chama `docker` para iniciar os programas.
 - **3** Repete `curl` até dar certo:
 - **4** Tenta a cada 1 segundo.
 - **5** Desiste depois de 1 minuto.
-- **6** Se o limite acabar, faz isto:
-- **7** Para a tarefa com erro e mostra esta mensagem.
+- **6** Se o tempo acabar:
+- **7** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-A dale roda o curl. Se ele falha, espera 1 segundo e roda de novo. Quando dá certo, a tarefa segue. Se 1 minuto passa sem dar certo, roda o `on error`, e o `fail` para a tarefa. Sem `interval`, vale 1 segundo.
+A dale roda o curl. Se ele falha, espera 1 segundo e roda de novo. Quando dá certo, a tarefa segue. Se 1 minuto passa sem dar certo, roda o `on error`, e o `fail` interrompe a tarefa. Sem `interval`, a espera é de 1 segundo.
 
-Use como um healthcheck: para esperar uma porta, um site ou um banco ficar pronto. Outras ferramentas chamam isso de retry com timeout, ou nova tentativa com tempo limite.
+O `timeout` conta a espera toda, e não cada tentativa. No healthcheck do Docker, ele conta cada tentativa.
+
+Use como um healthcheck: para esperar uma porta, um site ou um banco ficar pronto. Outras ferramentas chamam isso de retry, ou nova tentativa.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -57,7 +59,7 @@ $ dale start
 tasks.dale:7:7  error: The app did not start
 ```
 
-Passou de 1 minuto sem dar certo. A frase é de quem escreveu a tarefa.
+O comando não deu certo em 1 minuto. A mensagem é a que o autor da tarefa escreveu.
 
 </Column>
 </Columns>
@@ -76,7 +78,7 @@ check curl --fail localhost:8080
 
 ```dale fragment
 check curl --fail localhost:8080 {
-  limit 1m
+  timeout 1m
 }
 ```
 
@@ -84,23 +86,23 @@ check curl --fail localhost:8080 {
 </Columns>
 
 ```terminal
-tasks.dale:1:1  error: check has no limit
+tasks.dale:1:1  error: check has no timeout
 
   check curl --fail localhost:8080
   ^^^^^
-  Cause: without a limit, the task could wait forever
+  Cause: without a timeout, the task could wait forever
 ```
 
-Todo `check` precisa de um `limit`.
+Todo `check` precisa de um `timeout`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
 ```dale
 task open {
   check curl --fail localhost:8080 {
-    limit 30s
+    timeout 30s
     on error {
       fail "Start the app first: dale start"
     }
@@ -109,16 +111,16 @@ task open {
 }
 ```
 
-- **1** Começa a tarefa `open`.
+- **1** Define a tarefa `open`.
 - **2** Repete `curl` até dar certo:
 - **3** Desiste depois de 30 segundos.
-- **4** Se o limite acabar, faz isto:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **4** Se o tempo acabar:
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 - **8** Chama `open`.
 
 </LineByLine>
 
-`on error` roda uma vez só, quando o limite acaba, e não a cada tentativa. Sem `fail` nele, a tarefa segue. Sem `on error`, o limite já para a tarefa.
+`on error` roda uma vez só, quando o tempo acaba, e não a cada tentativa. Sem `fail` nele, a tarefa segue. Sem `on error`, a tarefa é interrompida quando o tempo acaba.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/), [`on error`](/pt-br/reference/on-error/).
 
@@ -133,18 +135,18 @@ task test {
   }
   run docker compose up --detach
   check docker compose exec db pg_isready {
-    limit 1m
+    timeout 1m
   }
   run npm test
 }
 ```
 
-- **1** Começa a tarefa `test`.
-- **2** Daqui em diante, quando a tarefa sair, com sucesso, erro ou Ctrl-C, faz isto:
-- **3** Chama `docker` para desligar os programas e limpar.
-- **5** Chama `docker` para ligar os programas.
+- **1** Define a tarefa `test`.
+- **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
+- **3** Chama `docker` para parar os programas e limpar.
+- **5** Chama `docker` para iniciar os programas.
 - **6** Repete `docker` até dar certo:
-- **7** Desiste depois de 1 minuto, e a tarefa para com erro.
+- **7** Desiste depois de 1 minuto, e a tarefa é interrompida com erro.
 - **9** Chama `npm` para rodar os testes.
 
 </LineByLine>
@@ -153,13 +155,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-`run` tenta uma vez só. `check` tenta de novo até dar certo. Já `dale --check`, no terminal, é outra coisa: confere o arquivo e a máquina, sem rodar nada.
+`run` tenta uma vez só. `check` tenta de novo até dar certo. Já `dale --check`, no terminal, é outra coisa: verifica o arquivo e a máquina, sem rodar nada.
 
 ## Quando não usar
 
 Para esconder um programa que falha às vezes. Descubra a causa.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 for i in {1..60}; do
@@ -169,6 +171,6 @@ for i in {1..60}; do
 done
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
-- [Testar e não deixar nada ligado](/pt-br/recipes/clean-up/)
+- [Testar e não deixar nada em execução](/pt-br/recipes/clean-up/)

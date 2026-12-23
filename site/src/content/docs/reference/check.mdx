@@ -17,7 +17,7 @@ task start {
   run docker compose up --detach
   check curl --fail localhost:8080 {
     interval 1s
-    limit 1m
+    timeout 1m
     on error {
       fail "The app did not start"
     }
@@ -30,14 +30,16 @@ task start {
 - **3** Repeats `curl` until it works:
 - **4** Tries once every second.
 - **5** Gives up after 1 minute.
-- **6** If the time limit runs out:
+- **6** If the time runs out:
 - **7** Stops the task with an error and shows this message.
 
 </LineByLine>
 
 dale runs curl. If it fails, it waits 1 second and runs it again. When it works, the task goes on. If 1 minute passes and it still fails, `on error` runs, and `fail` stops the task. Without `interval`, the wait is 1 second.
 
-Use it as a healthcheck: to wait for a port, a site or a database to be ready. Other tools call this a retry with a timeout.
+`timeout` counts the whole wait, not each try. In a Docker healthcheck, it counts each try.
+
+Use it as a healthcheck: to wait for a port, a site or a database to be ready. Other tools call this a retry.
 
 <Columns>
 <Column title="When it works">
@@ -77,7 +79,7 @@ check curl --fail localhost:8080
 
 ```dale fragment
 check curl --fail localhost:8080 {
-  limit 1m
+  timeout 1m
 }
 ```
 
@@ -85,14 +87,14 @@ check curl --fail localhost:8080 {
 </Columns>
 
 ```terminal
-tasks.dale:1:1  error: check has no limit
+tasks.dale:1:1  error: check has no timeout
 
   check curl --fail localhost:8080
   ^^^^^
-  Cause: without a limit, the task could wait forever
+  Cause: without a timeout, the task could wait forever
 ```
 
-Every `check` needs a `limit`.
+Every `check` needs a `timeout`.
 
 ## In everyday use
 
@@ -101,7 +103,7 @@ Every `check` needs a `limit`.
 ```dale
 task open {
   check curl --fail localhost:8080 {
-    limit 30s
+    timeout 30s
     on error {
       fail "Start the app first: dale start"
     }
@@ -113,13 +115,13 @@ task open {
 - **1** Defines the task `open`.
 - **2** Repeats `curl` until it works:
 - **3** Gives up after 30 seconds.
-- **4** If the time limit runs out:
+- **4** If the time runs out:
 - **5** Stops the task with an error and shows this message.
 - **8** Calls `open`.
 
 </LineByLine>
 
-`on error` runs only once, when the limit runs out, and not after each try. Without `fail` in it, the task goes on. Without `on error`, the task stops when the limit runs out.
+`on error` runs only once, when the time runs out, and not after each try. Without `fail` in it, the task goes on. Without `on error`, the task stops when the time runs out.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/).
 
@@ -134,7 +136,7 @@ task test {
   }
   run docker compose up --detach
   check docker compose exec db pg_isready {
-    limit 1m
+    timeout 1m
   }
   run npm test
 }

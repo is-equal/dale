@@ -1,13 +1,13 @@
 ---
 title: "text contains"
-description: "Pergunta se um texto tem um pedaço."
+description: "Verifica se um texto tem uma palavra ou um pedaço de texto."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -21,15 +21,15 @@ task send {
 }
 ```
 
-- **1** Começa a tarefa `send`.
+- **1** Define a tarefa `send`.
 - **2** Lê o arquivo `"notes.txt"` e guarda o texto em `notes`.
 - **3** Guarda em `has_todo` se `notes` tem `"TODO"`: sim ou não.
-- **4** Se a resposta for sim, faz isto:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **4** Se a resposta for sim:
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-`has_todo` guarda sim ou não, e o `if` usa esse nome. Não achar é uma resposta normal, e não um erro. Maiúsculas contam.
+`has_todo` guarda sim ou não, e o `if` usa esse nome. Não achar é uma resposta normal, e não um erro. Letras maiúsculas e minúsculas são diferentes.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -49,7 +49,7 @@ $ dale send
 tasks.dale:5:5  error: Finish the notes first
 ```
 
-A tarefa parou de propósito. A frase é de quem a escreveu.
+A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
 
 </Column>
 </Columns>
@@ -84,7 +84,7 @@ tasks.dale:1:17  error: notes.txt is not a value
 
 `contains` procura num texto. Leia o arquivo antes.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -98,11 +98,11 @@ task branch {
 }
 ```
 
-- **1** Começa a tarefa `branch`.
-- **2** Roda `git` e guarda a resposta em `branch`.
+- **1** Define a tarefa `branch`.
+- **2** Roda `git` e guarda a saída em `branch`.
 - **3** Guarda em `is_release` se `branch` tem `"release"`: sim ou não.
-- **4** Se a resposta for sim, faz isto:
-- **5** Mostra a frase na tela.
+- **4** Se a resposta for sim:
+- **5** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -124,11 +124,11 @@ task safe {
 }
 ```
 
-- **1** Começa a tarefa `safe`.
-- **2** Roda `kubectl` e guarda a resposta em `config`.
+- **1** Define a tarefa `safe`.
+- **2** Roda `kubectl` e guarda a saída em `config`.
 - **3** Guarda em `is_test` se `config` tem `"test"`: sim ou não.
 - **4** Se a resposta for não:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -142,12 +142,12 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Para comparar o texto inteiro. Use `is`: `contains` acha também um pedaço de outra palavra.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 if grep -q TODO notes.txt; then ...; fi
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)

@@ -1,13 +1,13 @@
 ---
 title: "folder move"
-description: "Move uma pasta ou muda o nome dela."
+description: "Move uma pasta para outro lugar ou muda o nome dela."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -19,7 +19,7 @@ task update-site {
 }
 ```
 
-- **1** Começa a tarefa `update-site`.
+- **1** Define a tarefa `update-site`.
 - **2** Chama `build.sh`.
 - **3** Apaga a pasta `"site"`, se ela existir.
 - **4** Move `"dist"` para `"site"`.
@@ -46,7 +46,7 @@ $ dale update-site
 tasks.dale:4:3  error: dist does not exist
 ```
 
-O build.sh não criou a pasta dist, então não há o que mover.
+O `build.sh` não criou a pasta `dist`, então não há o que mover.
 
 </Column>
 </Columns>
@@ -80,7 +80,7 @@ tasks.dale:1:15  error: rename is not an action of folder
 
 Mudar o nome e mudar de lugar são a mesma ação: `move`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -92,7 +92,7 @@ task archive {
 }
 ```
 
-- **1** Começa a tarefa `archive`.
+- **1** Define a tarefa `archive`.
 - **2** `day` recebe a data e a hora de agora.
 - **3** Move `"reports"` para `"archive/${day}"`.
 - **4** Cria a pasta `"reports"`, agora vazia.
@@ -113,9 +113,9 @@ task rename {
 }
 ```
 
-- **1** Começa a tarefa `rename`.
-- **2** Entrada `from`: um texto. É obrigatória.
-- **3** Entrada `name`: um texto. É obrigatória.
+- **1** Define a tarefa `rename`.
+- **2** Parâmetro `from`: um texto. É obrigatório.
+- **3** Parâmetro `name`: um texto. É obrigatório.
 - **4** Move `"apps/${from}"` para `"apps/${name}"`.
 
 </LineByLine>
@@ -130,7 +130,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 Quando a pasta antiga ainda é usada. Use `folder copy`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 rm -rf site

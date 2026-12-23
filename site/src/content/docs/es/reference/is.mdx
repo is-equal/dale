@@ -1,13 +1,13 @@
 ---
 title: "is, is not"
-description: "Compara dos valores."
+description: "Compara dos valores, para saber si son iguales o diferentes."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -20,10 +20,10 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **1** Define la tarea `publish`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **3** Si `env` es `production`:
-- **4** Muestra la frase en la pantalla.
+- **4** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -87,7 +87,7 @@ tasks.dale:1:8  error: == is not part of the language
 
 La comparación usa la palabra `is`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -100,8 +100,8 @@ task clean-tree {
 }
 ```
 
-- **1** Empieza la tarea `clean-tree`.
-- **2** Ejecuta `git` para listar los cambios todavía no guardados y guarda la respuesta en `changes`.
+- **1** Define la tarea `clean-tree`.
+- **2** Ejecuta `git` para listar los cambios todavía sin commit y guarda la salida en `changes`.
 - **3** Si `changes` no está vacío:
 - **4** Detiene la tarea con error y muestra este mensaje.
 
@@ -124,9 +124,9 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
-- **3** Ejecuta `git` y guarda la respuesta en `branch`.
+- **1** Define la tarea `publish`.
+- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **3** Ejecuta `git` y guarda la salida en `branch`.
 - **4** Si `env` es `production` y `branch` es diferente de `"main"`:
 - **5** Detiene la tarea con error y muestra este mensaje.
 - **7** Llama a `docker` para enviar la imagen al servidor de imágenes.
@@ -141,15 +141,15 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## Cuándo no usarla
 
-Con `yes or no`. El nombre solo ya responde: `if watch`.
+Con `yes or no`. Basta con el nombre: `if watch`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 [ "$env" = production ]
 [ "$env" != production ]
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Detenerse cuando algo no está listo](/es/recipes/check-before/)

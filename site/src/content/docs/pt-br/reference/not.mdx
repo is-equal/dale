@@ -1,13 +1,13 @@
 ---
 title: "not"
-description: "Inverte a pergunta."
+description: "Inverte uma pergunta: o `if` roda quando a resposta é não."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task send {
 }
 ```
 
-- **1** Começa a tarefa `send`.
+- **1** Define a tarefa `send`.
 - **2** Guarda em `has_notes` se o arquivo `"notes.txt"` existe.
 - **3** Se `has_notes` for não:
-- **4** Para a tarefa com erro e mostra esta mensagem.
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-A tarefa para só quando o arquivo não existe.
+A tarefa só é interrompida quando o arquivo não existe.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -47,7 +47,7 @@ $ dale send
 tasks.dale:4:5  error: Write the notes first
 ```
 
-A tarefa parou de propósito. A frase é de quem a escreveu.
+A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
 
 </Column>
 </Columns>
@@ -85,7 +85,7 @@ tasks.dale:1:4  error: ! is not part of the language
 
 O sinal `!` não existe aqui.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -98,10 +98,10 @@ task prepare {
 }
 ```
 
-- **1** Começa a tarefa `prepare`.
+- **1** Define a tarefa `prepare`.
 - **2** Guarda em `has_env` se o arquivo `".env"` existe.
 - **3** Se `has_env` for não:
-- **4** Para a tarefa com erro e mostra esta mensagem.
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -121,11 +121,11 @@ task start {
 }
 ```
 
-- **1** Começa a tarefa `start`.
+- **1** Define a tarefa `start`.
 - **2** Guarda em `has_compose` se o arquivo `"compose.yaml"` existe.
 - **3** Se `has_compose` for não:
-- **4** Para a tarefa com erro e mostra esta mensagem.
-- **6** Chama `docker` para ligar os programas.
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
+- **6** Chama `docker` para iniciar os programas.
 
 </LineByLine>
 
@@ -139,7 +139,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Para comparar dois valores. `is not` se lê melhor.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 if [ ! -f notes.txt ]; then ...; fi

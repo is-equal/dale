@@ -21,7 +21,7 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
+- **1** Define la tarea `publish`.
 - **2** Llama a `git` para encontrar el nombre de la versión.
 - **3** Si este comando falla, hace esto:
 - **4** Detiene la tarea con error y muestra este mensaje.
@@ -32,7 +32,7 @@ task publish {
 
 Palabras usadas: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/), [`output`](/es/reference/output/).
 
-La respuesta de git es `output`, usada dos veces. La imagen `my-app` ya debe estar construida.
+`output` es el texto que escribió git, y el bloque lo usa dos veces. La imagen `my-app` ya debe estar construida.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -54,7 +54,7 @@ $ dale publish
 tasks.dale:4:7  error: Create a tag first: git tag v0.1.0
 ```
 
-La tarea se detuvo a propósito. La frase es de quien la escribió.
+La tarea se detuvo a propósito. El mensaje es el que escribió el autor de la tarea.
 
 </Column>
 </Columns>

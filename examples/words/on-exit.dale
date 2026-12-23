@@ -29,7 +29,7 @@ task integration {
     run docker rm --force ${id}
   }
   check docker exec ${id} pg_isready {
-    limit 1m
+    timeout 1m
   }
   run npm run integration
 }

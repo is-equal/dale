@@ -1,18 +1,19 @@
 ---
-title: "Las tareas del proyecto en un archivo que se lee"
-description: "dale es un lenguaje pequeño para las tareas de un proyecto, en lugar de scripts de Bash y Makefile. Aprende paso a paso. La herramienta todavía es un diseño."
+title: "Las tareas del proyecto en un archivo fácil de leer"
+description: "dale es un lenguaje pequeño para las tareas de un proyecto, en lugar de scripts de Bash y Makefiles. Aprende paso a paso. La herramienta todavía está en fase de diseño."
 template: splash
 hero: {}
 ---
 
 import Button from '~/components/Button.astro'
+import Comparison from '~/components/Comparison.astro'
 import Band from '~/components/home/Band.astro'
 import Opening from '~/components/home/Opening.astro'
 import Reason from '~/components/home/Reason.astro'
 import TaskLine from '~/components/home/TaskLine.astro'
 import Versus from '~/components/home/Versus.astro'
 
-<Opening title="Las tareas del proyecto en un archivo que se lee" mark="que se lee" lead="Probar, construir, publicar: dale guarda los comandos del proyecto en tareas con nombre y revisa todo antes de ejecutar el primero.">
+<Opening title="Las tareas del proyecto en un archivo fácil de leer" mark="fácil de leer" lead="Probar, construir, publicar: dale guarda los comandos del proyecto en tareas con nombre y revisa todo antes de ejecutar el primero.">
   <Fragment slot="actions">
     <Button href="/es/learn/1/" tone="strong">Escribir la primera tarea</Button>
     <Button href="/es/reference/">Ver todas las palabras</Button>
@@ -44,7 +45,7 @@ task publish {
   </TaskLine>
 </Opening>
 
-<Band title="Una letra cambiada, dos finales">
+<Band title="Una letra cambiada, dos resultados">
 
 Alguien escribe `productoin` en lugar de `production`. El script parece correcto, y este es el tipo de error que se cuela.
 
@@ -95,7 +96,7 @@ error: "productoin" is not a value of param --env
   Cause: env accepts staging, production
 ```
 
-La tarea dice qué valores acepta. dale la rechaza antes del primer paso y muestra cuáles son.
+La tarea dice qué valores acepta. dale rechaza el valor equivocado antes del primer paso y muestra los correctos.
 
 </div>
 </Versus>
@@ -127,7 +128,7 @@ Machine   1 problem
 
 <Reason title="La limpieza siempre ocurre" href="/es/reference/on-exit/" link="Cómo limpiar al salir">
 
-Lo que está en `on exit` se ejecuta con éxito, con error o con Ctrl-C. Nada queda en ejecución por olvido.
+Lo que está en `on exit` se ejecuta siempre: si la tarea sale bien, si falla o si presionas Ctrl-C. Nada queda en ejecución por olvido.
 
 <Fragment slot="example">
 
@@ -144,9 +145,9 @@ task test {
 </Fragment>
 </Reason>
 
-<Reason title="Lo peligroso pregunta" href="/es/reference/confirm/" link="Cómo pedir confirmación">
+<Reason title="Las tareas peligrosas piden confirmación" href="/es/reference/confirm/" link="Cómo pedir confirmación">
 
-Una tarea con `confirm` muestra el plan y espera a una persona. Sin terminal, se niega.
+Una tarea con `confirm` muestra el plan y espera a una persona. Sin una terminal, dale no ejecuta la tarea.
 
 <Fragment slot="example">
 
@@ -167,7 +168,7 @@ Continue? [y/N]
 
 <Reason title="Una IA la entiende sin adivinar" href="/es/ai/" link="Lo que recibe la IA">
 
-Lo que la tarea borra, lee y llama sale de la propia estructura del archivo, con línea y nombre.
+La estructura del archivo ya muestra qué borra, lee y llama la tarea, con línea y nombre.
 
 <Fragment slot="example">
 
@@ -184,21 +185,31 @@ Lo que la tarea borra, lee y llama sale de la propia estructura del archivo, con
 
 </Band>
 
+<Band title="Al lado de otras herramientas">
+
+dale todavía está en fase de diseño, y las otras ya funcionan hoy. Estos seis hechos muestran dónde gana y dónde pierde.
+
+<Comparison label="Comparación corta con otras herramientas" only={['check', 'params', 'cleanup', 'cache', 'windows', 'today']} />
+
+<Button href="/es/compare/">Ver la comparación completa</Button>
+
+</Band>
+
 <Band title="Cuándo no usarla" tone="soft">
 <dl>
 <div>
 <dt>El proyecto tiene dos comandos.</dt>
 <dd>
 
-Escribe los dos en el README. Otra herramienta solo pesa.
+Escribe los dos en el README. Otra herramienta solo sería una carga más.
 
 </dd>
 </div>
 <div>
-<dt>La lógica es el trabajo.</dt>
+<dt>El trabajo es casi todo lógica.</dt>
 <dd>
 
-Las cuentas, el texto complicado y las estructuras de datos piden un lenguaje de programación. Llama al programa con `run`.
+Los cálculos, el texto complicado y las estructuras de datos piden un lenguaje de programación. Llama al programa con `run`.
 
 </dd>
 </div>

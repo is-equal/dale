@@ -4,7 +4,7 @@ description: "Cambias de computadora, y la tarea se rompe a la mitad porque falt
 exercise:
   question: "¿Qué comando revisa el archivo y la computadora sin ejecutar ninguna tarea?"
   placeholder: "escribe el comando"
-  hint: "Revisar, en inglés, es check. Como es de la propia dale, y no una tarea tuya, lleva dos guiones."
+  hint: "Revisar, en inglés, es check. Como es una opción del propio programa, y no una tarea tuya, lleva dos guiones."
   solution: "dale --check"
   answers:
     - match: "dale --check"
@@ -21,7 +21,7 @@ exercise:
 
         error: the task check does not exist
           did you mean: dale --check
-      explain: "Casi. Una palabra sin guiones es siempre una tarea del archivo. Lo que es de la propia dale lleva dos guiones."
+      explain: "Casi. Una palabra sin guiones es siempre una tarea del archivo. Una opción del propio programa lleva dos guiones."
     - match: "dale \\S+ --dry-run"
       output: |-
         $ dale publish --dry-run
@@ -85,20 +85,20 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `test`.
-- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `test`.
+- **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Llama a `docker` para detener los programas y limpiar.
 - **5** Llama a `docker` para iniciar los programas.
 - **6** Llama a `npm` para ejecutar las pruebas.
-- **9** Empieza la tarea `build`.
-- **10** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **9** Define la tarea `build`.
+- **10** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
 - **11** Antes, ejecuta la tarea `test`.
 - **12** Llama a `docker` para construir la imagen.
-- **15** Empieza la tarea `publish`.
-- **16** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **15** Define la tarea `publish`.
+- **16** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
 - **17** Antes, ejecuta la tarea `build`, con `env=${env}`.
-- **18** Muestra el plan y le pregunta a una persona antes del primer paso.
-- **19** Ejecuta `git` para encontrar el nombre de la versión y guarda la respuesta en `version`.
+- **18** Muestra el plan y pide la confirmación de una persona antes del primer paso.
+- **19** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
 - **20** Llama a `docker` para darle otro nombre a la imagen.
 - **21** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
@@ -106,7 +106,7 @@ task publish {
 
 ## Qué pasa
 
-El archivo está listo. `dale --check` busca errores de escritura y ve si los programas que llama están instalados. La misma revisión ocurre sola antes de cada tarea. Para ver qué haría una tarea, sin ejecutar nada, pon `--dry-run` después de su nombre.
+El archivo está listo. `dale --check` busca errores en el archivo y revisa si los programas que llama están instalados. La misma revisión se hace automáticamente antes de cada tarea. Para ver qué haría una tarea, sin ejecutar nada, pon `--dry-run` después de su nombre.
 
 ```terminal
 $ dale --check
@@ -126,10 +126,10 @@ Falta docker, y `Cause` dice qué tareas lo necesitan. dale avisa, pero nunca in
 
 ## Escribiste un archivo entero
 
-Desde aquí, sigue por lo que quieres hacer.
+Ahora elige qué quieres hacer.
 
 - [Recetas por objetivo](/es/recipes/)
 - [Todas las palabras](/es/reference/)
-- [Traer un script que ya existe](/es/from-bash-or-make/)
+- [Convertir un script que ya existe](/es/from-bash-or-make/)
 
 Si tu editor es VS Code, este proyecto tiene una extensión para él, en la carpeta `editors/vscode`. Colorea los archivos `.dale`, completa las palabras y abre la definición de un nombre.

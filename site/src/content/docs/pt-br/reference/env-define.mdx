@@ -1,13 +1,13 @@
 ---
 title: "env NOME = valor"
-description: "Define uma variável para os comandos seguintes."
+description: "Define uma variável de ambiente para os comandos seguintes."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task test {
 }
 ```
 
-- **1** Começa a tarefa `test`.
+- **1** Define a tarefa `test`.
 - **2** Os próximos programas recebem `LOG_LEVEL` com o valor `"error"`.
 - **3** Chama `npm` para rodar os testes.
 
 </LineByLine>
 
-npm e os próximos programas desta tarefa recebem `LOG_LEVEL` com o valor `error`.
+O `npm` e os próximos programas desta tarefa recebem `LOG_LEVEL` com o valor `error`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -44,7 +44,7 @@ $ dale test
 tasks.dale:3:3  error: npm failed with exit code 1
 ```
 
-O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -79,7 +79,7 @@ tasks.dale:1:5  error: LOG_LEVEL=error is not a program
 
 `run` começa sempre pelo nome do programa.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -90,7 +90,7 @@ task dev {
 }
 ```
 
-- **1** Começa a tarefa `dev`.
+- **1** Define a tarefa `dev`.
 - **2** Os próximos programas recebem `API_URL` com o valor `"http://localhost:8080"`.
 - **3** Na pasta `"web"`, chama `npm`.
 
@@ -109,31 +109,31 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
-- **2** Roda `git` para achar o nome da versão e põe a resposta na variável `APP_VERSION`.
-- **3** Chama `npm` para montar o site.
+- **1** Define a tarefa `build`.
+- **2** Roda `git` para achar o nome da versão e põe a saída na variável `APP_VERSION`.
+- **3** Chama `npm` para fazer o build do site.
 
 </LineByLine>
 
-A variável também pode receber a resposta de um programa. Se ele falha, a tarefa para antes do npm.
+A variável também pode receber a saída de um programa. Se ele falha, a tarefa é interrompida antes do npm.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 ## Não confunda
 
-Sem dois-pontos, `env` define: `env PORT = "3000"`. Com dois-pontos e tipo, ele recebe de fora, e o valor no fim é só o padrão: `env PORT: text = "3000"`.
+Sem dois-pontos, `env` define uma variável: `env PORT = "3000"`. Com dois-pontos e tipo, ele lê a variável de fora, e o valor no fim é só o valor padrão: `env PORT: text = "3000"`.
 
 ## Quando não usar
 
 Para guardar um valor que só este arquivo usa. `=` basta.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 export LOG_LEVEL=error
 npm test
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
-- [Ligar tudo para programar](/pt-br/recipes/start-servers/)
+- [Iniciar tudo para desenvolver](/pt-br/recipes/start-servers/)

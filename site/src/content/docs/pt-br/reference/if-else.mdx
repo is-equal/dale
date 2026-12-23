@@ -1,13 +1,13 @@
 ---
 title: "valor if … else"
-description: "Escolhe entre dois valores numa linha só."
+description: "Escolhe entre dois valores com uma pergunta, numa linha só."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -19,8 +19,8 @@ task start {
 }
 ```
 
-- **1** Começa a tarefa `start`.
-- **2** Entrada `watch`: sim ou não. Sem resposta, vale `no`.
+- **1** Define a tarefa `start`.
+- **2** Parâmetro `watch`: sim ou não. O valor padrão é `no`.
 - **3** Se `watch` for sim, `mode` vale `"dev"`. Senão, vale `"build"`.
 - **4** Chama `npm` com o valor escolhido.
 
@@ -79,9 +79,9 @@ tasks.dale:1:14  error: if has no else
   Cause: mode needs a value in both cases
 ```
 
-O `else` é obrigatório. Sem ele, `mode` ficaria sem valor quando `watch` é no.
+O `else` é obrigatório. Sem ele, `mode` ficaria sem valor quando `watch` é `no`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -93,8 +93,8 @@ task push {
 }
 ```
 
-- **1** Começa a tarefa `push`.
-- **2** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **1** Define a tarefa `push`.
+- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **3** Se `env` for `"production"`, `tag` vale `"latest"`. Senão, vale o mesmo que `env`.
 - **4** Chama `docker` para enviar a imagem ao servidor de imagens.
 
@@ -116,7 +116,7 @@ task report {
 }
 ```
 
-- **1** Começa a tarefa `report`.
+- **1** Define a tarefa `report`.
 - **2** Guarda em `has_sales` se o arquivo `"sales.csv"` existe.
 - **3** Se `has_sales` for sim, `source` é `"sales.csv"`. Senão, é `"sample.csv"`.
 - **4** Chama `report` com o arquivo escolhido.
@@ -135,7 +135,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`file exists`](/pt-br/referenc
 
 Para rodar passos diferentes, ou para mais de dois valores. Use `if { }`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 if [ "$watch" = yes ]; then mode=dev; else mode=build; fi

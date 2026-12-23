@@ -4,7 +4,7 @@ task start {
   run docker compose up --detach
   check curl --fail localhost:8080 {
     interval 1s
-    limit 1m
+    timeout 1m
     on error {
       fail "The app did not start"
     }
@@ -13,7 +13,7 @@ task start {
 
 task open {
   check curl --fail localhost:8080 {
-    limit 30s
+    timeout 30s
     on error {
       fail "Start the app first: dale start"
     }
@@ -27,7 +27,7 @@ task test {
   }
   run docker compose up --detach
   check docker compose exec db pg_isready {
-    limit 1m
+    timeout 1m
   }
   run npm test
 }

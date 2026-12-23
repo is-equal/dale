@@ -1,11 +1,18 @@
 ---
 import Default from '@astrojs/starlight/components/Head.astro'
 import { Font } from 'astro:assets'
+import HomeLanguage from '../HomeLanguage.astro'
+
+const { id, locale } = Astro.locals.starlightRoute
+const isEnglishHome = id === '' && !locale
+const latin = (weight: string) => ({ weight, subset: 'latin', style: 'normal' as const })
 ---
 
+{isEnglishHome && <HomeLanguage />}
 <Default><slot /></Default>
-<Font cssVariable="--font-overpass" preload={[{ weight: '400', subset: 'latin', style: 'normal' }]} />
-<Font cssVariable="--font-overpass-mono" />
+{/* Each weight that shows at the top of a page, because a late font makes the menu and the title blink. */}
+<Font cssVariable="--font-overpass" preload={['400', '600', '900'].map(latin)} />
+<Font cssVariable="--font-overpass-mono" preload={['400', '600'].map(latin)} />
 {/* These parts do nothing without JavaScript. */}
 <noscript>
   <style is:inline>

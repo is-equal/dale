@@ -1,13 +1,13 @@
 ---
 title: "run"
-description: "Llama a un programa instalado en la computadora y, con un nombre y `=` delante, guarda su respuesta."
+description: "Llama a un programa instalado en la computadora y, con un nombre y `=` delante, guarda su salida."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
+- **1** Define la tarea `test`.
 - **2** Llama a `npm` para instalar los paquetes del proyecto.
 - **3** Llama a `npm` para ejecutar las pruebas.
 
@@ -79,7 +79,7 @@ tasks.dale:1:12  error: && is not part of the language
 
 Cada `run` llama a un programa. La segunda línea solo se ejecuta si la primera salió bien, como con `&&` en Bash.
 
-## Guardar la respuesta
+## Guardar la salida
 
 <LineByLine>
 
@@ -90,13 +90,13 @@ task version {
 }
 ```
 
-- **1** Empieza la tarea `version`.
-- **2** Ejecuta `git` para encontrar el nombre de la versión y guarda la respuesta en `version`.
-- **3** Muestra la frase en la pantalla.
+- **1** Define la tarea `version`.
+- **2** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
+- **3** Muestra este texto en la pantalla.
 
 </LineByLine>
 
-Con un nombre y `=` antes de `run`, la respuesta no aparece en la pantalla: pasa a ser el valor `version`. El valor es el texto que escribió el programa, sin el último salto de línea, y no un aviso de que salió bien. Si el programa falla, la tarea se detiene.
+Con un nombre y `=` antes de `run`, la salida no aparece en la pantalla: pasa a ser el valor `version`. El valor es el texto que escribió el programa, sin el último salto de línea, y no un aviso de que salió bien. Si el programa falla, la tarea se detiene.
 
 En este ejemplo: [`task`](/es/reference/task/), [`${nombre}`](/es/reference/value/), [`print`](/es/reference/print/), [`=`](/es/reference/equals/).
 
@@ -114,27 +114,27 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
-- **2** Ejecuta `docker` para iniciar el contenedor y guarda la respuesta en `id`.
-- **3** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `test`.
+- **2** Ejecuta `docker` para iniciar el contenedor y guarda la salida en `id`.
+- **3** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **4** Llama a `docker`.
 - **6** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
 
-`run` también llama a una `function` de este archivo. Si hay un programa con el mismo nombre, vale la función. Un `run` con un nombre delante no tiene bloque `{ }`: para tratar la falla y usar la respuesta, mira `output`.
+`run` también llama a una `function` de este archivo. Si hay un programa con el mismo nombre, dale llama a la función. Un `run` con un nombre delante no tiene bloque `{ }`: para tratar la falla y usar la salida, mira `output`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`${nombre}`](/es/reference/value/), [`=`](/es/reference/equals/), [`on exit`](/es/reference/on-exit/).
 
 ## No confundas
 
-`run` llama a programas y funciones. Una tarea no entra con `run`: usa `needs`.
+`run` llama a programas y funciones. `run` no llama a tareas: para eso, usa `needs`.
 
 ## Cuándo no usarla
 
 Para borrar, crear una carpeta o leer un archivo. `file` y `folder` hacen eso, y dale sabe lo que pasa.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 npm ci
@@ -142,18 +142,18 @@ npm test
 version="$(git describe --tags)"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Probar todo con un comando](/es/recipes/test/)
 - [Elegir dónde publicar](/es/recipes/choose-target/)
 - [Construir antes de publicar](/es/recipes/build-first/)
 - [Usar la versión de git](/es/recipes/git-version/)
 - [Probar y no dejar nada en ejecución](/es/recipes/clean-up/)
-- [Iniciar todo para programar](/es/recipes/start-servers/)
+- [Iniciar todo para desarrollar](/es/recipes/start-servers/)
 - [Repetir para cada aplicación](/es/recipes/for-each-app/)
 - [Construir solo los servicios que cambiaron](/es/recipes/build-changed/)
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
 - [Detenerse cuando algo no está listo](/es/recipes/check-before/)
 - [Guardar un historial](/es/recipes/keep-history/)
 - [No repetir los mismos pasos](/es/recipes/reuse-steps/)
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

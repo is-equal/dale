@@ -1,13 +1,13 @@
 ---
 title: "text"
-description: "Una entrada que acepta cualquier texto."
+description: "Crea un parámetro que acepta cualquier texto, incluso un número."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,9 +18,9 @@ task greet {
 }
 ```
 
-- **1** Empieza la tarea `greet`.
-- **2** Entrada `name`: un texto. Es obligatoria.
-- **3** Muestra la frase en la pantalla.
+- **1** Define la tarea `greet`.
+- **2** Parámetro `name`: un texto. Es obligatorio.
+- **3** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -77,7 +77,7 @@ error: greet has no argument Lima
 
 Sin comillas, la terminal separa Lima del nombre, y dale no sabe qué hacer con esa palabra.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -88,8 +88,8 @@ task find {
 }
 ```
 
-- **1** Empieza la tarea `find`.
-- **2** Entrada `word`: un texto. Es obligatoria.
+- **1** Define la tarea `find`.
+- **2** Parámetro `word`: un texto. Es obligatorio.
 - **3** Llama a `git`.
 
 </LineByLine>
@@ -111,8 +111,8 @@ task tag {
 }
 ```
 
-- **1** Empieza la tarea `tag`.
-- **2** Entrada `version`: un texto. Es obligatoria.
+- **1** Define la tarea `tag`.
+- **2** Parámetro `version`: un texto. Es obligatorio.
 - **3** Guarda en `has_space` si `version` tiene `" "`: sí o no.
 - **4** Si la respuesta es sí, hace esto:
 - **5** Detiene la tarea con error y muestra este mensaje.
@@ -130,14 +130,14 @@ Si solo sirven algunos valores, prefiere una elección: `staging or production`.
 
 Cuando solo sirven pocos valores. Una elección detecta el error de tipeo.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 word="$1"
 git grep "$word"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Borrar archivos con seguridad](/es/recipes/delete-files/)
 - [Guardar un historial](/es/recipes/keep-history/)

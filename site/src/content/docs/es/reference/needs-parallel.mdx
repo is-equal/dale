@@ -1,13 +1,13 @@
 ---
 title: "needs parallel"
-description: "Ejecuta varias tareas antes que esta, en paralelo."
+description: "Ejecuta varias tareas al mismo tiempo, antes de que empiece esta."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -28,13 +28,13 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `check`.
+- **1** Define la tarea `check`.
 - **2** Antes de esta tarea, al mismo tiempo:
 - **3** `lint` se ejecuta antes.
 - **4** `test` se ejecuta antes.
-- **8** Empieza la tarea `lint`.
+- **8** Define la tarea `lint`.
 - **9** Llama a `npx` para buscar errores comunes en el código.
-- **12** Empieza la tarea `test`.
+- **12** Define la tarea `test`.
 - **13** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
@@ -100,9 +100,9 @@ tasks.dale:1:11  error: needs has no comma
   Cause: several tasks go in needs parallel { }, one per line
 ```
 
-`needs` solo pide una tarea. Para varias, usa `needs parallel`, con una por línea.
+`needs` pide una sola tarea. Para varias, usa `needs parallel`, con una por línea.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -124,14 +124,14 @@ task check-admin {
 }
 ```
 
-- **1** Empieza la tarea `check-web`.
-- **2** La frase que aparece en la lista de tareas.
+- **1** Define la tarea `check-web`.
+- **2** La descripción que aparece en la lista de tareas.
 - **3** Antes de esta tarea, al mismo tiempo:
 - **4** `check-site` se ejecuta antes.
 - **5** `check-admin` se ejecuta antes.
-- **9** Empieza la tarea `check-site`.
+- **9** Define la tarea `check-site`.
 - **10** En la carpeta `"web/site"`, llama a `npm` para ejecutar las pruebas.
-- **13** Empieza la tarea `check-admin`.
+- **13** Define la tarea `check-admin`.
 - **14** En la carpeta `"web/admin"`, llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
@@ -158,19 +158,19 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `check`.
+- **1** Define la tarea `check`.
 - **2** Antes de esta tarea, al mismo tiempo:
 - **3** `test` se ejecuta antes, con `folder=api`.
 - **4** `test` se ejecuta antes, con `folder=web`.
-- **8** Empieza la tarea `test`.
-- **9** Entrada `folder`: `api` o `web`. Es obligatoria.
+- **8** Define la tarea `test`.
+- **9** Parámetro `folder`: `api` o `web`. Es obligatorio.
 - **10** En la carpeta `folder`, llama a `test.sh`.
 
 </LineByLine>
 
 Aquí ningún programa recibe lo que escribes, porque varios se ejecutan al mismo tiempo.
 
-En este ejemplo: [`task`](/es/reference/task/), [`needs … entrada=valor`](/es/reference/needs-value/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`in … run`](/es/reference/in-run/).
+En este ejemplo: [`task`](/es/reference/task/), [`needs … parámetro=valor`](/es/reference/needs-value/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`in … run`](/es/reference/in-run/).
 
 ## No confundas
 
@@ -180,7 +180,7 @@ Para ejecutar una después de la otra, escribe `needs lint` dentro de `test`. As
 
 Cuando una tarea de la lista necesita lo que hizo la otra. Escribe eso en la tarea que depende, con su propio `needs`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 ./lint.sh & a=$!
@@ -191,7 +191,7 @@ wait "$b" || code=1
 exit "$code"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Probar todo con un comando](/es/recipes/test/)
 - [Dividir un archivo grande](/es/recipes/split-file/)

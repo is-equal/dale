@@ -1,13 +1,13 @@
 ---
 title: "confirm"
-description: "Pergunta a uma pessoa antes de começar."
+description: "Mostra o plano e pede a confirmação de uma pessoa antes de a tarefa começar."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
-- **2** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **1** Define a tarefa `publish`.
+- **2** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **3** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
-A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático precisa citar a tarefa: `--confirm=publish`.
+A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático precisa informar o nome da tarefa: `--confirm=publish`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -56,7 +56,7 @@ Continue? [y/N] y
 tasks.dale:3:3  error: docker failed with exit code 1
 ```
 
-O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -90,9 +90,9 @@ tasks.dale:2:1  error: confirm comes after a step
   Cause: the question comes before anything runs
 ```
 
-A pergunta vem antes de tudo, então `confirm` fica antes dos passos.
+A pergunta vem antes de qualquer passo, então `confirm` fica antes dos passos.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -104,16 +104,16 @@ task reset {
 }
 ```
 
-- **1** Começa a tarefa `reset`.
-- **2** A frase que aparece na lista de tarefas.
-- **3** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
-- **4** Chama `docker` para desligar os programas e limpar.
+- **1** Define a tarefa `reset`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
+- **4** Chama `docker` para parar os programas e limpar.
 
 </LineByLine>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/).
 
-## Perguntar só em production
+## Pedir confirmação só em production
 
 <LineByLine>
 
@@ -133,18 +133,18 @@ function push {
 }
 ```
 
-- **1** Começa a tarefa `publish-staging`.
+- **1** Define a tarefa `publish-staging`.
 - **2** Chama `push`, com `env=staging`.
-- **5** Começa a tarefa `publish-production`.
-- **6** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **5** Define a tarefa `publish-production`.
+- **6** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **7** Chama `push`, com `env=production`.
-- **10** Começa a função `push`, que só outras tarefas usam.
-- **11** Entrada `env`: `staging` ou `production`. É obrigatória.
+- **10** Define a função `push`, que só outras tarefas usam.
+- **11** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **12** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
-A pergunta vale para a tarefa inteira, com qualquer valor das entradas. Para perguntar num lugar só, faça duas tarefas que chamam a mesma função.
+A pergunta vale para a tarefa inteira, com qualquer valor dos parâmetros. Para pedir confirmação só num destino, faça duas tarefas que chamam a mesma função.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
 
@@ -160,9 +160,9 @@ task clean-backup {
 }
 ```
 
-- **1** Começa a tarefa `clean-backup`.
-- **2** Entrada `month`: um texto. É obrigatória.
-- **3** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **1** Define a tarefa `clean-backup`.
+- **2** Parâmetro `month`: um texto. É obrigatório.
+- **3** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **4** Apaga o arquivo `"backups/${month}.dump"`, se existir.
 
 </LineByLine>
@@ -171,20 +171,20 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-`confirm` é a pergunta da dale, antes de tudo. Um programa também pode fazer as dele, na hora em que roda.
+`confirm` é a pergunta da dale, antes de qualquer passo. Um programa também pode fazer as dele, na hora em que roda.
 
 ## Quando não usar
 
-Numa tarefa do dia a dia. Quem responde sempre y deixa de ler a pergunta.
+Numa tarefa do dia a dia. Quem responde sempre `y` deixa de ler a pergunta.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 read -rp "Continue? [y/N] " ok
 [ "$ok" = y ] || exit 1
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Apagar arquivos com segurança](/pt-br/recipes/delete-files/)
 - [Guardar um histórico](/pt-br/recipes/keep-history/)

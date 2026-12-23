@@ -1,13 +1,13 @@
 ---
 title: "include"
-description: "Junta outro arquivo de tarefas a este."
+description: "Traz as tarefas e as funções de outro arquivo para este."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,7 +20,7 @@ task test {
 ```
 
 - **1** Traz as tarefas do arquivo `"release.dale"`.
-- **3** Começa a tarefa `test`.
+- **3** Define a tarefa `test`.
 - **4** Chama `npm` para rodar os testes.
 
 </LineByLine>
@@ -48,7 +48,7 @@ tasks.dale:3:6  error: the task test already exists
   Cause: release.dale:1 has a task with this name
 ```
 
-release.dale também tem uma tarefa test. Nada rodou. Troque o nome de uma delas.
+`release.dale` também tem uma tarefa `test`. Nada rodou. Troque o nome de uma delas.
 
 </Column>
 </Columns>
@@ -88,9 +88,9 @@ tasks.dale:5:1  error: include comes after a task
   Cause: include goes at the top of the file
 ```
 
-`include` vem sempre no início do arquivo. Depois vêm os valores, e por último as tarefas. Quem abre já vê de onde vem cada coisa.
+`include` vem sempre no início do arquivo. Depois vêm os valores, e por último as tarefas. Quem abre o arquivo já vê de onde vem cada coisa.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -120,7 +120,7 @@ task publish {
 ```
 
 - **1** Traz as tarefas do arquivo `"tasks/docker.dale"`.
-- **3** Começa a tarefa `publish`.
+- **3** Define a tarefa `publish`.
 - **4** Antes, roda a tarefa `image`.
 - **5** Chama `docker` para enviar a imagem ao servidor de imagens.
 
@@ -136,14 +136,14 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`needs`](/pt-br/reference/need
 
 ## Quando não usar
 
-Num arquivo pequeno. Um lugar só é mais fácil de achar.
+Num arquivo pequeno. É mais fácil achar tudo num lugar só.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 source ./tasks/web.sh
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Dividir um arquivo grande](/pt-br/recipes/split-file/)

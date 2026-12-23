@@ -74,8 +74,8 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
-- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **1** Define la tarea `test`.
+- **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
 - **3** Llama a `docker` para detener los programas y limpiar.
 - **5** Llama a `docker` para iniciar los programas.
 - **6** Llama a `npm` para ejecutar las pruebas.
@@ -84,7 +84,7 @@ task test {
 
 ## Qué pasa
 
-`on exit` guarda pasos para el momento en que la tarea salga: con éxito, con error o con Ctrl-C, que es como se interrumpe un programa en la terminal. Va primero porque solo vale para lo que está debajo.
+`on exit` guarda pasos para el momento en que la tarea termine: con éxito, con error o por Ctrl-C, que es como se interrumpe un programa en la terminal. Va primero porque solo vale para lo que está debajo.
 
 ```terminal
 $ dale test

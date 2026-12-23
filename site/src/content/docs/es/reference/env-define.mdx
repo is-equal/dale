@@ -1,13 +1,13 @@
 ---
 title: "env NOMBRE = valor"
-description: "Define una variable para los comandos siguientes."
+description: "Define una variable de entorno para los comandos siguientes."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
+- **1** Define la tarea `test`.
 - **2** Los próximos programas reciben `LOG_LEVEL` con el valor `"error"`.
 - **3** Llama a `npm` para ejecutar las pruebas.
 
@@ -79,7 +79,7 @@ tasks.dale:1:5  error: LOG_LEVEL=error is not a program
 
 `run` empieza siempre por el nombre del programa.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -90,7 +90,7 @@ task dev {
 }
 ```
 
-- **1** Empieza la tarea `dev`.
+- **1** Define la tarea `dev`.
 - **2** Los próximos programas reciben `API_URL` con el valor `"http://localhost:8080"`.
 - **3** En la carpeta `"web"`, llama a `npm`.
 
@@ -109,31 +109,31 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `build`.
-- **2** Ejecuta `git` para encontrar el nombre de la versión y pone la respuesta en la variable `APP_VERSION`.
+- **1** Define la tarea `build`.
+- **2** Ejecuta `git` para encontrar el nombre de la versión y pone la salida en la variable `APP_VERSION`.
 - **3** Llama a `npm` para construir el sitio.
 
 </LineByLine>
 
-La variable también puede recibir la respuesta de un programa. Si falla, la tarea se detiene antes de npm.
+La variable también puede recibir la salida de un programa. Si el programa falla, la tarea se detiene antes de npm.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
 ## No confundas
 
-Sin dos puntos, `env` define: `env PORT = "3000"`. Con dos puntos y tipo, recibe de afuera, y el valor del final es solo el valor por defecto: `env PORT: text = "3000"`.
+Sin dos puntos, `env` define una variable: `env PORT = "3000"`. Con dos puntos y un tipo, lee la variable de afuera, y el valor del final es solo el valor por defecto: `env PORT: text = "3000"`.
 
 ## Cuándo no usarla
 
 Para guardar un valor que solo usa este archivo. Basta con `=`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 export LOG_LEVEL=error
 npm test
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
-- [Iniciar todo para programar](/es/recipes/start-servers/)
+- [Iniciar todo para desarrollar](/es/recipes/start-servers/)

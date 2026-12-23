@@ -1,13 +1,13 @@
 ---
 title: "env NOMBRE: tipo"
-description: "Recibe una variable que ya existe en la computadora."
+description: "Lee una variable de entorno que ya existe en la computadora."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task downloads {
 }
 ```
 
-- **1** Empieza la tarea `downloads`.
+- **1** Define la tarea `downloads`.
 - **2** Lee la variable de entorno `HOME`: un texto. Es obligatoria.
 - **3** Llama a `ls`.
 
@@ -80,9 +80,9 @@ tasks.dale:1:8  error: $HOME is not a value
   Cause: dale does not read shell variables in a command
 ```
 
-dale no lee variables por su cuenta. Declárala antes, y úsala con llaves.
+dale no lee variables por su cuenta. Declara la variable antes, y úsala con llaves.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -93,9 +93,9 @@ task login {
 }
 ```
 
-- **1** Empieza la tarea `login`.
+- **1** Define la tarea `login`.
 - **2** Lee la variable de entorno `REGISTRY_USER`: un texto. Es obligatoria.
-- **3** Llama a `docker`. Puede conversar con la persona.
+- **3** Llama a `docker`. Puede hacerle preguntas a la persona.
 
 </LineByLine>
 
@@ -112,8 +112,8 @@ task open {
 }
 ```
 
-- **1** Empieza la tarea `open`.
-- **2** Lee la variable de entorno `APP_URL`: un texto. Sin respuesta, vale `"http://localhost:8080"`.
+- **1** Define la tarea `open`.
+- **2** Lee la variable de entorno `APP_URL`: un texto. El valor por defecto es `"http://localhost:8080"`.
 - **3** Llama a `open`.
 
 </LineByLine>
@@ -122,13 +122,13 @@ En este ejemplo: [`task`](/es/reference/task/), [`param … = valor`](/es/refere
 
 ## No confundas
 
-Con dos puntos y tipo, `env` recibe, incluso con un valor por defecto al final: `env PORT: text = "3000"`. Sin los dos puntos, define: `env PORT = "3000"`.
+Con dos puntos y un tipo, `env` lee una variable, incluso con un valor por defecto al final: `env PORT: text = "3000"`. Sin los dos puntos, define una: `env PORT = "3000"`.
 
 ## Cuándo no usarla
 
 Cuando la persona debe elegir el valor cada vez. Usa `param`, que aparece en la ayuda.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 : "${HOME:?HOME is not set}"

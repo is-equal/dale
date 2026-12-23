@@ -1,13 +1,13 @@
 ---
 title: "file exists"
-description: "Diz se um arquivo existe."
+description: "Verifica se um arquivo existe e responde sim ou não."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -21,7 +21,7 @@ task notes {
 }
 ```
 
-- **1** Começa a tarefa `notes`.
+- **1** Define a tarefa `notes`.
 - **2** Guarda em `has_notes` se o arquivo `"notes.txt"` existe.
 - **3** Se `has_notes` for sim:
 - **4** Lê o arquivo `"notes.txt"` e guarda o texto em `notes`.
@@ -90,7 +90,7 @@ tasks.dale:1:21  error: exists does not go inside if
 
 Primeiro dê um nome à resposta. Depois use o nome no `if`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -104,10 +104,10 @@ task setup {
 }
 ```
 
-- **1** Começa a tarefa `setup`.
+- **1** Define a tarefa `setup`.
 - **2** Guarda em `has_env` se o arquivo `".env"` existe.
 - **3** Se `has_env` for não:
-- **4** Para a tarefa com erro e mostra esta mensagem.
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 - **6** Chama `npm` para instalar os pacotes do projeto.
 
 </LineByLine>
@@ -129,11 +129,11 @@ task note {
 }
 ```
 
-- **1** Começa a tarefa `note`.
+- **1** Define a tarefa `note`.
 - **2** Guarda em `has_notes` se o arquivo `"notes.txt"` existe.
 - **3** Se `has_notes` for sim:
 - **4** Acrescenta no fim de `"notes.txt"`.
-- **5** Se a resposta for não, faz isto:
+- **5** Senão:
 - **6** Grava `"notes.txt"`, no lugar do que havia.
 
 </LineByLine>
@@ -148,12 +148,12 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [
 
 Antes de `file delete`. Ele já aceita um arquivo que não existe.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 [ -f notes.txt ]
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Montar as opções aos poucos](/pt-br/recipes/build-options/)

@@ -1,13 +1,13 @@
 ---
 title: "folder delete"
-description: "Apaga uma pasta com tudo dentro."
+description: "Apaga uma pasta com tudo dentro, mas nunca um caminho vazio."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task clean {
 }
 ```
 
-- **1** Começa a tarefa `clean`.
+- **1** Define a tarefa `clean`.
 - **2** Apaga a pasta `"dist"` com tudo dentro.
 
 </LineByLine>
@@ -77,7 +77,7 @@ tasks.dale:1:8  error: the path is empty
 
 Um caminho vazio nunca é apagado, nem com `confirm`.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -88,7 +88,7 @@ task fresh {
 }
 ```
 
-- **1** Começa a tarefa `fresh`.
+- **1** Define a tarefa `fresh`.
 - **2** Apaga a pasta `"node_modules"` com tudo dentro.
 - **3** Chama `npm` para instalar os pacotes do projeto.
 
@@ -109,8 +109,8 @@ task clean-all {
 }
 ```
 
-- **1** Começa a tarefa `clean-all`.
-- **2** Mostra o plano e pergunta a uma pessoa antes do primeiro passo.
+- **1** Define a tarefa `clean-all`.
+- **2** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **3** Para cada `app` de `["site", "admin"]`:
 - **4** Apaga a pasta `"web/${app}/dist"` com tudo dentro.
 
@@ -126,12 +126,12 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`${nome}`](/pt-br/reference/va
 
 Para um arquivo só. Use `file delete`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 rm -rf dist
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Apagar arquivos com segurança](/pt-br/recipes/delete-files/)

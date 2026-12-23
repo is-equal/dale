@@ -1,13 +1,13 @@
 ---
 title: "in"
-description: "Roda os passos do bloco dentro de uma pasta."
+description: "Roda todos os passos de um bloco dentro de outra pasta."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,7 +20,7 @@ task test-web {
 }
 ```
 
-- **1** Começa a tarefa `test-web`.
+- **1** Define a tarefa `test-web`.
 - **2** Na pasta `"web"`:
 - **3** Chama `npm` para instalar os pacotes do projeto.
 - **4** Chama `npm` para rodar os testes.
@@ -47,7 +47,7 @@ $ dale test-web
 tasks.dale:3:5  error: npm failed with exit code 1
 ```
 
-O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `npm` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -83,9 +83,9 @@ tasks.dale:1:4  error: the folder wbe does not exist
   did you mean: web
 ```
 
-A pasta precisa existir. A dale para ali, em vez de rodar no lugar errado.
+A pasta precisa existir. A dale interrompe a tarefa ali, em vez de rodar no lugar errado.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -98,10 +98,10 @@ task build-admin {
 }
 ```
 
-- **1** Começa a tarefa `build-admin`.
+- **1** Define a tarefa `build-admin`.
 - **2** Na pasta `"web/admin"`:
 - **3** Chama `npm` para instalar os pacotes do projeto.
-- **4** Chama `npm` para montar o site.
+- **4** Chama `npm` para fazer o build do site.
 
 </LineByLine>
 
@@ -122,11 +122,11 @@ task build-all {
 }
 ```
 
-- **1** Começa a tarefa `build-all`.
+- **1** Define a tarefa `build-all`.
 - **2** Para cada `app` de `["site", "admin"]`:
 - **3** Na pasta `"web/${app}"`:
 - **4** Chama `npm` para instalar os pacotes do projeto.
-- **5** Chama `npm` para montar o site.
+- **5** Chama `npm` para fazer o build do site.
 
 </LineByLine>
 
@@ -142,7 +142,7 @@ Em `for app in apps`, `in` não fala de pasta.
 
 Para um comando só. A forma curta, `in` e `run` na mesma linha, basta.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 (
@@ -152,6 +152,6 @@ Para um comando só. A forma curta, `in` e `run` na mesma linha, basta.
 )
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Repetir para cada aplicativo](/pt-br/recipes/for-each-app/)

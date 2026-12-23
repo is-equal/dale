@@ -237,11 +237,11 @@ until pg_isready; do sleep 1; done
 ```dale fragment
 check pg_isready {
   interval 1s
-  limit 1m
+  timeout 1m
 }
 ```
 
-The limit is required, so the task never gets stuck. [`check`](/reference/check/)
+The `timeout` is required, so the task never gets stuck. [`check`](/reference/check/)
 
 </Equal>
 
@@ -523,14 +523,7 @@ If the file does not exist, that is fine. [`file delete`](/reference/file-delete
 
 </Equal>
 
-## just, Task and npm scripts
-
-These tools already work today, and dale is still a design. Each one is the better choice in some cases:
-
-- **just** runs short shell recipes from a `justfile`, on Linux, macOS and Windows. Choose it for a list of short commands in the syntax you know from Make.
-- **Task** reads a YAML file and can skip a task when its source files did not change. It can also limit a variable to a list of values. Choose it to avoid repeating slow builds.
-- **npm scripts** stay in `package.json` and find the programs that the project installed. Choose them when the project already uses npm and each command fits on one line.
-- **dale** has its own small language, without a shell. It is for tasks with several steps, where a mistake is costly: it checks the whole file before the first step, shows the plan and cleans up at the end.
+Do you use just, Task or npm scripts? See [the comparison](/compare/).
 
 ## What has no equivalent yet
 

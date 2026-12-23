@@ -24,10 +24,10 @@ task report {
 }
 ```
 
-- **1** Começa a tarefa `report`.
-- **2** A frase que aparece na lista de tarefas.
-- **3** Entrada `days`: um número inteiro. Sem resposta, vale `7`.
-- **4** Entrada `full`: sim ou não. Sem resposta, vale `no`.
+- **1** Define a tarefa `report`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Parâmetro `days`: um número inteiro. O valor padrão é `7`.
+- **4** Parâmetro `full`: sim ou não. O valor padrão é `no`.
 - **5** `pieces` passa a valer `["--days", "${days}"]`.
 - **6** Guarda em `has_sales` se o arquivo `"sales.csv"` existe.
 - **7** Se `full` for sim e `has_sales` for sim:
@@ -39,7 +39,7 @@ task report {
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`param … = valor`](/pt-br/reference/default/), [`yes or no`](/pt-br/reference/yes-no/), [`number`](/pt-br/reference/number/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`${lista...}`](/pt-br/reference/list-value/), [`if`](/pt-br/reference/if/), [`and, or`](/pt-br/reference/and-or/), [`=`](/pt-br/reference/equals/), [`list … add`](/pt-br/reference/add/), [`file exists`](/pt-br/reference/file-exists/), [`file write`](/pt-br/reference/file-write/).
 
-A lista `pieces` começa pequena e só cresce quando as duas perguntas dão sim. Se você pede `full` e falta o arquivo sales.csv, o relatório sai curto, sem aviso.
+A lista `pieces` começa pequena e só cresce quando as duas condições são verdadeiras. Se você pede `full` e falta o arquivo `sales.csv`, o relatório sai curto, sem aviso.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -61,7 +61,7 @@ $ dale report
 tasks.dale:10:3  error: report failed with exit code 1
 ```
 
-O programa report falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `report` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>

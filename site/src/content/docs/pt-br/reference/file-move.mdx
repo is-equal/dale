@@ -1,13 +1,13 @@
 ---
 title: "file move"
-description: "Move um arquivo ou muda o nome dele."
+description: "Move um arquivo para outra pasta ou muda o nome dele."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task rotate {
 }
 ```
 
-- **1** Começa a tarefa `rotate`.
+- **1** Define a tarefa `rotate`.
 - **2** `day` recebe a data e a hora de agora.
 - **3** Move `"app.log"` para `"logs/${day}.log"`.
 
@@ -44,7 +44,7 @@ $ dale rotate
 tasks.dale:3:3  error: app.log does not exist
 ```
 
-O que seria copiado ou movido não existe. Nada mudou.
+O arquivo que seria movido não existe. Nada mudou.
 
 </Column>
 </Columns>
@@ -78,7 +78,7 @@ tasks.dale:1:24  error: logs/ is a folder
 
 O caminho depois de `to` é sempre completo, com o nome do arquivo.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -90,8 +90,8 @@ task package {
 }
 ```
 
-- **1** Começa a tarefa `package`.
-- **2** Entrada `version`: um texto. É obrigatória.
+- **1** Define a tarefa `package`.
+- **2** Parâmetro `version`: um texto. É obrigatório.
 - **3** Chama `build.sh`.
 - **4** Move `"dist/app.zip"` para `"dist/app-${version}.zip"`.
 
@@ -111,14 +111,14 @@ task report {
 }
 ```
 
-- **1** Começa a tarefa `report`.
+- **1** Define a tarefa `report`.
 - **2** Chama `report.sh`.
 - **3** Apaga o arquivo `"report.html"`, se ele existir.
 - **4** Move `"new.html"` para `"report.html"`.
 
 </LineByLine>
 
-Para trocar um arquivo, apague o antigo antes. Se `report.sh` falhar, a tarefa para na linha 2, e o `report.html` antigo continua inteiro.
+Para trocar um arquivo, apague o antigo antes. Se `report.sh` falhar, a tarefa é interrompida na linha 2, e o `report.html` antigo continua inteiro.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`file delete`](/pt-br/reference/file-delete/).
 
@@ -130,7 +130,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Para vários arquivos de uma vez. Use a pasta inteira, ou ache os arquivos com `folder glob` e repita com `for`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 new="logs/$(date +%F).log"

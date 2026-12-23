@@ -1,13 +1,13 @@
 ---
 title: "text find"
-description: "Procura num texto e guarda as linhas que achou."
+description: "Procura num texto e guarda as linhas que combinam com uma palavra ou um padrão."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -21,15 +21,15 @@ task fixes {
 }
 ```
 
-- **1** Começa a tarefa `fixes`.
-- **2** Roda `git` e guarda a resposta em `log`.
+- **1** Define a tarefa `fixes`.
+- **2** Roda `git` e guarda a saída em `log`.
 - **3** Procura `"fix"` em `log` e guarda as linhas em `fixes`.
 - **4** Para cada `line` de `fixes`:
 - **5** Mostra `line` na tela.
 
 </LineByLine>
 
-A saída do git vira o valor `log`, e `text find` guarda só as linhas com `fix`. Volta uma lista, com um item por linha. Se não achar nada, a lista fica vazia, e isso não é erro.
+A saída do git vira o valor `log`, e `text find` guarda só as linhas com `fix`. Ele devolve uma lista, com um item por linha. Se não achar nada, a lista fica vazia, e isso não é erro.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -50,7 +50,7 @@ $ dale fixes
 tasks.dale:2:3  error: git failed with exit code 1
 ```
 
-O programa git falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `git` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -99,15 +99,15 @@ task check-log {
 }
 ```
 
-- **1** Começa a tarefa `check-log`.
+- **1** Define a tarefa `check-log`.
 - **2** Lê o arquivo `"server.log"` e guarda o texto em `log`.
 - **3** Procura `'^ERROR [0-9]+'` em `log` e guarda as linhas em `errors`.
 - **4** Se `errors` não estiver vazio:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-Entre aspas duplas, `text find` procura o texto exato. Entre aspas simples, procura um padrão, ou regex, como em `text extract`. Aqui, `^` é o começo da linha, e `[0-9]+` é um ou mais números.
+Entre aspas duplas, `text find` procura o texto exato. Entre aspas simples, procura um padrão, ou regex, como em `text extract`. Aqui, `^` é o começo da linha, e `[0-9]+` é um ou mais dígitos.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/).
 
@@ -125,27 +125,27 @@ task lint-changed {
 }
 ```
 
-- **1** Começa a tarefa `lint-changed`.
-- **2** Roda `git` para mostrar o que mudou e guarda a resposta em `all`.
+- **1** Define a tarefa `lint-changed`.
+- **2** Roda `git` para mostrar o que mudou e guarda a saída em `all`.
 - **3** Procura `'\.ts$'` em `all` e guarda as linhas em `files`.
 - **4** Se `files` não estiver vazio:
 - **5** Chama `npx` para procurar erros comuns no código.
 
 </LineByLine>
 
-Primeiro vem o texto, depois o que fazer com ele. Todas as palavras de `text` seguem essa ordem. A lista pode ir direto para um comando. Aqui vão só os arquivos .ts que mudaram: `$` é o fim da linha.
+Primeiro vem o texto, depois o que fazer com ele. Todas as palavras de `text` seguem essa ordem. A lista pode ir direto para um comando. Aqui vão só os arquivos `.ts` que mudaram: `$` é o fim da linha.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`${lista...}`](/pt-br/reference/list-value/).
 
 ## Não confunda
 
-`text extract` tira um pedaço de dentro do texto e para a tarefa se não achar. `text find` devolve as linhas inteiras e aceita não achar nada.
+`text extract` tira um pedaço de dentro do texto e interrompe a tarefa se não achar nada. `text find` devolve as linhas inteiras e aceita não achar nada.
 
 ## Quando não usar
 
 Para só saber se o texto tem uma palavra. Use `text contains`, que guarda sim ou não.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 git log --oneline | grep fix || true

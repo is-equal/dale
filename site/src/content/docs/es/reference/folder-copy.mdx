@@ -1,13 +1,13 @@
 ---
 title: "folder copy"
-description: "Copia una carpeta con todo lo que tiene dentro."
+description: "Copia una carpeta con todo lo que tiene dentro a una ruta nueva."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,7 +18,7 @@ task build {
 }
 ```
 
-- **1** Empieza la tarea `build`.
+- **1** Define la tarea `build`.
 - **2** Borra la carpeta `"dist"`, si existe.
 - **3** Copia `"public"` a `"dist"`.
 
@@ -78,7 +78,7 @@ tasks.dale:1:6  error: public is a folder
 
 Para carpetas, la línea empieza con `folder`.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -89,7 +89,7 @@ task backup {
 }
 ```
 
-- **1** Empieza la tarea `backup`.
+- **1** Define la tarea `backup`.
 - **2** `day` recibe la fecha y la hora de ahora.
 - **3** Copia `"uploads"` a `"backups/${day}"`.
 
@@ -108,8 +108,8 @@ task start-project {
 }
 ```
 
-- **1** Empieza la tarea `start-project`.
-- **2** Entrada `name`: un texto. Es obligatoria.
+- **1** Define la tarea `start-project`.
+- **2** Parámetro `name`: un texto. Es obligatorio.
 - **3** Copia `"template"` a `"apps/${name}"`.
 
 </LineByLine>
@@ -124,7 +124,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 Para enviar archivos a otra máquina. Llama a un programa, como rsync, con `run`.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 rm -rf dist

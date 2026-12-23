@@ -1,13 +1,13 @@
 ---
 title: "file read"
-description: "Lee un archivo entero como texto."
+description: "Lee un archivo entero como texto, para usar su contenido en la tarea."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,9 +18,9 @@ task version {
 }
 ```
 
-- **1** Empieza la tarea `version`.
+- **1** Define la tarea `version`.
 - **2** Lee el archivo `"version.txt"` y guarda el texto en `version`.
-- **3** Muestra la frase en la pantalla.
+- **3** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -77,9 +77,9 @@ tasks.dale:1:1  error: the text goes nowhere
   Cause: read gives a value, and no name keeps it
 ```
 
-Dale un nombre a lo que se leyó.
+Ponle un nombre al texto leído.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -90,9 +90,9 @@ task node {
 }
 ```
 
-- **1** Empieza la tarea `node`.
+- **1** Define la tarea `node`.
 - **2** Lee el archivo `".nvmrc"` y guarda el texto en `version`.
-- **3** Muestra la frase en la pantalla.
+- **3** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -112,7 +112,7 @@ task check {
 }
 ```
 
-- **1** Empieza la tarea `check`.
+- **1** Define la tarea `check`.
 - **2** Lee el archivo `"CHANGELOG.md"` y guarda el texto en `notes`.
 - **3** Guarda en `has_v2` si `notes` tiene `"v2"`: sí o no.
 - **4** Si la respuesta es no:
@@ -130,12 +130,12 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`not
 
 Para un archivo con contraseña. El texto podría aparecer en la pantalla.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 version="$(cat version.txt)"
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Detenerse cuando algo no está listo](/es/recipes/check-before/)

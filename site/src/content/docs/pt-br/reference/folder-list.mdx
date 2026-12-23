@@ -1,13 +1,13 @@
 ---
 title: "folder list"
-description: "Lista o que há dentro de uma pasta."
+description: "Lista os arquivos e as pastas do primeiro nível de uma pasta."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,7 +20,7 @@ task backups {
 }
 ```
 
-- **1** Começa a tarefa `backups`.
+- **1** Define a tarefa `backups`.
 - **2** Guarda em `backups` tudo o que há na pasta `"backups"`.
 - **3** Para cada `backup` de `backups`:
 - **4** Mostra `backup` na tela.
@@ -83,7 +83,7 @@ tasks.dale:1:1  error: the list goes nowhere
 
 A lista é um valor. Dê um nome a ela.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -96,7 +96,7 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
+- **1** Define a tarefa `build`.
 - **2** Guarda em `apps` tudo o que há na pasta `"apps"`.
 - **3** Para cada `app` de `apps`:
 - **4** Na pasta `app`, chama `npm`.
@@ -119,15 +119,15 @@ task publish {
 }
 ```
 
-- **1** Começa a tarefa `publish`.
+- **1** Define a tarefa `publish`.
 - **2** Guarda em `items` tudo o que há na pasta `"dist"`.
 - **3** Se `items` estiver vazia:
-- **4** Para a tarefa com erro e mostra esta mensagem.
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 - **6** Chama `publish.sh`.
 
 </LineByLine>
 
-Uma pasta vazia dá uma lista vazia, `[]`. Uma pasta que não existe dá erro. Nomes que começam com ponto, como `.env`, ficam de fora. Para trazer, use `folder glob`.
+Uma pasta vazia dá uma lista vazia, `[]`. Uma pasta que não existe dá erro. Nomes que começam com ponto, como `.env`, ficam de fora. Para incluir esses nomes, use `folder glob`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`=`](/pt-br/reference/equals/).
 
@@ -139,7 +139,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Quando só alguns arquivos interessam. Use `folder glob`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 for backup in backups/*; do

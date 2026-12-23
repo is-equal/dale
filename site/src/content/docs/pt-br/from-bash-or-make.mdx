@@ -1,6 +1,6 @@
 ---
 title: "Vindo do Bash ou do Make"
-description: "Você já sabe o que quer dizer. Aqui está como se diz."
+description: "Você já faz isso em Bash ou Make. Veja como escrever em dale."
 ---
 
 import Equal from '~/components/Equal.astro'
@@ -11,7 +11,7 @@ import Equal from '~/components/Equal.astro'
 
 Você escreve
 
-Aqui é
+Em dale
 
 O que muda
 
@@ -23,9 +23,9 @@ O que muda
 set -euo pipefail
 ```
 
-Nada a escrever
+Não precisa escrever nada
 
-Já é assim. O primeiro erro para a tarefa. [`run`](/pt-br/reference/run/)
+A dale já é assim. O primeiro erro interrompe a tarefa. [`run`](/pt-br/reference/run/)
 
 </Equal>
 
@@ -39,7 +39,7 @@ name="$1"
 param name: text
 ```
 
-A entrada tem nome e tipo, e aparece na ajuda. [`param`](/pt-br/reference/param/)
+O parâmetro tem nome e tipo, e aparece na ajuda. [`param`](/pt-br/reference/param/)
 
 </Equal>
 
@@ -70,7 +70,7 @@ version="$(git describe)"
 version = run git describe
 ```
 
-O valor é o texto que o programa escreveu. Se o comando falha, a tarefa para. [`run`](/pt-br/reference/run/)
+O valor é o texto que o programa escreveu. Se o comando falha, a tarefa é interrompida. [`run`](/pt-br/reference/run/)
 
 </Equal>
 
@@ -163,7 +163,7 @@ run ./deploy.sh {
 }
 ```
 
-Parar já é o normal. O bloco serve para explicar a falha ou desfazer algo antes. [`on error`](/pt-br/reference/on-error/)
+Parar já é o comportamento padrão. O bloco serve para explicar a falha ou desfazer algo antes. [`on error`](/pt-br/reference/on-error/)
 
 </Equal>
 
@@ -196,7 +196,7 @@ has_env = file ".env" exists
 if has_env {
 ```
 
-Sem colchetes nem espaços que quebram. [`file exists`](/pt-br/reference/file-exists/)
+Sem colchetes nem espaços que causam erro. [`file exists`](/pt-br/reference/file-exists/)
 
 </Equal>
 
@@ -224,7 +224,7 @@ read -p "Sure? " ok
 confirm "Updates the live site"
 ```
 
-Pergunta uma vez, antes de tudo, e mostra o plano. [`confirm`](/pt-br/reference/confirm/)
+Pergunta uma vez, antes de qualquer passo, e mostra o plano. [`confirm`](/pt-br/reference/confirm/)
 
 </Equal>
 
@@ -237,11 +237,11 @@ until pg_isready; do sleep 1; done
 ```dale fragment
 check pg_isready {
   interval 1s
-  limit 1m
+  timeout 1m
 }
 ```
 
-O limite é obrigatório, para a tarefa nunca ficar presa. [`check`](/pt-br/reference/check/)
+O `timeout` é obrigatório, para a tarefa nunca ficar presa. [`check`](/pt-br/reference/check/)
 
 </Equal>
 
@@ -258,7 +258,7 @@ spawn {
 }
 ```
 
-A tarefa fica no bloco até Ctrl-C. Se um cai, para os outros e avisa qual foi. [`spawn`](/pt-br/reference/spawn/)
+A tarefa fica no bloco até Ctrl-C. Se um programa cair, a dale encerra os outros e avisa qual foi. [`spawn`](/pt-br/reference/spawn/)
 
 </Equal>
 
@@ -289,7 +289,7 @@ updated = text config replace "v1" with "v2"
 file "app.toml" write "${updated}\n"
 ```
 
-Troca todas as vezes. Se não achar nada, é erro. O `file read` tira a última quebra de linha, e o `\n` a põe de volta. [`text replace`](/pt-br/reference/text-replace/)
+Substitui todas as ocorrências. Se não achar nada, é erro. O `file read` tira a última quebra de linha, e o `\n` a põe de volta. [`text replace`](/pt-br/reference/text-replace/)
 
 </Equal>
 
@@ -303,7 +303,7 @@ name="$(tr a-z A-Z <<<"$app")"
 name = text app upper
 ```
 
-Para minúsculas, `text lower`. [`text upper`](/pt-br/reference/text-upper/)
+Para minúsculas, use `text lower`. [`text upper`](/pt-br/reference/text-upper/)
 
 </Equal>
 
@@ -346,7 +346,7 @@ cp a.txt b.txt
 file "a.txt" copy to "b.txt"
 ```
 
-Se `b.txt` já existe, é erro. Para uma pasta inteira, `folder … copy to`. [`file copy`](/pt-br/reference/file-copy/)
+Se `b.txt` já existe, é erro. Para uma pasta inteira, use `folder … copy to`. [`file copy`](/pt-br/reference/file-copy/)
 
 </Equal>
 
@@ -360,7 +360,7 @@ mv dist site
 folder "dist" move to "site"
 ```
 
-Se `site` já existe, é erro. Para um arquivo, `file … move to`. [`folder move`](/pt-br/reference/folder-move/)
+Se `site` já existe, é erro. Para um arquivo, use `file … move to`. [`folder move`](/pt-br/reference/folder-move/)
 
 </Equal>
 
@@ -388,7 +388,7 @@ build() { ...; }
 function build { ... }
 ```
 
-Mesmo formato de uma tarefa, com entradas e tipos. Aqui se chama com `run build`. [`function`](/pt-br/reference/function/)
+Mesmo formato de uma tarefa, com parâmetros e tipos. Para chamá-la, use `run build`. [`function`](/pt-br/reference/function/)
 
 </Equal>
 
@@ -398,7 +398,7 @@ Mesmo formato de uma tarefa, com entradas e tipos. Aqui se chama com `run build`
 
 Você escreve
 
-Aqui é
+Em dale
 
 O que muda
 
@@ -432,7 +432,7 @@ publish: build
 needs build
 ```
 
-Vai dentro da tarefa, depois das entradas. [`needs`](/pt-br/reference/needs/)
+Vai dentro da tarefa, depois dos parâmetros. [`needs`](/pt-br/reference/needs/)
 
 </Equal>
 
@@ -446,7 +446,7 @@ make publish ENV=staging
 dale publish --env=staging
 ```
 
-Uma entrada que não existe é erro. O Make aceita qualquer nome. [`param`](/pt-br/reference/param/)
+Um parâmetro que não existe é erro. O Make aceita qualquer nome. [`param`](/pt-br/reference/param/)
 
 </Equal>
 
@@ -460,7 +460,7 @@ ENV ?= staging
 param env: staging or production = staging
 ```
 
-O padrão fica junto da entrada. [`param … = valor`](/pt-br/reference/default/)
+O valor padrão fica junto do parâmetro. [`param … = valor`](/pt-br/reference/default/)
 
 </Equal>
 
@@ -477,7 +477,7 @@ needs parallel {
 }
 ```
 
-O paralelo fica escrito no arquivo, e ninguém precisa lembrar do `-j`. [`needs parallel`](/pt-br/reference/needs-parallel/)
+O arquivo já diz o que roda em paralelo, e ninguém precisa lembrar do `-j`. [`needs parallel`](/pt-br/reference/needs-parallel/)
 
 </Equal>
 
@@ -523,20 +523,13 @@ Se o arquivo não existe, tudo bem. [`file delete`](/pt-br/reference/file-delete
 
 </Equal>
 
-## just, Task e scripts do npm
+Você usa just, Task ou scripts do npm? Veja [a comparação](/pt-br/compare/).
 
-Essas ferramentas já funcionam hoje, e a dale ainda é um desenho. Cada uma é a melhor escolha em alguns casos:
+## O que ainda não tem equivalente
 
-- **just** roda receitas curtas de shell a partir de um `justfile`, no Linux, no macOS e no Windows. Escolha para uma lista de comandos curtos, com a sintaxe que você já conhece do Make.
-- **Task** lê um arquivo YAML e pode pular uma tarefa quando os arquivos de origem não mudaram. Também pode limitar uma variável a uma lista de valores. Escolha para não repetir montagens demoradas.
-- **scripts do npm** ficam no `package.json` e acham os programas que o projeto instalou. Escolha quando o projeto já usa npm e cada comando cabe numa linha.
-- **dale** tem uma linguagem pequena própria, sem shell. É para tarefas de vários passos, em que errar custa caro: confere o arquivo inteiro antes do primeiro passo, mostra o plano e limpa no fim.
-
-## O que ainda não tem tradução
-
-- Contas
+- Cálculos
 - Ordenar e contar linhas, como sort e wc
-- Aceitar só um código de saída escolhido, e não qualquer falha
-- Remontar só o que mudou, como o Make faz com datas. Se o projeto usa git, [esta receita](/pt-br/recipes/build-changed/) faz uma parte disso
+- Aceitar só um código de saída específico, e não qualquer falha
+- Refazer o build só do que mudou, como o Make faz com datas. Se o projeto usa git, [esta receita](/pt-br/recipes/build-changed/) faz uma parte disso
 
-Nesses casos, mantenha o script e chame com `run ./script.sh`. A tarefa cuida das entradas, da ordem e da confirmação, e o script faz o resto.
+Nesses casos, mantenha o script e chame com `run ./script.sh`. A tarefa cuida dos parâmetros, da ordem e da confirmação, e o script faz o resto.

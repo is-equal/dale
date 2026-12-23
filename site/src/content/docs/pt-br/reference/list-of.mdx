@@ -1,13 +1,13 @@
 ---
 title: "list of"
-description: "Aceita vários valores do mesmo tipo."
+description: "Cria um parâmetro que aceita vários valores do mesmo tipo."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -20,14 +20,14 @@ task greet {
 }
 ```
 
-- **1** Começa a tarefa `greet`.
-- **2** Entrada `names`: uma lista. Sem resposta, vale `[]`.
+- **1** Define a tarefa `greet`.
+- **2** Parâmetro `names`: uma lista. O valor padrão é `[]`.
 - **3** Para cada `name` de `names`:
-- **4** Mostra a frase na tela.
+- **4** Mostra este texto na tela.
 
 </LineByLine>
 
-A pessoa repete o nome da entrada, uma vez para cada valor. A lista vazia se escreve `[]`.
+A pessoa repete o nome do parâmetro, uma vez para cada valor. A lista vazia se escreve `[]`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -50,7 +50,7 @@ error: greet has no param --namess
   did you mean: --names
 ```
 
-O nome da entrada está errado. A dale mostra o mais parecido.
+O nome do parâmetro está errado. A dale mostra o mais parecido.
 
 </Column>
 </Columns>
@@ -84,7 +84,7 @@ tasks.dale:1:14  error: list needs the type of its items
 
 Falta dizer o que há na lista.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -95,8 +95,8 @@ task lint {
 }
 ```
 
-- **1** Começa a tarefa `lint`.
-- **2** Entrada `files`: uma lista. É obrigatória.
+- **1** Define a tarefa `lint`.
+- **2** Parâmetro `files`: uma lista. É obrigatório.
 - **3** Chama `npx` para procurar erros comuns no código.
 
 </LineByLine>
@@ -116,8 +116,8 @@ task restart {
 }
 ```
 
-- **1** Começa a tarefa `restart`.
-- **2** Entrada `services`: uma lista. Sem resposta, vale `["api"]`.
+- **1** Define a tarefa `restart`.
+- **2** Parâmetro `services`: uma lista. O valor padrão é `["api"]`.
 - **3** Para cada `service` de `services`:
 - **4** Chama `docker` para controlar vários programas de uma vez.
 
@@ -133,7 +133,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 Para repassar opções a um programa. Use `args`.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 for name in "$@"; do

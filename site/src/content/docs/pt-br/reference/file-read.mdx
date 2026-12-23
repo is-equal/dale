@@ -1,13 +1,13 @@
 ---
 title: "file read"
-description: "Lê um arquivo inteiro como texto."
+description: "Lê um arquivo inteiro como texto, para usar o conteúdo na tarefa."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task version {
 }
 ```
 
-- **1** Começa a tarefa `version`.
+- **1** Define a tarefa `version`.
 - **2** Lê o arquivo `"version.txt"` e guarda o texto em `version`.
-- **3** Mostra a frase na tela.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
-O conteúdo vira o valor. Se o arquivo não existe, a tarefa para.
+O conteúdo vira o valor. Se o arquivo não existe, a tarefa é interrompida.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -79,7 +79,7 @@ tasks.dale:1:1  error: the text goes nowhere
 
 Dê um nome ao que foi lido.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -90,9 +90,9 @@ task node {
 }
 ```
 
-- **1** Começa a tarefa `node`.
+- **1** Define a tarefa `node`.
 - **2** Lê o arquivo `".nvmrc"` e guarda o texto em `version`.
-- **3** Mostra a frase na tela.
+- **3** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -112,11 +112,11 @@ task check {
 }
 ```
 
-- **1** Começa a tarefa `check`.
+- **1** Define a tarefa `check`.
 - **2** Lê o arquivo `"CHANGELOG.md"` e guarda o texto em `notes`.
 - **3** Guarda em `has_v2` se `notes` tem `"v2"`: sim ou não.
 - **4** Se a resposta for não:
-- **5** Para a tarefa com erro e mostra esta mensagem.
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -124,18 +124,18 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [
 
 ## Não confunda
 
-`version = run ...` guarda o que um programa escreveu. `file read` lê um arquivo.
+`version = run ...` guarda a saída de um programa. `file read` lê um arquivo.
 
 ## Quando não usar
 
 Para um arquivo com senha. O texto poderia aparecer na tela.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 version="$(cat version.txt)"
 ```
 
-## Receitas que usam
+## Receitas que usam esta palavra
 
 - [Parar quando algo não está pronto](/pt-br/recipes/check-before/)

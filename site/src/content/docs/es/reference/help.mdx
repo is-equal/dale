@@ -1,13 +1,13 @@
 ---
 title: "help"
-description: "Explica la tarea en una frase."
+description: "Describe una tarea en una frase, para la lista de tareas."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## Lo más simple
+## Ejemplo básico
 
 <LineByLine>
 
@@ -18,13 +18,13 @@ task test {
 }
 ```
 
-- **1** Empieza la tarea `test`.
-- **2** La frase que aparece en la lista de tareas.
+- **1** Define la tarea `test`.
+- **2** La descripción que aparece en la lista de tareas.
 - **3** Llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
 
-Para listar las tareas, ejecuta `dale --help`. La frase aparece al lado del nombre.
+Para listar las tareas, ejecuta `dale --help`. La descripción aparece al lado del nombre.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -85,7 +85,7 @@ tasks.dale:3:3  error: help comes after a step
 
 `help` es siempre la primera línea de la tarea.
 
-## En un uso común
+## En el uso diario
 
 <LineByLine>
 
@@ -96,8 +96,8 @@ task clean {
 }
 ```
 
-- **1** Empieza la tarea `clean`.
-- **2** La frase que aparece en la lista de tareas.
+- **1** Define la tarea `clean`.
+- **2** La descripción que aparece en la lista de tareas.
 - **3** Borra la carpeta `"dist"` con todo lo que tiene dentro.
 
 </LineByLine>
@@ -116,9 +116,9 @@ task publish {
 }
 ```
 
-- **1** Empieza la tarea `publish`.
-- **2** La frase que aparece en la lista de tareas.
-- **3** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **1** Define la tarea `publish`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
@@ -133,21 +133,21 @@ Un comentario con `#` es solo para quien lee el archivo. `help` aparece en la te
 
 En una función, que no aparece en la lista. Ahí basta un comentario.
 
-## En Bash sería
+## Equivalente en Bash
 
 ```bash
 # Checks the code
 # (Bash no lista esto solo)
 ```
 
-## Recetas que la usan
+## Recetas que usan esta palabra
 
 - [Probar todo con un comando](/es/recipes/test/)
 - [Elegir dónde publicar](/es/recipes/choose-target/)
-- [Iniciar todo para programar](/es/recipes/start-servers/)
+- [Iniciar todo para desarrollar](/es/recipes/start-servers/)
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
 - [Borrar archivos con seguridad](/es/recipes/delete-files/)
 - [Detenerse cuando algo no está listo](/es/recipes/check-before/)
 - [Dividir un archivo grande](/es/recipes/split-file/)
 - [Construir solo los servicios que cambiaron](/es/recipes/build-changed/)
-- [Armar las opciones de a poco](/es/recipes/build-options/)
+- [Agregar las opciones poco a poco](/es/recipes/build-options/)

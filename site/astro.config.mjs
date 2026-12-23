@@ -39,7 +39,7 @@ export default defineConfig({
       defaultLocale: 'root',
       locales,
       sidebar,
-      routeMiddleware: './src/plugins/page-head.ts',
+      routeMiddleware: ['./src/plugins/page-head.ts', './src/plugins/section-menu.ts', './src/plugins/reference-contents.ts'],
       // src/pages/404.astro replaces it.
       disable404Route: true,
       customCss: ['./src/styles/index.css'],
@@ -56,6 +56,7 @@ export default defineConfig({
         ThemeProvider: './src/components/overrides/ThemeProvider.astro',
         ThemeSelect: './src/components/overrides/ThemeSelect.astro',
         Header: './src/components/overrides/Header.astro',
+        Sidebar: './src/components/overrides/Sidebar.astro',
         Hero: './src/components/overrides/Hero.astro',
         Footer: './src/components/overrides/Footer.astro',
         Banner: './src/components/overrides/Banner.astro',

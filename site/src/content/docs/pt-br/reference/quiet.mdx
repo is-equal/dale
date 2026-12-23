@@ -1,13 +1,13 @@
 ---
 title: "quiet"
-description: "Esconde a saída do programa, a não ser que ele falhe."
+description: "Esconde a saída de um programa, a não ser que ele falhe."
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-## O mais simples
+## Exemplo básico
 
 <LineByLine>
 
@@ -17,7 +17,7 @@ task images {
 }
 ```
 
-- **1** Começa a tarefa `images`.
+- **1** Define a tarefa `images`.
 - **2** Chama `docker` para baixar a imagem. Só mostra a saída se ele falhar.
 
 </LineByLine>
@@ -42,7 +42,7 @@ $ dale images
 tasks.dale:2:3  error: docker failed with exit code 1
 ```
 
-O programa docker falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.
 
 </Column>
 </Columns>
@@ -76,7 +76,7 @@ tasks.dale:1:5  error: quiet is not a program
 
 `quiet` vem antes de `run`, na mesma linha.
 
-## Num uso comum
+## No dia a dia
 
 <LineByLine>
 
@@ -86,12 +86,12 @@ task install {
 }
 ```
 
-- **1** Começa a tarefa `install`.
+- **1** Define a tarefa `install`.
 - **2** Na pasta `"web"`, chama `npm` para instalar os pacotes do projeto. Só mostra a saída se ele falhar.
 
 </LineByLine>
 
-A ordem é sempre a mesma: `nome =`, pasta, modo e `run`. Por exemplo, `id = in "web" run git rev-parse HEAD`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Com `nome =`, ele não cabe, porque a resposta já vai para o valor.
+A ordem é sempre a mesma: `nome =`, pasta, modo e `run`. Por exemplo, `id = in "web" run git rev-parse HEAD`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Ele não pode ser usado com `nome =`, porque a saída já vai para o valor.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
 
@@ -109,10 +109,10 @@ task build {
 }
 ```
 
-- **1** Começa a tarefa `build`.
-- **2** Chama `docker` para montar a imagem. Só mostra a saída se ele falhar.
-- **3** Se este comando falhar, faz isto:
-- **4** Para a tarefa com erro e mostra esta mensagem.
+- **1** Define a tarefa `build`.
+- **2** Chama `docker` para criar a imagem. Só mostra a saída se ele falhar.
+- **3** Se este comando falhar:
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -120,13 +120,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-Com `nome =`, a resposta também não aparece na tela, mas fica guardada num valor.
+Com `nome =`, a saída também não aparece na tela, mas fica guardada num valor.
 
 ## Quando não usar
 
 Num comando demorado. A pessoa acharia que travou.
 
-## Em Bash seria
+## Equivalente em Bash
 
 ```bash
 out="$(docker pull postgres:17 2>&1)" || {
