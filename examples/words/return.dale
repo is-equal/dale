@@ -11,13 +11,13 @@ task show {
 }
 
 function app-version {
-  version = file "version.txt" read
-  return version
+  app_version = file "version.txt" read
+  return app_version
 }
 
 task show-2 {
-  version = run app-version
-  print version
+  app_version = run app-version
+  print app_version
 }
 
 function is-main {
@@ -51,15 +51,15 @@ task show-image {
 }
 
 function port {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     return "443"
   }
   return "8080"
 }
 
 task open {
-  param env: staging or production
-  chosen = run port env=${env}
+  param target: staging or production
+  chosen = run port target=${target}
   print "Port ${chosen}"
 }

@@ -94,16 +94,16 @@ The path after `to` is always complete, including the name of the file.
 
 ```dale
 task package {
-  param version: text
+  param app_version: text
   run ./build.sh
-  file "dist/app.zip" move to "dist/app-${version}.zip"
+  file "dist/app.zip" move to "dist/app-${app_version}.zip"
 }
 ```
 
 - **1** Defines the task `package`.
-- **2** Parameter `version`: text. Required.
+- **2** Parameter `app_version`: text. Required.
 - **3** Calls `build.sh`.
-- **4** Moves `"dist/app.zip"` to `"dist/app-${version}.zip"`.
+- **4** Moves `"dist/app.zip"` to `"dist/app-${app_version}.zip"`.
 
 </LineByLine>
 
@@ -137,7 +137,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file de
 The task `package` above, called twice with the same version:
 
 ```terminal
-$ dale package --version=1.4.0
+$ dale package --app-version=1.4.0
 
 tasks.dale:4:3  error: dist/app-1.4.0.zip already exists
   Cause: move never replaces a file

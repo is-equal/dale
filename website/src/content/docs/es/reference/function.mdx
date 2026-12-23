@@ -220,30 +220,30 @@ En este ejemplo: [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`
 
 ```dale
 function image-name {
-  param env: staging or production
-  version = run git describe --tags
-  return "registry.example/my-app:${env}-${version}"
+  param target: staging or production
+  app_version = run git describe --tags
+  return "registry.example/my-app:${target}-${app_version}"
 }
 
 task push {
-  param env: staging or production
-  image = run image-name env=${env}
+  param target: staging or production
+  image = run image-name target=${target}
   run docker push ${image}
 }
 ```
 
 - **1** Define la función `image-name`, que solo usan las tareas.
-- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
-- **3** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
-- **4** Devuelve `"registry.example/my-app:${env}-${version}"` a quien llamó a la función.
+- **2** Parámetro `target`: `staging` o `production`. Es obligatorio.
+- **3** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `app_version`.
+- **4** Devuelve `"registry.example/my-app:${target}-${app_version}"` a quien llamó a la función.
 - **7** Define la tarea `push`.
-- **8** Parámetro `env`: `staging` o `production`. Es obligatorio.
-- **9** Llama a `image-name`, con `env=${env}`, y guarda el resultado en `image`.
+- **8** Parámetro `target`: `staging` o `production`. Es obligatorio.
+- **9** Llama a `image-name`, con `target=${target}`, y guarda el resultado en `image`.
 - **10** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
 
-La función no ve el `env` de `push`: la tarea tiene que pasárselo. Solo ve sus propios parámetros y valores, y los valores del principio del archivo.
+La función no ve el `target` de `push`: la tarea tiene que pasárselo. Solo ve sus propios parámetros y valores, y los valores del principio del archivo.
 
 El nombre sigue la misma regla de las tareas: letras minúsculas, números, `-` y `_`, empezando con una letra. Un parámetro y un valor no tienen `-`: mira [nombres](/es/reference/rules/#nombres). La barra no es válida: `run tools/build` llama a un programa de la carpeta `tools`.
 

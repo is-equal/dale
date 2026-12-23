@@ -20,21 +20,21 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task notes {
-  param version: text
+  param app_version: text
   notes = """
-  Version ${version}
+  Version ${app_version}
 
   - The app starts faster
   - "Save" works on a phone
   """
-  run gh release create ${version} --notes ${notes}
+  run gh release create ${app_version} --notes ${notes}
 }
 ```
 
 - **1** Define la tarea `notes`.
-- **2** Parámetro `version`: un texto. Es obligatorio.
+- **2** Parámetro `app_version`: un texto. Es obligatorio.
 - **3** Abre el texto que va a `notes`.
-- **4** La primera línea, con el valor de `version`.
+- **4** La primera línea, con el valor de `app_version`.
 - **7** Las comillas de dentro no necesitan `\`.
 - **8** Cierra el texto.
 - **9** Llama a `gh` para crear la versión en GitHub, con el texto.
@@ -54,16 +54,16 @@ Version v1.4.0
 <Column title="Cuando sale bien">
 
 ```terminal
-$ dale notes --version=v1.4.0
+$ dale notes --app-version=v1.4.0
 
-notes version=v1.4.0   done
+notes app_version=v1.4.0   done
 ```
 
 </Column>
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale notes --version=v1.4.0
+$ dale notes --app-version=v1.4.0
 
 tasks.dale:3:11  error: this """ is never closed
 

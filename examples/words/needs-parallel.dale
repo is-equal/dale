@@ -33,12 +33,12 @@ task check-admin {
 
 task check-2 {
   needs parallel {
-    test-2 folder=api
-    test-2 folder=web
+    test-2 app=api
+    test-2 app=web
   }
 }
 
 task test-2 {
-  param folder: api or web
-  in folder run ./test.sh
+  param app: api or web
+  in app run ./test.sh
 }

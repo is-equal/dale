@@ -4,7 +4,7 @@ description: "Une dos condiciones en un `if`: con `and`, las dos deben cumplirse
 rules:
   - "Con `and` y `or` en la misma pregunta, los paréntesis son obligatorios. Dicen qué grupo se responde primero."
   - "Los paréntesis solo van en una pregunta, nunca en una cuenta. `not` puede ir antes de un grupo: `not (a or b)`."
-  - "Cada lado es una pregunta: un nombre `yes or no`, una acción como `file … exists` o una comparación como `env is production`."
+  - "Cada lado es una pregunta: un nombre `yes or no`, una acción como `file … exists` o una comparación como `target is production`."
   - "Un comando no va en ninguno de los lados. Para ejecutar uno después del otro, usa dos líneas de `run`."
 aliases: ["&&", "||", "operadores lógicos", "y o", "logical operators"]
 ---
@@ -20,8 +20,8 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task start {
   param watch: yes or no = no
-  param env: staging or production = staging
-  if watch and env is production {
+  param target: staging or production = staging
+  if watch and target is production {
     fail "Do not watch the live site"
   }
 }
@@ -29,8 +29,8 @@ task start {
 
 - **1** Define la tarea `start`.
 - **2** Parámetro `watch`: sí o no. El valor por defecto es `no`.
-- **3** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
-- **4** Si `watch` es sí y `env` es `production`:
+- **3** Parámetro `target`: `staging` o `production`. El valor por defecto es `staging`.
+- **4** Si `watch` es sí y `target` es `production`:
 - **5** Detiene la tarea con error y muestra este mensaje.
 
 </LineByLine>
@@ -43,14 +43,14 @@ Con `and`, las dos tienen que ser sí. Con `or`, basta una.
 ```terminal
 $ dale start --watch=yes
 
-start watch=yes env=staging   done
+start watch=yes target=staging   done
 ```
 
 </Column>
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale start --watch=yes --env=production
+$ dale start --watch=yes --target=production
 
 tasks.dale:5:5  error: Do not watch the live site
 ```
@@ -100,7 +100,7 @@ Sin los paréntesis, no está claro cuál va primero, y las dos respuestas puede
 <Column title="Así no funciona">
 
 ```dale fragment
-if env is staging or production {
+if target is staging or production {
   run ./notify.sh
 }
 ```
@@ -109,7 +109,7 @@ if env is staging or production {
 <Column title="Así funciona">
 
 ```dale fragment
-if env is staging or env is production {
+if target is staging or target is production {
   run ./notify.sh
 }
 ```
@@ -117,7 +117,7 @@ if env is staging or env is production {
 </Column>
 </Columns>
 
-Después de `or`, dale espera otra pregunta, y `production`, sin `env is`, no es una. Repite `env is`. Para aceptar todas las opciones menos una, `if env is not local` es más corto.
+Después de `or`, dale espera otra pregunta, y `production`, sin `env is`, no es una. Repite `env is`. Para aceptar todas las opciones menos una, `if target is not local` es más corto.
 
 ## En el uso diario
 
@@ -125,19 +125,19 @@ Después de `or`, dale espera otra pregunta, y `production`, sin `env is`, no es
 
 ```dale
 task publish {
-  param env: staging or production
+  param target: staging or production
   param fast: yes or no = no
-  if fast and env is production {
+  if fast and target is production {
     fail "The live site always gets the full tests"
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Define la tarea `publish`.
-- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **2** Parámetro `target`: `staging` o `production`. Es obligatorio.
 - **3** Parámetro `fast`: sí o no. El valor por defecto es `no`.
-- **4** Si `fast` es sí y `env` es `production`:
+- **4** Si `fast` es sí y `target` es `production`:
 - **5** Detiene la tarea con error y muestra este mensaje.
 - **7** Llama a `docker` para enviar la imagen al servidor de imágenes.
 

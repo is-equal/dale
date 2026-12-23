@@ -29,7 +29,7 @@ cor para dois papéis.
 | Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database`, `nil` |
 | Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` ou numa comparação |
 | Texto e padrão | `"texto"`, `"""várias linhas"""`, `/^v[0-9]+/` depois de `find`, `extract`, `matches` ou `replace` |
-| Erro | `'texto'`, porque a dale não tem aspas simples, e um nome na forma errada, como `param webPort`, `task Build` ou `@x = 1` |
+| Erro | `'texto'`, porque a dale não tem aspas simples, e um nome na forma errada, como `param webPort`, `task Build` ou `@x = 1`, e uma palavra da dale como nome de um valor, como `param env` ou `version = 1` |
 | Valor | `target`, `${target}` |
 | Valor pronto | todo nome com `@`, como `@root`, `@args` e `${@output}` |
 | Comando de fora | `docker push --tag`, sem cor |
@@ -100,7 +100,7 @@ numa linha de `needs parallel`. A extensão procura primeiro no arquivo aberto e
 arquivos `.dale` do projeto. Depois de `run` ou de `check`, ela só procura funções: em `run test`, `test` é um programa,
 mesmo que exista uma tarefa com esse nome.
 
-Uma variável também tem link: `${env}` num texto ou num comando, e o nome sozinho no resto, como em
+Uma variável também tem link: `${target}` num texto ou num comando, e o nome sozinho no resto, como em
 `if watch`. A extensão procura na mesma tarefa, depois no topo do arquivo e por último no topo dos
 outros arquivos. Se a tarefa muda o valor, o link vai para a última mudança antes daquele ponto.
 

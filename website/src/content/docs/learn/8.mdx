@@ -28,8 +28,8 @@ exercise:
 
           1  lint
           2  test
-          3  build env=staging
-          4  publish env=staging
+          3  build target=staging
+          4  publish target=staging
 
         Nothing was run.
       explain: "This does not run anything either, but it answers another question: what would this task do?"
@@ -82,27 +82,27 @@ task test {
 }
 
 task build {
-  param env: staging or production = staging
+  param target: staging or production = staging
   needs parallel {
     lint
     test
   }
-  run docker build --tag my-app:${env} .
+  run docker build --tag my-app:${target} .
 }
 
 task publish {
-  param env: staging or production = staging
+  param target: staging or production = staging
   env REGISTRY_TOKEN: secret
-  needs build env=${env}
-  if env is production {
+  needs build target=${target}
+  if target is production {
     confirm "Updates the live site"
   }
-  version = run git describe --tags
+  app_version = run git describe --tags
   run docker login --username ci --password-stdin registry.example {
     stdin REGISTRY_TOKEN
   }
-  for tag in ["${env}", "${env}-${version}"] {
-    run docker tag my-app:${env} registry.example/my-app:${tag}
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
     run docker push registry.example/my-app:${tag}
   }
 }
@@ -120,18 +120,18 @@ task publish {
 - **13** Stops the task with an error and shows this message.
 - **16** Calls `npm` to run the tests.
 - **19** Defines the task `build`.
-- **20** Parameter `env`: `staging` or `production`. Defaults to `staging`.
+- **20** Parameter `target`: `staging` or `production`. Defaults to `staging`.
 - **21** Before this task, at the same time:
 - **22** Runs the task `lint`.
 - **23** Runs the task `test`.
 - **25** Calls `docker` to build the image.
 - **28** Defines the task `publish`.
-- **29** Parameter `env`: `staging` or `production`. Defaults to `staging`.
+- **29** Parameter `target`: `staging` or `production`. Defaults to `staging`.
 - **30** Reads the environment variable `REGISTRY_TOKEN`: a secret. Required.
-- **31** First, runs the task `build`, with `env=${env}`.
-- **32** If `env` is `production`:
+- **31** First, runs the task `build`, with `target=${target}`.
+- **32** If `target` is `production`:
 - **33** Shows the plan and asks a person to confirm before the first step.
-- **35** Runs `git` to find the version name and keeps the output in `version`.
+- **35** Runs `git` to find the version name and keeps the output in `app_version`.
 - **36** Calls `docker` to sign in to the image server.
 - **37** Gives it the password, without showing it in the command.
 - **39** For each `tag` in the list:
@@ -167,12 +167,12 @@ Some missing things give only a warning, because your computer may not need them
 `--check` looks at the whole file. To see what one task would do, put `--dry-run` after its name. It shows the tasks, their values and the questions, and runs nothing:
 
 ```terminal
-$ dale publish --env=production --dry-run
+$ dale publish --target=production --dry-run
 
   1  lint
   2  test
-  3  build env=production
-  4  publish env=production   asks "Updates the live site"
+  3  build target=production
+  4  publish target=production   asks "Updates the live site"
 
 Nothing was run.
 ```

@@ -2,8 +2,8 @@
 
 task package {
   help "Builds the site and packs it into one file"
-  param version: text
-  name = "my-app-${version}.tar.gz"
+  param app_version: text
+  name = "my-app-${app_version}.tar.gz"
   run npm run build
   folder "release" create
   run tar -czf release/${name} dist

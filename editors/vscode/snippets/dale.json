@@ -21,7 +21,7 @@
     "prefix": "confirm if",
     "description": "Asks before starting, only for one value",
     "body": [
-      "if ${1:env} is ${2:production} {",
+      "if ${1:target} is ${2:production} {",
       "  confirm \"${3:What will change}\"",
       "}"
     ]
@@ -58,7 +58,7 @@
   "param choice": {
     "prefix": "param choice",
     "description": "A param that accepts only some words",
-    "body": "param ${1:env}: ${2:staging} or ${3:production}"
+    "body": "param ${1:target}: ${2:staging} or ${3:production}"
   },
   "env read": {
     "prefix": "env read",
@@ -111,7 +111,7 @@
   "needs value": {
     "prefix": "needs value",
     "description": "Runs another task first, with a value",
-    "body": "needs ${1:task} ${2:env}=\\${${3:env}}"
+    "body": "needs ${1:task} ${2:target}=\\${${3:target}}"
   },
   "needs parallel": {
     "prefix": "needs parallel",

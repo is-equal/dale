@@ -7,6 +7,7 @@ rules:
   - "No terminal, escreva `--name=value` depois do nome da tarefa, em qualquer ordem."
   - "Os nomes `dry_run`, `confirm`, `check`, `fmt`, `env_file`, `plain` e `help` são da dale."
   - "O nome não pode ser igual ao de um valor do topo do arquivo."
+  - "Uma palavra que começa algo na dale, como `env` ou `version`, não pode ser o nome."
   - "Um parâmetro que ninguém usa é um erro, como acontece com um valor."
   - "Passar duas vezes é um erro, menos numa lista. `--name=` é um texto vazio."
 aliases: ["$1", "entrada", "opção de linha de comando", "flag", "getopts", "argparse", "input", "make VAR=value"]
@@ -84,7 +85,7 @@ error: greet has no argument name=Ana
   did you mean: --name=Ana
 ```
 
-No terminal, todo parâmetro leva dois traços. O sinal `=` sem traços só se usa dentro do arquivo, para passar um valor a uma tarefa ou a uma [função](/pt-br/reference/function/): `needs build env=staging`, `run build env=staging`.
+No terminal, todo parâmetro leva dois traços. O sinal `=` sem traços só se usa dentro do arquivo, para passar um valor a uma tarefa ou a uma [função](/pt-br/reference/function/): `needs build target=staging`, `run build target=staging`.
 
 `param web_port` no arquivo é `--web-port` no terminal, porque `_` é a forma comum em um arquivo, e `-` é a forma comum de uma opção. Veja [nomes](/pt-br/reference/rules/#nomes).
 
@@ -95,7 +96,7 @@ No terminal, todo parâmetro leva dois traços. O sinal `=` sem traços só se u
 | [`param name: text`](/pt-br/reference/text/) | `--name=Ana` |
 | [`param days: number`](/pt-br/reference/number/) | `--days=30` |
 | [`param watch: yes or no`](/pt-br/reference/yes-no/) | `--watch=yes` |
-| [`param env: staging or production`](/pt-br/reference/choice/) | `--env=staging` |
+| [`param target: staging or production`](/pt-br/reference/choice/) | `--target=staging` |
 | [`param node: version`](/pt-br/reference/version/) | `--node=22.4` |
 | [`param files: list of text`](/pt-br/reference/list-of/) | `--files=a.js --files=b.js` |
 | [`param data: json`](/pt-br/reference/json-new/) | `--data='{"id": 7}'` |

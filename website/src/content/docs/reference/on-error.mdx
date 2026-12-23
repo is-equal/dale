@@ -224,24 +224,24 @@ In this example: [`function`](/reference/function/), [`task`](/reference/task/),
 task show-version {
   run git describe --tags {
     on error {
-      version = "dev"
+      app_version = "dev"
     }
-    version = @output
+    app_version = @output
   }
-  print "Version ${version}"
+  print "Version ${app_version}"
 }
 ```
 
 - **1** Defines the task `show-version`.
 - **2** Calls `git` to find the name of the version.
 - **3** If this command fails:
-- **4** Keeps `"dev"` in `version`.
-- **6** Keeps the output of git in `version`.
+- **4** Keeps `"dev"` in `app_version`.
+- **6** Keeps the output of git in `app_version`.
 - **8** Shows this text on the screen.
 
 </LineByLine>
 
-`version = run git …` does not accept `on error`, so a failure stops the task. In the block, both sides create `version`, and it exists after it. If only one side creates it, using it later is an error.
+`app_version = run git …` does not accept `on error`, so a failure stops the task. In the block, both sides create `app_version`, and it exists after it. If only one side creates it, using it later is an error.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`@output`](/reference/output/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 

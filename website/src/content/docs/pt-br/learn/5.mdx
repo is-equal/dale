@@ -2,47 +2,47 @@
 title: "Guardar um resultado"
 description: "Você quer que a imagem tenha o número da versão, mas quem sabe esse número é outro programa."
 exercise:
-  question: "Queremos guardar em `version` a saída do git. O que falta?"
+  question: "Queremos guardar em `app_version` a saída do git. O que falta?"
   before: |-
     task publish {
-      param env: staging or production = staging
-  start: "  version = git describe --tags"
+      param target: staging or production = staging
+  start: "  app_version = git describe --tags"
   after: |2-
-      run docker push registry.example/my-app:${env}-${version}
+      run docker push registry.example/my-app:${target}-${app_version}
     }
   hint: "Depois do =, use a mesma palavra que chama um programa nos outros passos."
-  solution: "version = run git describe --tags"
+  solution: "app_version = run git describe --tags"
   answers:
-    - match: 'version ?= ?run git describe( --[\w=-]+)*'
+    - match: 'app_version ?= ?run git describe( --[\w=-]+)*'
       right: true
       output: "File      ok, 1 task"
-      explain: "Com `version =` na frente, a saída do git vira o valor. Se o git falhar, a tarefa é interrompida aqui, em vez de publicar um nome sem a versão."
-    - match: "version = git describe --tags"
+      explain: "Com `app_version =` na frente, a saída do git vira o valor. Se o git falhar, a tarefa é interrompida aqui, em vez de publicar um nome sem a versão."
+    - match: "app_version = git describe --tags"
       output: |-
-        tasks.dale:3:13  error: git is not a value
+        tasks.dale:3:17  error: git is not a value
 
-            version = git describe --tags
-                      ^^^
+            app_version = git describe --tags
+                          ^^^
           Cause: a program needs run before its name
       explain: "A dale procurou um valor chamado `git`."
-    - match: 'version ?= ?"?\$\(.*\)"?'
+    - match: 'app_version ?= ?"?\$\(.*\)"?'
       output: |-
-        tasks.dale:3:13  error: $( ) is not part of the language
+        tasks.dale:3:17  error: $( ) is not part of the language
           Cause: there is no shell here, and run calls the program
       explain: "É assim no Bash. Aqui, quem chama um programa é sempre `run`."
-    - match: 'version ?= ?"?`.*`"?'
+    - match: 'app_version ?= ?"?`.*`"?'
       explain: "A crase é uma forma antiga de `$( )` no Bash. Aqui, quem chama um programa é sempre `run`."
-    - match: 'version ?= ?run .*\|.*'
+    - match: 'app_version ?= ?run .*\|.*'
       explain: "O sinal `|` não existe aqui. Primeiro guarde a saída inteira, e depois trabalhe com ela na linha seguinte."
-    - match: 'version ?= ?run ["''].*'
+    - match: 'app_version ?= ?run ["''].*'
       explain: "Entre aspas, o comando inteiro vira o nome de um programa só. Escreva as palavras sem aspas."
     - match: '\$.*=.*'
-      explain: "Na hora de criar um valor, o nome vai sem `$`. A forma `${version}` é para usar depois."
-    - match: 'version ?= ?run .*'
+      explain: "Na hora de criar um valor, o nome vai sem `$`. A forma `${app_version}` é para usar depois."
+    - match: 'app_version ?= ?run .*'
       explain: "O `run` está no lugar certo. Mas este comando não dá o nome da versão, como o `git describe` dá."
     - match: "run git describe --tags"
       output: |-
-        tasks.dale:4:50  error: version does not exist
+        tasks.dale:4:53  error: app_version does not exist
           Cause: no line gives it a value
       explain: "O git roda e a saída aparece na tela, mas ninguém guarda. Falta dar um nome a ela."
 ---
@@ -61,20 +61,20 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
-  param env: staging or production = staging
-  needs build env=${env}
-  version = run git describe --tags
-  for tag in ["${env}", "${env}-${version}"] {
-    run docker tag my-app:${env} registry.example/my-app:${tag}
+  param target: staging or production = staging
+  needs build target=${target}
+  app_version = run git describe --tags
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
     run docker push registry.example/my-app:${tag}
   }
 }
 ```
 
 - **1** Define a tarefa `publish`.
-- **2** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
-- **3** Antes, roda a tarefa `build`, com `env=${env}`.
-- **4** Roda `git` para achar o nome da versão e guarda a saída em `version`.
+- **2** Parâmetro `target`: `staging` ou `production`. O valor padrão é `staging`.
+- **3** Antes, roda a tarefa `build`, com `target=${target}`.
+- **4** Roda `git` para achar o nome da versão e guarda a saída em `app_version`.
 - **5** Para cada `tag` da lista:
 - **6** Chama `docker` para dar outro nome à imagem.
 - **7** Chama `docker` para enviar a imagem ao servidor de imagens.
@@ -83,7 +83,7 @@ task publish {
 
 ## O que acontece
 
-`version = run` chama o git e guarda a saída dele em `version`. A saída é o texto que o programa escreveu. Se o git falha, a tarefa é interrompida ali, em vez de publicar um nome sem a versão.
+`app_version = run` chama o git e guarda a saída dele em `app_version`. A saída é o texto que o programa escreveu. Se o git falha, a tarefa é interrompida ali, em vez de publicar um nome sem a versão.
 
 `for` repete os passos das chaves dele, uma vez para cada item da lista. Aqui, a imagem vai para o servidor com dois nomes: `staging`, que é sempre a mais nova, e `staging-v1.2.0`, que fica com esta versão. Na linha do `for`, `tag` vai sem `${ }`. Num comando, vai com.
 
@@ -95,10 +95,10 @@ $ dale publish
 ▸ staging  1 of 2
 ▸ staging-v1.2.0  2 of 2
 
-lint                  done   0.9s
-test                  done   2.1s
-build env=staging     done   8.0s
-publish env=staging   done   3.4s
+lint                     done   0.9s
+test                     done   2.1s
+build target=staging     done   8.0s
+publish target=staging   done   3.4s
 ```
 
 As quatro tarefas terminaram bem, na ordem certa.

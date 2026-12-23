@@ -11,7 +11,7 @@ rules:
   - 'To know whether a text is empty, compare it with `""`.'
   - "Use it in an `if`, also in the form on one line."
   - "`==` and `!=` are an error."
-  - '`env is "production"`, with quotes on a choice, is an error that shows the right form.'
+  - '`target is "production"`, with quotes on a choice, is an error that shows the right form.'
 aliases: ["equals", "-eq", "-ne", "===", "not equal", "empty string"]
 ---
 
@@ -25,16 +25,16 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     print "The live site will change"
   }
 }
 ```
 
 - **1** Defines the task `publish`.
-- **2** Parameter `env`: `staging` or `production`. Required.
-- **3** If `env` is `production`:
+- **2** Parameter `target`: `staging` or `production`. Required.
+- **3** If `target` is `production`:
 - **4** Shows this text on the screen.
 
 </LineByLine>
@@ -45,10 +45,10 @@ task publish {
 <Column title="When it works">
 
 ```terminal
-$ dale publish --env=production
+$ dale publish --target=production
 
 The live site will change
-publish env=production   done
+publish target=production   done
 ```
 
 </Column>
@@ -57,11 +57,11 @@ publish env=production   done
 ```terminal
 $ dale publish
 
-error: publish needs the param --env
-  Cause: env has no default
+error: publish needs the param --target
+  Cause: target has no default
 ```
 
-`env` was not given. Nothing ran.
+`target` was not given. Nothing ran.
 
 </Column>
 </Columns>
@@ -72,7 +72,7 @@ error: publish needs the param --env
 <Column title="This does not work">
 
 ```dale fragment
-if env == production {
+if target == production {
   print "Careful"
 }
 ```
@@ -81,7 +81,7 @@ if env == production {
 <Column title="This works">
 
 ```dale fragment
-if env is production {
+if target is production {
   print "Careful"
 }
 ```
@@ -90,10 +90,10 @@ if env is production {
 </Columns>
 
 ```terminal
-tasks.dale:1:8  error: == is not part of the language
+tasks.dale:1:11  error: == is not part of the language
 
-  if env == production {
-         ^^
+  if target == production {
+            ^^
   Cause: two values are compared with is
 ```
 
@@ -105,7 +105,7 @@ dale looks at the left side to know what the right side is:
 
 | You write | What you compare with |
 |---|---|
-| `env is production` | A [choice](/reference/choice/) of the parameter, without quotes. |
+| `target is production` | A [choice](/reference/choice/) of the parameter, without quotes. |
 | `branch is "main"` | A text, in quotes. |
 | `branch is wanted` | Another value, called `wanted`. |
 | `failures is 0` | A number. |
@@ -116,18 +116,18 @@ dale looks at the left side to know what the right side is:
 A choice that the parameter does not have is an error, so a typing mistake never becomes a silent "no":
 
 ```dale fragment
-param env: staging or production
-if env is prodution {
+param target: staging or production
+if target is prodution {
   print "This is the live site"
 }
 ```
 
 ```terminal
-tasks.dale:2:11  error: env is never prodution
+tasks.dale:2:14  error: target is never prodution
 
-  if env is prodution {
-            ^^^^^^^^^
-  Cause: env is staging or production
+  if target is prodution {
+               ^^^^^^^^^
+  Cause: target is staging or production
   did you mean: production
 ```
 
@@ -161,19 +161,19 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 ```dale
 task publish {
-  param env: staging or production
+  param target: staging or production
   branch = run git branch --show-current
-  if env is production and branch is not "main" {
+  if target is production and branch is not "main" {
     fail "Publish only from main"
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Defines the task `publish`.
-- **2** Parameter `env`: `staging` or `production`. Required.
+- **2** Parameter `target`: `staging` or `production`. Required.
 - **3** Runs `git` and keeps the output in `branch`.
-- **4** If `env` is `production` and `branch` is not `"main"`:
+- **4** If `target` is `production` and `branch` is not `"main"`:
 - **5** Stops the task with an error and shows this message.
 - **7** Calls `docker` to push the image to the image server.
 

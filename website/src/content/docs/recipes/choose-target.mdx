@@ -15,15 +15,15 @@ You need: `docker`, signed in to your image server. Here, its address is `regist
 ```dale
 task publish {
   help "Sends the image"
-  param env: staging or production = staging
-  run docker tag my-app registry.example/my-app:${env}
-  run docker push registry.example/my-app:${env}
+  param target: staging or production = staging
+  run docker tag my-app registry.example/my-app:${target}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Defines the task `publish`.
 - **2** The description shown in the list of tasks.
-- **3** Parameter `env`: `staging` or `production`. Defaults to `staging`.
+- **3** Parameter `target`: `staging` or `production`. Defaults to `staging`.
 - **4** Calls `docker` to give the image another name.
 - **5** Calls `docker` to push the image to the image server.
 
@@ -39,7 +39,7 @@ The image `my-app` must already be built. If you choose nothing, it publishes to
 ```terminal
 $ dale publish
 
-publish env=staging   done
+publish target=staging   done
 ```
 
 `done` means it succeeded.
@@ -48,10 +48,10 @@ publish env=staging   done
 <Column title="When it fails">
 
 ```terminal
-$ dale publish --env=stagin
+$ dale publish --target=stagin
 
-error: "stagin" is not a value of param --env
-  Cause: env accepts staging, production
+error: "stagin" is not a value of param --target
+  Cause: target accepts staging, production
   did you mean: staging
 ```
 

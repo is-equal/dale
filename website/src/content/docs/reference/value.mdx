@@ -145,17 +145,17 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 ```dale
 task image {
-  param env: staging or production
-  version = run git describe --tags
-  tag = "my-app:${env}-${version}"
+  param target: staging or production
+  app_version = run git describe --tags
+  tag = "my-app:${target}-${app_version}"
   run docker build --tag ${tag} .
 }
 ```
 
 - **1** Defines the task `image`.
-- **2** Parameter `env`: `staging` or `production`. Required.
-- **3** Runs `git` to get the version and keeps the output in `version`.
-- **4** Joins `my-app:`, `env`, a `-` and `version` in one text.
+- **2** Parameter `target`: `staging` or `production`. Required.
+- **3** Runs `git` to get the version and keeps the output in `app_version`.
+- **4** Joins `my-app:`, `target`, a `-` and `app_version` in one text.
 - **5** Calls `docker` to build the image.
 
 </LineByLine>

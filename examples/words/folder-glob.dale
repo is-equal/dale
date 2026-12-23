@@ -19,8 +19,8 @@ task clean-logs {
 }
 
 task migrate {
-  for file in folder "migrations" glob "*.sql" {
-    run psql --file ${file}
+  for migration in folder "migrations" glob "*.sql" {
+    run psql --file ${migration}
   }
 }
 

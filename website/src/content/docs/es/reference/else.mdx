@@ -128,10 +128,10 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ```dale
 task deploy {
-  param env: local or staging or production = local
-  if env is production {
+  param target: local or staging or production = local
+  if target is production {
     run ./deploy.sh
-  } else if env is staging {
+  } else if target is staging {
     run ./deploy-staging.sh
   } else {
     print "Nothing to deploy"
@@ -140,10 +140,10 @@ task deploy {
 ```
 
 - **1** Define la tarea `deploy`.
-- **2** Parámetro `env`: `local`, `staging` o `production`. El valor por defecto es `local`.
-- **3** Si `env` es `production`:
+- **2** Parámetro `target`: `local`, `staging` o `production`. El valor por defecto es `local`.
+- **3** Si `target` es `production`:
 - **4** Llama a `deploy.sh`.
-- **5** Si no, si `env` es `staging`:
+- **5** Si no, si `target` es `staging`:
 - **6** Llama a `deploy-staging.sh`.
 - **7** Si no:
 - **8** Muestra este texto en la pantalla.

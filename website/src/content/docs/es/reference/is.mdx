@@ -6,7 +6,7 @@ rules:
   - 'Para saber si un texto está vacío, compáralo con `""`.'
   - "Vale en un `if`, también en la forma de una línea."
   - "`==` y `!=` son un error."
-  - '`env is "production"`, con comillas en una opción, es un error que muestra la forma correcta.'
+  - '`target is "production"`, con comillas en una opción, es un error que muestra la forma correcta.'
 aliases: ["igual a", "distinto de", "texto vacío", "equals", "-eq", "-ne", "==="]
 ---
 
@@ -20,16 +20,16 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     print "The live site will change"
   }
 }
 ```
 
 - **1** Define la tarea `publish`.
-- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
-- **3** Si `env` es `production`:
+- **2** Parámetro `target`: `staging` o `production`. Es obligatorio.
+- **3** Si `target` es `production`:
 - **4** Muestra este texto en la pantalla.
 
 </LineByLine>
@@ -40,10 +40,10 @@ task publish {
 <Column title="Cuando sale bien">
 
 ```terminal
-$ dale publish --env=production
+$ dale publish --target=production
 
 The live site will change
-publish env=production   done
+publish target=production   done
 ```
 
 </Column>
@@ -52,11 +52,11 @@ publish env=production   done
 ```terminal
 $ dale publish
 
-error: publish needs the param --env
-  Cause: env has no default
+error: publish needs the param --target
+  Cause: target has no default
 ```
 
-Faltó indicar `env`. No se ejecutó nada.
+Faltó indicar `target`. No se ejecutó nada.
 
 </Column>
 </Columns>
@@ -67,7 +67,7 @@ Faltó indicar `env`. No se ejecutó nada.
 <Column title="Así no funciona">
 
 ```dale fragment
-if env == production {
+if target == production {
   print "Careful"
 }
 ```
@@ -76,7 +76,7 @@ if env == production {
 <Column title="Así funciona">
 
 ```dale fragment
-if env is production {
+if target is production {
   print "Careful"
 }
 ```
@@ -85,10 +85,10 @@ if env is production {
 </Columns>
 
 ```terminal
-tasks.dale:1:8  error: == is not part of the language
+tasks.dale:1:11  error: == is not part of the language
 
-  if env == production {
-         ^^
+  if target == production {
+            ^^
   Cause: two values are compared with is
 ```
 
@@ -100,7 +100,7 @@ dale mira el lado izquierdo para saber qué es el lado derecho:
 
 | Escribes | Con qué comparas |
 |---|---|
-| `env is production` | Una [opción](/es/reference/choice/) del parámetro, sin comillas. |
+| `target is production` | Una [opción](/es/reference/choice/) del parámetro, sin comillas. |
 | `branch is "main"` | Un texto, entre comillas. |
 | `branch is wanted` | Otro valor, llamado `wanted`. |
 | `failures is 0` | Un número. |
@@ -111,18 +111,18 @@ dale mira el lado izquierdo para saber qué es el lado derecho:
 Una opción que el parámetro no tiene es un error. Así, una letra equivocada nunca se vuelve un "no" sin aviso:
 
 ```dale fragment
-param env: staging or production
-if env is prodution {
+param target: staging or production
+if target is prodution {
   print "This is the live site"
 }
 ```
 
 ```terminal
-tasks.dale:2:11  error: env is never prodution
+tasks.dale:2:14  error: target is never prodution
 
-  if env is prodution {
-            ^^^^^^^^^
-  Cause: env is staging or production
+  if target is prodution {
+               ^^^^^^^^^
+  Cause: target is staging or production
   did you mean: production
 ```
 
@@ -156,19 +156,19 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 ```dale
 task publish {
-  param env: staging or production
+  param target: staging or production
   branch = run git branch --show-current
-  if env is production and branch is not "main" {
+  if target is production and branch is not "main" {
     fail "Publish only from main"
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Define la tarea `publish`.
-- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **2** Parámetro `target`: `staging` o `production`. Es obligatorio.
 - **3** Ejecuta `git` y guarda la salida en `branch`.
-- **4** Si `env` es `production` y `branch` es diferente de `"main"`:
+- **4** Si `target` es `production` y `branch` es diferente de `"main"`:
 - **5** Detiene la tarea con error y muestra este mensaje.
 - **7** Llama a `docker` para enviar la imagen al servidor de imágenes.
 

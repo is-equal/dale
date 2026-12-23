@@ -24,13 +24,13 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task version {
-  version = file "version.txt" read
-  print "Version ${version}"
+  app_version = file "version.txt" read
+  print "Version ${app_version}"
 }
 ```
 
 - **1** Defines the task `version`.
-- **2** Reads the file `"version.txt"` and keeps the text in `version`.
+- **2** Reads the file `"version.txt"` and keeps the text in `app_version`.
 - **3** Shows this text on the screen.
 
 </LineByLine>
@@ -53,7 +53,7 @@ version   done
 ```terminal
 $ dale version
 
-tasks.dale:2:13  error: version.txt does not exist
+tasks.dale:2:17  error: version.txt does not exist
 ```
 
 The file does not exist, so there is nothing to read.
@@ -74,7 +74,7 @@ file "version.txt" read
 <Column title="This works">
 
 ```dale fragment
-version = file "version.txt" read
+app_version = file "version.txt" read
 ```
 
 </Column>
@@ -96,13 +96,13 @@ Give the text a name.
 
 ```dale
 task node {
-  version = file ".nvmrc" read
-  print "This project uses Node ${version}"
+  node_version = file ".nvmrc" read
+  print "This project uses Node ${node_version}"
 }
 ```
 
 - **1** Defines the task `node`.
-- **2** Reads the file `".nvmrc"` and keeps the text in `version`.
+- **2** Reads the file `".nvmrc"` and keeps the text in `node_version`.
 - **3** Shows this text on the screen.
 
 </LineByLine>
@@ -182,7 +182,7 @@ In this example: [`task`](/reference/task/), [`text lines`](/reference/text-line
 
 ## Easily confused with
 
-`version = run ...` keeps the output of a program. `file read` reads a file.
+`app_version = run ...` keeps the output of a program. `file read` reads a file.
 
 ## When not to use it
 

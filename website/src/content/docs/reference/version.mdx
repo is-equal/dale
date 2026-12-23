@@ -180,7 +180,7 @@ In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/
 
 [`@system_version`](/reference/system-version/) is the version of the system. It already has this type.
 
-`version` is not a reserved name. `version = run git describe --tags` creates a value called `version`, and that value is a text.
+`version` is [a word of dale](/reference/rules/#names), so no value can have this name: `version = run git describe --tags` is an error. Use another one, such as `app_version`. With no type, that value is a text.
 
 ## When not to use it
 

@@ -142,7 +142,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`needs parallel`](/es/reference
 
 El candado vale para todos los proyectos de la computadora. Si dos proyectos usan el nombre `database`, uno espera al otro sin motivo. Pon en él el nombre del proyecto, como en `my-app-db`. Usa un nombre general solo para algo que los proyectos comparten de verdad.
 
-El nombre no cambia con los parámetros. Si `deploy` tiene un candado, `deploy --env=staging` y `deploy --env=production` también se esperan entre sí.
+El nombre no cambia con los parámetros. Si `deploy` tiene un candado, `deploy --target=staging` y `deploy --target=production` también se esperan entre sí.
 
 ## Una tarea que llama a dale
 

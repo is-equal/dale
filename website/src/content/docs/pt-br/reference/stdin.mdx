@@ -116,8 +116,8 @@ O `stdin` fica no bloco do comando que lê.
 
 ```dale
 task apply {
-  param env: staging or production
-  manifest = run kubectl kustomize infra/${env}
+  param target: staging or production
+  manifest = run kubectl kustomize infra/${target}
   run kubectl apply --filename - {
     stdin manifest
     on error {
@@ -128,7 +128,7 @@ task apply {
 ```
 
 - **1** Define a tarefa `apply`.
-- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **2** Parâmetro `target`: `staging` ou `production`. É obrigatório.
 - **3** Roda `kubectl` para juntar os arquivos e guarda a saída em `manifest`.
 - **4** Chama `kubectl` para aplicar a mudança. O `-` faz ele ler a entrada.
 - **5** Entrega o texto de `manifest`.

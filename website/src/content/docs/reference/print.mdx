@@ -151,13 +151,13 @@ In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`folder
 
 ```dale
 task version {
-  version = file "version.txt" read
-  print "Version ${version}"
+  app_version = file "version.txt" read
+  print "Version ${app_version}"
 }
 ```
 
 - **1** Defines the task `version`.
-- **2** Reads the file `"version.txt"` and keeps the text in `version`.
+- **2** Reads the file `"version.txt"` and keeps the text in `app_version`.
 - **3** Shows this text on the screen.
 
 </LineByLine>

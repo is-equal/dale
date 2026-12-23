@@ -205,7 +205,7 @@ test      done   2.1s
 check     done
 ```
 
-`lint` y `test` necesitan `install`, que se ejecuta una sola vez. Una tarea que recibe valores diferentes, como `build env=staging` y `build env=production`, se ejecuta una vez por cada valor.
+`lint` y `test` necesitan `install`, que se ejecuta una sola vez. Una tarea que recibe valores diferentes, como `build target=staging` y `build target=production`, se ejecuta una vez por cada valor.
 
 En este ejemplo: [`task`](/es/reference/task/), [`needs parallel`](/es/reference/needs-parallel/), [`run`](/es/reference/run/).
 

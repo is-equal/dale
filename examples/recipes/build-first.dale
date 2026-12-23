@@ -1,15 +1,15 @@
 # Build before publishing
 
 task publish {
-  param env: staging or production = staging
-  needs build env=${env}
-  run docker push registry.example/my-app:${env}
+  param target: staging or production = staging
+  needs build target=${target}
+  run docker push registry.example/my-app:${target}
 }
 
 task build {
-  param env: staging or production
+  param target: staging or production
   needs test
-  run docker build --tag registry.example/my-app:${env} .
+  run docker build --tag registry.example/my-app:${target} .
 }
 
 task test {

@@ -1,13 +1,13 @@
 # Reads a whole file as text, to use its content in the task.
 
 task version {
-  version = file "version.txt" read
-  print "Version ${version}"
+  app_version = file "version.txt" read
+  print "Version ${app_version}"
 }
 
 task node {
-  version = file ".nvmrc" read
-  print "This project uses Node ${version}"
+  node_version = file ".nvmrc" read
+  print "This project uses Node ${node_version}"
 }
 
 task check {

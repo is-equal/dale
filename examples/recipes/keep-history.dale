@@ -1,10 +1,10 @@
 # Keep a history
 
 task publish {
-  param version: text
+  param app_version: text
   confirm "Updates the live site"
-  run docker push registry.example/my-app:${version}
+  run docker push registry.example/my-app:${app_version}
   time = now "utc"
   folder "logs" create
-  file "logs/history.txt" append "${time} ${version}\n"
+  file "logs/history.txt" append "${time} ${app_version}\n"
 }

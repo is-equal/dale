@@ -56,30 +56,30 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
-  param env: staging or production = staging
+  param target: staging or production = staging
   env REGISTRY_TOKEN: secret
-  needs build env=${env}
-  if env is production {
+  needs build target=${target}
+  if target is production {
     confirm "Updates the live site"
   }
-  version = run git describe --tags
+  app_version = run git describe --tags
   run docker login --username ci --password-stdin registry.example {
     stdin REGISTRY_TOKEN
   }
-  for tag in ["${env}", "${env}-${version}"] {
-    run docker tag my-app:${env} registry.example/my-app:${tag}
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
     run docker push registry.example/my-app:${tag}
   }
 }
 ```
 
 - **1** Define a tarefa `publish`.
-- **2** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
+- **2** Parâmetro `target`: `staging` ou `production`. O valor padrão é `staging`.
 - **3** Lê a variável de ambiente `REGISTRY_TOKEN`: um segredo. É obrigatória.
-- **4** Antes, roda a tarefa `build`, com `env=${env}`.
-- **5** Se `env` for `production`:
+- **4** Antes, roda a tarefa `build`, com `target=${target}`.
+- **5** Se `target` for `production`:
 - **6** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
-- **8** Roda `git` para achar o nome da versão e guarda a saída em `version`.
+- **8** Roda `git` para achar o nome da versão e guarda a saída em `app_version`.
 - **9** Chama `docker` para fazer login no servidor de imagens.
 - **10** Entrega a senha a ele, sem mostrá-la no comando.
 - **12** Para cada `tag` da lista:
@@ -90,16 +90,16 @@ task publish {
 
 ## O que acontece
 
-`confirm` mostra o que vai rodar e pede a confirmação de uma pessoa, antes de qualquer passo. Ele está dentro de um `if`, então a dale só pergunta quando `env` é `production`. No `if`, `env` vai sem `${ }`, e `production` vai sem aspas.
+`confirm` mostra o que vai rodar e pede a confirmação de uma pessoa, antes de qualquer passo. Ele está dentro de um `if`, então a dale só pergunta quando `target` é `production`. No `if`, `target` vai sem `${ }`, e `production` vai sem aspas.
 
 ```terminal
-$ dale publish --env=production
+$ dale publish --target=production
 
 Plan
   1  lint
   2  test
-  3  build env=production
-  4  publish env=production
+  3  build target=production
+  4  publish target=production
 
 Updates the live site
 Continue? [y/N]
@@ -110,7 +110,7 @@ Continue? [y/N]
 Sem um terminal, como num pipeline ou quando uma IA roda a tarefa, a dale recusa. O pipeline aprova com `--confirm`, que responde sim a todas as perguntas da chamada:
 
 ```terminal
-$ dale publish --env=production --confirm
+$ dale publish --target=production --confirm
 ```
 
 ## A senha fica fora do arquivo

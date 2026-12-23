@@ -53,7 +53,7 @@ esac
 ```
 
 ```dale fragment
-param env: staging or production
+param target: staging or production
 ```
 
 A value outside the list is refused before the first step. [`a or b`](/reference/choice/)
@@ -67,7 +67,7 @@ if [ "$env" = production ]; then
 ```
 
 ```dale fragment
-if env is production {
+if target is production {
 ```
 
 A choice goes without quotes. If it is not in the list, it is an error before the first step. [`is, is not`](/reference/is/)
@@ -95,7 +95,7 @@ version="$(git describe)"
 ```
 
 ```dale fragment
-version = run git describe
+app_version = run git describe
 ```
 
 The value is the text that the program writes. If the command fails, the task stops. [`run`](/reference/run/)
@@ -604,7 +604,7 @@ EOF
 
 ```dale fragment
 notes = """
-Version ${version}
+Version ${app_version}
 See the site.
 """
 file "notes.md" write "${notes}\n"
@@ -753,7 +753,7 @@ major="$(cut -d. -f1 <<<"$version")"
 ```
 
 ```dale fragment
-parts = text version split "."
+parts = text app_version split "."
 major = list parts item 0
 ```
 
@@ -1039,6 +1039,21 @@ It goes at the top of the file and accepts only files of the project. [`include`
 
 </Equal>
 
+<Equal>
+
+```bash
+bash -c "npm ci && npm test"
+```
+
+```dale fragment
+run npm ci
+run npm test
+```
+
+A shell with a command inside is an error. For a long text, use a script file, as in `run ./scripts/test.sh`. [`run`](/reference/run/#a-shell-inside-a-run)
+
+</Equal>
+
 ## From Make
 
 <Equal head>
@@ -1091,7 +1106,7 @@ make publish ENV=staging
 ```
 
 ```bash
-dale publish --env=staging
+dale publish --target=staging
 ```
 
 A parameter that does not exist is an error. Make accepts any name. [`param`](/reference/param/)
@@ -1105,7 +1120,7 @@ ENV ?= staging
 ```
 
 ```dale fragment
-param env: staging or production = staging
+param target: staging or production = staging
 ```
 
 The default sits next to the parameter. [`param … = value`](/reference/default/)
@@ -1119,7 +1134,7 @@ VERSION := $(shell git describe)
 ```
 
 ```dale fragment
-version = run git describe
+app_version = run git describe
 ```
 
 It goes inside a task. At the top of the file, a command is an error. [`run`](/reference/run/)

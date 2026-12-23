@@ -7,6 +7,7 @@ rules:
   - "En la terminal, escribe `--name=value` después del nombre de la tarea, en cualquier orden."
   - "Los nombres `dry_run`, `confirm`, `check`, `fmt`, `env_file`, `plain` y `help` son de dale."
   - "El nombre no puede ser igual al de un valor del principio del archivo."
+  - "Una palabra que empieza algo en dale, como `env` o `version`, no puede ser el nombre."
   - "Un parámetro que nadie usa es un error, igual que un valor."
   - "Pasarlo dos veces es un error, salvo en una lista. `--name=` es un texto vacío."
 aliases: ["$1", "entrada", "opción de línea de comandos", "flag", "getopts", "argparse", "input", "make VAR=value"]
@@ -84,7 +85,7 @@ error: greet has no argument name=Ana
   did you mean: --name=Ana
 ```
 
-En la terminal, todo parámetro lleva dos guiones. El signo `=` sin guiones solo se usa dentro del archivo, para darle un valor a una tarea o a una [función](/es/reference/function/): `needs build env=staging`, `run build env=staging`.
+En la terminal, todo parámetro lleva dos guiones. El signo `=` sin guiones solo se usa dentro del archivo, para darle un valor a una tarea o a una [función](/es/reference/function/): `needs build target=staging`, `run build target=staging`.
 
 `param web_port` en el archivo es `--web-port` en la terminal, porque `_` es la forma común en un archivo, y `-` es la forma común de una opción. Mira [nombres](/es/reference/rules/#nombres).
 
@@ -95,7 +96,7 @@ En la terminal, todo parámetro lleva dos guiones. El signo `=` sin guiones solo
 | [`param name: text`](/es/reference/text/) | `--name=Ana` |
 | [`param days: number`](/es/reference/number/) | `--days=30` |
 | [`param watch: yes or no`](/es/reference/yes-no/) | `--watch=yes` |
-| [`param env: staging or production`](/es/reference/choice/) | `--env=staging` |
+| [`param target: staging or production`](/es/reference/choice/) | `--target=staging` |
 | [`param node: version`](/es/reference/version/) | `--node=22.4` |
 | [`param files: list of text`](/es/reference/list-of/) | `--files=a.js --files=b.js` |
 | [`param data: json`](/es/reference/json-new/) | `--data='{"id": 7}'` |

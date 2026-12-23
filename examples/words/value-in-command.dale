@@ -18,8 +18,8 @@ task save {
 }
 
 task image {
-  param env: staging or production
-  version = run git describe --tags
-  tag = "my-app:${env}-${version}"
+  param target: staging or production
+  app_version = run git describe --tags
+  tag = "my-app:${target}-${app_version}"
   run docker build --tag ${tag} .
 }

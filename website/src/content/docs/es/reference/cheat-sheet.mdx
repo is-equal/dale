@@ -40,8 +40,8 @@ task publish {
   env DEPLOY_TOKEN: secret
   needs test
   confirm "Updates the live site"
-  version = run git describe --tags
-  image = "${registry}/my-app:${target}-${version}"
+  app_version = run git describe --tags
+  image = "${registry}/my-app:${target}-${app_version}"
   run docker build --tag ${image} .
   run docker push ${image} {
     on error {
@@ -49,7 +49,7 @@ task publish {
     }
   }
   if target is production {
-    run ./announce.sh ${version}
+    run ./announce.sh ${app_version}
   }
   run ./deploy.sh ${image}
 }
@@ -73,7 +73,7 @@ task publish {
 - **23** Lee un secreto del entorno. Es obligatorio. dale nunca muestra su valor.
 - **24** Antes, ejecuta la tarea `test`.
 - **25** Pregunta a una persona antes de ejecutar nada.
-- **26** Guarda la salida de un programa en `version`.
+- **26** Guarda la salida de un programa en `app_version`.
 - **27** Arma un texto con otros valores.
 - **28** Pasa el valor como un solo argumento.
 - **29** Llama a `docker` para enviar la imagen, con un bloque:

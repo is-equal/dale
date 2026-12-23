@@ -16,9 +16,9 @@ You need: `scp` and `ssh`, with a key that the server accepts. The server needs 
 ```dale
 task deploy {
   help "Updates the app on the server"
-  param env: staging or production
-  confirm "Updates the app on ${env}"
-  server = "deploy@${env}.my-app.example"
+  param target: staging or production
+  confirm "Updates the app on ${target}"
+  server = "deploy@${target}.my-app.example"
   run scp compose.yaml ${server}:compose.yaml
   run ssh ${server} docker compose pull
   run ssh ${server} docker compose up --detach
@@ -27,9 +27,9 @@ task deploy {
 
 - **1** Defines the task `deploy`.
 - **2** The description shown in the list of tasks.
-- **3** Parameter `env`: `staging` or `production`. Required.
+- **3** Parameter `target`: `staging` or `production`. Required.
 - **4** Shows the plan and asks a person to confirm before the first step.
-- **5** `server` now holds `"deploy@${env}.my-app.example"`.
+- **5** `server` now holds `"deploy@${target}.my-app.example"`.
 - **6** Calls `scp` to copy the file to the server.
 - **7** Calls `ssh` to download the new images on the server.
 - **8** Calls `ssh` to restart on the server only what changed.
@@ -48,15 +48,15 @@ Be careful with values that have spaces. ssh joins the words into one text, and 
 <Column title="When it works">
 
 ```terminal
-$ dale deploy --env=staging
+$ dale deploy --target=staging
 
 Plan
-  1  deploy env=staging
+  1  deploy target=staging
 
 Updates the app on staging
 Continue? [y/N] y
 
-deploy env=staging   done
+deploy target=staging   done
 ```
 
 The person answered `y`. `done` means it succeeded.
@@ -65,10 +65,10 @@ The person answered `y`. `done` means it succeeded.
 <Column title="When it fails">
 
 ```terminal
-$ dale deploy --env=staging
+$ dale deploy --target=staging
 
 Plan
-  1  deploy env=staging
+  1  deploy target=staging
 
 Updates the app on staging
 Continue? [y/N] y

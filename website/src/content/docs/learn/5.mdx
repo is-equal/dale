@@ -2,47 +2,47 @@
 title: "Keep a result"
 description: "You want the image to have the version number, but only another program knows it."
 exercise:
-  question: "We want to keep git's output in `version`. What is missing?"
+  question: "We want to keep git's output in `app_version`. What is missing?"
   before: |-
     task publish {
-      param env: staging or production = staging
-  start: "  version = git describe --tags"
+      param target: staging or production = staging
+  start: "  app_version = git describe --tags"
   after: |2-
-      run docker push registry.example/my-app:${env}-${version}
+      run docker push registry.example/my-app:${target}-${app_version}
     }
   hint: "After the =, use the same word that calls a program in the other steps."
-  solution: "version = run git describe --tags"
+  solution: "app_version = run git describe --tags"
   answers:
-    - match: 'version ?= ?run git describe( --[\w=-]+)*'
+    - match: 'app_version ?= ?run git describe( --[\w=-]+)*'
       right: true
       output: "File      ok, 1 task"
-      explain: "With `version =` in front, git's output becomes the value. If git fails, the task stops here instead of publishing a name without the version."
-    - match: "version = git describe --tags"
+      explain: "With `app_version =` in front, git's output becomes the value. If git fails, the task stops here instead of publishing a name without the version."
+    - match: "app_version = git describe --tags"
       output: |-
-        tasks.dale:3:13  error: git is not a value
+        tasks.dale:3:17  error: git is not a value
 
-            version = git describe --tags
-                      ^^^
+            app_version = git describe --tags
+                          ^^^
           Cause: a program needs run before its name
       explain: "dale looked for a value called `git`."
-    - match: 'version ?= ?"?\$\(.*\)"?'
+    - match: 'app_version ?= ?"?\$\(.*\)"?'
       output: |-
-        tasks.dale:3:13  error: $( ) is not part of the language
+        tasks.dale:3:17  error: $( ) is not part of the language
           Cause: there is no shell here, and run calls the program
       explain: "That is how Bash does it. Here, `run` is always what calls a program."
-    - match: 'version ?= ?"?`.*`"?'
+    - match: 'app_version ?= ?"?`.*`"?'
       explain: "Backticks are an old form of `$( )` in Bash. Here, `run` is always what calls a program."
-    - match: 'version ?= ?run .*\|.*'
+    - match: 'app_version ?= ?run .*\|.*'
       explain: "There is no `|` here. First keep the whole output, and then work on it in the next line."
-    - match: 'version ?= ?run ["''].*'
+    - match: 'app_version ?= ?run ["''].*'
       explain: "In quotes, the whole command is the name of a single program. Write the words without quotes."
     - match: '\$.*=.*'
-      explain: "When you create a value, its name has no `$`. The form `${version}` is for using it later."
-    - match: 'version ?= ?run .*'
+      explain: "When you create a value, its name has no `$`. The form `${app_version}` is for using it later."
+    - match: 'app_version ?= ?run .*'
       explain: "`run` is in the right place. But this command does not give the version name, as `git describe` does."
     - match: "run git describe --tags"
       output: |-
-        tasks.dale:4:50  error: version does not exist
+        tasks.dale:4:53  error: app_version does not exist
           Cause: no line gives it a value
       explain: "git runs and its output appears on the screen, but nothing keeps it. It still needs a name."
 ---
@@ -61,20 +61,20 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
-  param env: staging or production = staging
-  needs build env=${env}
-  version = run git describe --tags
-  for tag in ["${env}", "${env}-${version}"] {
-    run docker tag my-app:${env} registry.example/my-app:${tag}
+  param target: staging or production = staging
+  needs build target=${target}
+  app_version = run git describe --tags
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
     run docker push registry.example/my-app:${tag}
   }
 }
 ```
 
 - **1** Defines the task `publish`.
-- **2** Parameter `env`: `staging` or `production`. Defaults to `staging`.
-- **3** First, runs the task `build`, with `env=${env}`.
-- **4** Runs `git` to find the version name and keeps the output in `version`.
+- **2** Parameter `target`: `staging` or `production`. Defaults to `staging`.
+- **3** First, runs the task `build`, with `target=${target}`.
+- **4** Runs `git` to find the version name and keeps the output in `app_version`.
 - **5** For each `tag` in the list:
 - **6** Calls `docker` to give the image another name.
 - **7** Calls `docker` to push the image to the image server.
@@ -83,7 +83,7 @@ task publish {
 
 ## What happens
 
-`version = run` calls git and keeps its output in `version`. The output is the text that the program writes. If git fails, the task stops there instead of publishing a name without the version.
+`app_version = run` calls git and keeps its output in `app_version`. The output is the text that the program writes. If git fails, the task stops there instead of publishing a name without the version.
 
 `for` repeats the steps in its braces, once for each item in the list. Here, the image goes to the server with two names: `staging`, which is always the newest one, and `staging-v1.2.0`, which stays with this version. In the `for` line, `tag` has no `${ }`. In a command, it does.
 
@@ -97,10 +97,10 @@ $ dale publish
 ▸ staging  1 of 2
 ▸ staging-v1.2.0  2 of 2
 
-lint                  done   0.9s
-test                  done   2.1s
-build env=staging     done   8.0s
-publish env=staging   done   3.4s
+lint                     done   0.9s
+test                     done   2.1s
+build target=staging     done   8.0s
+publish target=staging   done   3.4s
 ```
 
 All four tasks succeeded, in the right order.

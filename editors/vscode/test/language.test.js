@@ -67,13 +67,13 @@ test('each word of a calculation or of a list finds its own explanation, but not
 
 test('a sign has the explanation of the form that it belongs to', () => {
   const lines = {
-    '  param env: staging or production |= staging': 'default',
+    '  param target: staging or production |= staging': 'default',
     '  env PORT: number |= 8080': 'env-input',
     '  env MODE |= "test"': 'env-define',
     '  image |= "my-app"': 'equals',
     '  last: number |= run ./last': 'number-value',
     '  needs build env|=staging': 'needs-value',
-    '  needs build a=1 env|=${env}': 'needs-value',
+    '  needs build a=1 target|=${target}': 'needs-value',
     '  run docker push $|{image}': 'value',
     '  print "Hello, $|{name}"': 'value',
     '  run ls ${files|...}': 'list-value',
@@ -483,6 +483,24 @@ test('a new name in the wrong form has the color of an error, but the name of an
   for (const [line, names] of Object.entries(lines)) assert.deepEqual(wrong(line), names, line)
 })
 
+test('a word that begins something in dale has the color of an error as the name of a value, and a word that follows it does not', { skip: withoutEngine }, async () => {
+  const names = fs.readFileSync(path.join(__dirname, '../../../internal/lang/names.go'), 'utf8')
+  const starters = names.match(/var starters = .+?\n\}/s)[0].matchAll(/"(\w+)":/g)
+  const tokenize = await createTokenizer()
+  const scopeOf = (line, word) => tokenize(line)[0].findLast(({ text }) => text === word)?.scopes.at(-1)
+  for (const [, word] of starters) {
+    for (const line of [`  param ${word}: html or css`, `  for ${word} in names {`, `  ${word} = 1`]) {
+      const scopes = tokenize(line)[0].filter(({ text }) => text === word).map(({ scopes }) => scopes.at(-1))
+      assert.ok(scopes.includes('invalid.illegal.name.dale'), line)
+    }
+  }
+  for (const word of ['name', 'path', 'app_version', 'root', 'args', 'output']) {
+    assert.equal(scopeOf(`  param ${word}: html or css`, word), 'variable.parameter.dale')
+    assert.equal(scopeOf(`  ${word} = 1`, word), 'variable.parameter.dale')
+  }
+  assert.equal(scopeOf('task check {', 'check'), 'entity.name.function.dale')
+})
+
 test('lock has a color and an explanation only after the name of a task', { skip: withoutEngine }, async () => {
   const tokenize = await createTokenizer()
   const scopesOf = (line) => Object.fromEntries(tokenize(line)[0].map(({ text, scopes }) => [text, scopes.at(-1)]))
@@ -554,9 +572,8 @@ test('secret has the color of a type only after env NAME: and param name:', { sk
   assert.equal(scopeOf('  env TOKEN: secret'), 'support.type.dale')
   assert.equal(scopeOf('  param password: secret'), 'support.type.dale')
   assert.equal(scopeOf('  param tokens: list of secret'), 'support.type.dale')
-  assert.equal(scopeOf('  secret = "x"'), 'variable.parameter.dale')
-  assert.equal(scopeOf('  if secret is "x" {'), 'variable.parameter.dale')
-  assert.equal(scopeOf('  param secret: text'), 'variable.parameter.dale')
+  assert.equal(scopeOf('  secret = "x"'), 'invalid.illegal.name.dale')
+  assert.equal(scopeOf('  param secret: text'), 'invalid.illegal.name.dale')
 })
 
 test('each word of json, version, stdin and sha256 finds its own explanation', () => {
@@ -616,7 +633,6 @@ test('json, versions, stdin and nil have the colors of their role', { skip: with
     ['  total = list files size', { size: action }],
     ['  hash = file "a" sha256', { sha256: action }],
     ['  stdin TOKEN', { stdin: keyword, TOKEN: 'variable.parameter.dale' }],
-    ['  stdin = 1', { stdin: 'variable.parameter.dale' }],
     ['  node: version = run node', { version: type, run: keyword }],
     ['  tags: list of version = text all lines', { 'list of': type, version: type, lines: action }],
     ['  param options: json', { json: type }],
@@ -625,7 +641,6 @@ test('json, versions, stdin and nil have the colors of their role', { skip: with
     ['  last = version tags latest else 0.0.0', { latest: action, '0.0.0': 'constant.numeric.dale' }],
     ['  major = version @system_version major', { '@system_version': 'variable.other.constant.dale' }],
     ['  if node < 22.4 or node is 24.x {', { '<': keyword, 22.4: 'constant.numeric.dale', '24.x': 'constant.numeric.dale' }],
-    ['  version = run git describe', { version: 'variable.parameter.dale' }],
   ]
   for (const [line, expected] of lines) {
     for (const [word, scope] of Object.entries(expected)) assert.equal(scopeOf(line, word), scope, `${word} in ${line}`)

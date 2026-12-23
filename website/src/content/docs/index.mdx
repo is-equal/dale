@@ -92,17 +92,17 @@ The `case` does the work, and each script needs its own. Without it, this one pu
 
 ```dale
 task publish {
-  param env: staging or production
-  run docker build --tag registry.example/my-app:${env} .
-  run docker push registry.example/my-app:${env}
+  param target: staging or production
+  run docker build --tag registry.example/my-app:${target} .
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 ```terminal
-$ dale publish --env=productoin
+$ dale publish --target=productoin
 
-error: "productoin" is not a value of param --env
-  Cause: env accepts staging, production
+error: "productoin" is not a value of param --target
+  Cause: target accepts staging, production
   did you mean: production
 ```
 

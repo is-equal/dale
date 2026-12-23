@@ -11,6 +11,7 @@ rules:
   - 'The values at the top go after `include` and before the tasks.'
   - 'A value at the top cannot come from `run`, `file`, `folder` or `now`. Those go in a task or a function.'
   - 'A task cannot create a value with a name that is already at the top. But it can change an environment variable that the top receives.'
+  - 'A word that begins something in dale, such as `env` or `version`, cannot be the name.'
   - 'Text goes in quotes. Without them, it is the name of another value.'
   - 'A task can change a value that it created, but the type stays the same.'
   - 'A value that nothing uses is an error. dale finds it before anything runs.'
@@ -181,16 +182,16 @@ In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`
 
 ```dale
 task build {
-  param env: staging or production
-  image = "registry.example/my-app:${env}"
+  param target: staging or production
+  image = "registry.example/my-app:${target}"
   run docker build --tag ${image} .
   run docker push ${image}
 }
 ```
 
 - **1** Defines the task `build`.
-- **2** Parameter `env`: `staging` or `production`. Required.
-- **3** `image` now holds `"registry.example/my-app:${env}"`.
+- **2** Parameter `target`: `staging` or `production`. Required.
+- **3** `image` now holds `"registry.example/my-app:${target}"`.
 - **4** Calls `docker` to build the image.
 - **5** Calls `docker` to push the image to the image server.
 

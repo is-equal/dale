@@ -9,7 +9,7 @@ forms:
 rules:
   - "With `and` and `or` in the same question, parentheses are required. They say which group is answered first."
   - "Parentheses go only in a question, never in math. `not` can come before a group: `not (a or b)`."
-  - "Each side is a question: a `yes or no` name, an action such as `file … exists`, or a comparison such as `env is production`."
+  - "Each side is a question: a `yes or no` name, an action such as `file … exists`, or a comparison such as `target is production`."
   - "A command does not go on either side. To run one after another, use two `run` lines."
 aliases: ["&&", "||", "-a", "-o", "logical operators", "both conditions"]
 ---
@@ -25,8 +25,8 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task start {
   param watch: yes or no = no
-  param env: staging or production = staging
-  if watch and env is production {
+  param target: staging or production = staging
+  if watch and target is production {
     fail "Do not watch the live site"
   }
 }
@@ -34,8 +34,8 @@ task start {
 
 - **1** Defines the task `start`.
 - **2** Parameter `watch`: yes or no. Defaults to `no`.
-- **3** Parameter `env`: `staging` or `production`. Defaults to `staging`.
-- **4** If `watch` is yes and `env` is `production`:
+- **3** Parameter `target`: `staging` or `production`. Defaults to `staging`.
+- **4** If `watch` is yes and `target` is `production`:
 - **5** Stops the task with an error and shows this message.
 
 </LineByLine>
@@ -48,14 +48,14 @@ With `and`, both have to be yes. With `or`, one is enough.
 ```terminal
 $ dale start --watch=yes
 
-start watch=yes env=staging   done
+start watch=yes target=staging   done
 ```
 
 </Column>
 <Column title="When it fails">
 
 ```terminal
-$ dale start --watch=yes --env=production
+$ dale start --watch=yes --target=production
 
 tasks.dale:5:5  error: Do not watch the live site
 ```
@@ -105,7 +105,7 @@ Without parentheses, it is not clear which one goes first, and the two answers c
 <Column title="This does not work">
 
 ```dale fragment
-if env is staging or production {
+if target is staging or production {
   run ./notify.sh
 }
 ```
@@ -114,7 +114,7 @@ if env is staging or production {
 <Column title="This works">
 
 ```dale fragment
-if env is staging or env is production {
+if target is staging or target is production {
   run ./notify.sh
 }
 ```
@@ -122,7 +122,7 @@ if env is staging or env is production {
 </Column>
 </Columns>
 
-After `or`, dale expects another question, and `production` alone is not one. Repeat `env is`. When you want every choice but one, `if env is not local` is shorter.
+After `or`, dale expects another question, and `production` alone is not one. Repeat `env is`. When you want every choice but one, `if target is not local` is shorter.
 
 ## In everyday use
 
@@ -130,19 +130,19 @@ After `or`, dale expects another question, and `production` alone is not one. Re
 
 ```dale
 task publish {
-  param env: staging or production
+  param target: staging or production
   param fast: yes or no = no
-  if fast and env is production {
+  if fast and target is production {
     fail "The live site always gets the full tests"
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Defines the task `publish`.
-- **2** Parameter `env`: `staging` or `production`. Required.
+- **2** Parameter `target`: `staging` or `production`. Required.
 - **3** Parameter `fast`: yes or no. Defaults to `no`.
-- **4** If `fast` is yes and `env` is `production`:
+- **4** If `fast` is yes and `target` is `production`:
 - **5** Stops the task with an error and shows this message.
 - **7** Calls `docker` to push the image to the image server.
 

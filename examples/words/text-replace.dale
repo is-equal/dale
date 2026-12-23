@@ -1,9 +1,9 @@
 # Replaces a word or a pattern in a text.
 
 task bump {
-  param version: text
+  param app_version: text
   config = file "compose.yaml" read
-  updated = text config replace /image: web:.*/ with "image: web:${version}"
+  updated = text config replace /image: web:.*/ with "image: web:${app_version}"
   file "compose.yaml" write "${updated}\n"
 }
 

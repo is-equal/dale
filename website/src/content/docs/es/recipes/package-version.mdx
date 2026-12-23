@@ -15,15 +15,15 @@ Necesitas: `docker` con la sesión iniciada en el servidor de imágenes. Aquí, 
 ```dale
 task publish {
   help "Pushes the image with the version from package.json"
-  version = json file "package.json" get "version"
-  run docker tag my-app registry.example/my-app:${version}
-  run docker push registry.example/my-app:${version}
+  app_version = json file "package.json" get "version"
+  run docker tag my-app registry.example/my-app:${app_version}
+  run docker push registry.example/my-app:${app_version}
 }
 ```
 
 - **1** Define la tarea `publish`.
 - **2** La descripción que aparece en la lista de tareas.
-- **3** Lee el campo `version` del archivo y lo guarda en `version`.
+- **3** Lee el campo `version` del archivo y lo guarda en `app_version`.
 - **4** Llama a `docker` para darle otro nombre a la imagen.
 - **5** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
@@ -37,7 +37,7 @@ La imagen `my-app` ya tiene que estar construida. Para cambiar la versión en el
 
 ```dale fragment
 content = file "pyproject.toml" read
-version = text content extract /^version = "([^"]+)"/m
+app_version = text content extract /^version = "([^"]+)"/m
 ```
 
 <Columns>
@@ -57,7 +57,7 @@ publish   done
 ```terminal
 $ dale publish
 
-tasks.dale:3:13  error: package.json has no "version"
+tasks.dale:3:17  error: package.json has no "version"
   Cause: it has name, private, scripts
 ```
 

@@ -134,17 +134,17 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`par
 
 ```dale
 task publish {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     run ./notify.sh
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Defines the task `publish`.
-- **2** Parameter `env`: `staging` or `production`. Required.
-- **3** If `env` is `production`:
+- **2** Parameter `target`: `staging` or `production`. Required.
+- **3** If `target` is `production`:
 - **4** Calls `notify.sh`.
 - **6** Calls `docker` to push the image to the image server.
 
@@ -160,14 +160,14 @@ To ask the person only for `production`, put a `confirm` inside the `if`. See [a
 |---|---|
 | `if watch` | `watch` is yes. |
 | [`if not watch`](/reference/not/) | `watch` is no. |
-| [`if env is production`](/reference/is/) | The two are the same. `is not` asks the opposite. |
+| [`if target is production`](/reference/is/) | The two are the same. `is not` asks the opposite. |
 | [`if copies > 10`](/reference/compare/) | The number is larger. It also works with versions. |
 | [`if file ".env" exists`](/reference/file-exists/) | The file exists. |
 | [`if file "app.log" size > 1000`](/reference/file-size/) | The file has more than 1000 bytes. |
 | [`if text notes contains "TODO"`](/reference/contains/) | `notes` has `TODO`. |
 | [`if program docker exists`](/reference/program/) | The program is installed. |
 | [`if port is nil`](/reference/nil/) | `port` does not exist in the JSON. |
-| [`if watch and env is production`](/reference/and-or/) | Both answers are yes. With `or`, one is enough. |
+| [`if watch and target is production`](/reference/and-or/) | Both answers are yes. With `or`, one is enough. |
 
 Any action that gives a value works in the same way. dale asks from left to right and stops when it knows the answer. So `if file "a.log" exists and file "a.log" size > 0 {` is safe, even when the file is missing.
 
@@ -180,11 +180,16 @@ For the steps of the answer no, use [`else`](/reference/else/).
 If the line has more than 80 columns or more than two actions, `dale --check` gives a warning. The task still runs.
 
 ```dale fragment
-if file ".env" exists and file "app.json" exists and not env CI exists {
+task check {
+  param mode: text = "dev"
+  if file ".env" exists and program npm exists and not text mode contains "ci" {
+    run npm test
+  }
+}
 ```
 
 ```terminal
-tasks.dale:2:3  warning: this condition is hard to read
+tasks.dale:3:3  warning: this condition is hard to read
   Cause: it has 3 actions
   did you mean: give one of them a name before the if
 ```
@@ -193,7 +198,7 @@ A name also says what the question means:
 
 ```dale fragment
 in_pipeline = text mode contains "ci"
-if file ".env" exists and file "app.json" exists and not in_pipeline {
+if file ".env" exists and program npm exists and not in_pipeline {
 ```
 
 ## A program from another system

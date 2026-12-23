@@ -14,17 +14,17 @@ You need: `docker`, signed in to your image server. Here, its address is `regist
 
 ```dale
 task publish {
-  param version: text
+  param app_version: text
   confirm "Updates the live site"
-  run docker push registry.example/my-app:${version}
+  run docker push registry.example/my-app:${app_version}
   time = now "utc"
   folder "logs" create
-  file "logs/history.txt" append "${time} ${version}\n"
+  file "logs/history.txt" append "${time} ${app_version}\n"
 }
 ```
 
 - **1** Defines the task `publish`.
-- **2** Parameter `version`: text. Required.
+- **2** Parameter `app_version`: text. Required.
 - **3** Shows the plan and asks a person to confirm before the first step.
 - **4** Calls `docker` to push the image to the image server.
 - **5** `time` gets the current date and time, in UTC.
@@ -43,15 +43,15 @@ The file stays on the computer that ran the task. Most pipelines throw that comp
 <Column title="When it works">
 
 ```terminal
-$ dale publish --version=v1.4.0
+$ dale publish --app-version=v1.4.0
 
 Plan
-  1  publish version=v1.4.0
+  1  publish app_version=v1.4.0
 
 Updates the live site
 Continue? [y/N] y
 
-publish version=v1.4.0   done
+publish app_version=v1.4.0   done
 ```
 
 The person answered `y`. `done` means it succeeded.
@@ -60,19 +60,19 @@ The person answered `y`. `done` means it succeeded.
 <Column title="When it fails">
 
 ```terminal
-$ dale publish --version=v1.4.0
+$ dale publish --app-version=v1.4.0
 
 Plan
-  1  publish version=v1.4.0
+  1  publish app_version=v1.4.0
 
 Updates the live site
 Continue? [y/N] y
 
 tasks.dale:4:3  error: docker failed with exit code 1
 
-    run docker push registry.example/my-app:${version}
+    run docker push registry.example/my-app:${app_version}
     ^^^^^^^^^^
-  Cause: version is "v1.4.0"
+  Cause: app_version is "v1.4.0"
 ```
 
 The program `docker` failed, and the task stopped there. The program's output says why.

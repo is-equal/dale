@@ -16,7 +16,7 @@ forms:
       …
     }
 rules:
-  - 'It goes before the steps. Only lines that keep a value can come above it, such as `version = run …`.'
+  - 'It goes before the steps. Only lines that keep a value can come above it, such as `app_version = run …`.'
   - 'It can be inside an `if` that tests parameters, environment variables, `@system`, values from the top of the file and the values above it.'
   - 'The message can use the same values, but not a `secret`.'
   - 'It does not go inside a `for`, the block of a command or a `function`.'
@@ -141,14 +141,14 @@ In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`]
 
 ```dale
 task deploy {
-  version = run git describe --tags
-  confirm "Deploys ${version} to production"
-  run ./deploy.sh ${version}
+  app_version = run git describe --tags
+  confirm "Deploys ${app_version} to production"
+  run ./deploy.sh ${app_version}
 }
 ```
 
 - **1** Defines the task `deploy`.
-- **2** Runs `git` to find the version name and keeps the output in `version`.
+- **2** Runs `git` to find the version name and keeps the output in `app_version`.
 - **3** Shows the plan and asks a person to confirm, with the version in the question.
 - **4** Calls `deploy.sh`, with this version.
 
@@ -170,7 +170,7 @@ The person confirms and knows exactly what will happen. Above `confirm`, a line 
 
 - dale runs these lines before everything else, even before the tasks of [`needs`](/reference/needs/). If one fails, the task stops and asks nothing.
 - dale does not know whether a program also changes something. Call one that only reads.
-- `--dry-run` runs nothing, so it shows the name: `asks "Deploys ${version} to production"`.
+- `--dry-run` runs nothing, so it shows the name: `asks "Deploys ${app_version} to production"`.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`${name}`](/reference/value/).
 
@@ -182,29 +182,29 @@ There are two ways. The first is one task, with the question inside an `if`:
 
 ```dale
 task publish-app {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     confirm "Updates the live site"
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Defines the task `publish-app`.
-- **2** Parameter `env`: `staging` or `production`. Required.
-- **3** If `env` is `production`:
+- **2** Parameter `target`: `staging` or `production`. Required.
+- **3** If `target` is `production`:
 - **4** Shows the plan and asks a person to confirm before the first step.
 - **6** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
 ```terminal
-$ dale publish-app --env=staging
+$ dale publish-app --target=staging
 
-publish-app env=staging   done   3.2s
+publish-app target=staging   done   3.2s
 ```
 
-Here `env` is `staging`, so dale asked nothing. A pipeline needs `--confirm` only for `production`. With `staging`, dale ignores it.
+Here `target` is `staging`, so dale asked nothing. A pipeline needs `--confirm` only for `production`. With `staging`, dale ignores it.
 
 The question still comes before the steps. So the `if` can test only what dale knows by then, which includes a [value kept above it](#show-a-value-in-the-question). When another task calls this one with [`needs`](/reference/needs-value/), the `if` uses the values of that call.
 
@@ -214,27 +214,27 @@ The second way is two tasks that call the same function:
 
 ```dale
 task publish-staging {
-  run push env=staging
+  run push target=staging
 }
 
 task publish-production {
   confirm "Updates the live site"
-  run push env=production
+  run push target=production
 }
 
 function push {
-  param env: staging or production
-  run docker push registry.example/my-app:${env}
+  param target: staging or production
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Defines the task `publish-staging`.
-- **2** Calls `push`, with `env=staging`.
+- **2** Calls `push`, with `target=staging`.
 - **5** Defines the task `publish-production`.
 - **6** Shows the plan and asks a person to confirm before the first step.
-- **7** Calls `push`, with `env=production`.
+- **7** Calls `push`, with `target=production`.
 - **10** Defines the function `push`, which only tasks call.
-- **11** Parameter `env`: `staging` or `production`. Required.
+- **11** Parameter `target`: `staging` or `production`. Required.
 - **12** Calls `docker` to push the image to the image server.
 
 </LineByLine>

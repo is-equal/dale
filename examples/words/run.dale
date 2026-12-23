@@ -7,8 +7,8 @@ task test {
 }
 
 task version {
-  version = run git describe --tags
-  print "Version ${version}"
+  app_version = run git describe --tags
+  print "Version ${app_version}"
 }
 
 task test-2 {

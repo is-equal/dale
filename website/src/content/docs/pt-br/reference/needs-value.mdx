@@ -2,7 +2,7 @@
 title: "needs … param=value"
 description: "Passa um valor para a tarefa que precisa rodar antes desta."
 rules:
-  - "Dentro do arquivo, o parâmetro não leva traços: `env=staging`."
+  - "Dentro do arquivo, o parâmetro não leva traços: `target=staging`."
   - "A dale nunca repassa um valor sozinha, mesmo quando os dois parâmetros têm o mesmo nome."
   - "O valor precisa existir antes do primeiro passo. Um valor calculado num passo é um erro."
 aliases: ["passar argumento para tarefa", "tarefa com argumentos", "dependência com parâmetro", "repassar valor", "pass argument to task", "make VAR=value"]
@@ -18,53 +18,53 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
-  param env: staging or production
-  needs build env=${env}
-  run docker push registry.example/my-app:${env}
+  param target: staging or production
+  needs build target=${target}
+  run docker push registry.example/my-app:${target}
 }
 
 task build {
-  param env: staging or production
-  run docker build --tag registry.example/my-app:${env} .
+  param target: staging or production
+  run docker build --tag registry.example/my-app:${target} .
 }
 ```
 
 - **1** Define a tarefa `publish`.
-- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
-- **3** Antes, roda a tarefa `build`, com `env=${env}`.
+- **2** Parâmetro `target`: `staging` ou `production`. É obrigatório.
+- **3** Antes, roda a tarefa `build`, com `target=${target}`.
 - **4** Chama `docker` para enviar a imagem ao servidor de imagens.
 - **7** Define a tarefa `build`.
-- **8** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **8** Parâmetro `target`: `staging` ou `production`. É obrigatório.
 - **9** Chama `docker` para criar a imagem.
 
 </LineByLine>
 
-`build` recebe o mesmo `env` que a pessoa escolheu para `publish`. A dale não repassa nenhum valor por conta própria, nem quando o nome é igual.
+`build` recebe o mesmo `target` que a pessoa escolheu para `publish`. A dale não repassa nenhum valor por conta própria, nem quando o nome é igual.
 
 <Columns>
 <Column title="Quando dá certo">
 
 ```terminal
-$ dale publish --env=staging
+$ dale publish --target=staging
 
-build env=staging     done   8.0s
-publish env=staging   done   3.2s
+build target=staging     done   8.0s
+publish target=staging   done   3.2s
 ```
 
 </Column>
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale publish --env=staging
+$ dale publish --target=staging
 
 tasks.dale:9:3  error: docker failed with exit code 1
 
-    run docker build --tag registry.example/my-app:${env} .
+    run docker build --tag registry.example/my-app:${target} .
     ^^^^^^^^^^
-  Cause: env is staging
+  Cause: target is staging
 
-build env=staging     failed
-publish env=staging   skipped
+build target=staging     failed
+publish target=staging   skipped
 ```
 
 `build` falhou, então `publish` nem começou.
@@ -79,8 +79,8 @@ publish env=staging   skipped
 
 ```dale fragment
 task publish {
-  needs build version=${version}
-  version = run git describe
+  needs build app_version=${app_version}
+  app_version = run git describe
 }
 ```
 
@@ -89,13 +89,13 @@ task publish {
 
 ```dale fragment
 function build {
-  param version: text
-  run docker build --tag my-app:${version} .
+  param app_version: text
+  run docker build --tag my-app:${app_version} .
 }
 
 task publish {
-  version = run git describe
-  run build version=${version}
+  app_version = run git describe
+  run build app_version=${app_version}
 }
 ```
 
@@ -103,24 +103,24 @@ task publish {
 </Columns>
 
 ```terminal
-tasks.dale:2:23  error: version does not exist yet
+tasks.dale:2:27  error: app_version does not exist yet
 
-    needs build version=${version}
-                        ^^^^^^^^^^
-  Cause: needs runs before the steps, and a step computes version
+    needs build app_version=${app_version}
+                            ^^^^^^^^^^^^^^
+  Cause: needs runs before the steps, and a step computes app_version
 ```
 
-`needs` roda antes dos passos, quando `version` ainda não existe. Para um valor calculado, faça de `build` uma função e chame-a com `run`.
+`needs` roda antes dos passos, quando `app_version` ainda não existe. Para um valor calculado, faça de `build` uma função e chame-a com `run`.
 
 ## Quais valores você pode passar
 
-- Um valor fixo: `env=staging`.
-- Um parâmetro desta tarefa, ou uma variável que ela recebe com [`env NAME: type`](/pt-br/reference/env-input/): `env=${env}`.
+- Um valor fixo: `target=staging`.
+- Um parâmetro desta tarefa, ou uma variável que ela recebe com [`env NAME: type`](/pt-br/reference/env-input/): `target=${target}`.
 - Um valor do topo do arquivo: `registry=${registry}`.
 
 Se o parâmetro da outra tarefa é obrigatório, passe um valor. Se ele tem um [valor padrão](/pt-br/reference/default/), você pode deixar de fora.
 
-Todo valor possível precisa servir para a outra tarefa. Se `publish` aceita `local` e `build` não, `env=${env}` é um erro antes de rodar qualquer coisa, seja qual for a escolha da pessoa.
+Todo valor possível precisa servir para a outra tarefa. Se `publish` aceita `local` e `build` não, `target=${target}` é um erro antes de rodar qualquer coisa, seja qual for a escolha da pessoa.
 
 ## No dia a dia
 
@@ -128,22 +128,22 @@ Todo valor possível precisa servir para a outra tarefa. Se `publish` aceita `lo
 
 ```dale
 task check-admin {
-  needs lint folder=admin
+  needs lint app=admin
   in "web/admin" run npm test
 }
 
 task lint {
-  param folder: site or admin
-  in "web/${folder}" run npm run lint
+  param app: site or admin
+  in "web/${app}" run npm run lint
 }
 ```
 
 - **1** Define a tarefa `check-admin`.
-- **2** Antes, roda a tarefa `lint`, com `folder=admin`.
+- **2** Antes, roda a tarefa `lint`, com `app=admin`.
 - **3** Na pasta `"web/admin"`, chama `npm` para rodar os testes.
 - **6** Define a tarefa `lint`.
-- **7** Parâmetro `folder`: `site` ou `admin`. É obrigatório.
-- **8** Na pasta `"web/${folder}"`, chama `npm` para procurar erros comuns no código.
+- **7** Parâmetro `app`: `site` ou `admin`. É obrigatório.
+- **8** Na pasta `"web/${app}"`, chama `npm` para procurar erros comuns no código.
 
 </LineByLine>
 
@@ -156,24 +156,24 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`needs`](/pt-br/reference/need
 ```dale
 task check {
   needs parallel {
-    lint folder=site
-    lint folder=admin
+    lint app=site
+    lint app=admin
   }
 }
 
 task lint {
-  param folder: site or admin
-  in "web/${folder}" run npm run lint
+  param app: site or admin
+  in "web/${app}" run npm run lint
 }
 ```
 
 - **1** Define a tarefa `check`.
 - **2** Antes desta tarefa, ao mesmo tempo:
-- **3** Roda a tarefa `lint`, com `folder=site`.
-- **4** Roda a tarefa `lint`, com `folder=admin`.
+- **3** Roda a tarefa `lint`, com `app=site`.
+- **4** Roda a tarefa `lint`, com `app=admin`.
 - **8** Define a tarefa `lint`.
-- **9** Parâmetro `folder`: `site` ou `admin`. É obrigatório.
-- **10** Na pasta `"web/${folder}"`, chama `npm` para procurar erros comuns no código.
+- **9** Parâmetro `app`: `site` ou `admin`. É obrigatório.
+- **10** Na pasta `"web/${app}"`, chama `npm` para procurar erros comuns no código.
 
 </LineByLine>
 
@@ -181,7 +181,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`needs parallel`](/pt-br/refer
 
 ## Não confunda
 
-`needs build`, sem valor, só pede a tarefa. Quem recebe o valor é o `param` de `build`. No terminal, o parâmetro leva dois traços, como em `--env=staging`. Dentro do arquivo, não.
+`needs build`, sem valor, só pede a tarefa. Quem recebe o valor é o `param` de `build`. No terminal, o parâmetro leva dois traços, como em `--target=staging`. Dentro do arquivo, não.
 
 ## Quando não usar
 

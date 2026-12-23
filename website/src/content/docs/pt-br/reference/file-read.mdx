@@ -21,13 +21,13 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task version {
-  version = file "version.txt" read
-  print "Version ${version}"
+  app_version = file "version.txt" read
+  print "Version ${app_version}"
 }
 ```
 
 - **1** Define a tarefa `version`.
-- **2** Lê o arquivo `"version.txt"` e guarda o texto em `version`.
+- **2** Lê o arquivo `"version.txt"` e guarda o texto em `app_version`.
 - **3** Mostra este texto na tela.
 
 </LineByLine>
@@ -50,7 +50,7 @@ version   done
 ```terminal
 $ dale version
 
-tasks.dale:2:13  error: version.txt does not exist
+tasks.dale:2:17  error: version.txt does not exist
 ```
 
 O arquivo não existe, então não há o que ler.
@@ -71,7 +71,7 @@ file "version.txt" read
 <Column title="Assim funciona">
 
 ```dale fragment
-version = file "version.txt" read
+app_version = file "version.txt" read
 ```
 
 </Column>
@@ -93,13 +93,13 @@ Dê um nome ao que foi lido.
 
 ```dale
 task node {
-  version = file ".nvmrc" read
-  print "This project uses Node ${version}"
+  node_version = file ".nvmrc" read
+  print "This project uses Node ${node_version}"
 }
 ```
 
 - **1** Define a tarefa `node`.
-- **2** Lê o arquivo `".nvmrc"` e guarda o texto em `version`.
+- **2** Lê o arquivo `".nvmrc"` e guarda o texto em `node_version`.
 - **3** Mostra este texto na tela.
 
 </LineByLine>
@@ -179,7 +179,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`text lines`](/pt-br/reference
 
 ## Não confunda
 
-`version = run ...` guarda a saída de um programa. `file read` lê um arquivo.
+`app_version = run ...` guarda a saída de um programa. `file read` lê um arquivo.
 
 ## Quando não usar
 

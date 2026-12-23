@@ -122,15 +122,15 @@ In this example: [`task`](/reference/task/), [`folder delete`](/reference/folder
 
 ```dale
 task publish {
-  help "Sends the image; env chooses which one"
-  param env: staging or production
-  run docker push registry.example/my-app:${env}
+  help "Sends the image; target chooses which one"
+  param target: staging or production
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Defines the task `publish`.
 - **2** The description shown in the list of tasks.
-- **3** Parameter `env`: `staging` or `production`. Required.
+- **3** Parameter `target`: `staging` or `production`. Required.
 - **4** Calls `docker` to push the image to the image server.
 
 </LineByLine>

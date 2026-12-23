@@ -147,13 +147,13 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/)
 
 ```dale
 task version {
-  version = file "version.txt" read
-  print "Version ${version}"
+  app_version = file "version.txt" read
+  print "Version ${app_version}"
 }
 ```
 
 - **1** Define a tarefa `version`.
-- **2** Lê o arquivo `"version.txt"` e guarda o texto em `version`.
+- **2** Lê o arquivo `"version.txt"` e guarda o texto em `app_version`.
 - **3** Mostra este texto na tela.
 
 </LineByLine>

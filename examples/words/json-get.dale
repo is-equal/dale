@@ -1,8 +1,8 @@
 # Reads a field from a JSON, in a file or in the answer of a program.
 
 task image {
-  version = json file "package.json" get "version"
-  run docker build --tag my-app:${version} .
+  app_version = json file "package.json" get "version"
+  run docker build --tag my-app:${app_version} .
 }
 
 task assets {

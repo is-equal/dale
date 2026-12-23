@@ -2,55 +2,55 @@
 title: "Receive values"
 description: "The site has two copies: staging, for testing, and production, the real one. One wrong letter in the name can be costly."
 exercise:
-  question: "The line that creates the parameter `env` is wrong. Fix it."
+  question: "The line that creates the parameter `target` is wrong. Fix it."
   before: "task build {"
-  start: "  param env: staging, production"
+  start: "  param target: staging, production"
   after: |2-
-      run docker build --tag my-app:${env} .
+      run docker build --tag my-app:${target} .
     }
   hint: "The word `or` goes between one choice and the next."
-  solution: "param env: staging or production"
+  solution: "param target: staging or production"
   answers:
-    - match: 'param env:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
+    - match: 'param target:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
       explain: "The list is right, but the default value has to be one of its choices."
-    - match: 'param env:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       right: true
       output: "File      ok, 1 task"
       explain: "The choices are separated by `or`, and there can be three or more. The = is for the default value."
-    - match: "param env: .*, default .*"
+    - match: "param target: .*, default .*"
       output: |-
-        tasks.dale:2:37  error: default is not part of the language
+        tasks.dale:2:40  error: default is not part of the language
           Cause: a default value comes after =
       explain: "The default value comes after an =."
-    - match: "param env: staging, production"
+    - match: "param target: staging, production"
       output: |-
-        tasks.dale:2:23  error: production is not expected here
+        tasks.dale:2:26  error: production is not expected here
 
-            param env: staging, production
-                                ^^^^^^^^^^
+            param target: staging, production
+                                   ^^^^^^^^^^
           Cause: choices are separated by or
       explain: "dale read `staging` as the only choice and did not understand the rest."
-    - match: "param env: text.*"
+    - match: "param target: text.*"
       output: "File      ok, 1 task"
       explain: "It is valid, but it accepts any text, including a wrong name. Try to allow only the two choices."
-    - match: 'param env:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       explain: "It is valid, but the site has two places, `staging` and `production`, and the list needs both."
-    - match: 'param env: .*["''].*'
+    - match: 'param target: .*["''].*'
       explain: "A choice has no quotes. Quotes are for text."
-    - match: 'param env: .*[|/].*'
+    - match: 'param target: .*[|/].*'
       explain: "Other tools separate the choices with this sign. Here, a word does it: `or`."
-    - match: 'param env: .*,.*'
+    - match: 'param target: .*,.*'
       explain: "There is still a comma. With `or`, the list has no comma."
     - match: 'param (--|\$).*'
-      explain: "In this line, the name is only `env`. The two dashes are for the terminal, and `${ }` is for the place where you use the value."
-    - match: '(--)?env ?[:=].*'
+      explain: "In this line, the name is only `target`. The two dashes are for the terminal, and `${ }` is for the place where you use the value."
+    - match: '(--)?target ?[:=].*'
       explain: "The word that creates a parameter is missing: the line starts with `param`."
-    - match: "param env ?=.*"
+    - match: "param target ?=.*"
       output: |-
-        tasks.dale:2:13  error: env has no type
+        tasks.dale:2:16  error: target has no type
 
-            param env = staging
-                      ^
+            param target = staging
+                         ^
           Cause: the choices or a type come before =
       explain: "The = only gives the default value. Before it, after a colon, the parameter says which values it accepts."
 ---
@@ -72,29 +72,29 @@ task test {
 }
 
 task build {
-  param env: staging or production = staging
-  run docker build --tag my-app:${env} .
+  param target: staging or production = staging
+  run docker build --tag my-app:${target} .
 }
 ```
 
 - **1** Defines the task `test`.
 - **2** Calls `npm` to run the tests.
 - **5** Defines the task `build`.
-- **6** Parameter `env`: `staging` or `production`. Defaults to `staging`.
+- **6** Parameter `target`: `staging` or `production`. Defaults to `staging`.
 - **7** Calls `docker` to build the image.
 
 </LineByLine>
 
 ## What happens
 
-`param` creates the parameter `env`, which accepts only two words. In the command, `${env}` is replaced by the value. The dot at the end belongs to Docker: it means this folder. To accept more values, make the list longer: `staging or demo or production`.
+`param` creates the parameter `target`, which accepts only two words. In the command, `${target}` is replaced by the value. The dot at the end belongs to Docker: it means this folder. To accept more values, make the list longer: `staging or demo or production`.
 
 In the terminal, choose the value with two dashes, the name and `=`:
 
 ```terminal
-$ dale build --env=production
+$ dale build --target=production
 
-build env=production   done   8.0s
+build target=production   done   8.0s
 ```
 
 If you type only `dale build`, the value is `staging`. The `= staging` at the end of the line makes it the default value.
@@ -102,10 +102,10 @@ If you type only `dale build`, the value is `staging`. The `= staging` at the en
 If you mistype the value, nothing runs, and dale shows the ones it accepts:
 
 ```terminal
-$ dale build --env=productoin
+$ dale build --target=productoin
 
-error: "productoin" is not a value of param --env
-  Cause: env accepts staging, production
+error: "productoin" is not a value of param --target
+  Cause: target accepts staging, production
   did you mean: production
 ```
 

@@ -142,7 +142,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`needs parallel`](/pt-br/refer
 
 A trava vale para todos os projetos do computador. Se dois projetos usam o nome `database`, um espera o outro sem motivo. Ponha o nome do projeto nela, como em `my-app-db`. Use um nome geral só para algo que os projetos compartilham de verdade.
 
-O nome não muda com os parâmetros. Se `deploy` tem uma trava, `deploy --env=staging` e `deploy --env=production` também esperam uma pela outra.
+O nome não muda com os parâmetros. Se `deploy` tem uma trava, `deploy --target=staging` e `deploy --target=production` também esperam uma pela outra.
 
 ## Uma tarefa que chama a dale
 

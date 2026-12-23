@@ -108,22 +108,22 @@ Diga o que está entre os itens. `split` não separa um texto em letras.
 
 ```dale
 task image {
-  param version: text
-  parts = text version split "."
+  param app_version: text
+  parts = text app_version split "."
   major = list parts item 0
-  run docker build --tag my-app:${version} --tag my-app:${major} .
+  run docker build --tag my-app:${app_version} --tag my-app:${major} .
 }
 ```
 
 - **1** Define a tarefa `image`.
-- **2** Parâmetro `version`: um texto. É obrigatório.
-- **3** Separa `version` a cada `"."` e guarda a lista em `parts`.
+- **2** Parâmetro `app_version`: um texto. É obrigatório.
+- **3** Separa `app_version` a cada `"."` e guarda a lista em `parts`.
 - **4** Guarda o primeiro item de `parts` em `major`.
 - **5** Chama `docker` para criar a imagem.
 
 </LineByLine>
 
-Com `--version=1.4.2`, a imagem recebe duas tags: `my-app:1.4.2` e `my-app:1`.
+Com `--app-version=1.4.2`, a imagem recebe duas tags: `my-app:1.4.2` e `my-app:1`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`text`](/pt-br/reference/text/), [`list … item`](/pt-br/reference/list-item/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 

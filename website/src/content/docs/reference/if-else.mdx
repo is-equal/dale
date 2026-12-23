@@ -96,20 +96,20 @@ The `else` is required. Without it, `mode` would have no value when `watch` is n
 
 ```dale
 task push {
-  param env: staging or production
-  tag = "latest" if env is production else env
+  param target: staging or production
+  tag = "latest" if target is production else target
   run docker push registry.example/my-app:${tag}
 }
 ```
 
 - **1** Defines the task `push`.
-- **2** Parameter `env`: `staging` or `production`. Required.
-- **3** If `env` is `production`, `tag` is `"latest"`. Otherwise, it is the same as `env`.
+- **2** Parameter `target`: `staging` or `production`. Required.
+- **3** If `target` is `production`, `tag` is `"latest"`. Otherwise, it is the same as `target`.
 - **4** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
-Each side can be text or the name of a value, like `env` here.
+Each side can be text or the name of a value, like `target` here.
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`is, is not`](/reference/is/), [`=`](/reference/equals/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 

@@ -184,24 +184,24 @@ En este ejemplo: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [
 ```dale
 task check {
   needs parallel {
-    test folder=api
-    test folder=web
+    test app=api
+    test app=web
   }
 }
 
 task test {
-  param folder: api or web
-  in folder run ./test.sh
+  param app: api or web
+  in app run ./test.sh
 }
 ```
 
 - **1** Define la tarea `check`.
 - **2** Antes de esta tarea, al mismo tiempo:
-- **3** Ejecuta la tarea `test`, con `folder=api`.
-- **4** Ejecuta la tarea `test`, con `folder=web`.
+- **3** Ejecuta la tarea `test`, con `app=api`.
+- **4** Ejecuta la tarea `test`, con `app=web`.
 - **8** Define la tarea `test`.
-- **9** Parámetro `folder`: `api` o `web`. Es obligatorio.
-- **10** En la carpeta `folder`, llama a `test.sh`.
+- **9** Parámetro `app`: `api` o `web`. Es obligatorio.
+- **10** En la carpeta `app`, llama a `test.sh`.
 
 </LineByLine>
 

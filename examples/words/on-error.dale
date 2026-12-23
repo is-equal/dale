@@ -42,11 +42,11 @@ task ship-site {
 task show-version {
   run git describe --tags {
     on error {
-      version = "dev"
+      app_version = "dev"
     }
-    version = @output
+    app_version = @output
   }
-  print "Version ${version}"
+  print "Version ${app_version}"
 }
 
 task types {

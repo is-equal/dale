@@ -141,17 +141,17 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ```dale
 task image {
-  param env: staging or production
-  version = run git describe --tags
-  tag = "my-app:${env}-${version}"
+  param target: staging or production
+  app_version = run git describe --tags
+  tag = "my-app:${target}-${app_version}"
   run docker build --tag ${tag} .
 }
 ```
 
 - **1** Define la tarea `image`.
-- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
-- **3** Ejecuta `git` para saber la versión y guarda la salida en `version`.
-- **4** Une `my-app:`, `env`, un `-` y `version` en un solo texto.
+- **2** Parámetro `target`: `staging` o `production`. Es obligatorio.
+- **3** Ejecuta `git` para saber la versión y guarda la salida en `app_version`.
+- **4** Une `my-app:`, `target`, un `-` y `app_version` en un solo texto.
 - **5** Llama a `docker` para construir la imagen.
 
 </LineByLine>

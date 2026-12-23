@@ -55,7 +55,7 @@ show   done   0.1s
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale open --env=staging
+$ dale open --target=staging
 
 tasks.dale:1:1  error: port can end without a return
 
@@ -108,22 +108,22 @@ Só uma função devolve valor. Uma tarefa não tem para quem devolver.
 
 ```dale
 function app-version {
-  version = file "version.txt" read
-  return version
+  app_version = file "version.txt" read
+  return app_version
 }
 
 task show {
-  version = run app-version
-  print version
+  app_version = run app-version
+  print app_version
 }
 ```
 
 - **1** Define a função `app-version`, que só as tarefas chamam.
-- **2** Lê o arquivo `"version.txt"` e guarda o texto em `version`.
-- **3** Devolve `version` a quem chamou.
+- **2** Lê o arquivo `"version.txt"` e guarda o texto em `app_version`.
+- **3** Devolve `app_version` a quem chamou.
 - **6** Define a tarefa `show`.
-- **7** Chama `app-version` e guarda o resultado em `version`.
-- **8** Mostra `version` na tela.
+- **7** Chama `app-version` e guarda o resultado em `app_version`.
+- **8** Mostra `app_version` na tela.
 
 </LineByLine>
 
@@ -209,28 +209,28 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/f
 
 ```dale
 function port {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     return "443"
   }
   return "8080"
 }
 
 task open {
-  param env: staging or production
-  chosen = run port env=${env}
+  param target: staging or production
+  chosen = run port target=${target}
   print "Port ${chosen}"
 }
 ```
 
 - **1** Define a função `port`, que só as tarefas chamam.
-- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
-- **3** Se `env` for `production`:
+- **2** Parâmetro `target`: `staging` ou `production`. É obrigatório.
+- **3** Se `target` for `production`:
 - **4** Devolve `"443"` a quem chamou.
 - **6** Devolve `"8080"` a quem chamou.
 - **9** Define a tarefa `open`.
-- **10** Parâmetro `env`: `staging` ou `production`. É obrigatório.
-- **11** Chama `port`, com `env=${env}`, e guarda o resultado em `chosen`.
+- **10** Parâmetro `target`: `staging` ou `production`. É obrigatório.
+- **11** Chama `port`, com `target=${target}`, e guarda o resultado em `chosen`.
 - **12** Mostra este texto na tela.
 
 </LineByLine>

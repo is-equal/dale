@@ -126,17 +126,17 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ```dale
 task publish {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     run ./notify.sh
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Define a tarefa `publish`.
-- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
-- **3** Se `env` for `production`:
+- **2** Parâmetro `target`: `staging` ou `production`. É obrigatório.
+- **3** Se `target` for `production`:
 - **4** Chama `notify.sh`.
 - **6** Chama `docker` para enviar a imagem ao servidor de imagens.
 
@@ -152,14 +152,14 @@ Para pedir a confirmação da pessoa só em `production`, ponha um `confirm` den
 |---|---|
 | `if watch` | `watch` é sim. |
 | [`if not watch`](/pt-br/reference/not/) | `watch` é não. |
-| [`if env is production`](/pt-br/reference/is/) | Os dois são iguais. `is not` pergunta o contrário. |
+| [`if target is production`](/pt-br/reference/is/) | Os dois são iguais. `is not` pergunta o contrário. |
 | [`if copies > 10`](/pt-br/reference/compare/) | O número é maior. Também vale para versões. |
 | [`if file ".env" exists`](/pt-br/reference/file-exists/) | O arquivo existe. |
 | [`if file "app.log" size > 1000`](/pt-br/reference/file-size/) | O arquivo tem mais de 1000 bytes. |
 | [`if text notes contains "TODO"`](/pt-br/reference/contains/) | `notes` tem `TODO`. |
 | [`if program docker exists`](/pt-br/reference/program/) | O programa está instalado. |
 | [`if port is nil`](/pt-br/reference/nil/) | `port` não existe no JSON. |
-| [`if watch and env is production`](/pt-br/reference/and-or/) | As duas respostas são sim. Com `or`, basta uma. |
+| [`if watch and target is production`](/pt-br/reference/and-or/) | As duas respostas são sim. Com `or`, basta uma. |
 
 Qualquer ação que dá um valor funciona do mesmo jeito. A dale pergunta da esquerda para a direita e para quando já sabe a resposta. Por isso, `if file "a.log" exists and file "a.log" size > 0 {` é seguro, mesmo quando o arquivo não existe.
 
@@ -172,11 +172,16 @@ Para os passos da resposta não, use [`else`](/pt-br/reference/else/).
 Se a linha tem mais de 80 colunas ou mais de duas ações, o `dale --check` dá um aviso. A tarefa roda mesmo assim.
 
 ```dale fragment
-if file ".env" exists and file "app.json" exists and not env CI exists {
+task check {
+  param mode: text = "dev"
+  if file ".env" exists and program npm exists and not text mode contains "ci" {
+    run npm test
+  }
+}
 ```
 
 ```terminal
-tasks.dale:2:3  warning: this condition is hard to read
+tasks.dale:3:3  warning: this condition is hard to read
   Cause: it has 3 actions
   did you mean: give one of them a name before the if
 ```
@@ -185,7 +190,7 @@ Um nome também diz o que a pergunta significa:
 
 ```dale fragment
 in_pipeline = text mode contains "ci"
-if file ".env" exists and file "app.json" exists and not in_pipeline {
+if file ".env" exists and program npm exists and not in_pipeline {
 ```
 
 ## Um programa de outro sistema

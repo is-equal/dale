@@ -18,26 +18,26 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
-  param env: staging or production
-  run docker push registry.example/my-app:${env}
+  param target: staging or production
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Define a tarefa `publish`.
-- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **2** Parâmetro `target`: `staging` ou `production`. É obrigatório.
 - **3** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
-`dale publish --env=staging` passa. Qualquer outra palavra é recusada antes do primeiro passo.
+`dale publish --target=staging` passa. Qualquer outra palavra é recusada antes do primeiro passo.
 
 <Columns>
 <Column title="Quando dá certo">
 
 ```terminal
-$ dale publish --env=staging
+$ dale publish --target=staging
 
-publish env=staging   done   3.2s
+publish target=staging   done   3.2s
 ```
 
 </Column>
@@ -46,8 +46,8 @@ publish env=staging   done   3.2s
 ```terminal
 $ dale publish
 
-error: publish needs the param --env
-  Cause: env has no default
+error: publish needs the param --target
+  Cause: target has no default
 ```
 
 A dale não escolhe um valor sozinha. Nada rodou.
@@ -61,22 +61,22 @@ A dale não escolhe um valor sozinha. Nada rodou.
 <Column title="Assim não funciona">
 
 ```dale fragment
-$ dale publish --env=stagin
+$ dale publish --target=stagin
 ```
 
 </Column>
 <Column title="Assim funciona">
 
 ```dale fragment
-$ dale publish --env=staging
+$ dale publish --target=staging
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-error: "stagin" is not a value of param --env
-  Cause: env accepts staging, production
+error: "stagin" is not a value of param --target
+  Cause: target accepts staging, production
   did you mean: staging
 ```
 
@@ -88,13 +88,13 @@ error: "stagin" is not a value of param --env
 
 ```dale
 task publish {
-  param env: staging or demo or production = staging
-  run docker push registry.example/my-app:${env}
+  param target: staging or demo or production = staging
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Define a tarefa `publish`.
-- **2** Parâmetro `env`: `staging` ou `demo` ou `production`. O valor padrão é `staging`.
+- **2** Parâmetro `target`: `staging` ou `demo` ou `production`. O valor padrão é `staging`.
 - **3** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
@@ -107,17 +107,17 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ```dale
 task open {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     print "This is the live site"
   }
-  run open https://${env}.my-app.example
+  run open https://${target}.my-app.example
 }
 ```
 
 - **1** Define a tarefa `open`.
-- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
-- **3** Se `env` for `production`:
+- **2** Parâmetro `target`: `staging` ou `production`. É obrigatório.
+- **3** Se `target` for `production`:
 - **4** Mostra este texto na tela.
 - **6** Chama `open`.
 
@@ -130,18 +130,18 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 A dale também conhece as opções dentro da tarefa. Se um `if` pergunta por uma que não existe, é um erro antes de rodar qualquer coisa:
 
 ```dale fragment
-param env: staging or production
-if env is prod {
+param target: staging or production
+if target is prod {
   print "This is the live site"
 }
 ```
 
 ```terminal
-tasks.dale:2:11  error: env is never prod
+tasks.dale:2:14  error: target is never prod
 
-  if env is prod {
-            ^^^^
-  Cause: env is staging or production
+  if target is prod {
+               ^^^^
+  Cause: target is staging or production
   did you mean: production
 ```
 

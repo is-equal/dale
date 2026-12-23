@@ -6,9 +6,9 @@ task rotate {
 }
 
 task package {
-  param version: text
+  param app_version: text
   run ./build.sh
-  file "dist/app.zip" move to "dist/app-${version}.zip"
+  file "dist/app.zip" move to "dist/app-${app_version}.zip"
 }
 
 task report {

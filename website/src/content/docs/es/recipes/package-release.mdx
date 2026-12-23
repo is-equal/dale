@@ -15,8 +15,8 @@ Necesitas: `npm` y `tar`. macOS, Windows y casi todos los Linux ya tienen `tar`.
 ```dale
 task package {
   help "Builds the site and packs it into one file"
-  param version: text
-  name = "my-app-${version}.tar.gz"
+  param app_version: text
+  name = "my-app-${app_version}.tar.gz"
   run npm run build
   folder "release" create
   run tar -czf release/${name} dist
@@ -27,8 +27,8 @@ task package {
 
 - **1** Define la tarea `package`.
 - **2** La descripción que aparece en la lista de tareas.
-- **3** Parámetro `version`: un texto. Es obligatorio.
-- **4** Guarda `"my-app-${version}.tar.gz"` en `name`.
+- **3** Parámetro `app_version`: un texto. Es obligatorio.
+- **4** Guarda `"my-app-${app_version}.tar.gz"` en `name`.
 - **5** Llama a `npm` para construir el sitio.
 - **6** Crea la carpeta `"release"`, si no existe.
 - **7** Llama a `tar` para juntar la carpeta `dist` en un solo archivo.
@@ -47,9 +47,9 @@ Quien descarga los dos archivos los revisa con `shasum -a 256 -c my-app-v1.4.0.t
 <Column title="Cuando sale bien">
 
 ```terminal
-$ dale package --version=v1.4.0
+$ dale package --app-version=v1.4.0
 
-package version=v1.4.0   done
+package app_version=v1.4.0   done
 ```
 
 `done` quiere decir que terminó bien.
@@ -58,7 +58,7 @@ package version=v1.4.0   done
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale package --version=v1.4.0
+$ dale package --app-version=v1.4.0
 
 tasks.dale:5:3  error: npm failed with exit code 1
 ```

@@ -2,19 +2,19 @@
 title: "Una tarea que necesita otra"
 description: "Publicar sin probar es un riesgo, y es fácil olvidar un paso."
 exercise:
-  question: "`publish` necesita `build` y debe pasarle `env`. Corrige la línea."
+  question: "`publish` necesita `build` y debe pasarle `target`. Corrige la línea."
   before: |-
     task publish {
-      param env: staging or production = staging
-  start: "  needs biuld env=${env}"
+      param target: staging or production = staging
+  start: "  needs biuld target=${target}"
   after: |2-
-      run docker tag my-app:${env} registry.example/my-app:${env}
-      run docker push registry.example/my-app:${env}
+      run docker tag my-app:${target} registry.example/my-app:${target}
+      run docker push registry.example/my-app:${target}
     }
   hint: "Compara el nombre con el de la tarea `build`."
-  solution: "needs build env=${env}"
+  solution: "needs build target=${target}"
   answers:
-    - match: "needs build env=\\$\\{env\\}"
+    - match: "needs build target=\\$\\{target\\}"
       right: true
       output: "File      ok, 4 tasks"
       explain: "`build` recibe el mismo valor que eligió la persona."
@@ -22,36 +22,36 @@ exercise:
       output: |-
         tasks.dale:3:9  error: the task biuld does not exist
 
-            needs biuld env=${env}
+            needs biuld target=${target}
                   ^^^^^
           did you mean: build
       explain: "Dos letras invertidas. dale muestra el nombre más parecido que existe en el archivo."
     - match: "needs build"
       output: "File      ok, 4 tasks"
       explain: "Es válido, pero `build` usaría siempre `staging`, que es su valor por defecto. Falta pasar el valor."
-    - match: "needs build env=env"
+    - match: "needs build target=target"
       output: |-
-        tasks.dale:3:19  error: "env" is not a value of param env
+        tasks.dale:3:22  error: "target" is not a value of param target
 
-            needs build env=env
-                            ^^^
-          Cause: env accepts staging, production
-      explain: "Sin `${ }`, `env` es solo una palabra."
-    - match: 'needs build env="\$\{env\}"'
-      explain: "El nombre y el valor están bien. Las comillas no son necesarias: `${env}` ya es un solo valor sin ellas."
-    - match: 'needs build env=\$env'
+            needs build target=target
+                               ^^^^^^
+          Cause: target accepts staging, production
+      explain: "Sin `${ }`, `target` es solo una palabra."
+    - match: 'needs build target="\$\{target\}"'
+      explain: "El nombre y el valor están bien. Las comillas no son necesarias: `${target}` ya es un solo valor sin ellas."
+    - match: 'needs build target=\$target'
       output: |-
-        tasks.dale:3:19  error: $env is not a value
+        tasks.dale:3:22  error: $target is not a value
           Cause: dale does not read shell variables
-      explain: "Así es en Bash. Aquí, el nombre va entre llaves: `${env}`."
-    - match: 'needs build env=(staging|production)'
+      explain: "Así es en Bash. Aquí, el nombre va entre llaves: `${target}`."
+    - match: 'needs build target=(staging|production)'
       output: "File      ok, 4 tasks"
       explain: "Es válido, pero `build` usaría siempre este lugar, sin importar lo que eligió la persona."
-    - match: 'needs build --env.*'
+    - match: 'needs build --target.*'
       explain: "Los dos guiones son de la terminal. En el archivo, el nombre del parámetro va solo."
-    - match: 'needs build \$\{env\}'
+    - match: 'needs build \$\{target\}'
       explain: "`build` recibió un valor, pero no el nombre del parámetro que lo recibe. El nombre y un = van antes del valor."
-    - match: "run build env=\\$\\{env\\}"
+    - match: "run build target=\\$\\{target\\}"
       output: |-
         tasks.dale:3:7  error: build is a task, not a program
           Cause: needs is what asks for another task
@@ -80,19 +80,19 @@ task test {
 }
 
 task build {
-  param env: staging or production = staging
+  param target: staging or production = staging
   needs parallel {
     lint
     test
   }
-  run docker build --tag my-app:${env} .
+  run docker build --tag my-app:${target} .
 }
 
 task publish {
-  param env: staging or production = staging
-  needs build env=${env}
-  run docker tag my-app:${env} registry.example/my-app:${env}
-  run docker push registry.example/my-app:${env}
+  param target: staging or production = staging
+  needs build target=${target}
+  run docker tag my-app:${target} registry.example/my-app:${target}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
@@ -101,14 +101,14 @@ task publish {
 - **5** Define la tarea `test`.
 - **6** Llama a `npm` para ejecutar las pruebas.
 - **9** Define la tarea `build`.
-- **10** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
+- **10** Parámetro `target`: `staging` o `production`. El valor por defecto es `staging`.
 - **11** Antes de esta tarea, al mismo tiempo:
 - **12** Ejecuta la tarea `lint`.
 - **13** Ejecuta la tarea `test`.
 - **15** Llama a `docker` para construir la imagen.
 - **18** Define la tarea `publish`.
-- **19** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
-- **20** Antes, ejecuta la tarea `build`, con `env=${env}`.
+- **19** Parámetro `target`: `staging` o `production`. El valor por defecto es `staging`.
+- **20** Antes, ejecuta la tarea `build`, con `target=${target}`.
 - **21** Llama a `docker` para darle otro nombre a la imagen.
 - **22** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
@@ -116,17 +116,17 @@ task publish {
 
 ## Qué pasa
 
-`needs` quiere decir "necesita". Aquí, `publish` necesita `build`. La parte `env=${env}` le entrega a `build` el mismo valor que elegiste.
+`needs` quiere decir "necesita". Aquí, `publish` necesita `build`. La parte `target=${target}` le entrega a `build` el mismo valor que elegiste.
 
 `build` necesita dos tareas. Escríbelas entre las llaves de `needs parallel`, una por línea, sin comas. Se ejecutan al mismo tiempo, y `build` empieza solo cuando las dos terminan bien.
 
 ```terminal
 $ dale publish
 
-lint                  done   0.9s
-test                  done   2.1s
-build env=staging     done   8.0s
-publish env=staging   done   3.4s
+lint                     done   0.9s
+test                     done   2.1s
+build target=staging     done   8.0s
+publish target=staging   done   3.4s
 ```
 
 Solo pides `publish`, y dale determina el orden. Si `test` falla, dale no construye ni publica la imagen.

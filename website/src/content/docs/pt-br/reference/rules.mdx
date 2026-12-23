@@ -13,10 +13,10 @@ registry = "registry.example"
 
 task push {
   help "Sends the image"
-  param env: staging or production
+  param target: staging or production
   needs image
   confirm "Updates the live site"
-  run docker push ${registry}/my-app:${env}
+  run docker push ${registry}/my-app:${target}
 }
 ```
 
@@ -30,7 +30,7 @@ Todo nome que você cria começa com uma letra. O resto depende do que ele nomei
 
 | O nome de | Como escrever | Exemplo |
 |---|---|---|
-| um valor, um parâmetro ou o item de um `for` | letras minúsculas, números e `_` | `web_port` |
+| um valor, um parâmetro ou o item de um `for` | letras minúsculas, números e `_`, mas nunca uma palavra que começa algo na dale | `web_port` |
 | um parâmetro, no terminal | o mesmo nome, com `-` no lugar de `_` | `--web-port` |
 | uma variável de ambiente | o nome que o programa lê, quase sempre em maiúsculas | `PORT`, `http_proxy` |
 | um valor que a dale entrega | `@` e o nome. Você só usa | `@root` |
@@ -46,6 +46,8 @@ task build-image {
 ```
 
 - Uma maiúscula ou um `-` no lugar errado é erro, e a dale dá o nome certo: `web_port` para `webPort`.
+- Uma palavra que começa algo na dale não pode ser o nome de um valor, de um parâmetro ou do item de um `for`. Exemplos são `env`, `version`, `file`, `text`, `list`, `json`, `run` e `check`, também quando a palavra chega numa versão futura. A dale dá outro nome: `app_version` para `version`. A [consulta rápida](/pt-br/reference/cheat-sheet/#todas-as-palavras) tem todas as palavras.
+- Uma palavra que só vem depois de outra, como `name` ou `path`, é livre. Qualquer palavra também pode ser o nome de uma tarefa, de uma função ou de um lock: `task check` está certo.
 - `port` e `PORT` são dois nomes, então `env PORT = "${port}"` está certo. Um valor e uma variável de ambiente com exatamente o mesmo nome são erro.
 - Duas tarefas ou funções que só diferem em `-` e `_` são erro: `build-app` e `build_app`.
 - O mesmo nome em dois arquivos que o `include` junta é erro.
@@ -89,10 +91,10 @@ Para dar um valor a outra tarefa, passe com [`needs … param=value`](/pt-br/ref
 Um valor do topo não pode vir de um comando:
 
 ```terminal
-tasks.dale:1:11  error: run goes inside a task or a function
+tasks.dale:1:15  error: run goes inside a task or a function
 
-  version = run git describe --tags
-            ^^^
+  app_version = run git describe --tags
+                ^^^
   Cause: dale opens the file without running anything
 ```
 
@@ -120,22 +122,22 @@ Texto vai entre aspas. Sem elas, uma palavra é o nome de um valor. Um número n
 
 Não existem aspas simples. Veja [como escrever um texto](/pt-br/reference/text/#escrever-um-texto).
 
-As palavras de um comando não precisam de aspas. Uma [opção de `param`](/pt-br/reference/choice/), como `staging`, também não, em nenhum lugar. Em `if env is staging`, a dale conhece as opções de `env`. Uma palavra que não é uma delas é erro, e a mensagem mostra a mais parecida.
+As palavras de um comando não precisam de aspas. Uma [opção de `param`](/pt-br/reference/choice/), como `staging`, também não, em nenhum lugar. Em `if target is staging`, a dale conhece as opções de `target`. Uma palavra que não é uma delas é erro, e a mensagem mostra a mais parecida.
 
 ## Valores com `${ }`
 
 Num comando, num texto e num padrão, escreva [`${name}`](/pt-br/reference/value/). No `if`, no `for` e depois de `=`, escreva só o nome.
 
 ```dale fragment
-image = "my-app:${env}"
+image = "my-app:${target}"
 if watch {
   run docker logs ${image}
 }
 ```
 
-Mantenha as chaves ao passar um valor para uma tarefa ou função, como em `needs build env=${env}`. Elas só aceitam um nome: nem conta, nem comando.
+Mantenha as chaves ao passar um valor para uma tarefa ou função, como em `needs build target=${target}`. Elas só aceitam um nome: nem conta, nem comando.
 
-É assim também que se juntam textos: `"my-app:${env}-${version}"`. O `+` não junta textos.
+É assim também que se juntam textos: `"my-app:${target}-${app_version}"`. O `+` não junta textos.
 
 ## Contas
 
@@ -206,6 +208,7 @@ O `run` inicia um programa direto, sem um shell. Por isso, estes sinais são err
 | `$(a)` | [`value = run a`](/pt-br/reference/run/) |
 | `$NAME` | [`env NAME: text`](/pt-br/reference/env-input/) e, depois, `${NAME}`. |
 | `a &` | [`spawn`](/pt-br/reference/spawn/) |
+| `bash -c "a"` | Um [`run`](/pt-br/reference/run/#um-shell-dentro-de-um-run) por comando, ou um arquivo de script. Entre aspas também é erro. |
 
 Chaves que são do programa também precisam de aspas:
 
@@ -247,7 +250,7 @@ A dale não traz os programas que você chama. `run grep` e `run ./deploy.sh` de
 
 ## A ordem de uma execução
 
-1. **O plano e a pergunta.** Se a tarefa tem um [`confirm`](/pt-br/reference/confirm/), ou precisa de uma tarefa que tem, a dale mostra o plano e pergunta. Só rodaram as linhas acima da pergunta que guardam um valor, como `version = run git describe --tags`.
+1. **O plano e a pergunta.** Se a tarefa tem um [`confirm`](/pt-br/reference/confirm/), ou precisa de uma tarefa que tem, a dale mostra o plano e pergunta. Só rodaram as linhas acima da pergunta que guardam um valor, como `app_version = run git describe --tags`.
 2. **As tarefas de que ela precisa.** Cada [`needs`](/pt-br/reference/needs/) roda uma tarefa, de cima para baixo, e [`needs parallel`](/pt-br/reference/needs-parallel/) roda várias ao mesmo tempo. Se uma falha, as seguintes não começam.
 3. **Os passos,** de cima para baixo. Uma tarefa com um [`lock`](/pt-br/reference/lock/) antes espera até nenhuma outra usar a trava.
 4. **A limpeza.** A dale encerra os programas do [`spawn`](/pt-br/reference/spawn/) e depois roda o [`on exit`](/pt-br/reference/on-exit/).
@@ -286,7 +289,7 @@ test      done   2.1s
 check     done
 ```
 
-Com valores diferentes, não é a mesma tarefa: `build env=staging` e `build env=production` rodam as duas.
+Com valores diferentes, não é a mesma tarefa: `build target=staging` e `build target=production` rodam as duas.
 
 ## O que um erro mostra
 

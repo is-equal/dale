@@ -6,6 +6,7 @@ rules:
   - 'Os valores do topo ficam depois do `include` e antes das tarefas.'
   - 'Um valor do topo não pode vir de `run`, `file`, `folder` ou `now`. Eles ficam numa tarefa ou numa função.'
   - 'Uma tarefa não pode criar um valor com um nome que já está no topo. Mas pode mudar uma variável de ambiente que o topo recebe.'
+  - 'Uma palavra que começa algo na dale, como `env` ou `version`, não pode ser o nome.'
   - 'Texto vai entre aspas. Sem elas, é o nome de outro valor.'
   - 'Uma tarefa pode mudar um valor que ela criou, mas o tipo continua o mesmo.'
   - 'Um valor que ninguém usa é um erro. A dale acha esse erro antes de rodar qualquer coisa.'
@@ -176,16 +177,16 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference
 
 ```dale
 task build {
-  param env: staging or production
-  image = "registry.example/my-app:${env}"
+  param target: staging or production
+  image = "registry.example/my-app:${target}"
   run docker build --tag ${image} .
   run docker push ${image}
 }
 ```
 
 - **1** Define a tarefa `build`.
-- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
-- **3** `image` passa a valer `"registry.example/my-app:${env}"`.
+- **2** Parâmetro `target`: `staging` ou `production`. É obrigatório.
+- **3** `image` passa a valer `"registry.example/my-app:${target}"`.
 - **4** Chama `docker` para criar a imagem.
 - **5** Chama `docker` para enviar a imagem ao servidor de imagens.
 

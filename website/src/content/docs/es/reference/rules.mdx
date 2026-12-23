@@ -13,10 +13,10 @@ registry = "registry.example"
 
 task push {
   help "Sends the image"
-  param env: staging or production
+  param target: staging or production
   needs image
   confirm "Updates the live site"
-  run docker push ${registry}/my-app:${env}
+  run docker push ${registry}/my-app:${target}
 }
 ```
 
@@ -30,7 +30,7 @@ Todo nombre que creas empieza con una letra. El resto depende de lo que nombra:
 
 | El nombre de | Cómo escribirlo | Ejemplo |
 |---|---|---|
-| un valor, un parámetro o el elemento de un `for` | letras minúsculas, números y `_` | `web_port` |
+| un valor, un parámetro o el elemento de un `for` | letras minúsculas, números y `_`, pero nunca una palabra que empieza algo en dale | `web_port` |
 | un parámetro, en la terminal | el mismo nombre, con `-` en lugar de `_` | `--web-port` |
 | una variable de entorno | el nombre que lee el programa, casi siempre en mayúsculas | `PORT`, `http_proxy` |
 | un valor que da dale | `@` y el nombre. Tú solo lo usas | `@root` |
@@ -46,6 +46,8 @@ task build-image {
 ```
 
 - Una mayúscula o un `-` en el lugar equivocado es un error, y dale da el nombre correcto: `web_port` para `webPort`.
+- Una palabra que empieza algo en dale no puede ser el nombre de un valor, de un parámetro ni del elemento de un `for`. Algunos ejemplos son `env`, `version`, `file`, `text`, `list`, `json`, `run` y `check`, también cuando la palabra llega en una versión futura. dale da otro nombre: `app_version` para `version`. La [consulta rápida](/es/reference/cheat-sheet/#todas-las-palabras) tiene todas las palabras.
+- Una palabra que solo va después de otra, como `name` o `path`, es libre. Cualquier palabra también puede ser el nombre de una tarea, de una función o de un lock: `task check` está bien.
 - `port` y `PORT` son dos nombres, así que `env PORT = "${port}"` está bien. Un valor y una variable de entorno con exactamente el mismo nombre son un error.
 - Dos tareas o funciones que solo cambian en `-` y `_` son un error: `build-app` y `build_app`.
 - El mismo nombre en dos archivos que `include` junta es un error.
@@ -89,10 +91,10 @@ Para llevar un valor a otra tarea, pásalo con [`needs … param=value`](/es/ref
 Un valor del principio del archivo no puede venir de un comando:
 
 ```terminal
-tasks.dale:1:11  error: run goes inside a task or a function
+tasks.dale:1:15  error: run goes inside a task or a function
 
-  version = run git describe --tags
-            ^^^
+  app_version = run git describe --tags
+                ^^^
   Cause: dale opens the file without running anything
 ```
 
@@ -120,22 +122,22 @@ El texto va entre comillas. Sin ellas, una palabra es el nombre de un valor. Un 
 
 No existen las comillas simples. Mira [cómo escribir un texto](/es/reference/text/#escribir-un-texto).
 
-Las palabras de un comando no necesitan comillas. Una [opción de `param`](/es/reference/choice/), como `staging`, tampoco, en ningún lugar. En `if env is staging`, dale conoce las opciones de `env`. Una palabra que no es una de ellas es un error, y el mensaje muestra la más parecida.
+Las palabras de un comando no necesitan comillas. Una [opción de `param`](/es/reference/choice/), como `staging`, tampoco, en ningún lugar. En `if target is staging`, dale conoce las opciones de `target`. Una palabra que no es una de ellas es un error, y el mensaje muestra la más parecida.
 
 ## Valores con `${ }`
 
 En un comando, en un texto y en un patrón, escribe [`${name}`](/es/reference/value/). En `if`, en `for` y después de `=`, escribe solo el nombre.
 
 ```dale fragment
-image = "my-app:${env}"
+image = "my-app:${target}"
 if watch {
   run docker logs ${image}
 }
 ```
 
-Conserva las llaves al pasar un valor a una tarea o función, como en `needs build env=${env}`. Solo aceptan un nombre: ni cuentas ni comandos.
+Conserva las llaves al pasar un valor a una tarea o función, como en `needs build target=${target}`. Solo aceptan un nombre: ni cuentas ni comandos.
 
-Así también se unen textos: `"my-app:${env}-${version}"`. El `+` no une textos.
+Así también se unen textos: `"my-app:${target}-${app_version}"`. El `+` no une textos.
 
 ## Cuentas
 
@@ -206,6 +208,7 @@ El formato estándar es el mismo en todos los proyectos:
 | `$(a)` | [`value = run a`](/es/reference/run/) |
 | `$NAME` | [`env NAME: text`](/es/reference/env-input/) y, después, `${NAME}`. |
 | `a &` | [`spawn`](/es/reference/spawn/) |
+| `bash -c "a"` | Un [`run`](/es/reference/run/#un-shell-dentro-de-un-run) por comando, o un archivo de script. Entre comillas también es un error. |
 
 Las llaves que son del programa también necesitan comillas:
 
@@ -247,7 +250,7 @@ dale no trae los programas que llamas. `run grep` y `run ./deploy.sh` dependen d
 
 ## El orden de una ejecución
 
-1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Solo se ejecutaron las líneas de arriba de la pregunta que guardan un valor, como `version = run git describe --tags`.
+1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Solo se ejecutaron las líneas de arriba de la pregunta que guardan un valor, como `app_version = run git describe --tags`.
 2. **Las tareas que necesita.** Cada [`needs`](/es/reference/needs/) ejecuta una tarea, de arriba hacia abajo, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo. Si una falla, las siguientes no empiezan.
 3. **Los pasos,** de arriba hacia abajo. Una tarea con un [`lock`](/es/reference/lock/) primero espera a que ninguna otra tarea use el candado.
 4. **La limpieza.** dale detiene los programas de [`spawn`](/es/reference/spawn/) y después ejecuta [`on exit`](/es/reference/on-exit/).
@@ -286,7 +289,7 @@ test      done   2.1s
 check     done
 ```
 
-Con valores diferentes, no es la misma tarea: `build env=staging` y `build env=production` se ejecutan las dos.
+Con valores diferentes, no es la misma tarea: `build target=staging` y `build target=production` se ejecutan las dos.
 
 ## Qué muestra un error
 

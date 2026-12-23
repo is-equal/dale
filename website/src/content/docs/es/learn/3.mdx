@@ -2,55 +2,55 @@
 title: "Recibir valores"
 description: "El sitio tiene dos copias: staging, para probar, y production, la de verdad. Una letra equivocada en el nombre puede dañar el sitio real."
 exercise:
-  question: "La línea que crea el parámetro `env` está mal. Corrígela."
+  question: "La línea que crea el parámetro `target` está mal. Corrígela."
   before: "task build {"
-  start: "  param env: staging, production"
+  start: "  param target: staging, production"
   after: |2-
-      run docker build --tag my-app:${env} .
+      run docker build --tag my-app:${target} .
     }
   hint: "Entre una opción y otra va la palabra `or`."
-  solution: "param env: staging or production"
+  solution: "param target: staging or production"
   answers:
-    - match: 'param env:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
+    - match: 'param target:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
       explain: "La lista está bien, pero el valor por defecto tiene que ser una de sus opciones."
-    - match: 'param env:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       right: true
       output: "File      ok, 1 task"
       explain: "Las opciones se separan con `or`, y pueden ser tres o más. El = queda para el valor por defecto."
-    - match: "param env: .*, default .*"
+    - match: "param target: .*, default .*"
       output: |-
-        tasks.dale:2:37  error: default is not part of the language
+        tasks.dale:2:40  error: default is not part of the language
           Cause: a default value comes after =
       explain: "El valor por defecto viene después de un =."
-    - match: "param env: staging, production"
+    - match: "param target: staging, production"
       output: |-
-        tasks.dale:2:23  error: production is not expected here
+        tasks.dale:2:26  error: production is not expected here
 
-            param env: staging, production
-                                ^^^^^^^^^^
+            param target: staging, production
+                                   ^^^^^^^^^^
           Cause: choices are separated by or
       explain: "dale leyó `staging` como la única opción y no entendió el resto."
-    - match: "param env: text.*"
+    - match: "param target: text.*"
       output: "File      ok, 1 task"
       explain: "Es válido, pero acepta cualquier texto, incluso un nombre equivocado. Intenta aceptar solo las dos opciones."
-    - match: 'param env:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       explain: "Es válido, pero el sitio tiene dos lugares, `staging` y `production`, y la lista necesita los dos."
-    - match: 'param env: .*["''].*'
+    - match: 'param target: .*["''].*'
       explain: "Una opción va sin comillas. Las comillas son para texto."
-    - match: 'param env: .*[|/].*'
+    - match: 'param target: .*[|/].*'
       explain: "Otras herramientas separan las opciones con ese signo. Aquí es una palabra: `or`."
-    - match: 'param env: .*,.*'
+    - match: 'param target: .*,.*'
       explain: "Todavía queda una coma. Con `or`, la lista no lleva coma."
     - match: 'param (--|\$).*'
-      explain: "En esta línea, el nombre es solo `env`. Los dos guiones son de la terminal, y `${ }` es del lugar donde usas el valor."
-    - match: '(--)?env ?[:=].*'
+      explain: "En esta línea, el nombre es solo `target`. Los dos guiones son de la terminal, y `${ }` es del lugar donde usas el valor."
+    - match: '(--)?target ?[:=].*'
       explain: "Falta la palabra que crea un parámetro: la línea empieza con `param`."
-    - match: "param env ?=.*"
+    - match: "param target ?=.*"
       output: |-
-        tasks.dale:2:13  error: env has no type
+        tasks.dale:2:16  error: target has no type
 
-            param env = staging
-                      ^
+            param target = staging
+                         ^
           Cause: the choices or a type come before =
       explain: "El = solo da el valor por defecto. Los valores aceptados van antes, después de los dos puntos."
 ---
@@ -72,29 +72,29 @@ task test {
 }
 
 task build {
-  param env: staging or production = staging
-  run docker build --tag my-app:${env} .
+  param target: staging or production = staging
+  run docker build --tag my-app:${target} .
 }
 ```
 
 - **1** Define la tarea `test`.
 - **2** Llama a `npm` para ejecutar las pruebas.
 - **5** Define la tarea `build`.
-- **6** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
+- **6** Parámetro `target`: `staging` o `production`. El valor por defecto es `staging`.
 - **7** Llama a `docker` para construir la imagen.
 
 </LineByLine>
 
 ## Qué pasa
 
-`param` crea el parámetro `env`, que solo acepta dos palabras. En el comando, `${env}` se cambia por el valor. El punto del final es de Docker: quiere decir esta carpeta. Para aceptar más valores, continúa la lista: `staging or demo or production`.
+`param` crea el parámetro `target`, que solo acepta dos palabras. En el comando, `${target}` se cambia por el valor. El punto del final es de Docker: quiere decir esta carpeta. Para aceptar más valores, continúa la lista: `staging or demo or production`.
 
 En la terminal, elige el valor con dos guiones, el nombre y `=`:
 
 ```terminal
-$ dale build --env=production
+$ dale build --target=production
 
-build env=production   done   8.0s
+build target=production   done   8.0s
 ```
 
 Si escribes solo `dale build`, el valor es `staging`. El `= staging` del final de la línea lo convierte en el valor por defecto.
@@ -102,10 +102,10 @@ Si escribes solo `dale build`, el valor es `staging`. El `= staging` del final d
 Si te equivocas en el valor, no se ejecuta nada, y dale muestra cuáles acepta:
 
 ```terminal
-$ dale build --env=productoin
+$ dale build --target=productoin
 
-error: "productoin" is not a value of param --env
-  Cause: env accepts staging, production
+error: "productoin" is not a value of param --target
+  Cause: target accepts staging, production
   did you mean: production
 ```
 

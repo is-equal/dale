@@ -14,15 +14,15 @@ You need: `npm`, and `docker` signed in to your image server. Here, its address 
 
 ```dale
 task publish {
-  param env: staging or production = staging
-  needs build env=${env}
-  run docker push registry.example/my-app:${env}
+  param target: staging or production = staging
+  needs build target=${target}
+  run docker push registry.example/my-app:${target}
 }
 
 task build {
-  param env: staging or production
+  param target: staging or production
   needs test
-  run docker build --tag registry.example/my-app:${env} .
+  run docker build --tag registry.example/my-app:${target} .
 }
 
 task test {
@@ -31,11 +31,11 @@ task test {
 ```
 
 - **1** Defines the task `publish`.
-- **2** Parameter `env`: `staging` or `production`. Defaults to `staging`.
-- **3** First, runs the task `build`, with `env=${env}`.
+- **2** Parameter `target`: `staging` or `production`. Defaults to `staging`.
+- **3** First, runs the task `build`, with `target=${target}`.
 - **4** Calls `docker` to push the image to the image server.
 - **7** Defines the task `build`.
-- **8** Parameter `env`: `staging` or `production`. Required.
+- **8** Parameter `target`: `staging` or `production`. Required.
 - **9** First, runs the task `test`.
 - **10** Calls `docker` to build the image.
 - **13** Defines the task `test`.
@@ -53,9 +53,9 @@ You only ask for `publish`. The order comes from `needs`: `test`, `build` and `p
 ```terminal
 $ dale publish
 
-test                  done
-build env=staging     done
-publish env=staging   done
+test                     done
+build target=staging     done
+publish target=staging   done
 ```
 
 The dependencies finished first, and then the task.
@@ -68,9 +68,9 @@ $ dale publish
 
 tasks.dale:14:3  error: npm failed with exit code 1
 
-test                  failed
-build env=staging     skipped
-publish env=staging   skipped
+test                     failed
+build target=staging     skipped
+publish target=staging   skipped
 ```
 
 `test` failed, so `build` and `publish` were skipped.

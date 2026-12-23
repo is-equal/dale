@@ -13,10 +13,10 @@ registry = "registry.example"
 
 task push {
   help "Sends the image"
-  param env: staging or production
+  param target: staging or production
   needs image
   confirm "Updates the live site"
-  run docker push ${registry}/my-app:${env}
+  run docker push ${registry}/my-app:${target}
 }
 ```
 
@@ -30,7 +30,7 @@ Every name that you create starts with a letter. The rest depends on what it nam
 
 | The name of | How to write it | Example |
 |---|---|---|
-| a value, a parameter or the item of a `for` | lower-case letters, numbers and `_` | `web_port` |
+| a value, a parameter or the item of a `for` | lower-case letters, numbers and `_`, but never a word that begins something in dale | `web_port` |
 | a parameter, in the terminal | the same name, with `-` in place of `_` | `--web-port` |
 | an environment variable | the name that the program reads, usually in capitals | `PORT`, `http_proxy` |
 | a value that dale gives | `@` and the name. You only use it | `@root` |
@@ -46,6 +46,8 @@ task build-image {
 ```
 
 - A capital letter or a `-` in the wrong place is an error, and dale gives the right name: `web_port` for `webPort`.
+- A word that begins something in dale cannot be the name of a value, a parameter or the item of a `for`. Examples are `env`, `version`, `file`, `text`, `list`, `json`, `run` and `check`, also when the word comes in a later version. dale gives another name: `app_version` for `version`. The [cheat sheet](/reference/cheat-sheet/#every-word) has every word.
+- A word that only comes after another one, such as `name` or `path`, is free. So is any word as the name of a task, a function or a lock: `task check` is right.
 - `port` and `PORT` are two names, so `env PORT = "${port}"` is right. A value and an environment variable with exactly the same name are an error.
 - Two tasks or functions that differ only in `-` and `_` are an error: `build-app` and `build_app`.
 - The same name in two files that `include` brings together is an error.
@@ -89,10 +91,10 @@ To give a value to another task, pass it with [`needs … param=value`](/referen
 A value at the top cannot come from a command:
 
 ```terminal
-tasks.dale:1:11  error: run goes inside a task or a function
+tasks.dale:1:15  error: run goes inside a task or a function
 
-  version = run git describe --tags
-            ^^^
+  app_version = run git describe --tags
+                ^^^
   Cause: dale opens the file without running anything
 ```
 
@@ -120,22 +122,22 @@ Text goes in quotes. Without them, a word is the name of a value. A number has n
 
 There are no single quotes. See [how to write a text](/reference/text/#write-a-text).
 
-The words of a command need no quotes. Neither does a [choice](/reference/choice/), such as `staging`, wherever you write it. In `if env is staging`, dale knows the choices of `env`. A word that is not one of them is an error, which shows the closest one.
+The words of a command need no quotes. Neither does a [choice](/reference/choice/), such as `staging`, wherever you write it. In `if target is staging`, dale knows the choices of `target`. A word that is not one of them is an error, which shows the closest one.
 
 ## Values with `${ }`
 
 In a command, in a text and in a pattern, write [`${name}`](/reference/value/). In `if`, in `for` and after `=`, write the name alone.
 
 ```dale fragment
-image = "my-app:${env}"
+image = "my-app:${target}"
 if watch {
   run docker logs ${image}
 }
 ```
 
-Keep the braces when you pass a value to a task or a function, as in `needs build env=${env}`. They take only a name: no math and no command.
+Keep the braces when you pass a value to a task or a function, as in `needs build target=${target}`. They take only a name: no math and no command.
 
-This is also how you join texts: `"my-app:${env}-${version}"`. A `+` does not join them.
+This is also how you join texts: `"my-app:${target}-${app_version}"`. A `+` does not join them.
 
 ## Math
 
@@ -206,6 +208,7 @@ The standard format is the same in every project:
 | `$(a)` | [`value = run a`](/reference/run/) |
 | `$NAME` | [`env NAME: text`](/reference/env-input/), and then `${NAME}`. |
 | `a &` | [`spawn`](/reference/spawn/) |
+| `bash -c "a"` | One [`run`](/reference/run/#a-shell-inside-a-run) per command, or a script file. In quotes, it is an error too. |
 
 Braces that belong to the program also need quotes:
 
@@ -247,7 +250,7 @@ dale does not bring the programs that you call. `run grep` and `run ./deploy.sh`
 
 ## The order of a run
 
-1. **The plan and the question.** If the task has a [`confirm`](/reference/confirm/), or needs a task that has one, dale shows the plan and asks. Only the lines above the question that keep a value have run, such as `version = run git describe --tags`.
+1. **The plan and the question.** If the task has a [`confirm`](/reference/confirm/), or needs a task that has one, dale shows the plan and asks. Only the lines above the question that keep a value have run, such as `app_version = run git describe --tags`.
 2. **The tasks that it needs.** Each [`needs`](/reference/needs/) runs one task, from top to bottom, and [`needs parallel`](/reference/needs-parallel/) runs several at the same time. If one fails, the next ones do not start.
 3. **The steps,** from top to bottom. A task with a [`lock`](/reference/lock/) first waits until no other task uses it.
 4. **The cleanup.** dale stops the programs of [`spawn`](/reference/spawn/), and then runs [`on exit`](/reference/on-exit/).
@@ -286,7 +289,7 @@ test      done   2.1s
 check     done
 ```
 
-With different values, it is not the same task: `build env=staging` and `build env=production` both run.
+With different values, it is not the same task: `build target=staging` and `build target=production` both run.
 
 ## What an error shows
 

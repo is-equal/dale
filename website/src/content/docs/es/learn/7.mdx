@@ -56,30 +56,30 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
-  param env: staging or production = staging
+  param target: staging or production = staging
   env REGISTRY_TOKEN: secret
-  needs build env=${env}
-  if env is production {
+  needs build target=${target}
+  if target is production {
     confirm "Updates the live site"
   }
-  version = run git describe --tags
+  app_version = run git describe --tags
   run docker login --username ci --password-stdin registry.example {
     stdin REGISTRY_TOKEN
   }
-  for tag in ["${env}", "${env}-${version}"] {
-    run docker tag my-app:${env} registry.example/my-app:${tag}
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
     run docker push registry.example/my-app:${tag}
   }
 }
 ```
 
 - **1** Define la tarea `publish`.
-- **2** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
+- **2** Parámetro `target`: `staging` o `production`. El valor por defecto es `staging`.
 - **3** Lee la variable de entorno `REGISTRY_TOKEN`: un secreto. Es obligatoria.
-- **4** Antes, ejecuta la tarea `build`, con `env=${env}`.
-- **5** Si `env` es `production`:
+- **4** Antes, ejecuta la tarea `build`, con `target=${target}`.
+- **5** Si `target` es `production`:
 - **6** Muestra el plan y pide la confirmación de una persona antes del primer paso.
-- **8** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
+- **8** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `app_version`.
 - **9** Llama a `docker` para iniciar sesión en el servidor de imágenes.
 - **10** Le entrega la contraseña, sin mostrarla en el comando.
 - **12** Para cada `tag` de la lista:
@@ -90,16 +90,16 @@ task publish {
 
 ## Qué pasa
 
-`confirm` muestra lo que se va a ejecutar y pide la confirmación de una persona, antes de cualquier paso. Está dentro de un `if`, así que dale pregunta solo cuando `env` es `production`. En el `if`, `env` va sin `${ }`, y `production` va sin comillas.
+`confirm` muestra lo que se va a ejecutar y pide la confirmación de una persona, antes de cualquier paso. Está dentro de un `if`, así que dale pregunta solo cuando `target` es `production`. En el `if`, `target` va sin `${ }`, y `production` va sin comillas.
 
 ```terminal
-$ dale publish --env=production
+$ dale publish --target=production
 
 Plan
   1  lint
   2  test
-  3  build env=production
-  4  publish env=production
+  3  build target=production
+  4  publish target=production
 
 Updates the live site
 Continue? [y/N]
@@ -110,7 +110,7 @@ Continue? [y/N]
 Sin una terminal, como en un pipeline o cuando una IA ejecuta la tarea, dale la rechaza. El pipeline aprueba con `--confirm`, que responde que sí a todas las preguntas de la llamada:
 
 ```terminal
-$ dale publish --env=production --confirm
+$ dale publish --target=production --confirm
 ```
 
 ## La contraseña queda fuera del archivo

@@ -20,10 +20,10 @@ task start {
 }
 
 task deploy {
-  param env: local or staging or production = local
-  if env is production {
+  param target: local or staging or production = local
+  if target is production {
     run ./deploy.sh
-  } else if env is staging {
+  } else if target is staging {
     run ./deploy-staging.sh
   } else {
     print "Nothing to deploy"

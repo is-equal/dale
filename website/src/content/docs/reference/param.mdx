@@ -12,6 +12,7 @@ rules:
   - "In the terminal, write `--name=value` after the name of the task, in any order."
   - "The names `dry_run`, `confirm`, `check`, `fmt`, `env_file`, `plain` and `help` belong to dale."
   - "The name cannot be the same as a value at the top of the file."
+  - "A word that begins something in dale, such as `env` or `version`, cannot be the name."
   - "A parameter that nothing uses is an error, like a value."
   - "Giving it twice is an error, except in a list. `--name=` is an empty text."
 aliases: ["$1", "flag", "getopts", "argparse", "input", "make VAR=value", "command line option"]
@@ -89,7 +90,7 @@ error: greet has no argument name=Ana
   did you mean: --name=Ana
 ```
 
-In the terminal, every parameter takes two dashes. Use the equals sign without dashes only inside the file, to give a value to a task or a [function](/reference/function/): `needs build env=staging`, `run build env=staging`.
+In the terminal, every parameter takes two dashes. Use the equals sign without dashes only inside the file, to give a value to a task or a [function](/reference/function/): `needs build target=staging`, `run build target=staging`.
 
 `param web_port` in the file is `--web-port` in the terminal, because `_` is the usual form in a file, and `-` is the usual form of an option. See [names](/reference/rules/#names).
 
@@ -100,7 +101,7 @@ In the terminal, every parameter takes two dashes. Use the equals sign without d
 | [`param name: text`](/reference/text/) | `--name=Ana` |
 | [`param days: number`](/reference/number/) | `--days=30` |
 | [`param watch: yes or no`](/reference/yes-no/) | `--watch=yes` |
-| [`param env: staging or production`](/reference/choice/) | `--env=staging` |
+| [`param target: staging or production`](/reference/choice/) | `--target=staging` |
 | [`param node: version`](/reference/version/) | `--node=22.4` |
 | [`param files: list of text`](/reference/list-of/) | `--files=a.js --files=b.js` |
 | [`param data: json`](/reference/json-new/) | `--data='{"id": 7}'` |

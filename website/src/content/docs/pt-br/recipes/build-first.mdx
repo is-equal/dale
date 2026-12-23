@@ -13,15 +13,15 @@ Você precisa de: `npm`, e `docker` com login feito no servidor de imagens. Aqui
 
 ```dale
 task publish {
-  param env: staging or production = staging
-  needs build env=${env}
-  run docker push registry.example/my-app:${env}
+  param target: staging or production = staging
+  needs build target=${target}
+  run docker push registry.example/my-app:${target}
 }
 
 task build {
-  param env: staging or production
+  param target: staging or production
   needs test
-  run docker build --tag registry.example/my-app:${env} .
+  run docker build --tag registry.example/my-app:${target} .
 }
 
 task test {
@@ -30,11 +30,11 @@ task test {
 ```
 
 - **1** Define a tarefa `publish`.
-- **2** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
-- **3** Antes, roda a tarefa `build`, com `env=${env}`.
+- **2** Parâmetro `target`: `staging` ou `production`. O valor padrão é `staging`.
+- **3** Antes, roda a tarefa `build`, com `target=${target}`.
 - **4** Chama `docker` para enviar a imagem ao servidor de imagens.
 - **7** Define a tarefa `build`.
-- **8** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **8** Parâmetro `target`: `staging` ou `production`. É obrigatório.
 - **9** Antes, roda a tarefa `test`.
 - **10** Chama `docker` para criar a imagem.
 - **13** Define a tarefa `test`.
@@ -52,9 +52,9 @@ Você pede só `publish`. A ordem sai dos `needs`: `test`, `build` e `publish`.
 ```terminal
 $ dale publish
 
-test                  done
-build env=staging     done
-publish env=staging   done
+test                     done
+build target=staging     done
+publish target=staging   done
 ```
 
 As dependências terminaram primeiro, e depois a tarefa.
@@ -67,9 +67,9 @@ $ dale publish
 
 tasks.dale:14:3  error: npm failed with exit code 1
 
-test                  failed
-build env=staging     skipped
-publish env=staging   skipped
+test                     failed
+build target=staging     skipped
+publish target=staging   skipped
 ```
 
 `test` falhou (`failed`), então `build` e `publish` foram puladas (`skipped`).

@@ -16,15 +16,15 @@ You need: `docker` signed in to your image server. Here, its address is `registr
 ```dale
 task publish {
   help "Pushes the image with the version from package.json"
-  version = json file "package.json" get "version"
-  run docker tag my-app registry.example/my-app:${version}
-  run docker push registry.example/my-app:${version}
+  app_version = json file "package.json" get "version"
+  run docker tag my-app registry.example/my-app:${app_version}
+  run docker push registry.example/my-app:${app_version}
 }
 ```
 
 - **1** Defines the task `publish`.
 - **2** The description shown in the list of tasks.
-- **3** Reads the field `version` of the file and keeps it in `version`.
+- **3** Reads the field `version` of the file and keeps it in `app_version`.
 - **4** Calls `docker` to give the image another name.
 - **5** Calls `docker` to push the image to the image server.
 
@@ -38,7 +38,7 @@ Is the version in a file that is not JSON, such as `pyproject.toml` or `Cargo.to
 
 ```dale fragment
 content = file "pyproject.toml" read
-version = text content extract /^version = "([^"]+)"/m
+app_version = text content extract /^version = "([^"]+)"/m
 ```
 
 <Columns>
@@ -58,7 +58,7 @@ publish   done
 ```terminal
 $ dale publish
 
-tasks.dale:3:13  error: package.json has no "version"
+tasks.dale:3:17  error: package.json has no "version"
   Cause: it has name, private, scripts
 ```
 

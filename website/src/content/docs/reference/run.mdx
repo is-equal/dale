@@ -120,17 +120,36 @@ Each `run` calls one program. The second line runs only if the first one worked,
 
 ```dale fragment
 run git commit --message "Fix the cart"
-run ./deploy.sh ${env}
+run ./deploy.sh ${target}
 run docker build \
   --file web/Dockerfile \
   --tag my-app .
 ```
 
 - A space separates one argument from the next. For an argument with a space in it, use quotes.
-- A script of the project is a path, such as `./deploy.sh`. `${env}` is always one argument, even if the value has spaces.
+- A script of the project is a path, such as `./deploy.sh`. `${target}` is always one argument, even if the value has spaces.
 - A `\` at the end of a line continues the command on the next one.
 
 For `>`, `*.ts` and the other signs of the shell, see [what to write in their place](/reference/rules/#the-shell-signs-that-do-not-exist).
+
+## A shell inside a run
+
+```dale fragment
+run bash -c "npm ci && npm test"
+```
+
+```terminal
+tasks.dale:1:5  error: run does not start a shell with a command inside
+
+  run bash -c "npm ci && npm test"
+      ^^^^
+  Cause: a shell hides failures, and dale cannot check what is in the text
+  did you mean: one run for each command, or a script file: run ./scripts/name.sh
+```
+
+A value inside that text would also become code, and the text would not work on macOS, Linux and Windows. The rule is the same for `sh`, `zsh`, `pwsh -Command` and the other shells.
+
+You can still run a script file, as in `run bash ./deploy.sh`, and a shell inside another program, as in `run docker compose exec db sh -c "…"`.
 
 ## Keep the output
 
@@ -138,18 +157,18 @@ For `>`, `*.ts` and the other signs of the shell, see [what to write in their pl
 
 ```dale
 task version {
-  version = run git describe --tags
-  print "Version ${version}"
+  app_version = run git describe --tags
+  print "Version ${app_version}"
 }
 ```
 
 - **1** Defines the task `version`.
-- **2** Runs `git` to find the version name and keeps the output in `version`.
+- **2** Runs `git` to find the version name and keeps the output in `app_version`.
 - **3** Shows this text on the screen.
 
 </LineByLine>
 
-With a name and `=` before `run`, the output does not appear on the screen: it becomes the value `version`. The value is the text of the standard output, without the last line break. The error output of the program stays on the screen. It does not say whether the program worked. If the program fails, the task stops.
+With a name and `=` before `run`, the output does not appear on the screen: it becomes the value `app_version`. The value is the text of the standard output, without the last line break. The error output of the program stays on the screen. It does not say whether the program worked. If the program fails, the task stops.
 
 To read the output as a number, give it the type, as in [`last: number = run ./last-build.sh`](/reference/number-value/). [`version`](/reference/version/) and [`json`](/reference/json-get/) work in the same way. If the output is a password or a token, the type is [`secret`](/reference/secret/), because dale does not know that on its own.
 

@@ -111,17 +111,36 @@ Cada `run` chama um programa. A segunda linha só roda se a primeira deu certo, 
 
 ```dale fragment
 run git commit --message "Fix the cart"
-run ./deploy.sh ${env}
+run ./deploy.sh ${target}
 run docker build \
   --file web/Dockerfile \
   --tag my-app .
 ```
 
 - Um espaço separa um argumento do outro. Para um argumento com espaço dentro, use aspas.
-- Um script do projeto é um caminho, como `./deploy.sh`. `${env}` é sempre um argumento só, mesmo que o valor tenha espaços.
+- Um script do projeto é um caminho, como `./deploy.sh`. `${target}` é sempre um argumento só, mesmo que o valor tenha espaços.
 - Uma `\` no fim da linha continua o comando na linha seguinte.
 
 Para `>`, `*.ts` e os outros sinais do shell, veja [o que escrever no lugar deles](/pt-br/reference/rules/#os-sinais-do-shell-que-não-existem).
+
+## Um shell dentro de um run
+
+```dale fragment
+run bash -c "npm ci && npm test"
+```
+
+```terminal
+tasks.dale:1:5  error: run does not start a shell with a command inside
+
+  run bash -c "npm ci && npm test"
+      ^^^^
+  Cause: a shell hides failures, and dale cannot check what is in the text
+  did you mean: one run for each command, or a script file: run ./scripts/name.sh
+```
+
+Além disso, um valor dentro desse texto viraria código, e o texto não funcionaria no macOS, no Linux e no Windows. A regra é a mesma para `sh`, `zsh`, `pwsh -Command` e os outros shells.
+
+Você ainda pode rodar um arquivo de script, como em `run bash ./deploy.sh`, e um shell dentro de outro programa, como em `run docker compose exec db sh -c "…"`.
 
 ## Guardar a saída
 
@@ -129,18 +148,18 @@ Para `>`, `*.ts` e os outros sinais do shell, veja [o que escrever no lugar dele
 
 ```dale
 task version {
-  version = run git describe --tags
-  print "Version ${version}"
+  app_version = run git describe --tags
+  print "Version ${app_version}"
 }
 ```
 
 - **1** Define a tarefa `version`.
-- **2** Roda `git` para achar o nome da versão e guarda a saída em `version`.
+- **2** Roda `git` para achar o nome da versão e guarda a saída em `app_version`.
 - **3** Mostra este texto na tela.
 
 </LineByLine>
 
-Com um nome e `=` antes de `run`, a saída não aparece na tela: ela vira o valor `version`. O valor é o texto da saída padrão, sem a última quebra de linha. Ele não diz se o programa deu certo. A saída de erro do programa continua na tela. Se o programa falha, a tarefa é interrompida.
+Com um nome e `=` antes de `run`, a saída não aparece na tela: ela vira o valor `app_version`. O valor é o texto da saída padrão, sem a última quebra de linha. Ele não diz se o programa deu certo. A saída de erro do programa continua na tela. Se o programa falha, a tarefa é interrompida.
 
 Para ler a saída como número, dê o tipo, como em [`last: number = run ./last-build.sh`](/pt-br/reference/number-value/). [`version`](/pt-br/reference/version/) e [`json`](/pt-br/reference/json-get/) funcionam do mesmo jeito. Se a saída é uma senha ou um token, o tipo é [`secret`](/pt-br/reference/secret/), porque a dale não descobre isso sozinha.
 

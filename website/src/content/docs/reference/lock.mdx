@@ -148,7 +148,7 @@ In this example: [`task`](/reference/task/), [`needs parallel`](/reference/needs
 
 The lock is valid for every project on the computer. If two projects use the name `database`, one waits for the other for no reason. Put the name of the project in it, as in `my-app-db`. Use a general name only for something that the projects really share.
 
-The name does not change with the parameters. If `deploy` has a lock, `deploy --env=staging` and `deploy --env=production` wait for each other too.
+The name does not change with the parameters. If `deploy` has a lock, `deploy --target=staging` and `deploy --target=production` wait for each other too.
 
 ## A task that calls dale
 

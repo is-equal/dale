@@ -28,8 +28,8 @@ exercise:
 
           1  lint
           2  test
-          3  build env=staging
-          4  publish env=staging
+          3  build target=staging
+          4  publish target=staging
 
         Nothing was run.
       explain: "Também não roda nada, mas responde outra pergunta: o que esta tarefa faria?"
@@ -81,27 +81,27 @@ task test {
 }
 
 task build {
-  param env: staging or production = staging
+  param target: staging or production = staging
   needs parallel {
     lint
     test
   }
-  run docker build --tag my-app:${env} .
+  run docker build --tag my-app:${target} .
 }
 
 task publish {
-  param env: staging or production = staging
+  param target: staging or production = staging
   env REGISTRY_TOKEN: secret
-  needs build env=${env}
-  if env is production {
+  needs build target=${target}
+  if target is production {
     confirm "Updates the live site"
   }
-  version = run git describe --tags
+  app_version = run git describe --tags
   run docker login --username ci --password-stdin registry.example {
     stdin REGISTRY_TOKEN
   }
-  for tag in ["${env}", "${env}-${version}"] {
-    run docker tag my-app:${env} registry.example/my-app:${tag}
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
     run docker push registry.example/my-app:${tag}
   }
 }
@@ -119,18 +119,18 @@ task publish {
 - **13** Interrompe a tarefa com erro e mostra esta mensagem.
 - **16** Chama `npm` para rodar os testes.
 - **19** Define a tarefa `build`.
-- **20** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
+- **20** Parâmetro `target`: `staging` ou `production`. O valor padrão é `staging`.
 - **21** Antes desta tarefa, ao mesmo tempo:
 - **22** Roda a tarefa `lint`.
 - **23** Roda a tarefa `test`.
 - **25** Chama `docker` para criar a imagem.
 - **28** Define a tarefa `publish`.
-- **29** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
+- **29** Parâmetro `target`: `staging` ou `production`. O valor padrão é `staging`.
 - **30** Lê a variável de ambiente `REGISTRY_TOKEN`: um segredo. É obrigatória.
-- **31** Antes, roda a tarefa `build`, com `env=${env}`.
-- **32** Se `env` for `production`:
+- **31** Antes, roda a tarefa `build`, com `target=${target}`.
+- **32** Se `target` for `production`:
 - **33** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
-- **35** Roda `git` para achar o nome da versão e guarda a saída em `version`.
+- **35** Roda `git` para achar o nome da versão e guarda a saída em `app_version`.
 - **36** Chama `docker` para fazer login no servidor de imagens.
 - **37** Entrega a senha a ele, sem mostrá-la no comando.
 - **39** Para cada `tag` da lista:
@@ -166,12 +166,12 @@ Em alguns casos, a dale só avisa, porque o seu computador pode não precisar da
 `--check` verifica o arquivo inteiro. Para ver o que uma tarefa faria, ponha `--dry-run` depois do nome dela. Ele mostra as tarefas, os valores e as perguntas, e não roda nada:
 
 ```terminal
-$ dale publish --env=production --dry-run
+$ dale publish --target=production --dry-run
 
   1  lint
   2  test
-  3  build env=production
-  4  publish env=production   asks "Updates the live site"
+  3  build target=production
+  4  publish target=production   asks "Updates the live site"
 
 Nothing was run.
 ```

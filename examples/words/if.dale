@@ -15,11 +15,11 @@ task build {
 }
 
 task publish {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     run ./notify.sh
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 
 task preview {

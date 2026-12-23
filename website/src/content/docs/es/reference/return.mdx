@@ -55,7 +55,7 @@ show   done   0.1s
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale open --env=staging
+$ dale open --target=staging
 
 tasks.dale:1:1  error: port can end without a return
 
@@ -108,22 +108,22 @@ Solo una función devuelve un valor. Una tarea no tiene a quién devolvérselo.
 
 ```dale
 function app-version {
-  version = file "version.txt" read
-  return version
+  app_version = file "version.txt" read
+  return app_version
 }
 
 task show {
-  version = run app-version
-  print version
+  app_version = run app-version
+  print app_version
 }
 ```
 
 - **1** Define la función `app-version`, que solo usan las tareas.
-- **2** Lee el archivo `"version.txt"` y guarda el texto en `version`.
-- **3** Devuelve `version` a quien llamó a la función.
+- **2** Lee el archivo `"version.txt"` y guarda el texto en `app_version`.
+- **3** Devuelve `app_version` a quien llamó a la función.
 - **6** Define la tarea `show`.
-- **7** Llama a `app-version` y guarda el resultado en `version`.
-- **8** Muestra `version` en la pantalla.
+- **7** Llama a `app-version` y guarda el resultado en `app_version`.
+- **8** Muestra `app_version` en la pantalla.
 
 </LineByLine>
 
@@ -209,28 +209,28 @@ En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/funct
 
 ```dale
 function port {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     return "443"
   }
   return "8080"
 }
 
 task open {
-  param env: staging or production
-  chosen = run port env=${env}
+  param target: staging or production
+  chosen = run port target=${target}
   print "Port ${chosen}"
 }
 ```
 
 - **1** Define la función `port`, que solo usan las tareas.
-- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
-- **3** Si `env` es `production`:
+- **2** Parámetro `target`: `staging` o `production`. Es obligatorio.
+- **3** Si `target` es `production`:
 - **4** Devuelve `"443"` a quien llamó a la función.
 - **6** Devuelve `"8080"` a quien llamó a la función.
 - **9** Define la tarea `open`.
-- **10** Parámetro `env`: `staging` o `production`. Es obligatorio.
-- **11** Llama a `port`, con `env=${env}`, y guarda el resultado en `chosen`.
+- **10** Parámetro `target`: `staging` o `production`. Es obligatorio.
+- **11** Llama a `port`, con `target=${target}`, y guarda el resultado en `chosen`.
 - **12** Muestra este texto en la pantalla.
 
 </LineByLine>

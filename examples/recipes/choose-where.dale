@@ -2,7 +2,7 @@
 
 task publish {
   help "Sends the image"
-  param env: staging or production = staging
-  run docker tag my-app registry.example/my-app:${env}
-  run docker push registry.example/my-app:${env}
+  param target: staging or production = staging
+  run docker tag my-app registry.example/my-app:${target}
+  run docker push registry.example/my-app:${target}
 }

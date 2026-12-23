@@ -208,7 +208,7 @@ test      done   2.1s
 check     done
 ```
 
-`lint` and `test` need `install`, and it runs only once. A task that gets different values, such as `build env=staging` and `build env=production`, runs once for each value.
+`lint` and `test` need `install`, and it runs only once. A task that gets different values, such as `build target=staging` and `build target=production`, runs once for each value.
 
 In this example: [`task`](/reference/task/), [`needs parallel`](/reference/needs-parallel/), [`run`](/reference/run/).
 

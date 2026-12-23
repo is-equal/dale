@@ -1,8 +1,8 @@
 # Compares two values, to know whether they are equal or different.
 
 task publish {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     print "The live site will change"
   }
 }
@@ -15,10 +15,10 @@ task clean-tree {
 }
 
 task publish-2 {
-  param env: staging or production
+  param target: staging or production
   branch = run git branch --show-current
-  if env is production and branch is not "main" {
+  if target is production and branch is not "main" {
     fail "Publish only from main"
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }

@@ -9,10 +9,10 @@ task deploy {
 }
 
 task image {
-  param version: text
-  parts = text version split "."
+  param app_version: text
+  parts = text app_version split "."
   major = list parts item 0
-  run docker build --tag my-app:${version} --tag my-app:${major} .
+  run docker build --tag my-app:${app_version} --tag my-app:${major} .
 }
 
 task test {

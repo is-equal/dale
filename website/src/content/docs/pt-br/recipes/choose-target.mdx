@@ -14,15 +14,15 @@ Você precisa de: `docker`, com login feito no servidor de imagens. Aqui, o ende
 ```dale
 task publish {
   help "Sends the image"
-  param env: staging or production = staging
-  run docker tag my-app registry.example/my-app:${env}
-  run docker push registry.example/my-app:${env}
+  param target: staging or production = staging
+  run docker tag my-app registry.example/my-app:${target}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Define a tarefa `publish`.
 - **2** A descrição que aparece na lista de tarefas.
-- **3** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
+- **3** Parâmetro `target`: `staging` ou `production`. O valor padrão é `staging`.
 - **4** Chama `docker` para dar outro nome à imagem.
 - **5** Chama `docker` para enviar a imagem ao servidor de imagens.
 
@@ -38,7 +38,7 @@ O build da imagem `my-app` já precisa estar feito. Quem não escolhe nada publi
 ```terminal
 $ dale publish
 
-publish env=staging   done
+publish target=staging   done
 ```
 
 `done` quer dizer que terminou bem.
@@ -47,10 +47,10 @@ publish env=staging   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale publish --env=stagin
+$ dale publish --target=stagin
 
-error: "stagin" is not a value of param --env
-  Cause: env accepts staging, production
+error: "stagin" is not a value of param --target
+  Cause: target accepts staging, production
   did you mean: staging
 ```
 

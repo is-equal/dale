@@ -15,9 +15,9 @@ Necesitas: `scp` y `ssh`, con una clave que el servidor acepte. El servidor nece
 ```dale
 task deploy {
   help "Updates the app on the server"
-  param env: staging or production
-  confirm "Updates the app on ${env}"
-  server = "deploy@${env}.my-app.example"
+  param target: staging or production
+  confirm "Updates the app on ${target}"
+  server = "deploy@${target}.my-app.example"
   run scp compose.yaml ${server}:compose.yaml
   run ssh ${server} docker compose pull
   run ssh ${server} docker compose up --detach
@@ -26,9 +26,9 @@ task deploy {
 
 - **1** Define la tarea `deploy`.
 - **2** La descripción que aparece en la lista de tareas.
-- **3** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **3** Parámetro `target`: `staging` o `production`. Es obligatorio.
 - **4** Muestra el plan y pide la confirmación de una persona antes del primer paso.
-- **5** Guarda `"deploy@${env}.my-app.example"` en `server`.
+- **5** Guarda `"deploy@${target}.my-app.example"` en `server`.
 - **6** Llama a `scp` para copiar el archivo al servidor.
 - **7** Llama a `ssh` para descargar las imágenes nuevas en el servidor.
 - **8** Llama a `ssh` para reiniciar en el servidor solo lo que cambió.
@@ -47,15 +47,15 @@ Cuidado con los valores que tienen espacios. ssh junta las palabras en un solo t
 <Column title="Cuando sale bien">
 
 ```terminal
-$ dale deploy --env=staging
+$ dale deploy --target=staging
 
 Plan
-  1  deploy env=staging
+  1  deploy target=staging
 
 Updates the app on staging
 Continue? [y/N] y
 
-deploy env=staging   done
+deploy target=staging   done
 ```
 
 La persona respondió `y`. `done` quiere decir que terminó bien.
@@ -64,10 +64,10 @@ La persona respondió `y`. `done` quiere decir que terminó bien.
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale deploy --env=staging
+$ dale deploy --target=staging
 
 Plan
-  1  deploy env=staging
+  1  deploy target=staging
 
 Updates the app on staging
 Continue? [y/N] y

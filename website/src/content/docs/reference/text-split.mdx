@@ -111,22 +111,22 @@ Say what is between the items. `split` does not break a text into letters.
 
 ```dale
 task image {
-  param version: text
-  parts = text version split "."
+  param app_version: text
+  parts = text app_version split "."
   major = list parts item 0
-  run docker build --tag my-app:${version} --tag my-app:${major} .
+  run docker build --tag my-app:${app_version} --tag my-app:${major} .
 }
 ```
 
 - **1** Defines the task `image`.
-- **2** Parameter `version`: text. Required.
-- **3** Splits `version` at each `"."` and keeps the list in `parts`.
+- **2** Parameter `app_version`: text. Required.
+- **3** Splits `app_version` at each `"."` and keeps the list in `parts`.
 - **4** Keeps the first item of `parts` in `major`.
 - **5** Calls `docker` to build the image.
 
 </LineByLine>
 
-With `--version=1.4.2`, the image gets two tags: `my-app:1.4.2` and `my-app:1`.
+With `--app-version=1.4.2`, the image gets two tags: `my-app:1.4.2` and `my-app:1`.
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`list … item`](/reference/list-item/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 

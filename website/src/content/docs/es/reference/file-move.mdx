@@ -91,16 +91,16 @@ La ruta después de `to` siempre es completa, con el nombre del archivo.
 
 ```dale
 task package {
-  param version: text
+  param app_version: text
   run ./build.sh
-  file "dist/app.zip" move to "dist/app-${version}.zip"
+  file "dist/app.zip" move to "dist/app-${app_version}.zip"
 }
 ```
 
 - **1** Define la tarea `package`.
-- **2** Parámetro `version`: un texto. Es obligatorio.
+- **2** Parámetro `app_version`: un texto. Es obligatorio.
 - **3** Llama a `build.sh`.
-- **4** Mueve `"dist/app.zip"` a `"dist/app-${version}.zip"`.
+- **4** Mueve `"dist/app.zip"` a `"dist/app-${app_version}.zip"`.
 
 </LineByLine>
 
@@ -134,7 +134,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`f
 La tarea `package` de arriba, llamada dos veces con la misma versión:
 
 ```terminal
-$ dale package --version=1.4.0
+$ dale package --app-version=1.4.0
 
 tasks.dale:4:3  error: dist/app-1.4.0.zip already exists
   Cause: move never replaces a file

@@ -229,30 +229,30 @@ In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`run`](
 
 ```dale
 function image-name {
-  param env: staging or production
-  version = run git describe --tags
-  return "registry.example/my-app:${env}-${version}"
+  param target: staging or production
+  app_version = run git describe --tags
+  return "registry.example/my-app:${target}-${app_version}"
 }
 
 task push {
-  param env: staging or production
-  image = run image-name env=${env}
+  param target: staging or production
+  image = run image-name target=${target}
   run docker push ${image}
 }
 ```
 
 - **1** Defines the function `image-name`, which only tasks call.
-- **2** Parameter `env`: `staging` or `production`. Required.
-- **3** Runs `git` to find the version name and keeps the output in `version`.
-- **4** Gives `"registry.example/my-app:${env}-${version}"` back to the caller.
+- **2** Parameter `target`: `staging` or `production`. Required.
+- **3** Runs `git` to find the version name and keeps the output in `app_version`.
+- **4** Gives `"registry.example/my-app:${target}-${app_version}"` back to the caller.
 - **7** Defines the task `push`.
-- **8** Parameter `env`: `staging` or `production`. Required.
-- **9** Calls `image-name`, with `env=${env}`, and keeps the result in `image`.
+- **8** Parameter `target`: `staging` or `production`. Required.
+- **9** Calls `image-name`, with `target=${target}`, and keeps the result in `image`.
 - **10** Calls `docker` to push the image to the image server.
 
 </LineByLine>
 
-The function does not see the `env` of `push`: the task has to pass it. It sees only its own parameters and values, and the values at the top of the file.
+The function does not see the `target` of `push`: the task has to pass it. It sees only its own parameters and values, and the values at the top of the file.
 
 The name follows the same rule as the name of a task: lower-case letters, numbers, `-` and `_`, starting with a letter. A parameter and a value have no `-`: see [names](/reference/rules/#names). A slash is not valid: `run tools/build` calls a program in the folder `tools`.
 

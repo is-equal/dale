@@ -7,6 +7,9 @@
       "include": "#comment"
     },
     {
+      "include": "#assignment"
+    },
+    {
       "include": "#declaration"
     },
     {
@@ -20,9 +23,6 @@
     },
     {
       "include": "#statement"
-    },
-    {
-      "include": "#assignment"
     },
     {
       "include": "#command"
@@ -110,8 +110,16 @@
         }
       ]
     },
+    "reserved": {
+      "comment": "The words that begin something in dale, as in starters of internal/lang/names.go. A test compares the two lists.",
+      "match": "(?:include|task|function|lock|help|param|needs|run|quiet|in|check|spawn|wait|if|else|for|on|print|confirm|fail|skip|return|stdin|stdout|timeout|interval|is|not|and|or|yes|no|nil|now|number|secret|true|false|null|file|folder|text|list|json|version|program|env)(?![\\w-])",
+      "name": "invalid.illegal.name.dale"
+    },
     "newValue": {
       "patterns": [
+        {
+          "include": "#reserved"
+        },
         {
           "match": "@[\\w-]*",
           "name": "invalid.illegal.name.dale"
@@ -129,6 +137,9 @@
     "assigned": {
       "comment": "NAME = value also changes an environment variable of the top, such as JAVA_HOME or TF_VAR_region, so a name with capitals first is no error here.",
       "patterns": [
+        {
+          "include": "#reserved"
+        },
         {
           "match": "@[\\w-]*",
           "name": "invalid.illegal.name.dale"

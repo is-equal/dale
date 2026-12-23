@@ -26,15 +26,15 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task bump {
-  param version: text
+  param app_version: text
   config = file "compose.yaml" read
-  updated = text config replace /image: web:.*/ with "image: web:${version}"
+  updated = text config replace /image: web:.*/ with "image: web:${app_version}"
   file "compose.yaml" write "${updated}\n"
 }
 ```
 
 - **1** Defines the task `bump`.
-- **2** Parameter `version`: text. Required.
+- **2** Parameter `app_version`: text. Required.
 - **3** Reads the file `"compose.yaml"` and keeps the text in `config`.
 - **4** Replaces the image line in `config` and keeps the new text in `updated`.
 - **5** Writes `updated` to the file `"compose.yaml"`.
@@ -47,16 +47,16 @@ task bump {
 <Column title="When it works">
 
 ```terminal
-$ dale bump --version=v2
+$ dale bump --app-version=v2
 
-bump version=v2   done
+bump app_version=v2   done
 ```
 
 </Column>
 <Column title="When it fails">
 
 ```terminal
-$ dale bump --version=v2
+$ dale bump --app-version=v2
 
 tasks.dale:4:13  error: nothing to replace in config
   Cause: no part of the text matches the pattern

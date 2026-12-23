@@ -115,15 +115,15 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`folder delete`](/pt-br/refere
 
 ```dale
 task publish {
-  help "Sends the image; env chooses which one"
-  param env: staging or production
-  run docker push registry.example/my-app:${env}
+  help "Sends the image; target chooses which one"
+  param target: staging or production
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Define a tarefa `publish`.
 - **2** A descrição que aparece na lista de tarefas.
-- **3** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **3** Parâmetro `target`: `staging` ou `production`. É obrigatório.
 - **4** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>

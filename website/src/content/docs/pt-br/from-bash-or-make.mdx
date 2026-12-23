@@ -53,7 +53,7 @@ esac
 ```
 
 ```dale fragment
-param env: staging or production
+param target: staging or production
 ```
 
 Valor fora da lista é recusado antes do primeiro passo. [`a or b`](/pt-br/reference/choice/)
@@ -67,7 +67,7 @@ if [ "$env" = production ]; then
 ```
 
 ```dale fragment
-if env is production {
+if target is production {
 ```
 
 Uma opção vai sem aspas. Se ela não está na lista, é erro antes do primeiro passo. [`is, is not`](/pt-br/reference/is/)
@@ -95,7 +95,7 @@ version="$(git describe)"
 ```
 
 ```dale fragment
-version = run git describe
+app_version = run git describe
 ```
 
 O valor é o texto que o programa escreveu. Se o comando falha, a tarefa é interrompida. [`run`](/pt-br/reference/run/)
@@ -604,7 +604,7 @@ EOF
 
 ```dale fragment
 notes = """
-Version ${version}
+Version ${app_version}
 See the site.
 """
 file "notes.md" write "${notes}\n"
@@ -753,7 +753,7 @@ major="$(cut -d. -f1 <<<"$version")"
 ```
 
 ```dale fragment
-parts = text version split "."
+parts = text app_version split "."
 major = list parts item 0
 ```
 
@@ -1039,6 +1039,21 @@ Vai no começo do arquivo e aceita só arquivos do projeto. [`include`](/pt-br/r
 
 </Equal>
 
+<Equal>
+
+```bash
+bash -c "npm ci && npm test"
+```
+
+```dale fragment
+run npm ci
+run npm test
+```
+
+Um shell com um comando dentro é erro. Para um texto longo, use um arquivo de script, como em `run ./scripts/test.sh`. [`run`](/pt-br/reference/run/#um-shell-dentro-de-um-run)
+
+</Equal>
+
 ## Do Make
 
 <Equal head>
@@ -1091,7 +1106,7 @@ make publish ENV=staging
 ```
 
 ```bash
-dale publish --env=staging
+dale publish --target=staging
 ```
 
 Um parâmetro que não existe é erro. O Make aceita qualquer nome. [`param`](/pt-br/reference/param/)
@@ -1105,7 +1120,7 @@ ENV ?= staging
 ```
 
 ```dale fragment
-param env: staging or production = staging
+param target: staging or production = staging
 ```
 
 O valor padrão fica junto do parâmetro. [`param … = value`](/pt-br/reference/default/)
@@ -1119,7 +1134,7 @@ VERSION := $(shell git describe)
 ```
 
 ```dale fragment
-version = run git describe
+app_version = run git describe
 ```
 
 Vai dentro de uma tarefa. No topo do arquivo, um comando é erro. [`run`](/pt-br/reference/run/)

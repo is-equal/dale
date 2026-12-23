@@ -220,30 +220,30 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/)
 
 ```dale
 function image-name {
-  param env: staging or production
-  version = run git describe --tags
-  return "registry.example/my-app:${env}-${version}"
+  param target: staging or production
+  app_version = run git describe --tags
+  return "registry.example/my-app:${target}-${app_version}"
 }
 
 task push {
-  param env: staging or production
-  image = run image-name env=${env}
+  param target: staging or production
+  image = run image-name target=${target}
   run docker push ${image}
 }
 ```
 
 - **1** Define a função `image-name`, que só as tarefas chamam.
-- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
-- **3** Roda `git` para achar o nome da versão e guarda a saída em `version`.
-- **4** Devolve `"registry.example/my-app:${env}-${version}"` a quem chamou.
+- **2** Parâmetro `target`: `staging` ou `production`. É obrigatório.
+- **3** Roda `git` para achar o nome da versão e guarda a saída em `app_version`.
+- **4** Devolve `"registry.example/my-app:${target}-${app_version}"` a quem chamou.
 - **7** Define a tarefa `push`.
-- **8** Parâmetro `env`: `staging` ou `production`. É obrigatório.
-- **9** Chama `image-name`, com `env=${env}`, e guarda o resultado em `image`.
+- **8** Parâmetro `target`: `staging` ou `production`. É obrigatório.
+- **9** Chama `image-name`, com `target=${target}`, e guarda o resultado em `image`.
 - **10** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
-A função não vê o `env` de `push`: a tarefa precisa passá-lo. Ela só vê os próprios parâmetros e valores, e os valores do topo do arquivo.
+A função não vê o `target` de `push`: a tarefa precisa passá-lo. Ela só vê os próprios parâmetros e valores, e os valores do topo do arquivo.
 
 O nome segue a mesma regra das tarefas: letras minúsculas, números, `-` e `_`, começando por letra. Um parâmetro e um valor não têm `-`: veja [nomes](/pt-br/reference/rules/#nomes). A barra não é válida: `run tools/build` chama um programa da pasta `tools`.
 

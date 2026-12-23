@@ -50,7 +50,7 @@ test('a call in a text, a comment or the arguments of a program is not a call', 
 })
 
 test('a line of needs parallel is a call, also after a line that ends with ${name}', async () => {
-  const text = 'task all {\n  param env: text\n  needs parallel {\n    build env=${env}\n    lint\n  }\n}\ntask build {\n}\ntask lint {\n}\n'
+  const text = 'task all {\n  param target: text\n  needs parallel {\n    build target=${target}\n    lint\n  }\n}\ntask build {\n}\ntask lint {\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   assert.deepEqual(await editor.definition(file, '    li|nt'), ['a.dale:10'])
 })
@@ -96,9 +96,9 @@ test('run after name: number = calls and offers a function', async () => {
 
 test('a value of any type goes to its line, and a field of a json block is not a value', async () => {
   const text =
-    'function last {\n}\ntask a {\n  text = "x"\n  tags: list of version = run last\n  body = json {\n    text = text\n    base {\n      tags = tags\n    }\n  }\n  hook = "y"\n  run push ${text} ${body} ${tags} ${hook}\n}\n'
+    'function last {\n}\ntask a {\n  content = "x"\n  tags: list of version = run last\n  body = json {\n    content = content\n    base {\n      tags = tags\n    }\n  }\n  hook = "y"\n  run push ${content} ${body} ${tags} ${hook}\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
-  assert.deepEqual(await editor.definition(file, '${te|xt}'), ['a.dale:4'])
+  assert.deepEqual(await editor.definition(file, '${con|tent}'), ['a.dale:4'])
   assert.deepEqual(await editor.definition(file, '${bo|dy}'), ['a.dale:6'])
   assert.deepEqual(await editor.definition(file, '${ta|gs}'), ['a.dale:5'])
   assert.deepEqual(await editor.definition(file, '${ho|ok}'), ['a.dale:12'])
@@ -213,17 +213,17 @@ test('a cancelled request gives no colors', async () => {
 
 test('a word has the color of a choice only when the param lists it', async () => {
   const text =
-    'task a {\n  param env: staging or production\n  if env is production and env is prodution {\n  }\n  run echo env is staging\n}\ntask b {\n  if env is staging {\n  }\n}\n'
+    'task a {\n  param target: staging or production\n  if target is production and target is prodution {\n  }\n  run echo target is staging\n}\ntask b {\n  if target is staging {\n  }\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   assert.deepEqual(await editor.colors(file), ['enumMember production'])
 })
 
 test('a choice has its color in an else if and inside parentheses', async () => {
   const text =
-    'task a {\n  param env: staging or production\n  param fast: yes or no\n  if (env is production and fast) or env is local {\n  } else if env is staging {\n  }\n}\n'
+    'task a {\n  param target: staging or production\n  param fast: yes or no\n  if (target is production and fast) or target is local {\n  } else if target is staging {\n  }\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   assert.deepEqual(await editor.colors(file), ['enumMember production', 'enumMember staging'])
-  assert.deepEqual(await editor.definition(file, 'if (e|nv'), ['a.dale:2'])
+  assert.deepEqual(await editor.definition(file, 'if (ta|rget'), ['a.dale:2'])
 })
 
 test('the name of a program can be a value, which is a link and never a function', async () => {
@@ -353,10 +353,10 @@ test('a line break in the help of a task shows as a space', () => {
 test('the name of a task shows its params and its help, where it is called and where it is created', async () => {
   const project = editor.openProject({
     'a.dale': 'task a {\n  needs push\n}\n',
-    'b.dale': 'task push {\n  help "Sends the image"\n  param env: staging or production\n}\n',
+    'b.dale': 'task push {\n  help "Sends the image"\n  param target: staging or production\n}\n',
   })
   const shown = await editor.hover(project.open('a.dale'), 'needs pu|sh')
-  assert.match(shown, /task push\n  param env: staging or production\n/)
+  assert.match(shown, /task push\n  param target: staging or production\n/)
   assert.match(shown, /Sends the image/)
   assert.equal(await editor.hover(project.open('b.dale'), 'task pu|sh'), shown)
 })

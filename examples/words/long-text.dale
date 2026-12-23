@@ -1,13 +1,13 @@
 # Writes a text with several lines, or with many quotes inside.
 
 task notes {
-  param version: text
+  param app_version: text
   notes = """
-  Version ${version}
+  Version ${app_version}
   - The app starts faster
   - "Save" works on a phone
   """
-  run gh release create ${version} --notes ${notes}
+  run gh release create ${app_version} --notes ${notes}
 }
 
 task count-users {

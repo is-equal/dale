@@ -56,30 +56,30 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
-  param env: staging or production = staging
+  param target: staging or production = staging
   env REGISTRY_TOKEN: secret
-  needs build env=${env}
-  if env is production {
+  needs build target=${target}
+  if target is production {
     confirm "Updates the live site"
   }
-  version = run git describe --tags
+  app_version = run git describe --tags
   run docker login --username ci --password-stdin registry.example {
     stdin REGISTRY_TOKEN
   }
-  for tag in ["${env}", "${env}-${version}"] {
-    run docker tag my-app:${env} registry.example/my-app:${tag}
+  for tag in ["${target}", "${target}-${app_version}"] {
+    run docker tag my-app:${target} registry.example/my-app:${tag}
     run docker push registry.example/my-app:${tag}
   }
 }
 ```
 
 - **1** Defines the task `publish`.
-- **2** Parameter `env`: `staging` or `production`. Defaults to `staging`.
+- **2** Parameter `target`: `staging` or `production`. Defaults to `staging`.
 - **3** Reads the environment variable `REGISTRY_TOKEN`: a secret. Required.
-- **4** First, runs the task `build`, with `env=${env}`.
-- **5** If `env` is `production`:
+- **4** First, runs the task `build`, with `target=${target}`.
+- **5** If `target` is `production`:
 - **6** Shows the plan and asks a person to confirm before the first step.
-- **8** Runs `git` to find the version name and keeps the output in `version`.
+- **8** Runs `git` to find the version name and keeps the output in `app_version`.
 - **9** Calls `docker` to sign in to the image server.
 - **10** Gives it the password, without showing it in the command.
 - **12** For each `tag` in the list:
@@ -90,16 +90,16 @@ task publish {
 
 ## What happens
 
-`confirm` shows what is going to run and asks a person, before any step. It is inside an `if`, so dale asks only when `env` is `production`. In the `if`, `env` has no `${ }`, and `production` has no quotes.
+`confirm` shows what is going to run and asks a person, before any step. It is inside an `if`, so dale asks only when `target` is `production`. In the `if`, `target` has no `${ }`, and `production` has no quotes.
 
 ```terminal
-$ dale publish --env=production
+$ dale publish --target=production
 
 Plan
   1  lint
   2  test
-  3  build env=production
-  4  publish env=production
+  3  build target=production
+  4  publish target=production
 
 Updates the live site
 Continue? [y/N]
@@ -110,7 +110,7 @@ Continue? [y/N]
 Without a terminal, as in a pipeline or when an AI runs the task, dale refuses. The pipeline approves with `--confirm`. It approves every question of the call:
 
 ```terminal
-$ dale publish --env=production --confirm
+$ dale publish --target=production --confirm
 ```
 
 ## The password stays out of the file

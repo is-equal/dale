@@ -2,55 +2,55 @@
 title: "Receber valores"
 description: "O site tem dois ambientes: staging, para testar, e production, o de verdade. Uma letra errada no nome pode custar caro."
 exercise:
-  question: "A linha que cria o parâmetro `env` está errada. Corrija."
+  question: "A linha que cria o parâmetro `target` está errada. Corrija."
   before: "task build {"
-  start: "  param env: staging, production"
+  start: "  param target: staging, production"
   after: |2-
-      run docker build --tag my-app:${env} .
+      run docker build --tag my-app:${target} .
     }
   hint: "Entre uma opção e outra vai a palavra `or`."
-  solution: "param env: staging or production"
+  solution: "param target: staging or production"
   answers:
-    - match: 'param env:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
+    - match: 'param target:(?!.* ([\w-]+) ?(?:or .*)?= ?\1$)(?: [\w-]+ or)+ [\w-]+ ?= ?[\w-]+'
       explain: "A lista está certa, mas o valor padrão precisa ser uma das opções dela."
-    - match: 'param env:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?=.* staging\b)(?=.* production\b)(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       right: true
       output: "File      ok, 1 task"
       explain: "As opções são separadas por `or`, e podem ser três ou mais. O = fica para o valor padrão."
-    - match: "param env: .*, default .*"
+    - match: "param target: .*, default .*"
       output: |-
-        tasks.dale:2:37  error: default is not part of the language
+        tasks.dale:2:40  error: default is not part of the language
           Cause: a default value comes after =
       explain: "O valor padrão vem depois de um =."
-    - match: "param env: staging, production"
+    - match: "param target: staging, production"
       output: |-
-        tasks.dale:2:23  error: production is not expected here
+        tasks.dale:2:26  error: production is not expected here
 
-            param env: staging, production
-                                ^^^^^^^^^^
+            param target: staging, production
+                                   ^^^^^^^^^^
           Cause: choices are separated by or
       explain: "A dale leu `staging` como a única opção e não entendeu o resto."
-    - match: "param env: text.*"
+    - match: "param target: text.*"
       output: "File      ok, 1 task"
       explain: "É válido, mas aceita qualquer texto, inclusive um nome errado. Tente aceitar só as duas opções."
-    - match: 'param env:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
+    - match: 'param target:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
       explain: "É válido, mas o site tem dois ambientes, `staging` e `production`, e a lista precisa dos dois."
-    - match: 'param env: .*["''].*'
+    - match: 'param target: .*["''].*'
       explain: "Uma opção vai sem aspas. Aspas são para texto."
-    - match: 'param env: .*[|/].*'
+    - match: 'param target: .*[|/].*'
       explain: "Outras ferramentas separam as opções com esse sinal. Aqui é uma palavra: `or`."
-    - match: 'param env: .*,.*'
+    - match: 'param target: .*,.*'
       explain: "Ainda sobrou uma vírgula. Com `or`, a lista não leva vírgula."
     - match: 'param (--|\$).*'
-      explain: "Nesta linha, o nome é só `env`. Os dois traços são do terminal, e `${ }` é do lugar em que você usa o valor."
-    - match: '(--)?env ?[:=].*'
+      explain: "Nesta linha, o nome é só `target`. Os dois traços são do terminal, e `${ }` é do lugar em que você usa o valor."
+    - match: '(--)?target ?[:=].*'
       explain: "Falta a palavra que cria um parâmetro: a linha começa com `param`."
-    - match: "param env ?=.*"
+    - match: "param target ?=.*"
       output: |-
-        tasks.dale:2:13  error: env has no type
+        tasks.dale:2:16  error: target has no type
 
-            param env = staging
-                      ^
+            param target = staging
+                         ^
           Cause: the choices or a type come before =
       explain: "O = dá só o valor padrão. Antes dele, com dois-pontos, o parâmetro diz quais valores aceita."
 ---
@@ -72,29 +72,29 @@ task test {
 }
 
 task build {
-  param env: staging or production = staging
-  run docker build --tag my-app:${env} .
+  param target: staging or production = staging
+  run docker build --tag my-app:${target} .
 }
 ```
 
 - **1** Define a tarefa `test`.
 - **2** Chama `npm` para rodar os testes.
 - **5** Define a tarefa `build`.
-- **6** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
+- **6** Parâmetro `target`: `staging` ou `production`. O valor padrão é `staging`.
 - **7** Chama `docker` para criar a imagem.
 
 </LineByLine>
 
 ## O que acontece
 
-`param` cria o parâmetro `env`, que só aceita duas palavras. No comando, `${env}` é trocado pelo valor. O ponto no fim é do Docker: quer dizer esta pasta. Para aceitar mais valores, continue a lista: `staging or demo or production`.
+`param` cria o parâmetro `target`, que só aceita duas palavras. No comando, `${target}` é trocado pelo valor. O ponto no fim é do Docker: quer dizer esta pasta. Para aceitar mais valores, continue a lista: `staging or demo or production`.
 
 No terminal, escolha o valor com dois traços, o nome e `=`:
 
 ```terminal
-$ dale build --env=production
+$ dale build --target=production
 
-build env=production   done   8.0s
+build target=production   done   8.0s
 ```
 
 Se você digita só `dale build`, o valor é `staging`. O `= staging` no fim da linha faz dele o valor padrão.
@@ -102,10 +102,10 @@ Se você digita só `dale build`, o valor é `staging`. O `= staging` no fim da 
 Se você erra o valor, nada roda, e a dale mostra quais ela aceita:
 
 ```terminal
-$ dale build --env=productoin
+$ dale build --target=productoin
 
-error: "productoin" is not a value of param --env
-  Cause: env accepts staging, production
+error: "productoin" is not a value of param --target
+  Cause: target accepts staging, production
   did you mean: production
 ```
 

@@ -11,7 +11,7 @@ task clean {
 }
 
 task publish {
-  help "Sends the image; env chooses which one"
-  param env: staging or production
-  run docker push registry.example/my-app:${env}
+  help "Sends the image; target chooses which one"
+  param target: staging or production
+  run docker push registry.example/my-app:${target}
 }

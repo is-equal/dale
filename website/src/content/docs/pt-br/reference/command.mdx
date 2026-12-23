@@ -10,17 +10,17 @@ import FeatureVersion from '~/components/FeatureVersion.astro'
 
 ```dale fragment
 task build {
-  param env: staging or production = staging
-  run docker build --tag my-app:${env} .
+  param target: staging or production = staging
+  run docker build --tag my-app:${target} .
 }
 ```
 
 Escreva o nome da tarefa e, depois, os parâmetros dela:
 
 ```terminal
-$ dale build --env=production
+$ dale build --target=production
 
-build env=production   done   8.0s
+build target=production   done   8.0s
 ```
 
 - Cada chamada roda uma tarefa. Para rodar várias, crie uma tarefa que pede as outras com [`needs`](/pt-br/reference/needs/).
@@ -88,7 +88,7 @@ Um erro no arquivo ou um programa que falta é erro, e o comando falha. Doze coi
 - um programa chamado só com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), porque a tarefa diz o que fazer sem ele;
 - um `on error` que [só tem `print`](/pt-br/reference/on-error/#se-você-esquecer-o-fail), porque ele pode esconder uma falha;
 - um programa que é uma das opções de um valor, como em [`run ${tool}`](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe);
-- um valor com o nome de uma opção, como `production`, porque em `env is production` a opção ganha;
+- um valor com o nome de uma opção, como `production`, porque em `target is production` a opção ganha;
 - uma função com o [nome de um programa](/pt-br/reference/function/#com-o-nome-de-um-programa), porque o `run` sempre chama a função;
 - um `text` com nome de segredo, como `GH_TOKEN`, porque o tipo certo é [`secret`](/pt-br/reference/secret/#o-erro-mais-comum);
 - uma palavra de um comando que é só o nome de um valor da dale, como em `run echo @root`, porque ali ela é texto;
@@ -130,14 +130,14 @@ Num pipeline, use `dale --fmt --check`. Ele não muda nada. Se um arquivo está 
 
 ### `--dry-run`
 
-Mostra as tarefas que rodariam, em ordem e com os valores. Não inicia programas, não muda arquivos e não pergunta nada. Um [`secret`](/pt-br/reference/secret/) mostra só o nome. Uma tarefa com [`confirm`](/pt-br/reference/confirm/) mostra a pergunta dela. Se a pergunta tem um valor que a tarefa ainda vai descobrir, aparece o nome, como `${version}`.
+Mostra as tarefas que rodariam, em ordem e com os valores. Não inicia programas, não muda arquivos e não pergunta nada. Um [`secret`](/pt-br/reference/secret/) mostra só o nome. Uma tarefa com [`confirm`](/pt-br/reference/confirm/) mostra a pergunta dela. Se a pergunta tem um valor que a tarefa ainda vai descobrir, aparece o nome, como `${app_version}`.
 
 ```terminal
 $ dale publish --dry-run
 
   1  test
-  2  build env=staging
-  3  publish env=staging   asks "Updates the live site"
+  2  build target=staging
+  3  publish target=staging   asks "Updates the live site"
 
 Nothing was run.
 ```
@@ -334,6 +334,7 @@ O código de saída é o número que a `dale` devolve para quem a chamou.
 | 1 | Um [`fail`](/pt-br/reference/fail/) parou a tarefa, mesmo dentro de `on error`. Ou uma pessoa não respondeu que sim a um [`confirm`](/pt-br/reference/confirm/), o `timeout` de um [`check`](/pt-br/reference/check/) ou de um [`run`](/pt-br/reference/run/#um-limite-de-tempo) acabou, ou o `dale --fmt --check` achou um arquivo fora do formato. |
 | 2 | O erro é da própria dale, como um parâmetro errado, um arquivo que falta, um engano no arquivo `.dale` ou um programa que falta antes do primeiro passo. Um [`confirm`](/pt-br/reference/confirm/) sem terminal e sem `--confirm` também sai com ele, porque não há uma pessoa para responder. O `dale --check` também sai com ele. |
 | 130 | Uma pessoa apertou Ctrl-C. |
+| 143 ou 129 | No macOS e no Linux, o sistema ou outro programa parou a dale. 143 é o sinal `SIGTERM`, como quando um pipeline é cancelado, e 129 é o `SIGHUP`, como quando o terminal fecha. |
 
 Um programa também pode sair com 1 ou 2, então só o número não diz quem falhou. A mensagem de erro diz. Dentro de `on exit`, a tarefa lê esse número em [`@exit_code`](/pt-br/reference/exit-code/).
 
@@ -343,7 +344,7 @@ A tarefa é a mesma do seu computador. Primeiro verifique, depois rode:
 
 ```terminal
 $ dale --check
-$ dale publish --env=production --confirm
+$ dale publish --target=production --confirm
 ```
 
 O passo do pipeline falha quando o código de saída não é 0, então você não precisa testar nada.
@@ -353,9 +354,9 @@ Guarde senhas e tokens nos segredos do pipeline, e deixe que ele os passe como v
 ```dale fragment
 task release {
   env GH_TOKEN: secret
-  version = run git describe --tags
-  confirm "Publishes ${version}"
-  run gh release create ${version} --generate-notes
+  app_version = run git describe --tags
+  confirm "Publishes ${app_version}"
+  run gh release create ${app_version} --generate-notes
 }
 ```
 

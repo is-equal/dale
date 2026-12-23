@@ -116,8 +116,8 @@ tasks.dale:1:16  error: | is not part of the language
 
 ```dale
 task apply {
-  param env: staging or production
-  manifest = run kubectl kustomize infra/${env}
+  param target: staging or production
+  manifest = run kubectl kustomize infra/${target}
   run kubectl apply --filename - {
     stdin manifest
     on error {
@@ -128,7 +128,7 @@ task apply {
 ```
 
 - **1** Define la tarea `apply`.
-- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **2** Parámetro `target`: `staging` o `production`. Es obligatorio.
 - **3** Ejecuta `kubectl` para juntar los archivos y guarda la salida en `manifest`.
 - **4** Llama a `kubectl` para aplicar el cambio. El `-` hace que lea la entrada.
 - **5** Le entrega el texto de `manifest`.

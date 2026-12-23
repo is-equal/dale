@@ -6,6 +6,7 @@ rules:
   - 'Los valores del principio van después de `include` y antes de las tareas.'
   - 'Un valor del principio no puede venir de `run`, `file`, `folder` ni `now`. Van en una tarea o en una función.'
   - 'Una tarea no puede crear un valor con un nombre que ya está al principio del archivo. Pero puede cambiar una variable de entorno declarada ahí.'
+  - 'Una palabra que empieza algo en dale, como `env` o `version`, no puede ser el nombre.'
   - 'El texto va entre comillas. Sin ellas, es el nombre de otro valor.'
   - 'Una tarea puede cambiar un valor que ella creó, pero el tipo sigue siendo el mismo.'
   - 'Un valor que nadie usa es un error. dale lo encuentra antes de ejecutar nada.'
@@ -176,16 +177,16 @@ En este ejemplo: [`task`](/es/reference/task/), [`for … in`](/es/reference/for
 
 ```dale
 task build {
-  param env: staging or production
-  image = "registry.example/my-app:${env}"
+  param target: staging or production
+  image = "registry.example/my-app:${target}"
   run docker build --tag ${image} .
   run docker push ${image}
 }
 ```
 
 - **1** Define la tarea `build`.
-- **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
-- **3** Guarda `"registry.example/my-app:${env}"` en `image`.
+- **2** Parámetro `target`: `staging` o `production`. Es obligatorio.
+- **3** Guarda `"registry.example/my-app:${target}"` en `image`.
 - **4** Llama a `docker` para construir la imagen.
 - **5** Llama a `docker` para enviar la imagen al servidor de imágenes.
 

@@ -13,15 +13,15 @@ Necesitas: `npm`, y `docker` con la sesión iniciada en el servidor de imágenes
 
 ```dale
 task publish {
-  param env: staging or production = staging
-  needs build env=${env}
-  run docker push registry.example/my-app:${env}
+  param target: staging or production = staging
+  needs build target=${target}
+  run docker push registry.example/my-app:${target}
 }
 
 task build {
-  param env: staging or production
+  param target: staging or production
   needs test
-  run docker build --tag registry.example/my-app:${env} .
+  run docker build --tag registry.example/my-app:${target} .
 }
 
 task test {
@@ -30,11 +30,11 @@ task test {
 ```
 
 - **1** Define la tarea `publish`.
-- **2** Parámetro `env`: `staging` o `production`. El valor por defecto es `staging`.
-- **3** Antes, ejecuta la tarea `build`, con `env=${env}`.
+- **2** Parámetro `target`: `staging` o `production`. El valor por defecto es `staging`.
+- **3** Antes, ejecuta la tarea `build`, con `target=${target}`.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 - **7** Define la tarea `build`.
-- **8** Parámetro `env`: `staging` o `production`. Es obligatorio.
+- **8** Parámetro `target`: `staging` o `production`. Es obligatorio.
 - **9** Antes, ejecuta la tarea `test`.
 - **10** Llama a `docker` para construir la imagen.
 - **13** Define la tarea `test`.
@@ -52,9 +52,9 @@ Solo pides `publish`. El orden sale de los `needs`: `test`, `build` y `publish`.
 ```terminal
 $ dale publish
 
-test                  done
-build env=staging     done
-publish env=staging   done
+test                     done
+build target=staging     done
+publish target=staging   done
 ```
 
 Las dependencias terminaron primero, y después la tarea.
@@ -67,9 +67,9 @@ $ dale publish
 
 tasks.dale:14:3  error: npm failed with exit code 1
 
-test                  failed
-build env=staging     skipped
-publish env=staging   skipped
+test                     failed
+build target=staging     skipped
+publish target=staging   skipped
 ```
 
 `test` falló (`failed`), así que `build` y `publish` se omitieron (`skipped`).

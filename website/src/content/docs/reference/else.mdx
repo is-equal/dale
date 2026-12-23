@@ -137,10 +137,10 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`par
 
 ```dale
 task deploy {
-  param env: local or staging or production = local
-  if env is production {
+  param target: local or staging or production = local
+  if target is production {
     run ./deploy.sh
-  } else if env is staging {
+  } else if target is staging {
     run ./deploy-staging.sh
   } else {
     print "Nothing to deploy"
@@ -149,10 +149,10 @@ task deploy {
 ```
 
 - **1** Defines the task `deploy`.
-- **2** Parameter `env`: `local`, `staging` or `production`. Defaults to `local`.
-- **3** If `env` is `production`:
+- **2** Parameter `target`: `local`, `staging` or `production`. Defaults to `local`.
+- **3** If `target` is `production`:
 - **4** Calls `deploy.sh`.
-- **5** Otherwise, if `env` is `staging`:
+- **5** Otherwise, if `target` is `staging`:
 - **6** Calls `deploy-staging.sh`.
 - **7** Otherwise:
 - **8** Shows this text on the screen.

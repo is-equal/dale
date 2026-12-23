@@ -2,7 +2,7 @@
 title: "confirm"
 description: "Mostra o plano e pede a confirmação de uma pessoa antes de a tarefa começar."
 rules:
-  - 'Fica antes dos passos. Acima dele só podem vir linhas que guardam um valor, como `version = run …`.'
+  - 'Fica antes dos passos. Acima dele só podem vir linhas que guardam um valor, como `app_version = run …`.'
   - 'Pode ficar dentro de um `if` que testa parâmetros, variáveis de ambiente, `@system`, valores do topo do arquivo e os valores que estão acima dele.'
   - 'A mensagem pode usar os mesmos valores, menos um `secret`.'
   - 'Não fica dentro de um `for`, do bloco de um comando nem de uma `function`.'
@@ -127,14 +127,14 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/
 
 ```dale
 task deploy {
-  version = run git describe --tags
-  confirm "Deploys ${version} to production"
-  run ./deploy.sh ${version}
+  app_version = run git describe --tags
+  confirm "Deploys ${app_version} to production"
+  run ./deploy.sh ${app_version}
 }
 ```
 
 - **1** Define a tarefa `deploy`.
-- **2** Roda `git` para achar o nome da versão e guarda a saída em `version`.
+- **2** Roda `git` para achar o nome da versão e guarda a saída em `app_version`.
 - **3** Mostra o plano e pede a confirmação de uma pessoa, com a versão na pergunta.
 - **4** Chama `deploy.sh`, com essa versão.
 
@@ -156,7 +156,7 @@ A pessoa confirma sabendo exatamente o que vai acontecer. Acima do `confirm`, um
 
 - A dale roda essas linhas antes de tudo, até das tarefas do [`needs`](/pt-br/reference/needs/). Se uma falha, a tarefa para e não pergunta nada.
 - A dale não sabe se um programa também muda alguma coisa. Chame um que só lê.
-- O `--dry-run` não roda nada, então mostra o nome: `asks "Deploys ${version} to production"`.
+- O `--dry-run` não roda nada, então mostra o nome: `asks "Deploys ${app_version} to production"`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`${name}`](/pt-br/reference/value/).
 
@@ -168,29 +168,29 @@ Há dois jeitos. O primeiro é uma tarefa só, com a pergunta dentro de um `if`:
 
 ```dale
 task publish-app {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     confirm "Updates the live site"
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Define a tarefa `publish-app`.
-- **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
-- **3** Se `env` for `production`:
+- **2** Parâmetro `target`: `staging` ou `production`. É obrigatório.
+- **3** Se `target` for `production`:
 - **4** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **6** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 
 ```terminal
-$ dale publish-app --env=staging
+$ dale publish-app --target=staging
 
-publish-app env=staging   done   3.2s
+publish-app target=staging   done   3.2s
 ```
 
-Aqui `env` é `staging`, então a dale não perguntou nada. Um pipeline só precisa de `--confirm` para `production`. Com `staging`, a dale ignora a opção.
+Aqui `target` é `staging`, então a dale não perguntou nada. Um pipeline só precisa de `--confirm` para `production`. Com `staging`, a dale ignora a opção.
 
 A pergunta continua vindo antes dos passos. Por isso, o `if` só pode testar o que a dale já sabe nessa hora, o que inclui um [valor guardado acima dele](#mostrar-um-valor-na-pergunta). Quando outra tarefa chama esta com [`needs`](/pt-br/reference/needs-value/), o `if` usa os valores dessa chamada.
 
@@ -200,27 +200,27 @@ O segundo jeito são duas tarefas que chamam a mesma função:
 
 ```dale
 task publish-staging {
-  run push env=staging
+  run push target=staging
 }
 
 task publish-production {
   confirm "Updates the live site"
-  run push env=production
+  run push target=production
 }
 
 function push {
-  param env: staging or production
-  run docker push registry.example/my-app:${env}
+  param target: staging or production
+  run docker push registry.example/my-app:${target}
 }
 ```
 
 - **1** Define a tarefa `publish-staging`.
-- **2** Chama `push`, com `env=staging`.
+- **2** Chama `push`, com `target=staging`.
 - **5** Define a tarefa `publish-production`.
 - **6** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
-- **7** Chama `push`, com `env=production`.
+- **7** Chama `push`, com `target=production`.
 - **10** Define a função `push`, que só as tarefas chamam.
-- **11** Parâmetro `env`: `staging` ou `production`. É obrigatório.
+- **11** Parâmetro `target`: `staging` ou `production`. É obrigatório.
 - **12** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>

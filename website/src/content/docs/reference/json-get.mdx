@@ -27,13 +27,13 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task image {
-  version = json file "package.json" get "version"
-  run docker build --tag my-app:${version} .
+  app_version = json file "package.json" get "version"
+  run docker build --tag my-app:${app_version} .
 }
 ```
 
 - **1** Defines the task `image`.
-- **2** Reads the field `version` of `"package.json"` and keeps it in `version`.
+- **2** Reads the field `version` of `"package.json"` and keeps it in `app_version`.
 - **3** Calls `docker` to build the image.
 
 </LineByLine>
@@ -55,7 +55,7 @@ image   done   9.4s
 ```terminal
 $ dale image
 
-tasks.dale:2:13  error: package.json has no "version"
+tasks.dale:2:17  error: package.json has no "version"
   Cause: it has name, private, scripts
 ```
 

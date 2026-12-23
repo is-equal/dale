@@ -60,21 +60,21 @@ show   done   0.1s
 
 {/* dale
 function port {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     return "443"
   }
 }
 
 task open {
-  param env: staging or production
-  chosen = run port env=${env}
+  param target: staging or production
+  chosen = run port target=${target}
   print "Port ${chosen}"
 }
 */}
 
 ```terminal
-$ dale open --env=staging
+$ dale open --target=staging
 
 tasks.dale:1:1  error: port can end without a return
 
@@ -127,22 +127,22 @@ Only a function gives a value back. A task has no caller to give it to.
 
 ```dale
 function app-version {
-  version = file "version.txt" read
-  return version
+  app_version = file "version.txt" read
+  return app_version
 }
 
 task show {
-  version = run app-version
-  print version
+  app_version = run app-version
+  print app_version
 }
 ```
 
 - **1** Defines the function `app-version`, which only tasks call.
-- **2** Reads the file `"version.txt"` and keeps the text in `version`.
-- **3** Gives `version` back to the caller.
+- **2** Reads the file `"version.txt"` and keeps the text in `app_version`.
+- **3** Gives `app_version` back to the caller.
 - **6** Defines the task `show`.
-- **7** Calls `app-version` and keeps the result in `version`.
-- **8** Shows `version` on the screen.
+- **7** Calls `app-version` and keeps the result in `app_version`.
+- **8** Shows `app_version` on the screen.
 
 </LineByLine>
 
@@ -228,28 +228,28 @@ In this example: [`task`](/reference/task/), [`function`](/reference/function/),
 
 ```dale
 function port {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     return "443"
   }
   return "8080"
 }
 
 task open {
-  param env: staging or production
-  chosen = run port env=${env}
+  param target: staging or production
+  chosen = run port target=${target}
   print "Port ${chosen}"
 }
 ```
 
 - **1** Defines the function `port`, which only tasks call.
-- **2** Parameter `env`: `staging` or `production`. Required.
-- **3** If `env` is `production`:
+- **2** Parameter `target`: `staging` or `production`. Required.
+- **3** If `target` is `production`:
 - **4** Gives `"443"` back to the caller.
 - **6** Gives `"8080"` back to the caller.
 - **9** Defines the task `open`.
-- **10** Parameter `env`: `staging` or `production`. Required.
-- **11** Calls `port`, with `env=${env}`, and keeps the result in `chosen`.
+- **10** Parameter `target`: `staging` or `production`. Required.
+- **11** Calls `port`, with `target=${target}`, and keeps the result in `chosen`.
 - **12** Shows this text on the screen.
 
 </LineByLine>

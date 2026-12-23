@@ -12,31 +12,31 @@ task reset {
 }
 
 task deploy {
-  version = run git describe --tags
-  confirm "Deploys ${version} to production"
-  run ./deploy.sh ${version}
+  app_version = run git describe --tags
+  confirm "Deploys ${app_version} to production"
+  run ./deploy.sh ${app_version}
 }
 
 task publish-app {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     confirm "Updates the live site"
   }
-  run docker push registry.example/my-app:${env}
+  run docker push registry.example/my-app:${target}
 }
 
 task publish-staging {
-  run push env=staging
+  run push target=staging
 }
 
 task publish-production {
   confirm "Updates the live site"
-  run push env=production
+  run push target=production
 }
 
 function push {
-  param env: staging or production
-  run docker push registry.example/my-app:${env}
+  param target: staging or production
+  run docker push registry.example/my-app:${target}
 }
 
 task release {

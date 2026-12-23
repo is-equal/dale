@@ -9,8 +9,8 @@ task login {
 }
 
 task apply {
-  param env: staging or production
-  manifest = run kubectl kustomize infra/${env}
+  param target: staging or production
+  manifest = run kubectl kustomize infra/${target}
   run kubectl apply --filename - {
     stdin manifest
     on error {

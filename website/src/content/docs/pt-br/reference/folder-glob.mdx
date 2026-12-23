@@ -154,14 +154,14 @@ Em `folder "src"`:
 
 ```dale
 task migrate {
-  for file in folder "migrations" glob "*.sql" {
-    run psql --file ${file}
+  for migration in folder "migrations" glob "*.sql" {
+    run psql --file ${migration}
   }
 }
 ```
 
 - **1** Define a tarefa `migrate`.
-- **2** Para cada `file` da pasta `"migrations"` que combina com `"*.sql"`:
+- **2** Para cada `migration` da pasta `"migrations"` que combina com `"*.sql"`:
 - **3** Chama `psql` para rodar o arquivo no banco de dados.
 
 </LineByLine>
