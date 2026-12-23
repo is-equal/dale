@@ -117,7 +117,7 @@ func (p *parser) readWordAtom(cause string) Expr {
 		p.next()
 		p.arrives(lang.Nil, name.At)
 		return &Nil{name.Node}
-	case lang.IsReserved(t.text):
+	case t.is(joints...):
 		p.unexpected(t, cause)
 		return nil
 	}

@@ -126,7 +126,7 @@ func TestAForWithoutFilesSaysItAndTheTaskGoesOn(t *testing.T) {
 		{"a file that exists", "", `folder "migrations" glob "*.md"`, false},
 	} {
 		t.Run(one.name, func(t *testing.T) {
-			s := newStage(t, "task migrate {\n  "+one.before+"\n  for file in "+one.items+" {\n    print file\n  }\n  run act rest\n}\n")
+			s := newStage(t, "task migrate {\n  "+one.before+"\n  for path in "+one.items+" {\n    print path\n  }\n  run act rest\n}\n")
 			if err := os.Mkdir(filepath.Join(s.folder, "migrations"), 0o700); err != nil {
 				t.Fatal(err)
 			}

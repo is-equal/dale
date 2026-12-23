@@ -18,13 +18,9 @@ func IsValueName(name string) bool { return valueName.MatchString(name) }
 // IsTaskName tells whether a task, a function or a lock can have this name.
 func IsTaskName(name string) bool { return taskName.MatchString(name) }
 
-// ValueName gives the right name for a value, such as web_port for webPort, or "" if there is none.
+// ValueName gives the right form of the name of a value, such as web_port for webPort. It can be a reserved word.
 func ValueName(name string) string {
-	right := strings.TrimLeft(strings.ReplaceAll(splitWords(name, "_"), "-", "_"), "@_0123456789")
-	if IsReserved(right) {
-		return ""
-	}
-	return right
+	return strings.TrimLeft(strings.ReplaceAll(splitWords(name, "_"), "-", "_"), "@_0123456789")
 }
 
 // TaskName gives the right name for a task, such as build-android for buildAndroid.

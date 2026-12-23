@@ -11,9 +11,9 @@ import (
 	"github.com/is-equal/dale/internal/syntax"
 )
 
-// optionNames has the names that dale uses after -- in the command line. version is not here, because
-// --version is only for dale alone.
-var optionNames = []string{"help", "check", "fmt", "dry-run", "confirm", "env-file", "plain"}
+// optionNames has the names that dale uses after -- in the command line, without the reserved words, because no param
+// can have one of those.
+var optionNames = []string{"fmt", "dry-run", "env-file", "plain"}
 
 // readyValue is what a name such as @root gives.
 type readyValue struct {
@@ -101,10 +101,10 @@ func (b *body) create(st state, v *named, h holding) {
 		v.typ.Secret = true
 	}
 	if strings.HasPrefix(v.name, "@") {
-		b.reportReady(v)
+		b.reportReady(v, st)
 	} else if v.role != EnvValue && !lang.IsValueName(v.name) {
 		// A program chooses the names of its variables, such as TF_VAR_region.
-		b.report(diag.New(diag.BadName, v.at, v.name, roleName(v.role), lang.ValueName(v.name)))
+		b.report(diag.New(diag.BadName, v.at, v.name, roleName(v.role), b.rightName(v.name, st)))
 	}
 	if v.typ.Secret {
 		b.hide(v)
@@ -116,9 +116,19 @@ func (b *body) create(st state, v *named, h holding) {
 	}
 }
 
+// rightName gives a name that a value can have, such as web_port for webPort and app_version for Version.
+func (b *body) rightName(name string, st state) string {
+	return lang.FreeName(lang.ValueName(name), func(free string) bool {
+		_, exists := st[free]
+		_, isBelow := b.first[free]
+		_, isDeclared := b.declared[free]
+		return exists || isBelow || isDeclared
+	})
+}
+
 // reportReady refuses the name of a ready value, also of one that dale does not have.
-func (b *body) reportReady(v *named) {
-	d := diag.New(diag.ReadyValue, v.at, v.name, roleName(v.role), lang.ValueName(v.name))
+func (b *body) reportReady(v *named, st state) {
+	d := diag.New(diag.ReadyValue, v.at, v.name, roleName(v.role), b.rightName(v.name, st))
 	if ready, exists := readyValues[v.name]; exists {
 		d = d.Because("dale gives " + v.name + " " + ready.holds)
 	}
@@ -274,7 +284,11 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 	}
 	nearest := diag.Nearest(name.Name, append(slices.Sorted(maps.Keys(st)), lang.ReadyValues(lang.Current)...))
 	if nearest == "" && bare {
-		b.report(diag.New(diag.TextNeedsQuotes, name.At, name.Name, `"`+name.Name+`"`))
+		d := diag.New(diag.TextNeedsQuotes, name.At, name.Name, `"`+name.Name+`"`)
+		if lang.IsReserved(name.Name) {
+			d = d.Because("without quotes, " + name.Name + " is a word of dale")
+		}
+		b.report(d)
 		return
 	}
 	if h, ok := st[nearest]; ok {

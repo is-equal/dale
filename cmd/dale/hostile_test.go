@@ -12,8 +12,8 @@ import (
 func TestAnIfWithAConfirmRunsTheOtherStepsOfItsSide(t *testing.T) {
 	s := newStage(t, `
 task deploy {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     confirm "Updates the live site"
     run act deploy-production
   } else {
@@ -23,8 +23,8 @@ task deploy {
 }
 
 task closed {
-  param env: staging or production
-  if env is production {
+  param target: staging or production
+  if target is production {
     confirm "Updates the live site"
   } else {
     fail "staging is closed"
@@ -32,11 +32,11 @@ task closed {
   run act after
 }
 `)
-	_, order := s.perform(0, nil, "deploy", "--env=staging")
+	_, order := s.perform(0, nil, "deploy", "--target=staging")
 	expectOrder(t, order, "deploy-staging", "after")
-	_, order = s.perform(0, nil, "deploy", "--env=production", "--confirm")
+	_, order = s.perform(0, nil, "deploy", "--target=production", "--confirm")
 	expectOrder(t, order, "deploy-production", "after")
-	output, order := s.perform(1, nil, "closed", "--env=staging")
+	output, order := s.perform(1, nil, "closed", "--target=staging")
 	expectOrder(t, order)
 	expectText(t, output, "staging is closed")
 }
@@ -121,8 +121,8 @@ func TestAWrongCallDoesNotShowTheSecretThatThePersonTyped(t *testing.T) {
 task a {
   param token: secret
   param msg: text = ""
-  param env: dev or prod = dev
-  run act ${msg} ${env} {
+  param target: dev or prod = dev
+  run act ${msg} ${target} {
     stdin token
   }
 }
@@ -140,7 +140,7 @@ task a {
 		{[]string{"--" + token}, "word 1 after a"},
 		{[]string{"--msg", token}, "--msg has no value"},
 		{[]string{"msg=" + token}, "did you mean: --msg=***"},
-		{[]string{"--token=first", "--env=" + token}, "env accepts dev, prod"},
+		{[]string{"--token=first", "--target=" + token}, "target accepts dev, prod"},
 	} {
 		output, _ := s.perform(2, nil, append([]string{"a"}, one.words...)...)
 		expectText(t, output, one.want)
@@ -230,9 +230,9 @@ func TestALinkToAFileThatIsNotDaleDoesNotShowTheFile(t *testing.T) {
 }
 
 func TestAWordOfTheCallCannotWriteALineOfItsOwn(t *testing.T) {
-	s := newStage(t, "task a {\n  param env: dev or prod = dev\n  run act ${env}\n}\n", "GITHUB_ACTIONS=true")
+	s := newStage(t, "task a {\n  param target: dev or prod = dev\n  run act ${target}\n}\n", "GITHUB_ACTIONS=true")
 	for word, want := range map[string]string{"x\rc": `x\rc"`, "x\n::add-mask::y": `x\n::add-mask::y"`} {
-		for _, words := range [][]string{{word}, {"a", word}, {"a", "--" + word}, {"a", "--env=" + word}} {
+		for _, words := range [][]string{{word}, {"a", word}, {"a", "--" + word}, {"a", "--target=" + word}} {
 			output, _ := s.perform(2, nil, words...)
 			expectText(t, output, want)
 		}

@@ -9,7 +9,7 @@ import (
 	"github.com/is-equal/dale/internal/lang"
 )
 
-// isAssignment tells whether the line gives a value to a name. Any word of the language can be one.
+// isAssignment tells whether the line gives a value to a name, also to a word that cannot be one.
 func (p *parser) isAssignment() bool {
 	return p.peek().kind == word && p.look(1).is("=", ":")
 }
@@ -170,6 +170,7 @@ func (p *parser) readAssign() Step {
 		}
 		step.Type = &kind
 	}
+	p.refuseReserved(t)
 	p.expect("=", "the value comes after =")
 	step.Value = p.readValueOf(t.text)
 	p.learn(t.text, step.Type, step.Value)
@@ -183,11 +184,15 @@ func (p *parser) readAssign() Step {
 	return step
 }
 
-// know keeps the name of a value, and refuses a word of the language.
-func (p *parser) know(t token) {
+// refuseReserved reports a word of the language where a line creates a name.
+func (p *parser) refuseReserved(t token) {
 	if lang.IsReserved(t.text) {
 		p.report(diag.New(diag.Reserved, p.placeOf(t), t.text))
 	}
+}
+
+// know keeps the name of a value.
+func (p *parser) know(t token) {
 	if p.names[p.scope] == nil {
 		p.names[p.scope] = map[string]valueKind{}
 	}
@@ -425,7 +430,7 @@ func (p *parser) acceptElse() bool {
 	}
 	pos := p.nextLine(p.gap(p.pos))
 	t := p.scan(pos)
-	if !t.is("else") || p.scan(t.to).is("=", ":") {
+	if !t.is("else") {
 		return false
 	}
 	p.report(diag.New(diag.NotExpected, p.placeOf(t), t.text).Because("else goes in the line of the }, as in } else {"))
@@ -450,6 +455,7 @@ func (p *parser) readForName() Name {
 	}
 	name := p.readName("a name", "each item gets the name that comes after for")
 	if name.Name != "" {
+		p.refuseReserved(t)
 		p.know(t)
 	}
 	return name

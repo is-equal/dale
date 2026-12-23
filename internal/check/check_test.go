@@ -54,7 +54,7 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 	tests := []string{
 		// The pipe.
 		"content = @pipe\nif content is \"\" {\n  fail \"nothing\"\n}\nrun act ${content}",
-		"param from: file or pipe\nif from is pipe {\n  run act {\n    stdin @pipe\n  }\n} else {\n  text = @pipe\n  run act ${text}\n}",
+		"param from: file or pipe\nif from is pipe {\n  run act {\n    stdin @pipe\n  }\n} else {\n  content = @pipe\n  run act ${content}\n}",
 		`run act <<pipe-needs-name>>${@pipe}`,
 		"if <<pipe-needs-name>>@pipe is \"\" {\n  run act\n}",
 		"kept = <<not-here>>@pipe\ntask a {\n  run act ${kept}\n}",
@@ -69,6 +69,9 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"name = \"a\"\nprint \"${name}\"\nrun echo <<no-value>>${nam}",
 		`run echo <<no-value>>${nme} ${nme}`,
 		`print <<text-needs-quotes>>elephant`,
+		`print <<text-needs-quotes>>file`,
+		"task a {\n  param format: text or json = text\n  if format is json {\n    run ls\n  }\n}",
+		"env version: text\ntask check lock file {\n  run ls ${version}\n}",
 		"run echo <<not-yet>>${tag}\ntag = \"v1\"\nrun echo ${tag}",
 		"task a {\n  needs b x=<<not-yet>>${tag}\n  tag = \"v1\"\n  run echo ${tag}\n}\ntask b {\n  param x: text\n  run echo ${x}\n}",
 		"if @system is macos {\n  tag = \"v1\"\n}\nrun echo <<maybe-no-value>>${tag} ${tag}",
@@ -214,7 +217,9 @@ func TestAWrongNameHasTheRightNameReady(t *testing.T) {
 		{"task a {\n  for appName in [\"b\"] {\n    run echo ${appName}\n  }\n}", "app_name"},
 		{"task a {\n  HTTPPort2 = \"1\"\n  run echo ${HTTPPort2}\n}", "http_port2"},
 		{"task a {\n  _x = \"1\"\n  run echo ${_x}\n}", "x"},
-		{"task a {\n  If = \"1\"\n  run echo ${If}\n}", ""},
+		{"task a {\n  If = \"1\"\n  run echo ${If}\n}", "my_if"},
+		{"task a {\n  param Version: text\n  run echo ${Version}\n}", "app_version"},
+		{"task a {\n  param Version: text\n  app_version = \"1\"\n  run echo ${Version} ${app_version}\n}", "my_version"},
 		{"task buildAndroid {\n  run ls\n}", "build-android"},
 		{"function Build_All {\n  run ls\n}", "build_all"},
 		{"task a lock DB {\n  run ls\n}", "db"},
@@ -388,8 +393,8 @@ function basic {
 
 func TestPlanKnowsWhatDependsOnlyOnTheFile(t *testing.T) {
 	project, _ := Check(parse(t, "tasks.dale", `task a {
-  param env: staging or production
-  tag = "latest" if env is production else env
+  param target: staging or production
+  tag = "latest" if target is production else target
   commit = run git rev-parse HEAD
   run echo ${tag}
   run echo ${commit}

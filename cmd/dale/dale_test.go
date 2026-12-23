@@ -180,9 +180,9 @@ const interruptedCode = 130
 const confirmFile = `
 task publish {
   needs build
-  version = run act version
-  confirm "Publishes ${version}"
-  run act publish ${version}
+  tag = run act version
+  confirm "Publishes ${tag}"
+  run act publish ${tag}
 }
 
 task build {
@@ -213,7 +213,7 @@ func TestADryRunStartsNoProgramAndNeedsNone(t *testing.T) {
 	s := newStage(t, strings.Replace(confirmFile, "run act build", "run missing-program", 1))
 	output, order := s.perform(0, nil, "publish", "--dry-run")
 	expectOrder(t, order)
-	expectText(t, output, `asks "Publishes ${version}"`)
+	expectText(t, output, `asks "Publishes ${tag}"`)
 }
 
 func TestAMissingProgramStopsTheCallBeforeTheFirstTask(t *testing.T) {
@@ -391,7 +391,7 @@ func TestAKnownWrongValueIsRefusedBeforeTheFirstStep(t *testing.T) {
 task call {
   param to: text
   run act first
-  run ship env=${to}
+  run ship target=${to}
 }
 
 task line {
@@ -413,13 +413,13 @@ function guard {
     run act guard
     return "nothing"
   }
-  run ship env=${to}
+  run ship target=${to}
   return "shipped"
 }
 
 function ship {
-  param env: dev or production
-  run act ${env}
+  param target: dev or production
+  run act ${target}
 }
 `)
 	for _, words := range [][]string{{"call", "--to=prodution"}, {"line", "--to=prodution"}, {"call", "--to=prodution", "--dry-run"}} {
@@ -436,19 +436,19 @@ func TestAWrongCallSaysTheRightOne(t *testing.T) {
 env STAGE: dev or production = dev
 
 task deploy {
-  param env: staging or production
+  param target: staging or production
   param apps: list of text = []
-  run act ${STAGE} ${env} ${apps...}
+  run act ${STAGE} ${target} ${apps...}
 }
 `, "STAGE=prodution")
 	for _, one := range []struct{ words, want string }{
-		{"deploy --env=stagin", "did you mean: staging"},
-		{"deploy --env=staging", "did you mean: production"},
-		{"deploy --env=staging --apps=", "--apps has no value"},
+		{"deploy --target=stagin", "did you mean: staging"},
+		{"deploy --target=staging", "did you mean: production"},
+		{"deploy --target=staging --apps=", "--apps has no value"},
 		{"deploy --dryrun", "did you mean: --dry-run"},
 		{"deploy --dry_run", "did you mean: --dry-run"},
-		{"deploy staging", "did you mean: --env=staging"},
-		{"--env=staging deploy", "the name of the task comes first, as in dale TASK --env"},
+		{"deploy staging", "did you mean: --target=staging"},
+		{"--target=staging deploy", "the name of the task comes first, as in dale TASK --target"},
 		{"--dryrun deploy", "as in dale TASK --dry-run"},
 		{"--chek deploy", "did you mean: --check"},
 	} {

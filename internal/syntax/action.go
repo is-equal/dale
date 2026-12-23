@@ -19,16 +19,19 @@ const (
 	elseOfNobody
 )
 
-// isAction tells whether an action comes next. A family word, such as file, can also be the name of a value.
+// joints has the words that go between two values, so none of them is a value or a choice.
+var joints = []string{"is", "not", "and", "or", "if", "else", "in", "run"}
+
+// isAction tells whether an action comes next. A family word, such as file, can also be a choice.
 func (p *parser) isAction() bool {
 	family, second, third := p.peek(), p.look(1), p.look(2)
 	if family.kind != word {
 		return false
 	}
-	isName := second.kind == word && !lang.IsReserved(second.text) && !second.is("to")
+	isName := second.kind == word && !second.is(joints...)
 	switch family.text {
 	case "now":
-		return second.kind == quoted || second.kind == end && p.names[p.scope]["now"] == 0
+		return second.kind == quoted || second.kind == end
 	case "env":
 		return isName && (third.is("exists") || second.is("PATH") && third.is("contains"))
 	case "file", "folder", "program":
@@ -99,8 +102,7 @@ func (p *parser) readSubject(a *Action, family string) {
 		a.Subject = p.readOperand(family)
 	case family == "program":
 		a.Subject = p.readProgramName()
-	case family == "json" && p.isJSONFile():
-		p.next()
+	case family == "json" && p.accept("file"):
 		a.FromFile, a.Subject = true, p.readOperand("file")
 	default:
 		a.Subject = p.readSubjectName(family)
@@ -118,13 +120,6 @@ func (p *parser) readProgramName() Expr {
 		return program.Parts[0].Name
 	}
 	return &Text{Node: program.Node, Parts: program.Parts, Raw: program.Raw}
-}
-
-// isJSONFile tells json file "a.json" get from json file get, where file is the name of a value.
-func (p *parser) isJSONFile() bool {
-	path := p.look(1)
-	isPath := path.kind == word && (p.isGlued(path.to) || slices.Contains(lang.Verbs("json"), p.look(2).text))
-	return p.peek().is("file") && (path.kind == quoted || isPath)
 }
 
 // readSubjectName reads the name of the value that text, list, json and version work on.

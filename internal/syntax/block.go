@@ -241,7 +241,7 @@ func (p *parser) nextSetting() string {
 	if t.is("on") && p.look(1).is("error") {
 		return "on error"
 	}
-	if p.isAssignment() || !slices.Contains(settingWords, t.text) {
+	if t.is("name") && p.isAssignment() || !slices.Contains(settingWords, t.text) {
 		return ""
 	}
 	return t.text
@@ -318,8 +318,7 @@ func (p *parser) readSetting(s *settings, word string) {
 }
 
 func (p *parser) readStdin(t token) *Stdin {
-	if p.peek().is("file") && p.look(1).kind != end {
-		p.next()
+	if p.accept("file") {
 		return &Stdin{Node: p.nodeOf(t), File: true, Value: p.readOperand("file")}
 	}
 	return &Stdin{Node: p.nodeOf(t), Value: p.readAtom("stdin")}

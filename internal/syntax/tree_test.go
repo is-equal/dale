@@ -11,14 +11,12 @@ import (
 
 func TestAPieceWithTwoReadingsHasOne(t *testing.T) {
 	tests := map[string]string{
-		`file = "a"`:                        `file = "a"`,
-		`check = yes`:                       `check = yes`,
 		`name: text = "a"`:                  `name = "a"`,
 		`x = file`:                          `x = file`,
 		`x = file "a" read`:                 `x = <file read "a">`,
 		`x = file exists read`:              `x = <file read exists>`,
-		`x = json file get "a"`:             `x = <json get file at "a">`,
-		`x = json file file get "a"`:        `x = <json get from file file at "a">`,
+		`x = text to lower`:                 `x = <text lower to>`,
+		`x = json file path get "a"`:        `x = <json get from file path at "a">`,
 		`x = folder temporary`:              `x = temporary`,
 		`x = folder temporary exists`:       `x = <folder exists temporary>`,
 		`if env is a or b {`:                `if ((env is a) or b)`,
@@ -42,12 +40,9 @@ func TestAPieceWithTwoReadingsHasOne(t *testing.T) {
 		`in web run x`:                      `in web run x`,
 		`in "web" {`:                        `in "web" 1`,
 		`x = in "web" run y`:                `x = in "web" run y`,
-		"run a {\n stdin file\n }":          `run a stdin file then 0`,
 		"run a {\n stdin file \"x\"\n }":    `run a stdin file "x" then 0`,
 		`print list apps join ", "`:         `print <list join apps ", ">`,
 		`env PATH contains "a"`:             `<env PATH contains "a">`,
-		`text = "a"`:                        `text = "a"`,
-		`print text`:                        `print text`,
 	}
 	for source, want := range tests {
 		t.Run(source, func(t *testing.T) {

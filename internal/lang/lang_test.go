@@ -58,6 +58,32 @@ func TestAWordArrivesInTheVersionThatTheSiteShows(t *testing.T) {
 	}
 }
 
+func TestAReservedWordHasAFreeNameReady(t *testing.T) {
+	used := map[string]bool{"path": true, "items": true, "my_list": true}
+	isTaken := func(name string) bool { return used[name] }
+	for word, want := range map[string]string{
+		"version": "app_version", "file": "my_file", "list": "", "spawn": "my_spawn", "size": "size",
+	} {
+		if got := FreeName(word, isTaken); got != want {
+			t.Errorf("%s: got %q, want %q", word, got, want)
+		}
+	}
+	for word := range starters {
+		if free := FreeName(word, func(string) bool { return false }); !IsValueName(free) || IsReserved(free) {
+			t.Errorf("%s has the name %q, which no value can take", word, free)
+		}
+	}
+}
+
+func TestTheFirstWordOfEachFormIsReserved(t *testing.T) {
+	notAWord := map[string]bool{"a": true, "math": true}
+	for form := range later {
+		if first := strings.Fields(string(form))[0]; !notAWord[first] && !IsReserved(first) {
+			t.Errorf("%s can be the name of a value", first)
+		}
+	}
+}
+
 // versionsOfTheSite gives the version of each page that does not belong to the first one.
 func versionsOfTheSite(t *testing.T) map[string]string {
 	t.Helper()
