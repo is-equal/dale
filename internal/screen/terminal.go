@@ -20,8 +20,11 @@ type device struct {
 	asks        bool   // a person sees the question and can type
 	outTerminal bool
 	errTerminal bool
-	ascii       bool
-	color       bool
+	// padsRow is --plain on a terminal. Other plain outputs are often recorded, where padding stays
+	// as text.
+	padsRow bool
+	ascii   bool
+	color   bool
 }
 
 func (d device) stream(s Stream) io.Writer {
@@ -58,6 +61,7 @@ func detect(o Options) (device, kind) {
 		dropKeys:    func() { dropKeys(keyboard) },
 		asks:        asks,
 		errTerminal: errTerminal,
+		padsRow:     o.Plain && errTerminal,
 		outTerminal: term.IsTerminal(o.Out.Fd()),
 		ascii:       !isUTF8(env, runtime.GOOS),
 		color:       chosen == liveKind && env["NO_COLOR"] == "",

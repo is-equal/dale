@@ -120,7 +120,7 @@ func TestAfterADirectProgramTheErrorStartsItsOwnLine(t *testing.T) {
 	for _, written := range []string{"half a line", "a whole line\n"} {
 		term := newTerminal(t, 80, 24)
 		dev := term.device()
-		dev.color, dev.errTerminal = false, true
+		dev.color, dev.padsRow = false, true
 		p := newPlain(dev, (&clock{now: noon}).Now, false)
 		p.Start([]string{"ask"})
 		p.Suspend()
