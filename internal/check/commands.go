@@ -121,6 +121,7 @@ func (b *body) command(command *syntax.Command, st state) *Call {
 	}
 	b.warnQuotedFunction(first)
 	b.reportNotProgram(name, command.Words)
+	b.reportShell(command.Words)
 	for i, word := range command.Words {
 		b.warnReady(word)
 		typ := b.word(word, st, i == 0)

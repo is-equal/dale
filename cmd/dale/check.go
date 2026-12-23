@@ -33,7 +33,7 @@ func (p *project) checkAll(view screen.Screen) int {
 		return p.fileProblems(view)
 	}
 
-	warnings := slices.Concat(programWarnings(uses), variableWarnings(p.check, env), functionWarnings(p.check, env, p.root))
+	warnings := slices.Concat(programWarnings(p.check, uses), variableWarnings(p.check, env), functionWarnings(p.check, env, p.root))
 	file := "File      ok, " + counted(len(p.check.Tasks), "task")
 	if len(p.warnings) > 0 {
 		file += ", " + counted(len(p.warnings), "warning")
@@ -85,7 +85,7 @@ func missingPrograms(project *check.Project, uses []plan.Use) []diag.Diagnostic 
 			missing = append(missing, d)
 			continue
 		}
-		missing = append(missing, plan.NotInstalled(use.Program, uses))
+		missing = append(missing, plan.NotInstalled(project, use.Program, uses))
 	}
 	return missing
 }
@@ -129,7 +129,7 @@ func warningText(warnings []diag.Diagnostic) string {
 }
 
 // programWarnings is for the programs that a task can live without.
-func programWarnings(uses []plan.Use) []diag.Diagnostic {
+func programWarnings(project *check.Project, uses []plan.Use) []diag.Diagnostic {
 	var warnings []diag.Diagnostic
 	var seen []string
 	for _, use := range uses {
@@ -139,7 +139,7 @@ func programWarnings(uses []plan.Use) []diag.Diagnostic {
 		}
 		seen = append(seen, use.Program)
 		d := diag.New(diag.WarnProgram, use.Place, use.Program, whyOnlyAWarning(use, uses))
-		cannot := plan.CannotRun(use.Program, use.File, use.Place)
+		cannot := plan.CannotRun(project, use.Program, use.File, use.Place)
 		d.Message, d.Suggestion = cannot.Message, cannot.Suggestion
 		warnings = append(warnings, d)
 	}

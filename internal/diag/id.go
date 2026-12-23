@@ -8,6 +8,7 @@ const (
 	NotInLanguage      ID = "not-in-language"
 	ShellSign          ID = "shell-sign"
 	ShellVariable      ID = "shell-variable"
+	ShellCommand       ID = "shell-command"
 	NeedsBraces        ID = "needs-braces"
 	OnlyNameInBraces   ID = "only-name-in-braces"
 	NoBracesHere       ID = "no-braces-here"

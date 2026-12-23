@@ -75,13 +75,13 @@ func Require(project *check.Project, uses []Use) error {
 		if use.literal && project.Task(use.Program) != nil {
 			return diag.New(diag.TaskAsProgram, use.Place, use.Program)
 		}
-		return NotInstalled(use.Program, uses)
+		return NotInstalled(project, use.Program, uses)
 	}
 	return nil
 }
 
 // NotInstalled names the tasks that need a program.
-func NotInstalled(program string, uses []Use) diag.Diagnostic {
+func NotInstalled(project *check.Project, program string, uses []Use) diag.Diagnostic {
 	var tasks []string
 	file := ""
 	for _, use := range uses {
@@ -90,7 +90,10 @@ func NotInstalled(program string, uses []Use) diag.Diagnostic {
 			file = use.File
 		}
 	}
-	d := CannotRun(program, file, diag.Place{})
+	d := CannotRun(project, program, file, diag.Place{})
+	if project.Function(program) != nil {
+		return d
+	}
 	if len(tasks) == 1 {
 		return d.Because(tasks[0] + " uses it")
 	}
@@ -100,8 +103,11 @@ func NotInstalled(program string, uses []Use) diag.Diagnostic {
 
 // CannotRun is the error of a program that LookPath did not find. LookPath still gives the file of a
 // name with /, so a file that exists there only lacks the permission.
-func CannotRun(program, file string, at diag.Place) diag.Diagnostic {
+func CannotRun(project *check.Project, program, file string, at diag.Place) diag.Diagnostic {
 	d := diag.New(diag.NotInstalled, at, program).Because("")
+	if project.Function(program) != nil {
+		return d.Because(program + " is a function, and a name in quotes or in ${ } is always a program").Suggest("run " + program)
+	}
 	if !host.FileExists(file) {
 		return d
 	}
@@ -378,6 +384,9 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	if err != nil || len(words) == 0 {
 		return
 	}
+	if w.wrongValue == nil && now.chance != neverRuns && check.ShellHides(w.texts(frame, c.Words)) {
+		w.wrongValue = diag.New(diag.ShellCommand, first.At)
+	}
 	folder, known := w.folder(frame, c, now)
 	if !known && strings.Contains(words[0].Reveal(), "/") {
 		return
@@ -387,6 +396,22 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	w.add(Use{
 		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal, File: file,
 	})
+}
+
+// texts gives the words of a command as far as the plan knows them.
+func (w *walker) texts(frame *eval.Frame, words []syntax.Word) []string {
+	var texts []string
+	for _, word := range words {
+		values, err := frame.Words([]syntax.Word{word})
+		if err != nil || !w.world.Project.KnownWord(word) {
+			texts = append(texts, check.ShellText(word))
+			continue
+		}
+		for _, v := range values {
+			texts = append(texts, v.Reveal())
+		}
+	}
+	return texts
 }
 
 // enter gives the frame of a function. A param that gets an unknown value has none.

@@ -153,16 +153,21 @@ func (s *scope) program(i invocation) (value.Value, error) {
 		d.Code = notFoundCode
 		return value.Value{}, &failure{diag: d}
 	}
+	texts := make([]string, len(words))
+	for n, word := range words {
+		texts[n] = word.Reveal()
+	}
+	if check.ShellHides(texts) {
+		refused := s.commandFailure(i, diag.New(diag.ShellCommand, i.at))
+		refused.firm = true
+		return value.Value{}, refused
+	}
 	name := words[0].String()
-	file, found := s.frame.Env.LookPath(s.where(), words[0].Reveal())
+	file, found := s.frame.Env.LookPath(s.where(), texts[0])
 	if !found {
-		d := plan.CannotRun(name, file, i.at)
+		d := plan.CannotRun(s.task.r.Plan.World.Project, name, file, i.at)
 		d.Code = notFoundCode
 		return value.Value{}, s.commandFailure(i, d)
-	}
-	args := make([]string, len(words)-1)
-	for n, word := range words[1:] {
-		args[n] = word.Reveal()
 	}
 	input, err := s.input(i.stdin)
 	if err != nil {
@@ -171,7 +176,7 @@ func (s *scope) program(i invocation) (value.Value, error) {
 	if file, ok := input.(*os.File); ok && i.stdin.File {
 		defer file.Close()
 	}
-	return s.launch(i, path.Base(strings.ReplaceAll(name, `\`, "/")), input, proc.Command{Path: file, Args: args})
+	return s.launch(i, path.Base(strings.ReplaceAll(name, `\`, "/")), input, proc.Command{Path: file, Args: texts[1:]})
 }
 
 func (s *scope) where() string {
@@ -319,6 +324,9 @@ func (k *task) show(step screen.Step, tries *lastOutput) {
 // commandFailure adds what a person cannot see in the line: who called it, the values and the folder.
 func (s *scope) commandFailure(i invocation, d diag.Diagnostic) *failure {
 	var lines []string
+	if d.Cause != "" {
+		lines = append(lines, d.Cause)
+	}
 	for _, c := range s.calls {
 		lines = append(lines, "called from "+c.name+", at "+c.at.File+":"+strconv.Itoa(c.at.Line)+":"+strconv.Itoa(c.at.Column))
 	}
@@ -327,7 +335,7 @@ func (s *scope) commandFailure(i invocation, d diag.Diagnostic) *failure {
 		from = s.folder.from
 	}
 	names := namesOf(from, i.command.Words)
-	if len(lines)+len(names) == 0 {
+	if len(s.calls)+len(names) == 0 {
 		return &failure{diag: d}
 	}
 	for _, name := range names {
@@ -341,13 +349,14 @@ func (s *scope) commandFailure(i invocation, d diag.Diagnostic) *failure {
 	return &failure{diag: d.Because(strings.Join(lines, "\n")), source: withoutBlock(s.task.r.Sources[i.at.File], i.at.Line)}
 }
 
-// withoutBlock takes the { of the block of a command out of its line.
+// withoutBlock takes the { of the block of a command out of its last line.
 func withoutBlock(source string, line int) string {
 	lines := strings.Split(source, "\n")
 	if line < 1 || line > len(lines) {
 		return source
 	}
-	lines[line-1] = strings.TrimSuffix(strings.TrimRight(lines[line-1], " \t\r"), "{")
+	last := diag.LastLine(lines, line)
+	lines[last-1] = strings.TrimSuffix(strings.TrimRight(lines[last-1], " \t\r"), "{")
 	return strings.Join(lines, "\n")
 }
 
