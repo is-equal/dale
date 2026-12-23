@@ -38,7 +38,7 @@ type Diagnostic struct {
 	Code int
 }
 
-// New makes a diagnostic from the table. The args fill the names in { } of the texts of the entry, in the
+// New makes a diagnostic from the table. The args fill the names in < > of the texts of the entry, in the
 // order in which the names first appear in the message, the cause and the suggestion. A cause or a suggestion
 // whose names have no arg stays out, because the caller gives its own with Because or Suggest.
 func New(id ID, at Place, args ...string) Diagnostic {
@@ -46,6 +46,9 @@ func New(id ID, at Place, args ...string) Diagnostic {
 	values := valuesOf(e, args)
 	message, _ := fill(e.message, values)
 	d := Diagnostic{ID: id, Severity: e.severity, Place: at, Message: message, Code: e.code}
+	if e.severity == Error && e.code == 0 {
+		d.Code = 2
+	}
 	if cause, whole := fill(e.cause, values); whole {
 		d.Cause = cause
 	}
@@ -90,7 +93,7 @@ func valuesOf(e entry, args []string) map[string]string {
 func fill(template string, values map[string]string) (text string, whole bool) {
 	whole = true
 	text = placeholder.ReplaceAllStringFunc(template, func(name string) string {
-		value, ok := values[strings.Trim(name, "{}")]
+		value, ok := values[strings.Trim(name, "<>")]
 		if !ok {
 			whole = false
 			return name
@@ -103,7 +106,7 @@ func fill(template string, values map[string]string) (text string, whole bool) {
 func namesIn(template string) []string {
 	names := placeholder.FindAllString(template, -1)
 	for i, name := range names {
-		names[i] = strings.Trim(name, "{}")
+		names[i] = strings.Trim(name, "<>")
 	}
 	return names
 }
