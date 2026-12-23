@@ -15,6 +15,7 @@ export function checkSite({ dist, site, base, locales, sidebar }) {
     ...missingTranslations(built),
     ...missingFromSidebar(built, sidebar),
     ...badPages(built),
+    ...missingMenu(built),
     ...wrongLanguageLinks(built),
     ...sitemapProblems(built),
   ]
@@ -166,6 +167,12 @@ function badPages({ pages }) {
     ...(title ? [] : [`${path}: the page has no h1`]),
     ...(text.length < minimumText ? [`${path}: the page is empty`] : []),
   ])
+}
+
+/** On a phone, the menu is the only way to the other parts of the site, so the pages without a list need it too. */
+function missingMenu({ pages }) {
+  const hasMenu = ({ tags, ids }) => tags.some(({ name, popovertarget }) => name === 'button' && ids.has(popovertarget))
+  return [...pages].filter(([, page]) => !hasMenu(page)).map(([path]) => `${path}: the page has no menu button for a phone`)
 }
 
 /** A search engine ignores the languages of a page if one of them does not point back. */

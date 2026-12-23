@@ -10,9 +10,11 @@ const locales = { root: { lang: 'en' }, es: { lang: 'es' } }
 const languageLinks = (slug) =>
   `<link rel="alternate" hreflang="en" href="${root}${slug}"><link rel="alternate" hreflang="es" href="${root}es/${slug}"><link rel="alternate" hreflang="x-default" href="${root}${slug}">`
 
+const menu = '<button popovertarget="menu">Menu</button><nav id="menu" popover></nav>'
+
 function page(address, body = '', { lang = 'en', head = languageLinks(address.replace(/^es\//, '')) } = {}) {
   const text = 'A text that is long enough to show that the page is not empty. '.repeat(2)
-  return `<head><link rel="canonical" href="${root}${address}">${head}</head><main lang="${lang}"><h1 id="top">Title</h1>${text}${body}</main>`
+  return `<head><link rel="canonical" href="${root}${address}">${head}</head>${menu}<main lang="${lang}"><h1 id="top">Title</h1>${text}${body}</main>`
 }
 
 function siteWith(changes = {}) {
@@ -22,7 +24,7 @@ function siteWith(changes = {}) {
     'a/index.html': page('a/'),
     'es/index.html': page('es/', '', { lang: 'es' }),
     'es/a/index.html': page('es/a/', '', { lang: 'es' }),
-    '404.html': `<main><h1>Not found</h1>${'There is no page at this address. '.repeat(3)}<a href="/docs/es/">es</a></main>`,
+    '404.html': `${menu}<main><h1>Not found</h1>${'There is no page at this address. '.repeat(3)}<a href="/docs/es/">es</a></main>`,
     'logo.svg': '<svg/>',
     'sitemap-index.xml': `<loc>${root}sitemap-0.xml</loc>`,
     'sitemap-0.xml': addresses.map((address) => `<loc>${root}${address}</loc>`).join(''),
@@ -80,6 +82,11 @@ test('a page without its translation is a problem', () => {
 test('a translation that shows the text of the default language is a problem', () => {
   const problems = problemsOf(siteWith({ 'es/a/index.html': page('es/a/', '', { lang: 'en' }) }))
   assert.deepEqual(problems, ['es/a/index.html: the page is not translated'])
+})
+
+test('a page without the menu of a phone is a problem', () => {
+  const withoutMenu = page('a/').replace('id="menu"', '')
+  assert.deepEqual(problemsOf(siteWith({ 'a/index.html': withoutMenu })), ['a/index.html: the page has no menu button for a phone'])
 })
 
 test('a page out of the menu is a problem', () => {

@@ -163,10 +163,10 @@
   --sl-line-height: 1.6;
   --sl-line-height-headings: 1.12;
 
-  /* The top bar of a phone has two short rows, because it stays over the page. The 2px are its border. */
-  --sl-nav-height: calc(--spacing(21) + 2px);
-  --sl-nav-pad-y: --spacing(1);
-  --sl-menu-button-size: --spacing(9);
+  /* The top bar of a phone. The 2px are its border, and a finger needs 44px. */
+  --sl-nav-height: calc(--spacing(14) + 2px);
+  --sl-nav-pad-y: --spacing(1.5);
+  --sl-menu-button-size: --spacing(11);
   --sl-sidebar-width: 16rem;
   --sl-content-width: 67.5rem;
   --sl-shadow-sm: none;
@@ -180,7 +180,7 @@
 
 /* The contents of the page are a row under the top bar on every screen, so an anchor stops below it. */
 :root[data-has-toc] {
-  --sl-mobile-toc-height: --spacing(10);
+  --sl-mobile-toc-height: --spacing(11);
   scroll-padding-top: calc(--spacing(6) + var(--sl-nav-height) + var(--sl-mobile-toc-height));
 }
 
@@ -231,10 +231,25 @@
   }
 }
 
-/* One row. It stays short on a phone on its side, which has little height. */
-@media (min-width: 40rem) {
+@media (width < 50rem) {
   :root {
-    --sl-nav-height: calc(--spacing(14) + 2px);
+    --sl-content-gap-y: --spacing(5);
+  }
+  /* As specific as the rule of the code blocks. A line of code needs the width more than its box does. */
+  :root:root {
+    --ec-codePadInl: --spacing(3);
+  }
+}
+
+/* The side of the page. Below 360px, the text needs the room. */
+@media (22.5rem <= width < 50rem) {
+  :root {
+    --sl-nav-pad-x: --spacing(5);
+  }
+}
+
+@media (width >= 50rem) {
+  :root {
     --sl-nav-pad-y: --spacing(2);
     --sl-menu-button-size: --spacing(10);
   }
@@ -242,6 +257,7 @@
     --sl-mobile-toc-height: --spacing(12);
   }
 }
+/* The bar stays short on a phone on its side, which has little height. */
 @media (min-width: 50rem) and (min-height: 30.01rem) {
   :root {
     --sl-nav-height: 4.5rem;

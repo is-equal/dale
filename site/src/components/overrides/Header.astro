@@ -1,121 +1,61 @@
 ---
-import { Icon } from '@astrojs/starlight/components'
-import LanguageSelect from 'virtual:starlight/components/LanguageSelect'
 import Search from 'virtual:starlight/components/Search'
-import ThemeSelect from 'virtual:starlight/components/ThemeSelect'
+import RepositoryLink from '~/components/RepositoryLink.astro'
+import SectionLinks from '~/components/SectionLinks.astro'
+import SiteSettings from '~/components/SiteSettings.astro'
 
-const texts = {
-  root: { nav: 'Parts of the site', learn: 'Learn', reference: 'Reference', blog: 'Blog' },
-  'pt-br': { nav: 'Partes do site', learn: 'Aprender', reference: 'Referência', blog: 'Blog' },
-  es: { nav: 'Partes del sitio', learn: 'Aprender', reference: 'Referencia', blog: 'Blog' },
-}
-
-const { id, locale } = Astro.locals.starlightRoute
-const text = texts[(locale ?? 'root') as keyof typeof texts]
-const base = locale ? `/${locale}/` : '/'
-const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length)
-const folder = path.slice(base.length).split('/')[0]
-const sections = [
-  { name: text.learn, href: 'learn/1/', folders: ['learn', 'recipes', 'from-bash-or-make', 'ai'] },
-  { name: text.reference, href: 'reference/', folders: ['reference', 'built-in-values', 'colors'] },
-  { name: text.blog, href: 'blog/', folders: ['blog'] },
-]
+const { locale } = Astro.locals.starlightRoute
 ---
 
+{/* On a phone, the bar has only the logo, the search and the menu button of the page. Sidebar.astro has the rest. */}
 <div class="bar">
-  <a class="title" href={base}>
+  <a class="title" href={locale ? `/${locale}/` : '/'}>
     <img src="/logo.svg" alt="dale" width="94" height="40" />
   </a>
-  <nav class="sections" aria-label={text.nav}>
-    {
-      // The hidden bold copy of the text keeps each link in its place on all pages.
-      sections.map(({ name, href, folders }) => (
-        <a
-          class="grid h-9 content-center sm:h-10 justify-items-center rounded-base border-2 border-transparent px-2 text-ink no-underline after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)] hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
-          href={base + href}
-          aria-current={folders.includes(folder) ? 'true' : undefined}
-          data-text={name}
-        >
-          {name}
-        </a>
-      ))
-    }
-  </nav>
+  <SectionLinks class="hidden gap-1 md:flex" />
   <div class="tools">
     <Search />
-    <ThemeSelect />
-    {/* The 404 page is one for the three languages. */}
-    {id !== '404' && <LanguageSelect />}
-    <a href="https://github.com/is-equal/dale" aria-label="GitHub"><Icon name="github" size="1.25rem" /></a>
+    <SiteSettings />
+    <RepositoryLink />
   </div>
 </div>
 
-<script>
-  import { base, locales } from '../../address.mjs'
-
-  // HomeLanguage.astro reads the choice.
-  document.querySelector('starlight-lang-select')?.addEventListener('change', ({ target }) => {
-    const folder = (target as HTMLSelectElement).value.slice(base.length).split('/')[1]
-    try {
-      localStorage.setItem('dale-language', folder in locales ? folder : 'root')
-    } catch {
-      // Without storage, the home page follows the browser.
-    }
-  })
-
-  const pickers = document.querySelectorAll('.tools select')
-  const markPointer = (isPointer: boolean) =>
-    pickers.forEach((picker) => picker.toggleAttribute('data-by-pointer', isPointer))
-  addEventListener('pointerdown', () => markPointer(true), true)
-  addEventListener('keydown', () => markPointer(false), true)
-</script>
-
 <style>
-  /* Two rows on a phone. The menu button of the page stands at the end of the second one. */
   .bar {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    display: flex;
     align-items: center;
-    gap: var(--sl-nav-pad-y) calc(var(--spacing) * 4);
+    gap: calc(var(--spacing) * 4);
     height: 100%;
+  }
+  .title {
+    display: grid;
+    align-content: center;
+    height: var(--sl-menu-button-size);
   }
   .title img {
     display: block;
     width: auto;
-    height: var(--sl-menu-button-size);
-  }
-  nav {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    display: flex;
-    gap: calc(var(--spacing) * 1);
+    height: calc(var(--spacing) * 9);
   }
   .tools {
     display: flex;
+    flex: 1;
     justify-content: flex-end;
     gap: calc(var(--spacing) * 2);
+    min-width: 0;
   }
-  /* The smallest phones: "Referência" would push the last link under the menu button. */
-  @media (max-width: 22rem) {
-    nav {
-      gap: 0;
-    }
-    nav a {
-      padding-inline: calc(var(--spacing) * 1);
+  @media (width < 50rem) {
+    .tools > :global(:not(site-search)) {
+      display: none;
     }
   }
-  /* One row, from the width where all of it fits */
-  @media (min-width: 40rem) {
-    .bar {
-      grid-template-columns: auto auto minmax(0, 1fr);
-    }
-    nav {
-      grid-area: auto;
+  @media (width >= 50rem) {
+    .title img {
+      height: var(--sl-menu-button-size);
     }
   }
   @media print {
-    nav,
-    .tools {
+    .bar > :global(:not(.title)) {
       display: none;
     }
   }

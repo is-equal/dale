@@ -14,16 +14,15 @@
     outline-offset: 2px;
   }
   /* The ring of a box covers its border, so there is one frame, and a scroll area does not cut it.
-     A browser shows the focus of a select after a click too, so Header.astro sets data-by-pointer. */
+     A browser shows the focus of a select after a click too, so SiteSettings.astro sets data-by-pointer. */
   :is(button, input, textarea, summary, .press, .sl-skip-link, .version-tag, .tools a, nav.sections a, .sidebar-content a, .dropdown a, .pagination-links a):focus-visible,
-  .tools label:has(:focus-visible:not([data-by-pointer])),
+  :is(.tools, .settings) label:has(:focus-visible:not([data-by-pointer])),
   :is(li.press, .page-list li, .pagefind-ui__result-inner > .pagefind-ui__result-title, .pagefind-ui__result-nested):has(:focus-visible),
-  .learn-progress a:focus-visible::before,
-  mobile-starlight-toc summary:focus-visible .toggle {
+  .learn-progress a:focus-visible::before {
     outline: 3px solid var(--dale-focus) !important;
     outline-offset: -3px;
   }
-  :is(.tools select, li.press a, .page-list a, .pagefind-ui__result-link, .learn-progress a, mobile-starlight-toc summary):focus-visible {
+  :is(:is(.tools, .settings) select, li.press a, .page-list a, .pagefind-ui__result-link, .learn-progress a):focus-visible {
     outline: none !important;
   }
   ::selection {
@@ -152,7 +151,7 @@
   }
 
   /* Header. A picker shows only its icon, because the text of the select is transparent. */
-  .tools :is(label, a):not(dialog *) {
+  :is(.tools a, .tools label, .settings label):not(dialog *) {
     display: grid;
     flex: none;
     place-items: center;
@@ -163,7 +162,7 @@
     background: var(--dale-surface);
     color: var(--sl-color-white);
   }
-  .tools :is(label, a, button[data-open-modal]):not(dialog *):hover {
+  :is(.tools a, .tools label, .settings label, button[data-open-modal]):not(dialog *):hover {
     border-color: var(--dale-line);
     background: var(--sl-color-gray-6);
   }
@@ -184,10 +183,10 @@
   .page > .header {
     border-bottom: 2px solid var(--dale-line);
   }
-  /* The menu button stands in the second row, so the first row takes the whole width. */
-  @media (max-width: 39.99rem) {
+  /* The menu button is not in the header, so the header leaves room for it on every page. */
+  @media (width < 50rem) {
     .page > .header {
-      padding-inline-end: var(--sl-nav-pad-x);
+      padding-inline-end: calc(var(--sl-nav-pad-x) + var(--sl-menu-button-size) + --spacing(3));
     }
   }
   site-search button[data-open-modal],
@@ -204,6 +203,94 @@
   button[popovertarget='starlight__sidebar'] {
     top: calc(var(--sl-nav-height) - 2px - var(--sl-nav-pad-y) - var(--sl-menu-button-size));
     align-items: center;
+  }
+  @media (width >= 50rem) {
+    :root:not([data-has-sidebar]) .sidebar {
+      display: none;
+    }
+  }
+
+  /* The menu of a phone: the parts of the site stay at its top, and the settings at its bottom. */
+  @media (width < 50rem) {
+    .sidebar-pane {
+      scroll-padding-block: --spacing(20);
+      overscroll-behavior: contain;
+    }
+    .sidebar-content {
+      padding: 0 var(--sl-nav-pad-x);
+    }
+    .sidebar-content :is(nav.sections, .settings) {
+      position: sticky;
+      z-index: 1;
+      display: flex;
+      gap: --spacing(2);
+      margin-inline: calc(-1 * var(--sl-nav-pad-x));
+      padding: --spacing(3) var(--sl-nav-pad-x);
+      background: var(--sl-color-black);
+    }
+    .sidebar-content nav.sections {
+      top: 0;
+      border-bottom: 2px solid var(--dale-line);
+    }
+    .sidebar-content nav.sections a {
+      flex: 1 1 auto;
+      padding-block: 0;
+    }
+    .sidebar-content .settings {
+      bottom: 0;
+      border-top: 2px solid var(--dale-line);
+    }
+    .sidebar-content .about {
+      margin-top: auto;
+    }
+    .sidebar-content .repository {
+      display: inline-flex;
+      align-items: center;
+      gap: --spacing(3);
+      min-height: --spacing(11);
+      padding-inline: calc(--spacing(2) - 2px);
+      border: 2px solid transparent;
+      border-radius: var(--dale-radius);
+      color: var(--sl-color-white);
+      text-decoration: none;
+    }
+    /* Without a list, the parts of the site are the menu. */
+    :root:not([data-has-sidebar]) .sidebar-content nav.sections {
+      flex-direction: column;
+      gap: --spacing(3);
+      padding-block: --spacing(5);
+      border-bottom: 0;
+    }
+
+    /* A phone on its side has room for one of the two. */
+    @media (height < 30rem) {
+      .sidebar-content div.settings {
+        position: static;
+      }
+    }
+
+    /* A picker with its text */
+    .sidebar-content .settings starlight-lang-select {
+      flex: 1;
+      min-width: 0;
+    }
+    .sidebar-content .settings label {
+      width: auto;
+    }
+    .sidebar-content .settings .label-icon {
+      inset-inline-start: --spacing(2);
+      font-size: 1.25rem;
+    }
+    .sidebar-content .settings .caret {
+      display: none;
+    }
+    .sidebar-content .settings select {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0 --spacing(2) 0 --spacing(9);
+      font-size: 1rem;
+    }
   }
   site-search dialog {
     border: 2px solid var(--dale-line) !important;
@@ -226,6 +313,19 @@
     font-size: var(--text-sm);
     line-height: 1.25rem;
   }
+  @media (width < 50rem) {
+    mobile-starlight-toc summary {
+      gap: --spacing(3);
+      padding: 0 var(--sl-content-pad-x);
+    }
+    mobile-starlight-toc summary .toggle {
+      gap: --spacing(1);
+      padding: 0;
+      border: 0;
+      color: var(--sl-color-white);
+      font-weight: 600;
+    }
+  }
   mobile-starlight-toc .dropdown {
     border-inline: 0;
   }
@@ -237,6 +337,19 @@
     mobile-starlight-toc summary {
       padding-inline: var(--sl-content-pad-x);
     }
+    mobile-starlight-toc summary .toggle {
+      padding-block: --spacing(1.5);
+      padding-inline-start: --spacing(4);
+      border: 2px solid var(--dale-line);
+      border-radius: var(--dale-radius);
+    }
+    mobile-starlight-toc summary:focus-visible {
+      outline: none !important;
+    }
+    mobile-starlight-toc summary:focus-visible .toggle {
+      outline: 3px solid var(--dale-focus);
+      outline-offset: -3px;
+    }
     /* Out of the row, because the row would grow over the page. */
     mobile-starlight-toc .dropdown {
       position: absolute;
@@ -245,17 +358,6 @@
       border: 2px solid var(--dale-line);
       border-radius: var(--dale-radius);
       box-shadow: 4px 4px 0 var(--dale-shadow);
-    }
-  }
-  mobile-starlight-toc summary .toggle {
-    padding-block: --spacing(1.5);
-    padding-inline-start: --spacing(4);
-    border: 2px solid var(--dale-line);
-    border-radius: var(--dale-radius);
-  }
-  @media (max-width: 39.99rem) {
-    mobile-starlight-toc :is(summary, summary .toggle) {
-      padding-block: --spacing(1);
     }
   }
 
@@ -275,7 +377,7 @@
     margin-top: 0;
   }
   /* A group and a page have rows of the same height, and the pages of a group stand one step to the right. */
-  .sidebar-content :is(summary, a) {
+  .sidebar-content :is(summary, li > a) {
     display: flex;
     align-items: center;
     min-height: --spacing(8);
@@ -295,7 +397,7 @@
   .sidebar-content ul ul :is(a, .large) {
     font-size: var(--text-note);
   }
-  .sidebar-content a:hover {
+  .sidebar-content li > a:hover {
     background: var(--sl-color-gray-6);
   }
   .sidebar-content a[aria-current='page'],
@@ -307,7 +409,7 @@
   }
   /* A finger needs more height than a mouse. */
   @media (max-width: 49.99rem), (pointer: coarse) {
-    .sidebar-content :is(summary, a) {
+    .sidebar-content :is(summary, li > a) {
       min-height: --spacing(11);
     }
   }
@@ -411,6 +513,28 @@
   }
   [data-has-hero] footer.sl-flex {
     padding-bottom: --spacing(6);
+  }
+
+  /* A phone shows one column, so the space between the blocks is what separates them. */
+  @media (width < 50rem) {
+    main p.lead {
+      margin-top: --spacing(4);
+    }
+    .sl-markdown-content .sl-heading-wrapper.level-h2 {
+      margin-top: --spacing(12);
+    }
+    .sl-markdown-content > .sl-heading-wrapper.level-h3 {
+      margin-top: --spacing(8);
+    }
+    .sl-markdown-content :is(ul, ol):not([class], .not-content *) {
+      padding-inline-start: --spacing(5);
+    }
+    .sl-markdown-content li + li:not(.not-content *) {
+      margin-top: --spacing(2);
+    }
+    .pagination-links {
+      gap: --spacing(5);
+    }
   }
 
   @media (max-width: 40rem) {

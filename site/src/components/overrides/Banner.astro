@@ -20,4 +20,10 @@ const { text, plan } = texts[(locale ?? 'root') as keyof typeof texts]
     line-height: 1.25;
     text-align: center;
   }
+  @media (width < 50rem) {
+    p {
+      padding-block: calc(var(--spacing) * 3);
+      line-height: 1.5;
+    }
+  }
 </style>

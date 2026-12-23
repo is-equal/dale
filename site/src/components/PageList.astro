@@ -95,6 +95,8 @@ const lists = groups.map(({ id, label, items }) => ({
   @media (max-width: 40rem) {
     li {
       grid-template-columns: minmax(0, 1fr);
+      row-gap: calc(var(--spacing) * 1);
+      padding-block: calc(var(--spacing) * 4);
     }
   }
 </style>

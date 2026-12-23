@@ -173,6 +173,14 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
 
   /* The notes are under the code, so each line shows the number that its note names. */
   @container (max-width: 42.99rem) {
+    @media (width < 50rem) {
+      .line-by-line ol {
+        margin-top: calc(var(--spacing) * 5);
+      }
+      .line-by-line li {
+        padding-block: calc(var(--spacing) * 1.5);
+      }
+    }
     .line-by-line .expressive-code .ec-line {
       --ec-codePadInl: calc(var(--spacing) * 3);
     }

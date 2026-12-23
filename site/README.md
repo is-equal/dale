@@ -31,7 +31,7 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 | Pasta ou arquivo | O que tem |
 |---|---|
 | `src/content/docs/` | as páginas em inglês, o idioma padrão; `pt-br/` e `es/` têm as traduções |
-| `src/content/docs/learn/` | o passo a passo, com um exercício por página. Ele, `recipes/`, `from-bash-or-make` e `ai` formam a parte "Aprender" |
+| `src/content/docs/learn/` | o passo a passo, com um exercício por página. Ele, `from-bash-or-make` e `recipes/` formam a parte "Aprender" |
 | `src/content/docs/reference/` | uma página por palavra da linguagem, mais o comando `dale`, as regras e a consulta rápida |
 | `src/content/docs/recipes/` | uma página por objetivo |
 | `src/content/docs/blog/` | os posts: o plano das versões e, depois, os lançamentos |
@@ -56,6 +56,8 @@ O site usa Tailwind com os nomes de `src/styles/tokens.css`.
 4. Para um botão ou um link com cara de botão, use `src/components/Button.astro`.
 5. O foco do teclado tem uma cor só, `--dale-focus`. Numa caixa, o anel cobre a borda. Se criar uma
    caixa nova que recebe foco, ponha o seletor dela na regra do anel, no começo de `content.css`.
+6. Abaixo de 50rem, vale a forma do celular: o topo tem só o logo, a busca e o botão do menu, e
+   `src/components/overrides/Sidebar.astro` põe o resto no menu, em todas as páginas.
 
 ## Escrever uma página
 

@@ -55,6 +55,7 @@ export default defineConfig({
         Head: './src/components/overrides/Head.astro',
         ThemeProvider: './src/components/overrides/ThemeProvider.astro',
         ThemeSelect: './src/components/overrides/ThemeSelect.astro',
+        PageFrame: './src/components/overrides/PageFrame.astro',
         Header: './src/components/overrides/Header.astro',
         Sidebar: './src/components/overrides/Sidebar.astro',
         Hero: './src/components/overrides/Hero.astro',

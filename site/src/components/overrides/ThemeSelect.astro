@@ -36,6 +36,8 @@ const { label, ...options } = texts[(Astro.locals.starlightRoute.locale ?? 'root
       select.addEventListener('change', () => {
         localStorage.setItem(key, select.value)
         showTheme()
+        // The top bar and the menu of a phone have one each.
+        document.querySelectorAll<HTMLSelectElement>('dale-theme-select select').forEach((other) => (other.value = select.value))
       })
     }
   }
