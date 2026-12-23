@@ -20,22 +20,14 @@ type Output struct {
 	program Program
 
 	mu      sync.Mutex
-	streams [2]stream
+	streams [2]lines
 	kept    kept
-}
-
-type stream struct {
-	masker masker
-	lines  lines
 }
 
 func newOutput(c *common, p Program) *Output {
 	o := &Output{screen: c, program: p}
 	for s := range o.streams {
-		o.streams[s] = stream{
-			masker: masker{secrets: c.secrets},
-			lines:  lines{emit: func(line string) { o.line(Stream(s), line) }},
-		}
+		o.streams[s] = lines{secrets: c.secrets, emit: func(line string) { o.line(Stream(s), line) }}
 	}
 	return o
 }
@@ -44,9 +36,9 @@ func (o *Output) Write(s Stream, b []byte) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	st := &o.streams[s]
-	st.lines.write(st.masker.write(b))
+	st.write(b)
 	if o.shown() {
-		o.screen.writer.partial(o.label(), st.lines.partial())
+		o.screen.writer.partial(o.label(), st.partial())
 	}
 }
 
@@ -56,9 +48,7 @@ func (o *Output) Close(failed bool) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	for s := range o.streams {
-		st := &o.streams[s]
-		st.lines.write(st.masker.flush())
-		st.lines.flush()
+		o.streams[s].flush()
 	}
 	if o.shown() {
 		o.screen.writer.partial(o.label(), "")

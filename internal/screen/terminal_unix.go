@@ -18,6 +18,12 @@ func inForeground(in *os.File) bool {
 	return err == nil && group == unix.Getpgrp()
 }
 
+func dropKeys(in *os.File) {
+	if inForeground(in) {
+		_ = flushInput(int(in.Fd()))
+	}
+}
+
 // hideKeys stops only the echo, so Ctrl-C still works.
 func hideKeys(in *os.File) (restore func()) {
 	if !inForeground(in) {

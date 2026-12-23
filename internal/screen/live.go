@@ -48,6 +48,8 @@ func (l *live) look() look {
 func (l *live) Update(t Task) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	// A narrow line can cut a secret, and then mask does not find it.
+	t.Item.Text = l.secrets.mask(plainText(t.Item.Text))
 	l.add(l.changes(l.plan.update(t), t)...)
 	if t.State == Running && t.Step.Kind == Direct {
 		l.add(l.header(l.look(), t)...)
@@ -124,7 +126,9 @@ func (l *live) rows(cols, height int) []string {
 		text := l.prefix(look, l.part) + strings.ReplaceAll(l.part.text, "\t", " ")
 		rows = append(rows, look.cut(text, cols-1))
 	}
-	rows = append(rows, look.rows(l.plan, l.now())...)
+	for _, row := range look.rows(l.plan, l.now()) {
+		rows = append(rows, l.secrets.mask(row))
+	}
 	return look.fewer(rows, max(height-2, 1))
 }
 
@@ -147,7 +151,12 @@ func (l *live) Ask(ctx context.Context, question string) (string, error) {
 			}
 		}
 	}
-	return l.ask(ctx, question, unlessSuspended(l.release), unlessSuspended(l.take))
+	before := func() {
+		unlessSuspended(l.release)()
+		l.clean()
+		_, _ = io.WriteString(l.dev.err, ansi.EraseScreenBelow)
+	}
+	return l.ask(ctx, question, before, unlessSuspended(l.take))
 }
 
 func (l *live) Suspend() {
@@ -178,11 +187,15 @@ func (l *live) Resume() {
 	}
 }
 
-// clean repairs the terminal: no color, a visible cursor and the first column. A full row of
-// spaces goes to the next row only if the program left text on this one.
+// repair leaves the second screen, a part of the screen that scrolls alone, the characters for
+// drawing and the insert mode, and turns the wrap on. Terminals ignore what they do not know.
+const repair = "\x1b[?1047l" + "\x1b7\x1b[r\x1b8" + "\x1b(B\x0f" + "\x1b[4l" + "\x1b[?7h"
+
+// clean repairs the terminal, and puts the cursor in the first column. A full row of spaces goes
+// to the next row only if the program left text on this one.
 func (l *live) clean() {
 	cols, _ := l.dev.size()
-	_, _ = io.WriteString(l.dev.err, ansi.ResetStyle+ansi.ShowCursor+strings.Repeat(" ", cols)+"\r"+ansi.EraseLineRight)
+	_, _ = io.WriteString(l.dev.err, repair+ansi.ResetStyle+ansi.ShowCursor+strings.Repeat(" ", cols)+"\r"+ansi.EraseLineRight)
 }
 
 func (l *live) Close() {

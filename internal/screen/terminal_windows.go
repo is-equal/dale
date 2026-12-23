@@ -18,6 +18,8 @@ func enableCodes(f *os.File) bool {
 
 func inForeground(*os.File) bool { return true }
 
+func dropKeys(in *os.File) { _ = windows.FlushConsoleInputBuffer(windows.Handle(in.Fd())) }
+
 func hideKeys(in *os.File) (restore func()) {
 	var mode uint32
 	handle := windows.Handle(in.Fd())

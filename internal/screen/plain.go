@@ -106,7 +106,11 @@ func (p *plain) silent(k StepKind) bool {
 }
 
 func (p *plain) Ask(ctx context.Context, question string) (string, error) {
-	return p.ask(ctx, question, p.flush, p.flush)
+	before := func() {
+		p.add(gapLine)
+		p.flush()
+	}
+	return p.ask(ctx, question, before, p.flush)
 }
 
 func (p *plain) Suspend() {

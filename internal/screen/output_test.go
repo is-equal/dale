@@ -23,6 +23,41 @@ func TestSecretIsHiddenWhereverTheProgramCutsIt(t *testing.T) {
 	}
 }
 
+func TestSecretWithCodesInsideIsHiddenWhereverTheProgramCutsIt(t *testing.T) {
+	const text = "a SECRET\x1b[KVALUE b \x1b[1mSEC\x1b[31mRETVALUE\x1b[m c\n"
+	for cut := range len(text) {
+		r := startPlain(false, "push")
+		r.Hide("SECRETVALUE")
+		o := r.Program(Program{Task: "push", Name: "git", Kind: Named})
+		o.Write(Stdout, []byte(text[:cut]))
+		o.Write(Stdout, []byte(text[cut:]))
+		o.Close(true)
+		expectInOrder(t, ansi.Strip(r.out.String()), "a *** b *** c")
+		expectNone(t, r.out.String()+r.err.String(), "SEC", "VALUE")
+	}
+}
+
+func TestEachLineOfASecretIsHidden(t *testing.T) {
+	r := startPlain(false, "push")
+	r.Hide("BEGIN KEY\nMIIEvQ==\nEND KEY\n")
+	o := r.Program(Program{Task: "push", Name: "cat", Kind: Named})
+	o.Write(Stdout, []byte("BEGIN KEY\r\nMIIEvQ==\r\nEND KEY"))
+	o.Close(true)
+	r.Print(Stdout, "", "key MIIEvQ==")
+	r.Error(`error: key is "BEGIN KEY\nMIIEvQ==\nEND KEY"`)
+	expectNone(t, r.out.String()+r.err.String(), "KEY", "MII")
+}
+
+func TestSecretInALineWithoutAnEndIsHidden(t *testing.T) {
+	r := startPlain(false, "push")
+	r.Hide("SECRETVALUE")
+	o := r.Program(Program{Task: "push", Name: "cat", Kind: Named})
+	o.Write(Stdout, []byte(strings.Repeat("x", maxPartial-5)+"SECRET\x1b["))
+	o.Write(Stdout, []byte("KVALUE\n"))
+	o.Close(false)
+	expectNone(t, r.out.String(), "SECRET", "VALUE")
+}
+
 func TestUnfinishedSecretNeverShowsInTheLiveArea(t *testing.T) {
 	r := startLive(t, 80, "push")
 	r.Hide("s3cret-tok3n")
@@ -35,11 +70,10 @@ func TestUnfinishedSecretNeverShowsInTheLiveArea(t *testing.T) {
 
 func TestMaskHidesOverlappingSecretsAndKeepsShortOnes(t *testing.T) {
 	s := &secrets{}
-	s.add([]string{"abcdef", "defghi", "line one\nline two", "dev", ""})
+	s.add([]string{"abcdef", "defghi", "dev", ""})
 	for text, want := range map[string]string{
-		"xabcdefghiy":              "x***y",
-		"a line one\nline two end": "a *** end",
-		"abcde dev":                "abcde dev",
+		"xabcdefghiy": "x***y",
+		"abcde dev":   "abcde dev",
 	} {
 		if got := s.mask(text); got != want {
 			t.Errorf("%q gives %q, want %q", text, got, want)
@@ -96,22 +130,24 @@ func FuzzLineHasNoCodeThatMovesTheCursor(f *testing.F) {
 func FuzzSecretNeverPasses(f *testing.F) {
 	f.Add("token abcabcd end", "abcd", uint8(3))
 	f.Add("aaaaaaa", "aaaa", uint8(1))
+	f.Add("ab\x1b[Kcd\x1b[1mab\x1b[mcd", "abcd", uint8(4))
 	f.Fuzz(func(t *testing.T, text, secret string, size uint8) {
 		if utf8.RuneCountInString(secret) < minSecret || strings.Contains(secret, "*") {
 			return
 		}
-		s := &secrets{}
-		s.add([]string{secret})
-		m := masker{secrets: s}
-		var got strings.Builder
+		r := startPlain(false)
+		r.Hide(secret)
+		o := r.Program(Program{Name: "cat", Kind: Serving, Label: "cat"})
 		for rest := []byte(text); len(rest) > 0; {
 			n := min(int(size)+1, len(rest))
-			got.Write(m.write(rest[:n]))
+			o.Write(Stdout, rest[:n])
 			rest = rest[n:]
 		}
-		got.Write(m.flush())
-		if strings.Contains(got.String(), secret) || got.String() != s.mask(text) {
-			t.Fatalf("%q with the secret %q gives %q, and %q in one piece", text, secret, got.String(), s.mask(text))
+		o.Close(false)
+		for line := range strings.Lines(r.out.String()) {
+			if line = strings.TrimPrefix(line, "cat | "); strings.Contains(ansi.Strip(line), secret) {
+				t.Fatalf("%q with the secret %q gives %q", text, secret, line)
+			}
 		}
 	})
 }

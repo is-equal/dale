@@ -58,6 +58,17 @@ func TestWaitSaysItsReasonAtTheStartAndEvery30Seconds(t *testing.T) {
 	}
 }
 
+func TestErrorsHaveAnEmptyLineBetweenThem(t *testing.T) {
+	r := startPlain(false, "test")
+	r.Update(ended("test", Failed))
+	r.Error("error: npm failed")
+	r.Error("On exit: done")
+	r.Close()
+	if text := r.err.String(); text != "error: npm failed\n\nOn exit: done\n" {
+		t.Errorf("there is:\n%s", text)
+	}
+}
+
 func TestTaskThatFailedAloneShowsOnlyItsError(t *testing.T) {
 	r := startPlain(false, "test")
 	r.Update(running("test", Direct))
@@ -67,6 +78,40 @@ func TestTaskThatFailedAloneShowsOnlyItsError(t *testing.T) {
 	if text := strings.TrimSpace(r.err.String()); text != "error: npm failed" {
 		t.Errorf("there is more than the error:\n%s", text)
 	}
+}
+
+func TestKeyTypedBeforeTheQuestionIsNoAnswer(t *testing.T) {
+	r := startPlain(false, "publish")
+	keys := strings.NewReader("y\n")
+	r.dev.asks, r.dev.in = true, keys
+	r.dev.dropKeys = func() {
+		expectNone(t, r.err.String(), "Continue?")
+		keys.Reset("n\n")
+	}
+	if answer, err := r.Ask(context.Background(), "Continue? "); answer != "n" || err != nil {
+		t.Errorf("Ask gave %q, %v", answer, err)
+	}
+}
+
+const rewriter = "v1\x1b[2K\x1b[1A\x1b[8m\x1b]0;\u202e\rJust a check"
+
+func TestValueCannotRewriteTheTextOfDale(t *testing.T) {
+	r := startPlain(false, "a", rewriter)
+	r.dev.asks, r.dev.in = true, strings.NewReader("y\n")
+	if answer, err := r.Ask(context.Background(), "Deletes PRODUCTION "+rewriter+"\nContinue? "); answer != "y" || err != nil {
+		t.Errorf("Ask gave %q, %v", answer, err)
+	}
+	r.Error("error: Question: Deletes STAGING " + rewriter)
+	r.Note("Plan " + rewriter)
+	task := running("a", Direct)
+	task.Item, task.Params = Item{Text: rewriter, Number: 1, Total: 2}, []Param{{"v", rewriter}}
+	r.Update(task)
+	task.State = Done
+	r.Update(task)
+	r.Close()
+	expectInOrder(t, r.err.String(), "Deletes PRODUCTION v1", "Just a check", "Continue?",
+		"error: Question: Deletes STAGING v1", "Just a check", "Plan v1", "Just a check", "v=", "v1", "Just a check", "done")
+	expectNone(t, r.err.String(), "\x1b", "\r", "\u202e")
 }
 
 func TestQuestionWithoutAPersonIsAnError(t *testing.T) {

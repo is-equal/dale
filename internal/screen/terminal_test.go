@@ -45,7 +45,7 @@ func (term *terminal) Write(b []byte) (int, error) {
 	term.mu.Lock()
 	defer term.mu.Unlock()
 	term.raw.Write(b)
-	text := string(b)
+	text := strings.ReplaceAll(string(b), repair, "")
 	var state byte
 	for len(text) > 0 {
 		seq, width, n, next := ansi.DecodeSequence(text, state, nil)
@@ -207,6 +207,7 @@ func (term *terminal) device() device {
 			return restore
 		},
 		keepKeys: func() func() { return restore },
+		dropKeys: func() {},
 	}
 }
 
@@ -266,7 +267,8 @@ func pipes(out, err io.Writer) device {
 	nothing := func() func() { return func() {} }
 	return device{
 		in: strings.NewReader(""), out: out, err: err, hideKeys: nothing, keepKeys: nothing,
-		size: func() (int, int) { return 80, 24 },
+		dropKeys: func() {},
+		size:     func() (int, int) { return 80, 24 },
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
@@ -12,11 +13,15 @@ import (
 // maxPartial limits the memory of a program that never ends its line.
 const maxPartial = 1 << 20
 
+// maxCode is longer than the codes of real programs, which are links at most.
+const maxCode = 4096
+
 // lines cuts the output of one stream into whole lines, so that the live line and the other tasks
 // never enter in the middle of one.
 type lines struct {
-	emit func(line string)
-	buf  []byte
+	secrets *secrets
+	emit    func(line string)
+	buf     []byte
 }
 
 func (l *lines) write(b []byte) {
@@ -27,21 +32,38 @@ func (l *lines) write(b []byte) {
 		if !found {
 			break
 		}
-		l.emit(cleanLine(string(line)))
+		l.emit(l.secrets.mask(cleanLine(string(line))))
 		rest = after
 	}
 	l.buf = append(l.buf[:0], rest...)
 	if len(l.buf) > maxPartial {
-		l.flush()
+		l.divide()
 	}
 }
 
-func (l *lines) partial() string { return cleanLine(string(l.buf)) }
+// divide shows a long line that did not end. It keeps a code or a secret that can go on.
+func (l *lines) divide() {
+	code := bytes.LastIndexByte(l.buf, '\x1b')
+	if code <= 0 || len(l.buf)-code > maxCode {
+		code = len(l.buf)
+	}
+	shown, rest := l.secrets.maskOpen(cleanLine(string(l.buf[:code])))
+	l.emit(shown)
+	l.buf = append([]byte(rest), l.buf[code:]...)
+}
+
+// partial reads only the start of the line, because a program can write a long line in small pieces.
+func (l *lines) partial() string {
+	line := bytes.TrimRight(l.buf, "\r")
+	line = line[bytes.LastIndexByte(line, '\r')+1:]
+	shown, _ := l.secrets.maskOpen(cleanLine(string(line[:min(len(line), maxCode)])))
+	return shown
+}
 
 // flush gives the last line when the program ends without a line end.
 func (l *lines) flush() {
 	if len(l.buf) > 0 {
-		l.emit(l.partial())
+		l.emit(l.secrets.mask(cleanLine(string(l.buf))))
 		l.buf = nil
 	}
 }
@@ -49,7 +71,46 @@ func (l *lines) flush() {
 var (
 	colorCode = regexp.MustCompile(`^\x1b\[[0-9;:]*m$`)
 	linkCode  = regexp.MustCompile(`^\x1b\]8;[^\x00-\x1f\x7f-\x{9f}]*(\x07|\x1b\\)$`)
+	keptCode  = regexp.MustCompile(`\x1b\[[0-9;:]*m|\x1b\]8;[^\x00-\x1f\x7f-\x{9f}]*(\x07|\x1b\\)`)
+	// anyCode has no code that ends later, because it would take the text of dale that follows.
+	anyCode = regexp.MustCompile(`\x1b\[[0-?]*[@-~]`)
 )
+
+// seen is a clean line, divided into its text and its codes.
+type seen struct {
+	text  string
+	codes []code
+}
+
+type code struct {
+	at   int // the place in the text
+	text string
+}
+
+func visible(line string) seen {
+	var text strings.Builder
+	var codes []code
+	pos := 0
+	for _, place := range keptCode.FindAllStringIndex(line, -1) {
+		text.WriteString(line[pos:place[0]])
+		codes = append(codes, code{text.Len(), line[place[0]:place[1]]})
+		pos = place[1]
+	}
+	text.WriteString(line[pos:])
+	return seen{text.String(), codes}
+}
+
+// plainText is for the messages of dale. A value inside them can come from a program, so it keeps
+// no color, no code and nothing that turns the direction of the text.
+func plainText(s string) string {
+	s = strings.ToValidUTF8(anyCode.ReplaceAllString(s, ""), "\uFFFD")
+	return strings.Map(func(r rune) rune {
+		if r != '\n' && r != '\t' && isControl(r) || unicode.Is(unicode.Bidi_Control, r) {
+			return -1
+		}
+		return r
+	}, s)
+}
 
 // cleanLine keeps the text, the colors and the links of a line. It drops the codes that move the
 // cursor, because they would write over the live line, and keeps only what the last carriage

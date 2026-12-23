@@ -1,8 +1,9 @@
 package screen
 
 import (
-	"bytes"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"unicode/utf8"
 )
@@ -15,58 +16,99 @@ const (
 
 type secrets struct {
 	mu     sync.RWMutex
-	values [][]byte
+	values []string
 }
 
+// add takes each line of a secret, because a program or an error can show one line of a key.
 func (s *secrets) add(values []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, v := range values {
-		if utf8.RuneCountInString(v) >= minSecret {
-			s.values = append(s.values, []byte(v))
+	for _, value := range values {
+		for line := range strings.SplitSeq(value, "\n") {
+			inQuotes := strconv.Quote(line)
+			s.addLine(line)
+			s.addLine(plainText(line))
+			s.addLine(visible(cleanLine(line)).text)
+			s.addLine(inQuotes[1 : len(inQuotes)-1])
 		}
 	}
 }
 
-func (s *secrets) mask(text string) string {
-	m := masker{secrets: s}
-	head := string(m.write([]byte(text)))
-	return head + string(m.flush())
-}
-
-// masker hides the secrets of one stream, also a secret that is cut between two writes.
-type masker struct {
-	secrets *secrets
-	held    []byte
-	// covered is how many bytes of held belong to a secret whose *** is already written.
-	covered int
-}
-
-type span struct{ from, to int }
-
-func (m *masker) write(b []byte) []byte {
-	m.secrets.mu.RLock()
-	defer m.secrets.mu.RUnlock()
-	if len(m.secrets.values) == 0 && len(m.held) == 0 {
-		return b
+func (s *secrets) addLine(line string) {
+	line = strings.TrimSpace(line)
+	if utf8.RuneCountInString(line) >= minSecret && !slices.Contains(s.values, line) {
+		s.values = append(s.values, line)
 	}
-	m.held = append(m.held, b...)
-	return m.release(m.safe())
 }
 
-// flush gives what write held back, at the end of the stream.
-func (m *masker) flush() []byte {
-	m.secrets.mu.RLock()
-	defer m.secrets.mu.RUnlock()
-	return m.release(len(m.held))
+// mask hides the secrets of a line that cleanLine gave, also one with colors inside.
+func (s *secrets) mask(line string) string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if len(s.values) == 0 {
+		return line
+	}
+	shown, _ := s.hide(line, func(text string) int { return len(text) })
+	return shown
 }
 
-// safe is the first held byte that can begin a secret that is not complete.
-func (m *masker) safe() int {
-	cut := len(m.held)
-	for _, v := range m.secrets.values {
-		for from := max(0, len(m.held)-len(v)+1); from < cut; from++ {
-			if bytes.HasPrefix(v, m.held[from:]) {
+// maskOpen is mask for a line that goes on. The rest can be the start of a secret.
+func (s *secrets) maskOpen(line string) (shown, rest string) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.hide(line, s.safe)
+}
+
+func (s *secrets) hide(line string, endOf func(text string) int) (shown, rest string) {
+	seen := visible(line)
+	end := endOf(seen.text)
+	var out strings.Builder
+	pos, codes := 0, seen.codes
+	// The codes inside a secret stay, because a color can go on after it.
+	advance := func(to int, show bool) {
+		for len(codes) > 0 && codes[0].at <= to {
+			if show {
+				out.WriteString(seen.text[pos:codes[0].at])
+			}
+			out.WriteString(s.replace(codes[0].text))
+			pos, codes = codes[0].at, codes[1:]
+		}
+		if show {
+			out.WriteString(seen.text[pos:to])
+		}
+		pos = to
+	}
+	for _, hidden := range s.spans(seen.text) {
+		if hidden.from >= end {
+			break
+		}
+		advance(hidden.from, true)
+		out.WriteString(maskText)
+		advance(hidden.to, false)
+	}
+	advance(max(pos, end), true)
+	rest = seen.text[pos:]
+	advance(len(seen.text), false)
+	return out.String(), rest
+}
+
+// replace is for a text without codes, such as the address of a link.
+func (s *secrets) replace(text string) string {
+	var out strings.Builder
+	pos := 0
+	for _, hidden := range s.spans(text) {
+		out.WriteString(text[pos:hidden.from] + maskText)
+		pos = hidden.to
+	}
+	return out.String() + text[pos:]
+}
+
+// safe is the first byte that can begin a secret that is not complete.
+func (s *secrets) safe(text string) int {
+	cut := len(text)
+	for _, v := range s.values {
+		for from := max(0, len(text)-len(v)+1); from < cut; from++ {
+			if strings.HasPrefix(v, text[from:]) {
 				cut = from
 			}
 		}
@@ -74,40 +116,30 @@ func (m *masker) safe() int {
 	return cut
 }
 
-// release writes the bytes before cut, with one *** for each group of secrets that touch.
-func (m *masker) release(cut int) []byte {
-	var out []byte
-	pos := m.covered
-	for _, s := range m.spans() {
-		if s.from >= cut {
-			break
-		}
-		if s.from > pos || pos == 0 {
-			out = append(out, m.held[pos:s.from]...)
-			out = append(out, maskText...)
-		}
-		pos = max(pos, s.to)
-	}
-	if pos < cut {
-		out = append(out, m.held[pos:cut]...)
-	}
-	m.covered = max(pos-cut, 0)
-	m.held = slices.Clone(m.held[cut:])
-	return out
-}
+type span struct{ from, to int }
 
-func (m *masker) spans() []span {
-	var spans []span
-	for _, v := range m.secrets.values {
+// spans gives one part for each group of secrets that touch.
+func (s *secrets) spans(text string) []span {
+	var all []span
+	for _, v := range s.values {
 		for from := 0; ; from++ {
-			i := bytes.Index(m.held[from:], v)
+			i := strings.Index(text[from:], v)
 			if i < 0 {
 				break
 			}
 			from += i
-			spans = append(spans, span{from, from + len(v)})
+			all = append(all, span{from, from + len(v)})
 		}
 	}
-	slices.SortFunc(spans, func(a, b span) int { return a.from - b.from })
-	return spans
+	slices.SortFunc(all, func(a, b span) int { return a.from - b.from })
+	var groups []span
+	for _, next := range all {
+		last := len(groups) - 1
+		if last >= 0 && next.from <= groups[last].to {
+			groups[last].to = max(groups[last].to, next.to)
+			continue
+		}
+		groups = append(groups, next)
+	}
+	return groups
 }

@@ -47,6 +47,7 @@ type common struct {
 	queue    []chunk
 	queued   int
 	open     bool // the last line has text
+	problem  bool // the last line is of an error
 	asking   bool
 	closed   bool
 	answered *sync.Cond
@@ -122,26 +123,32 @@ func (c *common) Partial(task, text string) {
 func (c *common) Note(text string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.add(c.notes(text)...)
+	c.add(c.notes(plainText(text))...)
 	c.writer.flush()
 }
 
 func (c *common) Error(text string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.separate()
-	c.add(c.notes(newLook(c.dev.ascii, c.dev.color, 0).problem(text))...)
+	if c.problem {
+		c.add(gapLine)
+	} else {
+		c.separate()
+	}
+	c.add(c.notes(newLook(c.dev.ascii, c.dev.color, 0).problem(plainText(text)))...)
+	c.problem = true
 	c.writer.flush()
 }
 
-// notes makes the lines of a message of dale.
+// notes makes the lines of a message of dale. The colors are of dale, so the values in the text
+// went through plainText before.
 func (c *common) notes(text string) []chunk {
 	if !c.dev.color {
 		text = ansi.Strip(text)
 	}
 	var lines []chunk
-	for line := range strings.SplitSeq(c.secrets.mask(text), "\n") {
-		lines = append(lines, chunk{stream: Stderr, text: cleanLine(line)})
+	for line := range strings.SplitSeq(text, "\n") {
+		lines = append(lines, chunk{stream: Stderr, text: c.secrets.mask(line)})
 	}
 	return lines
 }
@@ -154,6 +161,7 @@ func (c *common) add(lines ...chunk) {
 		c.queue = append(c.queue, l)
 		c.queued += len(l.text) + 1
 		c.open = l.text != ""
+		c.problem = false
 	}
 }
 
@@ -216,7 +224,7 @@ func (c *common) showFailure(p Program, k kept) {
 	if len(k.lines) == 0 || p.Kind == Serving || p.Kind == Named && c.grouped {
 		return
 	}
-	title := append([]chunk{gapLine}, c.notes("Output of "+p.Name+", from "+p.Task)...)
+	title := append([]chunk{gapLine}, c.notes(plainText("Output of "+p.Name+", from "+p.Task))...)
 	var cut []chunk
 	if k.cut {
 		cut = c.notes("(only the last part, because the output is long)")
@@ -251,7 +259,13 @@ func (c *common) ask(ctx context.Context, question string, before, after func())
 	c.mu.Lock()
 	before()
 	c.asking = true
-	_, _ = io.WriteString(c.dev.err, c.secrets.mask(question))
+	asked := strings.Split(plainText(question), "\n")
+	for i, line := range asked {
+		asked[i] = c.secrets.mask(line)
+	}
+	// A key from before the question would answer it.
+	c.dev.dropKeys()
+	_, _ = io.WriteString(c.dev.err, strings.Join(asked, "\n"))
 	c.mu.Unlock()
 
 	answer, err := readLine(ctx, c.dev.in)

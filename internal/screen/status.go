@@ -166,6 +166,7 @@ func limitText(d time.Duration) string {
 
 // quoted puts a value in quotes if a reader could not see where it ends.
 func quoted(value string) string {
+	value = plainText(value)
 	unclear := func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }
 	if value == "" || strings.ContainsFunc(value, unclear) {
 		return strconv.Quote(value)

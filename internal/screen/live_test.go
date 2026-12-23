@@ -254,6 +254,21 @@ func TestProgramOwnsTheTerminalUntilItEnds(t *testing.T) {
 	r.term.checkRestored()
 }
 
+func TestQuestionStartsOnACleanLineAfterAProgram(t *testing.T) {
+	r := startLive(t, 80, "build")
+	r.dev.in = strings.NewReader("y\n")
+	r.Suspend()
+	_, _ = r.term.Write([]byte("one\ntwo\nthree\x1b[31m\x1b[?25l\x1b[2A"))
+	if _, err := r.Ask(context.Background(), "Deletes "+rewriter+"\nContinue? "); err != nil {
+		t.Error(err)
+	}
+	text := r.term.text()
+	expectInOrder(t, text, "\nDeletes v1", "Just a check", "Continue?")
+	expectNone(t, text, "two", "three")
+	r.Resume()
+	r.Close()
+}
+
 func TestEachItemOfADirectRunIsAnnouncedOnce(t *testing.T) {
 	r := startLive(t, 80, "build-web")
 	for i, item := range []string{"site", " admin"} {
