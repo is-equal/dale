@@ -2,18 +2,11 @@ package proc
 
 import (
 	"os"
-	"os/exec"
-	"syscall"
 	"testing"
-	"time"
 	"unsafe"
 
 	"golang.org/x/sys/unix"
 )
-
-// leaveSession keeps the environment. macOS can lose a program without it, if the one that started it
-// ends before dale sees it.
-func leaveSession(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
 
 func openTerminal(t *testing.T) (ours, theirs *os.File) {
 	t.Helper()
@@ -37,19 +30,4 @@ func openTerminal(t *testing.T) (ours, theirs *os.File) {
 		t.Fatal(err)
 	}
 	return ours, theirs
-}
-
-// macOS hides the environment of its own programs, so the mark does not find this one.
-func TestDaemonOfAppleStopsWithTheTask(t *testing.T) {
-	const script = `use POSIX; exit if fork; setsid(); open F, ">", "$ARGV[0]/$$"; close F; exec "/bin/sleep", "60"`
-	folder := t.TempDir()
-	p := programs(t, Options{})
-	for started := range 20 {
-		mustStart(t, p, Command{Path: "/usr/bin/perl", Args: []string{"-e", script, folder}}).Wait()
-		waitChildren(t, folder, started+1)
-		if err := p.End(1, 100*time.Millisecond); err != nil {
-			t.Fatal(err)
-		}
-		checkNoneLives(t, folder)
-	}
 }

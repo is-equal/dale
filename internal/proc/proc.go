@@ -1,5 +1,5 @@
 // Package proc is the only place that starts and stops programs. When dale ends, no program that it
-// started, and none that those started, is still alive.
+// started is still alive, and none of its group (macOS, Linux) or its job (Windows).
 package proc
 
 import (
@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -39,7 +39,7 @@ type Launcher interface {
 type Running interface {
 	Sample() Usage
 	Wait() (Exit, Usage)
-	// Stop asks the whole tree to stop, waits, then kills it.
+	// Stop asks the program and its group to stop, waits, then kills them.
 	Stop(grace time.Duration)
 }
 
@@ -67,32 +67,8 @@ const (
 
 var ErrInterrupted = errors.New("interrupted")
 
-// Survivor is a program that the system does not let dale stop, for example one of root.
-type Survivor struct {
-	PID  int
-	Name string
-}
-
-type SurvivorsError struct{ Programs []Survivor }
-
-func (e *SurvivorsError) Error() string {
-	names := make([]string, len(e.Programs))
-	for i, s := range e.Programs {
-		names[i] = fmt.Sprintf("%s (pid %d)", s.Name, s.PID)
-	}
-	return "cannot stop " + strings.Join(names, ", ")
-}
-
-func survivorsError(left []Survivor) error {
-	if len(left) == 0 {
-		return nil
-	}
-	return &SurvivorsError{left}
-}
-
 type Options struct {
 	Keyboard *os.File         // nil: the standard input
-	Guardian []string         // the command that calls GuardianMain; nil: this binary with GuardianArg
 	Grace    time.Duration    // for a timeout and an interrupt; 0: 5 s
 	Now      func() time.Time // for the three quick presses; nil: the clock of the system
 }
@@ -104,7 +80,7 @@ type Programs struct {
 	forced  chan struct{}
 
 	mu          sync.Mutex
-	host        *host
+	guardian    *guardian
 	running     map[*running]bool
 	interrupted bool
 	closed      bool
@@ -136,14 +112,14 @@ func (p *Programs) Start(c Command, unit UnitID) (Running, error) {
 	if p.closed || p.interrupted && !c.Cleanup {
 		return nil, ErrInterrupted
 	}
-	if p.host == nil {
-		h, err := openHost(p.options)
+	if p.guardian == nil {
+		g, err := startGuardian()
 		if err != nil {
 			return nil, err
 		}
-		p.host = h
+		p.guardian = g
 	}
-	r, err := start(p.host, p.options, c, unit)
+	r, err := start(p.guardian, p.options, c, unit)
 	if err != nil {
 		return nil, fmt.Errorf("cannot start %s: %w", c.Path, err)
 	}
@@ -172,34 +148,38 @@ func (p *Programs) Interrupt(sig os.Signal) {
 		}
 		return
 	}
+	ask := syscall.SIGTERM
+	if sig == os.Interrupt {
+		ask = syscall.SIGINT
+	}
 	for r := range p.running {
 		waits := r.keyboard && sig == os.Interrupt
 		if !r.cleanup && r.interrupt(!waits) {
-			go r.Stop(p.options.Grace)
+			go r.stop(ask, p.options.Grace)
 		}
 	}
 }
 
 func (p *Programs) End(unit UnitID, grace time.Duration) error {
-	return survivorsError(p.end(grace, func(r *running) bool { return r.unit == unit }))
+	return p.end(grace, func(r *running) bool { return r.unit == unit })
 }
 
 // Close kills what is still alive. Call it before dale ends. After it, nothing starts.
 func (p *Programs) Close() error {
 	p.mu.Lock()
 	p.closed = true
-	host := p.host
+	guardian := p.guardian
 	p.mu.Unlock()
-	if host == nil {
+	if guardian == nil {
 		return nil
 	}
-	left := p.end(0, func(*running) bool { return true })
-	return survivorsError(append(left, host.close()...))
+	defer guardian.close()
+	return p.end(0, func(*running) bool { return true })
 }
 
 // end keeps the programs in the list until they are gone, so that three presses still reach them.
-func (p *Programs) end(grace time.Duration, match func(*running) bool) []Survivor {
-	var left []Survivor
+func (p *Programs) end(grace time.Duration, match func(*running) bool) error {
+	var failed error
 	var all sync.WaitGroup
 	p.mu.Lock()
 	for r := range p.running {
@@ -207,14 +187,14 @@ func (p *Programs) end(grace time.Duration, match func(*running) bool) []Survivo
 			continue
 		}
 		all.Go(func() {
-			survivors := r.end(grace)
+			err := r.end(grace)
 			p.mu.Lock()
 			defer p.mu.Unlock()
 			delete(p.running, r)
-			left = append(left, survivors...)
+			failed = errors.Join(failed, err)
 		})
 	}
 	p.mu.Unlock()
 	all.Wait()
-	return left
+	return failed
 }

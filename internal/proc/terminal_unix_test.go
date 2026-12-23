@@ -16,16 +16,30 @@ import (
 )
 
 // terminalDales are the dales that run inside a real terminal.
-var terminalDales map[string]func(folder string) int
+var terminalDales = map[string]func(folder string) int{}
 
 func init() {
-	terminalDales = map[string]func(folder string) int{
+	for name, dale := range map[string]func(folder string) int{
 		"ask":     func(folder string) int { return runWithKeyboard(child(folder, "ask")) },
 		"repl":    func(folder string) int { return runWithKeyboard(child(folder, "repl")) },
 		"break":   func(folder string) int { return runWithKeyboard(child(folder, "break")) },
 		"simple":  func(folder string) int { return runWithKeyboard(child(folder, "simple")) },
 		"cleanup": func(folder string) int { c := child(folder, "ask"); c.Cleanup = true; return runWithKeyboard(c) },
 		"shell":   shellMain,
+		"with a neighbor": func(folder string) int {
+			neighbor := exec.Command(os.Args[0], childArg, "sleep", folder)
+			if err := neighbor.Start(); err != nil {
+				return 1
+			}
+			code := runWithKeyboard(script("sh", folder, "%[1]s &\nsleep 1\n"))
+			if len(alive([]int{neighbor.Process.Pid})) == 1 {
+				fmt.Println("neighbor alive")
+			}
+			_ = neighbor.Process.Kill()
+			return code
+		},
+	} {
+		terminalDales[name] = dale
 	}
 	children["ask"] = func(string, []string) int {
 		fmt.Print("Name? ")
@@ -115,20 +129,22 @@ type session struct {
 	keyboard *os.File
 	screen   *text
 	dale     *os.Process
+	folder   string
 }
 
 // inTerminal runs a dale in a new session with a terminal of its own.
 func inTerminal(t *testing.T, kind string) *session {
 	t.Helper()
 	ours, theirs := openTerminal(t)
-	cmd := exec.Command(os.Args[0], daleArg, kind, t.TempDir())
+	folder := t.TempDir()
+	cmd := exec.Command(os.Args[0], daleArg, kind, folder)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = theirs, theirs, theirs
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
 	theirs.Close()
-	s := &session{t: t, keyboard: ours, screen: &text{}, dale: cmd.Process}
+	s := &session{t: t, keyboard: ours, screen: &text{}, dale: cmd.Process, folder: folder}
 	go func() {
 		buf := make([]byte, 4096)
 		for {
@@ -208,7 +224,7 @@ func TestTerminateSignalAfterACtrlCStopsAProgramWithTheKeyboard(t *testing.T) {
 	s.press("\x03")
 	s.sees("cleared")
 	_ = s.dale.Signal(syscall.SIGTERM)
-	s.sees("end 137")
+	s.sees("end 143")
 }
 
 func TestCleanupHasNoKeyboard(t *testing.T) {

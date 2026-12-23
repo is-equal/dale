@@ -16,7 +16,7 @@ var terminalDales map[string]func(string) int
 
 var stubbornSignals = []os.Signal{os.Interrupt, windows.SIGTERM}
 
-func leaveSession(cmd *exec.Cmd) {
+func detach(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NEW_PROCESS_GROUP | windows.DETACHED_PROCESS}
 }
 

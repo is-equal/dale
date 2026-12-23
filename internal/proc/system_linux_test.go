@@ -3,18 +3,10 @@ package proc
 import (
 	"fmt"
 	"os"
-	"os/exec"
-	"syscall"
 	"testing"
 
 	"golang.org/x/sys/unix"
 )
-
-// leaveSession also throws the environment away, because Linux finds such a program too.
-func leaveSession(cmd *exec.Cmd) {
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
-}
 
 func openTerminal(t *testing.T) (ours, theirs *os.File) {
 	t.Helper()

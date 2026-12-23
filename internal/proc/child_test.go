@@ -122,14 +122,14 @@ func childMain(kind, folder string, args []string) int {
 	return children[kind](folder, args)
 }
 
-// begin starts a program and does not wait for it. A program that is not attached leaves the session
-// and the outputs of its parent.
+// begin starts a program and does not wait for it. A program that is not attached leaves the outputs
+// of its parent, and the group too if dale still finds it there.
 func begin(folder string, attached bool, kind string, args ...string) int {
 	cmd := exec.Command(os.Args[0], append([]string{childArg, kind, folder}, args...)...)
 	if attached {
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	} else {
-		leaveSession(cmd)
+		detach(cmd)
 	}
 	if err := cmd.Start(); err != nil {
 		fmt.Fprintln(os.Stderr, err)

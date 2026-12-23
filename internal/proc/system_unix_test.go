@@ -4,25 +4,59 @@ package proc
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"syscall"
 	"testing"
-	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 var stubbornSignals = []os.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP}
 
+func detach(*exec.Cmd) {}
+
 // alive does not count a zombie, because in a container nobody clears the orphans.
 func alive(pids []int) []int {
-	table, _ := processes()
 	var living []int
-	for _, p := range table {
-		if !p.zombie && slices.Contains(pids, p.pid) {
-			living = append(living, p.pid)
+	for _, pid := range pids {
+		group, err := unix.Getpgid(pid)
+		if err != nil {
+			continue
+		}
+		table, _ := processesOf(group)
+		if slices.ContainsFunc(table, func(p process) bool { return p.pid == pid && !p.zombie }) {
+			living = append(living, pid)
 		}
 	}
 	return living
+}
+
+func init() {
+	children["leaver"] = func(folder string, _ []string) int {
+		cmd := exec.Command(os.Args[0], childArg, "sleep", folder)
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		if cmd.Start() != nil {
+			return 98
+		}
+		return 0
+	}
+}
+
+func TestProgramThatLeftItsGroupIsNotOfDale(t *testing.T) {
+	folder := t.TempDir()
+	p := programs(t, Options{})
+	mustStart(t, p, child(folder, "leaver")).Wait()
+	waitChildren(t, folder, 2)
+	if err := p.End(1, 0); err != nil {
+		t.Error(err)
+	}
+	living := alive(pidsIn(folder))
+	if len(living) != 1 {
+		t.Fatalf("%d programs are alive, want 1", len(living))
+	}
+	_ = unix.Kill(living[0], unix.SIGKILL)
 }
 
 func TestSignalGivesTheCodeOfTheShell(t *testing.T) {
@@ -45,20 +79,6 @@ func TestProgramCanCleanUpAfterAnInterrupt(t *testing.T) {
 	p.Interrupt(os.Interrupt)
 	if exit, _ := r.Wait(); exit.Code != 0 || out.String() != "ready\ncleaned\n" {
 		t.Errorf("got %+v %q", exit, out)
-	}
-}
-
-func TestDaemonOfAProgramThatEndedStopsWithTheTask(t *testing.T) {
-	for range 20 {
-		folder := t.TempDir()
-		p := New(Options{})
-		mustStart(t, p, child(folder, "daemon")).Wait()
-		waitChildren(t, folder, 2)
-		if err := p.End(1, 100*time.Millisecond); err != nil {
-			t.Fatal(err)
-		}
-		checkNoneLives(t, folder)
-		p.Close()
 	}
 }
 

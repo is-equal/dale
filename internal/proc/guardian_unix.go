@@ -4,195 +4,105 @@ package proc
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
+	"strconv"
 	"strings"
+	"sync"
 	"syscall"
-	"time"
-
-	"golang.org/x/sys/unix"
 )
 
 // GuardianArg is the only argument of the guardian. The main function calls GuardianMain for it,
 // before anything else.
 const GuardianArg = "__dale-guardian"
 
-const (
-	// guardianLimit is for a program that the system does not let the guardian kill.
-	guardianLimit = 10 * time.Second
-	// quietTime is how long nothing may be alive before the guardian believes it, because a process
-	// that is starting is not in the table yet.
-	quietTime = 30 * time.Millisecond
-)
-
-// guardian is a second process of dale. It holds one end of a pipe. If somebody kills dale, the pipe
-// closes, and the guardian kills the programs.
+// guardian is a second process of dale. It holds one end of a pipe and a list of groups. If somebody
+// kills dale, the pipe closes, and the guardian kills these groups.
 type guardian struct {
-	process *os.Process
-	pipe    *os.File
+	pipe *os.File
+
+	mu   sync.Mutex
+	last int
 }
 
-func startGuardian(command []string, w *watcher) (*guardian, error) {
-	if command == nil {
-		self, err := os.Executable()
-		if err != nil {
-			return nil, err
-		}
-		command = []string{self, GuardianArg}
+func startGuardian() (*guardian, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return nil, err
 	}
 	read, write, err := os.Pipe()
 	if err != nil {
 		return nil, err
 	}
 	defer read.Close()
-	readyRead, readyWrite, err := os.Pipe()
-	if err != nil {
-		write.Close()
-		return nil, err
-	}
-	defer readyRead.Close()
-	// The folder is the root, so that the guardian holds no folder of the project. The environment has
-	// the mark of an outer dale, which also has to find this guardian.
-	p, err := os.StartProcess(command[0], command, &os.ProcAttr{
-		Dir: "/", Files: []*os.File{read, readyWrite}, Sys: &syscall.SysProcAttr{Setsid: true},
+	// With the root as its folder, it holds no folder of the project. In a session of its own, no
+	// signal to the group of dale ends it.
+	p, err := os.StartProcess(self, []string{self, GuardianArg}, &os.ProcAttr{
+		Dir: "/", Env: []string{}, Files: []*os.File{read}, Sys: &syscall.SysProcAttr{Setsid: true},
 	})
-	readyWrite.Close()
 	if err != nil {
 		write.Close()
 		return nil, fmt.Errorf("cannot start the guardian: %w", err)
 	}
-	if identity, err := identify(p.Pid); err == nil {
-		w.ignored[identity.id] = true
-	}
-	g := &guardian{process: p, pipe: write}
-	g.tell("dale %d %d %d %s %d", w.self.pid, w.self.id, w.self.version, w.run, w.brand)
-	// A program that starts before the guardian is ready can lose its child from sight.
-	if _, err := readyRead.Read(make([]byte, 1)); err != nil {
-		g.dismiss()
-		return nil, fmt.Errorf("the guardian did not start: %w", err)
-	}
-	return g, nil
+	return &guardian{pipe: write}, p.Release()
 }
 
-func (g *guardian) session(sid int) { g.tell("session %d", sid) }
+// close lets the guardian end, because its list is empty.
+func (g *guardian) close() { g.pipe.Close() }
 
-func (g *guardian) member(p process) { g.tell("member %d %d %d", p.pid, p.id, p.version) }
-
-func (g *guardian) tell(format string, args ...any) {
+// began gives the number to use in ended.
+func (g *guardian) began(t *tree) int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.last++
+	line := fmt.Sprintf("began %d %d", g.last, t.group)
+	for pid := range t.others {
+		line += " " + strconv.Itoa(pid)
+	}
 	// This fails only if somebody killed the guardian. dale still stops the programs itself.
-	_, _ = fmt.Fprintf(g.pipe, format+"\n", args...)
+	_, _ = fmt.Fprintln(g.pipe, line)
+	return g.last
 }
 
-func (g *guardian) dismiss() {
-	g.tell("bye")
-	g.pipe.Close()
-	_, _ = g.process.Wait()
+func (g *guardian) ended(number int) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	_, _ = fmt.Fprintln(g.pipe, "ended", number)
 }
 
 // GuardianMain waits for the end of dale and gives back the exit code of the guardian.
 func GuardianMain() int {
-	signal.Ignore(unix.SIGINT, unix.SIGTERM, unix.SIGHUP, unix.SIGQUIT)
-	w, err := readCharge(os.Stdin, os.Stdout)
-	if err != nil {
-		return 1
+	var all sync.WaitGroup
+	for _, t := range readGroups(os.Stdin) {
+		all.Go(func() { t.kill() })
 	}
-	if w != nil {
-		w.killAll()
-	}
+	all.Wait()
 	return 0
 }
 
-var errCharge = errors.New("unknown message")
-
-// readCharge reads the messages of dale until it dies. It gives back nothing if dale said goodbye.
-func readCharge(from io.Reader, ready io.Writer) (*watcher, error) {
-	var w *watcher
-	lines := bufio.NewScanner(from)
-	for lines.Scan() {
+func readGroups(from io.Reader) map[int]*tree {
+	groups := map[int]*tree{}
+	for lines := bufio.NewScanner(from); lines.Scan(); {
 		kind, rest, _ := strings.Cut(lines.Text(), " ")
-		if kind == "bye" {
-			return nil, nil
-		}
-		if kind == "dale" {
-			var err error
-			if w, err = newCharge(rest); err != nil {
-				return nil, err
+		var numbers []int
+		for word := range strings.FieldsSeq(rest) {
+			n, err := strconv.Atoi(word)
+			if err != nil {
+				return groups
 			}
-			if _, err := fmt.Fprintln(ready); err != nil {
-				return nil, err
+			numbers = append(numbers, n)
+		}
+		switch {
+		case kind == "ended" && len(numbers) == 1:
+			delete(groups, numbers[0])
+		case kind == "began" && len(numbers) >= 2 && numbers[1] > 1:
+			t := &tree{group: numbers[1], shared: len(numbers) > 2, ended: true, others: map[int]bool{}}
+			for _, pid := range numbers[2:] {
+				t.others[pid] = true
 			}
-			continue
-		}
-		if w == nil {
-			return nil, errCharge
-		}
-		if err := w.note(kind, rest); err != nil {
-			return nil, err
+			groups[numbers[0]] = t
 		}
 	}
-	if w == nil {
-		return nil, errCharge
-	}
-	return w, lines.Err()
-}
-
-func newCharge(message string) (*watcher, error) {
-	var dale process
-	var run string
-	var b brand
-	if _, err := fmt.Sscan(message, &dale.pid, &dale.id, &dale.version, &run, &b); err != nil {
-		return nil, err
-	}
-	self, err := identify(os.Getpid())
-	if err != nil {
-		return nil, err
-	}
-	w := newWatcher(dale, run, b)
-	w.ignored[self.id] = true
-	// What dale started in its last moment is a child of dale and nothing more.
-	w.members[dale.id] = w.strays
-	w.record(dale, w.strays)
-	// Between the death of dale and the first search, a program can still start others.
-	forks, err := watchForks(w)
-	if err != nil {
-		return nil, err
-	}
-	w.onAdd = forks.add
-	return w, nil
-}
-
-func (w *watcher) note(kind, rest string) error {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	switch kind {
-	case "session":
-		var sid int
-		if _, err := fmt.Sscan(rest, &sid); err != nil {
-			return err
-		}
-		w.sessions[sid] = w.strays
-	case "member":
-		var p process
-		if _, err := fmt.Sscan(rest, &p.pid, &p.id, &p.version); err != nil {
-			return err
-		}
-		w.join(p, w.strays)
-	default:
-		return errCharge
-	}
-	return nil
-}
-
-func (w *watcher) killAll() {
-	begin := time.Now()
-	for quiet := time.Now(); time.Since(quiet) < quietTime && time.Since(begin) < guardianLimit; {
-		if w.strays.alive() {
-			w.strays.kill()
-			quiet = time.Now()
-		}
-		time.Sleep(killPause)
-	}
+	return groups
 }

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 650" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" fill="#1A1A1A" role="img" aria-label="A dale inicia cada programa com uma marca no ambiente e abre um guardião. No fim, ela pede, espera e força. Se alguém mata a dale, o cano fecha e o guardião encerra tudo.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 650" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" fill="#1A1A1A" role="img" aria-label="A dale inicia cada programa num grupo e abre um guardião. No fim, ela pede ao grupo, espera e força. Se alguém mata a dale, o cano fecha e o guardião encerra os grupos.">
 <title>Como um programa inicia e para</title>
 <defs><marker id="pr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1A1A1A"/></marker></defs>
 <rect width="960" height="650" rx="16" fill="#FFFFFF"/>
@@ -29,33 +29,33 @@
 <text x="125" y="138" text-anchor="middle" font-weight="700">dale</text>
 <text x="125" y="156" text-anchor="middle" font-size="12" fill="#55534D">proc</text>
 <text x="490" y="86" text-anchor="middle" font-weight="700">programa</text>
-<text x="490" y="104" text-anchor="middle" font-size="12" fill="#55534D">DALE_RUN=&lt;id&gt; no ambiente</text>
+<text x="490" y="104" text-anchor="middle" font-size="12" fill="#55534D">líder do grupo</text>
 <text x="830" y="86" text-anchor="middle" font-weight="700">filhos dele</text>
-<text x="830" y="104" text-anchor="middle" font-size="12" fill="#55534D">herdam a marca</text>
+<text x="830" y="104" text-anchor="middle" font-size="12" fill="#55534D">ficam no grupo</text>
 <text x="490" y="176" text-anchor="middle" font-weight="700">guardião</text>
 <text x="490" y="194" text-anchor="middle" font-size="12" fill="#55534D">dale em outra sessão</text>
-<text x="245" y="72" text-anchor="middle" font-size="12" fill="#55534D">inicia, já com a marca</text>
+<text x="245" y="72" text-anchor="middle" font-size="12" fill="#55534D">inicia num grupo</text>
 <text x="664" y="82" text-anchor="middle" font-size="12" fill="#55534D">abre</text>
-<text x="299" y="176" text-anchor="middle" font-size="12" fill="#55534D">segura um cano</text>
+<text x="299" y="176" text-anchor="middle" font-size="12" fill="#55534D">escreve os grupos</text>
 <text x="280" y="132" text-anchor="middle" font-size="12" fill="#55534D">mede o uso</text>
 <text x="155" y="326" text-anchor="middle" font-weight="700">Pede para parar</text>
-<text x="155" y="344" text-anchor="middle" font-size="12" fill="#55534D">SIGINT ao grupo</text>
+<text x="155" y="344" text-anchor="middle" font-size="12" fill="#55534D">SIGINT ou SIGTERM ao grupo</text>
 <text x="317.5" y="322" text-anchor="middle" font-size="12" fill="#55534D">após 5 s</text>
 <text x="480" y="326" text-anchor="middle" font-weight="700">Força o fim</text>
 <text x="480" y="344" text-anchor="middle" font-size="12" fill="#55534D">SIGKILL ao grupo</text>
 <text x="642.5" y="322" text-anchor="middle" font-size="12" fill="#55534D">depois</text>
-<text x="805" y="326" text-anchor="middle" font-weight="700">Procura a marca</text>
-<text x="805" y="344" text-anchor="middle" font-size="12" fill="#55534D">encerra quem saiu do grupo</text>
+<text x="805" y="326" text-anchor="middle" font-weight="700">A dale segue</text>
+<text x="805" y="344" text-anchor="middle" font-size="12" fill="#55534D">quem saiu do grupo continua</text>
 <text x="40" y="390" text-anchor="start" font-size="12" fill="#55534D">Num run com teclado, o terminal manda o Ctrl-C aos dois, e a dale espera sem limite. Três toques em 2 s forçam o fim.</text>
 <text x="40" y="410" text-anchor="start" font-size="12" fill="#55534D">No Windows, CTRL_BREAK_EVENT pede, e TerminateJobObject encerra a árvore inteira de uma vez.</text>
 <text x="155" y="526" text-anchor="middle" font-weight="700">O cano fecha</text>
 <text x="155" y="544" text-anchor="middle" font-size="12" fill="#55534D">o sistema fecha, e não a dale</text>
 <text x="317.5" y="522" text-anchor="middle" font-size="12" fill="#55534D">na hora</text>
 <text x="480" y="526" text-anchor="middle" font-weight="700">O guardião acorda</text>
-<text x="480" y="544" text-anchor="middle" font-size="12" fill="#55534D">encerra os grupos registrados</text>
+<text x="480" y="544" text-anchor="middle" font-size="12" fill="#55534D">lê a lista de grupos</text>
 <text x="642.5" y="522" text-anchor="middle" font-size="12" fill="#55534D">depois</text>
-<text x="805" y="526" text-anchor="middle" font-weight="700">Procura a marca</text>
-<text x="805" y="544" text-anchor="middle" font-size="12" fill="#55534D">encerra o que sobrou</text>
-<text x="40" y="590" text-anchor="start" font-size="12" fill="#55534D">O sistema solta a reserva da dale. O guardião segura o lock até o último programa acabar.</text>
+<text x="805" y="526" text-anchor="middle" font-weight="700">SIGKILL</text>
+<text x="805" y="544" text-anchor="middle" font-size="12" fill="#55534D">aos grupos da lista</text>
+<text x="40" y="590" text-anchor="start" font-size="12" fill="#55534D">O sistema solta a reserva da dale. Um programa que saiu do grupo não é da dale.</text>
 <text x="40" y="610" text-anchor="start" font-size="12" fill="#55534D">No Windows, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE encerra o Job quando a dale morre.</text>
 </svg>

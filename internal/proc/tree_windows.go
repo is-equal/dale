@@ -3,6 +3,7 @@ package proc
 import (
 	"os"
 	"path/filepath"
+	"syscall"
 	"time"
 	"unsafe"
 
@@ -19,25 +20,21 @@ func GuardianMain() int { return 0 }
 // program is in the job before its first line runs.
 const jobList = 0x0002000d
 
-type host struct {
-	run    string
-	number int
-}
+type guardian struct{}
 
-func openHost(Options) (*host, error) { return &host{run: newRun()}, nil }
+func startGuardian() (*guardian, error) { return &guardian{}, nil }
 
-func (h *host) close() []Survivor { return nil }
+func (*guardian) close() {}
 
 // tree is a program and all that it started, in one job.
 type tree struct {
 	job      *job
 	process  windows.Handle
 	pid      uint32
-	name     string
 	ownGroup bool
 }
 
-func (h *host) start(c Command, files [3]*os.File, keyboard bool) (*tree, error) {
+func startTree(_ *guardian, c Command, files [3]*os.File, keyboard bool) (*tree, error) {
 	application, line, err := commandLine(c)
 	if err != nil {
 		return nil, err
@@ -46,8 +43,7 @@ func (h *host) start(c Command, files [3]*os.File, keyboard bool) (*tree, error)
 	if err != nil {
 		return nil, err
 	}
-	h.number++
-	env, err := environmentBlock(withMark(c.Env, h.run, h.number))
+	env, err := environmentBlock(c.Env)
 	if err != nil {
 		j.close()
 		return nil, err
@@ -58,7 +54,7 @@ func (h *host) start(c Command, files [3]*os.File, keyboard bool) (*tree, error)
 		return nil, err
 	}
 	windows.CloseHandle(info.Thread)
-	return &tree{job: j, process: info.Process, pid: info.ProcessId, name: filepath.Base(c.Path), ownGroup: !keyboard}, nil
+	return &tree{job: j, process: info.Process, pid: info.ProcessId, ownGroup: !keyboard}, nil
 }
 
 func commandLine(c Command) (application, line string, err error) {
@@ -183,31 +179,30 @@ func (t *tree) alive() bool { return t.job.alive() }
 
 // ask cannot reach a program with the keyboard alone, because it shares the group of dale. It also
 // fails without a console, for example in a service.
-func (t *tree) ask() bool {
+func (t *tree) ask(syscall.Signal) bool {
 	t.job.hold()
-	return t.ownGroup && t.alive() && windows.GenerateConsoleCtrlEvent(windows.CTRL_BREAK_EVENT, t.pid) == nil
+	return t.ownGroup && !t.hasEnded() && windows.GenerateConsoleCtrlEvent(windows.CTRL_BREAK_EVENT, t.pid) == nil
 }
 
-// askToEnd has no signal on Windows.
-func (t *tree) askToEnd() bool { return false }
+func (t *tree) hasEnded() bool {
+	event, err := windows.WaitForSingleObject(t.process, 0)
+	return err != nil || event == windows.WAIT_OBJECT_0
+}
 
 const (
 	stillActive = 259 // STILL_ACTIVE
 	killLimit   = 2 * time.Second
 )
 
-func (t *tree) kill() []Survivor {
+func (t *tree) kill() bool {
 	t.job.terminate()
 	for begin := time.Now(); t.alive(); time.Sleep(2 * time.Millisecond) {
 		if time.Since(begin) < killLimit {
 			continue
 		}
-		if t.job.active() == 0 {
-			return nil
-		}
-		return []Survivor{{PID: int(t.pid), Name: t.name}}
+		return t.job.active() == 0
 	}
-	return nil
+	return true
 }
 
 func (t *tree) sample() Usage { return t.job.usage() }
