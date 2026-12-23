@@ -183,6 +183,7 @@ The bar appears only when dale knows the total. Without a total, only the first 
 | [`needs parallel`](/reference/needs-parallel/) | Each line of the programs at once, with the name of the task in front. Below them, the tasks that run now. |
 | [`spawn`](/reference/spawn/) | Each line with the name of the program in front. Below them, the time and Ctrl-C. |
 | [`lock`](/reference/lock/) in use | Which task uses it, and the time. |
+| Little [free memory or CPU](/reference/needs-parallel/#how-many-run-at-the-same-time) | Which task waits, and what it waits for. |
 
 At the end, this line goes away, and the list of the tasks with their times stays. `✓` is green, and `✗` is red:
 
@@ -195,6 +196,16 @@ Total 2.7s
 ```
 
 The examples in the other pages show the plain text, as `--plain` writes it.
+
+## If dale waits without a reason
+
+dale can read the free memory wrong, as in some containers. `DALE_RESOURCES=off` turns off the waiting for memory and CPU:
+
+```terminal
+$ DALE_RESOURCES=off dale check
+```
+
+Then dale runs at most one task for each core of the processor. It is an environment variable of dale, and not a word of the file. `off` is its only value, and a [`lock`](/reference/lock/) still works.
 
 ## Stop with Ctrl-C
 
@@ -211,7 +222,7 @@ In a pipeline, or when an AI calls dale, there is no person to answer. Three thi
 
 - Programs get an empty input. One that needs an answer fails on its own, and does not wait.
 - `confirm` refuses the task, unless the call has `--confirm=`.
-- dale writes only plain text, without animation. While a `quiet` runs, or while a task waits for a [`lock`](/reference/lock/), it writes a line every 30 seconds.
+- dale writes only plain text, without animation. While a `quiet` runs, or while a task waits, it writes a line every 30 seconds.
 
 ```terminal
 error: publish needs a person to confirm it

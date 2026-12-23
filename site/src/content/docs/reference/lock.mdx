@@ -165,7 +165,7 @@ To run another task first, use [`needs`](/reference/needs/). It ends before the 
 
 ## When not to use it
 
-- To say that a task is heavy. A lock is for tasks that disturb each other.
+- To say that a task is heavy. dale already [looks at the free memory and CPU](/reference/needs-parallel/#how-many-run-at-the-same-time). A lock is for tasks that disturb each other.
 - To protect something that several computers use, such as a server. The lock is valid on one computer only.
 
 ## The Bash equivalent

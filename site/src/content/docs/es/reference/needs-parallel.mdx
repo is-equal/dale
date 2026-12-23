@@ -5,7 +5,7 @@ rules:
   - "Escribe una tarea por línea, sin comas."
   - "Esta tarea solo empieza cuando todas las otras salen bien."
   - "Si una falla, las que ya se están ejecutando terminan, y ninguna otra empieza."
-  - "Como máximo 4 tareas se ejecutan al mismo tiempo."
+  - "dale decide cuántas se ejecutan al mismo tiempo, según la memoria y la CPU libres. Una tarea que no cabe espera."
   - "Las tareas con el mismo `lock` se ejecutan una después de la otra."
   - "Ningún programa de esas tareas recibe lo que escribes."
 aliases: ["paralelo", "en paralelo", "simultáneo", "concurrencia", "concurrently", "make -j", "npm-run-all", "Promise.all"]
@@ -115,6 +115,24 @@ tasks.dale:1:11  error: needs has no comma
 ```
 
 `needs` pide una sola tarea. Para varias, usa `needs parallel`, con una por línea.
+
+## Cuántas se ejecutan al mismo tiempo
+
+No escribes un número. Antes de que empiece una tarea, dale mira la memoria y la CPU libres ahora, y cuánto usó esa tarea las últimas veces. Si no cabe, espera:
+
+```terminal
+⠋ lint, build  1 of 4 done  12s
+  test-api waiting for memory: needs about 3.1 GB, 1.9 GB free
+```
+
+- **Los otros programas cuentan.** Docker o un navegador deja menos memoria libre. Un dale en otra terminal también.
+- **La primera vez es más lenta.** dale todavía no conoce la tarea, así que empieza las nuevas de a poco. Un pipeline no tiene historial, así que siempre empieza así.
+- **Siempre se ejecuta una tarea,** aunque haya poca memoria libre.
+- **dale solo espera antes de empezar.** Nunca detiene ni pausa una tarea en ejecución, porque puede ser un deploy. Si una tarea usa mucho más que las últimas veces, la computadora igual puede ponerse lenta.
+
+El historial se queda en tu computadora, en la carpeta de caché. Guarda el tiempo, la memoria y la CPU de cada tarea. Nunca guarda la salida, ni lo que escribiste en un parámetro `text`, `number` o `secret`.
+
+Si dale espera sin motivo, puedes [desactivar este control](/es/reference/command/#si-dale-espera-sin-motivo).
 
 ## En el uso diario
 

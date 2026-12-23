@@ -5,7 +5,7 @@ rules:
   - "Escreva uma tarefa por linha, sem vírgula."
   - "Esta tarefa só começa quando todas as outras dão certo."
   - "Se uma falha, as que já estão rodando terminam, e nenhuma outra começa."
-  - "No máximo 4 tarefas rodam ao mesmo tempo."
+  - "A dale decide quantas rodam ao mesmo tempo, pela memória e pela CPU livres. Uma tarefa que não cabe espera."
   - "Tarefas com o mesmo `lock` rodam uma depois da outra."
   - "Nenhum programa dessas tarefas recebe o que você digita."
 aliases: ["paralelo", "em paralelo", "simultâneo", "concorrência", "concurrently", "make -j", "npm-run-all", "Promise.all"]
@@ -115,6 +115,24 @@ tasks.dale:1:11  error: needs has no comma
 ```
 
 `needs` sozinho pede uma tarefa só. Para várias, use `needs parallel`, com uma por linha.
+
+## Quantas rodam ao mesmo tempo
+
+Você não escreve um número. Antes de uma tarefa começar, a dale olha a memória e a CPU livres agora, e quanto essa tarefa usou nas últimas vezes. Se ela não cabe, espera:
+
+```terminal
+⠋ lint, build  1 of 4 done  12s
+  test-api waiting for memory: needs about 3.1 GB, 1.9 GB free
+```
+
+- **Os outros programas contam.** O Docker ou um navegador deixa menos memória livre. Uma dale em outro terminal também.
+- **A primeira vez é mais lenta.** A dale ainda não conhece a tarefa, então começa as novas aos poucos. Um pipeline não tem histórico, então sempre começa assim.
+- **Uma tarefa sempre roda,** mesmo com pouca memória livre.
+- **A dale só espera antes de começar.** Ela nunca para nem pausa uma tarefa que está rodando, porque pode ser um deploy. Se uma tarefa usar muito mais do que nas últimas vezes, o computador ainda pode ficar lento.
+
+O histórico fica no seu computador, na pasta de cache. Ele guarda o tempo, a memória e a CPU de cada tarefa. Nunca guarda a saída, nem o que você escreveu num parâmetro `text`, `number` ou `secret`.
+
+Se a dale esperar sem motivo, dá para [desligar esse controle](/pt-br/reference/command/#se-a-dale-esperar-sem-motivo).
 
 ## No dia a dia
 

@@ -12,7 +12,7 @@ rules:
   - "Write one task per line, without commas."
   - "This task starts only when all the others succeed."
   - "If one fails, those already running finish, and no other one starts."
-  - "At most 4 tasks run at the same time."
+  - "dale decides how many run at the same time, by the free memory and CPU. A task that does not fit waits."
   - "Tasks with the same `lock` run one after the other."
   - "No program in these tasks receives what you type."
 aliases: ["concurrently", "make -j", "npm-run-all", "Promise.all", "concurrency", "simultaneous", "async"]
@@ -122,6 +122,24 @@ tasks.dale:1:11  error: needs has no comma
 ```
 
 `needs` alone asks for one task. For several tasks, use `needs parallel`, with one task per line.
+
+## How many run at the same time
+
+You do not write a number. Before a task starts, dale looks at the memory and CPU that are free now, and at what this task used the last times. If the task does not fit, it waits:
+
+```terminal
+⠋ lint, build  1 of 4 done  12s
+  test-api waiting for memory: needs about 3.1 GB, 1.9 GB free
+```
+
+- **Other programs count.** Docker or a browser leaves less free memory. So does a dale in another terminal.
+- **The first time is slower.** dale does not know the task yet, so it starts new tasks a few at a time. A pipeline has no history, so it always starts this way.
+- **One task always runs,** even with little free memory.
+- **dale only waits before the start.** It never stops or pauses a task that is running, because it can be a deploy. If a task uses much more than the last times, the computer can still get slow.
+
+The history stays on your computer, in the cache folder. It has the time, the memory and the CPU of each task. It never has the output, or what you wrote in a `text`, `number` or `secret` parameter.
+
+If dale waits without a reason, you can [turn this control off](/reference/command/#if-dale-waits-without-a-reason).
 
 ## In everyday use
 

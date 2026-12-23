@@ -183,6 +183,7 @@ La barra aparece solo cuando dale sabe el total. Sin un total, solo se mueve el 
 | [`needs parallel`](/es/reference/needs-parallel/) | Cada línea de los programas enseguida, con el nombre de la tarea delante. Debajo, las tareas que se ejecutan ahora. |
 | [`spawn`](/es/reference/spawn/) | Cada línea con el nombre del programa delante. Debajo, el tiempo y Ctrl-C. |
 | [`lock`](/es/reference/lock/) en uso | Qué tarea usa el candado, y el tiempo. |
+| Poca [memoria o CPU libre](/es/reference/needs-parallel/#cuántas-se-ejecutan-al-mismo-tiempo) | Qué tarea espera, y qué espera. |
 
 Al final, esa línea desaparece, y queda la lista de las tareas con sus tiempos. `✓` es verde, y `✗` es rojo:
 
@@ -195,6 +196,16 @@ Total 2.7s
 ```
 
 Los ejemplos de las otras páginas muestran el texto simple, como lo escribe `--plain`.
+
+## Si dale espera sin motivo
+
+dale puede leer mal la memoria libre, como en algunos contenedores. `DALE_RESOURCES=off` desactiva la espera por memoria y CPU:
+
+```terminal
+$ DALE_RESOURCES=off dale check
+```
+
+Entonces dale ejecuta como máximo una tarea por núcleo del procesador. Es una variable de entorno de dale, y no una palabra del archivo. `off` es su único valor, y un [`lock`](/es/reference/lock/) sigue valiendo.
 
 ## Detener con Ctrl-C
 
@@ -211,7 +222,7 @@ En un pipeline, o cuando una IA llama a dale, no hay una persona que responda. C
 
 - Los programas reciben una entrada vacía. Si uno necesita una respuesta, falla solo y no se queda esperando.
 - `confirm` rechaza la tarea, salvo que la llamada tenga `--confirm=`.
-- dale escribe solo texto simple, sin animación. Mientras se ejecuta un `quiet`, o una tarea espera un [`lock`](/es/reference/lock/), escribe una línea cada 30 segundos.
+- dale escribe solo texto simple, sin animación. Mientras se ejecuta un `quiet`, o una tarea espera, escribe una línea cada 30 segundos.
 
 ```terminal
 error: publish needs a person to confirm it
