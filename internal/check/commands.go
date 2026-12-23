@@ -36,12 +36,10 @@ func (b *body) onError(block *syntax.Block, st state, command string, output syn
 }
 
 func onlyPrints(steps []syntax.Step) bool {
-	for _, step := range steps {
-		if _, ok := step.(*syntax.Print); !ok {
-			return false
-		}
-	}
-	return len(steps) > 0
+	return len(steps) > 0 && !slices.ContainsFunc(steps, func(step syntax.Step) bool {
+		_, isPrint := step.(*syntax.Print)
+		return !isPrint
+	})
 }
 
 func commandText(command *syntax.Command) string {

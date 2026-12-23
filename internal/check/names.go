@@ -100,12 +100,10 @@ func (b *body) create(st state, v *named, h holding) {
 	if b.facts[fact{isSecret, b.scope, v.name}] {
 		v.typ.Secret = true
 	}
-	isReady := strings.HasPrefix(v.name, "@")
-	if isReady {
+	if strings.HasPrefix(v.name, "@") {
 		b.reportReady(v)
-	}
-	// A program chooses the names of its variables, such as TF_VAR_region.
-	if !isReady && v.role != EnvValue && !lang.IsValueName(v.name) {
+	} else if v.role != EnvValue && !lang.IsValueName(v.name) {
+		// A program chooses the names of its variables, such as TF_VAR_region.
 		b.report(diag.New(diag.BadName, v.at, v.name, roleName(v.role), lang.ValueName(v.name)))
 	}
 	if v.typ.Secret {
@@ -204,9 +202,7 @@ func (b *body) hide(v *named) {
 // mean records what a name stands for.
 func (b *body) mean(name *syntax.Name, role Role, typ Type, known bool) Type {
 	b.project.names[name] = Meaning{Role: role, Type: typ}
-	b.project.types[name] = typ
-	b.project.known[name] = known
-	return typ
+	return b.record(name, typ, known)
 }
 
 func (b *body) readReady(name *syntax.Name) Type {
@@ -240,22 +236,12 @@ func (b *body) whyNotHere(ready string) string {
 		return "it exists only inside a task or a function"
 	case ready == "@output" && b.here.output == nil:
 		return "it exists only inside the { } of a command"
-	case ready == "@output" && b.project.CallOf(commandOf(b.here.output)) != nil:
+	case ready == "@output" && b.project.CallOf(commandsOf(b.here.output)[0]) != nil:
 		return "this command is a function, and only a program has output"
 	case ready == "@exit_code" && !b.here.exitCode:
 		return "it exists only inside on exit and on error"
 	}
 	return ""
-}
-
-func commandOf(step syntax.Step) *syntax.Command {
-	switch s := step.(type) {
-	case *syntax.Run:
-		return &s.Command
-	case *syntax.Check:
-		return &s.Command
-	}
-	return nil
 }
 
 func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {

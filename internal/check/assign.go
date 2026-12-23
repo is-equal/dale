@@ -72,24 +72,27 @@ func (b *body) convert(s *syntax.Assign, got, want Type) Type {
 		return result
 	}
 	text, constant := constantText(s.Value)
-	if constant && !want.reads(text) && want.Kind == syntax.NumberType {
-		b.report(diag.New(diag.NotNumber, at, s.Name.Name, b.raw(at)))
-		return result
-	}
-	if constant && !want.reads(text) && want.Kind == syntax.VersionType {
-		b.report(diag.New(diag.NotVersion, at, s.Name.Name, b.raw(at)))
-		return result
-	}
 	if constant && !want.reads(text) {
-		d := diag.New(diag.NotAValueOf, at)
-		d.Message = b.raw(at) + " is not a value of " + s.Name.Name
-		b.report(d.Because(want.accepts(s.Name.Name)).Suggest(want.nearest(text)))
+		b.report(cannotRead(at, s.Name.Name, b.raw(at), text, want))
 		return result
 	}
 	if _, same := unify(want, got); !same && got.Kind != syntax.TextType && want.Kind != syntax.TextType {
 		b.reportTwoTypes(s.Name.Name, want, s.Value, got, "a type before = reads a text")
 	}
 	return result
+}
+
+// cannotRead is the error of a written text that is not of the type. raw is the text as the file has it.
+func cannotRead(at diag.Place, name, raw, text string, want Type) diag.Diagnostic {
+	switch want.Kind {
+	case syntax.NumberType:
+		return diag.New(diag.NotNumber, at, name, raw)
+	case syntax.VersionType:
+		return diag.New(diag.NotVersion, at, name, raw)
+	}
+	d := diag.New(diag.NotAValueOf, at)
+	d.Message = raw + " is not a value of " + name
+	return d.Because(want.accepts(name)).Suggest(want.nearest(text))
 }
 
 func (b *body) canAssign(s *syntax.Assign, old *named, st state) bool {

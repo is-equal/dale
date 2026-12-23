@@ -13,11 +13,11 @@ import (
 // value checks an expression and gives its type. want is the type of the place, or unknownType: it says how to
 // read a number, the option of a choice and a json.
 func (b *body) value(e syntax.Expr, st state, want Type) Type {
-	typ, known := b.look(e, st, want)
+	typ, known := b.typeOf(e, st, want)
 	return b.record(e, typ, known)
 }
 
-func (b *body) look(e syntax.Expr, st state, want Type) (typ Type, known bool) {
+func (b *body) typeOf(e syntax.Expr, st state, want Type) (typ Type, known bool) {
 	switch e := e.(type) {
 	case *syntax.Text:
 		return b.parts(e.Parts, st)
