@@ -384,6 +384,9 @@ func (p *parser) failStep(t token) {
 	case t.is("always", "finally", "trap", "defer"):
 		p.failUnknownBlock(t, "")
 	case second.kind == sign && p.isGap(second.to) && shellSigns[second.text] != "" && !second.is("{"):
+		if second.is("|") {
+			p.fail(diag.New(diag.ShellSign, p.place(second.from, second.to), "|").Because("a program reads a value with stdin, in its block"))
+		}
 		p.failShell(p.place(second.from, second.to), second.text, "")
 	case second.kind == sign && foreignSigns[second.text].cause != "":
 		p.unexpected(second, "")

@@ -131,6 +131,7 @@ func TestTheErrorsOfAFile(t *testing.T) {
 			"task a {\n  if x {\n    run b\n}\n\ntask c {\n  run d\n}\n",
 			"2 open-block",
 		},
+		"a missing } does not make a block look empty": {"task a {\n  if x {\n}\n", "2 open-block"},
 		"a missing } does not hide the errors of the next task": {
 			"task a {\n  run b\n\ntask c {\n  npm d\n}\n",
 			"1 open-block, 5 not-a-step",

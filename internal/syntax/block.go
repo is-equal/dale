@@ -161,6 +161,10 @@ func (p *parser) reportUnclosed(o opener) {
 	if p.misplaced != nil {
 		o = *p.misplaced
 	}
+	// The block looks empty only because the } of another one closed it.
+	p.diagnostics = slices.DeleteFunc(p.diagnostics, func(d diag.Diagnostic) bool {
+		return d.ID == diag.EmptyBlock && d.Place.Line == p.lineOf(o.from)
+	})
 	// The } explains the other errors of the block.
 	delete(p.reported, p.block)
 	p.report(diag.New(diag.OpenBlock, p.place(o.from, p.lineEnd(o.from)), strconv.Itoa(p.lineOf(o.from))).Because(cause))
