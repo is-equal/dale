@@ -30,6 +30,7 @@ type darwinMachine struct {
 	pressure recent
 	host     uintptr
 	last     cpuTicks
+	busy     float64 // share of all cores, from 0 to 1
 }
 
 func NewMachine(now func() time.Time) Machine {
@@ -76,14 +77,20 @@ func (d *darwinMachine) busyCPU() float64 {
 	if failed != 0 {
 		return 0
 	}
+	return d.share(next) * float64(runtime.NumCPU())
+}
+
+// share keeps the last result when no count changed: macOS answers about 10 of these questions in a
+// second for the whole computer, and repeats the last answer to the others.
+func (d *darwinMachine) share(next cpuTicks) float64 {
 	last := d.last
 	d.last = next
 	worked := float64(next.user-last.user) + float64(next.system-last.system) + float64(next.nice-last.nice)
 	all := worked + float64(next.idle-last.idle)
-	if last == (cpuTicks{}) || all == 0 {
-		return 0
+	if last != (cpuTicks{}) && all > 0 {
+		d.busy = worked / all
 	}
-	return worked / all * float64(runtime.NumCPU())
+	return d.busy
 }
 
 // counter reads a number of 4 or 8 bytes: the page counts do not all have one size.

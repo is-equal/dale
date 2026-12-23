@@ -80,13 +80,13 @@ func TestAComputerThatCannotBeReadStillGivesItsCores(t *testing.T) {
 
 func TestThisComputerCanBeRead(t *testing.T) {
 	machine := NewMachine(time.Now)
-	if _, err := machine.Read(); err != nil {
-		t.Fatal(err)
-	}
-	// The systems count the CPU in steps of up to 16 ms.
-	for start := time.Now(); time.Since(start) < 200*time.Millisecond; {
-	}
 	m, err := machine.Read()
+	// The systems count the CPU in steps of up to 16 ms, and macOS can repeat a count for a second.
+	for start := time.Now(); err == nil && m.BusyCPU == 0 && time.Since(start) < 10*time.Second; {
+		for work := time.Now(); time.Since(work) < 200*time.Millisecond; {
+		}
+		m, err = machine.Read()
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
