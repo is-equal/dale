@@ -83,6 +83,32 @@ test('a sign has the explanation of the form that it belongs to', () => {
   }
 })
 
+test('else if is one word, and an if or an else alone keeps its own explanation', () => {
+  const lines = {
+    '} el|se if env is staging {': 'else if',
+    '} else i|f env is staging {': 'else if',
+    '} el|se {': 'else',
+    '  i|f watch {': 'if',
+    'mode = "dev" if watch el|se "build"': 'value if … else',
+    '  run ./x el|se if y': undefined,
+  }
+  for (const [marked, title] of Object.entries(lines)) {
+    const [line] = readLines(marked.replace('|', ''))
+    assert.equal(wordAt(line, marked.indexOf('|'))?.title, title, marked)
+  }
+})
+
+test('the size of pad can be the name of a value', () => {
+  const text = '  tag = text build pad left size with "0"'
+  const [line] = readLines(text)
+  assert.equal(wordAt(line, text.indexOf('with'))?.page, 'text-pad')
+})
+
+test('an editor closes a parenthesis, because a condition groups with it', () => {
+  assert.ok(configuration.brackets.some(([open]) => open === '('))
+  assert.ok(configuration.autoClosingPairs.some(({ open, close }) => open === '(' && close === ')'))
+})
+
 test('secret has an explanation only as the type of a param or an env', () => {
   const lines = {
     '  env TOKEN: sec|ret': 'secret',
@@ -219,6 +245,27 @@ test('skip has the color of fail, but not in a command or as the name of a value
   assert.deepEqual(colored('    skip'), ['skip'])
   assert.deepEqual(colored('  run npm skip'), ['run'])
   assert.deepEqual(colored('  skip = 1'), [])
+})
+
+test('else if and a condition with parentheses have the colors of a condition', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const textsOf = (line, scope) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => scopes.at(-1) === scope)
+      .map(({ text }) => text)
+  const line = '  } else if (fast and not staging) or system is linux {'
+  assert.deepEqual(textsOf(line, 'keyword.control.dale'), ['else', 'if', 'and', 'not', 'or', 'is'])
+  assert.deepEqual(textsOf(line, 'variable.parameter.dale'), ['fast', 'staging'])
+  assert.deepEqual(textsOf(line, 'punctuation.section.group.dale'), ['(', ')'])
+  assert.deepEqual(textsOf('  run ./x (a and b)', 'punctuation.section.group.dale'), [])
+})
+
+test('the size of pad has the color of its kind', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line, word) => tokenize(line)[0].find(({ text }) => text === word)?.scopes.at(-1)
+  const line = '  tag = text build pad left size with "0"'
+  assert.equal(scopeOf(line, 'size'), 'variable.parameter.dale')
+  for (const word of ['pad', 'left', 'with']) assert.equal(scopeOf(line, word), 'support.function.dale')
 })
 
 test('a system has the color of a choice only when dale has it', { skip: withoutEngine }, async () => {

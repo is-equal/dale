@@ -206,6 +206,22 @@ test('a word has the color of a choice only when the param lists it', async () =
   assert.deepEqual(await editor.colors(file), ['enumMember production'])
 })
 
+test('a choice has its color in an else if and inside parentheses', async () => {
+  const text =
+    'task a {\n  param env: staging or production\n  param fast: yes or no\n  if (env is production and fast) or env is local {\n  } else if env is staging {\n  }\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.colors(file), ['enumMember production', 'enumMember staging'])
+  assert.deepEqual(await editor.definition(file, 'if (e|nv'), ['a.dale:2'])
+})
+
+test('the name of a program can be a value, which is a link and never a function', async () => {
+  const text = 'function docker {\n  tool = "docker"\n  run ${tool} build .\n  check ${tool} info {\n    timeout 1m\n  }\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, 'run ${to|ol}'), ['a.dale:2'])
+  assert.deepEqual(await editor.definition(file, 'check ${to|ol}'), ['a.dale:2'])
+  assert.deepEqual(await editor.colors(file), [])
+})
+
 test('a word has the color of a choice when an env of the task or of the top of the file lists it', async () => {
   const text =
     'env TIER: staging or production\n\ntask a {\n  env MODE: dev or live\n  if MODE is live {\n  }\n  if TIER is production {\n  }\n}\ntask b {\n  if TIER is staging {\n  }\n  if MODE is dev {\n  }\n}\n'

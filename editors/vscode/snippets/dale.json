@@ -204,6 +204,15 @@
       "}"
     ]
   },
+  "else if": {
+    "prefix": "else if",
+    "description": "Asks another question when the answer to the if is no",
+    "body": [
+      "else if ${1:value} {",
+      "  $0",
+      "}"
+    ]
+  },
   "else": {
     "prefix": "else",
     "description": "The steps when the answer to the if is no",

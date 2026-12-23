@@ -480,7 +480,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(pad)(?:\\s+(left|right)(?:\\s+(\\d+)(?:\\s+(with))?)?)?(?![\\w-])",
+          "match": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(pad)(?:\\s+(left|right)(?:\\s+(?:(\\d+)|([A-Za-z_][\\w-]*))(?:\\s+(with))?)?)?(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -498,6 +498,9 @@
               "name": "constant.numeric.dale"
             },
             "6": {
+              "name": "variable.parameter.dale"
+            },
+            "7": {
               "name": "support.function.dale"
             }
           }
@@ -571,6 +574,10 @@
         {
           "match": "(?<![\\w-])(if|else)(?![\\w-])",
           "name": "keyword.control.dale"
+        },
+        {
+          "match": "[()]",
+          "name": "punctuation.section.group.dale"
         },
         {
           "match": "(?<![\\w-])(yes|no)(?![\\w-])",

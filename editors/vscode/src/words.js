@@ -36,7 +36,8 @@ const words = [
   { page: 'for', title: 'for … in', at: new RegExp(`^\\s*(for)\\s+${NAME}\\s+(in)\\s`), says: 'Repeats the same steps in a loop, for each item in a list.' },
   { page: 'skip', title: 'skip', at: /^\s*(skip)\s*$/, says: 'Goes to the next item of a `for`, without the remaining steps of this one.' },
   { page: 'if', title: 'if', at: /^\s*(if)\s/, says: 'Runs the steps in a block only when the answer is yes.' },
-  { page: 'else', title: 'else', at: /^\s*(?:\}\s*)?(else)(?=\s|$)/, says: 'Says which steps to run when the answer to the `if` is no.' },
+  { page: 'else', title: 'else if', at: /^\s*(?:\}\s*)?(else\s+if)(?=\s|$)/, says: 'Says which steps to run when the answer to the `if` is no, or asks another question.' },
+  { page: 'else', title: 'else', at: /^\s*(?:\}\s*)?(else)(?=\s|$)/, says: 'Says which steps to run when the answer to the `if` is no, or asks another question.' },
   { page: 'if-else', title: 'value if … else', at: /=\s.*?\s(if)\s(?:.*?\s(else)(?=\s|$))?/, says: 'Chooses one of two values with a question, on a single line.' },
   { page: 'is', title: 'is, is not', at: /(?<![\w-])(is(?:\s+not)?)(?![\w-])/, says: 'Compares two values, to know whether they are equal or different.' },
   { page: 'not', title: 'not', at: /(?<![\w-])(not)(?![\w-])/, says: 'Reverses a question, so the `if` runs when the answer is no.' },
@@ -64,7 +65,7 @@ const words = [
   { page: 'text-lower', title: 'text lower', at: dataAction('text', '(lower)'), says: 'Changes a text to lowercase, for example for a Docker image name.' },
   { page: 'text-trim', title: 'text trim', at: dataAction('text', '(trim)'), says: 'Removes the spaces and line breaks at the start and at the end of a text.' },
   { page: 'text-floor', title: 'text floor', at: dataAction('text', '(floor)'), says: 'Drops the decimals of a number, so that `3.7` becomes 3.' },
-  { page: 'text-pad', title: 'text pad', at: dataAction('text', '(pad(?:\\s+(?:left|right))?)(?:\\s+\\d+\\s+(with))?'), says: 'Fills a text up to a size, on the left or on the right, for example with leading zeros.' },
+  { page: 'text-pad', title: 'text pad', at: dataAction('text', '(pad(?:\\s+(?:left|right))?)(?:\\s+[\\w-]+\\s+(with))?'), says: 'Fills a text up to a size, on the left or on the right, for example with leading zeros.' },
   { page: 'now', title: 'now', at: /(?:^|\s)(now)\s/, says: 'Gives the current date and time, as a full date, in seconds or for a file name.' },
 
   { page: 'file-exists', title: 'file exists', at: dataAction('file', '(exists)'), says: 'Checks whether a file exists and answers yes or no.' },
