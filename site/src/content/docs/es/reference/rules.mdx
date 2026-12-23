@@ -76,6 +76,22 @@ Tres cosas nunca cambian: un valor que crea el inicio del archivo, un parámetro
 
 Para llevar un valor a otra tarea, pásalo con [`needs … param=value`](/es/reference/needs-value/). Una [`function`](/es/reference/function/) también devuelve un valor, con [`return`](/es/reference/return/).
 
+### Ningún comando al principio
+
+Un valor del principio del archivo no puede venir de un comando:
+
+```terminal
+tasks.dale:1:11  error: run goes inside a task or a function
+
+  version = run git describe --tags
+            ^^^
+  Cause: dale opens the file without running anything
+```
+
+Así, `dale --help` y `dale --check` nunca ejecutan un programa, y [`confirm`](/es/reference/confirm/) siempre pregunta antes del primero. Lleva la línea a la tarea que usa el valor. Si varias tareas lo usan, escribe una [`function`](/es/reference/function/) que lo devuelva.
+
+[`file`](/es/reference/file-read/), [`folder`](/es/reference/folder-list/) y [`now`](/es/reference/now/) siguen la misma regla, porque la respuesta puede cambiar después de que dale abre el archivo. Texto, números, listas, cuentas, [`system`](/es/reference/system/), [`root`](/es/reference/root/), variables de entorno y las acciones de `text` y de `list` funcionan al principio.
+
 ## Rutas
 
 Toda ruta parte de la carpeta principal del proyecto, también en un archivo incluido. Para ejecutar en otra carpeta, usa [`in`](/es/reference/in/).

@@ -4,6 +4,7 @@ description: "Le da nombre a un valor, para una tarea o para todo el archivo."
 rules:
   - 'Dentro de una tarea, el valor es solo de ella. Al principio del archivo, sirve en todas las tareas.'
   - 'Los valores del principio van después de `include` y antes de las tareas.'
+  - 'Un valor del principio no puede venir de `run`, `file`, `folder` ni `now`. Van en una tarea o en una función.'
   - 'Una tarea no puede crear un valor con un nombre que ya está al principio del archivo. Pero puede cambiar una variable de entorno que el principio recibe.'
   - 'El texto va entre comillas. Sin ellas, es el nombre de otro valor.'
   - 'Una tarea puede cambiar un valor que ella creó, pero el tipo sigue siendo el mismo.'

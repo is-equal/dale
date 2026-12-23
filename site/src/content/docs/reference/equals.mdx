@@ -9,6 +9,7 @@ forms:
 rules:
   - 'Inside a task, the value belongs to that task only. At the top of the file, it works in every task.'
   - 'The values at the top go after `include` and before the tasks.'
+  - 'A value at the top cannot come from `run`, `file`, `folder` or `now`. Those go in a task or a function.'
   - 'A task cannot create a value with a name that is already at the top. But it can change an environment variable that the top receives.'
   - 'Text goes in quotes. Without them, it is the name of another value.'
   - 'A task can change a value that it created, but the type stays the same.'

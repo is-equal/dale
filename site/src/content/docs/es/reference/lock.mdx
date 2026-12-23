@@ -3,7 +3,7 @@ title: "lock"
 description: "Deja ejecutar solo una tarea con el mismo candado a la vez en la computadora."
 rules:
   - "El nombre del candado va después del nombre de la tarea, sin comillas. Es fijo, y no un valor."
-  - "Vale en toda la computadora: también en otras terminales y en otros proyectos."
+  - "Vale para todas tus terminales y proyectos en la computadora. Otro usuario de la computadora no comparte el candado."
   - "Mientras el candado está en uso, la tarea espera, sin límite de tiempo. Ctrl-C sale de la espera."
   - "La tarea toma el candado después de su `needs`, y lo suelta después de su `on exit`."
   - "Una tarea tiene como máximo un candado. Una función no tiene ninguno."

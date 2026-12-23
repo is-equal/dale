@@ -76,6 +76,22 @@ Three things never change: a value that the top of the file creates, a parameter
 
 To give a value to another task, pass it with [`needs … param=value`](/reference/needs-value/). A [`function`](/reference/function/) also gives one back, with [`return`](/reference/return/).
 
+### No command at the top
+
+A value at the top cannot come from a command:
+
+```terminal
+tasks.dale:1:11  error: run goes inside a task or a function
+
+  version = run git describe --tags
+            ^^^
+  Cause: dale opens the file without running anything
+```
+
+That way, `dale --help` and `dale --check` never run a program, and [`confirm`](/reference/confirm/) always asks before the first one. Move the line into the task that uses it. If several tasks use it, write a [`function`](/reference/function/) that returns it.
+
+[`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`now`](/reference/now/) follow the same rule, because their answer can change after dale opens the file. Text, numbers, lists, math, [`system`](/reference/system/), [`root`](/reference/root/), environment variables and the `text` and `list` actions work at the top.
+
 ## Paths
 
 Every path starts from the main folder of the project, also in an included file. To run in another folder, use [`in`](/reference/in/).

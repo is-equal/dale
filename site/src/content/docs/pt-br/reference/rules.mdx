@@ -76,6 +76,22 @@ Três coisas nunca mudam: um valor que o topo do arquivo cria, um parâmetro e o
 
 Para dar um valor a outra tarefa, passe com [`needs … param=value`](/pt-br/reference/needs-value/). Uma [`function`](/pt-br/reference/function/) também devolve um valor, com [`return`](/pt-br/reference/return/).
 
+### Nenhum comando no topo
+
+Um valor do topo não pode vir de um comando:
+
+```terminal
+tasks.dale:1:11  error: run goes inside a task or a function
+
+  version = run git describe --tags
+            ^^^
+  Cause: dale opens the file without running anything
+```
+
+Assim, `dale --help` e `dale --check` nunca rodam um programa, e o [`confirm`](/pt-br/reference/confirm/) sempre pergunta antes do primeiro. Leve a linha para a tarefa que usa o valor. Se várias tarefas usam, escreva uma [`function`](/pt-br/reference/function/) que devolve esse valor.
+
+[`file`](/pt-br/reference/file-read/), [`folder`](/pt-br/reference/folder-list/) e [`now`](/pt-br/reference/now/) seguem a mesma regra, porque a resposta pode mudar depois que a dale abre o arquivo. Texto, número, lista, contas, [`system`](/pt-br/reference/system/), [`root`](/pt-br/reference/root/), variáveis de ambiente e as ações de `text` e de `list` funcionam no topo.
+
 ## Caminhos
 
 Todo caminho parte da pasta principal do projeto, também num arquivo incluído. Para rodar em outra pasta, use [`in`](/pt-br/reference/in/).

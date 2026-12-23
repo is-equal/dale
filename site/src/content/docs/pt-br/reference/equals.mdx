@@ -4,6 +4,7 @@ description: "Dá nome a um valor, para uma tarefa ou para o arquivo inteiro."
 rules:
   - 'Dentro de uma tarefa, o valor é só dela. No topo do arquivo, ele vale em todas as tarefas.'
   - 'Os valores do topo ficam depois do `include` e antes das tarefas.'
+  - 'Um valor do topo não pode vir de `run`, `file`, `folder` ou `now`. Eles ficam numa tarefa ou numa função.'
   - 'Uma tarefa não pode criar um valor com um nome que já está no topo. Mas pode mudar uma variável de ambiente que o topo recebe.'
   - 'Texto vai entre aspas. Sem elas, é o nome de outro valor.'
   - 'Uma tarefa pode mudar um valor que ela criou, mas o tipo continua o mesmo.'

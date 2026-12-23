@@ -3,7 +3,7 @@ title: "lock"
 description: "Deixa rodar só uma tarefa com a mesma trava por vez no computador."
 rules:
   - "O nome da trava vem depois do nome da tarefa, sem aspas. Ele é fixo, e não um valor."
-  - "Vale no computador inteiro: também em outros terminais e em outros projetos."
+  - "Vale para todos os seus terminais e projetos no computador. Outro usuário do computador não divide a trava."
   - "Enquanto a trava está em uso, a tarefa espera, sem limite de tempo. Ctrl-C sai da espera."
   - "A tarefa pega a trava depois do `needs` dela, e solta depois do `on exit`."
   - "Uma tarefa tem no máximo uma trava. Uma função não tem nenhuma."

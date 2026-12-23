@@ -9,7 +9,7 @@ forms:
     }
 rules:
   - "The name of the lock goes after the name of the task, without quotes. It is fixed, and not a value."
-  - "It is valid on the whole computer: in other terminals and in other projects too."
+  - "All your terminals and projects on the computer share it. Another user of the computer does not."
   - "While the lock is in use, the task waits, with no time limit. Ctrl-C leaves the wait."
   - "The task takes the lock after its `needs`, and frees it after its `on exit`."
   - "A task has one lock at most. A function has none."
