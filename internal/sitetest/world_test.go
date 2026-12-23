@@ -42,19 +42,19 @@ var (
 	inFolder     = regexp.MustCompile(`\bin "([^"]+)"`)
 	envInput     = regexp.MustCompile(`(?m)^\s*env ([A-Z_a-z]\w*): *([^=\n]+?)\s*$`)
 	printed      = regexp.MustCompile(`(?m)^\s*(?:print|confirm|fail) "((?:[^"\\]|\\.)*)"`)
-	printName    = regexp.MustCompile(`(?m)^\s*print ([\w-]+)\s*$`)
-	hole         = regexp.MustCompile(`\\\$\\\{([\w-]+)\\\}`)
-	causeValue   = regexp.MustCompile(`^\s*(?:Cause: )?([\w-]+) is "([^"]*)"$`)
-	causeList    = regexp.MustCompile(`^\s*(?:Cause: )?[\w-]+ is \[(".*")\]$`)
+	printName    = regexp.MustCompile(`(?m)^\s*print (@?[\w-]+)\s*$`)
+	hole         = regexp.MustCompile(`\\\$\\\{(@?[\w-]+)\\\}`)
+	causeValue   = regexp.MustCompile(`^\s*(?:Cause: )?(@?[\w-]+) is "([^"]*)"$`)
+	causeList    = regexp.MustCompile(`^\s*(?:Cause: )?@?[\w-]+ is \[(".*")\]$`)
 	options      = regexp.MustCompile(`(?m)^\s*param ([\w-]+): *([\w-]+(?: or [\w-]+)+)`)
 	openFolder   = regexp.MustCompile(`^\s*in "([^"]*)" (?:.*\brun|.*\bcheck|\{)`)
 	insertion    = regexp.MustCompile(`\$\{[^}]*\}`)
 	textValue    = regexp.MustCompile(`(?m)^\s*([\w-]+) = "([\w.-]+)"`)
-	outputName   = regexp.MustCompile(`\boutput\b`)
+	outputName   = regexp.MustCompile(`@output\b`)
 	existsAsk    = regexp.MustCompile(`\b(file|folder) "([^"$]+)" exists`)
 	folderList   = regexp.MustCompile(`\bfolder "([^"$]+)" (?:list|glob)`)
 	searchedText = regexp.MustCompile(`\b(?:contains|find) "([^"$]+)"`)
-	extracted    = regexp.MustCompile(`([\w-]+) = text [\w-]+ extract /([^(/]*)\([^)/]*\)([^/]*)/`)
+	extracted    = regexp.MustCompile(`([\w-]+) = text @?[\w-]+ extract /([^(/]*)\([^)/]*\)([^/]*)/`)
 	programAsk   = regexp.MustCompile(`\bprogram ([\w.-]+) (?:exists|path)`)
 	itemLine     = regexp.MustCompile(`^▸ (\S+) `)
 	daleLine     = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
@@ -321,7 +321,7 @@ func (w *world) addValues(all []call, values map[string]string, guess string) {
 	for _, c := range all {
 		name := c.name
 		if name == "" && c.usesOutput {
-			name = "output"
+			name = "@output"
 		}
 		if name == "" {
 			continue
