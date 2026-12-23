@@ -365,7 +365,7 @@ func (p *parser) failStep(t token) {
 	case t.is("/") && p.at(t.to) == '*':
 		p.fail(diag.New(diag.NotInLanguage, p.place(t.from, t.to+1), "/*").Because("a comment starts with # and goes to the end of its line"))
 	case t.is("cd"):
-		folder := p.piece(second.from, p.trimmed(t.to, p.lineEnd(t.to)))
+		folder := p.piece(second.from, max(second.from, p.trimmed(t.to, p.lineEnd(t.to))))
 		p.fail(diag.New(diag.CdNoEffect, at, strings.Trim(folder, `"'`)))
 	case p.kindOf(t.text) != 0 && p.missesFamily(t):
 	case t.is("let", "var", "const", "local", "set", "declare", "readonly") && p.scan(second.to).is("=", ":"):

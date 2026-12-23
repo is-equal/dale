@@ -48,7 +48,7 @@ func FuzzAnyTextIsReadToItsEndWithoutAPanic(f *testing.F) {
 	for _, source := range examples(f) {
 		f.Add(source)
 	}
-	for _, source := range []string{"\\", "\"\"\"", "task a {\n}}\n}", "x = ((((", "run ${", "/\\", "\ufeffx = '", "a\r\n\\\r\n\xff"} {
+	for _, source := range []string{"\\", "\"\"\"", "task a {\n}}\n}", "x = ((((", "run ${", "/\\", "\ufeffx = '", "a\r\n\\\r\n\xff", "task a {\n  cd  \n}"} {
 		f.Add(source)
 	}
 	f.Fuzz(func(t *testing.T, source string) {
