@@ -65,8 +65,18 @@
               "name": "punctuation.separator.dale"
             }
           },
-          "end": "(?==)|$",
+          "end": "$",
           "patterns": [
+            {
+              "include": "#string"
+            },
+            {
+              "include": "#interpolation"
+            },
+            {
+              "match": "=",
+              "name": "keyword.operator.assignment.dale"
+            },
             {
               "match": "(?<![\\w-])(yes or no|list of|text|number)(?![\\w-])",
               "name": "support.type.dale"
@@ -76,8 +86,16 @@
               "name": "keyword.operator.word.dale"
             },
             {
+              "match": "(?<![\\w-])(yes|no)(?![\\w-])",
+              "name": "constant.language.dale"
+            },
+            {
+              "match": "(?<![\\w.-])\\d+(?![\\w.])",
+              "name": "constant.numeric.dale"
+            },
+            {
               "match": "[A-Za-z_][\\w-]*",
-              "name": "constant.other.choice.dale"
+              "name": "variable.other.enummember.dale"
             }
           ]
         },
@@ -163,7 +181,15 @@
           "include": "#interpolation"
         },
         {
-          "match": "(?<!=)(?<![\\w-])[A-Za-z_][\\w-]*(?![\\w-])",
+          "match": "(?<==)(yes|no)(?![\\w-])",
+          "name": "constant.language.dale"
+        },
+        {
+          "match": "(?<==)[A-Za-z_][\\w-]*",
+          "name": "variable.other.enummember.dale"
+        },
+        {
+          "match": "(?<![\\w=-])[A-Za-z_][\\w-]*(?![\\w-])",
           "name": "entity.name.function.dale"
         }
       ]

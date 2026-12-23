@@ -14,6 +14,12 @@ code --extensionDevelopmentPath="$PWD/editors/vscode" .
 
 Uma janela nova do VS Code abre com a extensão ligada. Abra um arquivo `.dale` nela.
 
+## Cores das opções
+
+As opções de uma entrada, como `staging or production`, têm cor própria. Numa pergunta, como em
+`env is production`, a palavra só ganha essa cor se está na lista da entrada. Sem a cor, confira se
+o nome está certo.
+
 ## Completar palavras
 
 Digite o começo de uma palavra, como `task` ou `file`, e escolha na lista. O texto entra com o

@@ -2,11 +2,18 @@ const fs = require('fs')
 const path = require('path')
 const vscode = require('vscode')
 
+const tokenTypes = new vscode.SemanticTokensLegend(['enumMember'])
+
 function activate(context) {
   const files = { language: 'dale', scheme: 'file' }
   context.subscriptions.push(
     vscode.languages.registerDocumentLinkProvider(files, { provideDocumentLinks: includeLinks }),
     vscode.languages.registerDefinitionProvider(files, { provideDefinition: findDefinition }),
+    vscode.languages.registerDocumentSemanticTokensProvider(
+      files,
+      { provideDocumentSemanticTokens: comparedChoices },
+      tokenTypes,
+    ),
   )
 }
 
@@ -167,6 +174,27 @@ function variablesIn(document, name, first, last) {
     locations.push(new vscode.Location(document.uri, new vscode.Position(current, match[1].length)))
   }
   return locations
+}
+
+// The grammar cannot tell "env is production" from "hash is expected", where expected is a
+// variable. A word is a choice only when the param on the left lists it.
+function comparedChoices(document) {
+  const tokens = new vscode.SemanticTokensBuilder(tokenTypes)
+  let choices = new Map()
+  for (let current = 0; current < document.lineCount; current++) {
+    const line = document.lineAt(current).text
+    if (/^(?:task|function)\s/.test(line)) choices = new Map()
+    const param = line.match(/^\s*param\s+([A-Za-z_][\w-]*)\s*:([^=]*)/)
+    if (param) choices.set(param[1], param[2].split(/\sor\s/).map((choice) => choice.trim()))
+
+    const code = line.replace(/^\s*#.*/, blank).replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, blank)
+    for (const match of code.matchAll(/([A-Za-z_][\w-]*)\s+is\s+(?:not\s+)?([A-Za-z_][\w-]*)/g)) {
+      if (!choices.get(match[1])?.includes(match[2])) continue
+      const end = match.index + match[0].length
+      tokens.push(new vscode.Range(current, end - match[2].length, current, end), 'enumMember')
+    }
+  }
+  return tokens.build()
 }
 
 module.exports = { activate }
