@@ -171,7 +171,7 @@ func TestQuestionHoldsTheOtherLinesUntilTheAnswer(t *testing.T) {
 	r.Update(running("clean", Hidden))
 	r.Update(running("test", Named))
 	r.after(time.Second)
-	person, answer, _ := ask(context.Background(), r)
+	person, answer, _ := ask(t.Context(), r)
 	r.Print(Stdout, "test", "42 passed")
 	if text := squeeze(r.after(time.Second)); text != "Delete /cache? [y/N]" {
 		t.Errorf("the question is not alone:\n%s", text)
@@ -191,7 +191,7 @@ func TestQuestionHoldsTheOtherLinesUntilTheAnswer(t *testing.T) {
 
 func TestFastProgramWaitsForTheAnswerAndLosesNoLine(t *testing.T) {
 	r := startLive(t, 80)
-	ctx, interrupt := context.WithCancel(context.Background())
+	ctx, interrupt := context.WithCancel(t.Context())
 	_, _, failure := ask(ctx, r)
 
 	const lines = 100
@@ -259,7 +259,7 @@ func TestQuestionStartsOnACleanLineAfterAProgram(t *testing.T) {
 	r.dev.in = strings.NewReader("y\n")
 	r.Suspend()
 	_, _ = r.term.Write([]byte("one\ntwo\nthree\x1b[31m\x1b[?25l\x1b[2A"))
-	if _, err := r.Ask(context.Background(), "Deletes "+rewriter+"\nContinue? "); err != nil {
+	if _, err := r.Ask(t.Context(), "Deletes "+rewriter+"\nContinue? "); err != nil {
 		t.Error(err)
 	}
 	text := r.term.text()

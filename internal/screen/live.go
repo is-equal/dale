@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -112,11 +113,10 @@ func (l *live) draw(visible bool) {
 // heightOf counts the lines of the terminal, because a window that got narrower wraps the rows
 // that are already on it.
 func heightOf(rows []string, cols int) int {
-	height := 0
-	for _, row := range rows {
-		height += max(1, (ansi.StringWidth(row)+cols-1)/cols)
+	if len(rows) == 0 {
+		return 0
 	}
-	return height
+	return lipgloss.Height(ansi.Hardwrap(strings.Join(rows, "\n"), cols, true))
 }
 
 func (l *live) rows(cols, height int) []string {
@@ -189,7 +189,8 @@ func (l *live) Resume() {
 
 // repair leaves the second screen, a part of the screen that scrolls alone, the characters for
 // drawing and the insert mode, and turns the wrap on. Terminals ignore what they do not know.
-const repair = "\x1b[?1047l" + "\x1b7\x1b[r\x1b8" + "\x1b(B\x0f" + "\x1b[4l" + "\x1b[?7h"
+const repair = ansi.ResetModeAltScreen + ansi.SaveCursor + "\x1b[r" + ansi.RestoreCursor + "\x1b(B\x0f" +
+	ansi.ResetModeInsertReplace + ansi.SetModeAutoWrap
 
 // clean repairs the terminal, and puts the cursor in the first column. A full row of spaces goes
 // to the next row only if the program left text on this one.

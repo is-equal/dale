@@ -4,31 +4,28 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/x/ansi"
+	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/table"
 )
 
-// result is one line of the final list, in columns.
-type result struct {
-	task               Task
-	title, state, tail string
+// nothingToList is also true for a task that failed alone, because the error already says it.
+func (p plan) nothingToList() bool {
+	return len(p.tasks) == 0 || len(p.tasks) == 1 && p.tasks[0].State == Failed
 }
 
-// A task that failed alone has no result, because the error already says it.
-func results(p plan) []result {
-	if len(p.tasks) == 1 && p.tasks[0].State == Failed {
-		return nil
+// grid puts the cells in columns. gaps has the spaces after each column.
+func grid(rows [][]string, gaps ...int) string {
+	cell := func(_, col int) lipgloss.Style { return lipgloss.NewStyle().PaddingRight(gaps[col]) }
+	return table.New().Border(lipgloss.HiddenBorder()).BorderTop(false).BorderBottom(false).BorderLeft(false).
+		BorderRight(false).BorderColumn(false).StyleFunc(cell).Rows(rows...).String()
+}
+
+func trimmed(grid string) []string {
+	lines := strings.Split(grid, "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimRight(line, " ")
 	}
-	var list []result
-	title, state := 0, 0
-	for _, t := range p.tasks {
-		r := result{task: t, title: t.title(), state: t.State.String(), tail: tailText(t, p.end)}
-		title, state = max(title, ansi.StringWidth(r.title)), max(state, len(r.state))
-		list = append(list, r)
-	}
-	for i := range list {
-		list[i].title, list[i].state = pad(list[i].title, title), pad(list[i].state, state)
-	}
-	return list
+	return lines
 }
 
 // tailText is the time and the wait of a task that ran, or the cause of one that did not.
@@ -62,32 +59,36 @@ func spent(t Task, end time.Time) time.Duration {
 
 // plainSummary is also for a program that reads it: task, parameters, state and time.
 func (l look) plainSummary(p plan) []string {
-	var rows []string
-	for _, r := range results(p) {
-		rows = append(rows, strings.TrimRight(r.title+"   "+r.state+"   "+r.tail, " "))
+	if p.nothingToList() {
+		return nil
 	}
-	return rows
+	var rows [][]string
+	for _, t := range p.tasks {
+		rows = append(rows, []string{t.title(), t.State.String(), tailText(t, p.end)})
+	}
+	return trimmed(grid(rows, 3, 3, 0))
 }
 
 func (l look) summary(p plan) []string {
-	list := results(p)
-	var rows []string
-	widest := 0
-	for _, r := range list {
-		state := l.style(r.task.State).Render(strings.TrimRight(r.state, " "))
-		row := l.mark(r.task.State) + " " + l.bold.Render(r.title) + "  " + pad(state, len(r.state)+3) + r.tail
-		rows = append(rows, strings.TrimRight(row, " "))
-		widest = max(widest, ansi.StringWidth(row))
+	if p.nothingToList() {
+		return nil
 	}
+	var rows [][]string
+	for _, t := range p.tasks {
+		title := l.mark(t.State) + " " + l.bold.Render(t.title())
+		rows = append(rows, []string{title, l.style(t.State).Render(t.State.String()), tailText(t, p.end)})
+	}
+	list := grid(rows, 2, 3, 0)
 	if !p.many() {
-		return rows
+		return trimmed(list)
 	}
-	if size := l.spanSize(); size > 0 && widest+3+size < l.cols {
-		for i, r := range list {
-			rows[i] = strings.TrimRight(pad(rows[i], widest+3)+l.span(r.task, p, size), " ")
+	if size := l.spanSize(); size > 0 && lipgloss.Width(list)+3+size < l.cols {
+		for i, t := range p.tasks {
+			rows[i] = append(rows[i], l.span(t, p, size))
 		}
+		list = grid(rows, 2, 3, 3, 0)
 	}
-	return append(rows, l.bold.Render("Total "+took(p.end.Sub(p.start))))
+	return append(trimmed(list), l.bold.Render("Total "+took(p.end.Sub(p.start))))
 }
 
 func (l look) spanSize() int {

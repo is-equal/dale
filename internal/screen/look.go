@@ -108,7 +108,7 @@ func (l look) row(left, right string) string {
 		return l.cut(left, l.width())
 	}
 	left = l.cut(left, l.width()-size-2)
-	return left + strings.Repeat(" ", l.width()-size-ansi.StringWidth(left)) + right
+	return left + lipgloss.PlaceHorizontal(l.width()-ansi.StringWidth(left), lipgloss.Right, right)
 }
 
 func (l look) fits(left, right string) bool {
@@ -117,10 +117,6 @@ func (l look) fits(left, right string) bool {
 
 func join(parts ...string) string {
 	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), "  ")
-}
-
-func pad(s string, width int) string {
-	return s + strings.Repeat(" ", max(width-ansi.StringWidth(s), 0))
 }
 
 func counted(n, total int) string { return fmt.Sprintf("%d of %d", n, total) }

@@ -105,7 +105,7 @@ func visible(line string) seen {
 func plainText(s string) string {
 	s = strings.ToValidUTF8(anyCode.ReplaceAllString(s, ""), "\uFFFD")
 	return strings.Map(func(r rune) rune {
-		if r != '\n' && r != '\t' && isControl(r) || unicode.Is(unicode.Bidi_Control, r) {
+		if r != '\n' && r != '\t' && unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
 			return -1
 		}
 		return r
@@ -120,7 +120,7 @@ func cleanLine(s string) string {
 	if i := strings.LastIndexByte(s, '\r'); i >= 0 {
 		s = s[i+1:]
 	}
-	if utf8.ValidString(s) && !strings.ContainsFunc(s, isControl) {
+	if utf8.ValidString(s) && !strings.ContainsFunc(s, unicode.IsControl) {
 		return s
 	}
 	var out strings.Builder
@@ -149,10 +149,8 @@ func cleanLine(s string) string {
 	return out.String()
 }
 
-func isControl(r rune) bool { return r < 0x20 || r >= 0x7f && r <= 0x9f }
-
 // hasControl also finds a single byte from 0x80 to 0x9f, because some terminals read it as a
 // control code.
 func hasControl(seq string) bool {
-	return strings.ContainsFunc(seq, isControl) || seq[0] >= 0x80 && seq[0] <= 0x9f
+	return strings.ContainsFunc(seq, unicode.IsControl) || seq[0] >= 0x80 && seq[0] <= 0x9f
 }

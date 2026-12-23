@@ -1,7 +1,6 @@
 package screen
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -88,7 +87,7 @@ func TestKeyTypedBeforeTheQuestionIsNoAnswer(t *testing.T) {
 		expectNone(t, r.err.String(), "Continue?")
 		keys.Reset("n\n")
 	}
-	if answer, err := r.Ask(context.Background(), "Continue? "); answer != "n" || err != nil {
+	if answer, err := r.Ask(t.Context(), "Continue? "); answer != "n" || err != nil {
 		t.Errorf("Ask gave %q, %v", answer, err)
 	}
 }
@@ -98,7 +97,7 @@ const rewriter = "v1\x1b[2K\x1b[1A\x1b[8m\x1b]0;\u202e\rJust a check"
 func TestValueCannotRewriteTheTextOfDale(t *testing.T) {
 	r := startPlain(false, "a", rewriter)
 	r.dev.asks, r.dev.in = true, strings.NewReader("y\n")
-	if answer, err := r.Ask(context.Background(), "Deletes PRODUCTION "+rewriter+"\nContinue? "); answer != "y" || err != nil {
+	if answer, err := r.Ask(t.Context(), "Deletes PRODUCTION "+rewriter+"\nContinue? "); answer != "y" || err != nil {
 		t.Errorf("Ask gave %q, %v", answer, err)
 	}
 	r.Error("error: Question: Deletes STAGING " + rewriter)
@@ -116,7 +115,7 @@ func TestValueCannotRewriteTheTextOfDale(t *testing.T) {
 
 func TestQuestionWithoutAPersonIsAnError(t *testing.T) {
 	r := startPlain(false)
-	if _, err := r.Ask(context.Background(), "Continue?"); !errors.Is(err, ErrNoTerminal) {
+	if _, err := r.Ask(t.Context(), "Continue?"); !errors.Is(err, ErrNoTerminal) {
 		t.Errorf("Ask gave %v", err)
 	}
 }

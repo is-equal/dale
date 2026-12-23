@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -229,7 +230,7 @@ func (c *common) prefix(names look, line chunk) string {
 	for _, label := range c.labels {
 		width = max(width, ansi.StringWidth(label))
 	}
-	text := pad(line.label, width) + " | "
+	text := lipgloss.PlaceHorizontal(width, lipgloss.Left, line.label) + " | "
 	if line.stream == Stdout && !c.dev.outTerminal {
 		return text
 	}
