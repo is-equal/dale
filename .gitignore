@@ -13,4 +13,5 @@ secrets/
 
 # Local to one machine or one agent session
 .claude/settings.local.json
+.claude/local/
 HANDOFF.md
