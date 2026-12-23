@@ -46,7 +46,7 @@ task start {
 
 A dale roda o curl. Se ele falha, espera 1 segundo e roda de novo. Quando dá certo, a tarefa segue. Se 1 minuto passa sem dar certo, roda o `on error`, e o `fail` interrompe a tarefa. Sem `interval`, a espera é de 1 segundo. Enquanto isso, uma linha mostra o tempo e o limite, como `6s of 1m`.
 
-O `timeout` conta a espera toda, e não cada tentativa. No healthcheck do Docker, ele conta cada tentativa.
+O `timeout` conta a espera toda, e não cada tentativa. No healthcheck do Docker, ele conta cada tentativa. Num [`run`](/pt-br/reference/run/#um-limite-de-tempo), ele limita a única tentativa.
 
 Use como um healthcheck: para esperar uma porta, um site ou um banco ficar pronto. Outras ferramentas chamam isso de retry, ou nova tentativa.
 

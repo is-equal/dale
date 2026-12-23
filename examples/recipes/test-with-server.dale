@@ -1,0 +1,19 @@
+# Start a server, test it and stop it
+
+task e2e {
+  help "Tests the site in a browser"
+  spawn {
+    run npm start {
+      name "web"
+    }
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+    on error {
+      fail "The site did not start"
+    }
+  }
+  run npx playwright test {
+    timeout 10m
+  }
+}

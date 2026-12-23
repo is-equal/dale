@@ -3,14 +3,15 @@ title: "on error"
 description: "Diz o que fazer quando um comando falha: parar, desfazer algo ou seguir."
 rules:
   - 'Fica dentro das chaves de um `run` ou de um `check`.'
-  - 'Num `run`, vem primeiro, e só o `stdin` fica antes dele. Os passos depois dele só rodam se o comando deu certo.'
+  - 'Num `run`, só `stdin` e `timeout` ficam antes dele. Os passos depois dele só rodam se o comando deu certo.'
   - 'Sem `fail` nele, a tarefa segue.'
   - 'Dentro dele, `exit_code` é o código de saída do comando, e `output` é a saída padrão dele.'
   - 'Na chamada de uma função, ele cuida de todos os passos dela.'
   - 'Um programa chamado só com `on error` não precisa estar instalado.'
   - 'Um `on error` vazio é erro. Um que só tem `print` gera um aviso no `dale --check`.'
   - 'Um nome só existe depois do bloco se o `on error` e os outros passos o criam, com o mesmo tipo.'
-  - '`NAME = run …` não tem bloco, então não aceita `on error`.'
+  - 'Também roda quando o `timeout` do comando acaba. Num `run`, o `exit_code` então é 124.'
+  - '`NAME = run …` não aceita `on error`.'
 aliases: ["tratar erro", "ignorar erro", "tratamento de erros", "try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e"]
 ---
 
@@ -209,7 +210,7 @@ task show-version {
 
 </LineByLine>
 
-`version = run git …` não tem bloco, então uma falha interrompe a tarefa. No bloco, os dois lados criam `version`, e ele existe depois. Se só um lado cria o valor, usá-lo depois é erro.
+`version = run git …` não aceita `on error`, então uma falha interrompe a tarefa. No bloco, os dois lados criam `version`, e ele existe depois. Se só um lado cria o valor, usá-lo depois é erro.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`output`](/pt-br/reference/output/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
 

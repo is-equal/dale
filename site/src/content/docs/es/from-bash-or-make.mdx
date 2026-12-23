@@ -382,7 +382,42 @@ spawn {
 }
 ```
 
-La tarea se queda en el bloque hasta Ctrl-C. Si un programa se cae, dale detiene los demás y avisa cuál fue. [`spawn`](/es/reference/spawn/)
+Sin un paso después, la tarea se queda ahí hasta Ctrl-C. Si un programa se cae, dale detiene los demás y avisa cuál fue. [`spawn`](/es/reference/spawn/)
+
+</Equal>
+
+<Equal>
+
+```bash
+trap 'kill $(jobs -p)' EXIT
+./web &
+npm run e2e
+```
+
+```dale fragment
+spawn {
+  run ./web
+}
+run npm run e2e
+```
+
+La tarea sigue mientras `web` se ejecuta, y dale lo detiene al final. Para quedarte hasta Ctrl-C después de los pasos, termina con [`wait`](/es/reference/wait/).
+
+</Equal>
+
+<Equal>
+
+```bash
+timeout 10m npm test
+```
+
+```dale fragment
+run npm test {
+  timeout 10m
+}
+```
+
+dale también termina los programas que inició npm. [`run`](/es/reference/run/#un-límite-de-tiempo)
 
 </Equal>
 

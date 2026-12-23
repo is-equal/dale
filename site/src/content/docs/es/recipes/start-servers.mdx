@@ -37,6 +37,8 @@ Si la API se cae, el sitio también se detiene, y el mensaje dice cuál se cayó
 
 Para iniciar antes una base de datos, ponla en otra tarea y pide esa tarea con [`needs`](/es/reference/needs/), antes del `spawn`.
 
+Para hacer algo mientras los servidores se ejecutan, como abrir el navegador, escribe los pasos después del `spawn` y termina con [`wait`](/es/reference/wait/). Para pruebas, mira [Iniciar un servidor, probarlo y detenerlo](/es/recipes/test-with-server/).
+
 <Columns>
 <Column title="Cuando sale bien">
 

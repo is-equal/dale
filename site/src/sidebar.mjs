@@ -41,6 +41,7 @@ export const wordGroups = [
     'reference/env-define',
     'reference/quiet',
     'reference/spawn',
+    'reference/wait',
     'reference/print',
   ]),
   group('Decide and repeat', 'Decidir e repetir', 'Decidir y repetir', [
@@ -137,6 +138,7 @@ export const recipeGroups = [
     'recipes/git-hook',
     'recipes/pass-options',
     'recipes/clean-up',
+    'recipes/test-with-server',
     'recipes/check-generated',
     'recipes/json-answer',
   ]),

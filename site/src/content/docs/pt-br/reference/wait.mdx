@@ -1,0 +1,180 @@
+---
+title: "wait"
+description: "Mantém a tarefa rodando até Ctrl-C, depois dos passos que vêm após um `spawn`."
+rules:
+  - 'É o último passo da tarefa. Um passo depois dele é erro.'
+  - 'Precisa de um `spawn` antes dele, na mesma tarefa.'
+  - 'Não recebe um valor. Para esperar algo ficar pronto, use `check`.'
+  - 'Não fica dentro de um `if`, de um `for` nem de uma `function`.'
+  - 'Se um programa termina durante a espera, mesmo sem erro, os outros param e a tarefa falha.'
+aliases: ["esperar", "aguardar", "ficar rodando", "sleep", "block", "keep alive", "foreground"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task dev {
+  spawn {
+    run ./web
+  }
+  run ./load-examples.sh
+  wait
+}
+```
+
+- **1** Define a tarefa `dev`.
+- **2** Inicia os programas do bloco, e a tarefa segue. Quando ela termina, a dale os encerra:
+- **3** Chama `web`.
+- **5** Chama `load-examples.sh`.
+- **6** Fica aqui até Ctrl-C.
+
+</LineByLine>
+
+Quando uma tarefa termina, a dale encerra o que ela iniciou com [`spawn`](/pt-br/reference/spawn/). Se há passos depois do `spawn`, o `wait` mantém a tarefa e os programas dela rodando até você apertar Ctrl-C.
+
+Se o `spawn` é o último passo, você não precisa do `wait`, porque a tarefa já fica ali.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale dev
+
+web | ready on port 3000
+The examples are in
+```
+
+A tarefa fica aqui. No fim da tela, uma linha mostra o tempo e `1 running, Ctrl-C stops them`.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale dev
+
+web | ready on port 3000
+The examples are in
+tasks.dale:3:5  error: web stopped with exit code 1
+  Cause: every program here must keep running
+```
+
+O `web` caiu mais tarde, enquanto a tarefa esperava.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+spawn {
+  run ./web
+}
+wait 5s
+run npm test
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+spawn {
+  run ./web
+}
+check curl --fail localhost:3000 {
+  timeout 1m
+}
+run npm test
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:4:6  error: wait takes no value
+
+  wait 5s
+       ^^
+  Cause: it stays until Ctrl-C. To wait until a program is ready, use check
+```
+
+Cinco segundos podem ser pouco num computador lento, e muito num rápido. O [`check`](/pt-br/reference/check/) segue assim que o servidor responde.
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task demo {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  spawn {
+    run ./api
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  print "Open http://localhost:3000"
+  wait
+}
+```
+
+- **1** Define a tarefa `demo`.
+- **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
+- **3** Chama `docker` para parar os programas e limpar.
+- **5** Chama `docker` para iniciar os programas.
+- **6** Inicia os programas do bloco, e a tarefa segue. Quando ela termina, a dale os encerra:
+- **7** Chama `api`.
+- **8** Chama `web`.
+- **10** Repete `curl` até dar certo:
+- **11** Desiste depois de 1 minuto, e a tarefa é interrompida com erro.
+- **13** Mostra este texto na tela.
+- **14** Fica aqui até Ctrl-C.
+
+</LineByLine>
+
+O endereço só aparece quando o site já responde. Com Ctrl-C, a dale encerra `api` e `web`, e depois roda o `on exit`.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`on exit`](/pt-br/reference/on-exit/), [`run`](/pt-br/reference/run/), [`spawn`](/pt-br/reference/spawn/), [`check`](/pt-br/reference/check/), [`print`](/pt-br/reference/print/).
+
+## Sem um `spawn`
+
+Não há nada para manter rodando, então é erro antes do primeiro passo:
+
+```terminal
+tasks.dale:3:3  error: wait has no spawn before it
+
+    wait
+    ^^^^
+  Cause: wait keeps the programs of spawn running
+```
+
+## Não confunda
+
+O [`check`](/pt-br/reference/check/) espera um comando dar certo, e depois a tarefa segue. O `wait` só acaba com Ctrl-C ou com uma falha.
+
+## Quando não usar
+
+Numa tarefa que testa algo e termina. Sem o `wait`, a dale encerra o servidor depois do último passo, como em [Iniciar um servidor, testar e encerrar](/pt-br/recipes/test-with-server/).
+
+Ele também não serve num pipeline, porque ninguém está lá para apertar Ctrl-C.
+
+## Equivalente em Bash
+
+```bash
+trap 'kill $(jobs -p)' EXIT
+./web &
+./load-examples.sh
+wait
+```

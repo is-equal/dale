@@ -12,7 +12,8 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 ## Looking for another name?
 
 - [`loop`, `while`](/reference/for/): To repeat steps for each item in a list, use `for … in`. To repeat a command until it works, use `check`.
-- [`retry`, `timeout`, `healthcheck`](/reference/check/): To try again, or to wait for a port or a database, use `check` with a `timeout`.
+- [`retry`, `sleep`, `healthcheck`](/reference/check/): To try again, or to wait for a port or a database, use `check` with a `timeout`.
+- [`timeout`](/reference/run/#a-time-limit): To end a program that takes too long, write `timeout 10m` in the block of the `run`.
 - [`wildcard`](/reference/folder-glob/): To find files with a pattern such as `*.ts`, use `folder … glob`.
 - [`&&`](/reference/run/): In Bash, it runs a command only if the one before it worked. Here, write one `run` per line.
 - [`|`, pipe](/reference/stdin/): To give a value to a program that reads its input, use `stdin` in its block. To search the output of a program, keep it in a value and use [`text find`](/reference/text-find/).
@@ -40,7 +41,7 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 - [`cd`](/reference/in/): To run steps in another folder, use `in`.
 - [`export`](/reference/env-define/): To set an environment variable, write `env NAME = value`.
 - [`source`, `import`](/reference/include/): To bring in the tasks of another `.dale` file, use `include`.
-- [`background`, `&`](/reference/spawn/): To keep several programs running together, use `spawn`.
+- [`background`, `&`](/reference/spawn/): To start a server and go on, or to keep several programs running together, use `spawn`. To stay until Ctrl-C after the steps, end with [`wait`](/reference/wait/).
 - [`$1`, `option`, `flag`](/reference/param/): A value that the person gives in the terminal is a `param`, and it has a name: `--env=production`.
 - [`interactive`](/reference/run/): A program that asks questions needs nothing special. You answer in the same terminal.
 - [`secret`](/reference/secret/): A password or a token comes from the environment: `env TOKEN: secret`.

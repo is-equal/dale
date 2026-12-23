@@ -236,7 +236,7 @@ dale no trae los programas que llamas. `run grep` y `run ./deploy.sh` dependen d
 1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Todavía no se ejecutó nada.
 2. **Las tareas que necesita.** [`needs`](/es/reference/needs/) ejecuta una, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo.
 3. **Los pasos,** de arriba hacia abajo. Una tarea con un [`lock`](/es/reference/lock/) antes espera hasta que ninguna otra use el candado.
-4. **La limpieza** de [`on exit`](/es/reference/on-exit/).
+4. **La limpieza.** dale detiene los programas de [`spawn`](/es/reference/spawn/) y después ejecuta [`on exit`](/es/reference/on-exit/).
 
 Una tarea que otras dos necesitan se ejecuta una sola vez. Aquí, `lint` y `test` necesitan `install`:
 
@@ -311,7 +311,9 @@ tasks.dale:3:3  error: docker failed with exit code 1
 
 - **Un comando que falla,** si no tiene [`on error`](/es/reference/on-error/). Con `on error`, la tarea sigue, salvo que tenga un `fail`.
 - **Un [`fail`](/es/reference/fail/).**
-- **Un error de dale,** como un archivo que no existe o un [`check`](/es/reference/check/) al que se le acaba el tiempo.
+- **Un error de dale,** como un archivo que no existe.
+- **Un `timeout` que se acaba,** en un [`check`](/es/reference/check/) o en un [`run`](/es/reference/run/#un-límite-de-tiempo).
+- **Un programa de [`spawn`](/es/reference/spawn/) que falla** mientras la tarea sigue en marcha.
 - **Ctrl-C.**
 - **Una respuesta que no es sí** a un [`confirm`](/es/reference/confirm/). No se ejecuta ningún paso.
 - **Una tarea que necesita y que falló.** Las que ya están en marcha terminan, no empieza ninguna otra, y los pasos de esta tarea no se ejecutan.

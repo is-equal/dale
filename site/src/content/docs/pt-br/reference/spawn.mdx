@@ -1,13 +1,15 @@
 ---
 title: "spawn"
-description: "Inicia vários programas juntos e os mantém em execução até você parar."
+description: "Inicia programas que ficam rodando, como um servidor, e os encerra quando a tarefa termina."
 rules:
   - "Cada linha do bloco inicia um programa com `run` ou `in … run`. Nenhum outro passo entra ali."
-  - "A tarefa espera no bloco até Ctrl-C."
-  - "Se um programa termina, mesmo sem erro, os outros param e a tarefa falha."
+  - "A tarefa segue na hora para o próximo passo. Para esperar um programa ficar pronto, use `check`."
+  - "Se nenhum passo vem depois, ou com um `wait` no fim, a tarefa fica até Ctrl-C."
+  - "Quando a tarefa termina, de qualquer jeito, a dale encerra os programas e os que eles abriram."
+  - "Se um programa falha, a tarefa para e falha na hora."
   - "`name` é opcional. Sem ele, a dale mostra o nome do programa."
   - "Nenhum programa recebe o que você digita."
-aliases: ["segundo plano", "servidor de desenvolvimento", "background", "daemon", "nohup", "concurrently", "Procfile", "&"]
+aliases: ["segundo plano", "servidor de desenvolvimento", "iniciar servidor", "background", "daemon", "nohup", "concurrently", "Procfile", "&"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -34,7 +36,15 @@ task dev {
 
 </LineByLine>
 
-Os dois iniciam juntos, e a tarefa fica neste bloco até Ctrl-C, que encerra todos. Se um programa cai, a dale encerra os outros e a tarefa falha, mesmo que ele tenha terminado sem erro: dentro de `spawn`, todos devem continuar em execução.
+Os dois iniciam juntos. Aqui, o `spawn` é o último passo, então a tarefa fica até Ctrl-C, que encerra todos. Se um programa cai, a dale encerra os outros e a tarefa falha, mesmo que ele tenha terminado sem erro.
+
+O que vem depois do bloco decide até quando os programas rodam:
+
+| Depois do `spawn` | Os programas rodam |
+|---|---|
+| nada | até Ctrl-C |
+| [passos](#testar-um-servidor-e-encerrar) | até o último passo terminar |
+| [passos e `wait`](#preparar-algo-e-continuar) | até Ctrl-C |
 
 No fim da tela, uma linha mostra o tempo decorrido e como parar, como em `2 running, Ctrl-C stops them`. Se um programa não termina em 5 segundos depois do Ctrl-C, [a dale o encerra](/pt-br/reference/command/#parar-com-ctrl-c).
 
@@ -62,6 +72,78 @@ tasks.dale:3:5  error: api stopped with exit code 1
 
 </Column>
 </Columns>
+
+## Testar um servidor e encerrar
+
+<LineByLine>
+
+```dale
+task e2e {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run npx playwright test
+}
+```
+
+- **1** Define a tarefa `e2e`.
+- **2** Inicia os programas do bloco, e a tarefa segue. Quando ela termina, a dale os encerra:
+- **3** Chama `web`.
+- **5** Repete `curl` até dar certo:
+- **6** Desiste depois de 1 minuto, e a tarefa é interrompida com erro.
+- **8** Chama `npx` para rodar os testes no navegador.
+
+</LineByLine>
+
+O servidor leva um momento para iniciar, então o [`check`](/pt-br/reference/check/) espera até ele responder. Depois do último passo, a dale encerra o `web`. Ela faz o mesmo quando um teste falha ou com Ctrl-C.
+
+Se o `web` cai durante os testes, a tarefa para na hora e mostra esse erro:
+
+```terminal
+$ dale e2e
+
+web | port 3000 is in use
+tasks.dale:3:5  error: web stopped with exit code 1
+  Cause: the steps after spawn need it
+```
+
+Um programa que termina sem erro, com o código de saída 0, não interrompe os passos.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`check`](/pt-br/reference/check/).
+
+## Preparar algo e continuar
+
+<LineByLine>
+
+```dale
+task preview {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run open http://localhost:3000
+  wait
+}
+```
+
+- **1** Define a tarefa `preview`.
+- **2** Inicia os programas do bloco, e a tarefa segue. Quando ela termina, a dale os encerra:
+- **3** Chama `web`.
+- **5** Repete `curl` até dar certo:
+- **6** Desiste depois de 1 minuto, e a tarefa é interrompida com erro.
+- **8** Chama `open` para mostrar o site no navegador.
+- **9** Fica aqui até Ctrl-C.
+
+</LineByLine>
+
+Sem o [`wait`](/pt-br/reference/wait/), a tarefa terminaria depois do `open`, e a dale encerraria o servidor.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`check`](/pt-br/reference/check/), [`wait`](/pt-br/reference/wait/).
 
 ## O erro mais comum
 
@@ -153,7 +235,7 @@ task dev {
 
 </LineByLine>
 
-Ponha a limpeza no `on exit`, antes do bloco. Um passo depois do bloco nunca roda, porque a tarefa só sai dele com Ctrl-C ou com uma falha.
+Para o que um programa deixa para trás, use `on exit`, antes do bloco. A dale primeiro encerra `api` e `web`, e só depois roda o `on exit`. Assim, eles não perdem o banco enquanto ainda estão rodando.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`on exit`](/pt-br/reference/on-exit/), [`run`](/pt-br/reference/run/).
 
@@ -187,13 +269,15 @@ task database {
 
 Para esperar o banco ficar pronto, e não só iniciar, ponha um [`check`](/pt-br/reference/check/) antes do bloco.
 
-Aqui, nenhum programa recebe o que você digita, porque vários rodam ao mesmo tempo. Se um deles precisa do teclado, rode-o sozinho, em outro terminal.
+Os programas são encerrados quando a tarefa deles termina. Por isso, uma tarefa que outras pedem com `needs` não consegue deixar um servidor rodando para elas. Ponha o `spawn` na tarefa que usa o servidor.
+
+Nenhum programa do `spawn` recebe o que você digita. O teclado é dos passos `run` que vêm depois.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
 
 ## Não confunda
 
-[`needs parallel`](/pt-br/reference/needs-parallel/) junta tarefas que terminam. `spawn` é para programas que não terminam. Em muitas linguagens, `spawn` inicia o programa e segue em frente. Aqui a tarefa espera no bloco.
+[`needs parallel`](/pt-br/reference/needs-parallel/) junta tarefas que terminam. `spawn` é para programas que não terminam.
 
 ## Quando não usar
 
@@ -213,3 +297,4 @@ wait
 ## Receitas que usam esta palavra
 
 - [Iniciar tudo para desenvolver](/pt-br/recipes/start-servers/)
+- [Iniciar um servidor, testar e encerrar](/pt-br/recipes/test-with-server/)

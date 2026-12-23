@@ -54,7 +54,7 @@ task start {
 
 dale runs curl. If it fails, it waits 1 second and runs it again. When it works, the task goes on. If 1 minute passes and it still fails, `on error` runs, and `fail` stops the task. Without `interval`, the wait is 1 second. Meanwhile, one line shows the time and the limit, such as `6s of 1m`.
 
-`timeout` counts the whole wait, not each try. In a Docker healthcheck, it counts each try.
+`timeout` counts the whole wait, not each try. In a Docker healthcheck, it counts each try. In a [`run`](/reference/run/#a-time-limit), it limits the only try.
 
 Use it as a healthcheck: to wait for a port, a site or a database to be ready. Other tools call this a retry.
 
@@ -229,7 +229,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on exit
 
 ## Easily confused with
 
-`run` tries only once. `check` tries again until it works. `dale --check`, in the terminal, is something else: it checks the file and the machine without running anything.
+`run` tries only once. `check` tries again until it works. [`wait`](/reference/wait/) keeps a task with a `spawn` running until Ctrl-C. `dale --check`, in the terminal, is something else: it checks the file and the machine without running anything.
 
 ## When not to use it
 
@@ -249,3 +249,4 @@ done
 ## Recipes that use it
 
 - [Test and leave nothing running](/recipes/clean-up/)
+- [Start a server, test it and stop it](/recipes/test-with-server/)

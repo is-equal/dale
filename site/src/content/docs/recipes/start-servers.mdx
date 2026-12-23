@@ -38,6 +38,8 @@ If the API goes down, the site stops too, and the message says which one went do
 
 To start a database first, put it in another task and ask for it with [`needs`](/reference/needs/), before the `spawn`.
 
+To do something while the servers run, such as opening the browser, write the steps after the `spawn` and end with [`wait`](/reference/wait/). For tests, see [Start a server, test it and stop it](/recipes/test-with-server/).
+
 <Columns>
 <Column title="When it works">
 

@@ -6,18 +6,21 @@ forms:
   - run COMMAND
   - |-
     run COMMAND {
+      timeout 10m
       on error { … }
     }
   - NAME = run COMMAND
 rules:
   - "If the program fails, the task stops, unless the block has `on error`."
-  - "With `NAME =` in front, the command has no block, and the value keeps only the standard output."
+  - "With `NAME =` in front, the value keeps only the standard output, and the block takes only `timeout`."
+  - "With `timeout`, dale ends a command that takes too long. Without it, there is no limit."
+  - "The order in the block is `stdin`, `timeout`, `on error` and the steps."
   - "It calls one program directly, without a shell. `&&` and `|` are an error."
   - "The name of the program can be a value, as in `run ${tool}`. The value is one name or one path, and never a function."
   - "dale looks for the programs before the first step. A program inside an `if` waits until the task gets there, and one with `on error` may be missing."
   - "Without a terminal, as in CI, or with `quiet`, the program gets an empty input."
   - 'To give a value to its input, write `stdin NAME` in the block.'
-aliases: ["exec", "execute", "subprocess", "child_process", "backticks", "$( )", "stdin"]
+aliases: ["exec", "execute", "subprocess", "child_process", "backticks", "$( )", "stdin", "timeout", "time limit"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -150,6 +153,46 @@ To read the output as a number, give it the type, as in [`last: number = run ./l
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`=`](/reference/equals/).
 
+## A time limit
+
+<LineByLine>
+
+```dale
+task test {
+  run npm test {
+    timeout 10m
+  }
+}
+```
+
+- **1** Defines the task `test`.
+- **2** Calls `npm` to run the tests.
+- **3** Ends the tests if they take more than 10 minutes.
+
+</LineByLine>
+
+When the time runs out, dale ends the program and the ones that it started, as it does on [Ctrl-C](/reference/command/#stop-with-ctrl-c). The step fails, and dale exits with 1:
+
+```terminal
+$ dale test
+
+tasks.dale:2:3  error: npm test ran out of time after 10m
+```
+
+An [`on error`](/reference/on-error/) in the same block handles it, and there `exit_code` is 124. The time that a program spends on a question to the person counts too.
+
+It works in the same way with `quiet`, with `stdin` and with a `function`, where it counts the time of the whole function. After `NAME =`, it is the only line that the block takes:
+
+```dale fragment
+tags = run git ls-remote --tags origin {
+  timeout 30s
+}
+```
+
+A program of [`spawn`](/reference/spawn/) takes no `timeout`, because it must keep running. In a [`check`](/reference/check/), `timeout` counts all the tries together.
+
+In this example: [`task`](/reference/task/).
+
 ## A program that the person chooses
 
 <LineByLine>
@@ -200,7 +243,7 @@ task test {
 
 </LineByLine>
 
-`run` also calls a `function` in this file. If a program has the same name, dale [always calls the function](/reference/function/#with-the-name-of-a-program). A `run` with a name in front has no `{ }` block: to handle the failure and use the output, see [`output`](/reference/output/).
+`run` also calls a `function` in this file. If a program has the same name, dale [always calls the function](/reference/function/#with-the-name-of-a-program). A `run` with a name in front takes no `on error`: to handle the failure and use the output, see [`output`](/reference/output/).
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`on exit`](/reference/on-exit/).
 
@@ -235,3 +278,4 @@ version="$(git describe --tags)"
 - [Keep a history](/recipes/keep-history/)
 - [Do not repeat the same steps](/recipes/reuse-steps/)
 - [Build up the options bit by bit](/recipes/build-options/)
+- [Start a server, test it and stop it](/recipes/test-with-server/)

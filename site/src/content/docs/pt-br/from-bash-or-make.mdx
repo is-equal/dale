@@ -382,7 +382,42 @@ spawn {
 }
 ```
 
-A tarefa fica no bloco até Ctrl-C. Se um programa cair, a dale encerra os outros e avisa qual foi. [`spawn`](/pt-br/reference/spawn/)
+Sem um passo depois, a tarefa fica ali até Ctrl-C. Se um programa cair, a dale encerra os outros e avisa qual foi. [`spawn`](/pt-br/reference/spawn/)
+
+</Equal>
+
+<Equal>
+
+```bash
+trap 'kill $(jobs -p)' EXIT
+./web &
+npm run e2e
+```
+
+```dale fragment
+spawn {
+  run ./web
+}
+run npm run e2e
+```
+
+A tarefa segue enquanto o `web` roda, e a dale o encerra no fim. Para ficar até Ctrl-C depois dos passos, termine com [`wait`](/pt-br/reference/wait/).
+
+</Equal>
+
+<Equal>
+
+```bash
+timeout 10m npm test
+```
+
+```dale fragment
+run npm test {
+  timeout 10m
+}
+```
+
+A dale também encerra os programas que o npm abriu. [`run`](/pt-br/reference/run/#um-limite-de-tempo)
 
 </Equal>
 

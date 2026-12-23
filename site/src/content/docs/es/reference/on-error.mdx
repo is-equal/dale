@@ -3,14 +3,15 @@ title: "on error"
 description: "Dice qué hacer cuando un comando falla: detener la tarea, deshacer algo o seguir."
 rules:
   - 'Va dentro de las llaves de un `run` o de un `check`.'
-  - 'En un `run`, va primero, y solo `stdin` va antes. Los pasos que siguen solo se ejecutan si el comando salió bien.'
+  - 'En un `run`, solo `stdin` y `timeout` van antes. Los pasos que siguen solo se ejecutan si el comando salió bien.'
   - 'Sin `fail` dentro, la tarea sigue.'
   - 'Dentro de él, `exit_code` es el código de salida del comando, y `output` es su salida estándar.'
   - 'En la llamada a una función, se ocupa de todos los pasos de la función.'
   - 'Un programa que solo se llama con `on error` no tiene que estar instalado.'
   - 'Un `on error` vacío es un error. Uno que solo tiene `print` da una advertencia en `dale --check`.'
   - 'Un nombre solo existe después del bloque si `on error` y los otros pasos lo crean, con el mismo tipo.'
-  - '`NAME = run …` no tiene bloque, así que no acepta `on error`.'
+  - 'También se ejecuta cuando se acaba el `timeout` del comando. En un `run`, `exit_code` es entonces 124.'
+  - '`NAME = run …` no acepta `on error`.'
 aliases: ["manejo de errores", "ignorar error", "capturar error", "try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e"]
 ---
 
@@ -209,7 +210,7 @@ task show-version {
 
 </LineByLine>
 
-`version = run git …` no tiene bloque, así que una falla detiene la tarea. En el bloque, los dos lados crean `version`, y existe después de él. Si solo un lado crea el valor, usarlo después es un error.
+`version = run git …` no acepta `on error`, así que una falla detiene la tarea. En el bloque, los dos lados crean `version`, y existe después de él. Si solo un lado crea el valor, usarlo después es un error.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`output`](/es/reference/output/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
 

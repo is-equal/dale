@@ -236,7 +236,7 @@ A dale não traz os programas que você chama. `run grep` e `run ./deploy.sh` de
 1. **O plano e a pergunta.** Se a tarefa tem um [`confirm`](/pt-br/reference/confirm/), ou precisa de uma tarefa que tem, a dale mostra o plano e pergunta. Nada rodou ainda.
 2. **As tarefas de que ela precisa.** [`needs`](/pt-br/reference/needs/) roda uma, e [`needs parallel`](/pt-br/reference/needs-parallel/) roda várias ao mesmo tempo.
 3. **Os passos,** de cima para baixo. Uma tarefa com um [`lock`](/pt-br/reference/lock/) antes espera até nenhuma outra usar a trava.
-4. **A limpeza** do [`on exit`](/pt-br/reference/on-exit/).
+4. **A limpeza.** A dale encerra os programas do [`spawn`](/pt-br/reference/spawn/) e depois roda o [`on exit`](/pt-br/reference/on-exit/).
 
 Uma tarefa de que outras duas precisam roda uma vez só. Aqui, `lint` e `test` precisam de `install`:
 
@@ -311,7 +311,9 @@ tasks.dale:3:3  error: docker failed with exit code 1
 
 - **Um comando que falha,** se ele não tem [`on error`](/pt-br/reference/on-error/). Com `on error`, a tarefa segue, a não ser que haja um `fail` nele.
 - **Um [`fail`](/pt-br/reference/fail/).**
-- **Um erro da própria dale,** como um arquivo que não existe ou um [`check`](/pt-br/reference/check/) em que o tempo acaba.
+- **Um erro da própria dale,** como um arquivo que não existe.
+- **Um `timeout` que acaba,** num [`check`](/pt-br/reference/check/) ou num [`run`](/pt-br/reference/run/#um-limite-de-tempo).
+- **Um programa do [`spawn`](/pt-br/reference/spawn/) que falha** enquanto a tarefa ainda roda.
 - **Ctrl-C.**
 - **Uma resposta que não é sim** a um [`confirm`](/pt-br/reference/confirm/). Nenhum passo roda.
 - **Uma tarefa de que ela precisa e que falhou.** As que já estão rodando terminam, nenhuma outra começa, e os passos desta tarefa não rodam.

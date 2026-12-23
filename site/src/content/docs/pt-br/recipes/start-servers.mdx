@@ -37,6 +37,8 @@ Se a API cair, o site também é encerrado, e a mensagem diz qual caiu.
 
 Para iniciar um banco de dados antes, ponha-o em outra tarefa e peça essa tarefa com [`needs`](/pt-br/reference/needs/), antes do `spawn`.
 
+Para fazer algo enquanto os servidores rodam, como abrir o navegador, escreva os passos depois do `spawn` e termine com [`wait`](/pt-br/reference/wait/). Para testes, veja [Iniciar um servidor, testar e encerrar](/pt-br/recipes/test-with-server/).
+
 <Columns>
 <Column title="Quando dá certo">
 

@@ -223,7 +223,7 @@ The bar appears only when dale knows the total. Without a total, only the first 
 | `quiet run`, `value = run …` | The time. |
 | [`check`](/reference/check/) | The time and the limit, such as `6s of 1m`. |
 | [`needs parallel`](/reference/needs-parallel/) | Each line of the programs at once, with the name of the task in front. Below them, the tasks that run now. |
-| [`spawn`](/reference/spawn/) | Each line with the name of the program in front. Below them, the time and Ctrl-C. |
+| [`spawn`](/reference/spawn/) | Each line with the name of the program in front, also during the next steps. While the task waits, the time and Ctrl-C appear below them. |
 | [`lock`](/reference/lock/) in use | Which task uses it, and the time. |
 | Little [free memory or CPU](/reference/needs-parallel/#how-many-run-at-the-same-time) | Which task waits, and what it waits for. |
 
@@ -256,7 +256,7 @@ The programs receive Ctrl-C too. What dale does next depends on the program:
 - **It can use the keyboard,** as in a plain `run`. dale waits for it to end, because in some programs Ctrl-C only clears the line. To force the end, press Ctrl-C three times quickly.
 - **It cannot,** as in `quiet`, `needs parallel` and `spawn`. dale waits 5 seconds, and then ends the program.
 
-When Ctrl-C stops the task, [`on exit`](/reference/on-exit/) still runs.
+dale also ends the programs that these started. Then [`on exit`](/reference/on-exit/) still runs. The programs of a [`spawn`](/reference/spawn/) stop in the same way when the task ends without a Ctrl-C.
 
 ## Without a terminal
 
@@ -281,7 +281,7 @@ The exit code is the number that `dale` gives back to whoever called it.
 |---|---|
 | 0 | Everything went well. |
 | the code of the program | A program failed and stopped the task. If npm exits with 7, so does dale. |
-| 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), a [`check`](/reference/check/) ran out of time, or `dale --fmt --check` found a file out of the format. |
+| 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), the `timeout` of a [`check`](/reference/check/) or of a [`run`](/reference/run/#a-time-limit) ran out, or `dale --fmt --check` found a file out of the format. |
 | 2 | The error comes from dale itself, such as a wrong parameter, a missing file, or a mistake in the `.dale` file. `dale --check` gives it too. |
 | 130 | A person pressed Ctrl-C. |
 

@@ -43,7 +43,7 @@ task test {
 
 </LineByLine>
 
-Even if `npm test` fails, `docker compose down` runs at the end. After Ctrl-C, dale first [waits for the program to end](/reference/command/#stop-with-ctrl-c).
+Even if `npm test` fails, `docker compose down` runs at the end. After Ctrl-C, dale first [waits for the program to end](/reference/command/#stop-with-ctrl-c). If the task has a [`spawn`](/reference/spawn/), dale stops its programs before this block runs.
 
 <Columns>
 <Column title="When it works">

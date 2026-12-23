@@ -11,11 +11,11 @@ forms:
   - 'stdin "TEXT ${NAME}"'
   - 'stdin file "PATH"'
 rules:
-  - 'It is the first line in the block of a `run`, before `on error`, and only once.'
+  - 'It is the first line in the block of a `run`, before `timeout` and `on error`, and only once.'
   - 'It takes a text, a number, a version or JSON, and adds nothing to the end. A list goes with one item per line. `nil` is an error.'
   - 'A `secret` does not appear in the command, in the plan or in an error.'
   - 'It also goes in a `check`, before `interval`. Each try gets the text from the start.'
-  - 'It does not go in `spawn`, in the `run` of a function or in `NAME = run`, which has no block.'
+  - 'It does not go in `spawn`, in the `run` of a function or in `NAME = run`.'
 aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "standard input", "input", "echo | ", "docker login"]
 ---
 

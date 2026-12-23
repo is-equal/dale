@@ -1,0 +1,84 @@
+---
+title: "Iniciar un servidor, probarlo y detenerlo"
+description: "Quiero probar el sitio en un navegador real, sin dejar un servidor en ejecución al final."
+aliases: ["e2e", "prueba de extremo a extremo", "prueba de integración", "playwright", "cypress", "start-server-and-test", "wait-on"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+Necesitas: `curl`, y `npm` con Playwright instalado en el proyecto. `npm start` inicia el sitio en el puerto 3000.
+
+<LineByLine>
+
+```dale
+task e2e {
+  help "Tests the site in a browser"
+  spawn {
+    run npm start {
+      name "web"
+    }
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+    on error {
+      fail "The site did not start"
+    }
+  }
+  run npx playwright test {
+    timeout 10m
+  }
+}
+```
+
+- **1** Define la tarea `e2e`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Inicia los programas del bloque, y la tarea sigue. Cuando termina, dale los detiene:
+- **4** Llama a `npm` para iniciar el sitio.
+- **5** En la pantalla, aparece como `web`.
+- **8** Repite `curl` hasta que funcione:
+- **9** Se rinde después de 1 minuto.
+- **10** Si se acaba el tiempo:
+- **11** Detiene la tarea con un error y muestra este mensaje.
+- **14** Llama a `npx` para ejecutar las pruebas en el navegador.
+- **15** Termina las pruebas si pasan de 10 minutos.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`spawn`](/es/reference/spawn/), [`run`](/es/reference/run/), [`check`](/es/reference/check/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/).
+
+El sitio se detiene cuando las pruebas pasan, cuando una falla y con Ctrl-C. dale también termina los programas que inició `npm`, así que el puerto 3000 queda libre para la próxima vez.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale e2e
+
+web | ready on port 3000
+  12 passed (8.4s)
+e2e   done   11s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale e2e
+
+web | port 3000 is in use
+tasks.dale:4:5  error: web stopped with exit code 1
+  Cause: the steps after spawn need it
+```
+
+El sitio no inició, así que la tarea se detuvo enseguida. No esperó el minuto del `check`.
+
+</Column>
+</Columns>
+
+## Qué conviene saber
+
+- **Otro programa en el puerto 3000 puede responder al `check`.** Entonces las pruebas se ejecutarían contra el sitio equivocado. Ciérralo antes.
+- **Si también hay una base de datos,** iníciala antes del `spawn` y detenla en un [`on exit`](/es/reference/on-exit/). dale detiene primero el sitio. Mira [Probar y no dejar nada en ejecución](/es/recipes/clean-up/).
+- **Para mantener el sitio abierto después de los pasos,** termina la tarea con [`wait`](/es/reference/wait/).

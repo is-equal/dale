@@ -37,7 +37,7 @@ task test {
 
 </LineByLine>
 
-Aunque `npm test` falle, `docker compose down` se ejecuta al final. Después de Ctrl-C, dale primero [espera a que termine el programa](/es/reference/command/#detener-con-ctrl-c).
+Aunque `npm test` falle, `docker compose down` se ejecuta al final. Después de Ctrl-C, dale primero [espera a que termine el programa](/es/reference/command/#detener-con-ctrl-c). Si la tarea tiene un [`spawn`](/es/reference/spawn/), dale detiene sus programas antes de ejecutar este bloque.
 
 <Columns>
 <Column title="Cuando sale bien">

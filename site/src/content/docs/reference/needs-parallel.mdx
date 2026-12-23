@@ -219,7 +219,7 @@ In this example: [`task`](/reference/task/), [`needs … param=value`](/referenc
 
 To run one after the other, write `needs lint` inside `test`. That way, the order is always the same.
 
-[`spawn`](/reference/spawn/) also runs several things at the same time. But it starts programs, and not tasks, and they stay on until Ctrl-C.
+[`spawn`](/reference/spawn/) also runs several things at the same time. But it starts programs, and not tasks, and they stay on until their task ends.
 
 ## When not to use it
 

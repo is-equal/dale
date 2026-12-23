@@ -15,14 +15,15 @@ forms:
     }
 rules:
   - 'It goes inside the braces of a `run` or a `check`.'
-  - 'In a `run`, it comes first, and only `stdin` goes before it. The steps after it run only if the command worked.'
+  - 'In a `run`, only `stdin` and `timeout` go before it. The steps after it run only if the command worked.'
   - 'Without `fail` in it, the task goes on.'
   - 'Inside it, `exit_code` is the exit code of the command, and `output` is its standard output.'
   - 'In the call of a function, it covers every step of the function.'
   - 'A program that is called only with `on error` does not have to be installed.'
   - 'An empty `on error` is an error. One that only has `print` gives a warning in `dale --check`.'
   - 'A name exists after the block only if both `on error` and the other steps create it, with the same type.'
-  - '`NAME = run …` has no block, so it does not accept `on error`.'
+  - 'It also runs when the `timeout` of the command runs out. Then `exit_code` is 124 in a `run`.'
+  - '`NAME = run …` does not accept `on error`.'
 aliases: ["try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e", "error handling"]
 ---
 
@@ -221,7 +222,7 @@ task show-version {
 
 </LineByLine>
 
-`version = run git …` has no block, so a failure stops the task. In the block, both sides create `version`, and it exists after it. If only one side creates it, using it later is an error.
+`version = run git …` does not accept `on error`, so a failure stops the task. In the block, both sides create `version`, and it exists after it. If only one side creates it, using it later is an error.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`output`](/reference/output/), [`print`](/reference/print/), [`${name}`](/reference/value/).
 

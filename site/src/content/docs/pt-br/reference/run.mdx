@@ -3,13 +3,15 @@ title: "run"
 description: "Chama um programa instalado no computador e, com um nome e `=` na frente, guarda a saída dele."
 rules:
   - "Se o programa falha, a tarefa para, a não ser que o bloco tenha `on error`."
-  - "Com `NAME =` na frente, o comando não tem bloco, e o valor guarda só a saída padrão."
+  - "Com `NAME =` na frente, o valor guarda só a saída padrão, e o bloco só aceita `timeout`."
+  - "Com `timeout`, a dale encerra um comando que demora demais. Sem ele, não há limite."
+  - "A ordem no bloco é `stdin`, `timeout`, `on error` e os passos."
   - "Chama um programa direto, sem shell. `&&` e `|` são um erro."
   - "O nome do programa pode ser um valor, como em `run ${tool}`. O valor é um nome ou um caminho só, e nunca uma função."
   - "A dale procura os programas antes do primeiro passo. Um programa dentro de um `if` só é procurado quando a tarefa chega nele, e um programa com `on error` pode faltar."
   - "Sem terminal, como na CI, ou com `quiet`, o programa recebe uma entrada vazia."
   - 'Para dar um valor à entrada dele, escreva `stdin NAME` no bloco.'
-aliases: ["executar comando", "chamar programa", "exec", "subprocess", "child_process", "$( )", "stdin"]
+aliases: ["executar comando", "chamar programa", "exec", "subprocess", "child_process", "$( )", "stdin", "timeout", "limite de tempo"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -142,6 +144,46 @@ Para ler a saída como número, dê o tipo, como em [`last: number = run ./last-
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/).
 
+## Um limite de tempo
+
+<LineByLine>
+
+```dale
+task test {
+  run npm test {
+    timeout 10m
+  }
+}
+```
+
+- **1** Define a tarefa `test`.
+- **2** Chama `npm` para rodar os testes.
+- **3** Encerra os testes se eles passam de 10 minutos.
+
+</LineByLine>
+
+Quando o tempo acaba, a dale encerra o programa e os que ele abriu, como faz com [Ctrl-C](/pt-br/reference/command/#parar-com-ctrl-c). O passo falha, e a dale sai com 1:
+
+```terminal
+$ dale test
+
+tasks.dale:2:3  error: npm test ran out of time after 10m
+```
+
+Um [`on error`](/pt-br/reference/on-error/) no mesmo bloco cuida disso, e nele o `exit_code` é 124. O tempo que um programa passa esperando a resposta da pessoa também conta.
+
+Funciona do mesmo jeito com `quiet`, com `stdin` e com uma `function`, em que conta o tempo da função inteira. Depois de `NAME =`, é a única linha que o bloco aceita:
+
+```dale fragment
+tags = run git ls-remote --tags origin {
+  timeout 30s
+}
+```
+
+Um programa do [`spawn`](/pt-br/reference/spawn/) não aceita `timeout`, porque deve continuar rodando. Num [`check`](/pt-br/reference/check/), o `timeout` conta todas as tentativas juntas.
+
+Neste exemplo: [`task`](/pt-br/reference/task/).
+
 ## Um programa que a pessoa escolhe
 
 <LineByLine>
@@ -192,7 +234,7 @@ task test {
 
 </LineByLine>
 
-`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale [sempre chama a função](/pt-br/reference/function/#com-o-nome-de-um-programa). Um `run` com nome na frente não tem bloco `{ }`: para tratar a falha e usar a saída, veja [`output`](/pt-br/reference/output/).
+`run` também chama uma `function` deste arquivo. Se houver um programa com o mesmo nome, a dale [sempre chama a função](/pt-br/reference/function/#com-o-nome-de-um-programa). Um `run` com nome na frente não aceita `on error`: para tratar a falha e usar a saída, veja [`output`](/pt-br/reference/output/).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`on exit`](/pt-br/reference/on-exit/).
 

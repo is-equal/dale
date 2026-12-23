@@ -1,0 +1,85 @@
+---
+title: "Start a server, test it and stop it"
+description: "I want to test the site in a real browser, and no server left running at the end."
+example: "recipes/test-with-server.dale"
+aliases: ["e2e", "end to end", "playwright", "cypress", "start-server-and-test", "wait-on", "integration test"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+You need: `curl`, and `npm` with Playwright installed in the project. `npm start` starts the site on port 3000.
+
+<LineByLine>
+
+```dale
+task e2e {
+  help "Tests the site in a browser"
+  spawn {
+    run npm start {
+      name "web"
+    }
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+    on error {
+      fail "The site did not start"
+    }
+  }
+  run npx playwright test {
+    timeout 10m
+  }
+}
+```
+
+- **1** Defines the task `e2e`.
+- **2** The description shown in the list of tasks.
+- **3** Starts the programs of the block, and the task goes on. When it ends, dale stops them:
+- **4** Calls `npm` to start the site.
+- **5** On the screen, it appears as `web`.
+- **8** Repeats `curl` until it works:
+- **9** Gives up after 1 minute.
+- **10** If the time runs out:
+- **11** Stops the task with an error and shows this message.
+- **14** Calls `npx` to run the tests in the browser.
+- **15** Ends the tests if they take more than 10 minutes.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`spawn`](/reference/spawn/), [`run`](/reference/run/), [`check`](/reference/check/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/).
+
+The site stops when the tests pass, when one fails and on Ctrl-C. dale also ends the programs that `npm` started, so port 3000 is free for the next time.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale e2e
+
+web | ready on port 3000
+  12 passed (8.4s)
+e2e   done   11s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale e2e
+
+web | port 3000 is in use
+tasks.dale:4:5  error: web stopped with exit code 1
+  Cause: the steps after spawn need it
+```
+
+The site did not start, so the task stopped at once. It did not wait for the minute of the `check`.
+
+</Column>
+</Columns>
+
+## What to know
+
+- **Another program on port 3000 can answer the `check`.** Then the tests would run against the wrong site. Close it first.
+- **With a database too,** start it before the `spawn`, and stop it in an [`on exit`](/reference/on-exit/). dale stops the site first. See [Test and leave nothing running](/recipes/clean-up/).
+- **To keep the site open after the steps,** end the task with [`wait`](/reference/wait/).

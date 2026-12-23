@@ -1,6 +1,6 @@
 ---
 title: "spawn"
-description: "Starts several programs together and keeps them running until you stop them."
+description: "Starts programs that keep running, such as a server, and stops them when the task ends."
 example: "words/spawn.dale"
 forms:
   - |-
@@ -12,11 +12,13 @@ forms:
     }
 rules:
   - "Each line of the block starts a program with `run` or `in … run`. No other step goes there."
-  - "The task waits in the block until Ctrl-C."
-  - "If one program ends, even without an error, the others stop and the task fails."
+  - "The task goes on to the next step at once. To wait until a program is ready, use `check`."
+  - "If no step comes after it, or with a `wait` at the end, the task stays until Ctrl-C."
+  - "When the task ends, in any way, dale stops the programs, and the ones that they started."
+  - "If a program fails, the task stops and fails at once."
   - "`name` is optional. Without it, dale shows the name of the program."
   - "No program receives what you type."
-aliases: ["background", "daemon", "nohup", "concurrently", "Procfile", "foreman", "dev server", "&"]
+aliases: ["background", "daemon", "nohup", "concurrently", "Procfile", "foreman", "dev server", "start server", "&"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -43,7 +45,15 @@ task dev {
 
 </LineByLine>
 
-Both start together, and the task stays in this block until Ctrl-C, which stops them all. If one goes down, the others stop and the task fails, even if that program ended without an error. Inside `spawn`, every program must keep running.
+Both start together. Here `spawn` is the last step, so the task stays until Ctrl-C, which stops them all. If one goes down, the others stop and the task fails, even if that program ended without an error.
+
+What comes after the block decides how long the programs run:
+
+| After `spawn` | The programs run |
+|---|---|
+| nothing | until Ctrl-C |
+| [steps](#test-a-server-and-stop-it) | until the last step ends |
+| [steps and `wait`](#prepare-something-and-stay) | until Ctrl-C |
 
 At the bottom of the terminal, one line shows the elapsed time and how to stop, as in `2 running, Ctrl-C stops them`. A program that does not end within 5 seconds after Ctrl-C is [ended by dale](/reference/command/#stop-with-ctrl-c).
 
@@ -71,6 +81,78 @@ tasks.dale:3:5  error: api stopped with exit code 1
 
 </Column>
 </Columns>
+
+## Test a server and stop it
+
+<LineByLine>
+
+```dale
+task e2e {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run npx playwright test
+}
+```
+
+- **1** Defines the task `e2e`.
+- **2** Starts the programs of the block, and the task goes on. When it ends, dale stops them:
+- **3** Calls `web`.
+- **5** Repeats `curl` until it works:
+- **6** Gives up after 1 minute, and the task stops with an error.
+- **8** Calls `npx` to run the tests in the browser.
+
+</LineByLine>
+
+The server needs a moment to start, so the [`check`](/reference/check/) waits until it answers. After the last step, dale stops `web`. It also does that when a test fails, or on Ctrl-C.
+
+If `web` goes down while the tests run, the task stops at once and shows that error:
+
+```terminal
+$ dale e2e
+
+web | port 3000 is in use
+tasks.dale:3:5  error: web stopped with exit code 1
+  Cause: the steps after spawn need it
+```
+
+A program that ends without an error, with the exit code 0, does not stop the steps.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`check`](/reference/check/).
+
+## Prepare something and stay
+
+<LineByLine>
+
+```dale
+task preview {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run open http://localhost:3000
+  wait
+}
+```
+
+- **1** Defines the task `preview`.
+- **2** Starts the programs of the block, and the task goes on. When it ends, dale stops them:
+- **3** Calls `web`.
+- **5** Repeats `curl` until it works:
+- **6** Gives up after 1 minute, and the task stops with an error.
+- **8** Calls `open` to show the site in the browser.
+- **9** Stays here until Ctrl-C.
+
+</LineByLine>
+
+Without [`wait`](/reference/wait/), the task would end after `open`, and dale would stop the server.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`check`](/reference/check/), [`wait`](/reference/wait/).
 
 ## The most common mistake
 
@@ -162,7 +244,7 @@ task dev {
 
 </LineByLine>
 
-Put the cleanup in `on exit`, before the block. A step after the block never runs, because the task only leaves the block with Ctrl-C or with a failure.
+For what a program leaves behind, use `on exit`, before the block. dale first stops `api` and `web`, and then runs `on exit`. So they do not lose the database while they still run.
 
 In this example: [`task`](/reference/task/), [`on exit`](/reference/on-exit/), [`run`](/reference/run/).
 
@@ -196,13 +278,15 @@ task database {
 
 To wait until the database is ready, and not only started, put a [`check`](/reference/check/) before the block.
 
-Here no program receives what you type, because several run at the same time. If one of them needs the keyboard, run it alone, in another terminal.
+The programs stop when their own task ends. So a task that others ask for with `needs` cannot leave a server running for them. Put the `spawn` in the task that uses it.
+
+No program of `spawn` receives what you type. The keyboard belongs to the `run` steps that come after it.
 
 In this example: [`task`](/reference/task/), [`needs`](/reference/needs/), [`run`](/reference/run/), [`in … run`](/reference/in-run/).
 
 ## Easily confused with
 
-[`needs parallel`](/reference/needs-parallel/) is for tasks that end. `spawn` is for programs that do not end. In many languages, `spawn` starts the program and moves on. Here the task waits in the block.
+[`needs parallel`](/reference/needs-parallel/) is for tasks that end. `spawn` is for programs that do not end.
 
 ## When not to use it
 
@@ -222,3 +306,4 @@ wait
 ## Recipes that use it
 
 - [Start everything for development](/recipes/start-servers/)
+- [Start a server, test it and stop it](/recipes/test-with-server/)

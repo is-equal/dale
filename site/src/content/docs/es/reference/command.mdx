@@ -223,7 +223,7 @@ La barra aparece solo cuando dale sabe el total. Sin un total, solo se mueve el 
 | `quiet run`, `value = run …` | El tiempo. |
 | [`check`](/es/reference/check/) | El tiempo y el límite, como `6s of 1m`. |
 | [`needs parallel`](/es/reference/needs-parallel/) | Cada línea de los programas enseguida, con el nombre de la tarea delante. Debajo, las tareas que se ejecutan ahora. |
-| [`spawn`](/es/reference/spawn/) | Cada línea con el nombre del programa delante. Debajo, el tiempo y Ctrl-C. |
+| [`spawn`](/es/reference/spawn/) | Cada línea con el nombre del programa delante, también durante los próximos pasos. Mientras la tarea espera, el tiempo y Ctrl-C aparecen debajo. |
 | [`lock`](/es/reference/lock/) en uso | Qué tarea usa el candado, y el tiempo. |
 | Poca [memoria o CPU libre](/es/reference/needs-parallel/#cuántas-se-ejecutan-al-mismo-tiempo) | Qué tarea espera, y qué espera. |
 
@@ -256,7 +256,7 @@ Los programas también reciben Ctrl-C. Lo que dale hace después depende del pro
 - **Puede usar el teclado,** como en un `run` simple. dale espera a que termine, porque en algunos programas Ctrl-C solo borra la línea. Para forzar el final, presiona Ctrl-C tres veces seguidas, rápido.
 - **No puede,** como en `quiet`, `needs parallel` y `spawn`. dale espera 5 segundos y después termina el programa.
 
-Cuando Ctrl-C detiene la tarea, [`on exit`](/es/reference/on-exit/) también se ejecuta.
+dale también termina los programas que ellos iniciaron. Después, [`on exit`](/es/reference/on-exit/) también se ejecuta. Los programas de un [`spawn`](/es/reference/spawn/) se detienen de la misma manera cuando la tarea termina sin Ctrl-C.
 
 ## Sin una terminal
 
@@ -281,7 +281,7 @@ El código de salida es el número que `dale` devuelve a quien lo llamó.
 |---|---|
 | 0 | Todo salió bien. |
 | el código del programa | Un programa falló y detuvo la tarea. Si npm termina con 7, dale también termina con 7. |
-| 1 | Un [`fail`](/es/reference/fail/) detuvo la tarea, también dentro de `on error`. O una persona no respondió que sí a un [`confirm`](/es/reference/confirm/), se acabó el tiempo de un [`check`](/es/reference/check/), o `dale --fmt --check` encontró un archivo fuera del formato. |
+| 1 | Un [`fail`](/es/reference/fail/) detuvo la tarea, también dentro de `on error`. O una persona no respondió que sí a un [`confirm`](/es/reference/confirm/), se acabó el `timeout` de un [`check`](/es/reference/check/) o de un [`run`](/es/reference/run/#un-límite-de-tiempo), o `dale --fmt --check` encontró un archivo fuera del formato. |
 | 2 | El error es de dale, como un parámetro equivocado, un archivo que falta o un error en el archivo `.dale`. `dale --check` también sale con él. |
 | 130 | Una persona presionó Ctrl-C. |
 

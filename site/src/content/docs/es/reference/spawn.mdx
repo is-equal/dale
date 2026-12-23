@@ -1,13 +1,15 @@
 ---
 title: "spawn"
-description: "Inicia varios programas juntos y los mantiene en ejecución hasta que los detengas."
+description: "Inicia programas que siguen en ejecución, como un servidor, y los detiene cuando la tarea termina."
 rules:
   - "Cada línea del bloque inicia un programa con `run` o `in … run`. Ahí no va ningún otro paso."
-  - "La tarea espera en el bloque hasta Ctrl-C."
-  - "Si un programa termina, incluso sin error, los otros se detienen y la tarea falla."
+  - "La tarea sigue enseguida con el próximo paso. Para esperar a que un programa esté listo, usa `check`."
+  - "Si ningún paso viene después, o con un `wait` al final, la tarea se queda hasta Ctrl-C."
+  - "Cuando la tarea termina, de cualquier forma, dale detiene los programas y los que ellos iniciaron."
+  - "Si un programa falla, la tarea se detiene y falla enseguida."
   - "`name` es opcional. Sin él, dale muestra el nombre del programa."
   - "Ningún programa recibe lo que escribes."
-aliases: ["segundo plano", "servidor de desarrollo", "background", "daemon", "nohup", "concurrently", "Procfile", "&"]
+aliases: ["segundo plano", "servidor de desarrollo", "iniciar servidor", "background", "daemon", "nohup", "concurrently", "Procfile", "&"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -34,7 +36,15 @@ task dev {
 
 </LineByLine>
 
-Los dos se inician juntos, y la tarea se queda en este bloque hasta Ctrl-C, que detiene a todos. Si uno se cae, los otros se detienen y la tarea falla, aunque haya terminado sin error: ahí, todos deben seguir en ejecución.
+Los dos se inician juntos. Aquí `spawn` es el último paso, así que la tarea se queda hasta Ctrl-C, que detiene a todos. Si uno se cae, los otros se detienen y la tarea falla, aunque haya terminado sin error.
+
+Lo que viene después del bloque decide hasta cuándo se ejecutan los programas:
+
+| Después de `spawn` | Los programas se ejecutan |
+|---|---|
+| nada | hasta Ctrl-C |
+| [pasos](#probar-un-servidor-y-detenerlo) | hasta que termina el último paso |
+| [pasos y `wait`](#preparar-algo-y-seguir) | hasta Ctrl-C |
 
 En la parte de abajo de la terminal, una línea muestra el tiempo transcurrido y cómo detenerlos, como en `2 running, Ctrl-C stops them`. Si un programa no termina en 5 segundos después de Ctrl-C, [dale lo termina](/es/reference/command/#detener-con-ctrl-c).
 
@@ -62,6 +72,78 @@ tasks.dale:3:5  error: api stopped with exit code 1
 
 </Column>
 </Columns>
+
+## Probar un servidor y detenerlo
+
+<LineByLine>
+
+```dale
+task e2e {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run npx playwright test
+}
+```
+
+- **1** Define la tarea `e2e`.
+- **2** Inicia los programas del bloque, y la tarea sigue. Cuando termina, dale los detiene:
+- **3** Llama a `web`.
+- **5** Repite `curl` hasta que funcione:
+- **6** Se rinde después de 1 minuto, y la tarea se detiene con un error.
+- **8** Llama a `npx` para ejecutar las pruebas en el navegador.
+
+</LineByLine>
+
+El servidor tarda un momento en iniciar, así que [`check`](/es/reference/check/) espera hasta que responda. Después del último paso, dale detiene `web`. Hace lo mismo cuando una prueba falla o con Ctrl-C.
+
+Si `web` se cae durante las pruebas, la tarea se detiene enseguida y muestra ese error:
+
+```terminal
+$ dale e2e
+
+web | port 3000 is in use
+tasks.dale:3:5  error: web stopped with exit code 1
+  Cause: the steps after spawn need it
+```
+
+Un programa que termina sin error, con el código de salida 0, no detiene los pasos.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`check`](/es/reference/check/).
+
+## Preparar algo y seguir
+
+<LineByLine>
+
+```dale
+task preview {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run open http://localhost:3000
+  wait
+}
+```
+
+- **1** Define la tarea `preview`.
+- **2** Inicia los programas del bloque, y la tarea sigue. Cuando termina, dale los detiene:
+- **3** Llama a `web`.
+- **5** Repite `curl` hasta que funcione:
+- **6** Se rinde después de 1 minuto, y la tarea se detiene con un error.
+- **8** Llama a `open` para mostrar el sitio en el navegador.
+- **9** Se queda aquí hasta Ctrl-C.
+
+</LineByLine>
+
+Sin [`wait`](/es/reference/wait/), la tarea terminaría después de `open`, y dale detendría el servidor.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`check`](/es/reference/check/), [`wait`](/es/reference/wait/).
 
 ## El error más común
 
@@ -153,7 +235,7 @@ task dev {
 
 </LineByLine>
 
-Pon la limpieza en `on exit`, antes del bloque. Un paso después del bloque nunca se ejecuta, porque la tarea solo sale de él con Ctrl-C o con una falla.
+Para lo que un programa deja atrás, usa `on exit`, antes del bloque. dale primero detiene `api` y `web`, y después ejecuta `on exit`. Así no pierden la base de datos mientras siguen en ejecución.
 
 En este ejemplo: [`task`](/es/reference/task/), [`on exit`](/es/reference/on-exit/), [`run`](/es/reference/run/).
 
@@ -187,13 +269,15 @@ task database {
 
 Para esperar a que la base de datos esté lista, y no solo iniciada, pon un [`check`](/es/reference/check/) antes del bloque.
 
-Aquí ningún programa recibe lo que escribes, porque varios se ejecutan al mismo tiempo. Si uno de ellos necesita el teclado, ejecútalo solo, en otra terminal.
+Los programas se detienen cuando termina su propia tarea. Por eso, una tarea que otras piden con `needs` no puede dejarles un servidor en ejecución. Pon el `spawn` en la tarea que usa el servidor.
+
+Ningún programa de `spawn` recibe lo que escribes. El teclado es de los pasos `run` que vienen después.
 
 En este ejemplo: [`task`](/es/reference/task/), [`needs`](/es/reference/needs/), [`run`](/es/reference/run/), [`in … run`](/es/reference/in-run/).
 
 ## No confundas
 
-[`needs parallel`](/es/reference/needs-parallel/) une tareas que terminan. `spawn` es para programas que no terminan. En muchos lenguajes, `spawn` inicia el programa y sigue adelante. Aquí la tarea espera en el bloque.
+[`needs parallel`](/es/reference/needs-parallel/) une tareas que terminan. `spawn` es para programas que no terminan.
 
 ## Cuándo no usarla
 
@@ -213,3 +297,4 @@ wait
 ## Recetas que usan esta palabra
 
 - [Iniciar todo para desarrollar](/es/recipes/start-servers/)
+- [Iniciar un servidor, probarlo y detenerlo](/es/recipes/test-with-server/)

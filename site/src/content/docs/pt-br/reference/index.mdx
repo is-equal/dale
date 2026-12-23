@@ -12,7 +12,8 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 ## Procurando por outro nome?
 
 - [laço, `loop`, `while`](/pt-br/reference/for/): Para repetir passos com cada item de uma lista, use `for … in`. Para repetir um comando até dar certo, use `check`.
-- [`retry`, `timeout`, `healthcheck`](/pt-br/reference/check/): Para tentar de novo, ou para esperar uma porta ou um banco, use `check` com um `timeout`.
+- [`retry`, `sleep`, `healthcheck`](/pt-br/reference/check/): Para tentar de novo, ou para esperar uma porta ou um banco, use `check` com um `timeout`.
+- [limite de tempo, `timeout`](/pt-br/reference/run/#um-limite-de-tempo): Para encerrar um programa que demora demais, escreva `timeout 10m` no bloco do `run`.
 - [curinga, `wildcard`](/pt-br/reference/folder-glob/): Para achar arquivos com um padrão como `*.ts`, use `folder … glob`.
 - [`&&`](/pt-br/reference/run/): No Bash, roda um comando só se o anterior deu certo. Aqui, escreva um `run` por linha.
 - [`|`, pipe](/pt-br/reference/stdin/): Para dar um valor a um programa que lê a entrada, use `stdin` no bloco dele. Para procurar na saída de um programa, guarde num valor e use [`text find`](/pt-br/reference/text-find/).
@@ -40,7 +41,7 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [`cd`](/pt-br/reference/in/): Para rodar passos em outra pasta, use `in`.
 - [`export`](/pt-br/reference/env-define/): Para definir uma variável de ambiente, escreva `env NAME = value`.
 - [`source`, `import`](/pt-br/reference/include/): Para trazer as tarefas de outro arquivo `.dale`, use `include`.
-- [segundo plano, `background`, `&`](/pt-br/reference/spawn/): Para manter vários programas ligados ao mesmo tempo, use `spawn`.
+- [segundo plano, `background`, `&`](/pt-br/reference/spawn/): Para iniciar um servidor e seguir, ou para manter vários programas rodando ao mesmo tempo, use `spawn`. Para ficar até Ctrl-C depois dos passos, termine com [`wait`](/pt-br/reference/wait/).
 - [opção, `$1`, `option`, `flag`](/pt-br/reference/param/): Um valor que a pessoa informa no terminal é um `param`, e ele tem nome: `--env=production`.
 - [`interactive`](/pt-br/reference/run/): Um programa que faz perguntas não precisa de nada especial. Você responde no mesmo terminal.
 - [segredo, `secret`](/pt-br/reference/secret/): Uma senha ou um token vem do ambiente: `env TOKEN: secret`.

@@ -11,12 +11,18 @@ task version {
   print "Version ${version}"
 }
 
+task test-2 {
+  run npm test {
+    timeout 10m
+  }
+}
+
 task build {
   param tool: docker or podman = docker
   run ${tool} build --tag my-app .
 }
 
-task test-2 {
+task test-3 {
   id = run docker run --detach --env POSTGRES_PASSWORD=test postgres:17
   on exit {
     run docker rm --force ${id}

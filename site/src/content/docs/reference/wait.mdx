@@ -1,0 +1,186 @@
+---
+title: "wait"
+description: "Keeps the task running until Ctrl-C, after the steps that follow a `spawn`."
+example: "words/wait.dale"
+forms:
+  - |-
+    spawn { … }
+    …
+    wait
+rules:
+  - 'It is the last step of the task. A step after it is an error.'
+  - 'It needs a `spawn` before it, in the same task.'
+  - 'It takes no value. To wait until something is ready, use `check`.'
+  - 'It does not go inside an `if`, a `for` or a `function`.'
+  - 'If a program ends while it waits, even without an error, the others stop and the task fails.'
+aliases: ["sleep", "block", "keep alive", "stay", "foreground"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task dev {
+  spawn {
+    run ./web
+  }
+  run ./load-examples.sh
+  wait
+}
+```
+
+- **1** Defines the task `dev`.
+- **2** Starts the programs of the block, and the task goes on. When it ends, dale stops them:
+- **3** Calls `web`.
+- **5** Calls `load-examples.sh`.
+- **6** Stays here until Ctrl-C.
+
+</LineByLine>
+
+When a task ends, dale stops what it started with [`spawn`](/reference/spawn/). With steps after the `spawn`, `wait` keeps the task and its programs running until you press Ctrl-C.
+
+If `spawn` is the last step, you do not need `wait`, because the task already stays there.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale dev
+
+web | ready on port 3000
+The examples are in
+```
+
+The task stays here. At the bottom, one line shows the time and `1 running, Ctrl-C stops them`.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale dev
+
+web | ready on port 3000
+The examples are in
+tasks.dale:3:5  error: web stopped with exit code 1
+  Cause: every program here must keep running
+```
+
+`web` went down later, while the task was waiting.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+spawn {
+  run ./web
+}
+wait 5s
+run npm test
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+spawn {
+  run ./web
+}
+check curl --fail localhost:3000 {
+  timeout 1m
+}
+run npm test
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:4:6  error: wait takes no value
+
+  wait 5s
+       ^^
+  Cause: it stays until Ctrl-C. To wait until a program is ready, use check
+```
+
+Five seconds can be too short on a slow computer, and too long on a fast one. [`check`](/reference/check/) goes on as soon as the server answers.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task demo {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  spawn {
+    run ./api
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  print "Open http://localhost:3000"
+  wait
+}
+```
+
+- **1** Defines the task `demo`.
+- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
+- **3** Calls `docker` to stop the programs and clean up.
+- **5** Calls `docker` to start the programs.
+- **6** Starts the programs of the block, and the task goes on. When it ends, dale stops them:
+- **7** Calls `api`.
+- **8** Calls `web`.
+- **10** Repeats `curl` until it works:
+- **11** Gives up after 1 minute, and the task stops with an error.
+- **13** Shows this text on the screen.
+- **14** Stays here until Ctrl-C.
+
+</LineByLine>
+
+The address appears only when the site already answers. On Ctrl-C, dale stops `api` and `web`, and then runs `on exit`.
+
+In this example: [`task`](/reference/task/), [`on exit`](/reference/on-exit/), [`run`](/reference/run/), [`spawn`](/reference/spawn/), [`check`](/reference/check/), [`print`](/reference/print/).
+
+## Without a `spawn`
+
+There is nothing to keep running, so it is an error before the first step:
+
+```terminal
+tasks.dale:3:3  error: wait has no spawn before it
+
+    wait
+    ^^^^
+  Cause: wait keeps the programs of spawn running
+```
+
+## Easily confused with
+
+[`check`](/reference/check/) waits until a command works, and then the task goes on. `wait` ends only with Ctrl-C or with a failure.
+
+## When not to use it
+
+In a task that tests something and ends. Without `wait`, dale stops the server after the last step, as in [Start a server, test it and stop it](/recipes/test-with-server/).
+
+It also does not fit a pipeline, because nobody is there to press Ctrl-C.
+
+## The Bash equivalent
+
+```bash
+trap 'kill $(jobs -p)' EXIT
+./web &
+./load-examples.sh
+wait
+```

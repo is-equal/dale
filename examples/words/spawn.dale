@@ -1,10 +1,32 @@
-# Starts several programs together and keeps them running until you stop them.
+# Starts programs that keep running, such as a server, and stops them when the
+# task ends.
 
 task dev {
   spawn {
     run ./api
     run ./web
   }
+}
+
+task e2e {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run npx playwright test
+}
+
+task preview {
+  spawn {
+    run ./web
+  }
+  check curl --fail localhost:3000 {
+    timeout 1m
+  }
+  run open http://localhost:3000
+  wait
 }
 
 task docs {
