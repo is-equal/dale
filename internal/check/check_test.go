@@ -246,6 +246,15 @@ func TestAReadyValueWithAWrongNameHasTheRightNameReady(t *testing.T) {
 	}
 }
 
+func TestBumpSaysWhichNumberStartsWithAZero(t *testing.T) {
+	source := "task a {\n  v: version = \"24.04.1\"\n  w = version v bump patch\n  print \"${w}\"\n}\n"
+	_, found := Check(parse(t, "tasks.dale", source))
+	found = withoutTooEarly(found)
+	if len(found) != 1 || found[0].Cause != "04 starts with a zero" {
+		t.Errorf("got %+v", found)
+	}
+}
+
 func TestFormOfALaterVersionIsRefused(t *testing.T) {
 	tests := map[string]string{
 		`now "seconds"`: "0.2",

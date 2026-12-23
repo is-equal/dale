@@ -210,6 +210,10 @@ func (b *body) bump(a *syntax.Action, st state) {
 	}
 	_, err = parsed.Bump(version.Patch)
 	if failure, bad := errors.AsType[*version.Error](err); bad && failure.Kind == version.ThreeNumbers {
-		b.report(diag.New(diag.BumpThree, a.Verb, name.Name, constant))
+		d := diag.New(diag.BumpThree, a.Verb, name.Name, constant)
+		if failure.Zero != "" {
+			d = d.Because(failure.Zero + " starts with a zero")
+		}
+		b.report(d)
 	}
 }
