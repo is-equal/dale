@@ -36,9 +36,9 @@ func TestSilentStepSaysEvery30SecondsThatItRuns(t *testing.T) {
 		r.clock.pass(time.Second)
 		r.turn()
 	}
-	expectInOrder(t, r.err.String(), "images", "still running, 30s", "still running, 1m")
-	if n := strings.Count(r.err.String(), "\n"); n != 3 {
-		t.Errorf("%d lines in 65 s, want 3:\n%s", n, r.err)
+	expectInOrder(t, r.err.String(), "still running, 30s", "still running, 1m")
+	if n := strings.Count(r.err.String(), "\n"); n != 2 {
+		t.Errorf("%d lines in 65 s, want 2:\n%s", n, r.err)
 	}
 }
 
@@ -55,6 +55,17 @@ func TestWaitSaysItsReasonAtTheStartAndEvery30Seconds(t *testing.T) {
 		"waiting for lock database: seed is using it, 40s, in another terminal")
 	if n := strings.Count(r.err.String(), "\n"); n != 2 {
 		t.Errorf("%d lines, want 2:\n%s", n, r.err)
+	}
+}
+
+func TestTaskThatFailedAloneShowsOnlyItsError(t *testing.T) {
+	r := startPlain(false, "test")
+	r.Update(running("test", Direct))
+	r.Update(ended("test", Failed))
+	r.Error("error: npm failed")
+	r.Close()
+	if text := strings.TrimSpace(r.err.String()); text != "error: npm failed" {
+		t.Errorf("there is more than the error:\n%s", text)
 	}
 }
 

@@ -129,7 +129,7 @@ func (c *common) Note(text string) {
 func (c *common) Error(text string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.add(gapLine)
+	c.separate()
 	c.add(c.notes(newLook(c.dev.ascii, c.dev.color, 0).problem(text))...)
 	c.writer.flush()
 }

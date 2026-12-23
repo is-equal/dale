@@ -15,7 +15,7 @@ func (c *common) changes(before, t Task) []chunk {
 }
 
 // header gives the lines before the output of a program: one for the task and one for each item.
-// A task that has items and is alone in the call needs only the items.
+// A task alone in the call has no line of its own.
 func (c *common) header(l look, t Task) []chunk {
 	var lines []chunk
 	last, seen := c.headed[t.Name]
@@ -23,20 +23,26 @@ func (c *common) header(l look, t Task) []chunk {
 	if !seen && c.plan.many() {
 		lines = append(lines, c.notes(l.header(t.Name, counted(c.plan.begun, len(c.plan.tasks))))...)
 	}
-	if !seen && !c.plan.many() && t.Item.Total == 0 {
-		lines = append(lines, c.notes(l.header(t.Name, ""))...)
-	}
 	if t.Item.Total > 0 && last != t.Item {
 		lines = append(lines, c.notes(l.header(quoted(t.Item.Text), counted(t.Item.Number, t.Item.Total)))...)
 	}
 	return lines
 }
 
+// separate leaves an empty line before the end of a call. A task alone and without items ends right
+// below the output of its programs.
+func (c *common) separate() {
+	if len(c.plan.tasks) == 1 && c.plan.tasks[0].Item.Total == 0 {
+		return
+	}
+	c.add(gapLine)
+}
+
 func (c *common) addSummary(rows []string) {
 	if len(rows) == 0 {
 		return
 	}
-	c.add(gapLine)
+	c.separate()
 	for _, row := range rows {
 		c.add(c.notes(row)...)
 	}

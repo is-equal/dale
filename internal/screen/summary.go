@@ -13,7 +13,11 @@ type result struct {
 	title, state, tail string
 }
 
+// A task that failed alone has no result, because the error already says it.
 func results(p plan) []result {
+	if len(p.tasks) == 1 && p.tasks[0].State == Failed {
+		return nil
+	}
 	var list []result
 	title, state := 0, 0
 	for _, t := range p.tasks {
