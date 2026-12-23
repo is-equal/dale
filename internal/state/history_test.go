@@ -84,6 +84,33 @@ func TestAFailedRunCountsOnlyWhenItNeededMoreMemory(t *testing.T) {
 	}
 }
 
+func TestRunsThatOnlyFailDoNotMakeATaskKnown(t *testing.T) {
+	h := open(t, t.TempDir()).History(size, clock)
+	for _, memory := range []int64{10 * mb, 11 * mb, 12 * mb} {
+		if err := h.Record(build, state.Run{Memory: memory, Duration: time.Second, Failed: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if f := h.Forecast(build); f.Known {
+		t.Fatalf("got %+v", f)
+	}
+}
+
+func TestTheRunsOfATaskThatIsGoneLeaveTheDiskAfter90Days(t *testing.T) {
+	now := start
+	dir := t.TempDir()
+	h := open(t, dir).History(size, func() time.Time { return now })
+	record(t, h, build, mb)
+	now = start.Add(91 * 24 * time.Hour)
+	other := build
+	other.Task = "lint"
+	record(t, h, other, mb)
+	data, err := os.ReadFile(historyFiles(t, dir)[0])
+	if err != nil || strings.Contains(string(data), "build") || !strings.Contains(string(data), "lint") {
+		t.Fatalf("got %s, %v", data, err)
+	}
+}
+
 func TestOtherChoicesAndOtherFoldersServeAsAGuess(t *testing.T) {
 	h := open(t, t.TempDir()).History(size, clock)
 	prod := build

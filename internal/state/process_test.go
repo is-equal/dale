@@ -6,6 +6,8 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -51,7 +53,18 @@ func dale(job, dir string) error {
 			}
 			return append(claims, sched.Claim{Task: "t", Memory: 400})
 		})
+		if err == nil && answer == "took" {
+			err = startChild()
+		}
 		if err != nil {
+			return err
+		}
+	case "guarded lock":
+		l, err := s.Lock("database", state.Holder{Task: "migrate"})
+		if err != nil {
+			return err
+		}
+		if err := startChild(l.File()); err != nil {
 			return err
 		}
 	case "lock":
@@ -73,6 +86,18 @@ func dale(job, dir string) error {
 	os.Stdout.WriteString(answer + "\n")
 	_, err = io.Copy(io.Discard, os.Stdin)
 	return err
+}
+
+// startChild starts a program that lives until the test ends, also when this dale dies.
+func startChild(files ...*os.File) error {
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(self)
+	cmd.Env = append(os.Environ(), "STATE_TEST_JOB=wait")
+	cmd.Stdin, cmd.ExtraFiles = os.Stdin, files
+	return cmd.Start()
 }
 
 type process struct {
@@ -151,7 +176,7 @@ func claims(t *testing.T, l *state.Ledger) []sched.Claim {
 	return seen
 }
 
-func TestClaimsOfSeveralDalesNeverPassTheLimitAndDieWithTheirDale(t *testing.T) {
+func TestClaimsOfSeveralDalesNeverPassTheLimitAndDieWithTheirDaleButNotWithItsPrograms(t *testing.T) {
 	dir := t.TempDir()
 	took := withAnswer(t, startAll(t, 8, "claim", dir), "took")
 	if len(took) != 2 {
@@ -171,22 +196,45 @@ func TestClaimsOfSeveralDalesNeverPassTheLimitAndDieWithTheirDale(t *testing.T) 
 	}
 }
 
-func TestABrokenClaimFileIsIgnored(t *testing.T) {
+func TestABrokenClaimFileOfALiveDaleIsIgnoredUntilItWritesAgain(t *testing.T) {
 	dir := t.TempDir()
 	s := open(t, dir)
+	other, err := s.Ledger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	paths, _ := filepath.Glob(filepath.Join(dir, "claims", "*"))
+	if err := os.WriteFile(paths[0], []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	mine, err := s.Ledger()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer mine.Close()
-	if err := os.WriteFile(dir+"/claims/broken", []byte("{"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := mine.Update(func(c []sched.Claim) []sched.Claim { return append(c, sched.Claim{Task: "a"}) }); err != nil {
-		t.Fatal(err)
-	}
-	if got := claims(t, mine); len(got) != 1 || got[0].Elsewhere {
+	if got := claims(t, mine); len(got) != 0 {
 		t.Fatalf("got %+v", got)
+	}
+	err = other.Update(func([]sched.Claim) []sched.Claim { return []sched.Claim{{Task: "a"}} })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := claims(t, mine); len(got) != 1 || !got[0].Elsewhere {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestTheGuardianKeepsANamedLockAfterItsDaleDies(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the Job Object ends the programs together with dale")
+	}
+	dir := t.TempDir()
+	kill(t, withAnswer(t, startAll(t, 1, "guarded lock", dir), "took")[0])
+	_, err := open(t, dir).Lock("database", state.Holder{})
+	var busy *state.BusyError
+	if !errors.As(err, &busy) {
+		t.Fatalf("the lock is open: %v", err)
 	}
 }
 

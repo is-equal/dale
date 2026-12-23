@@ -3,6 +3,7 @@ package state
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,7 +13,6 @@ import (
 // Holder tells who holds a named lock.
 type Holder struct {
 	Task  string
-	Dir   string // the project
 	Since time.Time
 	PID   int
 }
@@ -61,12 +61,5 @@ func (l *NamedLock) File() *os.File { return l.file }
 
 // Release frees the lock, also for the processes that inherited the file.
 func (l *NamedLock) Release() error {
-	err := l.file.Truncate(0)
-	if unlockErr := unlockFile(l.file); unlockErr != nil {
-		err = unlockErr
-	}
-	if closeErr := l.file.Close(); err == nil {
-		err = closeErr
-	}
-	return err
+	return errors.Join(l.file.Truncate(0), unlockFile(l.file), l.file.Close())
 }

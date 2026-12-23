@@ -16,7 +16,8 @@ import (
 const (
 	keptRuns = 20
 	keptFor  = 90 * 24 * time.Hour
-	// trusted is the number of runs that make a task known.
+	// trusted is the number of runs that make a task known. A failed run does not count,
+	// because it can stop long before the peak.
 	trusted = 3
 )
 
@@ -99,8 +100,13 @@ func (h *History) Record(k Key, r Run) error {
 			file = historyFile{Runs: map[string][]entry{}}
 		}
 		file.Version, file.Source = version, k.Source
+		for key, runs := range file.Runs {
+			if file.Runs[key] = h.recent(runs); len(file.Runs[key]) == 0 {
+				delete(file.Runs, key)
+			}
+		}
 		key := runsKey(k)
-		runs := h.recent(file.Runs[key])
+		runs := file.Runs[key]
 		if r.Failed && len(runs) > 0 && r.Memory <= peak(runs) {
 			return nil
 		}
@@ -149,16 +155,13 @@ func (h *History) Forecast(k Key) Forecast {
 		}
 		if runs = h.elsewhere(k); len(runs) > 0 {
 			f = h.forecast(runs)
-			if f.Known {
-				f.Known, f.Memory = false, peak(runs)*3/2
-			}
+			f.Known, f.Memory = false, peak(runs)*3/2
 		}
 		return nil
 	})
 	return f
 }
 
-// ofTask gives the last runs of a task, with any choices.
 func (h *History) ofTask(file historyFile, task string) []entry {
 	var runs []entry
 	for key, some := range file.Runs {
@@ -190,16 +193,15 @@ func (h *History) elsewhere(k Key) []entry {
 func (h *History) forecast(runs []entry) Forecast {
 	here := slices.DeleteFunc(slices.Clone(runs), func(e entry) bool { return !h.sameSize(e) })
 	f := Forecast{Memory: peak(runs) * 3 / 2}
-	if len(here) >= trusted {
+	if len(passed(here)) >= trusted {
 		runs = here
 		f = Forecast{Memory: peak(runs) * 11 / 10, Known: true}
 	}
-	passed := slices.DeleteFunc(slices.Clone(runs), func(e entry) bool { return e.Failed })
-	if len(passed) == 0 {
-		passed = runs
+	if good := passed(runs); len(good) > 0 {
+		runs = good
 	}
 	var cores, times []float64
-	for _, e := range passed {
+	for _, e := range runs {
 		if e.Duration > 0 {
 			cores = append(cores, float64(e.CPUTime)/float64(e.Duration))
 		}
@@ -212,6 +214,10 @@ func (h *History) forecast(runs []entry) Forecast {
 // sameSize allows 5% of memory, because a system update changes the total a little.
 func (h *History) sameSize(e entry) bool {
 	return e.Cores == h.size.Cores && max(e.Total-h.size.Memory, h.size.Memory-e.Total) <= h.size.Memory/20
+}
+
+func passed(runs []entry) []entry {
+	return slices.DeleteFunc(slices.Clone(runs), func(e entry) bool { return e.Failed })
 }
 
 func peak(runs []entry) int64 {
