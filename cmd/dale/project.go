@@ -123,8 +123,12 @@ func readFile(path string) ([]byte, error) {
 }
 
 func (p *project) showProblems(view screen.Screen) int {
+	lines := map[string][]string{}
+	for path, source := range p.sources {
+		lines[path] = strings.Split(source, "\n")
+	}
 	for _, d := range p.problems {
-		show(view, d, p.sources)
+		view.Error(d.TextIn(lines[d.Place.File]))
 	}
 	return 2
 }

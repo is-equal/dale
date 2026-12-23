@@ -21,8 +21,16 @@ const (
 // the file of the place, and shows the line with ^^^ under the piece. An empty source leaves these lines out,
 // as for the failure of a command.
 func (d Diagnostic) Text(source string) string {
+	if source == "" {
+		return d.TextIn(nil)
+	}
+	return d.TextIn(strings.Split(source, "\n"))
+}
+
+// TextIn is Text for a file that is already in lines, because a file can have thousands of errors.
+func (d Diagnostic) TextIn(file []string) string {
 	lines := []string{d.headline()}
-	if excerpt := excerptOf(source, d.Place); excerpt != nil {
+	if excerpt := excerptOf(file, d.Place); excerpt != nil {
 		lines = append(lines, "")
 		lines = append(lines, excerpt...)
 	}
@@ -65,12 +73,16 @@ func labeled(label, text string) []string {
 	return lines
 }
 
-func excerptOf(source string, at Place) []string {
-	if source == "" || at.Line < 1 || at.Column < 1 {
-		return nil
+// LastLine gives the last line of a command that starts in a line and goes on after each \ at the end of one.
+func LastLine(lines []string, line int) int {
+	for line < len(lines) && strings.HasSuffix(strings.TrimRight(lines[line-1], " \t\r"), `\`) {
+		line++
 	}
-	lines := strings.Split(source, "\n")
-	if at.Line > len(lines) {
+	return line
+}
+
+func excerptOf(lines []string, at Place) []string {
+	if at.Line < 1 || at.Line > len(lines) || at.Column < 1 {
 		return nil
 	}
 	line := []rune(printable(strings.TrimSuffix(lines[at.Line-1], "\r")))
@@ -84,7 +96,13 @@ func excerptOf(source string, at Place) []string {
 	rest = ansi.Truncate(rest, maxColumns-ansi.StringWidth(before), cut)
 	marked := max(1, min(ansi.StringWidth(piece), ansi.StringWidth(rest)))
 	marks := strings.Repeat(" ", ansi.StringWidth(before)) + strings.Repeat("^", marked)
-	return []string{"  " + strings.TrimRight(before+rest, " "), "  " + marks}
+	excerpt := []string{"  " + strings.TrimRight(before+rest, " "), "  " + marks}
+	for _, next := range lines[at.Line:LastLine(lines, at.Line)] {
+		if next = strings.TrimRight(printable(next), " "); next != "" {
+			excerpt = append(excerpt, "  "+ansi.Truncate(next, maxColumns, cut))
+		}
+	}
+	return excerpt
 }
 
 // printable puts a space in the place of each tab and control character, because a terminal gives a tab a
