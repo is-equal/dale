@@ -450,7 +450,7 @@ Os números do diagrama são os desta lista.
 7. Leia o ambiente e cada `--env-file`. Confira as variáveis das tarefas e funções alcançadas, e, das declaradas no topo, **só as que o plano usa** ([3.9](#39-ambiente-e-path)).
 8. Monte o plano: a tarefa e os `needs` dela, com os valores. A mesma tarefa com os mesmos valores entra uma vez. O plano vai até 1000 tarefas.
 9. Com `--dry-run`, mostre o plano e saia com 0. Um programa que falta não impede. Nenhuma linha roda: numa pergunta com valor calculado, aparece o nome, `${version}`.
-10. Procure os programas do plano ([3.3](#33-programas)), os arquivos conhecidos de `stdin file` e confira os caminhos conhecidos de `delete`. Se uma tarefa lê `@pipe` e nada vem, pare ([3.12](#312-o-que-chega-por-um-cano)).
+10. Procure os programas do plano ([3.3](#33-programas)), os arquivos conhecidos de `stdin file` que nenhum passo anterior pode criar, e confira os caminhos conhecidos de `delete`. Se uma tarefa lê `@pipe` e nada vem, pare ([3.12](#312-o-que-chega-por-um-cano)).
 11. Faça a pergunta ([3.2](#32-a-pergunta)).
 12. Rode o plano ([3.4](#34-dependências-e-paralelo)) e as tarefas ([3.5](#35-uma-tarefa)).
 13. Mostre a lista final e devolva o código ([3.11](#311-código-de-saída)).
@@ -525,6 +525,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 8. Se o `timeout` acaba, encerre o programa e os filhos dele. O `@exit_code` do `on error` é 124. É o número que o `timeout` do Linux usa.
 9. Código 0: rode os outros passos do bloco. Outro código: rode o `on error`, e depois a tarefa **segue** na linha depois do bloco. Sem `on error`, a tarefa para. O padrão é parar, porque ele precisa ser o seguro. Seguir depois de um erro é uma escolha escrita.
 
+- Uma saída guardada, em `@output` ou em `nome = run`, vai até 16 MB. Acima disso, é erro [too-big], e o erro indica `stdout file`.
 - `@output` é a saída padrão, sem a última quebra de linha. Vale no bloco e no `on error`, e é do comando do bloco mais próximo.
 - `stdin` manda o valor sem nada no fim; uma lista vai com um item por linha. Se o programa fecha a entrada antes, não é erro. Uma função, `spawn` e `nome = run` não aceitam `stdin`. `stdin @pipe` entrega o que chegou à dale, veja [3.12](#312-o-que-chega-por-um-cano).
 - `stdout file "x"` grava a saída padrão direto no arquivo, de qualquer tamanho e também se não é texto. A pasta precisa existir. A dale grava num arquivo ao lado e troca o nome no fim, só se o programa deu certo. Se ele falha, o arquivo novo some e o antigo fica. Não vai junto com `@output`, `quiet`, `nome = run`, `check`, `spawn` nem uma função.
@@ -577,11 +578,13 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 
 ### 3.10 Ctrl-C
 
-1. Os programas também recebem o Ctrl-C. Nenhuma tarefa nova começa.
+1. Os programas também recebem o Ctrl-C. Depois dele, nada novo começa: nem uma tarefa, nem um passo, nem um `on error`. Só os passos do `on exit` rodam.
 2. Num `run` ligado ao teclado, a dale espera o programa acabar. Se ele termina com 0, a tarefa ainda para.
 3. Nos outros, espera 5 s e encerra o programa e os filhos dele. Em todos, a dale só termina quando nenhum programa que ela abriu, ou que um deles abriu, está vivo.
 4. Depois segue de [3.5](#35-uma-tarefa), passo 7. Nessa limpeza, a dale não pergunta e não apaga nada fora do projeto.
-5. Três Ctrl-C rápidos forçam o fim, também na limpeza. O código é 130.
+5. Os programas do `on exit` rodam sem teclado e não recebem o Ctrl-C, porque uma limpeza cortada deixa coisas para trás. Um Ctrl-C durante ela só mostra como forçar o fim: `On exit: running, press Ctrl-C three times quickly to stop it`.
+6. Três Ctrl-C rápidos encerram tudo na hora, também a limpeza. O resultado diz `On exit: not run`, ou `On exit: stopped` se ela já tinha começado.
+7. O código é 130.
 
 ### 3.11 Código de saída
 

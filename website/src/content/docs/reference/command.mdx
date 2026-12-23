@@ -327,7 +327,7 @@ The programs receive Ctrl-C too. What dale does next depends on the program:
 - **It can use the keyboard,** as in a plain `run`. dale waits for it to end, because in some programs Ctrl-C only clears the line. To force the end, press Ctrl-C three times quickly.
 - **It cannot,** as in `quiet`, `needs parallel` and `spawn`. dale waits 5 seconds, and then ends the program.
 
-dale also ends the programs that these started. Then [`on exit`](/reference/on-exit/) still runs. The programs of a [`spawn`](/reference/spawn/) stop in the same way when the task ends without a Ctrl-C.
+dale also ends the programs that these started. Nothing new starts after Ctrl-C, not even an `on error`. Then [`on exit`](/reference/on-exit/#ctrl-c-during-the-cleanup) still runs, unless you pressed Ctrl-C three times quickly: that ends everything at once. The programs of a [`spawn`](/reference/spawn/) stop in the same way when the task ends without a Ctrl-C.
 
 ## Without a terminal
 

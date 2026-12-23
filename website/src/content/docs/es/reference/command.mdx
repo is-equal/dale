@@ -302,7 +302,7 @@ Los programas también reciben Ctrl-C. Lo que dale hace después depende del pro
 - **Puede usar el teclado,** como en un `run` simple. dale espera a que termine, porque en algunos programas Ctrl-C solo borra la línea. Para forzar el final, presiona Ctrl-C tres veces seguidas, rápido.
 - **No puede,** como en `quiet`, `needs parallel` y `spawn`. dale espera 5 segundos y después termina el programa.
 
-dale también termina los programas que ellos iniciaron. Después, [`on exit`](/es/reference/on-exit/) también se ejecuta. Los programas de un [`spawn`](/es/reference/spawn/) se detienen de la misma manera cuando la tarea termina sin Ctrl-C.
+dale también termina los programas que ellos iniciaron. Después de Ctrl-C no empieza nada nuevo, ni siquiera un `on error`. [`on exit`](/es/reference/on-exit/#ctrl-c-durante-la-limpieza) también se ejecuta, salvo que hayas presionado Ctrl-C tres veces seguidas, rápido: eso termina todo de inmediato. Los programas de un [`spawn`](/es/reference/spawn/) se detienen de la misma manera cuando la tarea termina sin Ctrl-C.
 
 ## Sin una terminal
 

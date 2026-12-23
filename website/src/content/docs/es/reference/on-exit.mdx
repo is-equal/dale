@@ -138,6 +138,22 @@ Dentro de `on exit`, el valor `@exit_code` dice cómo terminó la tarea: 0 es é
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`and, or`](/es/reference/and-or/), [`@exit_code`](/es/reference/exit-code/).
 
+## Ctrl-C durante la limpieza
+
+Los programas de `on exit` no tienen teclado, y otro Ctrl-C no los detiene. dale solo muestra cómo forzar el final:
+
+```terminal
+On exit: running, press Ctrl-C three times quickly to stop it
+```
+
+Tres seguidos, rápido, terminan todo de inmediato. Si `on exit` todavía no empezó, no se ejecuta. El final dice qué pasó:
+
+```terminal
+On exit: not run
+```
+
+Si la limpieza ya estaba en marcha, la línea es `On exit: stopped`. En ese caso, haz la limpieza tú.
+
 ## Junto con otras palabras
 
 <LineByLine>

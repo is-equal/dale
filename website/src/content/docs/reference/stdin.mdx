@@ -166,7 +166,7 @@ task restore {
 
 </LineByLine>
 
-dale sends the file as it is, also when it is large. If the file does not exist, the task stops with an error. When the path is known from the start, dale looks for the file before the first step and before the question of a [`confirm`](/reference/confirm/).
+dale sends the file as it is, also when it is large. If the file does not exist, the task stops with an error. When the path is known from the start, and no program before this step can create the file, dale looks for the file before the first step and before the question of a [`confirm`](/reference/confirm/).
 
 ## What came to dale
 

@@ -198,7 +198,7 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 | `spawn` na espera | `⠋ dev  2 running, Ctrl-C stops them` |
 | espera de `lock` | `waiting for lock database: migrate is using it, 40s, in another terminal` |
 | espera de recurso | `test-api waiting for memory: needs about 3.1 GB, 1.9 GB free, build is using 4.2 GB`; `waiting for cpu: …`; `waiting: first run of test-api, starting a few at a time` |
-| começou sem espaço | `low memory: test-api needs about 9 GB, 4 GB free` |
+| começou sem espaço | `low memory: test-api needs about 9 GB, 4 GB free, and dale leaves 1.6 GB for other programs` |
 | fim | `✓` ou `✗`, tarefa, parâmetros, `done` ou `failed`, tempo e espera: `41s, waited 18s for memory`. Com várias, a lista e a linha `Total` |
 
 1. Os símbolos são `✓ ✗ ·`, com o verde e o vermelho das 16 cores do terminal. O indicador é `⠋ ⠙ ⠹ ⠸`, e a barra, `━━━───`. O comando não aparece ao lado da tarefa.

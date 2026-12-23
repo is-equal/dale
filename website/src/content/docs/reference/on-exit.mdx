@@ -144,6 +144,22 @@ Inside `on exit`, the value `@exit_code` says how the task ended: 0 is success, 
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`and, or`](/reference/and-or/), [`@exit_code`](/reference/exit-code/).
 
+## Ctrl-C during the cleanup
+
+The programs of `on exit` have no keyboard, and one more Ctrl-C does not stop them. dale only shows how to force the end:
+
+```terminal
+On exit: running, press Ctrl-C three times quickly to stop it
+```
+
+Three quick ones end everything at once. If `on exit` did not start yet, it does not run. The end says what happened:
+
+```terminal
+On exit: not run
+```
+
+If the cleanup was already running, the line is `On exit: stopped`. Then clean up yourself.
+
 ## Together with other words
 
 <LineByLine>
