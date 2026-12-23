@@ -125,17 +125,9 @@
             },
             "2": {
               "name": "keyword.control.dale"
-            },
-            "3": {
-              "name": "punctuation.section.block.dale"
             }
           },
           "end": "\\}",
-          "endCaptures": {
-            "0": {
-              "name": "punctuation.section.block.dale"
-            }
-          },
           "patterns": [
             {
               "include": "#comment"
