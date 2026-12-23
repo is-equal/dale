@@ -40,8 +40,10 @@ type Options struct {
 	Programs proc.Launcher
 	Gate     *Gate
 	History  History // nil: nothing is kept
-	// Interrupted closes at the first Ctrl-C.
+	// Interrupted closes at the first Ctrl-C, or at another signal that stops dale.
 	Interrupted <-chan struct{}
+	// StoppedBy names what closed Interrupted, such as Ctrl-C.
+	StoppedBy func() string
 	// Pressed gets a value at each Ctrl-C.
 	Pressed <-chan struct{}
 	// Settle waits until dale read the Ctrl-C that a program of the terminal got at the same time.

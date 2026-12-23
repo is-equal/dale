@@ -5,7 +5,9 @@ import (
 	"errors"
 	"os"
 	"os/signal"
+	"runtime"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/is-equal/dale/internal/diag"
@@ -71,7 +73,8 @@ func show(view screen.Screen, err error, sources map[string]string) int {
 
 // signals is what the person asks for while dale runs.
 type signals struct {
-	interrupted chan struct{} // closed at the first Ctrl-C
+	interrupted chan struct{} // closed at the first signal
+	first       os.Signal     // to read only after interrupted closes
 	again       chan struct{} // gets a value at each Ctrl-C, if run is ready for it
 	settled     chan struct{}
 	arrived     chan os.Signal
@@ -90,6 +93,9 @@ func watchSignals(programs *proc.Programs, view screen.Screen) *signals {
 	go func() {
 		interrupt := sync.OnceFunc(func() { close(s.interrupted) })
 		for one := range s.arrived {
+			if !isSettle(one) && s.first == nil {
+				s.first = one
+			}
 			if isSettle(one) {
 				select {
 				case s.settled <- struct{}{}:
@@ -111,4 +117,22 @@ func watchSignals(programs *proc.Programs, view screen.Screen) *signals {
 		signal.Stop(s.arrived)
 	}
 	return s
+}
+
+func (s *signals) stoppedBy() string {
+	select {
+	case <-s.interrupted:
+	default:
+		return "Ctrl-C" // a program with the keyboard got it, and dale did not
+	}
+	switch {
+	case s.first == os.Interrupt:
+		return "Ctrl-C"
+	case s.first == syscall.SIGHUP:
+		return "SIGHUP"
+	case runtime.GOOS == "windows":
+		// Go makes a SIGTERM of a closed window, a log off and a shutdown.
+		return "Windows"
+	}
+	return "SIGTERM"
 }

@@ -62,6 +62,11 @@ func load() (*project, error) {
 	}
 	p := &project{root: root, sources: map[string]string{fileName: string(data)}}
 	file, problems := syntax.Parse(fileName, string(data))
+	if target := outsideTarget(root); target != "" && len(problems) > 0 && problems[0].Place.Line <= firstLine(string(data)) {
+		d := diag.New(diag.NotExpected, diag.Place{})
+		d.Message = fileName + " is not a dale file"
+		return nil, d.Because("it is a link to " + shown(target))
+	}
 	if len(problems) > 0 {
 		p.problems = problems
 		return p, nil
@@ -76,6 +81,35 @@ func load() (*project, error) {
 		p.warnings = append(p.warnings, d)
 	}
 	return p, nil
+}
+
+// outsideTarget gives the file of a link that leaves the project, or nothing. dale does not show the text
+// of such a file if it is not dale, because a stranger can link to a private file of the person.
+func outsideTarget(root string) string {
+	folder, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return ""
+	}
+	target, err := filepath.EvalSymlinks(filepath.Join(root, fileName))
+	if err != nil {
+		return ""
+	}
+	if inside, err := filepath.Rel(folder, target); err == nil && filepath.IsLocal(inside) {
+		return ""
+	}
+	return target
+}
+
+// firstLine is the number of the first line that is not empty and not a comment.
+func firstLine(source string) int {
+	number := 0
+	for line := range strings.Lines(source) {
+		number++
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			break
+		}
+	}
+	return number
 }
 
 // readFile reads at most one byte more than maxFile, because the file can come from a stranger.
@@ -182,8 +216,8 @@ func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool
 	}
 	defer gate.Close()
 	o := run.Options{
-		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: signals.interrupted, Pressed: signals.again, Settle: signals.settle, Now: time.Now,
-		Confirmed: c.confirm, Next: nextStep(p.check.Task(c.task), c, planned.Pipe != nil), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
+		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: signals.interrupted, StoppedBy: signals.stoppedBy, Pressed: signals.again, Settle: signals.settle, Now: time.Now,
+		Confirmed: c.confirm, Next: nextStep(runtime.GOOS, p.check.Task(c.task), c, planned.Pipe != nil), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
 		Pipe: host.Pipe{File: os.Stdin},
 	}
 	sum := sha256.Sum256([]byte(p.sources[fileName]))

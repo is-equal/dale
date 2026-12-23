@@ -449,6 +449,8 @@ task deploy {
 		{"deploy --dry_run", "did you mean: --dry-run"},
 		{"deploy staging", "did you mean: --env=staging"},
 		{"--env=staging deploy", "the name of the task comes first, as in dale TASK --env"},
+		{"--dryrun deploy", "as in dale TASK --dry-run"},
+		{"--chek deploy", "did you mean: --check"},
 	} {
 		output, order := s.perform(2, nil, strings.Fields(one.words)...)
 		expectOrder(t, order)

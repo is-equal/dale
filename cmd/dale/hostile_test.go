@@ -120,15 +120,140 @@ func TestAWrongCallDoesNotShowTheSecretThatThePersonTyped(t *testing.T) {
 	s := newStage(t, `
 task a {
   param token: secret
-  run act {
+  param msg: text = ""
+  param env: dev or prod = dev
+  run act ${msg} ${env} {
     stdin token
   }
 }
 `)
-	for _, words := range [][]string{{"--token", token}, {"token=" + token}, {"--token=first", token}} {
-		if output, _ := s.perform(2, nil, append([]string{"a"}, words...)...); strings.Contains(output, token) {
-			t.Errorf("%q shows the secret:\n%s", words, output)
+	for _, one := range []struct {
+		words []string
+		want  string
+	}{
+		{[]string{"--token", token}, "--token=***"},
+		{[]string{"token=" + token}, "did you mean: --token=***"},
+		{[]string{"-token=" + token}, "did you mean: --token=***"},
+		{[]string{"--token=first", token}, "the space ended the value of --token"},
+		{[]string{token}, "word 1 after a"},
+		{[]string{"--dry-run", token}, "word 2 after a"},
+		{[]string{"--" + token}, "word 1 after a"},
+		{[]string{"--msg", token}, "--msg has no value"},
+		{[]string{"msg=" + token}, "did you mean: --msg=***"},
+		{[]string{"--token=first", "--env=" + token}, "env accepts dev, prod"},
+	} {
+		output, _ := s.perform(2, nil, append([]string{"a"}, one.words...)...)
+		expectText(t, output, one.want)
+		if strings.Contains(output, token) {
+			t.Errorf("%q shows the secret:\n%s", one.words, output)
 		}
+	}
+}
+
+func TestAControlCodeInsideASecretDoesNotShowIt(t *testing.T) {
+	for name, code := range map[string]string{
+		"color": "\x1b[31m", "title": "\x1b]0;t\a", "title with ST": "\x1b]0;t\x1b\\", "device": "\x1bPq\x1b\\", "no end": "\x1b]0;t",
+	} {
+		for _, step := range []string{`fail "got ${v}"`, `confirm "got ${v}"`, `run act ${v}`} {
+			t.Run(name+" "+step, func(t *testing.T) {
+				s := newStage(t, "env TK: secret\n\ntask a {\n  v = run act ${TK}\n  "+step+"\n}\n", "TK="+token)
+				c := s.start("a", "--confirm")
+				s.next().end(0, token[:4]+code+token[4:])
+				want := 1
+				switch {
+				case strings.HasPrefix(step, "run"):
+					s.next().end(1, "")
+				case strings.HasPrefix(step, "confirm"):
+					want = 0
+				}
+				if output := s.expect(c, want); strings.Contains(output, token[4:]) {
+					t.Errorf("the secret is in the output: %q", output)
+				}
+			})
+		}
+	}
+}
+
+func TestTheNextCallLeavesOutAValueThatOneLineCannotHold(t *testing.T) {
+	s := newStage(t, `
+task a {
+  param msg: text
+  confirm "go"
+  run act ${msg} ${@args...}
+}
+`)
+	output, _ := s.perform(2, nil, "a", "--msg=a\nb", "--", "prod", "c\td")
+	expectText(t, output, `run "dale a --confirm -- prod"`)
+	expectText(t, output, "Add --msg again, because one line cannot hold its value safely")
+	expectText(t, output, "Put word 2 after -- back in its place, because one line cannot hold it safely")
+}
+
+func TestAWordForWindowsIsTheSameInCmdAndInPowerShell(t *testing.T) {
+	for text, want := range map[string]string{
+		"--port=80": "--port=80", "--v=1.2,3": `"--v=1.2,3"`, "it's & <b>": `"it's & <b>"`, `C:\a b\c`: `"C:\a b\c"`,
+		"50%": "", "$HOME": "", "a`b": "", `a"b`: "", "a”b": "", `C:\a\`: "", "hi!": "", "a\nb": "", "": "",
+	} {
+		if word, ok := shellWord("windows", text); word != want || ok != (want != "") {
+			t.Errorf("%q gives %q, want %q", text, word, want)
+		}
+	}
+}
+
+func TestALinkToAFileThatIsNotDaleDoesNotShowTheFile(t *testing.T) {
+	s := newStage(t, "")
+	outside := filepath.Join(filepath.Dir(s.folder), "outside.txt")
+	link := filepath.Join(s.folder, "tasks.dale")
+	if err := os.Remove(link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, link); err != nil {
+		t.Skip(err)
+	}
+	for _, one := range []struct {
+		file, want string
+		hidden     bool
+	}{
+		{"# notes\n\nPRIVATE line\n", "outside.txt", true},
+		{"task a {\n  PRIVATE line\n}\n", "tasks.dale:2:3", false},
+	} {
+		if err := os.WriteFile(outside, []byte(one.file), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		for _, option := range []string{"--check", "--help"} {
+			output, _ := s.perform(2, nil, option)
+			expectText(t, output, one.want)
+			if strings.Contains(output, "PRIVATE") == one.hidden {
+				t.Errorf("%s of %q gives:\n%s", option, one.file, output)
+			}
+		}
+	}
+}
+
+func TestAWordOfTheCallCannotWriteALineOfItsOwn(t *testing.T) {
+	s := newStage(t, "task a {\n  param env: dev or prod = dev\n  run act ${env}\n}\n", "GITHUB_ACTIONS=true")
+	for word, want := range map[string]string{"x\rc": `x\rc"`, "x\n::add-mask::y": `x\n::add-mask::y"`} {
+		for _, words := range [][]string{{word}, {"a", word}, {"a", "--" + word}, {"a", "--env=" + word}} {
+			output, _ := s.perform(2, nil, words...)
+			expectText(t, output, want)
+		}
+	}
+}
+
+func TestALongListWithASecretIsFast(t *testing.T) {
+	items := make([]string, 16_000)
+	for i := range items {
+		items[i] = fmt.Sprintf(`"i%05d"`, i)
+	}
+	s := newStage(t, "task a {\n  t: secret = run act\n  for x in ["+strings.Join(items, ", ")+"] {\n    y = \"${t}-${x}\"\n    print y\n  }\n}\n")
+	c := s.start("a")
+	s.next().end(0, token)
+	began := time.Now()
+	output := s.expect(c, 0)
+	if took := time.Since(began); took > 10*time.Second {
+		t.Errorf("it took %s", took)
+	}
+	if strings.Contains(output, token) {
+		t.Error("the secret is in the output")
 	}
 }
 

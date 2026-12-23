@@ -76,6 +76,20 @@ task t {
 	}
 }
 
+func TestTheResultNamesTheSignalThatStoppedDale(t *testing.T) {
+	s := newStage(t, "task t {\n  run act\n}\n")
+	for sent, want := range map[syscall.Signal]string{
+		syscall.SIGINT: "by Ctrl-C", syscall.SIGTERM: "by SIGTERM", syscall.SIGHUP: "by SIGHUP",
+	} {
+		c := s.start("t")
+		s.next()
+		if err := c.cmd.Process.Signal(sent); err != nil {
+			t.Fatal(err)
+		}
+		expectText(t, s.expect(c, interruptedCode), want)
+	}
+}
+
 func TestACtrlCDuringOnExitDoesNotCutTheCleaning(t *testing.T) {
 	s := newStage(t, `
 task t {

@@ -29,6 +29,7 @@ type call struct {
 	mode    mode
 	task    string
 	words   []string // after the task, without the options of dale
+	places  []int    // the place of each of the words after the task, from 1
 	args    []string // after --
 	hasArgs bool
 	dryRun  bool
@@ -79,6 +80,11 @@ func goesAlone(option string) error {
 func wrongFirstOption(args []string) error {
 	word := args[0]
 	name, _, _ := strings.Cut(strings.TrimLeft(word, "-"), "=")
+	near := diag.Nearest(name, options)
+	alone := []string{"help", "version", "check"}
+	if slices.Contains(alone, name) {
+		return goesAlone("--" + name)
+	}
 	if slices.Contains(options, name) {
 		d := diag.New(diag.UnknownOption, diag.Place{})
 		d.Message = "--" + name + " needs a task"
@@ -86,13 +92,17 @@ func wrongFirstOption(args []string) error {
 	}
 	d := diag.New(diag.UnknownOption, diag.Place{}, name)
 	d.Message = "dale has no option " + shown(strings.SplitN(word, "=", 2)[0])
-	if slices.ContainsFunc(args[1:], func(w string) bool { return !strings.HasPrefix(w, "-") }) {
-		return d.Because("the name of the task comes first, as in dale TASK --" + shown(name))
-	}
-	if near := diag.Nearest(name, options); near != "" {
+	hasTask := slices.ContainsFunc(args[1:], func(w string) bool { return !strings.HasPrefix(w, "-") })
+	if near != "" && (!hasTask || slices.Contains(alone, near)) {
 		return d.Suggest("--" + near)
 	}
-	return d
+	if !hasTask {
+		return d
+	}
+	if slices.Contains([]string{"dry-run", "confirm", "plain"}, near) {
+		name = near
+	}
+	return d.Because("the name of the task comes first, as in dale TASK --" + shown(name))
 }
 
 func readTaskCall(task string, words []string) (call, error) {
@@ -121,7 +131,7 @@ func readTaskCall(task string, words []string) (call, error) {
 			d.Message = name + " takes no value"
 			return c, d
 		default:
-			c.words = append(c.words, word)
+			c.words, c.places = append(c.words, word), append(c.places, i+1)
 		}
 	}
 	return c, nil
@@ -137,14 +147,14 @@ func goalOf(project *check.Project, c call) (plan.Goal, error) {
 	for i, word := range c.words {
 		option, text, hasValue := strings.Cut(strings.TrimPrefix(word, "--"), "=")
 		if !strings.HasPrefix(word, "--") {
-			return plan.Goal{}, noArgument(task, c.words[:i], word)
+			return plan.Goal{}, noArgument(task, c, i)
 		}
 		param := paramOf(task, option)
 		if param == nil {
-			return plan.Goal{}, unknownParam(task, option)
+			return plan.Goal{}, unknownParam(task, option, c.places[i])
 		}
 		if !hasValue || text == "" && (param.Type.List || param.Type.Kind != syntax.TextType) {
-			return plan.Goal{}, paramEmpty(param, hasValue, c.words[i+1:])
+			return plan.Goal{}, paramEmpty(task, param, hasValue, c.words[i+1:])
 		}
 		if len(given[param.Name]) > 0 && !param.Type.List {
 			return plan.Goal{}, diag.New(diag.ParamTwice, diag.Place{}, option)
@@ -181,7 +191,11 @@ func readParams(task *check.Task, given map[string][]value.Value) (map[string]va
 		}
 		v, err := eval.Convert(param.Name, param.Type, raw)
 		if err != nil {
-			return nil, eval.NotAValueOf(err, param)
+			d := eval.NotAValueOf(err, param)
+			if hasSecret(task) {
+				d.Message, d.Suggestion = "--"+lang.Option(param.Name)+" does not take this value", ""
+			}
+			return nil, d
 		}
 		params[param.Name] = v
 	}
@@ -215,7 +229,7 @@ func paramOf(task *check.Task, option string) *check.Variable {
 	return &task.Params[i]
 }
 
-func unknownParam(task *check.Task, option string) error {
+func unknownParam(task *check.Task, option string, place int) error {
 	d := diag.New(diag.UnknownParam, diag.Place{}, task.Decl.Name.Name, shown(option))
 	known := []string{"dry-run", "confirm", "plain"}
 	for _, p := range task.Params {
@@ -228,29 +242,42 @@ func unknownParam(task *check.Task, option string) error {
 	if near := diag.Nearest(right, known); near != "" {
 		return d.Suggest("--" + near)
 	}
+	if hasSecret(task) {
+		d.Message = task.Decl.Name.Name + " has no param --***"
+		return d.Because(hiddenWord(task, place))
+	}
 	if task.UsesArgs {
 		return d.Because("words for a program come after --")
 	}
 	return d
 }
 
-func noArgument(task *check.Task, before []string, word string) error {
+// hiddenWord names a word by its place, because in a task with a secret any word can be the secret.
+func hiddenWord(task *check.Task, place int) string {
+	return "it is word " + strconv.Itoa(place) + " after " + task.Decl.Name.Name + ", and dale does not show it, because this task takes a secret"
+}
+
+func noArgument(task *check.Task, c call, i int) error {
+	word := c.words[i]
 	problem := func(word string) diag.Diagnostic {
 		return diag.New(diag.NoArgument, diag.Place{}, task.Decl.Name.Name, shown(word))
 	}
 	name, text, hasEquals := strings.Cut(word, "=")
-	if option := lang.Option(name); hasEquals && paramOf(task, option) != nil {
-		if hidesValue(task, option) {
+	if option := lang.Option(strings.TrimPrefix(name, "-")); hasEquals && paramOf(task, option) != nil {
+		if hasSecret(task) {
 			text = "***"
 		}
 		return problem(name + "=" + text).Suggest("--" + option + "=" + shown(text))
 	}
 	option := ""
-	if len(before) > 0 {
-		option, _, _ = strings.Cut(before[len(before)-1], "=")
+	if i > 0 {
+		option, _, _ = strings.Cut(c.words[i-1], "=")
 	}
 	if hidesValue(task, option) {
 		return problem("***").Because("the space ended the value of " + option)
+	}
+	if hasSecret(task) {
+		return problem("***").Because(hiddenWord(task, c.places[i]))
 	}
 	if param := choiceWith(task, word); param != nil {
 		return problem(word).Suggest("--" + lang.Option(param.Name) + "=" + word)
@@ -274,13 +301,13 @@ func choiceWith(task *check.Task, word string) *check.Variable {
 	return &task.Params[i]
 }
 
-func paramEmpty(param *check.Variable, hasEquals bool, after []string) error {
+func paramEmpty(task *check.Task, param *check.Variable, hasEquals bool, after []string) error {
 	option := lang.Option(param.Name)
 	d := diag.New(diag.ParamEmpty, diag.Place{}, option, param.Name, eval.Accepted(param.Type))
 	if hasEquals || len(after) == 0 || strings.HasPrefix(after[0], "-") {
 		return d
 	}
-	if param.Type.Secret {
+	if hasSecret(task) {
 		return d.Suggest("--" + option + "=***")
 	}
 	return d.Suggest("--" + option + "=" + shown(after[0]))

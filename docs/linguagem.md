@@ -586,6 +586,7 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 5. Os programas do `on exit` rodam sem teclado e não recebem o Ctrl-C, porque uma limpeza cortada deixa coisas para trás. Um Ctrl-C durante ela só mostra como forçar o fim: `On exit: running, press Ctrl-C three times quickly to stop it`.
 6. Três Ctrl-C rápidos encerram tudo na hora, também a limpeza. O resultado diz `On exit: not run`, ou `On exit: stopped` se ela já tinha começado.
 7. O código é 130.
+8. `SIGTERM` e `SIGHUP` param a dale do mesmo jeito. O resultado diz o que a parou: `by Ctrl-C`, `by SIGTERM` ou `by SIGHUP`, e no Windows `by Windows`, para uma janela fechada ou o fim da sessão.
 
 ### 3.11 Código de saída
 
@@ -633,6 +634,9 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 4. `--name=` só vale em `text`.
 5. `--` numa tarefa que não usa `@args` é erro.
 6. O caminho de `--env-file` parte da pasta em que a pessoa está.
+7. Se a tarefa tem um `param` do tipo `secret`, um erro da chamada nunca mostra um valor digitado, porque qualquer palavra pode ser o segredo. Ele diz a opção ou o lugar da palavra.
+8. O `Next` que repete a chamada dá exatamente os mesmos valores, no Windows também no `cmd` e no PowerShell. Um valor que não cabe com segurança em uma linha fica fora, e o texto diz qual falta.
+9. A dale segue um `tasks.dale` que é um link. Se ele sai do projeto e a primeira linha do arquivo não é dale, o erro diz qual é o arquivo e não mostra o conteúdo, porque ele pode ser privado.
 
 ### 4.2 Opções
 
