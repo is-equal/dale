@@ -1,7 +1,7 @@
 # dale no VS Code
 
 Colore os arquivos `.dale`, dobra os blocos `{ }`, comenta com `#`, completa as palavras da
-linguagem e abre o arquivo de um `include`. Não tem dependências.
+linguagem, abre o arquivo de um `include` e vai até uma tarefa ou função. Não tem dependências.
 
 ## Testar sem instalar
 
@@ -27,6 +27,12 @@ naquele lugar do arquivo.
 Segure Cmd (Ctrl no Windows e no Linux) e clique no caminho. A extensão procura o arquivo na pasta
 do arquivo aberto e nas pastas acima, até a raiz do projeto. Um caminho sem link é um arquivo que
 não existe ou que está fora do projeto.
+
+## Ir até a tarefa ou função
+
+Segure Cmd (Ctrl no Windows e no Linux) e clique no nome depois de `run` ou de `needs`, ou numa linha
+de `needs parallel`. A extensão procura primeiro no arquivo aberto e depois nos outros arquivos
+`.dale` do projeto. Se o nome é de um programa, como `docker`, nada acontece.
 
 ## Quando a linguagem mudar
 
