@@ -29,37 +29,37 @@ cor para dois papéis.
 | Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database`, `nil` |
 | Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` ou numa comparação |
 | Texto e padrão | `"texto"`, `"""várias linhas"""`, `/^v[0-9]+/` depois de `find`, `extract`, `matches` ou `replace` |
-| Erro | `'texto'`, porque a dale não tem aspas simples, e um nome na forma errada, como `param webPort` ou `task Build` |
+| Erro | `'texto'`, porque a dale não tem aspas simples, e um nome na forma errada, como `param webPort`, `task Build` ou `@x = 1` |
 | Valor | `target`, `${target}` |
-| Valor pronto | `root`, `home`, `system_temp`, `system_cache`, `system`, `system_arch`, `args`, `output`, `exit_code` |
+| Valor pronto | todo nome com `@`, como `@root`, `@args` e `${@output}` |
 | Comando de fora | `docker push --tag`, sem cor |
 
 O nome depois de `run` ou de `check` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
 é de um programa ou está errado.
 
 As opções de uma entrada, como `staging or production`, têm cor própria. Numa pergunta, como em
-`env is production`, a palavra só ganha essa cor se está na lista da entrada. Em `system is macos`, a
-lista é `macos`, `linux` e `windows`. Em `system_arch is amd64`, é a lista das arquiteturas. Depois de
-`system_name is`, qualquer nome ganha a cor, porque essa lista é aberta. Sem a cor, confira se o nome está certo.
+`env is production`, a palavra só ganha essa cor se está na lista da entrada. Em `@system is macos`, a
+lista é `macos`, `linux` e `windows`. Em `@system_arch is amd64`, é a lista das arquiteturas. Depois de
+`@system_name is`, qualquer nome ganha a cor, porque essa lista é aberta. Sem a cor, confira se o nome está certo.
 
 ## Valores prontos
 
-A dale já entrega onze valores, e os nomes deles são reservados. Pare o mouse sobre um deles para
-ler a explicação.
+O que começa com `@` vem da dale, e um nome sem `@` é seu. Pare o mouse sobre um valor
+pronto para ler a explicação.
 
 | Nome | O que é | Onde existe |
 |---|---|---|
-| `root` | o caminho da pasta principal do projeto | em todo lugar |
-| `home` | o caminho da pasta do usuário | em todo lugar |
-| `system_temp` | o caminho da pasta temporária do computador | em todo lugar |
-| `system_cache` | o caminho da pasta em que os programas guardam o cache | em todo lugar |
-| `system` | o sistema em que a tarefa roda: `macos`, `linux` ou `windows` | em todo lugar |
-| `system_arch` | o tipo de processador, como `amd64` ou `arm64` | em todo lugar |
-| `system_name` | o nome do sistema, como `ubuntu` ou `alpine` | em todo lugar |
-| `system_version` | a versão do sistema, como `24.04` | em todo lugar |
-| `args` | o que a pessoa escreve depois de `--` | numa tarefa ou função |
-| `output` | a resposta do comando | no bloco desse comando |
-| `exit_code` | o código de saída da tarefa, ou do comando que falhou | em `on exit`, ou em `on error` |
+| `@root` | o caminho da pasta principal do projeto | em todo lugar |
+| `@home` | o caminho da pasta do usuário | em todo lugar |
+| `@system_temp` | o caminho da pasta temporária do computador | em todo lugar |
+| `@system_cache` | o caminho da pasta em que os programas guardam o cache | em todo lugar |
+| `@system` | o sistema em que a tarefa roda: `macos`, `linux` ou `windows` | em todo lugar |
+| `@system_arch` | o tipo de processador, como `amd64` ou `arm64` | em todo lugar |
+| `@system_name` | o nome do sistema, como `ubuntu` ou `alpine` | em todo lugar |
+| `@system_version` | a versão do sistema, como `24.04` | em todo lugar |
+| `@args` | o que a pessoa escreve depois de `--` | numa tarefa ou função |
+| `@output` | a resposta do comando | no bloco desse comando |
+| `@exit_code` | o código de saída da tarefa, ou do comando que falhou | em `on exit`, ou em `on error` |
 
 ## Completar palavras
 
@@ -70,8 +70,9 @@ Ctrl+Espaço.
 Depois de `needs`, a lista também mostra as tarefas do projeto, e depois de `run` ou de `check`, as
 funções. As do arquivo aberto vêm primeiro.
 
-Um valor pronto entra na forma que o lugar pede: `${root}` num comando ou num texto, e `root` no
-resto. Dentro de aspas, a lista só abre com `${` ou Ctrl+Espaço.
+Um valor pronto entra na forma que o lugar pede: `${@root}` num comando ou num texto, e `@root` no
+resto. Digite `@` para ver todos. Dentro de aspas, a lista só abre com `@`, `${` ou
+Ctrl+Espaço.
 
 As palavras da linguagem aparecem em qualquer lugar do arquivo, mesmo onde não cabem. A lista não
 conhece os nomes das suas entradas e variáveis.

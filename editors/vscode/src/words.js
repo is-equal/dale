@@ -1,4 +1,4 @@
-const { NAME, TYPE, withoutCommand, withoutRawTexts } = require('./line')
+const { NAME, TYPE, VALUE, withoutCommand, withoutRawTexts } = require('./line')
 
 // Each entry explains the words that its pattern puts in parentheses. The first entry that has the
 // word under the mouse wins, so a longer form comes before a shorter one. `says` comes from the
@@ -44,7 +44,7 @@ const words = [
   { page: 'spawn', title: 'spawn', at: /^\s*(name)\s+$/, says: 'Starts programs that keep running, such as a server, and stops them when the task ends.' },
   { page: 'wait', title: 'wait', at: /^\s*(wait)\s*$/, says: 'Keeps the task running until Ctrl-C, after the steps that follow a `spawn`.' },
 
-  { page: 'for', title: 'for … in', at: new RegExp(`^\\s*(for)\\s+${NAME}\\s+(in)\\s(?:\\s*(?:${NAME}|\\d+)\\s+(to)\\s)?`), says: 'Repeats the same steps in a loop, for each item in a list.' },
+  { page: 'for', title: 'for … in', at: new RegExp(`^\\s*(for)\\s+${NAME}\\s+(in)\\s(?:\\s*(?:${VALUE}|\\d+)\\s+(to)\\s)?`), says: 'Repeats the same steps in a loop, for each item in a list.' },
   { page: 'skip', title: 'skip', at: /^\s*(skip)\s*$/, says: 'Goes to the next item of a `for`, without the remaining steps of this one.' },
   { page: 'if', title: 'if', at: /^\s*(if)\s/, says: 'Runs the steps in a block only when the answer is yes.' },
   { page: 'else', title: 'else if', at: /^\s*(?:\}\s*)?(else\s+if)(?=\s|$)/, says: 'Says which steps to run when the answer to the `if` is no, or asks another question.' },
@@ -65,8 +65,8 @@ const words = [
   { page: 'stdout-file', title: 'stdout file', at: /^\s*(stdout\s+file)(?=\s)/, says: 'Writes the output of a program directly to a file, of any size.' },
   { page: 'run', title: 'run', at: /(?:^|\s)(run)(?=\s|$)/, says: 'Calls a program installed on the computer and, with a name and `=` in front, keeps its output.' },
 
-  { page: 'math', title: '+ - * / % ^', at: new RegExp(`^\\s*${NAME}\\s*=\\s+(?:${NAME}|\\d+)\\s+([-+*/%^])\\s`), says: 'Calculates with two whole numbers, for example the next build number.' },
-  { page: 'math', title: '+ - * / % ^', at: new RegExp(`(?:${NAME}|(?<![\\w.-])\\d+)\\s+([-+*/%^])\\s+(?:${NAME}|\\d+)(?=\\s+(?:<=|>=|<|>|is)\\s)`), says: 'Calculates with two whole numbers, for example the next build number.' },
+  { page: 'math', title: '+ - * / % ^', at: new RegExp(`^\\s*${NAME}\\s*=\\s+(?:${VALUE}|\\d+)\\s+([-+*/%^])\\s`), says: 'Calculates with two whole numbers, for example the next build number.' },
+  { page: 'math', title: '+ - * / % ^', at: new RegExp(`(?:${VALUE}|(?<![\\w.-])\\d+)\\s+([-+*/%^])\\s+(?:${VALUE}|\\d+)(?=\\s+(?:<=|>=|<|>|is)\\s)`), says: 'Calculates with two whole numbers, for example the next build number.' },
   { page: 'number-value', title: 'name: number =', at: new RegExp(`^\\s*${NAME}\\s*:\\s*(number)\\s*(=)`), says: 'Reads a text as a whole number, so that you can calculate with it.' },
   { page: 'equals', title: '=', at: new RegExp(`^\\s*${NAME}\\s*(?::\\s*${TYPE}\\s*)?(=)(?=\\s|$)`), says: 'Gives a name to a value, for one task or for the whole file.' },
   { page: 'needs-value', title: 'needs … param=value', at: /(?<=[\w-])(=)/, says: 'Passes a value to the task that has to run before this one.' },
@@ -119,17 +119,17 @@ const words = [
   { page: 'folder-delete', title: 'folder delete', at: dataAction('folder', '(delete)'), says: 'Deletes a folder and everything in it, but never an empty path.' },
 
   { page: 'long-text', title: '"""text"""', isInserted: true, at: /(""")/, says: 'Writes a text with several lines, or with many quotes inside.' },
-  { page: 'list-value', title: '${list...}', isInserted: true, at: new RegExp(`(\\$\\{${NAME}\\.\\.\\.\\})`), says: 'Passes each item of a list to a command as a separate argument.' },
-  { page: 'value', title: '${name}', isInserted: true, at: new RegExp(`(\\$\\{${NAME}\\})`), says: 'Puts a value inside a command or inside quoted text.' },
+  { page: 'list-value', title: '${list...}', isInserted: true, at: new RegExp(`(\\$\\{${VALUE}\\.\\.\\.\\})`), says: 'Passes each item of a list to a command as a separate argument.' },
+  { page: 'value', title: '${name}', isInserted: true, at: new RegExp(`(\\$\\{${VALUE}\\})`), says: 'Puts a value inside a command or inside quoted text.' },
 ]
 
 // The path in quotes is already blank here, so between the two words there is a name or only spaces.
 function dataAction(family, action) {
-  return new RegExp(`(?<![\\w-])(${family})\\s+(?:${NAME}\\s+)?${action}(?![\\w-])`)
+  return new RegExp(`(?<![\\w-])(${family})\\s+(?:${VALUE}\\s+)?${action}(?![\\w-])`)
 }
 
 function jsonAction(action) {
-  return new RegExp(`(?<![\\w-])(json)\\s+(?:(file)\\s+|${NAME}\\s+)?${action}(?![\\w-])`)
+  return new RegExp(`(?<![\\w-])(json)\\s+(?:(file)\\s+|${VALUE}\\s+)?${action}(?![\\w-])`)
 }
 
 function wordAt(line, character) {

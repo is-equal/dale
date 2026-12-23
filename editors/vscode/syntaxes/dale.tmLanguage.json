@@ -113,6 +113,10 @@
     "newValue": {
       "patterns": [
         {
+          "match": "@[\\w-]*",
+          "name": "invalid.illegal.name.dale"
+        },
+        {
           "match": "[\\w-]*[A-Z-][\\w-]*",
           "name": "invalid.illegal.name.dale"
         },
@@ -126,6 +130,10 @@
       "comment": "NAME = value also changes an environment variable of the top, such as JAVA_HOME or TF_VAR_region, so a name with capitals first is no error here.",
       "patterns": [
         {
+          "match": "@[\\w-]*",
+          "name": "invalid.illegal.name.dale"
+        },
+        {
           "match": "[a-z]\\w*[A-Z][\\w-]*|\\w+-[\\w-]*",
           "name": "invalid.illegal.name.dale"
         },
@@ -138,7 +146,7 @@
     "param": {
       "patterns": [
         {
-          "begin": "^\\s*(?:(param)\\s+([A-Za-z_][\\w-]*)|(env)\\s+([A-Za-z_][\\w-]*))\\s*(:)",
+          "begin": "^\\s*(?:(param)\\s+(@?[A-Za-z_][\\w-]*)|(env)\\s+([A-Za-z_][\\w-]*))\\s*(:)",
           "beginCaptures": {
             "1": {
               "name": "storage.type.dale"
@@ -204,6 +212,9 @@
             {
               "match": "(?<![\\w.-])\\d+(?![\\w.])",
               "name": "constant.numeric.dale"
+            },
+            {
+              "include": "#ready"
             },
             {
               "match": "[A-Za-z_][\\w-]*",
@@ -310,7 +321,7 @@
           "name": "variable.other.enummember.dale"
         },
         {
-          "match": "(?<![\\w=-])[A-Za-z_][\\w-]*(?![\\w-])",
+          "match": "(?<![\\w=@-])[A-Za-z_][\\w-]*(?![\\w-])",
           "name": "entity.name.function.dale"
         }
       ]
@@ -390,7 +401,7 @@
     "statement": {
       "patterns": [
         {
-          "match": "^\\s*(for)\\s+([A-Za-z_][\\w-]*)\\s+(in)(?![\\w-])",
+          "match": "^\\s*(for)\\s+(@?[A-Za-z_][\\w-]*)\\s+(in)(?![\\w-])",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -447,7 +458,7 @@
     "assignment": {
       "patterns": [
         {
-          "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(=)\\s+(?:(\\d+)|(?!run\\s)([A-Za-z_][\\w-]*))\\s+([-+*/%^])(?=\\s)",
+          "match": "^\\s*(@?[A-Za-z_][\\w-]*)\\s*(=)\\s+(?:(\\d+)|(?!run\\s)(@?[A-Za-z_][\\w-]*))\\s+([-+*/%^])(?=\\s)",
           "captures": {
             "1": {
               "patterns": [
@@ -475,7 +486,7 @@
           }
         },
         {
-          "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(:)\\s*((?:list of\\s+)?(?:text|number|version|json|secret)|yes or no)\\s*(=)(?=\\s)",
+          "match": "^\\s*(@?[A-Za-z_][\\w-]*)\\s*(:)\\s*((?:list of\\s+)?(?:text|number|version|json|secret)|yes or no)\\s*(=)(?=\\s)",
           "captures": {
             "1": {
               "patterns": [
@@ -500,7 +511,7 @@
           }
         },
         {
-          "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
+          "match": "^\\s*(@?[A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
           "captures": {
             "1": {
               "patterns": [
@@ -519,7 +530,7 @@
     "command": {
       "patterns": [
         {
-          "match": "(?:(?<=^)|(?<=\\s))(in)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)(?=\\s+(?:quiet\\s+)?run\\s|\\s*\\{)",
+          "match": "(?:(?<=^)|(?<=\\s))(in)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|@?[A-Za-z_][\\w-]*)(?=\\s+(?:quiet\\s+)?run\\s|\\s*\\{)",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -584,7 +595,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(?:(\\d+)|([A-Za-z_][\\w-]*))\\s+([-+*/%^])\\s+(?:(\\d+)|([A-Za-z_][\\w-]*))(?=\\s+(?:<=|>=|<|>|is)\\s)",
+          "match": "(?<![\\w-])(?:(\\d+)|(@?[A-Za-z_][\\w-]*))\\s+([-+*/%^])\\s+(?:(\\d+)|(@?[A-Za-z_][\\w-]*))(?=\\s+(?:<=|>=|<|>|is)\\s)",
           "captures": {
             "1": {
               "name": "constant.numeric.dale"
@@ -632,7 +643,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(program)\\s+(\\$\\{[A-Za-z_][\\w-]*\\}|[\\w.+-]+)\\s+(exists|path)(?![\\w-])",
+          "match": "(?<![\\w-])(program)\\s+(\\$\\{@?[A-Za-z_][\\w-]*\\}|[\\w.+-]+)\\s+(exists|path)(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -650,7 +661,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(exists|size|sha256|read|write|append|delete)|(copy|move)\\s+(to))(?![\\w-])",
+          "match": "(?<![\\w-])(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|@?[A-Za-z_][\\w-]*)\\s+(?:(exists|size|sha256|read|write|append|delete)|(copy|move)\\s+(to))(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -677,7 +688,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(folder)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(exists|list|glob|create|delete)|(copy|move)\\s+(to))(?![\\w-])",
+          "match": "(?<![\\w-])(folder)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|@?[A-Za-z_][\\w-]*)\\s+(?:(exists|list|glob|create|delete)|(copy|move)\\s+(to))(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -704,13 +715,17 @@
           }
         },
         {
-          "match": "(?<![\\w-])(list)\\s+([A-Za-z_][\\w-]*)\\s+(add|item|join|size|sort|contains)(?![\\w-])",
+          "match": "(?<![\\w-])(list)\\s+(@?[A-Za-z_][\\w-]*)\\s+(add|item|join|size|sort|contains)(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
             },
             "2": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
             },
             "3": {
               "name": "support.function.dale"
@@ -718,13 +733,17 @@
           }
         },
         {
-          "match": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(contains|lines|split|trim|upper|lower|floor)(?![\\w-])",
+          "match": "(?<![\\w-])(text)\\s+(@?[A-Za-z_][\\w-]*)\\s+(contains|lines|split|trim|upper|lower|floor)(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
             },
             "2": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
             },
             "3": {
               "name": "support.function.dale"
@@ -732,13 +751,17 @@
           }
         },
         {
-          "match": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(pad)(?:\\s+(left|right)(?:\\s+(?:(\\d+)|([A-Za-z_][\\w-]*))(?:\\s+(with))?)?)?(?![\\w-])",
+          "match": "(?<![\\w-])(text)\\s+(@?[A-Za-z_][\\w-]*)\\s+(pad)(?:\\s+(left|right)(?:\\s+(?:(\\d+)|(@?[A-Za-z_][\\w-]*))(?:\\s+(with))?)?)?(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
             },
             "2": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
             },
             "3": {
               "name": "support.function.dale"
@@ -750,7 +773,11 @@
               "name": "constant.numeric.dale"
             },
             "6": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
             },
             "7": {
               "name": "support.function.dale"
@@ -758,13 +785,17 @@
           }
         },
         {
-          "begin": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(find|extract|matches|replace)(?![\\w-])",
+          "begin": "(?<![\\w-])(text)\\s+(@?[A-Za-z_][\\w-]*)\\s+(find|extract|matches|replace)(?![\\w-])",
           "beginCaptures": {
             "1": {
               "name": "support.function.dale"
             },
             "2": {
-              "name": "variable.parameter.dale"
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
             },
             "3": {
               "name": "support.function.dale"
@@ -791,7 +822,7 @@
           ]
         },
         {
-          "begin": "(?<![\\w-])(json)\\s+(?:(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)|([A-Za-z_][\\w-]*))\\s+(get|keys|set|add|remove)(?![\\w-])",
+          "begin": "(?<![\\w-])(json)\\s+(?:(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|@?[A-Za-z_][\\w-]*)|(@?[A-Za-z_][\\w-]*))\\s+(get|keys|set|add|remove)(?![\\w-])",
           "beginCaptures": {
             "1": {
               "name": "support.function.dale"
@@ -835,7 +866,7 @@
           ]
         },
         {
-          "match": "(?<![\\w-])(version)\\s+([A-Za-z_][\\w-]*)\\s+(bump)(?:\\s+(major|minor|patch|prerelease|release)(?:\\s+(with))?)?(?![\\w-])",
+          "match": "(?<![\\w-])(version)\\s+(@?[A-Za-z_][\\w-]*)\\s+(bump)(?:\\s+(major|minor|patch|prerelease|release)(?:\\s+(with))?)?(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -859,7 +890,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(version)\\s+([A-Za-z_][\\w-]*)\\s+(latest)(?:\\s+(with)\\s+(prerelease))?(?![\\w-])",
+          "match": "(?<![\\w-])(version)\\s+(@?[A-Za-z_][\\w-]*)\\s+(latest)(?:\\s+(with)\\s+(prerelease))?(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -883,7 +914,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(version)\\s+([A-Za-z_][\\w-]*)\\s+(major|minor|patch|prerelease)(?![\\w-])",
+          "match": "(?<![\\w-])(version)\\s+(@?[A-Za-z_][\\w-]*)\\s+(major|minor|patch|prerelease)(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -919,7 +950,7 @@
           "name": "keyword.operator.assignment.dale"
         },
         {
-          "match": "(?<![\\w-])(system_arch)\\s+(is not|is)\\s+(amd64|arm64|x86|armv5|armv6|armv7|riscv64|loong64|ppc64le|ppc64|s390x|mips64le|mips64|mipsle|mips)(?![\\w-])",
+          "match": "(?<![\\w@-])(@system_arch)\\s+(is not|is)\\s+(amd64|arm64|x86|armv5|armv6|armv7|riscv64|loong64|ppc64le|ppc64|s390x|mips64le|mips64|mipsle|mips)(?![\\w-])",
           "captures": {
             "1": {
               "name": "variable.other.constant.dale"
@@ -933,7 +964,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(system_name)\\s+(is not|is)\\s+(?!not\\s)([A-Za-z_][\\w-]*)",
+          "match": "(?<![\\w@-])(@system_name)\\s+(is not|is)\\s+(?!not\\s)([A-Za-z_][\\w-]*)",
           "captures": {
             "1": {
               "name": "variable.other.constant.dale"
@@ -947,7 +978,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(system)\\s+(is not|is)\\s+(macos|linux|windows)(?![\\w-])",
+          "match": "(?<![\\w@-])(@system)\\s+(is not|is)\\s+(macos|linux|windows)(?![\\w-])",
           "captures": {
             "1": {
               "name": "variable.other.constant.dale"
@@ -995,14 +1026,18 @@
     "name": {
       "patterns": [
         {
-          "match": "(?<![\\w-])(root|home|system_temp|system_cache|system_arch|system_name|system_version|system|args|output|exit_code)(?![\\w-])",
-          "name": "variable.other.constant.dale"
+          "include": "#ready"
         },
         {
-          "match": "(?<![\\w-])[A-Za-z_][\\w-]*(?![\\w-])",
+          "match": "(?<![\\w@-])[A-Za-z_][\\w-]*(?![\\w-])",
           "name": "variable.parameter.dale"
         }
       ]
+    },
+    "ready": {
+      "comment": "Only dale makes a name with @, so each one has this color, also one that a later version brings.",
+      "match": "(?<![\\w@-])@[A-Za-z_][\\w-]*",
+      "name": "variable.other.constant.dale"
     },
     "pattern": {
       "name": "string.regexp.dale",
@@ -1054,7 +1089,7 @@
       ]
     },
     "interpolation": {
-      "match": "(\\$\\{)([A-Za-z_][\\w-]*)(\\.\\.\\.)?(\\})",
+      "match": "(\\$\\{)(@?[A-Za-z_][\\w-]*)(\\.\\.\\.)?(\\})",
       "name": "meta.interpolation.dale",
       "captures": {
         "1": {

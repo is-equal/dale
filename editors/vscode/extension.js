@@ -17,7 +17,7 @@ function activate(context) {
     languages.registerHoverProvider('dale', hoverProvider(project)),
     languages.registerDocumentSymbolProvider('dale', symbolProvider(project)),
     languages.registerDocumentSemanticTokensProvider('dale', colorProvider(project), tokenTypes),
-    languages.registerCompletionItemProvider('dale', completionProvider(project), ' ', '{'),
+    languages.registerCompletionItemProvider('dale', completionProvider(project), ' ', '{', '@'),
   )
 }
 

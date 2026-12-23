@@ -8,16 +8,19 @@ function completionProvider(project) {
       const { lines } = project.read(document)
       const before = cutLine(lines[position.line], position.character)
       if (isComment(before)) return undefined
-      const typed = before.text.match(/[\w-]*$/)[0]
-      if (withoutRawTexts(before).endsWith('${' + typed)) return builtInItems(insertedAlone)
+      // The @ of an address, as in user@host, is not the start of a name.
+      const typed = before.text.match(/(?<![\w@-])@?[\w-]*$/)?.[0]
+      if (typed === undefined) return undefined
+      const range = new vscode.Range(position.line, before.text.length - typed.length, position.line, before.text.length)
+      if (withoutRawTexts(before).endsWith('${' + typed)) return builtInItems(insertedAlone, typed, range)
 
       const place = callPlace(before)
-      if (place && place.start === before.text.length - typed.length) {
+      if (place && !typed.startsWith('@') && place.start === before.text.length - typed.length) {
         const items = await callItems(project, document, place.kind)
         return token.isCancellationRequested ? undefined : items
       }
       if (!typed) return undefined
-      return builtInItems(isInCode(before, typed) ? insertedInCode : insertedInText)
+      return builtInItems(isInCode(before, typed) ? insertedInCode : insertedInText, typed, range)
     },
   }
 }
@@ -42,19 +45,22 @@ function callItem(block, uri, isHere) {
   return item
 }
 
-function builtInItems(insertion) {
+// The list also finds @root for a person who types root.
+function builtInItems(insertion, typed, range) {
   return Object.entries(builtIns).map(([name, explanation]) => {
     const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Constant)
     item.detail = 'built in'
     item.documentation = new vscode.MarkdownString(explanation)
     item.insertText = insertion(name)
+    item.filterText = typed.startsWith('@') ? name : name.slice(1)
+    item.range = range
     return item
   })
 }
 
-// args is a list, and a list enters a text or a command as ${args...}.
+// @args is a list, and a list enters a text or a command as ${@args...}.
 function insertedAlone(name) {
-  return name === 'args' ? 'args...' : name
+  return name === '@args' ? '@args...' : name
 }
 
 function insertedInText(name) {

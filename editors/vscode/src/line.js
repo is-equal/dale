@@ -3,7 +3,12 @@
 // position in the file.
 
 // The guards on each side refuse a part of a word with an accent, such as "publica" in "publicação".
-const NAME = '(?<![\\w-]|[^\\x00-\\x7F])[A-Za-z_][\\w-]*(?![\\w-]|[^\\x00-\\x7F])'
+const NAME_START = '(?<![\\w@-]|[^\\x00-\\x7F])'
+const NAME_REST = '[A-Za-z_][\\w-]*(?![\\w-]|[^\\x00-\\x7F])'
+// A name that a person creates.
+const NAME = NAME_START + NAME_REST
+// A name in a place that uses a value. The ones that dale gives begin with @, such as @root.
+const VALUE = `${NAME_START}@?${NAME_REST}`
 // The type that a value gets when a task reads it, as in "last: number = run ./last".
 const TYPE = '(?:(?:list\\s+of\\s+)?(?:text|number|version|json|secret)|yes\\s+or\\s+no)'
 const LONG_QUOTES = '"""'
@@ -11,7 +16,7 @@ const LONG_QUOTES = '"""'
 const PART = /"""|"(?:[^"\\]|\\.)*(?:"|\\?$)|(?<=\s(?:find|extract|matches|replace)\s+)\/(?:[^/\\]|\\.)*(?:\/[a-z]*|\\?$)|(?<=^|\s)#.*/g
 const COMMAND = /(?<=^\s*check\s(?!\s*=\s)|(?:^|\s)run\s).*/
 const BEFORE_FUNCTION = new RegExp(
-  `^\\s*(?:check\\s+(?!=\\s)|(?:(?:env\\s+)?${NAME}\\s*(?::\\s*${TYPE}\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${NAME}\\s+)?)?(?:quiet\\s+)?run\\s+)`,
+  `^\\s*(?:check\\s+(?!=\\s)|(?:(?:env\\s+)?${NAME}\\s*(?::\\s*${TYPE}\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${VALUE}\\s+)?)?(?:quiet\\s+)?run\\s+)`,
 )
 const BEFORE_TASK = /^\s*needs\s+/
 const BEFORE_PARALLEL_TASK = /^\s*/
@@ -115,11 +120,11 @@ function callPlace({ code, isParallel }) {
 // In a text or in the arguments of a program, only ${name} is a variable. Elsewhere the name stands
 // alone, as in "if watch".
 function variableAt(line, character) {
-  const inserted = nameAt(withoutRawTexts(line), character, new RegExp(`(\\$\\{)(${NAME})`, 'g'))
+  const inserted = nameAt(withoutRawTexts(line), character, new RegExp(`(\\$\\{)(${VALUE})`, 'g'))
   if (inserted) return inserted
   if (BEFORE_TASK.test(line.code) || line.isParallel) return undefined
   const code = withoutCommand(line).replace(/^\s*env\s/, blank)
-  return nameAt(code, character, new RegExp(`((?:^|[^\\w$-]))(${NAME})`, 'g'))
+  return nameAt(code, character, new RegExp(`((?:^|[^\\w$-]))(${VALUE})`, 'g'))
 }
 
 function nameAt(text, character, names) {
@@ -133,6 +138,7 @@ function nameAt(text, character, names) {
 module.exports = {
   NAME,
   TYPE,
+  VALUE,
   callAt,
   callPlace,
   cutLine,

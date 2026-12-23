@@ -243,20 +243,20 @@ test('a word has the color of a choice when an env of the task or of the top of 
 
 test('a command that ends with \\ goes on in the next line, which has no words, calls or tasks of dale', async () => {
   const text =
-    'function up {\n}\ntask a {\n  tag = "1"\n  run docker build \\\n    if text ro \\\n    task x \\\n    --tag ${tag} \\\n    run up {\n    print output\n  }\n  print root\n}\n'
+    'function up {\n}\ntask a {\n  tag = "1"\n  run docker build \\\n    if text ro \\\n    task x \\\n    --tag ${tag} \\\n    run up {\n    print @output\n  }\n  print @root\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   assert.equal(await editor.hover(file, '    i|f'), undefined)
   assert.deepEqual(await editor.definition(file, '    run u|p'), [])
   assert.deepEqual(await editor.definition(file, '${ta|g}'), ['a.dale:4'])
   assert.deepEqual(await editor.colors(file), [])
-  const root = (await editor.complete(file, 'text ro|')).find(({ label }) => label === 'root')
-  assert.equal(root.insertText, '${root}')
+  const root = (await editor.complete(file, 'text ro|')).find(({ label }) => label === '@root')
+  assert.equal(root.insertText, '${@root}')
   const shown = editor.symbols(file).map((each) => [each.name, each.range.start.line, each.range.end.line])
   assert.deepEqual(shown, [
     ['up', 0, 1],
     ['a', 2, 12],
   ])
-  assert.match(await editor.hover(file, 'print ro|ot'), /built in/)
+  assert.match(await editor.hover(file, 'print @ro|ot'), /built in/)
 })
 
 test('a name with a letter that is not allowed is not a name', async () => {
@@ -381,11 +381,11 @@ test('a word of dale has an explanation, but not inside a text, a comment or a c
 })
 
 test('a built-in value has an explanation where it is a value', async () => {
-  const text = 'task a {\n  run cp ${root}/x root\n  run ls ${home}/.ssh\n  toString = 1\n}\n'
+  const text = 'task a {\n  run cp ${@root}/x @root\n  run ls ${@home}/.ssh\n  toString = 1\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
-  assert.match(await editor.hover(file, '${ro|ot}'), /built in/)
-  assert.match(await editor.hover(file, '${ho|me}'), /your home folder/)
-  assert.equal(await editor.hover(file, 'x ro|ot'), undefined)
+  assert.match(await editor.hover(file, '${@ro|ot}'), /built in/)
+  assert.match(await editor.hover(file, '${@ho|me}'), /your home folder/)
+  assert.equal(await editor.hover(file, 'x @ro|ot'), undefined)
   assert.equal(await editor.hover(file, 'toStr|ing'), undefined)
 })
 
@@ -407,14 +407,36 @@ test('a built-in value enters in the form that its place needs', async () => {
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   const inserted = async (marked, name) =>
     (await editor.complete(file, marked)).find(({ label }) => label === name)?.insertText
-  assert.equal(await inserted('"${|}', 'args'), 'args...')
-  assert.equal(await inserted('cp ro|', 'root'), '${root}')
-  assert.equal(await inserted('cp ro|', 'home'), '${home}')
-  assert.equal(await inserted('cp ro|', 'system_temp'), '${system_temp}')
-  assert.equal(await inserted('cp ro|', 'system_cache'), '${system_cache}')
-  assert.equal(await inserted('cp ro|', 'args'), '${args...}')
-  assert.equal(await inserted('if ar|', 'args'), 'args')
-  assert.equal(await inserted('task a {|', 'root'), undefined)
+  assert.equal(await inserted('"${|}', '@args'), '@args...')
+  assert.equal(await inserted('cp ro|', '@root'), '${@root}')
+  assert.equal(await inserted('cp ro|', '@home'), '${@home}')
+  assert.equal(await inserted('cp ro|', '@system_temp'), '${@system_temp}')
+  assert.equal(await inserted('cp ro|', '@system_cache'), '${@system_cache}')
+  assert.equal(await inserted('cp ro|', '@args'), '${@args...}')
+  assert.equal(await inserted('if ar|', '@args'), '@args')
+  assert.equal(await inserted('task a {|', '@root'), undefined)
+})
+
+test('an @ opens the list of the values of dale, and the choice takes the place of the @', async () => {
+  const text = 'task a {\n  run cp @\n  if @ is\n  print "${@}"\n  run ssh user@\n  run up name=@\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  const chosen = async (marked) => {
+    const root = (await editor.complete(file, marked))?.find(({ label }) => label === '@root')
+    return root && [root.insertText, root.filterText, root.range.end.character - root.range.start.character]
+  }
+  assert.deepEqual(await chosen('cp @|'), ['${@root}', '@root', 1])
+  assert.deepEqual(await chosen('if @|'), ['@root', '@root', 1])
+  assert.deepEqual(await chosen('"${@|}'), ['@root', '@root', 1])
+  assert.deepEqual(await chosen('name=@|'), ['${@root}', '@root', 1])
+  assert.equal(await chosen('user@|'), undefined)
+})
+
+test('a name without @ is a value of the person, and one with @ is not', async () => {
+  const text = 'root = "x"\ntask a {\n  run ls ${root} ${@root}\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, '${ro|ot}'), ['a.dale:1'])
+  assert.equal(await editor.hover(file, 'ls ${ro|ot}').then((shown) => /built in/.test(shown)), false)
+  assert.deepEqual(await editor.definition(file, '${@ro|ot}'), [])
 })
 
 test('in the examples, each include, called task and inserted value has a destination', async () => {
@@ -427,7 +449,7 @@ test('in the examples, each include, called task and inserted value has a destin
     const includes = lines.filter((line) => line.startsWith('include '))
     if ((await editor.links(file)).length !== includes.length) missing.push(`${name}: include`)
     for (const line of lines) {
-      const places = [...line.matchAll(/\$\{([\w-]+)/g)].map((match) => [match.index + 2, match[1]])
+      const places = [...line.matchAll(/\$\{(@?[\w-]+)/g)].map((match) => [match.index + 2, match[1]])
       const needed = line.match(/^(\s*needs )(?!parallel)([\w-]+)/)
       if (needed) places.push([needed[1].length, needed[2]])
       for (const [start, word] of places) {

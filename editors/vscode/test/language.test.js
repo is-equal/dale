@@ -132,7 +132,7 @@ test('secret has an explanation only as the type of a param or an env', () => {
 
 test('each word of the reference has an explanation', () => {
   const general = ['index', 'cheat-sheet', 'command', 'rules']
-  const explained = [...general, ...words.map(({ page }) => page), ...Object.keys(builtIns).map((name) => name.replace('_', '-'))]
+  const explained = [...general, ...words.map(({ page }) => page), ...Object.keys(builtIns).map((name) => name.slice(1).replace('_', '-'))]
   const pages = fs.readdirSync(path.join(SITE, 'src/content/docs/reference')).map((file) => path.parse(file).name)
   assert.deepEqual(pages.filter((page) => !explained.includes(page)), [])
 })
@@ -400,11 +400,36 @@ test('an action inside an if or a for has its colors and its explanation', { ski
 
 test('a folder of the computer has the color of a built-in value, also inside a command', { skip: withoutEngine }, async () => {
   const tokenize = await createTokenizer()
-  for (const name of ['home', 'system_temp', 'system_cache']) {
+  for (const name of ['@home', '@system_temp', '@system_cache', '@roots']) {
     for (const line of [`  config = ${name}`, `  run ls \${${name}}/a`, `  print "In \${${name}}"`]) {
       assert.equal(tokenize(line)[0].find(({ text }) => text === name)?.scopes.at(-1), 'variable.other.constant.dale', line)
     }
   }
+})
+
+test('an @ has the color of a value of dale only where a value goes', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const given = (line) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => scopes.at(-1) === 'variable.other.constant.dale')
+      .map(({ text }) => text)
+  const lines = {
+    '  if @exit_code is not 0 {': ['@exit_code'],
+    '  if @exit_code + 1 > limit {': ['@exit_code'],
+    '  names = text @output lines': ['@output'],
+    '  if text @output matches /a/ {': ['@output'],
+    '  if list @args contains "a" {': ['@args'],
+    '  files = folder @root list': ['@root'],
+    '  in @root run ls': ['@root'],
+    '  run npm test ${@args...}': ['@args'],
+    '  param dir: text = @root': ['@root'],
+    '  run npm install @scope/pkg user@host': [],
+    '  run curl --data @-': [],
+    '  print "ana@home"': [],
+    '  root = home': [],
+    '  if system is linux {': [],
+  }
+  for (const [line, names] of Object.entries(lines)) assert.deepEqual(given(line), names, line)
 })
 
 test('folder temporary is an action only alone after =', { skip: withoutEngine }, async () => {
@@ -441,6 +466,10 @@ test('a new name in the wrong form has the color of an error, but the name of an
     '  webPort = 1': ['webPort'],
     '  web-port = last + 1': ['web-port'],
     '  web-port: number = 1': ['web-port'],
+    '  @root = "x"': ['@root'],
+    '  @total = 1 + 2': ['@total'],
+    '  param @root: text': ['@root'],
+    '  for @file in names {': ['@file'],
     'task build-api lock my-app_db {': [],
     '  param web_port2: number = 3000': [],
     '  env PORT = "${port}"': [],
@@ -473,7 +502,7 @@ test('else if and a condition with parentheses have the colors of a condition', 
     tokenize(line)[0]
       .filter(({ scopes }) => scopes.at(-1) === scope)
       .map(({ text }) => text)
-  const line = '  } else if (fast and not staging) or system is linux {'
+  const line = '  } else if (fast and not staging) or @system is linux {'
   assert.deepEqual(textsOf(line, 'keyword.control.dale'), ['else', 'if', 'and', 'not', 'or', 'is'])
   assert.deepEqual(textsOf(line, 'variable.parameter.dale'), ['fast', 'staging'])
   assert.deepEqual(textsOf(line, 'punctuation.section.group.dale'), ['(', ')'])
@@ -494,9 +523,9 @@ test('a system has the color of a choice only when dale has it', { skip: without
     tokenize(line)[0]
       .filter(({ scopes }) => scopes.at(-1) === 'variable.other.enummember.dale')
       .map(({ text }) => text)
-  assert.deepEqual(choices('  if system is macos or system is not windows {'), ['macos', 'windows'])
-  assert.deepEqual(choices('ending = ".exe" if system is linux else ""'), ['linux'])
-  assert.deepEqual(choices('  if system is darwin {'), [])
+  assert.deepEqual(choices('  if @system is macos or @system is not windows {'), ['macos', 'windows'])
+  assert.deepEqual(choices('ending = ".exe" if @system is linux else ""'), ['linux'])
+  assert.deepEqual(choices('  if @system is darwin {'), [])
   assert.deepEqual(choices('  if name is linux {'), [])
 })
 
@@ -507,13 +536,13 @@ test('an architecture has the color of a choice only when dale has it, and any n
       .filter(({ scopes }) => scopes.at(-1) === scope)
       .map(({ text }) => text)
   const choices = (line) => textsOf(line, 'variable.other.enummember.dale')
-  assert.deepEqual(choices('  if system_arch is amd64 or system_arch is not mips64le {'), ['amd64', 'mips64le'])
-  for (const other of ['x86_64', 'aarch64', '386', 'arm']) assert.deepEqual(choices(`  if system_arch is ${other} {`), [], other)
-  assert.deepEqual(choices('  if system_name is opensuse-leap {'), ['opensuse-leap'])
-  assert.deepEqual(choices('  if system_version is "24.04" {'), [])
+  assert.deepEqual(choices('  if @system_arch is amd64 or @system_arch is not mips64le {'), ['amd64', 'mips64le'])
+  for (const other of ['x86_64', 'aarch64', '386', 'arm']) assert.deepEqual(choices(`  if @system_arch is ${other} {`), [], other)
+  assert.deepEqual(choices('  if @system_name is opensuse-leap {'), ['opensuse-leap'])
+  assert.deepEqual(choices('  if @system_version is "24.04" {'), [])
   const builtIn = 'variable.other.constant.dale'
-  assert.deepEqual(textsOf('  if system_version is "24.04" {', builtIn), ['system_version'])
-  assert.deepEqual(textsOf('  if system_name is alpine {', builtIn), ['system_name'])
+  assert.deepEqual(textsOf('  if @system_version is "24.04" {', builtIn), ['@system_version'])
+  assert.deepEqual(textsOf('  if @system_name is alpine {', builtIn), ['@system_name'])
   assert.deepEqual(textsOf('  system_color = 1', builtIn), [])
 })
 
@@ -592,7 +621,7 @@ test('json, versions, stdin and nil have the colors of their role', { skip: with
     ['  param format: html or json = html', { json: 'variable.other.enummember.dale' }],
     ['  next = version last bump minor with "rc"', { version: action, last: 'variable.parameter.dale', bump: action, minor: action, with: action }],
     ['  last = version tags latest else 0.0.0', { latest: action, '0.0.0': 'constant.numeric.dale' }],
-    ['  major = version system_version major', { system_version: 'variable.other.constant.dale' }],
+    ['  major = version @system_version major', { '@system_version': 'variable.other.constant.dale' }],
     ['  if node < 22.4 or node is 24.x {', { '<': keyword, 22.4: 'constant.numeric.dale', '24.x': 'constant.numeric.dale' }],
     ['  version = run git describe', { version: 'variable.parameter.dale' }],
   ]
