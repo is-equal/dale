@@ -18,14 +18,18 @@ type block struct {
 	section  int
 	line     int
 	note     string // the text after it, up to the next block
+	hidden   bool   // the file behind an example, in a comment that the reader of the page does not see
+	answers  []rule // what the programs of a terminal block write, when its output does not show it
 }
 
 // shown is one command of a page with its output, or an output without a command.
 type shown struct {
 	line    int
 	command string
+	piped   bool // the command gives something to dale through a pipe
 	output  []string
 	note    string // the text of the page between this output and the next code
+	answers []rule
 	// The dale blocks that can be the source, the most likely first.
 	sources []block
 }
@@ -33,10 +37,15 @@ type shown struct {
 var (
 	fenceStart = regexp.MustCompile("^( *)```([a-z]+)(.*)$")
 	columnTag  = regexp.MustCompile(`<Column title="([^"]*)"`)
+	answerMark = regexp.MustCompile(`^\{/\* answer: (.+) -> (.+) \*/\}$`)
+	pipeCall   = regexp.MustCompile(`^(?:.+ \| (dale .+)|(dale .+) < \S+)$`)
 )
+
+const hiddenStart, hiddenEnd = "{/* dale", "*/}"
 
 func readBlocks(page string) []block {
 	var blocks []block
+	var answers []rule
 	section, column := 0, ""
 	lines := strings.Split(page, "\n")
 	for i := 0; i < len(lines); i++ {
@@ -50,26 +59,43 @@ func readBlocks(page string) []block {
 		if strings.Contains(line, "</Column>") {
 			column = ""
 		}
+		if mark := answerMark.FindStringSubmatch(line); mark != nil {
+			call := shellWords(mark[1])
+			answers = append(answers, rule{Program: call[0], Args: call[1:], Stdout: mark[2] + "\n"})
+			continue
+		}
 		fence := fenceStart.FindStringSubmatch(line)
+		closing, hidden := "", line == hiddenStart
+		if hidden {
+			fence, closing = []string{"", "", "dale", ""}, hiddenEnd
+		}
 		if fence == nil {
 			if len(blocks) > 0 {
 				blocks[len(blocks)-1].note += line + "\n"
 			}
 			continue
 		}
+		if !hidden {
+			closing = fence[1] + "```"
+		}
 		start := i + 1
 		var code []string
-		for i++; i < len(lines) && lines[i] != fence[1]+"```"; i++ {
+		for i++; i < len(lines) && lines[i] != closing; i++ {
 			code = append(code, strings.TrimPrefix(lines[i], fence[1]))
 		}
-		blocks = append(blocks, block{
+		next := block{
 			lang:     fence[2],
 			fragment: slices.Contains(strings.Fields(fence[3]), "fragment"),
 			code:     strings.Join(code, "\n") + "\n",
 			column:   column,
 			section:  section,
 			line:     start,
-		})
+			hidden:   hidden,
+		}
+		if next.lang == "terminal" {
+			next.answers, answers = answers, nil
+		}
+		blocks = append(blocks, next)
 	}
 	return blocks
 }
@@ -81,22 +107,43 @@ func readShown(blocks []block) []shown {
 			continue
 		}
 		for _, one := range splitCommands(b) {
-			one.sources = byExcerpt(sourcesFor(one.command, blocks[:i], b.section), one.output)
+			if one.command == "" {
+				one.command = wrongCall(blocks[:i])
+			}
+			one.sources = byExcerpt(sourcesFor(one.command, blocks[:i], blocks[i:], b.section), one.output)
 			all = append(all, one)
 		}
 	}
 	return all
 }
 
+// wrongCall gives the command of an error that has none, when the mistake of the page is a call.
+func wrongCall(above []block) string {
+	for _, b := range slices.Backward(above) {
+		if b.lang == "terminal" {
+			break
+		}
+		if call, isCall := strings.CutPrefix(b.code, "$ "); isCall && b.column == "This does not work" {
+			return strings.TrimSpace(call)
+		}
+	}
+	return ""
+}
+
 func splitCommands(terminal block) []shown {
 	var all []shown
 	for i, line := range strings.Split(strings.TrimRight(terminal.code, "\n"), "\n") {
+		next := shown{line: terminal.line + i, note: terminal.note, answers: terminal.answers}
 		if command, found := strings.CutPrefix(line, "$ "); found {
-			all = append(all, shown{line: terminal.line + i, command: command, note: terminal.note})
+			next.command = command
+			if call := pipeCall.FindStringSubmatch(command); call != nil {
+				next.command, next.piped = call[1]+call[2], true
+			}
+			all = append(all, next)
 			continue
 		}
 		if len(all) == 0 {
-			all = append(all, shown{line: terminal.line + i, note: terminal.note})
+			all = append(all, next)
 		}
 		last := &all[len(all)-1]
 		last.output = append(last.output, line)
@@ -104,9 +151,10 @@ func splitCommands(terminal block) []shown {
 	return all
 }
 
-// sourcesFor takes the blocks that define the task of the command, the nearest first. Without one, it takes
-// the blocks of the same section, or all the blocks above when the section has none.
-func sourcesFor(command string, above []block, section int) []block {
+// sourcesFor takes the blocks that define the task of the command, the nearest above first, and then the
+// ones below. Without one, it takes the blocks of the same section, or all the blocks above when the
+// section has none.
+func sourcesFor(command string, above, below []block, section int) []block {
 	var all, near []block
 	for _, b := range slices.Backward(above) {
 		if b.lang != "dale" {
@@ -118,10 +166,12 @@ func sourcesFor(command string, above []block, section int) []block {
 		}
 	}
 	if task := taskOf(command); task != "" {
-		definesTask := regexp.MustCompile(`(?m)^task ` + regexp.QuoteMeta(task) + `( |$)`)
-		defining := slices.DeleteFunc(slices.Clone(all), func(b block) bool { return !definesTask.MatchString(b.code) })
-		if len(defining) > 0 {
-			return defining
+		definesTask := regexp.MustCompile(`(?m)^(task|function) ` + regexp.QuoteMeta(task) + `( |$)`)
+		for _, blocks := range [][]block{all, below} {
+			defining := slices.DeleteFunc(slices.Clone(blocks), func(b block) bool { return b.lang != "dale" || !definesTask.MatchString(b.code) })
+			if len(defining) > 0 {
+				return defining
+			}
 		}
 	}
 	if len(near) > 0 {

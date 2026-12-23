@@ -21,6 +21,7 @@ type session struct {
 	env     []string
 	// terminal gives dale a keyboard, which a question needs.
 	terminal bool
+	piped    bool
 	answer   string                   // typed at the first question
 	enough   func(output string) bool // stops a program that does not end by itself
 }
@@ -85,6 +86,9 @@ func runSession(one session) (result, error) {
 		}
 	} else {
 		ownGroup(cmd)
+		if one.piped {
+			cmd.Stdin = strings.NewReader("some text\n")
+		}
 		cmd.Stdout, cmd.Stderr = out, out
 	}
 	if err := cmd.Start(); err != nil {

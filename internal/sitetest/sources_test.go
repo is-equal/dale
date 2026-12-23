@@ -22,6 +22,7 @@ var (
 	saidLine   = regexp.MustCompile("line (\\d+) is `([^`]+)`")
 	taskCount  = regexp.MustCompile(`^File +ok, (\d+) tasks?`)
 	listedTask = regexp.MustCompile(`^(?:  \d+  ([\w-]+)|([\w-]+)(?: \S+=\S+)* {3,}(?:done|failed|skipped)\b.*)$`)
+	noSuchTask = regexp.MustCompile(`the task \S+ does not exist[^$]*?\n  did you mean: ([\w-]+)`)
 	anyCall    = regexp.MustCompile(`(?m)\b(?:run|check) +([\w-]+)`)
 )
 
@@ -51,6 +52,12 @@ func shownFiles(one shown, b block, pool []block) []source {
 	if wrong, changed := withWrongLine(b.code, one); changed {
 		b.code = wrong
 		all = append(sourcesOf(b, task, pool), all...)
+	}
+	if right := noSuchTask.FindStringSubmatch(strings.Join(one.output, "\n")); right != nil {
+		stub := "\ntask " + right[1] + " {\n  run " + right[1] + "-program\n}\n"
+		for _, from := range all {
+			all = append(all, source{code: from.code + stub, wrapped: from.wrapped, added: true})
+		}
 	}
 	if number, excerpt := excerptOf(one.output); number == 1 {
 		all = append(all, sourcesOf(block{code: excerpt + "\n"}, task, pool)...)
@@ -92,15 +99,22 @@ func withWrongLine(code string, one shown) (string, bool) {
 	return strings.Join(lines, "\n"), true
 }
 
-// incomplete tells what the page does not show of the file behind an example, or gives "".
+// incomplete tells what the page does not show of the file behind an example, or gives "". A hidden
+// file is always complete.
 func incomplete(one shown, pool []block) string {
+	if slices.ContainsFunc(one.sources, func(b block) bool { return b.hidden && strings.Contains(b.code, "task "+taskOf(one.command)) }) {
+		return ""
+	}
+	isDefined := func(name string) bool {
+		return slices.ContainsFunc(pool, func(b block) bool { return definitions(b.code)[name] != "" })
+	}
 	tasks := map[string]bool{}
 	for _, b := range pool {
 		for name, text := range definitions(b.code) {
 			tasks[name] = tasks[name] || strings.HasPrefix(text, "task")
 		}
 	}
-	if task := taskOf(one.command); task != "" && !tasks[task] {
+	if task := taskOf(one.command); task != "" && !isDefined(task) {
 		return "the page does not show the task " + task
 	}
 	for _, line := range one.output {
@@ -232,7 +246,7 @@ func earlierPages(page string, pages map[string]string) []block {
 
 // daleBlocks gives the dale code of a page, the last first.
 func daleBlocks(blocks []block) []block {
-	dale := slices.DeleteFunc(slices.Clone(blocks), func(b block) bool { return b.lang != "dale" })
+	dale := slices.DeleteFunc(slices.Clone(blocks), func(b block) bool { return b.lang != "dale" || b.hidden })
 	slices.Reverse(dale)
 	return dale
 }

@@ -1,6 +1,7 @@
 package sitetest
 
 import (
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -56,6 +57,8 @@ var (
 	searchedText = regexp.MustCompile(`\b(?:contains|find) "([^"$]+)"`)
 	extracted    = regexp.MustCompile(`([\w-]+) = text @?[\w-]+ extract /([^(/]*)\([^)/]*\)([^/]*)/`)
 	programAsk   = regexp.MustCompile(`\bprogram ([\w.-]+) (?:exists|path)`)
+	noFolder     = regexp.MustCompile(`the folder \S+ does not exist$`)
+	rightFolder  = regexp.MustCompile(`the folder \S+ does not exist\n(?:.*\n)*?  did you mean: (\S+)`)
 	itemLine     = regexp.MustCompile(`^▸ (\S+) `)
 	daleLine     = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
 )
@@ -169,7 +172,7 @@ func captures(template string, output []string) []string {
 	return found
 }
 
-func buildWorld(code string, output []string, guess string) world {
+func buildWorld(code string, output []string, answers []rule, guess string) world {
 	w := world{env: map[string]string{}, files: map[string]string{}}
 	all := calls(code)
 	text := strings.Join(output, "\n")
@@ -180,6 +183,7 @@ func buildWorld(code string, output []string, guess string) world {
 	if hasFailing {
 		w.rules = append(w.rules, failing)
 	}
+	w.rules = append(w.rules, answers...)
 	w.addValues(all, values, guess)
 	w.addProgramLines(code, all, programLines(code, output, claimed, hasFailing), hasFailing)
 	for _, c := range all {
@@ -220,7 +224,7 @@ func (w *world) addPrograms(code string, all []call, output string) {
 		names = append(names, asked[1])
 	}
 	for _, name := range names {
-		isMissing := strings.Contains(output, "nstall "+name) || slices.ContainsFunc(missing.FindAllStringSubmatch(output, -1), func(m []string) bool { return m[1] == strings.TrimPrefix(name, "./") || m[1] == name })
+		isMissing := strings.Contains(output, "nstall "+name) || strings.Contains(output, name+" is a task, not a program") || slices.ContainsFunc(missing.FindAllStringSubmatch(output, -1), func(m []string) bool { return m[1] == strings.TrimPrefix(name, "./") || m[1] == name })
 		if name == "*" || name == "**" || isMissing || slices.Contains(w.programs, name) {
 			continue
 		}
@@ -357,6 +361,10 @@ func (w *world) addProgramLines(code string, all []call, lines []string, hasFail
 		text = strings.Join(plain, "\n") + "\n"
 	}
 	if hasFailing {
+		// In parallel, the page shows the lines twice: with the name of the task, and near the error.
+		if len(byName) == 1 && !stays {
+			text = slices.Collect(maps.Values(byName))[0]
+		}
 		w.rules[0].Stderr = text
 		text = ""
 	}
@@ -407,6 +415,9 @@ func (w *world) addFiles(code string, output []string, values map[string]string,
 		if value, known := values[name]; known {
 			w.files[file] = value + "\n"
 		}
+	}
+	if right := rightFolder.FindStringSubmatch(text); right != nil {
+		w.folders = append(w.folders, right[1])
 	}
 	if strings.Contains(code, `"package.json"`) {
 		version := `"version": "1.4.0", `

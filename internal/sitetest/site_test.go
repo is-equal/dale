@@ -110,7 +110,7 @@ func (r *runner) collect(repository string) ([]example, error) {
 			examples = append(examples, example{page, one.line, what, func() (status, string) { return r.runShown(one, pool) }})
 		}
 		for _, b := range blocks {
-			if b.lang == "dale" {
+			if b.lang == "dale" && !b.hidden {
 				examples = append(examples, example{page, b.line, "dale code", func() (status, string) { return r.checkBlock(b, pool) }})
 			}
 		}
@@ -167,7 +167,7 @@ func (r *runner) checkBlock(b block, pool []block) (status, string) {
 }
 
 func (r *runner) check(code string) (status, string) {
-	w := buildWorld(code, nil, "")
+	w := buildWorld(code, nil, nil, "")
 	project, env, at, err := r.prepare(code, w)
 	if errors.Is(err, errNoFile) || errors.Is(err, errTwoKinds) {
 		return notPossible, err.Error()
@@ -254,7 +254,7 @@ func (r *runner) compare(one shown, from source, guess string) (result status, d
 	if outsidePaths.MatchString(code) && one.command != "" {
 		return notPossible, "the code changes a path outside the project", 0
 	}
-	w := buildWorld(code, one.output, guess)
+	w := buildWorld(code, one.output, one.answers, guess)
 	project, env, at, err := r.prepare(code, w)
 	if errors.Is(err, errNoFile) || errors.Is(err, errTwoKinds) {
 		return notPossible, err.Error(), 0
@@ -303,13 +303,14 @@ func (r *runner) compare(one shown, from source, guess string) (result status, d
 // program that failed in the first task.
 func sessionFor(one shown, code string, w world, at places) (session, match) {
 	firstTask := regexp.MustCompile(`(?m)^task ([\w-]+)`).FindStringSubmatch(code)
-	if one.command == "" && firstTask != nil && slices.ContainsFunc(one.output, failedWith.MatchString) {
+	onlyInRun := slices.ContainsFunc(one.output, failedWith.MatchString) || slices.ContainsFunc(one.output, noFolder.MatchString)
+	if one.command == "" && firstTask != nil && onlyInRun {
 		return session{args: firstTask[1:]}, inside
 	}
 	if one.command == "" {
 		return session{args: []string{"--check"}}, inside
 	}
-	next, how := session{}, whole
+	next, how := session{piped: one.piped}, whole
 	command := one.command
 	for found := assignment.FindStringSubmatch(command); found != nil; found = assignment.FindStringSubmatch(command) {
 		next.env = append(next.env, found[1]+"="+strings.Trim(found[2], `"`))
