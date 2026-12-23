@@ -70,7 +70,7 @@ func (b brand) numberOn(pid int) (int, bool) {
 	}
 	_, rest, _ := strings.Cut(string(raw), realtimeName)
 	line, _, _ := strings.Cut(rest, "\n")
-	for _, field := range strings.Fields(line) {
+	for field := range strings.FieldsSeq(line) {
 		limit, err := strconv.ParseUint(field, 10, 64)
 		if err == nil && limit <= uint64(b) && uint64(b)-limit < brandNumbers {
 			return int(uint64(b) - limit), true
