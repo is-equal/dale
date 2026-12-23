@@ -162,8 +162,82 @@ func TestANestedDaleStartsItsFirstTaskInTheRoomThatTheOuterTaskHolds(t *testing.
 	outer.Elsewhere = true
 	for _, nested := range []bool{true, false} {
 		d := sched.Decide(machine(gb), []sched.Claim{outer}, []sched.Request{known(1, gb)}, sched.Policy{Nested: nested})
-		if d[0].Start != nested || d[0].Reason.Kind == sched.LowMemory {
+		if warned := d[0].Reason.Kind == sched.LowMemory; !d[0].Start || warned == nested {
 			t.Fatalf("nested = %v: got %+v", nested, d[0])
+		}
+	}
+}
+
+func TestTheFirstTaskOfADaleBesideAnotherDale(t *testing.T) {
+	// 16 GB, so the margin is 1.6 GB, and 1.9 GB free, as on a Mac with a browser.
+	machine := sched.Snapshot{Now: now, Total: 16 * gb, Free: 1900 * mb, Cores: 8}
+	short := machine
+	short.Free = gb
+	other := func(memory int64, usual, age time.Duration) sched.Claim {
+		return sched.Claim{Task: "other", Memory: memory, MemoryNow: memory, CPU: 8, CPUNow: 8, Known: true,
+			Usual: usual, Started: now.Add(-age), Elsewhere: true}
+	}
+	build := other(6*gb, 5*time.Minute, 2*time.Minute)
+	spawn := build
+	spawn.Spawn = true
+	young := build
+	young.MemoryNow = 0
+
+	tests := []struct {
+		name    string
+		machine sched.Snapshot
+		other   sched.Claim
+		request sched.Request
+		waited  time.Duration
+		want    sched.Kind
+	}{
+		{"a light task does not wait for a heavy one", short, build, known(1, 10*mb), 0, sched.NoReason},
+		{"an unknown task does not wait while the machine has memory", machine, build, unknown(1), 0, sched.NoReason},
+		{"an unknown task waits when memory is really short", short, build, unknown(1), 0, sched.WaitMemory},
+		{"a heavy task waits for a heavy one", machine, build, known(1, 4*gb), 0, sched.WaitMemory},
+		{"it waits also before the other took its memory", sched.Snapshot{Now: now, Total: 16 * gb, Free: 8 * gb, Cores: 8}, young, known(1, 4*gb), 0, sched.WaitMemory},
+		{"the end of a light one gives no room", machine, other(10*mb, time.Hour, time.Minute), known(1, 4*gb), 0, sched.LowMemory},
+		{"a spawn does not end", machine, spawn, known(1, 4*gb), 0, sched.LowMemory},
+		{"a server without history does not end", machine, other(6*gb, 0, 2*time.Minute), known(1, 4*gb), 0, sched.LowMemory},
+		{"a task that runs much longer than usual does not end", machine, other(6*gb, time.Minute, 4*time.Minute), known(1, 4*gb), 0, sched.LowMemory},
+		{"the wait ends after 60 s", machine, build, known(1, 4*gb), time.Minute, sched.LowMemory},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.request.Since = now.Add(-tt.waited)
+			d := sched.Decide(tt.machine, []sched.Claim{tt.other}, []sched.Request{tt.request}, sched.Policy{})
+			if d[0].Reason.Kind != tt.want || d[0].Start == (tt.want == sched.WaitMemory) {
+				t.Fatalf("start = %v, reason %+v", d[0].Start, d[0].Reason)
+			}
+		})
+	}
+}
+
+func TestTheSecondOfTwoHeavyTasksInTwoDalesRunsWhenTheFirstEnds(t *testing.T) {
+	heavy := known(1, 2*gb)
+	heavy.Since = now
+	decide := func(claims []sched.Claim) sched.Decision {
+		return sched.Decide(machine(3*gb), claims, []sched.Request{heavy}, sched.Policy{})[0]
+	}
+	first := decide(nil)
+	first.Claim.Elsewhere = true
+	if second := decide([]sched.Claim{first.Claim}); !first.Start || second.Start {
+		t.Fatalf("first %+v, second %+v", first, second)
+	}
+	if second := decide(nil); !second.Start || second.Reason.Kind != sched.NoReason {
+		t.Fatalf("after the end of the first: %+v", second)
+	}
+}
+
+func TestALightTaskWaitsForItsOwnDaleAndNotForAnother(t *testing.T) {
+	pressed := machine(3 * gb)
+	pressed.Pressure = true
+	own, other := running(100*mb, 100*mb), running(gb, gb)
+	for _, elsewhere := range []bool{true, false} {
+		other.Elsewhere = elsewhere
+		d := sched.Decide(pressed, []sched.Claim{own, other}, []sched.Request{known(1, mb)}, sched.Policy{})
+		if d[0].Start != elsewhere {
+			t.Fatalf("the heavy task is elsewhere = %v: got %+v", elsewhere, d[0])
 		}
 	}
 }

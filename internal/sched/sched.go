@@ -13,6 +13,8 @@ const (
 	gib = 1 << 30
 
 	starvedAfter = time.Minute
+	// How long the first task of a dale waits for the memory of another dale.
+	longestWait = time.Minute
 	// A task that started under 2 s ago, or grew 5% in the last second, is not settled.
 	settledAge    = 2 * time.Second
 	settledGrowth = 0.05
@@ -43,8 +45,9 @@ type Claim struct {
 	Known     bool
 	Spawn     bool // it does not end by itself
 	Started   time.Time
-	Growth    float64 // share that MemoryNow grew in the last second
-	Elsewhere bool    `json:"-"` // of another dale
+	Usual     time.Duration // of its other runs; 0 without history
+	Growth    float64       // share that MemoryNow grew in the last second
+	Elsewhere bool          `json:"-"` // of another dale
 }
 
 // Request is a task that waits only for memory and CPU.
@@ -55,6 +58,7 @@ type Request struct {
 	CPU    float64
 	Known  bool
 	Spawn  bool
+	Usual  time.Duration // of its other runs; 0 without history
 	Rest   time.Duration // longest time from its start to the end of the plan; 0 without history
 	Order  int           // place in the file
 	Since  time.Time     // when it began to wait
@@ -158,19 +162,27 @@ func withDefaults(r Request, m Snapshot) Request {
 }
 
 func claimOf(r Request, now time.Time) Claim {
-	return Claim{ID: r.ID, Task: r.Task, Memory: r.Memory, CPU: r.CPU, Known: r.Known, Spawn: r.Spawn, Started: now}
+	return Claim{ID: r.ID, Task: r.Task, Memory: r.Memory, CPU: r.CPU, Known: r.Known, Spawn: r.Spawn, Usual: r.Usual, Started: now}
 }
 
 func small(r Request, m Snapshot) bool {
 	return r.Known && r.Memory <= m.Total/20 && r.CPU <= 1
 }
 
+// lasts tells that a task does not end soon, as a server. A server that the person stops leaves no
+// history, so without history 1 minute is enough.
+func (c Claim) lasts(now time.Time) bool {
+	return c.Spawn || now.Sub(c.Started) > max(time.Minute, 3*c.Usual)
+}
+
 // load is the sum of the claims.
 type load struct {
 	missing   int64
 	busy      float64
-	ending    int // tasks that end, in all dales
 	own       int // tasks that end, in this dale
+	ownMemory int64
+	others    int64 // memory of the other dales
+	awaited   Claim // the largest of another dale that ends soon
 	unknown   int
 	unsettled bool
 	topMemory Holder
@@ -188,12 +200,24 @@ func measure(m Snapshot, claims []Claim) load {
 	return l
 }
 
+// holds is the memory that comes free when the task ends, with the part that it did not take yet.
+func (c Claim) holds() int64 { return max(c.Memory, c.MemoryNow) }
+
+func (c Claim) holder() Holder {
+	return Holder{Task: c.Task, Memory: c.MemoryNow, CPU: c.CPUNow, Elsewhere: c.Elsewhere}
+}
+
 func (l *load) add(c Claim, now time.Time) {
 	l.missing += max(0, c.Memory-c.MemoryNow)
 	l.busy += max(c.CPU, c.CPUNow)
-	if !c.Spawn {
-		l.ending++
-		if !c.Elsewhere {
+	if c.Elsewhere {
+		l.others += c.holds()
+		if !c.lasts(now) && c.holds() > l.awaited.holds() {
+			l.awaited = c
+		}
+	} else {
+		l.ownMemory += c.holds()
+		if !c.Spawn {
 			l.own++
 		}
 	}
@@ -201,7 +225,7 @@ func (l *load) add(c Claim, now time.Time) {
 		l.unknown++
 		l.unsettled = l.unsettled || now.Sub(c.Started) < settledAge || c.Growth >= settledGrowth
 	}
-	holder := Holder{Task: c.Task, Memory: c.MemoryNow, CPU: c.CPUNow, Elsewhere: c.Elsewhere}
+	holder := c.holder()
 	if holder.Memory > l.topMemory.Memory {
 		l.topMemory = holder
 	}
@@ -225,15 +249,29 @@ func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 		}
 		return wait(WaitCPU, Holder{})
 	}
-	noRoom := m.Free-l.missing-r.Memory < why.Margin
-	if p.Nested && l.own == 0 {
-		return true, Reason{}
-	}
-	if l.ending == 0 {
-		if noRoom {
-			why.Kind = LowMemory
-			return true, why
+	room := m.Free - l.missing - r.Memory
+	noRoom := room < why.Margin
+	if l.own == 0 {
+		// The forecast of an unknown task is a guess, so only the state of the machine counts.
+		short := m.Pressure || noRoom
+		if !r.Known {
+			short = m.Pressure || m.Free < why.Margin
 		}
+		if p.Nested || small(r, m) || !short {
+			return true, Reason{}
+		}
+		helps := l.awaited.holds() > m.Total/20 && room+l.awaited.holds() >= why.Margin
+		if helps && m.Now.Sub(r.Since) < longestWait {
+			if l.awaited.MemoryNow == 0 { // not measured yet
+				return wait(WaitMemory, Holder{})
+			}
+			return wait(WaitMemory, l.awaited.holder())
+		}
+		why.Kind = LowMemory
+		return true, why
+	}
+	// A small task waits for its own dale, and never for another one.
+	if small(r, m) && l.others > l.ownMemory {
 		return true, Reason{}
 	}
 	if m.Pressure {

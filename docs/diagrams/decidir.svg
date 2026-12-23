@@ -23,10 +23,10 @@
 <path d="M270 350V381" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#de-a)"/>
 <path d="M510 410H669" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#de-a)"/>
 <path d="M270 438V469" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#de-a)"/>
-<text x="270" y="54" text-anchor="middle" font-weight="700">1. Nenhuma tarefa que acaba está rodando?</text>
-<text x="270" y="72" text-anchor="middle" font-size="12" fill="#55534D">em nenhuma dale deste usuário</text>
+<text x="270" y="54" text-anchor="middle" font-weight="700">1. Esta dale não está rodando nada?</text>
+<text x="270" y="72" text-anchor="middle" font-size="12" fill="#55534D">e o fim de outra dale não abriria o espaço que falta</text>
 <text x="800" y="54" text-anchor="middle" font-weight="700">Começa</text>
-<text x="800" y="72" text-anchor="middle" font-size="12" fill="#55534D">sempre há uma rodando</text>
+<text x="800" y="72" text-anchor="middle" font-size="12" fill="#55534D">cada dale tem sempre uma rodando</text>
 <text x="589" y="50" text-anchor="middle" font-size="12" fill="#55534D">sim</text>
 <text x="280" y="106" text-anchor="start" font-size="12" fill="#55534D">não</text>
 <text x="270" y="142" text-anchor="middle" font-weight="700">2. O sistema avisa de aperto de memória?</text>

@@ -299,6 +299,6 @@ func (r *runner) requireGroup(group plan.Group) bool {
 func (k *task) request() sched.Request {
 	return sched.Request{
 		ID: sched.RequestID(k.plan.Number), Task: k.plan.Name(), Memory: k.forecast.Memory, CPU: k.forecast.CPU,
-		Known: k.forecast.Known, Rest: k.rest, Order: k.plan.Number, Since: k.r.Now(),
+		Known: k.forecast.Known, Usual: k.forecast.Duration, Rest: k.rest, Order: k.plan.Number, Since: k.r.Now(),
 	}
 }

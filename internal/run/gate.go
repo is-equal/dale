@@ -29,6 +29,7 @@ type Gate struct {
 	queue   []*waiter
 	running map[sched.RequestID]*holder
 	stop    chan struct{}
+	warned  bool // of low memory: one warning for each call is enough
 }
 
 type waiter struct {
@@ -162,6 +163,10 @@ func (g *Gate) start(now sched.Snapshot, claims []sched.Claim) []sched.Claim {
 		started = append(started, d.Claim)
 		g.running[d.Request] = &holder{claim: d.Claim, usage: w.usage, at: now.Now}
 		g.queue = slices.Delete(g.queue, i, i+1)
+		if g.warned {
+			d.Reason = sched.Reason{}
+		}
+		g.warned = g.warned || d.Reason.Kind == sched.LowMemory
 		w.started <- d.Reason
 	}
 	return started
