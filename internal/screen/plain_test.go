@@ -3,7 +3,9 @@ package screen
 import (
 	"errors"
 	"io"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -138,6 +140,40 @@ func TestAfterADirectProgramTheErrorStartsItsOwnLine(t *testing.T) {
 		if got := strings.TrimSpace(strings.Join(lines, "\n")); got != want {
 			t.Errorf("after %q there is %q, want %q", written, got, want)
 		}
+	}
+}
+
+func TestLongOutputOfAFailureComesOutWhole(t *testing.T) {
+	r := startPlain(false, "test", "lint")
+	r.dev.out = r.err
+	o := r.Program(Program{Task: "test", Name: "npm", Kind: Hidden})
+	line := strings.Repeat("x", 1023) + "\n"
+	for range 4 * maxKept / len(line) {
+		o.Write(Stdout, []byte(line))
+	}
+	started, done := make(chan struct{}), make(chan struct{})
+	var other sync.WaitGroup
+	other.Go(func() {
+		r.Print(Stderr, "lint", "other")
+		close(started)
+		for {
+			select {
+			case <-done:
+				return
+			default:
+				r.Print(Stderr, "lint", "other")
+				runtime.Gosched()
+			}
+		}
+	})
+	<-started
+	o.Close(true)
+	close(done)
+	other.Wait()
+	text := r.err.String()
+	first, last := strings.Index(text, line), strings.LastIndex(text, line)
+	if first < 0 || strings.Contains(text[first:last], "other") {
+		t.Error("the output of the failure is missing or has a line of another task inside")
 	}
 }
 

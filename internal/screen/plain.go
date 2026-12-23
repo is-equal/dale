@@ -38,8 +38,6 @@ func (p *plain) flush() {
 }
 
 func (p *plain) put(task string, lines []chunk) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
 	if p.groups != nil && p.plan.many() && p.plan.find(task) >= 0 {
 		p.groups.hold(task, lines)
 		return

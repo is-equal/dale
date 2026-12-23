@@ -67,8 +67,6 @@ func (l *live) flush() {
 }
 
 func (l *live) put(_ string, lines []chunk) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	l.waitAnswer()
 	l.add(lines...)
 	l.flush()

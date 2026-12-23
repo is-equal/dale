@@ -78,5 +78,5 @@ func (o *Output) line(s Stream, text string) {
 	if o.program.Kind == Serving {
 		task = ""
 	}
-	o.screen.writer.put(task, []chunk{line})
+	o.screen.lockedPut(task, []chunk{line})
 }

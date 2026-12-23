@@ -26,7 +26,8 @@ var gapLine = chunk{stream: Stderr, gap: true}
 
 type writer interface {
 	// put writes whole lines in this order, and nothing enters between them. GitHub Actions keeps
-	// the lines of a task together, and an empty task means a line that does not wait.
+	// the lines of a task together, and an empty task means a line that does not wait. The caller
+	// holds the lock.
 	put(task string, lines []chunk)
 	partial(label, text string)
 	// flush writes the queue if the writer does it now. The caller holds the lock.
@@ -116,7 +117,13 @@ func (c *common) Program(p Program) *Output {
 }
 
 func (c *common) Print(s Stream, task, line string) {
-	c.writer.put(task, []chunk{{stream: s, label: task, text: c.secrets.mask(cleanLine(line))}})
+	c.lockedPut(task, []chunk{{stream: s, label: task, text: c.secrets.mask(cleanLine(line))}})
+}
+
+func (c *common) lockedPut(task string, lines []chunk) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.writer.put(task, lines)
 }
 
 // Raw writes the bytes of a program that owns the output. It gives nil if the error output is a
@@ -243,9 +250,14 @@ func (c *common) showFailure(p Program, k *kept) {
 		return
 	}
 	title := append([]chunk{gapLine}, c.notes(plainText("Output of "+p.Name+", from "+p.Task))...)
+	// The lock stays for all the parts, so that no other line comes between them. A question ends
+	// first, because the lines that wait for it fill the memory.
 	c.mu.Lock()
+	defer c.mu.Unlock()
+	for c.asking && !c.closed {
+		c.answered.Wait()
+	}
 	alone := !c.plan.many()
-	c.mu.Unlock()
 	// In a group, the task already has a title.
 	if p.Kind != Named && (alone || c.grouped) {
 		title = nil
