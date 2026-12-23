@@ -35,6 +35,7 @@ Ela não ensina as palavras. Para isso, abra a [página de cada palavra](../webs
 letter   = "A"…"Z" | "a"…"z" ;
 digit    = "0"…"9" ;
 NAME     = letter { letter | digit | "-" | "_" } ;   (* section 2.1 says which names are valid *)
+READY    = "@" NAME ;   (* only a value that dale gives, section 2.1 *)
 ENV      = ( letter | "_" ) { letter | digit | "_" } ;
 NUMBER   = digit { digit } ;
 VERSION  = [ "v" ] NUMBER "." NUMBER [ "." NUMBER [ "." NUMBER ] ] [ PRE ] [ BUILD ]
@@ -52,8 +53,9 @@ char     = any character except '"', "\" and line break ;   (* "$" follows the r
 patchar  = any character except "/", "\" and line break ;
 line_break = any character that ends a line ;
 escape   = '\"' | '\\' | '\$' | '\n' | '\t' ;
-value    = "${" ( NAME | ENV ) "}" ;
-spread   = "${" NAME "...}" ;
+value    = "${" ( ref | ENV ) "}" ;
+spread   = "${" ref "...}" ;
+ref      = NAME | READY ;
 ```
 
 - A leitura pega sempre o sinal mais longo. Um número, uma versão ou uma duração termina antes de uma letra: `10MB` é erro.
@@ -64,7 +66,7 @@ spread   = "${" NAME "...}" ;
 - **Espaços do `LONG`**, nesta ordem, antes de trocar os valores: a quebra logo depois das aspas que abrem não conta; a quebra antes das aspas que fecham não conta, se elas estão sozinhas na linha; o recuo comum das linhas que não estão vazias sai, contando a linha das aspas que fecham.
 - **`PATTERN`** só existe depois de `text NOME` e de `find`, `extract`, `replace` ou `matches`. Em outro lugar, `/` é a conta ou parte de uma palavra. Uma `/` dentro dele é sempre `\/`, também em `[ ]`. Cada letra aparece uma vez. Um padrão vazio é erro. Ele fica entre barras, como no JavaScript, porque assim ninguém confunde um padrão com um texto.
 - **`$` em aspas duplas ou num comando:** seguido de letra, número, `_`, `(`, `{` ou de um dos sinais `? @ $ ! # *`, é erro, menos em `value` e `spread`. Nos outros casos é texto: `"^a$"`. `\$` escreve o sinal.
-- Dentro de `${ }` só cabe um nome, sem espaço.
+- Dentro de `${ }` só cabe um nome, sem espaço. O `@` de um valor pronto fica dentro: `${@root}`.
 - Num `PATTERN`, `$` é o fim do texto ou da linha. Só `${nome}` é trocado, e o valor entra como texto comum, com os sinais de padrão protegidos.
 - Uma versão sem tipo ao lado, como `min = 22.4`, é erro. Com ponto, o número só pode ser versão.
 
@@ -85,8 +87,9 @@ plain  = any character except space, '"', "'", "$", "\" and  | & ; < > * ? ` { }
 4. `${lista...}` ocupa o argumento inteiro e vira um argumento por item. Uma lista vazia não vira nenhum. `nome=${lista...}` só vale na chamada de uma função ou de um `needs`.
 5. `| & ; < > * ?`, crase, `{` e `}` sem aspas são erro [shell-sign]. `?` é erro também numa URL: use aspas.
 6. `\` no meio de uma palavra é erro.
-7. `--` é uma palavra comum. Na chamada de uma função, ele separa os parâmetros do `args` dela. Num programa, a dale o passa adiante.
+7. `--` é uma palavra comum. Na chamada de uma função, ele separa os parâmetros do `@args` dela. Num programa, a dale o passa adiante.
 8. A primeira palavra não pode ter a forma `NOME=valor` [assign-in-run].
+9. Um `@` sem `${ }` é texto comum, porque ele aparece em muitos comandos: `npm install @scope/pkg`, `user@host`, `curl --data @-`. Só uma palavra inteira igual a um valor pronto, como em `run echo @root`, dá um aviso [warn-ready] que sugere `"${@root}"`.
 
 ### 1.4 Gramática
 
@@ -112,7 +115,7 @@ param_type = value_type | choice ;
 env_type   = "text" | "number" | "version" | "secret" | "yes" "or" "no" | choice ;
 
 step       = assign | env_set | env_path | command | in_block | check | spawn | "wait"
-           | if | for | on_exit | "print" ( atom | "list" NAME "join" operand )
+           | if | for | on_exit | "print" ( atom | "list" ref "join" operand )
            | "confirm" text | "fail" text
            | "skip" | "return" [ atom ] | change ;
 
@@ -124,11 +127,11 @@ value_expr = capture | action | "folder" "temporary" | json_new
            | atom [ "if" question "else" atom ] ;
 capture    = [ "in" operand ] "run" words [ "{" timeout "}" ] ;
 math       = term ( "+" | "-" | "*" | "/" | "%" | "^" ) term ;
-term       = NUMBER | NAME ;
+term       = NUMBER | ref ;
 
 text       = TEXT ;
-operand    = text | NAME ;
-atom       = text | NUMBER | VERSION | "yes" | "no" | list | NAME ;
+operand    = text | ref ;
+atom       = text | NUMBER | VERSION | "yes" | "no" | list | ref ;
 list       = "[" [ atom { "," atom } ] "]" ;
 
 command    = [ "in" operand ] [ "quiet" ] "run" words [ run_block ] ;
@@ -145,22 +148,22 @@ on_exit    = "on" "exit" "{" step { step } "}" ;
 
 if         = "if" question block { "}" "else" "if" question block } [ "}" "else" block ] "}" ;
 block      = "{" step { step } ;
-for        = "for" NAME "in" ( list | action | NAME | term "to" term ) "{" step { step } "}" ;
+for        = "for" NAME "in" ( list | action | ref | term "to" term ) "{" step { step } "}" ;
 
 question   = part_q { "and" part_q } | part_q { "or" part_q } ;
 part_q     = [ "not" ] ( "(" question ")" | asked ) | comparison ;
-asked      = NAME | plain_act ;
+asked      = ref | plain_act ;
 comparison = left ( "is" [ "not" ] ( WILD | "nil" | atom ) | ( "<" | "<=" | ">" | ">=" ) atom ) ;
-left       = NAME | NUMBER | math | plain_act ;
+left       = ref | NUMBER | math | plain_act ;
 
-action     = plain_act | json_read | "version" NAME "latest" [ "with" "prerelease" ] "else" ( atom | "nil" )
+action     = plain_act | json_read | "version" ref "latest" [ "with" "prerelease" ] "else" ( atom | "nil" )
            | "program" program "path" "else" "nil" ;
 plain_act  = "file" operand ( "exists" | "size" | "sha256" | "read" )
            | "folder" operand ( "exists" | "list" | "glob" operand )
-           | "text" NAME text_act
-           | "list" NAME ( "size" | "item" term | "join" operand | "contains" atom | "sort" )
+           | "text" ref text_act
+           | "list" ref ( "size" | "item" term | "join" operand | "contains" atom | "sort" )
            | "json" json_from ( "get" TEXT | "keys" [ TEXT ] )
-           | "version" NAME version_act
+           | "version" ref version_act
            | "program" program ( "exists" | "path" )
            | "env" ENV "exists" | "env" "PATH" "contains" operand
            | "now" TEXT ;
@@ -172,7 +175,7 @@ version_act = "bump" ( "major" | "minor" | "patch" | "prerelease" | "release" ) 
            | "latest" [ "with" "prerelease" ]
            | "major" | "minor" | "patch" | "prerelease" ;
 program    = value | plain { plain } ;
-json_from  = "file" operand | NAME ;
+json_from  = "file" operand | ref ;
 json_read  = "json" json_from ( "get" TEXT | "keys" [ TEXT ] ) [ "where" where ] [ "else" ( atom | "nil" ) ] ;
 where      = where_part { "and" where_part } | where_part { "or" where_part } ;
 where_part = [ "not" ] "(" where ")" | TEXT ( "is" [ "not" ] | "<" | "<=" | ">" | ">=" ) ( WILD | "nil" | atom ) ;
@@ -240,7 +243,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
 ### 2.1 Nomes
 
-1. A forma do nome diz o que ele é. Todo nome começa com uma letra. A exceção é uma variável de ambiente, que segue `ENV`. Uma maiúscula ou um `-` fora do lugar é erro [bad-name], com o nome certo pronto: `webPort` sugere `web_port`.
+1. A forma do nome diz o que ele é. Todo nome que a pessoa cria começa com uma letra. A exceção é uma variável de ambiente, que segue `ENV`. Uma maiúscula ou um `-` fora do lugar é erro [bad-name], com o nome certo pronto: `webPort` sugere `web_port`.
 
    | Nome de | Forma | Motivo |
    |---|---|---|
@@ -250,7 +253,13 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
    A regra não vale para uma opção de `choice`, um campo de `json { }` e o `name` de um `spawn`, porque eles são textos e não nomes de valores.
 2. **Reservados para valores**: `is`, `not`, `and`, `or`, `if`, `else`, `in`, `run`, `yes`, `no`, `nil`, `null`, `true`, `false`.
-3. **Valores prontos,** que ninguém pode criar: `root`, `home`, `system`, `system_arch`, `system_name`, `system_version`, `system_temp`, `system_cache`, `args`, `output`, `exit_code`.
+3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@exit_code`. O que começa com `@` vem da dale. O `@` tem dois motivos:
+   - quem lê sabe, sem cores, o que vem da dale e o que a pessoa criou;
+   - um valor pronto novo de uma versão futura nunca quebra um arquivo.
+
+   Criar um nome com `@`, como em `@x = 1` ou `param @x: text`, é erro [ready-value]. O mesmo nome sem `@` é livre: `root = "x"` e `output = run …` estão certos. Um nome desconhecido com `@` é erro [no-value], com o nome mais próximo, ou com a versão se ele chega depois. `root` sem um valor com esse nome sugere `@root`.
+
+   Não levam `@`: as palavras de um passo, como `run` e `stdin`; `yes`, `no` e `nil`; as opções, como `macos` e `amd64`; e `now`.
 4. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry_run`, `confirm`, `env_file` ou `plain`, porque a opção dele seria uma da dale. `version` pode: veja [4.2](#42-opções).
 5. Duas tarefas ou funções que só mudam em `-` e `_` são erro, e dois `lock` também. Quase sempre um deles é um erro de digitação. Uma variável de ambiente e um valor só dão erro com o nome exatamente igual, então `param port` com `env PORT = "${port}"` está certo.
 6. Um nome repetido entre arquivos é erro, para tarefa, função e valor do topo.
@@ -297,13 +306,13 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
 ### 2.4 `nil`
 
-1. `nil` nasce de `else nil`, porque assim só quem pede um valor que pode faltar precisa lidar com ele. Há duas outras origens: `system_version` e `version … prerelease`.
+1. `nil` nasce de `else nil`, porque assim só quem pede um valor que pode faltar precisa lidar com ele. Há duas outras origens: `@system_version` e `version … prerelease`.
 2. Um nome que veio de `else nil` precisa da pergunta `is nil` antes de ser usado. Sem ela, é erro antes de rodar.
 3. A pergunta vale: depois de um `if x is nil` que termina em `fail`, `skip` ou `return`, ou que dá valor a `x`; dentro de `if x is not nil`; no `else` de `if x is nil`; e à direita de `x is not nil and`.
 4. `x is VALOR` vale sem a pergunta, e é "não" para `nil`.
 5. Perguntar por `nil` num nome que nunca é `nil` é erro.
 6. `nil` grava `null` em `json { }`, `set` e `add`. `null` no arquivo é erro que sugere `nil`.
-7. `system_version` não obriga a pergunta. Usar o `nil` dela é erro na hora.
+7. `@system_version` não obriga a pergunta. Usar o `nil` dela é erro na hora.
 
 ### 2.5 `secret`
 
@@ -317,15 +326,15 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
 ### 2.6 O que é conhecido antes do início
 
-São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores prontos (menos `output` e `exit_code`) e textos, contas e ações de `text` e `list` só sobre eles. Usam só isso: os valores de um `needs`, o padrão de um `param` e o topo do arquivo. O texto de um `confirm`, e o `if` em volta dele, usam também os valores das linhas que vêm antes dele na tarefa.
+São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores prontos (menos `@output` e `@exit_code`) e textos, contas e ações de `text` e `list` só sobre eles. Usam só isso: os valores de um `needs`, o padrão de um `param` e o topo do arquivo. O texto de um `confirm`, e o `if` em volta dele, usam também os valores das linhas que vêm antes dele na tarefa.
 
 ### 2.7 Condições
 
 1. `and` e `or` no mesmo nível pedem parênteses. A dale avalia da esquerda para a direita e para quando sabe a resposta. Com parênteses, ninguém precisa lembrar qual vem primeiro.
 2. `<`, `<=`, `>` e `>=` comparam dois números ou duas versões. Outro tipo é erro antes de rodar.
 3. `is` compara valores do mesmo tipo. `22` é número ou versão, conforme o outro lado. `22.x` só vale com `is` e `is not`, contra uma versão.
-4. Com escolha, `system` e `system_arch` à esquerda, uma palavra à direita é uma opção. Uma opção ganha de um valor com o mesmo nome, com um aviso. Com aspas é erro. As aspas não cabem, porque o lado esquerdo já diz quais são as opções.
-5. `system_name` aceita qualquer nome. Um desconhecido é só um aviso.
+4. Com escolha, `@system` e `@system_arch` à esquerda, uma palavra à direita é uma opção. Uma opção ganha de um valor com o mesmo nome, com um aviso. Com aspas é erro. As aspas não cabem, porque o lado esquerdo já diz quais são as opções.
+5. `@system_name` aceita qualquer nome. Um desconhecido é só um aviso.
 6. Uma ação ou conta fica só à esquerda. `run` e uma ação que muda algo são erro. `run` não entra num `if`, porque um programa que falha e uma resposta "não" ficariam iguais.
 7. Uma condição com mais de 80 colunas ou mais de duas ações dá um aviso.
 8. `valor if pergunta else valor`: os dois lados têm o mesmo tipo.
@@ -385,7 +394,7 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 **Apagar,** e a origem de um `move`, nesta ordem:
 
 1. Monte o caminho com os valores e resolva `..` e links.
-2. Um caminho vazio, a raiz do disco e as pastas `home`, `system_temp` e `system_cache` inteiras são erro. A raiz do projeto também é erro. Uma pasta que contém uma dessas também é erro, porque as levaria junto. Os links do caminho são seguidos, menos o último nome.
+2. Um caminho vazio, a raiz do disco e as pastas `@home`, `@system_temp` e `@system_cache` inteiras são erro. A raiz do projeto também é erro. Uma pasta que contém uma dessas também é erro, porque as levaria junto. Os links do caminho são seguidos, menos o último nome.
 3. Se o texto tem uma parte fixa antes do primeiro `${ }`, o resultado precisa ficar dentro dela. Um valor pronto conta como parte fixa. Se ela termina no meio de um nome, como `dist/app-`, o nome seguinte a `dist/` precisa começar com `app-`. Isso protege contra uma entrada errada.
 4. Dentro do projeto, apague. Dentro de uma `folder temporary` da mesma chamada, apague.
 5. Fora do projeto, pergunte com o caminho resolvido, ou exija `--confirm`. É permitido com uma pergunta, porque a dale não limita a pessoa.
@@ -433,7 +442,7 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 Os números do diagrama são os desta lista.
 
 1. Leia as opções. Uma que não existe é erro.
-2. Ache o `tasks.dale` na pasta atual ou na mais próxima acima. A pasta dele é `root`.
+2. Ache o `tasks.dale` na pasta atual ou na mais próxima acima. A pasta dele é `@root`.
 3. Leia o arquivo e os incluídos. Só o `tasks.dale` tem `include`. Um arquivo vai até 1 MB, e um texto montado com `${ }`, até 16 MB, porque um arquivo de um estranho não pode ocupar o computador.
 4. Confira a gramática. Se há erro, mostre um por bloco e pare.
 5. Confira nomes, tipos, opções, lugares, `nil`, uso, ciclos e recursão do arquivo inteiro. Mostre todos os erros na ordem do arquivo.
@@ -472,7 +481,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 2. Uma tarefa pronta primeiro pega o `lock`, depois espera memória e CPU, e então começa. Quem espera o `lock` não reserva recursos.
 3. Se uma tarefa falha, as que rodam terminam, nenhuma nova começa e quem dependia dela não roda. O código é o da primeira que falhou. As outras não são encerradas, porque a pessoa vê os erros de uma vez e nada para no meio.
 4. O plano numera as tarefas na ordem do arquivo.
-5. Uma tarefa pedida não recebe o `args` de quem a pediu.
+5. Uma tarefa pedida não recebe o `@args` de quem a pediu.
 
 **Recursos.** A dale decide sozinha quantas tarefas rodam, pela memória e pela CPU, e o arquivo não tem um limite para escrever. Ela só espera **antes** de começar uma tarefa. Nunca mata nem pausa uma por falta de recurso, porque ela pode ser um deploy pela metade. Sempre há pelo menos uma rodando. O algoritmo está em [Quantas tarefas ao mesmo tempo](arquitetura.md#4-quantas-tarefas-ao-mesmo-tempo).
 
@@ -496,7 +505,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 1. Troque os valores. Um valor `nil` ou um nome sem valor já foi recusado antes.
 2. Se a primeira palavra é uma função, vá para [3.7](#37-uma-função).
 3. Confira a pasta do `in`. Se falta, a tarefa para, mesmo com `on error`.
-4. Procure o programa. Se falta, `exit_code` é 127 e vale o `on error`. Sem `on error`, a tarefa para [not-installed].
+4. Procure o programa. Se falta, `@exit_code` é 127 e vale o `on error`. Sem `on error`, a tarefa para [not-installed].
 5. Inicie o programa com o ambiente de [3.9](#39-ambiente-e-path). Um programa sem teclado fica numa sessão própria; um com teclado fica no grupo da dale, para os dois receberem o Ctrl-C. Como iniciar e parar em cada sistema está em [Iniciar e parar programas](arquitetura.md#3-iniciar-e-parar-programas).
 6. Ligue a entrada e as saídas:
 
@@ -505,21 +514,21 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 | `run` | teclado; vazia sem terminal | direto | direto |
 | `run` com `stdin` | o texto ou os bytes | direto | direto |
 | `run` com `stdout file` | teclado, ou `stdin` | o arquivo, em bytes | direto |
-| `run` cujo bloco usa `output` | teclado | guardada | direto |
+| `run` cujo bloco usa `@output` | teclado | guardada | direto |
 | `nome = run` | teclado | guardada | direto |
 | `quiet run` | vazia | escondida; toda, se falha | igual |
 | `check` | vazia, ou `stdin` | a da última tentativa, se o tempo acaba | igual |
 | `spawn`, tarefa em paralelo | vazia | na hora, com o nome na frente | igual |
 
 7. Um programa sem teclado roda sem terminal, então um `sudo` escondido falha e não espera.
-8. Se o `timeout` acaba, encerre o programa e os filhos dele. O `exit_code` do `on error` é 124. É o número que o `timeout` do Linux usa.
+8. Se o `timeout` acaba, encerre o programa e os filhos dele. O `@exit_code` do `on error` é 124. É o número que o `timeout` do Linux usa.
 9. Código 0: rode os outros passos do bloco. Outro código: rode o `on error`, e depois a tarefa **segue** na linha depois do bloco. Sem `on error`, a tarefa para. O padrão é parar, porque ele precisa ser o seguro. Seguir depois de um erro é uma escolha escrita.
 
-- `output` é a saída padrão, sem a última quebra de linha. Vale no bloco e no `on error`, e é do comando do bloco mais próximo.
+- `@output` é a saída padrão, sem a última quebra de linha. Vale no bloco e no `on error`, e é do comando do bloco mais próximo.
 - `stdin` manda o valor sem nada no fim; uma lista vai com um item por linha. Se o programa fecha a entrada antes, não é erro. Uma função, `spawn` e `nome = run` não aceitam `stdin`.
-- `stdout file "x"` grava a saída padrão direto no arquivo, de qualquer tamanho e também se não é texto. A pasta precisa existir. A dale grava num arquivo ao lado e troca o nome no fim, só se o programa deu certo. Se ele falha, o arquivo novo some e o antigo fica. Não vai junto com `output`, `quiet`, `nome = run`, `check`, `spawn` nem uma função.
+- `stdout file "x"` grava a saída padrão direto no arquivo, de qualquer tamanho e também se não é texto. A pasta precisa existir. A dale grava num arquivo ao lado e troca o nome no fim, só se o programa deu certo. Se ele falha, o arquivo novo some e o antigo fica. Não vai junto com `@output`, `quiet`, `nome = run`, `check`, `spawn` nem uma função.
 - Fechar por um sinal dá `stopped by signal N`, e o código é 128 + N. No Windows, vale o código do programa.
-- **`check`:** repete o comando ou a função até dar certo, com `interval` entre as tentativas (`1s` se falta). `timeout` conta tudo. No fim dele, encerre a tentativa e rode o `on error`, com o `exit_code` da última. Sem `on error`, a tarefa para com 1. O `timeout` é obrigatório, porque um programa travado segura uma CI por horas.
+- **`check`:** repete o comando ou a função até dar certo, com `interval` entre as tentativas (`1s` se falta). `timeout` conta tudo. No fim dele, encerre a tentativa e rode o `on error`, com o `@exit_code` da última. Sem `on error`, a tarefa para com 1. O `timeout` é obrigatório, porque um programa travado segura uma CI por horas.
 
 ### 3.7 Uma função
 
@@ -585,7 +594,7 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 | 128 + N | um sinal encerrou o programa |
 | 130 | Ctrl-C |
 
-Em `on exit`, `exit_code` é este número. Em `on error`, é o do comando.
+Em `on exit`, `@exit_code` é este número. Em `on error`, é o do comando.
 
 ## 4. O comando `dale`
 
@@ -602,7 +611,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 2. O valor começa depois do primeiro `=`. `--name value` é erro. `param web_port` no arquivo é só `--web-port` na chamada, porque `-` é a forma comum de uma opção, e `_`, a de um nome num arquivo. `--web_port` é erro que sugere `--web-port`.
 3. Uma lista repete a opção. Repetir outro `param` é erro. Uma lista sem padrão pede um item ou mais.
 4. `--name=` só vale em `text`.
-5. `--` numa tarefa que não usa `args` é erro.
+5. `--` numa tarefa que não usa `@args` é erro.
 6. O caminho de `--env-file` parte da pasta em que a pessoa está.
 
 ### 4.2 Opções
@@ -643,18 +652,18 @@ O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela
 | `CI`, `TERM=dumb` | texto simples |
 | `GITHUB_ACTIONS` | grupos na saída em paralelo |
 | `DALE_RESOURCES=off` | não espera memória nem CPU, com uma tarefa por núcleo no máximo. O `lock` continua. Outro valor é erro |
-| `HOME`, `USERPROFILE`, `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME`, `LOCALAPPDATA` | `home`, `system_temp` e `system_cache` |
+| `HOME`, `USERPROFILE`, `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME`, `LOCALAPPDATA` | `@home`, `@system_temp` e `@system_cache` |
 | `PATH`, `PATHEXT` | procurar programas |
 
 ### 4.6 Valores prontos do sistema
 
 | Valor | Conteúdo |
 |---|---|
-| `root`, `home`, `system_temp`, `system_cache` | caminho completo, com `/` e sem `/` no fim |
-| `system` | `macos`, `linux`, `windows` |
-| `system_arch` | `amd64`, `arm64`, `x86`, `armv5`, `armv6`, `armv7`, `riscv64`, `loong64`, `ppc64`, `ppc64le`, `s390x`, `mips`, `mipsle`, `mips64`, `mips64le`. É a da máquina, e a de 32 bits num sistema de 32 bits |
-| `system_name` | o `ID` do Linux, ou `linux`; `macos`; `windows` |
-| `system_version` | `version`: o `VERSION_ID`, a do macOS ou a do Windows. `nil` se não existe |
+| `@root`, `@home`, `@system_temp`, `@system_cache` | caminho completo, com `/` e sem `/` no fim |
+| `@system` | `macos`, `linux`, `windows` |
+| `@system_arch` | `amd64`, `arm64`, `x86`, `armv5`, `armv6`, `armv7`, `riscv64`, `loong64`, `ppc64`, `ppc64le`, `s390x`, `mips`, `mipsle`, `mips64`, `mips64le`. É a da máquina, e a de 32 bits num sistema de 32 bits |
+| `@system_name` | o `ID` do Linux, ou `linux`; `macos`; `windows` |
+| `@system_version` | `version`: o `VERSION_ID`, a do macOS ou a do Windows. `nil` se não existe |
 
 ### 4.7 Efeitos e MCP
 
@@ -713,7 +722,7 @@ O texto, a causa, a sugestão e o código de cada erro e aviso estão em [table.
 
 1. O parser lê a linguagem inteira desde a 0.1. Uma tabela única no código diz a versão de cada forma, com os mesmos dados de [versions.mjs](../website/src/versions.mjs).
 2. Uma forma de uma versão que ainda não chegou é erro [too-early], com linha e coluna. É a **forma** que conta, como `x = json …`. O nome continua livre: `param version` vale desde a 0.1.
-3. Os valores prontos de [2.1](#21-nomes) são reservados desde a 0.1, também os que chegam depois.
+3. Um valor pronto que ainda não chegou é erro [no-value], com a versão dele. Nenhum nome precisa ficar reservado para ele, porque só a dale cria nomes com `@`.
 4. `else nil` em `program … path` chega com o `nil`.
 
 ## 7. O que a linguagem não tem
@@ -732,6 +741,6 @@ Três recusas ficam junto da regra delas: as aspas simples em [1.2](#12-sinais),
 | ler o `.env` sem pedir, ou por uma linha no arquivo | um `.env` esquecido muda a tarefa sem ninguém ver, e o arquivo certo muda com o ambiente |
 | `check` sobre um valor, e valores divididos entre tarefas em paralelo | o valor não muda entre duas tentativas, e dividir traz erros que só aparecem às vezes |
 | `private` | a dale já fecha um arquivo que tem um segredo |
-| a distribuição dentro de `system` | `if system is linux` deixaria de valer num Ubuntu. Para ela existe `system_name` |
+| a distribuição dentro de `@system` | `if @system is linux` deixaria de valer num Ubuntu. Para ela existe `@system_name` |
 | intervalos como `^1.2` e `~1.2` | são difíceis de ler. `>= 1.2` e `< 2` dizem o mesmo |
 | opções no `--fmt` | um formato só acaba com a discussão de estilo |

@@ -51,7 +51,7 @@ A promessa: **quando a dale termina, nenhum programa que ela abriu, nem um que e
 
 | | Com teclado | Sem teclado |
 |---|---|---|
-| Usada em | `run`, `nome = run`, `run` com `output` ou `stdout file` | `quiet`, `check`, paralelo, `spawn`, e com `stdin` |
+| Usada em | `run`, `nome = run`, `run` com `@output` ou `stdout file` | `quiet`, `check`, paralelo, `spawn`, e com `stdin` |
 | Entrada | a da dale | vazia, ou o texto de `stdin` |
 | Terminal | o mesmo da dale | nenhum: sessão própria |
 | Ctrl-C | o terminal manda aos dois | só a dale recebe, e ela repassa |
