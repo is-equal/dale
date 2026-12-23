@@ -1,6 +1,8 @@
 package syntax
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/is-equal/dale/internal/diag"
@@ -33,7 +35,7 @@ func (p *parser) readStep() Step {
 	}
 	if p.isAction() {
 		step := p.readAction(elseOfAction)
-		p.endLine()
+		p.endStep()
 		return step
 	}
 	if t.kind != word {
@@ -56,11 +58,21 @@ func (p *parser) readStep() Step {
 		return p.readOn()
 	case "print", "confirm", "fail", "skip", "return", "wait":
 		step := p.readShortStep()
-		p.endLine()
+		p.endStep()
 		return step
 	}
 	p.failStep(t)
 	return nil
+}
+
+// endStep ends a step that has no block, and goes over the block that a wrong { opens.
+func (p *parser) endStep() {
+	if _, last := p.restOfLine(); last != '{' || p.lineEnded {
+		p.endLine()
+		return
+	}
+	p.unexpected(p.peek(), "only a command, an if, a for and on exit have a block")
+	p.skipStatement()
 }
 
 func (p *parser) readShortStep() Step {
@@ -99,7 +111,12 @@ func (p *parser) readSentence(before token, cause string) *Text {
 		to, _ := p.restOfLine()
 		p.failUnquoted(t, p.trimmed(t.from, to))
 	}
-	return p.readOnlyText(before.text, cause)
+	from := p.peek().from
+	text := p.readOnlyText(before.text, cause)
+	if p.peek().is("+", ",") && text != nil {
+		p.failJoinedTexts(text, from)
+	}
+	return text
 }
 
 // trimmed gives the end of a piece without the spaces at its end.
@@ -131,6 +148,9 @@ func (p *parser) readPlainValue(before string) Expr {
 		return nil
 	}
 	value := p.readAtom(before)
+	if value != nil && p.peek().is("+", ",") && p.failJoinedTexts(value, t.from) {
+		return nil
+	}
 	if next := p.peek(); t.kind == word && next.kind == word && !p.missesFamily(t) {
 		to, _ := p.restOfLine()
 		p.failUnquoted(t, p.trimmed(t.from, to))
@@ -155,13 +175,14 @@ func (p *parser) readAssign() Step {
 		p.unexpectedOrMissing("=", "the value comes after =")
 	}
 	step.Value = p.readValueOf(t.text)
+	p.learn(t.text, step.Type, step.Value)
 	if math, ok := step.Value.(*Math); ok && step.Type != nil {
 		p.fail(diag.New(diag.NotExpected, math.OpAt, math.Op).Because("a calculation already gives a number, so the line has no type"))
 	}
 	if capture, ok := step.Value.(*Capture); ok && capture.At.Line == step.At.Line {
 		step.At.Width = capture.At.Column + capture.At.Width - step.At.Column
 	}
-	p.endLine()
+	p.endStep()
 	return step
 }
 
@@ -171,10 +192,53 @@ func (p *parser) know(t token) {
 		p.report(diag.New(diag.Reserved, p.place(t.from, t.to), t.text))
 	}
 	if p.names[p.scope] == nil {
-		p.names[p.scope] = map[string]bool{}
+		p.names[p.scope] = map[string]valueKind{}
 	}
-	p.names[p.scope][t.text] = true
+	if p.names[p.scope][t.text] == 0 {
+		p.names[p.scope][t.text] = someValue
+	}
 }
+
+// kindOf gives 0 for a name that has no value yet.
+func (p *parser) kindOf(name string) valueKind {
+	if name == "args" {
+		return listValue
+	}
+	if _, isReady := lang.ReadyValue(name); isReady {
+		return textValue
+	}
+	return cmp.Or(p.names[p.scope][name], p.names[0][name])
+}
+
+// learn keeps whether a name is a text or a list, from its type or from its first value.
+func (p *parser) learn(name string, typ *Type, value Expr) {
+	kind := p.kindIn(value)
+	switch e := value.(type) {
+	case *Capture:
+		kind = textValue
+	case *Action:
+		if slices.Contains(listForms, e.Form) {
+			kind = listValue
+		}
+		if e.Form == lang.FileRead || e.Form == lang.TextReplace || e.Form == lang.TextUpper || e.Form == lang.TextLower || e.Form == lang.TextTrim {
+			kind = textValue
+		}
+	}
+	if typ != nil {
+		kind = someValue
+		if typ.Kind == TextType || typ.Kind == ChoiceType || typ.Kind == SecretType {
+			kind = textValue
+		}
+		if typ.List {
+			kind = listValue
+		}
+	}
+	if kind != 0 && p.names[p.scope] != nil {
+		p.names[p.scope][name] = kind
+	}
+}
+
+var listForms = []lang.Form{lang.TextLines, lang.TextSplit, lang.TextFind, lang.FolderList, lang.FolderGlob, lang.ListSort, lang.JSONKeys}
 
 func (p *parser) readEnv() Step {
 	env, t := p.next(), p.peek()
@@ -217,6 +281,7 @@ func (p *parser) isActionAt(t token) bool {
 func (p *parser) readEnvDecl(node Node, name Name) *EnvDecl {
 	p.next()
 	decl := &EnvDecl{Node: node, Name: name, Type: p.readType(name.Name)}
+	p.learn(name.Name, &decl.Type, nil)
 	decl.Default = p.readDefault()
 	return decl
 }
@@ -352,6 +417,9 @@ func (p *parser) readIf() Step {
 		question := p.readQuestion(elseOfNobody)
 		branch := Branch{Node: p.node(t.from, t.to), Question: question, Body: p.readBlock(t.from, "if", "")}
 		step.Branches = append(step.Branches, branch)
+		if t = p.peek(); p.acceptElseIf() {
+			continue
+		}
 		if !p.acceptElse() {
 			break
 		}
@@ -364,6 +432,17 @@ func (p *parser) readIf() Step {
 	}
 	p.endLine()
 	return step
+}
+
+// acceptElseIf reads the else if of other languages, so that the rest of the if still has its sense.
+func (p *parser) acceptElseIf() bool {
+	t := p.peek()
+	if !t.is("elif", "elsif", "elseif") {
+		return false
+	}
+	p.next()
+	p.report(diag.New(diag.NotInLanguage, p.place(t.from, t.to), t.text).Because("another question comes after else if").Suggest("else if"))
+	return true
 }
 
 // acceptElse goes over the else after a }. An else in the next line is an error, but it still belongs to the if.
@@ -447,7 +526,7 @@ func (p *parser) readOn() Step {
 		return nil
 	}
 	if !what.is("exit") {
-		p.failUnknownBlock(on)
+		p.failUnknownBlock(on, what.text)
 		p.skipStatement()
 		return nil
 	}
@@ -457,10 +536,21 @@ func (p *parser) readOn() Step {
 	return step
 }
 
-func (p *parser) failUnknownBlock(t token) {
+// blocksOnError has the words of other languages for a block that runs after a failure.
+var blocksOnError = []string{"failure", "fail", "failed", "err", "errors", "onerror", "catch", "except", "rescue"}
+
+func (p *parser) failUnknownBlock(t token, name string) {
 	to := p.trimmed(t.from, p.lineEnd(t.from))
 	if p.at(to-1) == '{' {
 		to = p.trimmed(t.from, to-1)
 	}
-	p.fail(diag.New(diag.UnknownBlock, p.place(t.from, to), "on exit {"))
+	d := diag.New(diag.UnknownBlock, p.place(t.from, to), "on exit {")
+	if slices.Contains(blocksOnError, strings.ToLower(name)) || diag.Nearest(name, []string{"error"}) != "" {
+		d = d.Because("the block for a failure is on error, inside the { } of one command").Suggest("on error {")
+	}
+	isRight := p.inCommand == (d.Suggestion == "on error {") && (p.inCommand || p.depth == 1)
+	if !isRight {
+		d = d.Suggest("")
+	}
+	p.fail(d)
 }

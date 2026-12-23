@@ -119,13 +119,13 @@ func TestPiecesThatTouchMakeOneArgument(t *testing.T) {
 
 func TestTheErrorsOfAFile(t *testing.T) {
 	tests := map[string]struct{ source, want string }{
-		"each line has its own error": {
-			"task a {\n  x = 'b'\n  npm test\n  run c | d\n  print \"ok\"\n}\n",
-			"2 single-quote, 3 not-a-step, 4 shell-sign",
+		"a block shows its first mistake": {
+			"task a {\n  x = 'b'\n  npm test\n  if x is \"b\" {\n    npm c\n    npm d\n  }\n}\ntask b {\n  npm e\n}\n",
+			"2 single-quote, 5 not-a-step, 10 not-a-step",
 		},
 		"the block of a wrong line is still read as a block": {
 			"task a {\n  while x {\n    npm test\n  }\n  print \"a\" b\n}\ntask b {\n  run\n}\n",
-			"2 not-in-language, 5 not-expected, 8 no-command",
+			"2 not-in-language, 8 no-command",
 		},
 		"a missing } is an error of its own block": {
 			"task a {\n  if x {\n    run b\n}\n\ntask c {\n  run d\n}\n",
@@ -135,19 +135,30 @@ func TestTheErrorsOfAFile(t *testing.T) {
 			"task a {\n  run b\n\ntask c {\n  npm d\n}\n",
 			"1 open-block, 5 not-a-step",
 		},
-		"a missing { does not hide the errors of the block": {
-			"task a\n  npm d\n}\ntask b {\n  run c\n}\n",
-			"1 no-block, 2 not-a-step",
+		"a missing { does not hide the errors of the next task": {
+			"task a\n  run d\n}\ntask b {\n  npm c\n}\n",
+			"1 no-block, 5 not-a-step",
 		},
 		"a } too many": {"task a {\n  run b\n}\n}\ntask c {\n  run d\n}\n", "4 not-expected"},
 		"an open text hides the rest of the file": {
-			"task a {\n  npm b\n  x = \"\"\"a\n  npm c\n}\n",
-			"2 not-a-step, 3 open-long",
+			"task a {\n  x = \"\"\"a\n  npm c\n}\n",
+			"2 open-long",
 		},
 		"else in the line below the }": {
 			"task a {\n  if x {\n    run b\n  }\n  else {\n    npm c\n  }\n}\n",
 			"5 not-expected, 6 not-a-step",
 		},
+		"a list over many lines":      {"task a {\n  x = [\n    \"b\",\n    \"c\"\n  ]\n}\n", "2 missing-part"},
+		"an open text over two lines": {"task a {\n  print \"b\n  c\"\n}\n", "2 open-quote"},
+		"the if of a shell":           {"task a {\n  if x is y then\n    print \"b\"\n  fi\n}\n", "2 not-in-language"},
+		"the for of a shell":          {"task a {\n  for a in b c; do\n    echo $a\n  done\n}\n", "2 not-expected"},
+		"elif keeps the block open": {
+			"task a {\n  if x is \"a\" {\n    run b\n  } elif x is \"b\" {\n    run c\n  }\n}\n", "4 not-in-language",
+		},
+		"a task after }":                         {"task a {\n  run b\n} task c {\n  run d\n}\n", "3 not-expected"},
+		"a task in a task":                       {"task a {\n  task b {\n    run c\n  }\n}\n", "1 open-block"},
+		"a comment after a \\":                   {"task a {\n  run b \\\n  # c\n  d\n}\n", "2 bad-continuation"},
+		"a word of dale as a name":               {"task a {\n  is = \"x\"\n  print is\n}\n", "2 reserved"},
 		"a file with \\r\\n has the same places": {"task a {\r\n  run b\r\n  npm c\r\n}\r\n", "3 not-a-step"},
 		"a block with 200 levels stops the reading": {
 			"task a {\n" + strings.Repeat("if x {\n", 200) + strings.Repeat("}\n", 201),

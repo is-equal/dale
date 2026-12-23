@@ -224,10 +224,18 @@ func (b *body) path(e syntax.Expr, st state, action string) Type {
 	}
 	if text, ok := e.(*syntax.Text); ok && len(text.Parts) > 0 {
 		if rest, found := afterTilde(text.Parts[0].Text, strings.Trim(text.Raw, `"`)); found {
-			b.report(diag.New(diag.Tilde, e.Place(), rest))
+			b.report(homeAdvice(diag.New(diag.Tilde, e.Place(), rest), rest))
 		}
 	}
 	return typ
+}
+
+// homeAdvice gives what works in this version, because home comes in a later one.
+func homeAdvice(d diag.Diagnostic, rest string) diag.Diagnostic {
+	if since, _ := lang.ReadyValue("home"); since <= lang.Current {
+		return d
+	}
+	return d.Because("write env HOME: text at the start of the task, and then ${HOME}/" + rest).Suggest("")
 }
 
 // afterTilde gives what follows ~/ in a path. start is its first fixed piece, and raw is the whole path.
@@ -270,15 +278,24 @@ var secretWords = []string{"TOKEN", "SECRET", "PASSWORD", "KEY"}
 
 // warnSecret tells whether a declared text has the name of a secret. line is the start of its line.
 func (b *body) warnSecret(name syntax.Name, typ Type, line string) bool {
-	if typ.Kind != syntax.TextType || typ.List || typ.Secret {
+	word := secretWord(name.Name, typ)
+	if word == "" {
 		return false
 	}
-	words := strings.Split(strings.ToUpper(name.Name), "_")
+	b.report(diag.New(diag.WarnSecret, name.At, name.Name, word, line+name.Name))
+	return true
+}
+
+// secretWord gives the word that makes the name of a text look like a secret, or nothing.
+func secretWord(name string, typ Type) string {
+	if typ.Kind != syntax.TextType || typ.List || typ.Secret {
+		return ""
+	}
+	words := strings.Split(strings.ToUpper(name), "_")
 	for _, word := range secretWords {
 		if slices.Contains(words, word) {
-			b.report(diag.New(diag.WarnSecret, name.At, name.Name, word, line+name.Name))
-			return true
+			return word
 		}
 	}
-	return false
+	return ""
 }

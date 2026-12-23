@@ -1,9 +1,12 @@
 package syntax
 
 import (
+	"cmp"
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/is-equal/dale/internal/diag"
@@ -44,6 +47,10 @@ type parser struct {
 
 	diagnostics []diag.Diagnostic
 	comments    []Comment
+	// block is the innermost { } around pos, and 0 is the top of the file. A block shows only its first mistake,
+	// because the others are often an effect of it.
+	block, blocks int
+	reported      map[int]bool
 
 	// broken is true from an error until the end of its line. The rest of the line then looks empty, so one
 	// mistake gives one error.
@@ -58,28 +65,44 @@ type parser struct {
 	// mistakes counts the errors, except the forms of a later version.
 	mistakes int
 	// misplaced is the first block whose } has another indentation. If a } is missing, it is the likely one.
-	misplaced   *opener
-	unclosed    bool
+	misplaced *opener
+	unclosed  bool
+	// owed counts the } that are left over because a task started before the end of another one.
+	owed        int
 	tabReported bool
 	depth       int
+	// inCommand is true for the lines right inside the { } of a command, and inHeader before the first step of a
+	// task.
+	inCommand, inHeader bool
 
 	// atTop is true outside tasks and functions, where no line can use the computer.
 	atTop bool
 	// scope is 0 at the top of the file, and another number in each task and function.
 	scope      int
-	names      map[int]map[string]bool
+	names      map[int]map[string]valueKind
 	shellNames []shellName
 }
+
+// valueKind is what the parser knows about a value, to choose between text and list in a suggestion.
+type valueKind int
+
+const (
+	someValue valueKind = iota + 1
+	textValue
+	listValue
+)
 
 // shellName is a $name. Only the end of the file tells whether a value has the name.
 type shellName struct {
 	name  string
 	at    diag.Place
 	scope int
+	// plain tells whether the name goes there without ${ }.
+	plain bool
 }
 
 func newParser(path, source string) *parser {
-	p := &parser{path: path, text: []rune(source), lineStarts: []int{0}, names: map[int]map[string]bool{}}
+	p := &parser{path: path, text: []rune(source), lineStarts: []int{0}, names: map[int]map[string]valueKind{}, reported: map[int]bool{}}
 	for i, r := range p.text {
 		if r == '\n' {
 			p.lineStarts = append(p.lineStarts, i+1)
@@ -88,7 +111,40 @@ func newParser(path, source string) *parser {
 	if !utf8.ValidString(source) {
 		p.report(diag.New(diag.NotUTF8, diag.Place{File: path, Line: 1, Column: 1, Width: 1}, path))
 	}
+	if p.at(0) == '\ufeff' {
+		p.reportHidden(0, "Save the file as UTF-8 without BOM")
+		p.pos = 1
+	}
+	if end := slices.Index(p.text, '\r'); end >= 0 && len(p.lineStarts) == 1 && end < len(p.text)-1 {
+		p.reportHidden(end, `A line ends with \n or with \r\n`)
+		p.pos = len(p.text)
+	}
 	return p
+}
+
+// isHidden tells whether nobody can see the character, or see that it is not a common space.
+func isHidden(r rune) bool {
+	return r != ' ' && r != '\t' && r != '\n' && (unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) || unicode.IsControl(r))
+}
+
+// hiddenIn finds a character that nobody can see in a piece or right after it, outside quotes.
+func (p *parser) hiddenIn(at diag.Place) int {
+	from := p.lineStarts[at.Line-1] + at.Column - 1
+	for pos := from; pos <= from+at.Width && pos < len(p.text) && !p.isLineBreak(pos) && p.at(pos) != '"'; pos++ {
+		if isHidden(p.at(pos)) {
+			return pos
+		}
+	}
+	return -1
+}
+
+var hiddenNames = map[rune]string{
+	'\ufeff': "a BOM", '\u00a0': "a no-break space", '\u200b': "a zero-width space", '\r': "a carriage return",
+}
+
+func (p *parser) reportHidden(pos int, advice string) {
+	name := cmp.Or(hiddenNames[p.at(pos)], "a character that nobody can see")
+	p.keep(diag.New(diag.HiddenSign, p.place(pos, pos+1), fmt.Sprintf("%s, U+%04X. %s", name, p.at(pos), advice)))
 }
 
 func (p *parser) lineOf(pos int) int {
@@ -114,7 +170,12 @@ func (p *parser) raw(from, to int) string {
 // piece gives a part of the file for a message, short and on one line.
 func (p *parser) piece(from, to int) string {
 	text, _, cut := strings.Cut(p.raw(from, to), "\n")
-	runes := []rune(text)
+	runes := []rune(strings.Map(func(r rune) rune {
+		if isHidden(r) || r == '\t' {
+			return ' '
+		}
+		return r
+	}, text))
 	if len(runes) > 60 {
 		runes, cut = runes[:60], true
 	}
@@ -132,12 +193,33 @@ func (p *parser) at(pos int) rune {
 }
 
 func (p *parser) report(d diag.Diagnostic) {
-	if d.ID != diag.TooEarly {
-		p.mistakes++
+	if d.ID == diag.TooEarly {
+		if p.muted == 0 && !p.broken {
+			p.diagnostics = append(p.diagnostics, d)
+		}
+		return
 	}
-	if p.muted == 0 && !p.broken {
+	if hidden := p.hiddenIn(d.Place); hidden >= 0 && p.muted == 0 && !p.broken {
+		p.reportHidden(hidden, "Use a common space, or nothing")
+		return
+	}
+	p.keep(d)
+}
+
+func (p *parser) keep(d diag.Diagnostic) {
+	p.mistakes++
+	if p.takesError() {
 		p.diagnostics = append(p.diagnostics, d)
 	}
+}
+
+// takesError tells whether the block still has no error, and counts the one that comes.
+func (p *parser) takesError() bool {
+	if p.muted > 0 || p.broken || p.reported[p.block] {
+		return false
+	}
+	p.reported[p.block] = true
+	return true
 }
 
 // fail reports an error after which the rest of the line has no sense.
@@ -235,7 +317,9 @@ func (p *parser) cross() {
 			p.reportTab(p.pos)
 		}
 		if p.at(p.pos) == '\\' {
-			p.checkJoin(p.pos)
+			if p.checkJoin(p.pos); p.broken {
+				return
+			}
 			p.pos = p.joined(p.pos)
 			continue
 		}
@@ -249,16 +333,31 @@ func (p *parser) reportTab(pos int) {
 		return
 	}
 	p.tabReported = true
-	p.report(diag.New(diag.Tab, p.place(pos, pos+1)))
+	p.mistakes++
+	p.diagnostics = append(p.diagnostics, diag.New(diag.Tab, p.place(pos, pos+1)))
 }
 
 func (p *parser) checkJoin(pos int) {
+	next := p.joined(pos)
 	if !p.isLineBreak(pos + 1) {
 		p.report(diag.New(diag.BadContinuation, p.place(pos, pos+1)))
 		return
 	}
-	if p.isEnd(p.skipBlanks(p.joined(pos))) {
-		p.report(diag.New(diag.BadContinuation, p.place(pos, pos+1)).Because(`\ joins the next line, and it is empty`))
+	start := p.skipBlanks(next)
+	if !p.isEnd(start) {
+		return
+	}
+	cause := `\ joins the next line, and it is empty`
+	if p.at(start) == '#' {
+		cause = `\ joins the next line, and it is a comment`
+	}
+	p.fail(diag.New(diag.BadContinuation, p.place(pos, pos+1)).Because(cause))
+	for next < len(p.text) && p.isEnd(p.skipBlanks(next)) {
+		next = p.nextLine(next)
+	}
+	// Lines with more indentation still belong to this one.
+	if p.column(p.skipBlanks(next)) > p.indentation(pos) {
+		p.pos = next
 	}
 }
 
@@ -282,7 +381,9 @@ func (p *parser) next() token {
 	if p.broken || p.lineEnded {
 		return p.peek()
 	}
-	p.cross()
+	if p.cross(); p.broken {
+		return p.peek()
+	}
 	t := p.scan(p.pos)
 	p.pos = t.to
 	return t
@@ -423,7 +524,11 @@ func (p *parser) endLine() bool {
 		p.lineEnded, p.broken = false, false
 		return true
 	}
-	if t := p.peek(); t.kind != end {
+	if t := p.peek(); t.is("task", "function") && p.look(1).kind == word && p.isAfterBrace(t.from) {
+		p.report(diag.New(diag.NotExpected, p.place(t.from, t.to), t.text).Because("a task starts in its own line, after the }"))
+		p.pos = t.from
+		return false
+	} else if t.kind != end {
 		p.unexpected(t, "")
 	}
 	if !p.broken {
@@ -437,6 +542,11 @@ func (p *parser) endLine() bool {
 	p.readComment()
 	p.pos = p.nextLine(p.pos)
 	return fine
+}
+
+func (p *parser) isAfterBrace(pos int) bool {
+	start := p.lineStarts[p.lineOf(pos)-1]
+	return strings.TrimSpace(p.raw(start, pos)) == "}"
 }
 
 func (p *parser) readComment() {
@@ -493,7 +603,13 @@ func (p *parser) unexpected(t token, cause string) {
 	}
 	if t.is("}") {
 		p.closed = p.scan(t.to).kind == end
-		cause = "} starts its own line"
+		if p.column(t.from) > p.indentation(t.from) {
+			cause = "} starts its own line"
+		}
+	}
+	if t.is("then", "do") {
+		p.fail(diag.New(diag.NotInLanguage, p.place(t.from, t.to), t.text).Because("a block opens with { at the end of the line, and closes with }"))
+		return
 	}
 	if foreign, ok := foreignSigns[t.text]; ok && t.kind == sign {
 		p.fail(diag.New(diag.NotInLanguage, p.place(t.from, t.to), t.text).Because(foreign.cause).Suggest(foreign.suggestion))
@@ -505,6 +621,14 @@ func (p *parser) unexpected(t token, cause string) {
 		return
 	}
 	p.fail(diag.New(diag.NotExpected, p.place(t.from, t.to), p.piece(t.from, t.to)).Because(cause))
+}
+
+// helps adds the version to an advice about a form that this version does not have.
+func helps(advice string, form lang.Form) string {
+	if lang.Arrived(form) {
+		return advice
+	}
+	return advice + ". It comes in version " + lang.Since(form).String()
 }
 
 // missing reports a part that is not there, in front of the next token or at the end of the line.

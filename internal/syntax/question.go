@@ -13,14 +13,17 @@ type questions struct {
 	*parser
 	rule    elseRule
 	inWhere bool
+	// before is the left side and the sign of the question before an or, such as "env is".
+	before string
+	joint  string
 }
 
 func (p *parser) readQuestion(rule elseRule) Question {
-	return questions{p, rule, false}.read()
+	return questions{parser: p, rule: rule}.read()
 }
 
 func (p *parser) readWhereQuestion() Question {
-	return questions{p, elseOfAction, true}.read()
+	return questions{parser: p, rule: elseOfAction, inWhere: true}.read()
 }
 
 func (q questions) read() Question {
@@ -30,6 +33,9 @@ func (q questions) read() Question {
 	defer q.leave()
 	from := q.peek().from
 	parts := []Question{q.readPart()}
+	if first, ok := parts[0].(*Comparison); ok {
+		q.before = strings.TrimSpace(q.piece(from, q.posOf(first.OpAt)+first.OpAt.Width))
+	}
 	op := token{}
 	for q.peek().is("and", "or") {
 		t := q.next()
@@ -37,7 +43,7 @@ func (q questions) read() Question {
 			q.failMixed(from, op, t)
 			break
 		}
-		op = t
+		op, q.joint = t, t.text
 		parts = append(parts, q.readPart())
 	}
 	if len(parts) == 1 {
@@ -134,7 +140,8 @@ func (q questions) readAsked(left Expr, from int) Question {
 			q.unexpected(t, "is compares two values, and and and or join two questions")
 		}
 		return &Asked{Node: q.node(from, q.pos), Value: left}
-	case *Text, *YesNo, *Number, *Math:
+	case nil:
+	default:
 		q.unexpectedOrMissing("is", "a question compares this with another value")
 	}
 	return nil
@@ -156,6 +163,15 @@ func (q questions) readLeft() Expr {
 			q.fail(diag.New(diag.ChangeInIf, action.Verb, verb))
 		}
 		return action
+	}
+	if t.kind == quoted || t.kind == version || t.kind == number {
+		if next := q.look(1); q.before != "" && !next.is(mathSigns...) && !next.is("is", "<", "<=", ">", ">=") {
+			q.fail(diag.New(diag.NotAQuestion, q.place(t.from, t.to), q.piece(t.from, t.to), q.joint, q.before+" "+q.piece(t.from, t.to)))
+			return nil
+		}
+	}
+	if t.kind == quoted && verbFamily[q.look(1).text] == "file" && q.missesFamily(t) {
+		return nil
 	}
 	if t.kind == quoted || t.kind == version || t.is("[") {
 		q.unexpected(t, "the name of a value goes on the left")
@@ -187,6 +203,8 @@ func (q questions) readRight(op token) Expr {
 	}
 	return right
 }
+
+func (p *parser) posOf(at diag.Place) int { return p.lineStarts[at.Line-1] + at.Column - 1 }
 
 // withoutWildcard gives the same comparison with a whole version, such as < 11 for <= 10.x.
 func withoutWildcard(op, wildcard string) string {

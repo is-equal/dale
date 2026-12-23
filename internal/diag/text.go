@@ -68,11 +68,16 @@ func excerptOf(source string, at Place) []string {
 	if source == "" || at.Line < 1 || at.Column < 1 {
 		return nil
 	}
-	lines := strings.Split(source, "\n")
-	if at.Line > len(lines) {
-		return nil
+	rest := source
+	for range at.Line - 1 {
+		_, after, found := strings.Cut(rest, "\n")
+		if !found {
+			return nil
+		}
+		rest = after
 	}
-	line := []rune(printable(strings.TrimSuffix(lines[at.Line-1], "\r")))
+	text, _, _ := strings.Cut(rest, "\n")
+	line := []rune(printable(strings.TrimSuffix(text, "\r")))
 	start := min(at.Column-1, len(line))
 	end := min(start+max(at.Width, 1), len(line))
 	before, piece, after := string(line[:start]), string(line[start:end]), string(line[end:])

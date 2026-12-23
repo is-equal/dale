@@ -22,7 +22,7 @@ type Project struct {
 	names   map[*syntax.Name]Meaning
 	known   map[Piece]bool
 	calls   map[*syntax.Command]*Call
-	outputs map[*syntax.Run]bool
+	outputs map[syntax.Step]bool
 }
 
 // Piece is an expression or a question of the tree.
@@ -120,5 +120,6 @@ func (p *Project) KnownWord(word syntax.Word) bool {
 // CallOf gives nil if the command starts a program. The command is the field of a Run, a Capture or a Check.
 func (p *Project) CallOf(command *syntax.Command) *Call { return p.calls[command] }
 
-// UsesOutput tells whether the block of a run uses output, so that dale must keep what the program writes.
-func (p *Project) UsesOutput(run *syntax.Run) bool { return p.outputs[run] }
+// UsesOutput tells whether the block of a Run or of a Check uses output, so that dale must keep what the program
+// writes.
+func (p *Project) UsesOutput(step syntax.Step) bool { return p.outputs[step] }

@@ -151,6 +151,20 @@ func Since(f Form) Version {
 	return later[f]
 }
 
+// Arrived tells whether this version has the form.
+func Arrived(f Form) bool { return Since(f) <= Current }
+
+// FormOf gives the form of a family and its verb, such as text and pad.
+func FormOf(family, verb string) Form {
+	switch {
+	case family == "text" && verb == "pad":
+		return TextPadLeft
+	case family == "version" && verb != "bump" && verb != "latest":
+		return VersionPart
+	}
+	return Form(family + " " + verb)
+}
+
 // Name gives the word that arrives with the form. The whole family of json and of version arrives in one
 // version, so the family is the name.
 func (f Form) Name() string {

@@ -42,7 +42,9 @@ func (b *body) assign(s *syntax.Assign, st state) {
 		if b.scope == "" {
 			role = TopValue
 		}
-		b.create(st, &value{name: name, role: role, typ: typ, at: s.Name.At}, now)
+		guessed := secretWord(name, typ) != ""
+		typ.Secret = typ.Secret || guessed
+		b.create(st, &value{name: name, role: role, typ: typ, at: s.Name.At, guessed: guessed}, now)
 		b.mean(&s.Name, role, st[name].value.typ, now.known)
 		return
 	}
@@ -75,6 +77,12 @@ func (b *body) convert(s *syntax.Assign, got, want Type) Type {
 	}
 	if constant && !want.reads(text) && want.Kind == syntax.VersionType {
 		b.report(diag.New(diag.NotVersion, at, s.Name.Name, b.raw(at)))
+		return result
+	}
+	if constant && !want.reads(text) {
+		d := diag.New(diag.NotAValueOf, at)
+		d.Message = b.raw(at) + " is not a value of " + s.Name.Name
+		b.report(d.Because(want.accepts(s.Name.Name)).Suggest(want.nearest(text)))
 		return result
 	}
 	if _, same := unify(want, got); !same && got.Kind != syntax.TextType && want.Kind != syntax.TextType {
@@ -152,7 +160,9 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	}
 	now := holding{known: b.known(s.Value)}
 	if !exists {
-		set := &value{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At}
+		guessed := secretWord(name, typ) != ""
+		typ.Secret = typ.Secret || guessed
+		set := &value{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At, guessed: guessed}
 		if b.scope == "" {
 			set.fixed = "the top of the file gives its value"
 		}

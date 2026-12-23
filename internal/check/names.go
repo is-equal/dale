@@ -239,9 +239,8 @@ func (b *body) readReady(name *syntax.Name) Type {
 	case "args":
 		b.usesArgs = true
 	case "output":
-		run := b.here.output
-		b.project.outputs[run] = true
-		if run.Stdout != nil {
+		b.project.outputs[b.here.output] = true
+		if run, ok := b.here.output.(*syntax.Run); ok && run.Stdout != nil {
 			b.report(diag.New(diag.StdoutOutput, name.At))
 		}
 	}
@@ -254,7 +253,7 @@ func (b *body) whyNotHere(ready string) string {
 		return "it exists only inside a task or a function"
 	case ready == "output" && b.here.output == nil:
 		return "it exists only inside the { } of a command"
-	case ready == "output" && b.project.CallOf(&b.here.output.Command) != nil:
+	case ready == "output" && b.project.CallOf(commandOf(b.here.output)) != nil:
 		return "this command is a function, and only a program has output"
 	case ready == "exit_code" && !b.here.exitCode:
 		return "it exists only inside on exit and on error"
@@ -262,11 +261,26 @@ func (b *body) whyNotHere(ready string) string {
 	return ""
 }
 
+func commandOf(step syntax.Step) *syntax.Command {
+	switch s := step.(type) {
+	case *syntax.Run:
+		return &s.Command
+	case *syntax.Check:
+		return &s.Command
+	}
+	return nil
+}
+
 func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 	if b.unknowns[name.Name] {
 		return
 	}
 	b.unknowns[name.Name] = true
+	if place, below := b.declared[name.Name]; below {
+		b.used[name.Name] = true
+		b.report(diag.New(diag.NotYet, name.At, name.Name).Because(fmt.Sprintf("line %d creates it", place.Line)))
+		return
+	}
 	place, later := b.first[name.Name]
 	if later && b.inNeeds {
 		b.used[name.Name] = true
@@ -285,13 +299,19 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 	}
 	if calculation := calculationIn(name.Name, st); calculation != "" {
 		d := diag.New(diag.NoValue, name.At, name.Name).Because("a calculation has a space on each side of its sign")
-		if bare {
+		if !lang.Arrived(lang.Math) {
+			d = d.Because("a calculation comes in version " + lang.Since(lang.Math).String())
+		} else if bare {
 			d = d.Suggest(calculation)
 		}
 		b.report(d)
 		return
 	}
 	nearest := diag.Nearest(name.Name, append(slices.Sorted(maps.Keys(st)), lang.ReadyValues()...))
+	if name.Name == "empty" && bare {
+		b.report(diag.New(diag.TextNeedsQuotes, name.At, name.Name, `""`).Because("a text with nothing is \"\""))
+		return
+	}
 	if nearest == "" && bare {
 		b.report(diag.New(diag.TextNeedsQuotes, name.At, name.Name, `"`+name.Name+`"`))
 		return

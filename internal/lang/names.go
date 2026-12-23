@@ -53,6 +53,17 @@ func IsReserved(name string) bool {
 	return slices.Contains(reserved, name)
 }
 
+// VerbsNow gives the verbs of a family that this version has.
+func VerbsNow(family string) []string {
+	var now []string
+	for _, verb := range verbs[family] {
+		if Arrived(FormOf(family, verb)) {
+			now = append(now, verb)
+		}
+	}
+	return now
+}
+
 // Verbs gives the words that can follow a family, such as file, and what it is about.
 func Verbs(family string) []string {
 	return verbs[family]

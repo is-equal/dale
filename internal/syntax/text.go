@@ -76,7 +76,7 @@ func (p *parser) readText() *Text {
 		return &Text{Node: p.node(from, from+3), Long: true}
 	}
 	if !whole {
-		p.fail(diag.New(diag.OpenQuote, p.place(from, to)))
+		p.failOpenQuote(from, to)
 		return &Text{Node: p.node(from, to)}
 	}
 	p.pos = to
@@ -86,6 +86,43 @@ func (p *parser) readText() *Text {
 	}
 	content := p.contentOf(from+1, to-1)
 	return &Text{Node: p.node(from, to), Parts: p.textParts(content), Raw: p.raw(from, to)}
+}
+
+// failOpenQuote tells a text of several lines from a text whose " somebody forgot.
+func (p *parser) failOpenQuote(from, to int) {
+	to = p.trimmed(from, to)
+	if p.at(to-1) == '{' && isBlank(p.at(to-2)) {
+		to = p.trimmed(from, to-1)
+	}
+	if last := p.closingLine(from); last > 0 {
+		p.fail(diag.New(diag.OpenQuote, p.place(from, to)))
+		p.pos = last
+		return
+	}
+	p.fail(diag.New(diag.OpenQuote, p.place(from, to)).Because("").Suggest(p.piece(from, to) + `"`))
+}
+
+// closingLine finds a line below that only ends the text of the line of pos, or gives 0.
+func (p *parser) closingLine(pos int) int {
+	const farthest = 40
+	start := p.nextLine(pos)
+	for range farthest {
+		if start >= len(p.text) || strings.HasPrefix(p.raw(start, start+5), "task ") {
+			return 0
+		}
+		for at, end := start, p.lineEnd(start); at < end; at++ {
+			to, whole := p.textEnd(at)
+			if whole {
+				at = to - 1
+				continue
+			}
+			if p.at(at) == '"' && strings.TrimSpace(p.raw(at+1, end)) == "" {
+				return start
+			}
+		}
+		start = p.nextLine(start)
+	}
+	return 0
 }
 
 func (p *parser) contentOf(from, to int) letters {
@@ -187,6 +224,9 @@ func (p *parser) textParts(content letters) []Part {
 		r, at := content.runes[i], content.at[i]
 		if r == '\\' {
 			escaped, ok := escapes[runeAt(content.runes, i+1)]
+			if !ok && p.isLineBreak(at+1) {
+				p.report(diag.New(diag.BadEscape, p.place(at, at+1), `\`).Because(`inside a text, a \ does not join two lines`))
+			}
 			if !ok {
 				p.report(diag.New(diag.BadEscape, p.place(at, at+2), p.piece(at, at+2)))
 			}
@@ -245,8 +285,9 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	for isNamed(runeAt(runes, length)) && runes[length] != '-' {
 		length++
 	}
-	if p.muted == 0 && !p.broken {
-		p.shellNames = append(p.shellNames, shellName{string(runes[1:length]), p.place(at, at+length), p.scope})
+	p.mistakes++
+	if p.takesError() {
+		p.shellNames = append(p.shellNames, shellName{string(runes[1:length]), p.place(at, at+length), p.scope, false})
 	}
 	return dollar{length: length}
 }
@@ -317,6 +358,12 @@ func (p *parser) readPattern() *Pattern {
 		p.fail(diag.New(diag.OpenPattern, p.place(from, p.lineEnd(from))))
 		return nil
 	}
+	if whole := p.wholePattern(from, to); whole > to {
+		inside := strings.ReplaceAll(strings.ReplaceAll(p.raw(from+1, whole), `\/`, "/"), "/", `\/`)
+		p.fail(diag.New(diag.NotExpected, p.place(to, to+1), "/").
+			Because(`a / inside a pattern is written \/`).Suggest("/" + inside + "/" + p.patternLetters(whole+1)))
+		return nil
+	}
 	p.pos = to + 1
 	for isNamed(p.at(p.pos)) {
 		p.pos++
@@ -344,6 +391,35 @@ func (p *parser) patternEnd(from int) int {
 		}
 	}
 	return -1
+}
+
+// wholePattern gives the last / of a pattern that has a / without \, such as /[^/]+/ or /a/b/. to is its first /.
+func (p *parser) wholePattern(from, to int) int {
+	inSet, last := false, to
+	for pos := from + 1; !p.isLineBreak(pos) && pos < len(p.text); pos++ {
+		switch r := p.at(pos); {
+		case r == '\\':
+			pos++
+		case r == '[':
+			inSet = true
+		case r == ']':
+			inSet = false
+		case r == '/' && !inSet:
+			last = max(last, pos)
+		}
+		if pos > to && !inSet && isBlank(p.at(pos)) {
+			break
+		}
+	}
+	return last
+}
+
+func (p *parser) patternLetters(from int) string {
+	to := from
+	for isLetter(p.at(to)) {
+		to++
+	}
+	return p.raw(from, to)
 }
 
 func (p *parser) checkLetters(from, to int) {

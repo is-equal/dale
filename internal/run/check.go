@@ -6,6 +6,7 @@ import (
 	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/screen"
 	"github.com/is-equal/dale/internal/syntax"
+	"github.com/is-equal/dale/internal/value"
 )
 
 // lastOutput keeps the output of the last program that failed in a check.
@@ -38,9 +39,11 @@ func (s *scope) check(step *syntax.Check) error {
 	inside := *s
 	inside.quiet, inside.tries, inside.limit = true, tries, nearest(s.limit, mine)
 
+	keep := s.task.r.Plan.World.Project.UsesOutput(step)
 	var last *failure
+	var output value.Value
 	for {
-		_, err := inside.start(invocation{command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin})
+		written, err := inside.start(invocation{command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin, keep: keep})
 		if err == nil {
 			tries.close(false)
 			if last != nil {
@@ -54,7 +57,7 @@ func (s *scope) check(step *syntax.Check) error {
 			return err
 		}
 		if f != nil {
-			last = f
+			last, output = f, written
 			err = inside.pause(step.Interval)
 		}
 		if isExpired(err, mine) {
@@ -72,6 +75,9 @@ func (s *scope) check(step *syntax.Check) error {
 	}
 	if step.OnError == nil {
 		return &failure{diag: d.Because(last.diag.Message)}
+	}
+	if keep {
+		defer s.frame.WithOutput(output)()
 	}
 	return s.handle(last, step.OnError)
 }

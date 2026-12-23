@@ -34,7 +34,7 @@ func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 	return merge(false, works, fails)
 }
 
-func (b *body) onError(block *syntax.Block, st state, command string, output *syntax.Run) path {
+func (b *body) onError(block *syntax.Block, st state, command string, output syntax.Step) path {
 	if onlyPrints(block.Steps) {
 		b.report(diag.New(diag.WarnOnlyPrints, b.wordIn(block.At, "on error")))
 	}
@@ -79,7 +79,7 @@ func (b *body) stdin(s *syntax.Stdin, st state) {
 		b.path(s.Value, st, "stdin file")
 		return
 	}
-	b.oneValue(s.Value, st, "stdin")
+	b.value(s.Value, st, textType)
 }
 
 func (b *body) check(s *syntax.Check, st state) state {
@@ -103,7 +103,7 @@ func (b *body) check(s *syntax.Check, st state) state {
 	}
 	command := commandText(&s.Command)
 	works := path{state: st, when: "if " + command + " works"}
-	after, _ := merge(false, works, b.onError(s.OnError, st, command, nil))
+	after, _ := merge(false, works, b.onError(s.OnError, st, command, s))
 	return after
 }
 
@@ -116,13 +116,14 @@ func (b *body) command(command *syntax.Command, st state) *Call {
 	}
 	if function := b.project.Function(name); function != nil {
 		if command.Folder != nil {
-			b.report(diag.New(diag.NotExpected, b.wordIn(command.Folder.Place(), "in"), "in", name+" is a function, and its steps choose the folder"))
+			b.report(diag.New(diag.FunctionNotProgram, first.At, name, "in", "the steps of a function choose their folder"))
 		}
 		call := &Call{Function: function}
 		b.project.calls[command] = call
 		b.callFunction(call, command.Words, st)
 		return call
 	}
+	b.warnQuotedFunction(first)
 	b.reportNotProgram(name, command.Words)
 	for i, word := range command.Words {
 		typ := b.word(word, st, i == 0)
@@ -131,6 +132,17 @@ func (b *body) command(command *syntax.Command, st state) *Call {
 		}
 	}
 	return nil
+}
+
+func (b *body) warnQuotedFunction(word syntax.Word) {
+	name, constant := joinParts(word.Parts)
+	if word.Spread != nil || !constant || b.project.Function(name) == nil {
+		return
+	}
+	d := diag.New(diag.WarnFunction, word.At, name).
+		Because("a name in quotes is always a program. Without quotes, run calls the function").Suggest(name)
+	d.Message = name + " is also the name of a function"
+	b.report(d)
 }
 
 // plainWord gives a word that has no quotes and no ${ }, or an empty text.
@@ -180,7 +192,7 @@ func (b *body) word(word syntax.Word, st state, first bool) Type {
 	}
 	if len(word.Parts) > 0 && word.Parts[0].Name == nil {
 		if rest, found := afterTilde(word.Parts[0].Text, strings.Trim(word.Raw, `"`)); found {
-			b.report(diag.New(diag.WarnTilde, word.At, rest))
+			b.report(homeAdvice(diag.New(diag.WarnTilde, word.At, rest), rest))
 		}
 	}
 	return typ
@@ -189,6 +201,7 @@ func (b *body) word(word syntax.Word, st state, first bool) Type {
 func (b *body) callFunction(call *Call, words []syntax.Word, st state) {
 	name := call.Function.Decl.Name.Name
 	var args []syntax.Argument
+	var loose []syntax.Word
 	for i, word := range words[1:] {
 		if plainWord(word) == "--" {
 			call.Rest = words[i+2:]
@@ -197,7 +210,7 @@ func (b *body) callFunction(call *Call, words []syntax.Word, st state) {
 		arg, ok := argumentOf(word)
 		if !ok {
 			b.word(word, st, false)
-			b.report(diag.New(diag.CallParam, word.At, name, word.Raw).Because("a function takes name=value, and other words after --"))
+			loose = append(loose, word)
 			continue
 		}
 		args = append(args, arg)
@@ -205,7 +218,23 @@ func (b *body) callFunction(call *Call, words []syntax.Word, st state) {
 	for _, word := range call.Rest {
 		b.word(word, st, false)
 	}
-	call.Args = b.arguments(callee{name, functionScope(name), words[0].At, call.Function.Decl.Params}, args, st)
+	to := callee{name, functionScope(name), words[0].At, call.Function.Decl.Params}
+	if len(loose) > 0 {
+		b.reportLoose(to, loose)
+		to.params = nil
+		args = nil
+	}
+	call.Args = b.arguments(to, args, st)
+}
+
+// reportLoose gives one error for all the words of a call that are not name=value, because "x = a" has three.
+func (b *body) reportLoose(to callee, loose []syntax.Word) {
+	first := loose[0]
+	d := diag.New(diag.CallParam, first.At, to.name, first.Raw).Because("a function takes name=value, and other words after --")
+	if len(loose) == 1 && len(to.params) == 1 && !strings.HasPrefix(first.Raw, "-") {
+		d = d.Suggest(to.params[0].Name.Name + "=" + first.Raw)
+	}
+	b.report(d)
 }
 
 // argumentOf cuts a word such as env=staging.
@@ -246,16 +275,13 @@ type callee struct {
 // arguments checks the name=value of a call, and gives the value of each param that the call has.
 func (b *body) arguments(to callee, args []syntax.Argument, st state) map[string]syntax.Word {
 	values := map[string]syntax.Word{}
+	var wrong []syntax.Argument
 	for _, arg := range args {
 		typ := b.word(arg.Value, st, false)
 		name := arg.Name.Name
 		i := slices.IndexFunc(to.params, func(p *syntax.Param) bool { return p.Name.Name == name })
 		if i < 0 {
-			var names []string
-			for _, param := range to.params {
-				names = append(names, param.Name.Name)
-			}
-			b.report(diag.New(diag.CallParam, arg.At, to.name, name, diag.Nearest(name, names)))
+			wrong = append(wrong, arg)
 			continue
 		}
 		if _, twice := values[name]; twice {
@@ -270,14 +296,38 @@ func (b *body) arguments(to callee, args []syntax.Argument, st state) map[string
 		}
 		b.checkArgument(name, arg.Value, b.written(to.params[i].Type), typ)
 	}
+	b.reportParams(to, wrong, values)
+	return values
+}
+
+// reportParams reports the names that the call has too many, or the ones that it needs. With both, the wrong name
+// is the likely mistake, and it gives one error.
+func (b *body) reportParams(to callee, wrong []syntax.Argument, values map[string]syntax.Word) {
+	var free, needed []string
 	for _, param := range to.params {
-		if _, given := values[param.Name.Name]; !given && param.Default == nil {
-			d := diag.New(diag.CallParam, to.at, to.name, param.Name.Name)
-			d.Message = to.name + " needs the param " + param.Name.Name
-			b.report(d.Because(param.Name.Name + " has no default"))
+		if _, given := values[param.Name.Name]; given {
+			continue
+		}
+		free = append(free, param.Name.Name)
+		if param.Default == nil {
+			needed = append(needed, param.Name.Name)
 		}
 	}
-	return values
+	for _, arg := range wrong {
+		near := diag.Nearest(arg.Name.Name, free)
+		if near == "" && len(needed) == 1 && len(wrong) == 1 {
+			near = needed[0]
+		}
+		b.report(diag.New(diag.CallParam, arg.Name.At, to.name, arg.Name.Name, near))
+	}
+	if len(wrong) > 0 {
+		return
+	}
+	for _, name := range needed {
+		d := diag.New(diag.CallParam, to.at, to.name, name)
+		d.Message = to.name + " needs the param " + name
+		b.report(d.Because(name + " has no default"))
+	}
 }
 
 func (b *body) checkArgument(name string, word syntax.Word, param, got Type) {
@@ -298,7 +348,7 @@ func (b *body) needsCall(task *Task, call *syntax.Call, st state) {
 		for _, arg := range call.Args {
 			b.word(arg.Value, st, false)
 		}
-		b.reportNoTask(call)
+		b.reportNoTask(call, task)
 		return
 	}
 	if !slices.Contains(task.Needs, target) {
@@ -307,13 +357,14 @@ func (b *body) needsCall(task *Task, call *syntax.Call, st state) {
 	b.arguments(callee{name, taskScope(name), call.Task.At, target.Decl.Params}, call.Args, st)
 }
 
-func (b *body) reportNoTask(call *syntax.Call) {
+func (b *body) reportNoTask(call *syntax.Call, from *Task) {
 	name := call.Task.Name
 	var names []string
 	for _, task := range b.project.Tasks {
 		names = append(names, task.Decl.Name.Name)
 	}
-	d := diag.New(diag.NoTask, call.Task.At, name, diag.Nearest(name, names))
+	others := slices.DeleteFunc(slices.Clone(names), func(other string) bool { return other == from.Decl.Name.Name })
+	d := diag.New(diag.NoTask, call.Task.At, name, diag.Nearest(name, others))
 	if b.project.Function(name) != nil {
 		d = d.Because(name + " is a function, and run calls it").Suggest("")
 	} else if d.Suggestion == "" && len(names) == 1 {

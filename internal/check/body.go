@@ -18,6 +18,8 @@ type body struct {
 	// first and nils come from assigned.
 	first map[string]diag.Place
 	nils  map[string]string
+	// declared has the place of each param and of each variable of the header, also before its line.
+	declared map[string]diag.Place
 	// created has the place of each name that must have a use.
 	created map[string]diag.Place
 	used    map[string]bool
@@ -49,8 +51,8 @@ type surroundings struct {
 	noConfirm string
 	loop      bool
 	exitCode  bool
-	// output is the command that gives output, or nil.
-	output *syntax.Run
+	// output is the Run or the Check that gives output, or nil.
+	output syntax.Step
 }
 
 func (c *checker) newBody(scope string, steps []syntax.Step) *body {
@@ -118,6 +120,7 @@ func (c *checker) checkTask(task *Task) *body {
 	decl := task.Decl
 	b := c.newBody(taskScope(decl.Name.Name), decl.Body.Steps)
 	st := b.start()
+	b.declare(decl.Params, decl.Env)
 	task.Params, task.Env = b.header(decl.Params, decl.Env, st)
 	b.inNeeds = true
 	for _, needs := range decl.Needs {
@@ -142,6 +145,7 @@ func (c *checker) checkFunction(function *Function) *body {
 	b.function = function
 	b.here.noConfirm = "function"
 	st := b.start()
+	b.declare(decl.Params, decl.Env)
 	function.Params, function.Env = b.header(decl.Params, decl.Env, st)
 	_, ends := b.steps(decl.Body.Steps, st)
 	b.reportNeverUsed()
@@ -185,6 +189,16 @@ func (b *body) result(ends bool) *Type {
 	return result
 }
 
+func (b *body) declare(params []*syntax.Param, env []*syntax.EnvDecl) {
+	b.declared = map[string]diag.Place{}
+	for _, param := range params {
+		b.declared[param.Name.Name] = param.Name.At
+	}
+	for _, decl := range env {
+		b.declared[decl.Name.Name] = decl.Name.At
+	}
+}
+
 // header creates the params and the variables of a task, in the order of the text.
 func (b *body) header(params []*syntax.Param, env []*syntax.EnvDecl, st state) (checked, variables []Variable) {
 	nextEnv := 0
@@ -223,7 +237,7 @@ func (b *body) declareParam(param *syntax.Param, st state) Variable {
 func notAValueOf(at diag.Place, value, param string, typ Type) diag.Diagnostic {
 	d := diag.New(diag.NotAValueOf, at)
 	d.Message = value + " is not a value of param " + param
-	return d.Because(typ.accepts(param))
+	return d.Because(typ.accepts(param)).Suggest(typ.nearest(value))
 }
 
 func (b *body) declareEnv(decl *syntax.EnvDecl, st state) Variable {
@@ -237,7 +251,7 @@ func (b *body) declareEnv(decl *syntax.EnvDecl, st state) Variable {
 			"read a text, and then write "+strings.ToLower(name)+"_json: json = "+name))
 	}
 	b.checkDefault(decl.Default, typ, st, func(value string) diag.Diagnostic {
-		return diag.New(diag.EnvValue, decl.Default.Place(), value, name).Because(typ.accepts(name))
+		return diag.New(diag.EnvValue, decl.Default.Place(), value, name).Because(typ.accepts(name)).Suggest(typ.nearest(value))
 	})
 	guessed := b.warnSecret(decl.Name, typ, "env ")
 	typ.Secret = typ.Secret || guessed
@@ -262,20 +276,25 @@ func (b *body) written(t syntax.Type) Type {
 	case syntax.UnknownType:
 		typ.List = false
 		name := t.Options[0]
-		b.report(diag.New(diag.UnknownType, name.At, name.Name, nearestType(name.Name)))
+		near, form := nearestType(name.Name)
+		d := diag.New(diag.UnknownType, name.At, name.Name, near)
+		if !lang.Arrived(form) {
+			d = d.Because(near + " comes in version " + lang.Since(form).String() + ". Until then, a text holds it").Suggest("text")
+		}
+		b.report(d)
 	}
 	return typ
 }
 
-func nearestType(name string) string {
-	other := map[string]string{
+func nearestType(name string) (string, lang.Form) {
+	known := map[string]string{
 		"string": "text", "str": "text", "int": "number", "integer": "number", "float": "number", "num": "number",
 		"bool": "yes or no", "boolean": "yes or no", "password": "secret", "object": "json", "semver": "version",
 	}[strings.ToLower(name)]
-	if other != "" {
-		return other
+	if known == "" {
+		known = diag.Nearest(name, []string{"text", "number", "version", "secret", "json", "yes or no"})
 	}
-	return diag.Nearest(name, []string{"text", "number", "version", "secret", "json", "yes or no"})
+	return known, map[string]lang.Form{"number": lang.Number, "version": lang.VersionType, "json": lang.JSONType}[known]
 }
 
 func (b *body) checkDefault(e syntax.Expr, typ Type, st state, wrong func(value string) diag.Diagnostic) {
@@ -316,7 +335,7 @@ func (b *body) checkOption(e syntax.Expr, typ Type, st state, wrong func(value s
 		return
 	}
 	if _, exists := st[name.Name]; !exists {
-		b.report(wrong(name.Name).Suggest(diag.Nearest(name.Name, typ.Options)))
+		b.report(wrong(name.Name))
 		return
 	}
 	if got := b.read(name, st, reading{}); got.List || !isWords(got.Kind) && !got.unknown() {

@@ -38,24 +38,42 @@ func Parse(path, source string) (*File, []diag.Diagnostic) {
 // reportShellNames tells $image, which only needs braces, from $API_URL, which no line declares.
 func (p *parser) reportShellNames() {
 	for _, s := range p.shellNames {
+		if s.plain {
+			d := diag.New(diag.ShellVariable, s.at, s.name).Because("here a value has only its name, without $").Suggest("")
+			if known := p.scopeNames(s.scope); slices.Contains(known, s.name) {
+				d = d.Suggest(s.name)
+			}
+			p.diagnostics = append(p.diagnostics, d)
+			continue
+		}
 		_, isReady := lang.ReadyValue(s.name)
-		if isReady || p.names[0][s.name] || p.names[s.scope][s.name] {
+		if isReady || p.names[0][s.name] != 0 || p.names[s.scope][s.name] != 0 {
 			p.diagnostics = append(p.diagnostics, diag.New(diag.NeedsBraces, s.at, s.name))
 			continue
 		}
-		known := slices.AppendSeq(slices.Collect(maps.Keys(p.names[0])), maps.Keys(p.names[s.scope]))
-		slices.Sort(known)
 		d := diag.New(diag.ShellVariable, s.at, s.name)
-		if near := diag.Nearest(s.name, known); near != "" {
+		if strings.ToUpper(s.name) == s.name {
+			d = d.Because("dale reads a variable only after a line such as env " + s.name + ": text, and then it is ${" + s.name + "}")
+		}
+		if near := diag.Nearest(s.name, p.scopeNames(s.scope)); near != "" {
+			d = diag.New(diag.ShellVariable, s.at, s.name)
 			d = d.Suggest("${" + near + "}")
 		}
 		p.diagnostics = append(p.diagnostics, d)
 	}
 }
 
+// scopeNames gives the names that a task or a function can use, in order.
+func (p *parser) scopeNames(scope int) []string {
+	names := slices.AppendSeq(lang.ReadyValues(), maps.Keys(p.names[0]))
+	names = slices.AppendSeq(names, maps.Keys(p.names[scope]))
+	slices.Sort(names)
+	return names
+}
+
 // readTop reads a line of the top of the file, with the whole block of a task or of a function.
 func (p *parser) readTop(file *File) {
-	p.atTop = true
+	p.atTop, p.block, p.inHeader = true, 0, false
 	t := p.peek()
 	hasTasks := len(file.Tasks)+len(file.Functions) > 0
 	switch {
@@ -87,7 +105,12 @@ func (p *parser) readTop(file *File) {
 	case t.is("task", "function"):
 		p.atTop = false
 		p.scope++
+		p.enterBlock()
 		p.readDefinition(file)
+	case t.is("}") && p.owed > 0:
+		p.owed--
+		p.next()
+		p.endLine()
 	case t.is("}"):
 		p.unexpected(t, "no block is open here")
 		p.closed = false
@@ -135,7 +158,10 @@ func (p *parser) readDefinition(file *File) {
 	o := p.openBlock(keyword.from, "a "+keyword.text+" keeps its steps inside { }")
 	task.Body.Node = o.brace
 	mistakes, part := p.mistakes, helpPart
-	task.Body.End = p.readLines(o, func() { part = max(part, p.readTaskLine(task, isTask, part)) })
+	task.Body.End = p.readLines(o, func() {
+		p.inHeader = part < stepPart
+		part = max(part, p.readTaskLine(task, isTask, part))
+	})
 	isEmpty := part == helpPart && task.Help == nil
 	if o.isOpen && isEmpty && mistakes == p.mistakes {
 		p.reportEmpty(o, p.piece(keyword.from, p.scan(keyword.to).to), "")
@@ -217,7 +243,11 @@ func (p *parser) readTaskLine(task *Task, isTask bool, part int) int {
 		}
 		return needsPart
 	}
+	steps := len(task.Body.Steps)
 	task.Body.Steps = p.addStep(task.Body.Steps)
+	if len(task.Body.Steps) == steps && p.mistakes > mistakes && t.kind == word && !isStepWord(t.text) {
+		return part
+	}
 	return stepPart
 }
 
@@ -244,6 +274,7 @@ func (p *parser) readParam() *Param {
 		p.unexpectedOrMissing(":", "a type or the choices come after :, as in param "+t.text+": text")
 	}
 	param := &Param{Node: p.node(keyword.from, t.to), Name: Name{p.node(t.from, t.to), t.text}, Type: p.readType(t.text)}
+	p.learn(t.text, &param.Type, nil)
 	param.Default = p.readDefault()
 	return param
 }
@@ -300,6 +331,14 @@ func (p *parser) readCall() *Call {
 var foreignSteps = map[string]string{
 	"while":    "check repeats a command until it works, and for goes over a list",
 	"try":      "on error, in the block of a command, says what to do if it fails",
+	"until":    "check repeats a command until it works",
+	"foreach":  "for goes over a list, as in for app in apps {",
+	"switch":   "if, else if and else choose between cases",
+	"exit":     "fail \"…\" stops the task",
+	"throw":    "fail \"…\" stops the task",
+	"raise":    "fail \"…\" stops the task",
+	"error":    "fail \"…\" stops the task",
+	"depends":  "needs runs another task first",
 	"continue": "skip goes to the next item",
 	"export":   "env NAME = value changes a variable for the programs of the task",
 }
@@ -312,6 +351,18 @@ func (p *parser) failStep(t token) {
 	setting := p.nextSetting()
 	_, last := p.restOfLine()
 	switch {
+	case t.is("/") && p.at(t.to) == '/':
+		comment := strings.TrimSpace(p.piece(t.to+1, p.lineEnd(t.to)))
+		p.fail(diag.New(diag.NotInLanguage, p.place(t.from, t.to+1), "//").Because("a comment starts with #").Suggest("# " + comment))
+	case t.is("/") && p.at(t.to) == '*':
+		p.fail(diag.New(diag.NotInLanguage, p.place(t.from, t.to+1), "/*").Because("a comment starts with # and goes to the end of its line"))
+	case t.is("cd"):
+		folder := p.piece(second.from, p.trimmed(t.to, p.lineEnd(t.to)))
+		p.fail(diag.New(diag.CdNoEffect, at, strings.Trim(folder, `"'`)))
+	case p.kindOf(t.text) != 0 && p.missesFamily(t):
+	case t.is("let", "var", "const", "local", "set", "declare", "readonly") && p.scan(second.to).is("=", ":"):
+		p.fail(diag.New(diag.NotInLanguage, at, t.text).Because("a line that gives a value starts with its name").
+			Suggest(p.piece(second.from, p.trimmed(t.from, p.lineEnd(t.from)))))
 	case t.is("else"):
 		p.unexpected(t, "else goes in the line of the } of an if, as in } else {")
 	case t.is("stdin", "stdout"):
@@ -320,7 +371,7 @@ func (p *parser) failStep(t token) {
 		p.unexpected(t, t.text+" goes inside the { } of a command")
 	case t.is("param", "needs", "help"):
 		p.unexpected(t, t.text+" goes at the start of a task")
-	case t.is("$"):
+	case t.is("$") && !p.isGap(t.to):
 		p.readDollarAtom("=")
 	case t.kind != word && p.isPath(t):
 		to := p.looseEnd(t.from)
@@ -331,13 +382,13 @@ func (p *parser) failStep(t token) {
 	case isForeign:
 		p.fail(diag.New(diag.NotInLanguage, at, t.text).Because(cause))
 	case t.is("always", "finally", "trap", "defer"):
-		p.failUnknownBlock(t)
+		p.failUnknownBlock(t, "")
 	case second.kind == sign && p.isGap(second.to) && shellSigns[second.text] != "" && !second.is("{"):
-		p.fail(diag.New(diag.ShellSign, p.place(second.from, second.to), second.text).Suggest(shellSigns[second.text]))
+		p.failShell(p.place(second.from, second.to), second.text, "")
 	case second.kind == sign && foreignSigns[second.text].cause != "":
 		p.unexpected(second, "")
 	case last == '{' && second.is("{"):
-		p.failUnknownBlock(t)
+		p.failUnknownBlock(t, t.text)
 	default:
 		p.failNotAStep(t)
 	}
@@ -352,9 +403,20 @@ func (p *parser) failNotAStep(t token) {
 	if p.isGlued(to) {
 		to = p.looseEnd(to)
 	}
+	if p.at(to) == '(' && p.at(to+1) == ')' {
+		to += 2
+	}
 	name := p.piece(t.from, to)
 	d := diag.New(diag.NotAStep, p.place(t.from, to), name, "run "+name)
-	if near := diag.Nearest(name, stepWords); near != "" {
+	if called, ok := strings.CutSuffix(name, "()"); ok {
+		p.fail(d.Because("run calls a function, without ( )").Suggest("run " + called))
+		return
+	}
+	known := stepWords
+	if p.inHeader {
+		known = append([]string{"help", "param", "needs"}, stepWords...)
+	}
+	if near := diag.Nearest(name, known); near != "" && len(name) > 2 {
 		d = d.Suggest(near)
 	}
 	p.fail(d)

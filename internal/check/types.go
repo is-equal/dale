@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/syntax"
 	"github.com/is-equal/dale/internal/version"
 )
@@ -163,6 +164,18 @@ func (t Type) accepts(name string) string {
 		return name + " accepts " + strings.Join(t.Options, ", ")
 	}
 	return name + " accepts a " + t.String()
+}
+
+// nearest gives the option that a person could have wanted with a wrong value, or nothing.
+func (t Type) nearest(value string) string {
+	value = strings.Trim(value, `"`)
+	if t.List {
+		return ""
+	}
+	if t.Kind == syntax.YesNoType {
+		return map[string]string{"yes": "yes", "no": "no", "true": "yes", "false": "no"}[strings.ToLower(value)]
+	}
+	return diag.Nearest(value, t.Options)
 }
 
 // reads tells whether a text that the file writes can be read in the type. A json is read only by the run.

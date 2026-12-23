@@ -361,6 +361,6 @@ func (b *body) nowAction(a *syntax.Action, st state) Type {
 		}
 		return numberType
 	}
-	b.report(diag.New(diag.UnknownForm, a.Argument.Place(), strings.Trim(b.raw(a.Argument.Place()), `"`)))
+	b.report(diag.New(diag.UnknownForm, a.Argument.Place(), strings.Trim(b.raw(a.Argument.Place()), `"`)).Because(syntax.NowForms()))
 	return unknownType
 }

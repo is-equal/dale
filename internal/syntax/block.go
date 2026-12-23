@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,6 +26,11 @@ func (p *parser) enter() bool {
 }
 
 func (p *parser) leave() { p.depth-- }
+
+func (p *parser) enterBlock() {
+	p.blocks++
+	p.block = p.blocks
+}
 
 // opener is the line that opens a block.
 type opener struct {
@@ -105,6 +111,11 @@ func (p *parser) readLines(o opener, readLine func()) diag.Place {
 		return o.brace.At
 	}
 	defer p.leave()
+	// The line of a task has its own block already.
+	if around := p.block; p.depth > 1 {
+		p.enterBlock()
+		defer func() { p.block = around }()
+	}
 	for {
 		if p.closed {
 			p.closed, p.lineEnded = false, true
@@ -142,10 +153,17 @@ func (p *parser) reportUnclosed(o opener) {
 		return
 	}
 	p.unclosed = true
+	cause := ""
+	if p.pos < len(p.text) {
+		p.owed = p.depth
+		cause = fmt.Sprintf("line %d starts another one", p.lineOf(p.pos))
+	}
 	if p.misplaced != nil {
 		o = *p.misplaced
 	}
-	p.report(diag.New(diag.OpenBlock, p.place(o.from, p.lineEnd(o.from)), strconv.Itoa(p.lineOf(o.from))))
+	// The } explains the other errors of the block.
+	delete(p.reported, p.block)
+	p.report(diag.New(diag.OpenBlock, p.place(o.from, p.lineEnd(o.from)), strconv.Itoa(p.lineOf(o.from))).Because(cause))
 }
 
 // readBlock reads a block that has only steps. emptyCause says why a block with no step is bad.
@@ -219,6 +237,9 @@ func (p *parser) readSettings(o opener, owner string, order []string, takesSteps
 	s := settings{block: &Block{Node: o.brace}}
 	mistakes, last := p.mistakes, -1
 	s.block.End = p.readLines(o, func() {
+		around := p.inCommand
+		p.inCommand = true
+		defer func() { p.inCommand = around }()
 		t, word := p.peek(), p.nextSetting()
 		if word == "" && takesSteps {
 			s.block.Steps = p.addStep(s.block.Steps)

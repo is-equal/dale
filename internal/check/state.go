@@ -147,6 +147,8 @@ func assigned(steps []syntax.Step) (first map[string]diag.Place, nils map[string
 			name, reason = s.Name.Name, nilReason(s.Value)
 		case *syntax.EnvSet:
 			name = s.Name.Name
+		case *syntax.For:
+			name = s.Name.Name
 		case *syntax.Action:
 			if subject, ok := s.Subject.(*syntax.Name); ok && changesSubject(s) {
 				name = subject.Name

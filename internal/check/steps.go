@@ -231,7 +231,7 @@ func (b *body) spawn(s *syntax.Spawn, st state) {
 		}
 		if call := b.command(&program.Command, st); call != nil {
 			name := call.Function.Decl.Name.Name
-			b.report(diag.New(diag.NotExpected, program.Words[0].At, name, "spawn starts programs, and "+name+" is a function"))
+			b.report(diag.New(diag.FunctionNotProgram, program.Words[0].At, name, "spawn", "each run of spawn starts a program that stays open"))
 		}
 	}
 }

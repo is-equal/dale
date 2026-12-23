@@ -28,13 +28,13 @@ func (p *parser) isAction() bool {
 	isName := second.kind == word && !lang.IsReserved(second.text) && !second.is("to")
 	switch family.text {
 	case "now":
-		return second.kind == quoted || second.kind == end && !p.names[p.scope]["now"]
+		return second.kind == quoted || second.kind == end && p.names[p.scope]["now"] == 0
 	case "env":
 		return isName && (third.is("exists") || second.is("PATH") && third.is("contains"))
 	case "file", "folder", "program":
 		return isName || second.kind == quoted || second.is("/", ".", "~", "$") && !p.isGap(second.to)
 	case "text", "list", "json", "version":
-		return isName || second.kind == quoted
+		return isName || second.kind == quoted || second.is("$") && !p.isGap(second.to)
 	}
 	return false
 }
@@ -72,10 +72,18 @@ func (p *parser) readAction(rule elseRule) *Action {
 func (p *parser) readNow(a *Action, now token) {
 	a.Form, a.Verb = lang.Now, p.place(now.from, now.to)
 	if p.peek().kind == end {
-		p.fail(diag.New(diag.NowForm, a.Verb))
+		p.fail(diag.New(diag.NowForm, a.Verb).Because(NowForms()))
 		return
 	}
 	a.Argument = p.readText()
+}
+
+// NowForms says the forms of now that this version has.
+func NowForms() string {
+	if !lang.Arrived(lang.Number) {
+		return `the forms are "utc", "file"`
+	}
+	return `the forms are "utc", "seconds", "file"`
 }
 
 func (p *parser) readEnvAction(a *Action) {
@@ -115,14 +123,20 @@ var otherVerbs = map[string]string{
 
 // readVerb reads the word that says what to do, and gives the action its form.
 func (p *parser) readVerb(a *Action, family string) string {
-	verbs := lang.Verbs(family)
+	verbs, now := lang.Verbs(family), lang.VerbsNow(family)
 	t := p.peek()
+	if len(now) == 0 && !slices.Contains(verbs, t.text) {
+		p.arrives(lang.FormOf(family, verbs[0]), t.from, t.to)
+		p.broken = true
+		return ""
+	}
+	has := family + " has " + strings.Join(now, ", ")
 	if t.kind == end || t.is("{") {
-		p.missing("the action", family+" has "+strings.Join(verbs, ", "))
+		p.missing("the action", has)
 		return ""
 	}
 	if t.kind != word {
-		p.unexpected(t, "the action comes here. "+family+" has "+strings.Join(verbs, ", "))
+		p.unexpected(t, "the action comes here. "+has)
 		return ""
 	}
 	if !slices.Contains(verbs, t.text) {
@@ -130,7 +144,11 @@ func (p *parser) readVerb(a *Action, family string) string {
 		if other := otherVerbs[t.text]; slices.Contains(verbs, other) {
 			suggestion = other
 		}
-		p.fail(diag.New(diag.UnknownAction, p.place(t.from, t.to), t.text, family).Suggest(suggestion))
+		d := diag.New(diag.UnknownAction, p.place(t.from, t.to), t.text, family).Suggest(suggestion)
+		if form := lang.FormOf(family, suggestion); suggestion == "" || !lang.Arrived(form) {
+			d = d.Because(has).Suggest("")
+		}
+		p.fail(d)
 		return ""
 	}
 	p.next()
@@ -167,6 +185,12 @@ func (p *parser) readJoint(joint, cause string) {
 // readSubjectName reads the name of the value that text, list, json and version work on.
 func (p *parser) readSubjectName(a *Action, family string) {
 	t := p.peek()
+	if t.is("$") {
+		if name, ok := p.readDollarAtom(family).(*Name); ok {
+			a.Subject = name
+		}
+		return
+	}
 	if t.kind != word {
 		p.unexpected(t, family+" works on the name of a value, so give this one a name in the line before")
 		return
@@ -190,7 +214,11 @@ func (p *parser) readTextAction(a *Action) {
 	switch verb := p.readVerb(a, "text"); verb {
 	case "contains", "split":
 		if t := p.peek(); t.is("/") {
-			p.fail(diag.New(diag.PatternInContains, p.place(t.from, max(t.to, p.patternEnd(t.from)+1)), verb))
+			d := diag.New(diag.PatternInContains, p.place(t.from, max(t.to, p.patternEnd(t.from)+1)), verb)
+			if !lang.Arrived(lang.TextMatches) {
+				d = d.Because("a pattern goes after text … extract").Suggest("")
+			}
+			p.fail(d)
 		}
 		a.Argument = p.readOperand(verb)
 	case "find":

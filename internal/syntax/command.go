@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/lang"
 )
 
 // Argument gives the name and the value of a word such as env=staging, for the call of a function. ok is false
@@ -68,7 +69,9 @@ func (p *parser) commandNode(from int, words []Word) Node {
 func (p *parser) readWords() []Word {
 	var words []Word
 	for !p.broken && !p.wordsEnd() {
-		p.cross()
+		if p.cross(); p.broken {
+			return words
+		}
 		words = append(words, p.readWord())
 	}
 	return words
@@ -101,6 +104,9 @@ func (p *parser) readWord() Word {
 			p.pos = min(at+2, len(p.text))
 		case shellSign != "":
 			p.failShellSign(from, shellSign)
+		case isHidden(r):
+			p.reportHidden(at, "Use a common space, or nothing")
+			p.broken = true
 		default:
 			parts.add(string(r), false, at, at+1)
 			p.pos++
@@ -125,7 +131,7 @@ func (w Word) isWholeSpread() bool {
 // readValue reads what a $ starts in a word. It gives the name if it is a ${list...}.
 func (p *parser) readValue(parts *partList) (spread *Name) {
 	at := p.pos
-	d := p.dollar(p.text[at:p.lineEnd(at)], at)
+	d := p.dollar(p.text[at:], at)
 	p.pos += max(1, d.length)
 	if d.spread {
 		return d.name
@@ -139,21 +145,33 @@ func (p *parser) readValue(parts *partList) (spread *Name) {
 	return nil
 }
 
-// shellSigns has what each sign of a shell becomes in dale.
+// shellSigns says what does the work of each sign of a shell.
 var shellSigns = map[string]string{
-	"|":  "name = run …, and then text name find …, or stdin name",
-	"&&": "one run in each line",
-	"||": "on error { }, in the block of the command",
-	"&":  "spawn { }",
-	";":  "one run in each line",
-	"<":  `stdin file "…", in the block of the command`,
-	">":  `stdout file "…", in the block of the command`,
-	">>": `file "…" append …`,
-	"*":  `folder "…" glob "…", or the word in quotes`,
-	"?":  "the word in quotes",
-	"`":  "name = run …",
-	"{":  "the word in quotes",
-	"}":  "the word in quotes",
+	"|":  "run starts one program. Keep its output with name = run …, and give it to another one with stdin name",
+	"&&": "run starts one program, and a failure stops the task. Write one run in each line",
+	"||": "on error { }, in the block of the command, says what to do if it fails",
+	"&":  helps("spawn { } starts programs that keep running", lang.Spawn),
+	";":  "run starts one program. Write one run in each line",
+	"<":  `a program reads a file with stdin file "…", in its block`,
+	">":  helps(`a program writes to a file with stdout file "…", in its block`, lang.StdoutFile),
+	">>": helps(`file "…" append … adds a text to a file`, lang.FileAppend),
+	"*":  `run has no shell to look for the files. folder "…" glob "…" gives them as a list`,
+	"?":  "run has no shell to look for the files",
+	"`":  "name = run … keeps the output of a program",
+	"{":  "run has no shell to repeat the word",
+	"}":  "run has no shell to repeat the word",
+}
+
+// failShell reports a sign of a shell. A piece that can also be a plain word gets its quotes.
+func (p *parser) failShell(at diag.Place, found, word string) {
+	d := diag.New(diag.ShellSign, at, found).Because(shellSigns[found])
+	if strings.Contains("*?{}", found) {
+		d.Message = found + " does not work in run without quotes"
+		if !strings.ContainsAny(word, `"'$`) {
+			d = d.Suggest(`"` + word + `"`)
+		}
+	}
+	p.fail(d)
 }
 
 func (p *parser) shellSignAt(pos int) string {
@@ -167,20 +185,28 @@ func (p *parser) shellSignAt(pos int) string {
 
 // failShellSign marks the whole word for the signs that are part of one, such as src/*.ts.
 func (p *parser) failShellSign(wordStart int, found string) {
-	at := p.place(p.pos, p.pos+len(found))
+	at, word := p.place(p.pos, p.pos+len(found)), ""
 	if slices.Contains([]string{"*", "?", "{", "}"}, found) {
-		at = p.place(wordStart, p.looseEnd(p.pos))
+		to := p.pos
+		for !p.isGap(to) {
+			to++
+		}
+		at, word = p.place(wordStart, to), p.piece(wordStart, to)
 	}
 	if found == "}" && p.isEnd(p.gap(p.pos+1)) {
 		p.closed = true
 	}
-	p.fail(diag.New(diag.ShellSign, at, found).Suggest(shellSigns[found]))
+	p.failShell(at, found, word)
 }
 
 func (p *parser) readDuration() *Duration {
 	t := p.peek()
 	if t.kind == number {
-		p.unexpected(t, "a time has a unit, as in 500ms, 10s, 5m or 1h")
+		p.fail(diag.New(diag.NoUnit, p.place(t.from, t.to), t.text, t.text+"s"))
+		return nil
+	}
+	if text := strings.Trim(t.text, `"`); t.kind == quoted && p.scan(t.from+1).kind == duration {
+		p.fail(diag.New(diag.NotExpected, p.place(t.from, t.to), t.text).Because("a time has no quotes").Suggest(text))
 		return nil
 	}
 	if t.kind != duration {
