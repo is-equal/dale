@@ -253,7 +253,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
    A regra não vale para uma opção de `choice`, um campo de `json { }` e o `name` de um `spawn`, porque eles são textos e não nomes de valores.
 2. **Reservados para valores**: `is`, `not`, `and`, `or`, `if`, `else`, `in`, `run`, `yes`, `no`, `nil`, `null`, `true`, `false`.
-3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@exit_code`. O que começa com `@` vem da dale. O `@` tem dois motivos:
+3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`. O que começa com `@` vem da dale. O `@` tem dois motivos:
    - quem lê sabe, sem cores, o que vem da dale e o que a pessoa criou;
    - um valor pronto novo de uma versão futura nunca quebra um arquivo.
 
@@ -321,12 +321,12 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 3. **Na saída que passa pela dale,** o valor de um segredo vira `***`: `quiet`, tarefa em paralelo, `spawn`, a saída repetida depois de uma falha e a saída guardada que aparece num erro. Um segredo com menos de 4 letras não é trocado, porque estragaria o texto. A troca vale também quando o segredo cai entre dois pedaços da leitura. O que a tarefa guarda em `nome =` e em `output` não muda.
 4. Num `run` comum, o programa escreve direto no terminal, e a dale não consegue esconder nada. Um argumento de `run` é visível para outros processos; `stdin` não é.
 5. Um arquivo que `file … write` ou `append` cria com um segredo só pode ser lido pelo usuário: modo `0600` no macOS e no Linux, e no Windows só o usuário na lista de acesso. Num arquivo que já existe, a dale tira a leitura dos outros.
-6. Um `text` em `env` ou `param` com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira do nome dá um aviso, e a dale o esconde. Ela esconde também a saída guardada num nome assim, em `nome = run …` e `env NOME = run …`. As palavras se separam em `_`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo.
+6. Um `text` em `env` ou `param` com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira do nome dá um aviso, e a dale o esconde. Ela esconde também a saída guardada num nome assim, em `nome = run …` e `env NOME = run …`, e o que veio em `nome = @pipe`. As palavras se separam em `_`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo.
 7. `confirm` não aceita um `secret` no texto.
 
 ### 2.6 O que é conhecido antes do início
 
-São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores prontos (menos `@output` e `@exit_code`) e textos, contas e ações de `text` e `list` só sobre eles. Usam só isso: os valores de um `needs`, o padrão de um `param` e o topo do arquivo. O texto de um `confirm`, e o `if` em volta dele, usam também os valores das linhas que vêm antes dele na tarefa.
+São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores prontos (menos `@output`, `@pipe` e `@exit_code`) e textos, contas e ações de `text` e `list` só sobre eles. Usam só isso: os valores de um `needs`, o padrão de um `param` e o topo do arquivo. O texto de um `confirm`, e o `if` em volta dele, usam também os valores das linhas que vêm antes dele na tarefa.
 
 ### 2.7 Condições
 
@@ -450,7 +450,7 @@ Os números do diagrama são os desta lista.
 7. Leia o ambiente e cada `--env-file`. Confira as variáveis das tarefas e funções alcançadas, e, das declaradas no topo, **só as que o plano usa** ([3.9](#39-ambiente-e-path)).
 8. Monte o plano: a tarefa e os `needs` dela, com os valores. A mesma tarefa com os mesmos valores entra uma vez. O plano vai até 1000 tarefas.
 9. Com `--dry-run`, mostre o plano e saia com 0. Um programa que falta não impede. Nenhuma linha roda: numa pergunta com valor calculado, aparece o nome, `${version}`.
-10. Procure os programas do plano ([3.3](#33-programas)), os arquivos conhecidos de `stdin file` e confira os caminhos conhecidos de `delete`.
+10. Procure os programas do plano ([3.3](#33-programas)), os arquivos conhecidos de `stdin file` e confira os caminhos conhecidos de `delete`. Se uma tarefa lê `@pipe` e nada vem, pare ([3.12](#312-o-que-chega-por-um-cano)).
 11. Faça a pergunta ([3.2](#32-a-pergunta)).
 12. Rode o plano ([3.4](#34-dependências-e-paralelo)) e as tarefas ([3.5](#35-uma-tarefa)).
 13. Mostre a lista final e devolva o código ([3.11](#311-código-de-saída)).
@@ -462,8 +462,9 @@ Até a resposta da pergunta, só rodam as linhas que guardam um valor antes de u
 1. Em cada tarefa do plano com `confirm`, na ordem do plano, rode as linhas que guardam um valor e que vêm antes dele. Elas rodam **antes de todas as tarefas da chamada, também dos `needs`**, do `lock` e da espera por recursos, e também com `--confirm` ou sem terminal. A tarefa guarda os valores e não roda essas linhas de novo. Se uma falha, a chamada para com o código dela, e nada mais rodou. Essas linhas vêm primeiro, porque todas as perguntas da chamada saem juntas.
 2. Junte os `confirm` que valem com estes valores e os caminhos conhecidos fora do projeto. Se não há nenhum, siga, e ignore `--confirm`.
 3. Com `--confirm`, escreva uma linha por aprovação e siga. A opção aprova a chamada inteira, porque quem a escreve quer ir até o fim. O `--dry-run` mostra as perguntas antes.
-4. Sem terminal, pare [needs-person]. O erro traz cada pergunta e o próximo passo, que passa pela pessoa. Uma IA que sabe o que mostrar pergunta à pessoa, em vez de inventar um caminho.
-5. Mostre o plano e faça **uma** pergunta. `y`, `Y` e `yes` aprovam. Qualquer outra resposta sai com 1 e diz que nada rodou.
+4. A resposta vem do terminal, nunca de um cano. Se um cano ocupa a entrada, a dale abre o terminal (`/dev/tty`, ou `CONIN$` no Windows). Uma entrada de `/dev/null` conta como sem terminal.
+5. Sem terminal, pare [needs-person]. O erro traz cada pergunta e o próximo passo, que passa pela pessoa. Uma IA que sabe o que mostrar pergunta à pessoa, em vez de inventar um caminho.
+6. Mostre o plano e faça **uma** pergunta. `y`, `Y` e `yes` aprovam. Qualquer outra resposta sai com 1 e diz que nada rodou.
 
 Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por item de `for`. Em paralelo, a dale pergunta uma por vez, e a saída das outras tarefas espera. `quiet` não esconde a pergunta.
 
@@ -512,7 +513,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 | Forma | Entrada | Saída padrão | Saída de erro |
 |---|---|---|---|
 | `run` | teclado; vazia sem terminal | direto | direto |
-| `run` com `stdin` | o texto ou os bytes | direto | direto |
+| `run` com `stdin` | o texto, os bytes ou o cano | direto | direto |
 | `run` com `stdout file` | teclado, ou `stdin` | o arquivo, em bytes | direto |
 | `run` cujo bloco usa `@output` | teclado | guardada | direto |
 | `nome = run` | teclado | guardada | direto |
@@ -525,7 +526,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 9. Código 0: rode os outros passos do bloco. Outro código: rode o `on error`, e depois a tarefa **segue** na linha depois do bloco. Sem `on error`, a tarefa para. O padrão é parar, porque ele precisa ser o seguro. Seguir depois de um erro é uma escolha escrita.
 
 - `@output` é a saída padrão, sem a última quebra de linha. Vale no bloco e no `on error`, e é do comando do bloco mais próximo.
-- `stdin` manda o valor sem nada no fim; uma lista vai com um item por linha. Se o programa fecha a entrada antes, não é erro. Uma função, `spawn` e `nome = run` não aceitam `stdin`.
+- `stdin` manda o valor sem nada no fim; uma lista vai com um item por linha. Se o programa fecha a entrada antes, não é erro. Uma função, `spawn` e `nome = run` não aceitam `stdin`. `stdin @pipe` entrega o que chegou à dale, veja [3.12](#312-o-que-chega-por-um-cano).
 - `stdout file "x"` grava a saída padrão direto no arquivo, de qualquer tamanho e também se não é texto. A pasta precisa existir. A dale grava num arquivo ao lado e troca o nome no fim, só se o programa deu certo. Se ele falha, o arquivo novo some e o antigo fica. Não vai junto com `@output`, `quiet`, `nome = run`, `check`, `spawn` nem uma função.
 - Fechar por um sinal dá `stopped by signal N`, e o código é 128 + N. No Windows, vale o código do programa.
 - **`check`:** repete o comando ou a função até dar certo, com `interval` entre as tentativas (`1s` se falta). `timeout` conta tudo. No fim dele, encerre a tentativa e rode o `on error`, com o `@exit_code` da última. Sem `on error`, a tarefa para com 1. O `timeout` é obrigatório, porque um programa travado segura uma CI por horas.
@@ -595,6 +596,21 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 | 130 | Ctrl-C |
 
 Em `on exit`, `@exit_code` é este número. Em `on error`, é o do comando.
+
+### 3.12 O que chega por um cano
+
+`@pipe` é o que chega à dale por um cano ou por um arquivo do shell: `helm template my-app | dale apply` e `dale restore < backup.sql`. O arquivo diz qual tarefa espera uma entrada, então nada se perde nem é lido por acidente.
+
+1. Ele vale em dois lugares, dentro de uma tarefa ou função. Em outro lugar é erro [pipe-needs-name].
+   - `stdin @pipe`: o programa recebe a própria entrada da dale, de qualquer tamanho e também se não é texto. Nada passa pela memória.
+   - `nome = @pipe` ou `nome: tipo = @pipe`: um texto em UTF-8, até 16 MB, sem a última quebra de linha. O nome vale em todo lugar, como outro valor.
+2. O conteúdo só passa uma vez. Duas leituras no mesmo caminho de uma tarefa são erro no `--check` [pipe-twice], e dentro de `for` ou `check` também [pipe-repeats]. Duas tarefas da mesma chamada que leem são erro antes de rodar, também em `needs parallel`. Os dois lados de um `if` podem ler, porque só um roda.
+3. Se a tarefa lê e nada vem (um terminal ou `/dev/null`), a chamada para antes do primeiro programa, com 2 [pipe-missing]. Se só um programa decide se a linha roda, o erro sai na linha. Um cano vazio é um texto vazio, e não um erro.
+4. A dale nunca dá o cano a um programa sozinha. Sem `@pipe`, um `run` sem terminal tem a entrada vazia.
+5. Se nenhuma tarefa da chamada lê e sobra conteúdo, a dale dá um aviso no fim [warn-pipe]. O código não muda. Ela olha uma vez, sem esperar e sem ler. Não há aviso quando:
+   - o git chamou a dale (existe `GIT_PREFIX` ou `GIT_DIR`), porque ele sempre escreve na entrada de alguns hooks, como `pre-push`;
+   - um arquivo já foi lido em parte, como num laço `while read … done < lista`, porque ele é de outro programa. Num laço com um cano, quem escreve usa `dale lint < /dev/null`.
+6. `--dry-run` e `--check` nunca leem o cano.
 
 ## 4. O comando `dale`
 
@@ -731,7 +747,7 @@ Três recusas ficam junto da regra delas: as aspas simples em [1.2](#12-sinais),
 
 | Não existe | Por quê |
 |---|---|
-| `\|`, `&&`, `>` e um shell por baixo | um cano esconde a falha do primeiro programa. `stdin`, `stdout file` e as ações de `text` cobrem os casos |
+| `\|`, `&&`, `>` e um shell por baixo | um cano esconde a falha do primeiro programa. `stdin`, `stdout file` e as ações de `text` cobrem os casos. O cano para a dale existe: `@pipe` |
 | `max parallel`, ou outro limite de tarefas | o número certo muda de máquina para máquina, e a dale mede |
 | `try`, `optional`, `continue`, `on success` | `on error`, `fail` e `skip` já dizem tudo |
 | `while` | um laço sem limite pode não acabar. `check` espera, e `for` conta |

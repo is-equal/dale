@@ -52,7 +52,7 @@ A promessa: **quando a dale termina, nenhum programa que ela abriu, nem um que e
 | | Com teclado | Sem teclado |
 |---|---|---|
 | Usada em | `run`, `nome = run`, `run` com `@output` ou `stdout file` | `quiet`, `check`, paralelo, `spawn`, e com `stdin` |
-| Entrada | a da dale | vazia, ou o texto de `stdin` |
+| Entrada | a da dale | vazia, ou o que `stdin` diz: um texto, um arquivo ou o cano da dale, com `@pipe` |
 | Terminal | o mesmo da dale | nenhum: sessão própria |
 | Ctrl-C | o terminal manda aos dois | só a dale recebe, e ela repassa |
 | Quem espera | a dale espera sem limite; três toques em 2 s forçam o fim | 5 s, e depois a dale encerra |
@@ -62,7 +62,7 @@ A promessa: **quando a dale termina, nenhum programa que ela abriu, nem um que e
 - **Quando as duas saídas vão para o mesmo lugar, o programa recebe um cano só,** porque com dois canos as linhas trocam de ordem. Com destinos diferentes, ficam separadas.
 - Depois que o programa termina, a dale lê o que falta por no máximo 1 s, porque um filho esquecido pode segurar a saída aberta.
 - A dale não usa um pseudoterminal, porque ele junta a saída padrão com a de erro, e o Ctrl-C não chega à dale.
-- Uma goroutine escreve o `stdin`, ao mesmo tempo que a dale lê a saída, porque um texto grande travaria os dois lados.
+- Uma goroutine escreve o `stdin`, ao mesmo tempo que a dale lê a saída, porque um texto grande travaria os dois lados. Um arquivo e o cano de `@pipe` não passam por ela: o programa recebe a própria entrada e lê direto.
 
 ### 3.2 Em cada sistema
 
