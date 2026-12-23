@@ -72,8 +72,31 @@
   },
   "env path": {
     "prefix": "env path",
-    "description": "Adds a folder where programs are",
-    "body": "env PATH ${1|prepend,append|} \"${2:node_modules/.bin}\""
+    "description": "Changes the folders where programs are",
+    "body": "env PATH ${1|prepend,append,remove|} \"${2:node_modules/.bin}\""
+  },
+  "env exists": {
+    "prefix": "env exists",
+    "description": "Asks whether an environment variable is defined",
+    "body": [
+      "if env ${1:CI} exists {",
+      "  $0",
+      "}"
+    ]
+  },
+  "program exists": {
+    "prefix": "program exists",
+    "description": "Asks whether a program is installed",
+    "body": [
+      "if program ${1:docker} exists {",
+      "  $0",
+      "}"
+    ]
+  },
+  "program path": {
+    "prefix": "program path",
+    "description": "Gives the full path of a program",
+    "body": "${1:where} = program ${2:docker} path"
   },
   "env set": {
     "prefix": "env set",

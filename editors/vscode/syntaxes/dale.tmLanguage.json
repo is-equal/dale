@@ -138,7 +138,7 @@
           ]
         },
         {
-          "match": "^\\s*(env)\\s+(PATH)\\s+(prepend|append)(?![\\w-])",
+          "match": "^\\s*(env)\\s+(PATH)\\s+(prepend|append|remove)(?![\\w-])",
           "captures": {
             "1": {
               "name": "storage.type.dale"
@@ -464,6 +464,44 @@
     },
     "data-action": {
       "patterns": [
+        {
+          "match": "(?<![\\w-])(env)\\s+(?:(PATH)\\s+(contains)|([A-Za-z_][\\w-]*)\\s+(exists))(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "storage.type.dale"
+            },
+            "2": {
+              "name": "variable.parameter.dale"
+            },
+            "3": {
+              "name": "support.function.dale"
+            },
+            "4": {
+              "name": "variable.parameter.dale"
+            },
+            "5": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\w-])(program)\\s+(\\$\\{[A-Za-z_][\\w-]*\\}|[\\w.+-]+)\\s+(exists|path)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#interpolation"
+                }
+              ]
+            },
+            "3": {
+              "name": "support.function.dale"
+            }
+          }
+        },
         {
           "match": "(?<![\\w-])(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(exists|size|sha256|read|write|append|delete)|(copy|move)\\s+(to))(?![\\w-])",
           "captures": {

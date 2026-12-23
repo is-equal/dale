@@ -26,6 +26,7 @@ test('each word finds its own explanation', () => {
     '  env PORT: text': 'env-input',
     '  env PORT = "1"': 'env-define',
     'env PATH prepend "tools"': 'env-path',
+    'env PATH remove "tools"': 'env-path',
     '  in "web" quiet run ls': 'in-run',
     '  in folder {': 'in',
     '  file "a" copy to "b"': 'file-copy',
@@ -250,6 +251,39 @@ test('skip and wait have the color of fail, but not in a command or as the name 
   assert.deepEqual(colored('  wait'), ['wait'])
   assert.deepEqual(colored('  run ./job wait'), ['run'])
   assert.deepEqual(colored('  wait = 1'), [])
+})
+
+test('a question about a variable or a program has an explanation, but not in a command', () => {
+  const lines = {
+    '  if env CI exi|sts {': 'env-exists',
+    '  in_ci = e|nv CI exists': 'env-exists',
+    '  if not env PATH cont|ains "/opt/tools" {': 'env-path',
+    '  if pro|gram docker exists {': 'program',
+    '  if program ${tool} exi|sts {': 'program',
+    '  where = program docker pa|th': 'program',
+    '  where = program docker path el|se nil': 'program',
+    '  run echo program docker exi|sts': undefined,
+  }
+  for (const [marked, page] of Object.entries(lines)) {
+    const [line] = readLines(marked.replace('|', ''))
+    assert.equal(wordAt(line, marked.indexOf('|'))?.page, page, marked)
+  }
+})
+
+test('a question about a variable or a program has the colors of its words, but not in a command', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line, word) => tokenize(line)[0].find(({ text }) => text.trim() === word)?.scopes.at(-1)
+  const lines = [
+    ['  if env CI exists {', 'exists'],
+    ['  in_ci = env CI exists', 'exists'],
+    ['  if not env PATH contains "/opt/tools" {', 'contains'],
+    ['  if program docker exists {', 'program'],
+    ['  if program ${tool} exists {', 'exists'],
+    ['  where = program docker path', 'path'],
+  ]
+  for (const [line, word] of lines) assert.equal(scopeOf(line, word), 'support.function.dale', line)
+  assert.equal(scopeOf('  if env CI exists {', 'CI'), 'variable.parameter.dale')
+  assert.notEqual(scopeOf('  run echo program docker exists', 'program'), 'support.function.dale')
 })
 
 test('prepend and append have a color only after env PATH', { skip: withoutEngine }, async () => {
