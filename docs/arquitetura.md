@@ -121,11 +121,12 @@ A memória usa o maior pico, porque a mediana erra para menos em 19% a 46% das v
 
 ### 4.1 Regras em volta
 
-- Quem espera há 60 s só é passada por uma tarefa pequena. Sem histórico, a ordem é a do arquivo.
+- Quem espera há 60 s só é passada por uma tarefa pequena. As outras esperam a vez dela, e o motivo da espera diz o nome dela. Isso vale dentro de uma dale, e não entre duas, porque cada uma só conhece a própria fila.
+- Sem histórico, a ordem é a do arquivo.
 - `on exit` nunca espera. O Ctrl-C sai da espera.
 - Numa dale aberta por uma tarefa, a primeira tarefa nunca espera, porque a de fora já reservou. Sem isso, uma esperaria a outra para sempre.
 - Um `spawn` é um pedido só, com a soma dos programas, e fica nas reservas até o fim. Ele não conta como "tarefa que acaba".
-- Se a medição falha, a dale avisa uma vez e roda no máximo uma tarefa por núcleo, como com `DALE_RESOURCES=off`.
+- Se a medição falha, a dale avisa uma vez e roda no máximo uma tarefa por núcleo, como com `DALE_RESOURCES=off`. O limite conta as tarefas que acabam desta dale.
 - **Limite conhecido:** a dale não desfaz o que começou. Uma tarefa que cresce muito além das outras vezes ainda pode deixar a máquina lenta.
 
 ### 4.2 Medir
@@ -142,6 +143,7 @@ A memória usa o maior pico, porque a mediana erra para menos em 19% a 46% das v
 - O pico de memória do `wait4` é o do maior processo, e não a soma, então a memória vem das amostras. O tempo de CPU vem do `wait4`, porque o das amostras perde programas curtos.
 - A média de 5 s do PSI sai do campo `total`, porque o Linux só dá as de 10, 60 e 300 s. São dois limites para o sinal não ligar e desligar sem parar.
 - A medição não pede `sudo` nem cgo.
+- No macOS, a dale não sabe a CPU dos outros programas, porque o sistema só a dá por cgo. A conta de CPU soma só as tarefas.
 - **Docker no Mac e no Windows** roda numa máquina virtual, e o cliente é leve. A dale soma ao pico da tarefa o crescimento do processo dessa máquina virtual, se só uma tarefa chamou o docker naquele tempo.
 - O Go lê o limite de CPU de um contêiner sozinho, mas não o de memória. Vale o menor limite, subindo pelos cgroups pais.
 
@@ -149,7 +151,9 @@ A memória usa o maior pico, porque a mediana erra para menos em 19% a 46% das v
 
 - **Lugar:** `os.UserCacheDir()`, em `dale/`. Só o usuário lê. Apagar a pasta é seguro.
 - **Histórico:** um arquivo por projeto, com o hash da pasta no nome. A chave é a tarefa e as escolhas fechadas dos parâmetros. Guarda pico, CPU, tempo, se falhou, data e o tamanho da máquina. **Nunca guarda texto, número, `secret` nem comando.** Uma rodada que falhou só conta se o pico foi maior. O que tem 90 dias sai.
-- **Gravar:** um arquivo ao lado e a troca do nome. A dale ignora um arquivo estragado e segue.
+- **Sem rodada com essas escolhas,** a previsão usa as da tarefa. Sem nenhuma, usa as do mesmo `tasks.dale` em outra pasta, como desconhecida, porque agentes trabalham em cópias do projeto.
+- **Outro tamanho de máquina:** com menos de 3 rodadas neste tamanho, a tarefa é desconhecida.
+- **Gravar:** um arquivo ao lado e a troca do nome. A dale ignora um arquivo estragado, segue e o grava de novo. Ela não grava por cima do histórico de uma dale mais nova.
 - **Reservas:** cada dale trava um arquivo próprio, com `flock` ou `LockFileEx`, e o sistema o solta se ela morre. **Os programas filhos não podem herdar esse arquivo,** porque a reserva ficaria presa.
 - **Trava da linguagem, `lock`:** outro arquivo, separado das reservas. O guardião também o segura, para a trava não abrir enquanto um programa órfão ainda vive.
 
