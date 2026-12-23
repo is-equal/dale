@@ -2,6 +2,7 @@ import { defineEcConfig } from '@astrojs/starlight/expressive-code'
 import dale from '../editors/vscode/syntaxes/dale.tmLanguage.json' with { type: 'json' }
 import { daleMeaning } from './src/plugins/dale-meaning.mjs'
 import terminal from './src/plugins/terminal.tmLanguage.json' with { type: 'json' }
+import { wholeOptions } from './src/plugins/whole-options.mjs'
 
 // Overpass Mono has no italic, and a slanted copy looks broken.
 function withoutItalics(theme) {
@@ -17,7 +18,7 @@ export default defineEcConfig({
   customizeTheme: withoutItalics,
   minSyntaxHighlightingColorContrast: 4.5,
   shiki: { langs: [dale, terminal] },
-  plugins: [daleMeaning()],
+  plugins: [daleMeaning(), wholeOptions()],
   defaultProps: {
     wrap: true,
     overridesByLang: { dale: plain, bash: plain, make: plain, json: plain, terminal: { frame: 'terminal' } },
