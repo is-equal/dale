@@ -21,11 +21,7 @@ const (
 // startCopy starts a copy of dale that tells its pid to the guardian and then becomes the program.
 // Go gives the pid to dale only when the program already runs, and somebody can kill dale before it
 // tells the guardian.
-func startCopy(g *guardian, number int, c Command, files [3]*os.File) (*os.Process, error) {
-	self, err := os.Executable()
-	if err != nil {
-		return nil, err
-	}
+func startCopy(self string, g *guardian, number int, c Command, files [3]*os.File) (*os.Process, error) {
 	read, write, err := os.Pipe()
 	if err != nil {
 		return nil, err
@@ -33,10 +29,7 @@ func startCopy(g *guardian, number int, c Command, files [3]*os.File) (*os.Proce
 	defer read.Close()
 	args := append([]string{self, GuardianArg, strconv.Itoa(number), c.Path}, c.Args...)
 	p, err := os.StartProcess(self, args, &os.ProcAttr{
-		Dir: c.Dir, Env: hide(c.Env), Files: append(files[:], g.pipe, write),
-		// Without a terminal, a program that asks for a password fails at once. With only a group of
-		// its own, the system would stop it, and dale would wait for ever.
-		Sys: &syscall.SysProcAttr{Setsid: true},
+		Dir: c.Dir, Env: hide(c.Env), Files: append(files[:], g.pipe, write), Sys: ownSession(),
 	})
 	write.Close()
 	if err != nil {

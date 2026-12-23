@@ -27,10 +27,7 @@ type guardian struct {
 }
 
 func startGuardian() (*guardian, error) {
-	self, err := os.Executable()
-	if err != nil {
-		return nil, err
-	}
+	self, _ := ownProgram()
 	read, write, err := os.Pipe()
 	if err != nil {
 		return nil, err
@@ -59,7 +56,8 @@ func (g *guardian) next() int {
 	return g.last
 }
 
-// began is for the group of dale. A program with a group of its own tells it in becomeProgram.
+// began is for a program that does not start as a copy of dale. A copy tells its group itself, in
+// becomeProgram.
 func (g *guardian) began(t *tree) {
 	g.mu.Lock()
 	defer g.mu.Unlock()

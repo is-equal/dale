@@ -1,6 +1,7 @@
 package proc
 
 import (
+	"os"
 	"sync"
 	"syscall"
 	"time"
@@ -10,6 +11,19 @@ import (
 )
 
 const maxrssUnit = 1
+
+// The file of dale, read when dale starts, because an upgrade can delete or replace it later.
+var (
+	ownPath, _ = os.Executable()
+	ownFile, _ = os.Stat(ownPath)
+)
+
+// ownProgram says if the file at the path is still the one of this dale.
+func ownProgram() (path string, same bool) {
+	now, err := os.Stat(ownPath)
+	same = err == nil && os.SameFile(ownFile, now) && ownFile.ModTime().Equal(now.ModTime())
+	return ownPath, same
+}
 
 func processesOf(group int) ([]process, error) {
 	infos, err := unix.SysctlKinfoProcSlice("kern.proc.pgrp", group)

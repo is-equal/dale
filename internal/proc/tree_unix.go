@@ -45,12 +45,34 @@ func startTree(g *guardian, c Command, files [3]*os.File, keyboard bool) (*tree,
 	return t, nil
 }
 
+// ownSession takes the terminal away. A program that asks for a password then fails at once. With
+// only a group of its own, the system would stop it, and dale would wait for ever.
+func ownSession() *syscall.SysProcAttr { return &syscall.SysProcAttr{Setsid: true} }
+
 func (t *tree) startAlone(c Command, files [3]*os.File) error {
-	p, err := startCopy(t.guardian, t.number, c, files)
+	self, same := ownProgram()
+	if !same {
+		return t.startDirect(c, files)
+	}
+	p, err := startCopy(self, t.guardian, t.number, c, files)
 	if err != nil {
 		return err
 	}
 	t.process, t.group = p, p.Pid
+	return nil
+}
+
+// startDirect is for a dale without its file, for example after an upgrade. The guardian knows the
+// program only after it runs, but a deploy that stops in the middle is worse.
+func (t *tree) startDirect(c Command, files [3]*os.File) error {
+	p, err := os.StartProcess(c.Path, append([]string{c.Path}, c.Args...), &os.ProcAttr{
+		Dir: c.Dir, Env: c.Env, Files: files[:], Sys: ownSession(),
+	})
+	if err != nil {
+		return err
+	}
+	t.process, t.group = p, p.Pid
+	t.guardian.began(t)
 	return nil
 }
 

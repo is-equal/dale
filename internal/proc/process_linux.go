@@ -13,6 +13,14 @@ const (
 	tickRate   = 100 // USER_HZ, on every system that Go supports
 )
 
+// ownProgram gives a path that is always this dale, also after an upgrade deletes or replaces its
+// file. It fails only without /proc.
+func ownProgram() (path string, same bool) {
+	const self = "/proc/self/exe"
+	_, err := os.Stat(self)
+	return self, err == nil
+}
+
 // The places in /proc/<pid>/stat after the name, from proc(5).
 const (
 	stateField   = 0
