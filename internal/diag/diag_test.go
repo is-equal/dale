@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/clipperhouse/displaywidth"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestEachIDHasATextAndEachTextHasAnID(t *testing.T) {
@@ -63,11 +63,11 @@ func TestTheMarksAreUnderThePiece(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			shown, marks := excerpt(t, test.line, test.piece)
-			want := displaywidth.String(shown[:strings.Index(shown, test.piece)])
+			want := ansi.StringWidth(shown[:strings.Index(shown, test.piece)])
 			if got := strings.Index(marks, "^"); got != want {
 				t.Errorf("the marks start at %d, want %d\n%s\n%s", got, want, shown, marks)
 			}
-			if got, want := strings.Count(marks, "^"), displaywidth.String(test.piece); got != want {
+			if got, want := strings.Count(marks, "^"), ansi.StringWidth(test.piece); got != want {
 				t.Errorf("%d marks, want %d", got, want)
 			}
 		})
@@ -83,10 +83,10 @@ func TestATabTakesOneColumnInTheExcerpt(t *testing.T) {
 
 func TestALongLineIsCutAroundThePiece(t *testing.T) {
 	shown, marks := excerpt(t, strings.Repeat("a", 500)+" here "+strings.Repeat("語", 500), "here")
-	if displaywidth.String(shown) > maxColumns+2 {
-		t.Errorf("the line has %d columns", displaywidth.String(shown))
+	if ansi.StringWidth(shown) > maxColumns+2 {
+		t.Errorf("the line has %d columns", ansi.StringWidth(shown))
 	}
-	if got, want := strings.Index(marks, "^"), displaywidth.String(shown[:strings.Index(shown, "here")]); got != want {
+	if got, want := strings.Index(marks, "^"), ansi.StringWidth(shown[:strings.Index(shown, "here")]); got != want {
 		t.Errorf("the marks start at %d, want %d", got, want)
 	}
 }

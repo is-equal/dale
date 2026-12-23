@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/clipperhouse/displaywidth"
+	"github.com/charmbracelet/x/ansi"
 )
 
 const (
@@ -69,29 +69,22 @@ func excerptOf(source string, at Place) []string {
 	if source == "" || at.Line < 1 || at.Column < 1 {
 		return nil
 	}
-	rest := source
-	for range at.Line - 1 {
-		_, after, found := strings.Cut(rest, "\n")
-		if !found {
-			return nil
-		}
-		rest = after
+	lines := strings.Split(source, "\n")
+	if at.Line > len(lines) {
+		return nil
 	}
-	text, _, _ := strings.Cut(rest, "\n")
-	line := []rune(printable(strings.TrimSuffix(text, "\r")))
+	line := []rune(printable(strings.TrimSuffix(lines[at.Line-1], "\r")))
 	start := min(at.Column-1, len(line))
 	end := min(start+max(at.Width, 1), len(line))
-	before, piece, after := string(line[:start]), string(line[start:end]), string(line[end:])
+	before, piece, rest := string(line[:start]), string(line[start:end]), string(line[start:])
 
-	if displaywidth.String(before+piece+after) > maxColumns {
-		if displaywidth.String(before+piece) > maxColumns {
-			before = cut + last(before, columnsBefore)
-		}
-		piece = first(piece, maxColumns-displaywidth.String(before))
-		after = first(after, maxColumns-displaywidth.String(before+piece))
+	if ansi.StringWidth(before+piece) > maxColumns {
+		before = ansi.TruncateLeft(before, ansi.StringWidth(before)-columnsBefore, cut)
 	}
-	marks := strings.Repeat(" ", displaywidth.String(before)) + strings.Repeat("^", max(1, displaywidth.String(piece)))
-	return []string{"  " + strings.TrimRight(before+piece+after, " "), "  " + marks}
+	rest = ansi.Truncate(rest, maxColumns-ansi.StringWidth(before), cut)
+	marked := max(1, min(ansi.StringWidth(piece), ansi.StringWidth(rest)))
+	marks := strings.Repeat(" ", ansi.StringWidth(before)) + strings.Repeat("^", marked)
+	return []string{"  " + strings.TrimRight(before+rest, " "), "  " + marks}
 }
 
 // printable puts a space in the place of each tab and control character, because a terminal gives a tab a
@@ -103,29 +96,6 @@ func printable(line string) string {
 		}
 		return r
 	}, line)
-}
-
-func first(text string, columns int) string {
-	if displaywidth.String(text) <= columns {
-		return text
-	}
-	kept := ""
-	for _, r := range text {
-		if displaywidth.String(kept+string(r)+cut) > columns {
-			break
-		}
-		kept += string(r)
-	}
-	return kept + cut
-}
-
-func last(text string, columns int) string {
-	runes := []rune(text)
-	start := len(runes)
-	for start > 0 && displaywidth.String(string(runes[start-1:])) <= columns {
-		start--
-	}
-	return string(runes[start:])
 }
 
 // Quoted puts a value in quotes, with its control codes visible. The joiner stays as it is, because
