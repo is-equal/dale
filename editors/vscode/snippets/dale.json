@@ -1,0 +1,321 @@
+{
+  "task": {
+    "prefix": "task",
+    "description": "A task, called from the terminal",
+    "body": [
+      "task ${1:name} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "function": {
+    "prefix": "function",
+    "description": "Steps that other tasks call with run",
+    "body": [
+      "function ${1:name} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "include": {
+    "prefix": "include",
+    "description": "Brings the tasks of another file; goes at the top",
+    "body": "include \"${1:tasks.dale}\""
+  },
+  "help": {
+    "prefix": "help",
+    "description": "The sentence shown in the list of tasks",
+    "body": "help \"${1:What this task does}\""
+  },
+  "param": {
+    "prefix": "param",
+    "description": "A value the task receives, as --name=value",
+    "body": "param ${1:name}: ${2|text,number,yes or no,list of text|}"
+  },
+  "param default": {
+    "prefix": "param default",
+    "description": "A param that is not required",
+    "body": "param ${1:name}: ${2|text,number,yes or no,list of text|} = ${3:value}"
+  },
+  "param choice": {
+    "prefix": "param choice",
+    "description": "A param that accepts only some words",
+    "body": "param ${1:env}: ${2:staging} or ${3:production}"
+  },
+  "env read": {
+    "prefix": "env read",
+    "description": "Reads a variable of the environment",
+    "body": "env ${1:NAME}: text"
+  },
+  "env set": {
+    "prefix": "env set",
+    "description": "Sets a variable for the next commands",
+    "body": "env ${1:NAME} = \"${2:value}\""
+  },
+  "needs": {
+    "prefix": "needs",
+    "description": "Runs another task first",
+    "body": "needs ${1:task}"
+  },
+  "needs parallel": {
+    "prefix": "needs parallel",
+    "description": "Runs several tasks first, at the same time",
+    "body": [
+      "needs parallel {",
+      "  ${1:lint}",
+      "  ${2:test}",
+      "}"
+    ]
+  },
+  "run": {
+    "prefix": "run",
+    "description": "Calls a program or a function",
+    "body": "run ${0:program}"
+  },
+  "run value": {
+    "prefix": "run value",
+    "description": "Keeps the answer of a program",
+    "body": "${1:name} = run ${0:program}"
+  },
+  "run block": {
+    "prefix": "run block",
+    "description": "Handles the failure and uses the answer",
+    "body": [
+      "run ${1:program} {",
+      "  on error {",
+      "    fail \"${2:What went wrong}\"",
+      "  }",
+      "  $0",
+      "}"
+    ]
+  },
+  "quiet run": {
+    "prefix": "quiet run",
+    "description": "Shows the output only if it fails",
+    "body": "quiet run ${0:program}"
+  },
+  "in run": {
+    "prefix": "in run",
+    "description": "Calls a program inside a folder",
+    "body": "in \"${1:folder}\" run ${0:program}"
+  },
+  "in": {
+    "prefix": "in",
+    "description": "Runs several steps inside a folder",
+    "body": [
+      "in \"${1:folder}\" {",
+      "  $0",
+      "}"
+    ]
+  },
+  "spawn": {
+    "prefix": "spawn",
+    "description": "Keeps programs on until Ctrl-C",
+    "body": [
+      "spawn {",
+      "  run ${1:./api}",
+      "  run ${2:./web}",
+      "}"
+    ]
+  },
+  "check": {
+    "prefix": "check",
+    "description": "Tries a command again until it works",
+    "body": [
+      "check ${1:command} {",
+      "  interval ${2:1s}",
+      "  limit ${3:1m}",
+      "  on error {",
+      "    fail \"${4:It did not start}\"",
+      "  }",
+      "}"
+    ]
+  },
+  "on error": {
+    "prefix": "on error",
+    "description": "What to do when this command fails",
+    "body": [
+      "on error {",
+      "  fail \"${1:What went wrong}\"",
+      "}"
+    ]
+  },
+  "on exit": {
+    "prefix": "on exit",
+    "description": "What to do when the task ends, in any case",
+    "body": [
+      "on exit {",
+      "  $0",
+      "}"
+    ]
+  },
+  "confirm": {
+    "prefix": "confirm",
+    "description": "Asks before starting",
+    "body": "confirm \"${1:What will change}\""
+  },
+  "fail": {
+    "prefix": "fail",
+    "description": "Stops the task with a message",
+    "body": "fail \"${1:What went wrong}\""
+  },
+  "print": {
+    "prefix": "print",
+    "description": "Shows a sentence",
+    "body": "print \"${1:text}\""
+  },
+  "return": {
+    "prefix": "return",
+    "description": "Gives back the value of a function",
+    "body": "return ${1:value}"
+  },
+  "if": {
+    "prefix": "if",
+    "description": "Runs the steps only when the answer is yes",
+    "body": [
+      "if ${1:value} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "if else": {
+    "prefix": "if else",
+    "description": "Chooses between two groups of steps",
+    "body": [
+      "if ${1:value} {",
+      "  $2",
+      "} else {",
+      "  $0",
+      "}"
+    ]
+  },
+  "value if else": {
+    "prefix": "value if else",
+    "description": "Chooses between two values",
+    "body": "${1:name} = \"${2:yes}\" if ${3:value} else \"${4:no}\""
+  },
+  "for": {
+    "prefix": "for",
+    "description": "Repeats the steps for each item",
+    "body": [
+      "for ${1:item} in ${2:items} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "list add": {
+    "prefix": "list add",
+    "description": "Puts one more item in a list",
+    "body": "list ${1:items} add \"${2:item}\""
+  },
+  "file exists": {
+    "prefix": "file exists",
+    "description": "Says whether a file exists",
+    "body": "${1:has_file} = file \"${2:path}\" exists"
+  },
+  "file size": {
+    "prefix": "file size",
+    "description": "The size of a file, in bytes",
+    "body": "${1:size} = file \"${2:path}\" size"
+  },
+  "file read": {
+    "prefix": "file read",
+    "description": "Reads a file as text",
+    "body": "${1:content} = file \"${2:path}\" read"
+  },
+  "file write": {
+    "prefix": "file write",
+    "description": "Writes a file, in place of what was there",
+    "body": "file \"${1:path}\" write ${2:content}"
+  },
+  "file append": {
+    "prefix": "file append",
+    "description": "Adds text to the end of a file",
+    "body": "file \"${1:path}\" append \"${2:text}\\\\n\""
+  },
+  "file copy": {
+    "prefix": "file copy",
+    "description": "Copies a file",
+    "body": "file \"${1:from}\" copy to \"${2:to}\""
+  },
+  "file move": {
+    "prefix": "file move",
+    "description": "Moves or renames a file",
+    "body": "file \"${1:from}\" move to \"${2:to}\""
+  },
+  "file delete": {
+    "prefix": "file delete",
+    "description": "Deletes a file",
+    "body": "file \"${1:path}\" delete"
+  },
+  "folder list": {
+    "prefix": "folder list",
+    "description": "Lists what is inside a folder",
+    "body": "${1:items} = folder \"${2:path}\" list"
+  },
+  "folder glob": {
+    "prefix": "folder glob",
+    "description": "Finds files by name",
+    "body": "${1:files} = folder \"${2:src}\" glob \"${3:*.ts}\""
+  },
+  "folder create": {
+    "prefix": "folder create",
+    "description": "Creates a folder",
+    "body": "folder \"${1:path}\" create"
+  },
+  "folder copy": {
+    "prefix": "folder copy",
+    "description": "Copies a folder",
+    "body": "folder \"${1:from}\" copy to \"${2:to}\""
+  },
+  "folder move": {
+    "prefix": "folder move",
+    "description": "Moves or renames a folder",
+    "body": "folder \"${1:from}\" move to \"${2:to}\""
+  },
+  "folder delete": {
+    "prefix": "folder delete",
+    "description": "Deletes a folder with everything in it",
+    "body": "folder \"${1:path}\" delete"
+  },
+  "text contains": {
+    "prefix": "text contains",
+    "description": "Says whether a text has a piece",
+    "body": "${1:found} = text ${2:content} contains \"${3:piece}\""
+  },
+  "text lines": {
+    "prefix": "text lines",
+    "description": "Splits a text into lines",
+    "body": "${1:lines} = text ${2:content} lines"
+  },
+  "text find": {
+    "prefix": "text find",
+    "description": "The lines that have a piece",
+    "body": "${1:lines} = text ${2:content} find \"${3:piece}\""
+  },
+  "text extract": {
+    "prefix": "text extract",
+    "description": "The piece marked with ( )",
+    "body": "${1:piece} = text ${2:content} extract '${3:version = ([0-9]+)}'"
+  },
+  "text replace": {
+    "prefix": "text replace",
+    "description": "Changes every occurrence",
+    "body": "${1:updated} = text ${2:content} replace \"${3:old}\" with \"${4:new}\""
+  },
+  "text upper": {
+    "prefix": "text upper",
+    "description": "Capital letters",
+    "body": "${1:name} = text ${2:content} upper"
+  },
+  "text lower": {
+    "prefix": "text lower",
+    "description": "Small letters",
+    "body": "${1:name} = text ${2:content} lower"
+  },
+  "now": {
+    "prefix": "now",
+    "description": "The date and time",
+    "body": "${1:time} = now \"${2|utc,seconds,file|}\""
+  }
+}

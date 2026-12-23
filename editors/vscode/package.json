@@ -1,7 +1,7 @@
 {
   "name": "dale",
   "displayName": "dale",
-  "description": "Syntax highlighting for dale task files",
+  "description": "Syntax highlighting and keyword completion for dale task files",
   "version": "0.0.1",
   "private": true,
   "publisher": "is-equal",
@@ -34,8 +34,15 @@
     "configurationDefaults": {
       "[dale]": {
         "editor.insertSpaces": true,
-        "editor.tabSize": 2
+        "editor.tabSize": 2,
+        "editor.snippetSuggestions": "top"
       }
-    }
+    },
+    "snippets": [
+      {
+        "language": "dale",
+        "path": "./snippets/dale.json"
+      }
+    ]
   }
 }
