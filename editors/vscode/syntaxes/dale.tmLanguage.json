@@ -465,6 +465,17 @@
     "data-action": {
       "patterns": [
         {
+          "match": "(?<==\\s)(folder)\\s+(temporary)(?=\\s*$)",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
           "match": "(?<![\\w-])(?:(\\d+)|([A-Za-z_][\\w-]*))\\s+([-+*/%^])\\s+(?:(\\d+)|([A-Za-z_][\\w-]*))(?=\\s+(?:<=|>=|<|>|is)\\s)",
           "captures": {
             "1": {
@@ -870,7 +881,7 @@
     "name": {
       "patterns": [
         {
-          "match": "(?<![\\w-])(root|home|system_arch|system_name|system_version|system|args|output|exit_code)(?![\\w-])",
+          "match": "(?<![\\w-])(root|home|system_temp|system_cache|system_arch|system_name|system_version|system|args|output|exit_code)(?![\\w-])",
           "name": "variable.other.constant.dale"
         },
         {

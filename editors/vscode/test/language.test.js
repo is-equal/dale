@@ -311,10 +311,24 @@ test('an action inside an if or a for has its colors and its explanation', { ski
   assert.equal(wordAt(readLines(sum)[0], sum.indexOf('+'))?.page, 'math')
 })
 
-test('home has the color of a built-in value, also inside a command', { skip: withoutEngine }, async () => {
+test('a folder of the computer has the color of a built-in value, also inside a command', { skip: withoutEngine }, async () => {
   const tokenize = await createTokenizer()
-  for (const line of ['  config = home', '  run ls ${home}/.ssh', '  print "In ${home}"']) {
-    assert.equal(tokenize(line)[0].find(({ text }) => text === 'home')?.scopes.at(-1), 'variable.other.constant.dale', line)
+  for (const name of ['home', 'system_temp', 'system_cache']) {
+    for (const line of [`  config = ${name}`, `  run ls \${${name}}/a`, `  print "In \${${name}}"`]) {
+      assert.equal(tokenize(line)[0].find(({ text }) => text === name)?.scopes.at(-1), 'variable.other.constant.dale', line)
+    }
+  }
+})
+
+test('folder temporary is an action only alone after =', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line) => tokenize(line)[0].find(({ text }) => text === 'temporary')?.scopes.at(-1)
+  const pageOf = (line) => wordAt(readLines(line)[0], line.indexOf('temporary') + 1)?.page
+  assert.equal(scopeOf('  work = folder temporary'), 'support.function.dale')
+  assert.equal(pageOf('  work = folder temporary'), 'folder-temporary')
+  for (const line of ['  if folder temporary {', '  for item in folder temporary {', '  ready = folder temporary exists', '  run ls folder temporary']) {
+    assert.notEqual(scopeOf(line), 'support.function.dale', line)
+    assert.notEqual(pageOf(line), 'folder-temporary', line)
   }
 })
 

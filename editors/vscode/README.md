@@ -29,7 +29,7 @@ cor para dois papéis.
 | Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database`, `nil` |
 | Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` ou numa comparação |
 | Valor | `target`, `${target}` |
-| Valor pronto | `root`, `home`, `system`, `system_arch`, `args`, `output`, `exit_code` |
+| Valor pronto | `root`, `home`, `system_temp`, `system_cache`, `system`, `system_arch`, `args`, `output`, `exit_code` |
 | Comando de fora | `docker push --tag`, sem cor |
 
 O nome depois de `run` ou de `check` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
@@ -42,13 +42,15 @@ lista é `macos`, `linux` e `windows`. Em `system_arch is amd64`, é a lista das
 
 ## Valores prontos
 
-A dale já entrega nove valores, e os nomes deles são reservados. Pare o mouse sobre um deles para
+A dale já entrega onze valores, e os nomes deles são reservados. Pare o mouse sobre um deles para
 ler a explicação.
 
 | Nome | O que é | Onde existe |
 |---|---|---|
 | `root` | o caminho da pasta principal do projeto | em todo lugar |
 | `home` | o caminho da pasta do usuário | em todo lugar |
+| `system_temp` | o caminho da pasta temporária do computador | em todo lugar |
+| `system_cache` | o caminho da pasta em que os programas guardam o cache | em todo lugar |
 | `system` | o sistema em que a tarefa roda: `macos`, `linux` ou `windows` | em todo lugar |
 | `system_arch` | o tipo de processador, como `amd64` ou `arm64` | em todo lugar |
 | `system_name` | o nome do sistema, como `ubuntu` ou `alpine` | em todo lugar |

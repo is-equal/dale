@@ -109,6 +109,7 @@ const words = [
   { page: 'folder-list', title: 'folder list', at: dataAction('folder', '(list)'), says: 'Lists the files and folders directly inside a folder.' },
   { page: 'folder-glob', title: 'folder glob', at: dataAction('folder', '(glob)'), says: 'Finds files and folders by name, with a pattern such as `*.ts`.' },
   { page: 'folder-create', title: 'folder create', at: dataAction('folder', '(create)'), says: 'Creates a folder. If the folder already exists, nothing happens.' },
+  { page: 'folder-temporary', title: 'folder temporary', at: /=\s+(folder\s+temporary)\s*$/, says: 'Creates an empty folder that dale deletes at the end of the task.' },
   { page: 'folder-copy', title: 'folder copy', at: dataAction('folder', '(copy\\s+to)'), says: 'Copies a folder and everything in it to a new path.' },
   { page: 'folder-move', title: 'folder move', at: dataAction('folder', '(move\\s+to)'), says: 'Moves a folder to another place, or gives it a new name.' },
   { page: 'folder-delete', title: 'folder delete', at: dataAction('folder', '(delete)'), says: 'Deletes a folder and everything in it, but never an empty path.' },

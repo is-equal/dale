@@ -384,7 +384,7 @@ test('a built-in value has an explanation where it is a value', async () => {
   const text = 'task a {\n  run cp ${root}/x root\n  run ls ${home}/.ssh\n  toString = 1\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   assert.match(await editor.hover(file, '${ro|ot}'), /built in/)
-  assert.match(await editor.hover(file, '${ho|me}'), /folder of the user/)
+  assert.match(await editor.hover(file, '${ho|me}'), /your home folder/)
   assert.equal(await editor.hover(file, 'x ro|ot'), undefined)
   assert.equal(await editor.hover(file, 'toStr|ing'), undefined)
 })
@@ -410,6 +410,8 @@ test('a built-in value enters in the form that its place needs', async () => {
   assert.equal(await inserted('"${|}', 'args'), 'args...')
   assert.equal(await inserted('cp ro|', 'root'), '${root}')
   assert.equal(await inserted('cp ro|', 'home'), '${home}')
+  assert.equal(await inserted('cp ro|', 'system_temp'), '${system_temp}')
+  assert.equal(await inserted('cp ro|', 'system_cache'), '${system_cache}')
   assert.equal(await inserted('cp ro|', 'args'), '${args...}')
   assert.equal(await inserted('if ar|', 'args'), 'args')
   assert.equal(await inserted('task a {|', 'root'), undefined)

@@ -440,6 +440,11 @@
     "description": "Deletes a file",
     "body": "file \"${1:path}\" delete"
   },
+  "folder temporary": {
+    "prefix": "folder temporary",
+    "description": "Creates a folder that goes away at the end of the task",
+    "body": "${1:work} = folder temporary"
+  },
   "folder exists": {
     "prefix": "folder exists",
     "description": "Says whether a folder exists",
