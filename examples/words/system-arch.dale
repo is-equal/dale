@@ -1,0 +1,10 @@
+# Holds the type of processor of the computer, such as amd64 or arm64.
+
+task hello {
+  print "This computer is ${system_arch}"
+}
+
+task image {
+  platform = "linux/amd64" if system_arch is amd64 else "linux/arm64"
+  run docker build --platform ${platform} --tag my-app:latest .
+}

@@ -1,0 +1,133 @@
+---
+title: "system_version"
+description: "Guarda a versão do sistema, como texto, por exemplo `24.04` ou `15.2`."
+rules:
+  - 'É um texto, então vai entre aspas no `is`, que compara o texto inteiro.'
+  - 'No Linux, é o `VERSION_ID` do arquivo `/etc/os-release`. Um Linux sem versões, como o Arch, dá um texto vazio.'
+  - 'No macOS, é a versão do sistema, como `15.2`. No Windows, tem três números, como `10.0.26100`.'
+  - 'A dale não compara qual versão é mais nova.'
+  - 'Existe em todo lugar, também no topo do arquivo. O nome é reservado.'
+aliases: ["versão do sistema", "VERSION_ID", "sw_vers", "os-release", "lsb_release", "winver", "Windows 11", "release", "build"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task hello {
+  print "This is ${system_name} ${system_version}"
+}
+```
+
+- **1** Define a tarefa `hello`.
+- **2** Mostra este texto na tela, com o nome e a versão do sistema.
+
+</LineByLine>
+
+```terminal
+$ dale hello
+
+This is ubuntu 24.04
+hello   done
+```
+
+| Sistema | Exemplo |
+|---|---|
+| Ubuntu | `24.04` |
+| Alpine | `3.22.1` |
+| Debian | `13` |
+| Arch | um texto vazio |
+| macOS | `15.2` |
+| Windows | `10.0.26100` |
+
+O Windows 11 também começa com `10.0`. O último número separa os dois: a partir de `22000`, é o Windows 11.
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if system_version is 24.04 {
+  run ./setup.sh
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+if system_version is "24.04" {
+  run ./setup.sh
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:22  error: 24.04 is not a whole number
+
+  if system_version is 24.04 {
+                       ^^^^^
+  Cause: system_version is a text, and a text goes in quotes
+```
+
+Uma versão pode ter mais de um ponto, como `3.22.1`. Por isso é um texto, e não um número.
+
+## Só o primeiro número
+
+<LineByLine>
+
+```dale
+task setup {
+  if system_name is not ubuntu {
+    fail "This task is only for Ubuntu"
+  }
+  major: number = text system_version extract '^([0-9]+)'
+  if major is 22 or major is 24 {
+    run ./setup.sh ${major}
+  } else {
+    fail "Ubuntu ${system_version} is not tested"
+  }
+}
+```
+
+- **1** Define a tarefa `setup`.
+- **2** Se o sistema não for Ubuntu:
+- **3** Interrompe a tarefa com esta mensagem.
+- **5** Tira o primeiro número da versão e guarda em `major`.
+- **6** Se for `22` ou `24`:
+- **7** Chama `setup.sh`, com esse número.
+- **8** Em qualquer outra versão:
+- **9** Interrompe a tarefa com esta mensagem.
+
+</LineByLine>
+
+Teste o nome antes. Num Linux sem versões o texto é vazio, então o `extract` não acha nada e para a tarefa.
+
+A dale tem `is` e `is not`, e não tem como perguntar "24 ou mais nova". Escreva as versões que você testou, como aqui.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`system_name`](/pt-br/reference/system-name/), [`fail`](/pt-br/reference/fail/), [`name: number =`](/pt-br/reference/number-value/), [`text extract`](/pt-br/reference/text-extract/), [`else`](/pt-br/reference/else/), [`and, or`](/pt-br/reference/and-or/).
+
+## Não confunda
+
+É a versão do sistema, e não a da dale nem a do seu projeto.
+
+## Quando não usar
+
+Para saber se um programa é novo o bastante. Pergunte ao próprio programa, como em `run node --version`.
+
+## Equivalente em Bash
+
+```bash
+. /etc/os-release
+echo "$VERSION_ID"
+```
+
+Num Mac, é `sw_vers -productVersion`.

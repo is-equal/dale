@@ -1,0 +1,113 @@
+---
+title: "system_name"
+description: "Holds the name of the system, such as `ubuntu`, `debian` or `alpine`."
+example: "words/system-name.dale"
+forms:
+  - "if system_name is alpine { … }"
+  - '"packages-${system_name}"'
+rules:
+  - 'On Linux, it is the `ID` of the file `/etc/os-release`. Without that file, it is `linux`.'
+  - 'On the others, it is `macos` or `windows`.'
+  - 'The list is open. A name that dale does not know is only a warning of `dale --check`.'
+  - 'The names go without quotes, like the choices of a `param`.'
+  - 'It exists everywhere, also at the top of the file.'
+  - 'The name is reserved: no parameter or value can use it.'
+aliases: ["distribution", "distro", "os-release", "lsb_release", "Ubuntu", "Debian", "Alpine", "Fedora", "Arch", "musl"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task add-git {
+  if system_name is alpine {
+    run apk add git
+  } else if system_name is ubuntu or system_name is debian {
+    run apt-get install --yes git
+  } else {
+    fail "Install git, and run this task again"
+  }
+}
+```
+
+- **1** Defines the task `add-git`.
+- **2** If the system is Alpine:
+- **3** Calls `apk` to install git.
+- **4** If it is Ubuntu or Debian:
+- **5** Calls `apt-get` to install git.
+- **6** On any other system:
+- **7** Stops the task with this message.
+
+</LineByLine>
+
+Each Linux has its own program to install packages, and [`system`](/reference/system/) says only `linux` for all of them. `system_name` tells them apart. The programs of this example need permission to install, as in a container.
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+if system_name is ubunto {
+  run apt-get install --yes git
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+if system_name is ubuntu {
+  run apt-get install --yes git
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:19  warning: dale does not know the system ubunto
+
+  if system_name is ubunto {
+                    ^^^^^^
+  Cause: the closest name is ubuntu
+```
+
+It is a warning, and not an error, because new systems appear and dale cannot know them all. Read the output of `dale --check`.
+
+## Some names
+
+| Name | System |
+|---|---|
+| `ubuntu`, `debian`, `linuxmint`, `raspbian` | Ubuntu, Debian and the ones that come from them |
+| `fedora`, `rhel`, `centos`, `rocky`, `almalinux`, `amzn` | Fedora, Red Hat and the ones that come from them. `amzn` is Amazon Linux |
+| `alpine` | Alpine, common in containers |
+| `arch`, `opensuse-leap`, `nixos` | Arch, openSUSE Leap and NixOS |
+| `macos`, `windows` | macOS and Windows |
+
+To see the name of your computer, use `print system_name`. A 64-bit Raspberry Pi OS says `debian`, and not `raspbian`.
+
+## Easily confused with
+
+- [`system`](/reference/system/) has only three values. Use it for a step that is the same on every Linux.
+- [`system_version`](/reference/system-version/) has the number: `24.04`.
+
+## When not to use it
+
+To know if a program exists. Call it with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because a system can have a program that is not its usual one.
+
+## The Bash equivalent
+
+```bash
+. /etc/os-release
+echo "$ID"
+```
+
+## Recipes that use it
+
+- [Download a program for each system](/recipes/each-system/)

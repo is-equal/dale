@@ -1,0 +1,11 @@
+# Holds the name of the system, such as ubuntu, debian or alpine.
+
+task add-git {
+  if system_name is alpine {
+    run apk add git
+  } else if system_name is ubuntu or system_name is debian {
+    run apt-get install --yes git
+  } else {
+    fail "Install git, and run this task again"
+  }
+}

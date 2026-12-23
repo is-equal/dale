@@ -1,11 +1,14 @@
 ---
 title: "Valores predefinidos"
-description: "dale ya entrega estos cinco valores. Los nombres están reservados: crear un valor con el mismo nombre es un error."
+description: "dale ya entrega estos ocho valores. Los nombres están reservados: crear un valor con el mismo nombre es un error."
 aliases: ["nombres reservados", "variables integradas", "variables predefinidas"]
 ---
 
 - [`root`](/es/reference/root/): La ruta de la carpeta principal del proyecto. Existe en todos lados.
 - [`system`](/es/reference/system/): El sistema en el que se ejecuta la tarea: `macos`, `linux` o `windows`. Existe en todos lados.
+- [`system_arch`](/es/reference/system-arch/): El tipo de procesador, como `amd64` o `arm64`. Existe en todos lados.
+- [`system_name`](/es/reference/system-name/): El nombre del sistema, como `ubuntu` o `alpine`. Existe en todos lados.
+- [`system_version`](/es/reference/system-version/): La versión del sistema, como `24.04`. Existe en todos lados.
 - [`args`](/es/reference/args/): Lo que la persona escribe después de `--`. Existe en una tarea o función.
 - [`output`](/es/reference/output/): La salida estándar de un comando. Solo existe en el bloque de ese comando.
 - [`exit_code`](/es/reference/exit-code/): El código de salida de la tarea, en `on exit`, o del comando que falló, en `on error`.

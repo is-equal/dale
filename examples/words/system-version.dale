@@ -1,0 +1,17 @@
+# Holds the version of the system, as a text, such as 24.04 or 15.2.
+
+task hello {
+  print "This is ${system_name} ${system_version}"
+}
+
+task setup {
+  if system_name is not ubuntu {
+    fail "This task is only for Ubuntu"
+  }
+  major: number = text system_version extract '^([0-9]+)'
+  if major is 22 or major is 24 {
+    run ./setup.sh ${major}
+  } else {
+    fail "Ubuntu ${system_version} is not tested"
+  }
+}

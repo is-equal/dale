@@ -1,0 +1,109 @@
+---
+title: "system_name"
+description: "Guarda o nome do sistema, como `ubuntu`, `debian` ou `alpine`."
+rules:
+  - 'No Linux, é o `ID` do arquivo `/etc/os-release`. Sem esse arquivo, é `linux`.'
+  - 'Nos outros, é `macos` ou `windows`.'
+  - 'A lista é aberta. Um nome que a dale não conhece é só um aviso do `dale --check`.'
+  - 'Os nomes vão sem aspas, como as opções de um `param`.'
+  - 'Existe em todo lugar, também no topo do arquivo.'
+  - 'O nome é reservado: nenhum parâmetro ou valor pode usá-lo.'
+aliases: ["distribuição", "distro", "os-release", "lsb_release", "Ubuntu", "Debian", "Alpine", "Fedora", "Arch", "musl"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task add-git {
+  if system_name is alpine {
+    run apk add git
+  } else if system_name is ubuntu or system_name is debian {
+    run apt-get install --yes git
+  } else {
+    fail "Install git, and run this task again"
+  }
+}
+```
+
+- **1** Define a tarefa `add-git`.
+- **2** Se o sistema for Alpine:
+- **3** Chama `apk` para instalar o git.
+- **4** Se for Ubuntu ou Debian:
+- **5** Chama `apt-get` para instalar o git.
+- **6** Em qualquer outro sistema:
+- **7** Interrompe a tarefa com esta mensagem.
+
+</LineByLine>
+
+Cada Linux tem o próprio programa para instalar pacotes, e [`system`](/pt-br/reference/system/) diz só `linux` para todos. `system_name` separa um do outro. Os programas deste exemplo precisam de permissão para instalar, como num contêiner.
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if system_name is ubunto {
+  run apt-get install --yes git
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+if system_name is ubuntu {
+  run apt-get install --yes git
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:19  warning: dale does not know the system ubunto
+
+  if system_name is ubunto {
+                    ^^^^^^
+  Cause: the closest name is ubuntu
+```
+
+É um aviso, e não um erro, porque surgem sistemas novos e a dale não tem como conhecer todos. Leia a saída do `dale --check`.
+
+## Alguns nomes
+
+| Nome | Sistema |
+|---|---|
+| `ubuntu`, `debian`, `linuxmint`, `raspbian` | Ubuntu, Debian e os que vêm deles |
+| `fedora`, `rhel`, `centos`, `rocky`, `almalinux`, `amzn` | Fedora, Red Hat e os que vêm deles. `amzn` é o Amazon Linux |
+| `alpine` | Alpine, comum em contêineres |
+| `arch`, `opensuse-leap`, `nixos` | Arch, openSUSE Leap e NixOS |
+| `macos`, `windows` | macOS e Windows |
+
+Para ver o nome do seu computador, use `print system_name`. Um Raspberry Pi OS de 64 bits diz `debian`, e não `raspbian`.
+
+## Não confunda
+
+- [`system`](/pt-br/reference/system/) só tem três valores. Use para um passo que é igual em todo Linux.
+- [`system_version`](/pt-br/reference/system-version/) tem o número: `24.04`.
+
+## Quando não usar
+
+Para saber se um programa existe. Chame o programa com [`on error`](/pt-br/reference/on-error/), porque um sistema pode ter um programa que não é o de costume.
+
+## Equivalente em Bash
+
+```bash
+. /etc/os-release
+echo "$ID"
+```
+
+## Receitas que usam esta palavra
+
+- [Baixar um programa para cada sistema](/pt-br/recipes/each-system/)

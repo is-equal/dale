@@ -1,48 +1,89 @@
 ---
-title: "Descargar el archivo correcto para cada sistema"
-description: "El equipo usa macOS, Linux y Windows, y la herramienta tiene un archivo para cada uno."
-aliases: ["macOS", "Linux", "Windows", "uname", "sistema operativo", "curl", "instalar una herramienta"]
+title: "Descargar un programa para cada sistema"
+description: "La herramienta tiene un archivo para cada sistema y procesador, y quiero el correcto, revisado."
+aliases: ["macOS", "Linux", "Windows", "uname", "sistema operativo", "arquitectura", "curl", "instalar una herramienta", "sha256", "checksum", "musl", "darwin", "x86_64"]
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Necesitas: `curl`. macOS y Windows ya lo traen. La tarea solo llama a `chmod` en macOS y Linux, que ya tienen ese programa.
+Necesitas: `curl` y `tar`. macOS y Windows ya traen los dos. Para revisar el archivo, la tarea llama a un programa que cada sistema ya tiene.
 
 <LineByLine>
 
 ```dale
 task install-tool {
   help "Downloads the tool to the folder bin"
-  ending = ".exe" if system is windows else ""
+  os = "darwin" if system is macos else "${system}"
+  cpu = "x86_64" if system_arch is amd64 else "${system_arch}"
+  libc = "-musl" if system_name is alpine else ""
+  kind = "zip" if system is windows else "tar.gz"
+  archive = "tool-${os}-${cpu}${libc}.${kind}"
+  url = "https://downloads.example/1.4.0/${archive}"
   folder "bin" create
-  run curl \
-    --fail \
-    --location \
-    --output bin/tool${ending} \
-    https://downloads.example/tool-${system}${ending}
-  if system is not windows {
-    run chmod +x bin/tool
+  run curl --fail --location --output bin/${archive} ${url}
+  run curl --fail --location --output bin/${archive}.sha256 ${url}.sha256
+  run check-archive archive=${archive}
+  in "bin" run tar -xf ${archive}
+}
+
+function check-archive {
+  param archive: text
+  if system is windows {
+    published = file "bin/${archive}.sha256" read
+    wanted = text published extract '^([0-9a-f]+)'
+    answer = run certutil -hashfile bin/${archive} SHA256
+    is_same = text answer contains "${wanted}"
+    if not is_same {
+      fail "The file is not the one that the author published"
+    }
+  } else if system is macos {
+    in "bin" run shasum -a 256 -c ${archive}.sha256
+  } else {
+    in "bin" run sha256sum -c ${archive}.sha256
   }
 }
 ```
 
 - **1** Define la tarea `install-tool`.
 - **2** La descripción que aparece en la lista de tareas.
-- **3** En Windows, `ending` vale `".exe"`. En los otros, queda vacío.
-- **4** Crea la carpeta `"bin"`, si no existe.
-- **5** Llama a `curl` para descargar el archivo de este sistema.
-- **10** Si el sistema no es Windows:
-- **11** Llama a `chmod` para que el archivo se pueda ejecutar como programa.
+- **3** El autor de la herramienta llama `darwin` a macOS.
+- **4** Y llama `x86_64` a `amd64`.
+- **5** Alpine necesita un archivo propio, con `-musl` en el nombre.
+- **6** El archivo de Windows es un `zip`.
+- **7** Arma el nombre del archivo.
+- **8** La dirección del archivo, con la versión.
+- **9** Crea la carpeta `"bin"`, si no existe.
+- **10** Llama a `curl` para descargar el archivo.
+- **11** Llama a `curl` para descargar su suma de verificación.
+- **12** Llama a `check-archive`, con el nombre del archivo.
+- **13** En la carpeta `"bin"`, llama a `tar` para abrir el archivo.
+- **16** Define la función `check-archive`, que solo usan otras tareas.
+- **17** Parámetro `archive`: un texto. Es obligatorio.
+- **18** En Windows:
+- **19** Lee la suma que publicó el autor.
+- **20** Saca solo el código, sin el nombre del archivo.
+- **21** Ejecuta `certutil` para calcular la suma del archivo.
+- **22** Verifica si las dos son iguales.
+- **23** Si no lo son:
+- **24** Detiene la tarea con este mensaje.
+- **26** En una Mac:
+- **27** Llama a `shasum` para comparar el archivo con su suma.
+- **28** En Linux:
+- **29** Llama a `sha256sum`, que hace lo mismo.
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`value if … else`](/es/reference/if-else/), [`system`](/es/reference/system/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`folder create`](/es/reference/folder-create/), [`${name}`](/es/reference/value/).
+Palabras usadas: [`task`](/es/reference/task/), [`function`](/es/reference/function/), [`value if … else`](/es/reference/if-else/), [`system`](/es/reference/system/), [`system_arch`](/es/reference/system-arch/), [`system_name`](/es/reference/system-name/), [`folder create`](/es/reference/folder-create/), [`run`](/es/reference/run/), [`in … run`](/es/reference/in-run/), [`file read`](/es/reference/file-read/), [`text extract`](/es/reference/text-extract/), [`text contains`](/es/reference/contains/), [`else if`](/es/reference/else/), [`fail`](/es/reference/fail/).
 
-En una Mac, la dirección termina en `tool-macos`. En Windows, en `tool-windows.exe`. Si el autor usa otros nombres, elige cada uno con un `if`. `--location` sigue la dirección si el archivo cambió de lugar. Sin `--fail`, curl guarda la página de error como si fuera la herramienta.
+Cada autor elige los nombres. Abre la página de descargas de tu herramienta y cambia las líneas 3 a 7 para que coincidan. En una Mac con chip de Apple, el archivo aquí es `tool-darwin-arm64.tar.gz`. En la mayoría de los servidores Linux, es `tool-linux-x86_64.tar.gz`.
 
-Esta tarea no revisa el archivo que descarga. Si el autor de la herramienta publica una suma de verificación, compárala antes de usar el archivo.
+`-musl` es para Alpine, porque la mayoría de los programas de Linux no se ejecutan ahí. Si el autor no tiene un archivo así, busca uno llamado "static".
+
+La suma muestra que el archivo llegó entero. Viene del mismo servidor, así que no protege si alguien cambió los dos archivos. Para eso, guarda el código de la versión en tu proyecto.
+
+Si el archivo es el propio programa, y no un `tar.gz`, deja que se ejecute en macOS y Linux con `run chmod +x bin/tool`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -50,10 +91,11 @@ Esta tarea no revisa el archivo que descarga. Si el autor de la herramienta publ
 ```terminal
 $ dale install-tool
 
+tool-darwin-arm64.tar.gz: OK
 install-tool   done
 ```
 
-`done` quiere decir que terminó bien.
+La primera línea es de `shasum`. `done` quiere decir que terminó bien.
 
 </Column>
 <Column title="Cuando sale mal">
@@ -62,10 +104,15 @@ install-tool   done
 $ dale install-tool
 
 curl: (22) The requested URL returned error: 404
-tasks.dale:5:3  error: curl failed with exit code 22
+tasks.dale:10:3  error: curl failed with exit code 22
+
+    run curl --fail --location --output bin/${archive} ${url}
+    ^^^^^^^^
+  Cause: archive is "tool-linux-s390x.tar.gz"
+         url is "https://downloads.example/1.4.0/tool-linux-s390x.tar.gz"
 ```
 
-El archivo no existe en esa dirección. La primera línea es de curl. La tarea se detuvo antes de `chmod`.
+El autor no tiene un archivo para este procesador. El error muestra la dirección, así que puedes abrirla. Sin `--fail`, curl guarda la página de error como si fuera la herramienta.
 
 </Column>
 </Columns>

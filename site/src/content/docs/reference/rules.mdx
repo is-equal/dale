@@ -41,7 +41,7 @@ task build-image {
 
 - Two names that differ only in capital letters, or in `-` and `_`, are an error, also when one is an environment variable: `APPS` and `apps`.
 - The same name in two files that `include` brings together is an error.
-- [`root`, `system`, `args`, `output` and `exit_code`](/built-in-values/) are reserved.
+- The names of the [built-in values](/built-in-values/), such as `root` and `system`, are reserved.
 
 ## Where a value exists
 
@@ -229,7 +229,7 @@ The same file works on the three systems, and Windows does not need Bash. The fi
 - **Paths use `/`** on every system. dale changes them to the form of Windows.
 - **`run npm test` finds `npm.cmd`** on Windows, so you write only `npm`. In the same way, `run bin/my-app` finds `bin/my-app.exe`.
 - **Ctrl-C and [`on exit`](/reference/on-exit/)** do the same on the three systems. dale also [stops the programs](/reference/command/#stop-with-ctrl-c) that it started.
-- **[`system`](/reference/system/)** says which of the three it is, for a step that only one of them needs.
+- **[`system`](/reference/system/)** says which of the three it is, for a step that only one of them needs. [`system_arch`](/reference/system-arch/), [`system_name`](/reference/system-name/) and [`system_version`](/reference/system-version/) give the processor, the name and the version.
 
 dale does not bring the programs that you call. `run grep` and `run ./deploy.sh` depend on what the computer has, and a common Windows has neither `grep` nor a shell for `.sh` files. The words [`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`text`](/reference/text-find/) work on all three.
 

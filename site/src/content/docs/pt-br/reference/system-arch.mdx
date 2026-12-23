@@ -1,0 +1,137 @@
+---
+title: "system_arch"
+description: "Guarda o tipo de processador do computador, como `amd64` ou `arm64`."
+rules:
+  - 'Vale um dos nomes da tabela abaixo. Qualquer outro nome no `is` é erro, achado antes de rodar.'
+  - 'É o que o computador consegue rodar, e não como a dale foi compilada.'
+  - 'Os nomes vão sem aspas, como as opções de um `param`.'
+  - 'Existe em todo lugar, também no topo do arquivo.'
+  - 'O nome é reservado: nenhum parâmetro ou valor pode usá-lo.'
+aliases: ["arquitetura", "processador", "uname -m", "arch", "CPU", "GOARCH", "process.arch", "x86_64", "aarch64", "x64", "Apple Silicon", "M1", "Intel", "386"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task hello {
+  print "This computer is ${system_arch}"
+}
+```
+
+- **1** Define a tarefa `hello`.
+- **2** Mostra este texto na tela, com o tipo de processador.
+
+</LineByLine>
+
+Um programa é compilado para um tipo de processador, a arquitetura dele. Uma página de download costuma ter um arquivo para cada uma. `system_arch` diz de qual este computador precisa.
+
+```terminal
+$ dale hello
+
+This computer is arm64
+hello   done
+```
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if system_arch is x86_64 {
+  run ./build-intel.sh
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+if system_arch is amd64 {
+  run ./build-intel.sh
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:19  error: system_arch is never x86_64
+
+  if system_arch is x86_64 {
+                    ^^^^^^
+  Cause: dale calls it amd64
+```
+
+O mesmo processador tem vários nomes. A dale usa um só para cada, e o erro diz qual.
+
+## Todos os valores
+
+| Valor | Quais computadores | Outros nomes |
+|---|---|---|
+| `amd64` | Mac com chip Intel, quase todo PC e a maioria dos servidores | `x86_64`, `x64` |
+| `arm64` | Mac com chip da Apple, Raspberry Pi 3, 4 e 5 com sistema de 64 bits, Windows em ARM, servidores ARM | `aarch64`, `armv8` |
+| `x86` | PC com sistema de 32 bits | `386`, `i386`, `i686` |
+| `armv7` | Raspberry Pi 2, 3 e 4 com sistema de 32 bits | `armv7l`, `armhf` |
+| `armv6` | Raspberry Pi 1 e Zero | `armv6l` |
+| `armv5` | Placas ARM e servidores de arquivos antigos | `armel` |
+| `riscv64` | Placas com chip RISC-V | |
+| `loong64` | Computadores com chip Loongson | `loongarch64` |
+| `ppc64le` | Servidores IBM Power | `powerpc64le` |
+| `ppc64` | Servidores IBM Power antigos | `powerpc64` |
+| `s390x` | Mainframes IBM Z | |
+| `mips`, `mipsle`, `mips64`, `mips64le` | Roteadores e outros aparelhos pequenos | `mipsel`, `mips64el` |
+
+O macOS é sempre `amd64` ou `arm64`. O Windows é `amd64`, `arm64` ou `x86`. Os outros só existem no Linux. O nome é `x86`, e não `386`, porque `386` parece um número.
+
+## Qual é o valor, nos casos especiais
+
+- **Um Mac com chip da Apple** é `arm64`, mesmo quando a dale roda pelo Rosetta.
+- **O Windows em ARM** é `arm64`, mesmo quando a dale roda em emulação.
+- **Um sistema de 32 bits num computador de 64 bits** dá o valor de 32 bits, porque esse sistema não roda um programa de 64 bits. Um Raspberry Pi 4 com sistema de 32 bits é `armv7`.
+- **Num contêiner,** é a arquitetura do contêiner.
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task image {
+  platform = "linux/amd64" if system_arch is amd64 else "linux/arm64"
+  run docker build --platform ${platform} --tag my-app:latest .
+}
+```
+
+- **1** Define a tarefa `image`.
+- **2** `platform` vale `"linux/amd64"` num computador Intel ou AMD, e `"linux/arm64"` nos outros.
+- **3** Chama `docker` para montar a imagem para este computador.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`value if … else`](/pt-br/reference/if-else/), [`is, is not`](/pt-br/reference/is/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
+
+## Não confunda
+
+[`system`](/pt-br/reference/system/) diz se é macOS, Linux ou Windows. Um Mac pode ser `amd64` ou `arm64`, então um download costuma precisar dos dois.
+
+## Quando não usar
+
+Quando o programa escolhe sozinho. `npm ci` e `docker pull` já pegam o arquivo certo para o computador.
+
+## Equivalente em Bash
+
+```bash
+uname -m
+```
+
+Ele dá `x86_64` ou `aarch64`. Num Mac, dá `x86_64` pelo Rosetta, mesmo com um chip da Apple.
+
+## Receitas que usam esta palavra
+
+- [Baixar um programa para cada sistema](/pt-br/recipes/each-system/)

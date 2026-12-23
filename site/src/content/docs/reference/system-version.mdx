@@ -1,0 +1,137 @@
+---
+title: "system_version"
+description: "Holds the version of the system, as a text, such as `24.04` or `15.2`."
+example: "words/system-version.dale"
+forms:
+  - 'if system_version is "24.04" { … }'
+  - "NAME = text system_version extract '^([0-9]+)'"
+rules:
+  - 'It is a text, so it goes in quotes in the `is`, which compares the whole text.'
+  - 'On Linux, it is the `VERSION_ID` of the file `/etc/os-release`. A Linux without versions, such as Arch, gives an empty text.'
+  - 'On macOS, it is the version of the system, such as `15.2`. On Windows, it has three numbers, such as `10.0.26100`.'
+  - 'dale does not compare which version is newer.'
+  - 'It exists everywhere, also at the top of the file. The name is reserved.'
+aliases: ["os version", "VERSION_ID", "sw_vers", "os-release", "lsb_release", "winver", "Windows 11", "release", "build number"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task hello {
+  print "This is ${system_name} ${system_version}"
+}
+```
+
+- **1** Defines the task `hello`.
+- **2** Shows this text on the screen, with the name and the version of the system.
+
+</LineByLine>
+
+```terminal
+$ dale hello
+
+This is ubuntu 24.04
+hello   done
+```
+
+| System | Example |
+|---|---|
+| Ubuntu | `24.04` |
+| Alpine | `3.22.1` |
+| Debian | `13` |
+| Arch | an empty text |
+| macOS | `15.2` |
+| Windows | `10.0.26100` |
+
+Windows 11 also starts with `10.0`. The last number tells them apart: from `22000` on, it is Windows 11.
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+if system_version is 24.04 {
+  run ./setup.sh
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+if system_version is "24.04" {
+  run ./setup.sh
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:22  error: 24.04 is not a whole number
+
+  if system_version is 24.04 {
+                       ^^^^^
+  Cause: system_version is a text, and a text goes in quotes
+```
+
+A version can have two dots, as in `3.22.1`, so it is a text and not a number.
+
+## Only the first number
+
+<LineByLine>
+
+```dale
+task setup {
+  if system_name is not ubuntu {
+    fail "This task is only for Ubuntu"
+  }
+  major: number = text system_version extract '^([0-9]+)'
+  if major is 22 or major is 24 {
+    run ./setup.sh ${major}
+  } else {
+    fail "Ubuntu ${system_version} is not tested"
+  }
+}
+```
+
+- **1** Defines the task `setup`.
+- **2** If the system is not Ubuntu:
+- **3** Stops the task with this message.
+- **5** Takes the first number of the version and keeps it in `major`.
+- **6** If it is `22` or `24`:
+- **7** Calls `setup.sh`, with that number.
+- **8** On any other version:
+- **9** Stops the task with this message.
+
+</LineByLine>
+
+Test the name first. On a Linux without versions the text is empty, so `extract` finds nothing and stops the task.
+
+dale has `is` and `is not`, and no way to ask for "24 or newer". Write the versions that you tested, as here.
+
+In this example: [`task`](/reference/task/), [`system_name`](/reference/system-name/), [`fail`](/reference/fail/), [`name: number =`](/reference/number-value/), [`text extract`](/reference/text-extract/), [`else`](/reference/else/), [`and, or`](/reference/and-or/).
+
+## Easily confused with
+
+It is the version of the system, and not of dale or of your project.
+
+## When not to use it
+
+To know if a program is new enough. Ask the program itself, as in `run node --version`.
+
+## The Bash equivalent
+
+```bash
+. /etc/os-release
+echo "$VERSION_ID"
+```
+
+On a Mac, it is `sw_vers -productVersion`.

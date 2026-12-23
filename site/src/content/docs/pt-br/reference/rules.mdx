@@ -41,7 +41,7 @@ task build-image {
 
 - Dois nomes que só mudam na maiúscula, ou no `-` e no `_`, são erro, também quando um é uma variável de ambiente: `APPS` e `apps`.
 - O mesmo nome em dois arquivos que o `include` junta é erro.
-- [`root`, `system`, `args`, `output` e `exit_code`](/pt-br/built-in-values/) são reservados.
+- Os nomes dos [valores predefinidos](/pt-br/built-in-values/), como `root` e `system`, são reservados.
 
 ## Onde um valor existe
 
@@ -229,7 +229,7 @@ O mesmo arquivo funciona nos três sistemas, e o Windows não precisa do Bash. A
 - **Os caminhos usam `/`** em todos os sistemas. A dale converte para a forma do Windows.
 - **`run npm test` acha o `npm.cmd`** no Windows, então você escreve só `npm`. Do mesmo jeito, `run bin/my-app` acha `bin/my-app.exe`.
 - **Ctrl-C e [`on exit`](/pt-br/reference/on-exit/)** fazem o mesmo nos três sistemas. A dale também [encerra os programas](/pt-br/reference/command/#parar-com-ctrl-c) que iniciou.
-- **[`system`](/pt-br/reference/system/)** diz qual dos três é, para um passo de que só um deles precisa.
+- **[`system`](/pt-br/reference/system/)** diz qual dos três é, para um passo de que só um deles precisa. [`system_arch`](/pt-br/reference/system-arch/), [`system_name`](/pt-br/reference/system-name/) e [`system_version`](/pt-br/reference/system-version/) dão o processador, o nome e a versão.
 
 A dale não traz os programas que você chama. `run grep` e `run ./deploy.sh` dependem do que o computador tem, e um Windows comum não tem `grep` nem um shell para arquivos `.sh`. As palavras [`file`](/pt-br/reference/file-read/), [`folder`](/pt-br/reference/folder-list/) e [`text`](/pt-br/reference/text-find/) funcionam nos três.
 

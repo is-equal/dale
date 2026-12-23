@@ -1,15 +1,33 @@
-# Download the right file for each system
+# Download a program for each system
 
 task install-tool {
   help "Downloads the tool to the folder bin"
-  ending = ".exe" if system is windows else ""
+  os = "darwin" if system is macos else "${system}"
+  cpu = "x86_64" if system_arch is amd64 else "${system_arch}"
+  libc = "-musl" if system_name is alpine else ""
+  kind = "zip" if system is windows else "tar.gz"
+  archive = "tool-${os}-${cpu}${libc}.${kind}"
+  url = "https://downloads.example/1.4.0/${archive}"
   folder "bin" create
-  run curl \
-    --fail \
-    --location \
-    --output bin/tool${ending} \
-    https://downloads.example/tool-${system}${ending}
-  if system is not windows {
-    run chmod +x bin/tool
+  run curl --fail --location --output bin/${archive} ${url}
+  run curl --fail --location --output bin/${archive}.sha256 ${url}.sha256
+  run check-archive archive=${archive}
+  in "bin" run tar -xf ${archive}
+}
+
+function check-archive {
+  param archive: text
+  if system is windows {
+    published = file "bin/${archive}.sha256" read
+    wanted = text published extract '^([0-9a-f]+)'
+    answer = run certutil -hashfile bin/${archive} SHA256
+    is_same = text answer contains "${wanted}"
+    if not is_same {
+      fail "The file is not the one that the author published"
+    }
+  } else if system is macos {
+    in "bin" run shasum -a 256 -c ${archive}.sha256
+  } else {
+    in "bin" run sha256sum -c ${archive}.sha256
   }
 }
