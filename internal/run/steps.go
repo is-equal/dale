@@ -1,0 +1,289 @@
+package run
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/eval"
+	"github.com/is-equal/dale/internal/host"
+	"github.com/is-equal/dale/internal/lang"
+	"github.com/is-equal/dale/internal/screen"
+	"github.com/is-equal/dale/internal/syntax"
+	"github.com/is-equal/dale/internal/value"
+)
+
+// scope is the task or the function whose steps run now.
+type scope struct {
+	task  *task
+	frame *eval.Frame
+	name  string
+	// calls has the lines that led to this function, the nearest first.
+	calls  []caller
+	folder folder // of the block in
+	quiet  bool
+	// tries keeps the output of each try of a check, because only the last one appears.
+	tries   *lastOutput
+	limit   *limit
+	cleanup bool
+	// cause is the failure that an on error handles.
+	cause string
+	exits []*syntax.OnExit
+}
+
+type caller struct {
+	name string
+	at   diag.Place
+}
+
+// folder is where programs run. The zero folder is the root.
+type folder struct{ path, shown string }
+
+// limit is the timeout of one step.
+type limit struct{ at time.Time }
+
+func (s *scope) steps(steps []syntax.Step) error {
+	for _, step := range steps {
+		if s.task.ran[step] {
+			continue
+		}
+		if !s.cleanup && s.task.r.interrupted() {
+			return errInterrupted
+		}
+		if s.limit != nil && !s.task.r.Now().Before(s.limit.at) {
+			return &expired{s.limit}
+		}
+		if err := s.step(step); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *scope) step(step syntax.Step) error {
+	switch step := step.(type) {
+	case *syntax.Run:
+		return s.run(step)
+	case *syntax.Assign:
+		v, err := s.value(step.Value, step.At)
+		if err != nil {
+			return err
+		}
+		if err := s.frame.Assign(step, v); err != nil {
+			return err
+		}
+		s.hideSecrets()
+		return nil
+	case *syntax.EnvSet:
+		v, err := s.value(step.Value, step.At)
+		if err != nil {
+			return err
+		}
+		s.frame.SetEnv(step.Name.Name, v)
+		return nil
+	case *syntax.If:
+		return s.choose(step)
+	case *syntax.For:
+		return s.repeat(step)
+	case *syntax.In:
+		return s.in(step)
+	case *syntax.Check:
+		return s.check(step)
+	case *syntax.Print:
+		return s.print(step)
+	case *syntax.Fail:
+		text, err := s.frame.Join(step.Text.Parts)
+		if err != nil {
+			return err
+		}
+		return &failure{diag: diag.New(diag.OwnMessage, step.At, text.String()).Because(s.cause)}
+	case *syntax.OnExit:
+		s.exits = append(s.exits, step)
+		return nil
+	case *syntax.Return:
+		return s.giveBack(step)
+	case *syntax.Action:
+		if step.Form == lang.ListAdd {
+			return s.frame.Add(step)
+		}
+	}
+	return &failure{diag: diag.New(diag.TooEarly, step.Place(), "this step", "a later version")}
+}
+
+func (s *scope) hideSecrets() { s.task.r.Screen.Hide(s.frame.Secrets()...) }
+
+func (s *scope) value(e syntax.Expr, at diag.Place) (value.Value, error) {
+	capture, ok := e.(*syntax.Capture)
+	if !ok {
+		return s.frame.Expr(e)
+	}
+	return s.command(invocation{command: &capture.Command, at: at, timeout: capture.Timeout, keep: true, capture: true})
+}
+
+func (s *scope) giveBack(step *syntax.Return) error {
+	if step.Value == nil {
+		return &returned{}
+	}
+	v, err := s.value(step.Value, step.At)
+	if err != nil {
+		return err
+	}
+	return &returned{v}
+}
+
+// side gives the number of the branch that runs, len(Branches) for else, and -1 for none.
+func (s *scope) side(step *syntax.If) (int, error) {
+	for i, branch := range step.Branches {
+		yes, err := s.frame.Question(branch.Question)
+		if err != nil {
+			return 0, err
+		}
+		if yes {
+			return i, nil
+		}
+	}
+	if step.Else == nil {
+		return -1, nil
+	}
+	return len(step.Branches), nil
+}
+
+func stepsOf(step *syntax.If, side int) []syntax.Step {
+	if side < 0 {
+		return nil
+	}
+	if side == len(step.Branches) {
+		return step.Else.Steps
+	}
+	return step.Branches[side].Body.Steps
+}
+
+func (s *scope) choose(step *syntax.If) error {
+	side, known := s.task.chosen[step]
+	if !known {
+		var err error
+		if side, err = s.side(step); err != nil {
+			return err
+		}
+	}
+	return s.steps(stepsOf(step, side))
+}
+
+func (s *scope) repeat(step *syntax.For) error {
+	list, err := s.frame.Expr(step.Items)
+	if err != nil {
+		return err
+	}
+	k := s.task
+	before := k.view.Item
+	defer func() { k.setItem(before) }()
+	items := list.Items()
+	for i, item := range items {
+		s.frame.Set(step.Name.Name, item)
+		k.setItem(screen.Item{Text: item.String(), Number: i + 1, Total: len(items)})
+		if err := s.steps(step.Body.Steps); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// setItem waits for the next program to appear, because an item without one needs no line.
+func (k *task) setItem(item screen.Item) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.view.Item = item
+}
+
+func (s *scope) in(step *syntax.In) error {
+	where, err := s.open(step.Folder)
+	if err != nil {
+		return err
+	}
+	before := s.folder
+	s.folder = where
+	defer func() { s.folder = before }()
+	return s.steps(step.Body.Steps)
+}
+
+func (s *scope) open(e syntax.Expr) (folder, error) {
+	v, err := s.frame.Expr(e)
+	if err != nil {
+		return folder{}, err
+	}
+	where := folder{path: s.frame.Path(v), shown: v.String()}
+	if host.FolderExists(where.path) {
+		return where, nil
+	}
+	d := diag.New(diag.FolderMissing, e.Place(), where.shown).Suggest(s.frame.Nearest(where.shown))
+	return folder{}, &failure{diag: d, firm: true}
+}
+
+func (s *scope) print(step *syntax.Print) error {
+	v, err := s.frame.Expr(step.Value)
+	if err != nil || s.quiet {
+		return err
+	}
+	items := []value.Value{v}
+	if v.Kind() == value.List {
+		items = v.Items()
+	}
+	label := ""
+	if s.task.isParallel() {
+		label = s.task.view.Name
+	}
+	for _, item := range items {
+		for line := range strings.SplitSeq(item.String(), "\n") {
+			s.task.r.Screen.Print(screen.Stdout, label, line)
+		}
+	}
+	return nil
+}
+
+func (s *scope) run(step *syntax.Run) error {
+	keep := s.task.r.Plan.World.Project.UsesOutput(step)
+	output, err := s.command(invocation{
+		command: &step.Command, at: step.At, quiet: step.Quiet, stdin: step.Stdin, timeout: step.Timeout, keep: keep,
+	})
+	if err == nil && step.Then == nil {
+		return nil
+	}
+	if keep {
+		defer s.frame.WithOutput(output)()
+	}
+	if err == nil {
+		return s.steps(step.Then.Steps)
+	}
+	return s.handle(err, step.OnError)
+}
+
+// handle runs an on error. After it, the task goes on.
+func (s *scope) handle(err error, block *syntax.Block) error {
+	f := asFailure(err)
+	if f == nil || f.firm || block == nil {
+		return err
+	}
+	before := s.cause
+	s.cause = f.diag.Message
+	defer func() { s.cause = before }()
+	return s.steps(block.Steps)
+}
+
+// cleanUp runs the on exit that the steps passed, the last one first, and gives the first failure.
+func (s *scope) cleanUp() *failure {
+	var first *failure
+	for _, exit := range slices.Backward(s.exits) {
+		inside := *s
+		inside.cleanup, inside.limit, inside.folder, inside.exits = true, nil, folder{}, nil
+		err := inside.steps(exit.Body.Steps)
+		if errors.Is(err, errInterrupted) {
+			return first
+		}
+		if f := asFailure(err); f != nil && first == nil {
+			first = f
+		}
+	}
+	return first
+}

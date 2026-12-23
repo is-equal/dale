@@ -1,0 +1,101 @@
+package run
+
+import (
+	"time"
+
+	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/screen"
+	"github.com/is-equal/dale/internal/syntax"
+)
+
+// lastOutput keeps the output of the last program that failed in a check.
+type lastOutput struct {
+	step   screen.Step
+	output *screen.Output
+}
+
+func (l *lastOutput) keep(o *screen.Output, failed bool) {
+	if !failed {
+		o.Close(false)
+		return
+	}
+	l.close(false)
+	l.output = o
+}
+
+func (l *lastOutput) close(show bool) {
+	if l.output != nil {
+		l.output.Close(show)
+	}
+	l.output = nil
+}
+
+// check repeats a command until it works or the time ends.
+func (s *scope) check(step *syntax.Check) error {
+	now := s.task.r.Now()
+	mine := &limit{now.Add(step.Timeout.Value)}
+	tries := &lastOutput{step: screen.Step{Kind: screen.Check, Start: now, Limit: step.Timeout.Value}}
+	inside := *s
+	inside.quiet, inside.tries, inside.limit = true, tries, nearest(s.limit, mine)
+
+	var last *failure
+	for {
+		_, err := inside.start(invocation{command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin})
+		if err == nil {
+			tries.close(false)
+			if last != nil {
+				s.task.update(func(v *screen.Task) { v.Step.Ready = true })
+			}
+			return nil
+		}
+		f := asFailure(err)
+		if f != nil && f.firm {
+			tries.close(false)
+			return err
+		}
+		if f != nil {
+			last = f
+			err = inside.pause(step.Interval)
+		}
+		if isExpired(err, mine) {
+			break
+		}
+		if err != nil {
+			tries.close(false)
+			return err
+		}
+	}
+	tries.close(true)
+	d := diag.New(diag.CheckTimeout, step.At, step.Timeout.Raw)
+	if last == nil {
+		return s.handle(&failure{diag: d}, step.OnError)
+	}
+	if step.OnError == nil {
+		return &failure{diag: d.Because(last.diag.Message)}
+	}
+	return s.handle(last, step.OnError)
+}
+
+// pause waits between two tries. It ends early at Ctrl-C and at the end of the time.
+func (s *scope) pause(interval *syntax.Duration) error {
+	wait := defaultInterval
+	if interval != nil {
+		wait = interval.Value
+	}
+	left := s.limit.at.Sub(s.task.r.Now())
+	timer := time.NewTimer(min(wait, max(0, left)))
+	defer timer.Stop()
+	stop := s.task.r.Interrupted
+	if s.cleanup {
+		stop = nil
+	}
+	select {
+	case <-timer.C:
+	case <-stop:
+		return errInterrupted
+	}
+	if wait >= left {
+		return &expired{s.limit}
+	}
+	return nil
+}

@@ -1,0 +1,236 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/is-equal/dale/internal/proc"
+)
+
+// The test binary is also dale and act, the only program of these tests. Its file name tells which.
+const stageVariable = "DALE_TEST_STAGE"
+
+func TestMain(m *testing.M) {
+	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
+	if name == "dale" || len(os.Args) == 2 && os.Args[1] == proc.GuardianArg {
+		main()
+	}
+	if name == "act" {
+		os.Exit(act(os.Args[1:]))
+	}
+	os.Exit(m.Run())
+}
+
+// act tells the test that it began, with its words and its input, and does what the test answers.
+func act(words []string) int {
+	interrupted := make(chan os.Signal, 1)
+	signal.Notify(interrupted, os.Interrupt)
+	input, _ := io.ReadAll(os.Stdin)
+	conn, err := net.Dial("tcp", os.Getenv(stageVariable))
+	if err != nil {
+		return 99
+	}
+	answer := make(chan string, 1)
+	go func() {
+		line, _ := bufio.NewReader(conn).ReadString('\n')
+		answer <- line
+	}()
+	fmt.Fprintf(conn, "%q\n", strings.Join(append(words, string(input)), " "))
+	select {
+	case <-interrupted:
+		return 130
+	case line := <-answer:
+		code, text, _ := strings.Cut(strings.TrimSpace(line), " ")
+		text, _ = strconv.Unquote(text)
+		fmt.Print(text)
+		n, _ := strconv.Atoi(code)
+		return n
+	}
+}
+
+// stage runs dale in a new project and sees each act that begins.
+type stage struct {
+	t        *testing.T
+	folder   string
+	program  string
+	env      []string
+	began    chan *running
+	listener net.Listener
+}
+
+type running struct {
+	words string
+	conn  net.Conn
+}
+
+func (r *running) end(code int, output string) { fmt.Fprintf(r.conn, "%d %q\n", code, output) }
+
+func newStage(t *testing.T, file string, env ...string) *stage {
+	t.Helper()
+	base := t.TempDir()
+	s := &stage{t: t, folder: filepath.Join(base, "app"), began: make(chan *running, 100)}
+	bin := filepath.Join(base, "bin")
+	for _, folder := range []string{s.folder, bin} {
+		if err := os.Mkdir(folder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(s.folder, "tasks.dale"), []byte(file), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.program = install(t, bin, "dale")
+	install(t, bin, "act")
+
+	var err error
+	if s.listener, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.listener.Close() })
+	go s.listen()
+	s.env = append([]string{
+		"PATH=" + bin, stageVariable + "=" + s.listener.Addr().String(), "DALE_RESOURCES=off", "LANG=C.UTF-8",
+		"HOME=" + base, "XDG_CACHE_HOME=" + base, "LOCALAPPDATA=" + base, "USERPROFILE=" + base,
+		"GORACE=atexit_sleep_ms=0", "TMPDIR=" + base, "TMP=" + base, "TEMP=" + base, "SystemRoot=" + os.Getenv("SystemRoot"),
+	}, env...)
+	return s
+}
+
+func install(t *testing.T, folder, name string) string {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(folder, name)
+	if runtime.GOOS == "windows" {
+		file += ".exe"
+	}
+	if os.Link(self, file) == nil {
+		return file
+	}
+	data, err := os.ReadFile(self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, data, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+func (s *stage) listen() {
+	for {
+		conn, err := s.listener.Accept()
+		if err != nil {
+			return
+		}
+		line, err := bufio.NewReader(conn).ReadString('\n')
+		if err != nil {
+			continue
+		}
+		words, _ := strconv.Unquote(strings.TrimSpace(line))
+		s.began <- &running{strings.TrimSpace(words), conn}
+	}
+}
+
+// next gives the act that begins next.
+func (s *stage) next() *running {
+	s.t.Helper()
+	select {
+	case r := <-s.began:
+		return r
+	case <-time.After(20 * time.Second):
+		s.t.Fatal("no program began")
+		return nil
+	}
+}
+
+type process struct {
+	cmd    *exec.Cmd
+	out    bytes.Buffer
+	errs   bytes.Buffer
+	ended  chan struct{}
+	result error
+}
+
+func (s *stage) start(args ...string) *process {
+	s.t.Helper()
+	c := &process{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
+	c.cmd.Dir, c.cmd.Env, c.cmd.Stdout, c.cmd.Stderr = s.folder, s.env, &c.out, &c.errs
+	if err := c.cmd.Start(); err != nil {
+		s.t.Fatal(err)
+	}
+	go func() {
+		c.result = c.cmd.Wait()
+		close(c.ended)
+	}()
+	return c
+}
+
+// expect waits for the end of the call and checks its exit code.
+func (s *stage) expect(c *process, code int) string {
+	s.t.Helper()
+	select {
+	case <-c.ended:
+	case <-time.After(30 * time.Second):
+		s.t.Fatal("dale did not end")
+	}
+	var exit *exec.ExitError
+	if c.result != nil && !errors.As(c.result, &exit) {
+		s.t.Fatal(c.result)
+	}
+	output := c.out.String() + c.errs.String()
+	if got := c.cmd.ProcessState.ExitCode(); got != code {
+		s.t.Errorf("the exit code is %d, want %d\n%s", got, code, output)
+	}
+	return output
+}
+
+// perform runs dale to its end. Each act ends at once, with code 1 if failing has its words.
+func (s *stage) perform(code int, failing []string, args ...string) (output string, order []string) {
+	s.t.Helper()
+	c := s.start(args...)
+	for {
+		select {
+		case r := <-s.began:
+			order = append(order, r.words)
+			result := 0
+			if slices.Contains(failing, r.words) {
+				result = 1
+			}
+			r.end(result, "")
+		case <-c.ended:
+			return s.expect(c, code), order
+		case <-time.After(30 * time.Second):
+			s.t.Fatal("dale did not end")
+		}
+	}
+}
+
+func expectOrder(t *testing.T, got []string, want ...string) {
+	t.Helper()
+	if !slices.Equal(got, want) {
+		t.Errorf("the programs ran as %q, want %q", got, want)
+	}
+}
+
+func expectText(t *testing.T, output, want string) {
+	t.Helper()
+	if !strings.Contains(output, want) {
+		t.Errorf("the output has no %q:\n%s", want, output)
+	}
+}

@@ -1,0 +1,301 @@
+// Package run runs a plan: the question, the order of the tasks and their steps. It starts programs
+// only through proc and writes only through screen.
+package run
+
+import (
+	"context"
+	"errors"
+	"os"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/plan"
+	"github.com/is-equal/dale/internal/proc"
+	"github.com/is-equal/dale/internal/sched"
+	"github.com/is-equal/dale/internal/screen"
+	"github.com/is-equal/dale/internal/state"
+)
+
+const (
+	interruptedCode = 130
+	// endGrace is how long a program that a task left behind has to stop.
+	endGrace = 5 * time.Second
+)
+
+// History has what the tasks used in other runs.
+type History interface {
+	Forecast(state.Key) state.Forecast
+	Record(state.Key, state.Run) error
+}
+
+// Options is what a run needs from outside.
+type Options struct {
+	Plan     *plan.Plan
+	Screen   screen.Screen
+	Programs proc.Launcher
+	Gate     *Gate
+	History  History // nil: nothing is kept
+	// Interrupted closes at the first Ctrl-C.
+	Interrupted <-chan struct{}
+	Now         func() time.Time
+	Confirmed   bool // --confirm
+	// Sources has the text of each file, by the path that the errors show.
+	Sources  map[string]string
+	Key      state.Key // of the project, without the task
+	Out, Err *os.File
+}
+
+type runner struct {
+	Options
+	tasks map[*plan.Task]*task
+	// oneOutput tells whether the two outputs of dale go to the same place.
+	oneOutput bool
+
+	mu     sync.Mutex
+	code   int
+	halted chan struct{} // closed at the first failure and at Ctrl-C: no task starts after it
+}
+
+// Run does the whole plan and gives the exit code.
+func Run(o Options) int {
+	r := &runner{Options: o, tasks: map[*plan.Task]*task{}, halted: make(chan struct{}), oneOutput: sameFile(o.Out, o.Err)}
+	for _, t := range o.Plan.Tasks {
+		r.tasks[t] = newTask(r, t)
+	}
+	if code, ready := r.prepare(); !ready {
+		return code
+	}
+	r.schedule()
+
+	stop := context.AfterFunc(untilClosed(o.Interrupted), func() { r.halt(interruptedCode) })
+	defer stop()
+	goal := o.Plan.Tasks[len(o.Plan.Tasks)-1]
+	r.require(goal)
+	for _, t := range o.Plan.Tasks {
+		r.tasks[t].skip()
+	}
+	if r.interrupted() {
+		return interruptedCode
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.code
+}
+
+func sameFile(a, b *os.File) bool {
+	first, errA := a.Stat()
+	second, errB := b.Stat()
+	return errA == nil && errB == nil && os.SameFile(first, second)
+}
+
+func untilClosed(done <-chan struct{}) context.Context {
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		<-done
+		cancel()
+	}()
+	return ctx
+}
+
+func (r *runner) interrupted() bool {
+	select {
+	case <-r.Interrupted:
+		return true
+	default:
+		return false
+	}
+}
+
+// halt keeps the code of the first failure.
+func (r *runner) halt(code int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	select {
+	case <-r.halted:
+	default:
+		r.code = code
+		close(r.halted)
+	}
+}
+
+func (r *runner) isHalted() bool {
+	select {
+	case <-r.halted:
+		return true
+	default:
+		return false
+	}
+}
+
+// prepare asks the person. ready is false if the call ends here, with the code.
+func (r *runner) prepare() (code int, ready bool) {
+	var asked []question
+	for _, t := range r.Plan.Tasks {
+		questions, err := r.tasks[t].prelude()
+		if errors.Is(err, errInterrupted) {
+			return interruptedCode, false
+		}
+		if f := asFailure(err); f != nil {
+			r.Screen.Error(f.text())
+			return f.diag.Code, false
+		}
+		asked = append(asked, questions...)
+	}
+	if len(asked) == 0 {
+		return 0, true
+	}
+	if r.Confirmed {
+		for _, q := range asked {
+			r.Screen.Note("confirmed by --confirm: " + q.task + ", " + strconv.Quote(q.text))
+		}
+		return 0, true
+	}
+	return r.ask(asked)
+}
+
+type question struct{ task, text string }
+
+func (r *runner) ask(asked []question) (code int, ready bool) {
+	ctx := untilClosed(r.Interrupted)
+	answer, err := r.Screen.Ask(ctx, "Plan\n"+r.Plan.Text(false)+"\n\n"+questionText(asked)+"\nContinue? [y/N] ")
+	if errors.Is(err, screen.ErrNoTerminal) {
+		d := r.needsPerson(asked)
+		r.Screen.Error(d.Text(""))
+		return d.Code, false
+	}
+	if r.interrupted() {
+		return interruptedCode, false
+	}
+	if answer == "y" || answer == "Y" || answer == "yes" {
+		return 0, true
+	}
+	d := diag.New(diag.SaidNo, diag.Place{})
+	r.Screen.Error(d.Text(""))
+	return d.Code, false
+}
+
+func questionText(asked []question) string {
+	if len(asked) == 1 {
+		return asked[0].text
+	}
+	lines := make([]string, len(asked))
+	for i, q := range asked {
+		lines[i] = q.task + ": " + q.text
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (r *runner) needsPerson(asked []question) diag.Diagnostic {
+	goal := r.Plan.Tasks[len(r.Plan.Tasks)-1]
+	call := "dale " + goal.Name()
+	for _, pair := range goal.Values() {
+		call += " --" + pair[0] + "=" + shellWord(pair[1])
+	}
+	d := diag.New(diag.NeedsPerson, diag.Place{}, goal.Name())
+	for _, q := range asked {
+		label := "Question: "
+		if len(asked) > 1 {
+			label = "Question of " + q.task + ": "
+		}
+		d.Questions = append(d.Questions, label+q.text)
+	}
+	d.Next = "show the person \"" + call + " --dry-run\".\nIf they agree, run \"" + call + " --confirm\""
+	return d
+}
+
+func shellWord(text string) string {
+	if text == "" || strings.ContainsAny(text, " \t\n'\"$&|;<>*?()`\\") {
+		return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'"
+	}
+	return text
+}
+
+// schedule gives the screen the names, and each task its place in the queue.
+func (r *runner) schedule() {
+	count := map[string]int{}
+	for _, t := range r.Plan.Tasks {
+		count[t.Name()]++
+	}
+	names := make([]string, len(r.Plan.Tasks))
+	for i, t := range r.Plan.Tasks {
+		k := r.tasks[t]
+		k.view.Name = t.Name()
+		if count[t.Name()] > 1 {
+			k.view.Name = t.Label()
+		} else {
+			for _, pair := range t.Values() {
+				k.view.Params = append(k.view.Params, screen.Param{Name: pair[0], Value: pair[1]})
+			}
+		}
+		names[i] = k.view.Name
+	}
+	r.Screen.Start(names)
+
+	if r.History == nil {
+		return
+	}
+	for _, t := range r.Plan.Tasks {
+		k := r.tasks[t]
+		k.forecast = r.History.Forecast(k.key())
+		k.rest = k.forecast.Duration
+	}
+	// The plan has each task after its needs, so a walk from the end sees who asks first.
+	for i := len(r.Plan.Tasks) - 1; i >= 0; i-- {
+		k := r.tasks[r.Plan.Tasks[i]]
+		for _, group := range k.plan.Needs {
+			for _, need := range group.Tasks {
+				other := r.tasks[need]
+				other.rest = max(other.rest, other.forecast.Duration+k.rest)
+			}
+		}
+	}
+}
+
+// require runs a task once, and gives its result to everyone who needs it.
+func (r *runner) require(t *plan.Task) (done bool) {
+	k := r.tasks[t]
+	k.once.Do(func() { k.worked = k.perform() })
+	return k.worked
+}
+
+func (r *runner) requireAll(groups []plan.Group) bool {
+	for _, group := range groups {
+		if !r.requireGroup(group) {
+			return false
+		}
+	}
+	return true
+}
+
+func (r *runner) requireGroup(group plan.Group) bool {
+	if !group.Parallel {
+		for _, t := range group.Tasks {
+			if !r.require(t) {
+				return false
+			}
+		}
+		return true
+	}
+	var all sync.WaitGroup
+	worked := make([]bool, len(group.Tasks))
+	for i, t := range group.Tasks {
+		all.Go(func() { worked[i] = r.require(t) })
+	}
+	all.Wait()
+	for _, ok := range worked {
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func (k *task) request() sched.Request {
+	return sched.Request{
+		ID: sched.RequestID(k.plan.Number), Task: k.plan.Name(), Memory: k.forecast.Memory, CPU: k.forecast.CPU,
+		Known: k.forecast.Known, Rest: k.rest, Order: k.plan.Number, Since: k.r.Now(),
+	}
+}

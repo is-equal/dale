@@ -1,0 +1,185 @@
+package run
+
+import (
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/is-equal/dale/internal/proc"
+	"github.com/is-equal/dale/internal/sched"
+)
+
+const decideEvery = 500 * time.Millisecond
+
+// Ledger is where the dales of one user see the claims of the others.
+type Ledger interface {
+	Update(func([]sched.Claim) []sched.Claim) error
+}
+
+// Gate makes a task wait until the computer has room for it.
+type Gate struct {
+	Machine sched.Machine
+	Ledger  Ledger // nil: only the tasks of this dale count
+	Policy  sched.Policy
+	Now     func() time.Time
+	// Blind runs once if the computer cannot be measured.
+	Blind func()
+
+	mu      sync.Mutex
+	queue   []*waiter
+	running map[sched.RequestID]*holder
+	stop    chan struct{}
+}
+
+type waiter struct {
+	request sched.Request
+	usage   func() proc.Usage
+	tell    func(sched.Reason)
+	started chan sched.Reason
+}
+
+type holder struct {
+	claim sched.Claim
+	usage func() proc.Usage
+	at    time.Time
+	cpu   time.Duration
+}
+
+// Enter waits for room. It gives the reason of a start without enough memory, and false if stop
+// closed first. tell gets the newest reason of the wait.
+func (g *Gate) Enter(r sched.Request, usage func() proc.Usage, tell func(sched.Reason), stop <-chan struct{}) (sched.Reason, bool) {
+	w := &waiter{request: r, usage: usage, tell: tell, started: make(chan sched.Reason, 1)}
+	g.mu.Lock()
+	g.queue = append(g.queue, w)
+	g.decide()
+	if g.stop == nil {
+		g.stop = make(chan struct{})
+		go g.repeat(g.stop)
+	}
+	g.mu.Unlock()
+	select {
+	case low := <-w.started:
+		return low, true
+	case <-stop:
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.queue = slices.DeleteFunc(g.queue, func(other *waiter) bool { return other == w })
+	select {
+	case <-w.started:
+		g.remove(r.ID)
+	default:
+	}
+	return sched.Reason{}, false
+}
+
+func (g *Gate) Leave(id sched.RequestID) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.remove(id)
+}
+
+func (g *Gate) remove(id sched.RequestID) {
+	delete(g.running, id)
+	g.decide()
+}
+
+// Close stops the measuring.
+func (g *Gate) Close() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.stop != nil {
+		close(g.stop)
+	}
+}
+
+func (g *Gate) repeat(stop <-chan struct{}) {
+	ticker := time.NewTicker(decideEvery)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+			g.mu.Lock()
+			g.decide()
+			g.mu.Unlock()
+		}
+	}
+}
+
+// decide starts the tasks that fit. The caller holds the lock.
+func (g *Gate) decide() {
+	if g.running == nil {
+		g.running = map[sched.RequestID]*holder{}
+	}
+	now := g.read()
+	for _, h := range g.running {
+		h.measure(now.Now)
+	}
+	start := func(claims []sched.Claim) []sched.Claim {
+		claims = slices.DeleteFunc(claims, func(c sched.Claim) bool { return !c.Elsewhere })
+		for _, h := range g.running {
+			claims = append(claims, h.claim)
+		}
+		return append(claims, g.start(now, claims)...)
+	}
+	if g.Ledger != nil && g.Ledger.Update(start) == nil {
+		return
+	}
+	g.Ledger = nil
+	start(nil)
+}
+
+func (g *Gate) read() sched.Snapshot {
+	now, err := g.Machine.Read()
+	if err != nil && !g.Policy.Off {
+		g.Policy.Off = true
+		g.Blind()
+	}
+	if now.Now.IsZero() {
+		now.Now = g.Now()
+	}
+	return now
+}
+
+func (g *Gate) start(now sched.Snapshot, claims []sched.Claim) []sched.Claim {
+	if len(g.queue) == 0 {
+		return nil
+	}
+	requests := make([]sched.Request, len(g.queue))
+	for i, w := range g.queue {
+		requests[i] = w.request
+	}
+	var started []sched.Claim
+	for _, d := range sched.Decide(now, claims, requests, g.Policy) {
+		i := slices.IndexFunc(g.queue, func(w *waiter) bool { return w.request.ID == d.Request })
+		w := g.queue[i]
+		if !d.Start {
+			w.tell(d.Reason)
+			continue
+		}
+		started = append(started, d.Claim)
+		g.running[d.Request] = &holder{claim: d.Claim, usage: w.usage, at: now.Now}
+		g.queue = slices.Delete(g.queue, i, i+1)
+		w.started <- d.Reason
+	}
+	return started
+}
+
+func (h *holder) measure(now time.Time) {
+	passed := now.Sub(h.at)
+	if passed < decideEvery/2 {
+		return
+	}
+	usage := h.usage()
+	memory := int64(usage.Memory)
+	h.claim.Growth = 0
+	if h.claim.MemoryNow > 0 {
+		grown := float64(memory-h.claim.MemoryNow) / float64(h.claim.MemoryNow)
+		h.claim.Growth = max(0, grown/passed.Seconds())
+	}
+	h.claim.MemoryNow = memory
+	h.claim.CPUNow = max(0, float64(usage.CPU-h.cpu)/float64(passed))
+	h.at, h.cpu = now, usage.CPU
+}

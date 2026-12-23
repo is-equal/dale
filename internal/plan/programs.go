@@ -1,0 +1,346 @@
+package plan
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/is-equal/dale/internal/check"
+	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/eval"
+	"github.com/is-equal/dale/internal/host"
+	"github.com/is-equal/dale/internal/lang"
+	"github.com/is-equal/dale/internal/syntax"
+	"github.com/is-equal/dale/internal/value"
+)
+
+// Need says how much a task needs a program.
+type Need int
+
+const (
+	Always Need = iota
+	InIf
+	WithOnError
+	Asked  // the task asks with program … exists
+	Choice // it is one of the options of a value
+)
+
+// Use is one place that calls a program.
+type Use struct {
+	Program string
+	Need    Need
+	Task    string
+	Place   diag.Place
+	Choice  string // the value of a Choice
+	Found   bool
+	literal bool
+}
+
+// Programs finds the programs of the plan, and the known files of stdin that are missing.
+func (p *Plan) Programs() ([]Use, error) {
+	w := &walker{world: p.World}
+	for _, task := range p.Tasks {
+		w.task = task.Name()
+		w.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
+	}
+	return w.settled(), w.missingFile
+}
+
+// AllPrograms finds the programs of all the tasks of the files, whatever the values are.
+func AllPrograms(world *eval.World, env host.Env) ([]Use, error) {
+	top, err := world.Top(env, nil)
+	if err != nil {
+		return nil, err
+	}
+	w := &walker{world: world}
+	for _, task := range world.Project.Tasks {
+		frame := top.Enter(nil)
+		w.task = task.Decl.Name.Name
+		w.steps(frame, task.Decl.Body.Steps, situation{})
+	}
+	return w.settled(), nil
+}
+
+// Require gives the error of the first program that must exist and does not.
+func Require(project *check.Project, uses []Use) error {
+	for _, use := range uses {
+		if use.Found || use.Need != Always {
+			continue
+		}
+		if use.literal && project.Task(use.Program) != nil {
+			return diag.New(diag.TaskAsProgram, use.Place, use.Program)
+		}
+		return NotInstalled(use.Program, uses)
+	}
+	return nil
+}
+
+// NotInstalled names the tasks that need a program.
+func NotInstalled(program string, uses []Use) diag.Diagnostic {
+	var tasks []string
+	for _, use := range uses {
+		if use.Program == program && use.Need == Always && !slices.Contains(tasks, use.Task) {
+			tasks = append(tasks, use.Task)
+		}
+	}
+	if len(tasks) == 1 {
+		return diag.New(diag.NotInstalled, diag.Place{}, program).Because(tasks[0] + " uses it")
+	}
+	last := len(tasks) - 1
+	return diag.New(diag.NotInstalled, diag.Place{}, program, strings.Join(tasks[:last], ", ")+" and "+tasks[last])
+}
+
+// situation is what is around a step.
+type situation struct {
+	need   Need
+	folder syntax.Expr
+	frame  *eval.Frame // of the folder
+}
+
+type walker struct {
+	world       *eval.World
+	task        string
+	uses        []Use
+	asked       []string
+	missingFile error
+}
+
+// settled marks the programs that a task asks about, because the question can come after the call.
+func (w *walker) settled() []Use {
+	for i, use := range w.uses {
+		if slices.Contains(w.asked, use.Task+" "+use.Program) {
+			w.uses[i].Need = Asked
+		}
+	}
+	return w.uses
+}
+
+func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
+	for _, step := range steps {
+		w.step(frame, step, now)
+	}
+}
+
+func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
+	project := w.world.Project
+	switch s := step.(type) {
+	case *syntax.Assign:
+		w.value(frame, s.Value, now)
+		preview(project, frame, s)
+	case *syntax.EnvSet:
+		w.value(frame, s.Value, now)
+		if v, err := frame.Expr(s.Value); project.Known(s.Value) && err == nil {
+			frame.SetEnv(s.Name.Name, v)
+		}
+	case *syntax.Run:
+		inside := now
+		if s.OnError != nil && now.need == Always {
+			inside.need = WithOnError
+		}
+		w.command(frame, &s.Command, inside)
+		w.stdin(frame, s.Stdin, inside)
+		w.block(frame.Clone(), s.OnError, now)
+		w.block(frame, s.Then, now)
+	case *syntax.Check:
+		inside := now
+		if s.OnError != nil && now.need == Always {
+			inside.need = WithOnError
+		}
+		w.command(frame, &s.Command, inside)
+		w.stdin(frame, s.Stdin, inside)
+		w.block(frame.Clone(), s.OnError, now)
+	case *syntax.In:
+		now.folder, now.frame = s.Folder, frame.Clone()
+		w.steps(frame, s.Body.Steps, now)
+	case *syntax.If:
+		w.choose(frame, s, now)
+	case *syntax.For:
+		w.repeat(frame, s, now)
+	case *syntax.OnExit:
+		w.steps(frame.Clone(), s.Body.Steps, now)
+	case *syntax.Return:
+		w.value(frame, s.Value, now)
+	case *syntax.Action:
+		if s.Form == lang.ListAdd && project.Known(s.Argument) {
+			_ = frame.Add(s) // a list without a value stays without one
+		}
+	}
+}
+
+func (w *walker) block(frame *eval.Frame, block *syntax.Block, now situation) {
+	if block != nil {
+		w.steps(frame, block.Steps, now)
+	}
+}
+
+// choose looks at every side of an if. Only the side that runs can change the names after it.
+func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) {
+	for _, branch := range s.Branches {
+		w.question(branch.Question)
+	}
+	running, known := chosen(w.world.Project, frame, s)
+	inside := now
+	if now.need == Always {
+		inside.need = InIf
+	}
+	for _, body := range bodies(s) {
+		if known && sameSteps(body, running) {
+			w.steps(frame, body, inside)
+			continue
+		}
+		w.steps(frame.Clone(), body, inside)
+	}
+}
+
+func sameSteps(a, b []syntax.Step) bool { return len(a) > 0 && len(b) > 0 && a[0] == b[0] }
+
+func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) {
+	if !w.world.Project.Known(s.Items) {
+		frame.Forget(s.Name.Name)
+		w.steps(frame, s.Body.Steps, now)
+		return
+	}
+	items, err := frame.Expr(s.Items)
+	if err != nil {
+		frame.Forget(s.Name.Name)
+		w.steps(frame, s.Body.Steps, now)
+		return
+	}
+	for _, item := range items.Items() {
+		frame.Set(s.Name.Name, item)
+		w.steps(frame, s.Body.Steps, now)
+	}
+}
+
+// value looks for a run and for program … exists in the right side of a line.
+func (w *walker) value(frame *eval.Frame, e syntax.Expr, now situation) {
+	switch e := e.(type) {
+	case *syntax.Capture:
+		w.command(frame, &e.Command, now)
+	case *syntax.Action:
+		w.ask(e)
+	case *syntax.Conditional:
+		w.question(e.Question)
+	}
+}
+
+func (w *walker) question(q syntax.Question) {
+	switch q := q.(type) {
+	case *syntax.Logic:
+		for _, part := range q.Parts {
+			w.question(part)
+		}
+	case *syntax.Not:
+		w.question(q.Question)
+	case *syntax.Asked:
+		if action, ok := q.Value.(*syntax.Action); ok {
+			w.ask(action)
+		}
+	}
+}
+
+func (w *walker) ask(a *syntax.Action) {
+	name, ok := a.Subject.(*syntax.Text)
+	if !ok || a.Form != lang.ProgramExists && a.Form != lang.ProgramPath || len(name.Parts) != 1 {
+		return
+	}
+	w.asked = append(w.asked, w.task+" "+name.Parts[0].Text)
+}
+
+func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
+	project := w.world.Project
+	if call := project.CallOf(c); call != nil {
+		w.steps(w.enter(frame, call), call.Function.Decl.Body.Steps, situation{need: now.need})
+		return
+	}
+	first := c.Words[0]
+	if !project.KnownWord(first) {
+		return
+	}
+	words, err := frame.Words([]syntax.Word{first})
+	if eval.IsMissing(err) {
+		w.choices(frame, first)
+		return
+	}
+	if err != nil || len(words) == 0 {
+		return
+	}
+	folder, known := w.folder(frame, c, now)
+	if !known && strings.Contains(words[0].Reveal(), "/") {
+		return
+	}
+	_, found := frame.Env.LookPath(folder, words[0].Reveal())
+	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
+	w.uses = append(w.uses, Use{
+		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
+	})
+}
+
+// enter gives the frame of a function. A param that gets an unknown value has none.
+func (w *walker) enter(frame *eval.Frame, call *check.Call) *eval.Frame {
+	inside := frame.Enter(nil)
+	for _, declared := range call.Function.Decl.Env {
+		_ = inside.Declare(declared) // a missing variable has no value here
+	}
+	given := map[string]value.Value{}
+	unknown := []string{}
+	for _, p := range call.Function.Params {
+		word, ok := call.Args[p.Name]
+		if !ok {
+			continue
+		}
+		values, err := frame.Arguments([]check.Variable{p}, map[string]syntax.Word{p.Name: word})
+		if err != nil || !w.world.Project.KnownWord(word) {
+			unknown = append(unknown, p.Name)
+			continue
+		}
+		given[p.Name] = values[p.Name]
+	}
+	_ = inside.Bind(call.Function.Params, given)
+	for _, name := range unknown {
+		inside.Forget(name)
+	}
+	return inside
+}
+
+// choices is for run ${tool} when only the options of tool are known, as in --check.
+func (w *walker) choices(frame *eval.Frame, word syntax.Word) {
+	if len(word.Parts) != 1 || word.Parts[0].Name == nil {
+		return
+	}
+	name := word.Parts[0].Name
+	for _, option := range w.world.Project.MeaningOf(name).Type.Options {
+		_, found := frame.Env.LookPath(w.world.Root, option)
+		w.uses = append(w.uses, Use{
+			Program: option, Need: Choice, Task: w.task, Place: word.At, Choice: name.Name, Found: found,
+		})
+	}
+}
+
+func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (path string, known bool) {
+	folder := c.Folder
+	if folder == nil {
+		folder, frame = now.folder, now.frame
+	}
+	if folder == nil {
+		return w.world.Root, true
+	}
+	if !w.world.Project.Known(folder) {
+		return w.world.Root, false
+	}
+	v, err := frame.Expr(folder)
+	if err != nil {
+		return w.world.Root, false
+	}
+	return frame.Path(v), true
+}
+
+func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
+	if in == nil || !in.File || now.need != Always || w.missingFile != nil || !w.world.Project.Known(in.Value) {
+		return
+	}
+	v, err := frame.Expr(in.Value)
+	if err != nil || host.FileExists(frame.Path(v)) {
+		return
+	}
+	w.missingFile = diag.New(diag.FileMissing, in.Value.Place(), v.String())
+}

@@ -1,0 +1,180 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/is-equal/dale/internal/check"
+	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/eval"
+	"github.com/is-equal/dale/internal/host"
+	"github.com/is-equal/dale/internal/plan"
+	"github.com/is-equal/dale/internal/proc"
+	"github.com/is-equal/dale/internal/run"
+	"github.com/is-equal/dale/internal/sched"
+	"github.com/is-equal/dale/internal/screen"
+	"github.com/is-equal/dale/internal/state"
+	"github.com/is-equal/dale/internal/syntax"
+)
+
+const fileName = "tasks.dale"
+
+// project is the file of the folder, read and checked.
+type project struct {
+	root     string
+	check    *check.Project
+	problems []diag.Diagnostic
+	warnings []diag.Diagnostic
+	sources  map[string]string
+}
+
+func load() (*project, error) {
+	folder, err := os.Getwd()
+	if err != nil {
+		return nil, err
+	}
+	root, ok := host.FindRoot(folder)
+	if !ok {
+		return nil, diag.New(diag.NoFile, diag.Place{})
+	}
+	data, err := os.ReadFile(filepath.Join(root, fileName))
+	if err != nil {
+		return nil, diag.New(diag.SystemRefused, diag.Place{}, fileName, "read", "the system refused it")
+	}
+	if !utf8.Valid(data) {
+		return nil, diag.New(diag.NotUTF8, diag.Place{}, fileName)
+	}
+	p := &project{root: root, sources: map[string]string{fileName: string(data)}}
+	file, problems := syntax.Parse(fileName, string(data))
+	if len(problems) > 0 {
+		p.problems = problems
+		return p, nil
+	}
+	checked, found := check.Check(file)
+	p.check = checked
+	for _, d := range found {
+		if d.Severity == diag.Error {
+			p.problems = append(p.problems, d)
+			continue
+		}
+		p.warnings = append(p.warnings, d)
+	}
+	return p, nil
+}
+
+func (p *project) showProblems(view screen.Screen) int {
+	for _, d := range p.problems {
+		show(view, d, p.sources)
+	}
+	return 2
+}
+
+func (p *project) help() []string {
+	names, width := []string{}, 0
+	for _, task := range p.check.Tasks {
+		name := task.Decl.Name.Name
+		if task.UsesArgs {
+			name += " [-- args]"
+		}
+		names = append(names, name)
+		width = max(width, len(name))
+	}
+	if len(names) == 0 {
+		return []string{fileName + " has no task"}
+	}
+	lines := []string{"Tasks"}
+	for i, task := range p.check.Tasks {
+		text := ""
+		if task.Decl.Help != nil {
+			for _, part := range task.Decl.Help.Parts {
+				text += part.Text
+			}
+		}
+		lines = append(lines, strings.TrimRight(fmt.Sprintf("  %-*s   %s", width, names[i], text), " "))
+	}
+	return lines
+}
+
+func (p *project) world() *eval.World {
+	return &eval.World{Project: p.check, Root: p.root, System: host.Detect(), Now: time.Now}
+}
+
+func (p *project) runTask(view screen.Screen, c call) int {
+	goal, err := goalOf(p.check, c)
+	if err != nil {
+		return show(view, err, nil)
+	}
+	resources := os.Getenv("DALE_RESOURCES")
+	if resources != "" && resources != "off" {
+		return show(view, diag.New(diag.ResourcesValue, diag.Place{}), nil)
+	}
+	planned, err := plan.Build(p.world(), host.NewEnv(runtime.GOOS, os.Environ()), goal)
+	if err != nil {
+		return show(view, err, p.sources)
+	}
+	for _, task := range planned.Tasks {
+		view.Hide(task.Frame.Secrets()...)
+	}
+	if c.dryRun {
+		view.Note(planned.Text(true) + "\n\nNothing was run.")
+		return 0
+	}
+	uses, err := planned.Programs()
+	if missing := plan.Require(p.check, uses); missing != nil {
+		return show(view, missing, p.sources)
+	}
+	if err != nil {
+		return show(view, err, nil)
+	}
+	return p.start(view, planned, c, resources == "off")
+}
+
+func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool) int {
+	programs := proc.New(proc.Options{})
+	interrupted, stop := watchSignals(programs, view)
+	defer stop()
+
+	machine := sched.NewMachine(time.Now)
+	gate := &run.Gate{
+		Machine: machine, Now: time.Now, Blind: func() { view.Note(diag.New(diag.WarnMeasure, diag.Place{}).Text("")) },
+		Policy: sched.Policy{Off: off, Nested: os.Getenv(run.ParentVar) != ""},
+	}
+	defer gate.Close()
+	o := run.Options{
+		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: interrupted, Now: time.Now,
+		Confirmed: c.confirm, Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
+	}
+	sum := sha256.Sum256([]byte(p.sources[fileName]))
+	o.Key = state.Key{Project: p.root, Source: hex.EncodeToString(sum[:])}
+
+	// Without its folder, dale still runs, and only knows less about other runs.
+	if store, err := openStore(); err == nil {
+		if size, err := machine.Read(); err == nil {
+			o.History = store.History(state.Size{Cores: size.Cores, Memory: size.Total}, time.Now)
+		}
+		if ledger, err := store.Ledger(); err == nil {
+			gate.Ledger = ledger
+			defer ledger.Close()
+		}
+	}
+	code := run.Run(o)
+	if err := programs.Close(); err != nil {
+		view.Error("error: " + err.Error())
+	}
+	return code
+}
+
+func openStore() (*state.Store, error) {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return nil, err
+	}
+	return state.Open(filepath.Join(cache, "dale"))
+}

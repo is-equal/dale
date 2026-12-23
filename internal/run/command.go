@@ -1,0 +1,408 @@
+package run
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"os"
+	"path"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/is-equal/dale/internal/check"
+	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/eval"
+	"github.com/is-equal/dale/internal/proc"
+	"github.com/is-equal/dale/internal/screen"
+	"github.com/is-equal/dale/internal/syntax"
+	"github.com/is-equal/dale/internal/value"
+)
+
+const (
+	notFoundCode    = 127
+	defaultInterval = time.Second
+)
+
+// invocation is a command with what its block says.
+type invocation struct {
+	command *syntax.Command
+	at      diag.Place
+	quiet   bool
+	stdin   *syntax.Stdin
+	timeout *syntax.Duration
+	keep    bool // the standard output is a value
+	capture bool // name = run …
+}
+
+// command runs a program or a function, and gives its output or what it returns.
+func (s *scope) command(i invocation) (value.Value, error) {
+	if i.timeout == nil {
+		return s.start(i)
+	}
+	inside := *s
+	mine := &limit{s.task.r.Now().Add(i.timeout.Value)}
+	inside.limit = nearest(s.limit, mine)
+	output, err := inside.start(i)
+	if isExpired(err, mine) {
+		return output, s.commandFailure(i, diag.New(diag.RunTimeout, i.at, written(i.command), i.timeout.Raw))
+	}
+	return output, err
+}
+
+func nearest(a, b *limit) *limit {
+	if a != nil && a.at.Before(b.at) {
+		return a
+	}
+	return b
+}
+
+func isExpired(err error, l *limit) bool {
+	var late *expired
+	return errors.As(err, &late) && late.limit == l
+}
+
+func written(c *syntax.Command) string {
+	words := make([]string, len(c.Words))
+	for i, word := range c.Words {
+		words[i] = word.Raw
+	}
+	return strings.Join(words, " ")
+}
+
+func (s *scope) start(i invocation) (value.Value, error) {
+	if call := s.task.r.Plan.World.Project.CallOf(i.command); call != nil {
+		return s.call(i, call)
+	}
+	return s.program(i)
+}
+
+func (s *scope) call(i invocation, call *check.Call) (value.Value, error) {
+	given, err := s.frame.Arguments(call.Function.Params, call.Args)
+	if err != nil {
+		return value.Value{}, err
+	}
+	rest, err := s.frame.Words(call.Rest)
+	if err != nil {
+		return value.Value{}, err
+	}
+	inside := &scope{
+		task: s.task, frame: s.frame.Enter(rest), name: call.Function.Decl.Name.Name,
+		calls: append([]caller{{s.name, i.at}}, s.calls...),
+		quiet: s.quiet || i.quiet, tries: s.tries, limit: s.limit, cleanup: s.cleanup,
+	}
+	for _, declared := range call.Function.Decl.Env {
+		err := inside.frame.Declare(declared)
+		if eval.IsMissing(err) {
+			err = diag.New(diag.EnvMissing, diag.Place{}, s.task.plan.Name(), declared.Name.Name)
+		}
+		if err != nil {
+			return value.Value{}, err
+		}
+	}
+	if err := inside.frame.Bind(call.Function.Params, given); err != nil {
+		return value.Value{}, err
+	}
+	inside.hideSecrets()
+	return inside.body(call.Function.Decl.Body.Steps)
+}
+
+// body runs a function to its end, with its on exit.
+func (s *scope) body(steps []syntax.Step) (value.Value, error) {
+	err := s.steps(steps)
+	cleaning := s.cleanUp()
+	var back *returned
+	worked := err == nil || errors.As(err, &back)
+	if worked && cleaning != nil {
+		return value.Value{}, cleaning
+	}
+	if cleaning != nil {
+		s.task.r.Screen.Error(cleaning.text())
+	}
+	if back != nil {
+		return back.value, nil
+	}
+	if f := asFailure(err); f != nil && f.firm {
+		// For the line that called the function, every failure inside it is the same.
+		loose := *f
+		loose.firm = false
+		return value.Value{}, &loose
+	}
+	return value.Value{}, err
+}
+
+func (s *scope) program(i invocation) (value.Value, error) {
+	words, err := s.frame.Words(i.command.Words)
+	if err != nil {
+		return value.Value{}, err
+	}
+	if i.command.Folder != nil {
+		inside := *s
+		if inside.folder, err = s.open(i.command.Folder); err != nil {
+			return value.Value{}, err
+		}
+		s = &inside
+	}
+	if len(words) == 0 || words[0].Reveal() == "" {
+		d := diag.New(diag.NotInstalled, i.at, "an empty name").Because("the list has no program")
+		d.Code = notFoundCode
+		return value.Value{}, &failure{diag: d}
+	}
+	name := words[0].String()
+	file, found := s.frame.Env.LookPath(s.where(), words[0].Reveal())
+	if !found {
+		d := diag.New(diag.NotInstalled, i.at, name).Because("")
+		d.Code = notFoundCode
+		return value.Value{}, s.commandFailure(i, d)
+	}
+	args := make([]string, len(words)-1)
+	for n, word := range words[1:] {
+		args[n] = word.Reveal()
+	}
+	input, err := s.input(i.stdin)
+	if err != nil {
+		return value.Value{}, err
+	}
+	if input != nil {
+		defer input.Close()
+	}
+	return s.launch(i, path.Base(strings.ReplaceAll(name, `\`, "/")), input, proc.Command{Path: file, Args: args})
+}
+
+func (s *scope) where() string {
+	if s.folder.path == "" {
+		return s.task.r.Plan.World.Root
+	}
+	return s.folder.path
+}
+
+func (s *scope) input(in *syntax.Stdin) (io.ReadCloser, error) {
+	if in == nil {
+		return nil, nil
+	}
+	v, err := s.frame.Expr(in.Value)
+	if err != nil {
+		return nil, err
+	}
+	if in.File {
+		file, err := os.Open(s.frame.Path(v))
+		if err != nil {
+			return nil, &failure{diag: diag.New(diag.FileMissing, in.Value.Place(), v.String()).Suggest(s.frame.Nearest(v.String()))}
+		}
+		return file, nil
+	}
+	text := v.Reveal()
+	if v.Kind() == value.List {
+		text = value.Join(v, value.NewText("\n")).Reveal()
+	}
+	return io.NopCloser(strings.NewReader(text)), nil
+}
+
+// launch starts the program and waits for it.
+func (s *scope) launch(i invocation, name string, input io.ReadCloser, c proc.Command) (value.Value, error) {
+	k := s.task
+	w := s.wires(i, name)
+	c.Dir, c.Env, c.Cleanup = s.where(), s.frame.Env.Environ(), s.cleanup
+	c.Stdout, c.Stderr = w.out, w.err
+	if input != nil {
+		c.Stdin = input
+	}
+	if file, ok := input.(*os.File); ok {
+		c.Stdin = file
+	}
+	c.Keyboard = w.direct && input == nil
+	if s.limit != nil {
+		c.Timeout = max(time.Millisecond, s.limit.at.Sub(k.r.Now()))
+	}
+	k.show(w.step(k.r.Now()), s.tries)
+	if w.direct {
+		k.r.Screen.Suspend()
+		defer k.r.Screen.Resume()
+	}
+	running, err := k.r.Programs.Start(c, proc.UnitID(k.plan.Number))
+	if errors.Is(err, proc.ErrInterrupted) {
+		w.close(false)
+		return value.Value{}, errInterrupted
+	}
+	if err != nil {
+		w.close(false)
+		return value.Value{}, s.commandFailure(i, diag.New(diag.CannotStart, i.at, name))
+	}
+	k.begin(running)
+	exit, used := running.Wait()
+	k.end(used)
+
+	interrupted := !s.cleanup && k.r.interrupted()
+	w.close(exit.Code != 0 && !interrupted)
+	if interrupted {
+		return value.Value{}, errInterrupted
+	}
+	if exit.TimedOut {
+		return value.Value{}, &expired{s.limit}
+	}
+	output := w.output(s, i)
+	if exit.Code != 0 {
+		return output, s.commandFailure(i, exitDiagnostic(i.at, name, exit))
+	}
+	if exit.Err != nil {
+		d := diag.New(diag.CannotStart, i.at, name).Because(exit.Err.Error())
+		d.Message = name + " did not end well"
+		return output, s.commandFailure(i, d)
+	}
+	if i.keep && !utf8.Valid(w.kept.Bytes()) {
+		return value.Value{}, notUTF8("the output of "+name, i.at)
+	}
+	return output, nil
+}
+
+func exitDiagnostic(at diag.Place, name string, exit proc.Exit) diag.Diagnostic {
+	d := diag.New(diag.CommandFailed, at, name, strconv.Itoa(exit.Code))
+	if exit.Signal != 0 {
+		d.Message = name + " stopped by signal " + strconv.Itoa(exit.Signal)
+	}
+	d.Code = exit.Code
+	return d
+}
+
+func (k *task) show(step screen.Step, tries *lastOutput) {
+	if tries != nil {
+		step = tries.step
+	}
+	k.update(func(v *screen.Task) { v.State, v.Step = screen.Running, step })
+}
+
+// commandFailure adds what a person cannot see in the line: who called it, the values and the folder.
+func (s *scope) commandFailure(i invocation, d diag.Diagnostic) *failure {
+	var lines []string
+	for _, c := range s.calls {
+		lines = append(lines, "called from "+c.name+", at "+c.at.File+":"+strconv.Itoa(c.at.Line)+":"+strconv.Itoa(c.at.Column))
+	}
+	names := namesOf(i.command)
+	if len(lines)+len(names) == 0 {
+		return &failure{diag: d}
+	}
+	for _, name := range names {
+		if v, err := s.frame.Name(name); err == nil {
+			lines = append(lines, name.Name+" is "+shown(v))
+		}
+	}
+	if s.folder.shown != "" {
+		lines = append(lines, "folder: "+s.folder.shown)
+	}
+	return &failure{diag: d.Because(strings.Join(lines, "\n")), source: s.task.r.Sources[i.at.File]}
+}
+
+// namesOf gives each value of a command and of its in, once.
+func namesOf(c *syntax.Command) []*syntax.Name {
+	var names []*syntax.Name
+	seen := map[string]bool{}
+	add := func(name *syntax.Name) {
+		if name != nil && !seen[name.Name] {
+			seen[name.Name] = true
+			names = append(names, name)
+		}
+	}
+	switch folder := c.Folder.(type) {
+	case *syntax.Name:
+		add(folder)
+	case *syntax.Text:
+		for _, part := range folder.Parts {
+			add(part.Name)
+		}
+	}
+	for _, word := range c.Words {
+		for _, part := range word.Parts {
+			add(part.Name)
+		}
+		add(word.Spread)
+	}
+	return names
+}
+
+func shown(v value.Value) string {
+	switch v.Kind() {
+	case value.Text:
+		return strconv.Quote(v.String())
+	case value.List:
+		items := make([]string, len(v.Items()))
+		for i, item := range v.Items() {
+			items[i] = shown(item)
+		}
+		return "[" + strings.Join(items, ", ") + "]"
+	}
+	return v.String()
+}
+
+// wires is where the output of one program goes.
+type wires struct {
+	out, err *proc.Sink
+	direct   bool // the program writes to the terminal of dale
+	kind     screen.StepKind
+	kept     *bytes.Buffer
+	screen   *screen.Output
+	tries    *lastOutput
+}
+
+func (s *scope) wires(i invocation, name string) *wires {
+	r, k := s.task.r, s.task
+	w := &wires{kept: &bytes.Buffer{}, kind: screen.Direct, tries: s.tries}
+	keep := proc.Collect(func(b []byte) { w.kept.Write(b) })
+	hidden := i.quiet || s.quiet
+	if !hidden && !k.isParallel() {
+		w.direct = true
+		w.out, w.err = proc.Direct(r.Out), proc.Direct(r.Err)
+		if i.keep {
+			w.out = keep
+		}
+		if i.capture {
+			w.screen = r.Screen.Program(screen.Program{Task: k.view.Name, Name: name, Kind: screen.Hidden})
+			w.out = proc.Collect(func(b []byte) {
+				w.kept.Write(b)
+				w.screen.Write(screen.Stdout, b)
+			})
+		}
+		return w
+	}
+	w.kind = screen.Hidden
+	if !hidden {
+		w.kind = screen.Named
+	}
+	w.screen = r.Screen.Program(screen.Program{Task: k.view.Name, Name: name, Kind: w.kind})
+	to := func(stream screen.Stream) *proc.Sink {
+		return proc.Collect(func(b []byte) { w.screen.Write(stream, b) })
+	}
+	w.out, w.err = to(screen.Stdout), to(screen.Stderr)
+	if r.oneOutput {
+		w.err = w.out
+	}
+	if i.keep {
+		w.out, w.err = keep, to(screen.Stderr)
+	}
+	return w
+}
+
+func (w *wires) step(now time.Time) screen.Step { return screen.Step{Kind: w.kind, Start: now} }
+
+func (w *wires) close(failed bool) {
+	if w.screen == nil {
+		return
+	}
+	if w.tries != nil {
+		w.tries.keep(w.screen, failed)
+		return
+	}
+	w.screen.Close(failed)
+}
+
+// output is the text without its last line break.
+func (w *wires) output(s *scope, i invocation) value.Value {
+	if !i.keep {
+		return value.Value{}
+	}
+	text, cut := strings.CutSuffix(w.kept.String(), "\n")
+	if cut {
+		text = strings.TrimSuffix(text, "\r")
+	}
+	return value.NewText(text)
+}
