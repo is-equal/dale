@@ -4,7 +4,7 @@ description: "Faz uma conta com dois números inteiros, como o próximo número 
 rules:
   - "Uma conta por linha: dois números e um sinal. Não há parênteses."
   - "Ela vai depois de `NAME =` ou à esquerda de uma comparação, como em `if used + 10 > limit {`. Nunca vai dentro de `env`, `run` ou `${ }`."
-  - "Ponha um espaço de cada lado do sinal, porque `port-1` é um nome."
+  - "Ponha um espaço de cada lado do sinal: `port - 1`, e não `port-1`."
   - "Só números inteiros: `7 / 2` dá 3, e `7 % 2`, o resto da divisão, dá 1."
   - "`^` é a potência: `2 ^ 10` dá 1024."
   - "Dividir por zero, um resultado abaixo de zero ou um resultado acima de 9223372036854775807 interrompe a tarefa."
@@ -87,10 +87,11 @@ tasks.dale:1:10  error: port-1 does not exist
 
   before = port-1
            ^^^^^^
-  Cause: a name can have -, so port-1 is a single name
+  Cause: a calculation has a space on each side of its sign
+  did you mean: port - 1
 ```
 
-Um nome pode ter `-`. Os espaços mostram que isto é uma subtração.
+Os espaços mostram que isto é uma subtração. Sem eles, a dale lê uma palavra só, como em `build-image`.
 
 O outro erro comum é uma conta com um texto. O que um programa escreve é um texto, mesmo quando é `41`. Leia como número com [`last: number = run …`](/pt-br/reference/number-value/).
 

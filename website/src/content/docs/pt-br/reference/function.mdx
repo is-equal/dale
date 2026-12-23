@@ -8,7 +8,7 @@ rules:
   - "Ela começa na raiz do projeto, mesmo quando a chamada está dentro de `in`."
   - "Ela não vê os valores da tarefa. Passe cada um como parâmetro."
   - "Se ela não devolve um valor, não precisa de `return`."
-  - "O nome usa letras, números, `-` e `_`, e começa por letra."
+  - "O nome usa letras minúsculas, números, `-` e `_`, e começa por letra."
   - "Se um passo dela falha, a função termina ali. Um `on error` na chamada cuida de todos os passos."
   - "Ela não tem `needs`. Se devolve um valor, quem chama precisa guardá-lo."
 aliases: ["método", "sub-rotina", "reaproveitar código", "tarefa interna", "def", "helper", "macro"]
@@ -242,7 +242,7 @@ task push {
 
 A função não vê o `env` de `push`: a tarefa precisa passá-lo. Ela só vê os próprios parâmetros e valores, e os valores do topo do arquivo.
 
-O nome segue a mesma regra das tarefas: letras, números, `-` e `_`, começando por letra. Parâmetros e valores também. A barra não é válida: `run tools/build` chama um programa da pasta `tools`.
+O nome segue a mesma regra das tarefas: letras minúsculas, números, `-` e `_`, começando por letra. Um parâmetro e um valor não têm `-`: veja [nomes](/pt-br/reference/rules/#nomes). A barra não é válida: `run tools/build` chama um programa da pasta `tools`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`return`](/pt-br/reference/return/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/).
 

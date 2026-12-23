@@ -28,7 +28,16 @@ Each step has its own line. A block opens with `{` at the end of a line and clos
 
 ## Names
 
-The name of a task, a function, a parameter or a value has letters, numbers, `-` and `_`, and starts with a letter.
+Every name starts with a letter. The rest depends on what it names:
+
+| The name of | How to write it | Example |
+|---|---|---|
+| a value, a parameter or the item of a `for` | lower-case letters, numbers and `_` | `web_port` |
+| a parameter, in the terminal | the same name, with `-` in place of `_` | `--web-port` |
+| an environment variable | the name that the program reads, usually in capitals | `PORT`, `http_proxy` |
+| a task, a function or a lock | lower-case letters, numbers, `-` and `_` | `build-image` |
+
+This way, a value never looks like an environment variable, and `web-port` never looks like a subtraction. You call a task and a function like a command, so their names can have `-`.
 
 ```dale fragment
 task build-image {
@@ -37,7 +46,9 @@ task build-image {
 }
 ```
 
-- Two names that differ only in capital letters, or in `-` and `_`, are an error, also when one is an environment variable: `APPS` and `apps`.
+- A capital letter or a `-` in the wrong place is an error, and dale gives the right name: `web_port` for `webPort`.
+- `port` and `PORT` are two names, so `env PORT = "${port}"` is right. A value and an environment variable with exactly the same name are an error.
+- Two tasks or functions that differ only in `-` and `_` are an error: `build-app` and `build_app`.
 - The same name in two files that `include` brings together is an error.
 - The names of the [built-in values](/built-in-values/), such as `root` and `system`, are reserved.
 
@@ -138,7 +149,7 @@ run ./serve --port ${port} --admin-port ${admin_port}
 ```
 
 - The signs are `+`, `-`, `*`, `/`, `%` (the remainder of a division) and `^` (power).
-- The spaces are required, because `port-1` is a name.
+- The spaces are required: `port - 1`, not `port-1`.
 - Numbers are whole, from 0 up: `7 / 2` gives 3. A result below 0, or a division by 0, stops the task.
 - What a program writes is text. To use it as a number, give it the type: `last: number = run ./last-build.sh`. `version` and `json` work in the same way.
 - There is no math in an `env` line. Do it on the line before, and give the value to `env`: `env NEXT_PORT = "${next}"`.

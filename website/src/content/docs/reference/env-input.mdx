@@ -266,6 +266,8 @@ In this example: [`task`](/reference/task/), [`param … = value`](/reference/de
 
 With a colon and a type, `env` reads a variable, even with a default value at the end: `env PORT: text = "3000"`. Without the colon, it sets one: `env PORT = "3000"`.
 
+Write the name exactly as the program reads it, usually in capitals. A value of the file has [another form](/reference/rules/#names), as in `web_port`.
+
 ## When not to use it
 
 When the person should choose the value each time. Use `param`, which appears in the help.

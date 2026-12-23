@@ -10,7 +10,7 @@ rules:
   - 'The type is required: `text`, `number`, `version`, `yes or no`, a choice, `list of …`, `json` or `secret`.'
   - "Without `= value` at the end, the parameter is required."
   - "In the terminal, write `--name=value` after the name of the task, in any order."
-  - "The names `dry-run`, `confirm`, `check`, `fmt`, `env-file`, `plain` and `help` belong to dale."
+  - "The names `dry_run`, `confirm`, `check`, `fmt`, `env_file`, `plain` and `help` belong to dale."
   - "The name cannot be the same as a value at the top of the file."
   - "A parameter that nothing uses is an error, like a value."
   - "Giving it twice is an error, except in a list. `--name=` is an empty text."
@@ -90,6 +90,8 @@ error: greet has no argument name=Ana
 ```
 
 In the terminal, every parameter takes two dashes. Use the equals sign without dashes only inside the file, to give a value to a task or a [function](/reference/function/): `needs build env=staging`, `run build env=staging`.
+
+`param web_port` in the file is `--web-port` in the terminal, because `_` is the usual form in a file, and `-` is the usual form of an option. See [names](/reference/rules/#names).
 
 ## The types
 

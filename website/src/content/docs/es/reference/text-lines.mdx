@@ -106,16 +106,16 @@ tasks.dale:2:13  error: all is a text
 ```dale
 task changed {
   all = run git diff --name-only --diff-filter=d
-  for file-name in text all lines {
-    print file-name
+  for file_name in text all lines {
+    print file_name
   }
 }
 ```
 
 - **1** Define la tarea `changed`.
 - **2** Ejecuta `git` para mostrar qué cambió y guarda la salida en `all`.
-- **3** Para cada línea de `all`, con el nombre `file-name`:
-- **4** Muestra `file-name` en la pantalla.
+- **3** Para cada línea de `all`, con el nombre `file_name`:
+- **4** Muestra `file_name` en la pantalla.
 
 </LineByLine>
 

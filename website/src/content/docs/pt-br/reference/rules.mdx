@@ -28,7 +28,16 @@ Cada passo tem a sua linha. Um bloco abre com `{` no fim da linha e fecha com `}
 
 ## Nomes
 
-O nome de uma tarefa, função, parâmetro ou valor usa letras, números, `-` e `_`, e começa com uma letra.
+Todo nome começa com uma letra. O resto depende do que ele nomeia:
+
+| O nome de | Como escrever | Exemplo |
+|---|---|---|
+| um valor, um parâmetro ou o item de um `for` | letras minúsculas, números e `_` | `web_port` |
+| um parâmetro, no terminal | o mesmo nome, com `-` no lugar de `_` | `--web-port` |
+| uma variável de ambiente | o nome que o programa lê, quase sempre em maiúsculas | `PORT`, `http_proxy` |
+| uma tarefa, uma função ou um lock | letras minúsculas, números, `-` e `_` | `build-image` |
+
+Assim, um valor nunca parece uma variável de ambiente, e `web-port` nunca parece uma subtração. Você chama uma tarefa e uma função como um comando, por isso o nome delas pode ter `-`.
 
 ```dale fragment
 task build-image {
@@ -37,7 +46,9 @@ task build-image {
 }
 ```
 
-- Dois nomes que só diferem em maiúsculas e minúsculas, ou em `-` e `_`, são erro, mesmo quando um é uma variável de ambiente: `APPS` e `apps`.
+- Uma maiúscula ou um `-` no lugar errado é erro, e a dale dá o nome certo: `web_port` para `webPort`.
+- `port` e `PORT` são dois nomes, então `env PORT = "${port}"` está certo. Um valor e uma variável de ambiente com exatamente o mesmo nome são erro.
+- Duas tarefas ou funções que só diferem em `-` e `_` são erro: `build-app` e `build_app`.
 - O mesmo nome em dois arquivos que o `include` junta é erro.
 - Os nomes dos [valores predefinidos](/pt-br/built-in-values/), como `root` e `system`, são reservados.
 
@@ -138,7 +149,7 @@ run ./serve --port ${port} --admin-port ${admin_port}
 ```
 
 - Os sinais são `+`, `-`, `*`, `/`, `%` (o resto da divisão) e `^` (potência).
-- Os espaços são obrigatórios, porque `port-1` é um nome.
+- Os espaços são obrigatórios: `port - 1`, e não `port-1`.
 - Os números são inteiros, de 0 para cima: `7 / 2` dá 3. Um resultado abaixo de 0, ou uma divisão por 0, interrompe a tarefa.
 - O que um programa escreve é texto. Para usar como número, dê o tipo: `last: number = run ./last-build.sh`. `version` e `json` funcionam do mesmo jeito.
 - Uma linha de `env` não tem conta. Faça a conta na linha anterior e passe o valor ao `env`: `env NEXT_PORT = "${next}"`.

@@ -4,10 +4,10 @@ description: "Cria uma tarefa: um grupo de passos que você roda pelo nome."
 rules:
   - "Ela é chamada pelo terminal, ou por outra tarefa com `needs`. `run` não chama uma tarefa."
   - "O primeiro erro interrompe a tarefa."
-  - "O nome usa letras, números, `-` e `_`, e começa por letra."
+  - "O nome usa letras minúsculas, números, `-` e `_`, e começa por letra."
   - "Ela pode ter o nome de um programa, como `open`. Dentro dela, `run open` ainda chama o programa."
   - "Para duas tarefas não rodarem ao mesmo tempo, use um `lock`: `task NAME lock LOCK {`."
-  - "Dois nomes que só diferem em maiúsculas e minúsculas, ou em `-` e `_`, são um erro."
+  - "Dois nomes que só diferem em `-` e `_` são um erro."
 aliases: ["alvo", "target", "Makefile", "npm scripts", "package.json", "job", "def"]
 ---
 
@@ -111,7 +111,7 @@ task build-image {
 
 </LineByLine>
 
-O nome usa letras, números, `-` e `_`, e começa por letra, como `build-image`. Espaço, ponto, acento e `/` não são válidos, porque a barra quer dizer caminho de arquivo.
+O nome usa letras minúsculas, números, `-` e `_`, e começa por letra, como `build-image`. O nome de um valor segue [outra regra](/pt-br/reference/rules/#nomes). Espaço, ponto, acento e `/` não são válidos, porque a barra quer dizer caminho de arquivo.
 
 Neste exemplo: [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/).
 
@@ -138,7 +138,7 @@ task test {
 
 </LineByLine>
 
-`Test` e `test` são nomes diferentes. Mas dois nomes que só diferem em maiúsculas e minúsculas, ou em `-` e `_`, dão erro, porque é fácil confundir os dois.
+Uma maiúscula, como em `Test`, é erro. Dois nomes que só diferem em `-` e `_` também dão erro, porque é fácil confundir os dois.
 
 Neste exemplo: [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/).
 

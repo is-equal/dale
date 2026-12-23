@@ -25,7 +25,7 @@ build env=production   done   8.0s
 
 - Cada llamada ejecuta una tarea. Para ejecutar varias, crea una tarea que pida las otras con [`needs`](/es/reference/needs/).
 - El nombre de la tarea va primero. Después, el orden no importa, salvo lo que sigue a `--`.
-- Un parámetro es `--name=value`. El valor empieza después del primer `=`.
+- Un parámetro es `--name=value`. El valor empieza después del primer `=`. `param web_port` es `--web-port`.
 - Un valor con un espacio necesita comillas: `--name="Ana Lima"`.
 - Un [`param`](/es/reference/param/) sin valor por defecto es obligatorio.
 - La última línea muestra los parámetros, también los que tienen un valor por defecto. Un [`secret`](/es/reference/secret/) muestra solo su nombre.
@@ -53,7 +53,7 @@ error: the task biuld does not exist
 | `--plain` | Escribe solo texto simple, sin color ni animación. |
 | `-- WORDS` | Pasa lo que sigue a `--` a un programa. |
 
-Las tres primeras van solas, como en `dale --help`. Hay dos excepciones: `dale --fmt --check` y `dale --check --env-file=.env`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry-run`, `confirm`, `env-file` o `plain`.
+Las tres primeras van solas, como en `dale --help`. Hay dos excepciones: `dale --fmt --check` y `dale --check --env-file=.env`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry_run`, `confirm`, `env_file` o `plain`.
 
 ### `--help`
 

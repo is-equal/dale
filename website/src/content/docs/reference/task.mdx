@@ -10,10 +10,10 @@ forms:
 rules:
   - "Call it from the terminal, or from another task with `needs`. `run` does not call a task."
   - "The first error stops the task."
-  - "The name uses letters, numbers, `-` and `_`, and starts with a letter."
+  - "The name uses lower-case letters, numbers, `-` and `_`, and starts with a letter."
   - "It can have the name of a program, such as `open`. In it, `run open` still calls the program."
   - "To stop two tasks from running at the same time, add a `lock`: `task NAME lock LOCK {`."
-  - "Two names that differ only in capital letters, or in `-` and `_`, are an error."
+  - "Two names that differ only in `-` and `_` are an error."
 aliases: ["target", "Makefile", "npm scripts", "package.json", "job", "def"]
 ---
 
@@ -117,7 +117,7 @@ task build-image {
 
 </LineByLine>
 
-The name uses letters, numbers, `-` and `_`, and starts with a letter, such as `build-image`. Spaces, dots, accents and `/` are not valid, because the slash means a file path.
+The name uses lower-case letters, numbers, `-` and `_`, and starts with a letter, such as `build-image`. The name of a value follows [another rule](/reference/rules/#names). Spaces, dots, accents and `/` are not valid, because the slash means a file path.
 
 In this example: [`help`](/reference/help/), [`run`](/reference/run/).
 
@@ -144,7 +144,7 @@ task test {
 
 </LineByLine>
 
-`Test` and `test` are different names. But two names that differ only in capital letters, or in `-` and `_`, are an error, because they are easy to confuse.
+A capital letter, as in `Test`, is an error. Two names that differ only in `-` and `_` are an error too, because they are easy to confuse.
 
 In this example: [`needs`](/reference/needs/), [`run`](/reference/run/).
 

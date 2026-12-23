@@ -17,7 +17,7 @@ rules:
   - "It starts in the project root, even when the call is inside `in`."
   - "It does not see the values of the task. Pass them as parameters."
   - "If it gives no value back, it needs no `return`."
-  - "The name uses letters, numbers, `-` and `_`, and starts with a letter."
+  - "The name uses lower-case letters, numbers, `-` and `_`, and starts with a letter."
   - "If a step of it fails, the function ends there. An `on error` in the call covers every step."
   - "It has no `needs`. If it gives a value back, the call has to keep it."
 aliases: ["def", "method", "subroutine", "helper", "macro", "reuse code", "private task"]
@@ -251,7 +251,7 @@ task push {
 
 The function does not see the `env` of `push`: the task has to pass it. It sees only its own parameters and values, and the values at the top of the file.
 
-The name follows the same rule as the name of a task: letters, numbers, `-` and `_`, starting with a letter. Parameters and values follow it too. A slash is not valid: `run tools/build` calls a program in the folder `tools`.
+The name follows the same rule as the name of a task: lower-case letters, numbers, `-` and `_`, starting with a letter. A parameter and a value have no `-`: see [names](/reference/rules/#names). A slash is not valid: `run tools/build` calls a program in the folder `tools`.
 
 In this example: [`task`](/reference/task/), [`return`](/reference/return/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
 

@@ -12,7 +12,7 @@ forms:
 rules:
   - "One calculation per line: two numbers and one sign. There are no parentheses."
   - "It goes after `NAME =` or on the left of a comparison, as in `if used + 10 > limit {`. It never goes inside `env`, `run` or `${ }`."
-  - "A space goes on each side of the sign, because `port-1` is a name."
+  - "A space goes on each side of the sign: `port - 1`, not `port-1`."
   - "Only whole numbers: `7 / 2` gives 3, and `7 % 2`, the remainder of the division, gives 1."
   - "`^` is the power: `2 ^ 10` gives 1024."
   - "Dividing by zero, a result below zero or a result above 9223372036854775807 stops the task."
@@ -95,10 +95,11 @@ tasks.dale:1:10  error: port-1 does not exist
 
   before = port-1
            ^^^^^^
-  Cause: a name can have -, so port-1 is a single name
+  Cause: a calculation has a space on each side of its sign
+  did you mean: port - 1
 ```
 
-A name can have `-` in it. The spaces show that this is a subtraction.
+The spaces show that this is a subtraction. Without them, dale reads one word, as in `build-image`.
 
 The other common mistake is a calculation with a text. What a program writes is a text, even when it is `41`. Read it as a number with [`last: number = run …`](/reference/number-value/).
 

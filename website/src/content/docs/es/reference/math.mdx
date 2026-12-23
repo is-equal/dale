@@ -4,7 +4,7 @@ description: "Hace una cuenta con dos números enteros, como el próximo número
 rules:
   - "Una cuenta por línea: dos números y un signo. No hay paréntesis."
   - "Va después de `NAME =` o a la izquierda de una comparación, como en `if used + 10 > limit {`. Nunca va dentro de `env`, `run` o `${ }`."
-  - "Pon un espacio a cada lado del signo, porque `port-1` es un nombre."
+  - "Pon un espacio a cada lado del signo: `port - 1`, no `port-1`."
   - "Solo números enteros: `7 / 2` da 3, y `7 % 2`, el resto de la división, da 1."
   - "`^` es la potencia: `2 ^ 10` da 1024."
   - "Dividir por cero, un resultado menor que cero o un resultado mayor que 9223372036854775807 detiene la tarea."
@@ -87,10 +87,11 @@ tasks.dale:1:10  error: port-1 does not exist
 
   before = port-1
            ^^^^^^
-  Cause: a name can have -, so port-1 is a single name
+  Cause: a calculation has a space on each side of its sign
+  did you mean: port - 1
 ```
 
-Un nombre puede tener `-`. Los espacios muestran que esto es una resta.
+Los espacios muestran que esto es una resta. Sin ellos, dale lee una sola palabra, como en `build-image`.
 
 El otro error común es una cuenta con un texto. Lo que escribe un programa es un texto, incluso cuando es `41`. Léelo como número con [`last: number = run …`](/es/reference/number-value/).
 

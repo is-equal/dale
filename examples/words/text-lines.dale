@@ -9,8 +9,8 @@ task people {
 
 task changed {
   all = run git diff --name-only --diff-filter=d
-  for file-name in text all lines {
-    print file-name
+  for file_name in text all lines {
+    print file_name
   }
 }
 
