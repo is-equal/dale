@@ -248,6 +248,7 @@ Os limites não mudam depois de ver o resultado. Entre "passa" e "falha", o dono
 | Uma pessoa entende | 5 pessoas que não viram a dale: "o que roda, e o que acontece se falhar?" | mais acertos que no original, sem demorar mais | menos acertos |
 
 - "Peso", "Máquina fraca" e "Velocidade" se medem no fim de cada versão do roadmap, com o computador sem mais nada rodando, porque outro programa muda o número. O site mostra o resultado com a máquina, as versões e o script, e também onde a dale perde.
+- Os testes que rodam tarefas em paralelo dão à dale um computador fixo (`sched.Fixed`), porque `DALE_RESOURCES=off` ainda limita a uma tarefa por núcleo. O teste do site constrói a dale com a tag `sitetest` para isso.
 - Se "Parar" falha num sistema, esse sistema não sai na 0.1.
 - Se "Paralelo" falha, volta um limite por núcleo.
 - Se "Erros calados" falha, o projeto para, porque é o motivo de ele existir.
