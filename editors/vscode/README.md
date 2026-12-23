@@ -1,7 +1,8 @@
 # dale no VS Code
 
 Colore os arquivos `.dale`, dobra os blocos `{ }`, comenta com `#`, completa as palavras da
-linguagem, abre o arquivo de um `include` e vai até uma tarefa ou função. Não tem dependências.
+linguagem, abre o arquivo de um `include` e vai até a definição de uma
+tarefa, função ou variável. Não tem dependências.
 
 ## Testar sem instalar
 
@@ -28,11 +29,15 @@ Segure Cmd (Ctrl no Windows e no Linux) e clique no caminho. A extensão procura
 do arquivo aberto e nas pastas acima, até a raiz do projeto. Um caminho sem link é um arquivo que
 não existe ou que está fora do projeto.
 
-## Ir até a tarefa ou função
+## Ir até a definição
 
 Segure Cmd (Ctrl no Windows e no Linux) e clique no nome depois de `run` ou de `needs`, ou numa linha
 de `needs parallel`. A extensão procura primeiro no arquivo aberto e depois nos outros arquivos
 `.dale` do projeto. Se o nome é de um programa, como `docker`, nada acontece.
+
+Uma variável também tem link: `${env}` num texto ou num comando, e o nome sozinho no resto, como em
+`if watch`. A extensão procura na mesma tarefa, depois no topo do arquivo e por último no topo dos
+outros arquivos.
 
 ## Quando a linguagem mudar
 

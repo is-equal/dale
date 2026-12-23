@@ -41,17 +41,39 @@ function isInside(target, root) {
 }
 
 async function findDefinition(document, position) {
-  const name = calledName(document, position)
-  if (!name) return undefined
+  const called = calledName(document, position)
+  if (called) return findCalled(document, called)
+  const variable = variableName(document, position)
+  if (variable) return findVariable(document, position.line, variable)
+  return undefined
+}
+
+async function findCalled(document, name) {
   const here = definitionsIn(document, name)
   if (here.length > 0) return here
+  const documents = await projectDocuments(document)
+  return documents.flatMap((other) => definitionsIn(other, name))
+}
 
+async function findVariable(document, lineNumber, name) {
+  const body = enclosingBody(document, lineNumber)
+  const local = body ? variablesIn(document, name, body.first, body.last) : []
+  if (local.length > 0) {
+    const before = local.filter((location) => location.range.start.line <= lineNumber)
+    return before.at(-1) ?? local[0]
+  }
+  const here = topVariables(document, name)
+  if (here.length > 0) return here
+  const documents = await projectDocuments(document)
+  return documents.flatMap((other) => topVariables(other, name))
+}
+
+async function projectDocuments(document) {
   const project = vscode.workspace.getWorkspaceFolder(document.uri)
-  if (!project) return undefined
+  if (!project) return []
   const pattern = new vscode.RelativePattern(project, '**/*.dale')
   const uris = await vscode.workspace.findFiles(pattern, '**/node_modules/**')
-  const documents = await Promise.all(uris.map((uri) => vscode.workspace.openTextDocument(uri)))
-  return documents.flatMap((other) => definitionsIn(other, name))
+  return Promise.all(uris.map((uri) => vscode.workspace.openTextDocument(uri)))
 }
 
 // Only the word right after run or needs is a call: in "run docker build", build is an argument.
@@ -81,6 +103,68 @@ function definitionsIn(document, name) {
     if (match[2] !== name) continue
     const start = document.positionAt(match.index + match[1].length)
     locations.push(new vscode.Location(document.uri, start))
+  }
+  return locations
+}
+
+// In a text or in the arguments of a program, only ${name} is a variable. Elsewhere the name stands
+// alone, as in "if watch".
+function variableName(document, position) {
+  const line = document.lineAt(position.line).text
+  if (/^\s*#/.test(line)) return undefined
+  const texts = /"(?:[^"\\]|\\.)*"|'[^']*'/g
+  const withoutRaw = line.replace(texts, (text) => (text[0] === "'" ? blank(text) : text))
+  const inserted = nameAt(withoutRaw, position.character, /(\$\{)([A-Za-z_][\w-]*)/g)
+  if (inserted) return inserted
+
+  if (/^\s*needs\s/.test(line) || insideParallel(document, position.line)) return undefined
+  const code = line
+    .replace(texts, blank)
+    .replace(/^\s*env\s/, blank)
+    .replace(/(?:^\s*check|(?:^|\s)run)\s.*/, blank)
+  return nameAt(code, position.character, /((?:^|[^\w$-]))([A-Za-z_][\w-]*)/g)
+}
+
+function blank(text) {
+  return ' '.repeat(text.length)
+}
+
+function nameAt(line, character, names) {
+  for (const match of line.matchAll(names)) {
+    const start = match.index + match[1].length
+    if (character >= start && character <= start + match[2].length) return match[2]
+  }
+  return undefined
+}
+
+// A task or a function starts and ends at the first column.
+function enclosingBody(document, lineNumber) {
+  let first = lineNumber
+  while (first >= 0 && !/^(?:task|function)\s/.test(document.lineAt(first).text)) {
+    if (first < lineNumber && /^\}/.test(document.lineAt(first).text)) return undefined
+    first--
+  }
+  if (first < 0) return undefined
+  let last = lineNumber
+  while (last < document.lineCount - 1 && !/^\}/.test(document.lineAt(last).text)) last++
+  return { first, last }
+}
+
+function topVariables(document, name) {
+  return variablesIn(document, name, 0, document.lineCount - 1).filter(
+    (location) => !enclosingBody(document, location.range.start.line),
+  )
+}
+
+function variablesIn(document, name, first, last) {
+  const locations = []
+  for (let current = first; current <= last; current++) {
+    const line = document.lineAt(current).text
+    const match =
+      line.match(/^(\s*(?:param|env|for)\s+)([A-Za-z_][\w-]*)/) ??
+      line.match(/^(\s*)([A-Za-z_][\w-]*)\s+=(?:\s|$)/)
+    if (match?.[2] !== name) continue
+    locations.push(new vscode.Location(document.uri, new vscode.Position(current, match[1].length)))
   }
   return locations
 }

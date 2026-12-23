@@ -24,7 +24,7 @@ you choose any of them, then record the answer in this section.
 
 Decided parts:
 - `editors/vscode/`: the VS Code extension for `.dale` files. It highlights and completes the
-  words, opens the file of an `include` and goes to a task or a function. Plain JavaScript and
+  words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
   language.
 
