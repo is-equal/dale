@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -266,8 +267,8 @@ func (r *runner) schedule() {
 		k.rest = k.forecast.Duration
 	}
 	// The plan has each task after its needs, so a walk from the end sees who asks first.
-	for i := len(r.Plan.Tasks) - 1; i >= 0; i-- {
-		k := r.tasks[r.Plan.Tasks[i]]
+	for _, task := range slices.Backward(r.Plan.Tasks) {
+		k := r.tasks[task]
 		for _, group := range k.plan.Needs {
 			for _, need := range group.Tasks {
 				other := r.tasks[need]

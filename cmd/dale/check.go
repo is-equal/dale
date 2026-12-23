@@ -191,8 +191,7 @@ func variableWarnings(project *check.Project, env host.Env) []diag.Diagnostic {
 			warnings = append(warnings, d.Because(together(users[variable.Place], "needs it", "need it")+", and it has no default"))
 			continue
 		}
-		var d diag.Diagnostic
-		if errors.As(eval.CheckVariable(env, variable), &d) {
+		if d, ok := errors.AsType[diag.Diagnostic](eval.CheckVariable(env, variable)); ok {
 			d.Severity, d.Place = diag.Warning, variable.Place
 			warnings = append(warnings, d)
 		}

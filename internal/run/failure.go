@@ -32,12 +32,10 @@ func (*expired) Error() string { return "out of time" }
 
 // asFailure gives nil for what is not a failure: a return, a timeout of a step above and Ctrl-C.
 func asFailure(err error) *failure {
-	var f *failure
-	if errors.As(err, &f) {
+	if f, ok := errors.AsType[*failure](err); ok {
 		return f
 	}
-	var d diag.Diagnostic
-	if errors.As(err, &d) {
+	if d, ok := errors.AsType[diag.Diagnostic](err); ok {
 		return &failure{diag: d}
 	}
 	var back *returned
