@@ -17,17 +17,17 @@ var optionNames = []string{"help", "check", "fmt", "dry-run", "confirm", "env-fi
 
 // readyValues says what each ready value holds, for the error of a line that creates it.
 var readyValues = map[string]string{
-	"root":           "the project folder",
-	"home":           "your home folder",
-	"system":         "the system of the computer",
-	"system_arch":    "the processor of the computer",
-	"system_name":    "the name of the system",
-	"system_version": "the version of the system",
-	"system_temp":    "the temporary folder of the system",
-	"system_cache":   "the cache folder of this user",
-	"args":           "the words after --",
-	"output":         "the output of a command",
-	"exit_code":      "the exit code of a command",
+	"@root":           "the project folder",
+	"@home":           "your home folder",
+	"@system":         "the system of the computer",
+	"@system_arch":    "the processor of the computer",
+	"@system_name":    "the name of the system",
+	"@system_version": "the version of the system",
+	"@system_temp":    "the temporary folder of the system",
+	"@system_cache":   "the cache folder of this user",
+	"@args":           "the words after --",
+	"@output":         "the output of a command",
+	"@exit_code":      "the exit code of a command",
 }
 
 // collect puts the tasks and the functions of all files in the project.
@@ -102,12 +102,13 @@ func (b *body) create(st state, v *value, h holding) {
 	if b.facts[fact{isSecret, b.scope, v.name}] {
 		v.typ.Secret = true
 	}
-	// A program chooses the names of its variables, such as TF_VAR_region.
-	if v.role != EnvValue && !lang.IsValueName(v.name) {
-		b.report(diag.New(diag.BadName, v.at, v.name, roleName(v.role), lang.ValueName(v.name)))
+	isReady := strings.HasPrefix(v.name, "@")
+	if isReady {
+		b.reportReady(v)
 	}
-	if description, ready := readyValues[v.name]; ready {
-		b.report(diag.New(diag.ReadyValue, v.at, v.name, description))
+	// A program chooses the names of its variables, such as TF_VAR_region.
+	if !isReady && v.role != EnvValue && !lang.IsValueName(v.name) {
+		b.report(diag.New(diag.BadName, v.at, v.name, roleName(v.role), lang.ValueName(v.name)))
 	}
 	if v.typ.Secret {
 		b.hide(v)
@@ -121,6 +122,15 @@ func (b *body) create(st state, v *value, h holding) {
 	if _, seen := b.created[v.name]; !seen && v.role != EnvValue {
 		b.created[v.name] = v.at
 	}
+}
+
+// reportReady refuses the name of a ready value, also of one that dale does not have.
+func (b *body) reportReady(v *value) {
+	d := diag.New(diag.ReadyValue, v.at, v.name, roleName(v.role), lang.ValueName(v.name))
+	if description, exists := readyValues[v.name]; exists {
+		d = d.Because("dale gives " + v.name + " " + description)
+	}
+	b.report(d)
 }
 
 // isFree reports a name that already exists where a param, a variable or the name of a for needs a new one.
@@ -207,27 +217,27 @@ func (b *body) mean(name *syntax.Name, role Role, typ Type, known bool) Type {
 
 func readyType(name string) Type {
 	switch name {
-	case "system":
+	case "@system":
 		return Type{Kind: syntax.ChoiceType, Options: []string{"macos", "linux", "windows"}}
-	case "system_arch":
+	case "@system_arch":
 		return Type{Kind: syntax.ChoiceType, Options: []string{
 			"amd64", "arm64", "x86", "armv5", "armv6", "armv7", "riscv64", "loong64", "ppc64", "ppc64le", "s390x",
 			"mips", "mipsle", "mips64", "mips64le",
 		}}
-	case "system_name":
+	case "@system_name":
 		return Type{Kind: syntax.ChoiceType}
-	case "system_version":
+	case "@system_version":
 		return versionType
-	case "exit_code":
+	case "@exit_code":
 		return numberType
-	case "args":
+	case "@args":
 		return listOf(textType)
 	}
 	return textType
 }
 
 func (b *body) readReady(name *syntax.Name) Type {
-	typ := b.mean(name, ReadyValue, readyType(name.Name), name.Name != "output" && name.Name != "exit_code")
+	typ := b.mean(name, ReadyValue, readyType(name.Name), name.Name != "@output" && name.Name != "@exit_code")
 	if since, _ := lang.ReadyValue(name.Name); since > lang.Current {
 		b.report(diag.New(diag.TooEarly, name.At, name.Name, since.String()))
 	}
@@ -236,9 +246,9 @@ func (b *body) readReady(name *syntax.Name) Type {
 		return typ
 	}
 	switch name.Name {
-	case "args":
+	case "@args":
 		b.usesArgs = true
-	case "output":
+	case "@output":
 		b.project.outputs[b.here.output] = true
 		if run, ok := b.here.output.(*syntax.Run); ok && run.Stdout != nil {
 			b.report(diag.New(diag.StdoutOutput, name.At))
@@ -249,13 +259,13 @@ func (b *body) readReady(name *syntax.Name) Type {
 
 func (b *body) whyNotHere(ready string) string {
 	switch {
-	case ready == "args" && b.scope == "":
+	case ready == "@args" && b.scope == "":
 		return "it exists only inside a task or a function"
-	case ready == "output" && b.here.output == nil:
+	case ready == "@output" && b.here.output == nil:
 		return "it exists only inside the { } of a command"
-	case ready == "output" && b.project.CallOf(commandOf(b.here.output)) != nil:
+	case ready == "@output" && b.project.CallOf(commandOf(b.here.output)) != nil:
 		return "this command is a function, and only a program has output"
-	case ready == "exit_code" && !b.here.exitCode:
+	case ready == "@exit_code" && !b.here.exitCode:
 		return "it exists only inside on exit and on error"
 	}
 	return ""
@@ -307,7 +317,11 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 		b.report(d)
 		return
 	}
-	nearest := diag.Nearest(name.Name, append(slices.Sorted(maps.Keys(st)), lang.ReadyValues()...))
+	if ready, since, found := readyFor(name.Name); found || strings.HasPrefix(name.Name, "@") {
+		b.reportNoReady(name, ready, since)
+		return
+	}
+	nearest := diag.Nearest(name.Name, append(slices.Sorted(maps.Keys(st)), lang.ReadyValues(lang.Current)...))
 	if name.Name == "empty" && bare {
 		b.report(diag.New(diag.TextNeedsQuotes, name.At, name.Name, `""`).Because("a text with nothing is \"\""))
 		return
@@ -320,6 +334,28 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 		b.use(h)
 	}
 	b.report(diag.New(diag.NoValue, name.At, name.Name, nearest))
+}
+
+// readyFor gives the ready value that a person wanted with root or @roots.
+func readyFor(name string) (ready string, since lang.Version, found bool) {
+	ready = "@" + name
+	if strings.HasPrefix(name, "@") {
+		ready = diag.Nearest(name, lang.ReadyValues(lang.V04))
+	}
+	since, found = lang.ReadyValue(ready)
+	return ready, since, found
+}
+
+func (b *body) reportNoReady(name *syntax.Name, ready string, since lang.Version) {
+	d := diag.New(diag.NoValue, name.At, name.Name, ready)
+	if since > lang.Current {
+		d = d.Because(ready + " comes in version " + since.String()).Suggest("")
+	} else if strings.HasPrefix(name.Name, "@") {
+		d = d.Because("dale has no value with this name")
+	} else {
+		d = d.Because("the values that dale gives begin with @")
+	}
+	b.report(d)
 }
 
 // calculationIn gives "port - 1" for port-1, if port is a number, or "".
@@ -338,8 +374,7 @@ func calculationIn(name string, st state) string {
 // reportNeverUsed looks at the names that the task or the function created.
 func (b *body) reportNeverUsed() {
 	for name, at := range b.created {
-		_, ready := readyValues[name]
-		if !b.used[name] && !ready {
+		if !b.used[name] && !strings.HasPrefix(name, "@") {
 			b.report(diag.New(diag.NeverUsed, at, name, ""))
 		}
 	}

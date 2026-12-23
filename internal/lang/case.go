@@ -20,15 +20,15 @@ func IsTaskName(name string) bool { return taskName.MatchString(name) }
 
 // ValueName gives the right name for a value, such as web_port for webPort, or "" if there is none.
 func ValueName(name string) string {
-	right := strings.TrimLeft(strings.ReplaceAll(splitWords(name, "_"), "-", "_"), "_0123456789")
-	if _, isReady := ReadyValue(right); isReady || IsReserved(right) {
+	right := strings.TrimLeft(strings.ReplaceAll(splitWords(name, "_"), "-", "_"), "@_0123456789")
+	if IsReserved(right) {
 		return ""
 	}
 	return right
 }
 
 // TaskName gives the right name for a task, such as build-android for buildAndroid.
-func TaskName(name string) string { return splitWords(name, "-") }
+func TaskName(name string) string { return splitWords(strings.TrimPrefix(name, "@"), "-") }
 
 func splitWords(name, separator string) string {
 	return strings.ToLower(wordStart.ReplaceAllString(name, "${1}${3}"+separator+"${2}${4}"))

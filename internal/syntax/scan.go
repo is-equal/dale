@@ -410,7 +410,7 @@ func (p *parser) scan(pos int) token {
 	if isDigit(r) {
 		return p.scanNumber(pos)
 	}
-	if isLetter(r) || r == '_' {
+	if isLetter(r) || r == '_' || r == '@' && isLetter(p.at(pos+1)) {
 		return p.scanWord(pos)
 	}
 	if r == '"' {
@@ -424,7 +424,7 @@ func (p *parser) scan(pos int) token {
 }
 
 func (p *parser) scanWord(pos int) token {
-	to := pos
+	to := pos + 1
 	for isNamed(p.at(to)) {
 		to++
 	}

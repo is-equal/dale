@@ -134,7 +134,7 @@ func TestWhatComesFromASecretIsASecretInEveryForm(t *testing.T) {
 	for name, one := range map[string]answer{
 		"${ } in a text":    {line: `"https://${TOKEN}@host"`, want: "https://${TOKEN}@host"},
 		"a list":            {line: `["plain", TOKEN]`, want: "[plain, ${TOKEN}]"},
-		"a value with else": {line: `TOKEN if system is not windows else TOKEN`},
+		"a value with else": {line: `TOKEN if @system is not windows else TOKEN`},
 	} {
 		t.Run(name, func(t *testing.T) { expectSecret(t, one) })
 	}

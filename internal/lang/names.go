@@ -2,19 +2,19 @@ package lang
 
 import "slices"
 
-// ready has the values that dale gives and nobody can create.
+// ready has the values that dale gives. Only their names have an @, so a new one never takes a name of a file.
 var ready = map[string]Version{
-	"root":           V01,
-	"system":         V01,
-	"args":           V01,
-	"output":         V01,
-	"home":           V02,
-	"system_arch":    V02,
-	"system_name":    V02,
-	"system_temp":    V02,
-	"system_cache":   V02,
-	"exit_code":      V02,
-	"system_version": V03,
+	"@root":           V01,
+	"@system":         V01,
+	"@args":           V01,
+	"@output":         V01,
+	"@home":           V02,
+	"@system_arch":    V02,
+	"@system_name":    V02,
+	"@system_temp":    V02,
+	"@system_cache":   V02,
+	"@exit_code":      V02,
+	"@system_version": V03,
 }
 
 var reserved = []string{"is", "not", "and", "or", "if", "else", "in", "run", "yes", "no", "nil", "null", "true", "false"}
@@ -30,17 +30,17 @@ var verbs = map[string][]string{
 	"env":     {"exists"},
 }
 
-// ReadyValue gives the version of a value that dale gives, such as root. ok is false for another name.
+// ReadyValue gives the version of a value that dale gives, such as @root. ok is false for another name.
 func ReadyValue(name string) (since Version, ok bool) {
 	since, ok = ready[name]
 	return since, ok
 }
 
-// ReadyValues gives the names of the values that dale gives in this version, in order.
-func ReadyValues() []string {
+// ReadyValues gives the names of the values that dale gives up to a version, in order.
+func ReadyValues(until Version) []string {
 	var names []string
 	for name, since := range ready {
-		if since <= Current {
+		if since <= until {
 			names = append(names, name)
 		}
 	}

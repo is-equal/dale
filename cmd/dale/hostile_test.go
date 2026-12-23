@@ -103,7 +103,7 @@ task a {
   param msg: text
   param token: secret = ""
   confirm "Sends ${msg}"
-  run act ${msg} ${args...} {
+  run act ${msg} ${@args...} {
     stdin token
   }
 }

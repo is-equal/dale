@@ -139,6 +139,10 @@ func (p *parser) failLoose(t token) {
 		p.fail(diag.New(diag.TextNeedsQuotes, at, t.text, `"`+piece+`"`))
 		return
 	}
+	if t.text[0] == '@' {
+		p.fail(diag.New(diag.NotAValue, at, piece).Suggest(`"${` + t.text + "}" + strings.TrimPrefix(piece, t.text) + `"`))
+		return
+	}
 	if name, isEnv := strings.CutPrefix(piece, "env."); isEnv {
 		p.fail(diag.New(diag.NotAValue, at, piece).
 			Because("the line env " + name + ": text reads the variable, and then its value is " + name).Suggest(""))
@@ -564,6 +568,9 @@ func (p *parser) readField() (field Field, ok bool) {
 	case quoted:
 		field.Key = *p.readText()
 	case word:
+		if key.text[0] == '@' {
+			p.unexpected(key, "a field of json is name = value")
+		}
 		p.next()
 		node := p.node(key.from, key.to)
 		field.Key = Text{Node: node, Parts: []Part{{Node: node, Text: key.text}}, Raw: key.text}
@@ -686,7 +693,7 @@ func (p *parser) readYesNoType() Type {
 func (p *parser) readChoice(options []Name) Type {
 	for p.accept("or") {
 		t := p.peek()
-		if t.kind != word {
+		if t.kind != word || t.text[0] == '@' {
 			p.unexpectedOrMissing("a choice", "a choice is a word that starts with a letter, with no quotes")
 		}
 		p.next()

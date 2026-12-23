@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/lang"
 	"github.com/is-equal/dale/internal/syntax"
 )
 
@@ -126,6 +127,7 @@ func (b *body) command(command *syntax.Command, st state) *Call {
 	b.warnQuotedFunction(first)
 	b.reportNotProgram(name, command.Words)
 	for i, word := range command.Words {
+		b.warnReady(word)
 		typ := b.word(word, st, i == 0)
 		if i == 0 && typ.List {
 			b.report(diag.New(diag.WrongType, word.At, word.Raw, typ.String(), "the first word of a command is one program"))
@@ -151,6 +153,14 @@ func plainWord(word syntax.Word) string {
 		return ""
 	}
 	return word.Parts[0].Text
+}
+
+// warnReady looks at a whole word such as @root, because @ is common text in a word, as in user@host.
+func (b *body) warnReady(word syntax.Word) {
+	name := plainWord(word)
+	if _, ready := lang.ReadyValue(name); ready {
+		b.report(diag.New(diag.WarnReady, word.At, name))
+	}
 }
 
 func (b *body) reportNotProgram(name string, words []syntax.Word) {

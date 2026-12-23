@@ -9,7 +9,7 @@ task start {
     interval 1m
     timeout 2s
     on error {
-      fail "It said: ${output}"
+      fail "It said: ${@output}"
     }
   }
 }

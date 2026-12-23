@@ -58,12 +58,12 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		`print <<text-needs-quotes>>elephant`,
 		"run echo <<not-yet>>${tag}\ntag = \"v1\"\nrun echo ${tag}",
 		"task a {\n  needs b x=<<not-yet>>${tag}\n  tag = \"v1\"\n  run echo ${tag}\n}\ntask b {\n  param x: text\n  run echo ${x}\n}",
-		"if system is macos {\n  tag = \"v1\"\n}\nrun echo <<maybe-no-value>>${tag} ${tag}",
-		"if system is macos {\n  tag = \"v1\"\n} else {\n  fail \"no\"\n}\nrun echo ${tag}",
-		`print <<not-here>>output`,
+		"if @system is macos {\n  tag = \"v1\"\n}\nrun echo <<maybe-no-value>>${tag} ${tag}",
+		"if @system is macos {\n  tag = \"v1\"\n} else {\n  fail \"no\"\n}\nrun echo ${tag}",
+		`print <<not-here>>@output`,
 		"for x in [\"b\"] {\n  print x\n}\nprint <<no-value>>x",
 		"task a {\n  param x: text = <<not-yet>>y\n  param y: text\n  run echo ${x} ${y}\n}",
-		"check ls {\n  timeout 1s\n  on error {\n    print output\n    fail \"no\"\n  }\n}",
+		"check ls {\n  timeout 1s\n  on error {\n    print @output\n    fail \"no\"\n  }\n}",
 		`<<never-used>>tag = "v1"`,
 		"<<never-used>>tag = \"v1\"\ntask a {\n  run ls\n}",
 		"names = []\nlist names add \"a\"\nfor name in names {\n  run echo ${name}\n}",
@@ -77,7 +77,11 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"task a {\n  param port: text\n  env TF_VAR_region: text\n  env PORT = \"${port}\"\n  run ls\n}",
 		"task a {\n  param http_proxy: text\n  env <<name-taken>>http_proxy = http_proxy\n  run ls\n}",
 		"port: number = \"1\"\nx = <<no-value>>port-1\nprint x\nprint port",
-		`<<ready-value>>root = "a"`,
+		`<<ready-value>>@root = "a"`,
+		"task a {\n  param <<ready-value>>@x: text\n  run ls\n}",
+		"for <<ready-value>>@item in [\"b\"] {\n  run ls\n}",
+		"task a {\n  param root: text\n  output = run ls ${root} ${@root}\n  print output\n}",
+		`run ls <<warn-ready>>@root @scope/pkg user@host @- @roots "@root"`,
 		"tag = \"a\"\ntask a {\n  <<at-top>>tag = \"b\"\n  run echo ${tag}\n}",
 		"task a {\n  param x: text\n  <<cannot-change>>x = \"b\"\n  run echo ${x}\n}",
 		"task a {\n  param <<option-name>>dry_run: text\n  run echo ${dry_run}\n}",
@@ -93,8 +97,8 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"task a {\n  spawn {\n    run <<function-not-program>>f\n  }\n  wait\n}\nfunction f {\n  run ls\n}",
 		"task a {\n  run f x=1 <<call-param>>y=2\n}\nfunction f {\n  param x: text\n  run echo ${x}\n}",
 		"task a {\n  run f x=<<not-a-value-of>>dev\n}\nfunction f {\n  param x: staging or production\n  run echo ${x}\n}",
-		"task a {\n  x = run f\n  print x\n}\n<<no-return>>function f {\n  if system is macos {\n    return \"a\"\n  }\n}",
-		"task a {\n  x = run f\n  print x\n}\nfunction f {\n  if system is macos {\n    return \"a\"\n  }\n  return <<two-types>>1\n}",
+		"task a {\n  x = run f\n  print x\n}\n<<no-return>>function f {\n  if @system is macos {\n    return \"a\"\n  }\n}",
+		"task a {\n  x = run f\n  print x\n}\nfunction f {\n  if @system is macos {\n    return \"a\"\n  }\n  return <<two-types>>1\n}",
 
 		// The place of a step.
 		"run ls\n<<confirm-late>>confirm \"Go?\"",
@@ -105,7 +109,7 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		`<<skip-outside>>skip`,
 		`<<return-in-task>>return "a"`,
 		`<<wait-no-spawn>>wait`,
-		"if system is macos {\n  <<spawn-place>>spawn {\n    run ls\n  }\n}",
+		"if @system is macos {\n  <<spawn-place>>spawn {\n    run ls\n  }\n}",
 		"a = \"b\"\ncheck <<check-value>>a {\n  timeout 1m\n}",
 		"task a {\n  run f {\n    <<no-stdin-here>>stdin \"a\"\n  }\n}\nfunction f {\n  run cat\n}",
 		`run <<cd-no-effect>>cd app`,
@@ -119,11 +123,11 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"a = \"b\"\nc = <<wrong-type>>a + 1\nprint c",
 		"a = [\"b\", <<two-types>>1]\nfor x in a {\n  run echo ${x}\n}",
 		"a = \"10\"\nif <<order-type>>a > \"9\" {\n  run ls\n}",
-		`run echo <<list-as-one>>${args}`,
-		`print "<<list-as-one>>${args}"`,
-		"if system is <<never-choice>>mac {\n  run ls\n}",
-		"if system is <<choice-quotes>>\"macos\" {\n  run ls\n}",
-		"if system is linux or <<not-a-question>>macos {\n  run ls\n}",
+		`run echo <<list-as-one>>${@args}`,
+		`print "<<list-as-one>>${@args}"`,
+		"if @system is <<never-choice>>mac {\n  run ls\n}",
+		"if @system is <<choice-quotes>>\"macos\" {\n  run ls\n}",
+		"if @system is linux or <<not-a-question>>macos {\n  run ls\n}",
 		"v: version = \"1.2\"\nif v > <<version-quotes>>\"1.0\" {\n  run ls\n}",
 		"n: number = <<not-number>>\"a\"\nprint n",
 		"v: version = <<not-version>>\"a\"\nprint \"${v}\"",
@@ -147,7 +151,7 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"a = file <<tilde>>\"~/a\" read\nprint a",
 		"a = file <<empty-path>>\"\" read\nprint a",
 		`file "a" copy to <<is-folder>>"b/"`,
-		`file "a" write <<write-list>>args`,
+		`file "a" write <<write-list>>@args`,
 		"a = folder \".\" glob <<glob-sign>>\"*.{js,ts}\"\nfor x in a {\n  run echo ${x}\n}",
 		"a = \"b\"\nc = text a split <<empty-search>>\"\"\nfor x in c {\n  run echo ${x}\n}",
 		"a = \"b\"\nc = text a pad left 3 with <<one-character>>\"00\"\nprint c",
@@ -165,8 +169,8 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 
 		// Warnings.
 		"run ls {\n  <<warn-only-prints>>on error {\n    print \"a\"\n  }\n}",
-		"macos = \"a\"\nif system is <<warn-choice>>macos {\n  run echo ${macos}\n}",
-		"if system_name is <<warn-system>>ubunto {\n  run ls\n}",
+		"macos = \"a\"\nif @system is <<warn-choice>>macos {\n  run echo ${macos}\n}",
+		"if @system_name is <<warn-system>>ubunto {\n  run ls\n}",
 		"<<warn-condition>>if file \"a\" exists and file \"b\" exists and file \"c\" exists {\n  run ls\n}",
 		`run ls <<warn-tilde>>~/a`,
 		"env <<warn-env-place>>A: text\ntask a {\n  run echo ${A}\n}\ntask b {\n  run ls\n}",
@@ -197,7 +201,7 @@ func TestAWrongNameHasTheRightNameReady(t *testing.T) {
 		{"task a {\n  for appName in [\"b\"] {\n    run echo ${appName}\n  }\n}", "app_name"},
 		{"task a {\n  HTTPPort2 = \"1\"\n  run echo ${HTTPPort2}\n}", "http_port2"},
 		{"task a {\n  _x = \"1\"\n  run echo ${_x}\n}", "x"},
-		{"task a {\n  Root = \"1\"\n  run echo ${Root}\n}", ""},
+		{"task a {\n  If = \"1\"\n  run echo ${If}\n}", ""},
 		{"task buildAndroid {\n  run ls\n}", "build-android"},
 		{"function Build_All {\n  run ls\n}", "build_all"},
 		{"task a lock DB {\n  run ls\n}", "db"},
@@ -211,10 +215,28 @@ func TestAWrongNameHasTheRightNameReady(t *testing.T) {
 	}
 }
 
+func TestAReadyValueWithAWrongNameHasTheRightNameReady(t *testing.T) {
+	tests := []struct{ step, right, cause string }{
+		{`print root`, "@root", "the values that dale gives begin with @"},
+		{`print "${root}"`, "@root", "the values that dale gives begin with @"},
+		{`run ls ${args...}`, "@args", "the values that dale gives begin with @"},
+		{`print @roots`, "@root", "dale has no value with this name"},
+		{`print @nothing`, "", "dale has no value with this name"},
+		{`print home`, "", "@home comes in version 0.2"},
+		{`print @hom`, "", "@home comes in version 0.2"},
+	}
+	for _, test := range tests {
+		_, found := Check(parse(t, "tasks.dale", "task a {\n  "+test.step+"\n}\n"))
+		if len(found) != 1 || found[0].ID != diag.NoValue || found[0].Suggestion != test.right || found[0].Cause != test.cause {
+			t.Errorf("%s\ngot %+v, want %q because %q", test.step, found, test.right, test.cause)
+		}
+	}
+}
+
 func TestFormOfALaterVersionIsRefused(t *testing.T) {
 	tests := map[string]string{
 		`now "seconds"`: "0.2",
-		`home`:          "0.2",
+		`@home`:         "0.2",
 	}
 	for form, version := range tests {
 		_, found := Check(parse(t, "tasks.dale", "task a {\n  x = "+form+"\n  print x\n}\n"))

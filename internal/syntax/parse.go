@@ -42,13 +42,21 @@ func (p *parser) reportShellNames() {
 			d := diag.New(diag.ShellVariable, s.at, s.name).Because("here a value has only its name, without $").Suggest("")
 			if known := p.scopeNames(s.scope); slices.Contains(known, s.name) {
 				d = d.Suggest(s.name)
+			} else if slices.Contains(known, "@"+s.name) {
+				d = d.Suggest("@" + s.name)
 			}
 			p.diagnostics = append(p.diagnostics, d)
 			continue
 		}
-		_, isReady := lang.ReadyValue(s.name)
-		if isReady || p.names[0][s.name] != 0 || p.names[s.scope][s.name] != 0 {
+		ready := "@" + strings.TrimPrefix(s.name, "@")
+		if p.names[0][s.name] != 0 || p.names[s.scope][s.name] != 0 {
 			p.diagnostics = append(p.diagnostics, diag.New(diag.NeedsBraces, s.at, s.name))
+			continue
+		}
+		if _, isReady := lang.ReadyValue(ready); isReady {
+			d := diag.New(diag.NeedsBraces, s.at, ready)
+			d.Message = "$" + s.name + " needs braces"
+			p.diagnostics = append(p.diagnostics, d)
 			continue
 		}
 		d := diag.New(diag.ShellVariable, s.at, s.name)
@@ -65,7 +73,7 @@ func (p *parser) reportShellNames() {
 
 // scopeNames gives the names that a task or a function can use, in order.
 func (p *parser) scopeNames(scope int) []string {
-	names := slices.AppendSeq(lang.ReadyValues(), maps.Keys(p.names[0]))
+	names := slices.AppendSeq(lang.ReadyValues(lang.Current), maps.Keys(p.names[0]))
 	names = slices.AppendSeq(names, maps.Keys(p.names[scope]))
 	slices.Sort(names)
 	return names

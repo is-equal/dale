@@ -230,9 +230,9 @@ func (b *body) path(e syntax.Expr, st state, action string) Type {
 	return typ
 }
 
-// homeAdvice gives what works in this version, because home comes in a later one.
+// homeAdvice gives what works in this version, because @home comes in a later one.
 func homeAdvice(d diag.Diagnostic, rest string) diag.Diagnostic {
-	if since, _ := lang.ReadyValue("home"); since <= lang.Current {
+	if since, _ := lang.ReadyValue("@home"); since <= lang.Current {
 		return d
 	}
 	return d.Because("write env HOME: text at the start of the task, and then ${HOME}/" + rest).Suggest("")

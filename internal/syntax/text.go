@@ -274,14 +274,15 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 			Because("there is no shell here, and run calls the program").Suggest("name = run …"))
 		return dollar{length: length}
 	}
-	if isDigit(r) || r != 0 && strings.ContainsRune("?@$!#*", r) {
+	isReady := r == '@' && isLetter(runeAt(runes, 2))
+	if isDigit(r) || !isReady && r != 0 && strings.ContainsRune("?@$!#*", r) {
 		p.report(diag.New(diag.ShellVariable, p.place(at, at+2), string(r)).Suggest(shellWords[r]))
 		return dollar{length: 2}
 	}
-	if !isLetter(r) && r != '_' {
+	if !isLetter(r) && r != '_' && !isReady {
 		return dollar{}
 	}
-	length := 1
+	length := 2
 	for isNamed(runeAt(runes, length)) && runes[length] != '-' {
 		length++
 	}
@@ -292,14 +293,14 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	return dollar{length: length}
 }
 
-var shellWords = map[rune]string{'@': "${args...}", '*': "${args...}", '1': "${args...}", '?': "exit_code"}
+var shellWords = map[rune]string{'@': "${@args...}", '*': "${@args...}", '1': "${@args...}", '?': "@exit_code"}
 
 func (p *parser) braces(runes []rune, at int) dollar {
 	length := closing(runes, '{', '}')
 	place := p.place(at, at+length)
 	inside, isClosed := strings.CutSuffix(string(runes[2:length]), "}")
 	name, spread := strings.CutSuffix(inside, "...")
-	if !isClosed || !isAnyName(name) {
+	if !isClosed || !isValueName(name) {
 		p.report(diag.New(diag.OnlyNameInBraces, place).Because(causeInBraces(inside)))
 		return dollar{length: length}
 	}
@@ -348,6 +349,9 @@ func isAnyName(text string) bool {
 	}
 	return text != ""
 }
+
+// isValueName tells whether a text can be the name of a value, also of a ready one such as @root.
+func isValueName(text string) bool { return isAnyName(strings.TrimPrefix(text, "@")) }
 
 // readPattern reads the /.../ that comes next.
 func (p *parser) readPattern() *Pattern {
@@ -468,11 +472,14 @@ func valueIn(runes []rune) (name string, length int) {
 		return "", 0
 	}
 	to := 2
+	if runeAt(runes, to) == '@' {
+		to++
+	}
 	for isNamed(runeAt(runes, to)) {
 		to++
 	}
 	name = string(runes[2:to])
-	if runeAt(runes, to) != '}' || !isAnyName(name) {
+	if runeAt(runes, to) != '}' || !isValueName(name) {
 		return "", 0
 	}
 	return name, to + 1

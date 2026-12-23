@@ -119,7 +119,7 @@ func (b *body) reportNeverNil(e syntax.Expr, typ Type) {
 		return
 	}
 	name, ok := e.(*syntax.Name)
-	if ok && (name.Name == "system_version" || b.facts[fact{canBeNil, b.scope, name.Name}]) {
+	if ok && (name.Name == "@system_version" || b.facts[fact{canBeNil, b.scope, name.Name}]) {
 		return
 	}
 	b.report(diag.New(diag.NeverNil, e.Place(), b.raw(e.Place())))
@@ -182,7 +182,7 @@ func (b *body) hasOrder(q *syntax.Comparison, left Type) bool {
 	return false
 }
 
-// systemNames has the names of system_name that dale knows. The list is open, because new systems appear.
+// systemNames has the names of @system_name that dale knows. The list is open, because new systems appear.
 var systemNames = []string{
 	"ubuntu", "debian", "linuxmint", "raspbian", "fedora", "rhel", "centos", "rocky", "almalinux", "amzn",
 	"alpine", "arch", "opensuse-leap", "opensuse-tumbleweed", "nixos", "macos", "windows", "linux",

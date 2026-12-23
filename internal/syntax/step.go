@@ -201,7 +201,7 @@ func (p *parser) know(t token) {
 
 // kindOf gives 0 for a name that has no value yet.
 func (p *parser) kindOf(name string) valueKind {
-	if name == "args" {
+	if name == "@args" {
 		return listValue
 	}
 	if _, isReady := lang.ReadyValue(name); isReady {
@@ -242,7 +242,7 @@ var listForms = []lang.Form{lang.TextLines, lang.TextSplit, lang.TextFind, lang.
 
 func (p *parser) readEnv() Step {
 	env, t := p.next(), p.peek()
-	if t.kind != word || strings.Contains(t.text, "-") {
+	if t.kind != word || strings.ContainsAny(t.text, "@-") {
 		p.unexpectedOrMissing("the name of the variable", "the name of a variable has letters, digits and _")
 		p.endLine()
 		return nil

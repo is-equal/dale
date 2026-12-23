@@ -31,7 +31,7 @@ func TestAWordArrivesInTheVersionThatTheSiteShows(t *testing.T) {
 	site := versionsOfTheSite(t)
 	shown := map[string]bool{}
 	check := func(name string, got Version) {
-		page := strings.NewReplacer(" ", "-", "_", "-").Replace(name)
+		page := strings.NewReplacer(" ", "-", "_", "-", "@", "").Replace(name)
 		if special, ok := pages[name]; ok {
 			page = special
 		}

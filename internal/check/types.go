@@ -17,7 +17,7 @@ type Type struct {
 	Kind syntax.Kind
 	// List tells whether it is a list of the kind.
 	List bool
-	// Options has the options of a ChoiceType. It is nil for system_name, whose list is open.
+	// Options has the options of a ChoiceType. It is nil for @system_name, whose list is open.
 	Options []string
 	// Secret tells whether dale hides the value in all that it writes.
 	Secret bool
@@ -37,7 +37,7 @@ const (
 	TopValue
 	// EnvValue is a variable of the environment, declared or changed in the file.
 	EnvValue
-	// ReadyValue is a value that dale gives, such as root.
+	// ReadyValue is a value that dale gives, such as @root.
 	ReadyValue
 	// Option is an option of a choice, and not the name of a value.
 	Option

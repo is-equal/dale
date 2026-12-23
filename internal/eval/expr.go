@@ -73,13 +73,13 @@ func (f *Frame) Name(n *syntax.Name) (value.Value, error) {
 
 func (f *Frame) ready(name string) (value.Value, error) {
 	switch name {
-	case "root":
+	case "@root":
 		return value.NewText(f.world.Root), nil
-	case "system":
+	case "@system":
 		return value.NewOption(f.world.System.Name), nil
-	case "args":
+	case "@args":
 		return f.args, nil
-	case "output":
+	case "@output":
 		if f.output != nil {
 			return *f.output, nil
 		}
