@@ -1,24 +1,23 @@
 const vscode = require('vscode')
 const { builtIns } = require('./built-ins')
-const { NAME, callPlace, codeOnly, insideParallel, withoutCommand, withoutRawTexts } = require('./line')
+const { callPlace, cutLine, isComment, withoutCommand, withoutRawTexts } = require('./line')
 
 function completionProvider(project) {
   return {
     async provideCompletionItems(document, position, token) {
       const { lines } = project.read(document)
-      const before = lines[position.line].slice(0, position.character)
-      if (/^\s*#/.test(before)) return undefined
-      const typed = before.match(/[\w-]*$/)[0]
+      const before = cutLine(lines[position.line], position.character)
+      if (isComment(before)) return undefined
+      const typed = before.text.match(/[\w-]*$/)[0]
       if (withoutRawTexts(before).endsWith('${' + typed)) return builtInItems(insertedAlone)
 
-      const isParallel = insideParallel(lines, position.line)
-      const place = callPlace(codeOnly(before), isParallel)
-      if (place && place.start === before.length - typed.length) {
+      const place = callPlace(before)
+      if (place && place.start === before.text.length - typed.length) {
         const items = await callItems(project, document, place.kind)
         return token.isCancellationRequested ? undefined : items
       }
       if (!typed) return undefined
-      return builtInItems(isParallel || !isCode(before) ? insertedInText : insertedInCode)
+      return builtInItems(isInCode(before, typed) ? insertedInCode : insertedInText)
     },
   }
 }
@@ -66,9 +65,9 @@ function insertedInCode(name) {
   return name
 }
 
-function isCode(before) {
-  if (/^\s*needs\s/.test(before)) return false
-  return new RegExp(`${NAME}$`).test(withoutCommand(before))
+function isInCode(before, typed) {
+  if (before.isParallel || /^\s*needs\s/.test(before.code)) return false
+  return withoutCommand(before).endsWith(typed)
 }
 
 module.exports = { completionProvider }

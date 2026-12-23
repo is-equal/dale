@@ -1,5 +1,6 @@
 const vscode = require('vscode')
-const { readOutline } = require('./outline')
+const { readLines } = require('./line')
+const { functionNames, readOutline } = require('./outline')
 
 const MAX_FILES = 2000
 const MAX_BYTES = 1024 * 1024
@@ -12,7 +13,9 @@ function createProject() {
   const savedOutlines = new Map()
   const openFiles = new WeakMap()
   const changed = new vscode.EventEmitter()
-  const watcher = vscode.workspace.createFileSystemWatcher('**/*.dale')
+  const saves = vscode.workspace.createFileSystemWatcher('**/*.dale', false, false, true)
+  // A deleted folder can give one event, for the folder only, so this pattern has every path.
+  const deletions = vscode.workspace.createFileSystemWatcher('**', true, true, false)
 
   function forgetFile(uri) {
     savedOutlines.delete(uri.toString())
@@ -24,10 +27,33 @@ function createProject() {
     forgetFile(uri)
   }
 
+  function forgetDeleted(uri) {
+    const deleted = uri.toString()
+    const gone = [...savedOutlines.keys()].filter((key) => key === deleted || key.startsWith(`${deleted}/`))
+    if (gone.length === 0) return
+    gone.forEach((key) => savedOutlines.delete(key))
+    fileLists.clear()
+    changed.fire()
+  }
+
+  // The colors of the other open files depend only on the names of the functions.
+  function reportNewFunctions({ document }) {
+    if (document.languageId !== 'dale') return
+    const before = openFiles.get(document)
+    const after = read(document)
+    if (before && String(functionNames(before.outline)) === String(functionNames(after.outline))) return
+    changed.fire()
+  }
+
+  // A file that closes without a save has the names of the disk again.
+  function reportClosed(document) {
+    if (document.languageId === 'dale') changed.fire()
+  }
+
   function read(document) {
     const known = openFiles.get(document)
     if (known?.version === document.version) return known
-    const lines = document.getText().split(/\r\n|\r|\n/)
+    const lines = readLines(document.getText())
     const file = { version: document.version, lines, outline: readOutline(lines) }
     openFiles.set(document, file)
     return file
@@ -59,10 +85,13 @@ function createProject() {
 
   const subscriptions = [
     changed,
-    watcher,
-    watcher.onDidChange(forgetFile),
-    watcher.onDidCreate(forgetLists),
-    watcher.onDidDelete(forgetLists),
+    saves,
+    saves.onDidChange(forgetFile),
+    saves.onDidCreate(forgetLists),
+    deletions,
+    deletions.onDidDelete(forgetDeleted),
+    vscode.workspace.onDidChangeTextDocument(reportNewFunctions),
+    vscode.workspace.onDidCloseTextDocument(reportClosed),
   ]
   return {
     read,
@@ -73,8 +102,11 @@ function createProject() {
 }
 
 function remember(cache, key, load) {
-  if (!cache.has(key)) cache.set(key, load())
-  return cache.get(key)
+  if (cache.has(key)) return cache.get(key)
+  const loading = load()
+  cache.set(key, loading)
+  loading.then(undefined, () => cache.delete(key))
+  return loading
 }
 
 // A file that is gone, not readable or too large gives no names, so one bad file does not stop the
@@ -84,7 +116,7 @@ async function readSaved(uri) {
     const { size } = await vscode.workspace.fs.stat(uri)
     if (size > MAX_BYTES) return EMPTY
     const text = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri))
-    return readOutline(text.split(/\r\n|\r|\n/))
+    return readOutline(readLines(text))
   } catch {
     return EMPTY
   }

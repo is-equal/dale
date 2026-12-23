@@ -2,38 +2,45 @@ const { realpath } = require('fs/promises')
 const { posix } = require('path')
 const vscode = require('vscode')
 
-const INCLUDE = /^([ \t]*include[ \t]+")([^"\r\n]+)"/gm
+const MAIN_FILE = 'tasks.dale'
+const INCLUDE = /^(\s*include\s+")([^"]+)"/
 
-function linkProvider() {
-  return { provideDocumentLinks: includeLinks }
-}
-
-async function includeLinks(document, token) {
-  const links = []
-  for (const match of document.getText().matchAll(INCLUDE)) {
-    const target = await findIncluded(match[2], document.uri)
-    if (token.isCancellationRequested) return []
-    if (!target) continue
-    const start = match.index + match[1].length
-    const range = new vscode.Range(document.positionAt(start), document.positionAt(start + match[2].length))
-    links.push(new vscode.DocumentLink(range, target))
+function linkProvider(project) {
+  return {
+    async provideDocumentLinks(document, token) {
+      const includes = findIncludes(project.read(document).lines)
+      if (includes.length === 0) return []
+      const root = await findRoot(document.uri)
+      const links = await Promise.all(includes.map((include) => createLink(include, root)))
+      return token.isCancellationRequested ? [] : links.filter(Boolean)
+    },
   }
-  return links
 }
 
-// An included file can sit next to this file or be named from the project root, so look in each
-// folder from this one up to the root. Nothing outside the project gets a link.
-async function findIncluded(name, file) {
+function findIncludes(lines) {
+  return lines.flatMap(({ text, continuesCommand }, line) => {
+    const match = !continuesCommand && text.match(INCLUDE)
+    return match ? [{ name: match[2], line, start: match[1].length }] : []
+  })
+}
+
+async function createLink({ name, line, start }, root) {
+  const target = root.with({ path: posix.resolve(root.path, name) })
+  if (!isInside(target.path, root.path) || !(await isFile(target)) || (await linksOutside(target, root))) {
+    return undefined
+  }
+  return new vscode.DocumentLink(new vscode.Range(line, start, line, start + name.length), target)
+}
+
+// The project root is the folder of the main file. A window can show a folder above the project, so
+// look for the main file from the folder of this file up to the folder of the window.
+async function findRoot(file) {
   const folder = posix.dirname(file.path)
-  const root = vscode.workspace.getWorkspaceFolder(file)?.uri.path ?? folder
-  for (let current = folder; isInside(current, root); current = posix.dirname(current)) {
-    const candidate = file.with({ path: posix.resolve(current, name) })
-    if (isInside(candidate.path, root) && (await isFile(candidate))) {
-      return (await linksOutside(candidate, file.with({ path: root }))) ? undefined : candidate
-    }
-    if (current === posix.dirname(current)) return undefined
+  const top = vscode.workspace.getWorkspaceFolder(file)?.uri.path ?? folder
+  for (let current = folder; current !== top && isInside(current, top); current = posix.dirname(current)) {
+    if (await isFile(file.with({ path: posix.join(current, MAIN_FILE) }))) return file.with({ path: current })
   }
-  return undefined
+  return file.with({ path: top })
 }
 
 function isInside(target, root) {

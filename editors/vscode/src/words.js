@@ -27,7 +27,7 @@ const words = [
   { page: 'confirm', title: 'confirm', at: /^\s*(confirm)\s/, says: 'Shows the plan and asks a person to confirm before the task starts.' },
   { page: 'print', title: 'print', at: /^\s*(print)\s/, says: 'Shows text on the screen, and then the task goes on.' },
   { page: 'check', title: 'check', at: /^\s*(check)\s/, says: 'Repeats a command until it succeeds, or until a time limit runs out.' },
-  { page: 'check', title: 'check', at: /^\s*(interval|limit)\s+\d/, says: 'Repeats a command until it succeeds, or until a time limit runs out.' },
+  { page: 'check', title: 'check', at: /^\s*(interval|timeout)\s+\d/, says: 'Repeats a command until it succeeds, or until a time limit runs out.' },
   { page: 'spawn', title: 'spawn', at: /^\s*(spawn)(?=\s*\{)/, says: 'Starts several programs together and keeps them running until you stop them.' },
 
   { page: 'for', title: 'for … in', at: new RegExp(`^\\s*(for)\\s+${NAME}\\s+(in)\\s`), says: 'Repeats the same steps in a loop, for each item in a list.' },

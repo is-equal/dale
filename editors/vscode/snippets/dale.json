@@ -129,7 +129,7 @@
     "body": [
       "check ${1:command} {",
       "  interval ${2:1s}",
-      "  limit ${3:1m}",
+      "  timeout ${3:1m}",
       "  on error {",
       "    fail \"${4:It did not start}\"",
       "  }",

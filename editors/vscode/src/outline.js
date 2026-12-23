@@ -1,23 +1,25 @@
-const { NAME, codeOnly } = require('./line')
+const { NAME } = require('./line')
 
-const DECLARATION = new RegExp(`^(\\s*(task|function)\\s+)(${NAME})`)
+const DECLARATION = /^(\s*(task|function)\s+)([^\s{=]+)/
+const WHOLE_NAME = new RegExp(`^${NAME}$`)
 const NAMED_VALUE = new RegExp(`^(\\s*(?:param|env|for)\\s+)(${NAME})`)
 const ASSIGNMENT = new RegExp(`^(\\s*)(${NAME})\\s*=(?:\\s|$)`)
 const HELP = /^\s*help\s+"((?:[^"\\]|\\.)*)"/
 
 // Finds the tasks, the functions and the names of the values, line by line. It does not check the
-// file, so a half-typed line only gives fewer names.
+// file, so a half-typed line only gives fewer names. A block with a wrong name is not in the result,
+// but its values belong to it and not to the top of the file.
 function readOutline(lines) {
   const blocks = []
   const variables = []
   let block
   let depth = 0
   lines.forEach((line, number) => {
-    const code = codeOnly(line)
+    const { code } = line
     const declaration = code.match(DECLARATION)
     if (declaration) {
       block = createBlock(declaration, number)
-      blocks.push(block)
+      if (WHOLE_NAME.test(block.name)) blocks.push(block)
       depth = 0
     } else {
       const variable = code.match(NAMED_VALUE) ?? code.match(ASSIGNMENT)
@@ -25,8 +27,8 @@ function readOutline(lines) {
     }
     if (!block) return
     block.last = number
-    block.help ??= line.match(HELP)?.[1].replace(/\\(.)/g, '$1')
-    if (/^\s*param\s/.test(code)) block.params.push(line.trim())
+    if (/^\s*help\s/.test(code)) block.help ??= readHelp(line.text)
+    if (/^\s*param\s/.test(code)) block.params.push(line.text.trim())
     depth += braceChange(code)
     if (depth <= 0) block = undefined
   })
@@ -36,6 +38,11 @@ function readOutline(lines) {
 function createBlock(declaration, line) {
   const [, before, kind, name] = declaration
   return { kind, name, line, start: before.length, last: line, help: undefined, params: [] }
+}
+
+// The outline of the editor shows the help on one line.
+function readHelp(text) {
+  return text.match(HELP)?.[1].replace(/\\(.)/g, (_, letter) => (letter === 'n' ? ' ' : letter))
 }
 
 // A brace opens a block at the end of a line and closes it at the start of one. The others belong to
@@ -50,4 +57,8 @@ function blockAt(outline, line) {
   return outline.blocks.find((block) => block.line <= line && line <= block.last)
 }
 
-module.exports = { blockAt, readOutline }
+function functionNames(outline) {
+  return outline.blocks.filter(({ kind }) => kind === 'function').map(({ name }) => name)
+}
+
+module.exports = { blockAt, functionNames, readOutline }

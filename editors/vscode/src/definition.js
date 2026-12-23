@@ -6,7 +6,7 @@ function definitionProvider(project) {
   return {
     async provideDefinition(document, position, token) {
       const { lines } = project.read(document)
-      const call = callAt(lines, position.line)
+      const call = callAt(lines[position.line])
       const found = isOn(call, position)
         ? await findCalled(project, document, call)
         : await findVariable(project, document, position)
@@ -35,7 +35,7 @@ function findCalled(project, document, call) {
 
 async function findVariable(project, document, position) {
   const { lines, outline } = project.read(document)
-  const name = variableAt(lines, position.line, position.character)
+  const name = variableAt(lines[position.line], position.character)
   if (!name) return []
   const block = blockAt(outline, position.line)
   const local = outline.variables.filter((variable) => block && variable.block === block && variable.name === name)

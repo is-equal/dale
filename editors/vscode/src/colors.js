@@ -1,8 +1,9 @@
 const vscode = require('vscode')
 const { NAME, callAt, withoutCommand } = require('./line')
+const { functionNames } = require('./outline')
 
 const tokenTypes = new vscode.SemanticTokensLegend(['enumMember', 'function'])
-const PARAM = new RegExp(`^\\s*param\\s+(${NAME})\\s*:([^=]*)`)
+const INPUT = new RegExp(`^\\s*(?:param|env)\\s+(${NAME})\\s*:([^=]*)`)
 const COMPARISON = new RegExp(`(${NAME})\\s+is\\s+(?:not\\s+)?(${NAME})`, 'g')
 
 function colorProvider(project) {
@@ -24,12 +25,10 @@ function colorProvider(project) {
 
 // The grammar cannot tell "run compose", a function of the project, from "run docker", a program.
 function calledFunctions(lines, outlines) {
-  const functions = outlines.flatMap(({ blocks }) => blocks.filter((block) => block.kind === 'function'))
-  const names = new Set(functions.map((block) => block.name))
+  const names = new Set(outlines.flatMap(functionNames))
   const ranges = []
   lines.forEach((line, number) => {
-    if (!/\srun\s/.test(` ${line}`)) return
-    const call = callAt(lines, number)
+    const call = callAt(line)
     if (call?.kind !== 'function' || !names.has(call.name)) return
     ranges.push(new vscode.Range(number, call.start, number, call.start + call.name.length))
   })
@@ -37,14 +36,15 @@ function calledFunctions(lines, outlines) {
 }
 
 // The grammar cannot tell "env is production" from "hash is expected", where expected is a
-// variable. A word is a choice only when the param on the left lists it.
+// variable. A word is a choice only when the param or the env on the left lists it.
 function comparedChoices(lines) {
   const ranges = []
-  let choices = new Map()
+  const topChoices = new Map()
+  let choices = topChoices
   lines.forEach((line, number) => {
-    if (/^\s*(?:task|function)\s/.test(line)) choices = new Map()
-    const param = line.match(PARAM)
-    if (param) choices.set(param[1], param[2].split(/\sor\s/).map((choice) => choice.trim()))
+    if (/^\s*(?:task|function)\s/.test(line.code)) choices = new Map(topChoices)
+    const input = line.code.match(INPUT)
+    if (input) choices.set(input[1], input[2].split(/\sor\s/).map((choice) => choice.trim()))
 
     for (const match of withoutCommand(line).matchAll(COMPARISON)) {
       if (!choices.get(match[1])?.includes(match[2])) continue

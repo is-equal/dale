@@ -2,6 +2,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { test } = require('node:test')
+const { readLines } = require('../src/line')
 const { words, wordAt } = require('../src/words')
 const snippets = require('../snippets/dale.json')
 const configuration = require('../language-configuration.json')
@@ -27,10 +28,11 @@ test('each word finds its own explanation', () => {
     '  in folder {': 'in',
     '  file "a" copy to "b"': 'file-copy',
     '  text all lines': 'text-lines',
-    '  limit 1m': 'check',
+    '  timeout 1m': 'check',
   }
-  for (const [line, page] of Object.entries(lines)) {
-    assert.equal(wordAt(line, line.search(/\S/) + 1)?.page, page, line)
+  for (const [text, page] of Object.entries(lines)) {
+    const [line] = readLines(text)
+    assert.equal(wordAt(line, text.search(/\S/) + 1)?.page, page, text)
   }
 })
 

@@ -13,8 +13,8 @@ class Uri {
   static file(file) {
     return new Uri('file', file)
   }
-  with(change) {
-    return new Uri(this.scheme, change.path ?? this.path)
+  with({ path: uriPath }) {
+    return new Uri(this.scheme, uriPath)
   }
   toString() {
     return `${this.scheme}:${this.path}`
@@ -122,9 +122,12 @@ const vscode = {
       const root = state.folders.find((folder) => uri.path.startsWith(folder + '/'))
       return root && { uri: Uri.file(root) }
     },
-    createFileSystemWatcher() {
+    onDidChangeTextDocument: (listener) => state.textChanged.event(listener),
+    onDidCloseTextDocument: (listener) => state.closed.event(listener),
+    createFileSystemWatcher(glob, ignoreCreate, ignoreChange, ignoreDelete) {
       const events = { change: new EventEmitter(), create: new EventEmitter(), delete: new EventEmitter() }
-      state.watcher = events
+      const ignored = { change: ignoreChange, create: ignoreCreate, delete: ignoreDelete }
+      state.watchers.push({ glob, ignored, events })
       return {
         onDidChange: events.change.event,
         onDidCreate: events.create.event,
@@ -134,6 +137,7 @@ const vscode = {
     },
     async findFiles({ folder }) {
       state.searches++
+      if (state.searchFails) throw new Error('the search failed')
       return daleFiles(folder.uri.path).map(Uri.file)
     },
     fs: {
@@ -173,19 +177,38 @@ function openProject(files, { folders = [''] } = {}) {
 }
 
 function start(root, folders = [root]) {
-  state = { root, folders, open: [], searches: 0, reads: 0 }
+  state = {
+    root,
+    folders,
+    open: [],
+    watchers: [],
+    textChanged: new EventEmitter(),
+    closed: new EventEmitter(),
+    searches: 0,
+    reads: 0,
+    searchFails: false,
+  }
   activate({ subscriptions: [] })
   return {
     root,
     state,
     open: (name) => open(Uri.file(path.join(root, name)), fs.readFileSync(path.join(root, name), 'utf8')),
     openUntitled: (text) => open(new Uri('untitled', 'Untitled-1'), text),
+    reportOnDisk,
+  }
+}
+
+// Tells only the watchers whose pattern has this path, as the real editor does.
+function reportOnDisk(kind, name) {
+  for (const { glob, ignored, events } of state.watchers) {
+    if (!ignored[kind] && path.matchesGlob(name, glob)) events[kind].fire(Uri.file(path.join(state.root, name)))
   }
 }
 
 function open(uri, text) {
   const document = {
     uri,
+    languageId: 'dale',
     version: 1,
     text,
     getText: () => document.text,
@@ -196,6 +219,11 @@ function open(uri, text) {
     change(next) {
       document.text = next
       document.version++
+      state.textChanged.fire({ document })
+    },
+    close() {
+      state.open = state.open.filter((each) => each !== document)
+      state.closed.fire(document)
     },
   }
   state.open.push(document)
@@ -241,8 +269,12 @@ async function colors(document, using = token) {
   return found?.map(({ range, type }) => `${type} ${textOf(document, range)}`)
 }
 
+function onColorsChange(listener) {
+  providers.colors.onDidChangeSemanticTokens(listener)
+}
+
 function symbols(document) {
   return providers.symbols.provideDocumentSymbols(document)
 }
 
-module.exports = { Uri, colors, complete, daleFiles, definition, hover, links, openProject, start, symbols }
+module.exports = { Uri, colors, complete, daleFiles, definition, hover, links, onColorsChange, openProject, start, symbols }

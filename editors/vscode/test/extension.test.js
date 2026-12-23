@@ -95,15 +95,50 @@ test('a file that changes, appears or goes away on disk changes the names', asyn
   const other = path.join(project.root, 'b.dale')
   await editor.colors(file)
   fs.writeFileSync(other, 'function down {\n}\n')
-  project.state.watcher.change.fire(editor.Uri.file(other))
+  project.reportOnDisk('change', 'b.dale')
   assert.deepEqual(await editor.colors(file), [])
   const added = path.join(project.root, 'c.dale')
   fs.writeFileSync(added, 'function up {\n}\n')
-  project.state.watcher.create.fire(editor.Uri.file(added))
+  project.reportOnDisk('create', 'c.dale')
   assert.deepEqual(await editor.colors(file), ['function up'])
   fs.rmSync(added)
-  project.state.watcher.delete.fire(editor.Uri.file(added))
+  project.reportOnDisk('delete', 'c.dale')
   assert.deepEqual(await editor.colors(file), [])
+})
+
+test('a definition does not lead to a file of a deleted folder', async () => {
+  const project = editor.openProject({ 'a.dale': 'task a {\n  needs x\n}\n', 'old/b.dale': 'task x {\n}\n' })
+  const file = project.open('a.dale')
+  assert.deepEqual(await editor.definition(file, 'needs |x'), ['old/b.dale:1'])
+  fs.rmSync(path.join(project.root, 'old'), { recursive: true })
+  project.reportOnDisk('delete', 'old')
+  assert.deepEqual(await editor.definition(file, 'needs |x'), [])
+})
+
+test('a search of files that fails runs again at the next request', async () => {
+  const project = editor.openProject({ 'a.dale': 'task a {\n  needs x\n}\n', 'b.dale': 'task x {\n}\n' })
+  const file = project.open('a.dale')
+  project.state.searchFails = true
+  await assert.rejects(editor.definition(file, 'needs |x'))
+  project.state.searchFails = false
+  assert.deepEqual(await editor.definition(file, 'needs |x'), ['b.dale:1'])
+})
+
+test('the colors update when an open file gets or loses a function without a save', async () => {
+  const project = editor.openProject({ 'a.dale': 'task a {\n  run up\n}\n', 'b.dale': 'function up {\n}\n' })
+  const file = project.open('a.dale')
+  const other = project.open('b.dale')
+  await editor.colors(file)
+  let updates = 0
+  editor.onColorsChange(() => updates++)
+  other.change('function up {\n  run ls\n}\n')
+  assert.equal(updates, 0)
+  other.change('function down {\n}\n')
+  assert.equal(updates, 1)
+  assert.deepEqual(await editor.colors(file), [])
+  other.close()
+  assert.equal(updates, 2)
+  assert.deepEqual(await editor.colors(file), ['function up'])
 })
 
 test('the text of an open file wins over the file on disk', async () => {
@@ -125,21 +160,76 @@ test('a word has the color of a choice only when the param lists it', async () =
   assert.deepEqual(await editor.colors(file), ['enumMember production'])
 })
 
-test('an include links to a file of the project, from this folder up to the root', async () => {
-  const include = ['b.dale', 'tasks/c.dale', '../../secret.dale', '/etc/hosts', 'folder', 'gone.dale', 'out.dale']
+test('a word has the color of a choice when an env of the task or of the top of the file lists it', async () => {
+  const text =
+    'env TIER: staging or production\n\ntask a {\n  env MODE: dev or live\n  if MODE is live {\n  }\n  if TIER is production {\n  }\n}\ntask b {\n  if TIER is staging {\n  }\n  if MODE is dev {\n  }\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.colors(file), ['enumMember live', 'enumMember production', 'enumMember staging'])
+})
+
+test('a command that ends with \\ goes on in the next line, which has no words, calls or tasks of dale', async () => {
+  const text =
+    'function up {\n}\ntask a {\n  tag = "1"\n  run docker build \\\n    if text ro \\\n    task x \\\n    # ${tag} \\\n    run up {\n    print output\n  }\n  print root\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.equal(await editor.hover(file, '    i|f'), undefined)
+  assert.deepEqual(await editor.definition(file, '    run u|p'), [])
+  assert.deepEqual(await editor.definition(file, '${ta|g}'), ['a.dale:4'])
+  assert.deepEqual(await editor.colors(file), [])
+  const root = (await editor.complete(file, 'text ro|')).find(({ label }) => label === 'root')
+  assert.equal(root.insertText, '${root}')
+  const shown = editor.symbols(file).map((each) => [each.name, each.range.start.line, each.range.end.line])
+  assert.deepEqual(shown, [
+    ['up', 0, 1],
+    ['a', 2, 12],
+  ])
+  assert.match(await editor.hover(file, 'print ro|ot'), /built in/)
+})
+
+test('a name with a letter that is not allowed is not a name', async () => {
+  const text = 'task publicação {\n  tag = "1"\n}\ntask b {\n  needs publica\n  print tag\n  print ${maçã}\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(editor.symbols(file).map(({ name }) => name), ['b'])
+  assert.deepEqual(await editor.definition(file, 'needs pub|lica\n'), [])
+  assert.deepEqual(await editor.definition(file, 'print ta|g'), [])
+})
+
+test('a task with 10,000 lines gets its colors in less than two seconds', async () => {
+  const text = 'function up {\n}\ntask a {\n' + '  run echo x\n'.repeat(10_000) + '  run up\n}\n'
+  const file = editor.openProject({}).openUntitled(text)
+  const start = performance.now()
+  assert.deepEqual(await editor.colors(file), ['function up'])
+  assert.ok(performance.now() - start < 2000)
+})
+
+test('the path of an include starts at the folder of tasks.dale, and not at the folder of the file', async () => {
+  const project = editor.openProject({
+    'api/tasks.dale': '',
+    'api/shared.dale': '',
+    'api/tasks/a.dale': 'include "shared.dale"\ninclude "b.dale"\ninclude "tasks/b.dale"\n',
+    'api/tasks/shared.dale': '',
+    'api/tasks/b.dale': '',
+    'b.dale': '',
+  })
+  assert.deepEqual(await editor.links(project.open('api/tasks/a.dale')), [
+    ['shared.dale', 'api/shared.dale'],
+    ['tasks/b.dale', 'api/tasks/b.dale'],
+  ])
+})
+
+test('an include links only to a file of the project that exists', async () => {
+  const include = ['b.dale', 'tasks/c.dale', '../secret.dale', '/etc/hosts', 'tasks', 'gone.dale', 'out.dale']
   const project = editor.openProject(
     {
       'project/tasks/a.dale': include.map((name) => `include "${name}"\r\n`).join(''),
-      'project/tasks/b.dale': '',
+      'project/b.dale': '',
       'project/tasks/c.dale': '',
-      'project/tasks/folder/x.txt': '',
       'secret.dale': '',
     },
     { folders: ['project'] },
   )
-  fs.symlinkSync(path.join(project.root, 'secret.dale'), path.join(project.root, 'project/tasks/out.dale'))
+  fs.symlinkSync(path.join(project.root, 'secret.dale'), path.join(project.root, 'project/out.dale'))
   assert.deepEqual(await editor.links(project.open('project/tasks/a.dale')), [
-    ['b.dale', 'project/tasks/b.dale'],
+    ['b.dale', 'project/b.dale'],
     ['tasks/c.dale', 'project/tasks/c.dale'],
   ])
 })
@@ -159,6 +249,11 @@ test('the outline shows each task and function with its help, from the first lin
     ['build', 'Builds "it"', 1, 5],
     ['up', 'function', 7, 8],
   ])
+})
+
+test('a line break in the help of a task shows as a space', () => {
+  const file = editor.openProject({ 'a.dale': 'task a {\n  help "One\\nTwo"\n}\n' }).open('a.dale')
+  assert.equal(editor.symbols(file)[0].detail, 'One Two')
 })
 
 test('the name of a task shows its params and its help, where it is called and where it is created', async () => {

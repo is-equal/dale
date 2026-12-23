@@ -216,7 +216,7 @@
           }
         },
         {
-          "match": "^\\s*(interval|limit)\\s+(\\d+(?:ms|s|m|h))(?![\\w-])",
+          "match": "^\\s*(interval|timeout)\\s+(\\d+(?:ms|s|m|h))(?![\\w-])",
           "captures": {
             "1": {
               "name": "keyword.control.dale"

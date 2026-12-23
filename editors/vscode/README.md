@@ -75,9 +75,10 @@ palavra da linguagem, aparece uma frase que diz o que ela faz.
 
 ## Abrir o arquivo de um include
 
-Segure Cmd (Ctrl no Windows e no Linux) e clique no caminho. A extensão procura o arquivo na pasta
-do arquivo aberto e nas pastas acima, até a raiz do projeto. Um caminho sem link é um arquivo que
-não existe ou que está fora do projeto.
+Segure Cmd (Ctrl no Windows e no Linux) e clique no caminho. O caminho parte da raiz do projeto, e
+não da pasta do arquivo aberto. A raiz é a pasta mais próxima, daí para cima, que tem um
+`tasks.dale`. Se nenhuma tem, a raiz é a pasta aberta no VS Code. Um caminho sem link é um arquivo
+que não existe ou que está fora do projeto.
 
 ## Ir até a definição
 

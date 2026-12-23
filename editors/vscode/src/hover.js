@@ -11,12 +11,13 @@ function hoverProvider(project) {
       const declared = outline.blocks.find((block) => block.line === position.line && isOn(block, position))
       if (declared) return explainBlock(declared)
 
-      const call = callAt(lines, position.line)
+      const line = lines[position.line]
+      const call = callAt(line)
       if (isOn(call, position)) {
         const [found] = await findCalled(project, document, call)
         return found && !token.isCancellationRequested ? explainBlock(found.place) : undefined
       }
-      return explainBuiltIn(variableAt(lines, position.line, position.character)) ?? explainWord(lines, position)
+      return explainBuiltIn(variableAt(line, position.character)) ?? explainWord(line, position.character)
     },
   }
 }
@@ -35,8 +36,8 @@ function explainBuiltIn(name) {
   return new vscode.Hover(new vscode.MarkdownString(`**${name}** (built in)\n\n${builtIns[name]}`))
 }
 
-function explainWord(lines, position) {
-  const word = wordAt(lines[position.line], position.character)
+function explainWord(line, character) {
+  const word = wordAt(line, character)
   if (!word) return undefined
   return new vscode.Hover(new vscode.MarkdownString(`**${word.title}**\n\n${word.says}`))
 }

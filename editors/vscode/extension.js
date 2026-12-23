@@ -12,7 +12,7 @@ function activate(context) {
   const { languages } = vscode
   context.subscriptions.push(
     project,
-    languages.registerDocumentLinkProvider('dale', linkProvider()),
+    languages.registerDocumentLinkProvider('dale', linkProvider(project)),
     languages.registerDefinitionProvider('dale', definitionProvider(project)),
     languages.registerHoverProvider('dale', hoverProvider(project)),
     languages.registerDocumentSymbolProvider('dale', symbolProvider(project)),
