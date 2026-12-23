@@ -9,6 +9,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+const terminalPath = "/dev/tty"
+
 func enableCodes(*os.File) bool { return true }
 
 // inForeground is false for "dale build &". The system stops a background program that changes the

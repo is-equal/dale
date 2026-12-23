@@ -40,18 +40,22 @@ const (
 
 func detect(o Options) (device, kind) {
 	env := environment(o.Env)
-	inTerminal, errTerminal := term.IsTerminal(o.In.Fd()), term.IsTerminal(o.Err.Fd())
+	errTerminal := term.IsTerminal(o.Err.Fd())
+	keyboard, asks := o.In, false
+	if errTerminal {
+		keyboard, asks = keyboardOf(o.In)
+	}
 	chosen := kindOf(env, o.Plain, errTerminal, runtime.GOOS)
 	if chosen == liveKind && !enableCodes(o.Err) {
 		chosen = plainKind
 	}
 	return device{
-		in: o.In, out: o.Out, err: o.Err,
+		in: keyboard, out: o.Out, err: o.Err,
 		size:        func() (int, int) { return sizeOf(o.Err) },
 		hideKeys:    func() func() { return hideKeys(o.In) },
 		keepKeys:    func() func() { return keepKeys(o.In) },
-		dropKeys:    func() { dropKeys(o.In) },
-		asks:        inTerminal && errTerminal,
+		dropKeys:    func() { dropKeys(keyboard) },
+		asks:        asks,
 		outTerminal: term.IsTerminal(o.Out.Fd()),
 		ascii:       !isUTF8(env, runtime.GOOS),
 		color:       chosen == liveKind && env["NO_COLOR"] == "",

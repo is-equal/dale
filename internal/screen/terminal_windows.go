@@ -6,6 +6,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+const terminalPath = "CONIN$"
+
 // enableCodes makes an old console read the control codes. It is false if the console cannot.
 func enableCodes(f *os.File) bool {
 	var mode uint32
