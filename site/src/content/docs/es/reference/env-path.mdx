@@ -1,12 +1,14 @@
 ---
-title: "env PATH prepend"
-description: "Agrega una carpeta a la lista donde la computadora busca los programas."
+title: "env PATH"
+description: "Cambia la lista de carpetas donde la computadora busca los programas."
 rules:
-  - '`prepend` pone la carpeta al principio, y sus programas ganan. `append` la pone al final.'
-  - 'Al inicio del archivo, vale para todas las tareas.'
+  - '`prepend` pone la carpeta al principio, y sus programas tienen prioridad. `append` la pone al final.'
+  - '`remove` quita una carpeta. Si no está ahí, no pasa nada.'
+  - '`contains` responde sí o no, para una carpeta entera.'
+  - 'Al principio del archivo, vale para todas las tareas.'
   - 'En una tarea, vale desde esa línea, también en las funciones que la tarea llama.'
   - 'En una `function`, termina junto con la función.'
-  - 'Cada línea agrega una carpeta. Una carpeta relativa parte de la raíz del proyecto.'
+  - 'Cada línea tiene una carpeta. Una carpeta relativa parte de la carpeta del proyecto.'
   - 'Un valor vacío es un error, también dentro del texto.'
 aliases: ["$PATH", "agregar al PATH", "comando no encontrado", "export PATH", "node_modules/.bin", "command not found", "GITHUB_PATH", "append"]
 ---
@@ -103,8 +105,8 @@ function java-home {
   if JAVA_HOME is not "" {
     return JAVA_HOME
   }
-  home = run /usr/libexec/java_home
-  return home
+  java = run /usr/libexec/java_home
+  return java
 }
 
 task release {
@@ -115,10 +117,10 @@ task release {
 ```
 
 - **1** Lee la variable de entorno `JAVA_HOME`: un texto. Vacío por defecto. Existe en todas las tareas.
-- **3** Define la función `java-home`, que solo usan otras tareas.
+- **3** Define la función `java-home`, que solo usan las tareas.
 - **4** Si la variable ya tiene un valor:
 - **5** Devuelve ese valor.
-- **7** Ejecuta el programa de macOS que encuentra Java y guarda la salida en `home`.
+- **7** Ejecuta el programa de macOS que encuentra Java y guarda la salida en `java`.
 - **8** Devuelve la carpeta de Java.
 - **11** Define la tarea `release`.
 - **12** De aquí en adelante, `JAVA_HOME` tiene la carpeta que encontró la función.
@@ -152,11 +154,37 @@ env PATH prepend "node_modules/.bin"
 env PATH prepend "tools"
 ```
 
-Aquí, un programa en `tools` le gana a otro con el mismo nombre en `node_modules/.bin`. dale escribe el separador de cada sistema, que es `:` en macOS y Linux y `;` en Windows. Un `:` o `;` que une dos carpetas en el texto es un error.
+Aquí, un programa en `tools` tiene prioridad sobre otro con el mismo nombre en `node_modules/.bin`. dale escribe el separador de cada sistema, que es `:` en macOS y Linux y `;` en Windows. Un `:` o `;` que une dos carpetas en el texto es un error.
+
+## Quitar una carpeta, o preguntar por ella
+
+<LineByLine>
+
+```dale
+task build {
+  env PATH remove "/opt/old-tools"
+  if not env PATH contains "/opt/tools" {
+    env PATH append "/opt/tools"
+  }
+  run make-app
+}
+```
+
+- **1** Define la tarea `build`.
+- **2** De aquí en adelante, la computadora no busca programas en `"/opt/old-tools"`.
+- **3** Si `"/opt/tools"` no está en la lista:
+- **4** De aquí en adelante, la computadora también busca ahí, después de las otras carpetas.
+- **6** Llama a `make-app` para construir la aplicación.
+
+</LineByLine>
+
+`contains` compara carpetas enteras, así que `/opt/tools` no se encuentra en `/opt/tools-old`.
+
+En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`run`](/es/reference/run/).
 
 ## No confundas
 
-[`env NAME = value`](/es/reference/env-define/) define una variable entera. `prepend` y `append` solo existen para `PATH`. Para agregar texto al final de un archivo, usa [`file … append`](/es/reference/file-append/).
+[`env NAME = value`](/es/reference/env-define/) define una variable entera. Estas cuatro formas solo existen para `PATH`. Para saber si un programa está instalado, usa [`program … exists`](/es/reference/program/). Para agregar texto al final de un archivo, usa [`file … append`](/es/reference/file-append/).
 
 ## Cuándo no usarla
 

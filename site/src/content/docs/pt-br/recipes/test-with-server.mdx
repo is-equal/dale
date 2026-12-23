@@ -15,6 +15,15 @@ Você precisa de: `curl`, e `npm` com o Playwright instalado no projeto. `npm st
 ```dale
 task e2e {
   help "Tests the site in a browser"
+  quiet run curl --silent localhost:3000 {
+    on error {
+      busy = no
+    }
+    busy = yes
+  }
+  if busy {
+    fail "Port 3000 is in use. Stop that server first"
+  }
   spawn {
     run npm start {
       name "web"
@@ -34,19 +43,25 @@ task e2e {
 
 - **1** Define a tarefa `e2e`.
 - **2** A descrição que aparece na lista de tarefas.
-- **3** Inicia os programas do bloco, e a tarefa segue. Quando ela termina, a dale os encerra:
-- **4** Chama `npm` para iniciar o site.
-- **5** Na tela, ele aparece como `web`.
-- **8** Repete `curl` até dar certo:
-- **9** Desiste depois de 1 minuto.
-- **10** Se o tempo acabar:
-- **11** Interrompe a tarefa com erro e mostra esta mensagem.
-- **14** Chama `npx` para rodar os testes no navegador.
-- **15** Encerra os testes se eles passam de 10 minutos.
+- **3** Chama `curl` para ver se algo já responde na porta 3000.
+- **4** Se nada responder:
+- **5** `busy` fica com não.
+- **7** Se algo responder, `busy` fica com sim.
+- **9** Se `busy` for sim:
+- **10** Interrompe a tarefa com erro e mostra esta mensagem.
+- **12** Inicia os programas do bloco, e a tarefa segue. Quando ela termina, a dale os encerra:
+- **13** Chama `npm` para iniciar o site.
+- **14** Na tela, ele aparece como `web`.
+- **17** Repete `curl` até dar certo:
+- **18** Desiste depois de 1 minuto.
+- **19** Se o tempo acabar:
+- **20** Interrompe a tarefa com erro e mostra esta mensagem.
+- **23** Chama `npx` para rodar os testes no navegador.
+- **24** Encerra os testes se eles passam de 10 minutos.
 
 </LineByLine>
 
-Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`spawn`](/pt-br/reference/spawn/), [`run`](/pt-br/reference/run/), [`check`](/pt-br/reference/check/), [`on error`](/pt-br/reference/on-error/), [`fail`](/pt-br/reference/fail/).
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`quiet`](/pt-br/reference/quiet/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`spawn`](/pt-br/reference/spawn/), [`check`](/pt-br/reference/check/), [`on error`](/pt-br/reference/on-error/), [`fail`](/pt-br/reference/fail/).
 
 O site é encerrado quando os testes passam, quando um falha e com Ctrl-C. A dale também encerra os programas que o `npm` abriu, então a porta 3000 fica livre para a próxima vez.
 
@@ -67,18 +82,17 @@ e2e   done   11s
 ```terminal
 $ dale e2e
 
-web | port 3000 is in use
-tasks.dale:4:5  error: web stopped with exit code 1
-  Cause: the steps after spawn need it
+tasks.dale:10:5  error: Port 3000 is in use. Stop that server first
 ```
 
-O site não iniciou, então a tarefa parou na hora. Ela não esperou o minuto do `check`.
+Um servidor antigo ainda estava rodando. Sem as linhas 3 a 11, ele poderia responder ao `check`, e os testes rodariam no site antigo.
 
 </Column>
 </Columns>
 
 ## O que saber
 
-- **Outro programa na porta 3000 pode responder ao `check`.** Aí os testes rodariam contra o site errado. Feche-o antes.
+- **Se o seu site usa outra porta,** troque o número nas linhas 3 e 17.
+- **Se o site cair durante os passos,** a tarefa falha na hora. Ela não espera o minuto do `check`.
 - **Se também há um banco,** inicie-o antes do `spawn` e pare-o num [`on exit`](/pt-br/reference/on-exit/). A dale encerra o site primeiro. Veja [Testar e não deixar nada em execução](/pt-br/recipes/clean-up/).
 - **Para manter o site aberto depois dos passos,** termine a tarefa com [`wait`](/pt-br/reference/wait/).

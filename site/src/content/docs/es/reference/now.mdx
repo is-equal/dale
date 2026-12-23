@@ -122,7 +122,7 @@ task check-backup {
 ```
 
 - **1** Define la tarea `check-backup`.
-- **2** Lee del archivo la hora de la última copia de seguridad, como número.
+- **2** Lee del archivo la hora del último respaldo, como número.
 - **3** `time` recibe la hora de ahora, en segundos.
 - **4** Le resta `last` a `time` y guarda la diferencia en `age`.
 - **5** Si `age` pasa de un día, que tiene 86400 segundos:
@@ -130,7 +130,7 @@ task check-backup {
 
 </LineByLine>
 
-La tarea que hace la copia escribe el archivo, con `file "last-backup.txt" write "${time}"`.
+La tarea que hace el respaldo escribe el archivo, con `file "last-backup.txt" write "${time}"`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`name: number =`](/es/reference/number-value/), [`file read`](/es/reference/file-read/), [`+ - * / % ^`](/es/reference/math/), [`if`](/es/reference/if/), [`< <= > >=`](/es/reference/compare/), [`fail`](/es/reference/fail/).
 

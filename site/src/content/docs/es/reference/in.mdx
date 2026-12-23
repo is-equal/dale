@@ -2,11 +2,11 @@
 title: "in"
 description: "Ejecuta todos los pasos de un bloque dentro de otra carpeta."
 rules:
-  - "La ruta parte de la raíz del proyecto, también en un archivo que vino con `include`."
+  - "La ruta parte de la carpeta del proyecto, también en un archivo que vino con `include`."
   - "La carpeta tiene que existir. Si no existe, la tarea se detiene."
   - "Después del bloque, la tarea vuelve a la carpeta del proyecto."
-  - "Una función llamada dentro del bloque igual empieza en la raíz del proyecto."
-  - "La carpeta puede estar fuera del proyecto. Un `file` en el bloque parte de la raíz."
+  - "Una función llamada dentro del bloque igual empieza en la carpeta del proyecto."
+  - "La carpeta puede estar fuera del proyecto. Un `file` en el bloque parte de la carpeta del proyecto."
 aliases: ["cd", "cambiar de carpeta", "entrar en la carpeta", "directorio", "pushd", "cwd", "working directory", "change directory"]
 ---
 
@@ -116,7 +116,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
 ## Con una función
 
-Una función empieza en la raíz del proyecto, también cuando la llamas dentro del bloque. Así hace lo mismo sin importar desde dónde la llames. Para ejecutarla en otra carpeta, pon `in` dentro de la función:
+Una función empieza en la carpeta del proyecto, también cuando la llamas dentro del bloque. Así hace lo mismo sin importar desde dónde la llames. Para ejecutarla en otra carpeta, pon `in` dentro de la función:
 
 ```dale fragment
 function build {
@@ -148,7 +148,7 @@ task build-all {
 
 </LineByLine>
 
-La ruta parte siempre de la raíz del proyecto, también en una tarea que vino de otro archivo con `include`.
+La ruta parte siempre de la carpeta del proyecto, también en una tarea que vino de otro archivo con `include`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`for … in`](/es/reference/for/).
 

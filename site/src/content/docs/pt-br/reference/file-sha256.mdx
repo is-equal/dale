@@ -1,10 +1,10 @@
 ---
 title: "file sha256"
-description: "Calcula a soma de verificação de um arquivo, para saber se um download é o certo."
+description: "Calcula o checksum de um arquivo, um código que mostra se um download é o certo."
 rules:
   - 'Dá um texto de 64 letras minúsculas e dígitos.'
   - 'Um arquivo que não existe interrompe a tarefa, e uma pasta também.'
-  - 'Não vai dentro de um `if`. Dê um nome à resposta antes.'
+  - 'Vai direto num `if`, à esquerda: `if file "tool.zip" sha256 is not wanted {`.'
 aliases: ["soma de verificação", "checksum", "hash", "shasum", "sha256sum", "certutil", "conferir download"]
 ---
 
@@ -28,15 +28,15 @@ task verify {
 ```
 
 - **1** Define a tarefa `verify`.
-- **2** Lê o arquivo com a soma que o autor publicou.
-- **3** Tira só o código, sem o nome do arquivo.
-- **4** Calcula a soma do arquivo que você tem.
+- **2** Lê o arquivo com o checksum que o autor publicou.
+- **3** Pega só o código, sem o nome do arquivo.
+- **4** Calcula o checksum do arquivo que você tem.
 - **5** Se forem diferentes:
 - **6** Interrompe a tarefa com esta mensagem.
 
 </LineByLine>
 
-A soma é um código de 64 letras e dígitos. Se um byte do arquivo muda, o código muda. Funciona igual nos três sistemas, sem instalar nenhum programa.
+O checksum é um código de 64 letras e dígitos. Se um byte do arquivo muda, o código muda. Funciona igual nos três sistemas, sem instalar nenhum programa.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -86,7 +86,7 @@ if hash is "9f86d081…" {
 
 O código da dale tem letras minúsculas, e o `is` vê diferença entre `F` e `f`. Nenhum erro aparece: a resposta é só não. Se o código publicado tem letras maiúsculas, mude antes, com [`text lower`](/pt-br/reference/text-lower/).
 
-## Um arquivo com várias somas
+## Um arquivo com vários checksums
 
 Muitos projetos publicam um arquivo com uma linha para cada download:
 
@@ -111,11 +111,11 @@ task verify-linux {
 ```
 
 - **1** Define a tarefa `verify-linux`.
-- **2** Lê o arquivo com todas as somas.
+- **2** Lê o arquivo com todos os checksums.
 - **3** Fica com as linhas que têm o nome do download.
 - **4** Pega a primeira.
-- **5** Tira só o código.
-- **6** Calcula a soma do arquivo.
+- **5** Pega só o código.
+- **6** Calcula o checksum do arquivo.
 - **7** Se forem diferentes:
 - **8** Interrompe a tarefa com esta mensagem.
 
@@ -127,11 +127,11 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/
 
 ## Não confunda
 
-[`file size`](/pt-br/reference/file-size/) dá só o número de bytes. Dois arquivos diferentes podem ter o mesmo tamanho, mas não a mesma soma.
+[`file size`](/pt-br/reference/file-size/) dá só o número de bytes. Dois arquivos diferentes podem ter o mesmo tamanho, mas não o mesmo checksum.
 
 ## Quando não usar
 
-Como única proteção. Se a soma vem do mesmo servidor que o arquivo, quem troca um consegue trocar o outro. Para um download importante, guarde o código da versão no seu projeto.
+Como única proteção. Se o checksum vem do mesmo servidor que o arquivo, quem troca um consegue trocar o outro. Para um download importante, guarde o código da versão no seu projeto.
 
 ## Equivalente em Bash
 
@@ -143,4 +143,4 @@ shasum -a 256 -c tool.tar.gz.sha256    # macOS
 ## Receitas que usam esta palavra
 
 - [Baixar um programa para cada sistema](/pt-br/recipes/each-system/)
-- [Empacotar uma versão com soma de verificação](/pt-br/recipes/package-release/)
+- [Empacotar uma versão com checksum](/pt-br/recipes/package-release/)

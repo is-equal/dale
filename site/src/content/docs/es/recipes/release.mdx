@@ -60,7 +60,7 @@ Adáptala a tu proyecto:
 
 - **Hay un `package-lock.json`.** También tiene la versión. Después de la línea 16, pon `run npm install --package-lock-only`, y agrega `package-lock.json` al final de la línea 17.
 - **Otras personas también publican.** Antes de la línea 5, pon `run git fetch --tags`, porque git solo lista las etiquetas que están en tu computadora.
-- **Se ejecuta en un pipeline.** Llama a `dale release --confirm`, porque ahí nadie puede [responder](/es/reference/confirm/). En GitHub Actions, `actions/checkout` necesita `fetch-depth: 0`, porque trae solo el último commit, sin las etiquetas.
+- **Se ejecuta en un pipeline.** Llama a `dale release --confirm`, porque ahí nadie puede [responder](/es/reference/confirm/). En GitHub Actions, `actions/checkout` necesita `fetch-depth: 0`, porque trae solo el último commit, sin las etiquetas. El job también necesita `permissions: contents: write`, y git necesita un nombre y un correo antes de la línea 17: `git config user.name` y `git config user.email`.
 - **Publicas versiones de prueba.** Mira [`version … bump`](/es/reference/version-bump/).
 
 <Columns>
@@ -70,7 +70,7 @@ Adáptala a tu proyecto:
 $ dale release --part=minor
 
 Plan
-  1  release
+  1  release part=minor
 
 Creates a new version and sends it to everyone
 Continue? [y/N] y
@@ -86,6 +86,12 @@ release part=minor   done   3.8s
 ```terminal
 $ dale release
 
+Plan
+  1  release part=patch
+
+Creates a new version and sends it to everyone
+Continue? [y/N] y
+
 tasks.dale:7:10  error: version tags latest found no version
   Cause: tags is empty
 ```
@@ -94,5 +100,7 @@ El proyecto no tiene ninguna etiqueta que empiece con `v`. No se cambió nada. C
 
 </Column>
 </Columns>
+
+Si solo falla la etiqueta, el commit ya está hecho. Repite solo la etiqueta y el push.
 
 Si solo falla el último paso, el commit y la etiqueta ya están en tu computadora. No vuelvas a llamar a `dale release`, porque la versión subiría una vez más. Resuelve la causa y repite solo el push: `git push --atomic origin HEAD v1.3.0`.

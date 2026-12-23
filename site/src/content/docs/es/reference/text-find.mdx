@@ -6,7 +6,7 @@ rules:
   - 'El texto que se busca no puede estar vacío: `""` es un error, porque todo texto lo contiene.'
   - 'Devuelve una lista de líneas enteras, y no solo la parte que coincide.'
   - 'No encontrar nada da una lista vacía, `[]`, y no es un error.'
-  - 'No va dentro de un `if`. Ponle antes un nombre a la lista.'
+  - 'Va directo en un `for` o en un `if`, o después de `NAME =`, si necesitas la lista otra vez.'
   - 'Las mayúsculas cuentan: `error` no encuentra `Error`.'
 aliases: ["filtrar líneas", "expresión regular", "grep", "egrep", "ripgrep", "awk", "pipe", "tubería"]
 ---
@@ -22,8 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task fixes {
   log = run git log --oneline
-  fixes = text log find "fix"
-  for line in fixes {
+  for line in text log find "fix" {
     print line
   }
 }
@@ -31,9 +30,8 @@ task fixes {
 
 - **1** Define la tarea `fixes`.
 - **2** Ejecuta `git` y guarda la salida en `log`.
-- **3** Busca `"fix"` en `log` y guarda las líneas en `fixes`.
-- **4** Para cada `line` de `fixes`:
-- **5** Muestra `line` en la pantalla.
+- **3** Para cada `line` de `log` que tiene `"fix"`:
+- **4** Muestra `line` en la pantalla.
 
 </LineByLine>
 
@@ -102,8 +100,7 @@ También puedes llamar a [grep](/es/reference/exit-code/#el-código-de-salida-de
 ```dale
 task check-log {
   log = file "server.log" read
-  errors = text log find '^ERROR [0-9]+'
-  if errors is not [] {
+  if text log find '^ERROR [0-9]+' is not [] {
     fail "The log has errors"
   }
 }
@@ -111,9 +108,8 @@ task check-log {
 
 - **1** Define la tarea `check-log`.
 - **2** Lee el archivo `"server.log"` y guarda el texto en `log`.
-- **3** Busca `'^ERROR [0-9]+'` en `log` y guarda las líneas en `errors`.
-- **4** Si `errors` no está vacío:
-- **5** Detiene la tarea con error y muestra este mensaje.
+- **3** Si alguna línea de `log` coincide con `'^ERROR [0-9]+'`, es decir, la lista no está vacía:
+- **4** Detiene la tarea con error y muestra este mensaje.
 
 </LineByLine>
 

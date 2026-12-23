@@ -34,7 +34,7 @@ task publish {
 
 </LineByLine>
 
-A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Se a pessoa não responder que sim, nenhum passo roda, e a dale sai com 1. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático aprova com `dale publish --confirm`. Se várias tarefas da chamada têm um `confirm`, a dale pergunta cada um.
+A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Se a pessoa não responder que sim, nenhum passo roda, e a dale sai com 1. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático aprova com `dale publish --confirm`. Se várias tarefas da chamada têm um `confirm`, a dale faz a pergunta de cada um.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -179,7 +179,7 @@ function push {
 - **5** Define a tarefa `publish-production`.
 - **6** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
 - **7** Chama `push`, com `env=production`.
-- **10** Define a função `push`, que só outras tarefas usam.
+- **10** Define a função `push`, que só as tarefas chamam.
 - **11** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **12** Chama `docker` para enviar a imagem ao servidor de imagens.
 

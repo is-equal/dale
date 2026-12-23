@@ -1,0 +1,108 @@
+---
+title: "system_cache"
+description: "Holds the full path of the folder where programs keep their cache."
+example: "words/system-cache.dale"
+forms:
+  - 'folder "${system_cache}/PATH" delete'
+  - 'NAME = "${system_cache}/PATH"'
+rules:
+  - 'It is ready to use, also at the top of the file. The name is reserved.'
+  - 'The path has `/` on the three systems, and no `/` at the end.'
+  - 'Many programs use this folder. Create one for your project inside it, such as `"${system_cache}/my-app"`.'
+  - 'It is outside the project, so dale asks before it deletes there. It never deletes `system_cache` itself.'
+aliases: ["XDG_CACHE_HOME", "~/.cache", "Library/Caches", "LOCALAPPDATA", "cache folder", "UserCacheDir"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task clean-cache {
+  folder "${system_cache}/my-app" delete
+}
+```
+
+- **1** Defines the task `clean-cache`.
+- **2** Deletes the folder `my-app` from the cache of your user.
+
+</LineByLine>
+
+dale shows the whole path and asks, because the folder is outside the project:
+
+```terminal
+$ dale clean-cache
+
+Delete /home/ana/.cache/my-app, outside the project? [y/N] y
+
+clean-cache   done
+```
+
+## The most common mistake
+
+<Columns>
+<Column title="This is right only on Linux">
+
+```dale fragment
+folder "${home}/.cache/my-app" delete
+```
+
+</Column>
+<Column title="This works on the three systems">
+
+```dale fragment
+folder "${system_cache}/my-app" delete
+```
+
+</Column>
+</Columns>
+
+The first one gives no error. On a Mac or on Windows, that folder does not exist, so dale deletes nothing and the cache stays.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task e2e {
+  env PLAYWRIGHT_BROWSERS_PATH = "${system_cache}/my-app/browsers"
+  run npx playwright install
+  run npx playwright test
+}
+```
+
+- **1** Defines the task `e2e`.
+- **2** The programs that follow get this variable, with the path of a folder in the cache.
+- **3** Calls `npx` to download the browsers, if they are not there yet.
+- **4** Calls `npx` to run the tests.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`env NAME = value`](/reference/env-define/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Where the path comes from
+
+| System | Path |
+|---|---|
+| macOS | `Library/Caches`, in your home folder. |
+| Linux | The variable `XDG_CACHE_HOME`. If it is empty, `.cache`, in your home folder. |
+| Windows | The variable `LOCALAPPDATA`, such as `C:/Users/ana/AppData/Local`. |
+
+## Easily confused with
+
+- [`system_temp`](/reference/system-temp/) is for files that nobody needs tomorrow.
+- [`home`](/reference/home/) is the whole folder of the person.
+
+## When not to use it
+
+For something that you cannot download or build again. A person or a program can delete the cache at any time.
+
+## The Bash equivalent
+
+```bash
+rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/my-app"
+```

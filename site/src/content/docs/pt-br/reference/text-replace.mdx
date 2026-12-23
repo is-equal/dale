@@ -52,7 +52,7 @@ bump version=v2   done
 ```terminal
 $ dale bump --version=v2
 
-tasks.dale:4:3  error: nothing to replace in config
+tasks.dale:4:13  error: nothing to replace in config
   Cause: no part of the text matches the pattern
 ```
 
@@ -115,7 +115,7 @@ task page {
 
 Entre aspas duplas, `text replace` procura o texto exato. Entre aspas simples, procura um [padrão](/pt-br/reference/text-extract/#os-padrões-em-resumo), como em `text find`. No primeiro exemplo, `.*` é o resto da linha. Para tirar um texto, escreva `with ""`.
 
-O texto novo entra como está escrito, só com os `${ }` trocados. Um sinal como `$1` não traz de volta um pedaço do texto antigo. Para manter um pedaço, tire-o antes com [`text extract`](/pt-br/reference/text-extract/).
+O texto novo entra como está escrito, só com os `${ }` trocados. Um sinal como `$1` não traz de volta um pedaço do texto antigo. Para manter um pedaço, pegue-o antes com [`text extract`](/pt-br/reference/text-extract/).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`=`](/pt-br/reference/equals/), [`${name}`](/pt-br/reference/value/), [`folder create`](/pt-br/reference/folder-create/), [`file write`](/pt-br/reference/file-write/).
 

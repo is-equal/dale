@@ -3,7 +3,7 @@ title: "confirm"
 description: "Muestra el plan y pide la confirmación de una persona antes de empezar la tarea."
 rules:
   - 'Va antes de los pasos, porque la pregunta va antes que todo.'
-  - 'Puede ir dentro de un `if` que solo compara parámetros, variables de entorno, `system` y valores del inicio del archivo.'
+  - 'Puede ir dentro de un `if` que solo compara parámetros, variables de entorno, `system` y valores del principio del archivo.'
   - 'El mensaje puede usar los mismos valores, menos un `secret`.'
   - 'No va dentro de un `for`, del bloque de un comando ni de una `function`.'
   - '`y`, `Y` y `yes` continúan. Cualquier otra respuesta detiene la tarea, con el código de salida 1.'
@@ -179,7 +179,7 @@ function push {
 - **5** Define la tarea `publish-production`.
 - **6** Muestra el plan y pide la confirmación de una persona antes del primer paso.
 - **7** Llama a `push`, con `env=production`.
-- **10** Define la función `push`, que solo usan otras tareas.
+- **10** Define la función `push`, que solo usan las tareas.
 - **11** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **12** Llama a `docker` para enviar la imagen al servidor de imágenes.
 

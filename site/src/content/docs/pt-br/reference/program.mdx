@@ -1,0 +1,190 @@
+---
+title: "program … exists"
+description: "Verifica se um programa está instalado, ou dá o caminho completo dele."
+rules:
+  - 'Escreva o nome sem aspas, como depois do `run`. Para um valor, escreva `${name}`.'
+  - '`exists` pode ir dentro de um `if`, e dá sim ou não.'
+  - '`path` dá o caminho completo, como texto. Um programa que falta interrompe a tarefa.'
+  - 'Procura só programas, nunca uma `function` do projeto.'
+  - 'Não inicia nenhum programa, e usa o `PATH` que o arquivo mudou.'
+  - 'Fica numa tarefa ou função, porque a resposta pode mudar.'
+aliases: ["which", "command -v", "programa instalado", "está instalado", "where.exe", "Get-Command", "shutil.which", "comando não encontrado"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task lint {
+  if program shellcheck exists {
+    run shellcheck deploy.sh
+  } else {
+    print "Install shellcheck to check the script"
+  }
+  run npx eslint src
+}
+```
+
+- **1** Define a tarefa `lint`.
+- **2** Se o programa `shellcheck` está instalado:
+- **3** Chama `shellcheck` para procurar erros no script.
+- **4** Senão:
+- **5** Mostra este texto na tela.
+- **7** Chama `npx` para procurar erros comuns no código.
+
+</LineByLine>
+
+A dale procura o programa nas pastas do `PATH`, como o terminal faz. Ela não inicia o programa. No Windows, também acha `shellcheck.exe` e `shellcheck.cmd`.
+
+A maioria das tarefas não precisa desta pergunta. A dale já procura os programas da tarefa antes do primeiro passo, e diz qual falta. Pergunte só quando a tarefa pode seguir sem o programa.
+
+<Columns>
+<Column title="Quando está instalado">
+
+```terminal
+$ dale lint
+
+lint   done   2.1s
+```
+
+</Column>
+<Column title="Quando falta">
+
+```terminal
+$ dale lint
+
+Install shellcheck to check the script
+lint   done   1.8s
+```
+
+</Column>
+</Columns>
+
+A tarefa já diz o que fazer sem o `shellcheck`. Por isso, a dale não o procura antes do primeiro passo, e o `dale --check` não dá aviso sobre ele.
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if program "docker" exists {
+  run docker compose pull
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+if program docker exists {
+  run docker compose pull
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:12  error: the name of a program has no quotes
+
+  if program "docker" exists {
+             ^^^^^^^^
+  did you mean: program docker exists
+```
+
+## O primeiro que está instalado
+
+<LineByLine>
+
+```dale
+function container-tool {
+  for tool in ["docker", "podman"] {
+    if program ${tool} exists {
+      return tool
+    }
+  }
+  fail "Install Docker or Podman"
+}
+
+task build {
+  tool = run container-tool
+  run ${tool} build --tag my-app .
+}
+```
+
+- **1** Define a função `container-tool`, que só as tarefas chamam.
+- **2** Repete para `"docker"` e `"podman"`. A cada vez, o nome está em `tool`.
+- **3** Se este programa está instalado:
+- **4** Devolve o nome dele, e a função termina.
+- **7** Interrompe a tarefa com erro e mostra esta mensagem.
+- **10** Define a tarefa `build`.
+- **11** Roda a função e guarda o nome em `tool`.
+- **12** Chama o programa achado para fazer o build da imagem.
+
+</LineByLine>
+
+Neste exemplo: [`function`](/pt-br/reference/function/), [`for … in`](/pt-br/reference/for/), [`if`](/pt-br/reference/if/), [`return`](/pt-br/reference/return/), [`fail`](/pt-br/reference/fail/), [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`${name}`](/pt-br/reference/value/).
+
+## O caminho completo
+
+<LineByLine>
+
+```dale
+task versions {
+  where = program node path
+  print "Using ${where}"
+  run node --version
+}
+```
+
+- **1** Define a tarefa `versions`.
+- **2** Guarda em `where` o caminho completo do programa `node`.
+- **3** Mostra este texto na tela.
+- **4** Chama `node` para mostrar a versão dele.
+
+</LineByLine>
+
+```terminal
+$ dale versions
+
+Using /usr/local/bin/node
+v24.4.0
+versions   done
+```
+
+Se o programa falta, a tarefa para nessa linha, com `node is not installed`. Para seguir, aceite [`nil`](/pt-br/reference/nil/) e pergunte por ele. O `nil` chega na versão 0.3; antes disso, pergunte com `exists`:
+
+```dale fragment
+where = program node path else nil
+if where is nil {
+  print "Node is not installed"
+}
+```
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`print`](/pt-br/reference/print/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`${name}`](/pt-br/reference/value/).
+
+## Não confunda
+
+[`file … exists`](/pt-br/reference/file-exists/) pergunta por um arquivo do projeto, pelo caminho. `program … exists` procura nas pastas do `PATH`. Para somar uma pasta a elas, use [`env PATH prepend`](/pt-br/reference/env-path/).
+
+## Quando não usar
+
+Quando a tarefa sempre precisa do programa. Escreva só o `run`: a dale diz o que falta antes do primeiro passo.
+
+## Equivalente em Bash
+
+```bash
+if command -v shellcheck >/dev/null 2>&1; then
+  shellcheck deploy.sh
+fi
+```
+
+## Receitas que usam esta palavra
+
+- [Preparar o projeto depois de clonar](/pt-br/recipes/setup/)

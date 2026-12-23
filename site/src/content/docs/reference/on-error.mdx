@@ -183,7 +183,7 @@ task ship-site {
 }
 ```
 
-- **1** Defines the function `ship`, which only other tasks use.
+- **1** Defines the function `ship`, which only tasks call.
 - **2** Calls `build.sh`.
 - **3** Calls `upload.sh`.
 - **6** Defines the task `ship-site`.
@@ -254,6 +254,8 @@ task types {
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file write`](/reference/file-write/), [`output`](/reference/output/), [`fail`](/reference/fail/).
 
 ## A program that may be missing
+
+The first way is to ask before you call it, with [`program … exists`](/reference/program/). `on error` also works, when the same block must handle a failure of the program:
 
 <LineByLine>
 

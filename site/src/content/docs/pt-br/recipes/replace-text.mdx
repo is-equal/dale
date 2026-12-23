@@ -47,6 +47,8 @@ Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/hel
 
 O `contains` vem antes porque o `text replace` interrompe a tarefa quando não encontra nada. Se nenhuma página tem o endereço antigo, a tarefa não muda nada e termina com `done`.
 
+A linha 11 sempre termina o arquivo com `\n`. Por isso, uma página sem quebra de linha no fim ganha uma, e uma página salva no Windows perde o `\r` da última linha.
+
 Se o projeto usa git, faça um commit antes de rodar esta tarefa. Assim, o git mostra o que mudou e consegue desfazer.
 
 <Columns>

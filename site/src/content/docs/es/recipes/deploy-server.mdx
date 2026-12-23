@@ -28,7 +28,7 @@ task deploy {
 - **2** La descripción que aparece en la lista de tareas.
 - **3** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **4** Muestra el plan y pide la confirmación de una persona antes del primer paso.
-- **5** `server` pasa a valer `"deploy@${env}.my-app.example"`.
+- **5** Guarda `"deploy@${env}.my-app.example"` en `server`.
 - **6** Llama a `scp` para copiar el archivo al servidor.
 - **7** Llama a `ssh` para descargar las imágenes nuevas en el servidor.
 - **8** Llama a `ssh` para reiniciar en el servidor solo lo que cambió.

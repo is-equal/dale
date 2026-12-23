@@ -1,15 +1,13 @@
 # Lists the files and folders directly inside a folder.
 
 task backups {
-  backups = folder "backups" list
-  for backup in backups {
+  for backup in folder "backups" list {
     print backup
   }
 }
 
 task build {
-  apps = folder "apps" list
-  for app in apps {
+  for app in folder "apps" list {
     in app run npm run build
   }
 }
@@ -23,10 +21,8 @@ task publish {
 }
 
 task test-apps {
-  items = folder "apps" list
-  for item in items {
-    is_folder = folder item exists
-    if is_folder {
+  for item in folder "apps" list {
+    if folder item exists {
       in item run npm test
     }
   }

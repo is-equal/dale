@@ -25,7 +25,7 @@ set -euo pipefail
 
 No hay que escribir nada
 
-dale ya funciona así. El primer error detiene la tarea, y un nombre equivocado es un error antes del primer paso. [`run`](/es/reference/run/)
+En dale, eso es lo normal. El primer error detiene la tarea, y un nombre equivocado es un error antes del primer paso. [`run`](/es/reference/run/)
 
 </Equal>
 
@@ -171,7 +171,21 @@ export PATH="$PWD/node_modules/.bin:$PATH"
 env PATH prepend "node_modules/.bin"
 ```
 
-La carpeta parte de la raíz del proyecto, y dale escribe el separador de cada sistema. [`env PATH prepend`](/es/reference/env-path/)
+La carpeta parte de la carpeta del proyecto, y dale escribe el separador de cada sistema. [`env PATH prepend`](/es/reference/env-path/)
+
+</Equal>
+
+<Equal>
+
+```bash
+rm -rf ~/.my-app
+```
+
+```dale fragment
+folder "${home}/.my-app" delete
+```
+
+`home` es lo que `~` y `$HOME` indican en Bash, y también funciona en Windows. dale pregunta antes de borrar fuera del proyecto. [`home`](/es/reference/home/)
 
 </Equal>
 
@@ -216,6 +230,21 @@ on exit {
 ```
 
 Puede tener varios pasos y usar valores. [`on exit`](/es/reference/on-exit/)
+
+</Equal>
+
+<Equal>
+
+```bash
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+```
+
+```dale fragment
+work = folder temporary
+```
+
+dale borra la carpeta al final de la tarea, así que no hay `trap`. Para un archivo temporal, usa un nombre dentro de ella, como `"${work}/data.csv"`. [`folder temporary`](/es/reference/folder-temporary/)
 
 </Equal>
 
@@ -315,11 +344,38 @@ if [ -f .env ]; then
 ```
 
 ```dale fragment
-has_env = file ".env" exists
-if has_env {
+if file ".env" exists {
 ```
 
 Sin corchetes ni espacios que causan errores. [`file exists`](/es/reference/file-exists/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if command -v docker >/dev/null 2>&1; then
+```
+
+```dale fragment
+if program docker exists {
+```
+
+Para la ruta completa, que da `which docker`, escribe `where = program docker path`. [`program … exists`](/es/reference/program/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ -z "${CI+x}" ]; then
+```
+
+```dale fragment
+if not env CI exists {
+```
+
+La variable `CI` no está definida. Una variable vacía sí existe. [`env NAME exists`](/es/reference/env-exists/)
 
 </Equal>
 
@@ -446,7 +502,7 @@ run npm test {
 }
 ```
 
-dale también termina los programas que inició npm. [`run`](/es/reference/run/#un-límite-de-tiempo)
+dale también termina los programas que inició npm. Cuando se acaba el tiempo, `timeout` sale con 124, y dale, con 1. [`run`](/es/reference/run/#un-límite-de-tiempo)
 
 </Equal>
 
@@ -459,6 +515,7 @@ git log --oneline | grep fix
 ```dale fragment
 log = run git log --oneline
 fixes = text log find "fix"
+print fixes
 ```
 
 El signo `|` no existe aquí. La salida pasa a ser un valor, y buscas en él. [`text find`](/es/reference/text-find/)
@@ -477,7 +534,7 @@ updated = text config replace "v1" with "v2"
 file "app.toml" write "${updated}\n"
 ```
 
-Reemplaza todas las coincidencias. Si no encuentra nada, es un error. `file read` quita el último salto de línea, y `\n` lo vuelve a poner. [`text replace`](/es/reference/text-replace/)
+Reemplaza todas las coincidencias. Si no encuentra nada, es un error. `file read` quita el último salto de línea, y `\n` lo vuelve a poner. dale no guarda una copia, como hace `-i.bak`. [`text replace`](/es/reference/text-replace/)
 
 </Equal>
 
@@ -563,7 +620,7 @@ read -r app <<<"$part"
 app = text part trim
 ```
 
-Quita los espacios y los saltos de línea de los dos lados. [`text trim`](/es/reference/text-trim/)
+Quita los espacios y los saltos de línea de los dos lados. `read` toma solo la primera línea, y `trim` las conserva todas. [`text trim`](/es/reference/text-trim/)
 
 </Equal>
 
@@ -619,6 +676,7 @@ jq -r '.[] | select(.size > 100) | .name' \
 
 ```dale fragment
 names = json data get "[].name" where "size" > 100
+print names
 ```
 
 El resultado es una lista. Si nada coincide, viene vacía. [`json … where`](/es/reference/json-where/)
@@ -1007,7 +1065,6 @@ Si el archivo no existe, no pasa nada. [`file delete`](/es/reference/file-delete
 
 - Cuentas con decimales
 - Ordenar líneas, como `sort`
-- Crear un archivo temporal, como `mktemp`
 - Mostrar la salida de un programa y guardarla al mismo tiempo, como `tee`
 - Saber si una lista tiene un elemento
 - Leer YAML o TOML. Si el programa responde en JSON, como `kubectl get pods --output json`, lee la respuesta con [`json … get`](/es/reference/json-get/)

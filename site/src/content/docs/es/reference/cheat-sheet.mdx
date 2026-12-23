@@ -62,7 +62,7 @@ task publish {
 - **10** Llama a `docker` para limpiar.
 - **12** Llama a `docker` para iniciar los programas.
 - **13** Repite `curl` hasta que salga bien:
-- **14** Se rinde después de 1 minuto, y la tarea se detiene.
+- **14** Deja de intentarlo después de 1 minuto, y la tarea se detiene.
 - **16** Para cada `app` de la lista:
 - **17** Llama a `npm` en la carpeta de esa app.
 - **21** Define la tarea `publish`.
@@ -98,7 +98,7 @@ task publish {
 | `{ }` | Un bloque de pasos, o los detalles de un comando. |
 | `( )` | Agrupa preguntas que tienen `and` y `or`. |
 | `name = value` | Le pone nombre a un valor. |
-| `+` `-` `*` `/` `%` `^` | Una cuenta entre dos números enteros, después de `name =`. `%` es el resto de la división, y `^` es potencia. |
+| `+` `-` `*` `/` `%` `^` | Una cuenta entre dos números enteros, después de `name =` o a la izquierda de una comparación. `%` es el resto de la división, y `^` es potencia. |
 | `<` `<=` `>` `>=` | Compara dos números o dos versiones, en una condición. |
 | `name: type` | El tipo de un parámetro, de una variable de entorno o de un valor que lee la tarea. |
 | `22.4`, `22.x` | Una versión, sin comillas. `22.x`, después de `is`, es cualquier versión que empieza con 22. |

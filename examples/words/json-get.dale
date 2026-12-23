@@ -15,8 +15,7 @@ task assets {
 
 task list-pods {
   data = run kubectl get pods --output json
-  pods = json data get "items[]"
-  for pod in pods {
+  for pod in json data get "items[]" {
     name = json pod get "metadata.name"
     phase = json pod get "status.phase"
     print "${name}: ${phase}"

@@ -60,7 +60,7 @@ Adapte ao seu projeto:
 
 - **Existe um `package-lock.json`.** Ele também tem a versão. Depois da linha 16, ponha `run npm install --package-lock-only`, e acrescente `package-lock.json` no fim da linha 17.
 - **Outras pessoas também lançam versões.** Antes da linha 5, ponha `run git fetch --tags`, porque o git só lista as tags que estão no seu computador.
-- **Ela roda numa pipeline.** Chame `dale release --confirm`, porque lá ninguém pode [responder](/pt-br/reference/confirm/). No GitHub Actions, o `actions/checkout` precisa de `fetch-depth: 0`, porque ele traz só o último commit, sem as tags.
+- **Ela roda num pipeline.** Chame `dale release --confirm`, porque lá ninguém pode [responder](/pt-br/reference/confirm/). No GitHub Actions, o `actions/checkout` precisa de `fetch-depth: 0`, porque ele traz só o último commit, sem as tags. O job também precisa de `permissions: contents: write`, e o git precisa de um nome e um e-mail antes da linha 17: `git config user.name` e `git config user.email`.
 - **Você lança versões de teste.** Veja [`version … bump`](/pt-br/reference/version-bump/).
 
 <Columns>
@@ -70,7 +70,7 @@ Adapte ao seu projeto:
 $ dale release --part=minor
 
 Plan
-  1  release
+  1  release part=minor
 
 Creates a new version and sends it to everyone
 Continue? [y/N] y
@@ -86,6 +86,12 @@ release part=minor   done   3.8s
 ```terminal
 $ dale release
 
+Plan
+  1  release part=patch
+
+Creates a new version and sends it to everyone
+Continue? [y/N] y
+
 tasks.dale:7:10  error: version tags latest found no version
   Cause: tags is empty
 ```
@@ -94,5 +100,7 @@ O projeto não tem nenhuma tag que começa com `v`. Nada foi mudado. Crie a prim
 
 </Column>
 </Columns>
+
+Se só a tag falhar, o commit já está feito. Repita só a tag e o push.
 
 Se só o último passo falhar, o commit e a tag já estão no seu computador. Não chame `dale release` de novo, porque a versão subiria mais uma vez. Resolva a causa e repita só o push: `git push --atomic origin HEAD v1.3.0`.

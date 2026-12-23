@@ -67,7 +67,7 @@ build env=staging     failed
 publish env=staging   skipped
 ```
 
-`build` falló, así que `publish` ni empezó.
+`build` falló, así que `publish` ni siquiera empezó.
 
 </Column>
 </Columns>
@@ -181,7 +181,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`needs parallel`](/es/reference
 
 ## No confundas
 
-`needs build`, sin valor, solo pide la tarea. Quien recibe el valor es el `param` de `build`. En la terminal, el parámetro lleva dos guiones, como en `--env=staging`. Dentro del archivo, no.
+`needs build`, sin valor, solo pide la tarea. El `param` de `build` recibe el valor. En la terminal, el parámetro lleva dos guiones, como en `--env=staging`. Dentro del archivo, no.
 
 ## Cuándo no usarla
 

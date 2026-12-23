@@ -2,7 +2,7 @@
 title: "a or b"
 description: "Limita um parâmetro aos valores que você lista, como staging ou production."
 rules:
-  - "Escreva os valores sem aspas, também no `if` e no valor padrão."
+  - "Escreva os valores sem aspas, inclusive no `if` e no valor padrão."
   - "Para três valores ou mais, repita `or`."
   - "A dale recusa qualquer outro valor antes do primeiro passo."
 aliases: ["enum", "opções", "valores permitidos", "um de", "validar argumento", "allowed values", "select"]
@@ -136,7 +136,11 @@ if env is prod {
 ```
 
 ```terminal
-tasks.dale:2:11  error: "prod" is not a value of env
+tasks.dale:2:11  error: env is never prod
+
+  if env is prod {
+            ^^^^
+  Cause: env is staging or production
   did you mean: production
 ```
 
@@ -148,7 +152,7 @@ As opções também podem ser programas, como em `param tool: docker or podman`.
 
 ## Quando não usar
 
-Quando os valores mudam toda hora, como o nome de um branch. Use [`text`](/pt-br/reference/text/). Para um número de versão, use [`version`](/pt-br/reference/version/). Para só duas respostas, sim e não, use [`yes or no`](/pt-br/reference/yes-no/).
+Quando os valores mudam toda hora, como o nome de uma branch. Use [`text`](/pt-br/reference/text/). Para um número de versão, use [`version`](/pt-br/reference/version/). Para só duas respostas, sim e não, use [`yes or no`](/pt-br/reference/yes-no/).
 
 ## Equivalente em Bash
 

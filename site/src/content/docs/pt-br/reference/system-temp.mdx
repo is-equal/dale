@@ -1,0 +1,85 @@
+---
+title: "system_temp"
+description: "Guarda o caminho completo da pasta temporária deste computador."
+rules:
+  - 'Já vem pronto, inclusive no topo do arquivo. O nome é reservado.'
+  - 'O caminho usa `/` nos três sistemas e não termina com `/`.'
+  - 'A dale não limpa essa pasta. Para uma pasta que some junto com a tarefa, use `folder temporary`.'
+  - 'Fica fora do projeto, então a dale pergunta antes de apagar ali.'
+aliases: ["pasta temporária", "/tmp", "TMPDIR", "TEMP", "TMP", "tmpdir", "gettempdir"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task screenshots {
+  run npx playwright test --output ${system_temp}/my-app-tests
+  print "The screenshots are in ${system_temp}/my-app-tests"
+}
+```
+
+- **1** Define a tarefa `screenshots`.
+- **2** Chama `npx` para rodar os testes, que escrevem os arquivos na pasta temporária.
+- **3** Mostra onde os arquivos estão.
+
+</LineByLine>
+
+Os arquivos continuam lá depois da tarefa, então você pode abri-los. O sistema os apaga sozinho mais tarde.
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim só funciona no macOS e no Linux">
+
+```dale fragment
+file "/tmp/my-app.log" write "Started\n"
+```
+
+</Column>
+<Column title="Assim funciona nos três sistemas">
+
+```dale fragment
+file "${system_temp}/my-app.log" write "Started\n"
+```
+
+</Column>
+</Columns>
+
+No Windows, a primeira forma é erro, porque lá não existe a pasta `/tmp`:
+
+```terminal
+tasks.dale:1:6  error: the folder /tmp does not exist
+
+  file "/tmp/my-app.log" write "Started\n"
+       ^^^^^^^^^^^^^^^^^
+  did you mean: "${system_temp}/my-app.log"
+```
+
+## De onde vem o caminho
+
+| Sistema | Caminho |
+|---|---|
+| macOS | A variável `TMPDIR`. Se ela está vazia, a pasta temporária que o sistema tem para o usuário. |
+| Linux | A variável `TMPDIR`. Se ela está vazia, `/tmp`. |
+| Windows | A pasta que o sistema informa, a partir das variáveis `TMP` e `TEMP`. |
+
+## Não confunda
+
+- [`folder temporary`](/pt-br/reference/folder-temporary/) cria uma pasta nova e vazia, e a apaga no fim da tarefa.
+- [`system_cache`](/pt-br/reference/system-cache/) é para arquivos que a próxima execução aproveita.
+
+## Quando não usar
+
+Para arquivos de que só a tarefa precisa. Com `folder temporary`, duas execuções ao mesmo tempo não se misturam, e nada sobra no fim.
+
+## Equivalente em Bash
+
+```bash
+npx playwright test --output "${TMPDIR:-/tmp}/my-app-tests"
+```

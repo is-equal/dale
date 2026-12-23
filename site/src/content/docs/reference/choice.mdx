@@ -140,7 +140,11 @@ if env is prod {
 ```
 
 ```terminal
-tasks.dale:2:11  error: "prod" is not a value of env
+tasks.dale:2:11  error: env is never prod
+
+  if env is prod {
+            ^^^^
+  Cause: env is staging or production
   did you mean: production
 ```
 

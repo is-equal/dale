@@ -1,0 +1,115 @@
+---
+title: "env NAME exists"
+description: "Checks whether an environment variable is defined, even when it is empty."
+example: "words/env-exists.dale"
+forms:
+  - if env NAME exists {
+  - NAME = env NAME exists
+rules:
+  - 'The answer is yes when the variable is defined, even if it is empty.'
+  - 'The variable needs no line at the top of the file.'
+  - 'It can go inside an `if`, or give its answer to a name.'
+  - 'It gives only yes or no. For the value, use `env NAME: type`.'
+aliases: ["[ -v ]", "${CI+x}", "-z", "isset", "is set", "undefined", "os.environ", "ifdef", "CI"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task test {
+  if env CI exists {
+    run npx playwright install --with-deps
+  }
+  run npx playwright test
+}
+```
+
+- **1** Defines the task `test`.
+- **2** If the environment variable `CI` is defined:
+- **3** Calls `npx` to download the browsers.
+- **5** Calls `npx` to run the tests.
+
+</LineByLine>
+
+Pipelines such as GitHub Actions define `CI`. On your computer it does not exist, so the task goes straight to the tests.
+
+<Columns>
+<Column title="In the pipeline">
+
+```terminal
+$ dale test
+
+Downloading browsers
+12 passed
+test   done   48s
+```
+
+</Column>
+<Column title="On your computer">
+
+```terminal
+$ dale test
+
+12 passed
+test   done   9s
+```
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+if CI exists {
+  print "In the pipeline"
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+if env CI exists {
+  print "In the pipeline"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:4  error: exists needs env before CI
+
+  if CI exists {
+     ^^
+  did you mean: env CI exists
+```
+
+## Defined, empty or missing
+
+[`env NAME: type`](/reference/env-input/#missing-or-empty) treats an empty variable as missing. `env NAME exists` tells the two apart. That page compares the forms.
+
+## Easily confused with
+
+[`program … exists`](/reference/program/) looks for a program. [`file … exists`](/reference/file-exists/) looks for a file.
+
+## When not to use it
+
+When the task needs the value. Declare it with [`env NAME: type`](/reference/env-input/), and dale checks it before the first step. A variable with `false` also exists: to read the answer, use `env CI: yes or no = no`.
+
+## The Bash equivalent
+
+```bash
+if [ -n "${CI+x}" ]; then
+  npx playwright install --with-deps
+fi
+```

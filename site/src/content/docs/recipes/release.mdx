@@ -61,7 +61,7 @@ Change it to fit your project:
 
 - **There is a `package-lock.json`.** It has the version too. After line 16, add `run npm install --package-lock-only`, and add `package-lock.json` at the end of line 17.
 - **Other people also publish.** Before line 5, add `run git fetch --tags`, because git lists only the tags that are on your computer.
-- **It runs in a pipeline.** Call `dale release --confirm`, because nobody is there to [answer](/reference/confirm/). On GitHub Actions, `actions/checkout` needs `fetch-depth: 0`, because it brings only the last commit, without the tags.
+- **It runs in a pipeline.** Call `dale release --confirm`, because nobody is there to [answer](/reference/confirm/). On GitHub Actions, `actions/checkout` needs `fetch-depth: 0`, because it brings only the last commit, without the tags. The job also needs `permissions: contents: write`, and git needs a name and an email before line 17: `git config user.name` and `git config user.email`.
 - **You publish test versions.** See [`version … bump`](/reference/version-bump/).
 
 <Columns>
@@ -71,7 +71,7 @@ Change it to fit your project:
 $ dale release --part=minor
 
 Plan
-  1  release
+  1  release part=minor
 
 Creates a new version and sends it to everyone
 Continue? [y/N] y
@@ -87,6 +87,12 @@ release part=minor   done   3.8s
 ```terminal
 $ dale release
 
+Plan
+  1  release part=patch
+
+Creates a new version and sends it to everyone
+Continue? [y/N] y
+
 tasks.dale:7:10  error: version tags latest found no version
   Cause: tags is empty
 ```
@@ -95,5 +101,7 @@ The project has no tag that starts with `v`. Nothing was changed. Create the fir
 
 </Column>
 </Columns>
+
+If only the tag fails, the commit is already done. Repeat only the tag and the push.
 
 If only the last step fails, the commit and the tag are already on your computer. Do not call `dale release` again, because it would raise the version once more. Fix the cause, and repeat only the push: `git push --atomic origin HEAD v1.3.0`.

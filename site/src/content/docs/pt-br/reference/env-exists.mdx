@@ -1,0 +1,111 @@
+---
+title: "env NAME exists"
+description: "Verifica se uma variável de ambiente está definida, mesmo vazia."
+rules:
+  - 'A resposta é sim quando a variável está definida, mesmo que esteja vazia.'
+  - 'A variável não precisa de uma linha no topo do arquivo.'
+  - 'Pode ir dentro de um `if`, ou dar a resposta a um nome.'
+  - 'Dá só sim ou não. Para o valor, use `env NAME: type`.'
+aliases: ["[ -v ]", "${CI+x}", "-z", "isset", "variável definida", "variável existe", "undefined", "ifdef", "CI"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task test {
+  if env CI exists {
+    run npx playwright install --with-deps
+  }
+  run npx playwright test
+}
+```
+
+- **1** Define a tarefa `test`.
+- **2** Se a variável de ambiente `CI` está definida:
+- **3** Chama `npx` para baixar os navegadores.
+- **5** Chama `npx` para rodar os testes.
+
+</LineByLine>
+
+Pipelines como o GitHub Actions definem `CI`. No seu computador ela não existe, então a tarefa vai direto aos testes.
+
+<Columns>
+<Column title="No pipeline">
+
+```terminal
+$ dale test
+
+Downloading browsers
+12 passed
+test   done   48s
+```
+
+</Column>
+<Column title="No seu computador">
+
+```terminal
+$ dale test
+
+12 passed
+test   done   9s
+```
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if CI exists {
+  print "In the pipeline"
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+if env CI exists {
+  print "In the pipeline"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:4  error: exists needs env before CI
+
+  if CI exists {
+     ^^
+  did you mean: env CI exists
+```
+
+## Definida, vazia ou ausente
+
+[`env NAME: type`](/pt-br/reference/env-input/#ausente-ou-vazia) trata uma variável vazia como ausente. `env NAME exists` separa os dois casos. Aquela página compara as formas.
+
+## Não confunda
+
+[`program … exists`](/pt-br/reference/program/) procura um programa. [`file … exists`](/pt-br/reference/file-exists/) procura um arquivo.
+
+## Quando não usar
+
+Quando a tarefa precisa do valor. Declare com [`env NAME: type`](/pt-br/reference/env-input/), e a dale verifica antes do primeiro passo. Uma variável com `false` também existe: para ler a resposta, use `env CI: yes or no = no`.
+
+## Equivalente em Bash
+
+```bash
+if [ -n "${CI+x}" ]; then
+  npx playwright install --with-deps
+fi
+```

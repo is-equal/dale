@@ -1,15 +1,13 @@
 # Reverses a question, so the if runs when the answer is no.
 
 task send {
-  has_notes = file "notes.txt" exists
-  if not has_notes {
+  if not file "notes.txt" exists {
     fail "Write the notes first"
   }
 }
 
 task prepare {
-  has_env = file ".env" exists
-  if not has_env {
+  if not file ".env" exists {
     fail "Create the file .env first"
   }
 }
@@ -24,8 +22,7 @@ task docs {
 }
 
 task start {
-  has_compose = file "compose.yaml" exists
-  if not has_compose {
+  if not file "compose.yaml" exists {
     fail "Run this in the project folder"
   }
   run docker compose up --detach

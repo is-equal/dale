@@ -8,7 +8,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Necesitas: `curl` y `tar`. macOS y Windows ya traen los dos.
+Necesitas: `curl` y `tar`. macOS y Windows ya traen los dos. En Windows, llama a dale desde PowerShell, porque el `tar` de Git Bash no abre un `zip`.
 
 <LineByLine>
 
@@ -21,16 +21,16 @@ task install-tool {
   kind = "zip" if system is windows else "tar.gz"
   archive = "tool-${os}-${cpu}${libc}.${kind}"
   url = "https://downloads.example/1.4.0/${archive}"
-  folder "bin" create
-  run curl --fail --location --output bin/${archive} ${url}
-  run curl --fail --location --output bin/${archive}.sha256 ${url}.sha256
-  published = file "bin/${archive}.sha256" read
+  work = folder temporary
+  run curl --fail --location --output ${work}/${archive} ${url}
+  run curl --fail --location --output ${work}/${archive}.sha256 ${url}.sha256
+  published = file "${work}/${archive}.sha256" read
   wanted = text published extract '^([0-9a-f]+)'
-  hash = file "bin/${archive}" sha256
-  if hash is not wanted {
+  if file "${work}/${archive}" sha256 is not wanted {
     fail "The file is not the one that the author published"
   }
-  in "bin" run tar -xf ${archive}
+  folder "bin" create
+  in "bin" run tar -xf ${work}/${archive}
 }
 ```
 
@@ -42,36 +42,36 @@ task install-tool {
 - **6** El archivo de Windows es un `zip`.
 - **7** Arma el nombre del archivo.
 - **8** La dirección del archivo, con la versión.
-- **9** Crea la carpeta `"bin"`, si no existe.
+- **9** Crea una carpeta vacía, que dale borra al final de la tarea.
 - **10** Llama a `curl` para descargar el archivo.
 - **11** Llama a `curl` para descargar su suma de verificación.
 - **12** Lee la suma que publicó el autor.
 - **13** Saca solo el código, sin el nombre del archivo.
-- **14** Calcula la suma del archivo que llegó.
-- **15** Si son diferentes:
-- **16** Detiene la tarea con este mensaje.
+- **14** Si la suma del archivo que llegó es diferente:
+- **15** Detiene la tarea con este mensaje. Nada cambió en `bin`.
+- **17** Crea la carpeta `"bin"`, si no existe.
 - **18** En la carpeta `"bin"`, llama a `tar` para abrir el archivo.
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`value if … else`](/es/reference/if-else/), [`system`](/es/reference/system/), [`system_arch`](/es/reference/system-arch/), [`system_name`](/es/reference/system-name/), [`folder create`](/es/reference/folder-create/), [`run`](/es/reference/run/), [`file read`](/es/reference/file-read/), [`text extract`](/es/reference/text-extract/), [`file sha256`](/es/reference/file-sha256/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`in … run`](/es/reference/in-run/).
+Palabras usadas: [`task`](/es/reference/task/), [`value if … else`](/es/reference/if-else/), [`system`](/es/reference/system/), [`system_arch`](/es/reference/system-arch/), [`system_name`](/es/reference/system-name/), [`folder temporary`](/es/reference/folder-temporary/), [`folder create`](/es/reference/folder-create/), [`run`](/es/reference/run/), [`file read`](/es/reference/file-read/), [`text extract`](/es/reference/text-extract/), [`file sha256`](/es/reference/file-sha256/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`in … run`](/es/reference/in-run/).
 
 Cada autor elige los nombres. Abre la página de descargas de tu herramienta y cambia las líneas 3 a 7 para que coincidan. En una Mac con chip de Apple, el archivo aquí es `tool-darwin-arm64.tar.gz`. En la mayoría de los servidores Linux, es `tool-linux-x86_64.tar.gz`.
 
 `-musl` es para Alpine, porque la mayoría de los programas de Linux no se ejecutan ahí. Si el autor no tiene un archivo así, busca uno llamado "static".
 
-La suma muestra que el archivo llegó entero. Viene del mismo servidor, así que no protege si alguien cambió los dos archivos. Para eso, guarda el código de la versión en tu proyecto.
+La suma muestra que el archivo llegó entero. Viene del mismo servidor, así que no protege si alguien cambió los dos archivos. Para eso, guarda la suma de esa versión en tu proyecto.
 
-Algunos autores publican un solo archivo con las sumas de todas las descargas. En ese caso, haz que la línea 11 lo descargue en `bin/checksums.txt` y pon estas líneas en lugar de las líneas 12 y 13. Encuentran la línea de tu archivo y sacan el código:
+Algunos autores publican un solo archivo con las sumas de todas las descargas. En ese caso, haz que la línea 11 lo descargue en `${work}/checksums.txt` y pon estas líneas en lugar de las líneas 12 y 13. Encuentran la línea de tu archivo y sacan el código:
 
 ```dale fragment
-all = file "bin/checksums.txt" read
+all = file "${work}/checksums.txt" read
 matches = text all find "${archive}"
 line = list matches item 0
 wanted = text line extract '^([0-9a-f]+)'
 ```
 
-Si el archivo es el propio programa, y no un `tar.gz`, deja que se ejecute en macOS y Linux con `run chmod +x bin/tool`.
+Si el archivo es el propio programa, y no un `tar.gz`, borra el `bin/tool` anterior en la línea 18 y copia el nuevo con [`file copy`](/es/reference/file-copy/). En macOS y Linux, deja que se ejecute con `run chmod +x bin/tool`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -93,9 +93,10 @@ $ dale install-tool
 curl: (22) The requested URL returned error: 404
 tasks.dale:10:3  error: curl failed with exit code 22
 
-    run curl --fail --location --output bin/${archive} ${url}
+    run curl --fail --location --output ${work}/${archive} ${url}
     ^^^^^^^^
-  Cause: archive is "tool-linux-s390x.tar.gz"
+  Cause: work is "/tmp/dale-install-tool-48213"
+         archive is "tool-linux-s390x.tar.gz"
          url is "https://downloads.example/1.4.0/tool-linux-s390x.tar.gz"
 ```
 

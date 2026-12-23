@@ -10,6 +10,7 @@ forms:
 rules:
   - 'Both sides are numbers, or both are versions. A text is an error.'
   - 'It goes in an `if`, also in the form on one line, and in the `where` of `json`. A space goes on each side.'
+  - 'An action or math goes on the left: `if file "a.log" size > 1000 {`. On the right goes a name or a value.'
   - 'Write a version without quotes and without `v`: `node < 22.4`.'
   - '`22.x` means any version that starts with 22. It goes only with `is` and `is not`.'
   - '`1 < port < 9` is an error. Write `port > 1 and port < 9`.'
@@ -18,6 +19,7 @@ aliases: ["less than", "greater than", "at least", "at most", "-lt", "-gt", "-le
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -104,6 +106,8 @@ tasks.dale:2:4  error: failures is a text, and > compares numbers and versions
 What a file or a program gives is a text. Give it the type, `number` or [`version`](/reference/version/).
 
 ## Two versions
+
+The type `version` and `22.x` are planned for version <FeatureVersion of="/reference/version/" />. Before that, these signs compare only numbers.
 
 <LineByLine>
 

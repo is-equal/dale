@@ -3,10 +3,10 @@ title: "for … in"
 description: "Repite los mismos pasos en un bucle, para cada elemento de una lista."
 rules:
   - "Escribe los dos nombres sin `${ }`."
-  - "Los elementos se ejecutan de a uno, en el orden de la lista. Una lista vacía no ejecuta ningún paso, y eso no es un error."
+  - "Los elementos se ejecutan uno por uno, en el orden de la lista. Una lista vacía no ejecuta ningún paso, y eso no es un error."
   - "Si un paso falla, la tarea se detiene, y los otros elementos no se ejecutan. Con `on error`, el bucle sigue."
   - "`skip` pasa al siguiente elemento."
-  - "El nombre no puede ser igual al de un valor del inicio del archivo."
+  - "El nombre no puede ser igual al de un valor del principio del archivo."
 aliases: ["ciclo", "recorrer lista", "por cada", "foreach", "forEach", "while", "iterate", "xargs"]
 ---
 
@@ -135,7 +135,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 | [`names = text answer lines`](/es/reference/text-lines/) | Las líneas de un texto, como la salida de un programa. |
 | [`pods = json answer get "items[]"`](/es/reference/json-get/) | Los elementos de una lista de un JSON. |
 
-Ponle un nombre a la lista en la línea anterior, y después usa el nombre en el `for`.
+Una lista que viene de una acción va directo en el `for`, sin un nombre: `for page in folder "docs" glob "**/*.md" {`. Un `run` no va ahí. Ponle antes un nombre a su respuesta.
 
 `for` solo recorre una lista. dale no tiene `while` ni un `for` de 1 a 10. Para repetir un comando hasta que salga bien, usa [`check`](/es/reference/check/).
 
@@ -160,7 +160,7 @@ task test-every-app {
 ```
 
 - **1** Define la tarea `test-every-app`.
-- **2** `failures` pasa a valer `0`.
+- **2** Guarda `0` en `failures`.
 - **3** Para cada `app` de `["site", "admin"]`:
 - **4** En la carpeta `"web/${app}"`, llama a `npm` para ejecutar las pruebas.
 - **5** Si las pruebas fallan:

@@ -60,6 +60,7 @@ export const versions = [
       'reference/file-delete',
       'reference/folder-list',
       'reference/folder-create',
+      'reference/folder-temporary',
       'reference/folder-copy',
       'reference/folder-move',
       'reference/folder-delete',
@@ -168,6 +169,6 @@ export const versions = [
 
 export const notPlanned = [
   feature(inEach('Skip what did not change', 'Pular o que não mudou', 'Omitir lo que no cambió'), '/recipes/build-changed/'),
-  feature(inEach('A cache that the team shares', 'Um cache dividido com a equipe', 'Una caché compartida con el equipo')),
+  feature(inEach('A cache that the team shares', 'Um cache compartilhado com a equipe', 'Una caché compartida con el equipo')),
   feature(inEach('Run tasks on other machines', 'Rodar tarefas em outras máquinas', 'Ejecutar tareas en otras máquinas')),
 ]

@@ -1,0 +1,181 @@
+---
+title: "folder temporary"
+description: "Creates an empty folder that dale deletes at the end of the task."
+example: "words/folder-temporary.dale"
+forms:
+  - 'NAME = folder temporary'
+rules:
+  - 'It gives the full path of a new folder. Only your user can open it.'
+  - 'dale deletes it when the task ends: on success, on error or on Ctrl-C. It asks nothing.'
+  - 'To keep a result, copy it out before the end.'
+  - 'For a temporary file, use a name inside the folder: `"${work}/data.csv"`.'
+  - 'It goes in a task or a function, not at the top of the file or in the question of an `if`.'
+aliases: ["mktemp", "mktemp -d", "mkdtemp", "tempfile", "tmp", "temporary file", "temp folder", "scratch"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task chart {
+  work = folder temporary
+  run ./export-sales --out ${work}/sales.csv
+  run ./draw ${work}/sales.csv --out chart.png
+}
+```
+
+- **1** Defines the task `chart`.
+- **2** Creates an empty folder and keeps its path in `work`.
+- **3** Calls `export-sales`, which writes a file in that folder.
+- **4** Calls `draw`, which reads the file and writes `chart.png` in the project.
+
+</LineByLine>
+
+At the end, `chart.png` stays, and the folder is gone. Each run gets its own folder, so two runs at the same time do not mix.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale chart
+
+chart   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale chart
+
+tasks.dale:4:3  error: draw failed with exit code 1
+
+    run ./draw ${work}/sales.csv --out chart.png
+    ^^^^^^^^^^
+  Cause: work is "/tmp/dale-chart-48213"
+```
+
+The folder is already deleted when you read this error.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+folder temporary
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+work = folder temporary
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the folder goes nowhere
+
+  folder temporary
+  ^^^^^^^^^^^^^^^^
+  Cause: folder temporary gives a path, and nothing keeps it
+```
+
+Without a name, no step can find the folder.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task bundle {
+  work = folder temporary
+  run npx esbuild src/app.js --bundle --outfile=${work}/app.js
+  run ./check-bundle ${work}/app.js
+  file "public/app.js" delete
+  file "${work}/app.js" copy to "public/app.js"
+}
+```
+
+- **1** Defines the task `bundle`.
+- **2** Creates an empty folder and keeps its path in `work`.
+- **3** Calls `npx` to write the new file in that folder.
+- **4** Checks the new file. If this fails, the old one is still in the project.
+- **5** Deletes the old file, because `copy` does not replace a file.
+- **6** Copies the new file to the project.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file delete`](/reference/file-delete/), [`file copy`](/reference/file-copy/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+function download {
+  param url: text
+  work = folder temporary
+  path = "${work}/download"
+  run curl --fail --location --output ${path} ${url}
+  return path
+}
+
+task import-sales {
+  sales = run download url=https://downloads.example/sales.csv
+  run ./import ${sales}
+}
+```
+
+- **1** Defines the function `download`.
+- **2** Parameter `url`. Required.
+- **3** Creates an empty folder and keeps its path in `work`.
+- **4** Chooses the path of the file in that folder.
+- **5** Calls `curl` to download the file.
+- **6** Gives the path back to the task.
+- **9** Defines the task `import-sales`.
+- **10** Calls the function and keeps the path in `sales`.
+- **11** Calls `import` with the file, which still exists.
+
+</LineByLine>
+
+A folder that a function creates stays until the end of the task that called it.
+
+In this example: [`function`](/reference/function/), [`param`](/reference/param/), [`run`](/reference/run/), [`return`](/reference/return/), [`${name}`](/reference/value/).
+
+## When dale deletes it
+
+- **At the end of the task,** after the programs of [`spawn`](/reference/spawn/) stop and after [`on exit`](/reference/on-exit/). The cleanup can still use the folder.
+- **In a [`for`](/reference/for/),** each item gets a folder, and all of them go at the end.
+- **With `--dry-run`,** dale creates nothing.
+- **If something ends dale by force,** such as `kill -9`, the folder stays, and the system cleans it later.
+
+## Easily confused with
+
+[`system_temp`](/reference/system-temp/) is the folder that every program shares. It is not empty, and dale does not clean it.
+
+## When not to use it
+
+For something that the next run can use again. Keep it in [`system_cache`](/reference/system-cache/) or in a folder of the project.
+
+## The Bash equivalent
+
+```bash
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+```
+
+## Recipes that use it
+
+- [Download a program for each system](/recipes/each-system/)

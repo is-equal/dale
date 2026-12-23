@@ -13,7 +13,6 @@ task push {
 }
 
 task report {
-  has_sales = file "sales.csv" exists
-  source = "sales.csv" if has_sales else "sample.csv"
+  source = "sales.csv" if file "sales.csv" exists else "sample.csv"
   run ./report ${source}
 }

@@ -5,7 +5,7 @@ rules:
   - "O `else` é obrigatório."
   - "Só escolhe um valor. Para passos diferentes, use `if { }`."
   - "Aceita qualquer pergunta que o `if` aceita."
-  - "Cada lado é um texto entre aspas, uma escolha sem aspas ou o nome de um valor."
+  - "Cada lado é um texto entre aspas, uma opção sem aspas ou o nome de um valor."
 aliases: ["ternário", "operador ternário", "if numa linha", "expressão condicional", "ternary", "inline if", "? :"]
 ---
 
@@ -116,16 +116,14 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ```dale
 task report {
-  has_sales = file "sales.csv" exists
-  source = "sales.csv" if has_sales else "sample.csv"
+  source = "sales.csv" if file "sales.csv" exists else "sample.csv"
   run ./report ${source}
 }
 ```
 
 - **1** Define a tarefa `report`.
-- **2** Guarda em `has_sales` se o arquivo `"sales.csv"` existe.
-- **3** Se `has_sales` for sim, `source` é `"sales.csv"`. Senão, é `"sample.csv"`.
-- **4** Chama `report` com o arquivo escolhido.
+- **2** Se o arquivo `"sales.csv"` existe, `source` é `"sales.csv"`. Senão, é `"sample.csv"`.
+- **3** Chama `report` com o arquivo escolhido.
 
 </LineByLine>
 

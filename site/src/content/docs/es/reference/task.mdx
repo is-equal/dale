@@ -90,9 +90,9 @@ Toda tarea se abre con `{` y se cierra con `}`.
 ## Qué va dentro
 
 - **Antes de los pasos:** la descripción, los parámetros, las tareas que necesita y la pregunta, siempre en [el mismo orden](/es/reference/rules/#qué-tiene-un-archivo).
-- **Los pasos,** uno por línea. Se ejecutan en la carpeta principal del proyecto. Para otra carpeta, usa [`in`](/es/reference/in/).
+- **Los pasos,** uno por línea. Se ejecutan en la carpeta del proyecto. Para otra carpeta, usa [`in`](/es/reference/in/).
 
-Para elegir algo en cada llamada, como en `dale build --env=staging`, dale un [`param`](/es/reference/param/) a la tarea. Un valor creado en una tarea [solo existe en ella](/es/reference/rules/#dónde-existe-un-valor).
+Para elegir algo en cada llamada, como en `dale build --env=staging`, agrega un [`param`](/es/reference/param/) a la tarea. Un valor creado en una tarea [solo existe en ella](/es/reference/rules/#dónde-existe-un-valor).
 
 ## Qué nombres son válidos
 
@@ -111,7 +111,7 @@ task build-image {
 
 </LineByLine>
 
-El nombre usa letras, números, `-` y `_`, y empieza con una letra, como `build-image`. Espacios, puntos, acentos y `/` no son válidos, porque la barra quiere decir ruta de archivo.
+El nombre usa letras, números, `-` y `_`, y empieza con una letra, como `build-image`. Espacios, puntos, tildes y `/` no son válidos, porque la barra quiere decir ruta de archivo.
 
 En este ejemplo: [`help`](/es/reference/help/), [`run`](/es/reference/run/).
 

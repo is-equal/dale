@@ -2,10 +2,10 @@
 title: "output"
 description: "Guarda a saída de um comando, dentro do bloco dele."
 rules:
-  - "Só existe dentro do bloco do comando, também no `on error`. O nome é reservado."
+  - "Só existe dentro do bloco do comando, inclusive no `on error`. O nome é reservado."
   - '`on error` vem antes dos outros passos. Eles só rodam se o comando deu certo.'
   - "Guarda só a saída padrão, sem a última quebra de linha. Essa saída então não aparece na tela. A saída de erro continua aparecendo."
-  - "Sem `on error`, um comando que falha para a tarefa."
+  - "Sem `on error`, se o comando falha, a tarefa é interrompida."
 aliases: ["stdout", "capturar saída", "resposta do comando", "resultado do comando", "capture output", "command substitution", "$( )"]
 ---
 

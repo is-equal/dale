@@ -150,7 +150,7 @@ task deploy {
 
 </LineByLine>
 
-A dale pergunta de cima para baixo, e só roda o primeiro lado com a resposta sim. Você pode escrever vários `else if`. O último `else` é opcional.
+A dale pergunta de cima para baixo, e roda só o primeiro bloco em que a resposta é sim. Você pode escrever vários `else if`. O último `else` é opcional.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`param … = value`](/pt-br/reference/default/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`print`](/pt-br/reference/print/).
 
@@ -160,8 +160,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ```dale
 task notes {
-  has_notes = file "notes.txt" exists
-  if has_notes {
+  if file "notes.txt" exists {
     print "There are notes"
   } else {
     print "No notes yet"
@@ -170,15 +169,14 @@ task notes {
 ```
 
 - **1** Define a tarefa `notes`.
-- **2** Guarda em `has_notes` se o arquivo `"notes.txt"` existe.
-- **3** Se `has_notes` for sim:
-- **4** Mostra este texto na tela.
-- **5** Senão:
-- **6** Mostra este texto na tela.
+- **2** Se o arquivo `"notes.txt"` existe:
+- **3** Mostra este texto na tela.
+- **4** Senão:
+- **5** Mostra este texto na tela.
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`print`](/pt-br/reference/print/), [`if`](/pt-br/reference/if/), [`file exists`](/pt-br/reference/file-exists/), [`=`](/pt-br/reference/equals/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`print`](/pt-br/reference/print/), [`if`](/pt-br/reference/if/), [`file exists`](/pt-br/reference/file-exists/).
 
 ## Não confunda
 

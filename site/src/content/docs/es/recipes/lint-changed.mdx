@@ -88,7 +88,7 @@ En un pipeline, git puede traer solo los últimos commits, y entonces no conoce 
 
 - **Un archivo nuevo solo aparece después de `git add`,** porque hasta ese momento git no lo sigue.
 - **Un cambio puede romper un archivo que no cambió.** Si cambias el nombre de una función, el error queda en quien la llama. Usa esta tarea mientras trabajas, y deja que el [pipeline revise todo](/es/recipes/git-hook/).
-- **Un nombre con acento puede no funcionar.** git lo escribe entre comillas, con códigos en lugar de las letras. Para que lo escriba tal como es, usa `run git -c core.quotePath=false diff …`.
+- **Un nombre con tilde puede no funcionar.** git lo escribe entre comillas, con códigos en lugar de las letras. Para que lo escriba tal como es, usa `run git -c core.quotePath=false diff …`.
 - **git da las rutas desde la raíz del repositorio.** Si `tasks.dale` está en una carpeta dentro de él, agrega `--relative` a la línea 4.
 - **ESLint avisa sobre un archivo que ignora,** si le pasas el nombre. `--no-warn-ignored` desactiva ese aviso.
 

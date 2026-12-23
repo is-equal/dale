@@ -2,7 +2,7 @@
 title: "text contains"
 description: "Verifica se um texto tem uma palavra ou um pedaço de texto."
 rules:
-  - 'Não vai dentro do `if`. Dê antes um nome à resposta.'
+  - 'Vai direto num `if`, ou depois de `NAME =`, se você precisa da resposta de novo.'
   - 'Procura num valor, e não num arquivo. Leia antes o arquivo com `file read`.'
   - 'Letras maiúsculas e minúsculas são diferentes. Para ignorar isso, use antes `text lower`.'
   - 'Também acha o texto dentro de outra palavra: `all` está em `small`.'
@@ -22,8 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task send {
   notes = file "notes.txt" read
-  has_todo = text notes contains "TODO"
-  if has_todo {
+  if text notes contains "TODO" {
     fail "Finish the notes first"
   }
 }
@@ -31,13 +30,12 @@ task send {
 
 - **1** Define a tarefa `send`.
 - **2** Lê o arquivo `"notes.txt"` e guarda o texto em `notes`.
-- **3** Guarda em `has_todo` se `notes` tem `"TODO"`: sim ou não.
-- **4** Se a resposta for sim:
-- **5** Interrompe a tarefa com erro e mostra esta mensagem.
+- **3** Se `notes` tem `"TODO"`:
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-`has_todo` guarda sim ou não, e o `if` usa esse nome. Não achar é uma resposta normal, e não um erro. Letras maiúsculas e minúsculas são diferentes.
+A resposta é sim ou não. Não achar é uma resposta normal, e não um erro. Letras maiúsculas e minúsculas são diferentes.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -54,7 +52,7 @@ send   done
 ```terminal
 $ dale send
 
-tasks.dale:5:5  error: Finish the notes first
+tasks.dale:4:5  error: Finish the notes first
 ```
 
 A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
@@ -99,8 +97,7 @@ tasks.dale:1:17  error: notes.txt is not a value
 ```dale
 task branch {
   branch = run git branch --show-current
-  is_release = text branch contains "release"
-  if is_release {
+  if text branch contains "release" {
     print "This is a release branch"
   }
 }
@@ -108,13 +105,12 @@ task branch {
 
 - **1** Define a tarefa `branch`.
 - **2** Roda `git` e guarda a saída em `branch`.
-- **3** Guarda em `is_release` se `branch` tem `"release"`: sim ou não.
-- **4** Se a resposta for sim:
-- **5** Mostra este texto na tela.
+- **3** Se `branch` tem `"release"`:
+- **4** Mostra este texto na tela.
 
 </LineByLine>
 
-A busca não entra no `if`. Guarde a resposta num nome antes, e use o nome.
+Se você precisa da resposta mais de uma vez, dê um nome a ela: `is_release = text branch contains "release"`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`print`](/pt-br/reference/print/), [`if`](/pt-br/reference/if/), [`=`](/pt-br/reference/equals/).
 
@@ -125,8 +121,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 ```dale
 task safe {
   config = run kubectl config current-context
-  is_test = text config contains "test"
-  if not is_test {
+  if not text config contains "test" {
     fail "This is not the test cluster"
   }
 }
@@ -134,9 +129,8 @@ task safe {
 
 - **1** Define a tarefa `safe`.
 - **2** Roda `kubectl` e guarda a saída em `config`.
-- **3** Guarda em `is_test` se `config` tem `"test"`: sim ou não.
-- **4** Se a resposta for não:
-- **5** Interrompe a tarefa com erro e mostra esta mensagem.
+- **3** Se `config` não tem `"test"`:
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 

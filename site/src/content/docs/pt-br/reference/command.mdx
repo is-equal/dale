@@ -28,7 +28,7 @@ build env=production   done   8.0s
 - Um parâmetro é `--name=value`. O valor começa depois do primeiro `=`.
 - Um valor com espaço precisa de aspas: `--name="Ana Lima"`.
 - Um [`param`](/pt-br/reference/param/) sem valor padrão é obrigatório.
-- A última linha mostra os parâmetros, também os que têm valor padrão. Um [`secret`](/pt-br/reference/secret/) mostra só o nome.
+- A última linha mostra os parâmetros, inclusive os que têm valor padrão. Um [`secret`](/pt-br/reference/secret/) mostra só o nome.
 - Para uma [lista](/pt-br/reference/list-of/), repita o parâmetro: `--tag=a --tag=b`.
 
 Se a chamada está errada, nada roda, e a dale mostra o nome mais parecido:
@@ -81,15 +81,18 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-Um erro no arquivo ou um programa que falta é erro, e o comando falha. Oito coisas são só um aviso, e o código de saída continua 0:
+Um erro no arquivo ou um programa que falta é erro, e o comando falha. Onze coisas são só um aviso, e o código de saída continua 0:
 
-- um programa que só aparece dentro de um `if`;
+- um programa que só aparece dentro de um `if`. Se a tarefa pergunta por ele com [`program … exists`](/pt-br/reference/program/), não há aviso;
 - um programa chamado só com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), porque a tarefa diz o que fazer sem ele;
 - um `on error` que [só tem `print`](/pt-br/reference/on-error/#se-você-esquecer-o-fail), porque ele pode esconder uma falha;
 - um programa que é uma das opções de um valor, como em [`run ${tool}`](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe);
+- um valor com o nome de uma opção, como `production`, porque em `env is production` a opção ganha;
 - uma função com o [nome de um programa](/pt-br/reference/function/#com-o-nome-de-um-programa), porque o `run` sempre chama a função;
 - um `text` com nome de segredo, como `GH_TOKEN`, porque o tipo certo é [`secret`](/pt-br/reference/secret/#o-erro-mais-comum);
 - um nome que a dale não conhece numa pergunta sobre [`system_name`](/pt-br/reference/system-name/), porque surgem sistemas novos;
+- uma condição [difícil de ler](/pt-br/reference/if/#uma-condição-longa), porque um nome na linha de antes diz o que ela significa;
+- um argumento do `run` que começa com `~/`, porque o `~` não é a sua [pasta pessoal](/pt-br/reference/home/) na dale;
 - uma variável de ambiente que falta ou está vazia, porque o pipeline e o seu computador são diferentes.
 
 Um programa que falta aparece assim:
@@ -180,7 +183,7 @@ $ dale deploy --env-file=.env.staging
 ```
 
 - A dale só pega os nomes que os arquivos `.dale` declaram com [`env NAME: type`](/pt-br/reference/env-input/) e ignora o resto.
-- Um valor do arquivo ganha do valor do terminal. Para dois arquivos, repita a opção, e o último ganha.
+- O valor do arquivo vale no lugar do valor do terminal. Para dois arquivos, repita a opção, e vale o último.
 - O caminho parte da pasta em que você está. Um arquivo que não existe é erro, com o código de saída 2.
 - Um [`secret`](/pt-br/reference/secret/) que vem do arquivo também fica escondido.
 
@@ -257,7 +260,7 @@ A barra só aparece quando a dale sabe o total. Sem um total, só o primeiro sí
 | `quiet run`, `value = run …` | O tempo. |
 | [`check`](/pt-br/reference/check/) | O tempo e o limite, como `6s of 1m`. |
 | [`needs parallel`](/pt-br/reference/needs-parallel/) | Cada linha dos programas na hora, com o nome da tarefa na frente. Embaixo, as tarefas que estão rodando. |
-| [`spawn`](/pt-br/reference/spawn/) | Cada linha com o nome do programa na frente, também durante os próximos passos. Enquanto a tarefa espera, o tempo e o Ctrl-C aparecem embaixo. |
+| [`spawn`](/pt-br/reference/spawn/) | Cada linha com o nome do programa na frente, inclusive durante os próximos passos. Enquanto a tarefa espera, o tempo e o Ctrl-C aparecem embaixo. |
 | [`lock`](/pt-br/reference/lock/) em uso | Qual tarefa usa a trava, e o tempo. |
 | Pouca [memória ou CPU livre](/pt-br/reference/needs-parallel/#quantas-rodam-ao-mesmo-tempo) | Qual tarefa espera, e o que ela espera. |
 
@@ -271,7 +274,7 @@ No fim, essa linha some, e fica a lista das tarefas com os tempos. O `✓` é ve
 Total 2.7s
 ```
 
-Os exemplos das outras páginas mostram o texto simples, como o `--plain` escreve. A dale também escreve assim sozinha quando a saída de erro não é um terminal, e com a variável de ambiente `CI` ou `TERM=dumb`. `NO_COLOR` tira só a cor.
+Os exemplos das outras páginas mostram o texto simples, como o `--plain` escreve. Para ficarem curtos, eles deixam de fora a linha com o contador das tarefas, como `▸ publish 4 of 4`. A dale também escreve assim sozinha quando a saída de erro não é um terminal, e com a variável de ambiente `CI` ou `TERM=dumb`. `NO_COLOR` tira só a cor.
 
 ## Se a dale esperar sem motivo
 
@@ -315,7 +318,7 @@ O código de saída é o número que a `dale` devolve para quem a chamou.
 |---|---|
 | 0 | Deu tudo certo. |
 | o código do programa | Um programa falhou e parou a tarefa. Se o npm sai com 7, a dale também sai com 7. |
-| 1 | Um [`fail`](/pt-br/reference/fail/) parou a tarefa, também dentro de `on error`. Ou uma pessoa não respondeu que sim a um [`confirm`](/pt-br/reference/confirm/), o `timeout` de um [`check`](/pt-br/reference/check/) ou de um [`run`](/pt-br/reference/run/#um-limite-de-tempo) acabou, ou o `dale --fmt --check` achou um arquivo fora do formato. |
+| 1 | Um [`fail`](/pt-br/reference/fail/) parou a tarefa, mesmo dentro de `on error`. Ou uma pessoa não respondeu que sim a um [`confirm`](/pt-br/reference/confirm/), o `timeout` de um [`check`](/pt-br/reference/check/) ou de um [`run`](/pt-br/reference/run/#um-limite-de-tempo) acabou, ou o `dale --fmt --check` achou um arquivo fora do formato. |
 | 2 | O erro é da própria dale, como um parâmetro errado, um arquivo que falta ou um engano no arquivo `.dale`. O `dale --check` também sai com ele. |
 | 130 | Uma pessoa apertou Ctrl-C. |
 
@@ -343,4 +346,4 @@ task release {
 }
 ```
 
-Se `GH_TOKEN` falta ou está vazia, a dale para antes do primeiro passo. Os programas da tarefa também recebem a variável, então o `gh` acha o token sozinho. Não escreva um segredo numa linha de `run`, porque outros programas do computador conseguem ver.
+Se `GH_TOKEN` falta ou está vazia, a dale para antes do primeiro passo. Os programas da tarefa também recebem a variável, então o `gh` acha o token sozinho. Não escreva um segredo numa linha de `run`, porque outros programas do computador conseguem vê-lo.

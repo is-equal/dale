@@ -88,7 +88,7 @@ tasks.dale:1:11  error: run goes inside a task or a function
 
 That way, `dale --help` and `dale --check` never run a program, and [`confirm`](/reference/confirm/) always asks before the first one. Move the line into the task that uses it. If several tasks use it, write a [`function`](/reference/function/) that returns it.
 
-[`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`now`](/reference/now/) follow the same rule, because their answer can change after dale opens the file. Text, numbers, lists, math, [`system`](/reference/system/), [`root`](/reference/root/), environment variables and the `text`, `list` and `version` actions work at the top. A `json file` does not.
+[`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`now`](/reference/now/) follow the same rule, because their answer can change after dale opens the file. Text, numbers, lists, math, [`system`](/reference/system/), [`root`](/reference/root/), [`home`](/reference/home/), environment variables and the `text`, `list` and `version` actions work at the top. A `json file` does not.
 
 ## Paths
 
@@ -126,7 +126,7 @@ This is also how you join texts: `"my-app:${env}-${version}"`. A `+` does not jo
 
 ## Math
 
-Math goes only after `name =`, with one operation per line and a space on each side of the sign:
+Math goes after `name =`, or on the left of a comparison in an `if`. Write one operation at a time, with a space on each side of the sign:
 
 ```dale fragment
 param port: number = 8080
@@ -204,13 +204,13 @@ run docker inspect --format '{{.Id}}' my-app
 dale reads the whole file and checks it before it runs anything:
 
 - how the file is written, with every name, type and choice;
-- whether something uses each value that you create, because an unused value is almost always a wrong name;
+- whether something uses each value and each parameter that you create, because an unused one is almost always a wrong name;
 - the parameters of the call and the environment variables that the task needs, where an empty one counts as missing;
 - whether the programs of the task, and of the tasks that it needs, are installed.
 
 If something is wrong, no step runs. A program that only another task uses does not matter here: without docker, `dale lint` still runs.
 
-There are two exceptions. A program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing) does not have to be installed, because the task says what to do without it. And a program inside an `if` may not exist on every system, so dale looks for it when the task gets there:
+There are two exceptions. A program that the task asks about with [`program … exists`](/reference/program/), or calls only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), does not have to be installed, because the task says what to do without it. And a program inside an `if` may not exist on every system, so dale looks for it when the task gets there:
 
 ```dale fragment
 if system is not windows {
@@ -276,7 +276,7 @@ With different values, it is not the same task: `build env=staging` and `build e
 
 ## What an error shows
 
-When a command in a task fails, dale shows one line, because the program has already said why. In a function, or in a command with `${ }`, it shows more:
+When a command in a task fails, dale shows one line, because the program has already said why. In a function, or with `${ }` in the command or in the folder of its `in`, it shows more:
 
 ```dale fragment
 function build {

@@ -147,6 +147,16 @@ Pipelines such as GitHub Actions set `CI` to `true`. In an environment variable,
 
 The type can also be [`number`](/reference/number/), [`version`](/reference/version/) or a [choice](/reference/choice/), as in `env PORT: number = 3000`. dale checks the value before the first step.
 
+### Missing or empty
+
+To tell a missing variable from an empty one, ask with [`env NAME exists`](/reference/env-exists/):
+
+| The variable | `env CI: text` | `env CI: text = ""` | `if env CI exists` |
+|---|---|---|---|
+| is missing | error | `""` | no |
+| is empty | error | `""` | yes |
+| is `true` | `"true"` | `"true"` | yes |
+
 ## From a `.env` file
 
 dale does not read a `.env` on its own. Name the file in the call:

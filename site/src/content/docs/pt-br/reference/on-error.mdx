@@ -101,7 +101,7 @@ tasks.dale:2:1  error: on error is outside a command
   Cause: on error goes inside the { } of one command
 ```
 
-`on error` fica dentro das chaves do comando. Solto na tarefa, não dá para saber de qual comando ele cuida.
+`on error` fica dentro das chaves do comando. Se ele fica solto na tarefa, não dá para saber de qual comando ele cuida.
 
 ## Desfazer antes de parar
 
@@ -171,7 +171,7 @@ task ship-site {
 }
 ```
 
-- **1** Define a função `ship`, que só outras tarefas usam.
+- **1** Define a função `ship`, que só as tarefas chamam.
 - **2** Chama `build.sh`.
 - **3** Chama `upload.sh`.
 - **6** Define a tarefa `ship-site`.
@@ -242,6 +242,8 @@ task types {
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`file write`](/pt-br/reference/file-write/), [`output`](/pt-br/reference/output/), [`fail`](/pt-br/reference/fail/).
 
 ## Um programa que pode faltar
+
+O primeiro jeito é perguntar antes de chamar, com [`program … exists`](/pt-br/reference/program/). O `on error` também serve, quando o mesmo bloco precisa tratar uma falha do programa:
 
 <LineByLine>
 

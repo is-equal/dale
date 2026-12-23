@@ -3,7 +3,7 @@ title: "+ - * / % ^"
 description: "Hace una cuenta con dos números enteros, como el próximo número de build."
 rules:
   - "Una cuenta por línea: dos números y un signo. No hay paréntesis."
-  - "Solo va después de `NAME =`, nunca dentro de `env`, `if`, `run` o `${ }`."
+  - "Va después de `NAME =` o a la izquierda de una comparación, como en `if used + 10 > limit {`. Nunca va dentro de `env`, `run` o `${ }`."
   - "Pon un espacio a cada lado del signo, porque `port-1` es un nombre."
   - "Solo números enteros: `7 / 2` da 3, y `7 % 2`, el resto de la división, da 1."
   - "`^` es la potencia: `2 ^ 10` da 1024."

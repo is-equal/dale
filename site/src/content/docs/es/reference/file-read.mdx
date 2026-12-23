@@ -3,9 +3,9 @@ title: "file read"
 description: "Lee un archivo entero como texto, para usar su contenido en la tarea."
 rules:
   - 'Si el archivo no existe, la tarea se detiene.'
-  - 'El texto necesita un nombre: `file "PATH" read` solo es un error.'
-  - 'Quita un salto de línea del final del archivo. Para escribir el texto de vuelta, pon `\n` al final.'
-  - 'No cambia nada más: las líneas de un archivo guardado en Windows siguen terminando con `\r\n`.'
+  - 'El texto necesita un nombre: sin él, `file "PATH" read` es un error.'
+  - 'Quita un salto de línea del final del archivo, `\n` o `\r\n`. Para escribir el texto de vuelta, pon `\n` al final.'
+  - 'No cambia nada más: las otras líneas de un archivo guardado en Windows siguen terminando con `\r\n`.'
   - 'La ruta parte de la carpeta del proyecto.'
   - 'Un archivo que no es texto en UTF-8 es un error.'
 aliases: ["abrir archivo", "cargar archivo", "leer archivo", "cat", "readFile", "readFileSync", "$(<file)"]
@@ -50,7 +50,7 @@ version   done
 ```terminal
 $ dale version
 
-tasks.dale:2:3  error: version.txt does not exist
+tasks.dale:2:13  error: version.txt does not exist
 ```
 
 El archivo no existe, así que no hay nada que leer.

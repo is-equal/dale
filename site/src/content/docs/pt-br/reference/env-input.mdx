@@ -138,9 +138,19 @@ if CI {
 }
 ```
 
-Pipelines como o GitHub Actions definem `CI` como `true`. Numa variável de ambiente, `yes or no` aceita também `true`, `false`, `1` e `0`. Para um texto que pode faltar, use `= ""`. Aí o valor no arquivo é `""`, mas os programas não recebem uma variável vazia, porque alguns tratam uma vazia e uma ausente de formas diferentes. Eles a recebem depois que a tarefa lhe dá um valor.
+Pipelines como o GitHub Actions definem `CI` como `true`. Numa variável de ambiente, `yes or no` aceita também `true`, `false`, `1` e `0`. Para um texto que pode faltar, use `= ""`. Aí o valor no arquivo é `""`, mas os programas não recebem uma variável vazia, porque alguns tratam uma vazia e uma ausente de formas diferentes. Eles só recebem a variável depois que a tarefa dá um valor a ela.
 
-O tipo também pode ser [`number`](/pt-br/reference/number/), [`version`](/pt-br/reference/version/) ou uma [escolha](/pt-br/reference/choice/), como em `env PORT: number = 3000`. A dale confere o valor antes do primeiro passo.
+O tipo também pode ser [`number`](/pt-br/reference/number/), [`version`](/pt-br/reference/version/) ou uma [opção](/pt-br/reference/choice/), como em `env PORT: number = 3000`. A dale confere o valor antes do primeiro passo.
+
+### Ausente ou vazia
+
+Para separar uma variável ausente de uma vazia, pergunte com [`env NAME exists`](/pt-br/reference/env-exists/):
+
+| A variável | `env CI: text` | `env CI: text = ""` | `if env CI exists` |
+|---|---|---|---|
+| está ausente | erro | `""` | não |
+| está vazia | erro | `""` | sim |
+| é `true` | `"true"` | `"true"` | sim |
 
 ## De um arquivo `.env`
 
@@ -150,7 +160,7 @@ A dale não lê um `.env` sozinha. Diga o arquivo na chamada:
 $ dale deploy --env-file=.env.staging
 ```
 
-Ela só pega dele os nomes que os arquivos `.dale` declaram com `env NAME: type`. O valor do arquivo ganha do valor do terminal. Veja [`--env-file`](/pt-br/reference/command/#--env-file).
+Ela só pega dele os nomes que os arquivos `.dale` declaram com `env NAME: type`. O valor do arquivo vale no lugar do valor do terminal. Veja [`--env-file`](/pt-br/reference/command/#--env-file).
 
 ## Mudar numa tarefa só
 

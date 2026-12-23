@@ -2,12 +2,13 @@
 title: "check"
 description: "Repite un comando hasta que salga bien o se acabe el tiempo límite."
 rules:
-  - "Acepta lo que acepta `run`: un programa o una función del proyecto, con valores en `${ }`. Un valor solo es un error."
+  - "Acepta lo que acepta `run`: un programa o una función del proyecto, con valores en `${ }`. Un valor sin un programa es un error."
   - "El nombre del programa también puede ser un valor, como en `check ${tool} info`."
   - "Solo `timeout` es obligatorio. Cuenta toda la espera, y no cada intento."
   - "Sin `interval`, dale espera 1 segundo entre dos intentos."
   - "Un tiempo es un número con `ms`, `s`, `m` o `h`, como `500ms` o `2m`."
   - "La salida de los intentos no aparece. Si se acaba el tiempo, ves la salida del último."
+  - "Sin `stdin`, el programa recibe una entrada vacía, y nadie puede responderle."
   - 'El orden es `stdin`, `interval`, `timeout` y `on error`.'
   - "Sin `on error`, la tarea se detiene cuando se acaba el tiempo."
 aliases: ["reintentar", "volver a intentar", "esperar", "healthcheck", "retry", "wait-for-it", "until", "poll"]
@@ -163,7 +164,7 @@ task start {
 - **8** Define la tarea `start`.
 - **9** Llama a `docker` para iniciar los programas.
 - **10** Repite la función `is-healthy` hasta que salga bien:
-- **11** Se rinde después de 1 minuto, y la tarea se detiene con un error.
+- **11** Deja de intentarlo después de 1 minuto, y la tarea se detiene con un error.
 
 </LineByLine>
 
@@ -171,7 +172,7 @@ Cada intento ejecuta la función entera de nuevo, así que `status` recibe un va
 
 En este ejemplo: [`function`](/es/reference/function/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
-Un valor solo no funciona. Cambia solo cuando una línea de la tarea lo cambia, así que cada intento vería el mismo valor:
+Un valor sin un programa no funciona. Cambia solo cuando una línea de la tarea lo cambia, así que cada intento vería el mismo valor:
 
 ```dale fragment
 status = run ./status.sh

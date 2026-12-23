@@ -8,5 +8,9 @@ task setup {
     print "Created .env. Fill in your values"
   }
   run npm ci
-  run docker compose pull
+  if program docker exists {
+    run docker compose pull
+  } else {
+    print "Install Docker to start the database"
+  }
 }

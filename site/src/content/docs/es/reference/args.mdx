@@ -5,7 +5,7 @@ rules:
   - "Existe siempre, sin `param`. El nombre está reservado."
   - "Si la tarea no usa `args`, cualquier cosa después de `--` es un error."
   - "En una función, es lo que va después de `--` en el `run` que la llamó."
-  - "dale no comprueba esos valores."
+  - "dale no revisa esos valores."
   - "Una tarea llamada por `needs` no recibe los `args` de quien la pidió."
 aliases: ["$*", "argv", "rest", "varargs", "argumentos adicionales", "pasar argumentos", "extra arguments", "pass-through"]
 ---
@@ -117,7 +117,7 @@ task stop {
 }
 ```
 
-- **1** Define la función `compose`, que solo usan otras tareas.
+- **1** Define la función `compose`, que solo usan las tareas.
 - **2** Llama a `docker compose` con el archivo de prueba y todo lo que vino después de `--`.
 - **5** Define la tarea `stop`.
 - **6** Llama a `compose` y le pasa lo que viene después de `--`.
@@ -130,7 +130,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`function`](/es/reference/funct
 
 ## Con npm
 
-`npm test` se queda con las opciones. Para llegar al programa que llama el script, npm necesita su propio `--`:
+npm toma las opciones y no se las pasa al script. Para llegar al programa que llama el script, npm necesita su propio `--`:
 
 ```dale fragment
 task test {

@@ -83,10 +83,10 @@ percent = text total floor
 </Columns>
 
 ```terminal
-tasks.dale:1:1  error: percent is not a whole number
+tasks.dale:1:19  error: percent is not a whole number
 
   percent: number = file "coverage.txt" read
-  ^^^^^^^
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
   Cause: the text is "87.4"
 ```
 

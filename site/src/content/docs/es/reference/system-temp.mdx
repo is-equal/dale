@@ -1,0 +1,85 @@
+---
+title: "system_temp"
+description: "Guarda la ruta completa de la carpeta temporal de esta computadora."
+rules:
+  - 'Ya viene listo, también al principio del archivo. El nombre está reservado.'
+  - 'La ruta usa `/` en los tres sistemas y no termina con `/`.'
+  - 'dale no la limpia. Para una carpeta que desaparece con la tarea, usa `folder temporary`.'
+  - 'Está fuera del proyecto, así que dale pregunta antes de borrar ahí.'
+aliases: ["carpeta temporal", "/tmp", "TMPDIR", "TEMP", "TMP", "tmpdir", "gettempdir"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task screenshots {
+  run npx playwright test --output ${system_temp}/my-app-tests
+  print "The screenshots are in ${system_temp}/my-app-tests"
+}
+```
+
+- **1** Define la tarea `screenshots`.
+- **2** Llama a `npx` para ejecutar las pruebas, que escriben sus archivos en la carpeta temporal.
+- **3** Muestra dónde están los archivos.
+
+</LineByLine>
+
+Los archivos siguen ahí después de la tarea, así que puedes abrirlos. El sistema los borra más tarde por su cuenta.
+
+## El error más común
+
+<Columns>
+<Column title="Así solo funciona en macOS y Linux">
+
+```dale fragment
+file "/tmp/my-app.log" write "Started\n"
+```
+
+</Column>
+<Column title="Así funciona en los tres sistemas">
+
+```dale fragment
+file "${system_temp}/my-app.log" write "Started\n"
+```
+
+</Column>
+</Columns>
+
+En Windows, la primera forma es un error, porque ahí no existe la carpeta `/tmp`:
+
+```terminal
+tasks.dale:1:6  error: the folder /tmp does not exist
+
+  file "/tmp/my-app.log" write "Started\n"
+       ^^^^^^^^^^^^^^^^^
+  did you mean: "${system_temp}/my-app.log"
+```
+
+## De dónde sale la ruta
+
+| Sistema | Ruta |
+|---|---|
+| macOS | La variable `TMPDIR`. Si está vacía, la carpeta temporal que el sistema tiene para el usuario. |
+| Linux | La variable `TMPDIR`. Si está vacía, `/tmp`. |
+| Windows | La carpeta que da el sistema, a partir de las variables `TMP` y `TEMP`. |
+
+## No confundas
+
+- [`folder temporary`](/es/reference/folder-temporary/) crea una carpeta nueva y vacía, y la borra al final de la tarea.
+- [`system_cache`](/es/reference/system-cache/) es para archivos que la próxima ejecución aprovecha.
+
+## Cuándo no usarla
+
+Para archivos que solo necesita la tarea. Con `folder temporary`, dos ejecuciones al mismo tiempo no se mezclan, y no queda nada al final.
+
+## Equivalente en Bash
+
+```bash
+npx playwright test --output "${TMPDIR:-/tmp}/my-app-tests"
+```

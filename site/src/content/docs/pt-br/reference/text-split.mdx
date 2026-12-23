@@ -44,7 +44,9 @@ Uma variável de ambiente guarda um texto só. Quando ela leva vários valores, 
 ```terminal
 $ APP_LIST=site,admin dale deploy
 
+▸ site  1 of 2
 site is live
+▸ admin  2 of 2
 admin is live
 deploy   done   9.2s
 ```
@@ -55,7 +57,9 @@ deploy   done   9.2s
 ```terminal
 $ APP_LIST="site, admin" dale deploy
 
+▸ site  1 of 2
 site is live
+▸ " admin"  2 of 2
 
 tasks.dale:5:5  error: ./deploy.sh failed with exit code 1
 
@@ -152,7 +156,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`env NAME: type`](/pt-br/refer
 
 ## Não confunda
 
-[`text lines`](/pt-br/reference/text-lines/) separa linha por linha. [`text extract`](/pt-br/reference/text-extract/) tira um pedaço que combina com um padrão, quando nenhum separador marca onde ele começa e termina.
+[`text lines`](/pt-br/reference/text-lines/) separa linha por linha. [`text extract`](/pt-br/reference/text-extract/) pega um pedaço que combina com um padrão, quando nenhum separador marca onde ele começa e termina.
 
 ## Quando não usar
 

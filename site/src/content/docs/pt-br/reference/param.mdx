@@ -2,11 +2,12 @@
 title: "param"
 description: "Cria um parâmetro: um valor que a pessoa informa ao rodar a tarefa."
 rules:
-  - 'O tipo é obrigatório: `text`, `number`, `version`, `yes or no`, uma escolha, `list of …`, `json` ou `secret`.'
+  - 'O tipo é obrigatório: `text`, `number`, `version`, `yes or no`, uma opção, `list of …`, `json` ou `secret`.'
   - "Sem `= value` no fim, o parâmetro é obrigatório."
   - "No terminal, escreva `--name=value` depois do nome da tarefa, em qualquer ordem."
   - "Os nomes `dry-run`, `confirm`, `check`, `fmt`, `env-file`, `plain` e `help` são da dale."
   - "O nome não pode ser igual ao de um valor do topo do arquivo."
+  - "Um parâmetro que ninguém usa é um erro, como acontece com um valor."
   - "Passar duas vezes é um erro, menos numa lista. `--name=` é um texto vazio."
 aliases: ["$1", "entrada", "opção de linha de comando", "flag", "getopts", "argparse", "input", "make VAR=value"]
 ---

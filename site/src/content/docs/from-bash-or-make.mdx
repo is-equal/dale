@@ -25,7 +25,7 @@ set -euo pipefail
 
 Nothing to write
 
-dale already works this way. The first error stops the task, and a wrong name is an error before the first step. [`run`](/reference/run/)
+In dale, this is the normal behavior. The first error stops the task, and a wrong name is an error before the first step. [`run`](/reference/run/)
 
 </Equal>
 
@@ -178,6 +178,20 @@ The folder starts at the project root, and dale writes the separator of each sys
 <Equal>
 
 ```bash
+rm -rf ~/.my-app
+```
+
+```dale fragment
+folder "${home}/.my-app" delete
+```
+
+`home` is what `~` and `$HOME` mean in Bash, and it works on Windows too. dale asks before it deletes outside the project. [`home`](/reference/home/)
+
+</Equal>
+
+<Equal>
+
+```bash
 cd web && npm test
 ```
 
@@ -216,6 +230,21 @@ on exit {
 ```
 
 It can have several steps and use values. [`on exit`](/reference/on-exit/)
+
+</Equal>
+
+<Equal>
+
+```bash
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+```
+
+```dale fragment
+work = folder temporary
+```
+
+dale deletes the folder at the end of the task, so there is no `trap`. For a temporary file, use a name inside it, such as `"${work}/data.csv"`. [`folder temporary`](/reference/folder-temporary/)
 
 </Equal>
 
@@ -315,11 +344,38 @@ if [ -f .env ]; then
 ```
 
 ```dale fragment
-has_env = file ".env" exists
-if has_env {
+if file ".env" exists {
 ```
 
 There are no brackets, and no spaces that can break the line. [`file exists`](/reference/file-exists/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if command -v docker >/dev/null 2>&1; then
+```
+
+```dale fragment
+if program docker exists {
+```
+
+For the full path, which `which docker` gives, write `where = program docker path`. [`program … exists`](/reference/program/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ -z "${CI+x}" ]; then
+```
+
+```dale fragment
+if not env CI exists {
+```
+
+The variable `CI` is not defined. An empty variable does exist. [`env NAME exists`](/reference/env-exists/)
 
 </Equal>
 
@@ -446,7 +502,7 @@ run npm test {
 }
 ```
 
-dale also ends the programs that npm started. [`run`](/reference/run/#a-time-limit)
+dale also ends the programs that npm started. When the time runs out, `timeout` exits with 124, and dale with 1. [`run`](/reference/run/#a-time-limit)
 
 </Equal>
 
@@ -459,6 +515,7 @@ git log --oneline | grep fix
 ```dale fragment
 log = run git log --oneline
 fixes = text log find "fix"
+print fixes
 ```
 
 There is no `|` here. The output becomes a value, and you search that value. [`text find`](/reference/text-find/)
@@ -477,7 +534,7 @@ updated = text config replace "v1" with "v2"
 file "app.toml" write "${updated}\n"
 ```
 
-Replaces every match. Finding nothing is an error. `file read` drops the last line break, so `\n` puts it back. [`text replace`](/reference/text-replace/)
+Replaces every match. Finding nothing is an error. `file read` drops the last line break, so `\n` puts it back. dale does not keep a copy, as `-i.bak` does. [`text replace`](/reference/text-replace/)
 
 </Equal>
 
@@ -563,7 +620,7 @@ read -r app <<<"$part"
 app = text part trim
 ```
 
-It removes the spaces and the line breaks at both ends. [`text trim`](/reference/text-trim/)
+It removes the spaces and the line breaks at both ends. `read` takes only the first line, and `trim` keeps them all. [`text trim`](/reference/text-trim/)
 
 </Equal>
 
@@ -619,6 +676,7 @@ jq -r '.[] | select(.size > 100) | .name' \
 
 ```dale fragment
 names = json data get "[].name" where "size" > 100
+print names
 ```
 
 The result is a list. If nothing matches, it is empty. [`json … where`](/reference/json-where/)
@@ -1007,7 +1065,6 @@ Do you use just, Task or zx? See [the comparison](/#compare).
 
 - Calculations with decimals
 - Sorting lines, like `sort`
-- Creating a temporary file, like `mktemp`
 - Showing the output of a program and keeping it at the same time, like `tee`
 - Knowing whether a list has an item
 - Reading YAML or TOML. If the program can answer in JSON, as `kubectl get pods --output json` does, read that with [`json … get`](/reference/json-get/)

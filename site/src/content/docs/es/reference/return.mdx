@@ -1,12 +1,12 @@
 ---
 title: "return"
-description: "Termina la función y le devuelve un valor a quien llamó."
+description: "Termina la función y devuelve un valor a quien la llamó."
 rules:
   - "Solo vale en una `function`. En una tarea, es un error."
   - "Puede ir dentro de un `if`, del bloque de un comando o de un `on error`. La función termina ahí."
   - "Si la función devuelve un valor, todos sus caminos terminan en `return` o `fail`."
   - "Todos los `return` de una función devuelven el mismo tipo."
-  - "`return` solo sale antes de una función que no devuelve un valor."
+  - "Un `return` sin valor termina antes de tiempo una función que no devuelve nada."
 aliases: ["retornar", "retorno", "valor de retorno", "resultado de la función", "return value", "stdout"]
 ---
 
@@ -30,9 +30,9 @@ task show {
 }
 ```
 
-- **1** Define la función `commit`, que solo usan otras tareas.
+- **1** Define la función `commit`, que solo usan las tareas.
 - **2** Ejecuta `git` para obtener el ID del commit actual y guarda la salida en `id`.
-- **3** Le devuelve `id` a quien llamó.
+- **3** Devuelve `id` a quien llamó a la función.
 - **6** Define la tarea `show`.
 - **7** Llama a `commit` y guarda el resultado en `id`.
 - **8** Muestra `id` en la pantalla.
@@ -115,9 +115,9 @@ task show {
 }
 ```
 
-- **1** Define la función `app-version`, que solo usan otras tareas.
+- **1** Define la función `app-version`, que solo usan las tareas.
 - **2** Lee el archivo `"version.txt"` y guarda el texto en `version`.
-- **3** Le devuelve `version` a quien llamó.
+- **3** Devuelve `version` a quien llamó a la función.
 - **6** Define la tarea `show`.
 - **7** Llama a `app-version` y guarda el resultado en `version`.
 - **8** Muestra `version` en la pantalla.
@@ -148,11 +148,11 @@ task deploy {
 }
 ```
 
-- **1** Define la función `is-main`, que solo usan otras tareas.
+- **1** Define la función `is-main`, que solo usan las tareas.
 - **2** Ejecuta `git` para encontrar la rama actual y guarda la salida en `branch`.
 - **3** Si `branch` es `"main"`:
-- **4** Le devuelve `yes` a quien llamó.
-- **6** Le devuelve `no` a quien llamó.
+- **4** Devuelve `yes` a quien llamó a la función.
+- **6** Devuelve `no` a quien llamó a la función.
 - **9** Define la tarea `deploy`.
 - **10** Llama a `is-main` y guarda el resultado en `ready`.
 - **11** Si `ready` es `no`:
@@ -185,11 +185,11 @@ task show-image {
 }
 ```
 
-- **1** Define la función `image-id`, que solo usan otras tareas.
+- **1** Define la función `image-id`, que solo usan las tareas.
 - **2** Llama a `docker` para encontrar el ID de la imagen.
 - **3** Si este comando falla, hace esto:
-- **4** Le devuelve un texto vacío a quien llamó.
-- **6** Le devuelve `output` a quien llamó.
+- **4** Devuelve un texto vacío a quien llamó a la función.
+- **6** Devuelve `output` a quien llamó a la función.
 - **10** Define la tarea `show-image`.
 - **11** Llama a `image-id` y guarda el resultado en `id`.
 - **12** Muestra este texto en la pantalla.
@@ -220,11 +220,11 @@ task open {
 }
 ```
 
-- **1** Define la función `port`, que solo usan otras tareas.
+- **1** Define la función `port`, que solo usan las tareas.
 - **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **3** Si `env` es `production`:
-- **4** Le devuelve `"443"` a quien llamó.
-- **6** Le devuelve `"8080"` a quien llamó.
+- **4** Devuelve `"443"` a quien llamó a la función.
+- **6** Devuelve `"8080"` a quien llamó a la función.
 - **9** Define la tarea `open`.
 - **10** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **11** Llama a `port`, con `env=${env}`, y guarda el resultado en `chosen`.

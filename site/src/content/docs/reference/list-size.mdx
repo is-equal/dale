@@ -3,10 +3,11 @@ title: "list … size"
 description: "Counts the items of a list."
 example: "words/list-size.dale"
 forms:
+  - 'if list LIST size > NUMBER {'
   - 'NAME = list LIST size'
 rules:
   - 'It gives a number. An empty list gives 0.'
-  - 'It does not go inside an `if`. Give the size a name first.'
+  - 'It goes directly in an `if`, or after `NAME =` if you need the number again.'
 aliases: ["count", "length", "wc -l", "len", "jq length", "how many"]
 ---
 
@@ -70,29 +71,28 @@ In this example: [`task`](/reference/task/), [`folder glob`](/reference/folder-g
 <Column title="This does not work">
 
 ```dale fragment
-if list files size > 10 {
+if files size > 10 {
 ```
 
 </Column>
 <Column title="This works">
 
 ```dale fragment
-total = list files size
-if total > 10 {
+if list files size > 10 {
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:4  error: an action does not go inside an if
+tasks.dale:1:4  error: size needs list before files
 
-  if list files size > 10 {
-     ^^^^^^^^^^^^^^^
-  Cause: give the answer a name first, on the line above
+  if files size > 10 {
+     ^^^^^
+  did you mean: list files size
 ```
 
-An `if` takes only names and comparisons.
+The word `list` goes before the name. `file … size` is the one for the bytes of a file.
 
 ## Together with other words
 

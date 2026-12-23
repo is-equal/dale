@@ -220,7 +220,10 @@ task publish {
 ```terminal
 tasks.dale:2:7  error: build is a task, not a program
   Cause: needs is what asks for another task
+  did you mean: needs build
 ```
+
+É um erro porque nenhum programa se chama `build`. Se houver um, `run build` inicia esse programa.
 
 ## Quando não usar
 

@@ -87,7 +87,7 @@ tasks.dale:1:15  error: the text is not a version
   Cause: the text is "go version go1.27.5 darwin/arm64"
 ```
 
-A dale não procura a versão no meio de uma frase, porque poderia pegar o número errado. Tire o pedaço antes.
+A dale não procura a versão no meio de uma frase, porque poderia pegar o número errado. Pegue o pedaço antes.
 
 ## O que ele aceita
 
@@ -152,7 +152,7 @@ task image {
 
 - **1** Define a tarefa `image`.
 - **2** Lê o arquivo `"Dockerfile"`.
-- **3** Tira dele a versão do Node e guarda em `wanted`.
+- **3** Pega dele a versão do Node e guarda em `wanted`.
 - **4** Guarda só o primeiro número.
 - **5** Chama `docker` para fazer o build da imagem, com uma tag como `my-app:node22`.
 

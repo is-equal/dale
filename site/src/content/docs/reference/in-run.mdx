@@ -8,7 +8,7 @@ forms:
   - NAME = in "FOLDER" run COMMAND
 rules:
   - "The folder applies only to this line."
-  - "The path starts from the project root, and the folder has to exist."
+  - "The path starts from the project root, and the folder has to exist. If it does not, the task stops, even with an `on error`."
   - "The order is fixed: `NAME =`, the folder, `quiet` and `run`."
   - "`quiet` does not go with `NAME =`."
   - "A function called on this line still starts in the project root."
@@ -145,4 +145,3 @@ For two steps in a row in the same folder. With a block, you write the folder's 
 
 - [Start everything for development](/recipes/start-servers/)
 - [Pass options on to a program](/recipes/pass-options/)
-- [Pack a release with a checksum](/recipes/package-release/)

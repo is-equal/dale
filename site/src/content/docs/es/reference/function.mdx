@@ -5,11 +5,11 @@ rules:
   - "Solo `run` y `check` la llaman. No se ejecuta desde la terminal."
   - "Si un programa tiene el mismo nombre, `run` siempre llama a la función, y `dale --check` da una advertencia."
   - "Una función no puede llamarse a sí misma, ni a través de otra función."
-  - "Empieza en la raíz del proyecto, aunque la llamada esté dentro de `in`."
+  - "Empieza en la carpeta del proyecto, aunque la llamada esté dentro de `in`."
   - "No ve los valores de la tarea. Pásale cada uno como parámetro."
   - "Si no devuelve un valor, no necesita `return`."
   - "El nombre usa letras, números, `-` y `_`, y empieza con una letra."
-  - "Si un paso de ella falla, la función termina ahí. Un `on error` en la llamada se ocupa de todos los pasos."
+  - "Si falla uno de sus pasos, la función termina ahí. Un `on error` en la llamada se ocupa de todos los pasos."
   - "No tiene `needs`. Si devuelve un valor, quien la llama tiene que guardarlo."
 aliases: ["método", "subrutina", "reutilizar código", "tarea interna", "def", "helper", "macro"]
 ---
@@ -34,9 +34,9 @@ task show {
 }
 ```
 
-- **1** Define la función `commit`, que solo usan otras tareas.
+- **1** Define la función `commit`, que solo usan las tareas.
 - **2** Ejecuta `git` para obtener el ID del commit actual y guarda la salida en `id`.
-- **3** Le devuelve `id` a quien llamó.
+- **3** Devuelve `id` a quien llamó a la función.
 - **6** Define la tarea `show`.
 - **7** Llama a `commit` y guarda el resultado en `id`.
 - **8** Muestra `id` en la pantalla.
@@ -114,7 +114,7 @@ task start {
 }
 ```
 
-- **1** Define la función `compose`, que solo usan otras tareas.
+- **1** Define la función `compose`, que solo usan las tareas.
 - **2** Llama a `docker compose` con el archivo de prueba y todo lo que vino después de `--`.
 - **5** Define la tarea `start`.
 - **6** Llama a `compose` y le pasa lo que viene después de `--`.
@@ -144,7 +144,7 @@ task setup {
 }
 ```
 
-- **1** Define la función `migrate`, que solo usan otras tareas.
+- **1** Define la función `migrate`, que solo usan las tareas.
 - **2** Llama a `npm` para cambiar la base de datos.
 - **3** Llama a `npm` para cargar datos en la base.
 - **6** Define la tarea `setup`.
@@ -172,25 +172,25 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`o
 <LineByLine>
 
 ```dale
-function docker {
-  tool = "docker"
+function kubectl {
+  tool = "kubectl"
   run ${tool} --context production ${args...}
 }
 
 task publish {
-  run docker -- push registry.example/my-app:latest
+  run kubectl -- apply --filename k8s/app.yaml
 }
 ```
 
-- **1** Define la función `docker`, que solo usan otras tareas.
-- **2** `tool` ahora guarda `"docker"`.
-- **3** Llama al programa `docker` con una opción más y todo lo que va después de `--`.
+- **1** Define la función `kubectl`, que solo usan las tareas.
+- **2** `tool` ahora guarda `"kubectl"`.
+- **3** Llama al programa `kubectl` con una opción más y todo lo que va después de `--`.
 - **6** Define la tarea `publish`.
-- **7** Llama a la función `docker` y le pasa todo lo que va después de `--`.
+- **7** Llama a la función `kubectl` y le pasa todo lo que va después de `--`.
 
 </LineByLine>
 
-`run docker` siempre llama a la función, porque está a la vista en el archivo. `dale --check` da una advertencia, para que nadie se sorprenda:
+`run kubectl` siempre llama a la función, porque está a la vista en el archivo. `dale --check` da una advertencia, para que nadie se sorprenda:
 
 ```terminal
 $ dale --check
@@ -198,15 +198,15 @@ $ dale --check
 File      ok, 1 task
 Machine   ok, 1 warning
 
-tasks.dale:1:10  warning: docker is also the name of a program
-  Cause: docker is a function here, so run docker does not start the program
+tasks.dale:1:10  warning: kubectl is also the name of a program
+  Cause: kubectl is a function here, so run kubectl does not start the program
 ```
 
-Dentro de la función, `run docker` es un error, porque la función se llamaría a sí misma sin fin. `run ${tool}` inicia el programa: el nombre de un programa puede ser un valor, y [un valor nunca da el nombre de una función](/es/reference/run/#un-programa-que-la-persona-elige). El error muestra esa forma:
+Dentro de la función, `run kubectl` es un error, porque la función se llamaría a sí misma sin fin. `run ${tool}` inicia el programa: el nombre de un programa puede ser un valor, y [un valor nunca da el nombre de una función](/es/reference/run/#un-programa-que-la-persona-elige). El error muestra esa forma:
 
 ```terminal
-tasks.dale:2:7  error: docker would call itself
-  Cause: for the program, write tool = "docker" and run ${tool}
+tasks.dale:2:7  error: kubectl would call itself
+  Cause: for the program, write tool = "kubectl" and run ${tool}
 ```
 
 En este ejemplo: [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`args`](/es/reference/args/), [`${list...}`](/es/reference/list-value/).
@@ -229,10 +229,10 @@ task push {
 }
 ```
 
-- **1** Define la función `image-name`, que solo usan otras tareas.
+- **1** Define la función `image-name`, que solo usan las tareas.
 - **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **3** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
-- **4** Le devuelve `"registry.example/my-app:${env}-${version}"` a quien llamó.
+- **4** Devuelve `"registry.example/my-app:${env}-${version}"` a quien llamó a la función.
 - **7** Define la tarea `push`.
 - **8** Parámetro `env`: `staging` o `production`. Es obligatorio.
 - **9** Llama a `image-name`, con `env=${env}`, y guarda el resultado en `image`.

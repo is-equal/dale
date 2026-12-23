@@ -26,7 +26,7 @@ task stop {
 }
 ```
 
-- **1** Defines the function `compose`, which only other tasks use.
+- **1** Defines the function `compose`, which only tasks call.
 - **2** Calls `docker` to control several programs at once, with everything after `--`.
 - **5** Defines the task `start`.
 - **6** Calls `compose` and passes it everything after `--`.

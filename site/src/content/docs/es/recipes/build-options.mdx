@@ -7,7 +7,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-Necesitas: un programa tuyo llamado `report`, en la carpeta principal del proyecto.
+Necesitas: un programa tuyo llamado `report`, en la carpeta del proyecto.
 
 <LineByLine>
 
@@ -30,12 +30,12 @@ task report {
 - **2** La descripción que aparece en la lista de tareas.
 - **3** Parámetro `days`: un número entero. El valor por defecto es `7`.
 - **4** Parámetro `full`: sí o no. El valor por defecto es `no`.
-- **5** `pieces` pasa a valer `["--days", "${days}"]`.
+- **5** Guarda `["--days", "${days}"]` en `pieces`.
 - **6** Guarda en `has_sales` si el archivo `"sales.csv"` existe.
 - **7** Si `full` es sí y `has_sales` es sí:
 - **8** Pone `"--full"` al final de la lista `pieces`.
 - **10** Llama a `report`.
-- **11** Escribe `"last-report.txt"`, en lugar de lo que había.
+- **11** Escribe en `"last-report.txt"` y reemplaza lo que había.
 
 </LineByLine>
 

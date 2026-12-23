@@ -1,24 +1,21 @@
 # Checks whether a file exists and answers yes or no.
 
 task notes {
-  has_notes = file "notes.txt" exists
-  if has_notes {
+  if file "notes.txt" exists {
     notes = file "notes.txt" read
     print notes
   }
 }
 
 task setup {
-  has_env = file ".env" exists
-  if not has_env {
+  if not file ".env" exists {
     fail "Copy .env.example to .env"
   }
   run npm ci
 }
 
 task note {
-  has_notes = file "notes.txt" exists
-  if has_notes {
+  if file "notes.txt" exists {
     file "notes.txt" append "One more\n"
   } else {
     file "notes.txt" write "First\n"
@@ -26,7 +23,7 @@ task note {
 }
 
 task start {
-  has_local = file "config.local.json" exists
-  config = "config.local.json" if has_local else "config.json"
+  local = "config.local.json"
+  config = local if file local exists else "config.json"
   run ./serve --config ${config}
 }

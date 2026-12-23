@@ -1,6 +1,6 @@
 ---
 title: "text extract"
-description: "Tira de um texto só o pedaço que interessa, com um padrão."
+description: "Pega de um texto só o pedaço que interessa, com um padrão."
 rules:
   - 'O padrão vai entre aspas simples, com `( )` em volta do pedaço que você quer.'
   - 'Se vários lugares combinam, vale o primeiro.'
@@ -29,7 +29,7 @@ task code {
 
 - **1** Define a tarefa `code`.
 - **2** Lê o arquivo `"app.toml"` e guarda o texto em `source`.
-- **3** Tira de `source` o pedaço marcado com ( ) e guarda em `code`.
+- **3** Pega de `source` o pedaço marcado com ( ) e guarda em `code`.
 - **4** Mostra este texto na tela.
 
 </LineByLine>
@@ -52,7 +52,7 @@ code   done
 ```terminal
 $ dale code
 
-tasks.dale:3:3  error: nothing to extract from source
+tasks.dale:3:10  error: nothing to extract from source
   Cause: no part of the text matches the pattern
 ```
 
@@ -119,7 +119,7 @@ task image {
 
 - **1** Define a tarefa `image`.
 - **2** Pergunta a versão ao `go` e guarda a saída em `answer`.
-- **3** Tira de `answer` o pedaço marcado com ( ) e guarda em `go`.
+- **3** Pega de `answer` o pedaço marcado com ( ) e guarda em `go`.
 - **4** Chama `docker` para montar a imagem com a mesma versão do Go.
 
 </LineByLine>
@@ -144,7 +144,7 @@ task check {
 
 - **1** Define a tarefa `check`.
 - **2** Lê o arquivo `"app.toml"` e guarda o texto em `source`.
-- **3** Tira de `source` o pedaço marcado com ( ) e guarda em `name`.
+- **3** Pega de `source` o pedaço marcado com ( ) e guarda em `name`.
 - **4** Se `name` for diferente de `"my-app"`:
 - **5** Interrompe a tarefa com erro e mostra esta mensagem.
 

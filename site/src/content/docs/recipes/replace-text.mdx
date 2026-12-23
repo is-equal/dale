@@ -48,6 +48,8 @@ Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/r
 
 `contains` comes first because `text replace` stops the task when it finds nothing. If no page has the old address, the task changes nothing and ends with `done`.
 
+Line 11 always ends the file with `\n`. So a page without a line break at the end gets one, and a page saved on Windows loses the `\r` of its last line.
+
 If your project uses git, commit your work before you run this task. Then git shows what changed and can undo it.
 
 <Columns>

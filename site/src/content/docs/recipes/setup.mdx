@@ -22,7 +22,11 @@ task setup {
     print "Created .env. Fill in your values"
   }
   run npm ci
-  run docker compose pull
+  if program docker exists {
+    run docker compose pull
+  } else {
+    print "Install Docker to start the database"
+  }
 }
 ```
 
@@ -33,13 +37,16 @@ task setup {
 - **5** Copies `".env.example"` to `".env"`.
 - **6** Shows this text on the screen.
 - **8** Calls `npm` to install the project's packages.
-- **9** Calls `docker` to download the images.
+- **9** If the program `docker` is installed:
+- **10** Calls `docker` to download the images.
+- **11** Otherwise:
+- **12** Shows this text on the screen.
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`file exists`](/reference/file-exists/), [`=`](/reference/equals/), [`if`](/reference/if/), [`not`](/reference/not/), [`file copy`](/reference/file-copy/), [`print`](/reference/print/), [`run`](/reference/run/).
+Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`file exists`](/reference/file-exists/), [`=`](/reference/equals/), [`if`](/reference/if/), [`not`](/reference/not/), [`file copy`](/reference/file-copy/), [`print`](/reference/print/), [`run`](/reference/run/), [`program … exists`](/reference/program/), [`else`](/reference/else/).
 
-You can run it again at any time. It never replaces a `.env` that already exists.
+Without `docker`, the task still installs the packages and says what is missing. You can run it again at any time. It never replaces a `.env` that already exists.
 
 dale does not read the `.env` on its own. For a task that needs it, use [`--env-file`](/reference/command/#--env-file), as in `dale deploy --env-file=.env`. Docker Compose and many other programs read it without help. Put `.env` in `.gitignore`, because it can have passwords.
 

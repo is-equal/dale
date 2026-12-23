@@ -47,7 +47,9 @@ An environment variable holds only one text. When it carries several values, the
 ```terminal
 $ APP_LIST=site,admin dale deploy
 
+▸ site  1 of 2
 site is live
+▸ admin  2 of 2
 admin is live
 deploy   done   9.2s
 ```
@@ -58,7 +60,9 @@ deploy   done   9.2s
 ```terminal
 $ APP_LIST="site, admin" dale deploy
 
+▸ site  1 of 2
 site is live
+▸ " admin"  2 of 2
 
 tasks.dale:5:5  error: ./deploy.sh failed with exit code 1
 

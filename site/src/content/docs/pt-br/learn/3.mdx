@@ -1,6 +1,6 @@
 ---
 title: "Receber valores"
-description: "O site tem duas cópias: staging, para testar, e production, a de verdade. Uma letra errada no nome pode custar caro."
+description: "O site tem dois ambientes: staging, para testar, e production, o de verdade. Uma letra errada no nome pode custar caro."
 exercise:
   question: "A linha que cria o parâmetro `env` está errada. Corrija."
   before: "task build {"
@@ -34,7 +34,7 @@ exercise:
       output: "File      ok, 1 task"
       explain: "É válido, mas aceita qualquer texto, inclusive um nome errado. Tente aceitar só as duas opções."
     - match: 'param env:(?: [\w-]+ or)+ [\w-]+(?: ?= ?[\w-]+)?'
-      explain: "É válido, mas o site tem dois lugares, `staging` e `production`, e a lista precisa dos dois."
+      explain: "É válido, mas o site tem dois ambientes, `staging` e `production`, e a lista precisa dos dois."
     - match: 'param env: .*["''].*'
       explain: "Uma opção vai sem aspas. Aspas são para texto."
     - match: 'param env: .*[|/].*'

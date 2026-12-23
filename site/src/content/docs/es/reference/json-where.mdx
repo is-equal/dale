@@ -6,7 +6,7 @@ rules:
   - 'Acepta `is`, `is not`, `<`, `<=`, `>`, `>=`, `and`, `or` y paréntesis, como el `if`.'
   - 'Un elemento sin el campo no coincide con `is`, `<` ni `>`. Para encontrar esos, usa `is nil`.'
   - 'Si nada coincide, la lista queda vacía. Eso no es un error.'
-  - 'Un elemento sin el campo pasa en `is not "TEXT"`. En un filtro, `yes` encuentra `true`.'
+  - 'Un elemento sin el campo pasa en `is not "TEXT"`. En un filtro, `yes` encuentra `true`, y `no` encuentra `false`.'
 aliases: ["filtrar", "filtro", "select", "jq select", "buscar"]
 ---
 
@@ -44,6 +44,7 @@ A la izquierda, entre comillas, va un campo de cada elemento. A la derecha, el v
 | `"status.phase" is "Failed"` | El campo puede estar dentro de otro. |
 | `"conclusion" is nil` | Aquellos en los que el campo falta o es `null`. |
 | `"conclusion" is not nil` | Aquellos en los que el campo tiene un valor. |
+| `"isDraft" is no` | Los que tienen `false` en el campo. Para `true`, escribe `is yes`. |
 | `"size" > 1000` | Los que tienen un número mayor. |
 | `"size" > 1000 and "state" is "uploaded"` | Los que cumplen las dos. |
 
@@ -75,6 +76,16 @@ tasks.dale:1:30  error: where needs a list
 ```
 
 El filtro mira cada elemento de una lista, así que la ruta necesita `[]`.
+
+El `true` y el `false` de JSON son `yes` y `no` aquí:
+
+```terminal
+tasks.dale:1:53  error: false is not a value
+
+  titles = json prs get "[].title" where "isDraft" is false
+                                                      ^^^^^
+  did you mean: no
+```
 
 ## En el uso diario
 

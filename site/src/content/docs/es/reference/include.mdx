@@ -32,7 +32,7 @@ task test {
 
 </LineByLine>
 
-Las tareas de `release.dale` aparecen en la lista como si estuvieran aquí. Sus comandos también parten de la raíz del proyecto, la carpeta de `tasks.dale`, y no de la carpeta del archivo incluido. Para ejecutar en otra carpeta, usa `in` dentro de la tarea.
+Las tareas de `release.dale` aparecen en la lista como si estuvieran aquí. Sus comandos también parten de la carpeta del proyecto, la carpeta de `tasks.dale`, y no de la carpeta del archivo incluido. Para ejecutar en otra carpeta, usa `in` dentro de la tarea.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -55,7 +55,7 @@ tasks.dale:3:6  error: the task test already exists
   Cause: release.dale:1 has a task with this name
 ```
 
-`release.dale` también tiene una tarea `test`. Nada se ejecutó. Cambia el nombre de una de ellas.
+`release.dale` también tiene una tarea `test`. No se ejecutó nada. Cambia el nombre de una de ellas.
 
 </Column>
 </Columns>
@@ -95,7 +95,7 @@ tasks.dale:5:1  error: include comes after a task
   Cause: include goes at the top of the file
 ```
 
-`include` va siempre al comienzo del archivo. Después van los valores, y al final las tareas. Quien lo abre ya ve de dónde viene cada cosa.
+`include` va siempre al principio del archivo. Después van los valores, y al final las tareas. Quien lo abre ya ve de dónde viene cada cosa.
 
 ## En el uso diario
 

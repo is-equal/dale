@@ -31,7 +31,7 @@ task build {
 
 </LineByLine>
 
-La ruta después de `to` es la de la carpeta nueva. Todavía no puede existir, para nunca mezclar dos carpetas. Por eso, `dist` se borra antes.
+La ruta después de `to` es la de la carpeta nueva. Esa carpeta no puede existir todavía, porque dale nunca mezcla dos carpetas. Por eso, `dist` se borra antes.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -136,7 +136,7 @@ tasks.dale:3:3  error: apps/shop already exists
   Cause: copy never mixes two folders
 ```
 
-Nada cambió en `apps/shop`. Para reemplazar la carpeta, bórrala antes. Para agregar archivos a una carpeta que ya existe, [cópialos uno por uno](/es/reference/file-copy/#varios-archivos), porque `folder copy` no une dos carpetas.
+No cambió nada en `apps/shop`. Para reemplazar la carpeta, bórrala antes. Para agregar archivos a una carpeta que ya existe, [cópialos uno por uno](/es/reference/file-copy/#varios-archivos), porque `folder copy` no une dos carpetas.
 
 ## No confundas
 

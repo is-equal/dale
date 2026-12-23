@@ -1,13 +1,15 @@
 ---
-title: "env PATH prepend"
-description: "Soma uma pasta à lista em que o computador procura os programas."
+title: "env PATH"
+description: "Muda a lista de pastas em que o computador procura os programas."
 rules:
-  - '`prepend` põe a pasta no começo, e os programas dela ganham. `append` põe no fim.'
+  - '`prepend` põe a pasta no começo, e a dale usa primeiro os programas dela. `append` põe no fim.'
+  - '`remove` tira uma pasta. Se ela não está lá, nada acontece.'
+  - '`contains` responde sim ou não, para uma pasta inteira.'
   - 'No topo do arquivo, vale para todas as tarefas.'
-  - 'Numa tarefa, vale daquela linha em diante, também nas funções que ela chama.'
+  - 'Numa tarefa, vale daquela linha em diante, inclusive nas funções que ela chama.'
   - 'Numa `function`, acaba junto com a função.'
-  - 'Cada linha soma uma pasta. Uma pasta relativa parte da raiz do projeto.'
-  - 'Um valor vazio é erro, também dentro do texto.'
+  - 'Cada linha tem uma pasta. Uma pasta relativa parte da raiz do projeto.'
+  - 'Um valor vazio é erro, mesmo dentro do texto.'
 aliases: ["$PATH", "adicionar ao PATH", "comando não encontrado", "export PATH", "node_modules/.bin", "command not found", "GITHUB_PATH", "append"]
 ---
 
@@ -103,8 +105,8 @@ function java-home {
   if JAVA_HOME is not "" {
     return JAVA_HOME
   }
-  home = run /usr/libexec/java_home
-  return home
+  java = run /usr/libexec/java_home
+  return java
 }
 
 task release {
@@ -115,10 +117,10 @@ task release {
 ```
 
 - **1** Lê a variável de ambiente `JAVA_HOME`: um texto. O valor padrão é vazio. Existe em todas as tarefas.
-- **3** Define a função `java-home`, que só outras tarefas usam.
+- **3** Define a função `java-home`, que só as tarefas chamam.
 - **4** Se a variável já tem um valor:
 - **5** Devolve esse valor.
-- **7** Roda o programa do macOS que acha o Java e guarda a saída em `home`.
+- **7** Roda o programa do macOS que acha o Java e guarda a saída em `java`.
 - **8** Devolve a pasta do Java.
 - **11** Define a tarefa `release`.
 - **12** Daqui em diante, `JAVA_HOME` tem a pasta que a função achou.
@@ -152,11 +154,37 @@ env PATH prepend "node_modules/.bin"
 env PATH prepend "tools"
 ```
 
-Aqui, um programa em `tools` ganha de outro com o mesmo nome em `node_modules/.bin`. A dale escreve o separador de cada sistema, que é `:` no macOS e no Linux e `;` no Windows. Um `:` ou `;` que junta duas pastas no texto é erro.
+Aqui, a dale usa um programa de `tools` no lugar de outro com o mesmo nome em `node_modules/.bin`. A dale escreve o separador de cada sistema, que é `:` no macOS e no Linux e `;` no Windows. Um `:` ou `;` que junta duas pastas no texto é erro.
+
+## Tirar uma pasta, ou perguntar por ela
+
+<LineByLine>
+
+```dale
+task build {
+  env PATH remove "/opt/old-tools"
+  if not env PATH contains "/opt/tools" {
+    env PATH append "/opt/tools"
+  }
+  run make-app
+}
+```
+
+- **1** Define a tarefa `build`.
+- **2** Daqui em diante, o computador não procura programas em `"/opt/old-tools"`.
+- **3** Se `"/opt/tools"` não está na lista:
+- **4** Daqui em diante, o computador também procura ali, depois das outras pastas.
+- **6** Chama `make-app` para fazer o build do aplicativo.
+
+</LineByLine>
+
+`contains` compara pastas inteiras, então `/opt/tools` não é achada em `/opt/tools-old`.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`run`](/pt-br/reference/run/).
 
 ## Não confunda
 
-[`env NAME = value`](/pt-br/reference/env-define/) define uma variável inteira. `prepend` e `append` só existem para `PATH`. Para somar um texto ao fim de um arquivo, use [`file … append`](/pt-br/reference/file-append/).
+[`env NAME = value`](/pt-br/reference/env-define/) define uma variável inteira. Estas quatro formas só existem para `PATH`. Para saber se um programa está instalado, use [`program … exists`](/pt-br/reference/program/). Para acrescentar um texto ao fim de um arquivo, use [`file … append`](/pt-br/reference/file-append/).
 
 ## Quando não usar
 

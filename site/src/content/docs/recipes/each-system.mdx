@@ -9,7 +9,7 @@ import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
-You need: `curl` and `tar`. macOS and Windows already have both.
+You need: `curl` and `tar`. macOS and Windows already have both. On Windows, call dale from PowerShell, because the `tar` of Git Bash does not open a `zip`.
 
 <LineByLine>
 
@@ -22,16 +22,16 @@ task install-tool {
   kind = "zip" if system is windows else "tar.gz"
   archive = "tool-${os}-${cpu}${libc}.${kind}"
   url = "https://downloads.example/1.4.0/${archive}"
-  folder "bin" create
-  run curl --fail --location --output bin/${archive} ${url}
-  run curl --fail --location --output bin/${archive}.sha256 ${url}.sha256
-  published = file "bin/${archive}.sha256" read
+  work = folder temporary
+  run curl --fail --location --output ${work}/${archive} ${url}
+  run curl --fail --location --output ${work}/${archive}.sha256 ${url}.sha256
+  published = file "${work}/${archive}.sha256" read
   wanted = text published extract '^([0-9a-f]+)'
-  hash = file "bin/${archive}" sha256
-  if hash is not wanted {
+  if file "${work}/${archive}" sha256 is not wanted {
     fail "The file is not the one that the author published"
   }
-  in "bin" run tar -xf ${archive}
+  folder "bin" create
+  in "bin" run tar -xf ${work}/${archive}
 }
 ```
 
@@ -43,19 +43,19 @@ task install-tool {
 - **6** The Windows file is a `zip`.
 - **7** Puts the name of the file together.
 - **8** The address of the file, with the version.
-- **9** Creates the folder `"bin"`, if it does not exist.
+- **9** Creates an empty folder, which dale deletes at the end of the task.
 - **10** Calls `curl` to download the file.
 - **11** Calls `curl` to download its checksum.
 - **12** Reads the checksum that the author published.
 - **13** Takes only the code, without the name of the file.
-- **14** Calculates the checksum of the file that arrived.
-- **15** If they are different:
-- **16** Stops the task with this message.
+- **14** If the checksum of the file that arrived is different:
+- **15** Stops the task with this message. Nothing changed in `bin`.
+- **17** Creates the folder `"bin"`, if it does not exist.
 - **18** In the folder `"bin"`, calls `tar` to open the file.
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`value if … else`](/reference/if-else/), [`system`](/reference/system/), [`system_arch`](/reference/system-arch/), [`system_name`](/reference/system-name/), [`folder create`](/reference/folder-create/), [`run`](/reference/run/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`file sha256`](/reference/file-sha256/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`in … run`](/reference/in-run/).
+Words used: [`task`](/reference/task/), [`value if … else`](/reference/if-else/), [`system`](/reference/system/), [`system_arch`](/reference/system-arch/), [`system_name`](/reference/system-name/), [`folder temporary`](/reference/folder-temporary/), [`folder create`](/reference/folder-create/), [`run`](/reference/run/), [`file read`](/reference/file-read/), [`text extract`](/reference/text-extract/), [`file sha256`](/reference/file-sha256/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`in … run`](/reference/in-run/).
 
 Each author chooses the names. Open the download page of your tool, and change lines 3 to 7 to match it. On a Mac with an Apple chip, the file here is `tool-darwin-arm64.tar.gz`. On most Linux servers, it is `tool-linux-x86_64.tar.gz`.
 
@@ -63,16 +63,16 @@ Each author chooses the names. Open the download page of your tool, and change l
 
 The checksum shows that the file arrived whole. It comes from the same server, so it does not protect you if someone changed both files. For that, keep the code of the version in your project.
 
-Some authors publish one file with the checksums of every download. Then make line 11 download it to `bin/checksums.txt`, and put these lines in place of lines 12 and 13. They find the line of your file and take the code:
+Some authors publish one file with the checksums of every download. Then make line 11 download it to `${work}/checksums.txt`, and put these lines in place of lines 12 and 13. They find the line of your file and take the code:
 
 ```dale fragment
-all = file "bin/checksums.txt" read
+all = file "${work}/checksums.txt" read
 matches = text all find "${archive}"
 line = list matches item 0
 wanted = text line extract '^([0-9a-f]+)'
 ```
 
-If the file is the program itself, and not a `tar.gz`, let it run on macOS and Linux with `run chmod +x bin/tool`.
+If the file is the program itself, and not a `tar.gz`, delete the old `bin/tool` in line 18 and copy the new one with [`file copy`](/reference/file-copy/). On macOS and Linux, let it run with `run chmod +x bin/tool`.
 
 <Columns>
 <Column title="When it works">
@@ -94,9 +94,10 @@ $ dale install-tool
 curl: (22) The requested URL returned error: 404
 tasks.dale:10:3  error: curl failed with exit code 22
 
-    run curl --fail --location --output bin/${archive} ${url}
+    run curl --fail --location --output ${work}/${archive} ${url}
     ^^^^^^^^
-  Cause: archive is "tool-linux-s390x.tar.gz"
+  Cause: work is "/tmp/dale-install-tool-48213"
+         archive is "tool-linux-s390x.tar.gz"
          url is "https://downloads.example/1.4.0/tool-linux-s390x.tar.gz"
 ```
 

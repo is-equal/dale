@@ -6,7 +6,7 @@ rules:
   - 'Um texto vazio dá uma lista vazia, `[]`, então um `for` nela não roda nenhum passo.'
   - 'Também separa um arquivo salvo no Windows, onde cada linha termina com dois caracteres, `\r\n`.'
   - 'O valor vem antes de `lines`. Para separar um arquivo, leia-o antes com `file read`.'
-  - 'Não vai dentro do `if`. Dê antes um nome à lista.'
+  - 'Vai direto num `for`, ou depois de `NAME =`, se você precisa da lista de novo.'
   - 'O texto original não muda.'
   - 'Cada item é um texto. Para uma lista de versões, escreva o tipo: `tags: list of version = text all lines`.'
   - 'Uma linha vazia no meio é um item. A quebra de linha do fim não cria outro.'
@@ -24,8 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task people {
   all = file "people.txt" read
-  names = text all lines
-  for name in names {
+  for name in text all lines {
     print "Hello, ${name}"
   }
 }
@@ -33,9 +32,8 @@ task people {
 
 - **1** Define a tarefa `people`.
 - **2** Lê o arquivo `"people.txt"` e guarda o texto em `all`.
-- **3** Separa `all` em linhas e guarda em `names`.
-- **4** Para cada `name` de `names`:
-- **5** Mostra este texto na tela.
+- **3** Para cada linha de `all`, com o nome `name`:
+- **4** Mostra este texto na tela.
 
 </LineByLine>
 
@@ -58,7 +56,7 @@ people   done
 ```terminal
 $ dale people
 
-tasks.dale:2:3  error: people.txt does not exist
+tasks.dale:2:9  error: people.txt does not exist
 ```
 
 O arquivo não existe, então não há o que ler.
@@ -83,8 +81,7 @@ for name in all {
 
 ```dale fragment
 all = file "people.txt" read
-names = text all lines
-for name in names {
+for name in text all lines {
   print name
 }
 ```
@@ -109,8 +106,7 @@ tasks.dale:2:13  error: all is a text
 ```dale
 task changed {
   all = run git diff --name-only --diff-filter=d
-  files = text all lines
-  for file-name in files {
+  for file-name in text all lines {
     print file-name
   }
 }
@@ -118,9 +114,8 @@ task changed {
 
 - **1** Define a tarefa `changed`.
 - **2** Roda `git` para mostrar o que mudou e guarda a saída em `all`.
-- **3** Separa `all` em linhas e guarda em `files`.
-- **4** Para cada `file-name` de `files`:
-- **5** Mostra `file-name` na tela.
+- **3** Para cada linha de `all`, com o nome `file-name`:
+- **4** Mostra `file-name` na tela.
 
 </LineByLine>
 
@@ -145,7 +140,7 @@ task format {
 - **1** Define a tarefa `format`.
 - **2** Roda `git` para mostrar o que mudou e guarda a saída em `all`.
 - **3** Separa `all` em linhas e guarda em `files`.
-- **4** Se `files` não estiver vazio:
+- **4** Se `files` não estiver vazia:
 - **5** Chama `npx` para formatar os arquivos.
 
 </LineByLine>
@@ -154,7 +149,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-[`text extract`](/pt-br/reference/text-extract/) tira um pedaço. `text lines` guarda tudo, separado. Para guardar só as linhas que têm uma palavra, use [`text find`](/pt-br/reference/text-find/). Para separar numa vírgula ou em outro separador, use [`text split`](/pt-br/reference/text-split/). Para pegar uma linha, use [`list … item`](/pt-br/reference/list-item/).
+[`text extract`](/pt-br/reference/text-extract/) pega um pedaço. `text lines` guarda tudo, separado. Para guardar só as linhas que têm uma palavra, use [`text find`](/pt-br/reference/text-find/). Para separar numa vírgula ou em outro separador, use [`text split`](/pt-br/reference/text-split/). Para pegar uma linha, use [`list … item`](/pt-br/reference/list-item/).
 
 ## Quando não usar
 

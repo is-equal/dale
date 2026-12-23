@@ -2,9 +2,9 @@
 title: "is, is not"
 description: "Compara dois valores, para saber se são iguais ou diferentes."
 rules:
-  - 'Texto vai entre aspas. Uma escolha, um número, uma versão e `nil` vão sem aspas.'
+  - 'Texto vai entre aspas. Uma opção, um número, uma versão e `nil` vão sem aspas.'
   - 'Para saber se um texto está vazio, compare com `""`.'
-  - "Vale num `if`, também na forma de uma linha."
+  - "Vale num `if`, inclusive na forma de uma linha."
   - "`==` e `!=` são um erro."
   - '`env is "production"`, com aspas numa opção, é um erro que mostra a forma certa.'
 aliases: ["igual a", "texto vazio", "equals", "-eq", "-ne", "==="]
@@ -100,7 +100,7 @@ A dale olha o lado esquerdo para saber o que é o lado direito:
 
 | Você escreve | Com o que você compara |
 |---|---|
-| `env is production` | Uma [escolha](/pt-br/reference/choice/) do parâmetro, sem aspas. |
+| `env is production` | Uma [opção](/pt-br/reference/choice/) do parâmetro, sem aspas. |
 | `branch is "main"` | Um texto, entre aspas. |
 | `branch is wanted` | Outro valor, chamado `wanted`. |
 | `failures is 0` | Um número. |
@@ -108,7 +108,7 @@ A dale olha o lado esquerdo para saber o que é o lado direito:
 | `files is []` | Uma lista vazia. |
 | `port is nil` | [Um campo que não existe](/pt-br/reference/nil/). |
 
-Uma escolha que o parâmetro não tem é um erro. Assim, uma letra trocada nunca vira um "não" sem aviso:
+Uma opção que o parâmetro não tem é um erro. Assim, uma letra trocada nunca vira um "não" sem aviso:
 
 ```dale fragment
 param env: staging or production

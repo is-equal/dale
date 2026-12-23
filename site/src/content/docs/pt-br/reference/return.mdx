@@ -30,7 +30,7 @@ task show {
 }
 ```
 
-- **1** Define a função `commit`, que só outras tarefas usam.
+- **1** Define a função `commit`, que só as tarefas chamam.
 - **2** Roda `git` para obter o ID do commit atual e guarda a saída em `id`.
 - **3** Devolve `id` a quem chamou.
 - **6** Define a tarefa `show`.
@@ -115,7 +115,7 @@ task show {
 }
 ```
 
-- **1** Define a função `app-version`, que só outras tarefas usam.
+- **1** Define a função `app-version`, que só as tarefas chamam.
 - **2** Lê o arquivo `"version.txt"` e guarda o texto em `version`.
 - **3** Devolve `version` a quem chamou.
 - **6** Define a tarefa `show`.
@@ -148,7 +148,7 @@ task deploy {
 }
 ```
 
-- **1** Define a função `is-main`, que só outras tarefas usam.
+- **1** Define a função `is-main`, que só as tarefas chamam.
 - **2** Roda `git` para achar a branch atual e guarda a saída em `branch`.
 - **3** Se `branch` for `"main"`:
 - **4** Devolve `yes` a quem chamou.
@@ -185,7 +185,7 @@ task show-image {
 }
 ```
 
-- **1** Define a função `image-id`, que só outras tarefas usam.
+- **1** Define a função `image-id`, que só as tarefas chamam.
 - **2** Chama `docker` para achar o ID da imagem.
 - **3** Se este comando falhar:
 - **4** Devolve um texto vazio a quem chamou.
@@ -220,7 +220,7 @@ task open {
 }
 ```
 
-- **1** Define a função `port`, que só outras tarefas usam.
+- **1** Define a função `port`, que só as tarefas chamam.
 - **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **3** Se `env` for `production`:
 - **4** Devolve `"443"` a quem chamou.

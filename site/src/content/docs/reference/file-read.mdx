@@ -7,8 +7,8 @@ forms:
 rules:
   - 'If the file does not exist, the task stops.'
   - 'The text needs a name: `file "PATH" read` alone is an error.'
-  - 'It drops one line break from the end of the file. To write the text back, put `\n` at the end.'
-  - 'It changes nothing else: the lines of a file saved on Windows still end with `\r\n`.'
+  - 'It drops one line break from the end of the file, `\n` or `\r\n`. To write the text back, put `\n` at the end.'
+  - 'It changes nothing else: the other lines of a file saved on Windows still end with `\r\n`.'
   - 'The path starts from the project folder.'
   - 'A file that is not text in UTF-8 is an error.'
 aliases: ["cat", "readFile", "readFileSync", "open file", "load file", "file content", "$(<file)"]
@@ -53,7 +53,7 @@ version   done
 ```terminal
 $ dale version
 
-tasks.dale:2:3  error: version.txt does not exist
+tasks.dale:2:13  error: version.txt does not exist
 ```
 
 The file does not exist, so there is nothing to read.

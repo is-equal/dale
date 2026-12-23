@@ -15,7 +15,7 @@ Necesitas: `gh`, el programa de GitHub, con la sesión iniciada.
 ```dale
 task reviews {
   help "Shows the pull requests that wait for a review"
-  prs = run gh pr list --json title,reviewDecision
+  prs = run gh pr list --limit 1000 --json title,reviewDecision
   titles = json prs get "[].title" where "reviewDecision" is "REVIEW_REQUIRED"
   total = list titles size
   print "${total} to review"
@@ -34,6 +34,11 @@ task reviews {
 </LineByLine>
 
 Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/), [`json … get`](/es/reference/json-get/), [`json … where`](/es/reference/json-where/), [`list … size`](/es/reference/list-size/), [`for … in`](/es/reference/for/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
+
+Dos cosas sobre `gh`:
+
+- **Sin `--limit`, trae solo 30 pull requests,** y no avisa que hay más.
+- **`reviewDecision` suele venir vacío cuando la rama no exige una revisión.** Entonces la tarea muestra `0 to review`, aunque haya pull requests abiertos.
 
 Muchos programas responden en JSON: `docker inspect`, `kubectl get … --output json`, `npm view … --json`, `aws` y `terraform output -json`. Ejecuta el programa una vez en la terminal para ver los nombres de los campos.
 
@@ -74,7 +79,7 @@ Para mostrar más de un campo de cada elemento, toma los objetos completos y lee
 ```dale
 task authors {
   help "Shows who opened each pull request"
-  answer = run gh pr list --json title,author
+  answer = run gh pr list --limit 1000 --json title,author
   prs = json answer get "[]"
   for pr in prs {
     title = json pr get "title"

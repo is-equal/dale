@@ -5,7 +5,7 @@ rules:
   - 'Si la carpeta no existe, la tarea se detiene. Si está vacía, la lista queda vacía, y no es un error.'
   - 'Las rutas vienen listas para usar, como `apps/web`, y en orden alfabético.'
   - 'Los nombres que empiezan con punto quedan fuera. Para incluirlos, usa `folder glob`.'
-  - 'No va dentro de un `if`. Ponle antes un nombre a la lista.'
+  - 'Va directo en un `for`, o después de `NAME =`, si necesitas la lista otra vez.'
 aliases: ["listar directorio", "contenido de la carpeta", "ls", "dir", "readdir", "listdir", "scandir"]
 ---
 
@@ -19,17 +19,15 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task backups {
-  backups = folder "backups" list
-  for backup in backups {
+  for backup in folder "backups" list {
     print backup
   }
 }
 ```
 
 - **1** Define la tarea `backups`.
-- **2** Guarda en `backups` todo lo que hay en la carpeta `"backups"`.
-- **3** Para cada `backup` de `backups`:
-- **4** Muestra `backup` en la pantalla.
+- **2** Para cada `backup` de la carpeta `"backups"`:
+- **3** Muestra `backup` en la pantalla.
 
 </LineByLine>
 
@@ -52,7 +50,7 @@ backups   done
 ```terminal
 $ dale backups
 
-tasks.dale:2:3  error: backups does not exist
+tasks.dale:2:17  error: backups does not exist
 ```
 
 La carpeta no existe, así que no hay nada que listar.
@@ -95,17 +93,15 @@ La lista es un valor. Ponle un nombre.
 
 ```dale
 task build {
-  apps = folder "apps" list
-  for app in apps {
+  for app in folder "apps" list {
     in app run npm run build
   }
 }
 ```
 
 - **1** Define la tarea `build`.
-- **2** Guarda en `apps` todo lo que hay en la carpeta `"apps"`.
-- **3** Para cada `app` de `apps`:
-- **4** En la carpeta `app`, llama a `npm`.
+- **2** Para cada `app` de la carpeta `"apps"`:
+- **3** En la carpeta `app`, llama a `npm`.
 
 </LineByLine>
 
@@ -133,7 +129,7 @@ task publish {
 
 </LineByLine>
 
-Una carpeta vacía da una lista vacía, `[]`. Una carpeta que no existe es un error. Los nombres que empiezan con punto, como `.env`, quedan afuera. Para traerlos, usa `folder glob`.
+Una carpeta vacía da una lista vacía, `[]`. Una carpeta que no existe es un error. Los nombres que empiezan con punto, como `.env`, quedan fuera. Para traerlos, usa `folder glob`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`=`](/es/reference/equals/).
 
@@ -143,10 +139,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 ```dale
 task test-apps {
-  items = folder "apps" list
-  for item in items {
-    is_folder = folder item exists
-    if is_folder {
+  for item in folder "apps" list {
+    if folder item exists {
       in item run npm test
     }
   }
@@ -154,11 +148,9 @@ task test-apps {
 ```
 
 - **1** Define la tarea `test-apps`.
-- **2** Guarda en `items` todo lo que hay en la carpeta `"apps"`.
-- **3** Para cada `item` de `items`:
-- **4** Guarda en `is_folder` si `item` es una carpeta: sí o no.
-- **5** Si la respuesta es sí:
-- **6** En la carpeta `item`, llama a `npm` para ejecutar las pruebas.
+- **2** Para cada `item` de la carpeta `"apps"`:
+- **3** Si `item` es una carpeta:
+- **4** En la carpeta `item`, llama a `npm` para ejecutar las pruebas.
 
 </LineByLine>
 

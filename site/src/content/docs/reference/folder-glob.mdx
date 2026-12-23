@@ -9,6 +9,7 @@ rules:
   - '`*` stands for any part of a name. `**` also goes into the folders inside.'
   - 'Finding nothing gives an empty list. A folder that does not exist is an error.'
   - 'Names that start with a dot are left out, unless the pattern starts with a dot, like `".env*"`.'
+  - 'Each path is ready to use, with its folder. For each `pkg` of `folder "packages" glob "*"`, write `in pkg`, and not `in "packages/${pkg}"`.'
   - '`.gitignore` has no effect.'
   - 'Only `*` and `**` have a meaning. `?`, `[ab]` and `{a,b}` are an error.'
 aliases: ["find", "fd", "globstar", "minimatch", "$(wildcard)", "search files", "file extension", "recursive"]
@@ -52,7 +53,7 @@ format   done   1.1s
 ```terminal
 $ dale format
 
-tasks.dale:2:3  error: src does not exist
+tasks.dale:2:11  error: src does not exist
 ```
 
 The folder does not exist, so there is nothing to list.
@@ -96,23 +97,21 @@ tasks.dale:1:26  error: * does not work in run
 
 ```dale
 task images {
-  images = folder "site" glob "**/*.png"
-  for image in images {
+  for image in folder "site" glob "**/*.png" {
     run ./shrink.sh ${image}
   }
 }
 ```
 
 - **1** Defines the task `images`.
-- **2** Keeps the names in the folder `"site"` that match `"**/*.png"` in `images`.
-- **3** For each `image` in `images`:
-- **4** Calls `shrink.sh`.
+- **2** For each `image` in the folder `"site"` that matches `"**/*.png"`:
+- **3** Calls `shrink.sh`.
 
 </LineByLine>
 
 Two asterisks, `**`, also search the folders inside. Names that start with a dot, like `.env`, are left out. To include them, start the pattern with a dot, like `.env*`. `.gitignore` has no effect: `dist` and other files that git ignores also appear.
 
-In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`for … in`](/reference/for/), [`=`](/reference/equals/).
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`for … in`](/reference/for/).
 
 ## Together with other words
 
@@ -121,8 +120,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 ```dale
 task clean-logs {
   confirm "Deletes all the logs"
-  logs = folder "logs" glob "*.log"
-  for log in logs {
+  for log in folder "logs" glob "*.log" {
     file log delete
   }
 }
@@ -130,15 +128,14 @@ task clean-logs {
 
 - **1** Defines the task `clean-logs`.
 - **2** Shows the plan and asks a person to confirm before the first step.
-- **3** Keeps the names in the folder `"logs"` that match `"*.log"` in `logs`.
-- **4** For each `log` in `logs`:
-- **5** Deletes the file `log`.
+- **3** For each `log` in the folder `"logs"` that matches `"*.log"`:
+- **4** Deletes the file `log`.
 
 </LineByLine>
 
 The names are known only at run time, so read the pattern with care. The `confirm` is your choice: inside the project, dale deletes without a question.
 
-In this example: [`task`](/reference/task/), [`confirm`](/reference/confirm/), [`for … in`](/reference/for/), [`=`](/reference/equals/), [`file delete`](/reference/file-delete/).
+In this example: [`task`](/reference/task/), [`confirm`](/reference/confirm/), [`for … in`](/reference/for/), [`file delete`](/reference/file-delete/).
 
 ## Which pattern to use
 

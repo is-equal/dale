@@ -58,7 +58,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 | `1.3.0-rc.2` | `bump major` | `2.0.0` |
 | `1.3.0-rc.2` | `bump minor with "rc"` | `1.4.0-rc.1` |
 
-O caminho de costume tem três passos. Comece com `bump minor with "rc"`, use `bump prerelease` a cada novo teste e termine com `bump release`.
+O caminho mais comum tem três passos. Comece com `bump minor with "rc"`, use `bump prerelease` a cada novo teste e termine com `bump release`.
 
 `bump minor` leva `1.3.0-rc.2` só até `1.3.0`, porque a `1.3.0` ainda não saiu.
 
@@ -90,7 +90,45 @@ tasks.dale:2:21  error: bump needs three numbers, and node is 22.4
                       ^^^^
 ```
 
-O semver só define a próxima versão para três números. Uma data, como `24.04`, não tem uma próxima que a dale possa saber.
+O semver só define a próxima versão para três números. A dale não tem como saber o que vem depois de uma data, como `24.04`.
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task release {
+  help "Raises the version, commits it and creates the tag"
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "Commit your changes first"
+  }
+  last: version = json file "package.json" get "version"
+  next = version last bump minor
+  json file "package.json" set "version" to next
+  run npm install --package-lock-only
+  run git commit --all --message "chore: release ${next}"
+  run git tag v${next}
+}
+```
+
+- **1** Define a tarefa `release`.
+- **2** A descrição que aparece na lista de tarefas.
+- **3** Roda `git` para listar as mudanças que ainda não têm commit e guarda a saída em `changes`.
+- **4** Se `changes` não estiver vazio:
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
+- **7** Lê a última versão do arquivo.
+- **8** Sobe o segundo número.
+- **9** Grava a versão nova no arquivo.
+- **10** Chama `npm` para pôr a mesma versão no `package-lock.json`.
+- **11** Chama `git` para fazer o commit dos dois arquivos.
+- **12** Chama `git` para criar a tag.
+
+</LineByLine>
+
+A linha 3 importa porque a tarefa lê a última versão no mesmo arquivo que ela muda. Se o commit falha, o arquivo já tem a versão nova, e uma segunda chamada subiria a versão duas vezes. Com a pergunta, a segunda chamada para. Desfaça a mudança com `git restore package.json package-lock.json` e chame a tarefa de novo.
+
+Se só a tag falhar, o commit já está feito. Não chame a tarefa de novo: repita só a tag, como em `git tag v1.3.0`.
 
 ## O que interrompe a tarefa
 

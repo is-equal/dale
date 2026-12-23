@@ -2,7 +2,7 @@
 title: "file exists"
 description: "Revisa si un archivo existe y responde sí o no."
 rules:
-  - 'No va dentro de un `if`. Ponle antes un nombre a la respuesta.'
+  - 'Va directo en un `if`, o después de `NAME =`, si necesitas la respuesta otra vez.'
   - 'Una carpeta con ese nombre no cuenta. Para una carpeta, usa `folder exists`.'
   - 'Un archivo vacío cuenta. Para saber si está vacío, usa `file size`.'
   - 'La ruta parte de la carpeta del proyecto.'
@@ -19,8 +19,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task notes {
-  has_notes = file "notes.txt" exists
-  if has_notes {
+  if file "notes.txt" exists {
     notes = file "notes.txt" read
     print notes
   }
@@ -28,14 +27,13 @@ task notes {
 ```
 
 - **1** Define la tarea `notes`.
-- **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
-- **3** Si `has_notes` es sí:
-- **4** Lee el archivo `"notes.txt"` y guarda el texto en `notes`.
-- **5** Muestra `notes` en la pantalla.
+- **2** Si el archivo `"notes.txt"` existe:
+- **3** Lee el archivo `"notes.txt"` y guarda el texto en `notes`.
+- **4** Muestra `notes` en la pantalla.
 
 </LineByLine>
 
-La respuesta, sí o no, se vuelve un valor, y `if` usa ese nombre. Aquí, un archivo que falta no es un error: la respuesta es no. Una carpeta con ese nombre no cuenta.
+La respuesta es sí o no. Aquí, un archivo que falta no es un error: la respuesta es no. Una carpeta con ese nombre no cuenta.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -68,7 +66,7 @@ El nombre de la tarea está mal. dale muestra el más parecido.
 <Column title="Así no funciona">
 
 ```dale fragment
-if file "notes.txt" exists {
+if file notes.txt exists {
   print "Found"
 }
 ```
@@ -77,8 +75,7 @@ if file "notes.txt" exists {
 <Column title="Así funciona">
 
 ```dale fragment
-has_notes = file "notes.txt" exists
-if has_notes {
+if file "notes.txt" exists {
   print "Found"
 }
 ```
@@ -87,14 +84,15 @@ if has_notes {
 </Columns>
 
 ```terminal
-tasks.dale:1:21  error: exists does not go inside if
+tasks.dale:1:9  error: notes.txt is not a value
 
-  if file "notes.txt" exists {
-                      ^^^^^^
-  Cause: exists gives a value, and if asks about a value that has a name
+  if file notes.txt exists {
+          ^^^^^^^^^
+  Cause: a path goes in quotes
+  did you mean: "notes.txt"
 ```
 
-Primero ponle un nombre a la respuesta. Después usa el nombre en `if`.
+Sin comillas, dale busca un valor con ese nombre. Pon la ruta entre comillas.
 
 ## En el uso diario
 
@@ -102,8 +100,7 @@ Primero ponle un nombre a la respuesta. Después usa el nombre en `if`.
 
 ```dale
 task setup {
-  has_env = file ".env" exists
-  if not has_env {
+  if not file ".env" exists {
     fail "Copy .env.example to .env"
   }
   run npm ci
@@ -111,14 +108,13 @@ task setup {
 ```
 
 - **1** Define la tarea `setup`.
-- **2** Guarda en `has_env` si el archivo `".env"` existe.
-- **3** Si `has_env` es no:
-- **4** Detiene la tarea con error y muestra este mensaje.
-- **6** Llama a `npm` para instalar los paquetes del proyecto.
+- **2** Si el archivo `".env"` no existe:
+- **3** Detiene la tarea con error y muestra este mensaje.
+- **5** Llama a `npm` para instalar los paquetes del proyecto.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/), [`=`](/es/reference/equals/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/).
 
 ## Junto con otras palabras
 
@@ -126,8 +122,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 ```dale
 task note {
-  has_notes = file "notes.txt" exists
-  if has_notes {
+  if file "notes.txt" exists {
     file "notes.txt" append "One more\n"
   } else {
     file "notes.txt" write "First\n"
@@ -136,15 +131,14 @@ task note {
 ```
 
 - **1** Define la tarea `note`.
-- **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
-- **3** Si `has_notes` es sí:
-- **4** Agrega al final de `"notes.txt"`.
-- **5** Si no:
-- **6** Escribe `"notes.txt"`, en lugar de lo que había.
+- **2** Si el archivo `"notes.txt"` existe:
+- **3** Agrega al final de `"notes.txt"`.
+- **4** Si no:
+- **5** Escribe en `"notes.txt"` y reemplaza lo que había.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`else`](/es/reference/else/), [`file write`](/es/reference/file-write/), [`file append`](/es/reference/file-append/), [`=`](/es/reference/equals/).
+En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`else`](/es/reference/else/), [`file write`](/es/reference/file-write/), [`file append`](/es/reference/file-append/).
 
 ## Elegir entre dos archivos
 
@@ -152,15 +146,15 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`els
 
 ```dale
 task start {
-  has_local = file "config.local.json" exists
-  config = "config.local.json" if has_local else "config.json"
+  local = "config.local.json"
+  config = local if file local exists else "config.json"
   run ./serve --config ${config}
 }
 ```
 
 - **1** Define la tarea `start`.
-- **2** Guarda en `has_local` si el archivo `"config.local.json"` existe.
-- **3** `config` es `"config.local.json"`, si existe, o `"config.json"`, si no.
+- **2** Le da un nombre a la ruta, porque la línea siguiente la usa dos veces.
+- **3** `config` es `"config.local.json"`, si ese archivo existe, o `"config.json"`, si no.
 - **4** Llama a `serve` con el archivo elegido.
 
 </LineByLine>

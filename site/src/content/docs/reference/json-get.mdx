@@ -195,8 +195,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 ```dale
 task list-pods {
   data = run kubectl get pods --output json
-  pods = json data get "items[]"
-  for pod in pods {
+  for pod in json data get "items[]" {
     name = json pod get "metadata.name"
     phase = json pod get "status.phase"
     print "${name}: ${phase}"
@@ -206,11 +205,10 @@ task list-pods {
 
 - **1** Defines the task `list-pods`.
 - **2** Runs `kubectl` and keeps the answer in `data`.
-- **3** Takes each item of `items`. The path ends in `[]`, so each one is a whole object.
-- **4** For each `pod` in `pods`:
-- **5** Reads the name of this one.
-- **6** Reads its status.
-- **7** Shows the two on the screen.
+- **3** For each item of `items`. The path ends in `[]`, so each `pod` is a whole object:
+- **4** Reads the name of this one.
+- **5** Reads its status.
+- **6** Shows the two on the screen.
 
 </LineByLine>
 

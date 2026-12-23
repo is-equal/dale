@@ -171,7 +171,7 @@ task ship-site {
 }
 ```
 
-- **1** Define la función `ship`, que solo usan otras tareas.
+- **1** Define la función `ship`, que solo usan las tareas.
 - **2** Llama a `build.sh`.
 - **3** Llama a `upload.sh`.
 - **6** Define la tarea `ship-site`.
@@ -242,6 +242,8 @@ task types {
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`file write`](/es/reference/file-write/), [`output`](/es/reference/output/), [`fail`](/es/reference/fail/).
 
 ## Un programa que puede faltar
+
+La primera forma es preguntar antes de llamarlo, con [`program … exists`](/es/reference/program/). `on error` también sirve, cuando el mismo bloque debe manejar una falla del programa:
 
 <LineByLine>
 

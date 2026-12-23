@@ -92,6 +92,44 @@ tasks.dale:2:21  error: bump needs three numbers, and node is 22.4
 
 semver solo define la siguiente versión para tres números. Una fecha, como `24.04`, no tiene una siguiente que dale pueda saber.
 
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task release {
+  help "Raises the version, commits it and creates the tag"
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "Commit your changes first"
+  }
+  last: version = json file "package.json" get "version"
+  next = version last bump minor
+  json file "package.json" set "version" to next
+  run npm install --package-lock-only
+  run git commit --all --message "chore: release ${next}"
+  run git tag v${next}
+}
+```
+
+- **1** Define la tarea `release`.
+- **2** La descripción que aparece en la lista de tareas.
+- **3** Ejecuta `git` para listar los cambios que todavía no tienen commit y guarda la salida en `changes`.
+- **4** Si `changes` no está vacío:
+- **5** Detiene la tarea con un error y muestra este mensaje.
+- **7** Lee la última versión del archivo.
+- **8** Sube el segundo número.
+- **9** Escribe la versión nueva en el archivo.
+- **10** Llama a `npm` para poner la misma versión en `package-lock.json`.
+- **11** Llama a `git` para hacer el commit de los dos archivos.
+- **12** Llama a `git` para crear la etiqueta.
+
+</LineByLine>
+
+La línea 3 importa porque la tarea lee la última versión del mismo archivo que cambia. Si el commit falla, el archivo ya tiene la versión nueva, y una segunda llamada la subiría dos veces. Con la pregunta, la segunda llamada se detiene. Deshaz el cambio con `git restore package.json package-lock.json` y vuelve a llamar a la tarea.
+
+Si solo falla la etiqueta, el commit ya está hecho. No vuelvas a llamar a la tarea: repite solo la etiqueta, como en `git tag v1.3.0`.
+
 ## Qué detiene la tarea
 
 ```dale fragment

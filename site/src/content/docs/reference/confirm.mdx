@@ -193,7 +193,7 @@ function push {
 - **5** Defines the task `publish-production`.
 - **6** Shows the plan and asks a person to confirm before the first step.
 - **7** Calls `push`, with `env=production`.
-- **10** Defines the function `push`, which only other tasks use.
+- **10** Defines the function `push`, which only tasks call.
 - **11** Parameter `env`: `staging` or `production`. Required.
 - **12** Calls `docker` to push the image to the image server.
 

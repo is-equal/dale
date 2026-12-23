@@ -188,8 +188,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 ```dale
 task list-pods {
   data = run kubectl get pods --output json
-  pods = json data get "items[]"
-  for pod in pods {
+  for pod in json data get "items[]" {
     name = json pod get "metadata.name"
     phase = json pod get "status.phase"
     print "${name}: ${phase}"
@@ -199,11 +198,10 @@ task list-pods {
 
 - **1** Define a tarefa `list-pods`.
 - **2** Roda `kubectl` e guarda a resposta em `data`.
-- **3** Pega cada item de `items`. O caminho termina em `[]`, então cada um é um objeto inteiro.
-- **4** Para cada `pod` em `pods`:
-- **5** Lê o nome dele.
-- **6** Lê o estado dele.
-- **7** Mostra os dois na tela.
+- **3** Para cada item de `items`. O caminho termina em `[]`, então cada `pod` é um objeto inteiro:
+- **4** Lê o nome dele.
+- **5** Lê o estado dele.
+- **6** Mostra os dois na tela.
 
 </LineByLine>
 
@@ -232,7 +230,7 @@ O `dale --check` acha um caminho mal escrito, um `[]` no lugar errado e um `else
 
 ## Não confunda
 
-[`text extract`](/pt-br/reference/text-extract/) tira um pedaço de qualquer texto, com um padrão. Para JSON, o `get` é mais seguro, porque conhece o formato.
+[`text extract`](/pt-br/reference/text-extract/) pega um pedaço de qualquer texto, com um padrão. Para JSON, o `get` é mais seguro, porque conhece o formato.
 
 ## Quando não usar
 

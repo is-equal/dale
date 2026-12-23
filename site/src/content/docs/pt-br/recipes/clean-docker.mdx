@@ -115,7 +115,7 @@ docker volume ls --filter dangling=true \
 ## O que saber
 
 - **A `clean-docker` vale para o computador inteiro,** e não só para este projeto. As imagens e os contêineres parados dos outros projetos também somem.
-- **A idade conta da criação,** e não do último uso. Uma imagem antiga que você usou ontem some, se não tem um contêiner.
+- **A idade conta a partir da criação,** e não do último uso. Uma imagem antiga que você usou ontem some, se não tem um contêiner.
 - **Escreva o tempo em horas:** `--older=24h`. O docker não aceita dias, como `7d`.
 - **Volumes não têm `until`.** O docker só os filtra por etiqueta. Sem a etiqueta, `--all` apaga os volumes sem uso de todos os projetos.
 - **Um contêiner parado ainda protege o volume dele.** Depois que a `clean-docker` apaga esse contêiner, a `clean-volumes` pode apagar o volume.

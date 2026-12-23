@@ -1,5 +1,5 @@
 ---
-title: "Vindo do Bash ou do Make"
+title: "Para quem vem do Bash ou do Make"
 description: "Ache a linha que você escreve hoje em Bash ou Make e veja a mesma coisa em dale. O fim da página lista o que a dale ainda não faz."
 ---
 
@@ -25,7 +25,7 @@ set -euo pipefail
 
 Não precisa escrever nada
 
-A dale já é assim. O primeiro erro interrompe a tarefa, e um nome errado é erro antes do primeiro passo. [`run`](/pt-br/reference/run/)
+Na dale, isso é o normal. O primeiro erro interrompe a tarefa, e um nome errado é erro antes do primeiro passo. [`run`](/pt-br/reference/run/)
 
 </Equal>
 
@@ -178,6 +178,20 @@ A pasta parte da raiz do projeto, e a dale escreve o separador de cada sistema. 
 <Equal>
 
 ```bash
+rm -rf ~/.my-app
+```
+
+```dale fragment
+folder "${home}/.my-app" delete
+```
+
+`home` é o que `~` e `$HOME` indicam no Bash, e funciona também no Windows. A dale pergunta antes de apagar fora do projeto. [`home`](/pt-br/reference/home/)
+
+</Equal>
+
+<Equal>
+
+```bash
 cd web && npm test
 ```
 
@@ -216,6 +230,21 @@ on exit {
 ```
 
 Pode ter vários passos e usar valores. [`on exit`](/pt-br/reference/on-exit/)
+
+</Equal>
+
+<Equal>
+
+```bash
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+```
+
+```dale fragment
+work = folder temporary
+```
+
+A dale apaga a pasta no fim da tarefa, então não há `trap`. Para um arquivo temporário, use um nome dentro dela, como `"${work}/data.csv"`. [`folder temporary`](/pt-br/reference/folder-temporary/)
 
 </Equal>
 
@@ -315,11 +344,38 @@ if [ -f .env ]; then
 ```
 
 ```dale fragment
-has_env = file ".env" exists
-if has_env {
+if file ".env" exists {
 ```
 
 Sem colchetes nem espaços que causam erro. [`file exists`](/pt-br/reference/file-exists/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if command -v docker >/dev/null 2>&1; then
+```
+
+```dale fragment
+if program docker exists {
+```
+
+Para o caminho completo, que o `which docker` dá, escreva `where = program docker path`. [`program … exists`](/pt-br/reference/program/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ -z "${CI+x}" ]; then
+```
+
+```dale fragment
+if not env CI exists {
+```
+
+A variável `CI` não está definida. Uma variável vazia existe. [`env NAME exists`](/pt-br/reference/env-exists/)
 
 </Equal>
 
@@ -446,7 +502,7 @@ run npm test {
 }
 ```
 
-A dale também encerra os programas que o npm abriu. [`run`](/pt-br/reference/run/#um-limite-de-tempo)
+A dale também encerra os programas que o npm abriu. Quando o tempo acaba, o `timeout` sai com 124, e a dale, com 1. [`run`](/pt-br/reference/run/#um-limite-de-tempo)
 
 </Equal>
 
@@ -459,6 +515,7 @@ git log --oneline | grep fix
 ```dale fragment
 log = run git log --oneline
 fixes = text log find "fix"
+print fixes
 ```
 
 O sinal `|` não existe aqui. A saída vira um valor, e você procura nele. [`text find`](/pt-br/reference/text-find/)
@@ -477,7 +534,7 @@ updated = text config replace "v1" with "v2"
 file "app.toml" write "${updated}\n"
 ```
 
-Substitui todas as ocorrências. Se não achar nada, é erro. O `file read` tira a última quebra de linha, e o `\n` a põe de volta. [`text replace`](/pt-br/reference/text-replace/)
+Substitui todas as ocorrências. Se não achar nada, é erro. O `file read` tira a última quebra de linha, e o `\n` a põe de volta. A dale não guarda uma cópia, como faz o `-i.bak`. [`text replace`](/pt-br/reference/text-replace/)
 
 </Equal>
 
@@ -563,7 +620,7 @@ read -r app <<<"$part"
 app = text part trim
 ```
 
-Tira os espaços e as quebras de linha dos dois lados. [`text trim`](/pt-br/reference/text-trim/)
+Tira os espaços e as quebras de linha dos dois lados. O `read` pega só a primeira linha, e o `trim` fica com todas. [`text trim`](/pt-br/reference/text-trim/)
 
 </Equal>
 
@@ -619,6 +676,7 @@ jq -r '.[] | select(.size > 100) | .name' \
 
 ```dale fragment
 names = json data get "[].name" where "size" > 100
+print names
 ```
 
 O resultado é uma lista. Se nada combina, ela vem vazia. [`json … where`](/pt-br/reference/json-where/)
@@ -955,7 +1013,7 @@ needs parallel {
 }
 ```
 
-O arquivo já diz o que roda em paralelo, e a dale decide quantas tarefas por vez, pela memória e pela CPU livres. Com `-j` sem número, o Make não tem limite. [`needs parallel`](/pt-br/reference/needs-parallel/)
+O arquivo já diz o que roda em paralelo, e a dale decide quantas tarefas por vez, conforme a memória e a CPU livres. Com `-j` sem número, o Make não tem limite. [`needs parallel`](/pt-br/reference/needs-parallel/)
 
 </Equal>
 
@@ -1007,7 +1065,6 @@ Você usa just, Task ou zx? Veja [a comparação](/pt-br/#compare).
 
 - Contas com decimais
 - Ordenar linhas, como o `sort`
-- Criar um arquivo temporário, como o `mktemp`
 - Mostrar a saída de um programa e guardá-la ao mesmo tempo, como o `tee`
 - Saber se uma lista tem um item
 - Ler YAML ou TOML. Se o programa responde em JSON, como `kubectl get pods --output json`, leia a resposta com [`json … get`](/pt-br/reference/json-get/)

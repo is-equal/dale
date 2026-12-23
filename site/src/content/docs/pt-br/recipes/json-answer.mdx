@@ -15,7 +15,7 @@ Você precisa de: `gh`, o programa do GitHub, com login feito.
 ```dale
 task reviews {
   help "Shows the pull requests that wait for a review"
-  prs = run gh pr list --json title,reviewDecision
+  prs = run gh pr list --limit 1000 --json title,reviewDecision
   titles = json prs get "[].title" where "reviewDecision" is "REVIEW_REQUIRED"
   total = list titles size
   print "${total} to review"
@@ -34,6 +34,11 @@ task reviews {
 </LineByLine>
 
 Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/), [`json … get`](/pt-br/reference/json-get/), [`json … where`](/pt-br/reference/json-where/), [`list … size`](/pt-br/reference/list-size/), [`for … in`](/pt-br/reference/for/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
+
+Duas coisas sobre o `gh`:
+
+- **Sem `--limit`, ele traz só 30 pull requests,** e não avisa que há mais.
+- **`reviewDecision` costuma vir vazio quando a branch não exige revisão.** Aí a tarefa mostra `0 to review`, mesmo com pull requests abertos.
 
 Muitos programas respondem em JSON: `docker inspect`, `kubectl get … --output json`, `npm view … --json`, `aws` e `terraform output -json`. Rode o programa uma vez no terminal para ver os nomes dos campos.
 
@@ -74,7 +79,7 @@ Para mostrar mais de um campo de cada item, pegue os objetos inteiros e leia cad
 ```dale
 task authors {
   help "Shows who opened each pull request"
-  answer = run gh pr list --json title,author
+  answer = run gh pr list --limit 1000 --json title,author
   prs = json answer get "[]"
   for pr in prs {
     title = json pr get "title"

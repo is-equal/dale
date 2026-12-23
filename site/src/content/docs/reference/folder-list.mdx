@@ -8,7 +8,7 @@ rules:
   - 'If the folder does not exist, the task stops. If it is empty, the list is empty, and that is not an error.'
   - 'The paths are ready to use, such as `apps/web`, and in alphabetical order.'
   - 'Names that start with a dot are left out. To include them, use `folder glob`.'
-  - 'It does not go inside an `if`. Give the list a name first.'
+  - 'It goes directly in a `for`, or after `NAME =` if you need the list again.'
 aliases: ["ls", "dir", "readdir", "listdir", "scandir", "list directory", "directory contents"]
 ---
 
@@ -22,17 +22,15 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task backups {
-  backups = folder "backups" list
-  for backup in backups {
+  for backup in folder "backups" list {
     print backup
   }
 }
 ```
 
 - **1** Defines the task `backups`.
-- **2** Keeps everything in the folder `"backups"` in `backups`.
-- **3** For each `backup` in `backups`:
-- **4** Shows `backup` on the screen.
+- **2** For each `backup` in the folder `"backups"`:
+- **3** Shows `backup` on the screen.
 
 </LineByLine>
 
@@ -55,7 +53,7 @@ backups   done
 ```terminal
 $ dale backups
 
-tasks.dale:2:3  error: backups does not exist
+tasks.dale:2:17  error: backups does not exist
 ```
 
 The folder does not exist, so there is nothing to list.
@@ -98,17 +96,15 @@ The list is a value. Give it a name.
 
 ```dale
 task build {
-  apps = folder "apps" list
-  for app in apps {
+  for app in folder "apps" list {
     in app run npm run build
   }
 }
 ```
 
 - **1** Defines the task `build`.
-- **2** Keeps everything in the folder `"apps"` in `apps`.
-- **3** For each `app` in `apps`:
-- **4** In the folder `app`, calls `npm`.
+- **2** For each `app` in the folder `"apps"`:
+- **3** In the folder `app`, calls `npm`.
 
 </LineByLine>
 
@@ -146,10 +142,8 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 ```dale
 task test-apps {
-  items = folder "apps" list
-  for item in items {
-    is_folder = folder item exists
-    if is_folder {
+  for item in folder "apps" list {
+    if folder item exists {
       in item run npm test
     }
   }
@@ -157,11 +151,9 @@ task test-apps {
 ```
 
 - **1** Defines the task `test-apps`.
-- **2** Keeps everything in the folder `"apps"` in `items`.
-- **3** For each `item` in `items`:
-- **4** Keeps in `is_folder` whether `item` is a folder: yes or no.
-- **5** If the answer is yes:
-- **6** In the folder `item`, calls `npm` to run the tests.
+- **2** For each `item` in the folder `"apps"`:
+- **3** If `item` is a folder:
+- **4** In the folder `item`, calls `npm` to run the tests.
 
 </LineByLine>
 

@@ -1,6 +1,6 @@
 ---
 title: "Delete files safely"
-description: "I want to delete one month's backups without deleting something else by mistake."
+description: "I want to delete an old backup without deleting something else by mistake."
 example: "recipes/delete-safely.dale"
 ---
 
@@ -12,26 +12,26 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task clean-backup {
-  help "Deletes the backup of one month and the temporary folder"
-  param month: text
-  confirm "Deletes backups/${month}.dump and backups/tmp"
-  file "backups/${month}.dump" delete
+  help "Deletes one backup and the temporary folder"
+  param name: text
+  confirm "Deletes backups/${name}.dump and backups/tmp"
+  file "backups/${name}.dump" delete
   folder "backups/tmp" delete
 }
 ```
 
 - **1** Defines the task `clean-backup`.
 - **2** The description shown in the list of tasks.
-- **3** Parameter `month`: text. Required.
+- **3** Parameter `name`: text. Required. It is the name of the file, without `.dump`.
 - **4** Shows the plan and asks a person to confirm before the first step.
-- **5** Deletes the file `"backups/${month}.dump"`, if it exists.
+- **5** Deletes the file `"backups/${name}.dump"`, if it exists.
 - **6** Deletes the folder `"backups/tmp"` with everything in it.
 
 </LineByLine>
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/), [`confirm`](/reference/confirm/), [`file delete`](/reference/file-delete/), [`folder delete`](/reference/folder-delete/).
 
-Inside the project, dale deletes without a question. Here a wrong month deletes the wrong backup, so the task has a `confirm`. dale does not check whether the month makes sense, so read the name in the question before you answer. If that backup does not exist, it is not an error, and the task ends with `done`.
+Inside the project, dale deletes without a question. Here a wrong name deletes the wrong backup, so the task has a `confirm`. dale does not know which backup you meant, so read the name in the question before you answer. If that backup does not exist, it is not an error, and the task ends with `done`.
 
 In a pipeline, answer the question with `--confirm`.
 
@@ -39,15 +39,15 @@ In a pipeline, answer the question with `--confirm`.
 <Column title="When it works">
 
 ```terminal
-$ dale clean-backup --month=2026-08
+$ dale clean-backup --name=my-app-2026-08-01-090512
 
 Plan
-  1  clean-backup month=2026-08
+  1  clean-backup name=my-app-2026-08-01-090512
 
-Deletes backups/2026-08.dump and backups/tmp
+Deletes backups/my-app-2026-08-01-090512.dump and backups/tmp
 Continue? [y/N] y
 
-clean-backup month=2026-08   done
+clean-backup name=my-app-2026-08-01-090512   done
 ```
 
 The person answered `y`. `done` means it succeeded.
@@ -56,13 +56,13 @@ The person answered `y`. `done` means it succeeded.
 <Column title="When it fails">
 
 ```terminal
-$ dale clean-backup --month=../keys
+$ dale clean-backup --name=../keys
 
 tasks.dale:5:8  error: this path is outside backups/
-  Cause: backups/${month}.dump can delete only what is inside backups/
+  Cause: backups/${name}.dump can delete only what is inside backups/
 ```
 
-This month would leave the folder `backups`. dale refused it before the question, and deleted nothing.
+This name would leave the folder `backups`. dale refused it before the question, and deleted nothing.
 
 </Column>
 </Columns>

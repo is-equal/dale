@@ -5,7 +5,7 @@ rules:
   - 'Dentro de una tarea, el valor es solo de ella. Al principio del archivo, sirve en todas las tareas.'
   - 'Los valores del principio van después de `include` y antes de las tareas.'
   - 'Un valor del principio no puede venir de `run`, `file`, `folder` ni `now`. Van en una tarea o en una función.'
-  - 'Una tarea no puede crear un valor con un nombre que ya está al principio del archivo. Pero puede cambiar una variable de entorno que el principio recibe.'
+  - 'Una tarea no puede crear un valor con un nombre que ya está al principio del archivo. Pero puede cambiar una variable de entorno declarada ahí.'
   - 'El texto va entre comillas. Sin ellas, es el nombre de otro valor.'
   - 'Una tarea puede cambiar un valor que ella creó, pero el tipo sigue siendo el mismo.'
   - 'Un valor que nadie usa es un error. dale lo encuentra antes de ejecutar nada.'
@@ -28,7 +28,7 @@ task push {
 ```
 
 - **1** Define la tarea `push`.
-- **2** `image` pasa a valer `"registry.example/my-app:latest"`.
+- **2** Guarda `"registry.example/my-app:latest"` en `image`.
 - **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
 </LineByLine>
@@ -54,7 +54,7 @@ tasks.dale:5:1  error: registry comes after a task
   Cause: values for the whole file go at the top, after include
 ```
 
-Aquí el archivo tiene un segundo valor, `registry`, escrito después de la tarea. Nada se ejecutó. Mueve la línea al principio del archivo.
+Aquí el archivo tiene un segundo valor, `registry`, escrito después de la tarea. No se ejecutó nada. Mueve la línea al principio del archivo.
 
 </Column>
 </Columns>
@@ -114,7 +114,7 @@ task push {
 }
 ```
 
-- **1** `registry` pasa a valer `"registry.example"`.
+- **1** Guarda `"registry.example"` en `registry`.
 - **3** Define la tarea `push`.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
@@ -140,7 +140,7 @@ task weight {
 ```
 
 - **1** Define la tarea `weight`.
-- **2** `total` pasa a valer `0`.
+- **2** Guarda `0` en `total`.
 - **3** Para cada `name` de `["site.js", "site.css"]`:
 - **4** Guarda en `size` el tamaño del archivo `"dist/${name}"`, en bytes.
 - **5** Suma `size` a `total`.
@@ -148,7 +148,7 @@ task weight {
 
 </LineByLine>
 
-Si el nombre ya tiene un valor en la tarea, `=` lo cambia. El cambio hecho dentro de un `for` o de un `if` se mantiene después del bloque. Un valor del principio del archivo, un parámetro y el nombre de un `for` nunca cambian. La excepción es una variable de entorno que recibe el principio del archivo: una tarea puede [cambiarla](/es/reference/env-input/#cambiarla-en-una-sola-tarea), solo para ella.
+Si el nombre ya tiene un valor en la tarea, `=` lo cambia. El cambio hecho dentro de un `for` o de un `if` se mantiene después del bloque. Un valor del principio del archivo, un parámetro y el nombre de un `for` nunca cambian. La excepción es una variable de entorno declarada al principio del archivo: una tarea puede [cambiarla](/es/reference/env-input/#cambiarla-en-una-sola-tarea), solo para ella.
 
 El valor nuevo tiene que ser del mismo tipo:
 
@@ -182,7 +182,7 @@ task build {
 
 - **1** Define la tarea `build`.
 - **2** Parámetro `env`: `staging` o `production`. Es obligatorio.
-- **3** `image` pasa a valer `"registry.example/my-app:${env}"`.
+- **3** Guarda `"registry.example/my-app:${env}"` en `image`.
 - **4** Llama a `docker` para construir la imagen.
 - **5** Llama a `docker` para enviar la imagen al servidor de imágenes.
 

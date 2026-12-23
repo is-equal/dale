@@ -6,7 +6,7 @@ rules:
   - "Una variable vacía cuenta como ausente: se usa el valor por defecto y, si no hay, dale se detiene antes del primer paso."
   - "Los programas de la tarea también reciben el valor, aunque sea el valor por defecto. La excepción es uno vacío, `= \"\"`."
   - "El plan y un error pueden mostrar el valor. Para una contraseña o un token, usa el tipo `secret`."
-  - "Una tarea puede cambiar una variable que recibe el inicio del archivo, sin `env`: `NAME = \"TEXT\"`."
+  - "Una tarea puede cambiar una variable declarada al principio del archivo, sin `env`: `NAME = \"TEXT\"`."
 aliases: ["$HOME", "leer variable de entorno", "credencial", "clave de API", "getenv", "process.env", "os.environ", "dotenv", ".env", "--env-file"]
 ---
 
@@ -140,7 +140,17 @@ if CI {
 
 Los pipelines como GitHub Actions definen `CI` como `true`. En una variable de entorno, `yes or no` también acepta `true`, `false`, `1` y `0`. Para un texto que puede faltar, usa `= ""`. Entonces el valor en el archivo es `""`, pero los programas no reciben una variable vacía, porque algunos tratan una vacía y una ausente de formas distintas. La reciben después de que la tarea le da un valor.
 
-El tipo también puede ser [`number`](/es/reference/number/), [`version`](/es/reference/version/) o una [elección](/es/reference/choice/), como en `env PORT: number = 3000`. dale revisa el valor antes del primer paso.
+El tipo también puede ser [`number`](/es/reference/number/), [`version`](/es/reference/version/) o unas [opciones](/es/reference/choice/), como en `env PORT: number = 3000`. dale revisa el valor antes del primer paso.
+
+### Ausente o vacía
+
+Para separar una variable ausente de una vacía, pregunta con [`env NAME exists`](/es/reference/env-exists/):
+
+| La variable | `env CI: text` | `env CI: text = ""` | `if env CI exists` |
+|---|---|---|---|
+| está ausente | error | `""` | no |
+| está vacía | error | `""` | sí |
+| es `true` | `"true"` | `"true"` | sí |
 
 ## De un archivo `.env`
 
@@ -150,7 +160,7 @@ dale no lee un `.env` por su cuenta. Indica el archivo en la llamada:
 $ dale deploy --env-file=.env.staging
 ```
 
-Solo toma de él los nombres que los archivos `.dale` declaran con `env NAME: type`. El valor del archivo gana sobre el de la terminal. Mira [`--env-file`](/es/reference/command/#--env-file).
+Solo toma de él los nombres que los archivos `.dale` declaran con `env NAME: type`. El valor del archivo tiene prioridad sobre el de la terminal. Mira [`--env-file`](/es/reference/command/#--env-file).
 
 ## Cambiarla en una sola tarea
 

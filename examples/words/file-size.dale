@@ -1,16 +1,14 @@
 # Gives the size of a file in bytes, for example to find an empty file.
 
 task send {
-  size = file "notes.txt" size
-  if size is 0 {
+  if file "notes.txt" size is 0 {
     fail "Write the notes first"
   }
 }
 
 task export {
   run ./export.sh
-  size = file "sales.csv" size
-  if size is 0 {
+  if file "sales.csv" size is 0 {
     fail "The export is empty"
   }
 }
@@ -29,12 +27,10 @@ task check-size {
 
 function has-content {
   param path: text
-  found = file path exists
-  if not found {
+  if not file path exists {
     return no
   }
-  size = file path size
-  if size is 0 {
+  if file path size is 0 {
     return no
   }
   return yes

@@ -2,11 +2,11 @@
 title: "text lines"
 description: "Separa un texto en una lista, con un elemento por línea."
 rules:
-  - 'Devuelve una lista, lista para `for` o para `${list...}`.'
+  - 'Devuelve una lista que puedes usar en `for` o en `${list...}`.'
   - 'Un texto vacío da una lista vacía, `[]`, así que un `for` sobre ella no ejecuta ningún paso.'
   - 'También separa un archivo guardado en Windows, donde cada línea termina con dos caracteres, `\r\n`.'
   - 'El valor va antes de `lines`. Para separar un archivo, léelo antes con `file read`.'
-  - 'No va dentro de un `if`. Ponle antes un nombre a la lista.'
+  - 'Va directo en un `for`, o después de `NAME =`, si necesitas la lista otra vez.'
   - 'El texto original no cambia.'
   - 'Cada elemento es un texto. Para una lista de versiones, escribe el tipo: `tags: list of version = text all lines`.'
   - 'Una línea vacía en el medio es un elemento. El salto de línea del final no agrega otro.'
@@ -24,8 +24,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task people {
   all = file "people.txt" read
-  names = text all lines
-  for name in names {
+  for name in text all lines {
     print "Hello, ${name}"
   }
 }
@@ -33,9 +32,8 @@ task people {
 
 - **1** Define la tarea `people`.
 - **2** Lee el archivo `"people.txt"` y guarda el texto en `all`.
-- **3** Separa `all` en líneas y las guarda en `names`.
-- **4** Para cada `name` de `names`:
-- **5** Muestra este texto en la pantalla.
+- **3** Para cada línea de `all`, con el nombre `name`:
+- **4** Muestra este texto en la pantalla.
 
 </LineByLine>
 
@@ -58,7 +56,7 @@ people   done
 ```terminal
 $ dale people
 
-tasks.dale:2:3  error: people.txt does not exist
+tasks.dale:2:9  error: people.txt does not exist
 ```
 
 El archivo no existe, así que no hay nada que leer.
@@ -83,8 +81,7 @@ for name in all {
 
 ```dale fragment
 all = file "people.txt" read
-names = text all lines
-for name in names {
+for name in text all lines {
   print name
 }
 ```
@@ -109,8 +106,7 @@ tasks.dale:2:13  error: all is a text
 ```dale
 task changed {
   all = run git diff --name-only --diff-filter=d
-  files = text all lines
-  for file-name in files {
+  for file-name in text all lines {
     print file-name
   }
 }
@@ -118,13 +114,12 @@ task changed {
 
 - **1** Define la tarea `changed`.
 - **2** Ejecuta `git` para mostrar qué cambió y guarda la salida en `all`.
-- **3** Separa `all` en líneas y las guarda en `files`.
-- **4** Para cada `file-name` de `files`:
-- **5** Muestra `file-name` en la pantalla.
+- **3** Para cada línea de `all`, con el nombre `file-name`:
+- **4** Muestra `file-name` en la pantalla.
 
 </LineByLine>
 
-`--diff-filter=d` le pide a git que deje afuera los archivos borrados.
+`--diff-filter=d` le pide a git que deje fuera los archivos borrados.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`print`](/es/reference/print/), [`for … in`](/es/reference/for/), [`=`](/es/reference/equals/).
 

@@ -34,7 +34,7 @@ task show {
 }
 ```
 
-- **1** Defines the function `commit`, which only other tasks use.
+- **1** Defines the function `commit`, which only tasks call.
 - **2** Runs `git` to find the ID of the current commit and keeps the output in `id`.
 - **3** Gives `id` back to the caller.
 - **6** Defines the task `show`.
@@ -119,7 +119,7 @@ task show {
 }
 ```
 
-- **1** Defines the function `app-version`, which only other tasks use.
+- **1** Defines the function `app-version`, which only tasks call.
 - **2** Reads the file `"version.txt"` and keeps the text in `version`.
 - **3** Gives `version` back to the caller.
 - **6** Defines the task `show`.
@@ -152,7 +152,7 @@ task deploy {
 }
 ```
 
-- **1** Defines the function `is-main`, which only other tasks use.
+- **1** Defines the function `is-main`, which only tasks call.
 - **2** Runs `git` to find the current branch and keeps the output in `branch`.
 - **3** If `branch` is `"main"`:
 - **4** Gives `yes` back to the caller.
@@ -189,7 +189,7 @@ task show-image {
 }
 ```
 
-- **1** Defines the function `image-id`, which only other tasks use.
+- **1** Defines the function `image-id`, which only tasks call.
 - **2** Calls `docker` to find the ID of the image.
 - **3** If this command fails:
 - **4** Gives an empty text back to the caller.
@@ -224,7 +224,7 @@ task open {
 }
 ```
 
-- **1** Defines the function `port`, which only other tasks use.
+- **1** Defines the function `port`, which only tasks call.
 - **2** Parameter `env`: `staging` or `production`. Required.
 - **3** If `env` is `production`:
 - **4** Gives `"443"` back to the caller.

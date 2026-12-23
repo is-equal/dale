@@ -6,16 +6,14 @@ task format {
 }
 
 task images {
-  images = folder "site" glob "**/*.png"
-  for image in images {
+  for image in folder "site" glob "**/*.png" {
     run ./shrink.sh ${image}
   }
 }
 
 task clean-logs {
   confirm "Deletes all the logs"
-  logs = folder "logs" glob "*.log"
-  for log in logs {
+  for log in folder "logs" glob "*.log" {
     file log delete
   }
 }

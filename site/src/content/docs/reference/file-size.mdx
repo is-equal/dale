@@ -3,11 +3,12 @@ title: "file size"
 description: "Gives the size of a file in bytes, for example to find an empty file."
 example: "words/file-size.dale"
 forms:
+  - 'if file "PATH" size > NUMBER {'
   - 'NAME = file "PATH" size'
 rules:
   - 'If the file does not exist, the task stops. If it may be missing, ask first with `file exists`.'
   - '0 only means that the file is empty.'
-  - 'It does not go inside an `if`. Give the size a name first.'
+  - 'It goes directly in an `if`, or after `NAME =` if you need the size again.'
 aliases: ["wc -c", "test -s", "[ -s ]", "du", "stat", "filesize", "empty file", "file length"]
 ---
 
@@ -21,21 +22,19 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task send {
-  size = file "notes.txt" size
-  if size is 0 {
+  if file "notes.txt" size is 0 {
     fail "Write the notes first"
   }
 }
 ```
 
 - **1** Defines the task `send`.
-- **2** Keeps the size of the file `"notes.txt"` in `size`, in bytes.
-- **3** If `size` is `0`:
-- **4** Stops the task with an error and shows this message.
+- **2** If the file `"notes.txt"` has 0 bytes:
+- **3** Stops the task with an error and shows this message.
 
 </LineByLine>
 
-The size becomes a value, and `if` asks about it. 0 means that the file is empty. If the file does not exist, the task stops with an error.
+The size is a number of bytes. 0 means that the file is empty. If the file does not exist, the task stops with an error.
 
 The size is a number, so you can calculate with it: `kb = size / 1024`. See [calculations](/reference/math/).
 
@@ -54,7 +53,7 @@ send   done
 ```terminal
 $ dale send
 
-tasks.dale:2:3  error: notes.txt does not exist
+tasks.dale:2:6  error: notes.txt does not exist
 ```
 
 The file does not exist. If that is normal, ask first with `file exists`.
@@ -68,8 +67,8 @@ The file does not exist. If that is normal, ask first with `file exists`.
 <Column title="This does not work">
 
 ```dale fragment
-if file "notes.txt" size is 0 {
-  print "Empty"
+if file "app.zip" size > 10MB {
+  print "Too big"
 }
 ```
 
@@ -77,9 +76,8 @@ if file "notes.txt" size is 0 {
 <Column title="This works">
 
 ```dale fragment
-size = file "notes.txt" size
-if size is 0 {
-  print "Empty"
+if file "app.zip" size > 10000000 {
+  print "Too big"
 }
 ```
 
@@ -87,14 +85,15 @@ if size is 0 {
 </Columns>
 
 ```terminal
-tasks.dale:1:21  error: size does not go inside if
+tasks.dale:1:26  error: 10MB is not a number
 
-  if file "notes.txt" size is 0 {
-                      ^^^^
-  Cause: size gives a value, and if asks about a value that has a name
+  if file "app.zip" size > 10MB {
+                           ^^^^
+  Cause: size counts bytes
+  did you mean: 10000000
 ```
 
-First give the size a name. Then ask about it.
+The size is always in bytes. Write the number without a unit.
 
 ## In everyday use
 
@@ -103,8 +102,7 @@ First give the size a name. Then ask about it.
 ```dale
 task export {
   run ./export.sh
-  size = file "sales.csv" size
-  if size is 0 {
+  if file "sales.csv" size is 0 {
     fail "The export is empty"
   }
 }
@@ -112,9 +110,8 @@ task export {
 
 - **1** Defines the task `export`.
 - **2** Calls `export.sh`.
-- **3** Keeps the size of the file `"sales.csv"` in `size`, in bytes.
-- **4** If `size` is `0`:
-- **5** Stops the task with an error and shows this message.
+- **3** If the file `"sales.csv"` is empty:
+- **4** Stops the task with an error and shows this message.
 
 </LineByLine>
 
@@ -170,12 +167,10 @@ These are two questions, because `size` stops the task when the file is missing.
 ```dale
 function has-content {
   param path: text
-  found = file path exists
-  if not found {
+  if not file path exists {
     return no
   }
-  size = file path size
-  if size is 0 {
+  if file path size is 0 {
     return no
   }
   return yes
@@ -192,18 +187,16 @@ task send-notes {
 
 - **1** Defines the function `has-content`.
 - **2** Parameter `path`: text. Required.
-- **3** Keeps in `found` whether the file exists.
-- **4** If it does not exist:
-- **5** The answer is no, and the function ends here.
-- **7** The file exists, so now it is safe to ask for its size.
-- **8** If it is empty:
-- **9** The answer is no.
-- **11** In any other case, the answer is yes.
-- **14** Defines the task `send-notes`.
-- **15** Calls the function and keeps the answer in `ready`.
-- **16** If the answer is no:
-- **17** Stops the task with an error and shows this message.
-- **19** Calls `send.sh`.
+- **3** If the file does not exist:
+- **4** The answer is no, and the function ends here.
+- **6** The file exists, so now it is safe to ask for its size. If it is empty:
+- **7** The answer is no.
+- **9** In any other case, the answer is yes.
+- **12** Defines the task `send-notes`.
+- **13** Calls the function and keeps the answer in `ready`.
+- **14** If the answer is no:
+- **15** Stops the task with an error and shows this message.
+- **17** Calls `send.sh`.
 
 </LineByLine>
 

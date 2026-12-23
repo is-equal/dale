@@ -2,10 +2,10 @@
 title: "folder exists"
 description: "Verifica se uma pasta existe e responde sim ou não."
 rules:
-  - 'Não vai dentro do `if`. Dê antes um nome à resposta.'
+  - 'Vai direto num `if`, ou depois de `NAME =`, se você precisa da resposta de novo.'
   - 'Um arquivo com esse nome não conta. Para um arquivo, use `file exists`.'
   - 'Use antes de `folder list` e `folder glob`, porque uma pasta que falta é erro para os dois.'
-  - 'O caminho parte da pasta do projeto.'
+  - 'O caminho parte da raiz do projeto.'
 aliases: ["diretório existe", "pasta não encontrada", "test -d", "[ -d ]", "isdir", "existsSync"]
 ---
 
@@ -19,21 +19,19 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task setup {
-  has_packages = folder "node_modules" exists
-  if not has_packages {
+  if not folder "node_modules" exists {
     run npm ci
   }
 }
 ```
 
 - **1** Define a tarefa `setup`.
-- **2** Guarda em `has_packages` se a pasta `"node_modules"` existe.
-- **3** Se `has_packages` for não:
-- **4** Chama `npm` para instalar os pacotes do projeto.
+- **2** Se a pasta `"node_modules"` não existe:
+- **3** Chama `npm` para instalar os pacotes do projeto.
 
 </LineByLine>
 
-A resposta, sim ou não, vira um valor, e o `if` usa esse nome. Aqui, uma pasta que falta não é erro: a resposta é não. Um arquivo com esse nome não conta.
+A resposta é sim ou não. Aqui, uma pasta que falta não é erro: a resposta é não. Um arquivo com esse nome não conta.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -66,7 +64,7 @@ O nome da tarefa está errado. A dale mostra o mais parecido.
 <Column title="Assim não funciona">
 
 ```dale fragment
-if folder "dist" exists {
+if file "dist" exists {
   print "Found"
 }
 ```
@@ -75,8 +73,7 @@ if folder "dist" exists {
 <Column title="Assim funciona">
 
 ```dale fragment
-has_dist = folder "dist" exists
-if has_dist {
+if folder "dist" exists {
   print "Found"
 }
 ```
@@ -84,15 +81,7 @@ if has_dist {
 </Column>
 </Columns>
 
-```terminal
-tasks.dale:1:18  error: exists does not go inside if
-
-  if folder "dist" exists {
-                   ^^^^^^
-  Cause: exists gives a value, and if asks about a value that has a name
-```
-
-Primeiro dê um nome à resposta. Depois use o nome no `if`.
+Isso não dá erro, então é difícil perceber. `dist` é uma pasta, e `file … exists` só conta arquivos. A resposta é sempre não.
 
 ## No dia a dia
 
@@ -100,8 +89,7 @@ Primeiro dê um nome à resposta. Depois use o nome no `if`.
 
 ```dale
 task publish {
-  has_dist = folder "dist" exists
-  if not has_dist {
+  if not folder "dist" exists {
     fail "Run dale build first"
   }
   run ./upload dist
@@ -109,14 +97,13 @@ task publish {
 ```
 
 - **1** Define a tarefa `publish`.
-- **2** Guarda em `has_dist` se a pasta `"dist"` existe.
-- **3** Se `has_dist` for não:
-- **4** Interrompe a tarefa com erro e mostra esta mensagem.
-- **6** Chama `upload` para enviar a pasta `dist`.
+- **2** Se a pasta `"dist"` não existe:
+- **3** Interrompe a tarefa com erro e mostra esta mensagem.
+- **5** Chama `upload` para enviar a pasta `dist`.
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`fail`](/pt-br/reference/fail/), [`=`](/pt-br/reference/equals/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`fail`](/pt-br/reference/fail/).
 
 ## Junto com outras palavras
 
@@ -124,8 +111,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ```dale
 task backups {
-  has_backups = folder "backups" exists
-  if has_backups {
+  if folder "backups" exists {
     files = folder "backups" list
     print files
   } else {
@@ -135,12 +121,11 @@ task backups {
 ```
 
 - **1** Define a tarefa `backups`.
-- **2** Guarda em `has_backups` se a pasta `"backups"` existe.
-- **3** Se `has_backups` for sim:
-- **4** Guarda em `files` o que há na pasta `"backups"`.
-- **5** Mostra `files` na tela.
-- **6** Senão:
-- **7** Mostra este texto na tela.
+- **2** Se a pasta `"backups"` existe:
+- **3** Guarda em `files` o que há na pasta `"backups"`.
+- **4** Mostra `files` na tela.
+- **5** Senão:
+- **6** Mostra este texto na tela.
 
 </LineByLine>
 

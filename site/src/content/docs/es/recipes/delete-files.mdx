@@ -1,6 +1,6 @@
 ---
 title: "Borrar archivos con seguridad"
-description: "Quiero borrar las copias de seguridad de un mes, sin borrar otra cosa por error."
+description: "Quiero borrar un respaldo viejo, sin borrar otra cosa por error."
 ---
 
 import Column from '~/components/Column.astro'
@@ -11,26 +11,26 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task clean-backup {
-  help "Deletes the backup of one month and the temporary folder"
-  param month: text
-  confirm "Deletes backups/${month}.dump and backups/tmp"
-  file "backups/${month}.dump" delete
+  help "Deletes one backup and the temporary folder"
+  param name: text
+  confirm "Deletes backups/${name}.dump and backups/tmp"
+  file "backups/${name}.dump" delete
   folder "backups/tmp" delete
 }
 ```
 
 - **1** Define la tarea `clean-backup`.
 - **2** La descripción que aparece en la lista de tareas.
-- **3** Parámetro `month`: un texto. Es obligatorio.
+- **3** Parámetro `name`: un texto. Es obligatorio. Es el nombre del archivo, sin `.dump`.
 - **4** Muestra el plan y pide la confirmación de una persona antes del primer paso.
-- **5** Borra el archivo `"backups/${month}.dump"`, si existe.
+- **5** Borra el archivo `"backups/${name}.dump"`, si existe.
 - **6** Borra la carpeta `"backups/tmp"` con todo lo que tiene dentro.
 
 </LineByLine>
 
 Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`${name}`](/es/reference/value/), [`confirm`](/es/reference/confirm/), [`file delete`](/es/reference/file-delete/), [`folder delete`](/es/reference/folder-delete/).
 
-Dentro del proyecto, dale borra sin preguntar. Aquí, un mes equivocado borra el respaldo equivocado, así que la tarea tiene un `confirm`. dale no revisa si el mes tiene sentido, así que lee el nombre en la pregunta antes de responder. Si ese respaldo no existe, no es un error, y la tarea termina con `done`.
+Dentro del proyecto, dale borra sin preguntar. Aquí, un nombre equivocado borra el respaldo equivocado, así que la tarea tiene un `confirm`. dale no sabe qué respaldo querías borrar, así que lee el nombre en la pregunta antes de responder. Si ese respaldo no existe, no es un error, y la tarea termina con `done`.
 
 En un pipeline, responde la pregunta con `--confirm`.
 
@@ -38,15 +38,15 @@ En un pipeline, responde la pregunta con `--confirm`.
 <Column title="Cuando sale bien">
 
 ```terminal
-$ dale clean-backup --month=2026-08
+$ dale clean-backup --name=my-app-2026-08-01-090512
 
 Plan
-  1  clean-backup month=2026-08
+  1  clean-backup name=my-app-2026-08-01-090512
 
-Deletes backups/2026-08.dump and backups/tmp
+Deletes backups/my-app-2026-08-01-090512.dump and backups/tmp
 Continue? [y/N] y
 
-clean-backup month=2026-08   done
+clean-backup name=my-app-2026-08-01-090512   done
 ```
 
 La persona respondió `y`. `done` quiere decir que terminó bien.
@@ -55,13 +55,13 @@ La persona respondió `y`. `done` quiere decir que terminó bien.
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale clean-backup --month=../keys
+$ dale clean-backup --name=../keys
 
 tasks.dale:5:8  error: this path is outside backups/
-  Cause: backups/${month}.dump can delete only what is inside backups/
+  Cause: backups/${name}.dump can delete only what is inside backups/
 ```
 
-Ese mes saldría de la carpeta `backups`. dale lo rechazó antes de la pregunta y no borró nada.
+Ese nombre saldría de la carpeta `backups`. dale lo rechazó antes de la pregunta y no borró nada.
 
 </Column>
 </Columns>

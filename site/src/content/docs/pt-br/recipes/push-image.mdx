@@ -115,7 +115,7 @@ O GitLab já tem o endereço, o usuário e a senha do servidor de imagens do pro
 
 ```yaml
 push:
-  # An image of yours, with docker and dale.
+  # An image of yours, made from docker:cli, with dale.
   image: registry.example/ci-tools:1.0
   services:
     - docker:29.10.2-dind
@@ -127,12 +127,13 @@ push:
     - dale push --image="$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
 ```
 
-O serviço deixa o job usar o docker, e o runner precisa permitir isso.
+O serviço deixa o job usar o docker, e o runner precisa permitir isso. A imagem `docker:cli` acha o serviço sozinha. Com outra base, você precisa definir `DOCKER_HOST` e os certificados.
 
 ## O que saber
 
 - **O docker guarda o login.** Sem um cofre de credenciais, ele grava o token em `~/.docker/config.json`, e quem abre o arquivo consegue lê-lo. O Docker Desktop já vem com um cofre. Num computador que outras pessoas usam, comece os passos com um [`on exit`](/pt-br/reference/on-exit/) que chama `run docker logout ${REGISTRY}`.
 - **Um nome que já existe é substituído,** se o servidor permite. Use a versão ou o commit no nome, como aqui, e não só `latest`.
+- **Uma mudança sem commit também entra na imagem.** Aí a imagem tem um código que não está no commit do nome dela. Antes de usar a tarefa no seu computador, confira com `git status --porcelain`, como em [Parar quando algo não está pronto](/pt-br/recipes/check-before/).
 - **A mesma imagem em cada ambiente** não precisa de outro build. Veja [Escolher onde publicar](/pt-br/recipes/choose-target/).
 
 Para um programa que lê o token do ambiente, veja [Usar um segredo do ambiente](/pt-br/recipes/secret/).

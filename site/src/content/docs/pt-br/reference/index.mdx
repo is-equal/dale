@@ -40,7 +40,8 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [`trap`, `finally`](/pt-br/reference/on-exit/): Para limpar quando a tarefa termina, use `on exit`.
 - [`cd`](/pt-br/reference/in/): Para rodar passos em outra pasta, use `in`.
 - [`export`](/pt-br/reference/env-define/): Para definir uma variável de ambiente, escreva `env NAME = value`.
-- [`export PATH`, `command not found`](/pt-br/reference/env-path/): Para somar uma pasta em que há programas, use `env PATH prepend`.
+- [`which`, `command -v`](/pt-br/reference/program/): Para saber se um programa está instalado, use `program … exists`. Para o caminho completo, use `program … path`.
+- [`export PATH`, `command not found`](/pt-br/reference/env-path/): Para acrescentar uma pasta que tem programas, use `env PATH prepend`.
 - [`source`, `import`](/pt-br/reference/include/): Para trazer as tarefas de outro arquivo `.dale`, use `include`.
 - [segundo plano, `background`, `&`](/pt-br/reference/spawn/): Para iniciar um servidor e seguir, ou para manter vários programas rodando ao mesmo tempo, use `spawn`. Para ficar até Ctrl-C depois dos passos, termine com [`wait`](/pt-br/reference/wait/).
 - [opção, `$1`, `option`, `flag`](/pt-br/reference/param/): Um valor que a pessoa informa no terminal é um `param`, e ele tem nome: `--env=production`.

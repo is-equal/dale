@@ -1,0 +1,178 @@
+---
+title: "folder temporary"
+description: "Crea una carpeta vacía que dale borra al final de la tarea."
+rules:
+  - 'Da la ruta completa de una carpeta nueva. Solo tu usuario puede abrirla.'
+  - 'dale la borra cuando la tarea termina: con éxito, con error o por Ctrl-C. No pregunta nada.'
+  - 'Para guardar un resultado, cópialo fuera antes del final.'
+  - 'Para un archivo temporal, usa un nombre dentro de la carpeta: `"${work}/data.csv"`.'
+  - 'Va en una tarea o en una función, y no al principio del archivo ni en la pregunta de un `if`.'
+aliases: ["carpeta temporal", "archivo temporal", "mktemp", "mktemp -d", "mkdtemp", "tempfile", "tmp"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task chart {
+  work = folder temporary
+  run ./export-sales --out ${work}/sales.csv
+  run ./draw ${work}/sales.csv --out chart.png
+}
+```
+
+- **1** Define la tarea `chart`.
+- **2** Crea una carpeta vacía y guarda su ruta en `work`.
+- **3** Llama a `export-sales`, que escribe un archivo en esa carpeta.
+- **4** Llama a `draw`, que lee el archivo y escribe `chart.png` en el proyecto.
+
+</LineByLine>
+
+Al final, `chart.png` se queda y la carpeta desaparece. Cada ejecución tiene su propia carpeta, así que dos al mismo tiempo no se mezclan.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale chart
+
+chart   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale chart
+
+tasks.dale:4:3  error: draw failed with exit code 1
+
+    run ./draw ${work}/sales.csv --out chart.png
+    ^^^^^^^^^^
+  Cause: work is "/tmp/dale-chart-48213"
+```
+
+Cuando lees este error, la carpeta ya está borrada.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+folder temporary
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+work = folder temporary
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the folder goes nowhere
+
+  folder temporary
+  ^^^^^^^^^^^^^^^^
+  Cause: folder temporary gives a path, and nothing keeps it
+```
+
+Sin un nombre, ningún paso puede encontrar la carpeta.
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task bundle {
+  work = folder temporary
+  run npx esbuild src/app.js --bundle --outfile=${work}/app.js
+  run ./check-bundle ${work}/app.js
+  file "public/app.js" delete
+  file "${work}/app.js" copy to "public/app.js"
+}
+```
+
+- **1** Define la tarea `bundle`.
+- **2** Crea una carpeta vacía y guarda su ruta en `work`.
+- **3** Llama a `npx` para escribir el archivo nuevo en esa carpeta.
+- **4** Revisa el archivo nuevo. Si esto falla, el anterior sigue en el proyecto.
+- **5** Borra el archivo anterior, porque `copy` no reemplaza un archivo.
+- **6** Copia el archivo nuevo al proyecto.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`file delete`](/es/reference/file-delete/), [`file copy`](/es/reference/file-copy/), [`${name}`](/es/reference/value/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+function download {
+  param url: text
+  work = folder temporary
+  path = "${work}/download"
+  run curl --fail --location --output ${path} ${url}
+  return path
+}
+
+task import-sales {
+  sales = run download url=https://downloads.example/sales.csv
+  run ./import ${sales}
+}
+```
+
+- **1** Define la función `download`.
+- **2** Parámetro `url`. Es obligatorio.
+- **3** Crea una carpeta vacía y guarda su ruta en `work`.
+- **4** Elige la ruta del archivo en esa carpeta.
+- **5** Llama a `curl` para descargar el archivo.
+- **6** Le devuelve la ruta a la tarea.
+- **9** Define la tarea `import-sales`.
+- **10** Llama a la función y guarda la ruta en `sales`.
+- **11** Llama a `import` con el archivo, que todavía existe.
+
+</LineByLine>
+
+Una carpeta creada en una función se queda hasta el final de la tarea que llamó a la función.
+
+En este ejemplo: [`function`](/es/reference/function/), [`param`](/es/reference/param/), [`run`](/es/reference/run/), [`return`](/es/reference/return/), [`${name}`](/es/reference/value/).
+
+## Cuándo la borra dale
+
+- **Al final de la tarea,** después de detener los programas de [`spawn`](/es/reference/spawn/) y después de [`on exit`](/es/reference/on-exit/). La limpieza todavía puede usar la carpeta.
+- **En un [`for`](/es/reference/for/),** cada elemento tiene su carpeta, y todas desaparecen al final.
+- **Con `--dry-run`,** dale no crea nada.
+- **Si algo cierra dale a la fuerza,** como un `kill -9`, la carpeta se queda, y el sistema la limpia después.
+
+## No confundas
+
+[`system_temp`](/es/reference/system-temp/) es la carpeta que comparten todos los programas. No está vacía, y dale no la limpia.
+
+## Cuándo no usarla
+
+Para algo que la próxima ejecución puede aprovechar. Guárdalo en [`system_cache`](/es/reference/system-cache/) o en una carpeta del proyecto.
+
+## Equivalente en Bash
+
+```bash
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+```
+
+## Recetas que usan esta palabra
+
+- [Descargar un programa para cada sistema](/es/recipes/each-system/)

@@ -6,7 +6,7 @@ aliases: ["sintaxis", "gramática", "comillas", "espacios", "comentario", "salto
 
 ## Qué tiene un archivo
 
-El archivo se llama `tasks.dale`, y su carpeta es la carpeta principal del proyecto. El orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
+El archivo se llama `tasks.dale`, y la carpeta en la que está es la carpeta del proyecto. El orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
 
 ```dale fragment
 include "tasks/docker.dale"
@@ -43,7 +43,7 @@ task build-image {
 
 ## Dónde existe un valor
 
-Un valor al inicio del archivo existe en todas las tareas. Un valor o un parámetro creado en una tarea solo existe en ella.
+Un valor al principio del archivo existe en todas las tareas. Un valor o un parámetro creado en una tarea solo existe en ella.
 
 ```dale fragment
 registry = "registry.example"
@@ -54,7 +54,7 @@ task push {
 }
 ```
 
-Ninguna otra tarea ve `image`. Y ninguna tarea puede crear otro `registry`, porque el nombre ya está al inicio.
+Ninguna otra tarea ve `image`. Y ninguna tarea puede crear otro `registry`, porque el nombre ya está al principio.
 
 Un valor que la tarea creó puede cambiar después. El tipo sigue siendo el mismo, y un cambio dentro de un `if` o de un `for` se conserva después de él:
 
@@ -70,7 +70,7 @@ for app in ["site", "admin"] {
 print "${failures} failed"
 ```
 
-Tres cosas nunca cambian: un valor que crea el inicio del archivo, un parámetro y el nombre de un `for`. Una variable de entorno que recibe el inicio, como en `env JAVA_HOME: text`, no es una de ellas. Una tarea puede [cambiarla](/es/reference/env-input/#cambiarla-en-una-sola-tarea) con `JAVA_HOME = "/opt/java-17"`, solo para ella.
+Tres cosas nunca cambian: un valor creado al principio del archivo, un parámetro y el nombre de un `for`. Una variable de entorno declarada ahí, como en `env JAVA_HOME: text`, no es una de ellas. Una tarea puede [cambiarla](/es/reference/env-input/#cambiarla-en-una-sola-tarea) con `JAVA_HOME = "/opt/java-17"`, solo para ella.
 
 Para llevar un valor a otra tarea, pásalo con [`needs … param=value`](/es/reference/needs-value/). Una [`function`](/es/reference/function/) también devuelve un valor, con [`return`](/es/reference/return/).
 
@@ -88,11 +88,11 @@ tasks.dale:1:11  error: run goes inside a task or a function
 
 Así, `dale --help` y `dale --check` nunca ejecutan un programa, y [`confirm`](/es/reference/confirm/) siempre pregunta antes del primero. Lleva la línea a la tarea que usa el valor. Si varias tareas lo usan, escribe una [`function`](/es/reference/function/) que lo devuelva.
 
-[`file`](/es/reference/file-read/), [`folder`](/es/reference/folder-list/) y [`now`](/es/reference/now/) siguen la misma regla, porque la respuesta puede cambiar después de que dale abre el archivo. Texto, números, listas, cuentas, [`system`](/es/reference/system/), [`root`](/es/reference/root/), variables de entorno y las acciones de `text`, de `list` y de `version` funcionan al principio. Un `json file` no.
+[`file`](/es/reference/file-read/), [`folder`](/es/reference/folder-list/) y [`now`](/es/reference/now/) siguen la misma regla, porque la respuesta puede cambiar después de que dale abre el archivo. Texto, números, listas, cuentas, [`system`](/es/reference/system/), [`root`](/es/reference/root/), [`home`](/es/reference/home/), variables de entorno y las acciones de `text`, de `list` y de `version` funcionan al principio. Un `json file` no.
 
 ## Rutas
 
-Toda ruta parte de la carpeta principal del proyecto, también en un archivo incluido. Para ejecutar en otra carpeta, usa [`in`](/es/reference/in/).
+Toda ruta parte de la carpeta del proyecto, también en un archivo incluido. Para ejecutar en otra carpeta, usa [`in`](/es/reference/in/).
 
 ```dale fragment
 in "web" run npm test
@@ -126,7 +126,7 @@ Así también se unen textos: `"my-app:${env}-${version}"`. El `+` no une textos
 
 ## Cuentas
 
-Una cuenta solo va después de `name =`, con una operación por línea y un espacio a cada lado del signo:
+Una cuenta va después de `name =`, o a la izquierda de una comparación en un `if`. Escribe una operación a la vez, con un espacio a cada lado del signo:
 
 ```dale fragment
 param port: number = 8080
@@ -204,13 +204,13 @@ run docker inspect --format '{{.Id}}' my-app
 dale lee el archivo entero y lo revisa antes de ejecutar nada:
 
 - cómo está escrito el archivo, con cada nombre, tipo y opción;
-- si algo usa cada valor que creas, porque un valor sin uso es casi siempre un nombre equivocado;
+- si algo usa cada valor y cada parámetro que creas, porque uno sin uso es casi siempre un nombre equivocado;
 - los parámetros de la llamada y las variables de entorno que pide la tarea, donde una vacía cuenta como ausente;
 - si los programas de la tarea, y de las tareas que necesita, están instalados.
 
 Si algo está mal, no se ejecuta ningún paso. Un programa que solo usa otra tarea no importa aquí: sin docker, `dale lint` se ejecuta igual.
 
-Hay dos excepciones. Un programa que solo se llama con [`on error`](/es/reference/on-error/#un-programa-que-puede-faltar) no tiene que estar instalado, porque la tarea dice qué hacer sin él. Y un programa dentro de un `if` puede no existir en todos los sistemas, así que dale solo lo busca cuando la tarea llega a él:
+Hay dos excepciones. Un programa por el que la tarea pregunta con [`program … exists`](/es/reference/program/), o que solo llama con [`on error`](/es/reference/on-error/#un-programa-que-puede-faltar), no tiene que estar instalado, porque la tarea dice qué hacer sin él. Y un programa dentro de un `if` puede no existir en todos los sistemas, así que dale solo lo busca cuando la tarea llega a él:
 
 ```dale fragment
 if system is not windows {
@@ -235,7 +235,7 @@ dale no trae los programas que llamas. `run grep` y `run ./deploy.sh` dependen d
 
 1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Todavía no se ejecutó nada.
 2. **Las tareas que necesita.** [`needs`](/es/reference/needs/) ejecuta una, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo.
-3. **Los pasos,** de arriba hacia abajo. Una tarea con un [`lock`](/es/reference/lock/) antes espera hasta que ninguna otra use el candado.
+3. **Los pasos,** de arriba hacia abajo. Una tarea con un [`lock`](/es/reference/lock/) primero espera a que ninguna otra tarea use el candado.
 4. **La limpieza.** dale detiene los programas de [`spawn`](/es/reference/spawn/) y después ejecuta [`on exit`](/es/reference/on-exit/).
 
 Una tarea que otras dos necesitan se ejecuta una sola vez. Aquí, `lint` y `test` necesitan `install`:
@@ -276,7 +276,7 @@ Con valores diferentes, no es la misma tarea: `build env=staging` y `build env=p
 
 ## Qué muestra un error
 
-Cuando falla un comando de una tarea, dale muestra una sola línea, porque el programa ya dijo el motivo. En una función, o en un comando con `${ }`, muestra más:
+Cuando falla un comando de una tarea, dale muestra una sola línea, porque el programa ya dijo el motivo. En una función, o con `${ }` en el comando o en la carpeta del `in`, muestra más:
 
 ```dale fragment
 function build {

@@ -3,7 +3,8 @@ title: "< <= > >="
 description: "Compara dois números ou duas versões, para saber qual é maior."
 rules:
   - 'Os dois lados são números, ou os dois são versões. Um texto é erro.'
-  - 'Vale num `if`, também na forma de uma linha, e no `where` do `json`. Vai um espaço de cada lado.'
+  - 'Vale num `if`, inclusive na forma de uma linha, e no `where` do `json`. Vai um espaço de cada lado.'
+  - 'Uma ação ou uma conta fica à esquerda: `if file "a.log" size > 1000 {`. À direita fica um nome ou um valor.'
   - 'Escreva a versão sem aspas e sem `v`: `node < 22.4`.'
   - '`22.x` quer dizer qualquer versão que começa com 22. Só vale com `is` e `is not`.'
   - '`1 < port < 9` é erro. Escreva `port > 1 and port < 9`.'
@@ -12,6 +13,7 @@ aliases: ["menor que", "maior que", "pelo menos", "no máximo", "-lt", "-gt", "-
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Exemplo básico
@@ -99,6 +101,8 @@ O que vem de um arquivo ou de um programa é texto. Dê o tipo, `number` ou [`ve
 
 ## Duas versões
 
+O tipo `version` e o `22.x` estão planejados para a versão <FeatureVersion of="/reference/version/" />. Antes disso, estes sinais só comparam números.
+
 <LineByLine>
 
 ```dale
@@ -131,7 +135,7 @@ if node is not 22.x {
 }
 ```
 
-`22.x` vale por `22.0.0`, `22.11.1` e todas as outras versões que começam com 22. `22.4.x` também funciona. Com `<` ou `>`, o `x` é um erro, porque não fica claro onde ele termina:
+`22.x` representa `22.0.0`, `22.11.1` e todas as outras versões que começam com 22. `22.4.x` também funciona. Com `<` ou `>`, o `x` é um erro, porque não fica claro onde ele termina:
 
 ```terminal
 tasks.dale:1:12  error: 10.x works only with is

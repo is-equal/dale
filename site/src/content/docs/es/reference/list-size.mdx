@@ -3,7 +3,7 @@ title: "list … size"
 description: "Cuenta los elementos de una lista."
 rules:
   - 'Da un número. Una lista vacía da 0.'
-  - 'No va dentro de un `if`. Dale un nombre al tamaño antes.'
+  - 'Va directo en un `if`, o después de `NAME =`, si necesitas el número otra vez.'
 aliases: ["contar", "cantidad", "length", "wc -l", "len", "jq length"]
 ---
 
@@ -67,29 +67,28 @@ En este ejemplo: [`task`](/es/reference/task/), [`folder glob`](/es/reference/fo
 <Column title="Así no funciona">
 
 ```dale fragment
-if list files size > 10 {
+if files size > 10 {
 ```
 
 </Column>
 <Column title="Así funciona">
 
 ```dale fragment
-total = list files size
-if total > 10 {
+if list files size > 10 {
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:4  error: an action does not go inside an if
+tasks.dale:1:4  error: size needs list before files
 
-  if list files size > 10 {
-     ^^^^^^^^^^^^^^^
-  Cause: give the answer a name first, on the line above
+  if files size > 10 {
+     ^^^^^
+  did you mean: list files size
 ```
 
-Un `if` solo acepta nombres y comparaciones.
+La palabra `list` va antes del nombre. Para los bytes de un archivo está `file … size`.
 
 ## Junto con otras palabras
 

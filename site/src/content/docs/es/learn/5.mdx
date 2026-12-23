@@ -1,6 +1,6 @@
 ---
 title: "Guardar un resultado"
-description: "Quieres que la imagen tenga el número de la versión, pero quien sabe ese número es otro programa."
+description: "Quieres que la imagen tenga el número de la versión, pero ese número lo sabe otro programa."
 exercise:
   question: "Queremos guardar en `version` la salida de git. ¿Qué falta?"
   before: |-
@@ -29,9 +29,9 @@ exercise:
       output: |-
         tasks.dale:3:13  error: $( ) is not part of the language
           Cause: there is no shell here, and run calls the program
-      explain: "Así es en Bash. Aquí, quien llama a un programa es siempre `run`."
+      explain: "Así es en Bash. Aquí, siempre llamas a un programa con `run`."
     - match: 'version ?= ?"?`.*`"?'
-      explain: "El acento grave es una forma antigua de `$( )` en Bash. Aquí, quien llama a un programa es siempre `run`."
+      explain: "El acento grave es una forma antigua de `$( )` en Bash. Aquí, siempre llamas a un programa con `run`."
     - match: 'version ?= ?run .*\|.*'
       explain: "El signo `|` no existe aquí. Primero guarda la salida entera, y después trabaja con ella en la línea siguiente."
     - match: 'version ?= ?run ["''].*'
@@ -91,6 +91,9 @@ Aquí aparece solo `publish`. Las otras tareas siguen en el archivo.
 
 ```terminal
 $ dale publish
+
+▸ staging  1 of 2
+▸ staging-v1.2.0  2 of 2
 
 lint                  done   0.9s
 test                  done   2.1s

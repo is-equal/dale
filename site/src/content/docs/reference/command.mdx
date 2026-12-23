@@ -81,15 +81,18 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-A mistake or a missing program is an error, and the command fails. Eight things are only a warning, and the exit code is still 0:
+A mistake or a missing program is an error, and the command fails. Eleven things are only a warning, and the exit code is still 0:
 
-- a program that appears only inside an `if`;
+- a program that appears only inside an `if`. If the task asks about it with [`program … exists`](/reference/program/), there is no warning;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
 - an `on error` that [only has `print`](/reference/on-error/#if-you-forget-fail), because it can hide a failure;
 - a program that is one of the choices of a value, as in [`run ${tool}`](/reference/run/#a-program-that-the-person-chooses);
+- a value whose name is also a choice, such as `production`, because in `env is production` the choice wins;
 - a function with the [name of a program](/reference/function/#with-the-name-of-a-program), because `run` always calls the function;
 - a `text` whose name looks like a secret, such as `GH_TOKEN`, because its type should be [`secret`](/reference/secret/#the-most-common-mistake);
 - a name that dale does not know in a question about [`system_name`](/reference/system-name/), because new systems appear;
+- a condition that is [hard to read](/reference/if/#a-long-condition), because a name in the line before says what it means;
+- an argument of `run` that starts with `~/`, because `~` is not your [home folder](/reference/home/) in dale;
 - an environment variable that is missing or empty, because the pipeline and your computer are different.
 
 This is a missing program:
@@ -271,7 +274,7 @@ At the end, this line goes away, and the list of the tasks with their times stay
 Total 2.7s
 ```
 
-The examples in the other pages show the plain text, as `--plain` writes it. dale also writes it on its own when the error output is not a terminal, and with the environment variable `CI` or `TERM=dumb`. `NO_COLOR` removes only the color.
+The examples in the other pages show the plain text, as `--plain` writes it. To stay short, they leave out the line with the counter of the tasks, such as `▸ publish 4 of 4`. dale also writes it on its own when the error output is not a terminal, and with the environment variable `CI` or `TERM=dumb`. `NO_COLOR` removes only the color.
 
 ## If dale waits without a reason
 

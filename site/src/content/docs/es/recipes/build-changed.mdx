@@ -37,7 +37,7 @@ task build-changed {
 
 Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`param … = value`](/es/reference/default/), [`text`](/es/reference/text/), [`for … in`](/es/reference/for/), [`run`](/es/reference/run/), [`output`](/es/reference/output/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`${name}`](/es/reference/value/).
 
-Cada servicio tiene su propia carpeta en `services`. Quien dice qué cambió es git, no dale. Para comparar con una rama, usa `dale build-changed --since=main`. Si un servicio usa código de otra carpeta, un cambio ahí no cuenta.
+Cada servicio tiene su propia carpeta en `services`. git dice qué cambió, no dale. Para comparar con una rama, usa `dale build-changed --since=main`. Si un servicio usa código de otra carpeta, un cambio ahí no cuenta.
 
 En un pipeline, git puede traer solo el último commit, y entonces no conoce `HEAD~1`. En GitHub Actions, `actions/checkout` necesita `fetch-depth: 0`.
 

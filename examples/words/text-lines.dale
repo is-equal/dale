@@ -2,16 +2,14 @@
 
 task people {
   all = file "people.txt" read
-  names = text all lines
-  for name in names {
+  for name in text all lines {
     print "Hello, ${name}"
   }
 }
 
 task changed {
   all = run git diff --name-only --diff-filter=d
-  files = text all lines
-  for file-name in files {
+  for file-name in text all lines {
     print file-name
   }
 }

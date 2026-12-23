@@ -4,7 +4,7 @@ description: "Calcula la suma de verificación de un archivo, para saber si una 
 rules:
   - 'Da un texto de 64 letras minúsculas y dígitos.'
   - 'Un archivo que no existe detiene la tarea, y una carpeta también.'
-  - 'No va dentro de un `if`. Dale un nombre a la respuesta antes.'
+  - 'Va directo en un `if`, a la izquierda: `if file "tool.zip" sha256 is not wanted {`.'
 aliases: ["suma de verificación", "checksum", "hash", "shasum", "sha256sum", "certutil", "verificar descarga"]
 ---
 
@@ -121,7 +121,7 @@ task verify-linux {
 
 </LineByLine>
 
-Si ninguna línea tiene el nombre, `item 0` detiene la tarea. Indica el nombre completo del archivo, porque `tool` solo está en todas las líneas.
+Si ninguna línea tiene el nombre, `item 0` detiene la tarea. Indica el nombre completo del archivo, porque la palabra `tool` está en todas las líneas.
 
 En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`text find`](/es/reference/text-find/), [`list … item`](/es/reference/list-item/), [`text extract`](/es/reference/text-extract/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/).
 
@@ -131,7 +131,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file
 
 ## Cuándo no usarla
 
-Como única protección. Si la suma viene del mismo servidor que el archivo, quien cambia uno puede cambiar el otro. Para una descarga importante, guarda el código de la versión en tu proyecto.
+Como única protección. Si la suma viene del mismo servidor que el archivo, quien cambia uno puede cambiar el otro. Para una descarga importante, guarda la suma de esa versión en tu proyecto.
 
 ## Equivalente en Bash
 

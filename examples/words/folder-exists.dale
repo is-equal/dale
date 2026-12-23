@@ -1,23 +1,20 @@
 # Checks whether a folder exists and answers yes or no.
 
 task setup {
-  has_packages = folder "node_modules" exists
-  if not has_packages {
+  if not folder "node_modules" exists {
     run npm ci
   }
 }
 
 task publish {
-  has_dist = folder "dist" exists
-  if not has_dist {
+  if not folder "dist" exists {
     fail "Run dale build first"
   }
   run ./upload dist
 }
 
 task backups {
-  has_backups = folder "backups" exists
-  if has_backups {
+  if folder "backups" exists {
     files = folder "backups" list
     print files
   } else {

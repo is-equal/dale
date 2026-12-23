@@ -5,6 +5,7 @@ rules:
   - '`*` vale por cualquier parte del nombre. `**` también entra en las carpetas de adentro.'
   - 'No encontrar nada da una lista vacía. Una carpeta que no existe es un error.'
   - 'Los nombres que empiezan con punto quedan fuera, a menos que el patrón empiece con punto, como `".env*"`.'
+  - 'Cada ruta viene lista para usar, con la carpeta. Para cada `pkg` de `folder "packages" glob "*"`, escribe `in pkg`, y no `in "packages/${pkg}"`.'
   - '`.gitignore` no tiene efecto.'
   - 'Solo `*` y `**` tienen un significado. `?`, `[ab]` y `{a,b}` son un error.'
 aliases: ["buscar archivos", "comodín", "recursivo", "find", "fd", "wildcard", "globstar", "minimatch"]
@@ -48,7 +49,7 @@ format   done   1.1s
 ```terminal
 $ dale format
 
-tasks.dale:2:3  error: src does not exist
+tasks.dale:2:11  error: src does not exist
 ```
 
 La carpeta no existe, así que no hay nada que listar.
@@ -84,7 +85,7 @@ tasks.dale:1:26  error: * does not work in run
   Cause: run starts one program directly, without a shell
 ```
 
-Quien cambia `*.ts` por nombres de archivos es `folder glob`. `run` solo llama al programa.
+`folder glob` cambia `*.ts` por nombres de archivos. `run` solo llama al programa.
 
 ## En el uso diario
 
@@ -92,23 +93,21 @@ Quien cambia `*.ts` por nombres de archivos es `folder glob`. `run` solo llama a
 
 ```dale
 task images {
-  images = folder "site" glob "**/*.png"
-  for image in images {
+  for image in folder "site" glob "**/*.png" {
     run ./shrink.sh ${image}
   }
 }
 ```
 
 - **1** Define la tarea `images`.
-- **2** Guarda en `images` los nombres de la carpeta `"site"` que coinciden con `"**/*.png"`.
-- **3** Para cada `image` de `images`:
-- **4** Llama a `shrink.sh`.
+- **2** Para cada `image` de la carpeta `"site"` que coincide con `"**/*.png"`:
+- **3** Llama a `shrink.sh`.
 
 </LineByLine>
 
-Dos asteriscos, `**`, entran también en las carpetas de adentro. Los nombres que empiezan con punto, como `.env`, quedan afuera. Para traerlos, empieza el patrón con punto, como `.env*`. El `.gitignore` no tiene efecto aquí: `dist` y otros archivos que git ignora también aparecen.
+Dos asteriscos, `**`, entran también en las carpetas de adentro. Los nombres que empiezan con punto, como `.env`, quedan fuera. Para traerlos, empieza el patrón con punto, como `.env*`. El `.gitignore` no tiene efecto aquí: `dist` y otros archivos que git ignora también aparecen.
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`for … in`](/es/reference/for/), [`=`](/es/reference/equals/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`for … in`](/es/reference/for/).
 
 ## Junto con otras palabras
 
@@ -117,8 +116,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 ```dale
 task clean-logs {
   confirm "Deletes all the logs"
-  logs = folder "logs" glob "*.log"
-  for log in logs {
+  for log in folder "logs" glob "*.log" {
     file log delete
   }
 }
@@ -126,15 +124,14 @@ task clean-logs {
 
 - **1** Define la tarea `clean-logs`.
 - **2** Muestra el plan y pide la confirmación de una persona antes del primer paso.
-- **3** Guarda en `logs` los nombres de la carpeta `"logs"` que coinciden con `"*.log"`.
-- **4** Para cada `log` de `logs`:
-- **5** Borra el archivo `log`.
+- **3** Para cada `log` de la carpeta `"logs"` que coincide con `"*.log"`:
+- **4** Borra el archivo `log`.
 
 </LineByLine>
 
 Los nombres solo se conocen al ejecutar, así que lee el patrón con cuidado. El `confirm` lo eliges tú: dentro del proyecto, dale borra sin preguntar.
 
-En este ejemplo: [`task`](/es/reference/task/), [`confirm`](/es/reference/confirm/), [`for … in`](/es/reference/for/), [`=`](/es/reference/equals/), [`file delete`](/es/reference/file-delete/).
+En este ejemplo: [`task`](/es/reference/task/), [`confirm`](/es/reference/confirm/), [`for … in`](/es/reference/for/), [`file delete`](/es/reference/file-delete/).
 
 ## Qué patrón usar
 

@@ -2,9 +2,10 @@
 title: "folder glob"
 description: "Acha arquivos e pastas pelo nome, com um padrão como `*.ts`."
 rules:
-  - '`*` vale por qualquer parte do nome. `**` entra também nas pastas de dentro.'
+  - '`*` representa qualquer parte do nome. `**` entra também nas pastas de dentro.'
   - 'Não achar nada dá uma lista vazia. Uma pasta que não existe é erro.'
   - 'Nomes que começam com ponto ficam de fora, a não ser que o padrão comece com ponto, como `".env*"`.'
+  - 'Cada caminho vem pronto para usar, com a pasta. Para cada `pkg` de `folder "packages" glob "*"`, escreva `in pkg`, e não `in "packages/${pkg}"`.'
   - 'O `.gitignore` não tem efeito.'
   - 'Só `*` e `**` têm sentido próprio. `?`, `[ab]` e `{a,b}` são um erro.'
 aliases: ["procurar arquivos", "buscar por extensão", "recursivo", "find", "fd", "wildcard", "globstar", "minimatch"]
@@ -31,7 +32,7 @@ task format {
 
 </LineByLine>
 
-No padrão, `*` é um curinga: vale por qualquer pedaço do nome. `*.ts` quer dizer: tudo que termina em .ts. `folder glob` devolve uma lista de caminhos, como `src/app.ts`.
+No padrão, `*` é um curinga: representa qualquer pedaço do nome. `*.ts` quer dizer: tudo que termina em .ts. `folder glob` devolve uma lista de caminhos, como `src/app.ts`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -48,7 +49,7 @@ format   done   1.1s
 ```terminal
 $ dale format
 
-tasks.dale:2:3  error: src does not exist
+tasks.dale:2:11  error: src does not exist
 ```
 
 A pasta não existe, então não há o que listar.
@@ -92,23 +93,21 @@ Quem troca `*.ts` por nomes de arquivos é o `folder glob`. O `run` só chama o 
 
 ```dale
 task images {
-  images = folder "site" glob "**/*.png"
-  for image in images {
+  for image in folder "site" glob "**/*.png" {
     run ./shrink.sh ${image}
   }
 }
 ```
 
 - **1** Define a tarefa `images`.
-- **2** Guarda em `images` os nomes da pasta `"site"` que combinam com `"**/*.png"`.
-- **3** Para cada `image` de `images`:
-- **4** Chama `shrink.sh`.
+- **2** Para cada `image` da pasta `"site"` que combina com `"**/*.png"`:
+- **3** Chama `shrink.sh`.
 
 </LineByLine>
 
 Dois asteriscos, `**`, entram também nas pastas de dentro. Nomes que começam com ponto, como `.env`, ficam de fora. Para incluir esses nomes, comece o padrão com ponto, como `.env*`. O `.gitignore` não tem efeito aqui: `dist` e outros arquivos que o git ignora também aparecem.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`for … in`](/pt-br/reference/for/), [`=`](/pt-br/reference/equals/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`for … in`](/pt-br/reference/for/).
 
 ## Junto com outras palavras
 
@@ -117,8 +116,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 ```dale
 task clean-logs {
   confirm "Deletes all the logs"
-  logs = folder "logs" glob "*.log"
-  for log in logs {
+  for log in folder "logs" glob "*.log" {
     file log delete
   }
 }
@@ -126,15 +124,14 @@ task clean-logs {
 
 - **1** Define a tarefa `clean-logs`.
 - **2** Mostra o plano e pede a confirmação de uma pessoa antes do primeiro passo.
-- **3** Guarda em `logs` os nomes da pasta `"logs"` que combinam com `"*.log"`.
-- **4** Para cada `log` de `logs`:
-- **5** Apaga o arquivo `log`.
+- **3** Para cada `log` da pasta `"logs"` que combina com `"*.log"`:
+- **4** Apaga o arquivo `log`.
 
 </LineByLine>
 
 Os nomes só são conhecidos na hora de rodar, então leia o padrão com cuidado. O `confirm` é escolha sua: dentro do projeto, a dale apaga sem perguntar.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`confirm`](/pt-br/reference/confirm/), [`for … in`](/pt-br/reference/for/), [`=`](/pt-br/reference/equals/), [`file delete`](/pt-br/reference/file-delete/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`confirm`](/pt-br/reference/confirm/), [`for … in`](/pt-br/reference/for/), [`file delete`](/pt-br/reference/file-delete/).
 
 ## Qual padrão usar
 
@@ -144,7 +141,7 @@ Em `folder "src"`:
 |---|---|
 | `"*.ts"` | `src/app.ts`, mas não `src/cart/total.ts` |
 | `"**/*.ts"` | os dois |
-| `"cart*"` | todo nome que começa com `cart`, também uma pasta |
+| `"cart*"` | todo nome que começa com `cart`, inclusive uma pasta |
 | `".env*"` | os nomes que começam com `.env` |
 
 - `**` não entra em pastas com nome que começa com ponto.

@@ -119,16 +119,14 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a o
 
 ```dale
 task report {
-  has_sales = file "sales.csv" exists
-  source = "sales.csv" if has_sales else "sample.csv"
+  source = "sales.csv" if file "sales.csv" exists else "sample.csv"
   run ./report ${source}
 }
 ```
 
 - **1** Defines the task `report`.
-- **2** Keeps in `has_sales` whether the file `"sales.csv"` exists.
-- **3** If `has_sales` is yes, `source` is `"sales.csv"`. If not, it is `"sample.csv"`.
-- **4** Calls `report` with the chosen file.
+- **2** If the file `"sales.csv"` exists, `source` is `"sales.csv"`. If not, it is `"sample.csv"`.
+- **3** Calls `report` with the chosen file.
 
 </LineByLine>
 

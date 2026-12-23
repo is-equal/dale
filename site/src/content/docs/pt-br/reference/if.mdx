@@ -2,8 +2,10 @@
 title: "if"
 description: "Roda os passos de um bloco só quando a resposta é sim."
 rules:
-  - "Só aceita nomes e comparações. Um comando ou uma ação como `exists` não vai dentro dele."
-  - "Antes, guarde a resposta num nome: `has_env = file \".env\" exists`."
+  - "Aceita nomes, comparações e qualquer ação que dá um valor: `if file \".env\" exists {`."
+  - "Um comando não vai dentro dele. Guarde antes a resposta num nome: `changes = run git status --porcelain`."
+  - "Uma ação que muda algo, como `delete` ou `write`, não vai dentro dele."
+  - "Numa comparação, a ação fica à esquerda: `if file \"a.log\" size > 1000 {`."
   - "Escreva o nome sem `${ }`."
   - 'Um valor `yes or no` vai sozinho. Para qualquer outro valor, use `is`, `is not`, `<` ou `>`.'
 aliases: ["condição", "condicional", "[[ ]]", "ifeq", "switch", "case", "condition"]
@@ -51,11 +53,11 @@ start watch=yes   done
 ```terminal
 $ dale start
 
-tasks.dale:3:23  error: exists does not go inside if
-  Cause: exists gives a value, and if asks about a value that has a name
+tasks.dale:3:6  error: run does not go inside if
+  Cause: a command that fails would look like the answer no
 ```
 
-Aqui, a linha 3 é `if file "notes.txt" exists {`. Dê um nome à resposta antes, e depois use o nome no `if`.
+Aqui, a linha 3 é `if run git status --porcelain is "" {`. Dê antes um nome à resposta, `changes = run git status --porcelain`, e depois escreva `if changes is "" {`.
 
 </Column>
 </Columns>
@@ -149,10 +151,39 @@ Para pedir a confirmação da pessoa só em `production`, ponha um `confirm` den
 | [`if not watch`](/pt-br/reference/not/) | `watch` é não. |
 | [`if env is production`](/pt-br/reference/is/) | Os dois são iguais. `is not` pergunta o contrário. |
 | [`if copies > 10`](/pt-br/reference/compare/) | O número é maior. Também vale para versões. |
+| [`if file ".env" exists`](/pt-br/reference/file-exists/) | O arquivo existe. |
+| [`if file "app.log" size > 1000`](/pt-br/reference/file-size/) | O arquivo tem mais de 1000 bytes. |
+| [`if text notes contains "TODO"`](/pt-br/reference/contains/) | `notes` tem `TODO`. |
+| [`if program docker exists`](/pt-br/reference/program/) | O programa está instalado. |
 | [`if port is nil`](/pt-br/reference/nil/) | `port` não existe no JSON. |
 | [`if watch and env is production`](/pt-br/reference/and-or/) | As duas respostas são sim. Com `or`, basta uma. |
 
+Qualquer ação que dá um valor funciona do mesmo jeito. A dale pergunta da esquerda para a direita e para quando já sabe a resposta. Por isso, `if file "a.log" exists and file "a.log" size > 0 {` é seguro, mesmo quando o arquivo não existe.
+
+Uma ação com um `else` ou um `where` próprio precisa antes de um nome, porque essas palavras teriam dois sentidos: `port = json data get "port" else 8080`, e depois `if port is 8080 {`.
+
 Para os passos da resposta não, use [`else`](/pt-br/reference/else/).
+
+## Uma condição longa
+
+Se a linha tem mais de 80 colunas ou mais de duas ações, o `dale --check` dá um aviso. A tarefa roda mesmo assim.
+
+```dale fragment
+if file ".env" exists and file "app.json" exists and not env CI exists {
+```
+
+```terminal
+tasks.dale:2:3  warning: this condition is hard to read
+  Cause: it has 3 actions
+  did you mean: give one of them a name before the if
+```
+
+Um nome também diz o que a pergunta significa:
+
+```dale fragment
+in_pipeline = env CI exists
+if file ".env" exists and file "app.json" exists and not in_pipeline {
+```
 
 ## Um programa de outro sistema
 
@@ -182,7 +213,7 @@ task preview {
 
 </LineByLine>
 
-O Mac não tem `xdg-open` nem `cmd`, e o Linux não tem esse `open`. Por isso, a dale só procura um programa dentro de um `if` quando a tarefa chega nele. Se ele faltar ali, a tarefa para. Para dizer o que fazer sem um programa, veja [um programa que pode faltar](/pt-br/reference/on-error/#um-programa-que-pode-faltar).
+O Mac não tem `xdg-open` nem `cmd`, e o Linux não tem esse `open`. Por isso, a dale só procura um programa dentro de um `if` quando a tarefa chega nele. Se ele faltar ali, a tarefa para. Para dizer o que fazer sem um programa, veja [`program … exists`](/pt-br/reference/program/).
 
 `dale --check` verifica o arquivo inteiro, mas, para um programa assim, dá só um aviso. O comando termina bem. Num Mac:
 

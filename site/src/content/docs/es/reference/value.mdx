@@ -26,7 +26,7 @@ task push {
 }
 ```
 
-- **1** `image` pasa a valer `"registry.example/my-app:latest"`.
+- **1** Guarda `"registry.example/my-app:latest"` en `image`.
 - **3** Define la tarea `push`.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 
@@ -121,7 +121,7 @@ task save {
 - **1** Define la tarea `save`.
 - **2** Parámetro `name`: un texto. Es obligatorio.
 - **3** `day` recibe la fecha y la hora de ahora.
-- **4** Escribe `"${name}-${day}.txt"`, en lugar de lo que había.
+- **4** Escribe en `"${name}-${day}.txt"` y reemplaza lo que había.
 
 </LineByLine>
 
@@ -135,8 +135,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 task image {
   param env: staging or production
   version = run git describe --tags
-  image = "my-app:${env}-${version}"
-  run docker build --tag ${image} .
+  tag = "my-app:${env}-${version}"
+  run docker build --tag ${tag} .
 }
 ```
 

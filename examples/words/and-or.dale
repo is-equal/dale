@@ -19,9 +19,7 @@ task publish {
 }
 
 task check {
-  has_package = file "package.json" exists
-  has_notes = file "notes.txt" exists
-  if not has_package or not has_notes {
+  if not file "package.json" exists or not file "notes.txt" exists {
     fail "A file is missing"
   }
 }

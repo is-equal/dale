@@ -3,9 +3,9 @@ title: "folder delete"
 description: "Apaga uma pasta com tudo dentro, mas nunca um caminho vazio."
 rules:
   - 'Dentro do projeto, não pergunta nada. Se você quer uma pergunta, escreva um `confirm`.'
-  - 'Um valor não pode sair da parte fixa do caminho. Em `"backups/${month}"`, a dale só apaga o que está dentro de `backups/`, e nunca a própria `backups`.'
+  - 'Um valor não pode levar o caminho para fora da parte fixa. Em `"backups/${month}"`, a dale só apaga o que está dentro de `backups/`, e nunca a própria `backups`.'
   - 'Fora do projeto, a dale pergunta sozinha, com o caminho inteiro. Sem uma pessoa, a chamada precisa de `--confirm`.'
-  - 'A dale sempre recusa a raiz do disco, a pasta do projeto e a sua pasta pessoal.'
+  - 'A dale sempre recusa a raiz do disco, a raiz do projeto e a sua pasta pessoal.'
   - 'Se a pasta não existe, não é erro.'
   - 'Se o caminho é um link, só o link some.'
 aliases: ["excluir pasta", "deletar pasta", "remover diretório", "rm -rf", "rm -r", "rmdir", "rimraf", "path traversal"]
@@ -30,7 +30,7 @@ task clean {
 
 </LineByLine>
 
-Se ela não existe, tudo bem. A dale sempre recusa um caminho vazio, a raiz do disco, a pasta do projeto e a sua pasta pessoal.
+Se ela não existe, tudo bem. A dale sempre recusa um caminho vazio, a raiz do disco, a raiz do projeto e a sua pasta pessoal.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -47,7 +47,7 @@ clean   done
 ```terminal
 $ dale clean --month=../keys
 
-tasks.dale:4:10  error: this path is outside backups/
+tasks.dale:3:10  error: this path is outside backups/
   Cause: backups/${month} can delete only what is inside backups/
 ```
 
@@ -154,7 +154,7 @@ clean-cache   done   0.6s
 ```
 
 - **Se o caminho vem de um passo,** como aqui, a dale pergunta quando chega nessa linha. Num `for`, pergunta para cada caminho.
-- **Se a dale sabe o caminho antes de começar,** como em `folder "/tmp/my-app" delete`, ela pergunta antes do primeiro passo. Se a tarefa tem um `confirm`, a pergunta é uma só, e o plano mostra o caminho.
+- **Se a dale sabe o caminho antes de começar,** como em [`folder "${home}/.my-app" delete`](/pt-br/reference/home/), ela pergunta antes do primeiro passo. Se a tarefa tem um `confirm`, a pergunta é uma só, e o plano mostra o caminho.
 - **Sem uma pessoa no terminal,** a chamada precisa de [`--confirm`](/pt-br/reference/command/#--confirm). Sem ele, a dale para e não apaga nada.
 
 [A lista de efeitos](/pt-br/ai/#os-efeitos-saem-do-arquivo) também marca esse caminho, então uma IA pode perguntar a você antes de rodar a tarefa.

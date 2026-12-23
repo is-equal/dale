@@ -11,7 +11,7 @@ forms:
   - "NAME = NUMBER ^ NUMBER"
 rules:
   - "One calculation per line: two numbers and one sign. There are no parentheses."
-  - "It goes only after `NAME =`, never inside `env`, `if`, `run` or `${ }`."
+  - "It goes after `NAME =` or on the left of a comparison, as in `if used + 10 > limit {`. It never goes inside `env`, `run` or `${ }`."
   - "A space goes on each side of the sign, because `port-1` is a name."
   - "Only whole numbers: `7 / 2` gives 3, and `7 % 2`, the remainder of the division, gives 1."
   - "`^` is the power: `2 ^ 10` gives 1024."

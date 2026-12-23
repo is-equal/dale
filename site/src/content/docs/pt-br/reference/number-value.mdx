@@ -52,11 +52,11 @@ release   done   9.4s
 ```terminal
 $ dale release
 
-tasks.dale:2:3  error: last is not a whole number
+tasks.dale:2:18  error: last is not a whole number
   Cause: the text is "v41"
 ```
 
-O script escreveu `v41`, com uma letra, e a tarefa parou antes do build. A tarefa `next-tag`, abaixo, tira o número de um texto assim.
+O script escreveu `v41`, com uma letra, e a tarefa parou antes do build. A tarefa `next-tag`, abaixo, pega o número de um texto assim.
 
 </Column>
 </Columns>
@@ -99,7 +99,7 @@ load: number = file "load.txt" read
 ```
 
 ```terminal
-tasks.dale:1:1  error: load is not a whole number
+tasks.dale:1:16  error: load is not a whole number
   Cause: the text is "3.7"
 ```
 
@@ -148,7 +148,7 @@ task next-tag {
 
 - **1** Define a tarefa `next-tag`.
 - **2** Pergunta ao `git` qual é a última tag e guarda em `tag`.
-- **3** Tira de `tag` o pedaço marcado com ( ) e guarda em `last`, como número.
+- **3** Pega de `tag` o pedaço marcado com ( ) e guarda em `last`, como número.
 - **4** Soma 1 a `last` e guarda o resultado em `next`.
 - **5** Chama `git` para criar a tag nova.
 

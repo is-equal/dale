@@ -16,7 +16,7 @@ You need: `gh`, the program of GitHub, signed in.
 ```dale
 task reviews {
   help "Shows the pull requests that wait for a review"
-  prs = run gh pr list --json title,reviewDecision
+  prs = run gh pr list --limit 1000 --json title,reviewDecision
   titles = json prs get "[].title" where "reviewDecision" is "REVIEW_REQUIRED"
   total = list titles size
   print "${total} to review"
@@ -35,6 +35,11 @@ task reviews {
 </LineByLine>
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`json … get`](/reference/json-get/), [`json … where`](/reference/json-where/), [`list … size`](/reference/list-size/), [`for … in`](/reference/for/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+Two things about `gh`:
+
+- **Without `--limit`, it brings only 30 pull requests,** and does not say that there are more.
+- **`reviewDecision` is usually empty when the branch does not require a review.** Then the task shows `0 to review`, even with pull requests open.
 
 Many programs answer in JSON: `docker inspect`, `kubectl get … --output json`, `npm view … --json`, `aws` and `terraform output -json`. Run the program once in the terminal to see the names of the fields.
 
@@ -75,7 +80,7 @@ To show more than one field of each item, take the whole objects and read each o
 ```dale
 task authors {
   help "Shows who opened each pull request"
-  answer = run gh pr list --json title,author
+  answer = run gh pr list --limit 1000 --json title,author
   prs = json answer get "[]"
   for pr in prs {
     title = json pr get "title"

@@ -2,6 +2,15 @@
 
 task e2e {
   help "Tests the site in a browser"
+  quiet run curl --silent localhost:3000 {
+    on error {
+      busy = no
+    }
+    busy = yes
+  }
+  if busy {
+    fail "Port 3000 is in use. Stop that server first"
+  }
   spawn {
     run npm start {
       name "web"

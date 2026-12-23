@@ -31,8 +31,7 @@ task deploy {
 }
 
 task notes {
-  has_notes = file "notes.txt" exists
-  if has_notes {
+  if file "notes.txt" exists {
     print "There are notes"
   } else {
     print "No notes yet"

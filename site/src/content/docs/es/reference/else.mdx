@@ -160,8 +160,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ```dale
 task notes {
-  has_notes = file "notes.txt" exists
-  if has_notes {
+  if file "notes.txt" exists {
     print "There are notes"
   } else {
     print "No notes yet"
@@ -170,15 +169,14 @@ task notes {
 ```
 
 - **1** Define la tarea `notes`.
-- **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
-- **3** Si `has_notes` es sí:
-- **4** Muestra este texto en la pantalla.
-- **5** Si no:
-- **6** Muestra este texto en la pantalla.
+- **2** Si el archivo `"notes.txt"` existe:
+- **3** Muestra este texto en la pantalla.
+- **4** Si no:
+- **5** Muestra este texto en la pantalla.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/).
+En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`file exists`](/es/reference/file-exists/).
 
 ## No confundas
 

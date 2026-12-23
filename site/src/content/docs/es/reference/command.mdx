@@ -81,15 +81,18 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-Una equivocación en el archivo o un programa que falta es un error, y el comando falla. Ocho cosas son solo una advertencia, y el código de salida sigue siendo 0:
+Una equivocación en el archivo o un programa que falta es un error, y el comando falla. Once cosas son solo una advertencia, y el código de salida sigue siendo 0:
 
-- un programa que solo aparece dentro de un `if`;
+- un programa que solo aparece dentro de un `if`. Si la tarea pregunta por él con [`program … exists`](/es/reference/program/), no hay advertencia;
 - un programa que solo se llama con [`on error`](/es/reference/on-error/#un-programa-que-puede-faltar), porque la tarea dice qué hacer sin él;
 - un `on error` que [solo tiene `print`](/es/reference/on-error/#si-olvidas-fail), porque puede esconder una falla;
 - un programa que es una de las opciones de un valor, como en [`run ${tool}`](/es/reference/run/#un-programa-que-la-persona-elige);
+- un valor con el nombre de una opción, como `production`, porque en `env is production` tiene prioridad la opción;
 - una función con el [nombre de un programa](/es/reference/function/#con-el-nombre-de-un-programa), porque `run` siempre llama a la función;
 - un `text` con nombre de secreto, como `GH_TOKEN`, porque el tipo correcto es [`secret`](/es/reference/secret/#el-error-más-común);
 - un nombre que dale no conoce en una pregunta sobre [`system_name`](/es/reference/system-name/), porque aparecen sistemas nuevos;
+- una condición [difícil de leer](/es/reference/if/#una-condición-larga), porque un nombre en la línea anterior dice qué significa;
+- un argumento de `run` que empieza con `~/`, porque `~` no es tu [carpeta personal](/es/reference/home/) en dale;
 - una variable de entorno que falta o está vacía, porque el pipeline y tu computadora son diferentes.
 
 Un programa que falta se ve así:
@@ -180,7 +183,7 @@ $ dale deploy --env-file=.env.staging
 ```
 
 - dale solo toma los nombres que los archivos `.dale` declaran con [`env NAME: type`](/es/reference/env-input/) e ignora el resto.
-- Un valor del archivo gana sobre el de la terminal. Para dos archivos, repite la opción, y el último gana.
+- Un valor del archivo tiene prioridad sobre el de la terminal. Para dos archivos, repite la opción, y el último tiene prioridad.
 - La ruta parte de la carpeta en la que estás. Un archivo que no existe es un error, con el código de salida 2.
 - Un [`secret`](/es/reference/secret/) que viene del archivo también queda oculto.
 
@@ -271,7 +274,7 @@ Al final, esa línea desaparece, y queda la lista de las tareas con sus tiempos.
 Total 2.7s
 ```
 
-Los ejemplos de las otras páginas muestran el texto simple, como lo escribe `--plain`. dale también escribe así por su cuenta cuando la salida de error no es una terminal, y con la variable de entorno `CI` o `TERM=dumb`. `NO_COLOR` quita solo el color.
+Los ejemplos de las otras páginas muestran el texto simple, como lo escribe `--plain`. Para ser breves, dejan fuera la línea con el contador de las tareas, como `▸ publish 4 of 4`. dale también escribe así por su cuenta cuando la salida de error no es una terminal, y con la variable de entorno `CI` o `TERM=dumb`. `NO_COLOR` quita solo el color.
 
 ## Si dale espera sin motivo
 
@@ -296,7 +299,7 @@ dale también termina los programas que ellos iniciaron. Después, [`on exit`](/
 
 En un pipeline, o cuando una IA llama a dale, no hay una persona que responda. Cambian tres cosas:
 
-- Los programas reciben una entrada vacía. Si uno necesita una respuesta, falla solo y no se queda esperando.
+- Los programas reciben una entrada vacía. Si uno necesita una respuesta, falla y no se queda esperando.
 - `confirm` rechaza la tarea, salvo que la llamada tenga `--confirm`. El error muestra todas las preguntas.
 - dale escribe solo texto simple, sin animación. Mientras se ejecuta un `quiet`, o una tarea espera, escribe una línea cada 30 segundos.
 
@@ -319,7 +322,7 @@ El código de salida es el número que `dale` devuelve a quien lo llamó.
 | 2 | El error es de dale, como un parámetro equivocado, un archivo que falta o un error en el archivo `.dale`. `dale --check` también sale con él. |
 | 130 | Una persona presionó Ctrl-C. |
 
-Un programa también puede terminar con 1 o 2, así que el número solo no dice quién falló. El mensaje de error sí. Dentro de `on exit`, la tarea lee ese número en [`exit_code`](/es/reference/exit-code/).
+Un programa también puede terminar con 1 o 2, así que el número no basta para saber quién falló. El mensaje de error sí. Dentro de `on exit`, la tarea lee ese número en [`exit_code`](/es/reference/exit-code/).
 
 ## En un pipeline (CI)
 
@@ -330,9 +333,9 @@ $ dale --check
 $ dale publish --env=production --confirm
 ```
 
-El paso del pipeline falla cuando el código de salida no es 0, así que no tienes que comprobar nada.
+El paso del pipeline falla cuando el código de salida no es 0, así que no tienes que revisar nada.
 
-Guarda las contraseñas y los tokens en los secretos del pipeline, y deja que él los pase como variables de entorno. La tarea dice cuáles necesita:
+Guarda las contraseñas y los tokens en los secretos del pipeline, y deja que el pipeline los pase como variables de entorno. La tarea dice cuáles necesita:
 
 ```dale fragment
 task release {
@@ -343,4 +346,4 @@ task release {
 }
 ```
 
-Si `GH_TOKEN` falta o está vacía, dale se detiene antes del primer paso. Los programas de la tarea también reciben la variable, así que `gh` encuentra el token solo. No escribas un secreto en una línea de `run`, porque otros programas de la computadora pueden verlo.
+Si `GH_TOKEN` falta o está vacía, dale se detiene antes del primer paso. Los programas de la tarea también reciben la variable, así que `gh` encuentra el token por su cuenta. No escribas un secreto en una línea de `run`, porque otros programas de la computadora pueden verlo.

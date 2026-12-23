@@ -47,7 +47,7 @@ clean   done
 ```terminal
 $ dale clean --month=../keys
 
-tasks.dale:4:10  error: this path is outside backups/
+tasks.dale:3:10  error: this path is outside backups/
   Cause: backups/${month} can delete only what is inside backups/
 ```
 
@@ -154,7 +154,7 @@ clean-cache   done   0.6s
 ```
 
 - **Si la ruta viene de un paso,** como aquí, dale pregunta cuando llega a esa línea. En un `for`, pregunta por cada ruta.
-- **Si dale conoce la ruta antes de empezar,** como en `folder "/tmp/my-app" delete`, pregunta antes del primer paso. Si la tarea tiene un `confirm`, hay una sola pregunta, y el plan muestra la ruta.
+- **Si dale conoce la ruta antes de empezar,** como en [`folder "${home}/.my-app" delete`](/es/reference/home/), pregunta antes del primer paso. Si la tarea tiene un `confirm`, hay una sola pregunta, y el plan muestra la ruta.
 - **Sin una persona en la terminal,** la llamada necesita [`--confirm`](/es/reference/command/#--confirm). Sin él, dale se detiene y no borra nada.
 
 [La lista de efectos](/es/ai/#los-efectos-salen-del-archivo) también marca esa ruta, así que una IA puede preguntarte antes de ejecutar la tarea.

@@ -1,0 +1,88 @@
+---
+title: "system_temp"
+description: "Holds the full path of the temporary folder of this computer."
+example: "words/system-temp.dale"
+forms:
+  - 'NAME = "${system_temp}/PATH"'
+rules:
+  - 'It is ready to use, also at the top of the file. The name is reserved.'
+  - 'The path has `/` on the three systems, and no `/` at the end.'
+  - 'dale does not clean it. For a folder that goes away with the task, use `folder temporary`.'
+  - 'It is outside the project, so dale asks before it deletes there.'
+aliases: ["/tmp", "TMPDIR", "TEMP", "TMP", "tmpdir", "gettempdir", "temporary folder"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task screenshots {
+  run npx playwright test --output ${system_temp}/my-app-tests
+  print "The screenshots are in ${system_temp}/my-app-tests"
+}
+```
+
+- **1** Defines the task `screenshots`.
+- **2** Calls `npx` to run the tests, which write their files in the temporary folder.
+- **3** Shows where the files are.
+
+</LineByLine>
+
+The files stay after the task, so you can open them. The system deletes them later, by itself.
+
+## The most common mistake
+
+<Columns>
+<Column title="This works only on macOS and Linux">
+
+```dale fragment
+file "/tmp/my-app.log" write "Started\n"
+```
+
+</Column>
+<Column title="This works on the three systems">
+
+```dale fragment
+file "${system_temp}/my-app.log" write "Started\n"
+```
+
+</Column>
+</Columns>
+
+On Windows, the first one is an error, because there is no folder `/tmp`:
+
+```terminal
+tasks.dale:1:6  error: the folder /tmp does not exist
+
+  file "/tmp/my-app.log" write "Started\n"
+       ^^^^^^^^^^^^^^^^^
+  did you mean: "${system_temp}/my-app.log"
+```
+
+## Where the path comes from
+
+| System | Path |
+|---|---|
+| macOS | The variable `TMPDIR`. If it is empty, the temporary folder that the system has for the user. |
+| Linux | The variable `TMPDIR`. If it is empty, `/tmp`. |
+| Windows | The folder that the system gives, from the variables `TMP` and `TEMP`. |
+
+## Easily confused with
+
+- [`folder temporary`](/reference/folder-temporary/) creates a new empty folder and deletes it at the end of the task.
+- [`system_cache`](/reference/system-cache/) is for files that the next run uses again.
+
+## When not to use it
+
+For files that only the task needs. With `folder temporary`, two runs at the same time do not mix, and nothing is left behind.
+
+## The Bash equivalent
+
+```bash
+npx playwright test --output "${TMPDIR:-/tmp}/my-app-tests"
+```

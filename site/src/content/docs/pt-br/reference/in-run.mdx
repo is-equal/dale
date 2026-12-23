@@ -3,7 +3,7 @@ title: "in … run"
 description: "Roda um único comando dentro de outra pasta do projeto."
 rules:
   - "A pasta só vale para esta linha."
-  - "O caminho parte da raiz do projeto, e a pasta precisa existir."
+  - "O caminho parte da raiz do projeto, e a pasta precisa existir. Se ela falta, a tarefa para, mesmo com um `on error`."
   - "A ordem é fixa: `NAME =`, a pasta, `quiet` e `run`."
   - "`quiet` não combina com `NAME =`."
   - "Uma função chamada nesta linha ainda começa na raiz do projeto."
@@ -29,7 +29,7 @@ task test-web {
 
 </LineByLine>
 
-`npm test` roda na pasta `web`, e a linha seguinte já está de volta na pasta do projeto.
+`npm test` roda na pasta `web`, e a linha seguinte já está de volta na raiz do projeto.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -82,7 +82,7 @@ tasks.dale:1:5  error: cd has no effect here
   Cause: each run starts a new program
 ```
 
-`cd` muda de pasta e termina. O `npm` da linha seguinte começa de novo na pasta do projeto.
+`cd` muda de pasta e termina. O `npm` da linha seguinte começa de novo na raiz do projeto.
 
 ## No dia a dia
 
@@ -140,4 +140,3 @@ Para dois passos seguidos na mesma pasta. O bloco não repete o nome dela.
 
 - [Iniciar tudo para desenvolver](/pt-br/recipes/start-servers/)
 - [Repassar opções para um programa](/pt-br/recipes/pass-options/)
-- [Empacotar uma versão com soma de verificação](/pt-br/recipes/package-release/)

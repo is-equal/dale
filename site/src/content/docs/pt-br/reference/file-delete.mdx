@@ -3,7 +3,7 @@ title: "file delete"
 description: "Apaga um arquivo. Se o arquivo não existir, isso não é erro."
 rules:
   - 'Dentro do projeto, não pergunta nada. Se você quer uma pergunta, escreva um `confirm`.'
-  - 'Um valor não pode sair da parte fixa do caminho. Em `"dist/${name}"`, a dale só apaga o que está dentro de `dist/`.'
+  - 'Um valor não pode levar o caminho para fora da parte fixa. Em `"dist/${name}"`, a dale só apaga o que está dentro de `dist/`.'
   - 'Fora do projeto, a dale pergunta sozinha, com o caminho inteiro. Sem uma pessoa, a chamada precisa de `--confirm`.'
   - 'Se a dale recusa o caminho, ela não apaga nada.'
   - 'Se o caminho é um link, só o link some.'
@@ -46,7 +46,7 @@ clean   done
 ```terminal
 $ dale clean --name=../notes.txt
 
-tasks.dale:4:8  error: this path is outside dist/
+tasks.dale:3:8  error: this path is outside dist/
   Cause: dist/${name} can delete only what is inside dist/
 ```
 

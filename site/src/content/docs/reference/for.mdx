@@ -8,6 +8,7 @@ forms:
       …
     }
   - for NAME in ["A", "B"] {
+  - for NAME in folder "PATH" list {
 rules:
   - "Write the two names without `${ }`."
   - "The items run one at a time, in the order of the list. An empty list runs no step, and that is not an error."
@@ -142,7 +143,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 | [`names = text answer lines`](/reference/text-lines/) | The lines of a text, such as the output of a program. |
 | [`pods = json answer get "items[]"`](/reference/json-get/) | The items of a JSON list. |
 
-Give the list a name on the line before, and then use the name in the `for`.
+A list that an action gives goes directly in the `for`, without a name: `for page in folder "docs" glob "**/*.md" {`. A `run` does not go there. Give its answer a name first.
 
 `for` only goes through a list. dale has no `while`, and no `for` from 1 to 10. To repeat a command until it works, use [`check`](/reference/check/).
 

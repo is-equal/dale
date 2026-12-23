@@ -12,6 +12,7 @@ rules:
   - "In the terminal, write `--name=value` after the name of the task, in any order."
   - "The names `dry-run`, `confirm`, `check`, `fmt`, `env-file`, `plain` and `help` belong to dale."
   - "The name cannot be the same as a value at the top of the file."
+  - "A parameter that nothing uses is an error, like a value."
   - "Giving it twice is an error, except in a list. `--name=` is an empty text."
 aliases: ["$1", "flag", "getopts", "argparse", "input", "make VAR=value", "command line option"]
 ---

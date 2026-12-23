@@ -4,7 +4,7 @@ description: "Roda todos os passos de um bloco dentro de outra pasta."
 rules:
   - "O caminho parte da raiz do projeto, mesmo num arquivo que veio com `include`."
   - "A pasta precisa existir. Se não existe, a tarefa para."
-  - "Depois do bloco, a tarefa volta à pasta do projeto."
+  - "Depois do bloco, a tarefa volta à raiz do projeto."
   - "Uma função chamada dentro do bloco ainda começa na raiz do projeto."
   - "A pasta pode ficar fora do projeto. Um `file` no bloco continua partindo da raiz."
 aliases: ["cd", "mudar de pasta", "entrar na pasta", "diretório", "pushd", "cwd", "working directory", "change directory"]
@@ -34,7 +34,7 @@ task test-web {
 
 </LineByLine>
 
-Os dois comandos rodam na pasta `web`. Depois do bloco, tudo volta para a pasta do projeto.
+Os dois comandos rodam na pasta `web`. Depois do bloco, tudo volta para a raiz do projeto.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -116,7 +116,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 ## Com uma função
 
-Uma função começa na raiz do projeto, também quando é chamada dentro do bloco. Assim, ela faz a mesma coisa de onde quer que seja chamada. Para rodar em outra pasta, ponha o `in` dentro da função:
+Uma função começa na raiz do projeto, mesmo quando é chamada dentro do bloco. Assim, ela faz a mesma coisa de onde quer que seja chamada. Para rodar em outra pasta, ponha o `in` dentro da função:
 
 ```dale fragment
 function build {
@@ -148,7 +148,7 @@ task build-all {
 
 </LineByLine>
 
-O caminho parte sempre da raiz do projeto, também numa tarefa que veio de outro arquivo com `include`.
+O caminho parte sempre da raiz do projeto, mesmo numa tarefa que veio de outro arquivo com `include`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`for … in`](/pt-br/reference/for/).
 

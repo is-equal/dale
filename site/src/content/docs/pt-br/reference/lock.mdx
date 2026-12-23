@@ -3,7 +3,7 @@ title: "lock"
 description: "Deixa rodar só uma tarefa com a mesma trava por vez no computador."
 rules:
   - "O nome da trava vem depois do nome da tarefa, sem aspas. Ele é fixo, e não um valor."
-  - "Vale para todos os seus terminais e projetos no computador. Outro usuário do computador não divide a trava."
+  - "Vale para todos os seus terminais e projetos no computador. Outro usuário do computador não compartilha a trava."
   - "Enquanto a trava está em uso, a tarefa espera, sem limite de tempo. Ctrl-C sai da espera."
   - "A tarefa pega a trava depois do `needs` dela, e solta depois do `on exit`."
   - "Uma tarefa tem no máximo uma trava. Uma função não tem nenhuma."
@@ -134,13 +134,13 @@ task seed-orders lock my-app-db {
 
 </LineByLine>
 
-A trava também vale dentro de uma chamada só. `install` roda junto com as outras, mas `seed-users` e `seed-orders` rodam uma depois da outra. A dale não promete qual das duas vem primeiro.
+A trava também vale dentro de uma chamada só. `install` roda junto com as outras, mas `seed-users` e `seed-orders` rodam uma depois da outra. A dale não garante qual das duas vem primeiro.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`needs parallel`](/pt-br/reference/needs-parallel/), [`run`](/pt-br/reference/run/).
 
 ## Escolher o nome
 
-A trava vale para todos os projetos do computador. Se dois projetos usam o nome `database`, um espera o outro sem motivo. Ponha o nome do projeto nela, como em `my-app-db`. Use um nome geral só para algo que os projetos dividem de verdade.
+A trava vale para todos os projetos do computador. Se dois projetos usam o nome `database`, um espera o outro sem motivo. Ponha o nome do projeto nela, como em `my-app-db`. Use um nome geral só para algo que os projetos compartilham de verdade.
 
 O nome não muda com os parâmetros. Se `deploy` tem uma trava, `deploy --env=staging` e `deploy --env=production` também esperam uma pela outra.
 

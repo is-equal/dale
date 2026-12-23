@@ -38,7 +38,7 @@ task build {
 
 </LineByLine>
 
-dale ejecuta `build` primero. Si `build` falla, `publish` ni empieza.
+dale ejecuta `build` primero. Si `build` falla, `publish` ni siquiera empieza.
 
 Para ejecutar más tareas en orden, encadénalas: `publish` necesita `build`, y `build` necesita `test`. dale ejecuta `test`, después `build`, después `publish`. Para tareas que no dependen una de la otra, usa [`needs parallel`](/es/reference/needs-parallel/). Para elegir algo en la otra tarea, [pásale un valor](/es/reference/needs-value/).
 
@@ -64,7 +64,7 @@ build     failed
 publish   skipped
 ```
 
-`build` falló, así que `publish` ni empezó.
+`build` falló, así que `publish` ni siquiera empezó.
 
 </Column>
 </Columns>
@@ -220,7 +220,10 @@ task publish {
 ```terminal
 tasks.dale:2:7  error: build is a task, not a program
   Cause: needs is what asks for another task
+  did you mean: needs build
 ```
+
+Es un error porque ningún programa se llama `build`. Si hay uno, `run build` inicia ese programa.
 
 ## Cuándo no usarla
 

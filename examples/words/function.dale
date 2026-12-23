@@ -31,13 +31,13 @@ task setup {
   }
 }
 
-function docker {
-  tool = "docker"
+function kubectl {
+  tool = "kubectl"
   run ${tool} --context production ${args...}
 }
 
 task publish {
-  run docker -- push registry.example/my-app:latest
+  run kubectl -- apply --filename k8s/app.yaml
 }
 
 function image-name {

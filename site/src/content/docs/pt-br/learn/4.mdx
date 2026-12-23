@@ -46,7 +46,7 @@ exercise:
       explain: "É assim no Bash. Aqui, o nome vai entre chaves: `${env}`."
     - match: 'needs build env=(staging|production)'
       output: "File      ok, 4 tasks"
-      explain: "É válido, mas `build` usaria sempre este lugar, qualquer que fosse a escolha da pessoa."
+      explain: "É válido, mas `build` usaria sempre este ambiente, qualquer que fosse a escolha da pessoa."
     - match: 'needs build --env.*'
       explain: "Os dois traços são do terminal. No arquivo, o nome do parâmetro vai sozinho."
     - match: 'needs build \$\{env\}'

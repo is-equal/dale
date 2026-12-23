@@ -20,7 +20,7 @@ exercise:
             npm test
             ^^^
           Cause: a program needs run before its name
-      explain: "npm es un programa, y quien llama a un programa es `run`."
+      explain: "npm es un programa, y `run` llama a los programas."
     - match: "run"
       output: |-
         tasks.dale:2:3  error: run has no command
@@ -32,7 +32,7 @@ exercise:
       output: |-
         tasks.dale:2:3  error: do is not a step
           Cause: run calls a program
-      explain: "Quien llama a un programa es `run`."
+      explain: "Para llamar a un programa, usa `run`."
     - match: '\$ .*'
       explain: "El `$` marca una línea que escribes en la terminal. Esta línea va en el archivo, sin él."
     - match: 'run npm run test'

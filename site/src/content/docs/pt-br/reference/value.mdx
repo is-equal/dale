@@ -135,8 +135,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 task image {
   param env: staging or production
   version = run git describe --tags
-  image = "my-app:${env}-${version}"
-  run docker build --tag ${image} .
+  tag = "my-app:${env}-${version}"
+  run docker build --tag ${tag} .
 }
 ```
 
@@ -156,7 +156,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 | Tipo | O que `${name}` dá |
 |---|---|
-| Texto, número ou escolha | O valor. |
+| Texto, número ou opção | O valor. |
 | [`version`](/pt-br/reference/version/) | A versão como foi escrita, com ou sem `v`. |
 | [`yes or no`](/pt-br/reference/yes-no/#ligar-uma-opção-de-um-programa) | A palavra `yes` ou `no`. |
 | [`secret`](/pt-br/reference/secret/) | O valor real para o programa, e só o nome nas mensagens da dale. |

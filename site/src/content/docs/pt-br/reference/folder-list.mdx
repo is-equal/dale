@@ -5,7 +5,7 @@ rules:
   - 'Se a pasta não existe, a tarefa é interrompida. Se ela está vazia, a lista fica vazia, e isso não é erro.'
   - 'Os caminhos vêm prontos para usar, como `apps/web`, e em ordem alfabética.'
   - 'Nomes que começam com ponto ficam de fora. Para incluí-los, use `folder glob`.'
-  - 'Não vai dentro do `if`. Dê antes um nome à lista.'
+  - 'Vai direto num `for`, ou depois de `NAME =`, se você precisa da lista de novo.'
 aliases: ["listar diretório", "conteúdo da pasta", "ls", "dir", "readdir", "listdir", "scandir"]
 ---
 
@@ -19,17 +19,15 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task backups {
-  backups = folder "backups" list
-  for backup in backups {
+  for backup in folder "backups" list {
     print backup
   }
 }
 ```
 
 - **1** Define a tarefa `backups`.
-- **2** Guarda em `backups` tudo o que há na pasta `"backups"`.
-- **3** Para cada `backup` de `backups`:
-- **4** Mostra `backup` na tela.
+- **2** Para cada `backup` da pasta `"backups"`:
+- **3** Mostra `backup` na tela.
 
 </LineByLine>
 
@@ -52,7 +50,7 @@ backups   done
 ```terminal
 $ dale backups
 
-tasks.dale:2:3  error: backups does not exist
+tasks.dale:2:17  error: backups does not exist
 ```
 
 A pasta não existe, então não há o que listar.
@@ -95,17 +93,15 @@ A lista é um valor. Dê um nome a ela.
 
 ```dale
 task build {
-  apps = folder "apps" list
-  for app in apps {
+  for app in folder "apps" list {
     in app run npm run build
   }
 }
 ```
 
 - **1** Define a tarefa `build`.
-- **2** Guarda em `apps` tudo o que há na pasta `"apps"`.
-- **3** Para cada `app` de `apps`:
-- **4** Na pasta `app`, chama `npm`.
+- **2** Para cada `app` da pasta `"apps"`:
+- **3** Na pasta `app`, chama `npm`.
 
 </LineByLine>
 
@@ -143,10 +139,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ```dale
 task test-apps {
-  items = folder "apps" list
-  for item in items {
-    is_folder = folder item exists
-    if is_folder {
+  for item in folder "apps" list {
+    if folder item exists {
       in item run npm test
     }
   }
@@ -154,11 +148,9 @@ task test-apps {
 ```
 
 - **1** Define a tarefa `test-apps`.
-- **2** Guarda em `items` tudo o que há na pasta `"apps"`.
-- **3** Para cada `item` de `items`:
-- **4** Guarda em `is_folder` se `item` é uma pasta: sim ou não.
-- **5** Se a resposta for sim:
-- **6** Na pasta `item`, chama `npm` para rodar os testes.
+- **2** Para cada `item` da pasta `"apps"`:
+- **3** Se `item` é uma pasta:
+- **4** Na pasta `item`, chama `npm` para rodar os testes.
 
 </LineByLine>
 

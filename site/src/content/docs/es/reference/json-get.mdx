@@ -188,8 +188,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=
 ```dale
 task list-pods {
   data = run kubectl get pods --output json
-  pods = json data get "items[]"
-  for pod in pods {
+  for pod in json data get "items[]" {
     name = json pod get "metadata.name"
     phase = json pod get "status.phase"
     print "${name}: ${phase}"
@@ -199,11 +198,10 @@ task list-pods {
 
 - **1** Define la tarea `list-pods`.
 - **2** Ejecuta `kubectl` y guarda la respuesta en `data`.
-- **3** Toma cada elemento de `items`. La ruta termina en `[]`, así que cada uno es un objeto completo.
-- **4** Para cada `pod` en `pods`:
-- **5** Lee su nombre.
-- **6** Lee su estado.
-- **7** Muestra los dos en la pantalla.
+- **3** Para cada elemento de `items`. La ruta termina en `[]`, así que cada `pod` es un objeto completo:
+- **4** Lee su nombre.
+- **5** Lee su estado.
+- **6** Muestra los dos en la pantalla.
 
 </LineByLine>
 

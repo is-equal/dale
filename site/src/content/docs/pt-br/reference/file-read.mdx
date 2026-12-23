@@ -4,9 +4,9 @@ description: "Lê um arquivo inteiro como texto, para usar o conteúdo na tarefa
 rules:
   - 'Se o arquivo não existe, a tarefa é interrompida.'
   - 'O texto precisa de um nome: `file "PATH" read` sozinho é erro.'
-  - 'Tira uma quebra de linha do fim do arquivo. Para gravar o texto de volta, ponha `\n` no fim.'
-  - 'Não muda mais nada: as linhas de um arquivo salvo no Windows continuam terminando com `\r\n`.'
-  - 'O caminho parte da pasta do projeto.'
+  - 'Tira uma quebra de linha do fim do arquivo, `\n` ou `\r\n`. Para gravar o texto de volta, ponha `\n` no fim.'
+  - 'Não muda mais nada: as outras linhas de um arquivo salvo no Windows continuam terminando com `\r\n`.'
+  - 'O caminho parte da raiz do projeto.'
   - 'Um arquivo que não é texto em UTF-8 é um erro.'
 aliases: ["abrir arquivo", "carregar arquivo", "ler arquivo", "cat", "readFile", "readFileSync", "$(<file)"]
 ---
@@ -50,7 +50,7 @@ version   done
 ```terminal
 $ dale version
 
-tasks.dale:2:3  error: version.txt does not exist
+tasks.dale:2:13  error: version.txt does not exist
 ```
 
 O arquivo não existe, então não há o que ler.

@@ -8,9 +8,12 @@ forms:
       …
     }
   - if NAME is "TEXT" {
+  - if file "PATH" exists {
 rules:
-  - "It takes only names and comparisons. A command or an action such as `exists` does not go inside it."
-  - "Keep the answer in a name first: `has_env = file \".env\" exists`."
+  - "It takes names, comparisons and any action that gives a value: `if file \".env\" exists {`."
+  - "A command does not go inside it. Keep the answer in a name first: `changes = run git status --porcelain`."
+  - "An action that changes something, such as `delete` or `write`, does not go inside it."
+  - "In a comparison, the action goes on the left: `if file \"a.log\" size > 1000 {`."
   - "Write the name without `${ }`."
   - 'A `yes or no` value stands alone. For any other value, use `is`, `is not`, `<` or `>`.'
 aliases: ["condition", "conditional", "test", "[[ ]]", "ifeq", "switch", "case"]
@@ -58,11 +61,11 @@ start watch=yes   done
 ```terminal
 $ dale start
 
-tasks.dale:3:23  error: exists does not go inside if
-  Cause: exists gives a value, and if asks about a value that has a name
+tasks.dale:3:6  error: run does not go inside if
+  Cause: a command that fails would look like the answer no
 ```
 
-Here, line 3 is `if file "notes.txt" exists {`. Give the answer a name first, and then use the name in the `if`.
+Here, line 3 is `if run git status --porcelain is "" {`. Give the answer a name first, `changes = run git status --porcelain`, and then write `if changes is "" {`.
 
 </Column>
 </Columns>
@@ -156,10 +159,39 @@ To ask the person only for `production`, put a `confirm` inside the `if`. See [a
 | [`if not watch`](/reference/not/) | `watch` is no. |
 | [`if env is production`](/reference/is/) | The two are the same. `is not` asks the opposite. |
 | [`if copies > 10`](/reference/compare/) | The number is larger. It also works with versions. |
+| [`if file ".env" exists`](/reference/file-exists/) | The file exists. |
+| [`if file "app.log" size > 1000`](/reference/file-size/) | The file has more than 1000 bytes. |
+| [`if text notes contains "TODO"`](/reference/contains/) | `notes` has `TODO`. |
+| [`if program docker exists`](/reference/program/) | The program is installed. |
 | [`if port is nil`](/reference/nil/) | `port` does not exist in the JSON. |
 | [`if watch and env is production`](/reference/and-or/) | Both answers are yes. With `or`, one is enough. |
 
+Any action that gives a value works in the same way. dale asks from left to right and stops when it knows the answer. So `if file "a.log" exists and file "a.log" size > 0 {` is safe, even when the file is missing.
+
+An action that has its own `else` or `where` needs a name first, because these words would have two meanings: `port = json data get "port" else 8080`, and then `if port is 8080 {`.
+
 For the steps of the answer no, use [`else`](/reference/else/).
+
+## A long condition
+
+If the line has more than 80 columns or more than two actions, `dale --check` gives a warning. The task still runs.
+
+```dale fragment
+if file ".env" exists and file "app.json" exists and not env CI exists {
+```
+
+```terminal
+tasks.dale:2:3  warning: this condition is hard to read
+  Cause: it has 3 actions
+  did you mean: give one of them a name before the if
+```
+
+A name also says what the question means:
+
+```dale fragment
+in_pipeline = env CI exists
+if file ".env" exists and file "app.json" exists and not in_pipeline {
+```
 
 ## A program from another system
 
@@ -189,7 +221,7 @@ task preview {
 
 </LineByLine>
 
-A Mac has neither `xdg-open` nor `cmd`, and Linux has no such `open`. So dale looks for a program inside an `if` only when the task gets there. If it is missing at that point, the task stops. To say what to do without a program, see [a program that may be missing](/reference/on-error/#a-program-that-may-be-missing).
+A Mac has neither `xdg-open` nor `cmd`, and Linux has no such `open`. So dale looks for a program inside an `if` only when the task gets there. If it is missing at that point, the task stops. To say what to do without a program, see [`program … exists`](/reference/program/).
 
 `dale --check` looks at the whole file, but for a program like this it only gives a warning. The command still succeeds. On a Mac:
 

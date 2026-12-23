@@ -21,7 +21,11 @@ task setup {
     print "Created .env. Fill in your values"
   }
   run npm ci
-  run docker compose pull
+  if program docker exists {
+    run docker compose pull
+  } else {
+    print "Install Docker to start the database"
+  }
 }
 ```
 
@@ -32,13 +36,16 @@ task setup {
 - **5** Copia `".env.example"` a `".env"`.
 - **6** Muestra este texto en la pantalla.
 - **8** Llama a `npm` para instalar los paquetes del proyecto.
-- **9** Llama a `docker` para descargar las imágenes.
+- **9** Si el programa `docker` está instalado:
+- **10** Llama a `docker` para descargar las imágenes.
+- **11** Si no:
+- **12** Muestra este texto en la pantalla.
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`file copy`](/es/reference/file-copy/), [`print`](/es/reference/print/), [`run`](/es/reference/run/).
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`file copy`](/es/reference/file-copy/), [`print`](/es/reference/print/), [`run`](/es/reference/run/), [`program … exists`](/es/reference/program/), [`else`](/es/reference/else/).
 
-Puedes ejecutarla otra vez cuando quieras. La tarea nunca reemplaza un `.env` que ya existe.
+Sin `docker`, la tarea igual instala los paquetes y dice qué falta. Puedes ejecutarla otra vez cuando quieras. La tarea nunca reemplaza un `.env` que ya existe.
 
 dale no lee el `.env` por su cuenta. Para una tarea que lo necesita, usa [`--env-file`](/es/reference/command/#--env-file), como en `dale deploy --env-file=.env`. Docker Compose y muchos otros programas lo leen sin ayuda. Pon el `.env` en `.gitignore`, porque puede tener contraseñas.
 
@@ -65,7 +72,7 @@ $ dale setup
 tasks.dale:5:5  error: .env.example does not exist
 ```
 
-El archivo que se iba a copiar no existe. Nada cambió.
+El archivo que se iba a copiar no existe. No cambió nada.
 
 </Column>
 </Columns>

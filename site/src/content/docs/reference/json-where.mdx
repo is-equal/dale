@@ -10,7 +10,7 @@ rules:
   - 'It takes `is`, `is not`, `<`, `<=`, `>`, `>=`, `and`, `or` and parentheses, as an `if` does.'
   - 'An item without the field does not match `is`, `<` or `>`. To find those, use `is nil`.'
   - 'If nothing matches, the list is empty. That is not an error.'
-  - 'An item without the field passes in `is not "TEXT"`. In a filter, `yes` finds `true`.'
+  - 'An item without the field passes in `is not "TEXT"`. In a filter, `yes` finds `true`, and `no` finds `false`.'
 aliases: ["filter", "select", "jq select", "query", "search"]
 ---
 
@@ -48,6 +48,7 @@ On the left, in quotes, is a field of each item. On the right is the value to co
 | `"status.phase" is "Failed"` | The field can be inside another one. |
 | `"conclusion" is nil` | Those where the field is missing or is `null`. |
 | `"conclusion" is not nil` | Those where the field has a value. |
+| `"isDraft" is no` | Those with `false` in the field. For `true`, write `is yes`. |
 | `"size" > 1000` | Those with a larger number. |
 | `"size" > 1000 and "state" is "uploaded"` | Those that match both. |
 
@@ -79,6 +80,16 @@ tasks.dale:1:30  error: where needs a list
 ```
 
 The filter looks at each item of a list, so the path needs `[]`.
+
+The words `true` and `false` of JSON are `yes` and `no` here:
+
+```terminal
+tasks.dale:1:53  error: false is not a value
+
+  titles = json prs get "[].title" where "isDraft" is false
+                                                      ^^^^^
+  did you mean: no
+```
 
 ## In everyday use
 

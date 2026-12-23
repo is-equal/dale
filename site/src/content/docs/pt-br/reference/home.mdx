@@ -1,0 +1,157 @@
+---
+title: "home"
+description: "Guarda o caminho completo da sua pasta pessoal."
+rules:
+  - 'Já vem pronto, inclusive no topo do arquivo. O nome é reservado, então `home = …` é erro.'
+  - 'O caminho usa `/` no macOS, no Linux e no Windows.'
+  - 'O `~` não significa nada na dale. Escreva `"${home}/bin"`, e não `"~/bin"`.'
+  - 'O que está dentro dela fica fora do projeto, então a dale pergunta antes de apagar ali. A própria `home` ela nunca apaga.'
+aliases: ["~", "til", "$HOME", "HOME", "USERPROFILE", "homedir", "pasta pessoal", "pasta do usuário", "diretório home"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task reset {
+  folder "${home}/.my-app" delete
+}
+```
+
+- **1** Define a tarefa `reset`.
+- **2** Apaga a pasta `.my-app`, que fica na sua pasta pessoal.
+
+</LineByLine>
+
+`${home}` é a pasta que o `~` indica num shell, como `/home/ana`. Ela muda conforme a pessoa que roda a tarefa.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale reset
+
+Delete /home/ana/.my-app, outside the project? [y/N] y
+
+reset   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale reset
+
+tasks.dale:2:11  error: this computer has no home folder
+
+    folder "${home}/.my-app" delete
+            ^^^^^^^
+  Cause: HOME is empty, and the system does not know the folder of this user
+```
+
+Isso é raro. Pode acontecer num contêiner, com um usuário que o sistema não conhece.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+folder "~/.my-app" delete
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+folder "${home}/.my-app" delete
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:8  error: ~ is not your home folder in dale
+
+  folder "~/.my-app" delete
+         ^^^^^^^^^^^
+  did you mean: "${home}/.my-app"
+```
+
+Num argumento do `run` que começa com `~/`, o `dale --check` só avisa, porque alguns programas leem o `~` por conta própria.
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task install {
+  run go build -o dist/my-app .
+  folder "${home}/bin" create
+  run cp dist/my-app ${home}/bin/my-app
+}
+```
+
+- **1** Define a tarefa `install`.
+- **2** Chama `go` para compilar o programa.
+- **3** Cria a pasta `bin` na sua pasta pessoal. Se ela já existe, tudo bem.
+- **4** Chama `cp` para copiar o programa para lá.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`folder create`](/pt-br/reference/folder-create/), [`${name}`](/pt-br/reference/value/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+config = "${home}/.config/my-app/config.toml"
+
+task start {
+  if not file config exists {
+    fail "Create ${config} first"
+  }
+  run ./my-app --config ${config}
+}
+```
+
+- **1** Todas as tarefas podem usar `config`, o caminho de um arquivo na sua pasta pessoal.
+- **3** Define a tarefa `start`.
+- **4** Se esse arquivo não existe:
+- **5** Interrompe a tarefa com esta mensagem.
+- **7** Chama `my-app` com o caminho do arquivo.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`file exists`](/pt-br/reference/file-exists/), [`fail`](/pt-br/reference/fail/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
+
+## De onde vem o caminho
+
+| Sistema | Caminho |
+|---|---|
+| macOS e Linux | A variável `HOME`. Se ela está vazia, a pasta que o sistema tem para o usuário. |
+| Windows | A pasta do perfil, `USERPROFILE`, como `C:/Users/ana`. |
+
+## Não confunda
+
+[`root`](/pt-br/reference/root/) é a raiz do projeto. `home` é a pasta da pessoa, e fica fora do projeto.
+
+## Quando não usar
+
+- Para um arquivo do projeto. Deixe-o no projeto, para a tarefa dar o mesmo resultado para todo mundo.
+- Para um cache. Cada sistema tem um lugar próprio para isso, e o [`system_cache`](/pt-br/reference/system-cache/) dá esse lugar.
+
+## Equivalente em Bash
+
+```bash
+rm -rf "$HOME/.my-app"
+```

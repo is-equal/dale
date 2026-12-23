@@ -9,7 +9,7 @@ rules:
   - 'An empty text gives an empty list, `[]`, so a `for` over it runs no step.'
   - 'It also splits a file saved on Windows, where each line ends with two characters, `\r\n`.'
   - 'The value comes before `lines`. To split a file, read it first with `file read`.'
-  - 'It does not go inside an `if`. Give the list a name first.'
+  - 'It goes directly in a `for`, or after `NAME =` if you need the list again.'
   - 'The original text does not change.'
   - 'Each item is a text. For a list of versions, write the type: `tags: list of version = text all lines`.'
   - 'An empty line in the middle is an item. The line break at the end adds none.'
@@ -27,8 +27,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task people {
   all = file "people.txt" read
-  names = text all lines
-  for name in names {
+  for name in text all lines {
     print "Hello, ${name}"
   }
 }
@@ -36,9 +35,8 @@ task people {
 
 - **1** Defines the task `people`.
 - **2** Reads the file `"people.txt"` and keeps the text in `all`.
-- **3** Splits `all` into lines and keeps them in `names`.
-- **4** For each `name` in `names`:
-- **5** Shows this text on the screen.
+- **3** For each line of `all`, with the name `name`:
+- **4** Shows this text on the screen.
 
 </LineByLine>
 
@@ -61,7 +59,7 @@ people   done
 ```terminal
 $ dale people
 
-tasks.dale:2:3  error: people.txt does not exist
+tasks.dale:2:9  error: people.txt does not exist
 ```
 
 The file does not exist, so there is nothing to read.
@@ -86,8 +84,7 @@ for name in all {
 
 ```dale fragment
 all = file "people.txt" read
-names = text all lines
-for name in names {
+for name in text all lines {
   print name
 }
 ```
@@ -112,8 +109,7 @@ tasks.dale:2:13  error: all is a text
 ```dale
 task changed {
   all = run git diff --name-only --diff-filter=d
-  files = text all lines
-  for file-name in files {
+  for file-name in text all lines {
     print file-name
   }
 }
@@ -121,9 +117,8 @@ task changed {
 
 - **1** Defines the task `changed`.
 - **2** Runs `git` to show what changed and keeps the output in `all`.
-- **3** Splits `all` into lines and keeps them in `files`.
-- **4** For each `file-name` in `files`:
-- **5** Shows `file-name` on the screen.
+- **3** For each line of `all`, with the name `file-name`:
+- **4** Shows `file-name` on the screen.
 
 </LineByLine>
 

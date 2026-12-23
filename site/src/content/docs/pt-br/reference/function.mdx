@@ -34,7 +34,7 @@ task show {
 }
 ```
 
-- **1** Define a função `commit`, que só outras tarefas usam.
+- **1** Define a função `commit`, que só as tarefas chamam.
 - **2** Roda `git` para obter o ID do commit atual e guarda a saída em `id`.
 - **3** Devolve `id` a quem chamou.
 - **6** Define a tarefa `show`.
@@ -114,7 +114,7 @@ task start {
 }
 ```
 
-- **1** Define a função `compose`, que só outras tarefas usam.
+- **1** Define a função `compose`, que só as tarefas chamam.
 - **2** Chama `docker compose` com o arquivo de teste e tudo o que veio depois de `--`.
 - **5** Define a tarefa `start`.
 - **6** Chama `compose` e passa o que vem depois de `--`.
@@ -144,7 +144,7 @@ task setup {
 }
 ```
 
-- **1** Define a função `migrate`, que só outras tarefas usam.
+- **1** Define a função `migrate`, que só as tarefas chamam.
 - **2** Chama `npm` para mudar o banco de dados.
 - **3** Chama `npm` para preencher o banco de dados.
 - **6** Define a tarefa `setup`.
@@ -172,25 +172,25 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 <LineByLine>
 
 ```dale
-function docker {
-  tool = "docker"
+function kubectl {
+  tool = "kubectl"
   run ${tool} --context production ${args...}
 }
 
 task publish {
-  run docker -- push registry.example/my-app:latest
+  run kubectl -- apply --filename k8s/app.yaml
 }
 ```
 
-- **1** Define a função `docker`, que só outras tarefas usam.
-- **2** `tool` agora guarda `"docker"`.
-- **3** Chama o programa `docker` com uma opção a mais e tudo o que vem depois de `--`.
+- **1** Define a função `kubectl`, que só as tarefas chamam.
+- **2** `tool` agora guarda `"kubectl"`.
+- **3** Chama o programa `kubectl` com uma opção a mais e tudo o que vem depois de `--`.
 - **6** Define a tarefa `publish`.
-- **7** Chama a função `docker` e passa a ela tudo o que vem depois de `--`.
+- **7** Chama a função `kubectl` e passa a ela tudo o que vem depois de `--`.
 
 </LineByLine>
 
-`run docker` sempre chama a função, porque ela está à vista no arquivo. O `dale --check` dá um aviso, para ninguém se surpreender:
+`run kubectl` sempre chama a função, porque ela está à vista no arquivo. O `dale --check` dá um aviso, para ninguém se surpreender:
 
 ```terminal
 $ dale --check
@@ -198,15 +198,15 @@ $ dale --check
 File      ok, 1 task
 Machine   ok, 1 warning
 
-tasks.dale:1:10  warning: docker is also the name of a program
-  Cause: docker is a function here, so run docker does not start the program
+tasks.dale:1:10  warning: kubectl is also the name of a program
+  Cause: kubectl is a function here, so run kubectl does not start the program
 ```
 
-Dentro da função, `run docker` é erro, porque a função chamaria a si mesma para sempre. `run ${tool}` inicia o programa: o nome de um programa pode ser um valor, e [um valor nunca dá o nome de uma função](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe). O erro mostra essa forma:
+Dentro da função, `run kubectl` é erro, porque a função chamaria a si mesma para sempre. `run ${tool}` inicia o programa: o nome de um programa pode ser um valor, e [um valor nunca dá o nome de uma função](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe). O erro mostra essa forma:
 
 ```terminal
-tasks.dale:2:7  error: docker would call itself
-  Cause: for the program, write tool = "docker" and run ${tool}
+tasks.dale:2:7  error: kubectl would call itself
+  Cause: for the program, write tool = "kubectl" and run ${tool}
 ```
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`args`](/pt-br/reference/args/), [`${list...}`](/pt-br/reference/list-value/).
@@ -229,7 +229,7 @@ task push {
 }
 ```
 
-- **1** Define a função `image-name`, que só outras tarefas usam.
+- **1** Define a função `image-name`, que só as tarefas chamam.
 - **2** Parâmetro `env`: `staging` ou `production`. É obrigatório.
 - **3** Roda `git` para achar o nome da versão e guarda a saída em `version`.
 - **4** Devolve `"registry.example/my-app:${env}-${version}"` a quem chamou.

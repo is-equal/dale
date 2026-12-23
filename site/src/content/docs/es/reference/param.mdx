@@ -6,7 +6,8 @@ rules:
   - "Sin `= value` al final, el parámetro es obligatorio."
   - "En la terminal, escribe `--name=value` después del nombre de la tarea, en cualquier orden."
   - "Los nombres `dry-run`, `confirm`, `check`, `fmt`, `env-file`, `plain` y `help` son de dale."
-  - "El nombre no puede ser igual al de un valor del inicio del archivo."
+  - "El nombre no puede ser igual al de un valor del principio del archivo."
+  - "Un parámetro que nadie usa es un error, igual que un valor."
   - "Pasarlo dos veces es un error, salvo en una lista. `--name=` es un texto vacío."
 aliases: ["$1", "entrada", "opción de línea de comandos", "flag", "getopts", "argparse", "input", "make VAR=value"]
 ---
@@ -32,7 +33,7 @@ task greet {
 
 </LineByLine>
 
-La persona escribe `dale greet --name=Ana`. Si olvida `name`, dale avisa y nada se ejecuta.
+La persona escribe `dale greet --name=Ana`. Si olvida `name`, dale avisa y no se ejecuta nada.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -54,7 +55,7 @@ error: greet needs the param --name
   Cause: name has no default
 ```
 
-Faltó indicar `name`. Nada se ejecutó.
+Faltó indicar `name`. No se ejecutó nada.
 
 </Column>
 </Columns>

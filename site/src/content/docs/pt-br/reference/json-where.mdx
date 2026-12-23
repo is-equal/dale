@@ -6,7 +6,7 @@ rules:
   - 'Aceita `is`, `is not`, `<`, `<=`, `>`, `>=`, `and`, `or` e parênteses, como o `if`.'
   - 'Um item sem o campo não combina com `is`, `<` nem `>`. Para achar esses, use `is nil`.'
   - 'Se nada combina, a lista fica vazia. Isso não é erro.'
-  - 'Um item sem o campo passa em `is not "TEXT"`. Num filtro, `yes` acha `true`.'
+  - 'Um item sem o campo passa em `is not "TEXT"`. Num filtro, `yes` acha `true`, e `no` acha `false`.'
 aliases: ["filtrar", "filtro", "select", "jq select", "procurar"]
 ---
 
@@ -27,7 +27,7 @@ task failed {
 ```
 
 - **1** Define a tarefa `failed`.
-- **2** Roda `gh` para listar as últimas execuções das pipelines e guarda a resposta em `runs`.
+- **2** Roda `gh` para listar as últimas execuções dos pipelines e guarda a resposta em `runs`.
 - **3** Guarda os nomes das que falharam.
 - **4** Mostra os nomes, um por linha.
 
@@ -44,6 +44,7 @@ task failed {
 | `"status.phase" is "Failed"` | O campo pode estar dentro de outro. |
 | `"conclusion" is nil` | Aqueles em que o campo falta ou é `null`. |
 | `"conclusion" is not nil` | Aqueles em que o campo tem um valor. |
+| `"isDraft" is no` | Os que têm `false` no campo. Para `true`, escreva `is yes`. |
 | `"size" > 1000` | Os que têm um número maior. |
 | `"size" > 1000 and "state" is "uploaded"` | Os que combinam com as duas. |
 
@@ -75,6 +76,16 @@ tasks.dale:1:30  error: where needs a list
 ```
 
 O filtro olha cada item de uma lista, então o caminho precisa de `[]`.
+
+O `true` e o `false` do JSON são `yes` e `no` aqui:
+
+```terminal
+tasks.dale:1:53  error: false is not a value
+
+  titles = json prs get "[].title" where "isDraft" is false
+                                                      ^^^^^
+  did you mean: no
+```
 
 ## No dia a dia
 

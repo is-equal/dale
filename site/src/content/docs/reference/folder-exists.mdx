@@ -3,9 +3,10 @@ title: "folder exists"
 description: "Checks whether a folder exists and answers yes or no."
 example: "words/folder-exists.dale"
 forms:
+  - 'if folder "PATH" exists {'
   - 'NAME = folder "PATH" exists'
 rules:
-  - 'It does not go inside an `if`. Give the answer a name first.'
+  - 'It goes directly in an `if`, or after `NAME =` if you need the answer again.'
   - 'A file with that name does not count. For a file, use `file exists`.'
   - 'Use it before `folder list` and `folder glob`, because a missing folder is an error for both.'
   - 'The path starts from the project folder.'
@@ -22,21 +23,19 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task setup {
-  has_packages = folder "node_modules" exists
-  if not has_packages {
+  if not folder "node_modules" exists {
     run npm ci
   }
 }
 ```
 
 - **1** Defines the task `setup`.
-- **2** Keeps in `has_packages` whether the folder `"node_modules"` exists.
-- **3** If `has_packages` is no:
-- **4** Calls `npm` to install the project's packages.
+- **2** If the folder `"node_modules"` does not exist:
+- **3** Calls `npm` to install the project's packages.
 
 </LineByLine>
 
-The answer, yes or no, becomes a value, and `if` uses that name. A missing folder is not an error here: the answer is no. A file with that name does not count.
+The answer is yes or no. A missing folder is not an error here: the answer is no. A file with that name does not count.
 
 <Columns>
 <Column title="When it works">
@@ -69,7 +68,7 @@ The name of the task is wrong. dale shows the closest one.
 <Column title="This does not work">
 
 ```dale fragment
-if folder "dist" exists {
+if file "dist" exists {
   print "Found"
 }
 ```
@@ -78,8 +77,7 @@ if folder "dist" exists {
 <Column title="This works">
 
 ```dale fragment
-has_dist = folder "dist" exists
-if has_dist {
+if folder "dist" exists {
   print "Found"
 }
 ```
@@ -87,15 +85,7 @@ if has_dist {
 </Column>
 </Columns>
 
-```terminal
-tasks.dale:1:18  error: exists does not go inside if
-
-  if folder "dist" exists {
-                   ^^^^^^
-  Cause: exists gives a value, and if asks about a value that has a name
-```
-
-First give the answer a name. Then use the name in `if`.
+There is no error here, so it is hard to notice. `dist` is a folder, and `file … exists` counts only files. The answer is always no.
 
 ## In everyday use
 
@@ -103,8 +93,7 @@ First give the answer a name. Then use the name in `if`.
 
 ```dale
 task publish {
-  has_dist = folder "dist" exists
-  if not has_dist {
+  if not folder "dist" exists {
     fail "Run dale build first"
   }
   run ./upload dist
@@ -112,14 +101,13 @@ task publish {
 ```
 
 - **1** Defines the task `publish`.
-- **2** Keeps in `has_dist` whether the folder `"dist"` exists.
-- **3** If `has_dist` is no:
-- **4** Stops the task with an error and shows this message.
-- **6** Calls `upload` to send the folder `dist`.
+- **2** If the folder `"dist"` does not exist:
+- **3** Stops the task with an error and shows this message.
+- **5** Calls `upload` to send the folder `dist`.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`not`](/reference/not/), [`fail`](/reference/fail/), [`=`](/reference/equals/).
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`not`](/reference/not/), [`fail`](/reference/fail/).
 
 ## Together with other words
 
@@ -127,8 +115,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 ```dale
 task backups {
-  has_backups = folder "backups" exists
-  if has_backups {
+  if folder "backups" exists {
     files = folder "backups" list
     print files
   } else {
@@ -138,12 +125,11 @@ task backups {
 ```
 
 - **1** Defines the task `backups`.
-- **2** Keeps in `has_backups` whether the folder `"backups"` exists.
-- **3** If `has_backups` is yes:
-- **4** Keeps in `files` what is in the folder `"backups"`.
-- **5** Shows `files` on the screen.
-- **6** Otherwise:
-- **7** Shows this text on the screen.
+- **2** If the folder `"backups"` exists:
+- **3** Keeps in `files` what is in the folder `"backups"`.
+- **4** Shows `files` on the screen.
+- **5** Otherwise:
+- **6** Shows this text on the screen.
 
 </LineByLine>
 

@@ -1,0 +1,178 @@
+---
+title: "folder temporary"
+description: "Cria uma pasta vazia que a dale apaga no fim da tarefa."
+rules:
+  - 'Dá o caminho completo de uma pasta nova. Só o seu usuário consegue abri-la.'
+  - 'A dale apaga a pasta quando a tarefa termina: com sucesso, com erro ou por Ctrl-C. Não pergunta nada.'
+  - 'Para guardar um resultado, copie-o para fora antes do fim.'
+  - 'Para um arquivo temporário, use um nome dentro da pasta: `"${work}/data.csv"`.'
+  - 'Vale numa tarefa ou numa função, e não no topo do arquivo nem na pergunta de um `if`.'
+aliases: ["pasta temporária", "arquivo temporário", "mktemp", "mktemp -d", "mkdtemp", "tempfile", "tmp"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task chart {
+  work = folder temporary
+  run ./export-sales --out ${work}/sales.csv
+  run ./draw ${work}/sales.csv --out chart.png
+}
+```
+
+- **1** Define a tarefa `chart`.
+- **2** Cria uma pasta vazia e guarda o caminho dela em `work`.
+- **3** Chama `export-sales`, que escreve um arquivo nessa pasta.
+- **4** Chama `draw`, que lê o arquivo e escreve `chart.png` no projeto.
+
+</LineByLine>
+
+No fim, o `chart.png` fica, e a pasta some. Cada execução tem uma pasta só dela, então duas ao mesmo tempo não se misturam.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale chart
+
+chart   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale chart
+
+tasks.dale:4:3  error: draw failed with exit code 1
+
+    run ./draw ${work}/sales.csv --out chart.png
+    ^^^^^^^^^^
+  Cause: work is "/tmp/dale-chart-48213"
+```
+
+Quando você lê este erro, a pasta já foi apagada.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+folder temporary
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+work = folder temporary
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the folder goes nowhere
+
+  folder temporary
+  ^^^^^^^^^^^^^^^^
+  Cause: folder temporary gives a path, and nothing keeps it
+```
+
+Sem um nome, nenhum passo consegue achar a pasta.
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task bundle {
+  work = folder temporary
+  run npx esbuild src/app.js --bundle --outfile=${work}/app.js
+  run ./check-bundle ${work}/app.js
+  file "public/app.js" delete
+  file "${work}/app.js" copy to "public/app.js"
+}
+```
+
+- **1** Define a tarefa `bundle`.
+- **2** Cria uma pasta vazia e guarda o caminho dela em `work`.
+- **3** Chama `npx` para escrever o arquivo novo nessa pasta.
+- **4** Confere o arquivo novo. Se isso falha, o antigo continua no projeto.
+- **5** Apaga o arquivo antigo, porque o `copy` não substitui um arquivo.
+- **6** Copia o arquivo novo para o projeto.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`file delete`](/pt-br/reference/file-delete/), [`file copy`](/pt-br/reference/file-copy/), [`${name}`](/pt-br/reference/value/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+function download {
+  param url: text
+  work = folder temporary
+  path = "${work}/download"
+  run curl --fail --location --output ${path} ${url}
+  return path
+}
+
+task import-sales {
+  sales = run download url=https://downloads.example/sales.csv
+  run ./import ${sales}
+}
+```
+
+- **1** Define a função `download`.
+- **2** Parâmetro `url`. É obrigatório.
+- **3** Cria uma pasta vazia e guarda o caminho dela em `work`.
+- **4** Escolhe o caminho do arquivo nessa pasta.
+- **5** Chama `curl` para baixar o arquivo.
+- **6** Devolve o caminho para a tarefa.
+- **9** Define a tarefa `import-sales`.
+- **10** Chama a função e guarda o caminho em `sales`.
+- **11** Chama `import` com o arquivo, que ainda existe.
+
+</LineByLine>
+
+Uma pasta criada numa função fica até o fim da tarefa que chamou a função.
+
+Neste exemplo: [`function`](/pt-br/reference/function/), [`param`](/pt-br/reference/param/), [`run`](/pt-br/reference/run/), [`return`](/pt-br/reference/return/), [`${name}`](/pt-br/reference/value/).
+
+## Quando a dale apaga a pasta
+
+- **No fim da tarefa,** depois de encerrar os programas do [`spawn`](/pt-br/reference/spawn/) e depois do [`on exit`](/pt-br/reference/on-exit/). A limpeza ainda pode usar a pasta.
+- **Num [`for`](/pt-br/reference/for/),** cada item ganha uma pasta, e todas somem no fim.
+- **Com `--dry-run`,** a dale não cria nada.
+- **Se algo encerra a dale à força,** como um `kill -9`, a pasta fica, e o sistema limpa depois.
+
+## Não confunda
+
+[`system_temp`](/pt-br/reference/system-temp/) é a pasta que todos os programas dividem. Ela não está vazia, e a dale não a limpa.
+
+## Quando não usar
+
+Para algo que a próxima execução pode aproveitar. Guarde em [`system_cache`](/pt-br/reference/system-cache/) ou numa pasta do projeto.
+
+## Equivalente em Bash
+
+```bash
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+```
+
+## Receitas que usam esta palavra
+
+- [Baixar um programa para cada sistema](/pt-br/recipes/each-system/)

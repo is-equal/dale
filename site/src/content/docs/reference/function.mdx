@@ -43,7 +43,7 @@ task show {
 }
 ```
 
-- **1** Defines the function `commit`, which only other tasks use.
+- **1** Defines the function `commit`, which only tasks call.
 - **2** Runs `git` to find the ID of the current commit and keeps the output in `id`.
 - **3** Gives `id` back to the caller.
 - **6** Defines the task `show`.
@@ -123,7 +123,7 @@ task start {
 }
 ```
 
-- **1** Defines the function `compose`, which only other tasks use.
+- **1** Defines the function `compose`, which only tasks call.
 - **2** Calls `docker compose` with the test file and everything after `--`.
 - **5** Defines the task `start`.
 - **6** Calls `compose` and passes it everything after `--`.
@@ -153,7 +153,7 @@ task setup {
 }
 ```
 
-- **1** Defines the function `migrate`, which only other tasks use.
+- **1** Defines the function `migrate`, which only tasks call.
 - **2** Calls `npm` to change the database.
 - **3** Calls `npm` to fill the database.
 - **6** Defines the task `setup`.
@@ -181,25 +181,25 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`on erro
 <LineByLine>
 
 ```dale
-function docker {
-  tool = "docker"
+function kubectl {
+  tool = "kubectl"
   run ${tool} --context production ${args...}
 }
 
 task publish {
-  run docker -- push registry.example/my-app:latest
+  run kubectl -- apply --filename k8s/app.yaml
 }
 ```
 
-- **1** Defines the function `docker`, which only other tasks use.
-- **2** `tool` now holds `"docker"`.
-- **3** Calls the program `docker` with one more option and everything after `--`.
+- **1** Defines the function `kubectl`, which only tasks call.
+- **2** `tool` now holds `"kubectl"`.
+- **3** Calls the program `kubectl` with one more option and everything after `--`.
 - **6** Defines the task `publish`.
-- **7** Calls the function `docker` and passes it everything after `--`.
+- **7** Calls the function `kubectl` and passes it everything after `--`.
 
 </LineByLine>
 
-`run docker` always calls the function, because it is in plain sight in the file. `dale --check` gives a warning, so that nobody is surprised:
+`run kubectl` always calls the function, because it is in plain sight in the file. `dale --check` gives a warning, so that nobody is surprised:
 
 ```terminal
 $ dale --check
@@ -207,15 +207,15 @@ $ dale --check
 File      ok, 1 task
 Machine   ok, 1 warning
 
-tasks.dale:1:10  warning: docker is also the name of a program
-  Cause: docker is a function here, so run docker does not start the program
+tasks.dale:1:10  warning: kubectl is also the name of a program
+  Cause: kubectl is a function here, so run kubectl does not start the program
 ```
 
-Inside the function, `run docker` is an error, because the function would call itself for ever. `run ${tool}` starts the program: the name of a program can be a value, and [a value never names a function](/reference/run/#a-program-that-the-person-chooses). The error shows this form:
+Inside the function, `run kubectl` is an error, because the function would call itself for ever. `run ${tool}` starts the program: the name of a program can be a value, and [a value never names a function](/reference/run/#a-program-that-the-person-chooses). The error shows this form:
 
 ```terminal
-tasks.dale:2:7  error: docker would call itself
-  Cause: for the program, write tool = "docker" and run ${tool}
+tasks.dale:2:7  error: kubectl would call itself
+  Cause: for the program, write tool = "kubectl" and run ${tool}
 ```
 
 In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`args`](/reference/args/), [`${list...}`](/reference/list-value/).
@@ -238,7 +238,7 @@ task push {
 }
 ```
 
-- **1** Defines the function `image-name`, which only other tasks use.
+- **1** Defines the function `image-name`, which only tasks call.
 - **2** Parameter `env`: `staging` or `production`. Required.
 - **3** Runs `git` to find the version name and keeps the output in `version`.
 - **4** Gives `"registry.example/my-app:${env}-${version}"` back to the caller.

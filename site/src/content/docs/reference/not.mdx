@@ -7,7 +7,7 @@ forms:
   - if not A or not B {
   - if not (A or B) {
 rules:
-  - "It goes before the name of a `yes or no` value, or before a group in parentheses."
+  - "It goes before a question with the answer yes or no: a `yes or no` name, an action such as `file … exists`, or a group in parentheses."
   - "`!` is an error."
   - "To say that two values are different, use `is not`."
 aliases: ["negation", "negate", "unless", "opposite", "invert", "is false"]
@@ -23,17 +23,15 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task send {
-  has_notes = file "notes.txt" exists
-  if not has_notes {
+  if not file "notes.txt" exists {
     fail "Write the notes first"
   }
 }
 ```
 
 - **1** Defines the task `send`.
-- **2** Keeps in `has_notes` whether the file `"notes.txt"` exists.
-- **3** If `has_notes` is no:
-- **4** Stops the task with an error and shows this message.
+- **2** If the file `"notes.txt"` does not exist:
+- **3** Stops the task with an error and shows this message.
 
 </LineByLine>
 
@@ -54,7 +52,7 @@ send   done
 ```terminal
 $ dale send
 
-tasks.dale:4:5  error: Write the notes first
+tasks.dale:3:5  error: Write the notes first
 ```
 
 The task stopped on purpose. The message comes from whoever wrote the task.
@@ -101,21 +99,19 @@ There is no `!` here.
 
 ```dale
 task prepare {
-  has_env = file ".env" exists
-  if not has_env {
+  if not file ".env" exists {
     fail "Create the file .env first"
   }
 }
 ```
 
 - **1** Defines the task `prepare`.
-- **2** Keeps in `has_env` whether the file `".env"` exists.
-- **3** If `has_env` is no:
-- **4** Stops the task with an error and shows this message.
+- **2** If the file `".env"` does not exist:
+- **3** Stops the task with an error and shows this message.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`fail`](/reference/fail/), [`file exists`](/reference/file-exists/), [`=`](/reference/equals/).
+In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`fail`](/reference/fail/), [`file exists`](/reference/file-exists/).
 
 ## Before a group
 
@@ -151,8 +147,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`yes
 
 ```dale
 task start {
-  has_compose = file "compose.yaml" exists
-  if not has_compose {
+  if not file "compose.yaml" exists {
     fail "Run this in the project folder"
   }
   run docker compose up --detach
@@ -160,14 +155,13 @@ task start {
 ```
 
 - **1** Defines the task `start`.
-- **2** Keeps in `has_compose` whether the file `"compose.yaml"` exists.
-- **3** If `has_compose` is no:
-- **4** Stops the task with an error and shows this message.
-- **6** Calls `docker` to start the programs.
+- **2** If the file `"compose.yaml"` does not exist:
+- **3** Stops the task with an error and shows this message.
+- **5** Calls `docker` to start the programs.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`fail`](/reference/fail/), [`file exists`](/reference/file-exists/), [`=`](/reference/equals/).
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`fail`](/reference/fail/), [`file exists`](/reference/file-exists/).
 
 ## Easily confused with
 

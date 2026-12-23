@@ -30,10 +30,10 @@ export const tools = [
 export const rows = [
   row('check', 'Checks the whole file before the first command', 'Verifica o arquivo inteiro antes do primeiro comando', 'Revisa el archivo entero antes del primer comando', [
     cell('partly', bash('The-Set-Builtin'), 'With `bash -n`, a separate command, and only the syntax.', 'Com `bash -n`, um comando à parte, e só a sintaxe.', 'Con `bash -n`, un comando aparte, y solo la sintaxis.'),
-    cell('partly', make('Reading-Makefiles'), 'Reads the whole file first. A missing target can show up halfway.', 'Lê o arquivo inteiro antes. Um alvo que falta pode aparecer no meio.', 'Lee el archivo entero antes. Un objetivo que falta puede aparecer a mitad de camino.'),
+    cell('partly', make('Reading-Makefiles'), 'Reads the whole file first. A missing target can show up halfway.', 'Lê o arquivo inteiro antes. O erro de um alvo que falta pode aparecer só no meio.', 'Lee el archivo entero antes. Un objetivo que falta puede aparecer a mitad de camino.'),
     cell('yes', just('introduction'), 'Syntax and the names of recipes and variables.', 'Sintaxe e nomes de receitas e variáveis.', 'Sintaxis y nombres de recetas y variables.'),
-    cell('partly', 'https://github.com/go-task/task/blob/v3.55.0/task.go#L396-L400', 'Reads all the YAML first. A wrong task name can show up halfway.', 'Lê todo o YAML antes. Um nome de tarefa errado pode aparecer no meio.', 'Lee todo el YAML antes. Un nombre de tarea equivocado puede aparecer a mitad de camino.'),
-    cell('partly', zx('cli#non-standard-extension'), 'Node refuses a syntax error first. A wrong name can show up halfway.', 'O Node recusa antes um erro de sintaxe. Um nome errado pode aparecer no meio.', 'Node rechaza antes un error de sintaxis. Un nombre equivocado puede aparecer a mitad de camino.'),
+    cell('partly', 'https://github.com/go-task/task/blob/v3.55.0/task.go#L396-L400', 'Reads all the YAML first. A wrong task name can show up halfway.', 'Lê todo o YAML antes. O erro de um nome de tarefa errado pode aparecer só no meio.', 'Lee todo el YAML antes. Un nombre de tarea equivocado puede aparecer a mitad de camino.'),
+    cell('partly', zx('cli#non-standard-extension'), 'Node refuses a syntax error first. A wrong name can show up halfway.', 'O Node recusa antes um erro de sintaxe. O erro de um nome errado pode aparecer só no meio.', 'Node rechaza antes un error de sintaxis. Un nombre equivocado puede aparecer a mitad de camino.'),
     cell('yes', '/learn/8/', 'Syntax, names, types and missing programs.', 'Sintaxe, nomes, tipos e programas que faltam.', 'Sintaxis, nombres, tipos y programas que faltan.'),
   ]),
   row('logic', 'Has `if`, loops, text and files in the language itself', 'Traz `if`, laços, texto e arquivos na própria linguagem', 'Trae `if`, bucles, texto y archivos en el propio lenguaje', [
@@ -60,9 +60,9 @@ export const rows = [
     cell('partly', zx('api#question'), '`question()` asks. You write what each answer does.', '`question()` pergunta. Você escreve o que cada resposta faz.', '`question()` pregunta. Tú escribes qué hace cada respuesta.'),
     cell('yes', '/reference/confirm/', 'With `confirm`, before anything runs.', 'Com `confirm`, antes de qualquer passo.', 'Con `confirm`, antes de cualquier paso.'),
   ]),
-  row('cleanup', 'Cleans up at the end, also after an error or Ctrl-C', 'Limpa no fim, também depois de um erro ou de Ctrl-C', 'Limpia al final, también después de un error o de Ctrl-C', [
+  row('cleanup', 'Cleans up at the end, also after an error or Ctrl-C', 'Limpa no fim, mesmo depois de um erro ou de Ctrl-C', 'Limpia al final, también después de un error o de Ctrl-C', [
     cell('yes', bash('Bourne-Shell-Builtins'), 'With `trap … EXIT`, one line in the script.', 'Com `trap … EXIT`, uma linha no script.', 'Con `trap … EXIT`, una línea en el script.'),
-    cell('partly', make('Interrupts'), 'Ctrl-C can delete the half-made file. There is no cleanup step.', 'Ctrl-C pode apagar o arquivo pela metade. Não há passo de limpeza.', 'Ctrl-C puede borrar el archivo a medio hacer. No hay paso de limpieza.'),
+    cell('partly', make('Interrupts'), 'Ctrl-C can delete the half-made file. There is no cleanup step.', 'Ctrl-C pode apagar o arquivo que ficou incompleto. Não há passo de limpeza.', 'Ctrl-C puede borrar el archivo a medio hacer. No hay paso de limpieza.'),
     cell('no', just('shebang-recipes'), 'A recipe that is a Bash script can use the `trap` of Bash.', 'Uma receita que é um script Bash pode usar o `trap` do Bash.', 'Una receta que es un script de Bash puede usar el `trap` de Bash.'),
     cell('yes', task('guide/errors-and-cleanup#cleanup-with-defer'), 'With `defer`, once the task reaches that line.', 'Com `defer`, depois que a tarefa chega a essa linha.', 'Con `defer`, cuando la tarea ya llegó a esa línea.'),
     cell('partly', 'https://nodejs.org/api/process.html#signal-events', '`finally` runs after an error. For Ctrl-C you write a handler.', 'O `finally` roda depois de um erro. Para Ctrl-C, você escreve o tratamento.', '`finally` se ejecuta después de un error. Para Ctrl-C, tú escribes el manejo.'),
@@ -73,7 +73,7 @@ export const rows = [
     cell('no', make('Recipes'), 'You write the loop in the shell.', 'Você escreve o laço no shell.', 'Tú escribes el bucle en el shell.'),
     cell('no', just('multi-line-constructs'), 'You write the loop in the shell.', 'Você escreve o laço no shell.', 'Tú escribes el bucle en el shell.'),
     cell('no', task('reference/schema'), 'You write the loop in the shell.', 'Você escreve o laço no shell.', 'Tú escribes el bucle en el shell.'),
-    cell('yes', zx('api#retry'), '`retry()` repeats a command, up to a number of times.', '`retry()` repete um comando, até um número de vezes.', '`retry()` repite un comando, hasta un número de veces.'),
+    cell('yes', zx('api#retry'), '`retry()` repeats a command, up to a number of times.', '`retry()` repete um comando, até um limite de tentativas.', '`retry()` repite un comando, hasta un número de veces.'),
     cell(
       'yes',
       '/reference/check/',
@@ -91,7 +91,7 @@ export const rows = [
     cell('no', '/recipes/build-changed/', 'A recipe with git does part of it.', 'Uma receita com git faz uma parte.', 'Una receta con git hace una parte.'),
   ]),
   row('windows', 'Works on Windows', 'Funciona no Windows', 'Funciona en Windows', [
-    cell('partly', bash('Installing-Bash'), 'Through ports that other projects make.', 'Por versões que outros projetos fazem.', 'Con versiones que hacen otros proyectos.'),
+    cell('partly', bash('Installing-Bash'), 'Through ports that other projects make.', 'Com versões feitas por outros projetos.', 'Con versiones que hacen otros proyectos.'),
     cell('yes', make('Choosing-the-Shell'), 'Choosing the shell is harder there.', 'Escolher o shell é mais difícil lá.', 'Elegir el shell es más difícil ahí.'),
     cell('yes', just('prerequisites'), 'With the `sh` of Git for Windows, or another shell that you set.', 'Com o `sh` do Git for Windows, ou outro shell que você define.', 'Con el `sh` de Git for Windows, u otro shell que definas.'),
     cell('yes', task('faq#are-shell-core-utilities-available-on-windows'), 'It brings the most common Unix commands.', 'Traz os comandos mais comuns do Unix.', 'Trae los comandos más comunes de Unix.'),
@@ -119,7 +119,7 @@ export const rows = [
     version('4.4.1', 'https://ftp.gnu.org/gnu/make/'),
     version('1.60.0', 'https://github.com/casey/just/releases/tag/1.60.0'),
     version('3.55.0', 'https://github.com/go-task/task/releases/tag/v3.55.0'),
-    cell('yes', 'https://github.com/google/zx', 'Version 8.8.5. The repository has been read-only since 2026-12-21.', 'Versão 8.8.5. O repositório só aceita leitura desde 2026-12-21.', 'Versión 8.8.5. El repositorio es de solo lectura desde el 2026-12-21.'),
+    cell('yes', 'https://github.com/google/zx', 'Version 8.8.5. The repository has been read-only since 2026-12-21.', 'Versão 8.8.5. O repositório está em modo somente leitura desde 2026-12-21.', 'Versión 8.8.5. El repositorio es de solo lectura desde el 2026-12-21.'),
     cell('no', undefined, 'It is a design, with nothing to install and no users.', 'Ainda está no papel, sem nada para instalar e sem usuários.', 'Es un diseño, sin nada que instalar y sin usuarios.'),
   ]),
 ]

@@ -2,16 +2,14 @@
 
 task fixes {
   log = run git log --oneline
-  fixes = text log find "fix"
-  for line in fixes {
+  for line in text log find "fix" {
     print line
   }
 }
 
 task check-log {
   log = file "server.log" read
-  errors = text log find '^ERROR [0-9]+'
-  if errors is not [] {
+  if text log find '^ERROR [0-9]+' is not [] {
     fail "The log has errors"
   }
 }

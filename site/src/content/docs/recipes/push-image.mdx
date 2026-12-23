@@ -116,7 +116,7 @@ GitLab already has the address, the user and the password of the image server of
 
 ```yaml
 push:
-  # An image of yours, with docker and dale.
+  # An image of yours, made from docker:cli, with dale.
   image: registry.example/ci-tools:1.0
   services:
     - docker:29.10.2-dind
@@ -128,12 +128,13 @@ push:
     - dale push --image="$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
 ```
 
-The service lets the job use docker, and the runner must allow it.
+The service lets the job use docker, and the runner must allow it. The image `docker:cli` finds the service by itself. With another base, you have to set `DOCKER_HOST` and the certificates.
 
 ## What to know
 
 - **docker keeps the sign-in.** Without a credential store, it writes the token in `~/.docker/config.json`, and anyone who opens the file can read it. Docker Desktop already has a store. On a computer that other people use, start the steps with an [`on exit`](/reference/on-exit/) that calls `run docker logout ${REGISTRY}`.
 - **A name that already exists is replaced,** if the server allows it. Use the version or the commit in the name, as here, and not only `latest`.
+- **A change without a commit goes into the image too.** Then the image has code that the commit in its name does not have. Before you use the task on your computer, check it with `git status --porcelain`, as in [Stop when something is not ready](/recipes/check-before/).
 - **The same image for each environment** does not need another build. See [Choose where to publish](/recipes/choose-target/).
 
 For a program that reads the token from the environment, see [Use a secret from the environment](/recipes/secret/).

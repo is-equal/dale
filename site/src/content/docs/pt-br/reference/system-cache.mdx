@@ -1,0 +1,104 @@
+---
+title: "system_cache"
+description: "Guarda o caminho completo da pasta em que os programas deixam o cache."
+rules:
+  - 'Já vem pronto, inclusive no topo do arquivo. O nome é reservado.'
+  - 'O caminho usa `/` nos três sistemas e não termina com `/`.'
+  - 'Muitos programas usam essa pasta. Crie dentro dela uma só para o seu projeto, como `"${system_cache}/my-app"`.'
+  - 'Fica fora do projeto, então a dale pergunta antes de apagar ali. A própria `system_cache` ela nunca apaga.'
+aliases: ["pasta de cache", "XDG_CACHE_HOME", "~/.cache", "Library/Caches", "LOCALAPPDATA", "UserCacheDir"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task clean-cache {
+  folder "${system_cache}/my-app" delete
+}
+```
+
+- **1** Define a tarefa `clean-cache`.
+- **2** Apaga a pasta `my-app` do cache do seu usuário.
+
+</LineByLine>
+
+A dale mostra o caminho inteiro e pergunta, porque a pasta fica fora do projeto:
+
+```terminal
+$ dale clean-cache
+
+Delete /home/ana/.cache/my-app, outside the project? [y/N] y
+
+clean-cache   done
+```
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim só está certo no Linux">
+
+```dale fragment
+folder "${home}/.cache/my-app" delete
+```
+
+</Column>
+<Column title="Assim funciona nos três sistemas">
+
+```dale fragment
+folder "${system_cache}/my-app" delete
+```
+
+</Column>
+</Columns>
+
+A primeira forma não dá erro. Num Mac ou no Windows, essa pasta não existe, então a dale não apaga nada, e o cache continua lá.
+
+## No dia a dia
+
+<LineByLine>
+
+```dale
+task e2e {
+  env PLAYWRIGHT_BROWSERS_PATH = "${system_cache}/my-app/browsers"
+  run npx playwright install
+  run npx playwright test
+}
+```
+
+- **1** Define a tarefa `e2e`.
+- **2** Os próximos programas recebem esta variável, com o caminho de uma pasta no cache.
+- **3** Chama `npx` para baixar os navegadores, se ainda não estão lá.
+- **4** Chama `npx` para rodar os testes.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`env NAME = value`](/pt-br/reference/env-define/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
+
+## De onde vem o caminho
+
+| Sistema | Caminho |
+|---|---|
+| macOS | `Library/Caches`, na sua pasta pessoal. |
+| Linux | A variável `XDG_CACHE_HOME`. Se ela está vazia, `.cache`, na sua pasta pessoal. |
+| Windows | A variável `LOCALAPPDATA`, como `C:/Users/ana/AppData/Local`. |
+
+## Não confunda
+
+- [`system_temp`](/pt-br/reference/system-temp/) é para arquivos de que ninguém precisa amanhã.
+- [`home`](/pt-br/reference/home/) é a pasta inteira da pessoa.
+
+## Quando não usar
+
+Para algo que você não consegue baixar ou gerar de novo. Uma pessoa ou um programa pode apagar o cache a qualquer momento.
+
+## Equivalente em Bash
+
+```bash
+rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/my-app"
+```

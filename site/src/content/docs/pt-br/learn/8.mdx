@@ -159,7 +159,7 @@ Falta o `docker`, e `Cause` diz quais tarefas precisam dele. A dale avisa, mas n
 
 A dale também verifica o arquivo antes de cada tarefa. Mas aí ela procura só os programas daquela tarefa e das tarefas de que ela precisa. Sem o `docker`, uma tarefa que só chama `npm` roda.
 
-Algumas faltas dão só um aviso, porque o seu computador pode não precisar delas: a de uma variável de ambiente, como `REGISTRY_TOKEN`, e a de um programa que só aparece dentro de um `if`. O programa pode ser de [outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema). O mesmo vale para um programa com um [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), que diz o que fazer sem ele.
+Em alguns casos, a dale só avisa, porque o seu computador pode não precisar daquilo: uma variável de ambiente que falta, como `REGISTRY_TOKEN`, ou um programa que só aparece dentro de um `if`. O programa pode ser de [outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema). O mesmo vale para um programa com um [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), que diz o que fazer sem ele.
 
 ## Ver o plano de uma tarefa
 

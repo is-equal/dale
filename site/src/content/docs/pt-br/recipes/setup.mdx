@@ -21,7 +21,11 @@ task setup {
     print "Created .env. Fill in your values"
   }
   run npm ci
-  run docker compose pull
+  if program docker exists {
+    run docker compose pull
+  } else {
+    print "Install Docker to start the database"
+  }
 }
 ```
 
@@ -32,13 +36,16 @@ task setup {
 - **5** Copia `".env.example"` para `".env"`.
 - **6** Mostra este texto na tela.
 - **8** Chama `npm` para instalar os pacotes do projeto.
-- **9** Chama `docker` para baixar as imagens.
+- **9** Se o programa `docker` está instalado:
+- **10** Chama `docker` para baixar as imagens.
+- **11** Senão:
+- **12** Mostra este texto na tela.
 
 </LineByLine>
 
-Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`file exists`](/pt-br/reference/file-exists/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`file copy`](/pt-br/reference/file-copy/), [`print`](/pt-br/reference/print/), [`run`](/pt-br/reference/run/).
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`file exists`](/pt-br/reference/file-exists/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`file copy`](/pt-br/reference/file-copy/), [`print`](/pt-br/reference/print/), [`run`](/pt-br/reference/run/), [`program … exists`](/pt-br/reference/program/), [`else`](/pt-br/reference/else/).
 
-Você pode rodar de novo quando quiser. A tarefa nunca troca um `.env` que já existe.
+Sem o `docker`, a tarefa ainda instala os pacotes e diz o que falta. Você pode rodar de novo quando quiser. A tarefa nunca troca um `.env` que já existe.
 
 A dale não lê o `.env` sozinha. Para uma tarefa que precisa dele, use [`--env-file`](/pt-br/reference/command/#--env-file), como em `dale deploy --env-file=.env`. O Docker Compose e muitos outros programas leem esse arquivo sem ajuda. Ponha o `.env` no `.gitignore`, porque ele pode ter senhas.
 

@@ -4,6 +4,7 @@ description: "Compara dos números o dos versiones, para saber cuál es mayor."
 rules:
   - 'Los dos lados son números, o los dos son versiones. Un texto es un error.'
   - 'Va en un `if`, también en la forma de una línea, y en el `where` de `json`. Lleva un espacio a cada lado.'
+  - 'Una acción o una cuenta va a la izquierda: `if file "a.log" size > 1000 {`. A la derecha va un nombre o un valor.'
   - 'Escribe la versión sin comillas y sin `v`: `node < 22.4`.'
   - '`22.x` quiere decir cualquier versión que empieza con 22. Solo va con `is` e `is not`.'
   - '`1 < port < 9` es un error. Escribe `port > 1 and port < 9`.'
@@ -12,6 +13,7 @@ aliases: ["menor que", "mayor que", "al menos", "como máximo", "-lt", "-gt", "-
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -98,6 +100,8 @@ tasks.dale:2:4  error: failures is a text, and > compares numbers and versions
 Lo que viene de un archivo o de un programa es texto. Indica el tipo, `number` o [`version`](/es/reference/version/).
 
 ## Dos versiones
+
+El tipo `version` y `22.x` están planeados para la versión <FeatureVersion of="/reference/version/" />. Antes de eso, estos signos solo comparan números.
 
 <LineByLine>
 

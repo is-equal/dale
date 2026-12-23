@@ -10,7 +10,7 @@ rules:
   - 'The text to look for cannot be empty: `""` is an error, because every text contains it.'
   - 'It gives back a list of whole lines, not only the piece that matches.'
   - 'Finding nothing gives an empty list, `[]`, and is not an error.'
-  - 'It does not go inside an `if`. Give the list a name first.'
+  - 'It goes directly in a `for` or an `if`, or after `NAME =` if you need the list again.'
   - 'Capital letters count: `error` does not find `Error`.'
 aliases: ["grep", "egrep", "ripgrep", "rg", "awk", "filter lines", "search", "pipe"]
 ---
@@ -26,8 +26,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task fixes {
   log = run git log --oneline
-  fixes = text log find "fix"
-  for line in fixes {
+  for line in text log find "fix" {
     print line
   }
 }
@@ -35,9 +34,8 @@ task fixes {
 
 - **1** Defines the task `fixes`.
 - **2** Runs `git` and keeps the output in `log`.
-- **3** Looks for `"fix"` in `log` and keeps the lines in `fixes`.
-- **4** For each `line` in `fixes`:
-- **5** Shows `line` on the screen.
+- **3** For each `line` of `log` that has `"fix"`:
+- **4** Shows `line` on the screen.
 
 </LineByLine>
 
@@ -106,8 +104,7 @@ You can still call [grep](/reference/exit-code/#the-exit-code-of-a-command) with
 ```dale
 task check-log {
   log = file "server.log" read
-  errors = text log find '^ERROR [0-9]+'
-  if errors is not [] {
+  if text log find '^ERROR [0-9]+' is not [] {
     fail "The log has errors"
   }
 }
@@ -115,9 +112,8 @@ task check-log {
 
 - **1** Defines the task `check-log`.
 - **2** Reads the file `"server.log"` and keeps the text in `log`.
-- **3** Looks for `'^ERROR [0-9]+'` in `log` and keeps the lines in `errors`.
-- **4** If `errors` is not empty:
-- **5** Stops the task with an error and shows this message.
+- **3** If a line of `log` matches `'^ERROR [0-9]+'`, so that the list is not empty:
+- **4** Stops the task with an error and shows this message.
 
 </LineByLine>
 

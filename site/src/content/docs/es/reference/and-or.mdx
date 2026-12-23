@@ -4,7 +4,7 @@ description: "Une dos condiciones en un `if`: con `and`, las dos deben cumplirse
 rules:
   - "Con `and` y `or` en la misma pregunta, los paréntesis son obligatorios. Dicen qué grupo se responde primero."
   - "Los paréntesis solo van en una pregunta, nunca en una cuenta. `not` puede ir antes de un grupo: `not (a or b)`."
-  - "Cada lado es una pregunta: un nombre `yes or no`, o una comparación, como `env is production` o `copies > 10`."
+  - "Cada lado es una pregunta: un nombre `yes or no`, una acción como `file … exists` o una comparación como `env is production`."
   - "Un comando no va en ninguno de los lados. Para ejecutar uno después del otro, usa dos líneas de `run`."
 aliases: ["&&", "||", "operadores lógicos", "y o", "logical operators"]
 ---
@@ -117,7 +117,7 @@ if env is staging or env is production {
 </Column>
 </Columns>
 
-Después de `or`, dale espera otra pregunta, y `production` solo no es una. Repite `env is`. Para aceptar todas las opciones menos una, `if env is not local` es más corto.
+Después de `or`, dale espera otra pregunta, y `production`, sin `env is`, no es una. Repite `env is`. Para aceptar todas las opciones menos una, `if env is not local` es más corto.
 
 ## En el uso diario
 
@@ -151,23 +151,19 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ```dale
 task check {
-  has_package = file "package.json" exists
-  has_notes = file "notes.txt" exists
-  if not has_package or not has_notes {
+  if not file "package.json" exists or not file "notes.txt" exists {
     fail "A file is missing"
   }
 }
 ```
 
 - **1** Define la tarea `check`.
-- **2** Guarda en `has_package` si el archivo `"package.json"` existe.
-- **3** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
-- **4** Si `has_package` es no o `has_notes` es no:
-- **5** Detiene la tarea con error y muestra este mensaje.
+- **2** Si uno de los dos archivos no existe:
+- **3** Detiene la tarea con error y muestra este mensaje.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/).
+En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/), [`file exists`](/es/reference/file-exists/).
 
 ## No confundas
 

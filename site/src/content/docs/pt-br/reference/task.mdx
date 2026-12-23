@@ -3,11 +3,11 @@ title: "task"
 description: "Cria uma tarefa: um grupo de passos que você roda pelo nome."
 rules:
   - "Ela é chamada pelo terminal, ou por outra tarefa com `needs`. `run` não chama uma tarefa."
-  - "O primeiro erro para a tarefa."
+  - "O primeiro erro interrompe a tarefa."
   - "O nome usa letras, números, `-` e `_`, e começa por letra."
   - "Ela pode ter o nome de um programa, como `open`. Dentro dela, `run open` ainda chama o programa."
   - "Para duas tarefas não rodarem ao mesmo tempo, use um `lock`: `task NAME lock LOCK {`."
-  - "Dois nomes que só mudam na maiúscula, ou no `-` e no `_`, são um erro."
+  - "Dois nomes que só diferem em maiúsculas e minúsculas, ou em `-` e `_`, são um erro."
 aliases: ["alvo", "target", "Makefile", "npm scripts", "package.json", "job", "def"]
 ---
 
@@ -90,7 +90,7 @@ Toda tarefa abre com `{` e fecha com `}`.
 ## O que vai dentro
 
 - **Antes dos passos:** a descrição, os parâmetros, as tarefas de que ela precisa e a pergunta, sempre na [mesma ordem](/pt-br/reference/rules/#o-que-um-arquivo-tem).
-- **Os passos,** um por linha. Eles rodam na pasta principal do projeto. Para outra pasta, use [`in`](/pt-br/reference/in/).
+- **Os passos,** um por linha. Eles rodam na raiz do projeto. Para outra pasta, use [`in`](/pt-br/reference/in/).
 
 Para escolher algo em cada chamada, como em `dale build --env=staging`, dê um [`param`](/pt-br/reference/param/) à tarefa. Um valor criado numa tarefa [só existe nela](/pt-br/reference/rules/#onde-um-valor-existe).
 
@@ -138,7 +138,7 @@ task test {
 
 </LineByLine>
 
-`Test` e `test` são nomes diferentes. Mas dois nomes que só mudam na maiúscula, ou no `-` e no `_`, dão erro, porque é fácil confundir os dois.
+`Test` e `test` são nomes diferentes. Mas dois nomes que só diferem em maiúsculas e minúsculas, ou em `-` e `_`, dão erro, porque é fácil confundir os dois.
 
 Neste exemplo: [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/).
 

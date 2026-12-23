@@ -52,7 +52,7 @@ code   done
 ```terminal
 $ dale code
 
-tasks.dale:3:3  error: nothing to extract from source
+tasks.dale:3:10  error: nothing to extract from source
   Cause: no part of the text matches the pattern
 ```
 
@@ -97,7 +97,7 @@ Estos pocos signos bastan para la mayoría de las tareas. Sirven en `text extrac
 | Signo | Con qué coincide |
 |---|---|
 | `[0-9]+` | Uno o más dígitos. |
-| `[a-z]+` | Una o más letras minúsculas, sin acento. |
+| `[a-z]+` | Una o más letras minúsculas, sin tilde. |
 | `[^"]+` | Todo hasta la próxima `"`. |
 | `.*` | Todo hasta el final de la línea. |
 | `\.` | Un punto. Un `.` solo es cualquier carácter. |

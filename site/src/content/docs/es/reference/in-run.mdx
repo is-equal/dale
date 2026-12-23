@@ -3,10 +3,10 @@ title: "in … run"
 description: "Ejecuta un solo comando dentro de otra carpeta del proyecto."
 rules:
   - "La carpeta solo vale para esta línea."
-  - "La ruta parte de la raíz del proyecto, y la carpeta tiene que existir."
+  - "La ruta parte de la carpeta del proyecto, y la carpeta tiene que existir. Si falta, la tarea se detiene, incluso con un `on error`."
   - "El orden es fijo: `NAME =`, la carpeta, `quiet` y `run`."
   - "`quiet` no se combina con `NAME =`."
-  - "Una función llamada en esta línea igual empieza en la raíz del proyecto."
+  - "Una función llamada en esta línea igual empieza en la carpeta del proyecto."
 aliases: ["cambiar de carpeta", "ejecutar en otra carpeta", "directorio", "pushd", "cwd", "working directory", "npm --prefix", "git -C"]
 ---
 
@@ -140,4 +140,3 @@ Para dos pasos seguidos en la misma carpeta. El bloque no repite su nombre.
 
 - [Iniciar todo para desarrollar](/es/recipes/start-servers/)
 - [Pasarle opciones a un programa](/es/recipes/pass-options/)
-- [Empaquetar una versión con suma de verificación](/es/recipes/package-release/)

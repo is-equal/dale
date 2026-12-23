@@ -115,7 +115,7 @@ $ dale publish --env=production --confirm
 
 ## A senha fica fora do arquivo
 
-Para receber imagens, o servidor pede uma senha. `env REGISTRY_TOKEN: secret` lê a senha do ambiente, e `stdin` a entrega ao `docker login`. Nas mensagens dela, a dale mostra só o nome, `${REGISTRY_TOKEN}`.
+Para receber imagens, o servidor pede uma senha. `env REGISTRY_TOKEN: secret` lê a senha do ambiente, e `stdin` a entrega ao `docker login`. Nas mensagens, a dale mostra só o nome, `${REGISTRY_TOKEN}`.
 
 Se a variável falta ou está vazia, nada roda:
 

@@ -28,7 +28,7 @@ task package {
 - **1** Define la tarea `package`.
 - **2** La descripción que aparece en la lista de tareas.
 - **3** Parámetro `version`: un texto. Es obligatorio.
-- **4** `name` pasa a valer `"my-app-${version}.tar.gz"`.
+- **4** Guarda `"my-app-${version}.tar.gz"` en `name`.
 - **5** Llama a `npm` para construir el sitio.
 - **6** Crea la carpeta `"release"`, si no existe.
 - **7** Llama a `tar` para juntar la carpeta `dist` en un solo archivo.

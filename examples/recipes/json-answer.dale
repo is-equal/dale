@@ -2,7 +2,7 @@
 
 task reviews {
   help "Shows the pull requests that wait for a review"
-  prs = run gh pr list --json title,reviewDecision
+  prs = run gh pr list --limit 1000 --json title,reviewDecision
   titles = json prs get "[].title" where "reviewDecision" is "REVIEW_REQUIRED"
   total = list titles size
   print "${total} to review"
@@ -11,7 +11,7 @@ task reviews {
 
 task authors {
   help "Shows who opened each pull request"
-  answer = run gh pr list --json title,author
+  answer = run gh pr list --limit 1000 --json title,author
   prs = json answer get "[]"
   for pr in prs {
     title = json pr get "title"

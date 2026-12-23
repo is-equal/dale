@@ -2,7 +2,7 @@
 title: "folder exists"
 description: "Revisa si una carpeta existe y responde sí o no."
 rules:
-  - 'No va dentro de un `if`. Ponle antes un nombre a la respuesta.'
+  - 'Va directo en un `if`, o después de `NAME =`, si necesitas la respuesta otra vez.'
   - 'Un archivo con ese nombre no cuenta. Para un archivo, usa `file exists`.'
   - 'Úsala antes de `folder list` y `folder glob`, porque una carpeta que falta es un error para las dos.'
   - 'La ruta parte de la carpeta del proyecto.'
@@ -19,21 +19,19 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task setup {
-  has_packages = folder "node_modules" exists
-  if not has_packages {
+  if not folder "node_modules" exists {
     run npm ci
   }
 }
 ```
 
 - **1** Define la tarea `setup`.
-- **2** Guarda en `has_packages` si la carpeta `"node_modules"` existe.
-- **3** Si `has_packages` es no:
-- **4** Llama a `npm` para instalar los paquetes del proyecto.
+- **2** Si la carpeta `"node_modules"` no existe:
+- **3** Llama a `npm` para instalar los paquetes del proyecto.
 
 </LineByLine>
 
-La respuesta, sí o no, se vuelve un valor, y `if` usa ese nombre. Aquí, una carpeta que falta no es un error: la respuesta es no. Un archivo con ese nombre no cuenta.
+La respuesta es sí o no. Aquí, una carpeta que falta no es un error: la respuesta es no. Un archivo con ese nombre no cuenta.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -66,7 +64,7 @@ El nombre de la tarea está mal. dale muestra el más parecido.
 <Column title="Así no funciona">
 
 ```dale fragment
-if folder "dist" exists {
+if file "dist" exists {
   print "Found"
 }
 ```
@@ -75,8 +73,7 @@ if folder "dist" exists {
 <Column title="Así funciona">
 
 ```dale fragment
-has_dist = folder "dist" exists
-if has_dist {
+if folder "dist" exists {
   print "Found"
 }
 ```
@@ -84,15 +81,7 @@ if has_dist {
 </Column>
 </Columns>
 
-```terminal
-tasks.dale:1:18  error: exists does not go inside if
-
-  if folder "dist" exists {
-                   ^^^^^^
-  Cause: exists gives a value, and if asks about a value that has a name
-```
-
-Primero ponle un nombre a la respuesta. Después usa el nombre en `if`.
+Esto no da error, así que es difícil darse cuenta. `dist` es una carpeta, y `file … exists` solo cuenta archivos. La respuesta siempre es no.
 
 ## En el uso diario
 
@@ -100,8 +89,7 @@ Primero ponle un nombre a la respuesta. Después usa el nombre en `if`.
 
 ```dale
 task publish {
-  has_dist = folder "dist" exists
-  if not has_dist {
+  if not folder "dist" exists {
     fail "Run dale build first"
   }
   run ./upload dist
@@ -109,14 +97,13 @@ task publish {
 ```
 
 - **1** Define la tarea `publish`.
-- **2** Guarda en `has_dist` si la carpeta `"dist"` existe.
-- **3** Si `has_dist` es no:
-- **4** Detiene la tarea con error y muestra este mensaje.
-- **6** Llama a `upload` para enviar la carpeta `dist`.
+- **2** Si la carpeta `"dist"` no existe:
+- **3** Detiene la tarea con error y muestra este mensaje.
+- **5** Llama a `upload` para enviar la carpeta `dist`.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/), [`=`](/es/reference/equals/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/).
 
 ## Junto con otras palabras
 
@@ -124,8 +111,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`i
 
 ```dale
 task backups {
-  has_backups = folder "backups" exists
-  if has_backups {
+  if folder "backups" exists {
     files = folder "backups" list
     print files
   } else {
@@ -135,12 +121,11 @@ task backups {
 ```
 
 - **1** Define la tarea `backups`.
-- **2** Guarda en `has_backups` si la carpeta `"backups"` existe.
-- **3** Si `has_backups` es sí:
-- **4** Guarda en `files` lo que hay en la carpeta `"backups"`.
-- **5** Muestra `files` en la pantalla.
-- **6** Si no:
-- **7** Muestra este texto en la pantalla.
+- **2** Si la carpeta `"backups"` existe:
+- **3** Guarda en `files` lo que hay en la carpeta `"backups"`.
+- **4** Muestra `files` en la pantalla.
+- **5** Si no:
+- **6** Muestra este texto en la pantalla.
 
 </LineByLine>
 

@@ -1,0 +1,196 @@
+---
+title: "program … exists"
+description: "Checks whether a program is installed, or gives its full path."
+example: "words/program.dale"
+forms:
+  - if program NAME exists {
+  - NAME = program NAME exists
+  - NAME = program NAME path
+  - NAME = program NAME path else nil
+rules:
+  - 'Write the name without quotes, as after `run`. For a value, write `${name}`.'
+  - '`exists` can go inside an `if`, and gives yes or no.'
+  - '`path` gives the full path as a text. A missing program stops the task.'
+  - 'It looks only for programs, never for a `function` of the project.'
+  - 'It starts no program, and uses the `PATH` that the file changed.'
+  - 'It goes inside a task or a function, because the answer may change.'
+aliases: ["which", "command -v", "type -P", "hash", "where.exe", "Get-Command", "shutil.which", "is installed", "command not found"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task lint {
+  if program shellcheck exists {
+    run shellcheck deploy.sh
+  } else {
+    print "Install shellcheck to check the script"
+  }
+  run npx eslint src
+}
+```
+
+- **1** Defines the task `lint`.
+- **2** If the program `shellcheck` is installed:
+- **3** Calls `shellcheck` to look for mistakes in the script.
+- **4** Otherwise:
+- **5** Shows this text on the screen.
+- **7** Calls `npx` to look for common mistakes in the code.
+
+</LineByLine>
+
+dale looks for the program in the folders of `PATH`, like the terminal does. It does not start the program. On Windows, it also finds `shellcheck.exe` and `shellcheck.cmd`.
+
+Most tasks do not need this question. dale already looks for the programs of a task before the first step, and says which one is missing. Ask only when the task can go on without the program.
+
+<Columns>
+<Column title="When it is installed">
+
+```terminal
+$ dale lint
+
+lint   done   2.1s
+```
+
+</Column>
+<Column title="When it is missing">
+
+```terminal
+$ dale lint
+
+Install shellcheck to check the script
+lint   done   1.8s
+```
+
+</Column>
+</Columns>
+
+The task already says what to do without `shellcheck`. So dale does not look for it before the first step, and `dale --check` gives no warning about it.
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+if program "docker" exists {
+  run docker compose pull
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+if program docker exists {
+  run docker compose pull
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:12  error: the name of a program has no quotes
+
+  if program "docker" exists {
+             ^^^^^^^^
+  did you mean: program docker exists
+```
+
+## The first one that is installed
+
+<LineByLine>
+
+```dale
+function container-tool {
+  for tool in ["docker", "podman"] {
+    if program ${tool} exists {
+      return tool
+    }
+  }
+  fail "Install Docker or Podman"
+}
+
+task build {
+  tool = run container-tool
+  run ${tool} build --tag my-app .
+}
+```
+
+- **1** Defines the function `container-tool`, which only tasks call.
+- **2** Repeats for `"docker"` and `"podman"`. Each time, the name is in `tool`.
+- **3** If this program is installed:
+- **4** Gives back its name, and the function ends.
+- **7** Stops the task with an error and shows this message.
+- **10** Defines the task `build`.
+- **11** Runs the function and keeps the name in `tool`.
+- **12** Calls the program that was found to build the image.
+
+</LineByLine>
+
+In this example: [`function`](/reference/function/), [`for … in`](/reference/for/), [`if`](/reference/if/), [`return`](/reference/return/), [`fail`](/reference/fail/), [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`${name}`](/reference/value/).
+
+## The full path
+
+<LineByLine>
+
+```dale
+task versions {
+  where = program node path
+  print "Using ${where}"
+  run node --version
+}
+```
+
+- **1** Defines the task `versions`.
+- **2** Keeps in `where` the full path of the program `node`.
+- **3** Shows this text on the screen.
+- **4** Calls `node` to show its version.
+
+</LineByLine>
+
+```terminal
+$ dale versions
+
+Using /usr/local/bin/node
+v24.4.0
+versions   done
+```
+
+If the program is missing, the task stops at that line, with `node is not installed`. To go on, accept [`nil`](/reference/nil/) and ask about it. `nil` arrives in version 0.3; before that, ask with `exists`:
+
+```dale fragment
+where = program node path else nil
+if where is nil {
+  print "Node is not installed"
+}
+```
+
+In this example: [`task`](/reference/task/), [`print`](/reference/print/), [`run`](/reference/run/), [`=`](/reference/equals/), [`${name}`](/reference/value/).
+
+## Easily confused with
+
+[`file … exists`](/reference/file-exists/) asks about a file of the project, by its path. `program … exists` looks in the folders of `PATH`. To add a folder to them, use [`env PATH prepend`](/reference/env-path/).
+
+## When not to use it
+
+When the task always needs the program. Write only the `run`: dale says what is missing before the first step.
+
+## The Bash equivalent
+
+```bash
+if command -v shellcheck >/dev/null 2>&1; then
+  shellcheck deploy.sh
+fi
+```
+
+## Recipes that use it
+
+- [Set up the project after cloning](/recipes/setup/)

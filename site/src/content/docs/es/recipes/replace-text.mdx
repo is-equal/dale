@@ -47,6 +47,8 @@ Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [
 
 `contains` va primero porque `text replace` detiene la tarea cuando no encuentra nada. Si ninguna página tiene la dirección anterior, la tarea no cambia nada y termina con `done`.
 
+La línea 11 siempre termina el archivo con `\n`. Por eso, una página sin salto de línea al final gana uno, y una página guardada en Windows pierde el `\r` de su última línea.
+
 Si el proyecto usa git, haz un commit antes de ejecutar esta tarea. Así, git muestra lo que cambió y puede deshacerlo.
 
 <Columns>
@@ -71,7 +73,7 @@ error: replace-address needs the param --new
   Cause: new has no default
 ```
 
-Faltó indicar `new`. Nada se ejecutó.
+Faltó indicar `new`. No se ejecutó nada.
 
 </Column>
 </Columns>

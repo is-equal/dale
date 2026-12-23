@@ -1,0 +1,104 @@
+---
+title: "system_cache"
+description: "Guarda la ruta completa de la carpeta donde los programas dejan su caché."
+rules:
+  - 'Ya viene listo, también al principio del archivo. El nombre está reservado.'
+  - 'La ruta usa `/` en los tres sistemas y no termina con `/`.'
+  - 'Muchos programas usan esta carpeta. Crea dentro una para tu proyecto, como `"${system_cache}/my-app"`.'
+  - 'Está fuera del proyecto, así que dale pregunta antes de borrar ahí. Nunca borra la propia `system_cache`.'
+aliases: ["carpeta de caché", "XDG_CACHE_HOME", "~/.cache", "Library/Caches", "LOCALAPPDATA", "UserCacheDir"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task clean-cache {
+  folder "${system_cache}/my-app" delete
+}
+```
+
+- **1** Define la tarea `clean-cache`.
+- **2** Borra la carpeta `my-app` de la caché de tu usuario.
+
+</LineByLine>
+
+dale muestra la ruta entera y pregunta, porque la carpeta está fuera del proyecto:
+
+```terminal
+$ dale clean-cache
+
+Delete /home/ana/.cache/my-app, outside the project? [y/N] y
+
+clean-cache   done
+```
+
+## El error más común
+
+<Columns>
+<Column title="Así solo es correcto en Linux">
+
+```dale fragment
+folder "${home}/.cache/my-app" delete
+```
+
+</Column>
+<Column title="Así funciona en los tres sistemas">
+
+```dale fragment
+folder "${system_cache}/my-app" delete
+```
+
+</Column>
+</Columns>
+
+La primera forma no da error. En una Mac o en Windows, esa carpeta no existe, así que dale no borra nada y la caché sigue ahí.
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task e2e {
+  env PLAYWRIGHT_BROWSERS_PATH = "${system_cache}/my-app/browsers"
+  run npx playwright install
+  run npx playwright test
+}
+```
+
+- **1** Define la tarea `e2e`.
+- **2** Los próximos programas reciben esta variable, con la ruta de una carpeta en la caché.
+- **3** Llama a `npx` para descargar los navegadores, si todavía no están ahí.
+- **4** Llama a `npx` para ejecutar las pruebas.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`env NAME = value`](/es/reference/env-define/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
+
+## De dónde sale la ruta
+
+| Sistema | Ruta |
+|---|---|
+| macOS | `Library/Caches`, en tu carpeta personal. |
+| Linux | La variable `XDG_CACHE_HOME`. Si está vacía, `.cache`, en tu carpeta personal. |
+| Windows | La variable `LOCALAPPDATA`, como `C:/Users/ana/AppData/Local`. |
+
+## No confundas
+
+- [`system_temp`](/es/reference/system-temp/) es para archivos que nadie necesita mañana.
+- [`home`](/es/reference/home/) es la carpeta entera de la persona.
+
+## Cuándo no usarla
+
+Para algo que no puedes descargar o generar de nuevo. Una persona o un programa puede borrar la caché en cualquier momento.
+
+## Equivalente en Bash
+
+```bash
+rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/my-app"
+```

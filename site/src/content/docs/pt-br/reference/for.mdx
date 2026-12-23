@@ -135,7 +135,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 | [`names = text answer lines`](/pt-br/reference/text-lines/) | As linhas de um texto, como a saída de um programa. |
 | [`pods = json answer get "items[]"`](/pt-br/reference/json-get/) | Os itens de uma lista de um JSON. |
 
-Dê um nome à lista na linha anterior, e depois use o nome no `for`.
+Uma lista que vem de uma ação vai direto no `for`, sem um nome: `for page in folder "docs" glob "**/*.md" {`. Um `run` não entra ali. Dê antes um nome à resposta dele.
 
 O `for` só percorre uma lista. A dale não tem `while` nem um `for` de 1 a 10. Para repetir um comando até dar certo, use [`check`](/pt-br/reference/check/).
 

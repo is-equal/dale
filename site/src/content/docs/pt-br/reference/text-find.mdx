@@ -6,7 +6,7 @@ rules:
   - 'O texto procurado não pode ser vazio: `""` é erro, porque todo texto o contém.'
   - 'Devolve uma lista de linhas inteiras, e não só o pedaço que combina.'
   - 'Não achar nada dá uma lista vazia, `[]`, e não é erro.'
-  - 'Não vai dentro do `if`. Dê antes um nome à lista.'
+  - 'Vai direto num `for` ou num `if`, ou depois de `NAME =`, se você precisa da lista de novo.'
   - 'Maiúsculas contam: `error` não acha `Error`.'
 aliases: ["buscar", "filtrar linhas", "expressão regular", "grep", "egrep", "ripgrep", "awk", "pipe"]
 ---
@@ -22,8 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task fixes {
   log = run git log --oneline
-  fixes = text log find "fix"
-  for line in fixes {
+  for line in text log find "fix" {
     print line
   }
 }
@@ -31,9 +30,8 @@ task fixes {
 
 - **1** Define a tarefa `fixes`.
 - **2** Roda `git` e guarda a saída em `log`.
-- **3** Procura `"fix"` em `log` e guarda as linhas em `fixes`.
-- **4** Para cada `line` de `fixes`:
-- **5** Mostra `line` na tela.
+- **3** Para cada `line` de `log` que tem `"fix"`:
+- **4** Mostra `line` na tela.
 
 </LineByLine>
 
@@ -102,8 +100,7 @@ Você ainda pode chamar o [grep](/pt-br/reference/exit-code/#o-código-de-saída
 ```dale
 task check-log {
   log = file "server.log" read
-  errors = text log find '^ERROR [0-9]+'
-  if errors is not [] {
+  if text log find '^ERROR [0-9]+' is not [] {
     fail "The log has errors"
   }
 }
@@ -111,9 +108,8 @@ task check-log {
 
 - **1** Define a tarefa `check-log`.
 - **2** Lê o arquivo `"server.log"` e guarda o texto em `log`.
-- **3** Procura `'^ERROR [0-9]+'` em `log` e guarda as linhas em `errors`.
-- **4** Se `errors` não estiver vazio:
-- **5** Interrompe a tarefa com erro e mostra esta mensagem.
+- **3** Se alguma linha de `log` combina com `'^ERROR [0-9]+'`, ou seja, a lista não está vazia:
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
@@ -140,7 +136,7 @@ task lint-changed {
 - **1** Define a tarefa `lint-changed`.
 - **2** Roda `git` para mostrar o que mudou e guarda a saída em `all`.
 - **3** Procura `'\.ts$'` em `all` e guarda as linhas em `files`.
-- **4** Se `files` não estiver vazio:
+- **4** Se `files` não estiver vazia:
 - **5** Chama `npx` para procurar erros comuns no código.
 
 </LineByLine>
@@ -151,7 +147,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-[`text extract`](/pt-br/reference/text-extract/) tira um pedaço de dentro do texto e interrompe a tarefa se não achar nada. `text find` devolve as linhas inteiras e aceita não achar nada.
+[`text extract`](/pt-br/reference/text-extract/) pega um pedaço de dentro do texto e interrompe a tarefa se não achar nada. `text find` devolve as linhas inteiras e aceita não achar nada.
 
 ## Quando não usar
 
