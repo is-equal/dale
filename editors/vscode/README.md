@@ -22,11 +22,11 @@ cor para dois papéis.
 | Papel | Exemplo |
 |---|---|
 | Estrutura | `task`, `function`, `param`, `env`, `include`, `help` |
-| Fluxo e execução | `if`, `for`, `skip`, `needs`, `run`, `check`, `spawn`, `fail`, `on error`, `is` |
+| Fluxo e execução | `if`, `for`, `skip`, `needs`, `lock`, `run`, `check`, `spawn`, `fail`, `on error`, `is` |
 | Ação pronta | `file … exists`, `text … find`, `list … add`, `print` |
 | Nome de tarefa ou função | `publish` |
 | Tipo | `text`, `number`, `secret`, `list of` |
-| Opção | `staging or production`, `yes or no` |
+| Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database` |
 | Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` |
 | Valor | `target`, `${target}` |
 | Valor pronto | `root`, `system`, `args`, `output`, `exit_code` |

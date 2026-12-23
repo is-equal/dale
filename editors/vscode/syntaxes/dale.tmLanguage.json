@@ -40,15 +40,36 @@
       "match": "^\\s*#.*$"
     },
     "declaration": {
-      "match": "^\\s*(task|function)\\s+([A-Za-z_][\\w-]*)",
-      "captures": {
-        "1": {
-          "name": "storage.type.dale"
+      "patterns": [
+        {
+          "match": "^\\s*(task)\\s+([A-Za-z_][\\w-]*)\\s+(lock)\\s+([A-Za-z_][\\w-]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.dale"
+            },
+            "2": {
+              "name": "entity.name.function.dale"
+            },
+            "3": {
+              "name": "keyword.control.dale"
+            },
+            "4": {
+              "name": "variable.other.enummember.dale"
+            }
+          }
         },
-        "2": {
-          "name": "entity.name.function.dale"
+        {
+          "match": "^\\s*(task|function)\\s+([A-Za-z_][\\w-]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.dale"
+            },
+            "2": {
+              "name": "entity.name.function.dale"
+            }
+          }
         }
-      }
+      ]
     },
     "param": {
       "patterns": [

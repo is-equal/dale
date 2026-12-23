@@ -247,6 +247,21 @@ test('skip has the color of fail, but not in a command or as the name of a value
   assert.deepEqual(colored('  skip = 1'), [])
 })
 
+test('lock has a color and an explanation only after the name of a task', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopesOf = (line) => Object.fromEntries(tokenize(line)[0].map(({ text, scopes }) => [text, scopes.at(-1)]))
+  const declared = scopesOf('task lock lock my-app-db {')
+  assert.equal(declared.lock, 'keyword.control.dale')
+  assert.equal(declared['my-app-db'], 'variable.other.enummember.dale')
+  assert.equal(scopesOf('task lock {').lock, 'entity.name.function.dale')
+  assert.notEqual(scopesOf('function migrate lock database {').lock, 'keyword.control.dale')
+
+  const pageAt = (text, character) => wordAt(readLines(text)[0], character)?.page
+  assert.equal(pageAt('task migrate lock database {', 14), 'lock')
+  assert.equal(pageAt('task lock {', 6), undefined)
+  assert.equal(pageAt('  run ./x lock y', 11), undefined)
+})
+
 test('else if and a condition with parentheses have the colors of a condition', { skip: withoutEngine }, async () => {
   const tokenize = await createTokenizer()
   const textsOf = (line, scope) =>

@@ -8,6 +8,24 @@
       "}"
     ]
   },
+  "task lock": {
+    "prefix": "task lock",
+    "description": "A task that waits while another one uses the same lock",
+    "body": [
+      "task ${1:name} lock ${2:my-app-db} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "confirm if": {
+    "prefix": "confirm if",
+    "description": "Asks before starting, only for one value",
+    "body": [
+      "if ${1:env} is ${2:production} {",
+      "  confirm \"${3:What will change}\"",
+      "}"
+    ]
+  },
   "function": {
     "prefix": "function",
     "description": "Steps that other tasks call with run",

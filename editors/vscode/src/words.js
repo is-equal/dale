@@ -5,6 +5,7 @@ const { NAME, withoutCommand, withoutRawTexts } = require('./line')
 // description of `page` in site/src/content/docs/reference/.
 const words = [
   { page: 'task', title: 'task', at: /^\s*(task)\s/, says: 'Creates a task: a group of steps that you run by name.' },
+  { page: 'lock', title: 'lock', at: new RegExp(`^\\s*task\\s+${NAME}\\s+(lock)\\s`), says: 'Lets only one task with the same lock run at a time on the computer.' },
   { page: 'function', title: 'function', at: /^\s*(function)\s/, says: 'Groups steps that tasks can reuse and call with `run`.' },
   { page: 'help', title: 'help', at: /^\s*(help)\s/, says: 'Describes a task in one sentence, for the list of tasks.' },
   { page: 'include', title: 'include', at: /^\s*(include)\s/, says: 'Brings the tasks and functions from another file into this one.' },

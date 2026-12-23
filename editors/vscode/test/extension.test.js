@@ -322,6 +322,17 @@ test('the outline shows each task and function with its help, from the first lin
   ])
 })
 
+test('a task with a lock keeps its name, its lines and its explanation', async () => {
+  const text = 'task migrate lock database {\n  run ./x\n}\ntask all {\n  needs migrate\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(editor.symbols(file).map(({ name, range }) => [name, range.start.line, range.end.line]), [
+    ['migrate', 0, 2],
+    ['all', 3, 5],
+  ])
+  assert.deepEqual(await editor.definition(file, 'needs mi|grate'), ['a.dale:1'])
+  assert.match(await editor.hover(file, 'migrate lo|ck'), /same lock/)
+})
+
 test('a line break in the help of a task shows as a space', () => {
   const file = editor.openProject({ 'a.dale': 'task a {\n  help "One\\nTwo"\n}\n' }).open('a.dale')
   assert.equal(editor.symbols(file)[0].detail, 'One Two')
