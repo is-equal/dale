@@ -1,0 +1,159 @@
+---
+title: "file exists"
+description: "Dice si un archivo existe."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task notes {
+  has_notes = file "notes.txt" exists
+  if has_notes {
+    notes = file "notes.txt" read
+    print notes
+  }
+}
+```
+
+- **1** Empieza la tarea `notes`.
+- **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
+- **3** Si `has_notes` es sí:
+- **4** Lee el archivo `"notes.txt"` y guarda el texto en `notes`.
+- **5** Muestra `notes` en la pantalla.
+
+</LineByLine>
+
+La respuesta, sí o no, se vuelve un valor, y `if` usa ese nombre. Una carpeta con ese nombre no cuenta.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale notes
+
+New cart page
+notes   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale nots
+
+error: the task nots does not exist
+  did you mean: notes
+```
+
+El nombre de la tarea está mal. dale muestra el más parecido.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+if file "notes.txt" exists {
+  print "Found"
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+has_notes = file "notes.txt" exists
+if has_notes {
+  print "Found"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:21  error: exists does not go inside if
+
+  if file "notes.txt" exists {
+                      ^^^^^^
+  Cause: exists gives a value, and if asks about a value that has a name
+```
+
+Primero dale un nombre a la respuesta. Después usa el nombre en `if`.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task setup {
+  has_env = file ".env" exists
+  if not has_env {
+    fail "Copy .env.example to .env"
+  }
+  run npm ci
+}
+```
+
+- **1** Empieza la tarea `setup`.
+- **2** Guarda en `has_env` si el archivo `".env"` existe.
+- **3** Si `has_env` es no:
+- **4** Detiene la tarea con error y muestra este mensaje.
+- **6** Llama a `npm` para instalar los paquetes del proyecto.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/), [`=`](/es/reference/equals/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task note {
+  has_notes = file "notes.txt" exists
+  if has_notes {
+    file "notes.txt" append "One more\n"
+  } else {
+    file "notes.txt" write "First\n"
+  }
+}
+```
+
+- **1** Empieza la tarea `note`.
+- **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
+- **3** Si `has_notes` es sí:
+- **4** Agrega al final de `"notes.txt"`.
+- **5** Si la respuesta es no, hace esto:
+- **6** Graba `"notes.txt"`, en lugar de lo que había.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`else`](/es/reference/else/), [`file write`](/es/reference/file-write/), [`file append`](/es/reference/file-append/), [`=`](/es/reference/equals/).
+
+## No confundas
+
+`file size` dice el tamaño: úsalo cuando el archivo tampoco puede estar vacío.
+
+## Cuándo no usarla
+
+Antes de `file delete`. Ya acepta un archivo que no existe.
+
+## En Bash sería
+
+```bash
+[ -f notes.txt ]
+```
+
+## Recetas que la usan
+
+- [Armar las opciones de a poco](/es/recipes/build-options/)

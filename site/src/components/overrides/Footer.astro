@@ -2,8 +2,8 @@
 import Default from '@astrojs/starlight/components/Footer.astro'
 
 const texts = {
-  root: 'As saídas de terminal deste site são ilustrações. Não há nada para instalar ainda.',
-  en: 'The terminal output on this site is an illustration. There is nothing to install yet.',
+  root: 'The terminal output on this site is an illustration. There is nothing to install yet.',
+  'pt-br': 'As saídas de terminal deste site são ilustrações. Não há nada para instalar ainda.',
   es: 'Las salidas de terminal de este sitio son ilustraciones. Todavía no hay nada que instalar.',
 }
 const text = texts[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof texts]

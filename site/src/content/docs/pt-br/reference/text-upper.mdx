@@ -1,0 +1,140 @@
+---
+title: "text upper"
+description: "Passa um texto para letras maiúsculas."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task token {
+  param service: api or web
+  name = text service upper
+  print "Look for TOKEN_${name}"
+}
+```
+
+- **1** Começa a tarefa `token`.
+- **2** Entrada `service`: `api` ou `web`. É obrigatória.
+- **3** Passa `service` para maiúsculas e guarda em `name`.
+- **4** Mostra a frase na tela.
+
+</LineByLine>
+
+`dale token --service=api` mostra `Look for TOKEN_API`. O valor `service` continua como era: `text upper` devolve um texto novo.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale token --service=api
+
+Look for TOKEN_API
+token   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale token --service=apii
+
+error: "apii" is not a value of param --service
+  Cause: service accepts api, web
+```
+
+O valor não está na lista, então nada rodou.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+text service upper
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+name = text service upper
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the result of text upper is not used
+
+  text service upper
+  ^^^^^^^^^^^^^^^^^^
+  Cause: text upper gives back a new text, and it needs a name
+```
+
+`text upper` não muda o valor. Ele devolve outro, que precisa de um nome.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task titles {
+  for app in ["site", "admin"] {
+    title = text app upper
+    print title
+  }
+}
+```
+
+- **1** Começa a tarefa `titles`.
+- **2** Para cada `app` da lista:
+- **3** Passa `app` para maiúsculas e guarda em `title`.
+- **4** Mostra `title` na tela.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference/for/), [`=`](/pt-br/reference/equals/), [`print`](/pt-br/reference/print/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task branch {
+  current = run git branch --show-current
+  name = text current upper
+  print "Branch ${name}"
+}
+```
+
+- **1** Começa a tarefa `branch`.
+- **2** Roda `git` e guarda a resposta em `current`.
+- **3** Passa `current` para maiúsculas e guarda em `name`.
+- **4** Mostra a frase na tela.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`print`](/pt-br/reference/print/), [`${nome}`](/pt-br/reference/value/).
+
+## Não confunda
+
+`text lower` faz o contrário. Os dois mudam só as letras, com ou sem acento: números e sinais ficam iguais.
+
+## Quando não usar
+
+Para um texto fixo. Escreva já em maiúsculas.
+
+## Em Bash seria
+
+```bash
+name="$(tr '[:lower:]' '[:upper:]' <<<"$service")"
+```

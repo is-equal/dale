@@ -1,0 +1,134 @@
+---
+title: "env NOME: tipo"
+description: "Recebe uma variável que já existe no computador."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task downloads {
+  env HOME: text
+  run ls ${HOME}/Downloads
+}
+```
+
+- **1** Começa a tarefa `downloads`.
+- **2** Lê a variável de ambiente `HOME`: um texto. É obrigatória.
+- **3** Chama `ls`.
+
+</LineByLine>
+
+A dale lê `HOME` do sistema. Se ela não existir, avisa antes de rodar.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale downloads
+
+photo.png
+downloads   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale downloads
+
+tasks.dale:3:3  error: ls failed with exit code 1
+```
+
+O programa ls falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run ls $HOME/Downloads
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+env HOME: text
+run ls ${HOME}/Downloads
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:8  error: $HOME is not a value
+
+  run ls $HOME/Downloads
+         ^^^^^
+  Cause: dale does not read shell variables in a command
+```
+
+A dale não lê variáveis sozinha. Declare antes, e use com chaves.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task login {
+  env REGISTRY_USER: text
+  run docker login --username ${REGISTRY_USER}
+}
+```
+
+- **1** Começa a tarefa `login`.
+- **2** Lê a variável de ambiente `REGISTRY_USER`: um texto. É obrigatória.
+- **3** Chama `docker`. Ele pode conversar com a pessoa.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`text`](/pt-br/reference/text/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task open {
+  env APP_URL: text = "http://localhost:8080"
+  run open ${APP_URL}
+}
+```
+
+- **1** Começa a tarefa `open`.
+- **2** Lê a variável de ambiente `APP_URL`: um texto. Sem resposta, vale `"http://localhost:8080"`.
+- **3** Chama `open`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param … = valor`](/pt-br/reference/default/), [`text`](/pt-br/reference/text/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+## Não confunda
+
+Com dois-pontos e tipo, `env` recebe, mesmo com um valor padrão no fim: `env PORT: text = "3000"`. Sem dois-pontos, ele define: `env PORT = "3000"`.
+
+## Quando não usar
+
+Quando a pessoa deve escolher o valor a cada vez. Use `param`, que aparece na ajuda.
+
+## Em Bash seria
+
+```bash
+: "${HOME:?HOME is not set}"
+ls "$HOME/Downloads"
+```

@@ -1,0 +1,155 @@
+---
+title: "if"
+description: "Hace los pasos solo cuando la respuesta es sí."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task start {
+  param watch: yes or no = no
+  if watch {
+    print "Watching files"
+  }
+}
+```
+
+- **1** Empieza la tarea `start`.
+- **2** Entrada `watch`: sí o no. Sin respuesta, vale `no`.
+- **3** Si `watch` es sí:
+- **4** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+Si `watch` es `yes`, la frase aparece. Si es `no`, dale salta el bloque.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale start --watch=yes
+
+Watching files
+start   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale start --watchs=1
+
+error: start has no param --watchs
+  did you mean: --watch
+```
+
+El nombre de la entrada está mal. dale muestra el más parecido.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+if ${watch} {
+  print "Watching"
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+if watch {
+  print "Watching"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:4  error: a value in if has no ${ }
+
+  if ${watch} {
+     ^^^^^^^^
+  Cause: if takes the plain name
+```
+
+En el `if`, el nombre va solo, sin `${ }`.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task build {
+  param minify: yes or no = no
+  if minify {
+    run npm run build -- --minify
+  }
+}
+```
+
+- **1** Empieza la tarea `build`.
+- **2** Entrada `minify`: sí o no. Sin respuesta, vale `no`.
+- **3** Si `minify` es sí:
+- **4** Llama a `npm` para construir el sitio.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`param … = valor`](/es/reference/default/), [`yes or no`](/es/reference/yes-no/), [`run`](/es/reference/run/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task publish {
+  param env: staging or production
+  if env is production {
+    run ./notify.sh
+  }
+  run docker push my-app:${env}
+}
+```
+
+- **1** Empieza la tarea `publish`.
+- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **3** Si `env` es `production`:
+- **4** Llama a `notify.sh`.
+- **6** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`is, is not`](/es/reference/is/).
+
+## No confundas
+
+`if` pregunta por un valor. Para saber si un comando salió bien, usa el bloque del comando, con `on error`.
+
+## Cuándo no usarla
+
+Para elegir entre muchos casos con varios pasos. Dos tareas pueden quedar más claras.
+
+## En Bash sería
+
+```bash
+if [ "$watch" = yes ]; then
+  echo "Watching files"
+fi
+```
+
+## Recetas que la usan
+
+- [Detenerse cuando algo no está listo](/es/recipes/check-before/)
+- [Armar las opciones de a poco](/es/recipes/build-options/)

@@ -1,0 +1,122 @@
+---
+title: "Check before running"
+description: "You move to another computer, and the task breaks halfway because a program is missing."
+exercise:
+  question: "Which command checks the file and the computer without running any task?"
+  placeholder: "type the command"
+  hint: "The word is check. Since it belongs to dale and is not one of your tasks, it takes two dashes."
+  solution: "dale --check"
+  answers:
+    - match: "dale --check"
+      right: true
+      output: |-
+        $ dale --check
+
+        File      ok, 3 tasks
+        Machine   ok: docker, git, npm
+      explain: "Everything is ready to run."
+    - match: "dale check"
+      output: |-
+        $ dale check
+
+        error: the task check does not exist
+          did you mean: dale --check
+      explain: "Almost. A word without dashes is always a task in the file. What belongs to dale itself takes two dashes."
+    - match: "dale \\S+ --dry-run"
+      output: |-
+        $ dale publish --dry-run
+
+          1  test
+          2  build env=staging
+          3  publish env=staging
+
+        Nothing was run.
+      explain: "This does not run anything either, but it answers another question: what would this task do?"
+    - match: "dale (--)?(doctor|test|build|publish|validate|lint|verify)"
+      explain: "Not this one. The option is named after what it does: it checks."
+example: tutorial.dale
+---
+
+import Exercise from '~/components/Exercise.astro'
+import LearnProgress from '~/components/LearnProgress.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LearnProgress step={8} />
+
+- **--check:** the option that checks the file and the computer without running any task.
+
+## The complete file
+
+<LineByLine>
+
+```dale
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  run npm test
+}
+
+task build {
+  param env: staging or production = staging
+  needs test
+  run docker build --tag my-app:${env} .
+}
+
+task publish {
+  param env: staging or production = staging
+  needs build env=${env}
+  confirm "Updates the live site"
+  version = run git describe --tags
+  run docker tag my-app:${env} my-app:${version}
+  run docker push my-app:${version}
+}
+```
+
+- **1** Starts the task `test`.
+- **2** From here on, when the task exits, on success, error or Ctrl-C, do this:
+- **3** Calls `docker` to stop the programs and clean up.
+- **5** Calls `docker` to start the programs.
+- **6** Calls `npm` to run the tests.
+- **9** Starts the task `build`.
+- **10** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **11** First, runs the task `test`.
+- **12** Calls `docker` to build the image.
+- **15** Starts the task `publish`.
+- **16** Parameter `env`: `staging` or `production`. With no answer, it is `staging`.
+- **17** First, runs the task `build`, with `env=${env}`.
+- **18** Shows the plan and asks a person before the first step.
+- **19** Runs `git` to find the version name and keeps the answer in `version`.
+- **20** Calls `docker` to give the image another name.
+- **21** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+## What happens
+
+The file is ready. `dale --check` looks for writing mistakes in it and sees whether the programs it calls are installed. The same check happens on its own before every task. To see what a task would do without running anything, put `--dry-run` after its name.
+
+```terminal
+$ dale --check
+
+File      ok, 3 tasks
+Machine   1 problem
+
+  error: docker is not installed
+    Cause: test, build and publish use it
+
+  ok: git, npm
+```
+
+docker is missing, and `Cause` says which tasks need it. dale tells you, but never installs anything.
+
+<Exercise {...frontmatter.exercise} />
+
+## You wrote a whole file
+
+From here, follow what you want to do.
+
+- [Recipes by goal](/recipes/)
+- [Every word](/reference/)
+- [Bring in a script you already have](/from-bash-or-make/)

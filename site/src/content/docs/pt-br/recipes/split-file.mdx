@@ -1,0 +1,66 @@
+---
+title: "Dividir um arquivo grande"
+description: "Quero as tarefas da API e do site em arquivos separados."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+include "tasks/api.dale"
+include "tasks/web.dale"
+
+task check {
+  help "Checks the API and the web site"
+  needs parallel {
+    check-api
+    check-web
+  }
+}
+```
+
+- **1** Traz as tarefas do arquivo `"tasks/api.dale"`.
+- **2** Traz as tarefas do arquivo `"tasks/web.dale"`.
+- **4** Começa a tarefa `check`.
+- **5** A frase que aparece na lista de tarefas.
+- **6** Antes desta tarefa, ao mesmo tempo:
+- **7** `check-api` roda antes.
+- **8** `check-web` roda antes.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`needs parallel`](/pt-br/reference/needs-parallel/), [`include`](/pt-br/reference/include/).
+
+`check-api` e `check-web` estão nos arquivos incluídos.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale check
+
+check-api   done
+check-web   done
+check       done
+```
+
+As dependências terminaram primeiro, e depois a tarefa.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale check
+
+check-api   failed
+check-web   done
+check       skipped
+```
+
+check-api falhou (failed), então check foi pulada (skipped).
+
+</Column>
+</Columns>

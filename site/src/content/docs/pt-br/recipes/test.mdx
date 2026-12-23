@@ -1,0 +1,75 @@
+---
+title: "Testar tudo com um comando"
+description: "Quero conferir o projeto inteiro sem lembrar de cada comando."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task check {
+  help "Runs every check"
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  run npx eslint src
+}
+
+task test {
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `check`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Antes desta tarefa, ao mesmo tempo:
+- **4** `lint` roda antes.
+- **5** `test` roda antes.
+- **9** Começa a tarefa `lint`.
+- **10** Chama `npx` para procurar erros comuns no código.
+- **13** Começa a tarefa `test`.
+- **14** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`needs parallel`](/pt-br/reference/needs-parallel/), [`run`](/pt-br/reference/run/).
+
+`lint` e `test` não dependem um do outro, então rodam juntas. Se uma falha, `check` falha.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale check
+
+lint    done
+test    done
+check   done
+```
+
+As dependências terminaram primeiro, e depois a tarefa.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale check
+
+tasks.dale:10:3  error: npx failed with exit code 1
+
+lint    failed
+test    done
+check   skipped
+```
+
+lint falhou (failed), então check foi pulada (skipped).
+
+</Column>
+</Columns>

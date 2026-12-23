@@ -1,0 +1,135 @@
+---
+title: "folder create"
+description: "Cria uma pasta."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task prepare {
+  folder "dist" create
+}
+```
+
+- **1** Começa a tarefa `prepare`.
+- **2** Cria a pasta `"dist"`, se não existir.
+
+</LineByLine>
+
+Se ela já existe, nada acontece.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale prepare
+
+prepare   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale prepar
+
+error: the task prepar does not exist
+  did you mean: prepare
+```
+
+O nome da tarefa está errado. A dale mostra o mais parecido.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run mkdir dist
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+folder "dist" create
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: mkdir failed with exit code 1
+
+  run mkdir dist
+  ^^^^^^^^^^^^^^
+```
+
+Funciona na primeira vez. Na segunda, a pasta já existe, e `mkdir` falha. `folder create` não falha.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task report {
+  folder "reports" create
+  run ./report --out reports/today.html
+}
+```
+
+- **1** Começa a tarefa `report`.
+- **2** Cria a pasta `"reports"`, se não existir.
+- **3** Chama `report`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task empty {
+  folder "dist" delete
+  folder "dist" create
+  run npm run build
+}
+```
+
+- **1** Começa a tarefa `empty`.
+- **2** Apaga a pasta `"dist"` com tudo dentro.
+- **3** Cria a pasta `"dist"`, se não existir.
+- **4** Chama `npm` para montar o site.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`folder delete`](/pt-br/reference/folder-delete/).
+
+## Não confunda
+
+`file write` cria um arquivo, não uma pasta.
+
+## Quando não usar
+
+Antes de um programa que já cria a pasta sozinho.
+
+## Em Bash seria
+
+```bash
+mkdir -p dist
+```
+
+## Receitas que usam
+
+- [Guardar um histórico](/pt-br/recipes/keep-history/)

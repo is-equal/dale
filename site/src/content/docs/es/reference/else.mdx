@@ -1,0 +1,162 @@
+---
+title: "else"
+description: "Dice qué hacer cuando la respuesta del `if` es no."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task mode {
+  param watch: yes or no = no
+  if watch {
+    print "Development"
+  } else {
+    print "Production"
+  }
+}
+```
+
+- **1** Empieza la tarea `mode`.
+- **2** Entrada `watch`: sí o no. Sin respuesta, vale `no`.
+- **3** Si `watch` es sí:
+- **4** Muestra la frase en la pantalla.
+- **5** Si la respuesta es no, hace esto:
+- **6** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+Solo se ejecuta uno de los dos lados.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale mode
+
+Production
+mode   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale mode --watchs=1
+
+error: mode has no param --watchs
+  did you mean: --watch
+```
+
+El nombre de la entrada está mal. dale muestra el más parecido.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+if watch {
+  mode = "dev"
+}
+print mode
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+mode = "dev" if watch else "prod"
+print mode
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:4:7  error: mode can have no value here
+
+  print mode
+        ^^^^
+  Cause: mode gets a value only if watch is yes
+```
+
+Si `watch` es `no`, `mode` nunca recibe un valor. Con `else`, recibe un valor en los dos casos.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task start {
+  param watch: yes or no = no
+  if watch {
+    run npm run dev
+  } else {
+    run npm start
+  }
+}
+```
+
+- **1** Empieza la tarea `start`.
+- **2** Entrada `watch`: sí o no. Sin respuesta, vale `no`.
+- **3** Si `watch` es sí:
+- **4** Llama a `npm`.
+- **5** Si la respuesta es no, hace esto:
+- **6** Llama a `npm`.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`param … = valor`](/es/reference/default/), [`yes or no`](/es/reference/yes-no/), [`run`](/es/reference/run/), [`if`](/es/reference/if/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task notes {
+  has_notes = file "notes.txt" exists
+  if has_notes {
+    print "There are notes"
+  } else {
+    print "No notes yet"
+  }
+}
+```
+
+- **1** Empieza la tarea `notes`.
+- **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
+- **3** Si `has_notes` es sí:
+- **4** Muestra la frase en la pantalla.
+- **5** Si la respuesta es no, hace esto:
+- **6** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/).
+
+## No confundas
+
+No existe `else if`. Usa otro `if` dentro del `else`.
+
+## Cuándo no usarla
+
+Cuando un lado solo detiene la tarea. Un `if` con `fail` deja el resto sin sangría.
+
+## En Bash sería
+
+```bash
+if [ "$watch" = yes ]; then
+  echo "Development"
+else
+  echo "Production"
+fi
+```

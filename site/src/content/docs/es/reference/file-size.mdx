@@ -1,0 +1,148 @@
+---
+title: "file size"
+description: "Dice el tamaño de un archivo, en bytes."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task send {
+  size = file "notes.txt" size
+  if size is 0 {
+    fail "Write the notes first"
+  }
+}
+```
+
+- **1** Empieza la tarea `send`.
+- **2** Guarda en `size` el tamaño del archivo `"notes.txt"`, en bytes.
+- **3** Si `size` es `0`:
+- **4** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+El tamaño se vuelve un valor, y `if` pregunta por él. 0 quiere decir que el archivo está vacío. Si el archivo no existe, la tarea se detiene con error.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale send
+
+send   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale send
+
+tasks.dale:2:3  error: notes.txt does not exist
+```
+
+El archivo no existe. Si eso es normal, pregunta antes con `file exists`.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+if file "notes.txt" size is 0 {
+  print "Empty"
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+size = file "notes.txt" size
+if size is 0 {
+  print "Empty"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:21  error: size does not go inside if
+
+  if file "notes.txt" size is 0 {
+                      ^^^^
+  Cause: size gives a value, and if asks about a value that has a name
+```
+
+Primero dale un nombre al tamaño. Después pregunta por él.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task export {
+  run ./export.sh
+  size = file "sales.csv" size
+  if size is 0 {
+    fail "The export is empty"
+  }
+}
+```
+
+- **1** Empieza la tarea `export`.
+- **2** Llama a `export.sh`.
+- **3** Guarda en `size` el tamaño del archivo `"sales.csv"`, en bytes.
+- **4** Si `size` es `0`:
+- **5** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`=`](/es/reference/equals/), [`fail`](/es/reference/fail/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task report {
+  size = file "dist/app.zip" size
+  print "app.zip has ${size} bytes"
+}
+```
+
+- **1** Empieza la tarea `report`.
+- **2** Guarda en `size` el tamaño del archivo `"dist/app.zip"`, en bytes.
+- **3** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/), [`${nombre}`](/es/reference/value/), [`=`](/es/reference/equals/).
+
+## No confundas
+
+`file exists` dice si el archivo existe, aunque esté vacío. Si el archivo puede faltar, pregunta eso primero.
+
+## Cuándo no usarla
+
+Cuando basta con que el archivo exista. Usa `file exists`.
+
+## En Bash sería
+
+```bash
+size="$(wc -c < notes.txt)"
+if [ "$size" -eq 0 ]; then
+  echo "Write the notes first" >&2
+  exit 1
+fi
+```

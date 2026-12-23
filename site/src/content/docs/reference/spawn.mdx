@@ -1,0 +1,172 @@
+---
+title: "spawn"
+description: "Starts several programs together and keeps them running until you stop."
+example: "words/spawn.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task dev {
+  spawn {
+    run ./api
+    run ./web
+  }
+}
+```
+
+- **1** Starts the task `dev`.
+- **2** Starts them all together and stays here until Ctrl-C. If one goes down, stops the others and fails:
+- **3** Calls `api`.
+- **4** Calls `web`.
+
+</LineByLine>
+
+Both start together, and the task stays in this block until Ctrl-C, which stops them all. If one goes down, the others stop and the task fails, even if it ended without an error: here, all of them should keep running.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale dev
+
+api | ready on port 8080
+web | ready on port 5173
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale dev
+
+tasks.dale:3:5  error: api stopped with exit code 1
+  Cause: every program here must keep running
+```
+
+`api` went down. dale stopped the other one and said which one it was. If both go down, it shows the first.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+spawn {
+  npm run dev
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+spawn {
+  run npm run dev
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:3  error: npm is not a step
+
+    npm run dev
+    ^^^
+  Cause: a program needs run before its name
+```
+
+Inside `spawn`, each program is called with `run`, like anywhere else.
+
+## Give each one a name
+
+<LineByLine>
+
+```dale
+task docs {
+  spawn {
+    run npm run docs {
+      name "docs"
+    }
+    run npm run search {
+      name "search"
+    }
+  }
+}
+```
+
+- **1** Starts the task `docs`.
+- **2** Starts them all together and stays here until Ctrl-C. If one goes down, stops the others and fails:
+- **3** Calls `npm` to start the documentation site.
+- **4** On the screen, it appears as `docs`.
+- **6** Calls `npm` to start the search.
+- **7** On the screen, it appears as `search`.
+
+</LineByLine>
+
+The name appears in front of what the program writes. It is optional: without `name`, dale uses the program's name. If two are the same, as here, it uses the whole command.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task dev {
+  needs database
+  spawn {
+    run go run ./cmd/api
+    in "web" run npm run dev
+  }
+}
+
+task database {
+  run docker compose up --detach
+}
+```
+
+- **1** Starts the task `dev`.
+- **2** First, runs the task `database`.
+- **3** Starts them all together and stays here until Ctrl-C. If one goes down, stops the others and fails:
+- **4** Calls `go` to start the API.
+- **5** In the folder `"web"`, calls `npm` to start the site.
+- **9** Starts the task `database`.
+- **10** Calls `docker` to start the programs.
+
+</LineByLine>
+
+Here no program receives what you type, because several run at the same time.
+
+In this example: [`task`](/reference/task/), [`needs`](/reference/needs/), [`run`](/reference/run/), [`in … run`](/reference/in-run/).
+
+## Do not mix up
+
+`needs parallel` joins tasks that end. `spawn` is for programs that do not end. In many languages, `spawn` starts the program and moves on. Here the task waits in the block.
+
+## When not to use it
+
+For commands that end, like tests. Make a task for each one and join them with `needs parallel`.
+
+## In Bash it would be
+
+```bash
+trap 'kill $(jobs -p)' EXIT
+./api &
+./web &
+wait
+```
+
+## Recipes that use it
+
+- [Start everything for development](/recipes/start-servers/)

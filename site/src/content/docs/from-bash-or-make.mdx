@@ -1,0 +1,533 @@
+---
+title: "Coming from Bash or Make"
+description: "You already know what you want to say. Here is how to say it."
+---
+
+import Equal from '~/components/Equal.astro'
+
+## From Bash
+
+<Equal head>
+
+You write
+
+Here it is
+
+What changes
+
+</Equal>
+
+<Equal>
+
+```bash
+set -euo pipefail
+```
+
+Nothing to write
+
+It already works this way. The first error stops the task. [`run`](/reference/run/)
+
+</Equal>
+
+<Equal>
+
+```bash
+name="$1"
+```
+
+```dale fragment
+param name: text
+```
+
+The parameter has a name and a type, and shows up in the help. [`param`](/reference/param/)
+
+</Equal>
+
+<Equal>
+
+```bash
+case "$env" in
+  staging|production) ;;
+  *) exit 1 ;;
+esac
+```
+
+```dale fragment
+param env: staging or production
+```
+
+A value outside the list is refused before the first step. [`a or b`](/reference/choice/)
+
+</Equal>
+
+<Equal>
+
+```bash
+version="$(git describe)"
+```
+
+```dale fragment
+version = run git describe
+```
+
+The value is the text the program wrote. If the command fails, the task stops. [`run`](/reference/run/)
+
+</Equal>
+
+<Equal>
+
+```bash
+echo "$HOME"
+```
+
+```dale fragment
+env HOME: text
+print HOME
+```
+
+The task declares what it reads from the environment. [`env NAME: type`](/reference/env-input/)
+
+</Equal>
+
+<Equal>
+
+```bash
+export PORT=3000
+```
+
+```dale fragment
+env PORT = "3000"
+```
+
+It applies to the commands that come after it. [`env NAME = value`](/reference/env-define/)
+
+</Equal>
+
+<Equal>
+
+```bash
+cd web && npm test
+```
+
+```dale fragment
+in "web" run npm test
+```
+
+The folder applies only to that command. [`in … run`](/reference/in-run/)
+
+</Equal>
+
+<Equal>
+
+```bash
+trap 'docker compose down' EXIT
+```
+
+```dale fragment
+on exit {
+  run docker compose down
+}
+```
+
+It can have several steps and use values. [`on exit`](/reference/on-exit/)
+
+</Equal>
+
+<Equal>
+
+```bash
+trap 'echo "Ended with $?"' EXIT
+```
+
+```dale fragment
+on exit {
+  print "Ended with ${exit_code}"
+}
+```
+
+`exit_code` only exists inside `on exit`. [`exit_code`](/reference/exit-code/)
+
+</Equal>
+
+<Equal>
+
+```bash
+./deploy.sh || { echo "failed"; exit 1; }
+```
+
+```dale fragment
+run ./deploy.sh {
+  on error {
+    fail "The deploy failed"
+  }
+}
+```
+
+Stopping is already the default. The block is there to explain the failure or undo something first. [`on error`](/reference/on-error/)
+
+</Equal>
+
+<Equal>
+
+```bash
+./notify.sh || true
+```
+
+```dale fragment
+run ./notify.sh {
+  on error {
+    print "The message was not sent"
+  }
+}
+```
+
+Without `fail`, the failure is accepted, and the task goes on. [`on error`](/reference/on-error/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ -f .env ]; then
+```
+
+```dale fragment
+has_env = file ".env" exists
+if has_env {
+```
+
+No brackets and no spaces that break things. [`file exists`](/reference/file-exists/)
+
+</Equal>
+
+<Equal>
+
+```bash
+for app in site admin; do
+```
+
+```dale fragment
+for app in ["site", "admin"] {
+```
+
+The list is a value, not text split at the spaces. [`for … in`](/reference/for/)
+
+</Equal>
+
+<Equal>
+
+```bash
+read -p "Sure? " ok
+```
+
+```dale fragment
+confirm "Updates the live site"
+```
+
+It asks once, before everything, and shows the plan. [`confirm`](/reference/confirm/)
+
+</Equal>
+
+<Equal>
+
+```bash
+until pg_isready; do sleep 1; done
+```
+
+```dale fragment
+check pg_isready {
+  interval 1s
+  limit 1m
+}
+```
+
+The limit is required, so the task never gets stuck. [`check`](/reference/check/)
+
+</Equal>
+
+<Equal>
+
+```bash
+./api & ./web & wait
+```
+
+```dale fragment
+spawn {
+  run ./api
+  run ./web
+}
+```
+
+The task stays in the block until Ctrl-C. If one goes down, it stops the others and says which one. [`spawn`](/reference/spawn/)
+
+</Equal>
+
+<Equal>
+
+```bash
+git log --oneline | grep fix
+```
+
+```dale fragment
+log = run git log --oneline
+fixes = text log find "fix"
+```
+
+The `|` sign does not exist here. The output becomes a value, and you search it. [`text find`](/reference/text-find/)
+
+</Equal>
+
+<Equal>
+
+```bash
+sed -i 's/v1/v2/' app.toml
+```
+
+```dale fragment
+config = file "app.toml" read
+updated = text config replace "v1" with "v2"
+file "app.toml" write updated
+```
+
+Replaces every match. Finding nothing is an error. [`text replace`](/reference/text-replace/)
+
+</Equal>
+
+<Equal>
+
+```bash
+name="$(tr a-z A-Z <<<"$app")"
+```
+
+```dale fragment
+name = text app upper
+```
+
+For small letters, `text lower`. [`text upper`](/reference/text-upper/)
+
+</Equal>
+
+<Equal>
+
+```bash
+echo "done" >> log.txt
+```
+
+```dale fragment
+file "log.txt" append "done\n"
+```
+
+The `>` sign does not exist here. [`file append`](/reference/file-append/)
+
+</Equal>
+
+<Equal>
+
+```bash
+prettier src/*.ts
+```
+
+```dale fragment
+files = folder "src" glob "*.ts"
+run prettier ${files...}
+```
+
+If nothing matches, the list is empty. In Bash, the program would receive `src/*.ts`. [`folder glob`](/reference/folder-glob/)
+
+</Equal>
+
+<Equal>
+
+```bash
+cp a.txt b.txt
+```
+
+```dale fragment
+file "a.txt" copy to "b.txt"
+```
+
+For a whole folder, `folder … copy to`. [`file copy`](/reference/file-copy/)
+
+</Equal>
+
+<Equal>
+
+```bash
+mv dist site
+```
+
+```dale fragment
+folder "dist" move to "site"
+```
+
+For a file, `file … move to`. [`folder move`](/reference/folder-move/)
+
+</Equal>
+
+<Equal>
+
+```bash
+rm -rf dist
+```
+
+```dale fragment
+folder "dist" delete
+```
+
+It refuses an empty path and, with a computed value, requires `confirm`. [`folder delete`](/reference/folder-delete/)
+
+</Equal>
+
+<Equal>
+
+```bash
+build() { ...; }
+```
+
+```dale fragment
+function build { ... }
+```
+
+Same shape as a task, with parameters and types. Here you call it with `run build`. [`function`](/reference/function/)
+
+</Equal>
+
+## From Make
+
+<Equal head>
+
+You write
+
+Here it is
+
+What changes
+
+</Equal>
+
+<Equal>
+
+```make
+.PHONY: test
+test:
+	npm test
+```
+
+```dale fragment
+task test {
+  run npm test
+}
+```
+
+A task is always a task, never a file name. Spaces or tabs, either is fine. [`task`](/reference/task/)
+
+</Equal>
+
+<Equal>
+
+```make
+publish: build
+```
+
+```dale fragment
+needs build
+```
+
+It goes inside the task, after the parameters. [`needs`](/reference/needs/)
+
+</Equal>
+
+<Equal>
+
+```bash
+make publish ENV=staging
+```
+
+```bash
+dale publish --env=staging
+```
+
+A parameter that does not exist is an error. Make accepts any name. [`param`](/reference/param/)
+
+</Equal>
+
+<Equal>
+
+```make
+ENV ?= staging
+```
+
+```dale fragment
+param env: staging or production = staging
+```
+
+The default sits next to the parameter. [`param … = value`](/reference/default/)
+
+</Equal>
+
+<Equal>
+
+```bash
+make -j check
+```
+
+```dale fragment
+needs parallel {
+  lint
+  test
+}
+```
+
+The parallel run is written in the file, and nobody has to remember `-j`. [`needs parallel`](/reference/needs-parallel/)
+
+</Equal>
+
+<Equal>
+
+```bash
+make -n publish
+```
+
+```bash
+dale publish --dry-run
+```
+
+It does not start any program.
+
+</Equal>
+
+<Equal>
+
+```make
+include db.mk
+```
+
+```dale fragment
+include "db.dale"
+```
+
+The tasks of the other file join the same list. [`include`](/reference/include/)
+
+</Equal>
+
+<Equal>
+
+```make
+	-rm -f app.log
+```
+
+```dale fragment
+file "app.log" delete
+```
+
+If the file does not exist, that is fine. [`file delete`](/reference/file-delete/)
+
+</Equal>
+
+## What has no translation yet
+
+- Arithmetic
+- Sorting and counting lines, like sort and wc
+- Accepting only one chosen exit code, and not any failure
+- Rebuilding only what changed, as Make does with dates
+
+In these cases, keep the script and call it with `run ./script.sh`. The task takes care of the parameters, the order and the confirmation, and the script does the rest.

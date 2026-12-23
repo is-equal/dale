@@ -1,0 +1,135 @@
+---
+title: "in … run"
+description: "Roda um comando só dentro de uma pasta."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task test-web {
+  in "web" run npm test
+}
+```
+
+- **1** Começa a tarefa `test-web`.
+- **2** Na pasta `"web"`, chama `npm` para rodar os testes.
+
+</LineByLine>
+
+`npm test` roda na pasta `web`, e a linha seguinte já está de volta na pasta do projeto.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale test-web
+
+test-web   done   2.1s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale test-web
+
+tasks.dale:2:3  error: npm failed with exit code 1
+```
+
+O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+run cd web
+run npm test
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+in "web" run npm test
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:5  error: cd has no effect here
+
+  run cd web
+      ^^^^^^
+  Cause: each run starts a new program
+```
+
+`cd` muda de pasta e termina. O `npm` da linha seguinte começa de novo na pasta do projeto.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task test-api {
+  in "api" run go test ./...
+}
+```
+
+- **1** Começa a tarefa `test-api`.
+- **2** Na pasta `"api"`, chama `go` para rodar os testes de Go.
+
+</LineByLine>
+
+A ordem é sempre a mesma: `nome =`, pasta, modo e `run`. Por exemplo, `version = in "web" run npm pkg get version`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Com `nome =`, ele não cabe, porque a resposta já vai para o valor.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task test-web {
+  param app: site or admin
+  in "web/${app}" run npm test
+}
+```
+
+- **1** Começa a tarefa `test-web`.
+- **2** Entrada `app`: `site` ou `admin`. É obrigatória.
+- **3** Na pasta `"web/${app}"`, chama `npm` para rodar os testes.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+## Não confunda
+
+Para dois passos ou mais, use `in` com chaves.
+
+## Quando não usar
+
+Para dois passos seguidos na mesma pasta. O bloco não repete o nome dela.
+
+## Em Bash seria
+
+```bash
+(cd web && npm test)
+```
+
+## Receitas que usam
+
+- [Ligar tudo para programar](/pt-br/recipes/start-servers/)
+- [Repassar opções para um programa](/pt-br/recipes/pass-options/)

@@ -1,0 +1,149 @@
+---
+title: "folder list"
+description: "Lists what is inside a folder."
+example: "words/folder-list.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task backups {
+  backups = folder "backups" list
+  for backup in backups {
+    print backup
+  }
+}
+```
+
+- **1** Starts the task `backups`.
+- **2** Keeps everything in the folder `"backups"` in `backups`.
+- **3** For each `backup` in `backups`:
+- **4** Shows `backup` on the screen.
+
+</LineByLine>
+
+The list has files and folders, in alphabetical order, without entering the folders inside. Each item is a path ready to use, such as `backups/monday.db`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale backups
+
+backups/friday.db
+backups/monday.db
+backups   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale backups
+
+tasks.dale:2:3  error: backups does not exist
+```
+
+The folder does not exist, so there is nothing to list.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+folder "backups" list
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+backups = folder "backups" list
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the list goes nowhere
+
+  folder "backups" list
+  ^^^^^^
+  Cause: list gives a value, and no name keeps it
+```
+
+The list is a value. Give it a name.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task build {
+  apps = folder "apps" list
+  for app in apps {
+    in app run npm run build
+  }
+}
+```
+
+- **1** Starts the task `build`.
+- **2** Keeps everything in the folder `"apps"` in `apps`.
+- **3** For each `app` in `apps`:
+- **4** In the folder `app`, calls `npm`.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`in … run`](/reference/in-run/), [`for … in`](/reference/for/), [`=`](/reference/equals/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task publish {
+  items = folder "dist" list
+  if items is [] {
+    fail "Run the build first"
+  }
+  run ./publish.sh
+}
+```
+
+- **1** Starts the task `publish`.
+- **2** Keeps everything in the folder `"dist"` in `items`.
+- **3** If `items` is empty:
+- **4** Stops the task with an error and shows this message.
+- **6** Calls `publish.sh`.
+
+</LineByLine>
+
+An empty folder gives an empty list, `[]`. A folder that does not exist is an error. Names that start with a dot, like `.env`, stay out. To get them, use `folder glob`.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`=`](/reference/equals/).
+
+## Do not mix up
+
+`folder glob` brings only what matches a pattern, such as `*.db`.
+
+## When not to use it
+
+When only some files matter. Use `folder glob`.
+
+## In Bash it would be
+
+```bash
+for backup in backups/*; do
+  echo "$backup"
+done
+```

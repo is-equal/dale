@@ -1,0 +1,166 @@
+---
+title: "on error"
+description: "Dice qué hacer cuando un comando falla."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task infra {
+  run terraform validate {
+    on error {
+      fail "Fix the infra files first"
+    }
+  }
+}
+```
+
+- **1** Empieza la tarea `infra`.
+- **2** Llama a `terraform` para revisar que la configuración sea válida.
+- **3** Si este comando falla, hace esto:
+- **4** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+Las llaves después del comando guardan lo que vale solo para él. Si terraform falla, `fail` detiene la tarea y muestra tu frase, que dice qué hacer.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale infra
+
+infra   done   1.2s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale infra
+
+tasks.dale:4:7  error: Fix the infra files first
+```
+
+La tarea se detuvo a propósito. La frase es de quien la escribió.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+run terraform validate
+on error {
+  fail "Fix it"
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+run terraform validate {
+  on error {
+    fail "Fix it"
+  }
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:1  error: on error is outside a command
+
+  on error {
+  ^^^^^^^^
+  Cause: on error goes inside the { } of one command
+```
+
+`on error` va dentro de las llaves del comando. Suelto en la tarea, no se sabe de qué comando se ocupa.
+
+## Deshacer antes de detenerse
+
+<LineByLine>
+
+```dale
+task deploy {
+  run ./deploy.sh {
+    on error {
+      run ./rollback.sh
+      fail "Rolled back to the previous version"
+    }
+  }
+}
+```
+
+- **1** Empieza la tarea `deploy`.
+- **2** Llama a `deploy.sh`.
+- **3** Si este comando falla, hace esto:
+- **4** Llama a `rollback.sh` para volver a la versión anterior.
+- **5** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+El bloque puede tener varios pasos. Lo que detiene la tarea es `fail`. En un `run`, `on error` siempre va primero en el bloque, y los pasos que siguen solo se ejecutan si el comando salió bien.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`fail`](/es/reference/fail/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task start {
+  run docker image inspect my-app:latest {
+    on error {
+      run docker pull my-app:latest
+    }
+  }
+  run docker compose up --detach
+}
+```
+
+- **1** Empieza la tarea `start`.
+- **2** Llama a `docker` para ver si la imagen ya está en la computadora.
+- **3** Si este comando falla, hace esto:
+- **4** Llama a `docker` para descargar la imagen.
+- **7** Llama a `docker` para encender los programas.
+
+</LineByLine>
+
+Sin `fail`, la tarea sigue. Aquí, si la imagen no está en la computadora, se descarga y la tarea continúa. Cuidado: olvidar `fail` esconde la falla. Un `on error` vacío es un error, porque la falla desaparecería sin que nadie la vea.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
+
+## No confundas
+
+`on exit` se ejecuta siempre al final de la tarea. `on error` solo actúa cuando ese comando falla.
+
+## Cuándo no usarla
+
+Solo para detener la tarea. Sin bloque, un comando que falla ya detiene todo.
+
+## En Bash sería
+
+```bash
+terraform validate || {
+  echo "Fix the infra files first" >&2
+  exit 1
+}
+```
+
+## Recetas que la usan
+
+- [Usar la versión de git](/es/recipes/git-version/)
+- [Probar y no dejar nada encendido](/es/recipes/clean-up/)

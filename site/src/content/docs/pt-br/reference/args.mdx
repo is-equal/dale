@@ -1,0 +1,141 @@
+---
+title: "args"
+description: "Guarda o que a pessoa escreve depois de `--` no terminal."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task e2e {
+  run npx playwright test ${args...}
+}
+```
+
+- **1** Começa a tarefa `e2e`.
+- **2** Chama `npx` para rodar os testes no navegador, com o que veio depois de `--`.
+
+</LineByLine>
+
+`dale e2e -- --grep login` entrega `--grep login` direto ao programa, sem a dale interpretar. `args` já vem pronto, e não precisa de `param`. Se ninguém passar nada, a lista fica vazia.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale e2e -- --grep login
+
+3 passed
+e2e   done   12s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale lint -- --fix
+
+error: lint does not use args
+  Cause: no step of this task reads the words after --
+```
+
+A tarefa lint não usa `${args...}`. A dale avisa, em vez de ignorar o que a pessoa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+$ dale e2e --grep login
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+$ dale e2e -- --grep login
+```
+
+</Column>
+</Columns>
+
+```terminal
+error: e2e has no param --grep
+  Cause: words for a program come after --
+```
+
+Sem os dois traços, a dale acha que `--grep` é para ela.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task kubectl {
+  help "Runs kubectl on the test cluster"
+  run kubectl --context test ${args...}
+}
+```
+
+- **1** Começa a tarefa `kubectl`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Chama `kubectl`, com o que veio depois de `--`.
+
+</LineByLine>
+
+Na ajuda, a tarefa aparece como `kubectl [-- args]`, para a pessoa saber que pode passar mais coisas.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/), [`${lista...}`](/pt-br/reference/list-value/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+function compose {
+  run docker compose --file compose.test.yaml ${args...}
+}
+
+task stop {
+  run compose -- down --volumes
+}
+```
+
+- **1** Começa `compose`, que só outras tarefas usam.
+- **2** Chama `docker` para controlar vários programas de uma vez, com o que veio depois de `--`.
+- **5** Começa a tarefa `stop`.
+- **6** Chama `compose` agora, e passa o que vem depois de `--`.
+
+</LineByLine>
+
+Numa função, `args` é o que vem depois de `--` no `run` que a chamou, e não no terminal.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`run`](/pt-br/reference/run/), [`${lista...}`](/pt-br/reference/list-value/).
+
+## Não confunda
+
+`list of` recebe valores com nome, como `--tag=a --tag=b`, e confere o tipo. `args` recebe tudo, sem conferir. O nome `args` é reservado, como `root`.
+
+## Quando não usar
+
+Quando você conhece as opções que importam. Um `param` com tipo confere o valor.
+
+## Em Bash seria
+
+```bash
+npx playwright test "$@"
+```
+
+## Receitas que usam
+
+- [Repassar opções para um programa](/pt-br/recipes/pass-options/)
+- [Não repetir os mesmos passos](/pt-br/recipes/reuse-steps/)

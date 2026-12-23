@@ -1,0 +1,139 @@
+---
+title: "folder move"
+description: "Moves a folder or changes its name."
+example: "words/folder-move.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task update-site {
+  run ./build.sh
+  folder "site" delete
+  folder "dist" move to "site"
+}
+```
+
+- **1** Starts the task `update-site`.
+- **2** Calls `build.sh`.
+- **3** Deletes the folder `"site"`, if it exists.
+- **4** Moves `"dist"` to `"site"`.
+
+</LineByLine>
+
+The whole folder goes to the new path. If there is already something there, it is an error. That is why `site` is deleted first.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale update-site
+
+update-site   done   4.2s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale update-site
+
+tasks.dale:4:3  error: dist does not exist
+```
+
+`build.sh` did not create the folder `dist`, so there is nothing to move.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+folder "dist" rename to "site"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+folder "dist" move to "site"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:15  error: rename is not an action of folder
+
+  folder "dist" rename to "site"
+                ^^^^^^
+  did you mean: move
+```
+
+Changing the name and changing the place are the same action: `move`.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task archive {
+  day = now "file"
+  folder "reports" move to "archive/${day}"
+  folder "reports" create
+}
+```
+
+- **1** Starts the task `archive`.
+- **2** `day` gets the current date and time.
+- **3** Moves `"reports"` to `"archive/${day}"`.
+- **4** Creates the folder `"reports"`, now empty.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`now`](/reference/now/), [`folder create`](/reference/folder-create/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task rename {
+  param from: text
+  param name: text
+  folder "apps/${from}" move to "apps/${name}"
+}
+```
+
+- **1** Starts the task `rename`.
+- **2** Parameter `from`: a text. Required.
+- **3** Parameter `name`: a text. Required.
+- **4** Moves `"apps/${from}"` to `"apps/${name}"`.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/).
+
+## Do not mix up
+
+`folder copy` leaves the original in place.
+
+## When not to use it
+
+When the old folder is still used. Use `folder copy`.
+
+## In Bash it would be
+
+```bash
+rm -rf site
+mv dist site
+```

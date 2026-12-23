@@ -1,0 +1,140 @@
+---
+title: "number"
+description: "A parameter that only accepts a whole number."
+example: "words/number.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task report {
+  param days: number = 7
+  print "Days: ${days}"
+}
+```
+
+- **1** Starts the task `report`.
+- **2** Parameter `days`: a whole number. With no answer, it is `7`.
+- **3** Shows the sentence on the screen.
+
+</LineByLine>
+
+`dale report --days=30` passes. `--days=ten` is refused before it starts.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale report --days=30
+
+Days: 30
+report   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale report --dayss=1
+
+error: report has no param --dayss
+  did you mean: --days
+```
+
+The name of the parameter is wrong. dale shows the closest one.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+$ dale report --days=ten
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+$ dale report --days=30
+```
+
+</Column>
+</Columns>
+
+```terminal
+error: "ten" is not a value of param --days
+  Cause: days accepts a whole number
+```
+
+`ten` is a word, not a number.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task load {
+  param users: number = 5
+  run k6 run --vus ${users} load.js
+}
+```
+
+- **1** Starts the task `load`.
+- **2** Parameter `users`: a whole number. With no answer, it is `5`.
+- **3** Calls `k6`.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task scale {
+  param copies: number
+  if copies is 0 {
+    fail "The app needs at least one copy"
+  }
+  run kubectl scale deploy/my-app --replicas=${copies}
+}
+```
+
+- **1** Starts the task `scale`.
+- **2** Parameter `copies`: a whole number. Required.
+- **3** If `copies` is `0`:
+- **4** Stops the task with an error and shows this message.
+- **6** Calls `kubectl` to restart the API.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
+
+## Do not mix up
+
+`text` also accepts 30, but does not complain about `ten`.
+
+## When not to use it
+
+For a number that is really a name, like 1.4.0 or 007. Use `text`.
+
+## In Bash it would be
+
+```bash
+[[ $1 =~ ^[0-9]+$ ]] || exit 1
+```
+
+## Recipes that use it
+
+- [Build up the options bit by bit](/recipes/build-options/)

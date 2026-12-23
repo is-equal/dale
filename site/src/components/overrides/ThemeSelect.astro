@@ -2,8 +2,8 @@
 import Select from '@astrojs/starlight/components/Select.astro'
 
 const texts = {
-  root: { label: 'Cores do site', auto: 'Automático', light: 'Claro', warm: 'Quente', dark: 'Escuro' },
-  en: { label: 'Site colors', auto: 'Auto', light: 'Light', warm: 'Warm', dark: 'Dark' },
+  root: { label: 'Site colors', auto: 'Auto', light: 'Light', warm: 'Warm', dark: 'Dark' },
+  'pt-br': { label: 'Cores do site', auto: 'Automático', light: 'Claro', warm: 'Quente', dark: 'Escuro' },
   es: { label: 'Colores del sitio', auto: 'Automático', light: 'Claro', warm: 'Cálido', dark: 'Oscuro' },
 }
 const { label, ...options } = texts[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof texts]

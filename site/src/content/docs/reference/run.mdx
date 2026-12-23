@@ -1,0 +1,159 @@
+---
+title: "run"
+description: "Calls a program installed on the computer and, with a name and `=` in front, keeps its answer."
+example: "words/run.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task test {
+  run npm ci
+  run npm test
+}
+```
+
+- **1** Starts the task `test`.
+- **2** Calls `npm` to install the project's packages.
+- **3** Calls `npm` to run the tests.
+
+</LineByLine>
+
+dale calls npm with the word `ci`, and then with the word `test`. If one ends with an error, the task stops there. If the program asks something, like `psql`, you answer right there.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale test
+
+test   done   9.4s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale test
+
+tasks.dale:2:3  error: npm failed with exit code 1
+```
+
+The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+run npm ci && npm test
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+run npm ci
+run npm test
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:12  error: && is not part of the language
+
+  run npm ci && npm test
+             ^^
+  Cause: run starts one program directly, without a shell
+```
+
+Each `run` calls one program. The second line only runs if the first one worked.
+
+## Keep the answer
+
+<LineByLine>
+
+```dale
+task version {
+  version = run git describe --tags
+  print "Version ${version}"
+}
+```
+
+- **1** Starts the task `version`.
+- **2** Runs `git` to find the version name and keeps the answer in `version`.
+- **3** Shows the sentence on the screen.
+
+</LineByLine>
+
+With a name and `=` before `run`, the answer does not show on the screen: it becomes the value `version`. The value is the text the program wrote, without the last line break, and not a sign that it worked. If the program fails, the task stops.
+
+In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`=`](/reference/equals/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task test {
+  id = run docker run --detach postgres:17
+  on exit {
+    run docker rm --force ${id}
+  }
+  run npm test
+}
+```
+
+- **1** Starts the task `test`.
+- **2** Runs `docker` to start the container and keeps the answer in `id`.
+- **3** From here on, when the task exits, on success, error or Ctrl-C, do this:
+- **4** Calls `docker`.
+- **6** Calls `npm` to run the tests.
+
+</LineByLine>
+
+`run` also calls a `function` in this file. If there is a program with the same name, the function wins. A `run` with a name in front has no `{ }` block: to handle the failure and use the answer, see `output`.
+
+In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`on exit`](/reference/on-exit/).
+
+## Do not mix up
+
+`run` calls programs and functions. A task is not called with `run`: use `needs`.
+
+## When not to use it
+
+To delete, create a folder or read a file. `file` and `folder` do that, and dale knows what happens.
+
+## In Bash it would be
+
+```bash
+npm ci
+npm test
+version="$(git describe --tags)"
+```
+
+## Recipes that use it
+
+- [Test everything with one command](/recipes/test/)
+- [Choose where to publish](/recipes/choose-target/)
+- [Build before publishing](/recipes/build-first/)
+- [Use the version from git](/recipes/git-version/)
+- [Test and leave nothing running](/recipes/clean-up/)
+- [Start everything for development](/recipes/start-servers/)
+- [Repeat for each app](/recipes/for-each-app/)
+- [Pass options on to a program](/recipes/pass-options/)
+- [Stop when something is not ready](/recipes/check-before/)
+- [Keep a history](/recipes/keep-history/)
+- [Do not repeat the same steps](/recipes/reuse-steps/)
+- [Build up the options bit by bit](/recipes/build-options/)

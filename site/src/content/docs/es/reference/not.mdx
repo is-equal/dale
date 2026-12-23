@@ -1,0 +1,146 @@
+---
+title: "not"
+description: "Invierte la pregunta."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task send {
+  has_notes = file "notes.txt" exists
+  if not has_notes {
+    fail "Write the notes first"
+  }
+}
+```
+
+- **1** Empieza la tarea `send`.
+- **2** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
+- **3** Si `has_notes` es no:
+- **4** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+La tarea se detiene solo cuando el archivo no existe.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale send
+
+send   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale send
+
+tasks.dale:4:5  error: Write the notes first
+```
+
+La tarea se detuvo a propósito. La frase es de quien la escribió.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+if !watch {
+  print "Once"
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+if not watch {
+  print "Once"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:4  error: ! is not part of the language
+
+  if !watch {
+     ^
+  Cause: a question is inverted with not
+```
+
+El signo `!` no existe aquí.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task prepare {
+  has_env = file ".env" exists
+  if not has_env {
+    fail "Create the file .env first"
+  }
+}
+```
+
+- **1** Empieza la tarea `prepare`.
+- **2** Guarda en `has_env` si el archivo `".env"` existe.
+- **3** Si `has_env` es no:
+- **4** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`fail`](/es/reference/fail/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task start {
+  has_compose = file "compose.yaml" exists
+  if not has_compose {
+    fail "Run this in the project folder"
+  }
+  run docker compose up --detach
+}
+```
+
+- **1** Empieza la tarea `start`.
+- **2** Guarda en `has_compose` si el archivo `"compose.yaml"` existe.
+- **3** Si `has_compose` es no:
+- **4** Detiene la tarea con error y muestra este mensaje.
+- **6** Llama a `docker` para encender los programas.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`fail`](/es/reference/fail/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/).
+
+## No confundas
+
+`is not` compara dos valores. `not` invierte una pregunta entera.
+
+## Cuándo no usarla
+
+Para comparar dos valores. `is not` se lee mejor.
+
+## En Bash sería
+
+```bash
+if [ ! -e notes.txt ]; then ...; fi
+```

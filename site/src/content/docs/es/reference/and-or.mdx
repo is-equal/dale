@@ -1,0 +1,160 @@
+---
+title: "and, or"
+description: "Une dos preguntas."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task start {
+  param watch: yes or no = no
+  param env: staging or production = staging
+  if watch and env is production {
+    fail "Do not watch the live site"
+  }
+}
+```
+
+- **1** Empieza la tarea `start`.
+- **2** Entrada `watch`: sí o no. Sin respuesta, vale `no`.
+- **3** Entrada `env`: `staging` o `production`. Sin respuesta, vale `staging`.
+- **4** Si `watch` es sí y `env` es `production`:
+- **5** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+Con `and`, las dos tienen que ser sí. Con `or`, basta una.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale start --watch=yes
+
+start   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale start
+
+tasks.dale:5:5  error: Do not watch the live site
+```
+
+La tarea se detuvo a propósito. La frase es de quien la escribió.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+if fast and staging or force {
+  print "Tests skipped"
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+skip = no
+if fast and staging {
+  skip = yes
+}
+if skip or force {
+  print "Tests skipped"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:21  error: and and or are on the same line
+
+  if fast and staging or force {
+                      ^^
+  Cause: the order would be a guess
+```
+
+Mezclar `and` y `or` en la misma línea deja una duda: ¿cuál de las dos va primero? Guarda la primera respuesta en un valor y pregunta otra vez.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task publish {
+  param env: staging or production
+  param fast: yes or no = no
+  if fast and env is production {
+    fail "The live site always gets the full tests"
+  }
+  run docker push my-app:${env}
+}
+```
+
+- **1** Empieza la tarea `publish`.
+- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **3** Entrada `fast`: sí o no. Sin respuesta, vale `no`.
+- **4** Si `fast` es sí y `env` es `production`:
+- **5** Detiene la tarea con error y muestra este mensaje.
+- **7** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`param … = valor`](/es/reference/default/), [`a or b`](/es/reference/choice/), [`yes or no`](/es/reference/yes-no/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task check {
+  has_package = file "package.json" exists
+  has_notes = file "notes.txt" exists
+  if not has_package or not has_notes {
+    fail "A file is missing"
+  }
+}
+```
+
+- **1** Empieza la tarea `check`.
+- **2** Guarda en `has_package` si el archivo `"package.json"` existe.
+- **3** Guarda en `has_notes` si el archivo `"notes.txt"` existe.
+- **4** Si `has_package` es no o `has_notes` es no:
+- **5** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/).
+
+## No confundas
+
+En `param`, `or` separa los valores aceptados.
+
+## Cuándo no usarla
+
+Con tres preguntas o más en la misma línea. Usa un `if` para cada una, con su mensaje.
+
+## En Bash sería
+
+```bash
+if [ "$a" = yes ] && [ "$b" = yes ]; then ...; fi
+```
+
+## Recetas que la usan
+
+- [Armar las opciones de a poco](/es/recipes/build-options/)

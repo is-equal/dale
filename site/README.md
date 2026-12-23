@@ -29,10 +29,10 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 
 | Pasta ou arquivo | O que tem |
 |---|---|
-| `src/content/docs/` | as páginas em português; `en/` e `es/` têm as traduções |
-| `src/content/docs/aprender/` | o passo a passo, com um exercício por página |
-| `src/content/docs/referencia/` | uma página por palavra da linguagem |
-| `src/content/docs/receitas/` | uma página por objetivo |
+| `src/content/docs/` | as páginas em inglês, o idioma padrão; `pt-br/` e `es/` têm as traduções |
+| `src/content/docs/learn/` | o passo a passo, com um exercício por página |
+| `src/content/docs/reference/` | uma página por palavra da linguagem |
+| `src/content/docs/recipes/` | uma página por objetivo |
 | `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas |
 | `src/components/` | as peças das páginas |
 | `src/styles/tokens.css` | o design system: cores dos três modos, tamanhos de letra, raio e sombra |
@@ -52,7 +52,7 @@ O site usa Tailwind com os nomes de `src/styles/tokens.css`.
 
 ## Escrever uma página
 
-1. Crie o arquivo `.mdx` com o mesmo nome nas três pastas: português, `en/` e `es/`.
+1. Crie o arquivo `.mdx` com o mesmo nome em inglês nas três pastas: a principal, `pt-br/` e `es/`.
 2. Ponha a página em `src/sidebar.mjs`.
 3. Rode `npm run check`.
 
@@ -61,12 +61,12 @@ O começo do arquivo diz o título e a frase de abertura:
 ```mdx
 ---
 title: "folder glob"
-description: "Acha arquivos e pastas pelo nome, com um padrão."
+description: "Finds files and folders by name, with a pattern."
 example: "words/folder-glob.dale"
 ---
 ```
 
-`example` só existe na página em português. Ele dá o nome do arquivo em `../examples/`.
+`example` só existe na página em inglês. Ele dá o nome do arquivo em `../examples/`.
 
 ### Código explicado linha a linha
 
@@ -105,7 +105,8 @@ Dentro do texto, escreva a palavra da linguagem entre crases.
 ## Traduzir
 
 O texto das três páginas diz a mesma coisa. O código e as saídas de terminal são iguais nas três, em
-inglês. Os links de uma página traduzida começam com `/en/` ou `/es/`.
+inglês. Os links de uma página traduzida começam com `/pt-br/` ou
+`/es/`. O espanhol é o da América Latina, com palavras neutras.
 
 ## Cores do código
 

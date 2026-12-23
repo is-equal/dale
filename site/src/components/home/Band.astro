@@ -13,8 +13,8 @@ const tones = {
 }
 ---
 
-<section class:list={['band m-0 px-(--page-pad) py-12 md:py-16', tones[tone]]} data-tone={tone}>
-  <div class="mx-auto max-w-page [&>.press]:mt-6">
+<section class:list={['band m-0 py-12 md:py-16', tones[tone]]} data-tone={tone}>
+  <div class="wrap [&>.press]:mt-6">
     <h2 class="m-0 text-title text-inherit">{title}</h2>
     <slot />
   </div>

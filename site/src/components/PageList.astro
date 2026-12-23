@@ -5,9 +5,9 @@ import { recipes, wordGroups } from '~/sidebar.mjs'
 import { withCode } from '~/with-code'
 
 interface Props {
-  of: 'referencia' | 'receitas'
+  of: 'reference' | 'recipes'
 }
-const isWords = Astro.props.of === 'referencia'
+const isWords = Astro.props.of === 'reference'
 const { locale, lang } = Astro.locals.starlightRoute
 const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]))
 

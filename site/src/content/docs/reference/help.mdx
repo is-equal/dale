@@ -1,0 +1,153 @@
+---
+title: "help"
+description: "Explains the task in one sentence."
+example: "words/help.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task test {
+  help "Checks the code"
+  run npm test
+}
+```
+
+- **1** Starts the task `test`.
+- **2** The sentence shown in the list of tasks.
+- **3** Calls `npm` to run the tests.
+
+</LineByLine>
+
+The sentence appears next to the name when someone asks for the list of tasks with `dale --help`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale --help
+
+Tasks
+  test   Checks the code
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale test
+
+tasks.dale:3:3  error: npm failed with exit code 1
+```
+
+The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+task test {
+  run npm test
+  help "Checks the code"
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+task test {
+  help "Checks the code"
+  run npm test
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:3:3  error: help comes after a step
+
+    help "Checks the code"
+    ^^^^
+  Cause: help is the first line of a task
+```
+
+`help` is always the first line of the task.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task clean {
+  help "Deletes the files of the last build"
+  folder "dist" delete
+}
+```
+
+- **1** Starts the task `clean`.
+- **2** The sentence shown in the list of tasks.
+- **3** Deletes the folder `"dist"` with everything in it.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`folder delete`](/reference/folder-delete/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task publish {
+  help "Sends the image; env chooses which one"
+  param env: staging or production
+  run docker push my-app:${env}
+}
+```
+
+- **1** Starts the task `publish`.
+- **2** The sentence shown in the list of tasks.
+- **3** Parameter `env`: `staging` or `production`. Required.
+- **4** Calls `docker` to push the image to the image server.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Do not mix up
+
+A comment with `#` is only for whoever reads the file. `help` shows up in the terminal.
+
+## When not to use it
+
+In a function, which is not in the list. A comment is enough there.
+
+## In Bash it would be
+
+```bash
+# Checks the code
+# (Bash does not list this on its own)
+```
+
+## Recipes that use it
+
+- [Test everything with one command](/recipes/test/)
+- [Choose where to publish](/recipes/choose-target/)
+- [Start everything for development](/recipes/start-servers/)
+- [Pass options on to a program](/recipes/pass-options/)
+- [Delete files safely](/recipes/delete-files/)
+- [Stop when something is not ready](/recipes/check-before/)
+- [Split a large file](/recipes/split-file/)
+- [Build up the options bit by bit](/recipes/build-options/)

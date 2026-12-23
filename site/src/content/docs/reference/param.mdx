@@ -1,0 +1,146 @@
+---
+title: "param"
+description: "Creates a parameter, which the person fills in when running the task."
+example: "words/param.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task greet {
+  param name: text
+  print "Hello, ${name}"
+}
+```
+
+- **1** Starts the task `greet`.
+- **2** Parameter `name`: a text. Required.
+- **3** Shows the sentence on the screen.
+
+</LineByLine>
+
+The person types `dale greet --name=Ana`. If they forget `name`, dale says so and nothing runs.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale greet --name=Ana
+
+Hello, Ana
+greet   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale greet
+
+error: greet needs the param --name
+  Cause: name has no default
+```
+
+`name` was not given. Nothing ran.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+$ dale greet name=Ana
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+$ dale greet --name=Ana
+```
+
+</Column>
+</Columns>
+
+```terminal
+error: greet has no argument name=Ana
+  did you mean: --name=Ana
+```
+
+In the terminal, every parameter takes two dashes. The equals sign alone is only for inside the file, as in `needs build env=staging`.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task logs {
+  param service: api or web
+  run docker compose logs ${service}
+}
+```
+
+- **1** Starts the task `logs`.
+- **2** Parameter `service`: `api` or `web`. Required.
+- **3** Calls `docker` to control several programs at once.
+
+</LineByLine>
+
+The format is always `dale`, the name of the task and then the arguments, as in `dale logs --service=api --dry-run`. Nothing goes before the name. Only `dale --help` and `dale --check` do without a task. Among the arguments the order does not matter, except after `--`, which sends the rest to a program.
+
+In this example: [`task`](/reference/task/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task report {
+  param format: html or json = html
+  param days: number = 7
+  run ./report --format ${format} --days ${days}
+}
+```
+
+- **1** Starts the task `report`.
+- **2** Parameter `format`: `html` or `json`. With no answer, it is `html`.
+- **3** Parameter `days`: a whole number. With no answer, it is `7`.
+- **4** Calls `report`.
+
+</LineByLine>
+
+The value starts after the first `=`, and may contain others. If it has a space, use quotes: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check` and `--help` belong to dale itself, so no `param` can have those names. Each command runs one task. To run several, create a task that calls the others with `needs`.
+
+In this example: [`task`](/reference/task/), [`param … = value`](/reference/default/), [`a or b`](/reference/choice/), [`number`](/reference/number/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Do not mix up
+
+`env` also receives a value, but from a variable on the computer, not from whoever is typing.
+
+## When not to use it
+
+For a password. It would stay in the terminal history. Receive it with `env`.
+
+## In Bash it would be
+
+```bash
+name="${1:?give a name}"
+echo "Hello, $name"
+```
+
+## Recipes that use it
+
+- [Choose where to publish](/recipes/choose-target/)
+- [Build before publishing](/recipes/build-first/)
+- [Delete files safely](/recipes/delete-files/)
+- [Keep a history](/recipes/keep-history/)
+- [Build up the options bit by bit](/recipes/build-options/)

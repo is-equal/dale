@@ -1,0 +1,128 @@
+---
+title: "root"
+description: "O caminho da pasta principal do projeto."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task logo {
+  in "web" run cp ${root}/logo.svg public/
+}
+```
+
+- **1** Começa a tarefa `logo`.
+- **2** Na pasta `"web"`, chama `cp`.
+
+</LineByLine>
+
+`${root}` vale o caminho completo do projeto, mesmo dentro de outra pasta.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale logo
+
+logo   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale logo
+
+tasks.dale:2:3  error: cp failed with exit code 1
+```
+
+O programa cp falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+root = "/home/ana/my-app"
+print "${root}/web"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+print "${root}/web"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: root already has a value
+
+  root = "/home/ana/my-app"
+  ^^^^
+  Cause: dale gives root the project folder
+```
+
+`root` já existe. Você só usa.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task sdk {
+  in "tools" run ./generate --out ${root}/web/sdk
+}
+```
+
+- **1** Começa a tarefa `sdk`.
+- **2** Na pasta `"tools"`, chama `generate`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`in … run`](/pt-br/reference/in-run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task test {
+  env CONFIG = "${root}/config/test.toml"
+  in "api" run go test ./...
+}
+```
+
+- **1** Começa a tarefa `test`.
+- **2** Os próximos programas recebem `CONFIG` com o valor `"${root}/config/test.toml"`.
+- **3** Na pasta `"api"`, chama `go` para rodar os testes de Go.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`in … run`](/pt-br/reference/in-run/), [`env NOME = valor`](/pt-br/reference/env-define/).
+
+## Não confunda
+
+`in` muda a pasta. `${root}` continua a mesma.
+
+## Quando não usar
+
+Fora de um bloco in. Um caminho simples já parte da pasta do projeto.
+
+## Em Bash seria
+
+```bash
+root="$(cd "$(dirname "$0")" && pwd)"
+```

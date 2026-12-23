@@ -3,7 +3,7 @@ import { defineMiddleware } from 'astro:middleware'
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 const rootLink = /(<(?:a|img)\s[^>]*?(?:href|src)=")\/(?!\/)([^"]*)/g
 
-/** The pages write a link as "/referencia/task/". Here it gets the folder where the site lives. */
+/** The pages write a link as "/reference/task/". Here it gets the folder where the site lives. */
 export const onRequest = defineMiddleware(async (_, next) => {
   const response = await next()
   if (!base || !response.headers.get('content-type')?.includes('text/html')) return response

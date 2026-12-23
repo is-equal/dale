@@ -1,0 +1,175 @@
+---
+title: "exit_code"
+description: "Dice con qué código de salida, o exit code, está terminando la tarea."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task test {
+  on exit {
+    if exit_code is 0 {
+      print "All tests passed"
+    } else {
+      print "Ended with ${exit_code}"
+    }
+  }
+  run npm test
+}
+```
+
+- **1** Empieza la tarea `test`.
+- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **3** Si la tarea salió bien:
+- **4** Muestra la frase en la pantalla.
+- **5** Si la respuesta es no, hace esto:
+- **6** Muestra la frase en la pantalla.
+- **9** Llama a `npm` para ejecutar las pruebas.
+
+</LineByLine>
+
+`exit_code` es un número que solo existe dentro de `on exit`. El 0 es éxito, y 130 es Ctrl-C. Si un comando falló, es el código que devolvió. Si la tarea se detuvo en un `fail`, es 1. Si el error es de la propia dale, es 2.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale test
+
+All tests passed
+test   done   14s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale test
+
+tasks.dale:9:3  error: npm failed with exit code 1
+
+Ended with 1
+
+On exit: done
+```
+
+El programa `npm` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa. Lo que estaba en `on exit` se ejecutó de todos modos.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+run npm test
+if exit_code is 0 {
+  print "All tests passed"
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+on exit {
+  if exit_code is 0 {
+    print "All tests passed"
+  }
+}
+run npm test
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:4  error: exit_code exists only inside on exit
+
+  if exit_code is 0 {
+     ^^^^^^^^^
+  Cause: before the end, the task has no exit code
+```
+
+El código solo existe cuando la tarea está saliendo. El nombre está reservado: ninguna entrada ni valor tuyo puede llamarse `exit_code`.
+
+## Solo cuando algo falla
+
+<LineByLine>
+
+```dale
+task demo {
+  on exit {
+    if exit_code is not 0 {
+      run docker compose logs
+    }
+    run docker compose down
+  }
+  run docker compose up --detach
+  run ./demo.sh
+}
+```
+
+- **1** Empieza la tarea `demo`.
+- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **3** Si la tarea no salió bien:
+- **4** Llama a `docker` para controlar varios programas a la vez.
+- **6** Llama a `docker` para apagar los programas y limpiar.
+- **8** Llama a `docker` para encender los programas.
+- **9** Llama a `demo.sh`.
+
+</LineByLine>
+
+Los logs aparecen solo si la tarea no salió bien, y la limpieza se ejecuta siempre.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`on exit`](/es/reference/on-exit/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task import {
+  on exit {
+    if exit_code is not 0 {
+      file "import.log" append "ended with ${exit_code}\n"
+    }
+  }
+  run ./import.sh
+}
+```
+
+- **1** Empieza la tarea `import`.
+- **2** De aquí en adelante, cuando la tarea salga, con éxito, error o Ctrl-C, hace esto:
+- **3** Si la tarea no salió bien:
+- **4** Agrega al final de `"import.log"`.
+- **7** Llama a `import.sh`.
+
+</LineByLine>
+
+El mismo número quiere decir cosas distintas en cada programa: en grep, 1 es que no encontró nada; en npm test, es una prueba que falló. Compara solo con un número que hayas leído en la documentación del programa.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`on exit`](/es/reference/on-exit/), [`file append`](/es/reference/file-append/).
+
+## No confundas
+
+`on error` mira un solo comando. `exit_code` mira el final de la tarea entera.
+
+## Cuándo no usarla
+
+Para decidir el próximo paso después de un comando. Ahí usa el bloque del comando, con `on error`.
+
+## En Bash sería
+
+```bash
+trap 'code=$?; [ $code -eq 0 ] || docker compose logs; docker compose down' EXIT
+./demo.sh
+```

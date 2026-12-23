@@ -71,6 +71,14 @@
   }
 }
 
+/* The width of the home: its bands and the header start and end on the same lines. */
+@utility wrap {
+  width: 100%;
+  max-width: calc(var(--container-page) + 2 * var(--page-pad));
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+}
+
 /* A grid of dots over the color of a large area */
 @utility dots {
   background-image: radial-gradient(var(--dale-dots) 1.5px, transparent 1.6px);
@@ -205,7 +213,7 @@
     --page-pad: --spacing(12);
   }
 }
-@media (min-width: 72rem) {
+@media (min-width: 80rem) {
   :root {
     --sl-nav-height: 4.5rem;
   }

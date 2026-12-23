@@ -39,9 +39,10 @@ export default defineConfig({
       title: 'dale',
       defaultLocale: 'root',
       locales: {
-        root: { label: 'Português', lang: 'pt-BR' },
-        es: { label: 'Español', lang: 'es' },
-        en: { label: 'English', lang: 'en' },
+        root: { label: 'English', lang: 'en' },
+        'pt-br': { label: 'Português (BR)', lang: 'pt-BR' },
+        // The Spanish is of Latin America. A search engine and the sitemap accept "es", not "es-419".
+        es: { label: 'Español (LatAm)', lang: 'es' },
       },
       sidebar,
       routeMiddleware: './src/plugins/plain-description.ts',

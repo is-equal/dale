@@ -7,8 +7,8 @@ interface Props {
 }
 
 const labels = {
-  root: { nav: 'Aprender', step: 'Passo %a de %b' },
-  en: { nav: 'Learn', step: 'Step %a of %b' },
+  root: { nav: 'Learn', step: 'Step %a of %b' },
+  'pt-br': { nav: 'Aprender', step: 'Passo %a de %b' },
   es: { nav: 'Aprender', step: 'Paso %a de %b' },
 }
 
@@ -17,7 +17,7 @@ const { locale } = Astro.locals.starlightRoute
 const prefix = locale ? `${locale}/` : ''
 const label = labels[(locale ?? 'root') as keyof typeof labels]
 const steps = (await getCollection('docs'))
-  .map((page) => ({ number: Number(page.id.match(`^${prefix}aprender/(\\d+)$`)?.[1]), title: page.data.title }))
+  .map((page) => ({ number: Number(page.id.match(`^${prefix}learn/(\\d+)$`)?.[1]), title: page.data.title }))
   .filter(({ number }) => number > 0)
   .sort((a, b) => a.number - b.number)
 ---
@@ -28,7 +28,7 @@ const steps = (await getCollection('docs'))
       steps.map(({ number, title }) => (
         <li class:list={{ done: number < step }}>
           <a
-            href={`/${prefix}aprender/${number}/`}
+            href={`/${prefix}learn/${number}/`}
             aria-current={number === step ? 'step' : undefined}
             aria-label={`${label.step.replace('%a', String(number)).replace('%b', String(steps.length))}: ${title}`}
           >

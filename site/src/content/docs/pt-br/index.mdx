@@ -1,0 +1,232 @@
+---
+title: "As tarefas do projeto num arquivo que se lê"
+description: "Documentação da dale, uma linguagem pequena para escrever as tarefas de um projeto no lugar de scripts Bash e Makefile. Ensina passo a passo, com exercícios curtos, uma página de referência por palavra, receitas prontas e um guia para quem vem do Bash ou do Make. A ferramenta ainda é um desenho."
+template: splash
+hero: {}
+---
+
+import Button from '~/components/Button.astro'
+import Band from '~/components/home/Band.astro'
+import Opening from '~/components/home/Opening.astro'
+import Reason from '~/components/home/Reason.astro'
+import TaskLine from '~/components/home/TaskLine.astro'
+import Versus from '~/components/home/Versus.astro'
+
+<Opening title="As tarefas do projeto num arquivo que se lê" mark="que se lê" lead="Testar, montar, publicar: a dale guarda os comandos do projeto em tarefas com nome e confere tudo antes de rodar o primeiro.">
+  <Fragment slot="actions">
+    <Button href="/pt-br/learn/1/" tone="strong">Escrever a primeira tarefa</Button>
+    <Button href="/pt-br/reference/">Ver todas as palavras</Button>
+  </Fragment>
+
+```dale
+task test {
+  run npm test
+}
+
+task build {
+  needs test
+  run docker build --tag my-app .
+}
+
+task publish {
+  needs build
+  run docker push my-app
+}
+```
+
+  <TaskLine
+    slot="line"
+    run="Rodar publish"
+    runBroken="Rodar com um teste quebrado"
+    states={{ waiting: "na fila", running: "rodando", done: "pronta", failed: "falhou", skipped: "pulada" }}
+  >
+    Você pede só `publish`. A ordem sai dos `needs`.
+  </TaskLine>
+</Opening>
+
+<Band title="Uma letra trocada, dois finais">
+
+Alguém digita `productoin` no lugar de `production`. O script parece certo, e este é o tipo de erro que passa.
+
+<Versus>
+<div>
+
+### Bash
+
+```bash frame="none"
+#!/usr/bin/env bash
+set -euo pipefail
+
+env="$1"
+docker build --tag "my-app:$env" .
+docker push "my-app:$env"
+```
+
+```terminal
+$ ./publish.sh productoin
+
+Successfully tagged my-app:productoin
+The push refers to repository [my-app]
+productoin: digest: sha256:4f1c...
+
+$ echo $?
+0
+```
+
+O Bash fez o que foi pedido: enviou uma imagem com o nome errado e disse que deu certo. O site continua na versão antiga.
+
+</div>
+<div>
+
+### dale
+
+```dale
+task publish {
+  param env: staging or production
+  run docker build --tag my-app:${env} .
+  run docker push my-app:${env}
+}
+```
+
+```terminal
+$ dale publish --env=productoin
+
+error: "productoin" is not a value of param --env
+  Cause: env accepts staging, production
+
+Nothing was run.
+```
+
+A tarefa diz quais valores aceita. A dale recusa antes do primeiro passo e mostra quais são.
+
+</div>
+</Versus>
+
+Dá para fazer essa conferência em Bash, com um `case`. A diferença é que alguém precisa lembrar de escrevê-la em cada script.
+
+</Band>
+
+<Band title="Por que usar">
+
+<Reason title="O erro aparece antes" href="/pt-br/learn/8/" link="Como conferir">
+
+Nome errado, valor sem definição, programa que falta no computador: `dale --check` acha antes de qualquer passo.
+
+<Fragment slot="example">
+
+```terminal
+$ dale --check
+
+File      ok, 3 tasks
+Machine   1 problem
+
+  error: docker is not installed
+    Cause: build and publish use it
+```
+
+</Fragment>
+</Reason>
+
+<Reason title="A limpeza acontece sempre" href="/pt-br/reference/on-exit/" link="Como limpar ao sair">
+
+O que está em `on exit` roda com sucesso, com erro ou com Ctrl-C. Nada fica ligado por esquecimento.
+
+<Fragment slot="example">
+
+```dale
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  run npm test
+}
+```
+
+</Fragment>
+</Reason>
+
+<Reason title="O perigoso pergunta" href="/pt-br/reference/confirm/" link="Como pedir confirmação">
+
+Uma tarefa com `confirm` mostra o plano e espera uma pessoa. Sem terminal, ela recusa.
+
+<Fragment slot="example">
+
+```terminal
+$ dale publish
+
+Plan
+  1  test
+  2  build
+  3  publish
+
+Updates the live site
+Continue? [y/N]
+```
+
+</Fragment>
+</Reason>
+
+<Reason title="Uma IA entende sem adivinhar" href="/pt-br/ai/" link="O que a IA recebe">
+
+O que a tarefa apaga, lê e chama sai da própria estrutura do arquivo, com linha e nome.
+
+<Fragment slot="example">
+
+```json frame="none"
+"effects": {
+  "deletes": ["dist"],
+  "runs": ["docker push my-app"],
+  "unknown": ["docker"]
+}
+```
+
+</Fragment>
+</Reason>
+
+</Band>
+
+<Band title="Quando não usar" tone="soft">
+<dl>
+<div>
+<dt>O projeto tem dois comandos.</dt>
+<dd>
+
+Escreva os dois no README. Outra ferramenta só pesa.
+
+</dd>
+</div>
+<div>
+<dt>A lógica é o trabalho.</dt>
+<dd>
+
+Contas, texto complicado e estruturas de dados pedem uma linguagem de programação. Chame o programa com `run`.
+
+</dd>
+</div>
+<div>
+<dt>Você quer o arquivo mais curto.</dt>
+<dd>
+
+Scripts convertidos costumam ficar do mesmo tamanho ou maiores. O ganho é clareza e conferência, não linhas.
+
+</dd>
+</div>
+<div>
+<dt>Você precisa remontar só o que mudou.</dt>
+<dd>
+
+O Make compara datas de arquivos. A dale não faz isso.
+
+</dd>
+</div>
+</dl>
+</Band>
+
+<Band title="Oito telas, um arquivo completo" tone="loud">
+
+O passo a passo começa com uma linha e termina com um projeto testado, montado e publicado com confirmação.
+
+<Button href="/pt-br/learn/1/" tone="strong">Escrever a primeira tarefa</Button>
+
+</Band>

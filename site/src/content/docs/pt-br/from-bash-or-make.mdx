@@ -1,0 +1,533 @@
+---
+title: "Vindo do Bash ou do Make"
+description: "Você já sabe o que quer dizer. Aqui está como se diz."
+---
+
+import Equal from '~/components/Equal.astro'
+
+## Do Bash
+
+<Equal head>
+
+Você escreve
+
+Aqui é
+
+O que muda
+
+</Equal>
+
+<Equal>
+
+```bash
+set -euo pipefail
+```
+
+Nada a escrever
+
+Já é assim. O primeiro erro para a tarefa. [`run`](/pt-br/reference/run/)
+
+</Equal>
+
+<Equal>
+
+```bash
+name="$1"
+```
+
+```dale fragment
+param name: text
+```
+
+A entrada tem nome e tipo, e aparece na ajuda. [`param`](/pt-br/reference/param/)
+
+</Equal>
+
+<Equal>
+
+```bash
+case "$env" in
+  staging|production) ;;
+  *) exit 1 ;;
+esac
+```
+
+```dale fragment
+param env: staging or production
+```
+
+Valor fora da lista é recusado antes do primeiro passo. [`a or b`](/pt-br/reference/choice/)
+
+</Equal>
+
+<Equal>
+
+```bash
+version="$(git describe)"
+```
+
+```dale fragment
+version = run git describe
+```
+
+O valor é o texto que o programa escreveu. Se o comando falha, a tarefa para. [`run`](/pt-br/reference/run/)
+
+</Equal>
+
+<Equal>
+
+```bash
+echo "$HOME"
+```
+
+```dale fragment
+env HOME: text
+print HOME
+```
+
+A tarefa declara o que lê do ambiente. [`env NOME: tipo`](/pt-br/reference/env-input/)
+
+</Equal>
+
+<Equal>
+
+```bash
+export PORT=3000
+```
+
+```dale fragment
+env PORT = "3000"
+```
+
+Vale para os comandos que vêm depois. [`env NOME = valor`](/pt-br/reference/env-define/)
+
+</Equal>
+
+<Equal>
+
+```bash
+cd web && npm test
+```
+
+```dale fragment
+in "web" run npm test
+```
+
+A pasta vale só para aquele comando. [`in … run`](/pt-br/reference/in-run/)
+
+</Equal>
+
+<Equal>
+
+```bash
+trap 'docker compose down' EXIT
+```
+
+```dale fragment
+on exit {
+  run docker compose down
+}
+```
+
+Pode ter vários passos e usar valores. [`on exit`](/pt-br/reference/on-exit/)
+
+</Equal>
+
+<Equal>
+
+```bash
+trap 'echo "Ended with $?"' EXIT
+```
+
+```dale fragment
+on exit {
+  print "Ended with ${exit_code}"
+}
+```
+
+`exit_code` só existe dentro de `on exit`. [`exit_code`](/pt-br/reference/exit-code/)
+
+</Equal>
+
+<Equal>
+
+```bash
+./deploy.sh || { echo "failed"; exit 1; }
+```
+
+```dale fragment
+run ./deploy.sh {
+  on error {
+    fail "The deploy failed"
+  }
+}
+```
+
+Parar já é o normal. O bloco serve para explicar a falha ou desfazer algo antes. [`on error`](/pt-br/reference/on-error/)
+
+</Equal>
+
+<Equal>
+
+```bash
+./notify.sh || true
+```
+
+```dale fragment
+run ./notify.sh {
+  on error {
+    print "The message was not sent"
+  }
+}
+```
+
+Sem `fail`, a falha é aceita, e a tarefa segue. [`on error`](/pt-br/reference/on-error/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if [ -f .env ]; then
+```
+
+```dale fragment
+has_env = file ".env" exists
+if has_env {
+```
+
+Sem colchetes nem espaços que quebram. [`file exists`](/pt-br/reference/file-exists/)
+
+</Equal>
+
+<Equal>
+
+```bash
+for app in site admin; do
+```
+
+```dale fragment
+for app in ["site", "admin"] {
+```
+
+A lista é um valor, não texto cortado nos espaços. [`for … in`](/pt-br/reference/for/)
+
+</Equal>
+
+<Equal>
+
+```bash
+read -p "Sure? " ok
+```
+
+```dale fragment
+confirm "Updates the live site"
+```
+
+Pergunta uma vez, antes de tudo, e mostra o plano. [`confirm`](/pt-br/reference/confirm/)
+
+</Equal>
+
+<Equal>
+
+```bash
+until pg_isready; do sleep 1; done
+```
+
+```dale fragment
+check pg_isready {
+  interval 1s
+  limit 1m
+}
+```
+
+O limite é obrigatório, para a tarefa nunca ficar presa. [`check`](/pt-br/reference/check/)
+
+</Equal>
+
+<Equal>
+
+```bash
+./api & ./web & wait
+```
+
+```dale fragment
+spawn {
+  run ./api
+  run ./web
+}
+```
+
+A tarefa fica no bloco até Ctrl-C. Se um cai, para os outros e avisa qual foi. [`spawn`](/pt-br/reference/spawn/)
+
+</Equal>
+
+<Equal>
+
+```bash
+git log --oneline | grep fix
+```
+
+```dale fragment
+log = run git log --oneline
+fixes = text log find "fix"
+```
+
+O sinal `|` não existe aqui. A saída vira um valor, e você procura nele. [`text find`](/pt-br/reference/text-find/)
+
+</Equal>
+
+<Equal>
+
+```bash
+sed -i 's/v1/v2/' app.toml
+```
+
+```dale fragment
+config = file "app.toml" read
+updated = text config replace "v1" with "v2"
+file "app.toml" write updated
+```
+
+Troca todas as vezes. Se não achar nada, é erro. [`text replace`](/pt-br/reference/text-replace/)
+
+</Equal>
+
+<Equal>
+
+```bash
+name="$(tr a-z A-Z <<<"$app")"
+```
+
+```dale fragment
+name = text app upper
+```
+
+Para minúsculas, `text lower`. [`text upper`](/pt-br/reference/text-upper/)
+
+</Equal>
+
+<Equal>
+
+```bash
+echo "done" >> log.txt
+```
+
+```dale fragment
+file "log.txt" append "done\n"
+```
+
+O sinal `>` não existe aqui. [`file append`](/pt-br/reference/file-append/)
+
+</Equal>
+
+<Equal>
+
+```bash
+prettier src/*.ts
+```
+
+```dale fragment
+files = folder "src" glob "*.ts"
+run prettier ${files...}
+```
+
+Se nada combina, a lista vem vazia. No Bash, o programa receberia `src/*.ts`. [`folder glob`](/pt-br/reference/folder-glob/)
+
+</Equal>
+
+<Equal>
+
+```bash
+cp a.txt b.txt
+```
+
+```dale fragment
+file "a.txt" copy to "b.txt"
+```
+
+Para uma pasta inteira, `folder … copy to`. [`file copy`](/pt-br/reference/file-copy/)
+
+</Equal>
+
+<Equal>
+
+```bash
+mv dist site
+```
+
+```dale fragment
+folder "dist" move to "site"
+```
+
+Para um arquivo, `file … move to`. [`folder move`](/pt-br/reference/folder-move/)
+
+</Equal>
+
+<Equal>
+
+```bash
+rm -rf dist
+```
+
+```dale fragment
+folder "dist" delete
+```
+
+Recusa caminho vazio e, com valor calculado, exige `confirm`. [`folder delete`](/pt-br/reference/folder-delete/)
+
+</Equal>
+
+<Equal>
+
+```bash
+build() { ...; }
+```
+
+```dale fragment
+function build { ... }
+```
+
+Mesmo formato de uma tarefa, com entradas e tipos. Aqui se chama com `run build`. [`function`](/pt-br/reference/function/)
+
+</Equal>
+
+## Do Make
+
+<Equal head>
+
+Você escreve
+
+Aqui é
+
+O que muda
+
+</Equal>
+
+<Equal>
+
+```make
+.PHONY: test
+test:
+	npm test
+```
+
+```dale fragment
+task test {
+  run npm test
+}
+```
+
+Tarefa é sempre tarefa, nunca nome de arquivo. Espaço ou tab, tanto faz. [`task`](/pt-br/reference/task/)
+
+</Equal>
+
+<Equal>
+
+```make
+publish: build
+```
+
+```dale fragment
+needs build
+```
+
+Vai dentro da tarefa, depois das entradas. [`needs`](/pt-br/reference/needs/)
+
+</Equal>
+
+<Equal>
+
+```bash
+make publish ENV=staging
+```
+
+```bash
+dale publish --env=staging
+```
+
+Uma entrada que não existe é erro. O Make aceita qualquer nome. [`param`](/pt-br/reference/param/)
+
+</Equal>
+
+<Equal>
+
+```make
+ENV ?= staging
+```
+
+```dale fragment
+param env: staging or production = staging
+```
+
+O padrão fica junto da entrada. [`param … = valor`](/pt-br/reference/default/)
+
+</Equal>
+
+<Equal>
+
+```bash
+make -j check
+```
+
+```dale fragment
+needs parallel {
+  lint
+  test
+}
+```
+
+O paralelo fica escrito no arquivo, e ninguém precisa lembrar do `-j`. [`needs parallel`](/pt-br/reference/needs-parallel/)
+
+</Equal>
+
+<Equal>
+
+```bash
+make -n publish
+```
+
+```bash
+dale publish --dry-run
+```
+
+Não inicia nenhum programa.
+
+</Equal>
+
+<Equal>
+
+```make
+include db.mk
+```
+
+```dale fragment
+include "db.dale"
+```
+
+As tarefas do outro arquivo entram na mesma lista. [`include`](/pt-br/reference/include/)
+
+</Equal>
+
+<Equal>
+
+```make
+	-rm -f app.log
+```
+
+```dale fragment
+file "app.log" delete
+```
+
+Se o arquivo não existe, tudo bem. [`file delete`](/pt-br/reference/file-delete/)
+
+</Equal>
+
+## O que ainda não tem tradução
+
+- Contas
+- Ordenar e contar linhas, como sort e wc
+- Aceitar só um código de saída escolhido, e não qualquer falha
+- Remontar só o que mudou, como o Make faz com datas
+
+Nesses casos, mantenha o script e chame com `run ./script.sh`. A tarefa cuida das entradas, da ordem e da confirmação, e o script faz o resto.

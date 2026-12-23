@@ -1,0 +1,162 @@
+---
+title: "task"
+description: "Cria uma tarefa, que você roda pelo nome."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task test {
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `test`.
+- **2** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+No terminal, `dale test` roda os passos entre as chaves, de cima para baixo. O primeiro erro para a tarefa.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale test
+
+test   done   2.1s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale test
+
+tasks.dale:2:3  error: npm failed with exit code 1
+```
+
+O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+task test
+  run npm test
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+task test {
+  run npm test
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: task test has no {
+
+  task test
+  ^^^^^^^^^
+  Cause: a task keeps its steps inside { }
+```
+
+Toda tarefa abre com `{` e fecha com `}`.
+
+## Que nomes valem
+
+<LineByLine>
+
+```dale
+task build-image {
+  help "Builds the image"
+  run docker build --tag my-app .
+}
+```
+
+- **1** Começa a tarefa `build-image`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Chama `docker` para montar a imagem.
+
+</LineByLine>
+
+O nome usa letras, números, `-` e `_`, e começa por letra, como `build-image`. Espaço, ponto, acento e `/` não valem, porque a barra quer dizer caminho de arquivo.
+
+Neste exemplo: [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task release {
+  needs test
+  run ./release.sh
+}
+
+task test {
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `release`.
+- **2** Antes, roda a tarefa `test`.
+- **3** Chama `release.sh`.
+- **6** Começa a tarefa `test`.
+- **7** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+`Test` e `test` são nomes diferentes. Mas dois nomes que só mudam na maiúscula, ou no `-` e no `_`, dão erro, porque é fácil confundir os dois.
+
+Neste exemplo: [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/).
+
+## Não confunda
+
+`function` também guarda passos, mas não roda pelo terminal.
+
+## Quando não usar
+
+Para um comando que você vai rodar uma vez só. Escreva direto no terminal.
+
+## Em Bash seria
+
+```bash
+test() {
+  npm test
+}
+"$@"
+```
+
+## Receitas que usam
+
+- [Testar tudo com um comando](/pt-br/recipes/test/)
+- [Escolher onde publicar](/pt-br/recipes/choose-target/)
+- [Montar antes de publicar](/pt-br/recipes/build-first/)
+- [Usar a versão do git](/pt-br/recipes/git-version/)
+- [Testar e não deixar nada ligado](/pt-br/recipes/clean-up/)
+- [Ligar tudo para programar](/pt-br/recipes/start-servers/)
+- [Repetir para cada aplicativo](/pt-br/recipes/for-each-app/)
+- [Repassar opções para um programa](/pt-br/recipes/pass-options/)
+- [Apagar arquivos com segurança](/pt-br/recipes/delete-files/)
+- [Parar quando algo não está pronto](/pt-br/recipes/check-before/)
+- [Guardar um histórico](/pt-br/recipes/keep-history/)
+- [Não repetir os mesmos passos](/pt-br/recipes/reuse-steps/)
+- [Dividir um arquivo grande](/pt-br/recipes/split-file/)
+- [Montar as opções aos poucos](/pt-br/recipes/build-options/)

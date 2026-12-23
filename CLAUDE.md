@@ -27,14 +27,14 @@ Decided parts:
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
   language.
-- `site/`: the docs site, in pt-BR, English and Spanish. Astro with Starlight and Tailwind, for local
+- `site/`: the docs site, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind, for local
   use only: do not publish it. `site/README.md` tells how to write a page and change the look.
 - `examples/`: the `.dale` examples of the docs site, to test the extension. Nothing runs them yet.
   `npm run examples` in `site/` writes them from the pages, so change the page, not the file. Only
   `examples/README.md` is written by hand.
 
 When a word of the language changes, change these in the same change:
-1. Its page in `site/src/content/docs/referencia/`, `en/referencia/` and `es/referencia/`.
+1. Its page in `site/src/content/docs/reference/`, `pt-br/reference/` and `es/reference/`.
 2. `site/src/sidebar.mjs`, if the word is new or has a new name.
 3. The grammar and the snippets in `editors/vscode/`.
 4. The examples, with `npm run examples`.
@@ -67,7 +67,7 @@ When a part gets a format, lint, test or build command, add it here in the same 
 
 ## Conventions
 
-- Docs are in pt-BR. Code, comments, commits and the agent rules are in plain English.
+- Docs are in pt-BR, except the pages of `site/`, which have three languages. Code, comments, commits and the agent rules are in plain English.
 - Use Conventional Commits, with no AI attribution trailers.
 - Commit finished work without asking when it passes its checks.
 - Never push; the owner pushes.

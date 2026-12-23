@@ -1,0 +1,191 @@
+---
+title: "needs parallel"
+description: "Roda várias tarefas antes desta, em paralelo."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  run npx eslint src
+}
+
+task test {
+  run npm test
+}
+```
+
+- **1** Começa a tarefa `check`.
+- **2** Antes desta tarefa, ao mesmo tempo:
+- **3** `lint` roda antes.
+- **4** `test` roda antes.
+- **8** Começa a tarefa `lint`.
+- **9** Chama `npx` para procurar erros comuns no código.
+- **12** Começa a tarefa `test`.
+- **13** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+`lint` e `test` rodam ao mesmo tempo. `check` só começa quando as duas terminam bem. Se uma da lista precisar da outra, com um `needs` próprio, a dale respeita essa ordem.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale check
+
+lint    done   0.9s
+test    done   2.1s
+check   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale check
+
+lint    failed
+check   skipped
+```
+
+lint falhou, então check nem começou.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+needs lint, test
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+needs parallel {
+  lint
+  test
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:11  error: needs has no comma
+
+  needs lint, test
+            ^
+  Cause: several tasks go in needs parallel { }, one per line
+```
+
+`needs` sozinho pede uma tarefa. Para várias, use `needs parallel`, com uma por linha.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task check-web {
+  help "Checks every web app"
+  needs parallel {
+    check-site
+    check-admin
+  }
+}
+
+task check-site {
+  in "web/site" run npm test
+}
+
+task check-admin {
+  in "web/admin" run npm test
+}
+```
+
+- **1** Começa a tarefa `check-web`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Antes desta tarefa, ao mesmo tempo:
+- **4** `check-site` roda antes.
+- **5** `check-admin` roda antes.
+- **9** Começa a tarefa `check-site`.
+- **10** Na pasta `"web/site"`, chama `npm` para rodar os testes.
+- **13** Começa a tarefa `check-admin`.
+- **14** Na pasta `"web/admin"`, chama `npm` para rodar os testes.
+
+</LineByLine>
+
+A palavra `parallel` é obrigatória quando há um bloco. Ela avisa quem lê que as tarefas não rodam de cima para baixo, como os passos.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task check {
+  needs parallel {
+    test folder=api
+    test folder=web
+  }
+}
+
+task test {
+  param folder: api or web
+  in folder run ./test.sh
+}
+```
+
+- **1** Começa a tarefa `check`.
+- **2** Antes desta tarefa, ao mesmo tempo:
+- **3** `test` roda antes, com `folder=api`.
+- **4** `test` roda antes, com `folder=web`.
+- **8** Começa a tarefa `test`.
+- **9** Entrada `folder`: `api` ou `web`. É obrigatória.
+- **10** Na pasta `folder`, chama `test.sh`.
+
+</LineByLine>
+
+Aqui nenhum programa recebe o que você digita, porque vários rodam ao mesmo tempo.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`needs … entrada=valor`](/pt-br/reference/needs-value/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
+
+## Não confunda
+
+Para rodar uma depois da outra, escreva `needs lint` dentro de `test`. Assim a ordem vale sempre.
+
+## Quando não usar
+
+Quando uma tarefa da lista precisa do que a outra fez. Escreva isso na tarefa que depende, com o `needs` dela.
+
+## Em Bash seria
+
+```bash
+./lint.sh & a=$!
+./test.sh & b=$!
+wait "$a" && wait "$b"
+```
+
+## Receitas que usam
+
+- [Testar tudo com um comando](/pt-br/recipes/test/)
+- [Dividir um arquivo grande](/pt-br/recipes/split-file/)

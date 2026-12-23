@@ -1,0 +1,61 @@
+---
+title: "Ligar tudo para programar"
+description: "Quero a API e o site ligados, e desligar os dois de uma vez."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task dev {
+  help "Starts the API and the web site until Ctrl-C"
+  env API_URL = "http://localhost:8080"
+  spawn {
+    run go run ./cmd/api
+    in "web" run npm run dev
+  }
+}
+```
+
+- **1** Começa a tarefa `dev`.
+- **2** A frase que aparece na lista de tarefas.
+- **3** Os próximos programas recebem `API_URL` com o valor `"http://localhost:8080"`.
+- **4** Liga todos juntos e fica aqui até Ctrl-C. Se um cair, para os outros e falha:
+- **5** Chama `go` para ligar a API.
+- **6** Na pasta `"web"`, chama `npm` para ligar o site.
+
+</LineByLine>
+
+Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/help/), [`env NOME = valor`](/pt-br/reference/env-define/), [`spawn`](/pt-br/reference/spawn/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
+
+Se a API cair, o site para também, e a mensagem diz qual caiu.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale dev
+
+go  | ready
+npm | ready
+```
+
+Todos ligados. Cada linha diz de qual programa veio. Ctrl-C para tudo.
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale dev
+
+tasks.dale:5:5  error: go stopped with exit code 1
+  Cause: every program here must keep running
+```
+
+O programa go, que é a API, caiu. A dale parou o outro e disse quem caiu.
+
+</Column>
+</Columns>

@@ -1,0 +1,155 @@
+---
+title: "is, is not"
+description: "Compara dos valores."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task publish {
+  param env: staging or production
+  if env is production {
+    print "The live site will change"
+  }
+}
+```
+
+- **1** Empieza la tarea `publish`.
+- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **3** Si `env` es `production`:
+- **4** Muestra la frase en la pantalla.
+
+</LineByLine>
+
+`is` responde sí cuando los dos son iguales. `is not`, cuando son diferentes.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale publish --env=production
+
+The live site will change
+publish   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale publish
+
+error: publish needs the param --env
+  Cause: env has no default
+```
+
+Faltó indicar `env`. Nada se ejecutó.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+if env == production {
+  print "Careful"
+}
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+if env is production {
+  print "Careful"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:8  error: == is not part of the language
+
+  if env == production {
+         ^^
+  Cause: two values are compared with is
+```
+
+La comparación usa la palabra `is`.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task clean-tree {
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "There are changes to commit"
+  }
+}
+```
+
+- **1** Empieza la tarea `clean-tree`.
+- **2** Ejecuta `git` para listar los cambios todavía no guardados y guarda la respuesta en `changes`.
+- **3** Si `changes` no está vacío:
+- **4** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`=`](/es/reference/equals/), [`fail`](/es/reference/fail/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task publish {
+  param env: staging or production
+  branch = run git branch --show-current
+  if env is production and branch is not "main" {
+    fail "Publish only from main"
+  }
+  run docker push my-app:${env}
+}
+```
+
+- **1** Empieza la tarea `publish`.
+- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **3** Ejecuta `git` y guarda la respuesta en `branch`.
+- **4** Si `env` es `production` y `branch` es diferente de `"main"`:
+- **5** Detiene la tarea con error y muestra este mensaje.
+- **7** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`if`](/es/reference/if/), [`and, or`](/es/reference/and-or/), [`=`](/es/reference/equals/), [`fail`](/es/reference/fail/).
+
+## No confundas
+
+`=` le da nombre a un valor. `is` solo compara.
+
+## Cuándo no usarla
+
+Con `yes or no`. El nombre solo ya responde: `if watch`.
+
+## En Bash sería
+
+```bash
+[ "$env" = production ]
+[ "$env" != production ]
+```
+
+## Recetas que la usan
+
+- [Detenerse cuando algo no está listo](/es/recipes/check-before/)

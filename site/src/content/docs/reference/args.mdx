@@ -1,0 +1,142 @@
+---
+title: "args"
+description: "Holds what the person types after `--` in the terminal."
+example: "words/args.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task e2e {
+  run npx playwright test ${args...}
+}
+```
+
+- **1** Starts the task `e2e`.
+- **2** Calls `npx` to run the browser tests, with what came after `--`.
+
+</LineByLine>
+
+`dale e2e -- --grep login` hands `--grep login` straight to the program, without dale interpreting it. `args` is there from the start and needs no `param`. If nobody passes anything, the list is empty.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale e2e -- --grep login
+
+3 passed
+e2e   done   12s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale lint -- --fix
+
+error: lint does not use args
+  Cause: no step of this task reads the words after --
+```
+
+The task `lint` does not use `${args...}`. dale says so, instead of ignoring what the person typed.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+$ dale e2e --grep login
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+$ dale e2e -- --grep login
+```
+
+</Column>
+</Columns>
+
+```terminal
+error: e2e has no param --grep
+  Cause: words for a program come after --
+```
+
+Without the two dashes, dale thinks `--grep` is meant for it.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task kubectl {
+  help "Runs kubectl on the test cluster"
+  run kubectl --context test ${args...}
+}
+```
+
+- **1** Starts the task `kubectl`.
+- **2** The sentence shown in the list of tasks.
+- **3** Calls `kubectl`, with what came after `--`.
+
+</LineByLine>
+
+In the help, the task appears as `kubectl [-- args]`, so the person knows more can be passed.
+
+In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+function compose {
+  run docker compose --file compose.test.yaml ${args...}
+}
+
+task stop {
+  run compose -- down --volumes
+}
+```
+
+- **1** Starts `compose`, which only other tasks use.
+- **2** Calls `docker` to control several programs at once, with what came after `--`.
+- **5** Starts the task `stop`.
+- **6** Calls `compose` now, and passes what comes after `--`.
+
+</LineByLine>
+
+In a function, `args` is what comes after `--` in the `run` that called it, not in the terminal.
+
+In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+
+## Do not mix up
+
+`list of` receives named values, like `--tag=a --tag=b`, and checks the type. `args` receives everything, unchecked. The name `args` is reserved, like `root`.
+
+## When not to use it
+
+When you know which options matter. A `param` with a type checks the value.
+
+## In Bash it would be
+
+```bash
+npx playwright test "$@"
+```
+
+## Recipes that use it
+
+- [Pass options on to a program](/recipes/pass-options/)
+- [Do not repeat the same steps](/recipes/reuse-steps/)

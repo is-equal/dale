@@ -1,0 +1,157 @@
+---
+title: "in"
+description: "Roda os passos do bloco dentro de uma pasta."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task test-web {
+  in "web" {
+    run npm ci
+    run npm test
+  }
+}
+```
+
+- **1** Começa a tarefa `test-web`.
+- **2** Na pasta `"web"`:
+- **3** Chama `npm` para instalar os pacotes do projeto.
+- **4** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+Os dois comandos rodam na pasta `web`. Depois do bloco, tudo volta para a pasta do projeto.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale test-web
+
+test-web   done   9.4s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale test-web
+
+tasks.dale:3:5  error: npm failed with exit code 1
+```
+
+O programa npm falhou, e a tarefa parou ali. O motivo está no que o próprio programa escreveu.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+in "wbe" {
+  run npm test
+}
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+in "web" {
+  run npm test
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:4  error: the folder wbe does not exist
+
+  in "wbe" {
+     ^^^^^
+  did you mean: web
+```
+
+A pasta precisa existir. A dale para ali, em vez de rodar no lugar errado.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task build-admin {
+  in "web/admin" {
+    run npm ci
+    run npm run build
+  }
+}
+```
+
+- **1** Começa a tarefa `build-admin`.
+- **2** Na pasta `"web/admin"`:
+- **3** Chama `npm` para instalar os pacotes do projeto.
+- **4** Chama `npm` para montar o site.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task build-all {
+  for app in ["site", "admin"] {
+    in "web/${app}" {
+      run npm ci
+      run npm run build
+    }
+  }
+}
+```
+
+- **1** Começa a tarefa `build-all`.
+- **2** Para cada `app` de `["site", "admin"]`:
+- **3** Na pasta `"web/${app}"`:
+- **4** Chama `npm` para instalar os pacotes do projeto.
+- **5** Chama `npm` para montar o site.
+
+</LineByLine>
+
+O caminho parte sempre da raiz do projeto, também numa tarefa que veio de outro arquivo com `include`.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`for … in`](/pt-br/reference/for/).
+
+## Não confunda
+
+Em `for app in apps`, `in` não fala de pasta.
+
+## Quando não usar
+
+Para um comando só. A forma curta, `in` e `run` na mesma linha, basta.
+
+## Em Bash seria
+
+```bash
+(
+  cd web
+  npm ci
+  npm test
+)
+```
+
+## Receitas que usam
+
+- [Repetir para cada aplicativo](/pt-br/recipes/for-each-app/)

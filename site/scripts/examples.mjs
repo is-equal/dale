@@ -44,7 +44,7 @@ function write() {
 
 function filesFromPages() {
   const files = listFiles(docs)
-    .filter((path) => /\.mdx?$/.test(path) && !/^(en|es)\//.test(path))
+    .filter((path) => /\.mdx?$/.test(path) && !/^(pt-br|es)\//.test(path))
     .map((path) => ({ path, page: read(docs, path) }))
     .filter(({ page }) => frontmatter(page, 'example'))
     .map(({ path, page }) => [frontmatter(page, 'example'), exampleFile(path, page)])
@@ -65,8 +65,8 @@ function exampleFile(path, page) {
 function firstLine(path, example) {
   if (example === 'tutorial.dale') return 'The file at the end of the step-by-step guide'
   const key = example.startsWith('recipes/') ? 'title' : 'description'
-  const text = frontmatter(read(docs, join('en', path)), key)
-  if (!text) throw new Error(`en/${path} has no "${key}"`)
+  const text = frontmatter(read(docs, path), key)
+  if (!text) throw new Error(`${path} has no "${key}"`)
   return text.replaceAll('`', '')
 }
 

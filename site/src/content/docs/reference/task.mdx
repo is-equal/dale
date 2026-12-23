@@ -1,0 +1,163 @@
+---
+title: "task"
+description: "Creates a task, which you run by name."
+example: "words/task.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task test {
+  run npm test
+}
+```
+
+- **1** Starts the task `test`.
+- **2** Calls `npm` to run the tests.
+
+</LineByLine>
+
+In the terminal, `dale test` runs the steps between the braces, from top to bottom. The first error stops the task.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale test
+
+test   done   2.1s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale test
+
+tasks.dale:2:3  error: npm failed with exit code 1
+```
+
+The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+task test
+  run npm test
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+task test {
+  run npm test
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: task test has no {
+
+  task test
+  ^^^^^^^^^
+  Cause: a task keeps its steps inside { }
+```
+
+Every task opens with `{` and closes with `}`.
+
+## Which names are valid
+
+<LineByLine>
+
+```dale
+task build-image {
+  help "Builds the image"
+  run docker build --tag my-app .
+}
+```
+
+- **1** Starts the task `build-image`.
+- **2** The sentence shown in the list of tasks.
+- **3** Calls `docker` to build the image.
+
+</LineByLine>
+
+The name uses letters, numbers, `-` and `_`, and starts with a letter, such as `build-image`. Spaces, dots, accents and `/` are not valid, because the slash means a file path.
+
+In this example: [`help`](/reference/help/), [`run`](/reference/run/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task release {
+  needs test
+  run ./release.sh
+}
+
+task test {
+  run npm test
+}
+```
+
+- **1** Starts the task `release`.
+- **2** First, runs the task `test`.
+- **3** Calls `release.sh`.
+- **6** Starts the task `test`.
+- **7** Calls `npm` to run the tests.
+
+</LineByLine>
+
+`Test` and `test` are different names. But two names that differ only in capital letters, or in `-` and `_`, are an error, because it is easy to mix them up.
+
+In this example: [`needs`](/reference/needs/), [`run`](/reference/run/).
+
+## Do not mix up
+
+`function` also holds steps, but it does not run from the terminal.
+
+## When not to use it
+
+For a command you will run only once. Type it straight into the terminal.
+
+## In Bash it would be
+
+```bash
+test() {
+  npm test
+}
+"$@"
+```
+
+## Recipes that use it
+
+- [Test everything with one command](/recipes/test/)
+- [Choose where to publish](/recipes/choose-target/)
+- [Build before publishing](/recipes/build-first/)
+- [Use the version from git](/recipes/git-version/)
+- [Test and leave nothing running](/recipes/clean-up/)
+- [Start everything for development](/recipes/start-servers/)
+- [Repeat for each app](/recipes/for-each-app/)
+- [Pass options on to a program](/recipes/pass-options/)
+- [Delete files safely](/recipes/delete-files/)
+- [Stop when something is not ready](/recipes/check-before/)
+- [Keep a history](/recipes/keep-history/)
+- [Do not repeat the same steps](/recipes/reuse-steps/)
+- [Split a large file](/recipes/split-file/)
+- [Build up the options bit by bit](/recipes/build-options/)

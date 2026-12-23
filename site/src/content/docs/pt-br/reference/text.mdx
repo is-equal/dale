@@ -1,0 +1,143 @@
+---
+title: "text"
+description: "Uma entrada que aceita qualquer texto."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task greet {
+  param name: text
+  print "Hello, ${name}"
+}
+```
+
+- **1** Começa a tarefa `greet`.
+- **2** Entrada `name`: um texto. É obrigatória.
+- **3** Mostra a frase na tela.
+
+</LineByLine>
+
+Com aspas, `"Ana Lima"` vira um valor só, mesmo com o espaço.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale greet --name="Ana Lima"
+
+Hello, Ana Lima
+greet   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale greet
+
+error: greet needs the param --name
+  Cause: name has no default
+```
+
+Faltou informar name. Nada rodou.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+$ dale greet --name=Ana Lima
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+$ dale greet --name="Ana Lima"
+```
+
+</Column>
+</Columns>
+
+```terminal
+error: greet has no argument Lima
+  Cause: the space ended the value of --name
+```
+
+Sem aspas, o terminal separa Lima do nome, e a dale não sabe o que fazer com essa palavra.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task find {
+  param word: text
+  run git grep ${word}
+}
+```
+
+- **1** Começa a tarefa `find`.
+- **2** Entrada `word`: um texto. É obrigatória.
+- **3** Chama `git`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task tag {
+  param version: text
+  has_space = text version contains " "
+  if has_space {
+    fail "A version has no spaces"
+  }
+  run git tag ${version}
+}
+```
+
+- **1** Começa a tarefa `tag`.
+- **2** Entrada `version`: um texto. É obrigatória.
+- **3** Guarda em `has_space` se `version` tem `" "`: sim ou não.
+- **4** Se a resposta for sim, faz isto:
+- **5** Para a tarefa com erro e mostra esta mensagem.
+- **7** Chama `git` para marcar a versão.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`if`](/pt-br/reference/if/), [`text contains`](/pt-br/reference/contains/), [`fail`](/pt-br/reference/fail/), [`=`](/pt-br/reference/equals/).
+
+## Não confunda
+
+Se só alguns valores servem, prefira uma escolha: `staging or production`.
+
+## Quando não usar
+
+Quando só poucos valores servem. Uma escolha pega o erro de digitação.
+
+## Em Bash seria
+
+```bash
+word="$1"
+git grep "$word"
+```
+
+## Receitas que usam
+
+- [Apagar arquivos com segurança](/pt-br/recipes/delete-files/)
+- [Guardar um histórico](/pt-br/recipes/keep-history/)

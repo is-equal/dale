@@ -23,7 +23,7 @@ const block = [
   <div class="relative">
     <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-line"></div>
     <ol
-      class="relative mx-auto grid max-w-page list-none grid-cols-3 gap-[clamp(--spacing(3),5vw,--spacing(16))] p-0 max-xl:mx-(--page-pad)"
+      class="wrap relative grid list-none grid-cols-3 gap-[clamp(--spacing(3),5vw,--spacing(16))] py-0"
       aria-live="polite"
     >
       {
@@ -36,7 +36,7 @@ const block = [
       }
     </ol>
   </div>
-  <div class="mx-auto mt-6 flex max-w-page flex-wrap items-center gap-3 max-xl:mx-(--page-pad)">
+  <div class="wrap mt-6 flex flex-wrap items-center gap-3">
     <div class="me-2 [&_code]:bg-transparent [&_code]:p-0 [&_code]:font-mono [&_p]:m-0"><slot /></div>
     <Button data-play="works">{run}</Button>
     <Button data-play="fails">{runBroken}</Button>

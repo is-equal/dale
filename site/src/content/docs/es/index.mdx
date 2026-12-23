@@ -5,17 +5,17 @@ template: splash
 hero: {}
 ---
 
-import Button from '../../../components/Button.astro'
-import Band from '../../../components/home/Band.astro'
-import Opening from '../../../components/home/Opening.astro'
-import Reason from '../../../components/home/Reason.astro'
-import TaskLine from '../../../components/home/TaskLine.astro'
-import Versus from '../../../components/home/Versus.astro'
+import Button from '~/components/Button.astro'
+import Band from '~/components/home/Band.astro'
+import Opening from '~/components/home/Opening.astro'
+import Reason from '~/components/home/Reason.astro'
+import TaskLine from '~/components/home/TaskLine.astro'
+import Versus from '~/components/home/Versus.astro'
 
 <Opening title="Las tareas del proyecto en un archivo que se lee" mark="que se lee" lead="Probar, construir, publicar: dale guarda los comandos del proyecto en tareas con nombre y revisa todo antes de ejecutar el primero.">
   <Fragment slot="actions">
-    <Button href="/es/aprender/1/" tone="strong">Escribir la primera tarea</Button>
-    <Button href="/es/referencia/">Ver todas las palabras</Button>
+    <Button href="/es/learn/1/" tone="strong">Escribir la primera tarea</Button>
+    <Button href="/es/reference/">Ver todas las palabras</Button>
   </Fragment>
 
 ```dale
@@ -108,7 +108,7 @@ Esta revisión se puede hacer en Bash, con un `case`. La diferencia es que algui
 
 <Band title="Por qué usarla">
 
-<Reason title="El error aparece antes" href="/es/aprender/8/" link="Cómo revisar">
+<Reason title="El error aparece antes" href="/es/learn/8/" link="Cómo revisar">
 
 Un nombre equivocado, un valor sin definir, un programa que falta en la computadora: `dale --check` lo encuentra antes de cualquier paso.
 
@@ -127,7 +127,7 @@ Machine   1 problem
 </Fragment>
 </Reason>
 
-<Reason title="La limpieza siempre ocurre" href="/es/referencia/on-exit/" link="Cómo limpiar al salir">
+<Reason title="La limpieza siempre ocurre" href="/es/reference/on-exit/" link="Cómo limpiar al salir">
 
 Lo que está en `on exit` se ejecuta con éxito, con error o con Ctrl-C. Nada queda encendido por olvido.
 
@@ -146,7 +146,7 @@ task test {
 </Fragment>
 </Reason>
 
-<Reason title="Lo peligroso pregunta" href="/es/referencia/confirm/" link="Cómo pedir confirmación">
+<Reason title="Lo peligroso pregunta" href="/es/reference/confirm/" link="Cómo pedir confirmación">
 
 Una tarea con `confirm` muestra el plan y espera a una persona. Sin terminal, se niega.
 
@@ -167,7 +167,7 @@ Continue? [y/N]
 </Fragment>
 </Reason>
 
-<Reason title="Una IA la entiende sin adivinar" href="/es/ia/" link="Lo que recibe la IA">
+<Reason title="Una IA la entiende sin adivinar" href="/es/ai/" link="Lo que recibe la IA">
 
 Lo que la tarea borra, lee y llama sale de la propia estructura del archivo, con línea y nombre.
 
@@ -227,6 +227,6 @@ Make compara fechas de archivos. dale no lo hace.
 
 El paso a paso empieza con una línea y termina con un proyecto probado, construido y publicado con confirmación.
 
-<Button href="/es/aprender/1/" tone="strong">Escribir la primera tarea</Button>
+<Button href="/es/learn/1/" tone="strong">Escribir la primera tarea</Button>
 
 </Band>

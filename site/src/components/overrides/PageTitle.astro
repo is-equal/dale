@@ -2,7 +2,7 @@
 import { withCode } from '~/with-code'
 
 const { entry, id } = Astro.locals.starlightRoute
-const isWord = /(?:^|\/)referencia\/./.test(id)
+const isWord = /(?:^|\/)reference\/./.test(id)
 ---
 
 <h1 id="_top" class:list={{ word: isWord }}>{entry.data.title}</h1>

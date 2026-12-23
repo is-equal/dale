@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 // The folder of the site on the server: "base" in astro.config.mjs.
 const siteBase = '/dale/'
-const otherLocales = ['en', 'es']
+const otherLocales = ['pt-br', 'es']
 const minimumText = 80
 
 if (!existsSync(dist)) {
@@ -63,11 +63,16 @@ function linkProblem(from, link) {
   if (!url.pathname.startsWith(siteBase)) return `the link leaves ${siteBase}`
 
   const path = decodeURIComponent(url.pathname.slice(siteBase.length))
+  if (languageOf(path) !== languageOf(from)) return 'the link goes to another language'
   const target = pageOf(path)
   if (!target) return existsSync(join(dist, path)) ? undefined : 'the page does not exist'
   const anchor = decodeURIComponent(url.hash.slice(1))
   if (anchor && anchor !== '_top' && !pages.get(target).ids.has(anchor)) return `the page has no #${anchor}`
   return undefined
+}
+
+function languageOf(path) {
+  return otherLocales.find((locale) => path.startsWith(`${locale}/`))
 }
 
 function pageOf(path) {
@@ -82,7 +87,7 @@ function missingTranslations() {
     const own = [...pages.keys()].filter((path) => path.startsWith(`${locale}/`)).map((path) => path.slice(locale.length + 1))
     return [
       ...root.filter((path) => !own.includes(path)).map((path) => `${path}: no page in "${locale}"`),
-      ...own.filter((path) => !root.includes(path)).map((path) => `${locale}/${path}: no page in pt-BR`),
+      ...own.filter((path) => !root.includes(path)).map((path) => `${locale}/${path}: no page in English`),
     ]
   })
 }

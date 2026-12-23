@@ -1,0 +1,136 @@
+---
+title: "file copy"
+description: "Copia um arquivo."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## O mais simples
+
+<LineByLine>
+
+```dale
+task setup {
+  has_env = file ".env" exists
+  if not has_env {
+    file ".env.example" copy to ".env"
+  }
+}
+```
+
+- **1** Começa a tarefa `setup`.
+- **2** Guarda em `has_env` se o arquivo `".env"` existe.
+- **3** Se `has_env` for não:
+- **4** Copia `".env.example"` para `".env"`.
+
+</LineByLine>
+
+O caminho depois de `to` é o do arquivo novo, com o nome. Se já houver algo lá, é erro, e nada muda. Por isso, a tarefa pergunta antes se `.env` existe.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale setup
+
+setup   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale setup
+
+tasks.dale:4:5  error: .env.example does not exist
+```
+
+O que seria copiado ou movido não existe. Nada mudou.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+file "LICENSE" copy "dist/LICENSE"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+file "LICENSE" copy to "dist/LICENSE"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:21  error: to is missing
+
+  file "LICENSE" copy "dist/LICENSE"
+                      ^^^^^^^^^^^^^^
+  Cause: the new path comes after to
+```
+
+O `to` separa os dois caminhos: de onde e para onde.
+
+## Num uso comum
+
+<LineByLine>
+
+```dale
+task backup {
+  day = now "file"
+  file "app.db" copy to "backups/${day}.db"
+}
+```
+
+- **1** Começa a tarefa `backup`.
+- **2** `day` recebe a data e a hora de agora.
+- **3** Copia `"app.db"` para `"backups/${day}.db"`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`${nome}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`now`](/pt-br/reference/now/).
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task build {
+  run ./build.sh
+  file "LICENSE" copy to "dist/LICENSE"
+}
+```
+
+- **1** Começa a tarefa `build`.
+- **2** Chama `build.sh`.
+- **3** Copia `"LICENSE"` para `"dist/LICENSE"`.
+
+</LineByLine>
+
+A pasta de destino precisa existir.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
+
+## Não confunda
+
+`file move` leva o arquivo, e o original some. `file copy` deixa os dois.
+
+## Quando não usar
+
+Para vários arquivos de uma vez. Use a pasta inteira, ou ache os arquivos com `folder glob` e repita com `for`.
+
+## Em Bash seria
+
+```bash
+[ -f .env ] || cp .env.example .env
+```

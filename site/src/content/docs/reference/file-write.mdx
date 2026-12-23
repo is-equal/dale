@@ -1,0 +1,139 @@
+---
+title: "file write"
+description: "Writes a text to a file."
+example: "words/file-write.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task stamp {
+  time = now "utc"
+  file "built.txt" write time
+}
+```
+
+- **1** Starts the task `stamp`.
+- **2** `time` gets the current date and time.
+- **3** Writes `"built.txt"`, replacing what was there.
+
+</LineByLine>
+
+The file now has only this text. Whatever was there before is lost.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale stamp
+
+stamp   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale stam
+
+error: the task stam does not exist
+  did you mean: stamp
+```
+
+The name of the task is wrong. dale shows the closest one.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+file write "built.txt" time
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+file "built.txt" write time
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:6  error: write is not a path
+
+  file write "built.txt" time
+       ^^^^^
+  Cause: the path comes right after file
+```
+
+The path comes right after `file`. Then comes the action and, last, the text.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task version {
+  param value: text
+  file "version.txt" write value
+}
+```
+
+- **1** Starts the task `version`.
+- **2** Parameter `value`: a text. Required.
+- **3** Writes `"version.txt"`, replacing what was there.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task commit-file {
+  id = run git rev-parse HEAD
+  folder "dist" create
+  file "dist/commit.txt" write "${id}\n"
+}
+```
+
+- **1** Starts the task `commit-file`.
+- **2** Runs `git` to find the code of the current version and keeps the answer in `id`.
+- **3** Creates the folder `"dist"`, if it does not exist.
+- **4** Writes `"dist/commit.txt"`, replacing what was there.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`folder create`](/reference/folder-create/).
+
+## Do not mix up
+
+`file append` keeps what was there and puts the text at the end.
+
+## When not to use it
+
+To keep a history. Each time would erase the one before; use `file append`.
+
+## In Bash it would be
+
+```bash
+printf "%s" "$time" > built.txt
+```
+
+## Recipes that use it
+
+- [Build up the options bit by bit](/recipes/build-options/)

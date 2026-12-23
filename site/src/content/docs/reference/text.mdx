@@ -1,0 +1,144 @@
+---
+title: "text"
+description: "A parameter that accepts any text."
+example: "words/text.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task greet {
+  param name: text
+  print "Hello, ${name}"
+}
+```
+
+- **1** Starts the task `greet`.
+- **2** Parameter `name`: a text. Required.
+- **3** Shows the sentence on the screen.
+
+</LineByLine>
+
+With quotes, `"Ana Lima"` is a single value, even with the space.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale greet --name="Ana Lima"
+
+Hello, Ana Lima
+greet   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale greet
+
+error: greet needs the param --name
+  Cause: name has no default
+```
+
+`name` was not given. Nothing ran.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+$ dale greet --name=Ana Lima
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+$ dale greet --name="Ana Lima"
+```
+
+</Column>
+</Columns>
+
+```terminal
+error: greet has no argument Lima
+  Cause: the space ended the value of --name
+```
+
+Without quotes, the terminal separates Lima from the name, and dale does not know what to do with that word.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task find {
+  param word: text
+  run git grep ${word}
+}
+```
+
+- **1** Starts the task `find`.
+- **2** Parameter `word`: a text. Required.
+- **3** Calls `git`.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task tag {
+  param version: text
+  has_space = text version contains " "
+  if has_space {
+    fail "A version has no spaces"
+  }
+  run git tag ${version}
+}
+```
+
+- **1** Starts the task `tag`.
+- **2** Parameter `version`: a text. Required.
+- **3** Keeps in `has_space` whether `version` has `" "`: yes or no.
+- **4** If the answer is yes, it does this:
+- **5** Stops the task with an error and shows this message.
+- **7** Calls `git` to tag the version.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`if`](/reference/if/), [`text contains`](/reference/contains/), [`fail`](/reference/fail/), [`=`](/reference/equals/).
+
+## Do not mix up
+
+If only some values will do, prefer a choice: `staging or production`.
+
+## When not to use it
+
+When only a few values will do. A choice catches the typo.
+
+## In Bash it would be
+
+```bash
+word="$1"
+git grep "$word"
+```
+
+## Recipes that use it
+
+- [Delete files safely](/recipes/delete-files/)
+- [Keep a history](/recipes/keep-history/)

@@ -1,0 +1,142 @@
+---
+title: "valor if … else"
+description: "Elige entre dos valores en una sola línea."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task start {
+  param watch: yes or no = no
+  mode = "dev" if watch else "build"
+  run npm run ${mode}
+}
+```
+
+- **1** Empieza la tarea `start`.
+- **2** Entrada `watch`: sí o no. Sin respuesta, vale `no`.
+- **3** Si `watch` es sí, `mode` vale `"dev"`. Si no, vale `"build"`.
+- **4** Llama a `npm` con el valor elegido.
+
+</LineByLine>
+
+Se lee: `dev`, si `watch` es sí; si no, `build`. El nombre `mode` siempre recibe uno de los dos.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale start
+
+start   done   2.4s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale start --watch=on
+
+error: "on" is not a value of param --watch
+  Cause: watch accepts yes, no
+```
+
+`watch` solo acepta yes o no, así que no se ejecutó nada.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+mode = "dev" if watch
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+mode = "dev" if watch else "build"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:14  error: if has no else
+
+  mode = "dev" if watch
+               ^^
+  Cause: mode needs a value in both cases
+```
+
+El `else` es obligatorio. Sin él, `mode` quedaría sin valor cuando `watch` es no.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task push {
+  param env: staging or production
+  tag = "latest" if env is production else env
+  run docker push my-app:${tag}
+}
+```
+
+- **1** Empieza la tarea `push`.
+- **2** Entrada `env`: `staging` o `production`. Es obligatoria.
+- **3** Si `env` es `"production"`, `tag` vale `"latest"`. Si no, vale lo mismo que `env`.
+- **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
+
+</LineByLine>
+
+Los lados pueden ser textos o nombres de valores, como `env` aquí.
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`is, is not`](/es/reference/is/), [`=`](/es/reference/equals/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task report {
+  has_sales = file "sales.csv" exists
+  source = "sales.csv" if has_sales else "sample.csv"
+  run ./report ${source}
+}
+```
+
+- **1** Empieza la tarea `report`.
+- **2** Guarda en `has_sales` si el archivo `"sales.csv"` existe.
+- **3** Si `has_sales` es sí, `source` es `"sales.csv"`. Si no, es `"sample.csv"`.
+- **4** Llama a `report` con el archivo elegido.
+
+</LineByLine>
+
+La pregunta puede ser cualquiera que `if` acepte.
+
+En este ejemplo: [`task`](/es/reference/task/), [`file exists`](/es/reference/file-exists/), [`=`](/es/reference/equals/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+
+## No confundas
+
+`if { }` elige qué pasos ejecutar. Este solo elige un valor.
+
+## Cuándo no usarla
+
+Para ejecutar pasos diferentes, o para más de dos valores. Usa `if { }`.
+
+## En Bash sería
+
+```bash
+if [ "$watch" = yes ]; then mode=dev; else mode=build; fi
+```

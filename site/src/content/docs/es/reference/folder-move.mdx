@@ -1,0 +1,138 @@
+---
+title: "folder move"
+description: "Mueve una carpeta o le cambia el nombre."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Lo más simple
+
+<LineByLine>
+
+```dale
+task update-site {
+  run ./build.sh
+  folder "site" delete
+  folder "dist" move to "site"
+}
+```
+
+- **1** Empieza la tarea `update-site`.
+- **2** Llama a `build.sh`.
+- **3** Borra la carpeta `"site"`, si existe.
+- **4** Mueve `"dist"` a `"site"`.
+
+</LineByLine>
+
+La carpeta entera va a la ruta nueva. Si ya hay algo ahí, es un error. Por eso, `site` se borra antes.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale update-site
+
+update-site   done   4.2s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale update-site
+
+tasks.dale:4:3  error: dist does not exist
+```
+
+`build.sh` no creó la carpeta `dist`, así que no hay nada que mover.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+folder "dist" rename to "site"
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+folder "dist" move to "site"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:15  error: rename is not an action of folder
+
+  folder "dist" rename to "site"
+                ^^^^^^
+  did you mean: move
+```
+
+Cambiar el nombre y cambiar de lugar son la misma acción: `move`.
+
+## En un uso común
+
+<LineByLine>
+
+```dale
+task archive {
+  day = now "file"
+  folder "reports" move to "archive/${day}"
+  folder "reports" create
+}
+```
+
+- **1** Empieza la tarea `archive`.
+- **2** `day` recibe la fecha y la hora de ahora.
+- **3** Mueve `"reports"` a `"archive/${day}"`.
+- **4** Crea la carpeta `"reports"`, ahora vacía.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`${nombre}`](/es/reference/value/), [`=`](/es/reference/equals/), [`now`](/es/reference/now/), [`folder create`](/es/reference/folder-create/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task rename {
+  param from: text
+  param name: text
+  folder "apps/${from}" move to "apps/${name}"
+}
+```
+
+- **1** Empieza la tarea `rename`.
+- **2** Entrada `from`: un texto. Es obligatoria.
+- **3** Entrada `name`: un texto. Es obligatoria.
+- **4** Mueve `"apps/${from}"` a `"apps/${name}"`.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`${nombre}`](/es/reference/value/).
+
+## No confundas
+
+`folder copy` deja la original en su lugar.
+
+## Cuándo no usarla
+
+Cuando la carpeta anterior todavía se usa. Usa `folder copy`.
+
+## En Bash sería
+
+```bash
+rm -rf site
+mv dist site
+```

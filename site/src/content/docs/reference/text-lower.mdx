@@ -1,0 +1,148 @@
+---
+title: "text lower"
+description: "Turns a text into small letters."
+example: "words/text-lower.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## The simplest one
+
+<LineByLine>
+
+```dale
+task image {
+  param name: text
+  small = text name lower
+  run docker build --tag ${small} .
+}
+```
+
+- **1** Starts the task `image`.
+- **2** Parameter `name`: a text. Required.
+- **3** Turns `name` into small letters and keeps it in `small`.
+- **4** Calls `docker` to build the image.
+
+</LineByLine>
+
+Docker only accepts image names in small letters. `dale image --name=MyApp` builds the image `myapp`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale image --name=MyApp
+
+image   done   3.2s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale image --name=MyApp
+
+tasks.dale:4:3  error: docker failed with exit code 1
+```
+
+The program `docker` failed, and the task stopped there. The reason is in what the program itself wrote.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+print "${text name lower}"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+small = text name lower
+print small
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:10  error: only a name goes inside ${ }
+
+  print "${text name lower}"
+           ^^^^^^^^^^^^^^^
+  Cause: text lower gives back a value, so give it a name first
+```
+
+Inside `${ }` goes only the name of a value.
+
+## Search without minding capital letters
+
+<LineByLine>
+
+```dale
+task check-notes {
+  notes = file "notes.txt" read
+  small = text notes lower
+  has_todo = text small contains "todo"
+  if has_todo {
+    fail "Finish the notes first"
+  }
+}
+```
+
+- **1** Starts the task `check-notes`.
+- **2** Reads the file `"notes.txt"` and keeps the text in `notes`.
+- **3** Turns `notes` into small letters and keeps it in `small`.
+- **4** Keeps in `has_todo` whether `small` has `"todo"`: yes or no.
+- **5** If the answer is yes, it does this:
+- **6** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+This way, `TODO`, `Todo` and `todo` count as the same word.
+
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`if`](/reference/if/), [`text contains`](/reference/contains/), [`fail`](/reference/fail/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task package-name {
+  system = run uname
+  small = text system lower
+  print "my-app-${small}"
+}
+```
+
+- **1** Starts the task `package-name`.
+- **2** Runs `uname` and keeps the name of the system in `system`.
+- **3** Turns `system` into small letters and keeps it in `small`.
+- **4** Shows the sentence on the screen.
+
+</LineByLine>
+
+On a Mac, `uname` answers `Darwin`, and the name becomes `my-app-darwin`.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`print`](/reference/print/), [`${name}`](/reference/value/).
+
+## Do not mix up
+
+`text upper` does the opposite. `text replace` swaps one piece for another.
+
+## When not to use it
+
+For a fixed text. Write it in small letters from the start.
+
+## In Bash it would be
+
+```bash
+small="$(tr '[:upper:]' '[:lower:]' <<<"$name")"
+```

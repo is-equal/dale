@@ -1,0 +1,66 @@
+---
+title: "Dividir un archivo grande"
+description: "Quiero las tareas de la API y del sitio en archivos separados."
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+include "tasks/api.dale"
+include "tasks/web.dale"
+
+task check {
+  help "Checks the API and the web site"
+  needs parallel {
+    check-api
+    check-web
+  }
+}
+```
+
+- **1** Trae las tareas del archivo `"tasks/api.dale"`.
+- **2** Trae las tareas del archivo `"tasks/web.dale"`.
+- **4** Empieza la tarea `check`.
+- **5** La frase que aparece en la lista de tareas.
+- **6** Antes de esta tarea, al mismo tiempo:
+- **7** `check-api` se ejecuta antes.
+- **8** `check-web` se ejecuta antes.
+
+</LineByLine>
+
+Palabras usadas: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`needs parallel`](/es/reference/needs-parallel/), [`include`](/es/reference/include/).
+
+`check-api` y `check-web` están en los archivos incluidos.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale check
+
+check-api   done
+check-web   done
+check       done
+```
+
+Las dependencias terminaron primero, y después la tarea.
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale check
+
+check-api   failed
+check-web   done
+check       skipped
+```
+
+`check-api` falló (failed), así que `check` se omitió (skipped).
+
+</Column>
+</Columns>

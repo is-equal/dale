@@ -1,0 +1,59 @@
+---
+title: "Repeat for each app"
+description: "I want to install and build both sites without copying the commands."
+example: "recipes/each-app.dale"
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+<LineByLine>
+
+```dale
+task build-web {
+  for app in ["site", "admin"] {
+    in "web/${app}" {
+      run npm ci
+      run npm run build
+    }
+  }
+}
+```
+
+- **1** Starts the task `build-web`.
+- **2** For each `app` in `["site", "admin"]`:
+- **3** In the folder `"web/${app}"`:
+- **4** Calls `npm` to install the project's packages.
+- **5** Calls `npm` to build the site.
+
+</LineByLine>
+
+Words used: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`in`](/reference/in/), [`for … in`](/reference/for/).
+
+To include a third site, just add its name to the list.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale build-web
+
+build-web   done
+```
+
+`done` means it ended well.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale build-web
+
+tasks.dale:4:7  error: npm failed with exit code 1
+```
+
+The program `npm` failed, and the task stopped there. The reason is in what the program itself wrote.
+
+</Column>
+</Columns>

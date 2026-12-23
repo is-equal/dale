@@ -4,9 +4,9 @@ import Search from 'virtual:starlight/components/Search'
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect'
 
 const sections = {
-  root: { nav: 'Partes do site', aprender: 'Aprender', referencia: 'Referência', receitas: 'Receitas', 'bash-e-make': 'Vindo do Bash ou Make', ia: 'IA' },
-  en: { nav: 'Parts of the site', aprender: 'Learn', referencia: 'Reference', receitas: 'Recipes', 'bash-e-make': 'Coming from Bash or Make', ia: 'AI' },
-  es: { nav: 'Partes del sitio', aprender: 'Aprender', referencia: 'Referencia', receitas: 'Recetas', 'bash-e-make': 'Si vienes de Bash o Make', ia: 'IA' },
+  root: { nav: 'Parts of the site', learn: 'Learn', reference: 'Reference', recipes: 'Recipes', 'from-bash-or-make': 'Coming from Bash or Make', ai: 'AI' },
+  'pt-br': { nav: 'Partes do site', learn: 'Aprender', reference: 'Referência', recipes: 'Receitas', 'from-bash-or-make': 'Vindo do Bash ou Make', ai: 'IA' },
+  es: { nav: 'Partes del sitio', learn: 'Aprender', reference: 'Referencia', recipes: 'Recetas', 'from-bash-or-make': 'Si vienes de Bash o Make', ai: 'IA' },
 }
 
 const { locale, hasSidebar } = Astro.locals.starlightRoute
@@ -15,7 +15,7 @@ const base = locale ? `/${locale}/` : '/'
 const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length)
 const page = path.slice(base.length).split('/')[0]
 // The sidebar lists these two pages under the reference.
-const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : page
+const current = ['colors', 'built-in-values'].includes(page) ? 'reference' : page
 ---
 
 <div class:list={['bar', { alone: !hasSidebar }]}>
@@ -27,7 +27,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
       Object.entries(links).map(([section, text]) => (
         <a
           class="flex h-10 flex-none items-center rounded-base border-2 border-transparent px-2.5 pt-(--drop) text-ink no-underline hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
-          href={`${base}${section}/${section === 'aprender' ? '1/' : ''}`}
+          href={`${base}${section}/${section === 'learn' ? '1/' : ''}`}
           aria-current={section === current ? 'true' : undefined}
         >
           {text}
@@ -101,7 +101,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
       display: block;
     }
   }
-  @media (min-width: 72rem) {
+  @media (min-width: 80rem) {
     .bar {
       grid-template-columns: auto minmax(0, 1fr) auto auto;
       grid-template-areas: 'title nav search selects';
@@ -117,7 +117,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
 
 <style is:global>
   starlight-lang-select label {
-    --sl-select-width: 9em !important;
+    --sl-select-width: 10em !important;
   }
 
   /* The menu button belongs to the first row of the bar. */
