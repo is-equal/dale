@@ -59,8 +59,7 @@ func TestWhatCanBeDeleted(t *testing.T) {
 		{path: "keys", fixed: "build-", id: diag.OutsideFixed, folder: ""},
 	} {
 		got, err := f.JudgeDelete(c.path, c.fixed, nil)
-		var e *Error
-		if errors.As(err, &e) {
+		if e, ok := errors.AsType[*Error](err); ok {
 			if e.ID != c.id || e.Folder != c.folder {
 				t.Errorf("%q fixed %q: %s %q", c.path, c.fixed, e.ID, e.Folder)
 			}

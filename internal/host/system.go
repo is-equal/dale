@@ -69,7 +69,7 @@ func linuxArch(machine elf.Machine, class elf.Class, data elf.Data, uname string
 
 // parseOSRelease gives the ID and the VERSION_ID of /etc/os-release.
 func parseOSRelease(data string) (distro, version string) {
-	for _, line := range strings.Split(data, "\n") {
+	for line := range strings.SplitSeq(data, "\n") {
 		name, value, ok := strings.Cut(strings.TrimSpace(line), "=")
 		if !ok {
 			continue

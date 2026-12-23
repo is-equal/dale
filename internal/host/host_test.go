@@ -13,8 +13,7 @@ import (
 )
 
 func errorID(err error) diag.ID {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.ID
 	}
 	return ""

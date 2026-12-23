@@ -34,8 +34,7 @@ func ReadEnvFile(path string) ([]Variable, error) {
 		return nil, refused(read, path, errors.New("the file is larger than 1 MB"))
 	}
 	variables, err := ParseEnvFile(data)
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		e.Path = path
 	}
 	return variables, err

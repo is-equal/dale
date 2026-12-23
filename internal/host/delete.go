@@ -166,7 +166,7 @@ func resolveLinks(path string, last bool) string {
 
 func names(path string) []string {
 	var all []string
-	for _, name := range strings.Split(filepath.ToSlash(path), "/") {
+	for name := range strings.SplitSeq(filepath.ToSlash(path), "/") {
 		if runtime.GOOS == "windows" && name != ".." {
 			name = strings.TrimRight(name, " .") // Windows opens "dist/... " as dist
 		}

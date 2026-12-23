@@ -129,20 +129,7 @@ func matchesName(pattern, name string) bool {
 	if strings.HasPrefix(name, ".") && !strings.HasPrefix(pattern, ".") {
 		return false
 	}
-	pieces := strings.Split(pattern, "*")
-	if len(pieces) == 1 {
-		return pattern == name
-	}
-	rest, starts := strings.CutPrefix(name, pieces[0])
-	if !starts {
-		return false
-	}
-	for _, piece := range pieces[1 : len(pieces)-1] {
-		i := strings.Index(rest, piece)
-		if i < 0 {
-			return false
-		}
-		rest = rest[i+len(piece):]
-	}
-	return strings.HasSuffix(rest, pieces[len(pieces)-1])
+	// Glob refused the other signs of path.Match, and a \ is a letter of a name.
+	matched, _ := path.Match(strings.ReplaceAll(pattern, `\`, `\\`), name)
+	return matched
 }
