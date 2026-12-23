@@ -385,7 +385,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(folder)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(list|glob|create|delete)|(copy|move)\\s+(to))(?![\\w-])",
+          "match": "(?<![\\w-])(folder)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(exists|list|glob|create|delete)|(copy|move)\\s+(to))(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"

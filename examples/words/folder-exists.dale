@@ -1,0 +1,26 @@
+# Says whether a folder exists.
+
+task setup {
+  has_packages = folder "node_modules" exists
+  if not has_packages {
+    run npm ci
+  }
+}
+
+task publish {
+  has_dist = folder "dist" exists
+  if not has_dist {
+    fail "Run dale build first"
+  }
+  run ./upload dist
+}
+
+task backups {
+  has_backups = folder "backups" exists
+  if has_backups {
+    files = folder "backups" list
+    print files
+  } else {
+    print "No backups yet"
+  }
+}

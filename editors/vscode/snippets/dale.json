@@ -248,6 +248,11 @@
     "description": "Deletes a file",
     "body": "file \"${1:path}\" delete"
   },
+  "folder exists": {
+    "prefix": "folder exists",
+    "description": "Says whether a folder exists",
+    "body": "${1:has_folder} = folder \"${2:path}\" exists"
+  },
   "folder list": {
     "prefix": "folder list",
     "description": "Lists what is inside a folder",
