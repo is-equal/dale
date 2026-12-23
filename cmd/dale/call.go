@@ -19,6 +19,7 @@ type mode int
 
 const (
 	showHelp mode = iota
+	listOnly      // no task in the call
 	showVersion
 	checkAll
 	runTask
@@ -41,7 +42,7 @@ var options = []string{"help", "version", "check", "dry-run", "confirm", "plain"
 
 func readCall(args []string) (call, error) {
 	if len(args) == 0 {
-		return call{mode: showHelp}, nil
+		return call{mode: listOnly}, nil
 	}
 	if !strings.HasPrefix(args[0], "-") {
 		return readTaskCall(args[0], args[1:])

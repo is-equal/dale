@@ -138,6 +138,22 @@ task test {
 	expectOrder(t, order, "fails", "repair", "rest")
 }
 
+func TestACallWithoutATaskAndWithoutATerminalShowsTheListAndFails(t *testing.T) {
+	const list, failure = "Tasks\n  lint\n  test\n", "error: the call has no task, so nothing ran"
+	const tasks = "task lint {\n  run act\n}\n\ntask test {\n  run act\n}\n"
+	s := newStage(t, tasks)
+	output, _ := s.perform(2, nil)
+	expectText(t, output, list)
+	expectText(t, output, failure)
+	expectText(t, output, `"dale lint"`)
+
+	output, _ = s.perform(0, nil, "--help")
+	expectText(t, output, list)
+
+	empty, _ := newStage(t, "").perform(2, nil)
+	expectText(t, empty, failure)
+}
+
 func TestCtrlCStopsTheProgramRunsOnExitAndGives130(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Go cannot send Ctrl-C to one program on Windows")

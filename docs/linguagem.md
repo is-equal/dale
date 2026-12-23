@@ -491,6 +491,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 3. Se uma tarefa falha, as que rodam terminam, nenhuma nova começa e quem dependia dela não roda. O código é o da primeira que falhou. As outras não são encerradas, porque a pessoa vê os erros de uma vez e nada para no meio.
 4. O plano numera as tarefas na ordem do arquivo.
 5. Uma tarefa pedida não recebe o `@args` de quem a pediu.
+6. Um `needs` não repassa um `param` sozinho. Se as duas tarefas têm um `param` com o mesmo nome, o da tarefa pedida tem um padrão e a chamada não o passa, o `--check` dá um aviso [warn-default], porque a pessoa pode achar que o valor passou. Passar qualquer valor, também o próprio padrão, tira o aviso.
 
 **Recursos.** A dale decide sozinha quantas tarefas rodam, pela memória e pela CPU, e o arquivo não tem um limite para escrever. Ela só espera **antes** de começar uma tarefa. Nunca mata nem pausa uma por falta de recurso, porque ela pode ser um deploy pela metade. Sempre há pelo menos uma rodando. O algoritmo está em [Quantas tarefas ao mesmo tempo](arquitetura.md#4-quantas-tarefas-ao-mesmo-tempo).
 
@@ -538,7 +539,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 - `stdin` manda o valor sem nada no fim; uma lista vai com um item por linha. Se o programa fecha a entrada antes, não é erro. Uma função, `spawn` e `nome = run` não aceitam `stdin`. `stdin @pipe` entrega o que chegou à dale, veja [3.12](#312-o-que-chega-por-um-cano).
 - `stdout file "x"` grava a saída padrão direto no arquivo, de qualquer tamanho e também se não é texto. A pasta precisa existir. A dale grava num arquivo ao lado e troca o nome no fim, só se o programa deu certo. Se ele falha, o arquivo novo some e o antigo fica. Não vai junto com `@output`, `quiet`, `nome = run`, `check`, `spawn` nem uma função.
 - Fechar por um sinal dá `stopped by signal N`, e o código é 128 + N. No Windows, vale o código do programa.
-- **`check`:** repete o comando ou a função até dar certo, com `interval` entre as tentativas (`1s` se falta). `timeout` conta tudo. No fim dele, encerre a tentativa e rode o `on error`, com o `@exit_code` da última. Sem `on error`, a tarefa para com 1. O `timeout` é obrigatório, porque um programa travado segura uma CI por horas.
+- **`check`:** repete o comando ou a função até dar certo, com `interval` entre as tentativas (`1s` se falta). `timeout` conta tudo. No fim dele, encerre a tentativa e rode o `on error`, com o `@exit_code` da última. Sem `on error`, a tarefa para com 1. O `timeout` é obrigatório, porque um programa travado segura uma CI por horas. Se dá certo depois de falhar, uma linha diz quantas tentativas falharam e o motivo da última: `Ready after 6s, 6 tries failed before: curl localhost (exit code 7)`. Uma tentativa que falha pode já ter feito parte do trabalho. A saída de cada uma não aparece, porque esperar um servidor falha muitas vezes.
 
 ### 3.7 Uma função
 
@@ -602,7 +603,7 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 | 0 | tudo deu certo |
 | o do programa | um comando falhou e parou a tarefa |
 | 1 | `fail`; resposta que não é sim; `timeout` de `run` ou `check`; programa do `spawn` que terminou com 0 na espera; `--fmt --check` com arquivo fora do formato |
-| 2 | erro da dale: arquivo inválido, chamada errada, ambiente, programa que falta antes de começar, arquivo que não existe, valor que não serve |
+| 2 | erro da dale: arquivo inválido, chamada errada, chamada sem tarefa e sem terminal, ambiente, programa que falta antes de começar, arquivo que não existe, valor que não serve |
 | 127 | um programa que falta, descoberto no meio da tarefa. É o número que o Bash usa |
 | 128 + N | um sinal encerrou o programa, ou a dale: 143 é `SIGTERM` e 129 é `SIGHUP` |
 | 130 | Ctrl-C |
@@ -649,7 +650,8 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 
 | Opção | O que faz |
 |---|---|
-| `--help`, ou nada | mostra as tarefas e a frase de cada `help` |
+| `--help` | mostra as tarefas e a frase de cada `help`, e sai com 0 |
+| nada | mostra o mesmo que `--help`. Sem terminal, com a mesma regra da pergunta ([3.2](#32-a-pergunta)), ele mostra a lista, para com [nothing-ran] e sai com 2, porque nada rodou e um pipeline não pode passar |
 | `--version` | mostra a versão da dale. Só vale sozinha |
 | `--check` | confere o arquivo inteiro e procura todos os programas. Um erro sai com 2, e só avisos, com 0 |
 | `--fmt` | grava o formato padrão nos arquivos do projeto e mostra os que mudaram |

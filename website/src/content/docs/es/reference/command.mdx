@@ -57,7 +57,7 @@ Las tres primeras van solas, como en `dale --help`. Hay dos excepciones: `dale -
 
 ### `--help`
 
-Muestra las tareas del archivo, con la frase que cada una tiene en [`help`](/es/reference/help/). `dale` solo, sin nada después, hace lo mismo. Funciona en cualquier carpeta del proyecto, porque dale busca `tasks.dale` en las carpetas de arriba.
+Muestra las tareas del archivo, con la frase que cada una tiene en [`help`](/es/reference/help/). En una terminal, `dale` solo, sin nada después, hace lo mismo. [Sin una terminal](#sin-una-terminal), muestra la lista y falla. `dale --help` funciona en cualquier carpeta del proyecto, porque dale busca `tasks.dale` en las carpetas de arriba.
 
 ```terminal
 $ dale --help
@@ -82,7 +82,7 @@ tasks.dale:16:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: publish needs it, and it has no default
 ```
 
-Una equivocación en el archivo o un programa que falta es un error, y el comando falla. Doce cosas son solo una advertencia, y el código de salida sigue siendo 0:
+Una equivocación en el archivo o un programa que falta es un error, y el comando falla. Estas cosas son solo una advertencia, y el código de salida sigue siendo 0:
 
 - un programa que solo aparece dentro de un `if`. Si la tarea pregunta por él con [`program … exists`](/es/reference/program/), no hay advertencia;
 - un programa que solo se llama con [`on error`](/es/reference/on-error/#un-programa-que-puede-faltar), porque la tarea dice qué hacer sin él;
@@ -96,6 +96,7 @@ Una equivocación en el archivo o un programa que falta es un error, y el comand
 - una condición [difícil de leer](/es/reference/if/#una-condición-larga), porque un nombre en la línea anterior dice qué significa;
 - un argumento de `run` que empieza con `~/`, porque `~` no es tu [carpeta personal](/es/reference/home/) en dale;
 - un `env` al principio del archivo que [solo usa una tarea](/es/reference/env-input/#al-principio-del-archivo), porque su lugar es dentro de esa tarea;
+- un `needs` que omite un parámetro que [las dos tareas tienen](/es/reference/needs-value/#qué-valores-puedes-pasar), porque la otra tarea usa su valor por defecto;
 - una variable de entorno que falta o está vacía, porque el pipeline y tu computadora son diferentes.
 
 Un programa que falta se ve así:
@@ -306,11 +307,14 @@ dale también termina los programas que ellos iniciaron. Después de Ctrl-C no e
 
 ## Sin una terminal
 
-En un pipeline, o cuando una IA llama a dale, no hay una persona que responda. Cambian tres cosas:
+En un pipeline, o cuando una IA llama a dale, no hay una persona que responda. Cambian cuatro cosas:
 
 - Los programas reciben una entrada vacía. Si uno necesita una respuesta, falla y no se queda esperando.
 - `confirm` rechaza la tarea, salvo que la llamada tenga `--confirm`. El error muestra todas las preguntas y dice el próximo paso.
 - dale escribe solo texto simple, sin animación. Mientras se ejecuta un `quiet`, o una tarea espera, escribe una línea cada 30 segundos.
+- `dale` sin una tarea muestra la lista y termina con 2, porque no se ejecutó nada y un pipeline no debe pasar. `dale --help` sigue terminando con 0.
+
+Este es el error de `confirm`:
 
 ```terminal
 error: publish needs a person to confirm it
@@ -332,7 +336,7 @@ El código de salida es el número que `dale` devuelve a quien lo llamó.
 | el código del programa | Un programa falló y detuvo la tarea. Si npm termina con 7, dale también termina con 7. |
 | 127 | Faltó un programa en medio de la tarea, como dentro de un `if`. |
 | 1 | Un [`fail`](/es/reference/fail/) detuvo la tarea, también dentro de `on error`. O una persona no respondió que sí a un [`confirm`](/es/reference/confirm/), se acabó el `timeout` de un [`check`](/es/reference/check/) o de un [`run`](/es/reference/run/#un-límite-de-tiempo), o `dale --fmt --check` encontró un archivo fuera del formato. |
-| 2 | El error es de dale, como un parámetro equivocado, un archivo que falta, un error en el archivo `.dale` o un programa que falta antes del primer paso. Un [`confirm`](/es/reference/confirm/) sin terminal y sin `--confirm` también sale con él, porque no hay una persona que responda. `dale --check` también sale con él. |
+| 2 | El error es de dale, como un parámetro equivocado, un archivo que falta, un error en el archivo `.dale` o un programa que falta antes del primer paso. Un [`confirm`](/es/reference/confirm/) sin terminal y sin `--confirm` también sale con él, porque no hay una persona que responda. `dale --check` también sale con él, y `dale` sin tarea y sin terminal también. |
 | 130 | Una persona presionó Ctrl-C. |
 | 143 o 129 | En macOS y Linux, el sistema u otro programa detuvo dale. 143 es la señal `SIGTERM`, como cuando se cancela un pipeline, y 129 es `SIGHUP`, como cuando se cierra la terminal. |
 

@@ -156,6 +156,7 @@ const (
 // The command line.
 const (
 	NoFile         ID = "no-file"
+	NothingRan     ID = "nothing-ran"
 	UnknownParam   ID = "unknown-param"
 	NoArgument     ID = "no-argument"
 	ParamMissing   ID = "param-missing"
@@ -250,6 +251,7 @@ const (
 	WarnCondition  ID = "warn-condition"
 	WarnTilde      ID = "warn-tilde"
 	WarnPath       ID = "warn-path"
+	WarnDefault    ID = "warn-default"
 	WarnMeasure    ID = "warn-measure"
 	WarnPipe       ID = "warn-pipe"
 )

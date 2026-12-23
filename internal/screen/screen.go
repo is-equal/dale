@@ -37,6 +37,8 @@ type Screen interface {
 	Error(text string)
 	// Partial shows a line that is not complete yet. An empty text removes it.
 	Partial(task, text string)
+	// CanAsk tells whether a person can see a question and type. If not, Ask gives ErrNoTerminal.
+	CanAsk() bool
 	// Ask waits for the answer of the person. The lines of the programs wait too.
 	Ask(ctx context.Context, question string) (string, error)
 	// Hide makes each secret appear as *** from now on.

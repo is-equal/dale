@@ -159,6 +159,19 @@ func (p *project) help() []string {
 	return lines
 }
 
+// nothingRan is the error of a call without a task. Its task is only an example, the first of the list,
+// because dale does not know which one is safe.
+func (p *project) nothingRan() diag.Diagnostic {
+	d := diag.New(diag.NothingRan, diag.Place{})
+	if len(p.check.Tasks) == 0 {
+		d.Next = "write a task in " + fileName
+		return d
+	}
+	d.Next = "choose a task of the list and put its name after dale, as in \"dale " + p.check.Tasks[0].Decl.Name.Name +
+		"\".\nTo see only the list, run \"dale --help\""
+	return d
+}
+
 func (p *project) world() *eval.World {
 	return &eval.World{Project: p.check, Root: p.root, System: host.Detect(), Now: time.Now}
 }

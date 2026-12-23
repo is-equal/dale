@@ -57,7 +57,7 @@ The first three go alone, as in `dale --help`. There are two exceptions: `dale -
 
 ### `--help`
 
-Lists the tasks of the file, with the sentence that each one has in [`help`](/reference/help/). `dale` alone does the same. It works from any folder of the project, because dale looks for `tasks.dale` in the folders above.
+Lists the tasks of the file, with the sentence that each one has in [`help`](/reference/help/). `dale` alone does the same in a terminal. [Without a terminal](#without-a-terminal), it shows the list and fails. `dale --help` works from any folder of the project, because dale looks for `tasks.dale` in the folders above.
 
 {/* dale
 task test {
@@ -107,7 +107,7 @@ tasks.dale:16:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: publish needs it, and it has no default
 ```
 
-A mistake or a missing program is an error, and the command fails. Twelve things are only a warning, and the exit code is still 0:
+A mistake or a missing program is an error, and the command fails. These things are only a warning, and the exit code is still 0:
 
 - a program that appears only inside an `if`. If the task asks about it with [`program … exists`](/reference/program/), there is no warning;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
@@ -121,6 +121,7 @@ A mistake or a missing program is an error, and the command fails. Twelve things
 - a condition that is [hard to read](/reference/if/#a-long-condition), because a name in the line before says what it means;
 - an argument of `run` that starts with `~/`, because `~` is not your [home folder](/reference/home/) in dale;
 - an `env` at the top of the file that [only one task uses](/reference/env-input/#at-the-top-of-the-file), because its place is in that task;
+- a `needs` that leaves out a parameter that [both tasks have](/reference/needs-value/#which-values-you-can-pass), because the other task uses its default;
 - an environment variable that is missing or empty, because the pipeline and your computer are different.
 
 This is a missing program:
@@ -331,11 +332,14 @@ dale also ends the programs that these started. Nothing new starts after Ctrl-C,
 
 ## Without a terminal
 
-In a pipeline, or when an AI calls dale, there is no person to answer. Three things change:
+In a pipeline, or when an AI calls dale, there is no person to answer. Four things change:
 
 - Programs get an empty input. One that needs an answer fails on its own, and does not wait.
 - `confirm` refuses the task, unless the call has `--confirm`. The error lists every question and says the next step.
 - dale writes only plain text, without animation. While a `quiet` runs, or while a task waits, it writes a line every 30 seconds.
+- `dale` without a task shows the list and exits with 2, because nothing ran and a pipeline must not pass. `dale --help` still exits with 0.
+
+This is the error of `confirm`:
 
 ```terminal
 error: publish needs a person to confirm it
@@ -357,7 +361,7 @@ The exit code is the number that `dale` gives back to whoever called it.
 | the code of the program | A program failed and stopped the task. If npm exits with 7, so does dale. |
 | 127 | A program was missing in the middle of the task, as inside an `if`. |
 | 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), the `timeout` of a [`check`](/reference/check/) or of a [`run`](/reference/run/#a-time-limit) ran out, or `dale --fmt --check` found a file out of the format. |
-| 2 | The error comes from dale itself, such as a wrong parameter, a missing file, a mistake in the `.dale` file, or a program that is missing before the first step. A [`confirm`](/reference/confirm/) without a terminal and without `--confirm` gives it too, because there is no person to answer. `dale --check` gives it too. |
+| 2 | The error comes from dale itself, such as a wrong parameter, a missing file, a mistake in the `.dale` file, or a program that is missing before the first step. A [`confirm`](/reference/confirm/) without a terminal and without `--confirm` gives it too, because there is no person to answer. `dale --check` gives it too, and so does `dale` without a task and without a terminal. |
 | 130 | A person pressed Ctrl-C. |
 | 143 or 129 | On macOS and Linux, the system or another program stopped dale. 143 is the signal `SIGTERM`, as when a pipeline is cancelled, and 129 is `SIGHUP`, as when the terminal closes. |
 

@@ -47,6 +47,16 @@ func press(t *testing.T, keyboard *os.File) {
 	}
 }
 
+func TestACallWithoutATaskInATerminalShowsTheListAndWorks(t *testing.T) {
+	s := newStage(t, "task test {\n  run act\n}\n")
+	c, _ := s.startInTerminal()
+	output := s.expect(c, 0)
+	expectText(t, output, "Tasks\n  test\n")
+	if strings.Contains(output, "error") {
+		t.Errorf("the list ends with an error:\n%s", output)
+	}
+}
+
 func TestCtrlCStartsNothingNewWhateverTheProgramAnswers(t *testing.T) {
 	const file = `
 task t {

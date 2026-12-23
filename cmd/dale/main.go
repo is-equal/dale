@@ -19,7 +19,7 @@ import (
 const version = "0.1.0"
 
 func main() {
-	if len(os.Args) == 2 && os.Args[1] == proc.GuardianArg {
+	if len(os.Args) > 1 && os.Args[1] == proc.GuardianArg {
 		os.Exit(proc.GuardianMain())
 	}
 	os.Exit(dale(os.Args[1:]))
@@ -44,12 +44,15 @@ func dale(args []string) int {
 		return show(view, err, nil)
 	}
 	switch call.mode {
-	case showHelp:
+	case showHelp, listOnly:
 		if len(p.problems) > 0 {
 			return p.showProblems(view)
 		}
 		for _, line := range p.help() {
 			view.Print(screen.Stdout, "", line)
+		}
+		if call.mode == listOnly && !view.CanAsk() {
+			return show(view, p.nothingRan(), nil)
 		}
 		return 0
 	case checkAll:

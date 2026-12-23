@@ -293,10 +293,12 @@ func (c *common) showFailure(p Program, k *kept) {
 	})
 }
 
+func (c *common) CanAsk() bool { return c.dev.asks }
+
 // ask holds the lines of the programs until the person answers. before and after run under the
 // lock.
 func (c *common) ask(ctx context.Context, question string, before, after func()) (string, error) {
-	if !c.dev.asks {
+	if !c.CanAsk() {
 		return "", ErrNoTerminal
 	}
 	c.questions.Lock()
