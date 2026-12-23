@@ -200,7 +200,7 @@ var table = map[ID]entry{
 	EmptyPath:      {when: inCheck | inRun, message: "the path is empty", cause: "an empty path is never deleted"},
 	NeverDelete:    {when: beforeRun | inRun, message: "dale never deletes <place>"},
 	AfterCtrlC:     {when: inRun, message: "<path> was not deleted", cause: "it is outside the project, and Ctrl-C stopped the question", code: 130},
-	NotUTF8:        {when: inRun, message: "<path> is not text", cause: "it is not in UTF-8"},
+	NotUTF8:        {when: inRead | inRun, message: "<path> is not text", cause: "it is not in UTF-8"},
 	SystemRefused:  {when: inRun, message: "<path> cannot be <verb>", cause: "<cause>"},
 	WriteList:      {when: inCheck, message: "<name> is a list, and <action> takes a text", suggestion: `list <name> join "\n"`},
 	PathValueEmpty: {when: beforeRun | inRun, message: "<name> is empty", cause: "the folder would be <folder>"},

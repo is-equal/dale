@@ -97,6 +97,10 @@ func TestEachMistakeHasItsErrorAtTheWrongPiece(t *testing.T) {
 		{diag.ListNoType, "task a {\n  param b: «list»\n  print b\n}", ""},
 		{diag.WholeArgument, "run a \"«${apps...}»\"", ""},
 		{diag.OtherWord, "x = «false»", "no"},
+		{diag.TextNeedsQuotes, "image = «my-app:latest»", `"my-app:latest"`},
+		{diag.TextNeedsQuotes, "confirm «Updates the site»", `"Updates the site"`},
+		{diag.TooBig, "x = «9223372036854775808»", ""},
+		{diag.NotUTF8, "top:«x» = \"\xff\"", ""},
 		{diag.OnlyPath, "env GOPATH «prepend» \"a\"", ""},
 	}
 	for _, test := range tests {
