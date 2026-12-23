@@ -23,6 +23,8 @@ type Plan struct {
 	Uses  []Use
 	// MissingFile is the error of a known file of stdin that does not exist.
 	MissingFile error
+	// Pipe is the place that reads @pipe, or nil if no task of the call reads it.
+	Pipe *PipeUse
 }
 
 // Task is a task with its values. The same task with other values is another Task.

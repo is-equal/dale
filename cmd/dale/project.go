@@ -151,7 +151,23 @@ func (p *project) runTask(view screen.Screen, c call) int {
 	if planned.MissingFile != nil {
 		return show(view, planned.MissingFile, nil)
 	}
-	return p.start(view, planned, c, resources == "off")
+	pipe := host.Pipe{File: os.Stdin}
+	if use := planned.Pipe; use != nil && use.Certain && !pipe.Exists() {
+		return show(view, planned.PipeMissing(use.Task.Name(), diag.Place{}), nil)
+	}
+	code := p.start(view, planned, c, resources == "off")
+	if planned.Pipe == nil && pipe.HasLeft() && !isGitHook() {
+		view.Note(diag.New(diag.WarnPipe, diag.Place{}, c.task).Text(""))
+	}
+	return code
+}
+
+// isGitHook tells whether git started dale, because git always writes to the input of some hooks, such
+// as pre-push. git gives GIT_PREFIX or GIT_DIR to the programs that it starts.
+func isGitHook() bool {
+	_, prefix := os.LookupEnv("GIT_PREFIX")
+	_, folder := os.LookupEnv("GIT_DIR")
+	return prefix || folder
 }
 
 func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool) int {
@@ -167,7 +183,8 @@ func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool
 	defer gate.Close()
 	o := run.Options{
 		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: interrupted, Now: time.Now,
-		Confirmed: c.confirm, Next: nextStep(p.check.Task(c.task), c), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
+		Confirmed: c.confirm, Next: nextStep(p.check.Task(c.task), c, planned.Pipe != nil), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
+		Pipe: host.Pipe{File: os.Stdin},
 	}
 	sum := sha256.Sum256([]byte(p.sources[fileName]))
 	o.Key = state.Key{Project: p.root, Source: hex.EncodeToString(sum[:])}

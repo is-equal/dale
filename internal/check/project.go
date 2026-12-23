@@ -51,6 +51,8 @@ type Function struct {
 	// Returns is nil if the function gives back no value.
 	Returns  *Type
 	UsesArgs bool
+	// UsesPipe tells whether a call can read @pipe.
+	UsesPipe bool
 }
 
 // Variable is a declared param or a declared variable of the environment.

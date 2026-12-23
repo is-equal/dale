@@ -9,7 +9,7 @@ import (
 )
 
 // nextStep tells how to repeat the call of the person, with a question before it. A secret is not in it.
-func nextStep(task *check.Task, c call) string {
+func nextStep(task *check.Task, c call, usesPipe bool) string {
 	called := []string{"dale", c.task}
 	var missing []string
 	for _, word := range c.words {
@@ -22,6 +22,10 @@ func nextStep(task *check.Task, c call) string {
 			missing = append(missing, option)
 		}
 	}
+	before := ""
+	if usesPipe {
+		before = "some-program | "
+	}
 	var after []string
 	if c.hasArgs {
 		after = append(after, "--")
@@ -30,7 +34,7 @@ func nextStep(task *check.Task, c call) string {
 		after = append(after, shellWord(word))
 	}
 	with := func(option string) string {
-		return `"` + strings.Join(slices.Concat(called, []string{option}, after), " ") + `"`
+		return `"` + before + strings.Join(slices.Concat(called, []string{option}, after), " ") + `"`
 	}
 	text := "show the person " + with("--dry-run") + ".\nIf they agree, run " + with("--confirm")
 	if len(missing) > 0 {

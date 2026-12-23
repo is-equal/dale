@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/is-equal/dale/internal/check"
 	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/eval"
 	"github.com/is-equal/dale/internal/host"
@@ -126,6 +127,9 @@ func (s *scope) hideValue(name *syntax.Name) error {
 }
 
 func (s *scope) value(e syntax.Expr, at diag.Place, secret bool) (value.Value, error) {
+	if check.IsPipe(e) {
+		return s.pipeText(e.Place())
+	}
 	capture, ok := e.(*syntax.Capture)
 	if !ok {
 		return s.frame.Expr(e)

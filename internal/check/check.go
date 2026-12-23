@@ -85,6 +85,7 @@ func (c *checker) pass(files []*syntax.File) {
 	for _, task := range c.project.Tasks {
 		tasks = append(tasks, c.checkTask(task))
 	}
+	c.checkPipe(order)
 	c.checkNeeds()
 	c.checkTopUse()
 	c.connect(functions, tasks)

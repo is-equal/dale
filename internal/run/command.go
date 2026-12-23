@@ -166,8 +166,8 @@ func (s *scope) program(i invocation) (value.Value, error) {
 	if err != nil {
 		return value.Value{}, err
 	}
-	if input != nil {
-		defer input.Close()
+	if file, ok := input.(*os.File); ok && i.stdin.File {
+		defer file.Close()
 	}
 	return s.launch(i, path.Base(strings.ReplaceAll(name, `\`, "/")), input, proc.Command{Path: file, Args: args})
 }
@@ -179,9 +179,12 @@ func (s *scope) where() string {
 	return s.folder.path
 }
 
-func (s *scope) input(in *syntax.Stdin) (io.ReadCloser, error) {
+func (s *scope) input(in *syntax.Stdin) (io.Reader, error) {
 	if in == nil {
 		return nil, nil
+	}
+	if check.IsPipe(in.Value) {
+		return s.pipe(in.Value.Place())
 	}
 	v, err := s.frame.Expr(in.Value)
 	if err != nil {
@@ -198,11 +201,11 @@ func (s *scope) input(in *syntax.Stdin) (io.ReadCloser, error) {
 	if v.Kind() == value.List {
 		text = value.Join(v, value.NewText("\n")).Reveal()
 	}
-	return io.NopCloser(strings.NewReader(text)), nil
+	return strings.NewReader(text), nil
 }
 
 // launch starts the program and waits for it.
-func (s *scope) launch(i invocation, name string, input io.ReadCloser, c proc.Command) (value.Value, error) {
+func (s *scope) launch(i invocation, name string, input io.Reader, c proc.Command) (value.Value, error) {
 	k := s.task
 	w := s.wires(i, name)
 	c.Dir, c.Env, c.Cleanup = s.where(), s.frame.Env.Environ(), s.cleanup

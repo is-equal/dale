@@ -187,10 +187,11 @@ func (f *Frame) IsSecret(name *syntax.Name) bool {
 }
 
 // marked hides the new value of a name that is a secret. A value that comes from a secret has its own
-// mark, but the output of a program has none.
+// mark, but the output of a program and the content of a pipe have none.
 func (f *Frame) marked(name *syntax.Name, from syntax.Expr, v value.Value) value.Value {
 	_, isOutput := from.(*syntax.Capture)
-	if f.secret[name.Name] || isOutput && f.IsSecret(name) && len(v.Secrets()) == 0 {
+	fromOutside := isOutput || check.IsPipe(from)
+	if f.secret[name.Name] || fromOutside && f.IsSecret(name) && len(v.Secrets()) == 0 {
 		return v.Conceal(name.Name)
 	}
 	return v

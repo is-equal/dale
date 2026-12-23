@@ -80,6 +80,7 @@ func (b *body) stdin(s *syntax.Stdin, st state) {
 		b.path(s.Value, st, "stdin file")
 		return
 	}
+	b.takesPipe = s.Value
 	b.value(s.Value, st, textType)
 }
 
@@ -159,7 +160,11 @@ func plainWord(word syntax.Word) string {
 func (b *body) warnReady(word syntax.Word) {
 	name := plainWord(word)
 	if _, ready := lang.ReadyValue(name); ready {
-		b.report(diag.New(diag.WarnReady, word.At, name))
+		d := diag.New(diag.WarnReady, word.At, name)
+		if name == pipe {
+			d = d.Because("a program reads it from its input").Suggest("stdin @pipe")
+		}
+		b.report(d)
 	}
 }
 

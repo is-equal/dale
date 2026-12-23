@@ -114,6 +114,9 @@ const (
 	NoReturn       ID = "no-return"
 	IncludeMissing ID = "include-missing"
 	IncludeInside  ID = "include-inside"
+	PipeNeedsName  ID = "pipe-needs-name"
+	PipeTwice      ID = "pipe-twice"
+	PipeRepeats    ID = "pipe-repeats"
 )
 
 // The types.
@@ -174,6 +177,7 @@ const (
 	SaidNo         ID = "said-no"
 	LockInside     ID = "lock-inside"
 	NoHome         ID = "no-home"
+	PipeMissing    ID = "pipe-missing"
 )
 
 // The commands.
@@ -246,4 +250,5 @@ const (
 	WarnTilde      ID = "warn-tilde"
 	WarnPath       ID = "warn-path"
 	WarnMeasure    ID = "warn-measure"
+	WarnPipe       ID = "warn-pipe"
 )

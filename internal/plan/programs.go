@@ -43,6 +43,9 @@ func (p *Plan) walk() error {
 	for _, task := range p.Tasks {
 		w.begin(task.Name())
 		w.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
+		if err := p.readPipe(task, w.pipes); err != nil && w.wrongValue == nil {
+			w.wrongValue = err
+		}
 	}
 	p.Uses, p.MissingFile = w.settled(), w.missingFile
 	return w.wrongValue
@@ -112,6 +115,12 @@ type situation struct {
 	folder syntax.Expr
 	frame  *eval.Frame // of the folder
 	unsure bool        // an earlier step can end the function or the task
+	chance chance
+}
+
+func (now situation) maybe() situation {
+	now.chance = max(now.chance, canRun)
+	return now
 }
 
 type walker struct {
@@ -126,12 +135,13 @@ type walker struct {
 	// each for only once more, without its values, because functions that call others twice double it.
 	visits int
 	brief  map[*check.Function]bool
+	pipes  []PipeUse // of the task
 }
 
 const maxVisits = 20_000
 
 func (w *walker) begin(task string) {
-	w.task, w.visits, w.brief = task, 0, map[*check.Function]bool{}
+	w.task, w.visits, w.brief, w.pipes = task, 0, map[*check.Function]bool{}, nil
 }
 
 func (w *walker) isTired() bool { return w.visits > maxVisits }
@@ -161,27 +171,43 @@ func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
 	for _, step := range steps {
 		w.step(frame, step, now)
 		now.unsure = now.unsure || canEnd([]syntax.Step{step})
+		if now.chance == runs && canReturn([]syntax.Step{step}) {
+			now.chance = canRun
+		}
 	}
 }
 
 // canEnd tells whether one of the steps, also inside a block, ends the function or the task.
 func canEnd(steps []syntax.Step) bool {
+	return canReturn(steps) || has(steps, func(step syntax.Step) bool {
+		_, ok := step.(*syntax.Fail)
+		return ok
+	})
+}
+
+func canReturn(steps []syntax.Step) bool {
+	return has(steps, func(step syntax.Step) bool {
+		_, ok := step.(*syntax.Return)
+		return ok
+	})
+}
+
+func has(steps []syntax.Step, wanted func(syntax.Step) bool) bool {
+	inside := func(steps []syntax.Step) bool { return has(steps, wanted) }
 	return slices.ContainsFunc(steps, func(step syntax.Step) bool {
 		switch s := step.(type) {
-		case *syntax.Return, *syntax.Fail:
-			return true
 		case *syntax.In:
-			return canEnd(s.Body.Steps)
+			return inside(s.Body.Steps)
 		case *syntax.For:
-			return canEnd(s.Body.Steps)
+			return inside(s.Body.Steps)
 		case *syntax.If:
-			return slices.ContainsFunc(bodies(s), canEnd)
+			return slices.ContainsFunc(bodies(s), inside)
 		case *syntax.Run:
-			return s.OnError != nil && canEnd(s.OnError.Steps) || s.Then != nil && canEnd(s.Then.Steps)
+			return s.OnError != nil && inside(s.OnError.Steps) || s.Then != nil && inside(s.Then.Steps)
 		case *syntax.Check:
-			return s.OnError != nil && canEnd(s.OnError.Steps)
+			return s.OnError != nil && inside(s.OnError.Steps)
 		}
-		return false
+		return wanted(step)
 	})
 }
 
@@ -193,6 +219,7 @@ func (w *walker) refuse(err error, now situation) {
 
 func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 	w.visits++
+	w.pipe(step, now)
 	project := w.world.Project
 	switch s := step.(type) {
 	case *syntax.Assign:
@@ -210,7 +237,7 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		}
 		w.command(frame, &s.Command, inside)
 		w.stdin(frame, s.Stdin, inside)
-		w.block(frame.Clone(), s.OnError, now)
+		w.block(frame.Clone(), s.OnError, now.maybe())
 		w.block(frame, s.Then, now)
 	case *syntax.Check:
 		inside := now
@@ -219,7 +246,7 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		}
 		w.command(frame, &s.Command, inside)
 		w.stdin(frame, s.Stdin, inside)
-		w.block(frame.Clone(), s.OnError, now)
+		w.block(frame.Clone(), s.OnError, now.maybe())
 	case *syntax.In:
 		now.folder, now.frame = s.Folder, frame.Clone()
 		w.steps(frame, s.Body.Steps, now)
@@ -254,12 +281,16 @@ func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) {
 	if now.need == Always {
 		inside.need = InIf
 	}
+	other := inside.maybe()
+	if known {
+		other.chance = neverRuns
+	}
 	for _, body := range bodies(s) {
 		if known && sameSteps(body, running) {
 			w.steps(frame, body, inside)
 			continue
 		}
-		w.steps(frame.Clone(), body, inside)
+		w.steps(frame.Clone(), body, other)
 	}
 }
 
@@ -330,7 +361,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 			return
 		}
 		w.brief[call.Function] = w.isTired()
-		w.steps(w.enter(frame, call, now), call.Function.Decl.Body.Steps, situation{need: now.need, unsure: now.unsure})
+		w.steps(w.enter(frame, call, now), call.Function.Decl.Body.Steps, situation{need: now.need, unsure: now.unsure, chance: now.chance})
 		return
 	}
 	first := c.Words[0]

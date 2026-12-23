@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/host"
 	"github.com/is-equal/dale/internal/plan"
 	"github.com/is-equal/dale/internal/proc"
 	"github.com/is-equal/dale/internal/sched"
@@ -48,6 +49,7 @@ type Options struct {
 	Sources  map[string]string
 	Key      state.Key // of the project, without the task
 	Out, Err *os.File
+	Pipe     host.Pipe // what comes to dale
 }
 
 type runner struct {

@@ -136,6 +136,9 @@ var table = map[ID]entry{
 	NoReturn:           {when: inCheck, message: "<name> can end without a return", cause: "every path ends in return or fail"},
 	IncludeMissing:     {when: inRead, message: "<path> does not exist", cause: "the path starts at the project folder", suggestion: "<suggestion>"},
 	IncludeInside:      {when: inCheck, message: "only tasks.dale can have include"},
+	PipeNeedsName:      {when: inCheck, message: "@pipe needs a name", cause: "its content comes only once, and a name keeps it", suggestion: "content = @pipe"},
+	PipeTwice:          {when: inCheck | beforeRun, message: "@pipe is read twice", cause: "<cause>", variants: []string{`line 3 already reads it, and its content comes only once. Keep it in a name`, `build and apply read it, and its content comes only once`}},
+	PipeRepeats:        {when: inCheck, message: "@pipe does not go inside <word>", cause: "<word> repeats its lines, and the content comes only once. Before it, keep the content in a name", suggestion: "content = @pipe"},
 
 	NoType:            {when: inRead, message: "<name> has no type", cause: "a type comes before =, like <name>: text"},
 	ListNoType:        {when: inRead, message: "list needs the type of its items", cause: "a list is written as list of TYPE"},
@@ -184,6 +187,7 @@ var table = map[ID]entry{
 	EnvFileLine:    {when: beforeRun, message: "this line is not NAME=value"},
 	NotInstalled:   {when: beforeRun | inRun | inReport, message: "<program> is not installed", cause: "<tasks> use it"},
 	NeedsPerson:    {when: beforeRun | inRun, message: "<task> needs a person to confirm it", cause: "there is no terminal to ask"},
+	PipeMissing:    {when: beforeRun | inRun, message: "<task> needs something through a pipe", suggestion: "some-program | dale <goal>"},
 	SaidNo:         {when: beforeRun, message: "nothing was run", cause: "the answer was not yes", code: 1},
 	LockInside:     {when: inRun, message: "lock <lock> is in use by <task>", cause: "a task that has a lock called this dale, so it cannot wait"},
 	NoHome:         {when: beforeRun | inRun, message: "this computer has no <kind> folder", cause: "<variable> is empty, and the system does not know the folder of this user", variants: []string{`this computer has no cache folder`}},
@@ -247,4 +251,5 @@ var table = map[ID]entry{
 	WarnTilde:      {when: inReport, severity: Warning, message: "~ is not your home folder in dale", cause: "the program gets ~ as it is", suggestion: "${@home}/<path>"},
 	WarnPath:       {when: inReport, severity: Warning, message: "the folder <path> does not exist", cause: "env PATH uses it"},
 	WarnMeasure:    {when: inRun, severity: Warning, message: "dale cannot read the free memory", cause: "it runs one task for each core"},
+	WarnPipe:       {when: inRun, severity: Warning, message: "<task> did not use what came through the pipe", suggestion: "stdin @pipe, in the block of a run"},
 }

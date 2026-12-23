@@ -29,8 +29,10 @@ type body struct {
 	reads      map[string]bool
 	changesTop map[string]bool
 	usesArgs   bool
-	here       surroundings
-	inNeeds    bool
+	// takesPipe is the @pipe of a line that can read it, or nil.
+	takesPipe syntax.Expr
+	here      surroundings
+	inNeeds   bool
 	// acted tells whether a step that no confirm can follow came before.
 	acted   bool
 	spawned bool

@@ -27,6 +27,7 @@ var readyValues = map[string]string{
 	"@system_cache":   "the cache folder of this user",
 	"@args":           "the words after --",
 	"@output":         "the output of a command",
+	"@pipe":           "what comes through a pipe",
 	"@exit_code":      "the exit code of a command",
 }
 
@@ -237,7 +238,7 @@ func readyType(name string) Type {
 }
 
 func (b *body) readReady(name *syntax.Name) Type {
-	typ := b.mean(name, ReadyValue, readyType(name.Name), name.Name != "@output" && name.Name != "@exit_code")
+	typ := b.mean(name, ReadyValue, readyType(name.Name), name.Name != "@output" && name.Name != "@exit_code" && name.Name != pipe)
 	if since, _ := lang.ReadyValue(name.Name); since > lang.Current {
 		b.report(diag.New(diag.TooEarly, name.At, name.Name, since.String()))
 	}
@@ -248,6 +249,10 @@ func (b *body) readReady(name *syntax.Name) Type {
 	switch name.Name {
 	case "@args":
 		b.usesArgs = true
+	case pipe:
+		if b.takesPipe != name {
+			b.report(diag.New(diag.PipeNeedsName, name.At))
+		}
 	case "@output":
 		b.project.outputs[b.here.output] = true
 		if run, ok := b.here.output.(*syntax.Run); ok && run.Stdout != nil {
@@ -259,7 +264,7 @@ func (b *body) readReady(name *syntax.Name) Type {
 
 func (b *body) whyNotHere(ready string) string {
 	switch {
-	case ready == "@args" && b.scope == "":
+	case (ready == "@args" || ready == pipe) && b.scope == "":
 		return "it exists only inside a task or a function"
 	case ready == "@output" && b.here.output == nil:
 		return "it exists only inside the { } of a command"

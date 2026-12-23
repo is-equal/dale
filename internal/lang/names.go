@@ -8,6 +8,7 @@ var ready = map[string]Version{
 	"@system":         V01,
 	"@args":           V01,
 	"@output":         V01,
+	"@pipe":           V01,
 	"@home":           V02,
 	"@system_arch":    V02,
 	"@system_name":    V02,

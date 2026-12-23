@@ -169,7 +169,14 @@ type process struct {
 
 func (s *stage) start(args ...string) *process {
 	s.t.Helper()
+	return s.startWith(nil, args...)
+}
+
+// startWith gives dale an input. A nil input is the null device.
+func (s *stage) startWith(input io.Reader, args ...string) *process {
+	s.t.Helper()
 	c := &process{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
+	c.cmd.Stdin = input
 	c.cmd.Dir, c.cmd.Env, c.cmd.Stdout, c.cmd.Stderr = s.folder, s.env, &c.out, &c.errs
 	if err := c.cmd.Start(); err != nil {
 		s.t.Fatal(err)

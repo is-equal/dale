@@ -52,6 +52,19 @@ func withoutTooEarly(found []diag.Diagnostic) []diag.Diagnostic {
 func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 	// A text without the word task or function is the steps of a task.
 	tests := []string{
+		// The pipe.
+		"content = @pipe\nif content is \"\" {\n  fail \"nothing\"\n}\nrun act ${content}",
+		"param from: file or pipe\nif from is pipe {\n  run act {\n    stdin @pipe\n  }\n} else {\n  text = @pipe\n  run act ${text}\n}",
+		`run act <<pipe-needs-name>>${@pipe}`,
+		"if <<pipe-needs-name>>@pipe is \"\" {\n  run act\n}",
+		"kept = <<not-here>>@pipe\ntask a {\n  run act ${kept}\n}",
+		"run act {\n  stdin @pipe\n}\ncopy = <<pipe-twice>>@pipe\nrun act ${copy}",
+		"run act {\n  stdin @pipe\n  on error {\n    run act {\n      stdin <<pipe-twice>>@pipe\n    }\n  }\n}",
+		"for x in [\"a\"] {\n  run act ${x} {\n    stdin <<pipe-repeats>>@pipe\n  }\n}",
+		"check act {\n  stdin <<pipe-repeats>>@pipe\n  timeout 1m\n}",
+		"function send {\n  run act {\n    stdin @pipe\n  }\n}\ntask a {\n  run send\n  run <<pipe-twice>>send\n}",
+		"<<ready-value>>@pipe = \"a\"\nrun act",
+
 		// Names.
 		"name = \"a\"\nprint \"${name}\"\nrun echo <<no-value>>${nam}",
 		`run echo <<no-value>>${nme} ${nme}`,

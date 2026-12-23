@@ -19,6 +19,7 @@ func (b *body) assign(s *syntax.Assign, st state) {
 	if s.Type != nil {
 		want = b.written(*s.Type)
 	}
+	b.takesPipe = s.Value
 	typ := b.value(s.Value, st, want)
 	if s.Type != nil {
 		typ = b.convert(s, typ, want)
