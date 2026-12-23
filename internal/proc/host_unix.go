@@ -117,6 +117,7 @@ func (t *tree) wait() ending {
 	if status, ok := state.Sys().(syscall.WaitStatus); ok && status.Signaled() {
 		end.signal = int(status.Signal())
 		end.code = 128 + end.signal
+		end.ctrlC = status.Signal() == syscall.SIGINT
 	}
 	if spent, ok := state.SysUsage().(*syscall.Rusage); ok {
 		end.peak = uint64(spent.Maxrss) * maxrssUnit

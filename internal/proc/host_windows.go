@@ -153,36 +153,59 @@ func closeHandles(handles []windows.Handle) {
 	}
 }
 
+// wait does not trust the handle alone. Windows can keep a program that ended for minutes, for
+// example an emulated one that was killed while it started. It already has its exit code then.
 func (t *tree) wait() ending {
-	if _, err := windows.WaitForSingleObject(t.process, windows.INFINITE); err != nil {
-		return ending{code: 1}
-	}
 	var code uint32
-	if err := windows.GetExitCodeProcess(t.process, &code); err != nil {
-		return ending{code: 1}
+	var seen time.Time
+	for {
+		event, err := windows.WaitForSingleObject(t.process, 500)
+		if err != nil || windows.GetExitCodeProcess(t.process, &code) != nil {
+			return ending{code: 1}
+		}
+		if event == windows.WAIT_OBJECT_0 {
+			break
+		}
+		if code == stillActive {
+			continue
+		}
+		if seen.IsZero() {
+			seen = time.Now()
+		}
+		if time.Since(seen) > killLimit {
+			break
+		}
 	}
-	return ending{code: int(code)}
+	return ending{code: int(code), ctrlC: code == uint32(windows.STATUS_CONTROL_C_EXIT)}
 }
 
-func (t *tree) alive() bool { return t.job.active() > 0 }
+func (t *tree) alive() bool { return t.job.alive() }
 
 // ask cannot reach a program with the keyboard alone, because it shares the group of dale. It also
 // fails without a console, for example in a service.
 func (t *tree) ask() bool {
+	t.job.hold()
 	return t.ownGroup && t.alive() && windows.GenerateConsoleCtrlEvent(windows.CTRL_BREAK_EVENT, t.pid) == nil
 }
 
 // askToEnd has no signal on Windows.
 func (t *tree) askToEnd() bool { return false }
 
-const killLimit = 2 * time.Second
+const (
+	stillActive = 259 // STILL_ACTIVE
+	killLimit   = 2 * time.Second
+)
 
 func (t *tree) kill() []Survivor {
 	t.job.terminate()
 	for begin := time.Now(); t.alive(); time.Sleep(2 * time.Millisecond) {
-		if time.Since(begin) > killLimit {
-			return []Survivor{{PID: int(t.pid), Name: t.name}}
+		if time.Since(begin) < killLimit {
+			continue
 		}
+		if t.job.active() == 0 {
+			return nil
+		}
+		return []Survivor{{PID: int(t.pid), Name: t.name}}
 	}
 	return nil
 }

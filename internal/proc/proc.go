@@ -24,7 +24,7 @@ type Command struct {
 	Stdout   *Sink     // the same Sink in both outputs gives the program one pipe
 	Stderr   *Sink
 	Keyboard bool          // ignored if dale has no terminal
-	Cleanup  bool          // a step of "on exit": it also starts after an interrupt
+	Cleanup  bool          // a step of "on exit": it also starts after an interrupt, and it has no keyboard
 	Timeout  time.Duration // 0: none
 }
 
@@ -32,6 +32,8 @@ type Launcher interface {
 	Start(Command, UnitID) (Running, error)
 	// End stops what the programs of a task left behind. It fails if one cannot be stopped.
 	End(unit UnitID, grace time.Duration) error
+	// Forced is closed when three quick interrupts kill everything. After it, nothing starts.
+	Forced() <-chan struct{}
 }
 
 type Running interface {
@@ -45,6 +47,7 @@ type Running interface {
 type Exit struct {
 	Code, Signal int
 	TimedOut     bool
+	Interrupted  bool  // the Ctrl-C of the terminal ended a program with the keyboard
 	Err          error // the file of ReplaceFile was not saved, or a program could not be stopped
 }
 
@@ -97,6 +100,8 @@ type Options struct {
 // Programs starts the programs of one dale and knows all of them.
 type Programs struct {
 	options Options
+	force   sync.Once
+	forced  chan struct{}
 
 	mu          sync.Mutex
 	host        *host
@@ -119,8 +124,10 @@ func New(o Options) *Programs {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	return &Programs{options: o, running: map[*running]bool{}}
+	return &Programs{options: o, forced: make(chan struct{}), running: map[*running]bool{}}
 }
+
+func (p *Programs) Forced() <-chan struct{} { return p.forced }
 
 // Start holds the lock until the program is known, so that an interrupt never misses one.
 func (p *Programs) Start(c Command, unit UnitID) (Running, error) {
@@ -159,16 +166,17 @@ func (p *Programs) Interrupt(sig os.Signal) {
 	p.interrupted = true
 	if p.presses >= forcePresses {
 		p.closed = true
+		p.force.Do(func() { close(p.forced) })
 		for r := range p.running {
 			go r.Stop(0)
 		}
 		return
 	}
 	for r := range p.running {
-		if r.cleanup || !r.interrupt() || r.keyboard && sig == os.Interrupt {
-			continue
+		waits := r.keyboard && sig == os.Interrupt
+		if !r.cleanup && r.interrupt(!waits) {
+			go r.Stop(p.options.Grace)
 		}
-		go r.Stop(p.options.Grace)
 	}
 }
 

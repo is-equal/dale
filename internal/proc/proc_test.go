@@ -216,11 +216,17 @@ func TestOnlyThreeQuickInterruptsStopTheCleanup(t *testing.T) {
 	p.Interrupt(os.Interrupt)
 	r.Wait()
 	checkNoneLives(t, folder)
+	<-p.Forced()
+	if _, err := p.Start(c, 1); !errors.Is(err, ErrInterrupted) {
+		t.Errorf("a cleanup after the third press got %v", err)
+	}
 }
 
 func TestFiftyInterruptsAtDifferentMomentsLeaveNothing(t *testing.T) {
-	folder := t.TempDir()
+	var folders []string
 	for i := range 50 {
+		folder := t.TempDir()
+		folders = append(folders, folder)
 		p := New(Options{Grace: 100 * time.Millisecond})
 		r := mustStart(t, p, child(folder, "family"))
 		time.Sleep(time.Duration(i) * 3 * time.Millisecond)
@@ -232,22 +238,25 @@ func TestFiftyInterruptsAtDifferentMomentsLeaveNothing(t *testing.T) {
 		checkNoneLives(t, folder)
 	}
 	time.Sleep(lateTime)
-	checkNoneLives(t, folder)
+	for _, folder := range folders {
+		checkNoneLives(t, folder)
+	}
 }
 
 // lateTime is for a program that was just born and did not write its pid yet.
 const lateTime = 300 * time.Millisecond
 
 func TestDaleKilledByForceLeavesNothing(t *testing.T) {
-	folder := t.TempDir()
+	var folders []string
 	var longest time.Duration
 	for i := range 20 {
-		before := len(pidsIn(folder))
+		folder := t.TempDir() // Windows gives a pid again soon
+		folders = append(folders, folder)
 		cmd := exec.Command(os.Args[0], daleArg, "family", folder)
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}
-		waitChildren(t, folder, before+1+i%14)
+		waitChildren(t, folder, 1+i%14)
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
 		begin := time.Now()
@@ -255,7 +264,9 @@ func TestDaleKilledByForceLeavesNothing(t *testing.T) {
 		longest = max(longest, time.Since(begin))
 	}
 	time.Sleep(lateTime)
-	checkNoneLives(t, folder)
+	for _, folder := range folders {
+		checkNoneLives(t, folder)
+	}
 	t.Logf("the last program ended %s after dale", longest)
 }
 

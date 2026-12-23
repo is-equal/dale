@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"syscall"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -29,14 +30,46 @@ func alive(pids []int) []int {
 	return living
 }
 
+// lives asks for the exit code, because Windows can keep a program that ended. It asks for the name,
+// because Windows soon gives the pid to another program.
 func lives(pid int) bool {
-	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid))
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
 	if err != nil {
 		return false
 	}
 	defer windows.CloseHandle(h)
-	event, err := windows.WaitForSingleObject(h, 0)
-	return err == nil && event == uint32(windows.WAIT_TIMEOUT)
+	var code uint32
+	if windows.GetExitCodeProcess(h, &code) != nil || code != stillActive {
+		return false
+	}
+	path := make([]uint16, windows.MAX_LONG_PATH)
+	size := uint32(len(path))
+	return windows.QueryFullProcessImageName(h, 0, &path[0], &size) != nil ||
+		filepath.Base(windows.UTF16ToString(path)) == filepath.Base(os.Args[0])
+}
+
+func init() {
+	children["holder"] = func(folder string, _ []string) int {
+		f, _ := os.Create(filepath.Join(folder, "held"))
+		time.Sleep(time.Minute)
+		return int(f.Fd())
+	}
+}
+
+func TestFilesOfAStoppedProgramAreFree(t *testing.T) {
+	for range 10 {
+		folder := t.TempDir()
+		held := filepath.Join(folder, "held")
+		p := programs(t, Options{})
+		mustStart(t, p, child(folder, "tree", "holder"))
+		waitFor(t, "the file", func() bool { _, err := os.Stat(held); return err == nil })
+		if err := p.End(1, 0); err != nil {
+			t.Error(err)
+		}
+		if err := os.Remove(held); err != nil {
+			t.Error(err)
+		}
+	}
 }
 
 func TestProgramCannotLeaveTheJob(t *testing.T) {
@@ -66,7 +99,7 @@ func TestCommandFileGetsEachArgumentAsItIs(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, args := range [][]string{
-		{"plain"}, {"two words", ""}, {`say "hi"`}, {"%PATH%", "100%"}, {`"&echo bad`}, {"a&b|c<d>e^f"}, {`C:\a b\`},
+		{"plain"}, {"two words", ""}, {`say "hi"`}, {"%PATH%", "100%"}, {`"&bad`}, {"a&b|c<d>e^f"}, {`C:\a b\`},
 		{`\\"x`}, {"!PATH!"}, {"(x)", ";", ",", "="}, {"ação 東京"},
 	} {
 		c := Command{Path: script, Args: args, Env: os.Environ()}

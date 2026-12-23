@@ -85,8 +85,11 @@ A promessa: **quando a dale termina, nenhum programa que ela abriu, nem um que e
 - **Limite conhecido, no macOS e no Linux:** a dale não consegue parar um programa de outro usuário, como o que o `sudo` abre. Ela diz o nome e o pid dele.
 - **Limite conhecido, em todos:** um programa que outro serviço abre a pedido, como o do `docker`, do `launchctl` ou do `systemd-run`, não é filho da dale.
 - **No Windows**, o programa entra no Job antes da primeira linha dele. A dale o cria com `CreateProcess` e a lista de atributos `PROC_THREAD_ATTRIBUTE_JOB_LIST`, porque o `os/exec` não tem essa opção. Um Job dentro de outro vale desde o Windows 8.
-- **Um `.cmd` ou `.bat` no Windows** passa pelo `cmd.exe`, que lê os argumentos de outro jeito. A dale monta as aspas dele. Se não dá para proteger um sinal, como uma quebra de linha, é erro [cannot-start], e nunca um argumento trocado.
-- `SIGTERM` e `SIGHUP` na dale fazem o mesmo que o Ctrl-C.
+- **Um `.cmd` ou `.bat` no Windows** passa pelo `cmd.exe`, que lê os argumentos de outro jeito. A dale monta as aspas dele. Se não dá para proteger um sinal, como uma quebra de linha, é erro [cannot-start].
+- **Limite conhecido, num `.cmd`:** a dale escreve uma aspa como `""`, que o Node, o Python e os programas em C e Rust leem certo. Um programa em Go fecha as aspas ali: se o argumento tem uma aspa e depois um espaço, ele recebe dois.
+- **O Windows pode segurar um programa que já acabou.** Ele tem o código de saída e não roda mais nada, mas os arquivos dele ficam abertos. A dale espera 2 s por ele e segue.
+- `SIGTERM` e `SIGHUP` na dale param todos os programas, também um com teclado que ignorou o Ctrl-C.
+- **Um programa do `on exit`** nunca tem o teclado, porque o Ctrl-C do terminal o mataria.
 - Um Ctrl-Z limpa a linha viva antes de parar e a desenha de novo depois do `fg`.
 
 ### 3.3 O arquivo de `stdout file`

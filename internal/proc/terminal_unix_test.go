@@ -20,10 +20,12 @@ var terminalDales map[string]func(folder string) int
 
 func init() {
 	terminalDales = map[string]func(folder string) int{
-		"ask":   func(folder string) int { return runWithKeyboard(folder, "ask") },
-		"repl":  func(folder string) int { return runWithKeyboard(folder, "repl") },
-		"break": func(folder string) int { return runWithKeyboard(folder, "break") },
-		"shell": shellMain,
+		"ask":     func(folder string) int { return runWithKeyboard(child(folder, "ask")) },
+		"repl":    func(folder string) int { return runWithKeyboard(child(folder, "repl")) },
+		"break":   func(folder string) int { return runWithKeyboard(child(folder, "break")) },
+		"simple":  func(folder string) int { return runWithKeyboard(child(folder, "simple")) },
+		"cleanup": func(folder string) int { c := child(folder, "ask"); c.Cleanup = true; return runWithKeyboard(c) },
+		"shell":   shellMain,
 	}
 	children["ask"] = func(string, []string) int {
 		fmt.Print("Name? ")
@@ -31,6 +33,7 @@ func init() {
 		fmt.Printf("Hello %s", answer)
 		return 0
 	}
+	children["simple"] = func(string, []string) int { fmt.Println("ready"); time.Sleep(time.Minute); return 0 }
 	children["repl"] = func(string, []string) int {
 		stop := make(chan os.Signal, 1)
 		signal.Notify(stop, os.Interrupt)
@@ -52,8 +55,8 @@ func init() {
 	}
 }
 
-func runWithKeyboard(folder, kind string) int {
-	p := New(Options{})
+func runWithKeyboard(c Command) int {
+	p := New(Options{Grace: 300 * time.Millisecond})
 	signals := make(chan os.Signal, 8)
 	signal.Notify(signals, StopSignals()...)
 	go func() {
@@ -62,7 +65,6 @@ func runWithKeyboard(folder, kind string) int {
 		}
 	}()
 	defer OnPause(func() { fmt.Println("pausing") }, func() { fmt.Println("back") })()
-	c := child(folder, kind)
 	c.Keyboard, c.Stdout, c.Stderr = true, Direct(os.Stdout), Direct(os.Stderr)
 	r, err := p.Start(c, 1)
 	if err != nil {
@@ -76,7 +78,7 @@ func runWithKeyboard(folder, kind string) int {
 	modes, _ := unix.IoctlGetTermios(0, readTerminal)
 	group, _ := unix.IoctlGetInt(0, unix.TIOCGPGRP)
 	normal := modes.Lflag&unix.ECHO != 0 && modes.Lflag&unix.ICANON != 0 && group == unix.Getpgrp()
-	fmt.Printf("end %d normal %t\n", exit.Code, normal)
+	fmt.Printf("end %d normal %t interrupted %t\n", exit.Code, normal, exit.Interrupted)
 	return 0
 }
 
@@ -112,6 +114,7 @@ type session struct {
 	t        *testing.T
 	keyboard *os.File
 	screen   *text
+	dale     *os.Process
 }
 
 // inTerminal runs a dale in a new session with a terminal of its own.
@@ -125,7 +128,7 @@ func inTerminal(t *testing.T, kind string) *session {
 		t.Fatal(err)
 	}
 	theirs.Close()
-	s := &session{t: t, keyboard: ours, screen: &text{}}
+	s := &session{t: t, keyboard: ours, screen: &text{}, dale: cmd.Process}
 	go func() {
 		buf := make([]byte, 4096)
 		for {
@@ -184,6 +187,34 @@ func TestProgramWithTheKeyboardEndsByForceOnlyAfterThreeQuickPresses(t *testing.
 		time.Sleep(50 * time.Millisecond)
 	}
 	s.sees("end 137 normal true")
+}
+
+func TestCtrlCOfTheTerminalThatEndsAProgramIsSaid(t *testing.T) {
+	if signal.Ignored(os.Interrupt) {
+		t.Skip("the shell that started the test in the background made it ignore Ctrl-C")
+	}
+	s := inTerminal(t, "simple")
+	s.sees("ready")
+	s.press("\x03")
+	s.sees("end 130 normal true interrupted true")
+}
+
+func TestTerminateSignalAfterACtrlCStopsAProgramWithTheKeyboard(t *testing.T) {
+	if signal.Ignored(os.Interrupt) {
+		t.Skip("the shell that started the test in the background made it ignore Ctrl-C")
+	}
+	s := inTerminal(t, "repl")
+	s.sees("ready")
+	s.press("\x03")
+	s.sees("cleared")
+	_ = s.dale.Signal(syscall.SIGTERM)
+	s.sees("end 137")
+}
+
+func TestCleanupHasNoKeyboard(t *testing.T) {
+	s := inTerminal(t, "cleanup")
+	s.sees("Hello ")
+	s.sees("end 0")
 }
 
 func TestTerminalWorksAfterAProgramThatBrokeIt(t *testing.T) {

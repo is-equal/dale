@@ -8,6 +8,7 @@ import (
 // ending is what the system says about the first program of a tree when it ends.
 type ending struct {
 	code, signal int
+	ctrlC        bool
 	cpu          time.Duration
 	peak         uint64
 }
@@ -24,6 +25,7 @@ type running struct {
 	ended       bool
 	timedOut    bool
 	interrupted bool
+	stopping    bool
 	stops       sync.WaitGroup // the stops that began before the end
 	survivors   []Survivor
 
@@ -35,7 +37,7 @@ type running struct {
 }
 
 func start(h *host, o Options, c Command, unit UnitID) (*running, error) {
-	keyboard := c.Keyboard && c.Stdin == nil && isTerminal(o.Keyboard)
+	keyboard := c.Keyboard && !c.Cleanup && c.Stdin == nil && isTerminal(o.Keyboard)
 	w, err := connect(c, o.Keyboard, keyboard)
 	if err != nil {
 		return nil, err
@@ -82,7 +84,7 @@ func (r *running) supervise(timeout, grace time.Duration) {
 	r.mu.Lock()
 	timedOut, interrupted, survivors := r.timedOut, r.interrupted, r.survivors
 	r.mu.Unlock()
-	r.exit = Exit{Code: end.code, Signal: end.signal, TimedOut: timedOut}
+	r.exit = Exit{Code: end.code, Signal: end.signal, TimedOut: timedOut, Interrupted: r.keyboard && end.ctrlC}
 	if timedOut {
 		r.exit.Code = timeoutCode
 	}
@@ -127,6 +129,7 @@ func (r *running) beginStop(timedOut bool) bool {
 		return false
 	}
 	r.interrupted = true
+	r.stopping = true
 	r.timedOut = r.timedOut || timedOut
 	r.stops.Add(1)
 	return true
@@ -188,13 +191,17 @@ func (r *running) hasEnded() bool {
 	return r.ended
 }
 
-// interrupt says if this is the first interrupt of a program that still runs.
-func (r *running) interrupt() bool {
+// interrupt marks a program that still runs, and says if the caller has to stop it.
+func (r *running) interrupt(stop bool) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.ended || r.interrupted {
+	if r.ended {
 		return false
 	}
 	r.interrupted = true
+	if !stop || r.stopping {
+		return false
+	}
+	r.stopping = true
 	return true
 }
