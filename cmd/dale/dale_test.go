@@ -451,11 +451,18 @@ task deploy {
 		{"--target=staging deploy", "the name of the task comes first, as in dale TASK --target"},
 		{"--dryrun deploy", "as in dale TASK --dry-run"},
 		{"--chek deploy", "did you mean: --check"},
+		{"--env-file=a deploy", "--env-file comes in version 0.2"},
 	} {
 		output, order := s.perform(2, nil, strings.Fields(one.words)...)
 		expectOrder(t, order)
 		expectText(t, output, one.want)
 	}
+}
+
+func TestTheErrorOfAVariableSaysAllThatItAccepts(t *testing.T) {
+	s := newStage(t, "task t {\n  env A: yes or no\n  run act ${A}\n}\n", "A=maybe")
+	output, _ := s.perform(2, nil, "t")
+	expectText(t, output, "A accepts yes, no, true, false, 1, 0")
 }
 
 func TestAQuietProgramThatFailsShowsAllOfItsOutput(t *testing.T) {
@@ -473,7 +480,7 @@ func TestAQuietProgramThatFailsShowsAllOfItsOutput(t *testing.T) {
 func TestParallelTasksWithoutHistoryStartInTheOrderOfTheFile(t *testing.T) {
 	var file strings.Builder
 	file.WriteString("task all {\n  needs parallel {\n")
-	count := 100 + 2*runtime.NumCPU()
+	count := 100 + 2*stageCores
 	for i := range count {
 		fmt.Fprintf(&file, "    t%d\n", i)
 	}
@@ -485,7 +492,7 @@ func TestParallelTasksWithoutHistoryStartInTheOrderOfTheFile(t *testing.T) {
 	_, order := s.perform(0, nil, "all")
 	// At most one task for each core runs, so only those can change places.
 	for place, words := range order {
-		if i, _ := strconv.Atoi(words); i > place+runtime.NumCPU() {
+		if i, _ := strconv.Atoi(words); i > place+stageCores {
 			t.Fatalf("t%d started as number %d: %v", i, place, order)
 		}
 	}
