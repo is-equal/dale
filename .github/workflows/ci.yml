@@ -7,20 +7,15 @@ on:
 
 permissions:
   contents: read
-
-# This holds for main too, because the newest commit contains the older ones and nothing is published.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-# With "bash" written here, GitHub adds pipefail.
 defaults:
   run:
     shell: bash
 
 jobs:
   go:
-    # A branch of this repository already runs on push, so a pull request runs only from a fork.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -28,7 +23,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Go takes the version of the binary from the tags and the commit.
           fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -104,8 +98,8 @@ jobs:
           node-version-file: website/.nvmrc
           cache: npm
           cache-dependency-path: website/package-lock.json
-      # Without these packages, the tests of the colors are skipped.
-      - run: npm ci --ignore-scripts
+      - name: Install the packages that the color tests read
+        run: npm ci --ignore-scripts
         working-directory: website
       - run: node --test
         working-directory: editors/vscode
