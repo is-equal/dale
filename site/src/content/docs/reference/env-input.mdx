@@ -9,7 +9,7 @@ forms:
 rules:
   - "Without a default, the variable is required."
   - "An empty variable counts as missing: dale uses the default or, without one, stops before the first step."
-  - "The programs of the task also receive the value, even when it is the default."
+  - "The programs of the task also receive the value, even when it is the default. The exception is an empty default, `= \"\"`."
   - "The plan and an error can show the value. For a password or a token, use the type `secret`."
   - "A task can change a variable that the top of the file receives, without `env`: `NAME = \"TEXT\"`."
 aliases: ["$HOME", "getenv", "process.env", "os.environ", "printenv", "dotenv", ".env", "--env-file", "credentials", "API key"]
@@ -143,7 +143,7 @@ if CI {
 }
 ```
 
-Pipelines such as GitHub Actions set `CI` to `true`. In an environment variable, `yes or no` also accepts `true`, `false`, `1` and `0`. For a text that can be missing, use `= ""`.
+Pipelines such as GitHub Actions set `CI` to `true`. In an environment variable, `yes or no` also accepts `true`, `false`, `1` and `0`. For a text that can be missing, use `= ""`. Then the value in the file is `""`, but the programs do not get an empty variable, because some of them treat an empty one differently from a missing one. They get it after the task gives it a value.
 
 The type can also be [`number`](/reference/number/), [`version`](/reference/version/) or a [choice](/reference/choice/), as in `env PORT: number = 3000`. dale checks the value before the first step.
 

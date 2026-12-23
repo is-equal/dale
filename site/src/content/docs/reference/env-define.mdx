@@ -145,9 +145,11 @@ The value goes in quotes, with [`${name}`](/reference/value/), also when it is a
 
 Without a colon, `env` sets a variable: `env PORT = "3000"`. With a colon and a type, it reads the variable from outside, and the value at the end is only the default: `env PORT: text = "3000"`.
 
+An empty text, `env NAME = ""`, gives the programs an empty variable. With `env NAME: text = ""`, a missing variable stays missing for them.
+
 ## When not to use it
 
-To keep a value that only this file uses. `=` is enough. To change your terminal: when the task ends, the variable is gone. To change a variable that the top of the file receives, see [change it in one task](/reference/env-input/#change-it-in-one-task).
+To add a folder to `PATH`. Use [`env PATH prepend`](/reference/env-path/). To keep a value that only this file uses. `=` is enough. To change your terminal: when the task ends, the variable is gone. To change a variable that the top of the file receives, see [change it in one task](/reference/env-input/#change-it-in-one-task).
 
 ## The Bash equivalent
 

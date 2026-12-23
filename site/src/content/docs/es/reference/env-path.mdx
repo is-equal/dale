@@ -1,0 +1,170 @@
+---
+title: "env PATH prepend"
+description: "Agrega una carpeta a la lista donde la computadora busca los programas."
+rules:
+  - '`prepend` pone la carpeta al principio, y sus programas ganan. `append` la pone al final.'
+  - 'Al inicio del archivo, vale para todas las tareas.'
+  - 'En una tarea, vale desde esa línea, también en las funciones que la tarea llama.'
+  - 'En una `function`, termina junto con la función.'
+  - 'Cada línea agrega una carpeta. Una carpeta relativa parte de la raíz del proyecto.'
+  - 'Un valor vacío es un error, también dentro del texto.'
+aliases: ["$PATH", "agregar al PATH", "comando no encontrado", "export PATH", "node_modules/.bin", "command not found", "GITHUB_PATH", "append"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+env PATH prepend "node_modules/.bin"
+
+task lint {
+  run eslint src
+}
+```
+
+- **1** Todas las tareas buscan los programas primero en la carpeta `"node_modules/.bin"`.
+- **3** Define la tarea `lint`.
+- **4** Llama a `eslint` para buscar errores comunes en el código.
+
+</LineByLine>
+
+`PATH` es una variable de entorno con una lista de carpetas. Cuando una tarea llama a un programa por su nombre, la computadora lo busca en esas carpetas, en orden. npm pone los programas del proyecto en `node_modules/.bin`, que no está en la lista.
+
+El cambio solo existe mientras la tarea se ejecuta. Tu terminal y tu computadora quedan como estaban. Los programas que la tarea llama también reciben la lista nueva.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale lint
+
+lint   done   1.2s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale lint
+
+error: eslint is not installed
+  Cause: lint uses it
+```
+
+La carpeta solo existe después de `npm ci`. No se ejecutó nada.
+
+</Column>
+</Columns>
+
+dale también busca en la carpeta nueva cuando revisa los programas antes del primer paso. Una carpeta que no existe es solo una advertencia en `dale --check`, porque un paso puede crearla después.
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+env PATH = "node_modules/.bin"
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+env PATH prepend "node_modules/.bin"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:10  error: = would erase the other folders of PATH
+
+  env PATH = "node_modules/.bin"
+           ^
+  did you mean: env PATH prepend or env PATH append
+```
+
+Con `=`, no se encontraría ningún otro programa, ni siquiera `git`.
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+env JAVA_HOME: text = ""
+
+function java-home {
+  if JAVA_HOME is not "" {
+    return JAVA_HOME
+  }
+  home = run /usr/libexec/java_home
+  return home
+}
+
+task release {
+  JAVA_HOME = run java-home
+  env PATH prepend "${JAVA_HOME}/bin"
+  run ./gradlew assembleRelease
+}
+```
+
+- **1** Lee la variable de entorno `JAVA_HOME`: un texto. Vacío por defecto. Existe en todas las tareas.
+- **3** Define la función `java-home`, que solo usan otras tareas.
+- **4** Si la variable ya tiene un valor:
+- **5** Devuelve ese valor.
+- **7** Ejecuta el programa de macOS que encuentra Java y guarda la salida en `home`.
+- **8** Devuelve la carpeta de Java.
+- **11** Define la tarea `release`.
+- **12** De aquí en adelante, `JAVA_HOME` tiene la carpeta que encontró la función.
+- **13** De aquí en adelante, la computadora busca los programas primero en la carpeta `bin` de ese Java.
+- **14** Llama a `gradlew` para construir la aplicación.
+
+</LineByLine>
+
+La función encuentra la carpeta, y la tarea la aplica. Un `prepend` dentro de la función terminaría junto con ella.
+
+En este ejemplo: [`env NAME: type`](/es/reference/env-input/), [`text`](/es/reference/text/), [`function`](/es/reference/function/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`return`](/es/reference/return/), [`run`](/es/reference/run/), [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`${name}`](/es/reference/value/).
+
+## Un valor vacío
+
+Si `JAVA_HOME` estuviera vacía, `"${JAVA_HOME}/bin"` sería `/bin`, que es otra carpeta. Por eso, dale se detiene en esa línea:
+
+```terminal
+tasks.dale:13:21  error: JAVA_HOME is empty
+
+    env PATH prepend "${JAVA_HOME}/bin"
+                      ^^^^^^^^^^^^
+  Cause: the folder would be /bin
+```
+
+## Varias carpetas
+
+Escribe una línea para cada una. Con dos `prepend`, dale busca primero en el último:
+
+```dale fragment
+env PATH prepend "node_modules/.bin"
+env PATH prepend "tools"
+```
+
+Aquí, un programa en `tools` le gana a otro con el mismo nombre en `node_modules/.bin`. dale escribe el separador de cada sistema, que es `:` en macOS y Linux y `;` en Windows. Un `:` o `;` que une dos carpetas en el texto es un error.
+
+## No confundas
+
+[`env NAME = value`](/es/reference/env-define/) define una variable entera. `prepend` y `append` solo existen para `PATH`. Para agregar texto al final de un archivo, usa [`file … append`](/es/reference/file-append/).
+
+## Cuándo no usarla
+
+Para un solo programa del proyecto. Escribe su ruta: `run bin/my-app`. Para una herramienta de npm, `run npx eslint src` también funciona.
+
+## Equivalente en Bash
+
+```bash
+export PATH="$PWD/node_modules/.bin:$PATH"
+eslint src
+```

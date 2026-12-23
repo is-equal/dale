@@ -1,0 +1,22 @@
+# Adds a folder to the list where the computer looks for programs.
+
+env PATH prepend "node_modules/.bin"
+env JAVA_HOME: text = ""
+
+task lint {
+  run eslint src
+}
+
+function java-home {
+  if JAVA_HOME is not "" {
+    return JAVA_HOME
+  }
+  home = run /usr/libexec/java_home
+  return home
+}
+
+task release {
+  JAVA_HOME = run java-home
+  env PATH prepend "${JAVA_HOME}/bin"
+  run ./gradlew assembleRelease
+}

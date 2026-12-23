@@ -140,9 +140,11 @@ O valor vai entre aspas, com [`${name}`](/pt-br/reference/value/), mesmo quando 
 
 Sem dois-pontos, `env` define uma variável: `env PORT = "3000"`. Com dois-pontos e tipo, ele lê a variável de fora, e o valor no fim é só o valor padrão: `env PORT: text = "3000"`.
 
+Um texto vazio, `env NAME = ""`, dá aos programas uma variável vazia. Com `env NAME: text = ""`, uma variável que falta continua faltando para eles.
+
 ## Quando não usar
 
-Para guardar um valor que só este arquivo usa. `=` basta. Para mudar o seu terminal também não serve: quando a tarefa acaba, a variável some. Para mudar uma variável que o topo do arquivo recebe, veja [mudar numa tarefa só](/pt-br/reference/env-input/#mudar-numa-tarefa-só).
+Para somar uma pasta ao `PATH`. Use [`env PATH prepend`](/pt-br/reference/env-path/). Para guardar um valor que só este arquivo usa. `=` basta. Para mudar o seu terminal também não serve: quando a tarefa acaba, a variável some. Para mudar uma variável que o topo do arquivo recebe, veja [mudar numa tarefa só](/pt-br/reference/env-input/#mudar-numa-tarefa-só).
 
 ## Equivalente em Bash
 

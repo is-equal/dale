@@ -164,6 +164,20 @@ Vale para os comandos que vêm depois. [`env NAME = value`](/pt-br/reference/env
 <Equal>
 
 ```bash
+export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+```dale fragment
+env PATH prepend "node_modules/.bin"
+```
+
+A pasta parte da raiz do projeto, e a dale escreve o separador de cada sistema. [`env PATH prepend`](/pt-br/reference/env-path/)
+
+</Equal>
+
+<Equal>
+
+```bash
 cd web && npm test
 ```
 

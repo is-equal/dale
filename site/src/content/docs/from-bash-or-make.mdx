@@ -164,6 +164,20 @@ It applies to the commands that come after it. [`env NAME = value`](/reference/e
 <Equal>
 
 ```bash
+export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+```dale fragment
+env PATH prepend "node_modules/.bin"
+```
+
+The folder starts at the project root, and dale writes the separator of each system. [`env PATH prepend`](/reference/env-path/)
+
+</Equal>
+
+<Equal>
+
+```bash
 cd web && npm test
 ```
 

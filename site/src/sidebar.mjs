@@ -39,6 +39,7 @@ export const wordGroups = [
     'reference/in',
     'reference/in-run',
     'reference/env-define',
+    'reference/env-path',
     'reference/quiet',
     'reference/spawn',
     'reference/wait',

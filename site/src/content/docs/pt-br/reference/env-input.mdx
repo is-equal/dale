@@ -4,7 +4,7 @@ description: "Lê uma variável de ambiente que já existe no computador."
 rules:
   - "Sem um valor padrão, a variável é obrigatória."
   - "Uma variável vazia conta como ausente: vale o padrão e, sem padrão, a dale para antes do primeiro passo."
-  - "Os programas da tarefa também recebem o valor, mesmo quando é o padrão."
+  - "Os programas da tarefa também recebem o valor, mesmo quando é o padrão. A exceção é um padrão vazio, `= \"\"`."
   - "O plano e um erro podem mostrar o valor. Para uma senha ou um token, use o tipo `secret`."
   - "Uma tarefa pode mudar uma variável que o topo do arquivo recebe, sem `env`: `NAME = \"TEXT\"`."
 aliases: ["$HOME", "ler variável de ambiente", "credencial", "chave de API", "getenv", "process.env", "os.environ", "dotenv", ".env", "--env-file"]
@@ -138,7 +138,7 @@ if CI {
 }
 ```
 
-Pipelines como o GitHub Actions definem `CI` como `true`. Numa variável de ambiente, `yes or no` aceita também `true`, `false`, `1` e `0`. Para um texto que pode faltar, use `= ""`.
+Pipelines como o GitHub Actions definem `CI` como `true`. Numa variável de ambiente, `yes or no` aceita também `true`, `false`, `1` e `0`. Para um texto que pode faltar, use `= ""`. Aí o valor no arquivo é `""`, mas os programas não recebem uma variável vazia, porque alguns tratam uma vazia e uma ausente de formas diferentes. Eles a recebem depois que a tarefa lhe dá um valor.
 
 O tipo também pode ser [`number`](/pt-br/reference/number/), [`version`](/pt-br/reference/version/) ou uma [escolha](/pt-br/reference/choice/), como em `env PORT: number = 3000`. A dale confere o valor antes do primeiro passo.
 

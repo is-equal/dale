@@ -140,9 +140,11 @@ El valor va entre comillas, con [`${name}`](/es/reference/value/), incluso cuand
 
 Sin dos puntos, `env` define una variable: `env PORT = "3000"`. Con dos puntos y un tipo, lee la variable de afuera, y el valor del final es solo el valor por defecto: `env PORT: text = "3000"`.
 
+Un texto vacío, `env NAME = ""`, les da a los programas una variable vacía. Con `env NAME: text = ""`, una variable que falta sigue faltando para ellos.
+
 ## Cuándo no usarla
 
-Para guardar un valor que solo usa este archivo. Basta con `=`. Tampoco sirve para cambiar tu terminal: cuando la tarea termina, la variable desaparece. Para cambiar una variable que recibe el principio del archivo, mira [cambiarla en una sola tarea](/es/reference/env-input/#cambiarla-en-una-sola-tarea).
+Para agregar una carpeta al `PATH`. Usa [`env PATH prepend`](/es/reference/env-path/). Para guardar un valor que solo usa este archivo. Basta con `=`. Tampoco sirve para cambiar tu terminal: cuando la tarea termina, la variable desaparece. Para cambiar una variable que recibe el principio del archivo, mira [cambiarla en una sola tarea](/es/reference/env-input/#cambiarla-en-una-sola-tarea).
 
 ## Equivalente en Bash
 

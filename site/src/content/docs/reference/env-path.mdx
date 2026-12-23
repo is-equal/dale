@@ -1,0 +1,174 @@
+---
+title: "env PATH prepend"
+description: "Adds a folder to the list where the computer looks for programs."
+example: "words/env-path.dale"
+forms:
+  - env PATH prepend "FOLDER"
+  - env PATH append "FOLDER"
+rules:
+  - '`prepend` puts the folder first, so its programs win. `append` puts it last.'
+  - 'At the top of the file, it applies to every task.'
+  - 'In a task, it applies from that line on, also in the functions that the task calls.'
+  - 'In a `function`, it ends with the function.'
+  - 'Each line adds one folder. A relative one starts at the project root.'
+  - 'An empty value is an error, also inside the text.'
+aliases: ["$PATH", "export PATH", "add to PATH", "node_modules/.bin", "command not found", "GITHUB_PATH", "append"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+env PATH prepend "node_modules/.bin"
+
+task lint {
+  run eslint src
+}
+```
+
+- **1** Every task looks for programs first in the folder `"node_modules/.bin"`.
+- **3** Defines the task `lint`.
+- **4** Calls `eslint` to look for common mistakes in the code.
+
+</LineByLine>
+
+`PATH` is an environment variable with a list of folders. When a task calls a program by its name, the computer looks for it in these folders, in order. npm puts the programs of the project in `node_modules/.bin`, which is not in the list.
+
+The change exists only while the task runs. Your terminal and your computer stay as they were. The programs that the task calls receive the new list too.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale lint
+
+lint   done   1.2s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale lint
+
+error: eslint is not installed
+  Cause: lint uses it
+```
+
+The folder does not exist until you run `npm ci`. Nothing ran.
+
+</Column>
+</Columns>
+
+dale looks in the new folder too when it checks the programs before the first step. A folder that does not exist is only a warning in `dale --check`, because a step may create it later.
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+env PATH = "node_modules/.bin"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+env PATH prepend "node_modules/.bin"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:10  error: = would erase the other folders of PATH
+
+  env PATH = "node_modules/.bin"
+           ^
+  did you mean: env PATH prepend or env PATH append
+```
+
+With `=`, no other program would be found, not even `git`.
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+env JAVA_HOME: text = ""
+
+function java-home {
+  if JAVA_HOME is not "" {
+    return JAVA_HOME
+  }
+  home = run /usr/libexec/java_home
+  return home
+}
+
+task release {
+  JAVA_HOME = run java-home
+  env PATH prepend "${JAVA_HOME}/bin"
+  run ./gradlew assembleRelease
+}
+```
+
+- **1** Reads the environment variable `JAVA_HOME`: text. Empty by default. It exists in every task.
+- **3** Defines the function `java-home`, which only other tasks use.
+- **4** If the variable already has a value:
+- **5** Gives back that value.
+- **7** Runs the program of macOS that finds Java and keeps the output in `home`.
+- **8** Gives back the folder of Java.
+- **11** Defines the task `release`.
+- **12** From here on, `JAVA_HOME` holds the folder that the function found.
+- **13** From here on, the computer looks for programs first in the `bin` folder of that Java.
+- **14** Calls `gradlew` to build the app.
+
+</LineByLine>
+
+The function finds the folder, and the task applies it. A `prepend` inside the function would end with it.
+
+In this example: [`env NAME: type`](/reference/env-input/), [`text`](/reference/text/), [`function`](/reference/function/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`return`](/reference/return/), [`run`](/reference/run/), [`task`](/reference/task/), [`=`](/reference/equals/), [`${name}`](/reference/value/).
+
+## An empty value
+
+If `JAVA_HOME` were empty, `"${JAVA_HOME}/bin"` would be `/bin`, which is another folder. So dale stops at that line:
+
+```terminal
+tasks.dale:13:21  error: JAVA_HOME is empty
+
+    env PATH prepend "${JAVA_HOME}/bin"
+                      ^^^^^^^^^^^^
+  Cause: the folder would be /bin
+```
+
+## Several folders
+
+Write one line for each. With two `prepend`, dale looks first in the last one:
+
+```dale fragment
+env PATH prepend "node_modules/.bin"
+env PATH prepend "tools"
+```
+
+Here, a program in `tools` wins over one with the same name in `node_modules/.bin`. dale writes the separator of each system, which is `:` on macOS and Linux and `;` on Windows. A `:` or `;` that joins two folders in the text is an error.
+
+## Easily confused with
+
+[`env NAME = value`](/reference/env-define/) sets a whole variable. `prepend` and `append` exist only for `PATH`. To add to the end of a file, use [`file … append`](/reference/file-append/).
+
+## When not to use it
+
+For a single program of the project. Write its path: `run bin/my-app`. For a tool of npm, `run npx eslint src` works too.
+
+## The Bash equivalent
+
+```bash
+export PATH="$PWD/node_modules/.bin:$PATH"
+eslint src
+```
