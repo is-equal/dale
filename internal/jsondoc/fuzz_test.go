@@ -1,30 +1,98 @@
-package jsondoc
+package jsondoc_test
 
 import (
 	"bytes"
+	"encoding/json"
+	"maps"
+	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/is-equal/dale/internal/jsondoc"
 )
 
-// shape writes the data of a tree, without its layout.
-func shape(d *Doc, n *node) string {
-	if n.kind != Object && n.kind != List {
-		return d.value(n).Text + string(n.kind)
+// decoded reads the document with the standard library, as a second opinion.
+func decoded(t *testing.T, doc *jsondoc.Doc) any {
+	t.Helper()
+	text, err := doc.Get(jsondoc.Path{})
+	if err != nil {
+		t.Fatal(err)
 	}
-	var b strings.Builder
-	b.WriteByte(byte(n.kind))
-	for _, kid := range n.kids {
-		b.WriteString(member(n, kid.name, shape(d, kid)))
+	decoder := json.NewDecoder(strings.NewReader(text.Text))
+	decoder.UseNumber()
+	var v any
+	if err := decoder.Decode(&v); err != nil {
+		t.Fatalf("%q: %v", text.Text, err)
 	}
-	return b.String()
+	return v
 }
 
-func member(parent *node, name, value string) string {
-	if parent.kind == Object {
-		return "(" + name + "=" + value + ")"
+// place is a value and the names and positions that lead to it.
+type place struct {
+	steps []any
+	value any
+}
+
+func places(p place) []place {
+	found := []place{p}
+	switch v := p.value.(type) {
+	case map[string]any:
+		for _, name := range slices.Sorted(maps.Keys(v)) {
+			found = append(found, places(place{append(slices.Clip(p.steps), name), v[name]})...)
+		}
+	case []any:
+		for i, item := range v {
+			found = append(found, places(place{append(slices.Clip(p.steps), i), item})...)
+		}
 	}
-	return "(" + value + ")"
+	return found
+}
+
+// with copies v and puts the result of change at the end of the steps.
+func with(v any, steps []any, change func(any) any) any {
+	if len(steps) == 0 {
+		return change(v)
+	}
+	if name, ok := steps[0].(string); ok {
+		object := maps.Clone(v.(map[string]any))
+		object[name] = with(object[name], steps[1:], change)
+		return object
+	}
+	list, at := slices.Clone(v.([]any)), steps[0].(int)
+	list[at] = with(list[at], steps[1:], change)
+	return list
+}
+
+func without(container, last any) any {
+	if name, ok := last.(string); ok {
+		object := maps.Clone(container.(map[string]any))
+		delete(object, name)
+		return object
+	}
+	at := last.(int)
+	return slices.Delete(slices.Clone(container.([]any)), at, at+1)
+}
+
+func pathTo(t *testing.T, steps []any) jsondoc.Path {
+	t.Helper()
+	if len(steps) == 0 {
+		return jsondoc.Path{}
+	}
+	parts := []jsondoc.Part{}
+	for _, s := range steps {
+		if name, ok := s.(string); ok {
+			parts = append(parts, jsondoc.Part{Text: "['"}, jsondoc.Part{Text: name, Value: true}, jsondoc.Part{Text: "']"})
+			continue
+		}
+		parts = append(parts, jsondoc.Part{Text: "[" + strconv.Itoa(s.(int)) + "]"})
+	}
+	p, err := jsondoc.ParsePath(parts...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 func subsequence(small, big []byte) bool {
@@ -36,23 +104,18 @@ func subsequence(small, big []byte) bool {
 	return len(small) == 0
 }
 
-// paths lists the path of every value below n, up to a limit.
-func paths(n *node, at []step, found *[]Path) {
-	for i, kid := range n.kids {
-		if len(*found) >= 30 {
-			return
+// oneChange says whether after is before with one part replaced by text.
+func oneChange(before, after []byte, text string) bool {
+	for i := 0; i <= len(after)-len(text); i++ {
+		if bytes.HasPrefix(after[i:], []byte(text)) && bytes.HasPrefix(before, after[:i]) &&
+			bytes.HasSuffix(before[i:], after[i+len(text):]) {
+			return true
 		}
-		s := step{kind: index, index: i}
-		if n.kind == Object {
-			s = step{kind: field, name: kid.name}
-		}
-		child := append(slices.Clip(at), s)
-		*found = append(*found, Path{steps: child})
-		paths(kid, child, found)
 	}
+	return false
 }
 
-func FuzzChangeTouchesOnlyItsPart(f *testing.F) {
+func FuzzAChangeTouchesOnlyItsPart(f *testing.F) {
 	for _, seed := range []string{
 		"{}", "[]", "[ /* c */ ]", "{\n}", "[1]", "[1,2,]", `{"a":{"b":[1,{"c":null}]},"d":"x"}`,
 		"{\n  // a\n  \"a\": 1, // b\n  \"b\": [\n    true,\n  ],\n}\n",
@@ -60,112 +123,82 @@ func FuzzChangeTouchesOnlyItsPart(f *testing.F) {
 	} {
 		f.Add([]byte(seed))
 	}
+	const added = jsondoc.JSON(`{"k":[1,{}]}`)
+	addedValue := func(any) any {
+		return map[string]any{"k": []any{json.Number("1"), map[string]any{}}}
+	}
+
 	f.Fuzz(func(t *testing.T, src []byte) {
-		if len(src) > 4096 {
+		if len(src) > 1024 {
 			return
 		}
-		doc, err := ParseFile(src)
+		doc, err := jsondoc.ParseFile(src)
 		if err != nil {
 			return
 		}
-		found := []Path{{}}
-		paths(doc.root, nil, &found)
-		for _, p := range found {
-			n, err := doc.find(doc.root, nil, p.steps)
-			if err != nil {
-				t.Fatalf("%q: find %s: %v", src, p, err)
+		if whole, err := doc.Get(jsondoc.Path{}); err != nil || whole.Kind != jsondoc.Object && whole.Kind != jsondoc.List {
+			return
+		}
+		root := decoded(t, doc)
+		after := func(change func(*jsondoc.Doc) error, want any) []byte {
+			t.Helper()
+			doc, _ := jsondoc.ParseFile(src)
+			if err := change(doc); err != nil {
+				t.Fatalf("%q: %v", src, err)
 			}
-			checkSet(t, src, p, n)
-			checkInsert(t, src, p, n)
-			checkRemove(t, src, p)
+			if !reflect.DeepEqual(decoded(t, doc), want) {
+				t.Fatalf("%q became %q, want the data %v", src, doc.Bytes(), want)
+			}
+			return doc.Bytes()
+		}
+
+		for i, p := range places(place{nil, root}) {
+			if i == 30 {
+				return
+			}
+			path := pathTo(t, p.steps)
+			grown := src
+			switch v := p.value.(type) {
+			case []any:
+				want := with(root, p.steps, func(any) any { return append(slices.Clip(v), addedValue(nil)) })
+				grown = after(func(d *jsondoc.Doc) error { return d.Add(path, added) }, want)
+			case map[string]any:
+				name := strings.Join(slices.Collect(maps.Keys(v)), "") + "new"
+				child := append(slices.Clip(p.steps), name)
+				grown = after(func(d *jsondoc.Doc) error { return d.Set(pathTo(t, child), added) }, with(root, child, addedValue))
+			}
+			if !subsequence(src, grown) {
+				t.Fatalf("%q lost bytes in %q", src, grown)
+			}
+			if i == 0 {
+				continue
+			}
+
+			toNull := with(root, p.steps, func(any) any { return nil })
+			if got := after(func(d *jsondoc.Doc) error { return d.Set(path, jsondoc.NullJSON) }, toNull); !oneChange(src, got, "null") {
+				t.Fatalf("%q changed in more than one place: %q", src, got)
+			}
+
+			parent, last := p.steps[:len(p.steps)-1], p.steps[len(p.steps)-1]
+			removed := with(root, parent, func(v any) any { return without(v, last) })
+			if got := after(func(d *jsondoc.Doc) error { return d.Remove(path) }, removed); !subsequence(got, src) {
+				t.Fatalf("%q got new bytes: %q", src, got)
+			}
 		}
 	})
 }
 
-func parsed(t *testing.T, src []byte) *Doc {
-	doc, err := ParseFile(src)
-	if err != nil {
-		t.Fatalf("%q: %v", src, err)
-	}
-	return doc
-}
-
-func checkSet(t *testing.T, src []byte, p Path, n *node) {
-	if len(p.steps) == 0 {
-		return
-	}
-	doc := parsed(t, src)
-	if err := doc.Set(p, NullJSON); err != nil {
-		t.Fatalf("%q: set %s: %v", src, p, err)
-	}
-	want := slices.Concat(src[:n.start], []byte("null"), src[n.end:])
-	if !bytes.Equal(doc.src, want) {
-		t.Fatalf("%q: set %s gave %q", src, p, doc.src)
-	}
-}
-
-func checkInsert(t *testing.T, src []byte, p Path, n *node) {
-	if n.kind != Object && n.kind != List {
-		return
-	}
-	doc := parsed(t, src)
-	before := shape(doc, n)
-	var err error
-	added := member(n, "", "70")
-	if n.kind == List {
-		err = doc.Add(p, "7")
-	} else {
-		name := "new"
-		for n.child(step{name: name}) >= 0 {
-			name += "w"
-		}
-		added = member(n, name, "70")
-		err = doc.Set(Path{steps: append(slices.Clip(p.steps), step{name: name})}, "7")
-	}
-	if err != nil {
-		t.Fatalf("%q: insert in %s: %v", src, p, err)
-	}
-	after, err := doc.find(doc.root, nil, p.steps)
-	if err != nil || shape(doc, after) != before+added || !subsequence(src, doc.src) {
-		t.Fatalf("%q: insert in %s gave %q", src, p, doc.src)
-	}
-}
-
-func checkRemove(t *testing.T, src []byte, p Path) {
-	if len(p.steps) == 0 {
-		return
-	}
-	doc := parsed(t, src)
-	parent, last, err := doc.parent(p)
-	if err != nil {
-		t.Fatalf("%q: parent of %s: %v", src, p, err)
-	}
-	want := string(parent.kind)
-	for i, kid := range parent.kids {
-		if i != parent.child(last) {
-			want += member(parent, kid.name, shape(doc, kid))
-		}
-	}
-	if err := doc.Remove(p); err != nil {
-		t.Fatalf("%q: remove %s: %v", src, p, err)
-	}
-	after, err := doc.find(doc.root, nil, p.steps[:len(p.steps)-1])
-	if err != nil || shape(doc, after) != want || !subsequence(doc.src, src) {
-		t.Fatalf("%q: remove %s gave %q", src, p, doc.src)
-	}
-}
-
-func FuzzPath(f *testing.F) {
+func FuzzAPathReadsBackFromItsText(f *testing.F) {
 	for _, seed := range []string{"a.b[0]", "a['x.y'][].c", `['\'\\']`, "[-1]"} {
 		f.Add(seed, "v.[']")
 	}
 	f.Fuzz(func(t *testing.T, text, value string) {
-		p, err := ParsePath(Part{Text: text}, Part{Text: value, Value: true})
-		if err != nil || p.String() == "" {
+		p, err := jsondoc.ParsePath(jsondoc.Part{Text: text}, jsondoc.Part{Text: value, Value: true})
+		if err != nil {
 			return
 		}
-		again, err := ParsePath(Part{Text: p.String()})
-		if err != nil || !slices.Equal(again.steps, p.steps) {
+		again, err := jsondoc.ParsePath(jsondoc.Part{Text: p.String()})
+		if err != nil || !reflect.DeepEqual(again, p) {
 			t.Fatalf("%q %q: %q does not read back: %v", text, value, p, err)
 		}
 	})

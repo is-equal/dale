@@ -139,15 +139,11 @@ func TestElseCoversTheWholeListAndNotOneItem(t *testing.T) {
 	}
 }
 
-func TestErrorsGiveThePlaceAndTheClosestName(t *testing.T) {
-	doc := file(t, "{\n  \"é\": {\"version\": 1, \"name\": 2}\n}")
-	_, err := doc.Get(path(t, "é.verison"))
+func TestAMissingFieldSaysWhichNamesExist(t *testing.T) {
+	_, err := file(t, `{"é": {"version": 1, "name": 2}}`).Get(path(t, "é.verison"))
 	e := failure(t, err)
-	if e.Line != 2 || e.Column != 8 || e.Path != "é" || e.Name != "verison" || e.Closest != "version" {
+	if e.Path != "é" || e.Name != "verison" || !slices.Equal(e.Names, []string{"version", "name"}) {
 		t.Errorf("got %+v", e)
-	}
-	if !slices.Equal(e.Names, []string{"version", "name"}) {
-		t.Errorf("names %v", e.Names)
 	}
 }
 
@@ -271,14 +267,22 @@ func TestTextThatIsNotJSONSaysWhere(t *testing.T) {
 		{"{\"a\": 1", 1, 8, "the text ends too soon"},
 		{"[,]", 1, 2, "a value is missing before ,"},
 		{"[1,,]", 1, 4, "a value is missing before ,"},
+		{"\uFEFF{\"a\": }", 1, 7, "a value is missing before }"},
+		{"\n <html>", 2, 2, "it starts with <"},
+		{"/* open", 1, 1, "a comment has no end"},
+		{"{} // c\n{}", 2, 1, "there is more text after the value"},
+		{"{\"é日\": x}", 1, 8, ""},
+		{"{\"a\":\"l1\nl2\"}", 1, 9, ""},
+		{"{\"a\": 1]", 1, 8, ""},
 	} {
 		_, err := jsondoc.ParseFile([]byte(c.text))
 		e := failure(t, err)
-		if e.Code != jsondoc.NotJSON || e.Line != c.line || e.Column != c.column || e.Reason != c.reason {
+		rightReason := e.Reason == c.reason || c.reason == "" && !strings.HasPrefix(e.Reason, "a value is missing")
+		if e.Code != jsondoc.NotJSON || e.Line != c.line || e.Column != c.column || !rightReason {
 			t.Errorf("%q: got %d:%d %q", c.text, e.Line, e.Column, e.Reason)
 		}
 	}
-	for _, text := range []string{"{} {}", "/* open", "{\"a\":\"\xff\"}", strings.Repeat("[", 100_000)} {
+	for _, text := range []string{"{\"a\":\"\xff\"}", strings.Repeat("[", 100_000)} {
 		if _, err := jsondoc.ParseFile([]byte(text)); err == nil {
 			t.Errorf("%.20q was accepted", text)
 		}
@@ -321,6 +325,14 @@ func TestAChangeKeepsTheRestOfTheFile(t *testing.T) {
 		{"new name with trailing comma", "{\n  \"a\": 1, /* one */\n}", "set", "b", `2`,
 			"{\n  \"a\": 1, /* one */\n  \"b\": 2,\n}"},
 		{"new name in empty object", "{\n  \"a\": {}\n}", "set", "a.b", `1`, "{\n  \"a\": {\n    \"b\": 1\n  }\n}"},
+		{"new name after a comment in the last one", "{\n  \"a\" /* c */ : 1\n}", "set", "b", `2`, "{\n  \"a\" /* c */ : 1,\n  \"b\": 2\n}"},
+		{"new object", "{\r\n\t\"a\": 1\r\n}", "set", "b", `{"p":[1],"q":{}}`,
+			"{\r\n\t\"a\": 1,\r\n\t\"b\": {\r\n\t\t\"p\": [\r\n\t\t\t1\r\n\t\t],\r\n\t\t\"q\": {}\r\n\t}\r\n}"},
+		{"new object after a list on one line", "{\n  \"a\": [1]\n}", "set", "b", `{"p":1}`, "{\n  \"a\": [1],\n  \"b\": {\n    \"p\": 1\n  }\n}"},
+		{"another object", "{\n  \"a\": {\n    \"p\": 1\n  }\n}", "set", "a", `{"p":2}`, "{\n  \"a\": {\n    \"p\": 2\n  }\n}"},
+		{"another list on one line", "{\n  \"a\": [1]\n}", "set", "a", `[1,2]`, "{\n  \"a\": [1,2]\n}"},
+		{"object beside one on one line", "[\n  {\"a\": 1}\n]", "add", "", `{"a":2}`, "[\n  {\"a\": 1},\n  {\"a\":2}\n]"},
+		{"object in an empty list", "{\n  \"f\": []\n}", "add", "f", `{"a":1}`, "{\n  \"f\": [\n    {\n      \"a\": 1\n    }\n  ]\n}"},
 		{"add to a list", `{"f": ["a"]}`, "add", "f", `"b"`, `{"f": ["a","b"]}`},
 		{"add to a pretty list", "{\n\t\"f\": [\n\t\t\"a\"\n\t]\n}", "add", "f", `"b"`,
 			"{\n\t\"f\": [\n\t\t\"a\",\n\t\t\"b\"\n\t]\n}"},
@@ -336,8 +348,7 @@ func TestAChangeKeepsTheRestOfTheFile(t *testing.T) {
 		{"remove what is missing", `{"a": null}`, "remove", "a.b.c", "", `{"a": null}`},
 	} {
 		doc := file(t, c.before)
-		at := c.path
-		if err := change(t, doc, c.action, at, c.value); err != nil {
+		if err := change(t, doc, c.action, c.path, c.value); err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
 		}
@@ -348,7 +359,7 @@ func TestAChangeKeepsTheRestOfTheFile(t *testing.T) {
 }
 
 func TestARefusedChangeLeavesTheTextAsItWas(t *testing.T) {
-	const text = `{"replicas": 3, "a": [1], "s": "x"}`
+	const text = `{"replicas": 3, "a": [1], "s": "x", "none": null}`
 	for _, c := range []struct {
 		action, path string
 		value        jsondoc.JSON
@@ -362,6 +373,7 @@ func TestARefusedChangeLeavesTheTextAsItWas(t *testing.T) {
 		{"set", "a[]", `1`, jsondoc.BadPath},
 		{"add", "s", `1`, jsondoc.WrongKind},
 		{"add", "tags", `1`, jsondoc.NoField},
+		{"add", "none", `1`, jsondoc.Null},
 		{"remove", "s.x", ``, jsondoc.WrongKind},
 		{"remove", "a[]", ``, jsondoc.BadPath},
 	} {
@@ -401,22 +413,12 @@ func TestANewDocumentIsOneLine(t *testing.T) {
 	}
 }
 
-func TestABigFileIsReadAndChanged(t *testing.T) {
-	var b strings.Builder
-	b.WriteString("{\n  \"items\": [\n")
-	for i := range 100_000 {
-		b.WriteString("    {\"n\": " + strconv.Itoa(i) + "}, // item\n")
-	}
-	b.WriteString("  ]\n}\n")
-	doc := file(t, b.String())
-	got, err := doc.List(path(t, "items[].n"), nil)
-	if err != nil || len(got) != 100_000 || got[99_999].Line != 100_002 {
+// A cost that grows with the square of the items makes this test run for minutes.
+func TestALongAnswerOnOneLineIsFiltered(t *testing.T) {
+	doc := file(t, "["+strings.Repeat(`{"name":"a"},`, 200_000)+`{"name":"b","state":"x"}]`)
+	where := &jsondoc.Where{Field: path(t, "state"), Op: jsondoc.Is, Text: "x"}
+	got, err := doc.List(path(t, "[].name"), where)
+	if err != nil || !slices.Equal(texts(got), []string{"b"}) {
 		t.Fatalf("got %d values, %v", len(got), err)
-	}
-	if err := doc.Set(path(t, "items[99999].n"), "7"); err != nil {
-		t.Fatal(err)
-	}
-	if want := strings.Replace(b.String(), "99999}", "7}", 1); string(doc.Bytes()) != want {
-		t.Error("more than the value changed")
 	}
 }

@@ -4,10 +4,8 @@ import "slices"
 
 // Value is one value of a document.
 type Value struct {
-	Kind   Kind
-	Text   string // a string without quotes; the other kinds as written, without comments
-	Line   int
-	Column int
+	Kind Kind
+	Text string // a string without quotes; the other kinds as written, without comments
 }
 
 type Op int
@@ -21,7 +19,7 @@ const (
 	GreaterOrEqual
 )
 
-// Where is a filter over the items of a [] path. Set All, Any, Not or Field.
+// Where is a filter over the items of a [] path. Set only one of All, Any, Not and Field.
 type Where struct {
 	All []*Where // and
 	Any []*Where // or
@@ -40,12 +38,12 @@ type Where struct {
 
 // Get gives the one value of a path without [].
 func (d *Doc) Get(p Path) (Value, error) {
-	n, err := d.find(d.root, nil, p.steps)
+	n, err := find(d.root, nil, p.steps)
 	if err != nil {
 		return Value{}, err
 	}
 	if n.kind == NullKind {
-		return Value{}, d.fail(n, &Error{Code: Null, Path: p.String()})
+		return Value{}, &Error{Code: Null, Path: p.String()}
 	}
 	return d.value(n), nil
 }
@@ -66,7 +64,7 @@ func (d *Doc) List(p Path, where *Where) ([]Value, error) {
 func (d *Doc) collect(values *[]Value, from *node, done, rest []step, where *Where) error {
 	at := slices.IndexFunc(rest, func(s step) bool { return s.kind == everyItem })
 	if at < 0 {
-		n, err := d.find(from, done, rest)
+		n, err := find(from, done, rest)
 		if err != nil {
 			return err
 		}
@@ -75,24 +73,17 @@ func (d *Doc) collect(values *[]Value, from *node, done, rest []step, where *Whe
 			if len(rest) == 0 {
 				code = NullItem
 			}
-			return d.fail(n, &Error{Code: code, Path: render(slices.Concat(done, rest))})
+			return &Error{Code: code, Path: render(slices.Concat(done, rest))}
 		}
 		*values = append(*values, d.value(n))
 		return nil
 	}
-	list, err := d.find(from, done, rest[:at])
+	list, err := findKind(from, List, done, rest[:at])
 	if err != nil {
 		return err
 	}
-	path := slices.Concat(done, rest[:at])
-	if list.kind == NullKind {
-		return d.fail(list, &Error{Code: Null, Path: render(path)})
-	}
-	if list.kind != List {
-		return d.fail(list, &Error{Code: WrongKind, Path: render(path), Got: list.kind, Want: List})
-	}
 	for i, item := range list.kids {
-		itemPath := append(slices.Clip(path), step{kind: index, index: i})
+		itemPath := slices.Concat(done, rest[:at], []step{{kind: index, index: i}})
 		keep := true
 		if where != nil {
 			keep, err = d.matches(item, itemPath, where)
@@ -132,7 +123,7 @@ func (d *Doc) matches(item *node, path []step, w *Where) (bool, error) {
 }
 
 func (d *Doc) test(item *node, path []step, w *Where) (bool, error) {
-	n, err := d.find(item, path, w.Field.steps)
+	n, err := find(item, path, w.Field.steps)
 	if err != nil && !err.(*Error).Missing() {
 		return false, err
 	}
@@ -157,7 +148,7 @@ func (d *Doc) test(item *node, path []step, w *Where) (bool, error) {
 	sign, err := w.Compare(text)
 	if err != nil {
 		full := render(slices.Concat(path, w.Field.steps))
-		return false, d.fail(n, &Error{Code: CannotRead, Path: full, Value: text, Err: err})
+		return false, &Error{Code: CannotRead, Path: full, Value: text, Err: err}
 	}
 	switch w.Op {
 	case Is:
@@ -177,15 +168,9 @@ func (d *Doc) test(item *node, path []step, w *Where) (bool, error) {
 
 // Keys gives the names of an object, in the order of the text. The zero Path is the whole document.
 func (d *Doc) Keys(p Path) ([]string, error) {
-	n, err := d.find(d.root, nil, p.steps)
+	n, err := findKind(d.root, Object, nil, p.steps)
 	if err != nil {
 		return nil, err
-	}
-	if n.kind == NullKind {
-		return nil, d.fail(n, &Error{Code: Null, Path: p.String()})
-	}
-	if n.kind != Object {
-		return nil, d.fail(n, &Error{Code: WrongKind, Path: p.String(), Got: n.kind, Want: Object})
 	}
 	return n.names(), nil
 }
@@ -199,22 +184,18 @@ func (n *node) names() []string {
 }
 
 // find walks the steps, none of them [], from a node that is at the path done.
-func (d *Doc) find(from *node, done, steps []step) (*node, error) {
+func find(from *node, done, steps []step) (*node, error) {
 	n := from
 	for i, s := range steps {
 		if s.kind == everyItem {
 			return nil, badPath("[] does not go here")
 		}
-		path := func() string { return render(slices.Concat(done, steps[:i])) }
 		want := Object
 		if s.kind == index {
 			want = List
 		}
-		if n.kind == NullKind {
-			return nil, d.fail(n, &Error{Code: Null, Path: path()})
-		}
-		if n.kind != want {
-			return nil, d.fail(n, &Error{Code: WrongKind, Path: path(), Got: n.kind, Want: want})
+		if err := n.expect(want, done, steps[:i]); err != nil {
+			return nil, err
 		}
 		at := n.child(s)
 		if at >= 0 {
@@ -223,12 +204,31 @@ func (d *Doc) find(from *node, done, steps []step) (*node, error) {
 		}
 		if s.kind == index {
 			full := render(slices.Concat(done, steps[:i+1]))
-			return nil, d.fail(n, &Error{Code: NoPosition, Path: full, Count: len(n.kids)})
+			return nil, &Error{Code: NoPosition, Path: full, Count: len(n.kids)}
 		}
-		names := n.names()
-		return nil, d.fail(n, &Error{Code: NoField, Path: path(), Name: s.name, Names: names, Closest: closest(s.name, names)})
+		return nil, &Error{Code: NoField, Path: render(slices.Concat(done, steps[:i])), Name: s.name, Names: n.names()}
 	}
 	return n, nil
+}
+
+func findKind(from *node, want Kind, done, steps []step) (*node, error) {
+	n, err := find(from, done, steps)
+	if err != nil {
+		return nil, err
+	}
+	return n, n.expect(want, done, steps)
+}
+
+// expect refuses a node of another kind. The node is at the path done and steps.
+func (n *node) expect(want Kind, done, steps []step) error {
+	if n.kind == want {
+		return nil
+	}
+	path := render(slices.Concat(done, steps))
+	if n.kind == NullKind {
+		return &Error{Code: Null, Path: path}
+	}
+	return &Error{Code: WrongKind, Path: path, Got: n.kind, Want: want}
 }
 
 // child gives the position of the step among the children, or -1.
@@ -246,17 +246,10 @@ func (n *node) child(s step) int {
 	return at
 }
 
-func (d *Doc) fail(n *node, e *Error) *Error {
-	e.Line, e.Column = place(d.src, d.lines, n.start)
-	return e
-}
-
 func (d *Doc) value(n *node) Value {
 	raw := d.clean[n.start:n.end]
-	v := Value{Kind: n.kind, Text: string(raw)}
 	if n.kind == String {
-		v.Text = unquote(raw)
+		return Value{Kind: String, Text: unquote(raw)}
 	}
-	v.Line, v.Column = place(d.src, d.lines, n.start)
-	return v
+	return Value{Kind: n.kind, Text: string(raw)}
 }

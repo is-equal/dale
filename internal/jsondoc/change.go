@@ -2,6 +2,7 @@ package jsondoc
 
 import (
 	"bytes"
+	"encoding/json/jsontext"
 	"slices"
 	"strings"
 )
@@ -25,27 +26,24 @@ func (d *Doc) Set(p Path, value JSON) error {
 		return d.apply(d.insert(parent, last.name, value)...)
 	}
 	if at < 0 {
-		return d.fail(parent, &Error{Code: NoPosition, Path: p.String(), Count: len(parent.kids)})
+		return &Error{Code: NoPosition, Path: p.String(), Count: len(parent.kids)}
 	}
 	old := parent.kids[at]
 	if old.kind != kind && old.kind != NullKind && kind != NullKind {
-		return d.fail(old, &Error{Code: ChangeKind, Path: p.String(), Got: old.kind, Want: kind})
+		return &Error{Code: ChangeKind, Path: p.String(), Got: old.kind, Want: kind}
 	}
 	// The same text keeps its bytes, such as \u00e9.
 	if kind == String && old.kind == String && unquote(d.src[old.start:old.end]) == unquote([]byte(value)) {
 		return nil
 	}
-	return d.apply(edit{old.start, old.end, string(value)})
+	return d.apply(edit{old.start, old.end, d.layout(value, d.indent(old.at), parent, old)})
 }
 
 // Add puts a value at the end of a list that exists.
 func (d *Doc) Add(p Path, value JSON) error {
-	list, err := d.find(d.root, nil, p.steps)
+	list, err := findKind(d.root, List, nil, p.steps)
 	if err != nil {
 		return err
-	}
-	if list.kind != List {
-		return d.fail(list, &Error{Code: WrongKind, Path: p.String(), Got: list.kind, Want: List})
 	}
 	return d.apply(d.insert(list, "", value)...)
 }
@@ -80,22 +78,12 @@ func (d *Doc) parent(p Path) (*node, step, error) {
 	if p.Lists() > 0 {
 		return nil, last, badPath("[] does not go here")
 	}
-	before := p.steps[:len(p.steps)-1]
-	n, err := d.find(d.root, nil, before)
-	if err != nil {
-		return nil, last, err
-	}
 	want := Object
 	if last.kind == index {
 		want = List
 	}
-	if n.kind == NullKind {
-		return nil, last, d.fail(n, &Error{Code: Null, Path: render(before)})
-	}
-	if n.kind != want {
-		return nil, last, d.fail(n, &Error{Code: WrongKind, Path: render(before), Got: n.kind, Want: want})
-	}
-	return n, last, nil
+	n, err := findKind(d.root, want, nil, p.steps[:len(p.steps)-1])
+	return n, last, err
 }
 
 func kindOf(value JSON) Kind {
@@ -125,34 +113,18 @@ func (d *Doc) apply(edits ...edit) error {
 
 // insert puts a new child after the last one, in the style of that neighbor.
 func (d *Doc) insert(parent *node, name string, value JSON) []edit {
-	newline := "\n"
-	if bytes.Contains(d.src, []byte("\r\n")) {
-		newline = "\r\n"
-	}
-	multiline := bytes.ContainsRune(bytes.TrimSpace(d.src), '\n')
-	member := func(colon string) string {
-		if parent.kind == List {
-			return string(value)
-		}
-		quoted, _ := FromText(name)
-		return string(quoted) + colon + string(value)
-	}
 	if len(parent.kids) == 0 {
-		return []edit{d.insertFirst(parent, member, newline, multiline)}
+		return []edit{d.insertFirst(parent, name, value)}
 	}
 
 	last := parent.kids[len(parent.kids)-1]
-	colon := ":"
-	if parent.kind == Object {
-		colon = string(d.clean[last.nameEnd:last.start])
-		if strings.ContainsAny(colon, "\r\n") {
-			colon = ": "
-		}
+	colon := string(d.src[last.nameEnd:last.start])
+	if strings.Trim(colon, " \t:") != "" {
+		colon = ": "
 	}
-	spaceFrom := len(bytes.TrimRight(d.clean[:last.at], " \t\r\n"))
-	separator := string(d.clean[spaceFrom:last.at])
-	ownLine := strings.ContainsRune(separator, '\n')
-	if separator == "" && len(parent.kids) == 1 && multiline {
+	separator := string(d.src[len(bytes.TrimRight(d.src[:last.at], " \t\r\n")):last.at])
+	ownLine := len(bytes.TrimSpace(d.clean[d.lineStart(last.at):last.at])) == 0
+	if separator == "" && len(parent.kids) == 1 && d.hasLines() {
 		separator = " "
 	}
 
@@ -165,9 +137,13 @@ func (d *Doc) insert(parent *node, name string, value JSON) []edit {
 	end, lineComment := d.sameLine(after)
 	// Nothing can follow a // comment on its line.
 	if ownLine || lineComment {
-		separator = newline + d.indent(last.at)
+		separator = d.newline() + d.indent(last.at)
 	}
-	text := separator + member(colon)
+	neighbors := []*node{parent}
+	if parent.kind == List {
+		neighbors = append(neighbors, last)
+	}
+	text := separator + label(parent, name, colon) + d.layout(value, d.indent(last.at), neighbors...)
 	if trailing {
 		return []edit{{end, end, text + ","}}
 	}
@@ -177,23 +153,60 @@ func (d *Doc) insert(parent *node, name string, value JSON) []edit {
 	return []edit{{last.end, last.end, ","}, {end, end, text}}
 }
 
-func (d *Doc) insertFirst(parent *node, member func(colon string) string, newline string, multiline bool) edit {
+func (d *Doc) insertFirst(parent *node, name string, value JSON) edit {
 	inside := d.src[parent.start+1 : parent.end-1]
-	// A list stays on its line. An object opens in a file that has lines.
-	open := bytes.ContainsRune(inside, '\n') || multiline && parent.kind == Object
-	hasComment := len(bytes.TrimSpace(inside)) > 0
-	if !open && !hasComment {
+	outer := d.indent(parent.start)
+	inner := outer + d.unit()
+	text := d.layout(value, inner)
+	// A list with a short item stays on its line, as people write it.
+	onLines := d.hasLines() && (parent.kind == Object || strings.Contains(text, "\n"))
+	if !onLines && len(bytes.TrimSpace(inside)) == 0 && !bytes.ContainsRune(inside, '\n') {
 		at := parent.start + 1
-		return edit{at, at, member(":")}
+		return edit{at, at, label(parent, name, ":") + text}
 	}
 	at := parent.start + 1 + len(bytes.TrimRight(inside, " \t\r\n"))
-	outer := d.indent(parent.start)
-	text := newline + outer + d.unit() + member(": ")
+	text = d.newline() + inner + label(parent, name, ": ") + text
 	if !bytes.ContainsRune(d.src[at:parent.end-1], '\n') {
-		text += newline + outer
+		text += d.newline() + outer
 	}
 	return edit{at, at, text}
 }
+
+// label is what comes before the value of a new child: its name, or nothing in a list.
+func label(parent *node, name, colon string) string {
+	if parent.kind == List {
+		return ""
+	}
+	quoted, _ := FromText(name)
+	return string(quoted) + colon
+}
+
+// layout opens a value on several lines if the file has lines and no neighbor is on one line.
+func (d *Doc) layout(value JSON, indent string, neighbors ...*node) string {
+	if !d.hasLines() || slices.ContainsFunc(neighbors, d.onOneLine) {
+		return string(value)
+	}
+	text := jsontext.Value(value)
+	if err := text.Indent(jsontext.WithIndentPrefix(indent), jsontext.WithIndent(d.unit())); err != nil {
+		return string(value)
+	}
+	return strings.ReplaceAll(string(text), "\n", d.newline())
+}
+
+func (d *Doc) onOneLine(n *node) bool {
+	return len(n.kids) > 0 && !bytes.ContainsRune(d.src[n.start:n.end], '\n')
+}
+
+func (d *Doc) hasLines() bool { return bytes.ContainsRune(bytes.TrimSpace(d.src), '\n') }
+
+func (d *Doc) newline() string {
+	if bytes.Contains(d.src, []byte("\r\n")) {
+		return "\r\n"
+	}
+	return "\n"
+}
+
+func (d *Doc) lineStart(i int) int { return bytes.LastIndexByte(d.src[:i], '\n') + 1 }
 
 // cut takes the child out with its comma, and with its line when the line holds nothing else.
 func (d *Doc) cut(parent *node, at int) []edit {
@@ -210,7 +223,7 @@ func (d *Doc) cut(parent *node, at int) []edit {
 		previous = d.skip(parent.kids[at-1].end)
 	}
 
-	lineStart := bytes.LastIndexByte(d.src[:kid.at], '\n') + 1
+	lineStart := d.lineStart(kid.at)
 	after := kid.end
 	if hasNext {
 		after = next + 1
@@ -279,7 +292,7 @@ func (d *Doc) sameLine(i int) (end int, lineComment bool) {
 
 // indent is the space at the start of the line of i.
 func (d *Doc) indent(i int) string {
-	line := d.src[bytes.LastIndexByte(d.src[:i], '\n')+1 : i]
+	line := d.src[d.lineStart(i):i]
 	return string(line[:len(line)-len(bytes.TrimLeft(line, " \t"))])
 }
 

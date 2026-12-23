@@ -6,16 +6,17 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
-	"io"
 	"slices"
+	"unicode/utf8"
 )
+
+var bom = []byte("\uFEFF")
 
 // Doc is a parsed JSON text.
 type Doc struct {
 	src   []byte // the text as given, the only one that changes
 	clean []byte // src with BOM, comments and trailing commas as spaces, so offsets agree
 	root  *node
-	lines []int
 	file  bool
 }
 
@@ -23,8 +24,8 @@ type node struct {
 	kind       Kind
 	name       string // of a member of an object
 	at         int    // first byte of the member: the name in an object, the value in a list
-	nameEnd    int
-	start, end int // the value
+	nameEnd    int    // the start of the value in a list
+	start, end int    // the value
 	kids       []*node
 }
 
@@ -46,20 +47,18 @@ func parse(src []byte, file bool) (*Doc, error) {
 		return nil, &Error{Code: NotJSON, Line: 1, Column: 1, Reason: "the text is empty"}
 	}
 	decoder := jsontext.NewDecoder(bytes.NewReader(clean))
-	root, err := read(decoder, clean)
-	if err == nil {
-		_, err = decoder.ReadToken()
-		if err == nil {
-			err = errors.New("there is more text after the value")
-		}
-		if errors.Is(err, io.EOF) {
-			return &Doc{src: src, clean: clean, root: root, lines: lineStarts(src), file: file}, nil
-		}
+	root, err := read(decoder)
+	if err != nil {
+		return nil, syntaxError(src, clean, file, int(decoder.InputOffset()), err)
 	}
-	return nil, syntaxError(src, clean, int(decoder.InputOffset()), err)
+	if after := bytes.TrimLeft(clean[root.end:], " \t\r\n"); len(after) > 0 {
+		err := errors.New("there is more text after the value")
+		return nil, syntaxError(src, clean, file, len(clean)-len(after), err)
+	}
+	return &Doc{src: src, clean: clean, root: root, file: file}, nil
 }
 
-func read(decoder *jsontext.Decoder, clean []byte) (*node, error) {
+func read(decoder *jsontext.Decoder) (*node, error) {
 	kind := decoder.PeekKind()
 	if kind != '{' && kind != '[' {
 		raw, err := decoder.ReadValue()
@@ -71,14 +70,14 @@ func read(decoder *jsontext.Decoder, clean []byte) (*node, error) {
 		if n.kind == 'f' {
 			n.kind = Bool
 		}
-		n.at = n.start
+		n.at, n.nameEnd = n.start, n.start
 		return n, nil
 	}
 	if _, err := decoder.ReadToken(); err != nil {
 		return nil, err
 	}
 	n := &node{kind: Kind(kind), start: int(decoder.InputOffset()) - 1}
-	n.at = n.start
+	n.at, n.nameEnd = n.start, n.start
 	for next := decoder.PeekKind(); next != '}' && next != ']'; next = decoder.PeekKind() {
 		var name string
 		var at, nameEnd int
@@ -91,7 +90,7 @@ func read(decoder *jsontext.Decoder, clean []byte) (*node, error) {
 			at = nameEnd - len(raw)
 			name = unquote(raw)
 		}
-		kid, err := read(decoder, clean)
+		kid, err := read(decoder)
 		if err != nil {
 			return nil, err
 		}
@@ -113,30 +112,30 @@ func unquote(raw []byte) string {
 	return string(text)
 }
 
-func syntaxError(src, clean []byte, offset int, err error) *Error {
+func syntaxError(src, clean []byte, file bool, offset int, err error) *Error {
 	var syntactic *jsontext.SyntacticError
 	if errors.As(err, &syntactic) {
 		offset = int(syntactic.ByteOffset)
 	}
 	offset = min(offset, len(clean))
-	for offset < len(clean) && isSpace(clean[offset]) {
-		offset++
-	}
 	e := &Error{Code: NotJSON}
-	e.Line, e.Column = place(src, lineStarts(src), offset)
+	e.Line, e.Column = place(src, offset)
+	before, rest := bytes.TrimSpace(clean[:offset]), clean[offset:]
 	switch {
 	case errors.Is(err, jsontext.ErrDuplicateName):
 		e.Code = DuplicateKey
-		raw, _ := jsontext.NewDecoder(bytes.NewReader(clean[offset:])).ReadValue()
+		raw, _ := jsontext.NewDecoder(bytes.NewReader(rest)).ReadValue()
 		e.Name = unquote(raw)
-	case offset == len(clean):
+	case len(rest) == 0:
 		e.Reason = "the text ends too soon"
-	case offset == 0 && clean[0] == '<':
+	case len(before) == 0 && rest[0] == '<':
 		e.Reason = "it starts with <"
-	case bytes.HasPrefix(clean[offset:], []byte("//")) || bytes.HasPrefix(clean[offset:], []byte("/*")):
+	case file && bytes.HasPrefix(rest, []byte("/*")):
+		e.Reason = "a comment has no end"
+	case bytes.HasPrefix(rest, []byte("//")) || bytes.HasPrefix(rest, []byte("/*")):
 		e.Reason = "a comment is only accepted in a JSON file"
-	case bytes.IndexByte([]byte("}],"), clean[offset]) >= 0:
-		e.Reason = fmt.Sprintf("a value is missing before %c", clean[offset])
+	case bytes.ContainsAny(rest[:1], "}],") && len(before) > 0 && bytes.ContainsAny(before[len(before)-1:], ":,[{"):
+		e.Reason = fmt.Sprintf("a value is missing before %c", rest[0])
 	case syntactic != nil:
 		e.Reason = syntactic.Err.Error()
 	default:
@@ -145,10 +144,17 @@ func syntaxError(src, clean []byte, offset int, err error) *Error {
 	return e
 }
 
+// place gives the 1-based line and column, in characters, of an offset.
+func place(src []byte, offset int) (line, column int) {
+	start := bytes.LastIndexByte(src[:offset], '\n') + 1
+	before := bytes.TrimPrefix(src[start:offset], bom)
+	return bytes.Count(src[:start], []byte("\n")) + 1, utf8.RuneCount(before) + 1
+}
+
 func isSpace(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }
 
 // commentEnd gives the offset after the comment that starts at i, or i when none starts there.
-// A block comment without an end is not a comment, so the decoder reports it.
+// A block comment without an end stays, so that the decoder refuses it.
 func commentEnd(src []byte, i int) int {
 	switch {
 	case bytes.HasPrefix(src[i:], []byte("//")):
@@ -173,10 +179,10 @@ func blank(src []byte) []byte {
 			}
 		}
 	}
-	if bytes.HasPrefix(src, []byte("\uFEFF")) {
-		wipe(0, 3)
+	if bytes.HasPrefix(src, bom) {
+		wipe(0, len(bom))
 	}
-	// comma is a comma that is trailing if only a closing sign follows it.
+	// comma is trailing if a closing sign comes next.
 	comma, previous := -1, byte(0)
 	for i := 0; i < len(clean); {
 		c := clean[i]
