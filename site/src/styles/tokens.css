@@ -1,0 +1,212 @@
+/*
+ * The design system. A component uses only these names, through the classes of Tailwind: a color
+ * such as bg-yellow, a space such as p-4 (4 x 4px), a text size such as text-note.
+ */
+@theme static {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --text-*: initial;
+  --breakpoint-*: initial;
+
+  /* The same widths as Starlight. */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 50rem;
+  --breakpoint-xl: 72rem;
+
+  --container-page: 75rem;
+
+  --text-sm: 0.875rem;
+  --text-note: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-title: clamp(1.8rem, 1.3rem + 1.8vw, 2.7rem);
+  --text-hero: clamp(2.4rem, 1.3rem + 3.8vw, 4rem);
+
+  --font-weight-black: 900;
+}
+
+/* The values of these colors change with the mode of the site, below. */
+@theme inline static {
+  --font-sans: var(--font-overpass);
+  --font-mono: var(--font-overpass-mono);
+
+  --color-page: var(--sl-color-black);
+  --color-ink: var(--sl-color-white);
+  --color-quiet: var(--sl-color-gray-3);
+  --color-line: var(--dale-line);
+  --color-surface: var(--dale-surface);
+  --color-soft: var(--dale-soft);
+  --color-on-soft: var(--dale-on-soft);
+  --color-field: var(--dale-field);
+  --color-on-field: var(--dale-on-field);
+  --color-yellow: var(--dale-yellow);
+  --color-coral: var(--dale-coral);
+  --color-mint: var(--dale-mint);
+  --color-sky: var(--dale-sky);
+  --color-on-color: var(--dale-on-color);
+
+  --radius-base: var(--dale-radius);
+  --shadow-hard: 4px 4px 0 var(--dale-shadow);
+}
+
+/*
+ * A block that a person can press. The press moves it by the size of its shadow, so it looks pushed
+ * into the page.
+ */
+@utility press {
+  border: 2px solid var(--dale-line);
+  border-radius: var(--dale-radius);
+  box-shadow: 4px 4px 0 var(--dale-shadow);
+  &:active {
+    translate: 4px 4px;
+    box-shadow: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate 0.12s ease-out,
+      box-shadow 0.12s ease-out;
+  }
+}
+
+/* A grid of dots over the color of a large area */
+@utility dots {
+  background-image: radial-gradient(var(--dale-dots) 1.5px, transparent 1.6px);
+  background-size: 18px 18px;
+}
+
+/* Diagonal stripes that move: something is running. */
+@utility stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--dale-sky) 0 8px,
+    color-mix(in srgb, var(--dale-sky) 60%, #fff) 8px 16px
+  );
+  background-size: 22.63px 22.63px;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: stripes 0.8s linear infinite;
+  }
+}
+@keyframes stripes {
+  to {
+    background-position: 22.63px 0;
+  }
+}
+
+/* Starlight puts its own rules in cascade layers, so the rules of this file win. */
+:root {
+  --sl-font: var(--font-overpass);
+  --sl-font-mono: var(--font-overpass-mono);
+
+  --sl-color-white: #f2e9d6;
+  --sl-color-gray-1: #e6dcc8;
+  --sl-color-gray-2: #dbd0ba;
+  --sl-color-gray-3: #b3a891;
+  --sl-color-gray-4: #8f8571;
+  --sl-color-gray-5: #4a4337;
+  --sl-color-gray-6: #38332a;
+  --sl-color-black: #1c1915;
+  --sl-color-accent-low: #4a2a1f;
+  --sl-color-accent: #e3907a;
+  --sl-color-accent-high: #efa28e;
+  --sl-color-text-invert: #1c1915;
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+  --sl-color-bg-inline-code: var(--sl-color-gray-6);
+  --sl-color-hairline: var(--sl-color-gray-5);
+  --sl-color-hairline-shade: var(--sl-color-gray-5);
+  --sl-color-orange-high: #ff9a56;
+
+  /* Flat colors for blocks. The text on them is always --dale-on-color. */
+  --dale-yellow: #e3c462;
+  --dale-coral: #e3907a;
+  --dale-mint: #9ccbb3;
+  --dale-sky: #a8c0e6;
+  --dale-on-color: #1c1915;
+  /* The line and the shadow of a block. A black shadow does not show on a dark page. */
+  --dale-line: #7a6f5c;
+  --dale-shadow: #7a6f5c;
+  --dale-surface: #2a261f;
+  --dale-code: #2a261f;
+  /* The large areas of the home are dark at night, because a bright field dazzles. */
+  --dale-field: #1c1915;
+  --dale-on-field: #f2e9d6;
+  --dale-dots: #4a4337;
+  --dale-soft: #2a261f;
+  --dale-on-soft: #dbd0ba;
+  --dale-radius: 3px;
+
+  /* The capitals of Overpass stand high in their line. This space above a label puts them in the middle. */
+  --drop: 0.125em;
+  --page-pad: --spacing(4);
+
+  --sl-text-body: 1.0625rem;
+  --sl-text-h1: clamp(2.1rem, 1.4rem + 2.6vw, 3.2rem);
+  --sl-text-h2: clamp(1.55rem, 1.3rem + 0.9vw, 2rem);
+  --sl-text-h3: 1.25rem;
+  --sl-text-h4: 1.125rem;
+  --sl-line-height: 1.6;
+  --sl-line-height-headings: 1.12;
+
+  /* The menu of the site has a row of its own until the window is wide enough for one row. */
+  --sl-nav-height: 6.75rem;
+  --sl-sidebar-width: 16rem;
+  --sl-content-width: 54rem;
+  --sl-shadow-sm: none;
+  --sl-shadow-md: none;
+}
+
+:root[data-theme='light'] {
+  --sl-color-white: #1a1a1a;
+  --sl-color-gray-1: #1a1a1a;
+  --sl-color-gray-2: #2b2b2b;
+  --sl-color-gray-3: #3f3f3f;
+  --sl-color-gray-4: #767676;
+  --sl-color-gray-5: #c6c6c6;
+  --sl-color-gray-6: #eeeeee;
+  --sl-color-gray-7: #ffffff;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #ffe3d3;
+  --sl-color-accent: #b3331a;
+  --sl-color-accent-high: #b3331a;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-orange-high: #b84600;
+
+  --dale-yellow: #ffd84d;
+  --dale-coral: #ff6b4a;
+  --dale-mint: #a7e0c4;
+  --dale-sky: #b9d3ff;
+  --dale-on-color: #1a1a1a;
+  --dale-line: #1a1a1a;
+  --dale-shadow: #1a1a1a;
+  --dale-surface: #ffffff;
+  --dale-code: #f7f7f5;
+  --dale-field: #ffd84d;
+  --dale-on-field: #1a1a1a;
+  --dale-dots: #e0b72a;
+  --dale-soft: #b9d3ff;
+  --dale-on-soft: #1a1a1a;
+}
+
+/* Warm is the light theme on a cream page, so data-theme stays "light". */
+:root[data-theme='light'][data-tone='warm'] {
+  --sl-color-gray-5: #cdbe99;
+  --sl-color-gray-6: #ecdfbc;
+  --sl-color-gray-7: #fff3d4;
+  --sl-color-black: #fff3d4;
+  --dale-surface: #fffaec;
+  --dale-code: #fffaec;
+}
+
+@media (min-width: 50rem) {
+  :root {
+    --page-pad: --spacing(12);
+  }
+}
+@media (min-width: 72rem) {
+  :root {
+    --sl-nav-height: 4.5rem;
+  }
+}

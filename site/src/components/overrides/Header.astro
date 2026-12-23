@@ -12,7 +12,8 @@ const sections = {
 const { locale, hasSidebar } = Astro.locals.starlightRoute
 const { nav, ...links } = sections[(locale ?? 'root') as keyof typeof sections]
 const base = locale ? `/${locale}/` : '/'
-const page = Astro.url.pathname.slice(base.length).split('/')[0]
+const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length)
+const page = path.slice(base.length).split('/')[0]
 // The sidebar lists these two pages under the reference.
 const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : page
 ---
@@ -25,6 +26,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
     {
       Object.entries(links).map(([section, text]) => (
         <a
+          class="flex h-10 flex-none items-center rounded-base border-2 border-transparent px-2.5 pt-(--drop) text-ink no-underline hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
           href={`${base}${section}/${section === 'aprender' ? '1/' : ''}`}
           aria-current={section === current ? 'true' : undefined}
         >
@@ -46,7 +48,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: 'title search selects' 'nav nav nav';
     align-items: center;
-    gap: 0.35rem 1rem;
+    gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
     height: 100%;
   }
   .title {
@@ -55,37 +57,20 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
   .title img {
     display: block;
     width: auto;
-    height: 2.5rem;
+    height: calc(var(--spacing) * 10);
   }
   nav {
     grid-area: nav;
     display: flex;
-    gap: 0.25rem;
+    gap: calc(var(--spacing) * 1);
     margin-inline: calc(var(--sl-nav-pad-x) * -1);
-    padding-inline: calc(var(--sl-nav-pad-x) - 0.6rem);
+    padding-inline: calc(var(--sl-nav-pad-x) - calc(var(--spacing) * 3));
     overflow-x: auto;
     scrollbar-width: none;
   }
   /* On a phone, the menu button of the page takes its room only from the first row. */
   :global([data-has-sidebar]) nav {
     margin-inline-end: calc((var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)) * -1);
-  }
-  nav a {
-    flex: none;
-    padding: 0.35rem 0.6rem 0.2rem;
-    border: 2px solid transparent;
-    border-radius: var(--dale-radius);
-    color: var(--sl-color-white);
-    text-decoration: none;
-  }
-  nav a:hover {
-    border-color: var(--dale-line);
-  }
-  nav a[aria-current] {
-    border-color: var(--dale-line);
-    background: var(--dale-yellow);
-    color: var(--dale-on-color);
-    font-weight: 600;
   }
   .search {
     grid-area: search;
@@ -96,7 +81,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
     grid-area: selects;
     display: none;
     align-items: center;
-    gap: 1rem;
+    gap: calc(var(--spacing) * 3);
   }
   .alone .selects {
     display: flex;
@@ -120,7 +105,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
     .bar {
       grid-template-columns: auto minmax(0, 1fr) auto auto;
       grid-template-areas: 'title nav search selects';
-      gap: 1.5rem;
+      gap: calc(var(--spacing) * 3);
     }
     nav,
     :global([data-has-sidebar]) nav {
@@ -132,7 +117,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
 
 <style is:global>
   starlight-lang-select label {
-    --sl-select-width: 8.75em !important;
+    --sl-select-width: 9em !important;
   }
 
   /* The menu button belongs to the first row of the bar. */

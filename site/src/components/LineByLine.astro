@@ -100,7 +100,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     --station: 16px;
     --rail: var(--dale-coral);
     --new-row: color-mix(in srgb, var(--dale-yellow) 30%, transparent);
-    margin-block: 1.5rem;
+    margin-block: calc(var(--spacing) * 6);
   }
   .line-by-line code {
     font-family: var(--__sl-font-mono);
@@ -109,8 +109,8 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
   .line-by-line .legend {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin: 0 0 0.5rem;
+    gap: calc(var(--spacing) * 2);
+    margin: 0 0 calc(var(--spacing) * 2);
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-3);
   }
@@ -118,9 +118,9 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     content: '';
     width: 1.75rem;
     height: 1rem;
-    border-radius: 2px;
+    border-radius: var(--dale-radius);
     background: var(--new-row);
-    border: 1px solid var(--sl-color-hairline);
+    border: 2px solid var(--dale-line);
   }
   .line-by-line .lines {
     font-family: var(--__sl-font);
@@ -130,14 +130,14 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
   }
   .line-by-line ol {
     list-style: none;
-    margin: 0.75rem 0 0;
+    margin: calc(var(--spacing) * 3) 0 0;
     padding: 0;
   }
   .line-by-line li {
     display: grid;
     grid-template-columns: 1.75rem minmax(0, 1fr);
-    gap: 0.6rem;
-    padding-block: 0.3rem;
+    gap: calc(var(--spacing) * 3);
+    padding-block: calc(var(--spacing) * 1);
     line-height: 1.5;
   }
   .line-by-line .number {
@@ -146,7 +146,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     width: 1.75rem;
     height: 1.5rem;
     border: 2px solid var(--rail);
-    border-radius: 1rem;
+    border-radius: var(--dale-radius);
     font-size: 0.8125rem;
     font-weight: 600;
   }
@@ -161,8 +161,8 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       position: relative;
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) var(--station) minmax(0, 1fr);
-      column-gap: 1rem;
-      padding-block: 0.75rem;
+      column-gap: calc(var(--spacing) * 4);
+      padding-block: calc(var(--spacing) * 3);
       border: 2px solid var(--dale-line);
       border-radius: var(--dale-radius);
       box-shadow: 4px 4px 0 var(--dale-shadow);
@@ -181,7 +181,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       grid-row: var(--line);
       grid-column: 1;
       z-index: 1;
-      padding-block: 0.2rem;
+      padding-block: calc(var(--spacing) * 1);
       background: none;
       font-family: var(--__sl-font-mono);
       font-size: var(--sl-text-code);
@@ -190,13 +190,13 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     .line-by-line .expressive-code .ec-line .code {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
-      padding-inline: calc(1.1rem + var(--indent) + 2ch) 0;
+      padding-inline: calc(calc(var(--spacing) * 4) + var(--indent) + 2ch) 0;
       text-indent: calc(0rem - var(--indent) - 2ch);
     }
     .line-by-line .expressive-code .copy {
       position: absolute;
-      inset-block-start: 0.5rem;
-      inset-inline-end: 0.5rem;
+      inset-block-start: calc(var(--spacing) * 2);
+      inset-inline-end: calc(var(--spacing) * 2);
       z-index: 3;
     }
     .line-by-line .new-row {
@@ -211,7 +211,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       z-index: 1;
       justify-self: center;
       width: 4px;
-      margin-block: 0.95rem -0.95rem;
+      margin-block: 1rem -1rem;
       background: var(--rail);
     }
     .line-by-line li {
@@ -219,21 +219,21 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       grid-row: var(--line);
       grid-column: 2 / 4;
       grid-template-columns: var(--station) minmax(0, 1fr);
-      gap: 1rem;
+      gap: calc(var(--spacing) * 4);
       z-index: 2;
-      padding-block: 0.2rem;
-      padding-inline-end: 1rem;
-      font-size: 0.9375rem;
+      padding-block: calc(var(--spacing) * 1);
+      padding-inline-end: calc(var(--spacing) * 4);
+      font-size: var(--text-note);
       line-height: 1.5rem;
     }
     /* The first notes leave room for the copy button. */
     .line-by-line li:is(:first-child, :nth-child(2)) {
-      padding-inline-end: 3.25rem;
+      padding-inline-end: calc(var(--spacing) * 12);
     }
     .line-by-line .number {
       width: var(--station);
       height: var(--station);
-      margin-top: 0.25rem;
+      margin-top: calc(var(--spacing) * 1);
       border-width: 3px;
       background: var(--dale-code);
       font-size: 0;

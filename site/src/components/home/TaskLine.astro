@@ -1,5 +1,7 @@
 ---
 /** Three tasks as blocks on one line. The buttons play a run that works and a run that fails. */
+import Button from '../Button.astro'
+
 interface Props {
   run: string
   runBroken: string
@@ -8,24 +10,36 @@ interface Props {
 
 const { run, runBroken, states } = Astro.props
 const tasks = ['test', 'build', 'publish']
+const block = [
+  'm-0 grid min-w-0 gap-1 rounded-base border-2 border-line bg-surface px-3 pt-3.5 pb-3 leading-tight text-ink shadow-hard md:px-4',
+  'data-[state=running]:stripes data-[state=running]:text-on-color',
+  'data-[state=done]:bg-mint data-[state=done]:text-on-color',
+  'data-[state=failed]:bg-coral data-[state=failed]:text-on-color',
+  'data-[state=skipped]:border-dashed data-[state=skipped]:shadow-none',
+]
 ---
 
-<task-line class="not-content" data-states={JSON.stringify(states)}>
-  <div class="rail"></div>
-  <ol aria-live="polite">
-    {
-      tasks.map((task) => (
-        <li data-state="done">
-          <b>{task}</b>
-          <span>{states.done}</span>
-        </li>
-      ))
-    }
-  </ol>
-  <div class="controls">
-    <div class="note"><slot /></div>
-    <button class="action quiet pressable" type="button" data-play="works">{run}</button>
-    <button class="action quiet pressable" type="button" data-play="fails">{runBroken}</button>
+<task-line class="not-content mt-12 block" data-states={JSON.stringify(states)}>
+  <div class="relative">
+    <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-line"></div>
+    <ol
+      class="relative mx-auto grid max-w-page list-none grid-cols-3 gap-[clamp(--spacing(3),5vw,--spacing(16))] p-0 max-xl:mx-(--page-pad)"
+      aria-live="polite"
+    >
+      {
+        tasks.map((task) => (
+          <li class:list={block} data-state="done">
+            <b class="font-mono text-base font-semibold sm:text-xl">{task}</b>
+            <span>{states.done}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+  <div class="mx-auto mt-6 flex max-w-page flex-wrap items-center gap-3 max-xl:mx-(--page-pad)">
+    <div class="me-2 [&_code]:bg-transparent [&_code]:p-0 [&_code]:font-mono [&_p]:m-0"><slot /></div>
+    <Button data-play="works">{run}</Button>
+    <Button data-play="fails">{runBroken}</Button>
   </div>
 </task-line>
 
@@ -68,98 +82,3 @@ const tasks = ['test', 'build', 'publish']
   }
   customElements.define('task-line', TaskLine)
 </script>
-
-<style>
-  task-line {
-    display: block;
-    position: relative;
-    margin-top: clamp(1.9rem, 4vw, 3.25rem);
-  }
-  .rail {
-    position: absolute;
-    inset: 2.4rem 0 auto;
-    height: 4px;
-    background: var(--dale-line);
-  }
-  ol,
-  .controls {
-    max-width: 81rem;
-    margin-inline: auto;
-    padding-inline: clamp(1.25rem, 5vw, 3rem);
-  }
-  ol {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(0.75rem, 5vw, 5rem);
-    list-style: none;
-  }
-  li {
-    display: grid;
-    gap: 0.15rem;
-    min-width: 0;
-    padding: 0.9rem clamp(0.6rem, 2vw, 1.25rem) 0.7rem;
-    border: 2px solid var(--dale-line);
-    border-radius: var(--dale-radius);
-    background: var(--dale-surface);
-    color: var(--sl-color-white);
-    box-shadow: 4px 4px 0 var(--dale-shadow);
-    line-height: 1.25;
-  }
-  b {
-    font-family: var(--__sl-font-mono);
-    font-size: 1.3rem;
-    font-weight: 600;
-  }
-  li:is([data-state='running'], [data-state='done'], [data-state='failed']) {
-    background: var(--dale-mint);
-    color: var(--dale-on-color);
-  }
-  li[data-state='running'] {
-    background: repeating-linear-gradient(
-      -45deg,
-      var(--dale-sky) 0 8px,
-      color-mix(in srgb, var(--dale-sky) 60%, #fff) 8px 16px
-    );
-    background-size: 22.63px 22.63px;
-  }
-  li[data-state='failed'] {
-    background: var(--dale-coral);
-  }
-  li[data-state='skipped'] {
-    border-style: dashed;
-    box-shadow: none;
-  }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 1.6rem;
-  }
-  .note {
-    margin-inline-end: 0.5rem;
-  }
-  .note :global(code) {
-    padding: 0;
-    background: none;
-    color: inherit;
-    font-family: var(--__sl-font-mono);
-    font-size: 0.95em;
-  }
-  @media (max-width: 40rem) {
-    b {
-      font-size: 1.1rem;
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    li[data-state='running'] {
-      animation: stripes 0.8s linear infinite;
-    }
-    @keyframes stripes {
-      to {
-        background-position: 22.63px 0;
-      }
-    }
-  }
-</style>

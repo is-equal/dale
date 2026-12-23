@@ -1,0 +1,321 @@
+/* The looks of what comes from Markdown and from Starlight, where a class cannot go. */
+@layer components {
+  body {
+    font-size: var(--sl-text-body);
+  }
+
+  :is(code, pre, kbd, input) {
+    font-feature-settings: 'liga' 0, 'calt' 0;
+    font-variant-ligatures: none;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--sl-color-white);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--dale-yellow);
+    color: var(--dale-on-color);
+  }
+
+  /* Titles */
+  :is(h1, h2, h3, h4) {
+    font-weight: 900;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  main h1.word {
+    width: fit-content;
+    max-width: 100%;
+    padding: calc(--spacing(2) + var(--drop)) --spacing(4) --spacing(2);
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
+    background: var(--dale-yellow);
+    color: var(--dale-on-color);
+    box-shadow: 4px 4px 0 var(--dale-shadow);
+    font-family: var(--__sl-font-mono);
+    font-size: clamp(1.7rem, 1.2rem + 2vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  main h1.word + p.lead {
+    margin-top: --spacing(6);
+  }
+  main p.lead {
+    max-width: 60ch;
+    color: var(--sl-color-gray-2);
+    font-size: 1.25rem;
+    line-height: 1.5;
+  }
+  .content-panel + .content-panel {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  /* Text */
+  .sl-markdown-content :is(p, ul, ol):not([class], .not-content *) {
+    max-width: 68ch;
+  }
+  .sl-markdown-content > h2 {
+    margin-top: --spacing(12);
+  }
+  .sl-markdown-content > h2:first-child {
+    margin-top: --spacing(6);
+  }
+  .sl-markdown-content :is(h2, h3) + :is(p, ul, ol, div, figure) {
+    margin-top: --spacing(4);
+  }
+  .sl-markdown-content :not(pre) > code {
+    margin-block: 0;
+    padding: 0.125em 0.3em 0;
+    border-radius: var(--dale-radius);
+    background: var(--sl-color-bg-inline-code);
+    font-size: 0.92em;
+    overflow-wrap: anywhere;
+  }
+  .sl-markdown-content :is(h1, h2, h3) > code {
+    padding: 0;
+    background: none;
+    font-weight: 600;
+  }
+  .sl-markdown-content a {
+    color: var(--sl-color-white);
+    text-decoration-color: var(--dale-coral);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .sl-markdown-content a:not(.not-content *):hover {
+    background: var(--dale-yellow);
+  }
+  .sl-markdown-content a:not(.not-content *):hover,
+  .sl-markdown-content a:not(.not-content *):hover code {
+    color: var(--dale-on-color);
+  }
+  .sl-markdown-content a:hover code {
+    background: none;
+  }
+
+  /* Tables: rows ruled by thin lines, with no boxes and no stripes. */
+  .sl-markdown-content table:not(:where(.not-content *)) {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    border-top: 2px solid var(--sl-color-white);
+    font-size: 1rem;
+  }
+  .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+    padding: --spacing(3) --spacing(6) --spacing(3) 0;
+    border-bottom: 1px solid var(--sl-color-hairline);
+    text-align: start;
+    vertical-align: top;
+  }
+  .sl-markdown-content td:first-child {
+    white-space: nowrap;
+  }
+  .sl-markdown-content th {
+    color: var(--sl-color-white);
+    font-weight: 800;
+  }
+
+  /* Header */
+  [data-has-hero] {
+    /* The header and the bands of the home start on the same line. */
+    --sl-nav-pad-x: max(var(--page-pad), (100% - var(--container-page)) / 2);
+  }
+  :is(dale-theme-select, starlight-lang-select) label {
+    height: --spacing(10);
+    padding-inline: --spacing(2);
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
+    background: var(--dale-surface);
+  }
+  :is(dale-theme-select, starlight-lang-select) .label-icon {
+    inset-inline-start: --spacing(2);
+  }
+  :is(dale-theme-select, starlight-lang-select) .caret {
+    inset-inline-end: --spacing(1);
+  }
+  :is(dale-theme-select, starlight-lang-select) select {
+    padding-block: var(--drop) 0;
+    height: 100%;
+  }
+  .page > .header {
+    border-bottom: 2px solid var(--dale-line);
+  }
+  site-search button[data-open-modal] {
+    border-color: var(--dale-line);
+    border-radius: var(--dale-radius);
+  }
+  @media (min-width: 50rem) {
+    site-search button[data-open-modal] {
+      border-width: 2px;
+    }
+  }
+  site-search dialog {
+    border: 2px solid var(--dale-line) !important;
+    border-radius: var(--dale-radius) !important;
+    box-shadow: 8px 8px 0 var(--dale-shadow) !important;
+  }
+  site-search #starlight__search {
+    --pagefind-ui-border: var(--dale-line);
+    --pagefind-ui-border-width: 2px;
+    --pagefind-ui-border-radius: var(--dale-radius);
+  }
+  site-search dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* The contents of the page on a narrow window */
+  mobile-starlight-toc summary .toggle {
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
+  }
+
+  /* Sidebar and contents */
+  .sidebar-content {
+    font-size: var(--text-note);
+  }
+  .sidebar-content .large {
+    font-size: 1rem;
+    font-weight: 900;
+  }
+  /* A group and a page have rows of the same height, and the pages of a group stand one step to the right. */
+  .sidebar-content :is(summary, a) {
+    display: flex;
+    align-items: center;
+    min-height: --spacing(8);
+    padding: calc(--spacing(1) + var(--drop)) calc(--spacing(2) - 2px) --spacing(1);
+    border: 2px solid transparent;
+    border-radius: var(--dale-radius);
+    line-height: 1.25;
+  }
+  .sidebar-content ul ul {
+    padding-inline-start: --spacing(3);
+  }
+  .sidebar-content ul ul li {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .sidebar-content ul ul :is(a, .large) {
+    font-size: var(--text-note);
+  }
+  .sidebar-content a:hover {
+    background: var(--sl-color-gray-6);
+  }
+  .sidebar-content a[aria-current='page'],
+  .sidebar-content a[aria-current='page']:is(:hover, :focus) {
+    border-color: var(--dale-line);
+    background: var(--dale-yellow);
+    color: var(--dale-on-color);
+    font-weight: 600;
+  }
+  .right-sidebar {
+    border-inline-start: 0;
+  }
+  .right-sidebar starlight-toc a {
+    --pad-inline: 0rem;
+  }
+
+  @media (min-width: 50rem) {
+    .sidebar-pane {
+      border-inline-end: 2px solid var(--dale-line);
+    }
+  }
+
+  /* Previous and next */
+  .pagination-links a {
+    --offset: 4px;
+    padding: --spacing(4);
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
+    background: var(--dale-surface);
+    box-shadow: var(--offset) var(--offset) 0 var(--dale-shadow);
+  }
+  .pagination-links a:hover {
+    border-color: var(--dale-line);
+    background: var(--dale-yellow);
+  }
+  .pagination-links a:hover,
+  .pagination-links a:hover .link-title {
+    color: var(--dale-on-color);
+  }
+  .pagination-links a:active {
+    translate: var(--offset) var(--offset);
+    box-shadow: none;
+  }
+
+  /* The home is a splash page: each band goes from side to side. */
+  [data-has-hero] main {
+    padding: 0;
+  }
+  [data-has-hero] .content-panel {
+    padding: 0;
+  }
+  [data-has-hero] .sl-container {
+    max-width: none;
+  }
+  [data-has-hero] .sl-container > * + * {
+    margin-top: 0;
+  }
+  [data-has-hero] footer.sl-flex {
+    padding-bottom: --spacing(6);
+  }
+
+  @media (max-width: 40rem) {
+    main p.lead {
+      font-size: 1.125rem;
+    }
+    .sl-markdown-content table:not(:where(.not-content *)) {
+      font-size: var(--text-note);
+    }
+    .sl-markdown-content td:first-child {
+      white-space: normal;
+    }
+    .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+      padding-inline-end: --spacing(3);
+    }
+  }
+
+  /* A list of terms in a band of the home */
+  .band dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: --spacing(8) --spacing(12);
+    margin: --spacing(8) 0 0;
+  }
+  .band dl > div {
+    margin: 0;
+  }
+  .band dt {
+    font-size: var(--text-xl);
+    font-weight: 900;
+    line-height: 1.25;
+  }
+  .band dd {
+    max-width: 56ch;
+    margin: --spacing(1) 0 0;
+    padding: 0;
+  }
+  .band dd p {
+    margin: 0;
+  }
+}
+
+/* Code to write has a hard shadow. */
+.expressive-code .frame:not(.is-terminal) pre {
+  background: var(--dale-code) !important;
+  box-shadow: var(--code-shadow, 4px 4px 0 var(--dale-shadow));
+}
+
+/* What a terminal shows has a dashed border and no shadow, so that nobody takes it for code to write. */
+.expressive-code .frame.is-terminal .header {
+  display: none;
+}
+.expressive-code .frame.is-terminal pre {
+  border: 2px dashed var(--dale-line) !important;
+  border-radius: var(--dale-radius) !important;
+  background: var(--dale-surface) !important;
+}

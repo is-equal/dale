@@ -3,6 +3,8 @@ import { join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
+// The folder of the site on the server: "base" in astro.config.mjs.
+const siteBase = '/dale/'
 const otherLocales = ['en', 'es']
 const minimumText = 80
 
@@ -54,19 +56,21 @@ function brokenLinks() {
 
 function linkProblem(from, link) {
   if (link === '') return 'the link has no target'
-  const base = new URL(`http://site.local/${from.replace(/index\.html$/, '')}`)
+  const base = new URL(`http://site.local${siteBase}${from.replace(/index\.html$/, '')}`)
   const url = new URL(link, base)
   if (url.host !== base.host) return undefined
 
-  const target = pageOf(decodeURIComponent(url.pathname))
-  if (!target) return existsSync(join(dist, decodeURIComponent(url.pathname))) ? undefined : 'the page does not exist'
+  if (!url.pathname.startsWith(siteBase)) return `the link leaves ${siteBase}`
+
+  const path = decodeURIComponent(url.pathname.slice(siteBase.length))
+  const target = pageOf(path)
+  if (!target) return existsSync(join(dist, path)) ? undefined : 'the page does not exist'
   const anchor = decodeURIComponent(url.hash.slice(1))
   if (anchor && anchor !== '_top' && !pages.get(target).ids.has(anchor)) return `the page has no #${anchor}`
   return undefined
 }
 
-function pageOf(pathname) {
-  const path = pathname.replace(/^\//, '')
+function pageOf(path) {
   const candidates = [path, `${path}index.html`, `${path}/index.html`, `${path}.html`]
   return candidates.find((candidate) => pages.has(candidate))
 }

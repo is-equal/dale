@@ -1,7 +1,7 @@
 // The order of the menu. The text of a link is the title of its page.
 const group = (label, en, es, items) => ({
   label,
-  translations: { en, 'es-419': es },
+  translations: { en, es },
   collapsed: true,
   items,
 })

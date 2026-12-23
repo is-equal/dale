@@ -12,10 +12,10 @@ const { head = false } = Astro.props
   .equal {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem 1.5rem;
+    gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6);
     align-items: start;
     margin: 0;
-    padding-block: 1rem;
+    padding-block: calc(var(--spacing) * 4);
     border-bottom: 1px solid var(--sl-color-hairline-light);
   }
   .equal > :global(*) {
@@ -23,7 +23,7 @@ const { head = false } = Astro.props
     min-width: 0;
   }
   .head {
-    padding-block: 0.5rem;
+    padding-block: calc(var(--spacing) * 2);
     border-bottom: 2px solid var(--sl-color-white);
     font-weight: 600;
   }

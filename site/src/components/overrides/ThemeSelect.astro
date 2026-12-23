@@ -1,4 +1,6 @@
 ---
+import Select from '@astrojs/starlight/components/Select.astro'
+
 const texts = {
   root: { label: 'Cores do site', auto: 'Automático', light: 'Claro', warm: 'Quente', dark: 'Escuro' },
   en: { label: 'Site colors', auto: 'Auto', light: 'Light', warm: 'Warm', dark: 'Dark' },
@@ -8,9 +10,16 @@ const { label, ...options } = texts[(Astro.locals.starlightRoute.locale ?? 'root
 ---
 
 <dale-theme-select>
-  <select aria-label={label} autocomplete="off">
-    {Object.entries(options).map(([value, text]) => <option value={value === 'auto' ? '' : value}>{text}</option>)}
-  </select>
+  <Select
+    icon="sun"
+    label={label}
+    width="8.5em"
+    options={Object.entries(options).map(([value, text]) => ({
+      label: text,
+      value: value === 'auto' ? '' : value,
+      selected: value === 'auto',
+    }))}
+  />
 </dale-theme-select>
 
 <script>
@@ -34,16 +43,3 @@ const { label, ...options } = texts[(Astro.locals.starlightRoute.locale ?? 'root
   customElements.define('dale-theme-select', ThemeSelect)
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', showTheme)
 </script>
-
-<style>
-  select {
-    min-height: 2.5rem;
-    padding: 0.2rem 0.4rem 0.1rem;
-    border: 2px solid var(--dale-line);
-    border-radius: var(--dale-radius);
-    background: var(--dale-surface);
-    color: var(--sl-color-white);
-    font-size: var(--sl-text-sm);
-    cursor: pointer;
-  }
-</style>

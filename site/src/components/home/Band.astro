@@ -6,74 +6,16 @@ interface Props {
 }
 
 const { title, tone = 'plain' } = Astro.props
+const tones = {
+  plain: '[.band+&]:pt-0',
+  soft: 'border-y-2 border-line bg-soft text-on-soft',
+  loud: 'dots border-y-2 border-line bg-field text-on-field [[data-tone=soft]+&]:border-t-0',
+}
 ---
 
-<section class:list={['band', tone]}>
-  <div class="inside">
-    <h2>{title}</h2>
+<section class:list={['band m-0 px-(--page-pad) py-12 md:py-16', tones[tone]]} data-tone={tone}>
+  <div class="mx-auto max-w-page [&>.press]:mt-6">
+    <h2 class="m-0 text-title text-inherit">{title}</h2>
     <slot />
   </div>
 </section>
-
-<style is:global>
-  .band {
-    margin: 0 !important;
-    padding: clamp(2.75rem, 6vw, 5.25rem) clamp(1.25rem, 5vw, 3rem);
-  }
-  .band + .band.plain {
-    padding-top: 0;
-  }
-  .band .inside {
-    max-width: 75rem;
-    margin-inline: auto;
-  }
-  .band h2 {
-    font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.7rem);
-  }
-  .band.soft {
-    border-block: 2px solid var(--dale-line);
-    background: var(--dale-soft);
-    color: var(--dale-on-soft);
-  }
-  .band.loud {
-    border-block: 2px solid var(--dale-line);
-    background: var(--dale-field) radial-gradient(var(--dale-dots) 1.5px, transparent 1.6px) 0 0 / 18px 18px;
-    color: var(--dale-on-field);
-  }
-  .band.soft dd {
-    color: inherit;
-  }
-  .band.soft + .band.loud {
-    border-top: 0;
-  }
-  .band.loud h2 {
-    color: inherit;
-  }
-  .band.loud .action {
-    margin-top: 1.5rem;
-  }
-  .band dl {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-    gap: 1.6rem 3rem;
-    margin: 1.9rem 0 0;
-  }
-  .band dl > div {
-    margin: 0;
-  }
-  .band dt {
-    color: var(--sl-color-white);
-    font-size: 1.2rem;
-    font-weight: 900;
-    line-height: 1.3;
-  }
-  .band dd {
-    max-width: 56ch;
-    margin: 0.25rem 0 0;
-    padding: 0;
-    color: var(--sl-color-gray-3);
-  }
-  .band dd p {
-    margin: 0;
-  }
-</style>

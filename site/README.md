@@ -12,7 +12,7 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Abra <http://localhost:4321>. A página muda quando você salva um arquivo. A busca só funciona no
+Abra <http://localhost:4321/dale/>. A página muda quando você salva um arquivo. A busca só funciona no
 site montado: rode `npm run build` e depois `npm run preview`.
 
 | Comando | O que faz |
@@ -35,9 +35,20 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 | `src/content/docs/receitas/` | uma página por objetivo |
 | `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas |
 | `src/components/` | as peças das páginas |
-| `src/styles/dale.css` | cores, letras e espaços |
+| `src/styles/tokens.css` | o design system: cores dos três modos, tamanhos de letra, raio e sombra |
+| `src/styles/content.css` | o visual do que vem do Markdown e do Starlight |
 | `ec.config.mjs` | os blocos de código |
 | `scripts/` | as conferências |
+
+## Mudar o visual
+
+O site usa Tailwind com os nomes de `src/styles/tokens.css`.
+
+1. Num componente, use as classes: `bg-yellow`, `p-4`, `text-note`. Um espaço é sempre um passo da
+   escala do Tailwind, de 4 em 4px.
+2. Use `content.css` só para o que não aceita classe: texto do Markdown e partes do Starlight.
+3. Se faltar uma cor ou um tamanho, crie o nome em `tokens.css`. Não escreva o valor no componente.
+4. Para um botão ou um link com cara de botão, use `src/components/Button.astro`.
 
 ## Escrever uma página
 

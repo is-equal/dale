@@ -5,7 +5,7 @@ template: splash
 hero: {}
 ---
 
-import Action from '../../../components/home/Action.astro'
+import Button from '../../../components/Button.astro'
 import Band from '../../../components/home/Band.astro'
 import Opening from '../../../components/home/Opening.astro'
 import Reason from '../../../components/home/Reason.astro'
@@ -14,8 +14,8 @@ import Versus from '../../../components/home/Versus.astro'
 
 <Opening title="Your project's tasks in a file you can read" mark="you can read" lead="Test, build, publish: dale keeps the project's commands in named tasks and checks everything before it runs the first one.">
   <Fragment slot="actions">
-    <Action href="/en/aprender/1/">Write your first task</Action>
-    <Action href="/en/referencia/" quiet>See every word</Action>
+    <Button href="/en/aprender/1/" tone="strong">Write your first task</Button>
+    <Button href="/en/referencia/">See every word</Button>
   </Fragment>
 
 ```dale
@@ -227,6 +227,6 @@ Make compares file dates. dale does not.
 
 The walkthrough starts with one line and ends with a project that is tested, built and published with confirmation.
 
-<Action href="/en/aprender/1/">Write your first task</Action>
+<Button href="/en/aprender/1/" tone="strong">Write your first task</Button>
 
 </Band>

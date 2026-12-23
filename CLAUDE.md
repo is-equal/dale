@@ -27,8 +27,8 @@ Decided parts:
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
   language.
-- `site/`: the docs site, in pt-BR, English and Spanish. Astro with Starlight, for local use only:
-  do not publish it. `site/README.md` tells how to write a page.
+- `site/`: the docs site, in pt-BR, English and Spanish. Astro with Starlight and Tailwind, for local
+  use only: do not publish it. `site/README.md` tells how to write a page and change the look.
 - `examples/`: the `.dale` examples of the docs site, to test the extension. Nothing runs them yet.
   `npm run examples` in `site/` writes them from the pages, so change the page, not the file. Only
   `examples/README.md` is written by hand.

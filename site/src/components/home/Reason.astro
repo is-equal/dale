@@ -9,43 +9,11 @@ interface Props {
 const { title, href, link } = Astro.props
 ---
 
-<div class="reason">
-  <div>
-    <h3>{title}</h3>
+<div class="m-0 grid items-start gap-x-12 gap-y-4 border-t-2 border-line py-8 *:m-0 md:grid-cols-[5fr_7fr] [h2+&]:mt-6">
+  <div class="min-w-0 [&_p]:mt-2 [&_p]:mb-3">
+    <h3 class="m-0 text-2xl">{title}</h3>
     <slot />
     <a href={href}>{link}</a>
   </div>
-  <div><slot name="example" /></div>
+  <div class="min-w-0 [&_.expressive-code]:m-0"><slot name="example" /></div>
 </div>
-
-<style is:global>
-  .reason {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 1rem 3rem;
-    align-items: start;
-    margin: 0;
-    padding-block: 2rem;
-    border-top: 2px solid var(--dale-line);
-  }
-  .band h2 + .reason {
-    margin-top: 1.6rem;
-  }
-  .reason > * {
-    margin: 0 !important;
-  }
-  .reason h3 {
-    font-size: 1.55rem;
-  }
-  .reason p {
-    margin-block: 0.6rem 0.75rem;
-  }
-  .reason .expressive-code {
-    margin: 0;
-  }
-  @media (max-width: 54rem) {
-    .reason {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-</style>

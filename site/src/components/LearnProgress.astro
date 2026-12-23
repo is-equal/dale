@@ -43,7 +43,8 @@ const steps = (await getCollection('docs'))
 <style>
   ol {
     display: flex;
-    margin: 0 0 1.75rem;
+    /* The square is 7px smaller than its link on each side. */
+    margin: 0 -7px calc(var(--spacing) * 6);
     padding: 0;
     list-style: none;
   }
@@ -69,7 +70,7 @@ const steps = (await getCollection('docs'))
     width: 44px;
     height: 44px;
     color: var(--sl-color-white);
-    font-size: 0.9375rem;
+    font-size: var(--text-note);
     font-weight: 600;
     text-decoration: none;
   }
@@ -85,16 +86,21 @@ const steps = (await getCollection('docs'))
     position: relative;
   }
   .done a,
+  a:hover,
   a[aria-current] {
     color: var(--dale-on-color);
   }
   .done a::before {
     background: var(--dale-mint);
   }
+  a:hover::before,
   a[aria-current]::before {
     background: var(--dale-yellow);
   }
   @media (max-width: 30rem) {
+    ol {
+      margin-inline: -3px;
+    }
     a {
       width: 34px;
     }

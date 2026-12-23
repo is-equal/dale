@@ -11,12 +11,12 @@ const text = texts[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typeo
 
 <style>
   p {
-    padding: 0.5rem var(--sl-content-pad-x) 0.35rem;
+    padding: calc(calc(var(--spacing) * 2) + var(--drop)) var(--sl-content-pad-x) calc(var(--spacing) * 2);
     background: var(--sl-color-gray-6);
     border-bottom: 2px solid var(--dale-line);
     color: var(--sl-color-gray-2);
     font-size: var(--sl-text-sm);
-    line-height: 1.4;
+    line-height: 1.25;
     text-align: center;
   }
 </style>
