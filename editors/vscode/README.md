@@ -14,7 +14,24 @@ code --extensionDevelopmentPath="$PWD/editors/vscode" .
 
 Uma janela nova do VS Code abre com a extensão ligada. Abra um arquivo `.dale` nela.
 
-## Cores das opções
+## Cores
+
+A extensão diz o papel de cada palavra, e o tema do VS Code escolhe a cor. Alguns temas usam a mesma
+cor para dois papéis.
+
+| Papel | Exemplo |
+|---|---|
+| Estrutura | `task`, `function`, `param`, `env`, `include`, `help` |
+| Fluxo e execução | `if`, `for`, `needs`, `run`, `fail`, `on error`, `is` |
+| Ação pronta | `file … exists`, `text … find`, `list … add`, `print` |
+| Nome de tarefa ou função | `publish` |
+| Tipo | `text`, `number`, `list of` |
+| Opção | `staging or production`, `yes or no` |
+| Valor | `target`, `${target}` |
+| Comando de fora | `docker push --tag`, sem cor |
+
+O nome depois de `run` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
+é de um programa ou está errado.
 
 As opções de uma entrada, como `staging or production`, têm cor própria. Numa pergunta, como em
 `env is production`, a palavra só ganha essa cor se está na lista da entrada. Sem a cor, confira se

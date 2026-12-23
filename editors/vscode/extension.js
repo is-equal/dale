@@ -2,7 +2,7 @@ const fs = require('fs')
 const path = require('path')
 const vscode = require('vscode')
 
-const tokenTypes = new vscode.SemanticTokensLegend(['enumMember'])
+const tokenTypes = new vscode.SemanticTokensLegend(['enumMember', 'function'])
 
 function activate(context) {
   const files = { language: 'dale', scheme: 'file' }
@@ -11,7 +11,7 @@ function activate(context) {
     vscode.languages.registerDefinitionProvider(files, { provideDefinition: findDefinition }),
     vscode.languages.registerDocumentSemanticTokensProvider(
       files,
-      { provideDocumentSemanticTokens: comparedChoices },
+      { provideDocumentSemanticTokens: colorByMeaning },
       tokenTypes,
     ),
   )
@@ -176,10 +176,36 @@ function variablesIn(document, name, first, last) {
   return locations
 }
 
+async function colorByMeaning(document) {
+  const tokens = new vscode.SemanticTokensBuilder(tokenTypes)
+  for (const range of comparedChoices(document)) tokens.push(range, 'enumMember')
+  for (const range of await calledFunctions(document)) tokens.push(range, 'function')
+  return tokens.build()
+}
+
+// The grammar cannot tell "run compose", a function of the project, from "run docker", a program.
+async function calledFunctions(document) {
+  const names = new Set()
+  for (const each of [document, ...(await projectDocuments(document))]) {
+    for (const match of each.getText().matchAll(/^[ \t]*function[ \t]+([A-Za-z_][\w-]*)/gm)) names.add(match[1])
+  }
+  const ranges = []
+  for (let current = 0; current < document.lineCount; current++) {
+    const call = codeOnly(document.lineAt(current).text).match(/^((?:.*?\s)?run\s+)([A-Za-z_][\w-]*)(?=\s|$)/)
+    if (!call || !names.has(call[2])) continue
+    ranges.push(new vscode.Range(current, call[1].length, current, call[0].length))
+  }
+  return ranges
+}
+
+function codeOnly(line) {
+  return line.replace(/^\s*#.*/, blank).replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, blank)
+}
+
 // The grammar cannot tell "env is production" from "hash is expected", where expected is a
 // variable. A word is a choice only when the param on the left lists it.
 function comparedChoices(document) {
-  const tokens = new vscode.SemanticTokensBuilder(tokenTypes)
+  const ranges = []
   let choices = new Map()
   for (let current = 0; current < document.lineCount; current++) {
     const line = document.lineAt(current).text
@@ -187,14 +213,13 @@ function comparedChoices(document) {
     const param = line.match(/^\s*param\s+([A-Za-z_][\w-]*)\s*:([^=]*)/)
     if (param) choices.set(param[1], param[2].split(/\sor\s/).map((choice) => choice.trim()))
 
-    const code = line.replace(/^\s*#.*/, blank).replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, blank)
-    for (const match of code.matchAll(/([A-Za-z_][\w-]*)\s+is\s+(?:not\s+)?([A-Za-z_][\w-]*)/g)) {
+    for (const match of codeOnly(line).matchAll(/([A-Za-z_][\w-]*)\s+is\s+(?:not\s+)?([A-Za-z_][\w-]*)/g)) {
       if (!choices.get(match[1])?.includes(match[2])) continue
       const end = match.index + match[0].length
-      tokens.push(new vscode.Range(current, end - match[2].length, current, end), 'enumMember')
+      ranges.push(new vscode.Range(current, end - match[2].length, current, end))
     }
   }
-  return tokens.build()
+  return ranges
 }
 
 module.exports = { activate }

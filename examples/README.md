@@ -23,6 +23,7 @@ code --extensionDevelopmentPath="$PWD/editors/vscode" examples
 |---|---|---|
 | Cores | `tutorial.dale` | toda palavra da linguagem tem cor |
 | Cor das opções | `words/and-or.dale` | `production` tem a mesma cor no `param` e no `if` |
+| Cor do nome depois de `run` | `recipes/helper-function.dale` | `compose` tem cor em `run compose`, e `docker` não tem |
 | Clicar no `include` | `recipes/split-file/tasks.dale` | abre `tasks/api.dale` |
 | Clicar numa tarefa de outro arquivo | `recipes/split-file/tasks.dale` | `check-api` abre `tasks/api.dale` |
 | Clicar numa função | `recipes/helper-function.dale` | `compose` vai para `function compose` |

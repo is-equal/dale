@@ -43,7 +43,7 @@
       "match": "^\\s*(task|function)\\s+([A-Za-z_][\\w-]*)",
       "captures": {
         "1": {
-          "name": "keyword.control.dale"
+          "name": "storage.type.dale"
         },
         "2": {
           "name": "entity.name.function.dale"
@@ -56,7 +56,7 @@
           "begin": "^\\s*(param|env)\\s+([A-Za-z_][\\w-]*)\\s*(:)",
           "beginCaptures": {
             "1": {
-              "name": "keyword.control.dale"
+              "name": "storage.type.dale"
             },
             "2": {
               "name": "variable.parameter.dale"
@@ -79,7 +79,7 @@
             },
             {
               "match": "(?<![\\w-])(list of|text|number)(?![\\w-])",
-              "name": "keyword.control.dale"
+              "name": "support.type.dale"
             },
             {
               "match": "(?<![\\w-])or(?![\\w-])",
@@ -103,7 +103,7 @@
           "match": "^\\s*(env)\\s+([A-Za-z_][\\w-]*)\\s*(=)",
           "captures": {
             "1": {
-              "name": "keyword.control.dale"
+              "name": "storage.type.dale"
             },
             "2": {
               "name": "variable.parameter.dale"
@@ -253,7 +253,7 @@
               "name": "keyword.control.dale"
             },
             "2": {
-              "name": "variable.other.dale"
+              "name": "variable.parameter.dale"
             },
             "3": {
               "name": "keyword.control.dale"
@@ -261,7 +261,15 @@
           }
         },
         {
-          "match": "^\\s*(if|return|fail|include|confirm)(?=\\s|$)",
+          "match": "^\\s*(include)(?=\\s)",
+          "captures": {
+            "1": {
+              "name": "storage.type.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(if|return|fail|confirm)(?=\\s|$)",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -269,10 +277,18 @@
           }
         },
         {
-          "match": "^\\s*(print|help)(?=\\s)",
+          "match": "^\\s*(print)(?=\\s)",
           "captures": {
             "1": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(help)(?=\\s)",
+          "captures": {
+            "1": {
+              "name": "storage.type.dale"
             }
           }
         }
@@ -282,7 +298,7 @@
       "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
       "captures": {
         "1": {
-          "name": "variable.other.dale"
+          "name": "variable.parameter.dale"
         },
         "2": {
           "name": "keyword.operator.assignment.dale"
@@ -326,18 +342,10 @@
           "end": "(?=\\s+\\{\\s*$)|(?<![\\\\\\n])$",
           "patterns": [
             {
-              "match": "\\G(?:\\$\\{[^}]*\\}|[^\\s\"\\'{}$])+",
-              "name": "entity.name.function.dale"
-            },
-            {
               "include": "#string"
             },
             {
               "include": "#interpolation"
-            },
-            {
-              "match": "(?<=\\s)--?[A-Za-z][\\w-]*",
-              "name": "constant.other.option.dale"
             },
             {
               "match": "\\\\$",
@@ -353,7 +361,7 @@
           "match": "(?<![\\w-])(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(exists|size|read|write|append|delete)|(copy|move)\\s+(to))(?![\\w-])",
           "captures": {
             "1": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             "2": {
               "patterns": [
@@ -366,13 +374,13 @@
               ]
             },
             "3": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             "4": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             "5": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             }
           }
         },
@@ -380,7 +388,7 @@
           "match": "(?<![\\w-])(folder)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(list|glob|create|delete)|(copy|move)\\s+(to))(?![\\w-])",
           "captures": {
             "1": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             "2": {
               "patterns": [
@@ -393,13 +401,13 @@
               ]
             },
             "3": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             "4": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             "5": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             }
           }
         },
@@ -407,13 +415,13 @@
           "match": "(?<![\\w-])(list)\\s+([A-Za-z_][\\w-]*)\\s+(add)(?![\\w-])",
           "captures": {
             "1": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             "2": {
-              "name": "variable.other.dale"
+              "name": "variable.parameter.dale"
             },
             "3": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             }
           }
         },
@@ -421,13 +429,13 @@
           "match": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(contains|lines|upper|lower)(?![\\w-])",
           "captures": {
             "1": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             "2": {
-              "name": "variable.other.dale"
+              "name": "variable.parameter.dale"
             },
             "3": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             }
           }
         },
@@ -435,20 +443,20 @@
           "begin": "(?<![\\w-])(text)\\s+([A-Za-z_][\\w-]*)\\s+(find|extract|replace)(?![\\w-])",
           "beginCaptures": {
             "1": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             "2": {
-              "name": "variable.other.dale"
+              "name": "variable.parameter.dale"
             },
             "3": {
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             }
           },
           "end": "$",
           "patterns": [
             {
               "match": "(?<![\\w-])with(?![\\w-])",
-              "name": "keyword.control.dale"
+              "name": "support.function.dale"
             },
             {
               "include": "#pattern"
@@ -463,7 +471,7 @@
         },
         {
           "match": "(?<![\\w-])(now)(?=\\s+\")",
-          "name": "keyword.control.dale"
+          "name": "support.function.dale"
         }
       ]
     },
@@ -504,11 +512,11 @@
       "patterns": [
         {
           "match": "(?<![\\w-])(root|args|output|exit_code)(?![\\w-])",
-          "name": "variable.language.dale"
+          "name": "variable.parameter.dale"
         },
         {
           "match": "(?<![\\w-])[A-Za-z_][\\w-]*(?![\\w-])",
-          "name": "variable.other.dale"
+          "name": "variable.parameter.dale"
         }
       ]
     },
