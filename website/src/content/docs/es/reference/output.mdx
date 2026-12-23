@@ -86,11 +86,11 @@ print version
 </Columns>
 
 ```terminal
-tasks.dale:2:7  error: @output exists only inside the { } of a command
+tasks.dale:2:7  error: @output does not exist here
 
   print @output
         ^^^^^^^
-  Cause: outside the block, there is no command to take it from
+  Cause: it exists only inside the { } of a command
 ```
 
 `@output` solo existe dentro de las llaves del comando. Para usar la salida fuera de ahí, ponle un nombre. El nombre puede ser `output`, como en `output = run git describe --tags`, porque solo el que tiene `@` viene de dale.

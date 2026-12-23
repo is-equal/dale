@@ -93,11 +93,11 @@ print version
 </Columns>
 
 ```terminal
-tasks.dale:2:7  error: @output exists only inside the { } of a command
+tasks.dale:2:7  error: @output does not exist here
 
   print @output
         ^^^^^^^
-  Cause: outside the block, there is no command to take it from
+  Cause: it exists only inside the { } of a command
 ```
 
 `@output` only exists inside the braces of the command. To use the output outside them, give it a name. The name can be `output`, as in `output = run git describe --tags`, because only the one with `@` comes from dale.
