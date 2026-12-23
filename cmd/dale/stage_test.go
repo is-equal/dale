@@ -25,12 +25,14 @@ import (
 // The test binary is also dale and act, the only program of these tests. Its file name tells which.
 const stageVariable = "DALE_TEST_STAGE"
 
+// stageCores is what dale sees, so that tasks run in parallel also on a small computer.
+const stageCores = 8
+
 func TestMain(m *testing.M) {
 	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
 	if name == "dale" || len(os.Args) == 2 && os.Args[1] == proc.GuardianArg {
-		// Tasks run in parallel also on a computer with less than one core.
 		newMachine = func(func() time.Time) sched.Machine {
-			return sched.Fixed{Cores: 8, Total: 16 << 30, Free: 8 << 30}
+			return sched.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}
 		}
 		main()
 	}
