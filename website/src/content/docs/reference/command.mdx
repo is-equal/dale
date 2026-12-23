@@ -140,6 +140,14 @@ Machine   1 problem
 
 Before a task, dale makes this check on its own, but looks only for the programs of that task and of the tasks that it needs. There, a missing variable is an error, if one of these tasks uses it.
 
+If the text of these tasks has warnings, dale says how many in one line, before it asks or runs anything. The task runs as always. `--dry-run` shows the line too:
+
+```text
+1 warning in the tasks of this call. To see it, run "dale --check"
+```
+
+The line does not count what depends on the computer, such as a program that is missing inside an `if`.
+
 ### `--fmt`
 
 This option is planned for version <FeatureVersion of="/reference/command/#--fmt" />.

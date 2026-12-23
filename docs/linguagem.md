@@ -671,11 +671,15 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 
 ### 4.4 A tela
 
-O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela). **O texto exato de cada saída,** como a lista do `--help`, o plano do `--dry-run`, a pergunta e a linha de cada aprovação do `--confirm`, é o das páginas [`command`](../website/src/content/docs/pt-br/reference/command.mdx) e [`confirm`](../website/src/content/docs/pt-br/reference/confirm.mdx) do site, porque os exemplos do site são testes da ferramenta. Três regras valem para quem lê a saída com um programa:
+O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela). **O texto exato de cada saída,** como a lista do `--help`, o plano do `--dry-run`, a pergunta e a linha de cada aprovação do `--confirm`, é o das páginas [`command`](../website/src/content/docs/pt-br/reference/command.mdx) e [`confirm`](../website/src/content/docs/pt-br/reference/confirm.mdx) do site, porque os exemplos do site são testes da ferramenta. Quatro regras valem para quem lê a saída com um programa:
 
 1. **Texto simples,** sem cor nem animação: com `--plain`, com `CI`, com `TERM=dumb`, com `TERM` vazio (menos no Windows) ou quando a saída de erro não é um terminal.
 2. **Linha de resultado:** tarefa, parâmetros com o nome do arquivo, `done` ou `failed`, tempo, como `deploy env=production   done   12s`. Um texto com espaço vai entre aspas, uma lista repete o nome, e um `secret` mostra `${nome}`. Uma falha cujo `on error` só tem `print` aparece depois do `done`: `deploy   done, 1 failure ignored: npm test (exit code 1)   12s`. Com várias, a linha dá o número e as duas primeiras. É a mesma regra do aviso [warn-only-prints] do `--check`, porque outro passo no bloco cuida da falha. O código continua 0, e não há aviso na hora, porque o programa já mostrou o erro.
 3. Depois de uma falha em paralelo, a dale repete a saída do programa que falhou.
+4. **Avisos do arquivo:** se as tarefas da chamada têm avisos, a dale diz quantos em uma linha, uma vez: `1 warning in the tasks of this call. To see it, run "dale --check"`. O texto de cada aviso só aparece no `--check`.
+   - A linha vem antes da pergunta do `confirm`, porque é ali que a pessoa decide. O `--dry-run` também a mostra. Ela não para a chamada nem muda o código.
+   - Contam os avisos das tarefas da chamada, das que elas pedem com `needs`, das funções delas e das linhas do topo que elas usam.
+   - Não contam os avisos que dependem do computador, como [warn-program], porque procurar programas deixa lenta uma chamada pequena, e a pessoa nem sempre pode resolver a falta.
 
 ### 4.5 Variáveis que a dale lê
 

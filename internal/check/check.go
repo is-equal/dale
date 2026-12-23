@@ -46,7 +46,7 @@ const (
 
 // Check looks at a whole project: tasks.dale first, and then the files that it includes, in the order of the
 // lines include. The files have no error of syntax. The diagnostics are in the order of the files and have the
-// warnings too, which dale shows only in --check.
+// warnings too, whose texts dale shows only in --check.
 func Check(files ...*syntax.File) (*Project, []diag.Diagnostic) {
 	c := &checker{lines: map[string][]string{}, facts: map[fact]bool{}}
 	for _, file := range files {

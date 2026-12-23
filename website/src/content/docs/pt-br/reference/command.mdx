@@ -115,6 +115,14 @@ Machine   1 problem
 
 Antes de uma tarefa, a dale faz essa verificação sozinha, mas só procura os programas dessa tarefa e das tarefas de que ela precisa. Ali, uma variável que falta é erro, se uma dessas tarefas a usa.
 
+Se o texto dessas tarefas tem avisos, a dale diz quantos em uma linha, antes de perguntar ou rodar qualquer coisa. A tarefa roda como sempre. O `--dry-run` também mostra a linha:
+
+```text
+1 warning in the tasks of this call. To see it, run "dale --check"
+```
+
+A linha não conta o que depende do computador, como um programa que falta dentro de um `if`.
+
 ### `--fmt`
 
 Esta opção está planejada para a versão <FeatureVersion of="/reference/command/#--fmt" />.

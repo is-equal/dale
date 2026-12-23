@@ -39,6 +39,21 @@ type Task struct {
 	Needs []*Task
 	// UsesArgs tells whether the words after -- have a use.
 	UsesArgs bool
+	// parts has the task, its functions and the lines of the top that they use.
+	parts []lines
+}
+
+type lines struct {
+	file        string
+	first, last int
+}
+
+// Uses tells whether a place is in the task, in one of its functions or in a line of the top that they use.
+// The tasks of Needs answer for themselves.
+func (t *Task) Uses(at diag.Place) bool {
+	return slices.ContainsFunc(t.parts, func(part lines) bool {
+		return part.file == at.File && part.first <= at.Line && at.Line <= part.last
+	})
 }
 
 type Function struct {

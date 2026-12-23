@@ -193,6 +193,7 @@ func (p *project) runTask(view screen.Screen, c call) int {
 		view.Hide(task.Frame.Secrets()...)
 	}
 	if c.dryRun {
+		p.noteWarnings(view, planned)
 		view.Note(planned.Text(true) + "\n\nNothing was run.")
 		return 0
 	}
@@ -206,6 +207,7 @@ func (p *project) runTask(view screen.Screen, c call) int {
 	if use := planned.Pipe; use != nil && use.Certain && !pipe.Exists() {
 		return show(view, planned.PipeMissing(use.Task.Name(), diag.Place{}), nil)
 	}
+	p.noteWarnings(view, planned)
 	code := p.start(view, planned, c, resources == "off")
 	if planned.Pipe == nil && pipe.HasLeft() && !isGitHook() {
 		view.Note(diag.New(diag.WarnPipe, diag.Place{}, c.task).Text(""))

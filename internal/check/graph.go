@@ -1,6 +1,7 @@
 package check
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -144,12 +145,21 @@ func (c *checker) connect(functions, tasks []*body) {
 		of[b.function] = b
 	}
 	for i, task := range c.project.Tasks {
-		reads := map[string]bool{}
+		reads, changes := map[string]bool{}, maps.Clone(tasks[i].changesTop)
 		c.addReads(reads, c.topEnv)
 		c.addReads(reads, tasks[i].reads)
+		task.parts = []lines{{task.Decl.At.File, task.Decl.At.Line, task.Decl.Body.End.Line}}
 		for _, function := range c.allCalls(task.Decl.Body.Steps) {
 			c.addReads(reads, of[function].reads)
+			maps.Copy(changes, of[function].changesTop)
 			task.addEnv(function.Env...)
+			task.parts = append(task.parts, lines{function.Decl.At.File, function.Decl.At.Line, function.Decl.Body.End.Line})
+		}
+		for _, step := range c.project.Top {
+			if name := topName(step); name == "" || reads[name] || changes[name] {
+				at := step.Place()
+				task.parts = append(task.parts, lines{at.File, at.Line, at.Line})
+			}
 		}
 		for _, variable := range c.topVariables {
 			if reads[variable.Name] {
@@ -158,6 +168,17 @@ func (c *checker) connect(functions, tasks []*body) {
 		}
 	}
 	c.warnEnvPlace(functions, tasks)
+}
+
+// topName gives the name that a task has to use for the line to count, or nothing if the line is for all tasks.
+func topName(step syntax.Step) string {
+	switch s := step.(type) {
+	case *syntax.EnvDecl:
+		return s.Name.Name
+	case *syntax.Assign:
+		return s.Name.Name
+	}
+	return ""
 }
 
 func (t *Task) addEnv(variables ...Variable) {
