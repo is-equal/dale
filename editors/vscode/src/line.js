@@ -8,7 +8,7 @@ const TEXTS = /"(?:[^"\\]|\\.)*(?:"|\\?$)|'[^']*(?:'|$)/g
 const COMMENT = /^\s*#.*/
 const COMMAND = /(?<=^\s*check\s(?!\s*=\s)|(?:^|\s)run\s).*/
 const BEFORE_FUNCTION = new RegExp(
-  `^\\s*(?:(?:env\\s+)?${NAME}\\s*(?::\\s*number\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${NAME}\\s+)?)?(?:quiet\\s+)?run\\s+`,
+  `^\\s*(?:check\\s+(?!=\\s)|(?:(?:env\\s+)?${NAME}\\s*(?::\\s*number\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${NAME}\\s+)?)?(?:quiet\\s+)?run\\s+)`,
 )
 const BEFORE_TASK = /^\s*needs\s+/
 const BEFORE_PARALLEL_TASK = /^\s*/
@@ -66,7 +66,7 @@ function withoutRawTexts(line) {
   return line.text.replace(TEXTS, (text) => (text[0] === "'" ? blank(text) : text))
 }
 
-// Only the word right after run or needs is a call: in "run docker build", build is an argument.
+// Only the word right after run, check or needs is a call: in "run docker build", build is an argument.
 function callAt(line) {
   const place = callPlace(line)
   if (!place) return undefined

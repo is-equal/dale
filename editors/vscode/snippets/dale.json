@@ -30,7 +30,7 @@
   "param": {
     "prefix": "param",
     "description": "A value the task receives, as --name=value",
-    "body": "param ${1:name}: ${2|text,number,secret,yes or no,list of text|}"
+    "body": "param ${1:name}: ${2|text,number,secret,yes or no,list of text,list of number,list of secret|}"
   },
   "param default": {
     "prefix": "param default",

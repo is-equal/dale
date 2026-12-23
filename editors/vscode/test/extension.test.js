@@ -16,6 +16,24 @@ test('needs goes to the task and run goes to the function', async () => {
   assert.deepEqual(await editor.definition(file, 'run make-|it'), ['tasks/more.dale:1'])
 })
 
+test('check of a function has its definition, its color and its explanation, as run has', async () => {
+  const text = 'function is-ready {\n  help "Asks the database"\n}\ntask a {\n  check is-ready {\n    timeout 1m\n  }\n  check curl is-ready {\n    timeout 1m\n  }\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, 'check is-|ready'), ['a.dale:1'])
+  assert.deepEqual(await editor.definition(file, 'curl is-|ready'), [])
+  assert.deepEqual(await editor.colors(file), ['function is-ready'])
+  assert.deepEqual((await editor.complete(file, 'check is|-ready')).map(({ label }) => label), ['is-ready'])
+  assert.match(await editor.hover(file, 'check is-|ready'), /Asks the database/)
+})
+
+test('a variable is a link in the command of check, but not alone, because check needs a command', async () => {
+  const text = 'task a {\n  url = "x"\n  check curl ${url} {\n    timeout 1m\n  }\n  check url {\n    timeout 1m\n  }\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, 'curl ${u|rl}'), ['a.dale:2'])
+  assert.deepEqual(await editor.definition(file, 'check u|rl'), [])
+  assert.deepEqual(await editor.colors(file), [])
+})
+
 test('run of a program does not go to a task with the same name', async () => {
   const file = editor.openProject({ 'a.dale': 'task test {\n  run test -f x\n}\n' }).open('a.dale')
   assert.deepEqual(await editor.definition(file, 'run te|st'), [])

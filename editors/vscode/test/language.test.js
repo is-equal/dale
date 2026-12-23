@@ -87,6 +87,8 @@ test('secret has an explanation only as the type of a param or an env', () => {
   const lines = {
     '  env TOKEN: sec|ret': 'secret',
     'param password: sec|ret': 'secret',
+    '  param tokens: list of sec|ret': 'secret',
+    '  param tokens: li|st of secret': 'list-of',
     '  sec|ret = "x"': undefined,
     '  print sec|ret': undefined,
     '  run vault sec|ret': undefined,
@@ -236,6 +238,7 @@ test('secret has the color of a type only after env NAME: and param name:', { sk
   const scopeOf = (line) => tokenize(line)[0].find(({ text }) => text === 'secret')?.scopes.at(-1)
   assert.equal(scopeOf('  env TOKEN: secret'), 'support.type.dale')
   assert.equal(scopeOf('  param password: secret'), 'support.type.dale')
+  assert.equal(scopeOf('  param tokens: list of secret'), 'support.type.dale')
   assert.equal(scopeOf('  secret = "x"'), 'variable.parameter.dale')
   assert.equal(scopeOf('  if secret is "x" {'), 'variable.parameter.dale')
   assert.equal(scopeOf('  param secret: text'), 'variable.parameter.dale')

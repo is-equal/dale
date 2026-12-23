@@ -25,7 +25,7 @@ function nameRange({ line, start, name }) {
   return new vscode.Range(line, start, line, start + name.length)
 }
 
-// needs asks for a task and run calls a function. "run test" is the program test, even if the
+// needs asks for a task, and run and check call a function. "run test" is the program test, even if the
 // project has a task with that name.
 function findCalled(project, document, call) {
   return findHereFirst(project, document, ({ blocks }) =>

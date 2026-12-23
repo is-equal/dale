@@ -27,12 +27,12 @@ cor para dois papéis.
 | Nome de tarefa ou função | `publish` |
 | Tipo | `text`, `number`, `secret`, `list of` |
 | Opção | `staging or production`, `yes or no` |
-| Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `nome =` |
+| Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` |
 | Valor | `target`, `${target}` |
 | Valor pronto | `root`, `system`, `args`, `output`, `exit_code` |
 | Comando de fora | `docker push --tag`, sem cor |
 
-O nome depois de `run` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
+O nome depois de `run` ou de `check` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
 é de um programa ou está errado.
 
 As opções de uma entrada, como `staging or production`, têm cor própria. Numa pergunta, como em
@@ -58,8 +58,8 @@ Digite o começo de uma palavra, como `task` ou `file`, e escolha na lista. O te
 formato pronto, e a tecla Tab passa de um campo para o outro. Se a lista não abrir, use
 Ctrl+Espaço.
 
-Depois de `needs`, a lista também mostra as tarefas do projeto, e depois de `run`, as funções. As do
-arquivo aberto vêm primeiro.
+Depois de `needs`, a lista também mostra as tarefas do projeto, e depois de `run` ou de `check`, as
+funções. As do arquivo aberto vêm primeiro.
 
 Um valor pronto entra na forma que o lugar pede: `${root}` num comando ou num texto, e `root` no
 resto. Dentro de aspas, a lista só abre com `${` ou Ctrl+Espaço.
@@ -73,7 +73,7 @@ O painel Outline (Estrutura do Código) e o caminho no topo do editor mostram as
 arquivo, com a frase do `help`.
 
 Pare o mouse sobre o nome de uma tarefa ou função para ver o `help` e as entradas dela. Sobre uma
-palavra da linguagem, sobre o `=` ou sobre `${nome}`, aparece uma frase que diz o que ela faz.
+palavra da linguagem, sobre o `=` ou sobre `${name}`, aparece uma frase que diz o que ela faz.
 
 ## Abrir o arquivo de um include
 
@@ -84,9 +84,9 @@ Windows. Um caminho sem link tem `\`, não existe ou está fora do projeto.
 
 ## Ir até a definição
 
-Segure Cmd (Ctrl no Windows e no Linux) e clique no nome depois de `run` ou de `needs`, ou numa linha
-de `needs parallel`. A extensão procura primeiro no arquivo aberto e depois nos outros arquivos
-`.dale` do projeto. Depois de `run`, ela só procura funções: em `run test`, `test` é um programa,
+Segure Cmd (Ctrl no Windows e no Linux) e clique no nome depois de `run`, de `check` ou de `needs`, ou
+numa linha de `needs parallel`. A extensão procura primeiro no arquivo aberto e depois nos outros
+arquivos `.dale` do projeto. Depois de `run` ou de `check`, ela só procura funções: em `run test`, `test` é um programa,
 mesmo que exista uma tarefa com esse nome.
 
 Uma variável também tem link: `${env}` num texto ou num comando, e o nome sozinho no resto, como em
