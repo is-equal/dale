@@ -1,0 +1,202 @@
+//go:build unix
+
+package proc
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
+	"testing"
+	"time"
+
+	"golang.org/x/sys/unix"
+)
+
+// terminalDales are the dales that run inside a real terminal.
+var terminalDales map[string]func(folder string) int
+
+func init() {
+	terminalDales = map[string]func(folder string) int{
+		"ask":   func(folder string) int { return runWithKeyboard(folder, "ask") },
+		"repl":  func(folder string) int { return runWithKeyboard(folder, "repl") },
+		"break": func(folder string) int { return runWithKeyboard(folder, "break") },
+		"shell": shellMain,
+	}
+	children["ask"] = func(string, []string) int {
+		fmt.Print("Name? ")
+		answer, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+		fmt.Printf("Hello %s", answer)
+		return 0
+	}
+	children["repl"] = func(string, []string) int {
+		stop := make(chan os.Signal, 1)
+		signal.Notify(stop, os.Interrupt)
+		fmt.Println("ready")
+		for range stop {
+			fmt.Println("cleared")
+		}
+		return 0
+	}
+	children["break"] = func(string, []string) int {
+		modes, _ := unix.IoctlGetTermios(0, readTerminal)
+		modes.Lflag &^= unix.ECHO | unix.ICANON | unix.ISIG
+		_ = unix.IoctlSetTermios(0, writeTerminal, modes)
+		signal.Ignore(unix.SIGTTOU)
+		_ = unix.Setpgid(0, 0)
+		_ = unix.IoctlSetPointerInt(0, unix.TIOCSPGRP, os.Getpid())
+		_ = unix.Kill(os.Getpid(), unix.SIGKILL)
+		return 0
+	}
+}
+
+func runWithKeyboard(folder, kind string) int {
+	p := New(Options{})
+	signals := make(chan os.Signal, 8)
+	signal.Notify(signals, StopSignals()...)
+	go func() {
+		for s := range signals {
+			p.Interrupt(s)
+		}
+	}()
+	defer OnPause(func() { fmt.Println("pausing") }, func() { fmt.Println("back") })()
+	c := child(folder, kind)
+	c.Keyboard, c.Stdout, c.Stderr = true, Direct(os.Stdout), Direct(os.Stderr)
+	r, err := p.Start(c, 1)
+	if err != nil {
+		fmt.Println(err)
+		return 1
+	}
+	exit, _ := r.Wait()
+	if err := p.Close(); err != nil {
+		fmt.Println(err)
+	}
+	modes, _ := unix.IoctlGetTermios(0, readTerminal)
+	group, _ := unix.IoctlGetInt(0, unix.TIOCGPGRP)
+	normal := modes.Lflag&unix.ECHO != 0 && modes.Lflag&unix.ICANON != 0 && group == unix.Getpgrp()
+	fmt.Printf("end %d normal %t\n", exit.Code, normal)
+	return 0
+}
+
+// shellMain does what a shell does with a job: it sees that Ctrl-Z stopped it, and continues it.
+func shellMain(folder string) int {
+	signal.Ignore(unix.SIGTTOU)
+	dale := exec.Command(os.Args[0], daleArg, "ask", folder)
+	dale.Stdin, dale.Stdout, dale.Stderr = os.Stdin, os.Stdout, os.Stderr
+	dale.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Foreground: true}
+	if err := dale.Start(); err != nil {
+		fmt.Println(err)
+		return 1
+	}
+	var status unix.WaitStatus
+	waitChange(dale.Process.Pid, &status, unix.WUNTRACED)
+	// On macOS, Go calls a program that got SIGSTOP a continued one.
+	fmt.Printf("stopped %t\n", status.Stopped() || status.Continued())
+	_ = unix.IoctlSetPointerInt(0, unix.TIOCSPGRP, dale.Process.Pid)
+	_ = unix.Kill(-dale.Process.Pid, unix.SIGCONT)
+	waitChange(dale.Process.Pid, &status, 0)
+	return status.ExitStatus()
+}
+
+func waitChange(pid int, status *unix.WaitStatus, options int) {
+	for {
+		if _, err := unix.Wait4(pid, status, options, nil); err != unix.EINTR {
+			return
+		}
+	}
+}
+
+type session struct {
+	t        *testing.T
+	keyboard *os.File
+	screen   *text
+}
+
+// inTerminal runs a dale in a new session with a terminal of its own.
+func inTerminal(t *testing.T, kind string) *session {
+	t.Helper()
+	ours, theirs := openTerminal(t)
+	cmd := exec.Command(os.Args[0], daleArg, kind, t.TempDir())
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = theirs, theirs, theirs
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	theirs.Close()
+	s := &session{t: t, keyboard: ours, screen: &text{}}
+	go func() {
+		buf := make([]byte, 4096)
+		for {
+			n, err := ours.Read(buf)
+			s.screen.sink().write(buf[:n])
+			if err != nil {
+				return
+			}
+		}
+	}()
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		ours.Close()
+	})
+	return s
+}
+
+func (s *session) press(keys string) {
+	s.t.Helper()
+	if _, err := s.keyboard.WriteString(keys); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+func (s *session) sees(word string) {
+	s.t.Helper()
+	defer func() {
+		if s.t.Failed() {
+			s.t.Logf("screen:\n%s", s.screen)
+		}
+	}()
+	s.screen.waitFor(s.t, word)
+}
+
+func TestPersonAnswersTheProgram(t *testing.T) {
+	s := inTerminal(t, "ask")
+	s.sees("Name? ")
+	s.press("Ana\n")
+	s.sees("Hello Ana")
+	s.sees("end 0 normal true")
+}
+
+func TestProgramWithTheKeyboardEndsByForceOnlyAfterThreeQuickPresses(t *testing.T) {
+	if signal.Ignored(os.Interrupt) {
+		t.Skip("the shell that started the test in the background made it ignore Ctrl-C")
+	}
+	s := inTerminal(t, "repl")
+	s.sees("ready")
+	s.press("\x03")
+	s.sees("cleared")
+	time.Sleep(pressWindow + 100*time.Millisecond)
+	for range 3 {
+		s.press("\x03")
+		// Two equal signals that wait at the same time become one.
+		time.Sleep(50 * time.Millisecond)
+	}
+	s.sees("end 137 normal true")
+}
+
+func TestTerminalWorksAfterAProgramThatBrokeIt(t *testing.T) {
+	inTerminal(t, "break").sees("end 137 normal true")
+}
+
+func TestCtrlZStopsDaleAndTheProgramGoesOnLater(t *testing.T) {
+	s := inTerminal(t, "shell")
+	s.sees("Name? ")
+	s.press("\x1a")
+	s.sees("pausing")
+	s.sees("stopped true")
+	s.sees("back")
+	s.press("Ana\n")
+	s.sees("Hello Ana")
+}
