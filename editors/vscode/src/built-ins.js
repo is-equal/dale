@@ -1,5 +1,6 @@
 const builtIns = {
   root: 'The full path of the main folder of the project.',
+  home: 'The full path of the folder of the user.',
   system: 'The system that the task runs on: `macos`, `linux` or `windows`.',
   system_arch:
     'The type of processor that downloads and builds ask for, such as `amd64` or `arm64`. On a Mac with an Apple chip it is `arm64`, also when dale runs under Rosetta.',

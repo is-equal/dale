@@ -381,9 +381,10 @@ test('a word of dale has an explanation, but not inside a text, a comment or a c
 })
 
 test('a built-in value has an explanation where it is a value', async () => {
-  const text = 'task a {\n  run cp ${root}/x root\n  toString = 1\n}\n'
+  const text = 'task a {\n  run cp ${root}/x root\n  run ls ${home}/.ssh\n  toString = 1\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   assert.match(await editor.hover(file, '${ro|ot}'), /built in/)
+  assert.match(await editor.hover(file, '${ho|me}'), /folder of the user/)
   assert.equal(await editor.hover(file, 'x ro|ot'), undefined)
   assert.equal(await editor.hover(file, 'toStr|ing'), undefined)
 })
@@ -408,6 +409,7 @@ test('a built-in value enters in the form that its place needs', async () => {
     (await editor.complete(file, marked)).find(({ label }) => label === name)?.insertText
   assert.equal(await inserted('"${|}', 'args'), 'args...')
   assert.equal(await inserted('cp ro|', 'root'), '${root}')
+  assert.equal(await inserted('cp ro|', 'home'), '${home}')
   assert.equal(await inserted('cp ro|', 'args'), '${args...}')
   assert.equal(await inserted('if ar|', 'args'), 'args')
   assert.equal(await inserted('task a {|', 'root'), undefined)

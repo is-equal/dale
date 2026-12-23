@@ -65,6 +65,7 @@ const words = [
   { page: 'run', title: 'run', at: /(?:^|\s)(run)(?=\s|$)/, says: 'Calls a program installed on the computer and, with a name and `=` in front, keeps its output.' },
 
   { page: 'math', title: '+ - * / % ^', at: new RegExp(`^\\s*${NAME}\\s*=\\s+(?:${NAME}|\\d+)\\s+([-+*/%^])\\s`), says: 'Calculates with two whole numbers, for example the next build number.' },
+  { page: 'math', title: '+ - * / % ^', at: new RegExp(`(?:${NAME}|(?<![\\w.-])\\d+)\\s+([-+*/%^])\\s+(?:${NAME}|\\d+)(?=\\s+(?:<=|>=|<|>|is)\\s)`), says: 'Calculates with two whole numbers, for example the next build number.' },
   { page: 'number-value', title: 'name: number =', at: new RegExp(`^\\s*${NAME}\\s*:\\s*(number)\\s*(=)`), says: 'Reads a text as a whole number, so that you can calculate with it.' },
   { page: 'equals', title: '=', at: new RegExp(`^\\s*${NAME}\\s*(?::\\s*${TYPE}\\s*)?(=)(?=\\s|$)`), says: 'Gives a name to a value, for one task or for the whole file.' },
   { page: 'needs-value', title: 'needs … param=value', at: /(?<=[\w-])(=)/, says: 'Passes a value to the task that has to run before this one.' },

@@ -338,6 +338,24 @@
     "description": "Chooses between two values",
     "body": "${1:name} = \"${2:yes}\" if ${3:value} else \"${4:no}\""
   },
+  "if file exists": {
+    "prefix": "if file exists",
+    "description": "Asks whether a file exists",
+    "body": [
+      "if file \"${1:path}\" exists {",
+      "  $0",
+      "}"
+    ]
+  },
+  "for folder glob": {
+    "prefix": "for folder glob",
+    "description": "Repeats the steps for each item of a folder",
+    "body": [
+      "for ${1:item} in folder \"${2:path}\" glob \"${3:*}\" {",
+      "  $0",
+      "}"
+    ]
+  },
   "for": {
     "prefix": "for",
     "description": "Repeats the steps for each item",

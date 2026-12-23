@@ -189,7 +189,7 @@ test('a line of a command that ends with \\ goes on in the next line', { skip: w
   assert.ok(next.every(({ scopes }) => scopes.length === 1))
 })
 
-test('a sign has the color of an operator only in a calculation after name =', { skip: withoutEngine }, async () => {
+test('a sign has the color of an operator only in a calculation after name = or before a comparison', { skip: withoutEngine }, async () => {
   const tokenize = await createTokenizer()
   const signs = (line) =>
     tokenize(line)[0]
@@ -198,6 +198,7 @@ test('a sign has the color of an operator only in a calculation after name =', {
   for (const sign of ['+', '-', '*', '/', '%', '^']) {
     assert.deepEqual(signs(`  next = last-one ${sign} 1`), [sign])
     assert.deepEqual(signs(`  half = 8 ${sign} other`), [sign])
+    assert.deepEqual(signs(`  if used ${sign} 10 > limit {`), [sign])
   }
   const others = [
     '  x = run expr 1 + 1',
@@ -208,7 +209,7 @@ test('a sign has the color of an operator only in a calculation after name =', {
     '  x = file "a - b" read',
     '  x = port-1',
     '  # x = 1 + 1',
-    '  if a + 1 is 2 {',
+    '  run expr 1 + 1 > limit',
     '  print "a" + 1',
   ]
   for (const line of others) assert.deepEqual(signs(line), [], line)
@@ -284,6 +285,37 @@ test('a question about a variable or a program has the colors of its words, but 
   for (const [line, word] of lines) assert.equal(scopeOf(line, word), 'support.function.dale', line)
   assert.equal(scopeOf('  if env CI exists {', 'CI'), 'variable.parameter.dale')
   assert.notEqual(scopeOf('  run echo program docker exists', 'program'), 'support.function.dale')
+})
+
+test('an action inside an if or a for has its colors and its explanation', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const lines = [
+    ['  if not file ".env" exists {', { file: 'file-exists', exists: 'file-exists' }],
+    ['  } else if folder "dist" exists {', { folder: 'folder-exists', exists: 'folder-exists' }],
+    ['  if file "a.log" size > 1000 {', { size: 'file-size' }],
+    ['  if ready and text notes contains "TODO" {', { text: 'contains', contains: 'contains' }],
+    ['  if json data get "draft" is yes {', { json: 'json-get', get: 'json-get' }],
+    ['  mode = "a" if file "x" exists else "b"', { file: 'file-exists', exists: 'file-exists' }],
+    ['  for pkg in folder "packages" glob "*" {', { folder: 'folder-glob', glob: 'folder-glob' }],
+    ['  for pr in json answer get "[]" where "draft" is no {', { json: 'json-where', get: 'json-get', where: 'json-where' }],
+  ]
+  for (const [text, expected] of lines) {
+    const [line] = readLines(text)
+    for (const [word, page] of Object.entries(expected)) {
+      const place = text.search(new RegExp(`\\b${word}\\b`))
+      assert.equal(tokenize(text)[0].find((token) => token.text === word)?.scopes.at(-1), 'support.function.dale', `${word} in ${text}`)
+      assert.equal(wordAt(line, place + 1)?.page, page, `${word} in ${text}`)
+    }
+  }
+  const sum = '  if used + 10 > limit {'
+  assert.equal(wordAt(readLines(sum)[0], sum.indexOf('+'))?.page, 'math')
+})
+
+test('home has the color of a built-in value, also inside a command', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  for (const line of ['  config = home', '  run ls ${home}/.ssh', '  print "In ${home}"']) {
+    assert.equal(tokenize(line)[0].find(({ text }) => text === 'home')?.scopes.at(-1), 'variable.other.constant.dale', line)
+  }
 })
 
 test('prepend and append have a color only after env PATH', { skip: withoutEngine }, async () => {

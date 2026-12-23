@@ -465,6 +465,34 @@
     "data-action": {
       "patterns": [
         {
+          "match": "(?<![\\w-])(?:(\\d+)|([A-Za-z_][\\w-]*))\\s+([-+*/%^])\\s+(?:(\\d+)|([A-Za-z_][\\w-]*))(?=\\s+(?:<=|>=|<|>|is)\\s)",
+          "captures": {
+            "1": {
+              "name": "constant.numeric.dale"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
+            },
+            "3": {
+              "name": "keyword.operator.arithmetic.dale"
+            },
+            "4": {
+              "name": "constant.numeric.dale"
+            },
+            "5": {
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
+            }
+          }
+        },
+        {
           "match": "(?<![\\w-])(env)\\s+(?:(PATH)\\s+(contains)|([A-Za-z_][\\w-]*)\\s+(exists))(?![\\w-])",
           "captures": {
             "1": {
@@ -842,7 +870,7 @@
     "name": {
       "patterns": [
         {
-          "match": "(?<![\\w-])(root|system_arch|system_name|system_version|system|args|output|exit_code)(?![\\w-])",
+          "match": "(?<![\\w-])(root|home|system_arch|system_name|system_version|system|args|output|exit_code)(?![\\w-])",
           "name": "variable.other.constant.dale"
         },
         {
