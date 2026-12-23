@@ -257,6 +257,7 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, order ...
 	last, inCommand := -1, p.inCommand
 	var steps []Step
 	o := p.openBlock(from)
+	// A tab before the { does not hide that the block is empty.
 	o.mistakes = p.mistakes
 	block := p.readBlock(o, p.scan(from).text, func() {
 		p.inCommand = true

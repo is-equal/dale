@@ -397,6 +397,13 @@ func (p *parser) accept(text string) bool {
 	return true
 }
 
+// expect goes over a word or a sign that must come next. cause is for the error if it does not.
+func (p *parser) expect(text, cause string) {
+	if !p.accept(text) {
+		p.unexpectedOrMissing(text, cause)
+	}
+}
+
 var longSigns = []string{"==", "!=", "<=", ">=", "&&", "||", ">>", "<<", "+=", "-=", "++"}
 
 func (p *parser) token(kind kind, from, to int) token {

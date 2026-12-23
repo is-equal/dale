@@ -197,15 +197,19 @@ func (p *parser) readDollarAtom(before string) Expr {
 		p.broken = true
 		return nil
 	}
-	error := diag.New(diag.NoBracesHere, d.name.At, "value", before, d.name.Name)
-	if before == "for" {
-		error = diag.New(diag.NoBracesHere, d.name.At, "name", before, d.name.Name)
-	}
-	if !isAnyName(before) {
-		error = diag.New(diag.NotExpected, d.name.At, "${ }").Because("a value has its plain name here").Suggest(d.name.Name)
-	}
-	p.report(error)
+	p.failBraces(d.name, before)
 	return d.name
+}
+
+func (p *parser) failBraces(name *Name, before string) {
+	switch {
+	case before == "for":
+		p.report(diag.New(diag.NoBracesHere, name.At, "name", before, name.Name))
+	case isAnyName(before):
+		p.report(diag.New(diag.NoBracesHere, name.At, "value", before, name.Name))
+	default:
+		p.report(diag.New(diag.NotExpected, name.At, "${ }").Because("a value has its plain name here").Suggest(name.Name))
+	}
 }
 
 func (p *parser) readList() *List {
@@ -236,21 +240,19 @@ func (p *parser) readList() *List {
 // readOperand reads a text or the name of a value, such as a path or the piece to look for.
 func (p *parser) readOperand(before string) Expr {
 	t := p.peek()
-	if t.kind == quoted || t.kind == word || t.kind == end || t.is("'", "$", "/", ".", "~") {
-		return p.readAtom(before)
+	if t.kind != quoted && t.kind != word && t.kind != end && !t.is("'", "$", "/", ".", "~") {
+		p.unexpected(t, "a text or the name of a value comes after "+before)
 	}
-	p.unexpected(t, "a text or the name of a value comes after "+before)
-	return nil
+	return p.readAtom(before)
 }
 
 // readTerm reads a number or the name of one.
 func (p *parser) readTerm(before string) Expr {
 	t := p.peek()
-	if t.kind == number || t.kind == badNumber || t.kind == word || t.kind == end || t.is("$") {
-		return p.readAtom(before)
+	if t.kind != number && t.kind != badNumber && t.kind != word && t.kind != end && !t.is("$") {
+		p.unexpected(t, "a number comes after "+before)
 	}
-	p.unexpected(t, "a number comes after "+before)
-	return nil
+	return p.readAtom(before)
 }
 
 // readOnlyText reads a text, where not even the name of a value goes.
@@ -263,12 +265,11 @@ func (p *parser) readOnlyText(before, cause string) *Text {
 		return p.readSingleQuotes(false)
 	case t.kind == end:
 		p.fail(diag.New(diag.NoText, p.place(max(p.pos-len(before), 0), p.pos), before).Because(cause))
-		return nil
-	case t.kind != word:
+	case t.kind == word:
+		p.failUnquoted(t, p.looseEnd(t.to))
+	default:
 		p.unexpected(t, "a text goes in quotes after "+before)
-		return nil
 	}
-	p.failUnquoted(t, p.looseEnd(t.to))
 	return nil
 }
 
@@ -375,7 +376,6 @@ func (p *parser) readValueOf(name string) Expr {
 	}
 	if t.is("quiet") && second.is("run") {
 		p.unexpected(t, "the output goes to "+name+", so nothing of it appears")
-		return nil
 	}
 	if t.is("json") && second.is("{") {
 		p.next()
@@ -543,9 +543,7 @@ func (p *parser) readField() (field Field, ok bool) {
 	if t := p.peek(); t.is(":") {
 		p.fail(diag.New(diag.JSONColon, p.placeOf(t)))
 	}
-	if !p.accept("=") {
-		p.unexpectedOrMissing("=", "a field of json is name = value")
-	}
+	p.expect("=", "a field of json is name = value")
 	if at := p.peek(); p.isAction() || at.is("run") {
 		p.unexpected(at, "a field takes a value, so give the answer a name before json")
 	}

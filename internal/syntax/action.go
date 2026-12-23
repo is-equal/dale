@@ -91,21 +91,17 @@ func (p *parser) readEnvAction(a *Action) {
 
 // readSubject reads what an action works on.
 func (p *parser) readSubject(a *Action, family string) {
-	switch family {
-	case "file", "folder":
+	switch {
+	case family == "file" || family == "folder":
 		if t := p.peek(); slices.Contains(lang.Verbs(family), t.text) && p.look(1).kind == quoted {
 			p.fail(diag.New(diag.PathFirst, p.placeOf(t), t.text, family))
 		}
 		a.Subject = p.readOperand(family)
-	case "program":
+	case family == "program":
 		a.Subject = p.readProgramName()
-	case "json":
-		if a.FromFile = p.isJSONFile(); a.FromFile {
-			p.next()
-			a.Subject = p.readOperand("file")
-			return
-		}
-		a.Subject = p.readSubjectName(family)
+	case family == "json" && p.isJSONFile():
+		p.next()
+		a.FromFile, a.Subject = true, p.readOperand("file")
 	default:
 		a.Subject = p.readSubjectName(family)
 	}

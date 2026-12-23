@@ -143,7 +143,7 @@ func (p *parser) failTop(t token) {
 	p.skipStatement()
 }
 
-// The order of the lines of a task.
+// taskPart is a part of a task. The parts go in this order.
 type taskPart int
 
 const (
@@ -165,7 +165,7 @@ func (p *parser) readDefinition(file *File) {
 	}
 	p.part = helpPart
 	o := p.openBlock(keyword.from)
-	// A tab in the line of the { does not hide that the task is empty.
+	// A tab before the { does not hide that the task is empty.
 	o.mistakes = p.mistakes
 	body := p.readBlock(o, p.piece(keyword.from, p.scan(keyword.to).to), func() {
 		p.part = max(p.part, p.readTaskLine(task, isTask))

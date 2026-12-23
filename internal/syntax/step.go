@@ -105,8 +105,7 @@ func (p *parser) readShortStep() Step {
 // readSentence reads the text of confirm, fail or help. Without quotes, the error marks the whole sentence.
 func (p *parser) readSentence(before token, cause string) *Text {
 	if t := p.peek(); t.kind == word {
-		to, _ := p.restOfLine()
-		p.failUnquoted(t, p.trimmed(t.from, to))
+		p.failSentence(t)
 	}
 	from := p.peek().from
 	text := p.readOnlyText(before.text, cause)
@@ -142,17 +141,21 @@ func (p *parser) readPlainValue(before string) Expr {
 	t := p.peek()
 	if t.is("run") || p.isAction() || p.isTemporaryFolder() {
 		p.unexpected(t, before+" takes a value, so give the answer a name in the line before")
-		return nil
 	}
 	value := p.readAtom(before)
 	if value != nil && p.peek().is("+", ",") && p.failJoinedTexts(value, t.from) {
 		return nil
 	}
 	if next := p.peek(); t.kind == word && next.kind == word && !p.missesFamily(t) {
-		to, _ := p.restOfLine()
-		p.failUnquoted(t, p.trimmed(t.from, to))
+		p.failSentence(t)
 	}
 	return value
+}
+
+// failSentence reports a text without quotes that goes from a word to the end of the line.
+func (p *parser) failSentence(first token) {
+	to, _ := p.restOfLine()
+	p.failUnquoted(first, p.trimmed(first.from, to))
 }
 
 func (p *parser) readAssign() Step {
@@ -167,9 +170,7 @@ func (p *parser) readAssign() Step {
 		}
 		step.Type = &kind
 	}
-	if !p.accept("=") {
-		p.unexpectedOrMissing("=", "the value comes after =")
-	}
+	p.expect("=", "the value comes after =")
 	step.Value = p.readValueOf(t.text)
 	p.learn(t.text, step.Type, step.Value)
 	if math, ok := step.Value.(*Math); ok && step.Type != nil {
@@ -317,7 +318,6 @@ func (p *parser) readDefault() Expr {
 	}
 	if t := p.peek(); t.is("run") || p.isAction() {
 		p.unexpected(t, "a default is a written value or the name of a value")
-		return nil
 	}
 	return p.readAtom("=")
 }
@@ -436,9 +436,7 @@ func (p *parser) acceptElse() bool {
 func (p *parser) readFor() Step {
 	t := p.next()
 	step := &For{Node: p.nodeOf(t), Name: p.readForName()}
-	if !p.accept("in") {
-		p.unexpectedOrMissing("in", "the list comes after in")
-	}
+	p.expect("in", "the list comes after in")
 	step.Items = p.readItems()
 	step.Body = p.readSteps(t.from, t.text)
 	return step
@@ -473,7 +471,6 @@ func (p *parser) readItems() Expr {
 	if t.is("run", "quiet") {
 		p.fail(diag.New(diag.RunInIf, p.placeOf(t), "for").
 			Because("the output of a program is one text. Give it a name first, and then use text name lines"))
-		return nil
 	}
 	if p.isAction() {
 		return p.onlyAnswer(p.readAction(elseOfAction))

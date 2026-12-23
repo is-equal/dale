@@ -89,9 +89,7 @@ func (q questions) readTerm() Question {
 		return q.readComparison()
 	}
 	question := q.read()
-	if !q.accept(")") {
-		q.unexpectedOrMissing(")", "a ( has its ) in the same line")
-	}
+	q.expect(")", "a ( has its ) in the same line")
 	return question
 }
 
