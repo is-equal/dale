@@ -92,8 +92,12 @@ func (v Value) Kind() Kind { return v.kind }
 // Reveal gives the real content, also of a secret. Use it for a program, a file or a
 // comparison, never for a message.
 func (v Value) Reveal() string {
+	parts := v.content().parts
+	if len(parts) == 1 {
+		return parts[0].text
+	}
 	var b strings.Builder
-	for _, p := range v.content().parts {
+	for _, p := range parts {
 		b.WriteString(p.text)
 	}
 	return b.String()
@@ -194,8 +198,24 @@ func derive(result Value, sources ...Value) Value {
 // Concat joins the texts of a text with ${ } in it. Only the secret parts stay hidden.
 func Concat(values ...Value) Value {
 	var parts []part
-	for _, v := range values {
-		parts = append(parts, v.content().parts...)
+	var plain []string
+	joinPlain := func() {
+		if len(plain) > 0 {
+			parts = append(parts, part{text: strings.Join(plain, "")})
+			plain = nil
+		}
 	}
+	for _, v := range values {
+		for _, p := range v.content().parts {
+			if p.secret == "" {
+				// One part for each piece doubles the parts in a line such as b = "${a}${a}".
+				plain = append(plain, p.text)
+				continue
+			}
+			joinPlain()
+			parts = append(parts, p)
+		}
+	}
+	joinPlain()
 	return build(Text, body{parts: parts})
 }
