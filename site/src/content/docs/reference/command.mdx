@@ -37,7 +37,7 @@ build env=production   done   8.0s
 | `--check` | Checks the file and the computer, and runs nothing. |
 | `--fmt` | Puts the files in the standard format. |
 | `--dry-run` | Shows what the task would do, and runs nothing. |
-| `--confirm=TASK` | Answers the `confirm` question when there is no person. |
+| `--confirm` | Approves every question of the call when there is no person. |
 | `--plain` | Writes only plain text, without color or animation. |
 | `-- WORDS` | Passes the words after `--` on to a program. |
 
@@ -69,13 +69,12 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-A mistake or a missing program is an error, and the command fails. Seven things are only a warning, and the exit code is still 0:
+A mistake or a missing program is an error, and the command fails. Six things are only a warning, and the exit code is still 0:
 
 - a program that appears only inside an `if`;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
 - a program that is one of the choices of a value, as in [`run ${tool}`](/reference/run/#a-program-that-the-person-chooses);
 - a function with the [name of a program](/reference/function/#with-the-name-of-a-program), because `run` always calls the function;
-- a task that deletes something [outside the project](/reference/folder-delete/#outside-the-project) and has no `confirm`;
 - a `text` whose name looks like a secret, such as `GH_TOKEN`, because its type should be [`secret`](/reference/secret/#the-most-common-mistake);
 - an environment variable that is missing or empty, because the pipeline and your computer are different.
 
@@ -95,21 +94,21 @@ In a pipeline, use `dale --fmt --check`. It changes nothing. If a file is not in
 
 ### `--dry-run`
 
-Shows the tasks that would run, in order and with their values. It starts no program, changes no file and asks nothing. A [`secret`](/reference/secret/) shows only its name.
+Shows the tasks that would run, in order and with their values. It starts no program, changes no file and asks nothing. A [`secret`](/reference/secret/) shows only its name. A task with a [`confirm`](/reference/confirm/) shows its question.
 
 ```terminal
 $ dale publish --dry-run
 
   1  test
   2  build env=staging
-  3  publish env=staging
+  3  publish env=staging   asks "Updates the live site"
 
 Nothing was run.
 ```
 
 ### `--confirm`
 
-Answers yes to [`confirm`](/reference/confirm/) where there is no person to ask, as in a pipeline. Give it the name of the task that you call. It is that name even when the `confirm` is in a task that it needs. If the `confirm` is [inside an `if`](/reference/confirm/#ask-only-for-production) and dale does not have to ask, it ignores the option.
+Answers yes to [`confirm`](/reference/confirm/) where there is no person to ask, as in a pipeline. It approves the whole call: the task, the tasks that it needs, and a [deletion outside the project](/reference/folder-delete/#outside-the-project). If the `confirm` is [inside an `if`](/reference/confirm/#ask-only-for-production) and dale does not have to ask, it ignores the option.
 
 ```dale fragment
 task release {
@@ -124,10 +123,22 @@ task publish {
 ```
 
 ```terminal
-$ dale release --confirm=release
+$ dale release --confirm
 
+confirmed by --confirm: publish, "Updates the live site"
 publish   done   3.2s
 release   done   3.6s
+```
+
+A new `confirm` in a task that `release` needs is approved too. `dale release --dry-run` shows all of them.
+
+The option takes no name:
+
+```terminal
+$ dale release --confirm=publish
+
+error: --confirm takes no name
+  Cause: it approves the whole call, as in dale release --confirm
 ```
 
 ### `--`
@@ -221,12 +232,14 @@ When Ctrl-C stops the task, [`on exit`](/reference/on-exit/) still runs.
 In a pipeline, or when an AI calls dale, there is no person to answer. Three things change:
 
 - Programs get an empty input. One that needs an answer fails on its own, and does not wait.
-- `confirm` refuses the task, unless the call has `--confirm=`.
+- `confirm` refuses the task, unless the call has `--confirm`. The error lists every question.
 - dale writes only plain text, without animation. While a `quiet` runs, or while a task waits, it writes a line every 30 seconds.
 
 ```terminal
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
+  publish: "Updates the live site"
+  To approve: dale publish --confirm
 ```
 
 ## Exit codes
@@ -249,7 +262,7 @@ The task is the same as on your computer. Check first, and then run:
 
 ```terminal
 $ dale --check
-$ dale publish --env=production --confirm=publish
+$ dale publish --env=production --confirm
 ```
 
 The step of the pipeline fails when the exit code is not 0, so you do not have to test anything.

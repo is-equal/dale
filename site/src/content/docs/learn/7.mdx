@@ -76,7 +76,7 @@ task publish {
 
 ## What happens
 
-`confirm` shows what is going to run and asks a person, before any step. Without a terminal, as when an AI runs the task, dale refuses. The pipeline has to repeat the name of the task it asks for: `--confirm=publish`. It is always that name, even when the `confirm` is in a dependency. The question covers the whole task, so it also appears for `staging`.
+`confirm` shows what is going to run and asks a person, before any step. Without a terminal, as when an AI runs the task, dale refuses. The pipeline approves with `dale publish --confirm`. It approves the whole call, also a `confirm` in a task that `publish` needs. The question covers the whole task, so it also appears for `staging`.
 
 ```terminal
 $ dale publish --env=production

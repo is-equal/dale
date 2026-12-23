@@ -5,10 +5,9 @@ example: "words/folder-delete.dale"
 forms:
   - 'folder "PATH" delete'
 rules:
-  - 'The task needs `confirm` if the path uses a parameter or a value that is known only at run time.'
+  - 'Inside the project, it asks nothing. If you want a question, write a `confirm`.'
   - 'A value cannot leave the fixed part of the path. In `"backups/${month}"`, dale deletes only what is inside `backups/`, and never `backups` itself.'
-  - 'Without a fixed part, the path stays inside the project. With `confirm`, it can be outside, if the question shows the whole path.'
-  - 'A path outside the project is allowed. If the task has no `confirm`, `dale --check` gives a warning.'
+  - 'Outside the project, dale asks by itself, with the whole path. Without a person, the call needs `--confirm`.'
   - 'dale always refuses the root of the disk, the project folder and your home folder.'
   - 'If the folder does not exist, it is not an error.'
 aliases: ["rm -rf", "rm -r", "rmdir", "rimraf", "rmtree", "remove directory", "path traversal", "clean"]
@@ -33,7 +32,7 @@ task clean {
 
 </LineByLine>
 
-If it does not exist, that is fine. The `confirm` rule is the same as for `file delete`. dale always refuses an empty path, the root of the disk, the project folder and your home folder.
+If it does not exist, that is fine. dale always refuses an empty path, the root of the disk, the project folder and your home folder.
 
 <Columns>
 <Column title="When it works">
@@ -54,7 +53,7 @@ tasks.dale:4:10  error: this path is outside backups/
   Cause: backups/${month} can delete only what is inside backups/
 ```
 
-Here the task has a parameter, `month`, and deletes `"backups/${month}"`. The value would leave `backups/`, so dale did not ask and deleted nothing.
+Here the task has a parameter, `month`, and deletes `"backups/${month}"`. The value would leave `backups/`, so dale deleted nothing.
 
 </Column>
 </Columns>
@@ -135,27 +134,34 @@ In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`f
 
 ```dale
 task clean-cache {
-  confirm "Deletes the cache of the app"
-  folder "/tmp/my-app" delete
+  cache = run npm config get cache
+  folder cache delete
 }
 ```
 
 - **1** Defines the task `clean-cache`.
-- **2** Shows the plan and asks a person to confirm before the first step.
-- **3** Deletes the folder `"/tmp/my-app"` and everything in it.
+- **2** Calls `npm` and keeps the path of its cache in `cache`.
+- **3** Deletes the folder `cache` and everything in it.
 
 </LineByLine>
 
-A task can delete outside the project. Without `confirm`, it still runs, and `dale --check` gives a warning:
+A task can delete outside the project. dale asks by itself, with the whole path, so you do not write a `confirm` for it:
 
 ```terminal
-tasks.dale:2:10  warning: /tmp/my-app is outside the project
-  Cause: clean-cache deletes it and has no confirm
+$ dale clean-cache
+
+Delete /Users/you/.npm, outside the project? [y/N] y
+
+clean-cache   done   0.6s
 ```
+
+- **If the path comes from a step,** as here, dale asks when it gets to that line. In a `for`, it asks for each path.
+- **If dale knows the path before the start,** as in `folder "/tmp/my-app" delete`, it asks before the first step. If the task has a `confirm`, there is only one question, and the plan shows the path.
+- **Without a person at the terminal,** the call needs [`--confirm`](/reference/command/#--confirm). Without it, dale stops and deletes nothing.
 
 [The list of effects](/ai/#the-effects-come-from-the-file) marks this path too, so an AI can ask you before it runs the task.
 
-In this example: [`task`](/reference/task/), [`confirm`](/reference/confirm/).
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/).
 
 ## Easily confused with
 

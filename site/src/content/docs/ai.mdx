@@ -83,12 +83,13 @@ You see the plan and decide.
 <Column title="The pipeline">
 
 ```terminal
-$ dale publish --confirm=publish
+$ dale publish --confirm
 
+confirmed by --confirm: publish, "Updates the live site"
 publish   done   3.4s
 ```
 
-It has to repeat the name of the task it asks for, even when the `confirm` is in a dependency.
+`--confirm` approves the whole call, and the log shows what it approved.
 
 </Column>
 <Column title="An AI, without a terminal">
@@ -96,9 +97,11 @@ It has to repeat the name of the task it asks for, even when the `confirm` is in
 ```terminal
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
+  publish: "Updates the live site"
+  To approve: dale publish --confirm
 ```
 
-The message does not say how to skip the question.
+Nothing ran. The message shows the question, so the AI can ask you first.
 
 </Column>
 </Columns>

@@ -157,7 +157,12 @@ tasks.dale:1:10  warning: docker is also the name of a program
   Cause: docker is a function here, so run docker does not start the program
 ```
 
-Dentro de la función, `run docker` es un error, porque la función se llamaría a sí misma sin fin. `run ${tool}` inicia el programa: el nombre de un programa puede ser un valor, y [un valor nunca da el nombre de una función](/es/reference/run/#un-programa-que-la-persona-elige).
+Dentro de la función, `run docker` es un error, porque la función se llamaría a sí misma sin fin. `run ${tool}` inicia el programa: el nombre de un programa puede ser un valor, y [un valor nunca da el nombre de una función](/es/reference/run/#un-programa-que-la-persona-elige). El error muestra esa forma:
+
+```terminal
+tasks.dale:2:7  error: docker would call itself
+  Cause: for the program, write tool = "docker" and run ${tool}
+```
 
 En este ejemplo: [`task`](/es/reference/task/), [`=`](/es/reference/equals/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`args`](/es/reference/args/), [`${list...}`](/es/reference/list-value/).
 

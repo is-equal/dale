@@ -19,10 +19,9 @@ rules:
   - 'It goes before the steps, because the question comes before anything runs.'
   - 'It can be inside an `if` that tests only parameters, environment variables, `system` and values from the top of the file.'
   - '`y`, `Y` and `yes` continue. Any other answer stops the task.'
-  - 'Without a person at the terminal, dale refuses. A pipeline answers with `--confirm=TASK`.'
-  - '`--confirm=` takes the name of the task that you call, even if the `confirm` is in a task that it needs.'
-  - 'It is required to delete a path that is known only at run time. A `confirm` inside an `if` covers only a `delete` in the same block.'
-  - 'To delete something outside the project, it is not required, but `dale --check` gives a warning without it.'
+  - 'Without a person at the terminal, dale refuses. A pipeline answers with `--confirm`.'
+  - '`--confirm` approves the whole call, also the tasks that it needs. It takes no name.'
+  - 'To delete something outside the project, you do not have to write it. dale asks by itself, with the path.'
 aliases: ["are you sure", "prompt", "read -p", "--yes", "-y", "--force", "approval", "dangerous"]
 ---
 
@@ -47,7 +46,7 @@ task publish {
 
 </LineByLine>
 
-dale shows the plan, which is the list of what will run, and waits for the answer. When there is no person at the terminal, it refuses. An automated service has to repeat the name of the task it asks for: `dale publish --confirm=publish`.
+dale shows the plan, which is the list of what will run, and waits for the answer. When there is no person at the terminal, it refuses. An automated service approves with `dale publish --confirm`. If several tasks of the call have a `confirm`, dale asks for each one.
 
 <Columns>
 <Column title="When it works">
@@ -72,6 +71,8 @@ $ dale publish
 
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
+  publish: "Updates the live site"
+  To approve: dale publish --confirm
 ```
 
 Here a pipeline called the task, and nobody was there to answer. Nothing ran.
@@ -161,7 +162,7 @@ $ dale publish-app --env=staging
 publish-app env=staging   done   3.2s
 ```
 
-Here `env` is `staging`, so dale asked nothing. A pipeline needs `--confirm=publish-app` only for `production`. With `staging`, dale ignores it.
+Here `env` is `staging`, so dale asked nothing. A pipeline needs `--confirm` only for `production`. With `staging`, dale ignores it.
 
 The question still comes before anything runs. So the `if` can test only what dale knows before the first step.
 
@@ -226,13 +227,25 @@ task publish {
 </LineByLine>
 
 ```terminal
-$ dale release --confirm=release
+$ dale release --confirm
 
+confirmed by --confirm: publish, "Updates the live site"
 publish   done   3.2s
 release   done   0.4s
 ```
 
-The `confirm` is in `publish`, but the pipeline asks for `release`. `--confirm` always takes the name of the task asked for in the terminal.
+The pipeline asks for `release`, and `--confirm` also approves the question of `publish`. dale writes one line for each approval, so the log shows them.
+
+This has a risk: if somebody adds a `confirm` to a task that `release` needs, the pipeline approves it too. To see all the questions before you run it, use `--dry-run`:
+
+```terminal
+$ dale release --dry-run
+
+  1  publish   asks "Updates the live site"
+  2  release
+
+Nothing was run.
+```
 
 In this example: [`task`](/reference/task/), [`needs`](/reference/needs/), [`run`](/reference/run/).
 

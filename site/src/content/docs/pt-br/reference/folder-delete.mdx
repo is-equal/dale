@@ -2,10 +2,9 @@
 title: "folder delete"
 description: "Apaga uma pasta com tudo dentro, mas nunca um caminho vazio."
 rules:
-  - 'A tarefa precisa de `confirm` se o caminho usa um parâmetro ou um valor que só é conhecido na hora de rodar.'
+  - 'Dentro do projeto, não pergunta nada. Se você quer uma pergunta, escreva um `confirm`.'
   - 'Um valor não pode sair da parte fixa do caminho. Em `"backups/${month}"`, a dale só apaga o que está dentro de `backups/`, e nunca a própria `backups`.'
-  - 'Sem parte fixa, o caminho fica dentro do projeto. Com `confirm`, ele pode ficar fora, se a pergunta mostra o caminho inteiro.'
-  - 'Um caminho fora do projeto é permitido. Se a tarefa não tem `confirm`, o `dale --check` dá um aviso.'
+  - 'Fora do projeto, a dale pergunta sozinha, com o caminho inteiro. Sem uma pessoa, a chamada precisa de `--confirm`.'
   - 'A dale sempre recusa a raiz do disco, a pasta do projeto e a sua pasta pessoal.'
   - 'Se a pasta não existe, não é erro.'
 aliases: ["excluir pasta", "deletar pasta", "remover diretório", "rm -rf", "rm -r", "rmdir", "rimraf", "path traversal"]
@@ -30,7 +29,7 @@ task clean {
 
 </LineByLine>
 
-Se ela não existe, tudo bem. A regra do `confirm` é a mesma de `file delete`. A dale sempre recusa um caminho vazio, a raiz do disco, a pasta do projeto e a sua pasta pessoal.
+Se ela não existe, tudo bem. A dale sempre recusa um caminho vazio, a raiz do disco, a pasta do projeto e a sua pasta pessoal.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -51,7 +50,7 @@ tasks.dale:4:10  error: this path is outside backups/
   Cause: backups/${month} can delete only what is inside backups/
 ```
 
-Aqui a tarefa tem um parâmetro, `month`, e apaga `"backups/${month}"`. O valor sairia de `backups/`, então a dale não perguntou e não apagou nada.
+Aqui a tarefa tem um parâmetro, `month`, e apaga `"backups/${month}"`. O valor sairia de `backups/`, então a dale não apagou nada.
 
 </Column>
 </Columns>
@@ -132,27 +131,34 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/va
 
 ```dale
 task clean-cache {
-  confirm "Deletes the cache of the app"
-  folder "/tmp/my-app" delete
+  cache = run npm config get cache
+  folder cache delete
 }
 ```
 
 - **1** Define a tarefa `clean-cache`.
-- **2** Mostra o plano e pede que uma pessoa confirme antes do primeiro passo.
-- **3** Apaga a pasta `"/tmp/my-app"` e tudo o que está dentro dela.
+- **2** Chama `npm` e guarda o caminho do cache dele em `cache`.
+- **3** Apaga a pasta `cache` com tudo dentro.
 
 </LineByLine>
 
-Uma tarefa pode apagar algo fora do projeto. Sem `confirm`, ela ainda roda, e o `dale --check` dá um aviso:
+Uma tarefa pode apagar algo fora do projeto. A dale pergunta sozinha, com o caminho inteiro, então você não escreve um `confirm` para isso:
 
 ```terminal
-tasks.dale:2:10  warning: /tmp/my-app is outside the project
-  Cause: clean-cache deletes it and has no confirm
+$ dale clean-cache
+
+Delete /Users/you/.npm, outside the project? [y/N] y
+
+clean-cache   done   0.6s
 ```
+
+- **Se o caminho vem de um passo,** como aqui, a dale pergunta quando chega nessa linha. Num `for`, pergunta para cada caminho.
+- **Se a dale sabe o caminho antes de começar,** como em `folder "/tmp/my-app" delete`, ela pergunta antes do primeiro passo. Se a tarefa tem um `confirm`, a pergunta é uma só, e o plano mostra o caminho.
+- **Sem uma pessoa no terminal,** a chamada precisa de [`--confirm`](/pt-br/reference/command/#--confirm). Sem ele, a dale para e não apaga nada.
 
 [A lista de efeitos](/pt-br/ai/#os-efeitos-saem-do-arquivo) também marca esse caminho, então uma IA pode perguntar a você antes de rodar a tarefa.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`confirm`](/pt-br/reference/confirm/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/).
 
 ## Não confunda
 

@@ -31,7 +31,7 @@ task clean-backup {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`text`](/reference/text/), [`${name}`](/reference/value/), [`confirm`](/reference/confirm/), [`file delete`](/reference/file-delete/), [`folder delete`](/reference/folder-delete/).
 
-The path uses a parameter, so `confirm` is required. Without it, dale refuses the task. A month such as `../keys` would leave `backups/`, so dale refuses it and deletes nothing. But dale does not check whether the month makes sense, so read the name in the question before you answer.
+Inside the project, dale deletes without a question. Here a wrong month deletes the wrong backup, so the task has a `confirm`. A month such as `../keys` would leave `backups/`, so dale refuses it and deletes nothing. But dale does not check whether the month makes sense, so read the name in the question before you answer.
 
 <Columns>
 <Column title="When it works">

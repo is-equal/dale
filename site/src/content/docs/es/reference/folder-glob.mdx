@@ -6,7 +6,6 @@ rules:
   - 'No encontrar nada da una lista vacía. Una carpeta que no existe es un error.'
   - 'Los nombres que empiezan con punto quedan fuera, a menos que el patrón empiece con punto, como `".env*"`.'
   - '`.gitignore` no tiene efecto.'
-  - 'Para borrar lo que encuentra, la tarea necesita `confirm`.'
 aliases: ["buscar archivos", "comodín", "recursivo", "find", "fd", "wildcard", "globstar", "minimatch"]
 ---
 
@@ -132,7 +131,7 @@ task clean-logs {
 
 </LineByLine>
 
-Las rutas solo se conocen al ejecutar. Por eso, borrar así exige `confirm`.
+Los nombres solo se conocen al ejecutar, así que lee el patrón con cuidado. El `confirm` lo eliges tú: dentro del proyecto, dale borra sin preguntar.
 
 En este ejemplo: [`task`](/es/reference/task/), [`confirm`](/es/reference/confirm/), [`for … in`](/es/reference/for/), [`=`](/es/reference/equals/), [`file delete`](/es/reference/file-delete/).
 

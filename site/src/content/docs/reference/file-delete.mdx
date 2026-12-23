@@ -5,10 +5,9 @@ example: "words/file-delete.dale"
 forms:
   - 'file "PATH" delete'
 rules:
-  - 'The task needs `confirm` if the path uses a parameter or a value that is known only at run time.'
+  - 'Inside the project, it asks nothing. If you want a question, write a `confirm`.'
   - 'A value cannot leave the fixed part of the path. In `"dist/${name}"`, dale deletes only what is inside `dist/`.'
-  - 'Without a fixed part, the path stays inside the project. With `confirm`, it can be outside, if the question shows the whole path.'
-  - 'A path outside the project is allowed. If the task has no `confirm`, `dale --check` gives a warning.'
+  - 'Outside the project, dale asks by itself, with the whole path. Without a person, the call needs `--confirm`.'
   - 'If dale refuses the path, it deletes nothing.'
 aliases: ["rm", "rm -f", "unlink", "remove file", "erase", "del", "path traversal"]
 ---
@@ -32,7 +31,7 @@ task clean {
 
 </LineByLine>
 
-If it no longer exists, that is fine. The task needs `confirm` if the path uses a parameter or a value that is known only at run time. The file can also be [outside the project](/reference/folder-delete/#outside-the-project).
+If it no longer exists, that is fine. If the file is [outside the project](/reference/folder-delete/#outside-the-project), dale asks before it deletes.
 
 <Columns>
 <Column title="When it works">
@@ -53,7 +52,7 @@ tasks.dale:4:8  error: this path is outside dist/
   Cause: dist/${name} can delete only what is inside dist/
 ```
 
-Here the task has a parameter, `name`, and deletes `"dist/${name}"`. The value would leave `dist/`, so dale did not ask and deleted nothing.
+Here the task has a parameter, `name`, and deletes `"dist/${name}"`. The value would leave `dist/`, so dale deleted nothing.
 
 </Column>
 </Columns>
@@ -64,35 +63,28 @@ Here the task has a parameter, `name`, and deletes `"dist/${name}"`. The value w
 <Column title="This does not work">
 
 ```dale fragment
-task clean {
-  param name: text
-  file "dist/${name}" delete
-}
+file "dist" delete
 ```
 
 </Column>
 <Column title="This works">
 
 ```dale fragment
-task clean {
-  param name: text
-  confirm "Deletes one file"
-  file "dist/${name}" delete
-}
+folder "dist" delete
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:3:8  error: this path is known only at run time
+tasks.dale:1:6  error: dist is a folder
 
-    file "dist/${name}" delete
-         ^^^^^^^^^^^^^^
-  Cause: name comes from a param, so the task needs confirm
+  file "dist" delete
+       ^^^^^^
+  Cause: file deletes one file, and folder deletes a folder
 ```
 
-The path depends on `name`, which the person chooses when running the task. That is why someone has to confirm first.
+Each word deletes only its own kind, so a wrong name does not take a whole folder with it.
 
 ## In everyday use
 

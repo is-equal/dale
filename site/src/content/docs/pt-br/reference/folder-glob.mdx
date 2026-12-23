@@ -6,7 +6,6 @@ rules:
   - 'Não achar nada dá uma lista vazia. Uma pasta que não existe é erro.'
   - 'Nomes que começam com ponto ficam de fora, a não ser que o padrão comece com ponto, como `".env*"`.'
   - 'O `.gitignore` não tem efeito.'
-  - 'Para apagar o que ele acha, a tarefa precisa de `confirm`.'
 aliases: ["procurar arquivos", "buscar por extensão", "recursivo", "find", "fd", "wildcard", "globstar", "minimatch"]
 ---
 
@@ -132,7 +131,7 @@ task clean-logs {
 
 </LineByLine>
 
-Os caminhos só são conhecidos na hora de rodar. Por isso, apagar assim exige `confirm`.
+Os nomes só são conhecidos na hora de rodar, então leia o padrão com cuidado. O `confirm` é escolha sua: dentro do projeto, a dale apaga sem perguntar.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`confirm`](/pt-br/reference/confirm/), [`for … in`](/pt-br/reference/for/), [`=`](/pt-br/reference/equals/), [`file delete`](/pt-br/reference/file-delete/).
 

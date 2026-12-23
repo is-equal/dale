@@ -83,12 +83,13 @@ Você vê o plano e decide.
 <Column title="O pipeline">
 
 ```terminal
-$ dale publish --confirm=publish
+$ dale publish --confirm
 
+confirmed by --confirm: publish, "Updates the live site"
 publish   done   3.4s
 ```
 
-Precisa repetir o nome da tarefa que ele pede, mesmo quando o `confirm` está numa dependência.
+`--confirm` aprova a chamada inteira, e o log mostra o que foi aprovado.
 
 </Column>
 <Column title="Uma IA, sem terminal">
@@ -96,9 +97,11 @@ Precisa repetir o nome da tarefa que ele pede, mesmo quando o `confirm` está nu
 ```terminal
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
+  publish: "Updates the live site"
+  To approve: dale publish --confirm
 ```
 
-A mensagem não ensina a pular a pergunta.
+Nada rodou. A mensagem mostra a pergunta, então a IA pode perguntar a você antes.
 
 </Column>
 </Columns>

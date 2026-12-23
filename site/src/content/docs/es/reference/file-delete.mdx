@@ -2,10 +2,9 @@
 title: "file delete"
 description: "Borra un archivo. Si el archivo no existe, no es un error."
 rules:
-  - 'La tarea necesita `confirm` si la ruta usa un parámetro o un valor que solo se conoce al ejecutar.'
+  - 'Dentro del proyecto, no pregunta nada. Si quieres una pregunta, escribe un `confirm`.'
   - 'Un valor no puede salir de la parte fija de la ruta. En `"dist/${name}"`, dale solo borra lo que está dentro de `dist/`.'
-  - 'Sin parte fija, la ruta se queda dentro del proyecto. Con `confirm`, puede estar fuera, si la pregunta muestra la ruta entera.'
-  - 'Una ruta fuera del proyecto está permitida. Si la tarea no tiene `confirm`, `dale --check` da una advertencia.'
+  - 'Fuera del proyecto, dale pregunta por su cuenta, con la ruta entera. Sin una persona, la llamada necesita `--confirm`.'
   - 'Si dale rechaza la ruta, no borra nada.'
 aliases: ["eliminar archivo", "quitar archivo", "rm", "rm -f", "unlink", "del", "path traversal"]
 ---
@@ -29,7 +28,7 @@ task clean {
 
 </LineByLine>
 
-Si ya no existe, no pasa nada. La tarea necesita `confirm` si la ruta usa un parámetro o un valor que solo se conoce al ejecutar. El archivo también puede estar [fuera del proyecto](/es/reference/folder-delete/#fuera-del-proyecto).
+Si ya no existe, no pasa nada. Si el archivo está [fuera del proyecto](/es/reference/folder-delete/#fuera-del-proyecto), dale pregunta antes de borrarlo.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -50,7 +49,7 @@ tasks.dale:4:8  error: this path is outside dist/
   Cause: dist/${name} can delete only what is inside dist/
 ```
 
-Aquí la tarea tiene un parámetro, `name`, y borra `"dist/${name}"`. El valor saldría de `dist/`, así que dale no preguntó y no borró nada.
+Aquí la tarea tiene un parámetro, `name`, y borra `"dist/${name}"`. El valor saldría de `dist/`, así que dale no borró nada.
 
 </Column>
 </Columns>
@@ -61,35 +60,28 @@ Aquí la tarea tiene un parámetro, `name`, y borra `"dist/${name}"`. El valor s
 <Column title="Así no funciona">
 
 ```dale fragment
-task clean {
-  param name: text
-  file "dist/${name}" delete
-}
+file "dist" delete
 ```
 
 </Column>
 <Column title="Así funciona">
 
 ```dale fragment
-task clean {
-  param name: text
-  confirm "Deletes one file"
-  file "dist/${name}" delete
-}
+folder "dist" delete
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:3:8  error: this path is known only at run time
+tasks.dale:1:6  error: dist is a folder
 
-    file "dist/${name}" delete
-         ^^^^^^^^^^^^^^
-  Cause: name comes from a param, so the task needs confirm
+  file "dist" delete
+       ^^^^^^
+  Cause: file deletes one file, and folder deletes a folder
 ```
 
-La ruta depende de `name`, que la persona elige en el momento. Por eso, alguien tiene que confirmar antes.
+Cada palabra solo borra su tipo. Así, un nombre equivocado no se lleva una carpeta entera.
 
 ## En el uso diario
 

@@ -17,6 +17,6 @@ task clean-all {
 }
 
 task clean-cache {
-  confirm "Deletes the cache of the app"
-  folder "/tmp/my-app" delete
+  cache = run npm config get cache
+  folder cache delete
 }

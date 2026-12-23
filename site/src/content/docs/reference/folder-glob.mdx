@@ -10,7 +10,6 @@ rules:
   - 'Finding nothing gives an empty list. A folder that does not exist is an error.'
   - 'Names that start with a dot are left out, unless the pattern starts with a dot, like `".env*"`.'
   - '`.gitignore` has no effect.'
-  - 'To delete what it finds, the task needs `confirm`.'
 aliases: ["find", "fd", "globstar", "minimatch", "$(wildcard)", "search files", "file extension", "recursive"]
 ---
 
@@ -136,7 +135,7 @@ task clean-logs {
 
 </LineByLine>
 
-The paths are known only at run time. That is why deleting this way requires `confirm`.
+The names are known only at run time, so read the pattern with care. The `confirm` is your choice: inside the project, dale deletes without a question.
 
 In this example: [`task`](/reference/task/), [`confirm`](/reference/confirm/), [`for … in`](/reference/for/), [`=`](/reference/equals/), [`file delete`](/reference/file-delete/).
 
