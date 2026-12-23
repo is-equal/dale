@@ -20,7 +20,8 @@
 
   /* Titles */
   :is(h1, h2, h3, h4) {
-    font-weight: 900;
+    font-family: var(--font-bricolage);
+    font-weight: 800;
     letter-spacing: -0.015em;
     text-wrap: balance;
   }
@@ -216,7 +217,7 @@
   }
   .sidebar-content .large {
     font-size: 1rem;
-    font-weight: 900;
+    font-weight: 800;
   }
   .sidebar-content a.large {
     font-size: var(--text-note);
@@ -230,7 +231,7 @@
     display: flex;
     align-items: center;
     min-height: --spacing(8);
-    padding: calc(--spacing(1) + var(--drop)) calc(--spacing(2) - 2px) --spacing(1);
+    padding: --spacing(1) calc(--spacing(2) - 2px);
     border: 2px solid transparent;
     border-radius: var(--dale-radius);
     line-height: 1.25;
@@ -280,7 +281,7 @@
   .version-tag {
     display: inline-block;
     flex: none;
-    padding: var(--drop) --spacing(1) 0;
+    padding: 0 --spacing(1);
     border: 2px solid var(--dale-line);
     border-radius: var(--dale-radius);
     background: var(--dale-sky);
@@ -298,7 +299,7 @@
   }
   .sidebar-content a > .version-tag {
     margin-inline-start: auto;
-    padding: var(--drop) --spacing(1) 0;
+    padding: 0 --spacing(1);
     background: var(--dale-sky);
     color: var(--dale-on-color);
     font-size: var(--text-sm);
@@ -382,7 +383,7 @@
   }
   .band dt {
     font-size: var(--text-xl);
-    font-weight: 900;
+    font-weight: 800;
     line-height: 1.25;
   }
   .band dd {

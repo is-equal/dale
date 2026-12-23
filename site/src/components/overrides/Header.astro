@@ -31,7 +31,7 @@ const sections = [
       // The hidden bold copy of the text keeps each link in its place on all pages.
       sections.map(({ name, href, folders }) => (
         <a
-          class="grid h-10 content-center justify-items-center rounded-base border-2 border-transparent px-2 pt-(--drop) text-ink no-underline after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)] hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
+          class="grid h-10 content-center justify-items-center rounded-base border-2 border-transparent px-2 text-ink no-underline after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)] hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
           href={base + href}
           aria-current={folders.includes(folder) ? 'true' : undefined}
           data-text={name}

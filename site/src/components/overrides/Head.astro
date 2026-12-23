@@ -13,7 +13,8 @@ const latin = (weight: string) => ({ weight, subset: 'latin', style: 'normal' as
 {/* Without it, the browser can paint the menu first, beside an empty page. The id is in TwoColumnContent.astro. */}
 <link rel="expect" href="#page-content" blocking="render" />
 {/* Each weight that shows at the top of a page, because a late font makes the menu and the title blink. */}
-<Font cssVariable="--font-overpass" preload={['400', '600', '900'].map(latin)} />
+<Font cssVariable="--font-inter" preload={['400', '600', '800'].map(latin)} />
+<Font cssVariable="--font-bricolage" preload={['800'].map(latin)} />
 <Font cssVariable="--font-overpass-mono" preload={['400', '600'].map(latin)} />
 {/* These parts do nothing without JavaScript. */}
 <noscript>

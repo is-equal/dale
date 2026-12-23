@@ -71,7 +71,7 @@ const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}$
     clip-path: inset(50%);
   }
   th {
-    font-weight: 900;
+    font-weight: 800;
     text-align: start;
   }
   tbody tr {
@@ -112,7 +112,7 @@ const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}$
     grid-column: 1 / -1;
   }
   strong {
-    padding: var(--drop) calc(var(--spacing) * 2) 0;
+    padding: 0 calc(var(--spacing) * 2);
     border: 2px solid var(--dale-line);
     border-radius: var(--dale-radius);
     color: var(--dale-on-color);
@@ -177,7 +177,7 @@ const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}$
       overflow-wrap: break-word;
     }
     thead :is(th, td) {
-      padding-top: calc(calc(var(--spacing) * 2) + var(--drop));
+      padding-top: calc(var(--spacing) * 2);
       border-bottom: 2px solid var(--dale-line);
     }
     thead .main {

@@ -16,9 +16,16 @@ export default defineConfig({
   fonts: [
     {
       ...letters,
-      name: 'Overpass',
-      cssVariable: '--font-overpass',
-      weights: [400, 600, 900],
+      name: 'Inter',
+      cssVariable: '--font-inter',
+      weights: [400, 600, 800],
+      fallbacks: ['Helvetica Neue', 'Arial', 'sans-serif'],
+    },
+    {
+      ...letters,
+      name: 'Bricolage Grotesque',
+      cssVariable: '--font-bricolage',
+      weights: [800],
       fallbacks: ['Helvetica Neue', 'Arial', 'sans-serif'],
     },
     {

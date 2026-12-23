@@ -25,12 +25,12 @@
   --text-title: clamp(1.5rem, 1.25rem + 1vw, 2rem);
   --text-hero: clamp(2.125rem, 1.6rem + 2.2vw, 3.25rem);
 
-  --font-weight-black: 900;
+  --font-weight-black: 800;
 }
 
 /* The values of these colors change with the mode of the site, below. */
 @theme inline static {
-  --font-sans: var(--font-overpass);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-overpass-mono);
 
   --color-page: var(--sl-color-black);
@@ -108,7 +108,7 @@
 
 /* Starlight puts its own rules in cascade layers, so the rules of this file win. */
 :root {
-  --sl-font: var(--font-overpass);
+  --sl-font: var(--font-inter);
   --sl-font-mono: var(--font-overpass-mono);
 
   --sl-color-white: #1a1a1a;
@@ -149,12 +149,11 @@
   --dale-on-soft: #1a1a1a;
   --dale-radius: 3px;
 
-  /* The capitals of Overpass stand high in their line. This space above a label puts them in the middle. */
+  /* The capitals of Overpass Mono stand high in their line. This space above a label puts them in the middle. */
   --drop: 0.125em;
   --page-pad: --spacing(4);
 
-  --sl-text-body: 1.0625rem;
-  /* The text is 17px because the letters of Overpass are small for their size. */
+  --sl-text-body: 1rem;
   --sl-text-h1: clamp(1.75rem, 1.55rem + 0.9vw, 2.25rem);
   --sl-text-h2: clamp(1.375rem, 1.3rem + 0.3vw, 1.5rem);
   --sl-text-h3: 1.125rem;

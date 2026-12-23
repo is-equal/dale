@@ -82,10 +82,8 @@ const steps = (await getCollection('docs'))
     border-radius: var(--dale-radius);
     background: var(--sl-color-bg);
   }
-  /* A digit of Overpass stands 0.094em above the middle of its line. */
   a span {
     position: relative;
-    top: 0.094em;
   }
   .done a,
   a:hover,
@@ -100,7 +98,7 @@ const steps = (await getCollection('docs'))
     background: var(--dale-yellow);
   }
   a[aria-current] {
-    font-weight: 900;
+    font-weight: 800;
   }
   a[aria-current]::before {
     border-width: 4px;
