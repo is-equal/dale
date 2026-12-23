@@ -3,6 +3,7 @@ package proc
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"syscall"
 	"time"
 	"unsafe"
@@ -43,7 +44,7 @@ func startTree(_ *guardian, c Command, files [3]*os.File, keyboard bool) (*tree,
 	if err != nil {
 		return nil, err
 	}
-	env, err := environmentBlock(c.Env)
+	env, err := environmentBlock(environment(c))
 	if err != nil {
 		j.close()
 		return nil, err
@@ -57,17 +58,28 @@ func startTree(_ *guardian, c Command, files [3]*os.File, keyboard bool) (*tree,
 	return &tree{job: j, process: info.Process, pid: info.ProcessId, ownGroup: !keyboard}, nil
 }
 
+// commandLine writes the path with "\", because cmd.exe reads a "/" in its own path as an option.
 func commandLine(c Command) (application, line string, err error) {
-	if !isBatch(c.Path) {
-		return c.Path, windows.ComposeCommandLine(append([]string{c.Path}, c.Args...)), nil
+	path := filepath.FromSlash(c.Path)
+	if !isBatch(path) {
+		return path, windows.ComposeCommandLine(append([]string{path}, c.Args...)), nil
 	}
 	folder, err := windows.GetSystemDirectory()
 	if err != nil {
 		return "", "", err
 	}
 	cmdExe := filepath.Join(folder, "cmd.exe")
-	line, err = batchLine(cmdExe, c.Path, c.Args)
+	line, err = batchLine(cmdExe, path, c.Args)
 	return cmdExe, line, err
+}
+
+// environment stops cmd.exe from looking for a program in the current folder before PATH. If not, a
+// node.exe in the folder of a project runs in place of the real one of npm.cmd.
+func environment(c Command) []string {
+	if !isBatch(c.Path) {
+		return c.Env
+	}
+	return append(slices.Clip(c.Env), "NoDefaultCurrentDirectoryInExePath=1")
 }
 
 func environmentBlock(env []string) ([]uint16, error) {
@@ -195,12 +207,11 @@ const (
 )
 
 func (t *tree) kill() bool {
-	t.job.terminate()
 	for begin := time.Now(); t.alive(); time.Sleep(2 * time.Millisecond) {
-		if time.Since(begin) < killLimit {
-			continue
+		if time.Since(begin) > killLimit {
+			return t.job.active() == 0
 		}
-		return t.job.active() == 0
+		t.job.terminate()
 	}
 	return true
 }

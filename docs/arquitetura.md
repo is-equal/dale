@@ -84,6 +84,7 @@ A regra: **a dale encerra o programa que ela abriu e o grupo dele, como o termin
 - **Limite conhecido, no macOS e no Linux:** a dale não consegue parar um programa de outro usuário, como o que o `sudo` abre. Ela espera 2 s e diz `cannot stop`.
 - **No Windows**, o programa entra no Job antes da primeira linha dele. A dale o cria com `CreateProcess` e a lista de atributos `PROC_THREAD_ATTRIBUTE_JOB_LIST`, porque o `os/exec` não tem essa opção. Um Job dentro de outro vale desde o Windows 8.
 - **Um `.cmd` ou `.bat` no Windows** passa pelo `cmd.exe`, que lê os argumentos de outro jeito. A dale monta as aspas dele. Se não dá para proteger um sinal, como uma quebra de linha, é erro [cannot-start].
+- **O `cmd.exe` procura um programa na pasta atual antes do `PATH`,** e um `node.exe` do projeto rodaria no lugar do `node` que o `npm.cmd` chama. A dale dá `NoDefaultCurrentDirectoryInExePath` ao `.cmd`, e isso desliga a busca. Um `.cmd` que chama um programa da pasta atual escreve `.\nome`.
 - **Limite conhecido, num `.cmd`:** a dale escreve uma aspa como `""`, que o Node, o Python e os programas em C e Rust leem certo. Um programa em Go fecha as aspas ali: se o argumento tem uma aspa e depois um espaço, ele recebe dois.
 - **O Windows pode segurar um programa que já acabou.** Ele tem o código de saída e não roda mais nada, mas os arquivos dele ficam abertos. A dale espera 2 s por ele e segue.
 - `SIGTERM` e `SIGHUP` na dale param todos os programas, também um com teclado que ignorou o Ctrl-C.

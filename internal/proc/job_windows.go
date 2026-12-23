@@ -27,18 +27,14 @@ func newJob() (*job, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := limit(handle, windows.JOBOBJECT_BASIC_LIMIT_INFORMATION{}); err != nil {
+	var limits windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+	limits.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+	_, err = windows.SetInformationJobObject(handle, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&limits)), uint32(unsafe.Sizeof(limits)))
+	if err != nil {
 		windows.CloseHandle(handle)
 		return nil, err
 	}
 	return &job{handle: handle}, nil
-}
-
-func limit(handle windows.Handle, basic windows.JOBOBJECT_BASIC_LIMIT_INFORMATION) error {
-	basic.LimitFlags |= windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-	limits := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{BasicLimitInformation: basic}
-	_, err := windows.SetInformationJobObject(handle, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&limits)), uint32(unsafe.Sizeof(limits)))
-	return err
 }
 
 func (j *job) close() {
@@ -69,17 +65,13 @@ func (j *job) holdAll() {
 	}
 }
 
-// terminate does nothing after close, because Windows gives a handle again. The limit of one program
-// refuses each new one, so holdAll misses none.
+// terminate does nothing after close, because Windows gives a handle again.
 func (j *job) terminate() {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if j.closed {
 		return
 	}
-	_ = limit(j.handle, windows.JOBOBJECT_BASIC_LIMIT_INFORMATION{
-		LimitFlags: windows.JOB_OBJECT_LIMIT_ACTIVE_PROCESS, ActiveProcessLimit: 1,
-	})
 	j.holdAll()
 	_ = windows.TerminateJobObject(j.handle, 1)
 }

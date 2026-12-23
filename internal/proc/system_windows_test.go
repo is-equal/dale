@@ -12,7 +12,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-var terminalDales map[string]func(string) int
+var terminalDales = map[string]func(string) int{}
 
 var stubbornSignals = []os.Signal{os.Interrupt, windows.SIGTERM}
 
@@ -106,6 +106,25 @@ func TestCommandFileGetsEachArgumentAsItIs(t *testing.T) {
 		if exit, out := run(t, c); exit.Code != 0 || out != fmt.Sprintf("%q", args) {
 			t.Errorf("got %+v %s, want %q", exit, out, args)
 		}
+	}
+}
+
+// npm.cmd calls "node" in this way.
+func TestCommandFileDoesNotRunAProgramOfTheCurrentFolder(t *testing.T) {
+	project, bin := t.TempDir(), t.TempDir()
+	script := filepath.Join(bin, "npm.cmd")
+	for file, text := range map[string]string{
+		script:                             "@call node",
+		filepath.Join(bin, "node.cmd"):     "@echo real",
+		filepath.Join(project, "node.cmd"): "@echo planted",
+	} {
+		if err := os.WriteFile(file, []byte(text+"\r\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c := Command{Path: script, Dir: project, Env: []string{"PATH=" + bin, "SystemRoot=" + os.Getenv("SystemRoot")}}
+	if _, out := run(t, c); out != "real\r\n" {
+		t.Errorf("got %q", out)
 	}
 }
 
