@@ -1,0 +1,27 @@
+# It is the answer of a command, inside its block.
+
+task version {
+  run git describe --tags {
+    on error {
+      fail "There is no tag yet"
+    }
+    print "Version ${output}"
+  }
+}
+
+task publish {
+  run git describe --tags {
+    run docker tag my-app my-app:${output}
+    run docker push my-app:${output}
+  }
+}
+
+task changes {
+  run git status --porcelain {
+    if output is "" {
+      print "Nothing to commit"
+    } else {
+      print output
+    }
+  }
+}

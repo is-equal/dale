@@ -1,0 +1,35 @@
+# Gives a value back to whoever called the function.
+
+function commit {
+  id = run git rev-parse HEAD
+  return id
+}
+
+task show {
+  id = run commit
+  print id
+}
+
+function app-version {
+  version = file "version.txt" read
+  return version
+}
+
+task show-2 {
+  version = run app-version
+  print version
+}
+
+function port {
+  param env: staging or production
+  if env is production {
+    return "443"
+  }
+  return "8080"
+}
+
+task open {
+  param env: staging or production
+  chosen = run port env=${env}
+  print "Port ${chosen}"
+}

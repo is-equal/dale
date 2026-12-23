@@ -1,0 +1,20 @@
+# Accepts several values of the same type.
+
+task greet {
+  param names: list of text = []
+  for name in names {
+    print "Hello, ${name}"
+  }
+}
+
+task lint {
+  param files: list of text
+  run npx eslint ${files...}
+}
+
+task restart {
+  param services: list of text = ["api"]
+  for service in services {
+    run docker compose restart ${service}
+  }
+}

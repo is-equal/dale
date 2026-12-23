@@ -1,0 +1,17 @@
+# Writes a text to a file.
+
+task stamp {
+  time = now "utc"
+  file "built.txt" write time
+}
+
+task version {
+  param value: text
+  file "version.txt" write value
+}
+
+task commit-file {
+  id = run git rev-parse HEAD
+  folder "dist" create
+  file "dist/commit.txt" write "${id}\n"
+}

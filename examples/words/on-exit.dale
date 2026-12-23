@@ -1,0 +1,35 @@
+# Cleans up when the task exits: on success, error or Ctrl-C.
+
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  run npm test
+}
+
+task deploy {
+  on exit {
+    if exit_code is 0 {
+      print "The site is live"
+    }
+    if exit_code is 130 {
+      print "Stopped by Ctrl-C"
+    }
+    if exit_code is not 0 and exit_code is not 130 {
+      print "Failed with code ${exit_code}"
+    }
+  }
+  run ./deploy.sh
+}
+
+task integration {
+  id = run docker run --detach postgres:17
+  on exit {
+    run docker rm --force ${id}
+  }
+  check docker exec ${id} pg_isready {
+    limit 1m
+  }
+  run npm run integration
+}

@@ -1,0 +1,17 @@
+# Hides the program's output, unless it fails.
+
+task images {
+  quiet run docker pull postgres:17
+}
+
+task install {
+  in "web" quiet run npm ci
+}
+
+task build {
+  quiet run docker build --tag my-app . {
+    on error {
+      fail "The image did not build"
+    }
+  }
+}

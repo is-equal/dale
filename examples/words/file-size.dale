@@ -1,0 +1,21 @@
+# Says the size of a file, in bytes.
+
+task send {
+  size = file "notes.txt" size
+  if size is 0 {
+    fail "Write the notes first"
+  }
+}
+
+task export {
+  run ./export.sh
+  size = file "sales.csv" size
+  if size is 0 {
+    fail "The export is empty"
+  }
+}
+
+task report {
+  size = file "dist/app.zip" size
+  print "app.zip has ${size} bytes"
+}

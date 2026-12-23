@@ -1,0 +1,9 @@
+# Delete files safely
+
+task clean-backup {
+  help "Deletes the backup of one month and the temporary folder"
+  param month: text
+  confirm "Deletes backups/${month}.dump and backups/tmp"
+  file "backups/${month}.dump" delete
+  folder "backups/tmp" delete
+}

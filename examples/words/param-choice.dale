@@ -1,0 +1,19 @@
+# Accepts only one of the written values.
+
+task publish {
+  param env: staging or production
+  run docker push my-app:${env}
+}
+
+task publish-2 {
+  param env: staging or homolog or production = staging
+  run docker push my-app:${env}
+}
+
+task open {
+  param env: staging or production
+  if env is production {
+    print "This is the live site"
+  }
+  run open https://${env}.my-app.example
+}

@@ -1,0 +1,18 @@
+# Asks a person before starting.
+
+task publish {
+  confirm "Updates the live site"
+  run docker push my-app:latest
+}
+
+task reset {
+  help "Starts again with no data"
+  confirm "Deletes the local database"
+  run docker compose down --volumes
+}
+
+task clean-backup {
+  param month: text
+  confirm "Deletes the backup of one month"
+  file "backups/${month}.dump" delete
+}

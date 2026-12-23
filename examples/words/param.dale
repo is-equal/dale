@@ -1,0 +1,17 @@
+# Creates a parameter, which the person fills in when running the task.
+
+task greet {
+  param name: text
+  print "Hello, ${name}"
+}
+
+task logs {
+  param service: api or web
+  run docker compose logs ${service}
+}
+
+task report {
+  param format: html or json = html
+  param days: number = 7
+  run ./report --format ${format} --days ${days}
+}

@@ -1,0 +1,23 @@
+# Lists what is inside a folder.
+
+task backups {
+  backups = folder "backups" list
+  for backup in backups {
+    print backup
+  }
+}
+
+task build {
+  apps = folder "apps" list
+  for app in apps {
+    in app run npm run build
+  }
+}
+
+task publish {
+  items = folder "dist" list
+  if items is [] {
+    fail "Run the build first"
+  }
+  run ./publish.sh
+}

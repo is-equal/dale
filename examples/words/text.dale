@@ -1,0 +1,20 @@
+# A parameter that accepts any text.
+
+task greet {
+  param name: text
+  print "Hello, ${name}"
+}
+
+task find {
+  param word: text
+  run git grep ${word}
+}
+
+task tag {
+  param version: text
+  has_space = text version contains " "
+  if has_space {
+    fail "A version has no spaces"
+  }
+  run git tag ${version}
+}

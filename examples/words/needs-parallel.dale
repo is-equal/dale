@@ -1,0 +1,44 @@
+# Runs several tasks before this one, in parallel.
+
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  run npx eslint src
+}
+
+task test {
+  run npm test
+}
+
+task check-web {
+  help "Checks every web app"
+  needs parallel {
+    check-site
+    check-admin
+  }
+}
+
+task check-site {
+  in "web/site" run npm test
+}
+
+task check-admin {
+  in "web/admin" run npm test
+}
+
+task check-2 {
+  needs parallel {
+    test-2 folder=api
+    test-2 folder=web
+  }
+}
+
+task test-2 {
+  param folder: api or web
+  in folder run ./test.sh
+}

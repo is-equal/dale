@@ -1,0 +1,32 @@
+# Exemplos
+
+Arquivos `.dale` com os exemplos da documentação. A dale ainda não existe, então eles servem para
+ler a linguagem e testar a extensão do VS Code, e não para rodar.
+
+| Pasta | O que tem |
+|---|---|
+| `tutorial.dale` | o arquivo que o passo a passo monta |
+| `recipes/` | as receitas |
+| `words/` | um arquivo por palavra da linguagem, com os exemplos da página dela |
+
+Num arquivo de `words/`, um nome com `-2`, como `publish-2`, evita repetir o nome de outro exemplo.
+
+## Testar a extensão
+
+Na raiz do projeto:
+
+```sh
+code --extensionDevelopmentPath="$PWD/editors/vscode" examples
+```
+
+| Teste | Arquivo | O que acontece |
+|---|---|---|
+| Cores | `tutorial.dale` | toda palavra da linguagem tem cor |
+| Cor das opções | `words/and-or.dale` | `production` tem a mesma cor no `param` e no `if` |
+| Clicar no `include` | `recipes/split-file/tasks.dale` | abre `tasks/api.dale` |
+| Clicar numa tarefa de outro arquivo | `recipes/split-file/tasks.dale` | `check-api` abre `tasks/api.dale` |
+| Clicar numa função | `recipes/helper-function.dale` | `compose` vai para `function compose` |
+| Clicar numa variável | `recipes/build-arguments.dale` | `pieces` vai para onde a lista é criada |
+| Completar | qualquer um | `task`, `param` e `file` aparecem na lista |
+
+Para clicar, segure Cmd (Ctrl no Windows e no Linux).

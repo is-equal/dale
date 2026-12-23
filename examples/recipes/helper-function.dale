@@ -1,0 +1,13 @@
+# Do not repeat the same steps
+
+function compose {
+  run docker compose --project-name my-app-test --file compose.test.yaml ${args...}
+}
+
+task start {
+  run compose -- up --detach
+}
+
+task stop {
+  run compose -- down --volumes
+}

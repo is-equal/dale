@@ -1,0 +1,3 @@
+task image {
+  run docker build --tag my-app:latest .
+}

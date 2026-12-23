@@ -1,0 +1,14 @@
+# Runs a single command inside a folder.
+
+task test-web {
+  in "web" run npm test
+}
+
+task test-api {
+  in "api" run go test ./...
+}
+
+task test-web-2 {
+  param app: site or admin
+  in "web/${app}" run npm test
+}

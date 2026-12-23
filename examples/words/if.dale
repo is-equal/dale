@@ -1,0 +1,23 @@
+# Runs the steps only when the answer is yes.
+
+task start {
+  param watch: yes or no = no
+  if watch {
+    print "Watching files"
+  }
+}
+
+task build {
+  param minify: yes or no = no
+  if minify {
+    run npm run build -- --minify
+  }
+}
+
+task publish {
+  param env: staging or production
+  if env is production {
+    run ./notify.sh
+  }
+  run docker push my-app:${env}
+}

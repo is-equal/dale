@@ -1,0 +1,16 @@
+# Copies a folder with everything in it.
+
+task build {
+  folder "dist" delete
+  folder "public" copy to "dist"
+}
+
+task backup {
+  day = now "file"
+  folder "uploads" copy to "backups/${day}"
+}
+
+task start-project {
+  param name: text
+  folder "template" copy to "apps/${name}"
+}

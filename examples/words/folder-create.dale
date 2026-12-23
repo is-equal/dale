@@ -1,0 +1,16 @@
+# Creates a folder.
+
+task prepare {
+  folder "dist" create
+}
+
+task report {
+  folder "reports" create
+  run ./report --out reports/today.html
+}
+
+task empty {
+  folder "dist" delete
+  folder "dist" create
+  run npm run build
+}

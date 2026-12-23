@@ -1,0 +1,21 @@
+# Takes only the piece you care about out of a text.
+
+task code {
+  source = file "app.toml" read
+  code = text source extract 'code = ([0-9]+)'
+  print "Code ${code}"
+}
+
+task node {
+  source = file "package.json" read
+  node = text source extract '"node": "([^"]+)"'
+  print "Node ${node}"
+}
+
+task check {
+  source = file "app.toml" read
+  name = text source extract 'name = "([a-z]+)"'
+  if name is not "my-app" {
+    fail "This is another app"
+  }
+}

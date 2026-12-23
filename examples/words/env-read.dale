@@ -1,0 +1,16 @@
+# Receives a variable that already exists on the computer.
+
+task downloads {
+  env HOME: text
+  run ls ${HOME}/Downloads
+}
+
+task login {
+  env REGISTRY_USER: text
+  run docker login --username ${REGISTRY_USER}
+}
+
+task open {
+  env APP_URL: text = "http://localhost:8080"
+  run open ${APP_URL}
+}

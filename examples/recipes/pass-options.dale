@@ -1,0 +1,6 @@
+# Pass options on to a program
+
+task e2e {
+  help "Runs the browser tests"
+  in "web" run npx playwright test ${args...}
+}

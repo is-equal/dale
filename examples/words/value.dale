@@ -1,0 +1,19 @@
+# Gives a name to a value.
+
+registry = "registry.example"
+
+task push {
+  image = "my-app:latest"
+  run docker push ${image}
+}
+
+task push-2 {
+  run docker push ${registry}/my-app:latest
+}
+
+task build {
+  param env: staging or production
+  image = "my-app:${env}"
+  run docker build --tag ${image} .
+  run docker push ${image}
+}

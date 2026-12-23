@@ -1,0 +1,18 @@
+# Adds a text to the end of a file.
+
+task publish {
+  time = now "utc"
+  run docker push my-app:latest
+  file "history.log" append "${time} published\n"
+}
+
+task note {
+  param line: text
+  file "notes.txt" append "${line}\n"
+}
+
+task visit {
+  for page in ["home", "cart"] {
+    file "pages.txt" append "${page}\n"
+  }
+}

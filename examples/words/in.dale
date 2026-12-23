@@ -1,0 +1,24 @@
+# Runs the steps of the block inside a folder.
+
+task test-web {
+  in "web" {
+    run npm ci
+    run npm test
+  }
+}
+
+task build-admin {
+  in "web/admin" {
+    run npm ci
+    run npm run build
+  }
+}
+
+task build-all {
+  for app in ["site", "admin"] {
+    in "web/${app}" {
+      run npm ci
+      run npm run build
+    }
+  }
+}

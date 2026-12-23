@@ -1,0 +1,19 @@
+# Chooses between two values in a single line.
+
+task start {
+  param watch: yes or no = no
+  mode = "dev" if watch else "build"
+  run npm run ${mode}
+}
+
+task push {
+  param env: staging or production
+  tag = "latest" if env is production else env
+  run docker push my-app:${tag}
+}
+
+task report {
+  has_sales = file "sales.csv" exists
+  source = "sales.csv" if has_sales else "sample.csv"
+  run ./report ${source}
+}

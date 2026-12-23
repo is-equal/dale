@@ -1,0 +1,3 @@
+task check-api {
+  in "api" run go test ./...
+}

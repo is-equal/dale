@@ -1,0 +1,16 @@
+# Sets a variable for the commands that follow.
+
+task test {
+  env LOG_LEVEL = "error"
+  run npm test
+}
+
+task dev {
+  env API_URL = "http://localhost:8080"
+  in "web" run npm run dev
+}
+
+task build {
+  env APP_VERSION = run git describe --tags
+  run npm run build
+}

@@ -1,0 +1,23 @@
+# Reverses the question.
+
+task send {
+  has_notes = file "notes.txt" exists
+  if not has_notes {
+    fail "Write the notes first"
+  }
+}
+
+task prepare {
+  has_env = file ".env" exists
+  if not has_env {
+    fail "Create the file .env first"
+  }
+}
+
+task start {
+  has_compose = file "compose.yaml" exists
+  if not has_compose {
+    fail "Run this in the project folder"
+  }
+  run docker compose up --detach
+}

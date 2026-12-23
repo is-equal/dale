@@ -1,0 +1,19 @@
+# Moves a folder or changes its name.
+
+task update-site {
+  run ./build.sh
+  folder "site" delete
+  folder "dist" move to "site"
+}
+
+task archive {
+  day = now "file"
+  folder "reports" move to "archive/${day}"
+  folder "reports" create
+}
+
+task rename {
+  param from: text
+  param name: text
+  folder "apps/${from}" move to "apps/${name}"
+}

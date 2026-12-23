@@ -1,0 +1,10 @@
+# Repeat for each app
+
+task build-web {
+  for app in ["site", "admin"] {
+    in "web/${app}" {
+      run npm ci
+      run npm run build
+    }
+  }
+}

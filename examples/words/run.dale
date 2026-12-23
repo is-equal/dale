@@ -1,0 +1,19 @@
+# Calls a program installed on the computer and, with a name and = in front, keeps its answer.
+
+task test {
+  run npm ci
+  run npm test
+}
+
+task version {
+  version = run git describe --tags
+  print "Version ${version}"
+}
+
+task test-2 {
+  id = run docker run --detach postgres:17
+  on exit {
+    run docker rm --force ${id}
+  }
+  run npm test
+}

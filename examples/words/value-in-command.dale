@@ -1,0 +1,18 @@
+# Puts a value inside a command or a text in quotes.
+
+image = "my-app:latest"
+
+task push {
+  run docker push ${image}
+}
+
+task logs {
+  param service: text
+  run docker compose logs ${service}
+}
+
+task save {
+  param name: text
+  day = now "file"
+  file "${name}-${day}.txt" write "Saved\n"
+}

@@ -1,0 +1,28 @@
+# Adds one more item to the end of a list.
+
+task build {
+  param fresh: yes or no = no
+  pieces = ["build", "--tag", "my-app"]
+  if fresh {
+    list pieces add "--no-cache"
+  }
+  run docker ${pieces...} .
+}
+
+task lint {
+  param strict: yes or no = no
+  pieces = ["src"]
+  if strict {
+    list pieces add "--max-warnings=0"
+  }
+  run npx eslint ${pieces...}
+}
+
+task labels {
+  param names: list of text
+  pieces = ["build", "."]
+  for name in names {
+    list pieces add "--label=${name}"
+  }
+  run docker ${pieces...}
+}

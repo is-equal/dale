@@ -1,0 +1,20 @@
+# Turns a text into capital letters.
+
+task token {
+  param service: api or web
+  name = text service upper
+  print "Look for TOKEN_${name}"
+}
+
+task titles {
+  for app in ["site", "admin"] {
+    title = text app upper
+    print title
+  }
+}
+
+task branch {
+  current = run git branch --show-current
+  name = text current upper
+  print "Branch ${name}"
+}

@@ -1,0 +1,28 @@
+# Says what to do when the answer of the if is no.
+
+task mode {
+  param watch: yes or no = no
+  if watch {
+    print "Development"
+  } else {
+    print "Production"
+  }
+}
+
+task start {
+  param watch: yes or no = no
+  if watch {
+    run npm run dev
+  } else {
+    run npm start
+  }
+}
+
+task notes {
+  has_notes = file "notes.txt" exists
+  if has_notes {
+    print "There are notes"
+  } else {
+    print "No notes yet"
+  }
+}

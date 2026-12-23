@@ -1,0 +1,17 @@
+# Explains the task in one sentence.
+
+task test {
+  help "Checks the code"
+  run npm test
+}
+
+task clean {
+  help "Deletes the files of the last build"
+  folder "dist" delete
+}
+
+task publish {
+  help "Sends the image; env chooses which one"
+  param env: staging or production
+  run docker push my-app:${env}
+}

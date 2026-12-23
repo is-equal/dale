@@ -1,0 +1,20 @@
+# Repeats the steps for each item of a list.
+
+task test-all {
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm test
+  }
+}
+
+task install {
+  for app in ["site", "admin"] {
+    in "web/${app}" run npm ci
+  }
+}
+
+task stop {
+  param services: list of text
+  for service in services {
+    run docker compose stop ${service}
+  }
+}

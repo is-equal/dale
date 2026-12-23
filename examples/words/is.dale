@@ -1,0 +1,24 @@
+# Compares two values.
+
+task publish {
+  param env: staging or production
+  if env is production {
+    print "The live site will change"
+  }
+}
+
+task clean-tree {
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "There are changes to commit"
+  }
+}
+
+task publish-2 {
+  param env: staging or production
+  branch = run git branch --show-current
+  if env is production and branch is not "main" {
+    fail "Publish only from main"
+  }
+  run docker push my-app:${env}
+}

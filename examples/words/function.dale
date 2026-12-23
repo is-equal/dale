@@ -1,0 +1,31 @@
+# Holds steps that tasks call with run.
+
+function commit {
+  id = run git rev-parse HEAD
+  return id
+}
+
+task show {
+  id = run commit
+  print id
+}
+
+function compose {
+  run docker compose --file compose.test.yaml ${args...}
+}
+
+task start {
+  run compose -- up --detach
+}
+
+function image-name {
+  param env: staging or production
+  version = run git describe --tags
+  return "my-app:${env}-${version}"
+}
+
+task push {
+  param env: staging or production
+  image = run image-name env=${env}
+  run docker push ${image}
+}

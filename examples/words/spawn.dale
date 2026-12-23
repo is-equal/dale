@@ -1,0 +1,31 @@
+# Starts several programs together and keeps them running until you stop.
+
+task dev {
+  spawn {
+    run ./api
+    run ./web
+  }
+}
+
+task docs {
+  spawn {
+    run npm run docs {
+      name "docs"
+    }
+    run npm run search {
+      name "search"
+    }
+  }
+}
+
+task dev-2 {
+  needs database
+  spawn {
+    run go run ./cmd/api
+    in "web" run npm run dev
+  }
+}
+
+task database {
+  run docker compose up --detach
+}

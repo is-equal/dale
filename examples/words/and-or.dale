@@ -1,0 +1,26 @@
+# Joins two questions.
+
+task start {
+  param watch: yes or no = no
+  param env: staging or production = staging
+  if watch and env is production {
+    fail "Do not watch the live site"
+  }
+}
+
+task publish {
+  param env: staging or production
+  param fast: yes or no = no
+  if fast and env is production {
+    fail "The live site always gets the full tests"
+  }
+  run docker push my-app:${env}
+}
+
+task check {
+  has_package = file "package.json" exists
+  has_notes = file "notes.txt" exists
+  if not has_package or not has_notes {
+    fail "A file is missing"
+  }
+}

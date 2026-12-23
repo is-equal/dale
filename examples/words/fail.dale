@@ -1,0 +1,25 @@
+# Stops the task with a message.
+
+task publish {
+  changes = run git status --porcelain
+  if changes is not "" {
+    fail "Commit your changes first"
+  }
+  run docker push my-app:latest
+}
+
+task publish-2 {
+  has_version = file "version.txt" exists
+  if not has_version {
+    fail "Create version.txt first"
+  }
+  run docker push my-app:latest
+}
+
+task scale {
+  param copies: number
+  if copies is 0 {
+    fail "Use at least 1, for example --copies=2"
+  }
+  run kubectl scale deploy/my-app --replicas=${copies}
+}

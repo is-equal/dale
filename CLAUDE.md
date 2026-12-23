@@ -27,6 +27,8 @@ Decided parts:
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
   language.
+- `examples/`: the `.dale` examples of the docs site, to test the extension. Nothing runs them yet.
+  Change them in the same change as a word of the language.
 
 Agent tools: Claude Code.
 

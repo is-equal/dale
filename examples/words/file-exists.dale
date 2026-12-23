@@ -1,0 +1,26 @@
+# Says whether a file exists.
+
+task notes {
+  has_notes = file "notes.txt" exists
+  if has_notes {
+    notes = file "notes.txt" read
+    print notes
+  }
+}
+
+task setup {
+  has_env = file ".env" exists
+  if not has_env {
+    fail "Copy .env.example to .env"
+  }
+  run npm ci
+}
+
+task note {
+  has_notes = file "notes.txt" exists
+  if has_notes {
+    file "notes.txt" append "One more\n"
+  } else {
+    file "notes.txt" write "First\n"
+  }
+}

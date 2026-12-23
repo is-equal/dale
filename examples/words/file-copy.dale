@@ -1,0 +1,18 @@
+# Copies a file.
+
+task setup {
+  has_env = file ".env" exists
+  if not has_env {
+    file ".env.example" copy to ".env"
+  }
+}
+
+task backup {
+  day = now "file"
+  file "app.db" copy to "backups/${day}.db"
+}
+
+task build {
+  run ./build.sh
+  file "LICENSE" copy to "dist/LICENSE"
+}

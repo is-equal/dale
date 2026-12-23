@@ -1,0 +1,25 @@
+# Searches a text and keeps the lines it finds.
+
+task fixes {
+  log = run git log --oneline
+  fixes = text log find "fix"
+  for line in fixes {
+    print line
+  }
+}
+
+task check-log {
+  log = file "server.log" read
+  errors = text log find '^ERROR [0-9]+'
+  if errors is not [] {
+    fail "The log has errors"
+  }
+}
+
+task lint-changed {
+  all = run git diff --name-only
+  files = text all find '\.ts$'
+  if files is not [] {
+    run npx eslint ${files...}
+  }
+}

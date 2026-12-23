@@ -1,0 +1,22 @@
+# Turns a text into small letters.
+
+task image {
+  param name: text
+  small = text name lower
+  run docker build --tag ${small} .
+}
+
+task check-notes {
+  notes = file "notes.txt" read
+  small = text notes lower
+  has_todo = text small contains "todo"
+  if has_todo {
+    fail "Finish the notes first"
+  }
+}
+
+task package-name {
+  system = run uname
+  small = text system lower
+  print "my-app-${small}"
+}

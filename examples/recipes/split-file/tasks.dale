@@ -1,0 +1,12 @@
+# Split a large file
+
+include "tasks/api.dale"
+include "tasks/web.dale"
+
+task check {
+  help "Checks the API and the web site"
+  needs parallel {
+    check-api
+    check-web
+  }
+}

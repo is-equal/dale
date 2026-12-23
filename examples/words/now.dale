@@ -1,0 +1,17 @@
+# The current date and time.
+
+task start {
+  time = now "utc"
+  print "Started at ${time}"
+}
+
+task backup {
+  stamp = now "file"
+  run pg_dump --file backup-${stamp}.sql my-app
+}
+
+task deploy {
+  start = now "utc"
+  run docker push my-app:latest
+  file "history.log" append "${start} published\n"
+}

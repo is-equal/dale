@@ -1,0 +1,24 @@
+# A yes or no parameter.
+
+task start {
+  param watch: yes or no = no
+  if watch {
+    print "Watching files"
+  }
+}
+
+task build {
+  param fresh: yes or no = no
+  if fresh {
+    folder "dist" delete
+  }
+  run npm run build
+}
+
+task restore {
+  param backup: yes or no = yes
+  if not backup {
+    print "No backup: the old data is lost"
+  }
+  run ./restore.sh
+}

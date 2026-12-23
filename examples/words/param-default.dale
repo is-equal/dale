@@ -1,0 +1,16 @@
+# Gives the default value, used when the person says nothing.
+
+task pack {
+  param copies: number = 2
+  print "Copies: ${copies}"
+}
+
+task serve {
+  param port: number = 8080
+  run npx http-server --port ${port}
+}
+
+task open {
+  env BROWSER: text = "firefox"
+  run open -a ${BROWSER} http://localhost:8080
+}

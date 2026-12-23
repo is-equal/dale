@@ -1,0 +1,17 @@
+# Deletes a folder with everything in it.
+
+task clean {
+  folder "dist" delete
+}
+
+task fresh {
+  folder "node_modules" delete
+  run npm ci
+}
+
+task clean-all {
+  confirm "Deletes the build files of both apps"
+  for app in ["site", "admin"] {
+    folder "web/${app}/dist" delete
+  }
+}

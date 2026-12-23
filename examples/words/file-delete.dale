@@ -1,0 +1,15 @@
+# Deletes a file.
+
+task clean {
+  file "dist/old.zip" delete
+}
+
+task reset-session {
+  file ".session" delete
+  print "Sign in again"
+}
+
+task build {
+  file "dist/app.zip" delete
+  run ./pack --out dist/app.zip
+}

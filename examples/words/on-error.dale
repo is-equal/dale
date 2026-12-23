@@ -1,0 +1,27 @@
+# Says what to do when a command fails.
+
+task infra {
+  run terraform validate {
+    on error {
+      fail "Fix the infra files first"
+    }
+  }
+}
+
+task deploy {
+  run ./deploy.sh {
+    on error {
+      run ./rollback.sh
+      fail "Rolled back to the previous version"
+    }
+  }
+}
+
+task start {
+  run docker image inspect my-app:latest {
+    on error {
+      run docker pull my-app:latest
+    }
+  }
+  run docker compose up --detach
+}

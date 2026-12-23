@@ -1,0 +1,14 @@
+# The path of the project's main folder.
+
+task logo {
+  in "web" run cp ${root}/logo.svg public/
+}
+
+task sdk {
+  in "tools" run ./generate --out ${root}/web/sdk
+}
+
+task test {
+  env CONFIG = "${root}/config/test.toml"
+  in "api" run go test ./...
+}

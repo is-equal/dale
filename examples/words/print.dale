@@ -1,0 +1,15 @@
+# Shows a sentence on the screen.
+
+task hello {
+  print "The app is ready"
+}
+
+task build {
+  run npm run build
+  print "Open dist/index.html"
+}
+
+task version {
+  version = file "version.txt" read
+  print "Version ${version}"
+}

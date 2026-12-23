@@ -1,0 +1,21 @@
+# Finds files and folders by name, with a pattern.
+
+task format {
+  files = folder "src" glob "*.ts"
+  run npx prettier --write ${files...}
+}
+
+task images {
+  images = folder "site" glob "**/*.png"
+  for image in images {
+    run ./shrink.sh ${image}
+  }
+}
+
+task clean-logs {
+  confirm "Deletes all the logs"
+  logs = folder "logs" glob "*.log"
+  for log in logs {
+    file log delete
+  }
+}
