@@ -212,7 +212,7 @@ El mismo archivo funciona en los tres sistemas, y Windows no necesita Bash. La p
 
 - **Las rutas usan `/`** en todos los sistemas. dale las convierte a la forma de Windows.
 - **`run npm test` encuentra `npm.cmd`** en Windows, así que escribes solo `npm`.
-- **Ctrl-C y [`on exit`](/es/reference/on-exit/)** hacen lo mismo en los tres sistemas. dale también detiene los programas que inició.
+- **Ctrl-C y [`on exit`](/es/reference/on-exit/)** hacen lo mismo en los tres sistemas. dale también [detiene los programas](/es/reference/command/#detener-con-ctrl-c) que inició.
 - **[`system`](/es/reference/system/)** dice cuál de los tres es, para un paso que solo uno de ellos necesita.
 
 dale no trae los programas que llamas. `run grep` y `run ./deploy.sh` dependen de lo que tiene la computadora, y un Windows común no tiene `grep` ni un shell para archivos `.sh`. Las palabras [`file`](/es/reference/file-read/), [`folder`](/es/reference/folder-list/) y [`text`](/es/reference/text-find/) funcionan en los tres.

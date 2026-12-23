@@ -39,7 +39,7 @@ task test {
 
 </LineByLine>
 
-dale calls npm with the word `ci`, and then with the word `test`. If one of them fails, the task stops there. If a program asks you something, as `psql` does, you answer in the same terminal.
+dale calls npm with the word `ci`, and then with the word `test`. If one of them fails, the task stops there. The program is [connected directly to the terminal](/reference/command/#what-the-terminal-shows), so its colors and its progress bar work. If it asks you something, as `psql` does, you answer in the same terminal.
 
 dale does not hide or keep the output, except with `NAME =`, [`output`](/reference/output/) or [`quiet`](/reference/quiet/). What a program writes appears at once, in the same output: the standard output or the error output. The messages of dale go to the error output. See [where the output goes](/reference/command/#where-the-output-goes).
 

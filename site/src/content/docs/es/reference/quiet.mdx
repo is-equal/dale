@@ -30,6 +30,8 @@ task images {
 
 Si todo sale bien, la pantalla queda limpia. Si falla, ves todo lo que escribió el programa.
 
+Mientras se ejecuta, una línea [muestra el tiempo transcurrido](/es/reference/command/#qué-muestra-la-terminal), así que un comando lento no parece bloqueado. Sin una terminal, como en la CI, dale escribe una línea cada 30 segundos.
+
 <Columns>
 <Column title="Cuando sale bien">
 
@@ -154,7 +156,7 @@ Con `name =`, la salida tampoco aparece en la pantalla, pero queda guardada en u
 
 ## Cuándo no usarla
 
-En un comando lento. La persona pensaría que se bloqueó.
+Cuando la persona necesita ver la salida antes del final, como la barra de progreso de una descarga grande. Un `run` simple la muestra enseguida.
 
 ## Equivalente en Bash
 

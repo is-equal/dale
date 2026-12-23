@@ -40,7 +40,7 @@ task start {
 
 </LineByLine>
 
-dale ejecuta curl. Si falla, espera 1 segundo y lo ejecuta de nuevo. Cuando sale bien, la tarea sigue. Si pasa 1 minuto sin que el comando funcione, se ejecuta `on error`, y `fail` detiene la tarea. Sin `interval`, vale 1 segundo.
+dale ejecuta curl. Si falla, espera 1 segundo y lo ejecuta de nuevo. Cuando sale bien, la tarea sigue. Si pasa 1 minuto sin que el comando funcione, se ejecuta `on error`, y `fail` detiene la tarea. Sin `interval`, vale 1 segundo. Mientras tanto, una línea muestra el tiempo y el límite, como `6s of 1m`.
 
 `timeout` cuenta toda la espera, y no cada intento. En el healthcheck de Docker, cuenta cada intento.
 

@@ -212,7 +212,7 @@ The same file works on the three systems, and Windows does not need Bash. The fi
 
 - **Paths use `/`** on every system. dale changes them to the form of Windows.
 - **`run npm test` finds `npm.cmd`** on Windows, so you write only `npm`.
-- **Ctrl-C and [`on exit`](/reference/on-exit/)** do the same on the three systems. dale also stops the programs that it started.
+- **Ctrl-C and [`on exit`](/reference/on-exit/)** do the same on the three systems. dale also [stops the programs](/reference/command/#stop-with-ctrl-c) that it started.
 - **[`system`](/reference/system/)** says which of the three it is, for a step that only one of them needs.
 
 dale does not bring the programs that you call. `run grep` and `run ./deploy.sh` depend on what the computer has, and a common Windows has neither `grep` nor a shell for `.sh` files. The words [`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`text`](/reference/text-find/) work on all three.

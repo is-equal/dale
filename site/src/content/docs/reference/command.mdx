@@ -1,7 +1,7 @@
 ---
 title: "The dale command"
 description: "How to call a task from the terminal, with its parameters, the options of dale and the exit codes."
-aliases: ["command line", "CLI", "options", "flags", "exit code", "exit status", "stdout", "stderr", "CI", "pipeline", "continuous integration", "GitHub Actions", "GitLab CI"]
+aliases: ["command line", "CLI", "options", "flags", "exit code", "exit status", "stdout", "stderr", "CI", "pipeline", "continuous integration", "GitHub Actions", "GitLab CI", "progress bar", "spinner", "animation", "SIGINT"]
 ---
 
 ## Run a task
@@ -38,9 +38,10 @@ build env=production   done   8.0s
 | `--fmt` | Puts the files in the standard format. |
 | `--dry-run` | Shows what the task would do, and runs nothing. |
 | `--confirm=TASK` | Answers the `confirm` question when there is no person. |
+| `--plain` | Writes only plain text, without color or animation. |
 | `-- WORDS` | Passes the words after `--` on to a program. |
 
-The first three go alone, as in `dale --help`. The only exception is `dale --fmt --check`. The others go after a task, as in `dale publish --dry-run`. No `param` can be called `help`, `check`, `fmt`, `dry-run` or `confirm`.
+The first three go alone, as in `dale --help`. The only exception is `dale --fmt --check`. The others go after a task, as in `dale publish --dry-run`. No `param` can be called `help`, `check`, `fmt`, `dry-run`, `confirm` or `plain`.
 
 ### `--help`
 
@@ -146,7 +147,7 @@ If the task does not use `args`, the words after `--` are an error.
 | Standard output | What [`print`](/reference/print/) shows, and the standard output of the programs. |
 | Error output | The messages of dale: the plan, the question, the errors and the result of each task. Also the error output of the programs. |
 
-dale hides nothing and keeps nothing: what a program writes appears at once. There are two exceptions:
+dale hides nothing: what a program writes appears at once. There are two exceptions:
 
 - With [`value = run …`](/reference/run/#keep-the-output) or [`output`](/reference/output/), the task keeps the standard output. The error output of the program stays on the screen.
 - With [`quiet`](/reference/quiet/), the output appears only if the program fails.
@@ -159,12 +160,54 @@ $ dale version > version.txt
 version   done   0.1s
 ```
 
+## What the terminal shows
+
+A plain [`run`](/reference/run/) is connected directly to the terminal. The program keeps its colors, its progress bar and its questions, and dale draws nothing over it.
+
+In the other cases, the last line shows what runs now and the elapsed time. Here, a [`for`](/reference/for/) with [`quiet`](/reference/quiet/) is at the third of five folders:
+
+```terminal
+⠹ test  docs  3 of 5  ━━━────  12s
+```
+
+The bar appears only when dale knows the total. Without a total, only the first symbol moves.
+
+| Step | What the terminal shows |
+|---|---|
+| `run` | The program itself. In a call with several tasks, a line before it has the counter, such as `▸ publish 4 of 4`. |
+| `quiet run`, `value = run …` | The time. |
+| [`check`](/reference/check/) | The time and the limit, such as `6s of 1m`. |
+| [`needs parallel`](/reference/needs-parallel/) | Each line of the programs at once, with the name of the task in front. Below them, the tasks that run now. |
+| [`spawn`](/reference/spawn/) | Each line with the name of the program in front. Below them, the time and Ctrl-C. |
+
+At the end, this line goes away, and the list of the tasks with their times stays. `✓` is green, and `✗` is red:
+
+```terminal
+✓ lint     done   0.4s
+✓ test     done   0.9s
+✓ build    done   0.9s
+✓ publish  done   0.8s
+Total 2.7s
+```
+
+The examples in the other pages show the plain text, as `--plain` writes it.
+
+## Stop with Ctrl-C
+
+The programs receive Ctrl-C too. What dale does next depends on the program:
+
+- **It can use the keyboard,** as in a plain `run`. dale waits for it to end, because in some programs Ctrl-C only clears the line. To force the end, press Ctrl-C three times quickly.
+- **It cannot,** as in `quiet`, `needs parallel` and `spawn`. dale waits 5 seconds, and then ends the program.
+
+When Ctrl-C stops the task, [`on exit`](/reference/on-exit/) still runs.
+
 ## Without a terminal
 
-In a pipeline, or when an AI calls dale, there is no person to answer. Two things change:
+In a pipeline, or when an AI calls dale, there is no person to answer. Three things change:
 
 - Programs get an empty input. One that needs an answer fails on its own, and does not wait.
 - `confirm` refuses the task, unless the call has `--confirm=`.
+- dale writes only plain text, without animation. While a `quiet` runs, it writes a line every 30 seconds.
 
 ```terminal
 error: publish needs a person to confirm it

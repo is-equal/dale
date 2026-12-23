@@ -45,6 +45,8 @@ task dev {
 
 Both start together, and the task stays in this block until Ctrl-C, which stops them all. If one goes down, the others stop and the task fails, even if that program ended without an error. Inside `spawn`, every program must keep running.
 
+At the bottom of the terminal, one line shows the elapsed time and Ctrl-C. A program that does not end within 5 seconds after Ctrl-C is [ended by dale](/reference/command/#stop-with-ctrl-c).
+
 <Columns>
 <Column title="When it works">
 

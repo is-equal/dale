@@ -1,7 +1,7 @@
 ---
 title: "O comando dale"
 description: "Como chamar uma tarefa no terminal, com os parâmetros dela, as opções da dale e os códigos de saída."
-aliases: ["linha de comando", "CLI", "opções", "flags", "código de saída", "exit code", "saída padrão", "stdout", "stderr", "CI", "pipeline", "integração contínua", "GitHub Actions", "GitLab CI"]
+aliases: ["linha de comando", "CLI", "opções", "flags", "código de saída", "exit code", "saída padrão", "stdout", "stderr", "CI", "pipeline", "integração contínua", "GitHub Actions", "GitLab CI", "barra de progresso", "animação", "spinner", "SIGINT"]
 ---
 
 ## Rodar uma tarefa
@@ -38,9 +38,10 @@ build env=production   done   8.0s
 | `--fmt` | Deixa os arquivos no formato padrão. |
 | `--dry-run` | Mostra o que a tarefa faria, sem rodar nada. |
 | `--confirm=TAREFA` | Responde à pergunta do `confirm` quando não há uma pessoa. |
+| `--plain` | Escreve só texto simples, sem cor e sem animação. |
 | `-- PALAVRAS` | Passa o que vem depois de `--` para um programa. |
 
-As três primeiras vão sozinhas, como em `dale --help`. A única exceção é `dale --fmt --check`. As outras vêm depois de uma tarefa, como em `dale publish --dry-run`. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry-run` ou `confirm`.
+As três primeiras vão sozinhas, como em `dale --help`. A única exceção é `dale --fmt --check`. As outras vêm depois de uma tarefa, como em `dale publish --dry-run`. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry-run`, `confirm` ou `plain`.
 
 ### `--help`
 
@@ -146,7 +147,7 @@ Se a tarefa não usa `args`, escrever algo depois de `--` é erro.
 | Saída padrão | O que o [`print`](/pt-br/reference/print/) mostra e a saída padrão dos programas. |
 | Saída de erro | As mensagens da dale: o plano, a pergunta, os erros e o resultado de cada tarefa. Também a saída de erro dos programas. |
 
-A dale não esconde nem guarda nada: o que um programa escreve aparece na hora. Há duas exceções:
+A dale não esconde nada: o que um programa escreve aparece na hora. Há duas exceções:
 
 - Com [`valor = run …`](/pt-br/reference/run/#guardar-a-saída) ou [`output`](/pt-br/reference/output/), a tarefa guarda a saída padrão. A saída de erro do programa continua na tela.
 - Com [`quiet`](/pt-br/reference/quiet/), a saída só aparece se o programa falha.
@@ -159,12 +160,54 @@ $ dale version > version.txt
 version   done   0.1s
 ```
 
+## O que o terminal mostra
+
+Um [`run`](/pt-br/reference/run/) simples é ligado direto ao terminal. O programa mantém as cores, a barra de progresso e as perguntas dele, e a dale não desenha nada por cima.
+
+Nos outros casos, a última linha mostra o que está rodando e o tempo decorrido. Aqui, um [`for`](/pt-br/reference/for/) com [`quiet`](/pt-br/reference/quiet/) está na terceira de cinco pastas:
+
+```terminal
+⠹ test  docs  3 of 5  ━━━────  12s
+```
+
+A barra só aparece quando a dale sabe o total. Sem um total, só o primeiro símbolo se move.
+
+| Passo | O que o terminal mostra |
+|---|---|
+| `run` | O próprio programa. Numa chamada com várias tarefas, uma linha antes dele traz o contador, como `▸ publish 4 of 4`. |
+| `quiet run`, `valor = run …` | O tempo. |
+| [`check`](/pt-br/reference/check/) | O tempo e o limite, como `6s of 1m`. |
+| [`needs parallel`](/pt-br/reference/needs-parallel/) | Cada linha dos programas na hora, com o nome da tarefa na frente. Embaixo, as tarefas que estão rodando. |
+| [`spawn`](/pt-br/reference/spawn/) | Cada linha com o nome do programa na frente. Embaixo, o tempo e o Ctrl-C. |
+
+No fim, essa linha some, e fica a lista das tarefas com os tempos. O `✓` é verde, e o `✗` é vermelho:
+
+```terminal
+✓ lint     done   0.4s
+✓ test     done   0.9s
+✓ build    done   0.9s
+✓ publish  done   0.8s
+Total 2.7s
+```
+
+Os exemplos das outras páginas mostram o texto simples, como o `--plain` escreve.
+
+## Parar com Ctrl-C
+
+Os programas também recebem o Ctrl-C. O que a dale faz depois depende do programa:
+
+- **Ele pode usar o teclado,** como num `run` simples. A dale espera o programa terminar, porque em alguns programas o Ctrl-C só limpa a linha. Para forçar o fim, aperte Ctrl-C três vezes seguidas, rápido.
+- **Ele não pode,** como em `quiet`, `needs parallel` e `spawn`. A dale espera 5 segundos e depois encerra o programa.
+
+Quando o Ctrl-C para a tarefa, o [`on exit`](/pt-br/reference/on-exit/) ainda roda.
+
 ## Sem um terminal
 
-Num pipeline, ou quando uma IA chama a dale, não há uma pessoa para responder. Duas coisas mudam:
+Num pipeline, ou quando uma IA chama a dale, não há uma pessoa para responder. Três coisas mudam:
 
 - Os programas recebem uma entrada vazia. Se um deles precisa de resposta, ele falha sozinho e não fica esperando.
 - O `confirm` recusa a tarefa, a não ser que a chamada tenha `--confirm=`.
+- A dale escreve só texto simples, sem animação. Enquanto um `quiet` roda, ela escreve uma linha a cada 30 segundos.
 
 ```terminal
 error: publish needs a person to confirm it

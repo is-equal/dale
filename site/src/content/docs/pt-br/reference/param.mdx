@@ -5,7 +5,7 @@ rules:
   - "O tipo é obrigatório."
   - "Sem `= value` no fim, o parâmetro é obrigatório."
   - "No terminal, escreva `--name=value` depois do nome da tarefa, em qualquer ordem."
-  - "Os nomes `dry-run`, `confirm`, `check`, `fmt` e `help` são da dale."
+  - "Os nomes `dry-run`, `confirm`, `check`, `fmt`, `plain` e `help` são da dale."
   - "O nome não pode ser igual ao de um valor do topo do arquivo."
 aliases: ["$1", "entrada", "opção de linha de comando", "flag", "getopts", "argparse", "input", "make VAR=value"]
 ---
@@ -124,7 +124,7 @@ task report {
 
 </LineByLine>
 
-O valor começa depois do primeiro `=`, e pode ter outros. Com espaço, use aspas: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check`, `--fmt` e `--help` são da própria dale, então nenhum `param` pode ter esses nomes. Cada comando roda uma tarefa. Para rodar várias, crie uma tarefa que chama as outras com `needs`.
+O valor começa depois do primeiro `=`, e pode ter outros. Com espaço, use aspas: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check`, `--fmt`, `--plain` e `--help` são da própria dale, então nenhum `param` pode ter esses nomes. Cada comando roda uma tarefa. Para rodar várias, crie uma tarefa que chama as outras com `needs`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param … = valor`](/pt-br/reference/default/), [`a or b`](/pt-br/reference/choice/), [`number`](/pt-br/reference/number/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
 

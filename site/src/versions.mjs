@@ -32,6 +32,10 @@ export const versions = [
       feature(inEach('`--dry-run` shows the plan', '`--dry-run` mostra o plano', '`--dry-run` muestra el plan'), '/reference/command/#--dry-run'),
       feature(inEach('`--confirm=` for a pipeline', '`--confirm=` para um pipeline', '`--confirm=` para un pipeline'), '/reference/command/#--confirm'),
       feature(
+        inEach('The time and the progress in the terminal', 'O tempo e o progresso no terminal', 'El tiempo y el progreso en la terminal'),
+        inEach('/reference/command/#what-the-terminal-shows', '/reference/command/#o-que-o-terminal-mostra', '/reference/command/#qué-muestra-la-terminal'),
+      ),
+      feature(
         inEach('macOS and Linux', 'macOS e Linux', 'macOS y Linux'),
         inEach('/reference/rules/#macos-linux-and-windows', '/reference/rules/#macos-linux-e-windows', '/reference/rules/#macos-linux-y-windows'),
       ),

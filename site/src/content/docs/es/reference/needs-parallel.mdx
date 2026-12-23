@@ -48,6 +48,8 @@ task test {
 
 `lint` y `test` se ejecutan al mismo tiempo. `check` solo empieza cuando las dos terminan bien. Si una de la lista necesita la otra, con un `needs` propio, dale respeta ese orden.
 
+Lo que escribe un programa [aparece enseguida](/es/reference/command/#qué-muestra-la-terminal), con el nombre de la tarea delante, como en `test | 42 passed`. En GitHub Actions, la salida de cada tarea viene junta, en un grupo.
+
 <Columns>
 <Column title="Cuando sale bien">
 
@@ -65,6 +67,10 @@ check   done
 ```terminal
 $ dale check
 
+Output of npx, from lint
+  src/cart.js
+    12:7  error  'total' is never used
+
 tasks.dale:9:3  error: npx failed with exit code 1
 
 lint    failed
@@ -72,7 +78,7 @@ test    done
 check   skipped
 ```
 
-`lint` falló, así que `check` ni empezó. `test` ya se estaba ejecutando, así que terminó.
+`lint` falló, así que `check` ni empezó. `test` ya se estaba ejecutando, así que terminó. dale repite la salida de `lint` junto al error, porque las líneas de `test` pueden quedar en el medio.
 
 </Column>
 </Columns>

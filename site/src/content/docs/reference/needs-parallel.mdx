@@ -55,6 +55,8 @@ task test {
 
 `lint` and `test` run at the same time. `check` starts only when both succeed. If one task in the list needs the other, with its own `needs`, dale respects that order.
 
+What a program writes [appears at once](/reference/command/#what-the-terminal-shows), with the name of the task in front, as in `test | 42 passed`. On GitHub Actions, the output of each task comes together, in one group.
+
 <Columns>
 <Column title="When it works">
 
@@ -72,6 +74,10 @@ check   done
 ```terminal
 $ dale check
 
+Output of npx, from lint
+  src/cart.js
+    12:7  error  'total' is never used
+
 tasks.dale:9:3  error: npx failed with exit code 1
 
 lint    failed
@@ -79,7 +85,7 @@ test    done
 check   skipped
 ```
 
-`lint` failed, so `check` did not even start. `test` was already running, so it finished.
+`lint` failed, so `check` did not even start. `test` was already running, so it finished. dale repeats the output of `lint` beside the error, because the lines of `test` can be between them.
 
 </Column>
 </Columns>

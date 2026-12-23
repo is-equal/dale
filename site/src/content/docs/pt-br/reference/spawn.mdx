@@ -36,6 +36,8 @@ task dev {
 
 Os dois iniciam juntos, e a tarefa fica neste bloco até Ctrl-C, que encerra todos. Se um programa cai, a dale encerra os outros e a tarefa falha, mesmo que ele tenha terminado sem erro: dentro de `spawn`, todos devem continuar em execução.
 
+No fim da tela, uma linha mostra o tempo decorrido e o Ctrl-C. Se um programa não termina em 5 segundos depois do Ctrl-C, [a dale o encerra](/pt-br/reference/command/#parar-com-ctrl-c).
+
 <Columns>
 <Column title="Quando dá certo">
 

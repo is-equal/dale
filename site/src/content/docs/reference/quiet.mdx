@@ -34,6 +34,8 @@ task images {
 
 If the program succeeds, the screen stays clean. If it fails, you see everything that the program wrote.
 
+While it runs, one line [shows the elapsed time](/reference/command/#what-the-terminal-shows), so a slow command does not look frozen. Without a terminal, as in CI, dale writes a line every 30 seconds.
+
 <Columns>
 <Column title="When it works">
 
@@ -158,7 +160,7 @@ With `name =`, the output does not appear on the screen either, but a value keep
 
 ## When not to use it
 
-For a slow command. The person would think that it froze.
+When the person needs the output before the end, such as the progress bar of a large download. A plain `run` shows it at once.
 
 ## The Bash equivalent
 
