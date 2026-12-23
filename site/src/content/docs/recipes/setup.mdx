@@ -41,7 +41,7 @@ Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`file exist
 
 You can run it again at any time. It never replaces a `.env` that already exists.
 
-dale has no word that loads the `.env`. Docker Compose reads it on its own, and so do many programs.
+dale does not read the `.env` on its own. For a task that needs it, use [`--env-file`](/reference/command/#--env-file), as in `dale deploy --env-file=.env`. Docker Compose and many other programs read it without help. Put `.env` in `.gitignore`, because it can have passwords.
 
 To stop when the version of Node is too old, see [how to compare versions](/reference/compare/).
 

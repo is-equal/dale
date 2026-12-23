@@ -106,8 +106,9 @@
     /* Less the padding of the code */
     max-width: calc(100% - 0.6em);
   }
-  code.whole > .unbroken-word {
-    max-width: none;
+  /* The underline of a link does not go into an inline-block. */
+  :not(pre) > code.whole > .unbroken-word {
+    display: inline;
     white-space: nowrap;
   }
   .sl-markdown-content :is(h1, h2, h3) > code {

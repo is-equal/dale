@@ -49,10 +49,11 @@ error: the task biuld does not exist
 | `--fmt` | Deixa os arquivos no formato padrão. |
 | `--dry-run` | Mostra o que a tarefa faria, sem rodar nada. |
 | `--confirm` | Aprova todas as perguntas da chamada quando não há uma pessoa. |
+| `--env-file=PATH` | Lê variáveis de ambiente de um arquivo, como o `.env`. |
 | `--plain` | Escreve só texto simples, sem cor e sem animação. |
 | `-- WORDS` | Passa o que vem depois de `--` para um programa. |
 
-As três primeiras vão sozinhas, como em `dale --help`. A única exceção é `dale --fmt --check`. As outras vêm depois de uma tarefa, como em `dale publish --dry-run`. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry-run`, `confirm` ou `plain`.
+As três primeiras vão sozinhas, como em `dale --help`. Há duas exceções: `dale --fmt --check` e `dale --check --env-file=.env`. As outras vêm depois de uma tarefa, como em `dale publish --dry-run`. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry-run`, `confirm`, `env-file` ou `plain`.
 
 ### `--help`
 
@@ -169,6 +170,39 @@ $ dale release --confirm=publish
 error: --confirm takes no name
   Cause: it approves the whole call, as in dale release --confirm
 ```
+
+### `--env-file`
+
+Lê as variáveis de ambiente de um arquivo. É uma opção da chamada, e não uma linha do arquivo `.dale`, porque o arquivo muda com o ambiente:
+
+```terminal
+$ dale deploy --env-file=.env.staging
+```
+
+- A dale só pega os nomes que os arquivos `.dale` declaram com [`env NAME: type`](/pt-br/reference/env-input/) e ignora o resto.
+- Um valor do arquivo ganha do valor do terminal. Para dois arquivos, repita a opção, e o último ganha.
+- O caminho parte da pasta em que você está. Um arquivo que não existe é erro, com o código de saída 2.
+- Um [`secret`](/pt-br/reference/secret/) que vem do arquivo também fica escondido.
+
+Sem a opção, a dale não lê nenhum `.env`. Se falta uma variável e o `.env` do projeto tem essa variável, o erro avisa, sem mostrar o valor:
+
+```terminal
+$ dale deploy
+
+error: deploy needs the environment variable DATABASE_URL
+  Cause: .env has it, but dale did not read .env
+  did you mean: dale deploy --env-file=.env
+```
+
+O arquivo tem uma variável por linha:
+
+```sh
+# The database of staging
+DATABASE_URL="postgres://db.example/app"
+export LOG_LEVEL=debug
+```
+
+Linhas vazias, linhas com `#`, um `export` na frente e aspas valem. Um `${NAME}` não é trocado: ele fica como texto. Uma linha em outro formato é erro, que diz o arquivo e a linha, mas não o conteúdo dela.
 
 ### `--`
 

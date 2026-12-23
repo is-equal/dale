@@ -120,6 +120,21 @@ The task declares what it reads from the environment. [`env NAME: type`](/refere
 <Equal>
 
 ```bash
+set -a; source .env; set +a
+./deploy.sh
+```
+
+```terminal
+$ dale deploy --env-file=.env
+```
+
+The file goes in the call, because it changes with the environment. dale takes only the names that the task declares. [`--env-file`](/reference/command/#--env-file)
+
+</Equal>
+
+<Equal>
+
+```bash
 echo "${TAG:-latest}"
 ```
 

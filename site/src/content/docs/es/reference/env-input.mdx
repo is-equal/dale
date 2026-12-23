@@ -7,7 +7,7 @@ rules:
   - "Los programas de la tarea también reciben el valor, aunque sea el valor por defecto."
   - "El plan y un error pueden mostrar el valor. Para una contraseña o un token, usa el tipo `secret`."
   - "Una tarea puede cambiar una variable que recibe el inicio del archivo, sin `env`: `NAME = \"TEXT\"`."
-aliases: ["$HOME", "leer variable de entorno", "credencial", "clave de API", "getenv", "process.env", "os.environ", "dotenv"]
+aliases: ["$HOME", "leer variable de entorno", "credencial", "clave de API", "getenv", "process.env", "os.environ", "dotenv", ".env", "--env-file"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -129,7 +129,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`secret`](/es/reference/secret/
 
 ## Una variable que puede faltar
 
-Sin un valor por defecto, una variable ausente o vacía detiene la tarea. Si puede faltar, usa `= ""` y pregunta:
+Sin un valor por defecto, una variable ausente o vacía detiene la tarea. Si puede faltar, ponle un valor por defecto y pregunta:
 
 ```dale fragment
 env CI: yes or no = no
@@ -141,6 +141,16 @@ if CI {
 Los pipelines como GitHub Actions definen `CI` como `true`. En una variable de entorno, `yes or no` también acepta `true`, `false`, `1` y `0`. Para un texto que puede faltar, usa `= ""`.
 
 El tipo también puede ser [`number`](/es/reference/number/), [`version`](/es/reference/version/) o una [elección](/es/reference/choice/), como en `env PORT: number = 3000`. dale revisa el valor antes del primer paso.
+
+## De un archivo `.env`
+
+dale no lee un `.env` por su cuenta. Indica el archivo en la llamada:
+
+```terminal
+$ dale deploy --env-file=.env.staging
+```
+
+Solo toma de él los nombres que los archivos `.dale` declaran con `env NAME: type`. El valor del archivo gana sobre el de la terminal. Mira [`--env-file`](/es/reference/command/#--env-file).
 
 ## Cambiarla en una sola tarea
 

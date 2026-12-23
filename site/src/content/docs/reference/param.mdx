@@ -10,7 +10,7 @@ rules:
   - 'The type is required: `text`, `number`, `version`, `yes or no`, a choice, `list of …`, `json` or `secret`.'
   - "Without `= value` at the end, the parameter is required."
   - "In the terminal, write `--name=value` after the name of the task, in any order."
-  - "The names `dry-run`, `confirm`, `check`, `fmt`, `plain` and `help` belong to dale."
+  - "The names `dry-run`, `confirm`, `check`, `fmt`, `env-file`, `plain` and `help` belong to dale."
   - "The name cannot be the same as a value at the top of the file."
   - "Giving it twice is an error, except in a list. `--name=` is an empty text."
 aliases: ["$1", "flag", "getopts", "argparse", "input", "make VAR=value", "command line option"]
@@ -145,7 +145,7 @@ task report {
 
 </LineByLine>
 
-The value starts after the first `=`, and may contain other `=` signs. If the value has a space, use quotes: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check`, `--fmt`, `--plain` and `--help` belong to dale itself, so no `param` can have those names. Each command runs one task. To run several, create a task that calls the others with `needs`.
+The value starts after the first `=`, and may contain other `=` signs. If the value has a space, use quotes: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check`, `--fmt`, `--env-file`, `--plain` and `--help` belong to dale itself, so no `param` can have those names. Each command runs one task. To run several, create a task that calls the others with `needs`.
 
 In this example: [`task`](/reference/task/), [`param … = value`](/reference/default/), [`a or b`](/reference/choice/), [`number`](/reference/number/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 

@@ -32,6 +32,7 @@ export const versions = [
       feature(inEach('`--check` looks for mistakes', '`--check` procura erros', '`--check` busca errores'), '/reference/command/#--check'),
       feature(inEach('`--dry-run` shows the plan', '`--dry-run` mostra o plano', '`--dry-run` muestra el plan'), '/reference/command/#--dry-run'),
       feature(inEach('`--confirm` for a pipeline', '`--confirm` para um pipeline', '`--confirm` para un pipeline'), '/reference/command/#--confirm'),
+      feature(inEach('`--env-file` reads a `.env`', '`--env-file` lê um `.env`', '`--env-file` lee un `.env`'), '/reference/command/#--env-file'),
       feature(
         inEach('The time and the progress in the terminal', 'O tempo e o progresso no terminal', 'El tiempo y el progreso en la terminal'),
         inEach('/reference/command/#what-the-terminal-shows', '/reference/command/#o-que-o-terminal-mostra', '/reference/command/#qué-muestra-la-terminal'),

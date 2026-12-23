@@ -120,6 +120,21 @@ A tarefa declara o que lê do ambiente. [`env NAME: type`](/pt-br/reference/env-
 <Equal>
 
 ```bash
+set -a; source .env; set +a
+./deploy.sh
+```
+
+```terminal
+$ dale deploy --env-file=.env
+```
+
+O arquivo vai na chamada, porque muda com o ambiente. A dale só pega os nomes que a tarefa declara. [`--env-file`](/pt-br/reference/command/#--env-file)
+
+</Equal>
+
+<Equal>
+
+```bash
 echo "${TAG:-latest}"
 ```
 

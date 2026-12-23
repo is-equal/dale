@@ -49,10 +49,11 @@ error: the task biuld does not exist
 | `--fmt` | Deja los archivos en el formato estándar. |
 | `--dry-run` | Muestra qué haría la tarea, sin ejecutar nada. |
 | `--confirm` | Aprueba todas las preguntas de la llamada cuando no hay una persona. |
+| `--env-file=PATH` | Lee variables de entorno de un archivo, como `.env`. |
 | `--plain` | Escribe solo texto simple, sin color ni animación. |
 | `-- WORDS` | Pasa lo que sigue a `--` a un programa. |
 
-Las tres primeras van solas, como en `dale --help`. La única excepción es `dale --fmt --check`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry-run`, `confirm` o `plain`.
+Las tres primeras van solas, como en `dale --help`. Hay dos excepciones: `dale --fmt --check` y `dale --check --env-file=.env`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry-run`, `confirm`, `env-file` o `plain`.
 
 ### `--help`
 
@@ -169,6 +170,39 @@ $ dale release --confirm=publish
 error: --confirm takes no name
   Cause: it approves the whole call, as in dale release --confirm
 ```
+
+### `--env-file`
+
+Lee las variables de entorno de un archivo. Es una opción de la llamada, y no una línea del archivo `.dale`, porque el archivo cambia con el entorno:
+
+```terminal
+$ dale deploy --env-file=.env.staging
+```
+
+- dale solo toma los nombres que los archivos `.dale` declaran con [`env NAME: type`](/es/reference/env-input/) e ignora el resto.
+- Un valor del archivo gana sobre el de la terminal. Para dos archivos, repite la opción, y el último gana.
+- La ruta parte de la carpeta en la que estás. Un archivo que no existe es un error, con el código de salida 2.
+- Un [`secret`](/es/reference/secret/) que viene del archivo también queda oculto.
+
+Sin la opción, dale no lee ningún `.env`. Si falta una variable y el `.env` del proyecto la tiene, el error lo dice, sin mostrar el valor:
+
+```terminal
+$ dale deploy
+
+error: deploy needs the environment variable DATABASE_URL
+  Cause: .env has it, but dale did not read .env
+  did you mean: dale deploy --env-file=.env
+```
+
+El archivo tiene una variable por línea:
+
+```sh
+# The database of staging
+DATABASE_URL="postgres://db.example/app"
+export LOG_LEVEL=debug
+```
+
+Se aceptan líneas vacías, líneas con `#`, un `export` delante y comillas. Un `${NAME}` no se reemplaza: queda como texto. Una línea con otra forma es un error, que da el archivo y la línea, pero no su contenido.
 
 ### `--`
 

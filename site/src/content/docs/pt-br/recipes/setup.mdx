@@ -40,7 +40,7 @@ Palavras usadas: [`task`](/pt-br/reference/task/), [`help`](/pt-br/reference/hel
 
 Você pode rodar de novo quando quiser. A tarefa nunca troca um `.env` que já existe.
 
-A dale não tem uma palavra que carrega o `.env`. O Docker Compose lê esse arquivo sozinho, e muitos programas também.
+A dale não lê o `.env` sozinha. Para uma tarefa que precisa dele, use [`--env-file`](/pt-br/reference/command/#--env-file), como em `dale deploy --env-file=.env`. O Docker Compose e muitos outros programas leem esse arquivo sem ajuda. Ponha o `.env` no `.gitignore`, porque ele pode ter senhas.
 
 Para parar quando a versão do Node é antiga demais, veja [como comparar versões](/pt-br/reference/compare/).
 
