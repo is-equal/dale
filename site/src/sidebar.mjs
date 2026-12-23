@@ -142,7 +142,14 @@ export const recipeGroups = [
 
 const steps = Array.from({ length: 8 }, (_, index) => `learn/${index + 1}`)
 
-const guides = ['reference/command', 'reference/rules', 'reference/cheat-sheet']
+const guides = openGroup('Using dale', 'Usar a dale', 'Usar dale', [
+  'reference/command',
+  'ai',
+  'reference/cheat-sheet',
+  'reference/rules',
+  'built-in-values',
+  'colors',
+])
 
 // The title of the page is the name of its group.
 const allRecipes = { slug: 'recipes', label: 'All recipes', translations: { 'pt-BR': 'Todas as receitas', es: 'Todas las recetas' } }
@@ -151,11 +158,10 @@ const allRecipes = { slug: 'recipes', label: 'All recipes', translations: { 'pt-
 export const sidebar = [
   group('Learn', 'Aprender', 'Aprender', [
     openGroup('Tutorial', 'Passo a passo', 'Paso a paso', steps),
-    openGroup('Recipes', 'Receitas', 'Recetas', [allRecipes, ...recipeGroups]),
     'from-bash-or-make',
-    'ai',
+    openGroup('Recipes', 'Receitas', 'Recetas', [allRecipes, ...recipeGroups]),
   ]),
-  group('Reference', 'Referência', 'Referencia', ['reference', ...guides, 'built-in-values', 'colors', ...wordGroups]),
+  group('Reference', 'Referência', 'Referencia', ['reference', guides, ...wordGroups]),
   'blog',
   'blog/roadmap',
 ]
