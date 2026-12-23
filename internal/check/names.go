@@ -32,16 +32,16 @@ var readyValues = map[string]string{
 
 // collect puts the tasks and the functions of all files in the project.
 func (c *checker) collect(files []*syntax.File) {
-	names := &similar{checker: c}
-	seen := map[string]string{}
+	defined, locks := &similar{checker: c}, &similar{checker: c}
+	kinds, places := map[string]string{}, map[string]diag.Place{}
 	add := func(kind string, name syntax.Name) {
-		if other, taken := seen[name.Name]; taken {
-			first := names.placeOf(name.Name)
+		if other, taken := kinds[name.Name]; taken {
+			first := places[name.Name]
 			c.report(diag.New(diag.NameTaken, name.At, kind, name.Name, fmt.Sprintf("%s:%d", first.File, first.Line), other))
 			return
 		}
-		seen[name.Name] = kind
-		names.add(name.Name, name.At)
+		kinds[name.Name], places[name.Name] = kind, name.At
+		defined.add(kind, name)
 	}
 	for i, file := range files {
 		if i > 0 && len(file.Includes) > 0 {
@@ -49,6 +49,9 @@ func (c *checker) collect(files []*syntax.File) {
 		}
 		for _, task := range file.Tasks {
 			add("task", task.Name)
+			if task.Lock != nil {
+				locks.add("lock", *task.Lock)
+			}
 			c.project.Tasks = append(c.project.Tasks, &Task{Decl: task})
 		}
 		for _, function := range file.Functions {
@@ -66,35 +69,31 @@ func (c *checker) collect(files []*syntax.File) {
 	}
 }
 
-// similar finds the names of one scope that a person can take one for the other.
+// similar finds the tasks, or the locks, that a person can take one for the other.
 type similar struct {
 	*checker
-	places map[string]diag.Place
-	// folded has the first name with the same letters, without capital letters and with - for _.
+	// folded has the first name of each group that is equal with - for _.
 	folded map[string]string
 }
 
-func (s *similar) placeOf(name string) diag.Place { return s.places[name] }
-
-func (s *similar) add(name string, at diag.Place) {
-	if s.places == nil {
-		s.places, s.folded = map[string]diag.Place{}, map[string]string{}
-	}
-	if _, seen := s.places[name]; seen {
+func (s *similar) add(kind string, name syntax.Name) {
+	if !lang.IsTaskName(name.Name) {
+		s.report(diag.New(diag.BadName, name.At, name.Name, kind, lang.TaskName(name.Name)).
+			Because("it has only lower-case letters, digits, - and _"))
 		return
 	}
-	s.places[name] = at
-	fold := strings.ReplaceAll(strings.ToLower(name), "_", "-")
+	if s.folded == nil {
+		s.folded = map[string]string{}
+	}
+	fold := strings.ReplaceAll(name.Name, "_", "-")
 	other, taken := s.folded[fold]
 	if !taken {
-		s.folded[fold] = name
+		s.folded[fold] = name.Name
 		return
 	}
-	d := diag.New(diag.TooSimilar, at, name, other)
-	if !strings.EqualFold(name, other) {
-		d = d.Because("they differ only in - and _")
+	if other != name.Name {
+		s.report(diag.New(diag.TooSimilar, name.At, name.Name, other))
 	}
-	s.report(d)
 }
 
 // create gives a name its first value in this place. It reports a name that nobody can create here.
@@ -103,7 +102,10 @@ func (b *body) create(st state, v *value, h holding) {
 	if b.facts[fact{isSecret, b.scope, v.name}] {
 		v.typ.Secret = true
 	}
-	b.names.add(v.name, v.at)
+	// A program chooses the names of its variables, such as TF_VAR_region.
+	if v.role != EnvValue && !lang.IsValueName(v.name) {
+		b.report(diag.New(diag.BadName, v.at, v.name, roleName(v.role), lang.ValueName(v.name)))
+	}
 	if description, ready := readyValues[v.name]; ready {
 		b.report(diag.New(diag.ReadyValue, v.at, v.name, description))
 	}
@@ -281,8 +283,12 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 		b.report(diag.New(diag.NoValue, name.At, name.Name, "").Because(fmt.Sprintf("it exists only inside the block of line %d", place.Line)))
 		return
 	}
-	if isOneName(name.Name, st) {
-		b.report(diag.New(diag.NoValue, name.At, name.Name, "").Because("a name can have -, so " + name.Name + " is a single name"))
+	if calculation := calculationIn(name.Name, st); calculation != "" {
+		d := diag.New(diag.NoValue, name.At, name.Name).Because("a calculation has a space on each side of its sign")
+		if bare {
+			d = d.Suggest(calculation)
+		}
+		b.report(d)
 		return
 	}
 	nearest := diag.Nearest(name.Name, append(slices.Sorted(maps.Keys(st)), lang.ReadyValues()...))
@@ -296,17 +302,17 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 	b.report(diag.New(diag.NoValue, name.At, name.Name, nearest))
 }
 
-// isOneName finds a name such as port-1, where port has a value and the person wanted a calculation.
-func isOneName(name string, st state) bool {
+// calculationIn gives "port - 1" for port-1, if port is a number, or "".
+func calculationIn(name string, st state) string {
 	for i := range name {
 		if name[i] != '-' {
 			continue
 		}
 		if h, ok := st[name[:i]]; ok && h.value.typ.Kind == syntax.NumberType {
-			return true
+			return name[:i] + " - " + name[i+1:]
 		}
 	}
-	return false
+	return ""
 }
 
 // reportNeverUsed looks at the names that the task or the function created.

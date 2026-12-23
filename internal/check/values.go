@@ -273,7 +273,7 @@ func (b *body) warnSecret(name syntax.Name, typ Type, line string) bool {
 	if typ.Kind != syntax.TextType || typ.List || typ.Secret {
 		return false
 	}
-	words := strings.FieldsFunc(strings.ToUpper(name.Name), func(r rune) bool { return r == '_' || r == '-' })
+	words := strings.Split(strings.ToUpper(name.Name), "_")
 	for _, word := range secretWords {
 		if slices.Contains(words, word) {
 			b.report(diag.New(diag.WarnSecret, name.At, name.Name, word, line+name.Name))

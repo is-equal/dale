@@ -69,11 +69,15 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"task a {\n  run <<result-unused>>f\n}\nfunction f {\n  return \"a\"\n}",
 		"task a {\n  run ls\n}\ntask <<name-taken>>a {\n  run ls\n}",
 		"task a {\n  param x: text\n  param <<name-taken>>x: text\n  run echo ${x}\n}",
-		"Tag = \"a\"\n<<too-similar>>tag = \"b\"\nrun echo ${tag} ${Tag}",
+		"task a_b {\n  run ls\n}\nfunction <<too-similar>>a-b {\n  run ls\n}",
+		"task a lock db_x {\n  run ls\n}\ntask b lock <<too-similar>>db-x {\n  run ls\n}\ntask c lock db_x {\n  run ls\n}",
+		"task a {\n  param port: text\n  env TF_VAR_region: text\n  env PORT = \"${port}\"\n  run ls\n}",
+		"task a {\n  param http_proxy: text\n  env <<name-taken>>http_proxy = http_proxy\n  run ls\n}",
+		"port: number = \"1\"\nx = <<no-value>>port-1\nprint x\nprint port",
 		`<<ready-value>>root = "a"`,
 		"tag = \"a\"\ntask a {\n  <<at-top>>tag = \"b\"\n  run echo ${tag}\n}",
 		"task a {\n  param x: text\n  <<cannot-change>>x = \"b\"\n  run echo ${x}\n}",
-		"task a {\n  param <<option-name>>help: text\n  run echo ${help}\n}",
+		"task a {\n  param <<option-name>>dry_run: text\n  run echo ${dry_run}\n}",
 
 		// Tasks and functions.
 		"task a {\n  needs <<no-task>>b\n  run ls\n}",
@@ -173,6 +177,28 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 				t.Errorf("%s\ngot  %v\nwant %v", source, got, want)
 			}
 		})
+	}
+}
+
+func TestAWrongNameHasTheRightNameReady(t *testing.T) {
+	tests := []struct{ source, right string }{
+		{"task a {\n  param webPort: text\n  run echo ${webPort}\n}", "web_port"},
+		{"task a {\n  web-port = \"1\"\n  run echo ${web-port}\n}", "web_port"},
+		{"API_URL = \"a\"\ntask a {\n  run echo ${API_URL}\n}", "api_url"},
+		{"task a {\n  for appName in [\"b\"] {\n    run echo ${appName}\n  }\n}", "app_name"},
+		{"task a {\n  HTTPPort2 = \"1\"\n  run echo ${HTTPPort2}\n}", "http_port2"},
+		{"task a {\n  _x = \"1\"\n  run echo ${_x}\n}", "x"},
+		{"task a {\n  Root = \"1\"\n  run echo ${Root}\n}", ""},
+		{"task buildAndroid {\n  run ls\n}", "build-android"},
+		{"function Build_All {\n  run ls\n}", "build_all"},
+		{"task a lock DB {\n  run ls\n}", "db"},
+	}
+	for _, test := range tests {
+		_, found := Check(parse(t, "tasks.dale", test.source+"\n"))
+		found = withoutTooEarly(found)
+		if len(found) != 1 || found[0].ID != diag.BadName || found[0].Suggestion != test.right {
+			t.Errorf("%s\ngot %+v, want %q", test.source, found, test.right)
+		}
 	}
 }
 

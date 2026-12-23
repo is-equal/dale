@@ -95,6 +95,7 @@ const (
 	NeverUsed      ID = "never-used"
 	ResultUnused   ID = "result-unused"
 	NameTaken      ID = "name-taken"
+	BadName        ID = "bad-name"
 	TooSimilar     ID = "too-similar"
 	ReadyValue     ID = "ready-value"
 	Reserved       ID = "reserved"

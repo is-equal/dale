@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/lang"
 	"github.com/is-equal/dale/internal/syntax"
 )
 
@@ -14,7 +15,6 @@ type body struct {
 	// scope is empty for the top of the files.
 	scope    string
 	function *Function
-	names    similar
 	// first and nils come from assigned.
 	first map[string]diag.Place
 	nils  map[string]string
@@ -55,7 +55,7 @@ type surroundings struct {
 
 func (c *checker) newBody(scope string, steps []syntax.Step) *body {
 	b := &body{
-		checker: c, scope: scope, names: similar{checker: c},
+		checker: c, scope: scope,
 		created: map[string]diag.Place{}, used: map[string]bool{}, unknowns: map[string]bool{},
 		reads: map[string]bool{}, changesTop: map[string]bool{},
 	}
@@ -67,7 +67,6 @@ func (c *checker) newBody(scope string, steps []syntax.Step) *body {
 func (b *body) start() state {
 	st := b.top.copy()
 	for name, h := range st {
-		b.names.add(name, h.value.at)
 		if h.value.role != EnvValue {
 			continue
 		}
@@ -203,12 +202,12 @@ func (b *body) header(params []*syntax.Param, env []*syntax.EnvDecl, st state) (
 
 func (b *body) declareParam(param *syntax.Param, st state) Variable {
 	name := param.Name.Name
-	if slices.Contains(optionNames, name) {
-		b.report(diag.New(diag.OptionName, param.Name.At, name))
+	if option := lang.Option(name); slices.Contains(optionNames, option) {
+		b.report(diag.New(diag.OptionName, param.Name.At, name, option))
 	}
 	typ := b.written(param.Type)
 	b.checkDefault(param.Default, typ, st, func(value string) diag.Diagnostic {
-		return diag.New(diag.NotAValueOf, param.Default.Place(), value, name).Because(typ.accepts(name))
+		return notAValueOf(param.Default.Place(), value, name, typ)
 	})
 	guessed := b.warnSecret(param.Name, typ, "param ")
 	typ.Secret = typ.Secret || guessed
@@ -218,6 +217,13 @@ func (b *body) declareParam(param *syntax.Param, st state) Variable {
 	}
 	b.mean(&param.Name, ParamValue, typ, true)
 	return Variable{Name: name, Type: typ, Default: param.Default, Place: param.Name.At}
+}
+
+// notAValueOf writes the param without --, because a file has no options of the command line.
+func notAValueOf(at diag.Place, value, param string, typ Type) diag.Diagnostic {
+	d := diag.New(diag.NotAValueOf, at)
+	d.Message = value + " is not a value of param " + param
+	return d.Because(typ.accepts(param))
 }
 
 func (b *body) declareEnv(decl *syntax.EnvDecl, st state) Variable {

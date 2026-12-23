@@ -287,7 +287,7 @@ func (b *body) checkArgument(name string, word syntax.Word, param, got Type) {
 	}
 	text, constant := joinParts(word.Parts)
 	if word.Spread == nil && constant && !itemOf(param).reads(text) {
-		b.report(diag.New(diag.NotAValueOf, word.At, word.Raw, name).Because(param.accepts(name)))
+		b.report(notAValueOf(word.At, word.Raw, name, param))
 	}
 }
 
