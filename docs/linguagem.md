@@ -398,7 +398,7 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 3. Se o texto tem uma parte fixa antes do primeiro `${ }`, o resultado precisa ficar dentro dela. Um valor pronto conta como parte fixa. Se ela termina no meio de um nome, como `dist/app-`, o nome seguinte a `dist/` precisa começar com `app-`. Isso protege contra uma entrada errada.
 4. Dentro do projeto, apague. Dentro de uma `folder temporary` da mesma chamada, apague.
 5. Fora do projeto, pergunte com o caminho resolvido, ou exija `--confirm`. É permitido com uma pergunta, porque a dale não limita a pessoa.
-6. Na hora de apagar, resolva o caminho de novo. Se ele agora leva a outro lugar, é erro, porque a pessoa aprovou o primeiro.
+6. Na hora de apagar, abra cada pasta do caminho e apague a partir da última. Se uma delas virou um link, é erro, porque a pessoa aprovou outro lugar. `write`, `append`, `copy` e `read` seguem os links, porque um link do projeto pode levar para fora de propósito.
 
 ### 2.10 JSON
 
