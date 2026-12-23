@@ -6,7 +6,7 @@ const builtIns = {
   system_name:
     'The name of the system, such as `ubuntu`, `debian` or `alpine` on Linux. On the others, `macos` or `windows`.',
   system_version:
-    'The version of the system, as a text, such as `24.04`, `15.2` or `10.0.26100`. It is empty on a Linux without versions.',
+    'The version of the system, such as `24.04`, `15.2` or `10.0.26100`. It is `nil` on a Linux without versions.',
   args: 'The list of what the person types after `--`. In a function, what comes after `--` in the `run` that calls it.',
   output: 'The answer of the command. It exists only inside the block of that command.',
   exit_code:

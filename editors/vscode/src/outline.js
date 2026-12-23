@@ -1,19 +1,21 @@
-const { NAME } = require('./line')
+const { NAME, TYPE } = require('./line')
 
 const DECLARATION = /^(\s*(task|function)\s+)([^\s{=]+)/
 const WHOLE_NAME = new RegExp(`^${NAME}$`)
 const NAMED_VALUE = new RegExp(`^(\\s*(?:param|env|for)\\s+)(${NAME})`)
-const ASSIGNMENT = new RegExp(`^(\\s*)(${NAME})\\s*(?::\\s*number\\s*)?=(?:\\s|$)`)
+const ASSIGNMENT = new RegExp(`^(\\s*)(${NAME})\\s*(?::\\s*${TYPE}\\s*)?=(?:\\s|$)`)
+const JSON_BLOCK = /=\s*json\s*\{\s*$/
 const HELP = /^\s*help\s+"((?:[^"\\]|\\.)*)"/
 
 // Finds the tasks, the functions and the names of the values, line by line. It does not check the
 // file, so a half-typed line only gives fewer names. A block with a wrong name is not in the result,
-// but its values belong to it and not to the top of the file.
+// but its values belong to it and not to the top of the file. The fields of a json block are not values.
 function readOutline(lines) {
   const blocks = []
   const variables = []
   let block
   let depth = 0
+  let jsonDepth
   lines.forEach((line, number) => {
     const { code } = line
     const declaration = code.match(DECLARATION)
@@ -21,7 +23,8 @@ function readOutline(lines) {
       block = createBlock(declaration, number)
       if (WHOLE_NAME.test(block.name)) blocks.push(block)
       depth = 0
-    } else {
+      jsonDepth = undefined
+    } else if (jsonDepth === undefined) {
       const variable = code.match(NAMED_VALUE) ?? code.match(ASSIGNMENT)
       if (variable) variables.push({ name: variable[2], line: number, start: variable[1].length, block })
     }
@@ -29,7 +32,9 @@ function readOutline(lines) {
     block.last = number
     if (/^\s*help\s/.test(code)) block.help ??= readHelp(line.text)
     if (/^\s*param\s/.test(code)) block.params.push(line.text.trim())
+    if (JSON_BLOCK.test(code)) jsonDepth ??= depth
     depth += braceChange(code)
+    if (depth <= jsonDepth) jsonDepth = undefined
     if (depth <= 0) block = undefined
   })
   return { blocks, variables }

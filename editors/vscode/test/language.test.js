@@ -323,6 +323,90 @@ test('secret has the color of a type only after env NAME: and param name:', { sk
   assert.equal(scopeOf('  param secret: text'), 'variable.parameter.dale')
 })
 
+test('each word of json, version, stdin and sha256 finds its own explanation', () => {
+  const lines = {
+    '  x = js|on file "a.json" get "b"': 'json-get',
+    '  x = json data g|et "b" else nil': 'json-get',
+    '  x = json data get "b" el|se nil': 'json-get',
+    '  x = json data get "b" else n|il': 'nil',
+    '  if port is n|il {': 'nil',
+    '  x = json runs get "[].a" wh|ere "b" is "c"': 'json-where',
+    '  x = json data ke|ys': 'json-keys',
+    '  json file "a.json" s|et "b" to c': 'json-set',
+    '  json file "a.json" set "b" t|o c': 'json-set',
+    '  json file "a.json" ad|d c to "b"': 'json-set',
+    '  json data rem|ove "b"': 'json-set',
+    '  body = js|on {': 'json-new',
+    '  param options: js|on': 'json-new',
+    '  data: js|on = run ./x': 'json-new',
+    '  param format: html or js|on': undefined,
+    '  total = list files si|ze': 'list-size',
+    '  hash = file "a" sha2|56': 'file-sha256',
+    '    std|in TOKEN': 'stdin',
+    '    std|in file "a.sql"': 'stdin',
+    '  std|in = 1': undefined,
+    '  run cat std|in': undefined,
+    '  node: ver|sion = run node --version': 'version',
+    '  param last: ver|sion': 'version',
+    '  tags: list of ver|sion = text all lines': 'version',
+    '  major = version node ma|jor': 'version',
+    '  next = version last bu|mp minor': 'version-bump',
+    '  next = version last bump mi|nor with "rc"': 'version-bump',
+    '  last = version tags la|test else 0.0.0': 'version-latest',
+    '  version |= run git describe': 'equals',
+    '  if total |>= 10 {': 'compare',
+    '  if node is 22|.x {': 'compare',
+    '  run test a |> b': undefined,
+    '  token: sec|ret = run ./token': 'secret',
+    '  names: li|st of text = json data': 'list-of',
+  }
+  for (const [marked, page] of Object.entries(lines)) {
+    const [line] = readLines(marked.replace('|', ''))
+    assert.equal(wordAt(line, marked.indexOf('|'))?.page, page, marked)
+  }
+})
+
+test('json, versions, stdin and nil have the colors of their role', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line, word) => tokenize(line)[0].find(({ text }) => text === word)?.scopes.at(-1)
+  const action = 'support.function.dale'
+  const type = 'support.type.dale'
+  const keyword = 'keyword.control.dale'
+  const lines = [
+    ['  x = json file "a.json" get "b" else nil', { json: action, file: action, get: action, else: keyword, nil: 'variable.other.enummember.dale' }],
+    ['  x = json runs get "[].a" where "b" is "c"', { runs: 'variable.parameter.dale', where: action, is: keyword }],
+    ['  json file "a.json" set "b" to 3', { set: action, to: action, 3: 'constant.numeric.dale' }],
+    ['  json file "a.json" remove "b"', { remove: action }],
+    ['  total = list files size', { size: action }],
+    ['  hash = file "a" sha256', { sha256: action }],
+    ['  stdin TOKEN', { stdin: keyword, TOKEN: 'variable.parameter.dale' }],
+    ['  stdin = 1', { stdin: 'variable.parameter.dale' }],
+    ['  node: version = run node', { version: type, run: keyword }],
+    ['  tags: list of version = text all lines', { 'list of': type, version: type, lines: action }],
+    ['  param options: json', { json: type }],
+    ['  param format: html or json = html', { json: 'variable.other.enummember.dale' }],
+    ['  next = version last bump minor with "rc"', { version: action, last: 'variable.parameter.dale', bump: action, minor: action, with: action }],
+    ['  last = version tags latest else 0.0.0', { latest: action, '0.0.0': 'constant.numeric.dale' }],
+    ['  major = version system_version major', { system_version: 'variable.other.constant.dale' }],
+    ['  if node < 22.4 or node is 24.x {', { '<': keyword, 22.4: 'constant.numeric.dale', '24.x': 'constant.numeric.dale' }],
+    ['  version = run git describe', { version: 'variable.parameter.dale' }],
+  ]
+  for (const [line, expected] of lines) {
+    for (const [word, scope] of Object.entries(expected)) assert.equal(scopeOf(line, word), scope, `${word} in ${line}`)
+  }
+})
+
+test('the fields of a json block are names, also when they are words of dale', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const lines = tokenize('  body = json {\n    help = message\n    "a.b" = 1\n    if {\n      run = yes\n    }\n  }\n  run ls')
+  const scopeOf = (number, word) => lines[number].find(({ text }) => text === word)?.scopes.at(-1)
+  assert.equal(scopeOf(0, 'json'), 'support.function.dale')
+  assert.equal(scopeOf(1, 'help'), 'variable.parameter.dale')
+  assert.equal(scopeOf(3, 'if'), 'variable.parameter.dale')
+  assert.equal(scopeOf(4, 'run'), 'variable.parameter.dale')
+  assert.equal(scopeOf(7, 'run'), 'keyword.control.dale')
+})
+
 // Gives each text that a snippet can write: one for each option of its choice.
 function writtenForms({ body }) {
   const text = [body].flat().join('\n')

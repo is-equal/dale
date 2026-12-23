@@ -94,6 +94,17 @@ test('run after name: number = calls and offers a function', async () => {
   assert.deepEqual((await editor.complete(file, 'run la|st')).map(({ label }) => label), ['last'])
 })
 
+test('a value of any type goes to its line, and a field of a json block is not a value', async () => {
+  const text =
+    'function last {\n}\ntask a {\n  text = "x"\n  tags: list of version = run last\n  body = json {\n    text = text\n    base {\n      tags = tags\n    }\n  }\n  hook = "y"\n  run push ${text} ${body} ${tags} ${hook}\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, '${te|xt}'), ['a.dale:4'])
+  assert.deepEqual(await editor.definition(file, '${bo|dy}'), ['a.dale:6'])
+  assert.deepEqual(await editor.definition(file, '${ta|gs}'), ['a.dale:5'])
+  assert.deepEqual(await editor.definition(file, '${ho|ok}'), ['a.dale:12'])
+  assert.deepEqual(await editor.definition(file, '= run la|st'), ['a.dale:1'])
+})
+
 test('a task with an open block does not take the values of the next task', async () => {
   const text = 'task a {\n  if x {\n    print tag\n}\n\ntask b {\n  tag = "2"\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')

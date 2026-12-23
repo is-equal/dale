@@ -48,7 +48,7 @@
   "param": {
     "prefix": "param",
     "description": "A value the task receives, as --name=value",
-    "body": "param ${1:name}: ${2|text,number,secret,yes or no,list of text,list of number,list of secret|}"
+    "body": "param ${1:name}: ${2|text,number,version,secret,json,yes or no,list of text,list of number,list of version,list of secret|}"
   },
   "param default": {
     "prefix": "param default",
@@ -63,7 +63,7 @@
   "env read": {
     "prefix": "env read",
     "description": "Reads a variable of the environment",
-    "body": "env ${1:NAME}: ${2|text,number,secret|}"
+    "body": "env ${1:NAME}: ${2|text,number,version,secret,json|}"
   },
   "env secret": {
     "prefix": "env secret",
@@ -116,6 +116,15 @@
       "  $0",
       "}"
     ]
+  },
+  "stdin": {
+    "prefix": "stdin",
+    "body": [
+      "run ${1:docker login --password-stdin} {",
+      "  stdin ${2:TOKEN}",
+      "}"
+    ],
+    "description": "Gives a value to the input of a program"
   },
   "quiet run": {
     "prefix": "quiet run",
@@ -250,6 +259,24 @@
     "description": "Asks whether two values are different",
     "body": "is not ${0:value}"
   },
+  "compare": {
+    "prefix": "compare",
+    "body": [
+      "if ${1:total} ${2|>,>=,<,<=|} ${3:10} {",
+      "  $0",
+      "}"
+    ],
+    "description": "Asks which of two numbers or versions is larger"
+  },
+  "is nil": {
+    "prefix": "is nil",
+    "body": [
+      "if ${1:port} is nil {",
+      "  $0",
+      "}"
+    ],
+    "description": "Asks whether a value does not exist"
+  },
   "not": {
     "prefix": "not",
     "description": "Asks the opposite question",
@@ -291,13 +318,18 @@
   },
   "list item": {
     "prefix": "list item",
-    "description": "One item of a list, counting from 1",
-    "body": "${1:first} = list ${2:items} item ${3:1}"
+    "description": "One item of a list, counting from 0",
+    "body": "${1:first} = list ${2:items} item ${3:0}"
   },
   "list join": {
     "prefix": "list join",
     "description": "One text with the items of a list",
     "body": "${1:names} = list ${2:items} join \"${3:, }\""
+  },
+  "list size": {
+    "prefix": "list size",
+    "body": "${1:total} = list ${2:items} size",
+    "description": "How many items a list has"
   },
   "list value": {
     "prefix": "list value",
@@ -313,6 +345,11 @@
     "prefix": "file size",
     "description": "The size of a file, in bytes",
     "body": "${1:size} = file \"${2:path}\" size"
+  },
+  "file sha256": {
+    "prefix": "file sha256",
+    "body": "${1:hash} = file \"${2:path}\" sha256",
+    "description": "The checksum of a file, to compare with the one of the author"
   },
   "file read": {
     "prefix": "file read",
@@ -438,6 +475,75 @@
     "prefix": "number value",
     "description": "Reads a text as a whole number",
     "body": "${1:name}: number = ${0:content}"
+  },
+  "json get": {
+    "prefix": "json get",
+    "body": "${1:name} = json file \"${2:package.json}\" get \"${3:name}\"",
+    "description": "Reads a field of a JSON file"
+  },
+  "json value get": {
+    "prefix": "json value get",
+    "body": "${1:name} = json ${2:answer} get \"${3:name}\"",
+    "description": "Reads a field of a JSON that is in a value"
+  },
+  "json get nil": {
+    "prefix": "json get nil",
+    "body": "${1:port} = json ${2:data} get \"${3:port}\" else nil",
+    "description": "Reads a field that may be missing"
+  },
+  "json where": {
+    "prefix": "json where",
+    "body": "${1:names} = json ${2:runs} get \"[].${3:name}\" where \"${4:status}\" is \"${5:failure}\"",
+    "description": "Keeps only the items that match a question"
+  },
+  "json keys": {
+    "prefix": "json keys",
+    "body": "${1:names} = json ${2:data} keys",
+    "description": "The names of the fields of a JSON object"
+  },
+  "json set": {
+    "prefix": "json set",
+    "body": "json file \"${1:package.json}\" set \"${2:version}\" to ${3:value}",
+    "description": "Changes a field of a JSON file"
+  },
+  "json add": {
+    "prefix": "json add",
+    "body": "json file \"${1:config.json}\" add ${2:value} to \"${3:items}\"",
+    "description": "Adds an item to a list of a JSON file"
+  },
+  "json remove": {
+    "prefix": "json remove",
+    "body": "json file \"${1:config.json}\" remove \"${2:field}\"",
+    "description": "Takes a field out of a JSON file"
+  },
+  "json new": {
+    "prefix": "json new",
+    "body": [
+      "${1:body} = json {",
+      "  ${2:text} = ${3:message}",
+      "}"
+    ],
+    "description": "Builds a JSON from values"
+  },
+  "version value": {
+    "prefix": "version value",
+    "body": "${1:node}: version = run ${0:node --version}",
+    "description": "Reads a text as a version"
+  },
+  "version part": {
+    "prefix": "version part",
+    "body": "${1:major} = version ${2:node} ${3|major,minor,patch,prerelease|}",
+    "description": "One number of a version"
+  },
+  "version bump": {
+    "prefix": "version bump",
+    "body": "${1:next} = version ${2:last} bump ${3|minor,major,patch,prerelease,release|}",
+    "description": "Calculates the next version"
+  },
+  "version latest": {
+    "prefix": "version latest",
+    "body": "${1:last} = version ${2:tags} latest else ${3:0.0.0}",
+    "description": "The largest version of a list"
   },
   "math": {
     "prefix": "math",

@@ -28,6 +28,9 @@
       "include": "#command"
     },
     {
+      "include": "#json-block"
+    },
+    {
       "include": "#data-action"
     },
     {
@@ -99,7 +102,18 @@
               "name": "keyword.operator.assignment.dale"
             },
             {
-              "match": "(?<![\\w-])(list of|text|number|secret)(?![\\w-])",
+              "match": "\\G\\s*(?:(list of)\\s+)?(text|number|version|json|secret)(?![\\w-])(?!\\s+or\\s)",
+              "captures": {
+                "1": {
+                  "name": "support.type.dale"
+                },
+                "2": {
+                  "name": "support.type.dale"
+                }
+              }
+            },
+            {
+              "match": "(?<![\\w-])list of(?![\\w-])",
               "name": "support.type.dale"
             },
             {
@@ -109,6 +123,9 @@
             {
               "match": "(?<![\\w-])(yes|no)(?![\\w-])",
               "name": "variable.other.enummember.dale"
+            },
+            {
+              "include": "#version"
             },
             {
               "match": "(?<![\\w.-])\\d+(?![\\w.])",
@@ -254,6 +271,17 @@
               "name": "keyword.control.dale"
             }
           }
+        },
+        {
+          "match": "^\\s*(stdin)(?:\\s+(file)(?=\\s+\")|(?=\\s+[^=\\s]))",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "support.function.dale"
+            }
+          }
         }
       ]
     },
@@ -337,7 +365,7 @@
           }
         },
         {
-          "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(:)\\s*(number)\\s*(=)(?=\\s)",
+          "match": "^\\s*([A-Za-z_][\\w-]*)\\s*(:)\\s*((?:list of\\s+)?(?:text|number|version|json|secret)|yes or no)\\s*(=)(?=\\s)",
           "captures": {
             "1": {
               "name": "variable.parameter.dale"
@@ -346,7 +374,11 @@
               "name": "punctuation.separator.dale"
             },
             "3": {
-              "name": "support.type.dale"
+              "patterns": [
+                {
+                  "include": "#type"
+                }
+              ]
             },
             "4": {
               "name": "keyword.operator.assignment.dale"
@@ -419,7 +451,7 @@
     "data-action": {
       "patterns": [
         {
-          "match": "(?<![\\w-])(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(exists|size|read|write|append|delete)|(copy|move)\\s+(to))(?![\\w-])",
+          "match": "(?<![\\w-])(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+(?:(exists|size|sha256|read|write|append|delete)|(copy|move)\\s+(to))(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -473,7 +505,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(list)\\s+([A-Za-z_][\\w-]*)\\s+(add|item|join)(?![\\w-])",
+          "match": "(?<![\\w-])(list)\\s+([A-Za-z_][\\w-]*)\\s+(add|item|join|size)(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -557,6 +589,113 @@
           ]
         },
         {
+          "begin": "(?<![\\w-])(json)\\s+(?:(file)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)|([A-Za-z_][\\w-]*))\\s+(get|keys|set|add|remove)(?![\\w-])",
+          "beginCaptures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "name": "support.function.dale"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "#string"
+                },
+                {
+                  "include": "#name"
+                }
+              ]
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
+            },
+            "5": {
+              "name": "support.function.dale"
+            }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "match": "(?<![\\w-])(where|to)(?![\\w-])",
+              "name": "support.function.dale"
+            },
+            {
+              "include": "#expression"
+            }
+          ]
+        },
+        {
+          "match": "(?<![\\w-])(version)\\s+([A-Za-z_][\\w-]*)\\s+(bump)(?:\\s+(major|minor|patch|prerelease|release)(?:\\s+(with))?)?(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
+            },
+            "3": {
+              "name": "support.function.dale"
+            },
+            "4": {
+              "name": "support.function.dale"
+            },
+            "5": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\w-])(version)\\s+([A-Za-z_][\\w-]*)\\s+(latest)(?:\\s+(with)\\s+(prerelease))?(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
+            },
+            "3": {
+              "name": "support.function.dale"
+            },
+            "4": {
+              "name": "support.function.dale"
+            },
+            "5": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\w-])(version)\\s+([A-Za-z_][\\w-]*)\\s+(major|minor|patch|prerelease)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
+            },
+            "3": {
+              "name": "support.function.dale"
+            }
+          }
+        },
+        {
           "match": "(?<![\\w-])(now)(?=\\s+\")",
           "name": "support.function.dale"
         }
@@ -629,8 +768,15 @@
           "name": "punctuation.section.group.dale"
         },
         {
-          "match": "(?<![\\w-])(yes|no)(?![\\w-])",
+          "match": "(?<![\\w-])(yes|no|nil)(?![\\w-])",
           "name": "variable.other.enummember.dale"
+        },
+        {
+          "include": "#version"
+        },
+        {
+          "match": "(?<=\\s)(<=|>=|<|>)(?=\\s)",
+          "name": "keyword.control.dale"
         },
         {
           "match": "(?<![\\w.-])\\d+(?![\\w.])",
@@ -702,6 +848,93 @@
           "name": "punctuation.section.embedded.dale"
         }
       }
+    },
+    "version": {
+      "match": "(?<![\\w.-])\\d+(?:\\.\\d+)*(?:\\.x|\\.\\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)(?![\\w.-])",
+      "name": "constant.numeric.dale"
+    },
+    "type": {
+      "patterns": [
+        {
+          "match": "(?<![\\w-])(list of|text|number|version|json|secret)(?![\\w-])",
+          "name": "support.type.dale"
+        },
+        {
+          "match": "(?<![\\w-])(yes|no)(?![\\w-])",
+          "name": "variable.other.enummember.dale"
+        },
+        {
+          "match": "(?<![\\w-])or(?![\\w-])",
+          "name": "keyword.control.dale"
+        }
+      ]
+    },
+    "json-block": {
+      "begin": "(?<![\\w-])(json)\\s*(\\{)",
+      "beginCaptures": {
+        "1": {
+          "name": "support.function.dale"
+        }
+      },
+      "end": "\\}|^(?=(?:task|function)\\s)",
+      "patterns": [
+        {
+          "include": "#json-fields"
+        }
+      ]
+    },
+    "json-fields": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "begin": "^\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+\\{\\s*$",
+          "beginCaptures": {
+            "1": {
+              "patterns": [
+                {
+                  "include": "#string"
+                },
+                {
+                  "include": "#plain-name"
+                }
+              ]
+            }
+          },
+          "end": "\\}|^(?=(?:task|function)\\s)",
+          "patterns": [
+            {
+              "include": "#json-fields"
+            }
+          ]
+        },
+        {
+          "match": "^\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
+          "captures": {
+            "1": {
+              "patterns": [
+                {
+                  "include": "#string"
+                },
+                {
+                  "include": "#plain-name"
+                }
+              ]
+            },
+            "2": {
+              "name": "keyword.operator.assignment.dale"
+            }
+          }
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "plain-name": {
+      "match": "(?<![\\w-])[A-Za-z_][\\w-]*",
+      "name": "variable.parameter.dale"
     }
   }
 }

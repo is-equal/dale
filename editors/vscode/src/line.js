@@ -4,11 +4,13 @@
 
 // The guards on each side refuse a part of a word with an accent, such as "publica" in "publicação".
 const NAME = '(?<![\\w-]|[^\\x00-\\x7F])[A-Za-z_][\\w-]*(?![\\w-]|[^\\x00-\\x7F])'
+// The type that a value gets when a task reads it, as in "last: number = run ./last".
+const TYPE = '(?:(?:list\\s+of\\s+)?(?:text|number|version|json|secret)|yes\\s+or\\s+no)'
 const TEXTS = /"(?:[^"\\]|\\.)*(?:"|\\?$)|'[^']*(?:'|$)/g
 const COMMENT = /^\s*#.*/
 const COMMAND = /(?<=^\s*check\s(?!\s*=\s)|(?:^|\s)run\s).*/
 const BEFORE_FUNCTION = new RegExp(
-  `^\\s*(?:check\\s+(?!=\\s)|(?:(?:env\\s+)?${NAME}\\s*(?::\\s*number\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${NAME}\\s+)?)?(?:quiet\\s+)?run\\s+)`,
+  `^\\s*(?:check\\s+(?!=\\s)|(?:(?:env\\s+)?${NAME}\\s*(?::\\s*${TYPE}\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${NAME}\\s+)?)?(?:quiet\\s+)?run\\s+)`,
 )
 const BEFORE_TASK = /^\s*needs\s+/
 const BEFORE_PARALLEL_TASK = /^\s*/
@@ -104,6 +106,7 @@ function nameAt(text, character, names) {
 
 module.exports = {
   NAME,
+  TYPE,
   callAt,
   callPlace,
   cutLine,
