@@ -110,7 +110,7 @@ const (
 	JSONType
 	YesNoType
 	ChoiceType
-	// UnknownType is a type that does not exist. The parser already gave its error.
+	// UnknownType is a type that does not exist. Its name is the only one of Options.
 	UnknownType
 )
 
@@ -120,12 +120,13 @@ type Type struct {
 	Kind Kind
 	// List tells whether it is "list of" the kind.
 	List bool
-	// Options has the options of a ChoiceType.
+	// Options has the options of a ChoiceType, or the name of an UnknownType.
 	Options []Name
 }
 
 // Step is one step of a block: *Assign, *EnvDecl (only at the top), *EnvSet, *EnvPath, *Run, *In, *Check,
-// *Spawn, *Wait, *If, *For, *OnExit, *Print, *Confirm, *Fail, *Skip, *Return or *Action.
+// *Spawn, *Wait, *If, *For, *OnExit, *Print, *Confirm, *Fail, *Skip, *Return, *Action or *TemporaryFolder. The last
+// two can also be alone in a line although they only give a value, which is an error of the names.
 type Step interface {
 	Place() diag.Place
 	step()
@@ -358,7 +359,7 @@ type YesNo struct {
 	Value bool
 }
 
-// Nil is the word nil, which the grammar takes in few places.
+// Nil is the word nil. The parser takes it as any written value, and the types say where it is right.
 type Nil struct{ Node }
 
 type List struct {
@@ -380,7 +381,8 @@ type Capture struct {
 	Timeout *Duration
 }
 
-// Math has two terms, and each one is a *Number or a *Name.
+// Math has two terms. Only a *Number and a *Name are right, but the parser takes any written value, because the
+// types explain the mistake better.
 type Math struct {
 	Node
 	Left Expr
@@ -485,24 +487,25 @@ type Asked struct {
 	Value Expr
 }
 
-func (*Assign) step()  {}
-func (*EnvDecl) step() {}
-func (*EnvSet) step()  {}
-func (*EnvPath) step() {}
-func (*Run) step()     {}
-func (*In) step()      {}
-func (*Check) step()   {}
-func (*Spawn) step()   {}
-func (*Wait) step()    {}
-func (*If) step()      {}
-func (*For) step()     {}
-func (*OnExit) step()  {}
-func (*Print) step()   {}
-func (*Confirm) step() {}
-func (*Fail) step()    {}
-func (*Skip) step()    {}
-func (*Return) step()  {}
-func (*Action) step()  {}
+func (*Assign) step()          {}
+func (*EnvDecl) step()         {}
+func (*EnvSet) step()          {}
+func (*EnvPath) step()         {}
+func (*Run) step()             {}
+func (*In) step()              {}
+func (*Check) step()           {}
+func (*Spawn) step()           {}
+func (*Wait) step()            {}
+func (*If) step()              {}
+func (*For) step()             {}
+func (*OnExit) step()          {}
+func (*Print) step()           {}
+func (*Confirm) step()         {}
+func (*Fail) step()            {}
+func (*Skip) step()            {}
+func (*Return) step()          {}
+func (*Action) step()          {}
+func (*TemporaryFolder) step() {}
 
 func (*Text) expr()            {}
 func (*Number) expr()          {}
