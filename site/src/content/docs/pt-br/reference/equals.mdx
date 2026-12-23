@@ -107,7 +107,7 @@ task push {
 
 Fora das tarefas, o valor vale para todas. Ele fica no topo do arquivo, e a ordem é sempre esta: `include`, depois os valores, e por último as tarefas.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
 ## Mudar um valor
 
@@ -150,7 +150,7 @@ tasks.dale:2:9  error: total is a number, not text
   Cause: a value keeps its type when it changes
 ```
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference/for/), [`file size`](/pt-br/reference/file-size/), [`print`](/pt-br/reference/print/), [`${nome}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference/for/), [`file size`](/pt-br/reference/file-size/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).
 
 ## Junto com outras palavras
 
@@ -175,11 +175,11 @@ task build {
 
 Dentro de uma tarefa, o valor é só dela. Mas ela não pode criar um valor nem um parâmetro com um nome que já está no topo: se `registry` está lá, outro `registry` na tarefa é erro. Os valores do topo valem também para os arquivos incluídos, e o mesmo nome em dois arquivos também é erro.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
 ## Não confunda
 
-`env NOME = valor` define uma variável para os programas. Um nome criado com `=` é só para este arquivo.
+`env NAME = value` define uma variável para os programas. Um nome criado com `=` é só para este arquivo.
 
 ## Quando não usar
 

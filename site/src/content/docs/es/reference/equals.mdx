@@ -107,7 +107,7 @@ task push {
 
 Fuera de las tareas, el valor vale para todas. Va al principio del archivo, y el orden es siempre este: `include`, después los valores, y al final las tareas.
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## Cambiar un valor
 
@@ -150,7 +150,7 @@ tasks.dale:2:9  error: total is a number, not text
   Cause: a value keeps its type when it changes
 ```
 
-En este ejemplo: [`task`](/es/reference/task/), [`for … in`](/es/reference/for/), [`file size`](/es/reference/file-size/), [`print`](/es/reference/print/), [`${nombre}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`for … in`](/es/reference/for/), [`file size`](/es/reference/file-size/), [`print`](/es/reference/print/), [`${name}`](/es/reference/value/).
 
 ## Junto con otras palabras
 
@@ -175,11 +175,11 @@ task build {
 
 Dentro de una tarea, el valor es solo de ella. Pero la tarea no puede crear un valor ni un parámetro con un nombre que ya está al principio del archivo: si `registry` está ahí, otro `registry` en la tarea es un error. Los valores del principio del archivo valen también para los archivos incluidos, y el mismo nombre en dos archivos también es un error.
 
-En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## No confundas
 
-`env NOMBRE = valor` define una variable para los programas. Un nombre creado con `=` es solo para este archivo.
+`env NAME = value` define una variable para los programas. Un nombre creado con `=` es solo para este archivo.
 
 ## Cuándo no usarla
 

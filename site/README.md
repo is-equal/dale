@@ -107,7 +107,8 @@ O código dale usa dois espaços por nível, nunca tab, e no máximo 80 colunas.
 que passar disso.
 
 Dentro do texto, escreva a palavra da linguagem entre crases. Nas regras (`rules`), o nome de
-exemplo fica em inglês nas três páginas, como na forma da palavra: `NAME =`, `--name=value`.
+exemplo fica em inglês nas três páginas, como na forma da palavra: `NAME =`, `--name=value`. O mesmo
+vale para os títulos e para o texto: `env NAME: type`, `${name}`.
 
 ### Duas colunas
 
@@ -180,4 +181,4 @@ Code. Por isso, uma palavra nova ganha cor nos dois lugares. O tema é o Catppuc
 ou clareia uma cor do tema que não tem contraste para ler.
 
 `src/plugins/dale-meaning.mjs` cobre dois casos que a extensão resolve lendo o projeto: o nome de uma
-função depois de `run`, e a opção de um parâmetro depois de `is`.
+função depois de `run` ou de `check`, e a opção de um parâmetro depois de `is`.

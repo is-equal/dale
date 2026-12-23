@@ -134,7 +134,7 @@ task deploy {
 
 Dentro de `on exit`, el valor `exit_code` dice cómo terminó la tarea: 0 es éxito, 130 es Ctrl-C, y el resto es falla. El mismo número quiere decir cosas distintas en cada programa: en grep, 1 es que no encontró nada; en npm test, es una prueba que falló. Compara solo con un número que hayas leído en la documentación del programa. El bloque no cambia el resultado: la tarea termina con el código que ya tenía. Hay una sola excepción: si todo salió bien y la limpieza falla, la tarea falla.
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`and, or`](/es/reference/and-or/), [`exit_code`](/es/reference/exit-code/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`and, or`](/es/reference/and-or/), [`exit_code`](/es/reference/exit-code/).
 
 ## Junto con otras palabras
 
@@ -165,7 +165,7 @@ task integration {
 
 `--host localhost` hace que `pg_isready` espere a que Postgres termine su primera preparación.
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`=`](/es/reference/equals/), [`check`](/es/reference/check/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/), [`check`](/es/reference/check/).
 
 ## No confundas
 

@@ -24,7 +24,7 @@ task push {
 }
 ```
 
-Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NOMBRE: tipo`](/es/reference/env-input/), [`needs`](/es/reference/needs/), [`confirm`](/es/reference/confirm/) y, después, los pasos. Omite lo que no necesites.
+Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NAME: type`](/es/reference/env-input/), [`needs`](/es/reference/needs/), [`confirm`](/es/reference/confirm/) y, después, los pasos. Omite lo que no necesites.
 
 Cada paso tiene su propia línea. Un bloque se abre con `{` al final de la línea y se cierra con `}`. La sangría es solo para las personas: no cambia el sentido.
 
@@ -74,7 +74,7 @@ print "${failures} failed"
 
 Tres cosas nunca cambian: un valor que crea el inicio del archivo, un parámetro y el nombre de un `for`. Una variable de entorno que recibe el inicio, como en `env JAVA_HOME: text`, no es una de ellas. Una tarea puede [cambiarla](/es/reference/env-input/#cambiarla-en-una-sola-tarea) con `JAVA_HOME = "/opt/java-17"`, solo para ella.
 
-Para llevar un valor a otra tarea, pásalo con [`needs … param=valor`](/es/reference/needs-value/). Una [`function`](/es/reference/function/) también devuelve un valor, con [`return`](/es/reference/return/).
+Para llevar un valor a otra tarea, pásalo con [`needs … param=value`](/es/reference/needs-value/). Una [`function`](/es/reference/function/) también devuelve un valor, con [`return`](/es/reference/return/).
 
 ## Rutas
 
@@ -97,7 +97,7 @@ Las palabras de un comando no necesitan comillas. Una [opción de `param`](/es/r
 
 ## Valores con `${ }`
 
-En un comando y entre comillas dobles, escribe [`${nombre}`](/es/reference/value/). En `if`, en `for` y después de `=`, escribe solo el nombre.
+En un comando y entre comillas dobles, escribe [`${name}`](/es/reference/value/). En `if`, en `for` y después de `=`, escribe solo el nombre.
 
 ```dale fragment
 image = "my-app:${env}"
@@ -112,7 +112,7 @@ Así también se unen textos: `"my-app:${env}-${version}"`. El `+` no une textos
 
 ## Cuentas
 
-Una cuenta solo va después de `nombre =`, con una operación por línea y un espacio a cada lado del signo:
+Una cuenta solo va después de `name =`, con una operación por línea y un espacio a cada lado del signo:
 
 ```dale fragment
 param port: number = 8080
@@ -134,7 +134,7 @@ En [`run`](/es/reference/run/), un espacio separa un argumento del siguiente. Si
 run git commit --message "Fix the cart"
 ```
 
-`${nombre}` es siempre un solo argumento, aunque el valor tenga espacios, comillas o `;`. Nunca se convierte en otro comando.
+`${name}` es siempre un solo argumento, aunque el valor tenga espacios, comillas o `;`. Nunca se convierte en otro comando.
 
 ## Listas
 
@@ -172,11 +172,11 @@ El formato estándar es el mismo en todos los proyectos:
 | `a && b`, `a ; b` | Un [`run`](/es/reference/run/) por línea. El segundo solo se ejecuta si el primero salió bien. |
 | `a \|\| b` | [`on error`](/es/reference/on-error/), en el bloque del comando. |
 | `a \| b` | `log = run a` y, después, [`text find`](/es/reference/text-find/) u otra palabra de `text`. |
-| `a > archivo` | [`file … write`](/es/reference/file-write/) |
-| `a >> archivo` | [`file … append`](/es/reference/file-append/) |
+| `a > file` | [`file … write`](/es/reference/file-write/) |
+| `a >> file` | [`file … append`](/es/reference/file-append/) |
 | `*.ts` | [`folder … glob`](/es/reference/folder-glob/) |
-| `$(a)` | [`valor = run a`](/es/reference/run/) |
-| `$NOMBRE` | [`env NOMBRE: text`](/es/reference/env-input/) y, después, `${NOMBRE}`. |
+| `$(a)` | [`value = run a`](/es/reference/run/) |
+| `$NAME` | [`env NAME: text`](/es/reference/env-input/) y, después, `${NAME}`. |
 | `a &` | [`spawn`](/es/reference/spawn/) |
 
 Las llaves que son del programa también necesitan comillas:

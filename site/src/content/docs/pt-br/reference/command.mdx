@@ -23,7 +23,7 @@ build env=production   done   8.0s
 
 - Cada chamada roda uma tarefa. Para rodar várias, crie uma tarefa que pede as outras com [`needs`](/pt-br/reference/needs/).
 - O nome da tarefa vem primeiro. Depois dele, a ordem não importa, a não ser depois de `--`.
-- Um parâmetro é `--nome=valor`. O valor começa depois do primeiro `=`.
+- Um parâmetro é `--name=value`. O valor começa depois do primeiro `=`.
 - Um valor com espaço precisa de aspas: `--name="Ana Lima"`.
 - Um [`param`](/pt-br/reference/param/) sem valor padrão é obrigatório.
 - A última linha mostra os parâmetros, também os que têm valor padrão. Um [`secret`](/pt-br/reference/secret/) mostra só o nome.
@@ -37,9 +37,9 @@ build env=production   done   8.0s
 | `--check` | Verifica o arquivo e o computador, sem rodar nada. |
 | `--fmt` | Deixa os arquivos no formato padrão. |
 | `--dry-run` | Mostra o que a tarefa faria, sem rodar nada. |
-| `--confirm=TAREFA` | Responde à pergunta do `confirm` quando não há uma pessoa. |
+| `--confirm=TASK` | Responde à pergunta do `confirm` quando não há uma pessoa. |
 | `--plain` | Escreve só texto simples, sem cor e sem animação. |
-| `-- PALAVRAS` | Passa o que vem depois de `--` para um programa. |
+| `-- WORDS` | Passa o que vem depois de `--` para um programa. |
 
 As três primeiras vão sozinhas, como em `dale --help`. A única exceção é `dale --fmt --check`. As outras vêm depois de uma tarefa, como em `dale publish --dry-run`. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry-run`, `confirm` ou `plain`.
 
@@ -149,7 +149,7 @@ Se a tarefa não usa `args`, escrever algo depois de `--` é erro.
 
 A dale não esconde nada: o que um programa escreve aparece na hora. Há duas exceções:
 
-- Com [`valor = run …`](/pt-br/reference/run/#guardar-a-saída) ou [`output`](/pt-br/reference/output/), a tarefa guarda a saída padrão. A saída de erro do programa continua na tela.
+- Com [`value = run …`](/pt-br/reference/run/#guardar-a-saída) ou [`output`](/pt-br/reference/output/), a tarefa guarda a saída padrão. A saída de erro do programa continua na tela.
 - Com [`quiet`](/pt-br/reference/quiet/), a saída só aparece se o programa falha.
 
 Assim, dá para guardar só o que a tarefa mostra. Aqui, a linha com `done` não entra no arquivo:
@@ -174,8 +174,8 @@ A barra só aparece quando a dale sabe o total. Sem um total, só o primeiro sí
 
 | Passo | O que o terminal mostra |
 |---|---|
-| `run` | O próprio programa. Numa chamada com várias tarefas, uma linha antes dele traz o contador, como `▸ publish 4 of 4`. |
-| `quiet run`, `valor = run …` | O tempo. |
+| `run` | O próprio programa. Numa chamada com várias tarefas, uma linha antes dele traz o contador, como `▸ publish 4 of 4`. Num [`for`](/pt-br/reference/for/), há uma antes de cada item, como `▸ site 1 of 2`. |
+| `quiet run`, `value = run …` | O tempo. |
 | [`check`](/pt-br/reference/check/) | O tempo e o limite, como `6s of 1m`. |
 | [`needs parallel`](/pt-br/reference/needs-parallel/) | Cada linha dos programas na hora, com o nome da tarefa na frente. Embaixo, as tarefas que estão rodando. |
 | [`spawn`](/pt-br/reference/spawn/) | Cada linha com o nome do programa na frente. Embaixo, o tempo e o Ctrl-C. |

@@ -2,6 +2,7 @@
 title: "check"
 description: "Repite un comando hasta que salga bien o se acabe el tiempo límite."
 rules:
+  - "Acepta lo que acepta `run`: un programa o una función del proyecto, con valores en `${ }`. Un valor solo es un error."
   - "Solo `timeout` es obligatorio. Cuenta toda la espera, y no cada intento."
   - "Sin `interval`, dale espera 1 segundo entre dos intentos."
   - "El orden es `interval`, `timeout` y `on error`."
@@ -130,6 +131,58 @@ task open {
 `on error` se ejecuta una sola vez, cuando se acaba el tiempo, y no en cada intento. Dentro de él, `exit_code` es el código de salida del último intento. Sin `fail` en él, la tarea sigue. Sin `on error`, la tarea se detiene cuando se acaba el tiempo.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`fail`](/es/reference/fail/), [`on error`](/es/reference/on-error/).
+
+## Con una función
+
+<LineByLine>
+
+```dale
+function is-healthy {
+  status = run docker inspect --format "{{.State.Health.Status}}" db
+  if status is not "healthy" {
+    fail "The database is ${status}"
+  }
+}
+
+task start {
+  run docker compose up --detach
+  check is-healthy {
+    timeout 1m
+  }
+}
+```
+
+- **1** Define la función `is-healthy`.
+- **2** Ejecuta `docker` para leer la salud del contenedor `db` y guarda la salida en `status`. En el archivo de compose, `container_name` da ese nombre.
+- **3** Si la base no está lista:
+- **4** Termina este intento con un error y muestra este mensaje.
+- **8** Define la tarea `start`.
+- **9** Llama a `docker` para iniciar los programas.
+- **10** Repite la función `is-healthy` hasta que salga bien:
+- **11** Se rinde después de 1 minuto, y la tarea se detiene con un error.
+
+</LineByLine>
+
+Cada intento ejecuta la función entera de nuevo, así que `status` recibe un valor nuevo. Aquí, `fail` quiere decir "todavía no, intenta de nuevo". Si algún paso falla, dale espera el intervalo y empieza la función otra vez. `timeout` cuenta todos los intentos juntos. Cuando se acaba el tiempo, la tarea se detiene y muestra el mensaje del último intento.
+
+En este ejemplo: [`function`](/es/reference/function/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`task`](/es/reference/task/), [`run`](/es/reference/run/).
+
+Un valor solo no funciona. Cambia solo cuando una línea de la tarea lo cambia, así que cada intento vería el mismo valor:
+
+```dale fragment
+status = run ./status.sh
+check status {
+  timeout 1m
+}
+```
+
+```terminal
+tasks.dale:2:7  error: status is a value, and check needs a command
+
+  check status {
+        ^^^^^^
+  Cause: its value is the same in each try. Use a function that reads it again
+```
 
 ## Junto con otras palabras
 

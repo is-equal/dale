@@ -1,12 +1,19 @@
 ---
 /** One reason to use dale: the text and its link on the left, an example on the right. */
+import PhoneDetails from '~/components/PhoneDetails.astro'
+
 interface Props {
   title: string
   href: string
   link: string
+  /**
+   * The text that opens the example on a phone. Without it, the example is always open. MDX drops a prop
+   * with the name of a slot, so the name is not "example".
+   */
+  summary?: string
 }
 
-const { title, href, link } = Astro.props
+const { title, href, link, summary } = Astro.props
 ---
 
 <div class="m-0 grid items-start gap-x-12 gap-y-4 border-t-2 border-line py-8 *:m-0 md:grid-cols-[5fr_7fr] [h2+&]:mt-6">
@@ -15,5 +22,7 @@ const { title, href, link } = Astro.props
     <slot />
     <a class="inline-block" href={href}>{link}</a>
   </div>
-  <div class="min-w-0 [&_.expressive-code]:m-0"><slot name="example" /></div>
+  <div class="min-w-0 [&_.expressive-code]:m-0">
+    {summary ? <PhoneDetails summary={summary} about={title}><slot name="example" /></PhoneDetails> : <slot name="example" />}
+  </div>
 </div>

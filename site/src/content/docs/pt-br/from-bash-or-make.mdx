@@ -85,7 +85,7 @@ env API_URL: text
 print API_URL
 ```
 
-A tarefa declara o que lê do ambiente. [`env NOME: tipo`](/pt-br/reference/env-input/)
+A tarefa declara o que lê do ambiente. [`env NAME: type`](/pt-br/reference/env-input/)
 
 </Equal>
 
@@ -100,7 +100,7 @@ env TAG: text = "latest"
 print TAG
 ```
 
-O valor padrão também substitui uma variável vazia, como o `:-`. [`env NOME: tipo`](/pt-br/reference/env-input/)
+O valor padrão também substitui uma variável vazia, como o `:-`. [`env NAME: type`](/pt-br/reference/env-input/)
 
 </Equal>
 
@@ -114,7 +114,7 @@ export PORT=3000
 env PORT = "3000"
 ```
 
-Vale para os comandos que vêm depois. [`env NOME = valor`](/pt-br/reference/env-define/)
+Vale para os comandos que vêm depois. [`env NAME = value`](/pt-br/reference/env-define/)
 
 </Equal>
 
@@ -386,7 +386,7 @@ last: number = run ./last-build.sh
 next = last + 1
 ```
 
-Se o texto não é um número inteiro, a tarefa é interrompida. `0042` é 42, nunca octal. [`nome: number =`](/pt-br/reference/number-value/)
+Se o texto não é um número inteiro, a tarefa é interrompida. `0042` é 42, nunca octal. [`name: number =`](/pt-br/reference/number-value/)
 
 </Equal>
 
@@ -628,7 +628,7 @@ ENV ?= staging
 param env: staging or production = staging
 ```
 
-O valor padrão fica junto do parâmetro. [`param … = valor`](/pt-br/reference/default/)
+O valor padrão fica junto do parâmetro. [`param … = value`](/pt-br/reference/default/)
 
 </Equal>
 

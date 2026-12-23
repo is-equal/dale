@@ -23,7 +23,7 @@ build env=production   done   8.0s
 
 - Cada llamada ejecuta una tarea. Para ejecutar varias, crea una tarea que pida las otras con [`needs`](/es/reference/needs/).
 - El nombre de la tarea va primero. Después, el orden no importa, salvo lo que sigue a `--`.
-- Un parámetro es `--nombre=valor`. El valor empieza después del primer `=`.
+- Un parámetro es `--name=value`. El valor empieza después del primer `=`.
 - Un valor con un espacio necesita comillas: `--name="Ana Lima"`.
 - Un [`param`](/es/reference/param/) sin valor por defecto es obligatorio.
 - La última línea muestra los parámetros, también los que tienen un valor por defecto. Un [`secret`](/es/reference/secret/) muestra solo su nombre.
@@ -37,9 +37,9 @@ build env=production   done   8.0s
 | `--check` | Revisa el archivo y la computadora, sin ejecutar nada. |
 | `--fmt` | Deja los archivos en el formato estándar. |
 | `--dry-run` | Muestra qué haría la tarea, sin ejecutar nada. |
-| `--confirm=TAREA` | Responde la pregunta de `confirm` cuando no hay una persona. |
+| `--confirm=TASK` | Responde la pregunta de `confirm` cuando no hay una persona. |
 | `--plain` | Escribe solo texto simple, sin color ni animación. |
-| `-- PALABRAS` | Pasa lo que sigue a `--` a un programa. |
+| `-- WORDS` | Pasa lo que sigue a `--` a un programa. |
 
 Las tres primeras van solas, como en `dale --help`. La única excepción es `dale --fmt --check`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry-run`, `confirm` o `plain`.
 
@@ -149,7 +149,7 @@ Si la tarea no usa `args`, escribir algo después de `--` es un error.
 
 dale no esconde nada: lo que escribe un programa aparece enseguida. Hay dos excepciones:
 
-- Con [`valor = run …`](/es/reference/run/#guardar-la-salida) u [`output`](/es/reference/output/), la tarea guarda la salida estándar. La salida de error del programa sigue en la pantalla.
+- Con [`value = run …`](/es/reference/run/#guardar-la-salida) u [`output`](/es/reference/output/), la tarea guarda la salida estándar. La salida de error del programa sigue en la pantalla.
 - Con [`quiet`](/es/reference/quiet/), la salida solo aparece si el programa falla.
 
 Así puedes guardar solo lo que muestra la tarea. Aquí, la línea con `done` no entra en el archivo:
@@ -174,8 +174,8 @@ La barra aparece solo cuando dale sabe el total. Sin un total, solo se mueve el 
 
 | Paso | Qué muestra la terminal |
 |---|---|
-| `run` | El propio programa. En una llamada con varias tareas, una línea antes de él tiene el contador, como `▸ publish 4 of 4`. |
-| `quiet run`, `valor = run …` | El tiempo. |
+| `run` | El propio programa. En una llamada con varias tareas, una línea antes de él tiene el contador, como `▸ publish 4 of 4`. En un [`for`](/es/reference/for/), hay una antes de cada elemento, como `▸ site 1 of 2`. |
+| `quiet run`, `value = run …` | El tiempo. |
 | [`check`](/es/reference/check/) | El tiempo y el límite, como `6s of 1m`. |
 | [`needs parallel`](/es/reference/needs-parallel/) | Cada línea de los programas enseguida, con el nombre de la tarea delante. Debajo, las tareas que se ejecutan ahora. |
 | [`spawn`](/es/reference/spawn/) | Cada línea con el nombre del programa delante. Debajo, el tiempo y Ctrl-C. |

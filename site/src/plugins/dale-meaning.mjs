@@ -2,8 +2,8 @@ import { InlineStyleAnnotation } from '@astrojs/starlight/expressive-code'
 
 /**
  * Colors the two cases that the grammar cannot tell, like the VS Code extension does: "run compose"
- * calls a function when the code declares it, and in "env is production" the last word is a choice
- * when the param lists it.
+ * or "check compose" calls a function when the code declares it, and in "env is production" the last
+ * word is a choice when the param lists it.
  */
 export function daleMeaning() {
   return {
@@ -40,7 +40,7 @@ function withoutText(line) {
 }
 
 function calledFunction(code, functions) {
-  const call = code.match(/^((?:.*?\s)?run\s+)([\w-]+)(?=\s|$)/)
+  const call = code.match(/^(\s*check\s+|(?:.*?\s)?run\s+)([\w-]+)(?=\s|$)/)
   if (!call || !functions.has(call[2])) return undefined
   return { columnStart: call[1].length, columnEnd: call[0].length }
 }

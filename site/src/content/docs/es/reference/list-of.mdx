@@ -5,6 +5,7 @@ rules:
   - "Sin un valor por defecto, la lista necesita al menos un elemento."
   - "Para aceptar una lista vacía, usa `= []`."
   - "Indica el tipo de los elementos, como en `list of text`."
+  - "Con `list of secret`, dale oculta cada elemento."
   - "En la terminal, repite el parámetro: `--names=Ana --names=Bo`."
 aliases: ["array", "arreglo", "múltiples valores", "parámetro repetido", "multiple values", "string[]"]
 ---
@@ -107,7 +108,7 @@ task lint {
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`run`](/es/reference/run/), [`${lista...}`](/es/reference/list-value/).
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`run`](/es/reference/run/), [`${list...}`](/es/reference/list-value/).
 
 ## Junto con otras palabras
 
@@ -129,7 +130,7 @@ task restart {
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`param … = valor`](/es/reference/default/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`for … in`](/es/reference/for/).
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`param … = value`](/es/reference/default/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`for … in`](/es/reference/for/).
 
 ## No confundas
 

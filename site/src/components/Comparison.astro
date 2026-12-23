@@ -5,6 +5,8 @@ import ComparisonTable from './ComparisonTable.astro'
 
 interface Props {
   label: string
+  /** The text that opens the explanations of a row on a phone. */
+  details: string
 }
 
 const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof (typeof tools)[0]['name']
@@ -12,6 +14,7 @@ const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof (typeof t
 
 <ComparisonTable
   label={Astro.props.label}
+  details={Astro.props.details}
   columns={tools.map(({ id, name }) => ({ name: name[locale], class: id === 'dale' && 'main' }))}
   rows={rows.map((row) => ({
     label: row.label[locale],

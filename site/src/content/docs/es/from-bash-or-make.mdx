@@ -85,7 +85,7 @@ env API_URL: text
 print API_URL
 ```
 
-La tarea declara lo que lee del entorno. [`env NOMBRE: tipo`](/es/reference/env-input/)
+La tarea declara lo que lee del entorno. [`env NAME: type`](/es/reference/env-input/)
 
 </Equal>
 
@@ -100,7 +100,7 @@ env TAG: text = "latest"
 print TAG
 ```
 
-El valor por defecto también reemplaza una variable vacía, como `:-`. [`env NOMBRE: tipo`](/es/reference/env-input/)
+El valor por defecto también reemplaza una variable vacía, como `:-`. [`env NAME: type`](/es/reference/env-input/)
 
 </Equal>
 
@@ -114,7 +114,7 @@ export PORT=3000
 env PORT = "3000"
 ```
 
-Vale para los comandos que vienen después. [`env NOMBRE = valor`](/es/reference/env-define/)
+Vale para los comandos que vienen después. [`env NAME = value`](/es/reference/env-define/)
 
 </Equal>
 
@@ -386,7 +386,7 @@ last: number = run ./last-build.sh
 next = last + 1
 ```
 
-Si el texto no es un número entero, la tarea se detiene. `0042` es 42, nunca octal. [`nombre: number =`](/es/reference/number-value/)
+Si el texto no es un número entero, la tarea se detiene. `0042` es 42, nunca octal. [`name: number =`](/es/reference/number-value/)
 
 </Equal>
 
@@ -628,7 +628,7 @@ ENV ?= staging
 param env: staging or production = staging
 ```
 
-El valor por defecto queda junto al parámetro. [`param … = valor`](/es/reference/default/)
+El valor por defecto queda junto al parámetro. [`param … = value`](/es/reference/default/)
 
 </Equal>
 

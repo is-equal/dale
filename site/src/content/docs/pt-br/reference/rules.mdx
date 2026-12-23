@@ -24,7 +24,7 @@ task push {
 }
 ```
 
-Uma tarefa também tem ordem: [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`env NOME: tipo`](/pt-br/reference/env-input/), [`needs`](/pt-br/reference/needs/), [`confirm`](/pt-br/reference/confirm/) e, depois, os passos. Deixe de fora o que você não precisa.
+Uma tarefa também tem ordem: [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`env NAME: type`](/pt-br/reference/env-input/), [`needs`](/pt-br/reference/needs/), [`confirm`](/pt-br/reference/confirm/) e, depois, os passos. Deixe de fora o que você não precisa.
 
 Cada passo tem a sua linha. Um bloco abre com `{` no fim da linha e fecha com `}`. O recuo é só para as pessoas: ele não muda o sentido.
 
@@ -74,7 +74,7 @@ print "${failures} failed"
 
 Três coisas nunca mudam: um valor que o topo do arquivo cria, um parâmetro e o nome de um `for`. Uma variável de ambiente que o topo recebe, como em `env JAVA_HOME: text`, não é uma delas. Uma tarefa pode [mudar essa variável](/pt-br/reference/env-input/#mudar-numa-tarefa-só) com `JAVA_HOME = "/opt/java-17"`, só para ela.
 
-Para dar um valor a outra tarefa, passe com [`needs … param=valor`](/pt-br/reference/needs-value/). Uma [`function`](/pt-br/reference/function/) também devolve um valor, com [`return`](/pt-br/reference/return/).
+Para dar um valor a outra tarefa, passe com [`needs … param=value`](/pt-br/reference/needs-value/). Uma [`function`](/pt-br/reference/function/) também devolve um valor, com [`return`](/pt-br/reference/return/).
 
 ## Caminhos
 
@@ -97,7 +97,7 @@ As palavras de um comando não precisam de aspas. Uma [opção de `param`](/pt-b
 
 ## Valores com `${ }`
 
-Num comando e entre aspas duplas, escreva [`${nome}`](/pt-br/reference/value/). No `if`, no `for` e depois de `=`, escreva só o nome.
+Num comando e entre aspas duplas, escreva [`${name}`](/pt-br/reference/value/). No `if`, no `for` e depois de `=`, escreva só o nome.
 
 ```dale fragment
 image = "my-app:${env}"
@@ -112,7 +112,7 @@ Mantenha as chaves ao passar um valor para uma tarefa ou função, como em `need
 
 ## Contas
 
-Uma conta só vai depois de `nome =`, com uma operação por linha e um espaço de cada lado do sinal:
+Uma conta só vai depois de `name =`, com uma operação por linha e um espaço de cada lado do sinal:
 
 ```dale fragment
 param port: number = 8080
@@ -134,7 +134,7 @@ No [`run`](/pt-br/reference/run/), um espaço separa um argumento do outro. Se o
 run git commit --message "Fix the cart"
 ```
 
-`${nome}` é sempre um argumento só, mesmo que o valor tenha espaços, aspas ou `;`. Ele nunca vira outro comando.
+`${name}` é sempre um argumento só, mesmo que o valor tenha espaços, aspas ou `;`. Ele nunca vira outro comando.
 
 ## Listas
 
@@ -172,11 +172,11 @@ O `run` inicia um programa direto, sem um shell. Por isso, estes sinais são err
 | `a && b`, `a ; b` | Um [`run`](/pt-br/reference/run/) por linha. O segundo só roda se o primeiro deu certo. |
 | `a \|\| b` | [`on error`](/pt-br/reference/on-error/), no bloco do comando. |
 | `a \| b` | `log = run a` e, depois, [`text find`](/pt-br/reference/text-find/) ou outra palavra de `text`. |
-| `a > arquivo` | [`file … write`](/pt-br/reference/file-write/) |
-| `a >> arquivo` | [`file … append`](/pt-br/reference/file-append/) |
+| `a > file` | [`file … write`](/pt-br/reference/file-write/) |
+| `a >> file` | [`file … append`](/pt-br/reference/file-append/) |
 | `*.ts` | [`folder … glob`](/pt-br/reference/folder-glob/) |
-| `$(a)` | [`valor = run a`](/pt-br/reference/run/) |
-| `$NOME` | [`env NOME: text`](/pt-br/reference/env-input/) e, depois, `${NOME}`. |
+| `$(a)` | [`value = run a`](/pt-br/reference/run/) |
+| `$NAME` | [`env NAME: text`](/pt-br/reference/env-input/) e, depois, `${NAME}`. |
 | `a &` | [`spawn`](/pt-br/reference/spawn/) |
 
 Chaves que são do programa também precisam de aspas:

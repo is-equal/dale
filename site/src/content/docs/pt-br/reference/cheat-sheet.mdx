@@ -90,16 +90,16 @@ task publish {
 
 | Símbolo | O que é |
 |---|---|
-| `"text"` | Texto, com `${nome}`, `\n` e `\"`. |
+| `"text"` | Texto, com `${name}`, `\n` e `\"`. |
 | `'pattern'` | Texto exatamente como está, para um padrão. |
-| `${nome}` | Um valor, num comando ou entre aspas duplas. |
-| `${lista...}` | Cada item de uma lista como um argumento separado. |
+| `${name}` | Um valor, num comando ou entre aspas duplas. |
+| `${list...}` | Cada item de uma lista como um argumento separado. |
 | `["a", "b"]` | Uma lista. `[]` é uma lista vazia. |
 | `{ }` | Um bloco de passos, ou os detalhes de um comando. |
-| `nome = valor` | Dá nome a um valor. |
-| `+` `-` `*` `/` `%` `^` | Uma conta entre dois números inteiros, depois de `nome =`. `%` é o resto da divisão, e `^` é potência. |
-| `nome: tipo` | O tipo de um parâmetro, de uma variável de ambiente ou de um valor lido como número. |
-| `# comentário` | Uma linha que a dale ignora. |
+| `name = value` | Dá nome a um valor. |
+| `+` `-` `*` `/` `%` `^` | Uma conta entre dois números inteiros, depois de `name =`. `%` é o resto da divisão, e `^` é potência. |
+| `name: type` | O tipo de um parâmetro, de uma variável de ambiente ou de um valor lido como número. |
+| `# comment` | Uma linha que a dale ignora. |
 | `\` | No fim da linha, continua o comando na linha de baixo. |
 | `--` | O que vem depois vai para `args`. |
 
@@ -114,10 +114,10 @@ As três primeiras opções vão sozinhas, como em `dale --help`. As outras vêm
 | `--help` | Mostra a lista de tarefas. |
 | `--check` | Verifica o arquivo e o computador. |
 | `--fmt` | Deixa os arquivos no formato padrão. |
-| `--nome=valor` | Dá um valor a um parâmetro da tarefa. |
+| `--name=value` | Dá um valor a um parâmetro da tarefa. |
 | `--dry-run` | Mostra o que a tarefa faria. |
-| `--confirm=TAREFA` | Responde ao `confirm` sem uma pessoa. |
+| `--confirm=TASK` | Responde ao `confirm` sem uma pessoa. |
 | `--plain` | Escreve só texto simples, sem cor e sem animação. |
-| `-- PALAVRAS` | Passa o que vem depois de `--` para um programa. |
+| `-- WORDS` | Passa o que vem depois de `--` para um programa. |
 
 Códigos de saída: 0 é sucesso, 1 é um `fail`, 2 é um erro da própria dale e 130 é Ctrl-C. Se um programa parou a tarefa, é o código dele. Veja [o comando dale](/pt-br/reference/command/).

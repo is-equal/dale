@@ -109,7 +109,7 @@ task image {
 
 Muchos programas reciben varios valores en un solo argumento, con comas: `linux/amd64,linux/arm64`.
 
-En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`list of`](/es/reference/list-of/), [`param … = valor`](/es/reference/default/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`list of`](/es/reference/list-of/), [`param … = value`](/es/reference/default/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## Junto con otras palabras
 
@@ -134,15 +134,15 @@ task todo {
 
 `text find` da una lista, y un archivo recibe un texto. `join "\n"` pone cada elemento en su propia línea.
 
-En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`text find`](/es/reference/text-find/), [`file write`](/es/reference/file-write/), [`${nombre}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`text find`](/es/reference/text-find/), [`file write`](/es/reference/file-write/), [`${name}`](/es/reference/value/).
 
 ## No confundas
 
-Para unir dos textos, no necesitas una lista: escribe los dos entre comillas, como en `"${app}-${version}"`. Mira [`${nombre}`](/es/reference/value/). [`text split`](/es/reference/text-split/) hace lo contrario de `join`: convierte un texto en una lista.
+Para unir dos textos, no necesitas una lista: escribe los dos entre comillas, como en `"${app}-${version}"`. Mira [`${name}`](/es/reference/value/). [`text split`](/es/reference/text-split/) hace lo contrario de `join`: convierte un texto en una lista.
 
 ## Cuándo no usarla
 
-Cuando cada elemento tiene que ser un argumento separado del comando, como en una lista de archivos. Usa [`${lista...}`](/es/reference/list-value/).
+Cuando cada elemento tiene que ser un argumento separado del comando, como en una lista de archivos. Usa [`${list...}`](/es/reference/list-value/).
 
 ## Equivalente en Bash
 

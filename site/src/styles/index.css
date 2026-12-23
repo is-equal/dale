@@ -4,4 +4,5 @@
 @import '@astrojs/starlight-tailwind';
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import './tokens.css';
+@import './fold.css';
 @import './content.css';

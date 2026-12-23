@@ -13,6 +13,7 @@ import Opening from '~/components/home/Opening.astro'
 import Reason from '~/components/home/Reason.astro'
 import TaskLine from '~/components/home/TaskLine.astro'
 import Versus from '~/components/home/Versus.astro'
+import PhoneDetails from '~/components/PhoneDetails.astro'
 
 <Opening title="Tarefas verificadas antes de rodar" mark="antes de rodar" lead="A dale é uma linguagem pequena para os comandos que hoje ficam no seu Makefile e em scripts. Ela procura nome errado, valor errado e programa que falta antes de rodar o primeiro comando.">
   <Fragment slot="actions">
@@ -55,6 +56,8 @@ Alguém digita `productoin` no lugar de `production`. Um script Bash cuidadoso b
 
 ### Bash
 
+<PhoneDetails summary="Ver o script em Bash">
+
 ```bash frame="none"
 #!/usr/bin/env bash
 set -euo pipefail
@@ -77,6 +80,8 @@ $ ./publish.sh productoin
 
 error: use staging or production
 ```
+
+</PhoneDetails>
 
 O `case` resolve, e cada script precisa do seu. Sem ele, este envia uma imagem chamada `productoin` e diz que deu certo.
 
@@ -128,7 +133,7 @@ Machine   1 problem
 </Fragment>
 </Reason>
 
-<Reason title="O banco de teste não fica ligado" href="/pt-br/reference/on-exit/" link="Como limpar ao terminar">
+<Reason title="O banco de teste não fica ligado" href="/pt-br/reference/on-exit/" link="Como limpar ao terminar" summary="Ver o exemplo">
 
 Um teste falha, o script para, e o contêiner continua ligado. O que está em `on exit` roda se a tarefa der certo, se falhar ou se você apertar Ctrl-C, como um `trap … EXIT` no Bash.
 
@@ -147,7 +152,7 @@ task test {
 </Fragment>
 </Reason>
 
-<Reason title="Publicar espera o seu sim" href="/pt-br/reference/confirm/" link="Como pedir confirmação">
+<Reason title="Publicar espera o seu sim" href="/pt-br/reference/confirm/" link="Como pedir confirmação" summary="Ver o exemplo">
 
 Uma linha errada do histórico do terminal pode publicar sem querer. Uma tarefa com `confirm` mostra o plano e pergunta antes. Um pipeline precisa dizer o nome da tarefa: `--confirm=publish`.
 
@@ -168,7 +173,7 @@ Continue? [y/N]
 </Fragment>
 </Reason>
 
-<Reason title="Você sabe no que a tarefa mexe" href="/pt-br/ai/" link="O que uma IA recebe">
+<Reason title="Você sabe no que a tarefa mexe" href="/pt-br/ai/" link="O que uma IA recebe" summary="Ver o exemplo">
 
 Ninguém quer mudar um script sem saber o que ele apaga. A dale lê o arquivo e lista o que a tarefa apaga, lê e chama. Uma IA recebe a mesma lista. O `docker` está em `unknown`, porque a dale não enxerga o que um programa faz por dentro. Essa lista está planejada para a versão <FeatureVersion of="/ai/" />.
 
@@ -191,7 +196,7 @@ Ninguém quer mudar um script sem saber o que ele apaga. A dale lê o arquivo e 
 
 As outras cinco já funcionam hoje. A dale ainda está no papel, e a coluna dela mostra o que está planejado. Ela ganha em algumas linhas e perde em outras, e cada fato leva à fonte.
 
-<Comparison label="Comparação entre Bash, Make, just, Task, zx e dale" />
+<Comparison label="Comparação entre Bash, Make, just, Task, zx e dale" details="Explicações e fontes" />
 
 Verificado em 2026-12-23, na documentação do Bash 5.3, do GNU Make 4.4.1, do just 1.60.0, do Task 3.55.0 e do zx 8.8.5. "Não" quer dizer que a ferramenta não tem nada próprio para isso. Muitas vezes, dá para escrever você mesmo, no shell ou, com o zx, em JavaScript.
 

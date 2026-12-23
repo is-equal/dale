@@ -103,7 +103,7 @@ task logs {
 
 El formato es siempre `dale`, el nombre de la tarea y después los argumentos, como en `dale logs --service=api --dry-run`. Antes del nombre no va nada. Solo `dale --help`, `dale --check` y `dale --fmt` no necesitan una tarea. Entre los argumentos el orden no importa, salvo después de `--`, que manda el resto a un programa.
 
-En este ejemplo: [`task`](/es/reference/task/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## Junto con otras palabras
 
@@ -126,7 +126,7 @@ task report {
 
 El valor empieza después del primer `=`, y puede tener otros signos `=`. Si el valor tiene un espacio, usa comillas: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check`, `--fmt`, `--plain` y `--help` son opciones de dale, así que ningún `param` puede tener esos nombres. Cada comando ejecuta una tarea. Para ejecutar varias, crea una tarea que llame a las otras con `needs`.
 
-En este ejemplo: [`task`](/es/reference/task/), [`param … = valor`](/es/reference/default/), [`a or b`](/es/reference/choice/), [`number`](/es/reference/number/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`param … = value`](/es/reference/default/), [`a or b`](/es/reference/choice/), [`number`](/es/reference/number/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## No confundas
 

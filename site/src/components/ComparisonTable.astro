@@ -2,11 +2,15 @@
 /**
  * A table of answers. Where it does not fit, each row becomes a block, and each cell shows the name of
  * its column. The roles stay in the HTML, because "display" can take the table away from a screen reader.
+ * With "details", a phone shows only the answers, and the texts of a row open with a tap. The HTML has
+ * those texts twice, and only one of the two is on the page.
  */
 import { withCode } from '~/with-code'
 
 interface Props {
   label: string
+  /** The text that opens the texts of a row on a phone. Without it, they are always open. */
+  details?: string
   /** The class "main" makes a column stand out. */
   columns: { name: string; class?: string | false }[]
   /** A link has no language: "/reference/". A tone is one of the colors below. */
@@ -17,12 +21,12 @@ interface Props {
   }[]
 }
 
-const { label, columns, rows } = Astro.props
+const { label, details, columns, rows } = Astro.props
 const { locale } = Astro.locals.starlightRoute
 const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}${href}` : href)
 ---
 
-<div class="comparison not-content">
+<div class:list={['comparison not-content', { short: details }]}>
   <table role="table" aria-label={label}>
     <thead role="rowgroup">
       <tr role="row">
@@ -44,6 +48,23 @@ const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}$
                 {text && (href ? <a href={address(href)} set:html={withCode(text)} /> : <span set:html={withCode(text)} />)}
               </td>
             ))}
+            {details && (
+              <td role="cell" class="details">
+                <details>
+                  <summary class="fold">
+                    <span>{details}<span class="sr-only">: {row.label.replaceAll('`', '')}</span></span>
+                  </summary>
+                  <dl>
+                    {row.cells.map(({ href, text }, index) => text && (
+                      <div>
+                        <dt>{columns[index].name}</dt>
+                        <dd>{href ? <a href={address(href)} set:html={withCode(text)} /> : <Fragment set:html={withCode(text)} />}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              </td>
+            )}
           </tr>
         ))
       }
@@ -139,6 +160,51 @@ const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}$
   }
   a:hover {
     text-decoration-thickness: 3px !important;
+  }
+
+  @media (width >= 50rem) {
+    .details {
+      display: none !important;
+    }
+  }
+  @media (width < 50rem) {
+    .short tbody tr {
+      grid-template-columns: 1fr 1fr;
+    }
+    .short td {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+    }
+    .short strong {
+      margin-inline-start: auto;
+    }
+    .short strong + * {
+      display: none;
+    }
+    .short .details {
+      display: block;
+      grid-column: 1 / -1;
+      padding: 0;
+    }
+    .details summary {
+      border: 0;
+    }
+    .details dl {
+      display: grid;
+      gap: calc(var(--spacing) * 3);
+      padding: 0 calc(var(--spacing) * 3) calc(var(--spacing) * 3);
+    }
+    /* The home has its own style for a list of definitions. */
+    .details :is(dt, dd) {
+      margin: 0;
+      font-size: inherit;
+      line-height: inherit;
+    }
+    .details dt {
+      font-weight: 600;
+    }
   }
 
   @container (min-width: 50rem) {

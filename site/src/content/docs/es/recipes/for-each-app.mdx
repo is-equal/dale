@@ -30,7 +30,7 @@ task build-web {
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`in`](/es/reference/in/), [`for … in`](/es/reference/for/).
+Palabras usadas: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`in`](/es/reference/in/), [`for … in`](/es/reference/for/).
 
 Para incluir un tercer sitio, basta con poner su nombre en la lista.
 
@@ -39,6 +39,9 @@ Para incluir un tercer sitio, basta con poner su nombre en la lista.
 
 ```terminal
 $ dale build-web
+
+▸ site  1 of 2
+▸ admin  2 of 2
 
 build-web   done
 ```
@@ -50,6 +53,8 @@ build-web   done
 
 ```terminal
 $ dale build-web
+
+▸ site  1 of 2
 
 tasks.dale:4:7  error: npm failed with exit code 1
 

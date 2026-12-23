@@ -13,6 +13,7 @@ import Opening from '~/components/home/Opening.astro'
 import Reason from '~/components/home/Reason.astro'
 import TaskLine from '~/components/home/TaskLine.astro'
 import Versus from '~/components/home/Versus.astro'
+import PhoneDetails from '~/components/PhoneDetails.astro'
 
 <Opening title="Tasks checked before they run" mark="before they run" lead="dale is a small language for the commands that now live in your Makefile and shell scripts. It looks for wrong names, wrong values and missing programs before it runs the first command.">
   <Fragment slot="actions">
@@ -55,6 +56,8 @@ Someone types `productoin` instead of `production`. A careful Bash script stops 
 
 ### Bash
 
+<PhoneDetails summary="See the Bash script">
+
 ```bash frame="none"
 #!/usr/bin/env bash
 set -euo pipefail
@@ -77,6 +80,8 @@ $ ./publish.sh productoin
 
 error: use staging or production
 ```
+
+</PhoneDetails>
 
 The `case` does the work, and each script needs its own. Without it, this one pushes an image called `productoin` and reports success.
 
@@ -128,7 +133,7 @@ Machine   1 problem
 </Fragment>
 </Reason>
 
-<Reason title="The test database does not stay on" href="/reference/on-exit/" link="How to clean up on exit">
+<Reason title="The test database does not stay on" href="/reference/on-exit/" link="How to clean up on exit" summary="See the example">
 
 A test fails, the script stops, and the container keeps running. What is in `on exit` runs on success, on error or on Ctrl-C, like a `trap … EXIT` in Bash.
 
@@ -147,7 +152,7 @@ task test {
 </Fragment>
 </Reason>
 
-<Reason title="Publishing waits for your yes" href="/reference/confirm/" link="How to ask for confirmation">
+<Reason title="Publishing waits for your yes" href="/reference/confirm/" link="How to ask for confirmation" summary="See the example">
 
 One wrong line from the terminal history can publish by accident. A task with `confirm` shows the plan and asks first. A pipeline has to name the task: `--confirm=publish`.
 
@@ -168,7 +173,7 @@ Continue? [y/N]
 </Fragment>
 </Reason>
 
-<Reason title="You know what a task touches" href="/ai/" link="What an AI agent gets">
+<Reason title="You know what a task touches" href="/ai/" link="What an AI agent gets" summary="See the example">
 
 Nobody wants to change a script without knowing what it deletes. dale reads the file and lists what a task deletes, reads and calls. An AI agent gets the same list. `docker` is in `unknown`, because dale cannot see what a program does inside. This list is planned for version <FeatureVersion of="/ai/" />.
 
@@ -191,7 +196,7 @@ Nobody wants to change a script without knowing what it deletes. dale reads the 
 
 The other five work today. dale is a design, and its column shows what that design decides. It wins some rows and loses others, and each fact links to its source.
 
-<Comparison label="Comparison of Bash, Make, just, Task, zx and dale" />
+<Comparison label="Comparison of Bash, Make, just, Task, zx and dale" details="Explanations and sources" />
 
 Checked on 2026-12-23, in the docs of Bash 5.3, GNU Make 4.4.1, just 1.60.0, Task 3.55.0 and zx 8.8.5. "No" means that the tool has nothing of its own for it. You can often write it yourself, in the shell or, with zx, in JavaScript.
 

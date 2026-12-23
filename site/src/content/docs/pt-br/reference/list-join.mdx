@@ -109,7 +109,7 @@ task image {
 
 Muitos programas recebem vários valores num argumento só, com vírgulas: `linux/amd64,linux/arm64`.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`list of`](/pt-br/reference/list-of/), [`param … = valor`](/pt-br/reference/default/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`list of`](/pt-br/reference/list-of/), [`param … = value`](/pt-br/reference/default/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
 ## Junto com outras palavras
 
@@ -134,15 +134,15 @@ task todo {
 
 `text find` dá uma lista, e um arquivo recebe um texto. `join "\n"` põe cada item na própria linha.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text find`](/pt-br/reference/text-find/), [`file write`](/pt-br/reference/file-write/), [`${nome}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text find`](/pt-br/reference/text-find/), [`file write`](/pt-br/reference/file-write/), [`${name}`](/pt-br/reference/value/).
 
 ## Não confunda
 
-Para juntar dois textos, você não precisa de lista: escreva os dois entre aspas, como em `"${app}-${version}"`. Veja [`${nome}`](/pt-br/reference/value/). [`text split`](/pt-br/reference/text-split/) faz o contrário de `join`: transforma um texto em lista.
+Para juntar dois textos, você não precisa de lista: escreva os dois entre aspas, como em `"${app}-${version}"`. Veja [`${name}`](/pt-br/reference/value/). [`text split`](/pt-br/reference/text-split/) faz o contrário de `join`: transforma um texto em lista.
 
 ## Quando não usar
 
-Quando cada item precisa ser um argumento separado do comando, como numa lista de arquivos. Use [`${lista...}`](/pt-br/reference/list-value/).
+Quando cada item precisa ser um argumento separado do comando, como numa lista de arquivos. Use [`${list...}`](/pt-br/reference/list-value/).
 
 ## Equivalente em Bash
 

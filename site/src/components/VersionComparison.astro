@@ -44,7 +44,7 @@ const outside = notPlanned.map(({ label, href }) => ({
 ---
 
 {/* The answers are short, so a phone has room for two in a row. */}
-<div style="--cell-width: 10rem">
+<div style="--cell-width: 9.75rem">
   <ComparisonTable
     label={Astro.props.label}
     columns={versions.map((version) => ({ name: version.id }))}

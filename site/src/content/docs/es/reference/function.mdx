@@ -2,7 +2,7 @@
 title: "function"
 description: "Agrupa pasos que las tareas reutilizan y llaman con `run`."
 rules:
-  - "Solo una línea de `run` la llama. No se ejecuta desde la terminal."
+  - "Solo `run` y `check` la llaman. No se ejecuta desde la terminal."
   - "Si un programa tiene el mismo nombre, dale llama a la función."
   - "Empieza en la raíz del proyecto, aunque la llamada esté dentro de `in`."
   - "El nombre usa letras, números, `-` y `_`, y empieza con una letra."
@@ -119,7 +119,7 @@ task start {
 
 `run` llama a una función igual que a un programa. Si los dos tienen el mismo nombre, dale llama a la función, porque está a la vista en el archivo.
 
-En este ejemplo: [`task`](/es/reference/task/), [`args`](/es/reference/args/), [`run`](/es/reference/run/), [`${lista...}`](/es/reference/list-value/).
+En este ejemplo: [`task`](/es/reference/task/), [`args`](/es/reference/args/), [`run`](/es/reference/run/), [`${list...}`](/es/reference/list-value/).
 
 ## Junto con otras palabras
 
@@ -152,7 +152,7 @@ task push {
 
 El nombre sigue la misma regla de las tareas: letras, números, `-` y `_`, empezando con una letra. Los parámetros y los valores también. La barra no es válida: `run tools/build` llama a un programa de la carpeta `tools`.
 
-En este ejemplo: [`task`](/es/reference/task/), [`return`](/es/reference/return/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`=`](/es/reference/equals/).
+En este ejemplo: [`task`](/es/reference/task/), [`return`](/es/reference/return/), [`param`](/es/reference/param/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/).
 
 ## No confundas
 

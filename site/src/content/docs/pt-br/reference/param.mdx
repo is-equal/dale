@@ -103,7 +103,7 @@ task logs {
 
 O formato é sempre `dale`, o nome da tarefa e depois os argumentos, como em `dale logs --service=api --dry-run`. Antes do nome não vai nada. Só `dale --help`, `dale --check` e `dale --fmt` dispensam a tarefa. Entre os argumentos, a ordem não importa, a não ser depois de `--`, que manda o resto para um programa.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`a or b`](/pt-br/reference/choice/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
 ## Junto com outras palavras
 
@@ -126,7 +126,7 @@ task report {
 
 O valor começa depois do primeiro `=`, e pode ter outros. Com espaço, use aspas: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check`, `--fmt`, `--plain` e `--help` são da própria dale, então nenhum `param` pode ter esses nomes. Cada comando roda uma tarefa. Para rodar várias, crie uma tarefa que chama as outras com `needs`.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`param … = valor`](/pt-br/reference/default/), [`a or b`](/pt-br/reference/choice/), [`number`](/pt-br/reference/number/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param … = value`](/pt-br/reference/default/), [`a or b`](/pt-br/reference/choice/), [`number`](/pt-br/reference/number/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
 ## Não confunda
 

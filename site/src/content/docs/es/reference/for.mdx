@@ -34,13 +34,16 @@ task test-all {
 
 Esto es un bucle, o loop. Los pasos se ejecutan dos veces: una con `app` igual a `site`, otra con `admin`.
 
-Si el comando tiene [`quiet`](/es/reference/quiet/), una línea muestra el elemento actual, el contador y una barra. Mira [qué muestra la terminal](/es/reference/command/#qué-muestra-la-terminal).
+Antes de cada elemento, dale escribe una línea con el contador, como `▸ site 1 of 2`, y el programa escribe debajo. Si el comando tiene [`quiet`](/es/reference/quiet/), una línea muestra el elemento actual, el contador y una barra. Mira [qué muestra la terminal](/es/reference/command/#qué-muestra-la-terminal).
 
 <Columns>
 <Column title="Cuando sale bien">
 
 ```terminal
 $ dale test-all
+
+▸ site  1 of 2
+▸ admin  2 of 2
 
 test-all   done   4.3s
 ```
@@ -50,6 +53,8 @@ test-all   done   4.3s
 
 ```terminal
 $ dale test-all
+
+▸ site  1 of 2
 
 tasks.dale:3:5  error: npm failed with exit code 1
 
@@ -117,7 +122,7 @@ task install {
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/), [`in … run`](/es/reference/in-run/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`in … run`](/es/reference/in-run/).
 
 ## Contar las fallas
 
@@ -153,6 +158,9 @@ task test-every-app {
 ```terminal
 $ dale test-every-app
 
+▸ site  1 of 2
+▸ admin  2 of 2
+
 tasks.dale:11:5  error: Apps that failed: 1
 ```
 
@@ -180,11 +188,11 @@ task stop {
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`list of`](/es/reference/list-of/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`list of`](/es/reference/list-of/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## No confundas
 
-`${lista...}` le entrega todos los elementos a un solo comando. Para dejar fuera un elemento, usa [`skip`](/es/reference/skip/).
+`${list...}` le entrega todos los elementos a un solo comando. Para dejar fuera un elemento, usa [`skip`](/es/reference/skip/).
 
 ## Cuándo no usarla
 

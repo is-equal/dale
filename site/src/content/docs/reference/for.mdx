@@ -41,13 +41,16 @@ task test-all {
 
 This is a loop. The steps run twice: once with `app` as `site`, and once as `admin`.
 
-If the command has [`quiet`](/reference/quiet/), one line shows the current item, the counter and a bar. See [what the terminal shows](/reference/command/#what-the-terminal-shows).
+Before each item, dale writes a line with the counter, such as `▸ site 1 of 2`, and the program writes below it. If the command has [`quiet`](/reference/quiet/), one line shows the current item, the counter and a bar. See [what the terminal shows](/reference/command/#what-the-terminal-shows).
 
 <Columns>
 <Column title="When it works">
 
 ```terminal
 $ dale test-all
+
+▸ site  1 of 2
+▸ admin  2 of 2
 
 test-all   done   4.3s
 ```
@@ -57,6 +60,8 @@ test-all   done   4.3s
 
 ```terminal
 $ dale test-all
+
+▸ site  1 of 2
 
 tasks.dale:3:5  error: npm failed with exit code 1
 
@@ -159,6 +164,9 @@ task test-every-app {
 
 ```terminal
 $ dale test-every-app
+
+▸ site  1 of 2
+▸ admin  2 of 2
 
 tasks.dale:11:5  error: Apps that failed: 1
 ```
