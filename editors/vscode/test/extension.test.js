@@ -47,6 +47,16 @@ test('a variable goes to the last value before it in the same task, then to the 
   assert.deepEqual(await editor.definition(file, '${reg|istry}'), ['b.dale:1'])
 })
 
+test('a value that a task changes goes to the place that gave the value that the line reads', async () => {
+  const text =
+    'env JAVA_HOME: text\n\ntask a {\n  run echo ${JAVA_HOME}/bin\n  JAVA_HOME = "/opt/java-17"\n  run java ${JAVA_HOME}\n  failures = 0\n  failures = failures + 1\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, 'echo ${JAVA|_HOME}'), ['a.dale:1'])
+  assert.deepEqual(await editor.definition(file, 'java ${JAVA|_HOME}'), ['a.dale:5'])
+  assert.deepEqual(await editor.definition(file, '= fail|ures + 1'), ['a.dale:7'])
+  assert.deepEqual(await editor.definition(file, 'fail|ures = failures + 1'), ['a.dale:8'])
+})
+
 test('a value of a calculation, name: number =, join, split and pad goes to its line', async () => {
   const text =
     'task a {\n  last: number = run ./last\n  next = last + 1\n  parts = text tag split "."\n  all = list parts join "-"\n  padded = text next pad left 4 with "0"\n  run push ${next} ${all} ${padded}\n}\n'
@@ -250,6 +260,15 @@ test('an include links only to a file of the project that exists', async () => {
     ['b.dale', 'project/b.dale'],
     ['tasks/c.dale', 'project/tasks/c.dale'],
   ])
+})
+
+test('an include with \\ has no link, because a path of dale uses /', async () => {
+  const project = editor.openProject({
+    'tasks.dale': 'include "tasks\\b.dale"\ninclude "tasks/b.dale"\n',
+    'tasks\\b.dale': '',
+    'tasks/b.dale': '',
+  })
+  assert.deepEqual(await editor.links(project.open('tasks.dale')), [['tasks/b.dale', 'tasks/b.dale']])
 })
 
 test('a file that was never saved has an outline and definitions, and no links', async () => {

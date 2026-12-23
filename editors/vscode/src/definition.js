@@ -39,13 +39,18 @@ async function findVariable(project, document, position) {
   if (!name) return []
   const block = blockAt(outline, position.line)
   const local = outline.variables.filter((variable) => block && variable.block === block && variable.name === name)
-  if (local.length > 0) {
-    const before = local.filter((variable) => variable.line <= position.line)
-    return [{ uri: document.uri, place: before.at(-1) ?? local[0] }]
-  }
-  return findHereFirst(project, document, ({ variables }) =>
+  const given = local.filter((variable) => isGivenBefore(variable, position)).at(-1)
+  if (given) return [{ uri: document.uri, place: given }]
+  const top = await findHereFirst(project, document, ({ variables }) =>
     variables.filter((variable) => !variable.block && variable.name === name),
   )
+  if (top.length > 0) return top
+  return local.slice(0, 1).map((place) => ({ uri: document.uri, place }))
+}
+
+// In "failures = failures + 1", the second name is the value of a line above.
+function isGivenBefore(variable, position) {
+  return variable.line < position.line || (variable.line === position.line && isOn(variable, position))
 }
 
 async function findHereFirst(project, document, select) {

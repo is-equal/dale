@@ -3,7 +3,8 @@ const { posix } = require('path')
 const vscode = require('vscode')
 
 const MAIN_FILE = 'tasks.dale'
-const INCLUDE = /^(\s*include\s+")([^"]+)"/
+// A path of dale uses / on every system. Without this, Windows opens a path with \ too.
+const INCLUDE = /^(\s*include\s+")([^"\\]+)"/
 
 function linkProvider(project) {
   return {

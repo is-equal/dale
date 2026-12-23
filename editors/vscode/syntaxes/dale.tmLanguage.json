@@ -78,7 +78,7 @@
               "name": "keyword.operator.assignment.dale"
             },
             {
-              "match": "(?<![\\w-])(list of|text|number)(?![\\w-])",
+              "match": "(?<![\\w-])(list of|text|number|secret)(?![\\w-])",
               "name": "support.type.dale"
             },
             {
@@ -261,9 +261,12 @@
           }
         },
         {
-          "match": "^\\s*(if|return|fail|confirm)(?=\\s|$)",
+          "match": "^\\s*(?:(if|return|fail|confirm)(?=\\s|$)|(skip)(?=\\s*$))",
           "captures": {
             "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
               "name": "keyword.control.dale"
             }
           }
@@ -546,6 +549,20 @@
         {
           "match": "=",
           "name": "keyword.operator.assignment.dale"
+        },
+        {
+          "match": "(?<![\\w-])(system)\\s+(is not|is)\\s+(macos|linux|windows)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "variable.other.constant.dale"
+            },
+            "2": {
+              "name": "keyword.control.dale"
+            },
+            "3": {
+              "name": "variable.other.enummember.dale"
+            }
+          }
         },
         {
           "match": "(?<![\\w-])(is not|is|not|and|or|to|in)(?![\\w-])",

@@ -3,6 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { test } = require('node:test')
 const { readLines } = require('../src/line')
+const { builtIns } = require('../src/built-ins')
 const { words, wordAt } = require('../src/words')
 const snippets = require('../snippets/dale.json')
 const configuration = require('../language-configuration.json')
@@ -29,6 +30,8 @@ test('each word finds its own explanation', () => {
     '  file "a" copy to "b"': 'file-copy',
     '  text all lines': 'text-lines',
     '  timeout 1m': 'check',
+    '    name "docs"': 'spawn',
+    '    skip': 'skip',
   }
   for (const [text, page] of Object.entries(lines)) {
     const [line] = readLines(text)
@@ -56,6 +59,71 @@ test('each word of a calculation or of a list finds its own explanation, but not
   for (const [marked, page] of Object.entries(lines)) {
     const [line] = readLines(marked.replace('|', ''))
     assert.equal(wordAt(line, marked.indexOf('|'))?.page, page, marked)
+  }
+})
+
+test('a sign has the explanation of the form that it belongs to', () => {
+  const lines = {
+    '  param env: staging or production |= staging': 'default',
+    '  env PORT: number |= 8080': 'env-input',
+    '  env MODE |= "test"': 'env-define',
+    '  image |= "my-app"': 'equals',
+    '  last: number |= run ./last': 'number-value',
+    '  needs build env|=staging': 'needs-value',
+    '  needs build a=1 env|=${env}': 'needs-value',
+    '  run docker push $|{image}': 'value',
+    '  print "Hello, $|{name}"': 'value',
+    '  run ls ${files|...}': 'list-value',
+    "  run ls '$|{files}'": undefined,
+    '  run ./build env|=staging': undefined,
+  }
+  for (const [marked, page] of Object.entries(lines)) {
+    const [line] = readLines(marked.replace('|', ''))
+    assert.equal(wordAt(line, marked.indexOf('|'))?.page, page, marked)
+  }
+})
+
+test('secret has an explanation only as the type of a param or an env', () => {
+  const lines = {
+    '  env TOKEN: sec|ret': 'secret',
+    'param password: sec|ret': 'secret',
+    '  sec|ret = "x"': undefined,
+    '  print sec|ret': undefined,
+    '  run vault sec|ret': undefined,
+  }
+  for (const [marked, page] of Object.entries(lines)) {
+    const [line] = readLines(marked.replace('|', ''))
+    assert.equal(wordAt(line, marked.indexOf('|'))?.page, page, marked)
+  }
+})
+
+test('each word of the reference has an explanation', () => {
+  const general = ['index', 'cheat-sheet', 'command', 'rules']
+  const explained = [...general, ...words.map(({ page }) => page), ...Object.keys(builtIns).map((name) => name.replace('_', '-'))]
+  const pages = fs.readdirSync(path.join(SITE, 'src/content/docs/reference')).map((file) => path.parse(file).name)
+  assert.deepEqual(pages.filter((page) => !explained.includes(page)), [])
+})
+
+test('each word of dale is in a snippet', () => {
+  const offered = new Set()
+  for (const line of Object.values(snippets).flatMap(writtenForms).flatMap(readLines)) {
+    for (let character = 0; character < line.text.length; character++) offered.add(wordAt(line, character)?.page)
+  }
+  assert.deepEqual(words.map(({ page }) => page).filter((page) => !offered.has(page)), [])
+})
+
+test('a snippet has the format of dale: two spaces for each level and at most 80 columns', () => {
+  for (const [name, snippet] of Object.entries(snippets)) {
+    for (const text of writtenForms(snippet)) {
+      let depth = 0
+      for (const line of text.split('\n')) {
+        if (/^\s*\}/.test(line)) depth--
+        assert.ok(line.length <= 80, name)
+        if (line.trim()) assert.equal(line.match(/^\s*/)[0], '  '.repeat(depth), name)
+        if (/\{$/.test(line)) depth++
+      }
+      assert.equal(depth, 0, name)
+    }
   }
 })
 
@@ -139,6 +207,52 @@ test('name: number =, item, join, split, trim, floor and pad have the colors of 
   assert.equal(scopeOf('  next = last + 1', 'last'), 'variable.parameter.dale')
   assert.equal(scopeOf('  next = 7 + last', '7'), 'constant.numeric.dale')
 })
+
+test('skip has the color of fail, but not in a command or as the name of a value', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const colored = (line) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => scopes.at(-1) === 'keyword.control.dale')
+      .map(({ text }) => text)
+  assert.deepEqual(colored('    skip'), ['skip'])
+  assert.deepEqual(colored('  run npm skip'), ['run'])
+  assert.deepEqual(colored('  skip = 1'), [])
+})
+
+test('a system has the color of a choice only when dale has it', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const choices = (line) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => scopes.at(-1) === 'variable.other.enummember.dale')
+      .map(({ text }) => text)
+  assert.deepEqual(choices('  if system is macos or system is not windows {'), ['macos', 'windows'])
+  assert.deepEqual(choices('ending = ".exe" if system is linux else ""'), ['linux'])
+  assert.deepEqual(choices('  if system is darwin {'), [])
+  assert.deepEqual(choices('  if name is linux {'), [])
+})
+
+test('secret has the color of a type only after env NAME: and param name:', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line) => tokenize(line)[0].find(({ text }) => text === 'secret')?.scopes.at(-1)
+  assert.equal(scopeOf('  env TOKEN: secret'), 'support.type.dale')
+  assert.equal(scopeOf('  param password: secret'), 'support.type.dale')
+  assert.equal(scopeOf('  secret = "x"'), 'variable.parameter.dale')
+  assert.equal(scopeOf('  if secret is "x" {'), 'variable.parameter.dale')
+  assert.equal(scopeOf('  param secret: text'), 'variable.parameter.dale')
+})
+
+// Gives each text that a snippet can write: one for each option of its choice.
+function writtenForms({ body }) {
+  const text = [body].flat().join('\n')
+  const options = text.match(/\$\{\d+\|(.+?)\|\}/)?.[1].split(',') ?? ['']
+  return options.map((option) =>
+    text
+      .replace(/\$\{\d+\|.+?\|\}/, () => option)
+      .replace(/\$\{\d+:([^{}]*)\}/g, '$1')
+      .replace(/\$\d+/g, '')
+      .replace(/\\(.)/g, '$1'),
+  )
+}
 
 async function createTokenizer() {
   const textmate = await import(path.join(ENGINE, 'vscode-textmate/dist/index.js'))

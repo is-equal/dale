@@ -30,7 +30,7 @@
   "param": {
     "prefix": "param",
     "description": "A value the task receives, as --name=value",
-    "body": "param ${1:name}: ${2|text,number,yes or no,list of text|}"
+    "body": "param ${1:name}: ${2|text,number,secret,yes or no,list of text|}"
   },
   "param default": {
     "prefix": "param default",
@@ -45,7 +45,12 @@
   "env read": {
     "prefix": "env read",
     "description": "Reads a variable of the environment",
-    "body": "env ${1:NAME}: text"
+    "body": "env ${1:NAME}: ${2|text,number,secret|}"
+  },
+  "env secret": {
+    "prefix": "env secret",
+    "description": "Reads a token or a password, and dale never shows it",
+    "body": "env ${1:TOKEN}: secret"
   },
   "env set": {
     "prefix": "env set",
@@ -123,6 +128,11 @@
       "}"
     ]
   },
+  "name": {
+    "prefix": "name",
+    "description": "The name of a program, inside spawn",
+    "body": "name \"${1:web}\""
+  },
   "check": {
     "prefix": "check",
     "description": "Tries a command again until it works",
@@ -194,6 +204,40 @@
       "}"
     ]
   },
+  "else": {
+    "prefix": "else",
+    "description": "The steps when the answer to the if is no",
+    "body": [
+      "else {",
+      "  $0",
+      "}"
+    ]
+  },
+  "is": {
+    "prefix": "is",
+    "description": "Asks whether two values are equal",
+    "body": "is ${0:value}"
+  },
+  "is not": {
+    "prefix": "is not",
+    "description": "Asks whether two values are different",
+    "body": "is not ${0:value}"
+  },
+  "not": {
+    "prefix": "not",
+    "description": "Asks the opposite question",
+    "body": "not ${0:value}"
+  },
+  "and": {
+    "prefix": "and",
+    "description": "Joins two questions: both must be yes",
+    "body": "and ${0:value}"
+  },
+  "or": {
+    "prefix": "or",
+    "description": "Joins two questions: one yes is enough",
+    "body": "or ${0:value}"
+  },
   "value if else": {
     "prefix": "value if else",
     "description": "Chooses between two values",
@@ -207,6 +251,11 @@
       "  $0",
       "}"
     ]
+  },
+  "skip": {
+    "prefix": "skip",
+    "description": "Goes to the next item of a for",
+    "body": "skip"
   },
   "list add": {
     "prefix": "list add",

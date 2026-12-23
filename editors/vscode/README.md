@@ -22,10 +22,10 @@ cor para dois papéis.
 | Papel | Exemplo |
 |---|---|
 | Estrutura | `task`, `function`, `param`, `env`, `include`, `help` |
-| Fluxo e execução | `if`, `for`, `needs`, `run`, `fail`, `on error`, `is` |
+| Fluxo e execução | `if`, `for`, `skip`, `needs`, `run`, `check`, `spawn`, `fail`, `on error`, `is` |
 | Ação pronta | `file … exists`, `text … find`, `list … add`, `print` |
 | Nome de tarefa ou função | `publish` |
-| Tipo | `text`, `number`, `list of` |
+| Tipo | `text`, `number`, `secret`, `list of` |
 | Opção | `staging or production`, `yes or no` |
 | Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `nome =` |
 | Valor | `target`, `${target}` |
@@ -36,12 +36,12 @@ O nome depois de `run` só ganha cor se o projeto tem uma `function` com esse no
 é de um programa ou está errado.
 
 As opções de uma entrada, como `staging or production`, têm cor própria. Numa pergunta, como em
-`env is production`, a palavra só ganha essa cor se está na lista da entrada. Sem a cor, confira se
-o nome está certo.
+`env is production`, a palavra só ganha essa cor se está na lista da entrada. Em `system is macos`, a
+lista é `macos`, `linux` e `windows`. Sem a cor, confira se o nome está certo.
 
 ## Valores prontos
 
-A dale já entrega quatro valores, e os nomes deles são reservados. Pare o mouse sobre um deles para
+A dale já entrega cinco valores, e os nomes deles são reservados. Pare o mouse sobre um deles para
 ler a explicação.
 
 | Nome | O que é | Onde existe |
@@ -50,7 +50,7 @@ ler a explicação.
 | `system` | o sistema em que a tarefa roda: `macos`, `linux` ou `windows` | em todo lugar |
 | `args` | o que a pessoa escreve depois de `--` | numa tarefa ou função |
 | `output` | a resposta do comando | no bloco desse comando |
-| `exit_code` | o código de saída da tarefa | em `on exit` |
+| `exit_code` | o código de saída da tarefa, ou do comando que falhou | em `on exit`, ou em `on error` |
 
 ## Completar palavras
 
@@ -73,14 +73,14 @@ O painel Outline (Estrutura do Código) e o caminho no topo do editor mostram as
 arquivo, com a frase do `help`.
 
 Pare o mouse sobre o nome de uma tarefa ou função para ver o `help` e as entradas dela. Sobre uma
-palavra da linguagem, aparece uma frase que diz o que ela faz.
+palavra da linguagem, sobre o `=` ou sobre `${nome}`, aparece uma frase que diz o que ela faz.
 
 ## Abrir o arquivo de um include
 
 Segure Cmd (Ctrl no Windows e no Linux) e clique no caminho. O caminho parte da raiz do projeto, e
 não da pasta do arquivo aberto. A raiz é a pasta mais próxima, daí para cima, que tem um
-`tasks.dale`. Se nenhuma tem, a raiz é a pasta aberta no VS Code. Um caminho sem link é um arquivo
-que não existe ou que está fora do projeto.
+`tasks.dale`. Se nenhuma tem, a raiz é a pasta aberta no VS Code. O caminho usa `/`, também no
+Windows. Um caminho sem link tem `\`, não existe ou está fora do projeto.
 
 ## Ir até a definição
 
@@ -91,7 +91,7 @@ mesmo que exista uma tarefa com esse nome.
 
 Uma variável também tem link: `${env}` num texto ou num comando, e o nome sozinho no resto, como em
 `if watch`. A extensão procura na mesma tarefa, depois no topo do arquivo e por último no topo dos
-outros arquivos.
+outros arquivos. Se a tarefa muda o valor, o link vai para a última mudança antes daquele ponto.
 
 ## Limites
 
