@@ -3,11 +3,11 @@ package screen
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
 
+	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/sched"
 )
 
@@ -169,7 +169,7 @@ func quoted(value string) string {
 	value = plainText(value)
 	unclear := func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }
 	if value == "" || strings.ContainsFunc(value, unclear) {
-		return strconv.Quote(value)
+		return diag.Quoted(value)
 	}
 	return value
 }

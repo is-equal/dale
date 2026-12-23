@@ -2,6 +2,7 @@ package screen
 
 import (
 	"context"
+	"io"
 	"time"
 )
 
@@ -125,6 +126,10 @@ func (p *plain) Resume() {
 	defer p.mu.Unlock()
 	last := len(p.fixes) - 1
 	p.fixes[last]()
+	if p.unended {
+		p.unended = false
+		_, _ = io.WriteString(p.dev.err, "\n")
+	}
 	p.fixes = p.fixes[:last]
 }
 

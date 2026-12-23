@@ -48,6 +48,8 @@ type common struct {
 	queued   int
 	open     bool // the last line has text
 	problem  bool // the last line is of an error
+	itemized bool // the line of an item appeared
+	unended  bool // the last byte of a direct program is not the end of a line
 	asking   bool
 	closed   bool
 	answered *sync.Cond
@@ -114,6 +116,21 @@ func (c *common) Program(p Program) *Output {
 
 func (c *common) Print(s Stream, task, line string) {
 	c.writer.put(task, []chunk{{stream: s, label: task, text: c.secrets.mask(cleanLine(line))}})
+}
+
+// Raw writes the bytes of a program that owns the output. It gives nil if the error output is a
+// terminal, because then the program writes to the terminal itself.
+func (c *common) Raw() func([]byte) error {
+	if c.dev.errTerminal {
+		return nil
+	}
+	return func(b []byte) error {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.unended = len(b) > 0 && b[len(b)-1] != '\n'
+		_, err := c.dev.err.Write(b)
+		return err
+	}
 }
 
 func (c *common) Partial(task, text string) {
@@ -220,31 +237,35 @@ func (c *common) prefix(names look, line chunk) string {
 }
 
 // showFailure writes the output of a program that failed, near its error.
-func (c *common) showFailure(p Program, k kept) {
-	if len(k.lines) == 0 || p.Kind == Serving || p.Kind == Named && c.grouped {
+func (c *common) showFailure(p Program, k *kept) {
+	if k.empty() || p.Kind == Serving || p.Kind == Named && c.grouped {
 		return
 	}
 	title := append([]chunk{gapLine}, c.notes(plainText("Output of "+p.Name+", from "+p.Task))...)
-	var cut []chunk
-	if k.cut {
-		cut = c.notes("(only the last part, because the output is long)")
-	}
-	if p.Kind == Named {
-		// The lines are already in the output, so this copy is a message of dale.
-		block := append(title, cut...)
-		for _, line := range k.lines {
-			block = append(block, chunk{stream: Stderr, text: "  " + line.text})
-		}
-		c.writer.put("", block)
-		return
-	}
 	c.mu.Lock()
-	many := c.plan.many()
+	alone := !c.plan.many()
 	c.mu.Unlock()
-	if !many {
+	// In a group, the task already has a title.
+	if p.Kind != Named && (alone || c.grouped) {
 		title = nil
 	}
-	c.writer.put(p.Task, append(append(title, cut...), k.lines...))
+	if k.cut {
+		title = append(title, c.notes("(only the last part, because the output is long)")...)
+	}
+	task := p.Task
+	if p.Kind == Named {
+		task = ""
+	}
+	k.each(func(lines []chunk) {
+		if p.Kind == Named {
+			// The lines are already in the output, so this copy is a message of dale.
+			for i, line := range lines {
+				lines[i] = chunk{stream: Stderr, text: "  " + line.text}
+			}
+		}
+		c.writer.put(task, append(title, lines...))
+		title = nil
+	})
 }
 
 // ask holds the lines of the programs until the person answers. before and after run under the

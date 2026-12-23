@@ -2,10 +2,11 @@ package screen
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf8"
+
+	"github.com/is-equal/dale/internal/diag"
 )
 
 const (
@@ -25,7 +26,7 @@ func (s *secrets) add(values []string) {
 	defer s.mu.Unlock()
 	for _, value := range values {
 		for line := range strings.SplitSeq(value, "\n") {
-			inQuotes := strconv.Quote(line)
+			inQuotes := diag.Quoted(line)
 			s.addLine(line)
 			s.addLine(plainText(line))
 			s.addLine(visible(cleanLine(line)).text)

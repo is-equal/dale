@@ -146,6 +146,24 @@ func TestGitHubKeepsEachTaskTogetherAndFoldsOnlyTheOnesThatWorked(t *testing.T) 
 	}
 }
 
+func TestGitHubGivesTheHiddenOutputOfAFailureOneTitle(t *testing.T) {
+	r := startPlain(true, "lint", "test")
+	r.Update(running("lint", Hidden))
+	o := r.Program(Program{Task: "lint", Name: "npx", Kind: Hidden})
+	o.Write(Stderr, []byte("1 problem\n"))
+	o.Close(true)
+	r.Update(ended("lint", Failed))
+	expectInOrder(t, r.err.String(), "Output of lint 1 problem")
+	expectNone(t, r.err.String(), "Output of npx")
+}
+
+func TestAJoinedEmojiStaysWholeInTheResult(t *testing.T) {
+	r := startPlain(false, "greet")
+	r.Update(Task{Name: "greet", Params: []Param{{"who", "a 👩\u200d👧"}}, State: Done})
+	r.Close()
+	expectInOrder(t, r.err.String(), "greet who=\"a 👩\u200d👧\" done")
+}
+
 func TestTheEnvironmentDecidesTheWriter(t *testing.T) {
 	with := func(name, value string) map[string]string {
 		return map[string]string{"TERM": "xterm-256color", name: value}

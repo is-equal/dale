@@ -24,6 +24,7 @@ func (c *common) header(l look, t Task) []chunk {
 		lines = append(lines, c.notes(l.header(t.Name, counted(c.plan.begun, len(c.plan.tasks))))...)
 	}
 	if t.Item.Total > 0 && last != t.Item {
+		c.itemized = true
 		lines = append(lines, c.notes(l.header(quoted(t.Item.Text), counted(t.Item.Number, t.Item.Total)))...)
 	}
 	return lines
@@ -32,7 +33,7 @@ func (c *common) header(l look, t Task) []chunk {
 // separate leaves an empty line before the end of a call. A task alone and without items ends right
 // below the output of its programs.
 func (c *common) separate() {
-	if len(c.plan.tasks) == 1 && c.plan.tasks[0].Item.Total == 0 {
+	if len(c.plan.tasks) == 1 && !c.itemized {
 		return
 	}
 	c.add(gapLine)

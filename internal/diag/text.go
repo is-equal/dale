@@ -2,6 +2,7 @@ package diag
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -125,4 +126,16 @@ func last(text string, columns int) string {
 		start--
 	}
 	return string(runes[start:])
+}
+
+// Quoted puts a value in quotes, with its control codes visible. The joiner stays as it is, because
+// without it an emoji of a family comes apart.
+func Quoted(text string) string {
+	const joiner = "\u200d"
+	parts := strings.Split(text, joiner)
+	for i, part := range parts {
+		quoted := strconv.Quote(part)
+		parts[i] = quoted[1 : len(quoted)-1]
+	}
+	return `"` + strings.Join(parts, joiner) + `"`
 }

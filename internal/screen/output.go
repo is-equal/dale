@@ -2,9 +2,6 @@ package screen
 
 import "sync"
 
-// maxKept limits the output that dale keeps to show after a failure.
-const maxKept = 1 << 20
-
 // Program says who writes an Output and when its lines appear.
 type Program struct {
 	Task string
@@ -54,8 +51,9 @@ func (o *Output) Close(failed bool) {
 		o.screen.writer.partial(o.label(), "")
 	}
 	if failed {
-		o.screen.showFailure(o.program, o.kept)
+		o.screen.showFailure(o.program, &o.kept)
 	}
+	o.kept.close()
 }
 
 func (o *Output) shown() bool { return o.program.Kind == Named || o.program.Kind == Serving }
@@ -81,20 +79,4 @@ func (o *Output) line(s Stream, text string) {
 		task = ""
 	}
 	o.screen.writer.put(task, []chunk{line})
-}
-
-// kept is the last part of an output.
-type kept struct {
-	lines []chunk
-	size  int
-	cut   bool
-}
-
-func (k *kept) add(c chunk) {
-	k.lines = append(k.lines, c)
-	k.size += len(c.text) + 1
-	for k.size > maxKept && len(k.lines) > 1 {
-		k.size -= len(k.lines[0].text) + 1
-		k.lines, k.cut = k.lines[1:], true
-	}
 }
