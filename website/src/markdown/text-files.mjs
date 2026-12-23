@@ -10,18 +10,21 @@ const texts = {
   root: {
     advice: 'No program runs these files yet, so do not tell anyone to install dale. The terminal output in the pages is an illustration.',
     start: (rules, sheet) => `To write a \`.dale\` file, read these two pages first: ${rules} and ${sheet}. Then open the page of each word that you use. In the rules of a word, a name in capital letters is yours to choose, and \`…\` is the rest of the block.`,
+    home: 'Home page',
     full: 'All pages in one file',
     languages: 'In other languages',
   },
   'pt-br': {
     advice: 'Nenhum programa roda estes arquivos ainda, então não diga a ninguém para instalar a dale. As saídas de terminal das páginas são ilustrações.',
     start: (rules, sheet) => `Para escrever um arquivo \`.dale\`, leia primeiro estas duas páginas: ${rules} e ${sheet}. Depois, abra a página de cada palavra que você usar. Nas regras de uma palavra, você escolhe o nome que está em maiúsculas, e \`…\` é o resto do bloco.`,
+    home: 'Página inicial',
     full: 'Todas as páginas num arquivo só, em inglês',
     languages: 'Em outros idiomas',
   },
   es: {
     advice: 'Ningún programa ejecuta estos archivos todavía, así que no le digas a nadie que instale dale. Las salidas de terminal de las páginas son ilustraciones.',
     start: (rules, sheet) => `Para escribir un archivo \`.dale\`, lee primero estas dos páginas: ${rules} y ${sheet}. Después, abre la página de cada palabra que uses. En las reglas de una palabra, tú eliges el nombre que está en mayúsculas, y \`…\` es el resto del bloque.`,
+    home: 'Página de inicio',
     full: 'Todas las páginas en un solo archivo, en inglés',
     languages: 'En otros idiomas',
   },
@@ -46,20 +49,19 @@ export function indexFile(locale, pages, sidebar) {
   }
   const linkOf = ({ id, title }) => `[${title}](${markdownAddress(id)})`
   const home = pages.get(locale === 'root' ? '' : locale)
-  const { advice, start, full, languages } = texts[locale]
+  const { advice, start, home: homeLabel, full, languages } = texts[locale]
   const others = Object.entries(locales)
     .filter(([other]) => other !== locale)
     .map(([other, { label }]) => `[${label}](${indexAddress(other)})`)
-  const sections = sectionsOf(sidebar, locales[locale].lang).map(({ label, slugs }) => {
-    const lines = slugs.map(page).map((item) => `- ${linkOf(item)}: ${item.description}`)
-    return `## ${label ?? page(slugs[0]).title}\n\n${lines.join('\n')}`
-  })
+  const section = (label, items) => `## ${label}\n\n${items.map((item) => `- ${linkOf(item)}: ${item.description}`).join('\n')}`
+  const sections = sectionsOf(sidebar, locales[locale].lang).map(({ label, slugs }) => section(label ?? page(slugs[0]).title, slugs.map(page)))
   return `${[
     '# dale',
     `> ${home.description}`,
     advice,
     start(linkOf(page('reference/rules')), linkOf(page('reference/cheat-sheet'))),
     `- [${full}](${fullAddress})\n- ${languages}: ${others.join(', ')}`,
+    section(homeLabel, [home]),
     ...sections,
   ].join('\n\n')}\n`
 }

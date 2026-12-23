@@ -190,17 +190,19 @@ O `build` lê o HTML de cada página e escreve estes arquivos. Não escreva nenh
 | Endereço | O que tem |
 |---|---|
 | `/dale/llms.txt`, `/dale/pt-br/llms.txt` e `/dale/es/llms.txt` | o índice das páginas de cada idioma, na forma de <https://llmstxt.org> |
-| `/dale/reference/run.md` | a página `/dale/reference/run/` em Markdown. O endereço de uma página inicial termina com `index.md` |
+| `/dale/reference/run/index.md` | a página `/dale/reference/run/` em Markdown |
 | `/dale/llms-full.txt` | todas as páginas em inglês, na ordem do menu, sem as que só juntam textos das outras |
 
 - O texto vem do HTML pronto, então um componente novo entra sozinho se usa as tags de sempre. Uma tag
   sem regra para o `build` com o nome dela. Diga em `src/markdown/to-markdown.mjs` o que ela vira.
-- O que só o visual diz, como uma coluna ao lado da outra, se perde no texto. Leia o `.md` da página
+- O que só o visual diz, como uma coluna ao lado da outra, se perde no texto. Leia o `index.md` da página
   depois de criar um componente.
 - Os arquivos também abrem com `npm run dev`. `llms-full.txt` demora alguns segundos, porque o servidor
   monta todas as páginas. Depois de uma mudança em `src/markdown/`, abra o servidor de novo.
 - Eles ficam fora do sitemap, porque repetem as páginas. Cada página aponta para o seu com
-  `<link rel="alternate">`.
+  `<link rel="alternate">`, e para o `llms.txt` do idioma dela com `<link rel="describedby">`.
+- O `llms.txt` não tem a linha `Base URL:`, porque o site ainda não tem endereço público. Sem ela, os
+  links valem a partir do endereço do próprio arquivo.
 
 ## Cores do código
 

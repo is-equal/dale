@@ -11,10 +11,9 @@ export function pageAddress(id) {
   return id ? `${base}/${id}/` : `${base}/`
 }
 
-/** "/dale/reference/run/" has its Markdown at "/dale/reference/run.md", and a home at "index.md". */
+/** An address without a file name has its Markdown at "index.md", as https://llmstxt.org says. */
 export function markdownAddress(id) {
-  const isHome = id === '' || otherLocales.includes(id)
-  return isHome ? `${pageAddress(id)}index.md` : `${base}/${id}.md`
+  return `${pageAddress(id)}index.md`
 }
 
 /** entry: the page of Starlight. The dev server gives the 404 page the id of the address that is missing. */

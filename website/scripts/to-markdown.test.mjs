@@ -28,7 +28,7 @@ test('a block of code keeps its language, its spaces, its tabs and its empty lin
 
 test('a link to a page goes to its Markdown, and a link to another site stays', () => {
   const html = '<p><a href="/dale/es/reference/if/#x">a</a> <a href="/dale/es/">b</a> <a href="https://a.org/b/">c</a></p>'
-  assert.equal(bodyOf(html), '[a](/dale/es/reference/if.md#x) [b](/dale/es/index.md) [c](https://a.org/b/)')
+  assert.equal(bodyOf(html), '[a](/dale/es/reference/if/index.md#x) [b](/dale/es/index.md) [c](https://a.org/b/)')
 })
 
 test('a note of LineByLine names its line in the language of the page', () => {
@@ -38,7 +38,7 @@ test('a note of LineByLine names its line in the language of the page', () => {
 
 test('a row of PageList has the version and the description', () => {
   const html = `<ul><li><a href="/dale/reference/spawn/"><span>spawn</span> <span class="version-tag" data-pagefind-ignore><span class="sr-only">Planned for version </span>0.2</span> </a><span>Starts a program.</span></li></ul>`
-  assert.equal(bodyOf(html), '- [spawn](/dale/reference/spawn.md) (Planned for version 0.2): Starts a program.')
+  assert.equal(bodyOf(html), '- [spawn](/dale/reference/spawn/index.md) (Planned for version 0.2): Starts a program.')
 })
 
 test('a row of Equal names the two tools', () => {

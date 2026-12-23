@@ -3,26 +3,29 @@ import { test } from 'node:test'
 import { textProblems } from './text-problems.mjs'
 
 const site = { base: '/docs', locales: { root: { lang: 'en' }, es: { lang: 'es' } } }
-const page = (address) => `<link rel="alternate" type="text/markdown" href="/docs/${address}">`
+const page = (address, index = 'llms.txt') => `<link rel="alternate" type="text/markdown" href="/docs/${address}"><link rel="describedby" href="/docs/${index}">`
+const index = (...sections) => ['# dale', '> A language.', 'More about it.', ...sections].join('\n\n') + '\n'
+const home = '## Home\n\n- [Home](/docs/index.md): Text'
+const spanish = '## Inicio\n\nUn resumen.\n\n- [Inicio](index.md): Texto\n- [A](/docs/es/a/index.md): Texto'
 const code = '```dale\nrun a\n```'
 
 function problemsOf({ texts = {}, pages = {}, sources = {} } = {}) {
   const files = {
     texts: {
       'index.md': '# Home\n',
-      'a.md': `# A\n\n[Home](/docs/index.md) \`<b>\`\n\n${code}\n`,
+      'a/index.md': `# A\n\n[Home](/docs/index.md) \`<b>\`\n\n${code}\n`,
       'es/index.md': '# Inicio\n',
-      'es/a.md': '# A\n',
-      'llms.txt': '- [A](/docs/a.md): Text\n',
-      'es/llms.txt': '- [A](/docs/es/a.md): Texto\n',
+      'es/a/index.md': '# A\n',
+      'llms.txt': index(home, '## Pages\n\n- [A](/docs/a/index.md): Text'),
+      'es/llms.txt': index(spanish),
       'llms-full.txt': '',
       ...texts,
     },
     pages: {
       'index.html': page('index.md'),
-      'a/index.html': page('a.md'),
-      'es/index.html': page('es/index.md'),
-      'es/a/index.html': page('es/a.md'),
+      'a/index.html': page('a/index.md'),
+      'es/index.html': page('es/index.md', 'es/llms.txt'),
+      'es/a/index.html': page('es/a/index.md', 'es/llms.txt'),
       '404.html': '<meta name="robots" content="noindex">',
       ...pages,
     },
@@ -37,13 +40,18 @@ test('correct files have no problem', () => {
 })
 
 for (const [rule, files, expected] of [
-  ['a page without its Markdown', { texts: { 'es/a.md': undefined, 'es/llms.txt': '' } }, 'es/a.md: the page has no Markdown version'],
-  ['a Markdown file without a page', { pages: { 'es/a/index.html': undefined } }, 'es/a.md: the Markdown version has no page'],
-  ['a page that does not link to its Markdown', { pages: { 'a/index.html': page('index.md') } }, 'a.md: its page has no link to it'],
-  ['a tag in the text', { texts: { 'es/a.md': '# A\n\n<div>b\n' } }, 'es/a.md: HTML or JSX in the text: <div>b'],
-  ['a code that differs from the page', { sources: { 'a.mdx': '```dale\nrun b\n```' } }, 'a.md: a block of code of the page is missing or different: "dale\\nrun b"'],
-  ['a link to a page without Markdown', { texts: { 'es/a.md': '[b](/docs/es/b/)' } }, 'es/a.md: /docs/es/b/: no text file has this address'],
-  ['a page that the index forgets', { texts: { 'llms.txt': '# dale\n' } }, 'llms.txt: a.md is not there once, with a description'],
+  ['a page without its Markdown', { texts: { 'es/a/index.md': undefined, 'es/llms.txt': index('## Inicio\n\n- [Inicio](index.md): Texto') } }, 'es/a/index.md: the page has no Markdown version'],
+  ['a Markdown file without a page', { pages: { 'es/a/index.html': undefined } }, 'es/a/index.md: the Markdown version has no page'],
+  ['a page that does not link to its Markdown', { pages: { 'a/index.html': page('index.md') } }, 'a/index.md: its page has no link to it'],
+  ['a page that links to the index of another language', { pages: { 'es/a/index.html': page('es/a/index.md') } }, 'es/a/index.md: its page has no link to the llms.txt of its language'],
+  ['a tag in the text', { texts: { 'es/a/index.md': '# A\n\n<div>b\n' } }, 'es/a/index.md: HTML or JSX in the text: <div>b'],
+  ['a code that differs from the page', { sources: { 'a.mdx': '```dale\nrun b\n```' } }, 'a/index.md: a block of code of the page is missing or different: "dale\\nrun b"'],
+  ['a link to a page without Markdown', { texts: { 'es/a/index.md': '[b](/docs/es/b/)' } }, 'es/a/index.md: /docs/es/b/: no text file has this address'],
+  ['a page that the index forgets', { texts: { 'llms.txt': index(home) } }, 'llms.txt: a/index.md is not there once, with a description'],
+  ['an index with a page of another language', { texts: { 'es/llms.txt': index(spanish, '## A\n\n- [A](../a/index.md): Text') } }, 'es/llms.txt: a/index.md is not a page of this language'],
+  ['an index without a summary', { texts: { 'es/llms.txt': `# dale\n\n${spanish}` } }, 'es/llms.txt: it does not start with its only title and a summary after ">"'],
+  ['an index with a second title', { texts: { 'es/llms.txt': index('# Otro', spanish) } }, 'es/llms.txt: it does not start with its only title and a summary after ">"'],
+  ['a section of an index without links', { texts: { 'es/llms.txt': index(spanish, '## Nota\n\nTexto.') } }, 'es/llms.txt: "Nota" is not a title with a list of links'],
   ['a missing file with all the pages', { texts: { 'llms-full.txt': undefined } }, 'llms-full.txt: the file does not exist'],
 ]) {
   test(`${rule} is a problem`, () => assert.deepEqual(problemsOf(files), [expected]))

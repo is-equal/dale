@@ -55,7 +55,7 @@ async function devFile(address, origin, sidebar) {
     return response.ok ? readTextPage(id, await response.text()) : undefined
   }
   if (address.endsWith('.md')) {
-    const id = address.slice(base.length + 1).replace(/(^|\/)index\.md$|\.md$/, '')
+    const id = address.slice(base.length + 1).replace(/\/?index\.md$/, '')
     return markdownAddress(id) === address ? (await readPage(id))?.markdown : undefined
   }
   const locale = address === fullAddress ? 'root' : Object.keys(locales).find((name) => indexAddress(name) === address)

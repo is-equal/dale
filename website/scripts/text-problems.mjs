@@ -17,29 +17,29 @@ export function readTexts(dist, docs) {
 export function textProblems({ texts, pages, sources }, { base, locales }) {
   const otherLocales = Object.keys(locales).filter((locale) => locale !== 'root')
   const isIndexed = (html) => !/<meta name="robots" content="[^"]*noindex/.test(html)
-  const expected = new Map([...pages].filter(([, html]) => isIndexed(html)).map(([path, html]) => [markdownPath(path, otherLocales), html]))
+  const localeOf = (path) => otherLocales.find((locale) => path.startsWith(`${locale}/`)) ?? 'root'
+  const expected = new Map([...pages].filter(([, html]) => isIndexed(html)).map(([path, html]) => [path.replace(/\.html$/, '.md'), html]))
   const markdown = [...texts].filter(([path]) => path.endsWith('.md'))
-  const sourceOf = new Map([...sources].map(([path, text]) => [markdownPath(path.replace(/(^|\/)index\.mdx$|\.mdx$/, '/index.html').replace(/^\//, ''), otherLocales), text]))
+  const sourceOf = new Map([...sources].map(([path, text]) => [path.replace(/(\/?index)?\.mdx$/, '/index.md').replace(/^\//, ''), text]))
   return [
     ...[...expected.keys()].filter((path) => !texts.has(path)).map((path) => `${path}: the page has no Markdown version`),
     ...markdown.filter(([path]) => !expected.has(path)).map(([path]) => `${path}: the Markdown version has no page`),
-    ...[...expected].filter(([path, html]) => !linksTo(html, `${base}/${path}`)).map(([path]) => `${path}: its page has no link to it`),
+    ...[...expected].filter(([path, html]) => !linksTo(html, 'alternate', `${base}/${path}`)).map(([path]) => `${path}: its page has no link to it`),
+    ...[...expected].filter(([path, html]) => !linksTo(html, 'describedby', `${base}/${indexPath(localeOf(path))}`)).map(([path]) => `${path}: its page has no link to the llms.txt of its language`),
     ...markdown.flatMap(([path, text]) => leftovers(text).map((line) => `${path}: HTML or JSX in the text: ${line}`)),
     ...markdown.flatMap(([path, text]) => missingCode(text, sourceOf.get(path) ?? '').map((code) => `${path}: a block of code of the page is missing or different: ${code}`)),
     ...[...texts].flatMap(([path, text]) => brokenLinks(text, texts, base).map((link) => `${path}: ${link}: no text file has this address`)),
-    ...Object.keys(locales).flatMap((locale) => indexProblems(locale, { texts, base, otherLocales, markdown })),
+    ...Object.keys(locales).flatMap((locale) => indexProblems(indexPath(locale), { texts, base, own: markdown.map(([path]) => path).filter((path) => localeOf(path) === locale) })),
     ...(texts.has('llms-full.txt') ? [] : ['llms-full.txt: the file does not exist']),
   ]
 }
 
-function markdownPath(htmlPath, otherLocales) {
-  const folder = htmlPath.replace(/\/?index\.html$/, '')
-  if (folder === '') return 'index.md'
-  return otherLocales.includes(folder) ? `${folder}/index.md` : `${folder}.md`
+function indexPath(locale) {
+  return locale === 'root' ? 'llms.txt' : `${locale}/llms.txt`
 }
 
-function linksTo(html, address) {
-  return (html.match(/<link\b[^>]*>/g) ?? []).some((tag) => tag.includes('rel="alternate"') && tag.includes('type="text/markdown"') && tag.includes(`href="${address}"`))
+function linksTo(html, relation, address) {
+  return (html.match(/<link\b[^>]*>/g) ?? []).some((tag) => tag.includes(`rel="${relation}"`) && tag.includes(`href="${address}"`))
 }
 
 const fences = /^( *)(`{3,})(\S*)[^\n]*\n([\s\S]*?)\n?\1\2$/gm
@@ -71,13 +71,27 @@ function brokenLinks(text, texts, base) {
   return linksOf(text).filter((link) => link.startsWith('/') && !(link.startsWith(`${base}/`) && texts.has(link.slice(base.length + 1).split('#')[0])))
 }
 
-/** The index of a language names each of its pages once. The home is not in the menu, so it is not in the index. */
-function indexProblems(locale, { texts, base, otherLocales, markdown }) {
-  const folder = locale === 'root' ? '' : `${locale}/`
-  const path = `${folder}llms.txt`
+/** The index of a language has the form of https://llmstxt.org, and names each page of the language once and no other. */
+function indexProblems(path, { texts, base, own }) {
   if (!texts.has(path)) return [`${path}: the file does not exist`]
-  const listed = [...texts.get(path).matchAll(/^- \[.*\]\(([^)\s]+\.md)\): \S/gm)].map(([, link]) => link.slice(base.length + 1))
-  const localeOf = (page) => otherLocales.find((other) => page.startsWith(`${other}/`)) ?? 'root'
-  const own = markdown.map(([page]) => page).filter((page) => localeOf(page) === locale && page !== `${folder}index.md`)
-  return own.filter((page) => listed.filter((link) => link === page).length !== 1).map((page) => `${path}: ${page} is not there once, with a description`)
+  const text = texts.get(path)
+  const [top, ...sections] = text.split(/^## /m)
+  const items = sections.flatMap((section) => section.split('\n').filter((line) => line.startsWith('- ')))
+  // The links resolve against the address of the file, because it has no "Base URL:".
+  const listed = items.map((item) => new URL(item.match(listItem)?.[1] ?? '', `https://example.org${base}/${path}`).pathname.slice(base.length + 1))
+  return [
+    ...(/^# .+\n\n> .+\n/.test(top) && text.match(/^# /gm).length === 1 ? [] : [`${path}: it does not start with its only title and a summary after ">"`]),
+    ...sections.filter((section) => !isFileList(section)).map((section) => `${path}: "${section.split('\n')[0]}" is not a title with a list of links`),
+    ...own.filter((page) => listed.filter((link) => link === page).length !== 1).map((page) => `${path}: ${page} is not there once, with a description`),
+    ...listed.filter((page) => !own.includes(page)).map((page) => `${path}: ${page} is not a page of this language`),
+  ]
+}
+
+const listItem = /^- \[[^\]]+\]\(([^)\s]+)\): \S/
+
+/** A section can have one paragraph before its list. */
+function isFileList(section) {
+  const [, ...parts] = section.trim().split(/\n\n+/)
+  const list = parts.at(-1)?.split('\n') ?? []
+  return parts.length <= 2 && list.length > 0 && list.every((line) => listItem.test(line)) && !/^([-#>]|```)/.test(parts.length === 2 ? parts[0] : '')
 }
