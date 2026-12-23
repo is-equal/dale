@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -109,7 +110,11 @@ task a {
 }
 `)
 	output, _ := s.perform(2, nil, "a", "--msg={a,b}", "--token="+token, "--", "prod", "--force")
-	expectText(t, output, `dale a '--msg={a,b}' --confirm -- prod --force`)
+	quote := "'"
+	if runtime.GOOS == "windows" {
+		quote = `"`
+	}
+	expectText(t, output, "dale a "+quote+"--msg={a,b}"+quote+" --confirm -- prod --force")
 	expectText(t, output, "Add --token again")
 	if strings.Contains(output, token) {
 		t.Errorf("the secret is in the output:\n%s", output)
