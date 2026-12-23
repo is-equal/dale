@@ -14,6 +14,7 @@ Como o código se divide, como a dale inicia e para programas, como decide quant
 | `internal/syntax` | lê o texto e dá a árvore, com lugar e comentários | não conhece tipos |
 | `internal/check` | nomes, tipos, usos, lugares, ciclos, `nil` | não lê o ambiente nem procura programas |
 | `internal/plan` | o que vai rodar, com valores, perguntas e efeitos | não inicia nada |
+| `internal/eval` | o valor de cada expressão, para `plan` e `run` | não inicia programas |
 | `internal/value` | os valores e as ações de texto, lista, número, JSON e versão | não toca no disco |
 | `internal/jsondoc` | lê um JSON por caminho e muda só um trecho | não conhece a linguagem |
 | `internal/version` | lê, ordena e aumenta versões | não conhece a linguagem |
@@ -68,14 +69,21 @@ A promessa: **quando a dale termina, nenhum programa que ela abriu, nem um que e
 | | macOS | Linux | Windows |
 |---|---|---|---|
 | Sessão sem teclado | `Setsid` | `Setsid` | `CREATE_NEW_PROCESS_GROUP` e sem console de entrada |
-| Pedir para parar | `SIGINT` ao grupo | `SIGINT` ao grupo | `CTRL_BREAK_EVENT` ao grupo |
-| Forçar | `SIGKILL` ao grupo e a cada programa achado pela marca | igual, ou `cgroup.kill` | `TerminateJobObject` |
-| Achar os filhos | pai e filho, já vistos antes, e a marca | cgroup próprio se a sessão deixa; senão `/proc`, com `PR_SET_CHILD_SUBREAPER` | Job Object, um por tarefa |
+| Pedir para parar | `SIGINT` a cada programa da árvore | igual | `CTRL_BREAK_EVENT` ao grupo; com teclado ou sem console, não há como pedir |
+| Forçar | `SIGKILL` a cada programa da árvore, até não achar nenhum | igual | `TerminateJobObject` |
+| Achar os filhos | o pai de cada processo, a sessão e a marca; o `kqueue` avisa cada `fork` e `exec` | `/proc`, a sessão, a marca e o limite, com `PR_SET_CHILD_SUBREAPER` | Job Object, um por programa |
 | Se a dale é morta à força | o guardião | o guardião | `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` |
 
-- **A marca** é uma variável de ambiente, `DALE_RUN=<id>`, em todo programa que a dale abre. Os filhos a herdam, então ela acha um programa que saiu da árvore e virou serviço. A dale a procura no fim da tarefa e a cada 5 s, porque uma busca lê todos os processos e leva uns 20 ms.
-- **O guardião** é a própria dale, aberta com um argumento interno, numa sessão própria. Ele segura a ponta de um cano. Se a dale morre, o cano fecha, e ele encerra os grupos registrados e o que tem a marca. No fim normal, a dale o dispensa.
+- **A marca** é uma variável de ambiente, `DALE_RUN=<rodada>.<número>`, em todo programa que a dale abre. Os filhos a herdam, então ela acha um programa que saiu da árvore e virou serviço. Numa dale dentro de outra, as duas marcas ficam juntas, `<de fora>/<de dentro>`. A dale procura a cada 0,5 s e no fim da tarefa, e só lê o ambiente de um processo mais novo que ela.
+- **O limite, no Linux,** é uma segunda marca, para um programa que apaga o ambiente. A dale põe em si mesma um `RLIMIT_RTTIME` de milhares de anos, com o número da rodada. Todo filho o herda, `/proc/<pid>/limits` o mostra, e ele só valeria para um programa de tempo real.
+- **O macOS esconde o ambiente dos programas da Apple,** como `/bin/sleep` e `/usr/bin/perl`, e a marca não os acha. A dale usa a versão do processo pai na hora do `fork`, que o sistema guarda em cada processo e nunca muda. O número do pai não serve sozinho, porque um órfão que chama `exec` passa a dizer que o pai é o `launchd`.
+- **O guardião** é a própria dale, aberta com um argumento interno, numa sessão própria. O primeiro programa só começa depois que ele está pronto. Ele segura a ponta de um cano e vê os mesmos programas que a dale. Se a dale morre, o cano fecha, e ele mata tudo com `SIGKILL`. No fim normal, a dale o dispensa.
+- **O que um programa deixou rodando** vive até o fim da tarefa. Aí a dale pede com `SIGTERM`, porque um shell faz os programas em segundo plano ignorarem o `SIGINT`.
 - **No `run` com teclado**, o programa fica no grupo da dale. Por isso a dale não manda o sinal ao grupo: ela encerra cada programa da árvore, um por um.
+- **Antes de cada sinal**, a dale confere se o pid ainda é do mesmo programa, porque o sistema usa um pid de novo.
+- **Limite conhecido, no macOS:** um programa que some da vista em dois passos pode escapar. Ele precisa não mostrar a marca, sair da sessão e ter um pai que nasce e morre antes de a dale o ver. Nenhuma função do macOS sem `sudo` liga esse programa à dale.
+- **Limite conhecido, no macOS e no Linux:** a dale não consegue parar um programa de outro usuário, como o que o `sudo` abre. Ela diz o nome e o pid dele.
+- **Limite conhecido, em todos:** um programa que outro serviço abre a pedido, como o do `docker`, do `launchctl` ou do `systemd-run`, não é filho da dale.
 - **No Windows**, o programa entra no Job antes da primeira linha dele. A dale o cria com `CreateProcess` e a lista de atributos `PROC_THREAD_ATTRIBUTE_JOB_LIST`, porque o `os/exec` não tem essa opção. Um Job dentro de outro vale desde o Windows 8.
 - **Um `.cmd` ou `.bat` no Windows** passa pelo `cmd.exe`, que lê os argumentos de outro jeito. A dale monta as aspas dele. Se não dá para proteger um sinal, como uma quebra de linha, é erro [cannot-start], e nunca um argumento trocado.
 - `SIGTERM` e `SIGHUP` na dale fazem o mesmo que o Ctrl-C.
@@ -89,12 +97,12 @@ A dale abre um arquivo ao lado, com um nome único, e dá o descritor ao program
 
 Uma tarefa começa se sobra memória e CPU depois de contar o que as outras ainda vão pedir. A dale decide a cada 0,5 s e quando uma tarefa acaba, com uma trava curta que vale na máquina inteira. Ela começa pela tarefa com o maior tempo até o fim do plano.
 
-![Cinco perguntas em ordem: se nada roda, começa; com aperto, sem memória, sem CPU ou na primeira rodada, espera; senão, começa](diagrams/decidir.svg)
+![Cinco perguntas em ordem: se esta dale não roda nada, começa; com aperto, sem memória, sem CPU ou na primeira rodada, espera; senão, começa](diagrams/decidir.svg)
 
 | Pergunta | Conta exata |
 |---|---|
-| 1 | nenhuma tarefa que acaba está rodando em nenhuma dale deste usuário |
-| 2 | o sinal de aperto de [Medir](#42-medir) |
+| 1 | nenhuma tarefa que acaba está rodando nesta dale, e ela não precisa esperar [outra dale](#41-duas-dales-ao-mesmo-tempo) |
+| 2 | o sinal de aperto de [Medir](#43-medir) |
 | 3 | `free - missing - forecast < margin` |
 | 4 | a tarefa não é pequena, e `busy + 0.6 * cpu forecast > cores` |
 | 5 | é desconhecida, duas desconhecidas rodam, e uma delas tem menos de 2 s ou cresceu 5% no último segundo |
@@ -119,7 +127,18 @@ A previsão vem das últimas 20 rodadas:
 
 A memória usa o maior pico, porque a mediana erra para menos em 19% a 46% das vezes. O 0,6 é o número da Bazel. O 1 GB ou um quinto vem do Buck2.
 
-### 4.1 Regras em volta
+### 4.1 Duas dales ao mesmo tempo
+
+Uma dale que não roda nada começa a primeira tarefa na hora, porque esperar outro terminal parece um programa travado. Ela só espera se tudo isto vale:
+
+1. **A memória falta de verdade.** Para uma tarefa conhecida, é a pergunta 2 ou a 3. Para uma desconhecida, é o aperto ou `free < margin`, porque a previsão dela é um palpite.
+2. **A tarefa não é pequena.** Uma pequena nunca espera outra dale, nem depois da primeira.
+3. **O fim de uma tarefa da outra dale abre espaço.** Ela segura mais de 5% da memória, e com o que ela devolve a conta da pergunta 3 fecha.
+4. **Essa tarefa acaba logo.** Não conta um `spawn`, nem uma que já roda há mais de 1 minuto e de 3 vezes o tempo de costume. Um servidor como o `npm run dev` não tem histórico, porque a pessoa o para com Ctrl-C, e o minuto basta.
+
+A espera acaba em 60 s. Aí a tarefa começa e a dale avisa `low memory`, porque uma espera sem fim é pior que um computador lento. Esse aviso sai uma vez por chamada: num contêiner de 512 MB, nada cabe, e cada tarefa o repetiria.
+
+### 4.2 Regras em volta
 
 - Quem espera há 60 s só é passada por uma tarefa pequena. As outras esperam a vez dela, e o motivo da espera diz o nome dela. Isso vale dentro de uma dale, e não entre duas, porque cada uma só conhece a própria fila.
 - Sem histórico, a ordem é a do arquivo.
@@ -129,12 +148,12 @@ A memória usa o maior pico, porque a mediana erra para menos em 19% a 46% das v
 - Se a medição falha, a dale avisa uma vez e roda no máximo uma tarefa por núcleo, como com `DALE_RESOURCES=off`. O limite conta as tarefas que acabam desta dale.
 - **Limite conhecido:** a dale não desfaz o que começou. Uma tarefa que cresce muito além das outras vezes ainda pode deixar a máquina lenta.
 
-### 4.2 Medir
+### 4.3 Medir
 
 | | Linux | macOS | Windows |
 |---|---|---|---|
-| Memória da árvore | `memory.current` menos `inactive_file` do cgroup; sem ele, `Pss` de `smaps_rollup` | soma de `phys_footprint` | `PeakJobMemoryUsed` |
-| CPU | `cpu.stat`, ou o `wait4` | `wait4` | tempo de usuário e de núcleo do Job |
+| Memória da árvore | soma do `Pss` de `smaps_rollup` | soma de `phys_footprint` | soma da memória privada; o pico é `PeakJobMemoryUsed` |
+| CPU | `wait4`, ou as amostras se somam mais | igual | tempo de usuário e de núcleo do Job |
 | Livre | `MemAvailable`, ou o limite do cgroup se for menor | páginas livres + de arquivo + descartáveis | `ullAvailPhys` |
 | Aperto | PSI: liga com a média de 5 s acima de 10, desliga com 5 s e 30 s abaixo de 5 | nível de pressão diferente de 1; desliga após 10 s normais | aviso de pouca memória |
 
@@ -147,7 +166,7 @@ A memória usa o maior pico, porque a mediana erra para menos em 19% a 46% das v
 - **Docker no Mac e no Windows** roda numa máquina virtual, e o cliente é leve. A dale soma ao pico da tarefa o crescimento do processo dessa máquina virtual, se só uma tarefa chamou o docker naquele tempo.
 - O Go lê o limite de CPU de um contêiner sozinho, mas não o de memória. Vale o menor limite, subindo pelos cgroups pais.
 
-### 4.3 No disco
+### 4.4 No disco
 
 - **Lugar:** `os.UserCacheDir()`, em `dale/`. Só o usuário lê. Apagar a pasta é seguro.
 - **Histórico:** um arquivo por projeto, com o hash da pasta no nome. A chave é a tarefa e as escolhas fechadas dos parâmetros. Guarda pico, CPU, tempo, se falhou, data e o tamanho da máquina. **Nunca guarda texto, número, `secret` nem comando.** Uma rodada que falhou só conta se o pico foi maior, e não ajuda a tornar a tarefa conhecida, porque ela pode parar muito antes do pico. O que tem 90 dias sai.
@@ -167,7 +186,7 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 
 | Momento | O que aparece |
 |---|---|
-| `run` numa chamada com várias tarefas | `▸ publish  4 of 4`, e depois o programa, sem nada por cima. Com uma tarefa só, sem contador |
+| `run` numa chamada com várias tarefas | `▸ publish  4 of 4`, e depois o programa, sem nada por cima. Com uma tarefa só, nenhuma linha |
 | `for` com `run` | `▸ site  1 of 2` antes de cada item |
 | `quiet run`, `nome = run` | a linha viva: indicador, nomes, contador, barra e tempo |
 | `check` | o tempo e o limite: `6s of 1m` |
@@ -183,7 +202,7 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 2. A barra só aparece com um total conhecido: tarefas, itens de `for` e o limite de um `check`.
 3. A linha viva espera 0,5 s para aparecer, porque uma tarefa curta piscaria.
 4. A linha tem no máximo 74 colunas. Num terminal estreito saem a barra, o contador e os nomes, nessa ordem: `lint, test-api +1  7s`. Abaixo de 60 colunas, o resumo não tem barras.
-5. **Texto simples** tem as mesmas linhas, sem código de controle. Uma espera, ou um passo escondido, escreve uma linha no começo e uma a cada 30 s. Sem UTF-8, os símbolos viram ASCII. Quando ele liga está em [A tela](linguagem.md#44-a-tela), na linguagem.
+5. **Texto simples** tem as mesmas linhas, sem código de controle. A lista final não tem símbolo, barra nem `Total`, para um programa a ler. Uma tarefa que falha sozinha não tem linha final, porque o erro já diz. Uma espera escreve uma linha no começo e uma a cada 30 s. Um passo escondido escreve uma a cada 30 s e, com várias tarefas, uma no começo. Sem UTF-8, os símbolos viram ASCII. Quando ele liga está em [A tela](linguagem.md#44-a-tela), na linguagem.
 6. **GitHub Actions:** a saída de cada tarefa em paralelo sai junta, num `::group::`. A de uma tarefa que falhou fica fora do grupo, porque um grupo fechado a esconderia.
 7. A língua da saída é o inglês.
 
@@ -191,10 +210,13 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 
 - A cada 50 ms, se algo mudou, a dale apaga a linha viva, escreve as linhas novas dos programas e desenha a linha viva de novo. Tudo sai entre os códigos de saída sincronizada.
 - Uma linha sem fim, como uma pergunta, aparece dentro da área viva.
+- Os códigos de controle saem antes de esconder os segredos, porque um código no meio parte o segredo. Cada linha de um segredo some sozinha, porque uma saída pode mostrar só uma linha de uma chave.
+- Um valor dentro de uma mensagem da dale perde todos os códigos, porque um programa pode escrever por cima do texto. Antes de uma pergunta, a dale arruma o terminal e joga fora as teclas que a pessoa já digitou, porque elas responderiam sem ler.
 - A fila tem 64 KB, e um programa rápido espera por ela.
 - O eco do teclado fica desligado durante a linha viva, e o Ctrl-C continua.
 - Depois de cada programa, a dale volta a cor, o cursor e a coluna, porque um programa pode deixar os três errados.
-- A área viva é código próprio. O Bubble Tea não serve, porque toma o Ctrl-C dos programas, engole linhas vazias e tem uma saída só. O Lip Gloss e o Bubbles só dão o desenho.
+- A área viva é código próprio. O Bubble Tea não serve, porque toma o Ctrl-C dos programas, engole linhas vazias e tem uma saída só. O Lip Gloss só dá o desenho. O Bubbles fica fora, porque a barra e o indicador dele trazem o Bubble Tea junto.
+- Numa janela que diminui, a dale conta de novo quantas linhas a área viva ocupa, porque o terminal a quebra. Num terminal que corta em vez de quebrar, como o xterm, ela pode apagar uma linha de um programa.
 
 ## 6. As medidas
 
@@ -206,11 +228,15 @@ Os limites não mudam depois de ver o resultado. Entre "passa" e "falha", o dono
 | Erros calados | 20 erros plantados, os mesmos em make com Bash e na dale. Conta os que terminam com sucesso | até 2, e no máximo metade do outro | mais que 4 |
 | Paralelo | 20 rodadas de tarefas reais contra um limite fixo de 4, já com histórico | nunca usa swap, e leva até 1,3 vez quando tudo cabe | usa swap mais vezes, ou passa de 2 vezes |
 | Início | `dale --help` num Mac com Apple Silicon | até 50 ms | mais que 200 ms |
+| Peso | memória da dale e do guardião enquanto um programa roda, CPU dela nesse tempo, e tamanho do binário | até 20 MB, menos de 1% de um núcleo, até 10 MB | o dobro de um deles |
+| Máquina fraca | todos os testes num Linux com 256 MB e meio núcleo, e o binário de armv7 | passam | um falha |
+| Velocidade | tarefa vazia, lista de 100 tarefas, 8 tarefas em paralelo e saída de 100 mil linhas, contra make, just, Taskfile, Bash e zx | não fica 20% mais lenta que na versão anterior | fica |
 | Segredo | procurar o valor em toda a saída da dale, em todos os testes | nenhuma vez | 1 vez |
 | Uma IA escreve | um modelo Claude e dois de outras empresas, 10 tarefas, só com a documentação, uma tentativa | 8 de 10 em cada um | menos de 6 em um |
 | Uma IA corrige | os mesmos modelos recebem só a saída de 10 falhas | linha e causa certas em 27 de 30 | menos de 21 |
 | Uma pessoa entende | 5 pessoas que não viram a dale: "o que roda, e o que acontece se falhar?" | mais acertos que no original, sem demorar mais | menos acertos |
 
+- "Peso", "Máquina fraca" e "Velocidade" se medem no fim de cada versão do roadmap, com o computador sem mais nada rodando, porque outro programa muda o número. O site mostra o resultado com a máquina, as versões e o script, e também onde a dale perde.
 - Se "Parar" falha num sistema, esse sistema não sai na 0.1.
 - Se "Paralelo" falha, volta um limite por núcleo.
 - Se "Erros calados" falha, o projeto para, porque é o motivo de ele existir.
