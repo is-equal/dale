@@ -1,0 +1,411 @@
+package host
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/is-equal/dale/internal/diag"
+)
+
+func errorID(err error) diag.ID {
+	var e *Error
+	if errors.As(err, &e) {
+		return e.ID
+	}
+	return ""
+}
+
+// temporary gives a folder with its links resolved, because /tmp of macOS is a link.
+func temporary(t testing.TB) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return filepath.ToSlash(dir)
+}
+
+// files creates the files, and a folder for a name that ends in /.
+func files(t testing.TB, root string, names ...string) {
+	t.Helper()
+	for _, name := range names {
+		path := root + "/" + name
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if strings.HasSuffix(name, "/") {
+			continue
+		}
+		if err := os.WriteFile(path, []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func link(t testing.TB, target, path string) {
+	t.Helper()
+	if err := os.Symlink(filepath.FromSlash(target), path); err != nil {
+		t.Skip("this user cannot create links:", err)
+	}
+}
+
+// judged gives a path of the project that can be deleted.
+func judged(t testing.TB, root, path string) Deletion {
+	t.Helper()
+	d, err := Folders{Root: root}.JudgeDelete(path, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func exists(path string) bool {
+	_, err := os.Lstat(path)
+	return err == nil
+}
+
+func TestAPathStartsAtTheRootAndAnAbsoluteOneStays(t *testing.T) {
+	root := temporary(t)
+	for in, want := range map[string]string{
+		"a/b":       root + "/a/b",
+		"../x":      root + "/../x",
+		root + "/z": root + "/z",
+	} {
+		if got := Resolve(root, in); got != want {
+			t.Errorf("resolve %q = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestTheRootIsTheNearestFolderWithTasks(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "tasks.dale", "web/src/")
+	if got, ok := FindRoot(filepath.FromSlash(root + "/web/src")); !ok || got != root {
+		t.Errorf("root = %q, %v", got, ok)
+	}
+}
+
+func TestReadDropsOneLineBreakAtTheEnd(t *testing.T) {
+	root := temporary(t)
+	for content, want := range map[string]string{
+		"a\n": "a", "a\r\n": "a", "a\n\n": "a\n", "a\r\nb\r\n": "a\r\nb", "a\r": "a\r", "": "",
+	} {
+		if err := os.WriteFile(root+"/f", []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := ReadText(root + "/f"); err != nil || got != want {
+			t.Errorf("read %q = %q, %v", content, got, err)
+		}
+	}
+}
+
+func TestReadingWhatIsNotATextFileIsAnError(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "folder/")
+	if err := os.WriteFile(root+"/binary", []byte{0xff, 0xfe}, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]diag.ID{"binary": diag.NotUTF8, "missing": diag.FileMissing, "folder": diag.IsFolder} {
+		if _, err := ReadText(root + "/" + name); errorID(err) != want {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestWriteReplacesAndAppendAdds(t *testing.T) {
+	file := temporary(t) + "/f"
+	for _, step := range []error{WriteText(file, "long content", false), WriteText(file, "a", false), AppendText(file, "b", false)} {
+		if step != nil {
+			t.Fatal(step)
+		}
+	}
+	if got, _ := ReadText(file); got != "ab" {
+		t.Errorf("content = %q", got)
+	}
+}
+
+func TestAFileWithASecretIsOnlyForTheUser(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the access list is tested in the Windows file")
+	}
+	root := temporary(t)
+	files(t, root, "old")
+	for _, step := range []error{WriteText(root+"/new", "s", true), AppendText(root+"/old", "s", true)} {
+		if step != nil {
+			t.Fatal(step)
+		}
+	}
+	for _, name := range []string{"new", "old"} {
+		info, err := os.Stat(root + "/" + name)
+		if err != nil || info.Mode().Perm()&0o077 != 0 {
+			t.Errorf("%s: %v %v", name, info.Mode(), err)
+		}
+	}
+	if err := CopyFile(root+"/new", root+"/copy"); err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := os.Stat(root + "/copy"); info.Mode().Perm()&0o077 != 0 {
+		t.Errorf("the copy is open: %v", info.Mode())
+	}
+}
+
+// A folder or a file that is already as asked is fine, and the other kind is an error.
+func TestCreateWriteAndDeleteKnowTheKindOfAPath(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "f", "d/inside")
+	for i, step := range []struct {
+		err  error
+		want diag.ID
+	}{
+		{CreateFolder(root + "/a/b"), ""},
+		{CreateFolder(root + "/a/b"), ""},
+		{CreateFolder(root + "/f"), diag.IsFile},
+		{WriteText(root+"/no/f", "a", false), diag.FolderMissing},
+		{WriteText(root+"/d", "a", false), diag.IsFolder},
+		{DeleteFile(judged(t, root, "d")), diag.IsFolder},
+		{DeleteFolder(judged(t, root, "f")), diag.IsFile},
+		{DeleteFile(judged(t, root, "f")), ""},
+		{DeleteFile(judged(t, root, "f")), ""},
+		{DeleteFolder(judged(t, root, "d")), ""},
+	} {
+		if errorID(step.err) != step.want {
+			t.Errorf("step %d: %v", i, step.err)
+		}
+	}
+	if exists(root+"/f") || exists(root+"/d") {
+		t.Error("something stayed")
+	}
+}
+
+func TestDeletingALinkKeepsItsTarget(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "d/inside", "f")
+	link(t, root+"/d", root+"/to-folder")
+	link(t, root+"/f", root+"/to-file")
+	if err := errors.Join(DeleteFolder(judged(t, root, "to-folder")), DeleteFile(judged(t, root, "to-file"))); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(root+"/d/inside") || !exists(root+"/f") || exists(root+"/to-folder") || exists(root+"/to-file") {
+		t.Error("only the link must go")
+	}
+}
+
+func TestDeletingAFolderDoesNotFollowTheLinksInIt(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "keep/file", "d/")
+	link(t, root+"/keep", root+"/d/link")
+	if err := DeleteFolder(judged(t, root, "d")); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(root + "/keep/file") {
+		t.Error("the target of the link is gone")
+	}
+}
+
+func TestCopyAndMoveNeverReplace(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "a", "b", "d/x", "e/")
+	for name, c := range map[string]struct {
+		err  error
+		want diag.ID
+	}{
+		"copy file":          {CopyFile(root+"/a", root+"/b"), diag.ExistsAlready},
+		"move file":          {MoveFile(judged(t, root, "a"), root+"/b"), diag.ExistsAlready},
+		"copy folder":        {CopyFolder(root+"/d", root+"/e"), diag.ExistsAlready},
+		"move folder":        {MoveFolder(judged(t, root, "d"), root+"/e"), diag.ExistsAlready},
+		"no source":          {CopyFile(root+"/no", root+"/c"), diag.FileMissing},
+		"no folder source":   {CopyFolder(root+"/no", root+"/c"), diag.FolderMissing},
+		"file as folder":     {CopyFolder(root+"/a", root+"/c"), diag.IsFile},
+		"folder as file":     {CopyFile(root+"/d", root+"/c"), diag.IsFolder},
+		"no destination":     {CopyFile(root+"/a", root+"/no/c"), diag.FolderMissing},
+		"into itself":        {CopyFolder(root+"/d", root+"/d/again"), diag.SystemRefused},
+		"into itself by dot": {CopyFolder(root+"/d", root+"/e/../d/again"), diag.SystemRefused},
+	} {
+		if errorID(c.err) != c.want {
+			t.Errorf("%s: %v", name, c.err)
+		}
+	}
+}
+
+func TestCopyAFolderTakesHiddenFilesAndKeepsLinks(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "d/.hidden", "d/sub/x")
+	link(t, "sub/x", root+"/d/link")
+	if err := CopyFolder(root+"/d", root+"/c"); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(root+"/c/.hidden") || !exists(root+"/c/sub/x") {
+		t.Error("files are missing")
+	}
+	if target, err := os.Readlink(root + "/c/link"); err != nil || filepath.ToSlash(target) != "sub/x" {
+		t.Errorf("link = %q, %v", target, err)
+	}
+}
+
+func TestCopyOfALinkToAFolderHasTheContent(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "d/x")
+	link(t, root+"/d", root+"/current")
+	if err := errors.Join(CopyFolder(root+"/current", root+"/copy/"), DeleteFolder(judged(t, root, "d"))); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(root + "/copy/x") {
+		t.Error("the copy depends on the original")
+	}
+}
+
+func TestAFolderIsNotCopiedIntoItselfByAnotherSpelling(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "d/sub/x")
+	if !exists(root + "/D") {
+		t.Skip("this file system counts the case of a name")
+	}
+	if err := CopyFolder(root+"/d", root+"/D/sub/again"); err == nil || exists(root+"/d/sub/again") {
+		t.Errorf("copied into itself: %v", err)
+	}
+}
+
+func TestACopyThatFailsLeavesNothing(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("this user can read every file")
+	}
+	root := temporary(t)
+	files(t, root, "d/a", "d/sub/closed")
+	if err := os.Chmod(root+"/d/sub/closed", 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := CopyFolder(root+"/d", root+"/c"); err == nil || exists(root+"/c") {
+		t.Errorf("half a copy stayed: %v", err)
+	}
+}
+
+func TestMoveTakesTheSourceAway(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "a", "d/x")
+	if err := errors.Join(MoveFile(judged(t, root, "a"), root+"/b"), MoveFolder(judged(t, root, "d"), root+"/e")); err != nil {
+		t.Fatal(err)
+	}
+	if exists(root+"/a") || exists(root+"/d") || !exists(root+"/b") || !exists(root+"/e/x") {
+		t.Error("not moved")
+	}
+}
+
+func TestATemporaryFolderIsNewEmptyAndOnlyForTheUser(t *testing.T) {
+	base := temporary(t)
+	first, err := TemporaryFolder(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := TemporaryFolder(base)
+	if err != nil || first == second {
+		t.Fatal(first, second, err)
+	}
+	entries, err := os.ReadDir(first)
+	if err != nil || len(entries) != 0 {
+		t.Error(entries, err)
+	}
+	if info, _ := os.Stat(first); runtime.GOOS != "windows" && info.Mode().Perm() != 0o700 {
+		t.Error(info.Mode())
+	}
+}
+
+var tree = []string{
+	".env", "a.ts", "b.js", "Z.ts", ".git/config", "src/c.ts", "src/deep/d.ts", "src/.cache/e.ts",
+	"packages/web/package.json", "packages/api/package.json", "empty/",
+}
+
+func TestGlob(t *testing.T) {
+	root := temporary(t)
+	files(t, root, tree...)
+	for _, c := range []struct {
+		folder, pattern string
+		want            []string
+	}{
+		{".", "*.ts", []string{"Z.ts", "a.ts"}},
+		{".", "**/*.ts", []string{"Z.ts", "a.ts", "src/c.ts", "src/deep/d.ts"}},
+		{"src", "**", []string{"src/c.ts", "src/deep", "src/deep/d.ts"}},
+		{"src", "**/**/d.ts", []string{"src/deep/d.ts"}},
+		{"packages", "*", []string{"packages/api", "packages/web"}},
+		{"packages", "*/package.json", []string{"packages/api/package.json", "packages/web/package.json"}},
+		{".", ".env*", []string{".env"}},
+		{".", "src/.cache/*", []string{"src/.cache/e.ts"}},
+		{".", "a*s", []string{"a.ts"}},
+		{".", "a.ts*ts", []string{}},
+		{"empty", "*", []string{}},
+		{".", "no/*", []string{}},
+		{"src", "c.ts", []string{"src/c.ts"}},
+		{"packages", "**/*.json", []string{"packages/api/package.json", "packages/web/package.json"}},
+		{root + "/src", "*.ts", []string{root + "/src/c.ts"}},
+	} {
+		got, err := Glob(root, c.folder, c.pattern)
+		if err != nil || !slices.Equal(got, c.want) {
+			t.Errorf("glob %q %q = %q, %v", c.folder, c.pattern, got, err)
+		}
+	}
+}
+
+func TestGlobRefusesOtherSignsAndAMissingFolder(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "f")
+	for _, pattern := range []string{"?", "[ab]", "{a,b}"} {
+		if _, err := Glob(root, ".", pattern); errorID(err) != diag.GlobSign {
+			t.Errorf("%q: %v", pattern, err)
+		}
+	}
+	if _, err := Glob(root, "no", "*"); errorID(err) != diag.FolderMissing {
+		t.Error(err)
+	}
+	if _, err := List(root, "f"); errorID(err) != diag.IsFile {
+		t.Error(err)
+	}
+}
+
+func TestTwoStarsDoNotFollowALink(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "d/x")
+	link(t, root, root+"/d/loop")
+	got, err := Glob(root, ".", "**/x")
+	if err != nil || !slices.Equal(got, []string{"d/x"}) {
+		t.Errorf("glob = %q, %v", got, err)
+	}
+}
+
+func FuzzGlob(f *testing.F) {
+	root := temporary(f)
+	files(f, root, tree...)
+	for _, seed := range []string{"**/*", "**/**/**", "*/*/*.ts", ".*", "//a", "*a*a*"} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, pattern string) {
+		// ".." walks the disk of the computer, and that is allowed for a task.
+		if strings.Contains(pattern, "..") || len(pattern) > 100 {
+			return
+		}
+		found, err := Glob(root, ".", pattern)
+		if err != nil {
+			return
+		}
+		for _, name := range found {
+			if strings.HasPrefix(name, "/") {
+				t.Errorf("%q left the folder: %q", pattern, name)
+			}
+		}
+	})
+}
+
+func TestErrorTextHasNoPath(t *testing.T) {
+	_, err := ReadText(temporary(t) + "/s3cr3t")
+	if err == nil || strings.Contains(err.Error(), "s3cr3t") {
+		t.Error(err)
+	}
+	_, err = ReadText(temporary(t) + "/s3cr3t" + strings.Repeat("x", 300))
+	var e *Error
+	if !errors.As(err, &e) || e.Err == nil || strings.Contains(e.Err.Error(), "s3cr3t") {
+		t.Errorf("%v", err)
+	}
+}
