@@ -59,10 +59,7 @@ const steps = (await getCollection('docs'))
     position: absolute;
     inset: 20px -22px auto 22px;
     height: 4px;
-    background: var(--sl-color-gray-5);
-  }
-  li.done::before {
-    background: var(--sl-color-accent-high);
+    background: var(--dale-line);
   }
   a {
     position: relative;
@@ -80,22 +77,22 @@ const steps = (await getCollection('docs'))
     content: '';
     position: absolute;
     inset: 7px;
-    border: 3px solid var(--sl-color-gray-5);
-    border-radius: 50%;
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
     background: var(--sl-color-bg);
   }
   a span {
     position: relative;
   }
-  .done a::before {
-    border-color: var(--sl-color-accent-high);
-  }
+  .done a,
   a[aria-current] {
-    color: var(--sl-color-bg);
+    color: var(--dale-on-color);
+  }
+  .done a::before {
+    background: var(--dale-mint);
   }
   a[aria-current]::before {
-    border-color: var(--sl-color-accent-high);
-    background: var(--sl-color-accent-high);
+    background: var(--dale-yellow);
   }
   @media (max-width: 30rem) {
     a {

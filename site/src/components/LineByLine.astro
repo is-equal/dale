@@ -98,8 +98,8 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
 <style is:global>
   .line-by-line {
     --station: 16px;
-    --rail: var(--sl-color-accent-high);
-    --new-row: color-mix(in srgb, var(--sl-color-orange) 18%, transparent);
+    --rail: var(--dale-coral);
+    --new-row: color-mix(in srgb, var(--dale-yellow) 30%, transparent);
     margin-block: 1.5rem;
   }
   .line-by-line code {
@@ -163,9 +163,10 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       grid-template-columns: minmax(0, 1.15fr) var(--station) minmax(0, 1fr);
       column-gap: 1rem;
       padding-block: 0.75rem;
-      border: 1px solid var(--sl-color-hairline);
-      border-radius: 4px;
-      background: var(--ec-frm-edBg, var(--ec-codeBg));
+      border: 2px solid var(--dale-line);
+      border-radius: var(--dale-radius);
+      box-shadow: 4px 4px 0 var(--dale-shadow);
+      background: var(--dale-code);
       color: var(--ec-codeFg);
     }
     .line-by-line .lines > .expressive-code,
@@ -234,7 +235,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       height: var(--station);
       margin-top: 0.25rem;
       border-width: 3px;
-      background: var(--ec-codeBg, var(--sl-color-bg));
+      background: var(--dale-code);
       font-size: 0;
     }
   }

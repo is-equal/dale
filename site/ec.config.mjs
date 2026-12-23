@@ -24,7 +24,9 @@ export default defineEcConfig({
     overridesByLang: { dale: plain, bash: plain, make: plain, json: plain, terminal: { frame: 'terminal' } },
   },
   styleOverrides: {
-    borderRadius: '4px',
+    borderRadius: 'var(--dale-radius)',
+    borderWidth: '2px',
+    borderColor: 'var(--dale-line)',
     codeFontFamily: 'var(--sl-font-mono)',
     codeFontSize: '0.9375rem',
     codeLineHeight: '1.65',

@@ -72,16 +72,19 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
   }
   nav a {
     flex: none;
-    padding: 0.6rem 0.6rem 0.45rem;
-    border-bottom: 3px solid transparent;
+    padding: 0.35rem 0.6rem 0.2rem;
+    border: 2px solid transparent;
+    border-radius: var(--dale-radius);
     color: var(--sl-color-white);
     text-decoration: none;
   }
   nav a:hover {
-    color: var(--sl-color-text-accent);
+    border-color: var(--dale-line);
   }
   nav a[aria-current] {
-    border-color: var(--sl-color-text-accent);
+    border-color: var(--dale-line);
+    background: var(--dale-yellow);
+    color: var(--dale-on-color);
     font-weight: 600;
   }
   .search {
@@ -98,7 +101,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
   .alone .selects {
     display: flex;
   }
-  .alone .selects :global(starlight-theme-select) {
+  .alone .selects :global(dale-theme-select) {
     display: none;
   }
 
@@ -109,7 +112,7 @@ const current = ['cores', 'valores-prontos'].includes(page) ? 'referencia' : pag
     .selects {
       display: flex;
     }
-    .alone .selects :global(starlight-theme-select) {
+    .alone .selects :global(dale-theme-select) {
       display: block;
     }
   }

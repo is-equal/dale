@@ -2,16 +2,18 @@
 /** The top of the home: the title, the actions, an example and the line of tasks. */
 interface Props {
   title: string
+  /** The last words of the title, which get the marker. */
+  mark: string
   lead: string
 }
 
-const { title, lead } = Astro.props
+const { title, mark, lead } = Astro.props
 ---
 
 <section class="opening">
   <div class="top">
     <div>
-      <h1 id="_top" data-page-title>{title}</h1>
+      <h1 id="_top" data-page-title>{title.slice(0, -mark.length)}<mark>{mark}</mark></h1>
       <p>{lead}</p>
       <div class="actions"><slot name="actions" /></div>
     </div>
@@ -23,8 +25,9 @@ const { title, lead } = Astro.props
 <style is:global>
   .opening {
     padding-block: clamp(2.25rem, 5vw, 4.25rem) 2rem;
-    background: var(--dale-field);
-    color: #fff;
+    border-bottom: 2px solid var(--dale-line);
+    background: var(--dale-field) radial-gradient(var(--dale-dots) 1.5px, transparent 1.6px) 0 0 / 18px 18px;
+    color: var(--dale-on-field);
     overflow: hidden;
   }
   .opening .top {
@@ -41,14 +44,31 @@ const { title, lead } = Astro.props
   }
   .opening h1 {
     margin: 0;
-    color: #fff;
-    font-size: clamp(2.2rem, 1.3rem + 3.2vw, 3.5rem);
+    color: inherit;
+    font-size: clamp(2.4rem, 1.3rem + 3.8vw, 4rem);
     line-height: 1.05;
+  }
+  /* A marker bar, a little turned, behind the last words. */
+  .opening mark {
+    position: relative;
+    isolation: isolate;
+    display: inline-block;
+    padding-inline: 0.15em;
+    background: none;
+    color: var(--dale-on-color);
+  }
+  .opening mark::before {
+    content: '';
+    position: absolute;
+    inset: -0.04em 0 0.02em;
+    z-index: -1;
+    background: var(--dale-coral);
+    rotate: -1.5deg;
   }
   .opening .top p {
     max-width: 34rem;
     margin: 1.25rem 0 1.75rem;
-    color: #fff;
+    color: inherit;
     font-size: 1.25rem;
     line-height: 1.5;
   }
@@ -62,7 +82,7 @@ const { title, lead } = Astro.props
     margin: 0;
   }
   .opening .example .expressive-code {
-    --ec-brdCol: transparent;
+    --code-shadow: 8px 8px 0 var(--dale-shadow);
     margin: 0;
   }
   @media (max-width: 54rem) {

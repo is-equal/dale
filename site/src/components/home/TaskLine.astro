@@ -1,5 +1,5 @@
 ---
-/** Three tasks as stations of a metro line. The buttons play a run that works and a run that fails. */
+/** Three tasks as blocks on one line. The buttons play a run that works and a run that fails. */
 interface Props {
   run: string
   runBroken: string
@@ -24,8 +24,8 @@ const tasks = ['test', 'build', 'publish']
   </ol>
   <div class="controls">
     <div class="note"><slot /></div>
-    <button class="action quiet" type="button" data-play="works">{run}</button>
-    <button class="action quiet" type="button" data-play="fails">{runBroken}</button>
+    <button class="action quiet pressable" type="button" data-play="works">{run}</button>
+    <button class="action quiet pressable" type="button" data-play="fails">{runBroken}</button>
   </div>
 </task-line>
 
@@ -77,9 +77,9 @@ const tasks = ['test', 'build', 'publish']
   }
   .rail {
     position: absolute;
-    inset: 15px 0 auto;
-    height: 8px;
-    background: #fff;
+    inset: 2.4rem 0 auto;
+    height: 4px;
+    background: var(--dale-line);
   }
   ol,
   .controls {
@@ -91,11 +91,19 @@ const tasks = ['test', 'build', 'publish']
     position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.75rem, 5vw, 5rem);
     list-style: none;
   }
   li {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.15rem;
+    min-width: 0;
+    padding: 0.9rem clamp(0.6rem, 2vw, 1.25rem) 0.7rem;
+    border: 2px solid var(--dale-line);
+    border-radius: var(--dale-radius);
+    background: var(--dale-surface);
+    color: var(--sl-color-white);
+    box-shadow: 4px 4px 0 var(--dale-shadow);
     line-height: 1.25;
   }
   b {
@@ -103,26 +111,24 @@ const tasks = ['test', 'build', 'publish']
     font-size: 1.3rem;
     font-weight: 600;
   }
-  li::before {
-    content: '';
-    width: 38px;
-    height: 38px;
-    border: 8px solid #fff;
-    border-radius: 50%;
-    background: var(--dale-field);
+  li:is([data-state='running'], [data-state='done'], [data-state='failed']) {
+    background: var(--dale-mint);
+    color: var(--dale-on-color);
   }
-  li[data-state='running']::before {
-    background: #ff8a3c;
+  li[data-state='running'] {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--dale-sky) 0 8px,
+      color-mix(in srgb, var(--dale-sky) 60%, #fff) 8px 16px
+    );
+    background-size: 22.63px 22.63px;
   }
-  li[data-state='done']::before {
-    background: #fff;
+  li[data-state='failed'] {
+    background: var(--dale-coral);
   }
-  li[data-state='failed']::before {
-    border-radius: 6px;
-    background: #d4232b;
-  }
-  li:is([data-state='waiting'], [data-state='skipped']) {
-    color: #d3defa;
+  li[data-state='skipped'] {
+    border-style: dashed;
+    box-shadow: none;
   }
   .controls {
     display: flex;
@@ -147,15 +153,12 @@ const tasks = ['test', 'build', 'publish']
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    li::before {
-      transition: background 0.25s;
+    li[data-state='running'] {
+      animation: stripes 0.8s linear infinite;
     }
-    li[data-state='running']::before {
-      animation: pulse 0.7s infinite alternate;
-    }
-    @keyframes pulse {
+    @keyframes stripes {
       to {
-        transform: scale(0.86);
+        background-position: 22.63px 0;
       }
     }
   }

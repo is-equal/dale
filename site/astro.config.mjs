@@ -10,7 +10,7 @@ export default defineConfig({
       ...letters,
       name: 'Overpass',
       cssVariable: '--font-overpass',
-      weights: [400, 600, 800],
+      weights: [400, 600, 900],
       fallbacks: ['Helvetica Neue', 'Arial', 'sans-serif'],
     },
     {
@@ -39,6 +39,8 @@ export default defineConfig({
       favicon: '/favicon.svg',
       components: {
         Head: './src/components/overrides/Head.astro',
+        ThemeProvider: './src/components/overrides/ThemeProvider.astro',
+        ThemeSelect: './src/components/overrides/ThemeSelect.astro',
         Header: './src/components/overrides/Header.astro',
         Hero: './src/components/overrides/Hero.astro',
         Footer: './src/components/overrides/Footer.astro',
