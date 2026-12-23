@@ -1,9 +1,10 @@
 ---
 title: "exit_code"
-description: "Guarda el código de salida de la tarea mientras termina, dentro de `on exit`."
+description: "Guarda el código de salida de la tarea, en `on exit`, o del comando que falló, en `on error`."
 rules:
-  - 'Solo existe dentro de `on exit`. Fuera de él, es un error.'
-  - '0 es éxito, 1 es un `fail`, 2 es un error de la propia dale, y 130 es Ctrl-C.'
+  - 'Solo existe dentro de `on exit` y de `on error`. Fuera de ellos, es un error.'
+  - 'En `on error`, es el código de salida de ese comando. Un programa que falta da 127.'
+  - 'En `on exit`, 0 es éxito, 1 es un `fail`, 2 es un error de la propia dale, y 130 es Ctrl-C.'
   - 'Si un comando que falló detuvo la tarea, es el código de salida de ese comando.'
   - 'Si una señal terminó el programa, es 128 más el número de la señal. En Windows, es el código que devolvió el programa.'
   - 'El nombre está reservado: ningún parámetro o valor puede usarlo.'
@@ -41,7 +42,7 @@ task test {
 
 </LineByLine>
 
-`exit_code` es un número que solo existe dentro de `on exit`. El 0 es éxito, y 130 es Ctrl-C. Si un comando falló, es el código de salida de ese comando. Si la tarea se detuvo en un `fail`, es 1. Si el error es de dale, es 2.
+Dentro de `on exit`, `exit_code` es el número con el que termina la tarea. El 0 es éxito, y 130 es Ctrl-C. Si un comando falló, es el código de salida de ese comando. Si la tarea se detuvo en un `fail`, es 1. Si el error es de dale, es 2.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -99,14 +100,14 @@ run npm test
 </Columns>
 
 ```terminal
-tasks.dale:2:4  error: exit_code exists only inside on exit
+tasks.dale:2:4  error: exit_code does not exist here
 
   if exit_code is 0 {
      ^^^^^^^^^
-  Cause: before the end, the task has no exit code
+  Cause: it exists only inside on exit and on error
 ```
 
-El código solo existe mientras la tarea termina. El nombre está reservado: ningún parámetro ni valor tuyo puede llamarse `exit_code`.
+El código solo existe mientras la tarea termina, o después de un comando que falló. El nombre está reservado: ningún parámetro ni valor tuyo puede llamarse `exit_code`.
 
 ## Solo cuando algo falla
 
@@ -139,6 +140,44 @@ Los logs aparecen solo si la tarea no salió bien, y la limpieza se ejecuta siem
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`on exit`](/es/reference/on-exit/).
 
+## El código de salida de un comando
+
+<LineByLine>
+
+```dale
+task todos {
+  run grep -rn TODO src {
+    on error {
+      if exit_code is not 1 {
+        fail "grep could not read the folder src"
+      }
+      print "There are no notes"
+    }
+  }
+}
+```
+
+- **1** Define la tarea `todos`.
+- **2** Llama a `grep` para buscar las notas en el código.
+- **3** Si este comando falla, hace esto:
+- **4** Si `exit_code` no es `1`:
+- **5** Detiene la tarea con error y muestra este mensaje.
+- **7** Muestra este texto en la pantalla.
+
+</LineByLine>
+
+grep termina con 1 cuando no encuentra nada, y con 2 cuando algo salió mal. Así, la tarea sigue en el primer caso y se detiene en el segundo:
+
+```terminal
+$ dale todos
+
+grep: src: No such file or directory
+tasks.dale:5:9  error: grep could not read the folder src
+  Cause: grep failed with exit code 2
+```
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`on error`](/es/reference/on-error/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`print`](/es/reference/print/).
+
 ## Junto con otras palabras
 
 <LineByLine>
@@ -168,11 +207,11 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## No confundas
 
-`on error` mira un solo comando. `exit_code` mira el final de la tarea entera.
+`exit_code` es un número que dice cómo terminó un programa o la tarea. `output` es el texto que escribió un programa.
 
 ## Cuándo no usarla
 
-Para decidir el próximo paso después de un comando. Ahí usa el bloque del comando, con `on error`.
+Solo para saber si un comando falló. El `on error` de ese comando ya lo dice.
 
 ## Equivalente en Bash
 

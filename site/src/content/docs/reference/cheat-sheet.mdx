@@ -34,7 +34,7 @@ task test {
 
 task publish {
   param target: staging or production = staging
-  env DEPLOY_TOKEN: text
+  env DEPLOY_TOKEN: secret
   needs test
   confirm "Updates the live site"
   version = run git describe --tags
@@ -67,7 +67,7 @@ task publish {
 - **17** Calls `npm` in the folder of that app.
 - **21** Defines the task `publish`.
 - **22** A parameter: `dale publish --target=production`.
-- **23** Reads an environment variable. Required.
+- **23** Reads a secret from the environment. Required. dale never shows its value.
 - **24** First, runs the task `test`.
 - **25** Asks a person before anything runs.
 - **26** Keeps the output of a program in `version`.
@@ -107,12 +107,13 @@ In a command, `|`, `>`, `&&` and a `*` without quotes [do not exist](/reference/
 
 ## The command
 
-The first two options go alone, as in `dale --help`. The others go after a task, as in `dale publish --dry-run`.
+The first three options go alone, as in `dale --help`. The others go after a task, as in `dale publish --dry-run`.
 
 | Option | What it does |
 |---|---|
 | `--help` | Lists the tasks. |
 | `--check` | Checks the file and the computer. |
+| `--fmt` | Puts the files in the standard format. |
 | `--name=value` | Gives a value to a parameter of the task. |
 | `--dry-run` | Shows what the task would do. |
 | `--confirm=TASK` | Answers `confirm` without a person. |

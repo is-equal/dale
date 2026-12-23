@@ -11,7 +11,8 @@ forms:
 rules:
   - "Write the two names without `${ }`."
   - "The items run one at a time, in the order of the list."
-  - "If a step fails, the task stops, and the other items do not run."
+  - "If a step fails, the task stops, and the other items do not run. With `on error`, the loop goes on."
+  - "`skip` goes to the next item."
   - "The name cannot be the same as a value at the top of the file."
 aliases: ["foreach", "forEach", "while", "iterate", "map", "xargs"]
 ---
@@ -56,6 +57,11 @@ test-all   done   4.3s
 $ dale test-all
 
 tasks.dale:3:5  error: npm failed with exit code 1
+
+      in "web/${app}" run npm test
+      ^^^^^^^^^^^^^^^^^^^^^^^
+  Cause: app is "site"
+         folder: web/site
 ```
 
 `npm` failed with the first item, `site`, and the task stopped there. The tests of `admin` did not run.
@@ -183,7 +189,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`lis
 
 ## Easily confused with
 
-`${list...}` passes every item to a single command.
+`${list...}` passes every item to a single command. To leave out one item, use [`skip`](/reference/skip/).
 
 ## When not to use it
 

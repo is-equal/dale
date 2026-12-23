@@ -17,6 +17,18 @@ task deploy {
   }
 }
 
+task lint {
+  run shellcheck deploy.sh {
+    on error {
+      if exit_code is not 127 {
+        fail "shellcheck found a problem in deploy.sh"
+      }
+      print "Install shellcheck to check the script"
+    }
+  }
+  run npx eslint src
+}
+
 task start {
   run docker image inspect my-app:latest {
     on error {

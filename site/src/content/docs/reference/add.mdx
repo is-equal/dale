@@ -47,7 +47,7 @@ The list only grows when `fresh` is `yes`. Then the whole list goes to the comma
 ```terminal
 $ dale build --fresh=yes
 
-build   done   31s
+build fresh=yes   done   31s
 ```
 
 </Column>
@@ -57,6 +57,10 @@ build   done   31s
 $ dale build
 
 tasks.dale:7:3  error: docker failed with exit code 1
+
+    run docker ${pieces...} .
+    ^^^^^^^^^^
+  Cause: pieces is ["build", "--tag", "my-app"]
 ```
 
 The program `docker` failed, and the task stopped there. The program's output says why.

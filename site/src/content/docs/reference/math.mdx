@@ -11,7 +11,7 @@ forms:
   - "NAME = NUMBER ^ NUMBER"
 rules:
   - "One calculation per line: two numbers and one sign. There are no parentheses."
-  - "It goes only after `NAME =`, never inside `if`, `run` or `${ }`."
+  - "It goes only after `NAME =`, never inside `env`, `if`, `run` or `${ }`."
   - "A space goes on each side of the sign, because `port-1` is a name."
   - "Only whole numbers: `7 / 2` gives 3, and `7 % 2`, the remainder of the division, gives 1."
   - "`^` is the power: `2 ^ 10` gives 1024."
@@ -53,7 +53,7 @@ The result has no decimals. To know what is left over, use `%`: with 50 tests an
 $ dale plan --tests=50 --machines=4
 
 12 tests on each machine
-plan   done
+plan tests=50 machines=4   done
 ```
 
 </Column>

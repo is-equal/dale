@@ -70,7 +70,7 @@ for app in ["site", "admin"] {
 print "${failures} failed"
 ```
 
-Three things never change: a value at the top of the file, a parameter and the name in a `for`.
+Three things never change: a value that the top of the file creates, a parameter and the name in a `for`. An environment variable that the top receives, as in `env JAVA_HOME: text`, is not one of them. A task can [change it](/reference/env-input/#change-it-in-one-task) with `JAVA_HOME = "/opt/java-17"`, only for itself.
 
 To give a value to another task, pass it with [`needs … param=value`](/reference/needs-value/). A [`function`](/reference/function/) also gives one back, with [`return`](/reference/return/).
 
@@ -122,6 +122,7 @@ run ./serve --port ${port} --admin-port ${admin_port}
 - The spaces are required, because `port-1` is a name.
 - Numbers are whole, from 0 up: `7 / 2` gives 3. A result below 0, or a division by 0, stops the task.
 - What a program writes is text. To use it as a number, give it the type: `last: number = run ./last-build.sh`.
+- There is no math in an `env` line. Do it on the line before, and give the value to `env`: `env NEXT_PORT = "${next}"`.
 
 ## Commands and spaces
 
@@ -153,6 +154,13 @@ run docker build \
   --tag my-app .
 ```
 
+The standard format is the same in every project:
+
+- two spaces for each level, never a tab;
+- at most 80 characters in a line, but a text that does not fit stays whole, because a break would change it;
+- no spaces at the end of a line, and a line break at the end of the file;
+- UTF-8, with LF line breaks, also on Windows.
+
 ## The shell signs that do not exist
 
 `run` starts a program directly, without a shell. That is why these signs are an error in a command, unless they are in quotes:
@@ -180,12 +188,13 @@ run docker inspect --format '{{.Id}}' my-app
 dale reads the whole file and checks it before it runs anything:
 
 - how the file is written, with every name, type and choice;
+- whether something uses each value that you create, because an unused value is almost always a wrong name;
 - the parameters of the call and the environment variables that the task needs;
 - whether the programs of the task, and of the tasks that it needs, are installed.
 
 If something is wrong, no step runs. A program that only another task uses does not matter here: without docker, `dale lint` still runs.
 
-There is one exception. A program inside an `if` may not exist on every system, so dale looks for it when the task gets there:
+There are two exceptions. A program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing) does not have to be installed, because the task says what to do without it. And a program inside an `if` may not exist on every system, so dale looks for it when the task gets there:
 
 ```dale fragment
 if system is not windows {
@@ -249,6 +258,39 @@ check     done
 
 With different values, it is not the same task: `build env=staging` and `build env=production` both run.
 
+## What an error shows
+
+When a command in a task fails, dale shows one line, because the program has already said why. In a function, or in a command with `${ }`, it shows more:
+
+```dale fragment
+function build {
+  param image: text
+  in "api" run docker build --tag ${image} .
+}
+
+task publish {
+  run build image=my-app:latest
+}
+```
+
+```terminal
+$ dale publish
+
+tasks.dale:3:3  error: docker failed with exit code 1
+
+    in "api" run docker build --tag ${image} .
+    ^^^^^^^^^^^^^^^^^^^
+  Cause: called from publish, at tasks.dale:7:3
+         image is "my-app:latest"
+         folder: api
+```
+
+- **The place** is the command that failed, and not the line that called the function.
+- **The calls** that led there have one line each, the nearest first.
+- **The values** are the ones that the command uses. A value from the environment appears too. Only a [`secret`](/reference/secret/) shows its name in place of the value: `url is "https://${TOKEN}@git.example"`.
+- **The folder** appears only if an `in` changed it.
+- **A signal,** as in `stopped by signal 9`, takes the place of the exit code when it ended the program. Windows has no signals.
+
 ## What stops a task
 
 - **A command that fails,** if it has no [`on error`](/reference/on-error/). With `on error`, the task goes on, unless there is a `fail` in it.
@@ -266,4 +308,4 @@ run ./notify.sh {
 run ./deploy.sh
 ```
 
-Here, the task goes on if `notify.sh` fails, and stops if `deploy.sh` fails. In every case, the `on exit` that the task has already passed still runs. The number that `dale` gives back is in [exit codes](/reference/command/#exit-codes).
+The first error stops the task, unless the command has `on error`. Here, the task goes on if `notify.sh` fails, and stops if `deploy.sh` fails. In every case, the `on exit` that the task has already passed still runs. The number that `dale` gives back is in [exit codes](/reference/command/#exit-codes).

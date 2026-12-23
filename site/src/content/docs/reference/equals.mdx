@@ -9,9 +9,10 @@ forms:
 rules:
   - 'Inside a task, the value belongs to that task only. At the top of the file, it works in every task.'
   - 'The values at the top go after `include` and before the tasks.'
-  - 'A task cannot create a value with a name that is already at the top.'
+  - 'A task cannot create a value with a name that is already at the top. But it can change an environment variable that the top receives.'
   - 'Text goes in quotes. Without them, it is the name of another value.'
   - 'A task can change a value that it created, but the type stays the same.'
+  - 'A value that nothing uses is an error. dale finds it before anything runs.'
 aliases: ["variable", "assign", "constant", "set", "let", "const", "var", "declare"]
 ---
 
@@ -137,7 +138,7 @@ task weight {
 
 </LineByLine>
 
-If the name already has a value in the task, `=` changes it. A change inside a `for` or an `if` stays after the block. A value at the top of the file, a parameter and the name of a `for` never change.
+If the name already has a value in the task, `=` changes it. A change inside a `for` or an `if` stays after the block. A value at the top of the file, a parameter and the name of a `for` never change. The exception is an environment variable that the top receives: a task can [change it](/reference/env-input/#change-it-in-one-task), only for itself.
 
 The new value must have the same type:
 

@@ -50,6 +50,10 @@ publish env=staging   done
 $ dale publish
 
 tasks.dale:4:3  error: docker failed with exit code 1
+
+    run docker tag my-app registry.example/my-app:${env}
+    ^^^^^^^^^^
+  Cause: env is staging
 ```
 
 El programa `docker` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.

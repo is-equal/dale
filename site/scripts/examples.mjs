@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { compareExamples, examplesOfPages, writeExamples } from './example-files.mjs'
+import { compareExamples, examplesOfPages, listFiles, writeExamples } from './example-files.mjs'
+import { formatProblems } from './format-problems.mjs'
 
 const docs = fileURLToPath(new URL('../src/content/docs/', import.meta.url))
 const examples = fileURLToPath(new URL('../../examples/', import.meta.url))
@@ -14,6 +17,14 @@ const includedFiles = {
   'words/include/tasks/docker.dale': 'task image {\n  run docker build --tag my-app:latest .\n}\n',
 }
 
+function formatProblemsOfPages() {
+  return listFiles(docs)
+    .filter((path) => path.endsWith('.mdx'))
+    .flatMap((path) =>
+      formatProblems(path, readFileSync(join(docs, path), 'utf8')),
+    )
+}
+
 try {
   const wanted = examplesOfPages(docs, includedFiles)
   const { outdated, unknown } = compareExamples(examples, wanted)
@@ -21,10 +32,12 @@ try {
   if (!onlyCheck) writeExamples(examples, wanted, outdated)
 
   const problems = [
+    ...formatProblemsOfPages(),
+    ...[...wanted].flatMap(([path, text]) => formatProblems(path, text)),
     ...(onlyCheck ? outdated : []).map((path) => `${path}: differs from its page. Run "npm run examples".`),
     ...unknown.map((path) => `${path}: no page writes this file. Delete it, or name it in the "example" of a page.`),
   ]
-  if (problems.length > 0) throw new Error(`${problems.length} problems in ${examples}\n${problems.join('\n')}`)
+  if (problems.length > 0) throw new Error(`${problems.length} problems in the examples\n${problems.join('\n')}`)
   console.log(onlyCheck ? `examples: ${wanted.size} files equal the pages` : `examples: ${outdated.length} of ${wanted.size} files written`)
 } catch (error) {
   console.error(`examples: ${error.message}`)

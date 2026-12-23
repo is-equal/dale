@@ -1,0 +1,24 @@
+# Goes to the next item of a for, without the remaining steps of this one.
+
+task test-all {
+  apps = folder "web" list
+  for app in apps {
+    has_package = file "${app}/package.json" exists
+    if not has_package {
+      skip
+    }
+    in app run npm test
+  }
+}
+
+task push-all {
+  for app in ["site", "admin"] {
+    run docker build --tag registry.example/${app} web/${app} {
+      on error {
+        print "${app} did not build"
+        skip
+      }
+    }
+    run docker push registry.example/${app}
+  }
+}

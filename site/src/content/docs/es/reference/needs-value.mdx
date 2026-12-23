@@ -59,8 +59,12 @@ $ dale publish --env=staging
 
 tasks.dale:9:3  error: docker failed with exit code 1
 
-build     failed
-publish   skipped
+    run docker build --tag registry.example/my-app:${env} .
+    ^^^^^^^^^^
+  Cause: env is staging
+
+build env=staging     failed
+publish env=staging   skipped
 ```
 
 `build` falló, así que `publish` ni empezó.

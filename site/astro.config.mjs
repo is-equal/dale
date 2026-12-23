@@ -23,15 +23,8 @@ export default defineConfig({
     },
     {
       ...letters,
-      name: 'Bricolage Grotesque',
-      cssVariable: '--font-bricolage',
-      weights: [800],
-      fallbacks: ['Helvetica Neue', 'Arial', 'sans-serif'],
-    },
-    {
-      ...letters,
-      name: 'Overpass Mono',
-      cssVariable: '--font-overpass-mono',
+      name: 'JetBrains Mono',
+      cssVariable: '--font-jetbrains-mono',
       weights: [400, 600],
       fallbacks: ['ui-monospace', 'Menlo', 'Consolas', 'monospace'],
     },

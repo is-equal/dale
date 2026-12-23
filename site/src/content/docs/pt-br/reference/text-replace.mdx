@@ -21,7 +21,7 @@ import LineByLine from '~/components/LineByLine.astro'
 task bump {
   param version: text
   config = file "compose.yaml" read
-  updated = text config replace 'image: my-app:.*' with "image: my-app:${version}"
+  updated = text config replace 'image: web:.*' with "image: web:${version}"
   file "compose.yaml" write "${updated}\n"
 }
 ```
@@ -42,7 +42,7 @@ task bump {
 ```terminal
 $ dale bump --version=v2
 
-bump   done
+bump version=v2   done
 ```
 
 </Column>
@@ -98,7 +98,7 @@ tasks.dale:2:1  error: the result of text replace is not used
 ```dale
 task page {
   html = file "index.html" read
-  updated = text html replace "http://localhost:8080" with "https://my-app.example"
+  updated = text html replace "http://localhost:8080" with "https://app.example"
   folder "dist" create
   file "dist/index.html" write "${updated}\n"
 }
@@ -155,7 +155,7 @@ Para mudar um arquivo grande ou com muitas regras. Use o programa próprio daque
 ## Equivalente em Bash
 
 ```bash
-sed -i.bak "s|image: my-app:.*|image: my-app:$version|" compose.yaml
+sed -i.bak "s|image: web:.*|image: web:$version|" compose.yaml
 ```
 
 ## Receitas que usam esta palavra

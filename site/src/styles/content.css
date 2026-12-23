@@ -4,31 +4,53 @@
     font-size: var(--sl-text-body);
   }
 
-  :is(code, pre, kbd, input, textarea) {
-    font-feature-settings: 'liga' 0, 'calt' 0;
+  /* JetBrains Mono joins signs such as "--" and "->", and the reader has to see each one. */
+  :is(:root, button, input, select, textarea) {
     font-variant-ligatures: none;
   }
 
   :focus-visible {
-    outline: 3px solid var(--sl-color-white);
+    outline: 2px solid var(--dale-focus);
     outline-offset: 2px;
+  }
+  /* The ring of a box covers its border, so there is one frame, and a scroll area does not cut it.
+     A browser shows the focus of a select after a click too, so Header.astro sets data-by-pointer. */
+  :is(button, input, textarea, summary, .press, .sl-skip-link, .version-tag, .tools a, nav.sections a, .sidebar-content a, .dropdown a, .pagination-links a):focus-visible,
+  .tools label:has(:focus-visible:not([data-by-pointer])),
+  :is(li.press, .page-list li, .pagefind-ui__result-inner > .pagefind-ui__result-title, .pagefind-ui__result-nested):has(:focus-visible),
+  .learn-progress a:focus-visible::before,
+  mobile-starlight-toc summary:focus-visible .toggle {
+    outline: 3px solid var(--dale-focus) !important;
+    outline-offset: -3px;
+  }
+  :is(.tools select, li.press a, .page-list a, .pagefind-ui__result-link, .learn-progress a, mobile-starlight-toc summary):focus-visible {
+    outline: none !important;
   }
   ::selection {
     background: var(--dale-yellow);
     color: var(--dale-on-color);
   }
+  :is(h1.word, .bg-field)::selection,
+  .bg-field ::selection {
+    background: var(--sl-color-white);
+    color: var(--sl-color-black);
+  }
+
+  .sl-skip-link:focus {
+    border-radius: var(--dale-radius);
+    background: var(--dale-surface);
+    color: var(--sl-color-white);
+  }
 
   /* Titles */
   :is(h1, h2, h3, h4) {
-    font-family: var(--font-bricolage);
     font-weight: 800;
-    letter-spacing: -0.015em;
     text-wrap: balance;
   }
   main h1.word {
     width: fit-content;
     max-width: 100%;
-    padding: calc(--spacing(2) + var(--drop)) --spacing(4) --spacing(2);
+    padding: --spacing(2) --spacing(4);
     border: 2px solid var(--dale-line);
     border-radius: var(--dale-radius);
     background: var(--dale-yellow);
@@ -66,10 +88,14 @@
   }
   .sl-markdown-content :not(pre) > code {
     margin-block: 0;
-    padding: 0.125em 0.3em 0;
+    padding: 0 0.3em;
     border-radius: var(--dale-radius);
     background: var(--sl-color-bg-inline-code);
     font-size: 0.92em;
+    /* The line keeps the height that the text around the code gives it. */
+    line-height: 1;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
     overflow-wrap: anywhere;
   }
   .sl-markdown-content :is(h1, h2, h3) > code {
@@ -79,7 +105,7 @@
   }
   .sl-markdown-content a {
     color: var(--sl-color-white);
-    text-decoration-color: var(--dale-coral);
+    text-decoration-color: var(--sl-color-accent);
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
   }
@@ -117,7 +143,7 @@
   }
 
   /* Header. A picker shows only its icon, because the text of the select is transparent. */
-  .tools :is(label, a) {
+  .tools :is(label, a):not(dialog *) {
     display: grid;
     flex: none;
     place-items: center;
@@ -128,7 +154,7 @@
     background: var(--dale-surface);
     color: var(--sl-color-white);
   }
-  .tools :is(label, a, button[data-open-modal]):hover {
+  .tools :is(label, a, button[data-open-modal]):not(dialog *):hover {
     border-color: var(--dale-line);
     background: var(--sl-color-gray-6);
   }
@@ -185,8 +211,13 @@
   }
 
   /* The contents of the page on a narrow window */
-  mobile-starlight-toc summary {
+  mobile-starlight-toc summary,
+  mobile-starlight-toc summary .toggle {
     font-size: var(--text-sm);
+    line-height: 1.25rem;
+  }
+  mobile-starlight-toc .dropdown {
+    border-inline: 0;
   }
   mobile-starlight-toc .dropdown a {
     align-items: center;
@@ -207,6 +238,8 @@
     }
   }
   mobile-starlight-toc summary .toggle {
+    padding-block: --spacing(1.5);
+    padding-inline-start: --spacing(4);
     border: 2px solid var(--dale-line);
     border-radius: var(--dale-radius);
   }
@@ -234,7 +267,7 @@
     padding: --spacing(1) calc(--spacing(2) - 2px);
     border: 2px solid transparent;
     border-radius: var(--dale-radius);
-    line-height: 1.25;
+    line-height: 1.25rem;
   }
   .sidebar-content ul ul {
     padding-inline-start: --spacing(3);
@@ -455,6 +488,9 @@
  * background does not.
  */
 @media (forced-colors: active) {
+  .expressive-code .ec-line .code {
+    border-color: Canvas !important;
+  }
   mark {
     color: CanvasText;
   }
@@ -469,8 +505,8 @@
   .sidebar-content a[aria-current='page'] {
     forced-color-adjust: none;
     border-color: Highlight;
-    outline-color: HighlightText;
-    outline-offset: -5px;
+    --dale-focus: HighlightText;
+    outline-offset: -5px !important;
     background: Highlight;
     color: HighlightText;
   }

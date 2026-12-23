@@ -91,6 +91,8 @@ tasks.dale:1:23  error: | is not part of the language
 
 Cada `run` llama a un solo programa. La salida pasa a ser un valor, y `text find` busca en él. Tampoco existen `>` y `>>`: usa `file write` y `file append`.
 
+También puedes llamar a [grep](/es/reference/exit-code/#el-código-de-salida-de-un-comando) con `run`, pero `text find` funciona en todos los sistemas, y no encontrar nada no es un error.
+
 ## Buscar con un patrón
 
 <LineByLine>

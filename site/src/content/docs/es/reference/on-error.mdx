@@ -5,9 +5,12 @@ rules:
   - 'Va dentro de las llaves de un `run` o de un `check`.'
   - 'En un `run`, va primero. Los pasos que siguen solo se ejecutan si el comando salió bien.'
   - 'Sin `fail` dentro, la tarea sigue.'
+  - 'Dentro de él, `exit_code` es el código de salida del comando.'
+  - 'Un programa que solo se llama con `on error` no tiene que estar instalado.'
   - 'Un `on error` vacío es un error.'
+  - 'Un nombre solo existe después del bloque si `on error` y los otros pasos lo crean, con el mismo tipo.'
   - '`NAME = run …` no tiene bloque, así que no acepta `on error`.'
-aliases: ["manejo de errores", "ignorar error", "capturar error", "try catch", "catch", "except", "|| true", "set -e"]
+aliases: ["manejo de errores", "ignorar error", "capturar error", "try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -52,10 +55,12 @@ infra   done   1.2s
 ```terminal
 $ dale infra
 
+Error: Unsupported argument
 tasks.dale:4:7  error: Fix the infra files first
+  Cause: terraform failed with exit code 1
 ```
 
-La tarea se detuvo a propósito. El mensaje es el que escribió el autor de la tarea.
+La primera línea es de terraform. Después viene tu mensaje, y `Cause:` dice qué programa falló.
 
 </Column>
 </Columns>
@@ -122,6 +127,48 @@ task deploy {
 El bloque puede tener varios pasos. Lo que detiene la tarea es `fail`. En un `run`, `on error` siempre va primero en el bloque, y los pasos que siguen solo se ejecutan si el comando salió bien.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`fail`](/es/reference/fail/).
+
+## Un programa que puede faltar
+
+<LineByLine>
+
+```dale
+task lint {
+  run shellcheck deploy.sh {
+    on error {
+      if exit_code is not 127 {
+        fail "shellcheck found a problem in deploy.sh"
+      }
+      print "Install shellcheck to check the script"
+    }
+  }
+  run npx eslint src
+}
+```
+
+- **1** Define la tarea `lint`.
+- **2** Llama a `shellcheck` para buscar errores en el script.
+- **3** Si este comando falla, hace esto:
+- **4** Si el programa se ejecutó, y la falla es suya:
+- **5** Detiene la tarea con error y muestra este mensaje.
+- **7** Muestra este texto en la pantalla.
+- **10** Llama a `npx` para buscar errores comunes en el código.
+
+</LineByLine>
+
+dale no busca `shellcheck` antes del primer paso, porque la tarea ya dice qué hacer sin él. Si el programa falta, se ejecuta `on error`, y `exit_code` es 127. `dale --check` da solo una advertencia:
+
+```terminal
+$ dale --check
+
+File      ok, 1 task
+Machine   ok, 1 warning
+
+tasks.dale:2:7  warning: shellcheck is not installed
+  Cause: only lint uses it, with on error
+```
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`if`](/es/reference/if/), [`exit_code`](/es/reference/exit-code/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`print`](/es/reference/print/).
 
 ## Junto con otras palabras
 

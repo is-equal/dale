@@ -5,11 +5,12 @@ example: "words/param.dale"
 forms:
   - "param NAME: text"
   - "param NAME: number = 7"
+  - "param NAME: secret"
 rules:
   - "The type is required."
   - "Without `= value` at the end, the parameter is required."
   - "In the terminal, write `--name=value` after the name of the task, in any order."
-  - "The names `dry-run`, `confirm`, `check` and `help` belong to dale."
+  - "The names `dry-run`, `confirm`, `check`, `fmt` and `help` belong to dale."
   - "The name cannot be the same as a value at the top of the file."
 aliases: ["$1", "flag", "getopts", "argparse", "input", "make VAR=value", "command line option"]
 ---
@@ -44,7 +45,7 @@ The person types `dale greet --name=Ana`. If they forget `name`, dale says so an
 $ dale greet --name=Ana
 
 Hello, Ana
-greet   done
+greet name=Ana   done
 ```
 
 </Column>
@@ -105,7 +106,7 @@ task logs {
 
 </LineByLine>
 
-The format is always `dale`, the name of the task and then the arguments, as in `dale logs --service=api --dry-run`. Nothing goes before the name. Only `dale --help` and `dale --check` need no task. The order of the arguments does not matter, except after `--`, which sends the rest to a program.
+The format is always `dale`, the name of the task and then the arguments, as in `dale logs --service=api --dry-run`. Nothing goes before the name. Only `dale --help`, `dale --check` and `dale --fmt` need no task. The order of the arguments does not matter, except after `--`, which sends the rest to a program.
 
 In this example: [`task`](/reference/task/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
@@ -128,7 +129,7 @@ task report {
 
 </LineByLine>
 
-The value starts after the first `=`, and may contain other `=` signs. If the value has a space, use quotes: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check` and `--help` belong to dale itself, so no `param` can have those names. Each command runs one task. To run several, create a task that calls the others with `needs`.
+The value starts after the first `=`, and may contain other `=` signs. If the value has a space, use quotes: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check`, `--fmt` and `--help` belong to dale itself, so no `param` can have those names. Each command runs one task. To run several, create a task that calls the others with `needs`.
 
 In this example: [`task`](/reference/task/), [`param … = value`](/reference/default/), [`a or b`](/reference/choice/), [`number`](/reference/number/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
@@ -138,7 +139,7 @@ In this example: [`task`](/reference/task/), [`param … = value`](/reference/de
 
 ## When not to use it
 
-For a password. It would stay in the terminal history. Read it with `env` instead.
+For a password. It stays in the terminal history, so read it with `env` instead. If a person must type it, write `param password: secret`, and dale never shows the value. See [`secret`](/reference/secret/).
 
 ## The Bash equivalent
 

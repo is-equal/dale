@@ -1,13 +1,24 @@
 # Reads an environment variable that already exists on the computer.
 
+env JAVA_HOME: text
+
 task health {
   env API_URL: text
   run curl --fail ${API_URL}/health
 }
 
 task release {
-  env GH_TOKEN: text
+  env GH_TOKEN: secret
   run gh release create v1.0.0 --generate-notes
+}
+
+task build {
+  run ./gradlew build
+}
+
+task build-old {
+  JAVA_HOME = "/opt/java-17"
+  run ./gradlew build
 }
 
 task audit {

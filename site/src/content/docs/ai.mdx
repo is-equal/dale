@@ -1,6 +1,6 @@
 ---
 title: "What an AI agent sees"
-description: "An agent that only sees `make publish` has to open several files and work out what it does. With dale, it asks and gets the structure ready to use."
+description: "To know what `make publish` does, an agent opens the Makefile and the scripts that it calls. With dale, it asks and gets a list: what the task deletes, reads and calls."
 ---
 
 import Column from '~/components/Column.astro'
@@ -53,6 +53,8 @@ MCP is the standard way to connect an AI to a tool. Here it only answers:
 - **What does this one do?** steps, dependencies and effects
 - **What if `env` is `staging`?** the same as `--dry-run`
 - **Is everything right?** the same as `--check`
+
+The answers never have the value of a [`secret`](/reference/secret/), only its name.
 
 To run something, the AI uses the terminal, with the permission you gave it.
 

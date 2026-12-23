@@ -6,6 +6,7 @@ rules:
   - "Si un programa tiene el mismo nombre, dale llama a la función."
   - "Empieza en la raíz del proyecto, aunque la llamada esté dentro de `in`."
   - "El nombre usa letras, números, `-` y `_`, y empieza con una letra."
+  - "Si un paso de ella falla, la función termina ahí. Un `on error` en la llamada se ocupa de todos los pasos."
 aliases: ["método", "subrutina", "reutilizar código", "tarea interna", "def", "helper", "macro"]
 ---
 
@@ -56,10 +57,15 @@ show   done   0.1s
 ```terminal
 $ dale show
 
-tasks.dale:7:3  error: git failed with exit code 1
+fatal: not a git repository (or any of the parent directories): .git
+tasks.dale:2:3  error: git failed with exit code 128
+
+    id = run git rev-parse --short HEAD
+    ^^^^^^^^^^^^
+  Cause: called from show, at tasks.dale:7:3
 ```
 
-El programa `git` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa. El paso está en `commit`, que esta tarea llama.
+La primera línea es de git. El error señala el comando dentro de `commit`, y `Cause:` dice qué línea llamó a la función. Mira [qué muestra un error](/es/reference/rules/#qué-muestra-un-error).
 
 </Column>
 </Columns>

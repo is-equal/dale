@@ -9,7 +9,9 @@ forms:
 rules:
   - "It applies to the programs that come after it in this task."
   - "The value is a text, the output of a program or the content of a file."
+  - "There is no math in this line. Do it on the line before: `next = base + 1`, and then `env PORT = \"${next}\"`."
   - "If the program that gives the value fails, the task stops."
+  - "If the top of the file already receives the variable, change it without `env`: `NAME = \"TEXT\"`."
 aliases: ["setenv", "set environment variable", "process.env", "cross-env", "dotenv", "NODE_ENV"]
 ---
 
@@ -135,7 +137,7 @@ Without a colon, `env` sets a variable: `env PORT = "3000"`. With a colon and a 
 
 ## When not to use it
 
-To keep a value that only this file uses. `=` is enough.
+To keep a value that only this file uses. `=` is enough. To change a variable that the top of the file receives, see [change it in one task](/reference/env-input/#change-it-in-one-task).
 
 ## The Bash equivalent
 

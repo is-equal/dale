@@ -73,7 +73,7 @@ task test {
 task build {
   param env: staging or production = staging
   needs test
-  run docker build --tag registry.example/my-app:${env} .
+  run docker build --tag my-app:${env} .
 }
 
 task publish {
@@ -81,7 +81,7 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
   run docker push registry.example/my-app:${env}-${version}
 }
 ```
@@ -125,7 +125,7 @@ docker is missing, and `Cause` says which tasks need it. dale tells you, but nev
 
 dale also checks the file before every task. But then it looks only for the programs of that task and of the tasks it needs. Without docker, a task that only calls `npm` still runs.
 
-Two missing things give only a warning, because your computer may not need them: an environment variable, and a program that appears only inside an `if`. The program may belong to [another system](/reference/if/#a-program-from-another-system).
+Some missing things give only a warning, because your computer may not need them: an environment variable, and a program that appears only inside an `if`. The program may belong to [another system](/reference/if/#a-program-from-another-system). The same goes for a program with an [`on error`](/reference/on-error/#a-program-that-may-be-missing), which says what to do without it.
 
 <Exercise {...frontmatter.exercise} />
 

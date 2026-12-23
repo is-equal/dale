@@ -5,7 +5,7 @@ rules:
   - "El tipo es obligatorio."
   - "Sin `= valor` al final, el parámetro es obligatorio."
   - "En la terminal, escribe `--nombre=valor` después del nombre de la tarea, en cualquier orden."
-  - "Los nombres `dry-run`, `confirm`, `check` y `help` son de dale."
+  - "Los nombres `dry-run`, `confirm`, `check`, `fmt` y `help` son de dale."
   - "El nombre no puede ser igual al de un valor del inicio del archivo."
 aliases: ["$1", "entrada", "opción de línea de comandos", "flag", "getopts", "argparse", "input", "make VAR=value"]
 ---
@@ -40,7 +40,7 @@ La persona escribe `dale greet --name=Ana`. Si olvida `name`, dale avisa y nada 
 $ dale greet --name=Ana
 
 Hello, Ana
-greet   done
+greet name=Ana   done
 ```
 
 </Column>
@@ -101,7 +101,7 @@ task logs {
 
 </LineByLine>
 
-El formato es siempre `dale`, el nombre de la tarea y después los argumentos, como en `dale logs --service=api --dry-run`. Antes del nombre no va nada. Solo `dale --help` y `dale --check` no necesitan una tarea. Entre los argumentos el orden no importa, salvo después de `--`, que manda el resto a un programa.
+El formato es siempre `dale`, el nombre de la tarea y después los argumentos, como en `dale logs --service=api --dry-run`. Antes del nombre no va nada. Solo `dale --help`, `dale --check` y `dale --fmt` no necesitan una tarea. Entre los argumentos el orden no importa, salvo después de `--`, que manda el resto a un programa.
 
 En este ejemplo: [`task`](/es/reference/task/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
 
@@ -124,7 +124,7 @@ task report {
 
 </LineByLine>
 
-El valor empieza después del primer `=`, y puede tener otros signos `=`. Si el valor tiene un espacio, usa comillas: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check` y `--help` son opciones de dale, así que ningún `param` puede tener esos nombres. Cada comando ejecuta una tarea. Para ejecutar varias, crea una tarea que llame a las otras con `needs`.
+El valor empieza después del primer `=`, y puede tener otros signos `=`. Si el valor tiene un espacio, usa comillas: `--name="Ana Lima"`. `--dry-run`, `--confirm`, `--check`, `--fmt` y `--help` son opciones de dale, así que ningún `param` puede tener esos nombres. Cada comando ejecuta una tarea. Para ejecutar varias, crea una tarea que llame a las otras con `needs`.
 
 En este ejemplo: [`task`](/es/reference/task/), [`param … = valor`](/es/reference/default/), [`a or b`](/es/reference/choice/), [`number`](/es/reference/number/), [`run`](/es/reference/run/), [`${nombre}`](/es/reference/value/).
 
@@ -134,7 +134,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param … = valor`](/es/refere
 
 ## Cuándo no usarla
 
-Para una contraseña. Quedaría en el historial de la terminal. Recíbela con `env`.
+Para una contraseña. Queda en el historial de la terminal, así que recíbela con `env`. Si una persona tiene que escribirla, usa `param password: secret`, y dale nunca muestra el valor. Mira [`secret`](/es/reference/secret/).
 
 ## Equivalente en Bash
 

@@ -42,7 +42,7 @@ Docker accepts only lowercase image names. `dale image --name=MyApp` builds the 
 ```terminal
 $ dale image --name=MyApp
 
-image   done   3.2s
+image name=MyApp   done   3.2s
 ```
 
 </Column>
@@ -52,6 +52,10 @@ image   done   3.2s
 $ dale image --name=MyApp
 
 tasks.dale:4:3  error: docker failed with exit code 1
+
+    run docker build --tag ${small} .
+    ^^^^^^^^^^
+  Cause: small is "myapp"
 ```
 
 The program `docker` failed, and the task stopped there. The program's output says why.

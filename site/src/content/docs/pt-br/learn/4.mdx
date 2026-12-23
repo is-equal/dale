@@ -8,6 +8,7 @@ exercise:
       param env: staging or production = staging
   start: "  needs biuld env=${env}"
   after: |2-
+      run docker tag my-app:${env} registry.example/my-app:${env}
       run docker push registry.example/my-app:${env}
     }
   hint: "Compare o nome com o da tarefa `build`."
@@ -64,9 +65,9 @@ import LineByLine from '~/components/LineByLine.astro'
 <LearnProgress step={4} />
 
 - **Dependência:** uma tarefa que precisa terminar antes de outra.
-- **Publicar:** enviar a imagem do projeto para o servidor de onde ela será baixada. `docker push` faz isso.
+- **Publicar:** enviar a imagem do projeto para o servidor de onde ela será baixada. `docker tag` dá à imagem um nome com o endereço desse servidor, e `docker push` faz o envio.
 
-<LineByLine new="7, 11-15">
+<LineByLine new="7, 11-16">
 
 ```dale
 task test {
@@ -76,12 +77,13 @@ task test {
 task build {
   param env: staging or production = staging
   needs test
-  run docker build --tag registry.example/my-app:${env} .
+  run docker build --tag my-app:${env} .
 }
 
 task publish {
   param env: staging or production = staging
   needs build env=${env}
+  run docker tag my-app:${env} registry.example/my-app:${env}
   run docker push registry.example/my-app:${env}
 }
 ```
@@ -95,7 +97,8 @@ task publish {
 - **11** Define a tarefa `publish`.
 - **12** Parâmetro `env`: `staging` ou `production`. O valor padrão é `staging`.
 - **13** Antes, roda a tarefa `build`, com `env=${env}`.
-- **14** Chama `docker` para enviar a imagem ao servidor de imagens.
+- **14** Chama `docker` para dar outro nome à imagem.
+- **15** Chama `docker` para enviar a imagem ao servidor de imagens.
 
 </LineByLine>
 

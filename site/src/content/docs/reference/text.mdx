@@ -42,7 +42,7 @@ With quotes, `"Ana Lima"` is a single value, even with the space.
 $ dale greet --name="Ana Lima"
 
 Hello, Ana Lima
-greet   done
+greet name="Ana Lima"   done
 ```
 
 </Column>
@@ -133,7 +133,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run
 
 ## Easily confused with
 
-If only some values are valid, use a choice: `staging or production`.
+If only some values are valid, use a choice: `staging or production`. For a password or a token, use [`secret`](/reference/secret/).
 
 ## When not to use it
 

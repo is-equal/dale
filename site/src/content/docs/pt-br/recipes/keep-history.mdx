@@ -66,6 +66,10 @@ Updates the live site
 Continue? [y/N] y
 
 tasks.dale:4:3  error: docker failed with exit code 1
+
+    run docker push registry.example/my-app:${version}
+    ^^^^^^^^^^
+  Cause: version is "v1.4.0"
 ```
 
 O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.

@@ -61,6 +61,10 @@ $ APP_LIST="site, admin" dale deploy
 site is live
 
 tasks.dale:5:5  error: ./deploy.sh failed with exit code 1
+
+      run ./deploy.sh ${app}
+      ^^^^^^^^^^^^^^^
+  Cause: app is " admin"
 ```
 
 `split` keeps everything between the commas, so the second item is ` admin`, with a space, and no app has that name. [`text trim`](/reference/text-trim/) removes the space.

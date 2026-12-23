@@ -1,6 +1,6 @@
 ---
 title: "Referência da linguagem"
-description: "Todas as palavras da linguagem dale. Cada uma tem uma página com exemplos, o erro mais comum e o que ela não faz."
+description: "Todas as palavras da linguagem dale. Cada página tem exemplos, o erro mais comum, quando não usar a palavra e como fazer o mesmo em Bash."
 ---
 
 import PageList from '~/components/PageList.astro'
@@ -18,6 +18,8 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [`|`, pipe](/pt-br/reference/text-find/): Guarde a saída num valor, como em `log = run git log`, e procure nele com `text find`.
 - [`>`, `>>`](/pt-br/reference/file-write/): Para gravar um arquivo, use `file … write`. Para acrescentar no fim, use `file … append`.
 - [ignorar erro, `ignore error`, `|| true`, `continue-on-error`](/pt-br/reference/on-error/): Para seguir depois de uma falha, ponha no comando um `on error` sem `fail`.
+- [`catch`, `except`, `$?`](/pt-br/reference/on-error/): Para tratar uma falha, ponha um `on error` no bloco do comando. Ali, o `exit_code` diz como ele falhou.
+- [`continue`, `next`](/pt-br/reference/skip/): Para ir ao próximo item de um `for`, use `skip`.
 - [`trap`, `finally`](/pt-br/reference/on-exit/): Para limpar quando a tarefa termina, use `on exit`.
 - [`cd`](/pt-br/reference/in/): Para rodar passos em outra pasta, use `in`.
 - [`export`](/pt-br/reference/env-define/): Para definir uma variável de ambiente, escreva `env NOME = valor`.
@@ -25,7 +27,7 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [segundo plano, `background`, `&`](/pt-br/reference/spawn/): Para manter vários programas ligados ao mesmo tempo, use `spawn`.
 - [opção, `$1`, `option`, `flag`](/pt-br/reference/param/): Um valor que a pessoa informa no terminal é um `param`, e ele tem nome: `--env=production`.
 - [`interactive`](/pt-br/reference/run/): Um programa que faz perguntas não precisa de nada especial. Você responde no mesmo terminal.
-- [segredo, `secret`](/pt-br/reference/env-input/): Uma senha ou um token vem do ambiente: `env TOKEN: text`.
+- [segredo, `secret`](/pt-br/reference/secret/): Uma senha ou um token vem do ambiente: `env TOKEN: secret`.
 - [listar tarefas](/pt-br/reference/help/): `dale --help` mostra a lista de tarefas, e `help` descreve cada uma.
 - [`$(comando)`](/pt-br/reference/run/): No Bash, guarda a saída de um programa. Aqui, escreva `valor = run comando`.
 - [`default`](/pt-br/reference/default/): O valor padrão de um parâmetro vem depois de `=`, como em `param copies: number = 2`.

@@ -4,9 +4,10 @@ description: "Le da nombre a un valor, para una tarea o para todo el archivo."
 rules:
   - 'Dentro de una tarea, el valor es solo de ella. Al principio del archivo, sirve en todas las tareas.'
   - 'Los valores del principio van después de `include` y antes de las tareas.'
-  - 'Una tarea no puede crear un valor con un nombre que ya está al principio del archivo.'
+  - 'Una tarea no puede crear un valor con un nombre que ya está al principio del archivo. Pero puede cambiar una variable de entorno que el principio recibe.'
   - 'El texto va entre comillas. Sin ellas, es el nombre de otro valor.'
   - 'Una tarea puede cambiar un valor que ella creó, pero el tipo sigue siendo el mismo.'
+  - 'Un valor que nadie usa es un error. dale lo encuentra antes de ejecutar nada.'
 aliases: ["variable", "asignar", "constante", "declarar", "let", "const", "var", "declare"]
 ---
 
@@ -132,7 +133,7 @@ task weight {
 
 </LineByLine>
 
-Si el nombre ya tiene un valor en la tarea, `=` lo cambia. El cambio hecho dentro de un `for` o de un `if` se mantiene después del bloque. Un valor del principio del archivo, un parámetro y el nombre de un `for` nunca cambian.
+Si el nombre ya tiene un valor en la tarea, `=` lo cambia. El cambio hecho dentro de un `for` o de un `if` se mantiene después del bloque. Un valor del principio del archivo, un parámetro y el nombre de un `for` nunca cambian. La excepción es una variable de entorno que recibe el principio del archivo: una tarea puede [cambiarla](/es/reference/env-input/#cambiarla-en-una-sola-tarea), solo para ella.
 
 El valor nuevo tiene que ser del mismo tipo:
 

@@ -1,6 +1,6 @@
 ---
 title: "Si vienes de Bash o de Make"
-description: "Ya lo haces en Bash o Make. Mira cómo se escribe en dale."
+description: "Busca la línea que escribes hoy en Bash o Make y mira lo mismo en dale. El final de la página lista lo que dale todavía no hace."
 ---
 
 import Equal from '~/components/Equal.astro'
@@ -160,7 +160,7 @@ on exit {
 }
 ```
 
-`exit_code` solo existe dentro de `on exit`. [`exit_code`](/es/reference/exit-code/)
+Dentro de `on exit`, `exit_code` es el código de salida de la tarea. [`exit_code`](/es/reference/exit-code/)
 
 </Equal>
 
@@ -203,6 +203,28 @@ Sin `fail`, la falla se acepta, y la tarea sigue. [`on error`](/es/reference/on-
 <Equal>
 
 ```bash
+grep TODO notes.txt
+[ $? -le 1 ] || exit 1
+```
+
+```dale fragment
+run grep TODO notes.txt {
+  on error {
+    if exit_code is not 1 {
+      fail "grep did not work"
+    }
+    print "Nothing to do"
+  }
+}
+```
+
+Dentro de `on error`, `exit_code` es el código de salida de ese comando. [`exit_code`](/es/reference/exit-code/#el-código-de-salida-de-un-comando)
+
+</Equal>
+
+<Equal>
+
+```bash
 if [ -f .env ]; then
 ```
 
@@ -226,6 +248,22 @@ for app in ["site", "admin"] {
 ```
 
 Cada elemento va entre comillas, así que puede tener espacios. [`for … in`](/es/reference/for/)
+
+</Equal>
+
+<Equal>
+
+```bash
+[ "$app" = admin ] && continue
+```
+
+```dale fragment
+if app is "admin" {
+  skip
+}
+```
+
+Pasa al siguiente elemento del `for`. [`skip`](/es/reference/skip/)
 
 </Equal>
 
@@ -659,7 +697,6 @@ Si el archivo no existe, no pasa nada. [`file delete`](/es/reference/file-delete
 
 - Cuentas con decimales
 - Ordenar y contar líneas, como sort y wc
-- Aceptar solo un código de salida específico, y no cualquier falla
 - Reconstruir solo lo que cambió, como hace Make con las fechas. Si el proyecto usa git, [esta receta](/es/recipes/build-changed/) hace una parte
 
 En esos casos, conserva el script y llámalo con `run ./script.sh`. La tarea se encarga de los parámetros, del orden y de la confirmación, y el script hace el resto.

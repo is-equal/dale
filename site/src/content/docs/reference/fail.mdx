@@ -8,6 +8,7 @@ rules:
   - 'It almost always goes inside an `if` or an `on error`.'
   - 'The steps after it do not run, but what is in `on exit` does.'
   - 'In an `on error`, it is what stops the task. Without it, the task goes on.'
+  - 'After a command that failed, the error is your message, and `Cause:` says the program and its exit code.'
   - 'In a `function`, a path ends in `return` or in `fail`.'
   - 'The task exits with the code 1.'
 aliases: ["exit 1", "throw", "raise", "die", "abort", "panic", "error message", "$(error)"]
@@ -148,7 +149,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`num
 
 ## Easily confused with
 
-`on error` says what to do when a command fails. `fail` is what stops the task, inside it or inside an `if`.
+`on error` says what to do when a command fails. `fail` is what stops the task, inside it or inside an `if`. `skip` stops only one item of a `for`.
 
 ## When not to use it
 

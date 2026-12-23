@@ -5,6 +5,7 @@ rules:
   - 'Casi siempre va dentro de un `if` o de un `on error`.'
   - 'Los pasos que siguen no se ejecutan, pero lo que está en `on exit` sí.'
   - 'En un `on error`, es lo que detiene la tarea. Sin él, la tarea sigue.'
+  - 'Después de un comando que falló, el error es tu mensaje, y `Cause:` dice el programa y su código de salida.'
   - 'En una `function`, un camino termina en `return` o en `fail`.'
   - 'La tarea sale con el código 1.'
 aliases: ["abortar", "lanzar error", "mensaje de error", "exit 1", "throw", "raise", "die", "panic"]
@@ -145,7 +146,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## No confundas
 
-`on error` dice qué hacer cuando un comando falla. `fail` es lo que detiene la tarea, dentro de él o de un `if`.
+`on error` dice qué hacer cuando un comando falla. `fail` es lo que detiene la tarea, dentro de él o de un `if`. `skip` detiene solo un elemento de un `for`.
 
 ## Cuándo no usarla
 

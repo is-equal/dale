@@ -25,6 +25,16 @@ test('an example has the description and the complete codes of its page', (t) =>
   assert.equal(examplesOfPages(docs).get('words/run.dale'), '# Uses run.\n\ntask a {\n  run x\n}\n')
 })
 
+test('a long description becomes several comment lines of 80 columns', (t) => {
+  const text = page('a.dale', 'task a {\n}')
+    .replace('Uses `run`.', `${'word '.repeat(20)}end.`)
+  const docs = folderWith(t, { 'a.mdx': text })
+  assert.equal(
+    examplesOfPages(docs).get('a.dale').split('\n\n')[0],
+    `#${' word'.repeat(15)}\n#${' word'.repeat(5)} end.`,
+  )
+})
+
 test('a second task with the same name gets a new name, and so does its call', (t) => {
   const docs = folderWith(t, { 'a.mdx': page('a.dale', 'task a {\n  run x\n}', 'task a {\n  run y\n}\n\ntask b {\n  needs a\n}') })
   assert.match(examplesOfPages(docs).get('a.dale'), /task a-2 \{\n {2}run y\n\}\n\ntask b \{\n {2}needs a-2\n\}/)

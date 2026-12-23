@@ -10,6 +10,7 @@ forms:
     }
 rules:
   - 'It goes before the steps, because the question comes before anything runs.'
+  - '`y`, `Y` and `yes` continue. Any other answer stops the task.'
   - 'Without a person at the terminal, dale refuses. A pipeline answers with `--confirm=TASK`.'
   - '`--confirm=` takes the name of the task that you call, even if the `confirm` is in a task that it needs.'
   - 'It is required to delete a path that is known only at run time.'
@@ -225,7 +226,7 @@ In an everyday task. People who always answer `y` stop reading the question.
 
 ```bash
 read -rp "Continue? [y/N] " ok
-[ "$ok" = y ] || exit 1
+[[ $ok == y || $ok == Y || $ok == yes ]] || exit 1
 ```
 
 ## Recipes that use it

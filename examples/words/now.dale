@@ -1,4 +1,5 @@
-# Gives the current date and time, as a full date, in seconds or for a file name.
+# Gives the current date and time, as a full date, in seconds or for a file
+# name.
 
 task start {
   time = now "utc"

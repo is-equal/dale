@@ -5,11 +5,13 @@ example: "words/env-read.dale"
 forms:
   - "env NAME: text"
   - 'env NAME: text = "TEXT"'
+  - "env NAME: secret"
 rules:
   - "Without a default, the variable is required."
   - "An empty variable counts as missing: dale uses the default or, without one, stops before the first step."
   - "The programs of the task also receive the value, even when it is the default."
-  - "The plan shows the name of the variable, never its value."
+  - "The plan and an error can show the value. For a password or a token, use the type `secret`."
+  - "A task can change a variable that the top of the file receives, without `env`: `NAME = \"TEXT\"`."
 aliases: ["$HOME", "getenv", "process.env", "os.environ", "printenv", "dotenv", "credentials", "API key"]
 ---
 
@@ -38,7 +40,9 @@ dale reads `API_URL` from the environment, and the programs that the task runs r
 
 To set a variable for one call, write `NAME=value dale task` in Bash or zsh. In PowerShell, write `$env:NAME = "value"` on the line before. There, it stays until you close the terminal.
 
-A task also uses `env` to receive a secret, such as a password or a token: the value stays out of the file. The plan shows only the name, as in `${TOKEN}`. But if you put the value in a `run` line, other programs on the computer can see it.
+A task also uses `env` to receive a password or a token, so the value stays out of the file. Give it the type [`secret`](/reference/secret/), and dale shows only the name, as in `${TOKEN}`. But if you put the value in a `run` line, other programs on the computer can see it.
+
+The other types show the value, because it helps to fix an error. If `JAVA_HOME` has the wrong folder, the error shows that folder.
 
 <Columns>
 <Column title="When it works">
@@ -101,13 +105,13 @@ dale does not read variables on its own. Declare the variable first, and use it 
 
 ```dale
 task release {
-  env GH_TOKEN: text
+  env GH_TOKEN: secret
   run gh release create v1.0.0 --generate-notes
 }
 ```
 
 - **1** Defines the task `release`.
-- **2** Reads the environment variable `GH_TOKEN`: text. Required.
+- **2** Reads the environment variable `GH_TOKEN`: a secret. Required.
 - **3** Calls `gh` to create the release on GitHub.
 
 </LineByLine>
@@ -126,7 +130,47 @@ tasks.dale:2:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-In this example: [`task`](/reference/task/), [`text`](/reference/text/), [`run`](/reference/run/).
+In this example: [`task`](/reference/task/), [`secret`](/reference/secret/), [`run`](/reference/run/).
+
+## Change it in one task
+
+<LineByLine>
+
+```dale
+env JAVA_HOME: text
+
+task build {
+  run ./gradlew build
+}
+
+task build-old {
+  JAVA_HOME = "/opt/java-17"
+  run ./gradlew build
+}
+```
+
+- **1** Reads the environment variable `JAVA_HOME`: text. Required. It exists in every task.
+- **3** Defines the task `build`.
+- **4** Calls `gradlew`, with the Java of the computer.
+- **7** Defines the task `build-old`.
+- **8** From here on, `JAVA_HOME` holds `"/opt/java-17"` in this task.
+- **9** Calls `gradlew`, with this Java.
+
+</LineByLine>
+
+The change is only for this task, from that line on. The programs that it runs and the functions that it calls receive it. The other tasks do not.
+
+In the task, write the name without `env`:
+
+```terminal
+tasks.dale:8:3  error: JAVA_HOME is already at the top of the file
+
+    env JAVA_HOME = "/opt/java-17"
+    ^^^^^^^^^^^^^
+  Cause: to change it in this task, write JAVA_HOME = "/opt/java-17"
+```
+
+In this example: [`task`](/reference/task/), [`text`](/reference/text/), [`=`](/reference/equals/), [`run`](/reference/run/).
 
 ## Together with other words
 

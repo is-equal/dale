@@ -99,7 +99,7 @@ const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}$
     display: grid;
     grid-template-columns: 1fr auto;
     align-content: start;
-    align-items: center;
+    align-items: baseline;
     gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
     /* Each cell draws the line above it. The first line hides under the title of the row. */
     margin-top: -1px;
@@ -173,7 +173,9 @@ const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}$
       border: 0;
       border-bottom: 1px solid var(--sl-color-hairline);
       font-size: inherit;
-      vertical-align: top;
+      /* Another value of align-content turns vertical-align off in a cell. */
+      align-content: normal;
+      vertical-align: baseline;
       overflow-wrap: break-word;
     }
     thead :is(th, td) {

@@ -5,7 +5,8 @@ rules:
   - "Sin un valor por defecto, la variable es obligatoria."
   - "Una variable vacía cuenta como ausente: se usa el valor por defecto y, si no hay, dale se detiene antes del primer paso."
   - "Los programas de la tarea también reciben el valor, aunque sea el valor por defecto."
-  - "El plan muestra el nombre de la variable, nunca el valor."
+  - "El plan y un error pueden mostrar el valor. Para una contraseña o un token, usa el tipo `secret`."
+  - "Una tarea puede cambiar una variable que recibe el inicio del archivo, sin `env`: `NOMBRE = \"TEXTO\"`."
 aliases: ["$HOME", "leer variable de entorno", "credencial", "clave de API", "getenv", "process.env", "os.environ", "dotenv"]
 ---
 
@@ -34,7 +35,9 @@ dale lee `API_URL` del entorno, y los programas que ejecuta la tarea también re
 
 Para definir una variable en una sola llamada, escribe `NOMBRE=valor dale tarea` en Bash o zsh. En PowerShell, escribe `$env:NOMBRE = "valor"` en la línea anterior. Ahí, la variable vale hasta que cierres la terminal.
 
-Con `env`, una tarea también recibe un secreto, como una contraseña o un token: el valor queda fuera del archivo. El plan muestra solo el nombre, como `${TOKEN}`. Pero si pones el valor en una línea de `run`, otros programas de la computadora pueden verlo.
+Con `env`, una tarea también recibe una contraseña o un token, y así el valor queda fuera del archivo. Usa el tipo [`secret`](/es/reference/secret/), y dale muestra solo el nombre, como `${TOKEN}`. Pero si pones el valor en una línea de `run`, otros programas de la computadora pueden verlo.
+
+Los otros tipos muestran el valor, porque ayuda a corregir un error. Si `JAVA_HOME` tiene la carpeta equivocada, el error muestra esa carpeta.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -97,13 +100,13 @@ dale no lee variables por su cuenta. Declara la variable antes, y úsala con lla
 
 ```dale
 task release {
-  env GH_TOKEN: text
+  env GH_TOKEN: secret
   run gh release create v1.0.0 --generate-notes
 }
 ```
 
 - **1** Define la tarea `release`.
-- **2** Lee la variable de entorno `GH_TOKEN`: un texto. Es obligatoria.
+- **2** Lee la variable de entorno `GH_TOKEN`: un secreto. Es obligatoria.
 - **3** Llama a `gh` para crear la versión en GitHub.
 
 </LineByLine>
@@ -122,7 +125,47 @@ tasks.dale:2:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-En este ejemplo: [`task`](/es/reference/task/), [`text`](/es/reference/text/), [`run`](/es/reference/run/).
+En este ejemplo: [`task`](/es/reference/task/), [`secret`](/es/reference/secret/), [`run`](/es/reference/run/).
+
+## Cambiarla en una sola tarea
+
+<LineByLine>
+
+```dale
+env JAVA_HOME: text
+
+task build {
+  run ./gradlew build
+}
+
+task build-old {
+  JAVA_HOME = "/opt/java-17"
+  run ./gradlew build
+}
+```
+
+- **1** Lee la variable de entorno `JAVA_HOME`: un texto. Es obligatoria. Existe en todas las tareas.
+- **3** Define la tarea `build`.
+- **4** Llama a `gradlew`, con el Java de la computadora.
+- **7** Define la tarea `build-old`.
+- **8** De aquí en adelante, `JAVA_HOME` vale `"/opt/java-17"` en esta tarea.
+- **9** Llama a `gradlew`, con este Java.
+
+</LineByLine>
+
+El cambio es solo para esta tarea, desde esa línea en adelante. Los programas que ejecuta y las funciones que llama reciben el valor nuevo. Las otras tareas, no.
+
+En la tarea, escribe el nombre sin `env`:
+
+```terminal
+tasks.dale:8:3  error: JAVA_HOME is already at the top of the file
+
+    env JAVA_HOME = "/opt/java-17"
+    ^^^^^^^^^^^^^
+  Cause: to change it in this task, write JAVA_HOME = "/opt/java-17"
+```
+
+En este ejemplo: [`task`](/es/reference/task/), [`text`](/es/reference/text/), [`=`](/es/reference/equals/), [`run`](/es/reference/run/).
 
 ## Junto con otras palabras
 

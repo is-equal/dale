@@ -1,4 +1,5 @@
-# Fills a text up to a size, on the left or on the right, for example with leading zeros.
+# Fills a text up to a size, on the left or on the right, for example with
+# leading zeros.
 
 task label {
   param build: number

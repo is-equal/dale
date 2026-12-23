@@ -98,7 +98,11 @@ tasks.dale:1:1  error: percent is not a whole number
 
 ```dale
 task speed {
-  time = run curl --silent --output /dev/null --write-out "%{time_total}" https://my-app.example
+  time = run curl \
+    --silent \
+    --output /dev/null \
+    --write-out "%{time_total}" \
+    https://my-app.example
   seconds = text time floor
   if seconds is not 0 {
     fail "The site took ${seconds} seconds or more to answer"
@@ -108,9 +112,9 @@ task speed {
 
 - **1** Defines the task `speed`.
 - **2** Opens the site with `curl` and keeps in `time` how long it took, in seconds.
-- **3** Drops the decimals of `time` and keeps the number in `seconds`.
-- **4** If `seconds` is not `0`:
-- **5** Stops the task with an error and shows this message.
+- **7** Drops the decimals of `time` and keeps the number in `seconds`.
+- **8** If `seconds` is not `0`:
+- **9** Stops the task with an error and shows this message.
 
 </LineByLine>
 

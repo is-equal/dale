@@ -1,6 +1,6 @@
 ---
-title: "Las tareas del proyecto en un archivo fácil de leer"
-description: "dale es un lenguaje pequeño para las tareas de un proyecto, en lugar de scripts de Bash y Makefiles. Aprende paso a paso. La herramienta todavía está en fase de diseño."
+title: "Tareas revisadas antes de ejecutarse"
+description: "dale es un lenguaje pequeño para los comandos que hoy están en el Makefile y en scripts. Todavía es un diseño: puedes leerlo, pero no instalarlo."
 template: splash
 hero: {}
 ---
@@ -13,7 +13,7 @@ import Reason from '~/components/home/Reason.astro'
 import TaskLine from '~/components/home/TaskLine.astro'
 import Versus from '~/components/home/Versus.astro'
 
-<Opening title="Las tareas del proyecto en un archivo fácil de leer" mark="fácil de leer" lead="Probar, construir, publicar: dale guarda los comandos del proyecto en tareas con nombre y revisa el archivo antes de ejecutar el primero.">
+<Opening title="Tareas revisadas antes de ejecutarse" mark="antes de ejecutarse" lead="dale es un lenguaje pequeño para los comandos que hoy están en tu Makefile y en scripts. Busca nombres equivocados, valores equivocados y programas que faltan antes de ejecutar el primer comando.">
   <Fragment slot="actions">
     <Button href="/es/learn/1/" tone="strong">Escribir la primera tarea</Button>
     <Button href="/es/reference/">Ver todas las palabras</Button>
@@ -41,13 +41,13 @@ task publish {
     runBroken="Ejecutar con una prueba rota"
     states={{ waiting: "en espera", running: "ejecutando", done: "lista", failed: "falló", skipped: "omitida" }}
   >
-    Solo pides `publish`. El orden sale de los `needs`.
+    Solo pides `publish`, y `needs` pone las otras antes. Si una prueba falla, no se publica nada.
   </TaskLine>
 </Opening>
 
-<Band title="Una letra cambiada, dos resultados">
+<Band title="Un error al escribir no debe publicar nada">
 
-Alguien escribe `productoin` en lugar de `production`. El script parece correcto, y este es el tipo de error que se cuela.
+Alguien escribe `productoin` en lugar de `production`. Un script de Bash cuidadoso lo detiene, y dale también. La diferencia es quién escribe la revisión.
 
 <Versus>
 <div>
@@ -58,7 +58,15 @@ Alguien escribe `productoin` en lugar de `production`. El script parece correcto
 #!/usr/bin/env bash
 set -euo pipefail
 
-env="$1"
+env="${1:-}"
+case "$env" in
+  staging | production) ;;
+  *)
+    echo "error: use staging or production" >&2
+    exit 1
+    ;;
+esac
+
 docker build --tag "registry.example/my-app:$env" .
 docker push "registry.example/my-app:$env"
 ```
@@ -66,13 +74,10 @@ docker push "registry.example/my-app:$env"
 ```terminal
 $ ./publish.sh productoin
 
-productoin: digest: sha256:4f1c...
-
-$ echo $?
-0
+error: use staging or production
 ```
 
-Bash hizo lo que le pidieron: envió una imagen con el nombre equivocado y dijo que todo salió bien. El sitio sigue en la versión anterior.
+El `case` lo resuelve, y cada script necesita el suyo. Sin él, este envía una imagen llamada `productoin` y dice que todo salió bien.
 
 </div>
 <div>
@@ -94,20 +99,18 @@ error: "productoin" is not a value of param --env
   Cause: env accepts staging, production
 ```
 
-La tarea dice qué valores acepta. dale rechaza el valor equivocado antes del primer paso y muestra los correctos.
+La lista de valores ya es la revisión. dale rechaza el valor equivocado antes del primer paso y muestra los correctos.
 
 </div>
 </Versus>
 
-Esta revisión se puede hacer en Bash, con un `case`. La diferencia es que alguien tiene que acordarse de escribirla en cada script.
-
 </Band>
 
-<Band title="Por qué usarla">
+<Band title="Qué mejora">
 
-<Reason title="El error aparece antes" href="/es/learn/8/" link="Cómo revisar">
+<Reason title="El programa que falta aparece antes" href="/es/learn/8/" link="Cómo revisar">
 
-Un nombre equivocado, un valor sin definir, un programa que falta en la computadora: `dale --check` lo encuentra antes de cualquier paso.
+En una computadora nueva, un script puede ejecutar todas las pruebas y recién entonces descubrir que falta docker. dale busca los programas de la tarea antes del primer paso. `dale --check` lo hace con el archivo entero y no ejecuta nada.
 
 <Fragment slot="example">
 
@@ -124,9 +127,9 @@ Machine   1 problem
 </Fragment>
 </Reason>
 
-<Reason title="La limpieza siempre ocurre" href="/es/reference/on-exit/" link="Cómo limpiar al salir">
+<Reason title="La base de pruebas no queda encendida" href="/es/reference/on-exit/" link="Cómo limpiar al salir">
 
-Lo que está en `on exit` se ejecuta siempre: si la tarea sale bien, si falla o si presionas Ctrl-C. Nada queda en ejecución por olvido.
+Una prueba falla, el script se detiene y el contenedor sigue encendido. Lo que está en `on exit` se ejecuta si la tarea sale bien, si falla o si presionas Ctrl-C, como un `trap … EXIT` en Bash.
 
 <Fragment slot="example">
 
@@ -143,9 +146,9 @@ task test {
 </Fragment>
 </Reason>
 
-<Reason title="Las tareas peligrosas piden confirmación" href="/es/reference/confirm/" link="Cómo pedir confirmación">
+<Reason title="Publicar espera tu sí" href="/es/reference/confirm/" link="Cómo pedir confirmación">
 
-Una tarea con `confirm` muestra el plan y espera a una persona. Sin una terminal, dale no ejecuta la tarea.
+Una línea equivocada del historial de la terminal puede publicar sin querer. Una tarea con `confirm` muestra el plan y pregunta antes. Un pipeline tiene que decir el nombre de la tarea: `--confirm=publish`.
 
 <Fragment slot="example">
 
@@ -164,9 +167,9 @@ Continue? [y/N]
 </Fragment>
 </Reason>
 
-<Reason title="Una IA la entiende sin adivinar" href="/es/ai/" link="Lo que recibe la IA">
+<Reason title="Sabes qué toca una tarea" href="/es/ai/" link="Lo que recibe una IA">
 
-La estructura del archivo ya muestra qué borra, lee y llama la tarea, con línea y nombre.
+Nadie quiere cambiar un script sin saber qué borra. dale lee el archivo y lista lo que la tarea borra, lee y llama. Una IA recibe la misma lista. `docker` está en `unknown`, porque dale no ve lo que hace un programa por dentro.
 
 <Fragment slot="example">
 
@@ -185,7 +188,7 @@ La estructura del archivo ya muestra qué borra, lee y llama la tarea, con líne
 
 <Band id="compare" title="Al lado de otras herramientas">
 
-dale gana en algunas filas y pierde en otras. Cada hecho lleva a la página que lo demuestra. La columna de dale muestra lo que decide el diseño.
+Las otras cinco ya funcionan hoy. dale es un diseño, y su columna muestra lo que ese diseño decide. Gana en algunas filas y pierde en otras, y cada hecho lleva a su fuente.
 
 <Comparison label="Comparación entre Bash, Make, just, Task, zx y dale" />
 
@@ -193,37 +196,37 @@ Revisado el 2026-12-23, en la documentación de Bash 5.3, GNU Make 4.4.1, just 1
 
 </Band>
 
-<Band title="Elige otra si" tone="soft">
+<Band title="Cuándo te sirve más otra herramienta" tone="soft">
 <dl>
 <div>
-<dt>Las compilaciones lentas se repiten sin necesidad: Task</dt>
+<dt>Las compilaciones lentas se repiten sin necesidad: Make o Task</dt>
 <dd>
 
-Omite una tarea cuando sus archivos de origen no cambiaron. Make también lo hace, por las fechas de los archivos.
+Los dos omiten lo que no cambió. Make compara las fechas de los archivos, y Task compara el contenido. dale ejecuta todo de nuevo.
 
 </dd>
 </div>
 <div>
-<dt>Quieres una lista corta de comandos: just</dt>
+<dt>Quieres una lista de comandos hoy: just</dt>
 <dd>
 
-Las recetas son líneas de shell en un `justfile`. Para solo dos comandos, basta el README.
+Las recetas son líneas de shell, o scripts enteros en otro lenguaje. just también revisa los nombres del archivo antes de ejecutar.
 
 </dd>
 </div>
 <div>
-<dt>El script tiene cinco líneas: Bash</dt>
+<dt>El script es corto, o no puedes instalar nada: Bash</dt>
 <dd>
 
-En dale, un script suele quedar del mismo tamaño o más largo. Se gana claridad y revisión, no menos líneas.
+Ya viene en la mayoría de los Linux. En dale, un script suele quedar del mismo tamaño o más largo: ganas revisión, no menos líneas.
 
 </dd>
 </div>
 <div>
-<dt>El trabajo es casi todo lógica: zx</dt>
+<dt>El trabajo es casi todo lógica: JavaScript o Python</dt>
 <dd>
 
-Las cuentas con decimales, las estructuras de datos y los paquetes de npm piden un lenguaje de programación. Con zx, el script es JavaScript.
+Los decimales, las estructuras de datos y los paquetes piden un lenguaje de programación. zx ayuda a llamar comandos desde JavaScript, pero su repositorio es de solo lectura desde el 2026-12-21.
 
 </dd>
 </div>
@@ -232,7 +235,7 @@ Las cuentas con decimales, las estructuras de datos y los paquetes de npm piden 
 
 <Band title="Ocho pantallas, un archivo completo" tone="loud">
 
-El paso a paso empieza con una línea y termina con un proyecto probado, construido y publicado con confirmación.
+Empiezas con una tarea y terminas con un proyecto que se prueba, se construye y se publica con confirmación. Los ejercicios están en la misma página. La herramienta todavía no existe, así que no hay nada que instalar.
 
 <Button href="/es/learn/1/" tone="strong">Escribir la primera tarea</Button>
 

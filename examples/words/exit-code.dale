@@ -1,4 +1,5 @@
-# Holds the exit code of the task while it exits, inside on exit.
+# Holds the exit code of the task in on exit, or of the command that failed in
+# on error.
 
 task test {
   on exit {
@@ -20,6 +21,17 @@ task demo {
   }
   run docker compose up --detach
   run ./demo.sh
+}
+
+task todos {
+  run grep -rn TODO src {
+    on error {
+      if exit_code is not 1 {
+        fail "grep could not read the folder src"
+      }
+      print "There are no notes"
+    }
+  }
 }
 
 task import {

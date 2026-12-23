@@ -53,10 +53,12 @@ publish   done
 ```terminal
 $ dale publish
 
+fatal: No names found, cannot describe anything.
 tasks.dale:4:7  error: Create a tag first: git tag v0.1.0
+  Cause: git failed with exit code 128
 ```
 
-A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
+A primeira linha é do git. Depois vem a mensagem do autor da tarefa, que diz o que fazer.
 
 </Column>
 </Columns>

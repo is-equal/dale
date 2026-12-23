@@ -1,6 +1,6 @@
 ---
-title: "Your project's tasks in a file you can read"
-description: "dale is a small language for project tasks, in place of Bash scripts and Makefiles. Learn it step by step. The tool itself is still a design."
+title: "Tasks checked before they run"
+description: "dale is a small language for the commands that now live in a Makefile and in shell scripts. It is a design: you can read it, but not install it yet."
 template: splash
 hero: {}
 ---
@@ -13,7 +13,7 @@ import Reason from '~/components/home/Reason.astro'
 import TaskLine from '~/components/home/TaskLine.astro'
 import Versus from '~/components/home/Versus.astro'
 
-<Opening title="Your project's tasks in a file you can read" mark="you can read" lead="Test, build, publish: dale keeps the project's commands in named tasks and checks the file before it runs the first one.">
+<Opening title="Tasks checked before they run" mark="before they run" lead="dale is a small language for the commands that now live in your Makefile and shell scripts. It looks for wrong names, wrong values and missing programs before it runs the first command.">
   <Fragment slot="actions">
     <Button href="/learn/1/" tone="strong">Write your first task</Button>
     <Button href="/reference/">See every word</Button>
@@ -41,13 +41,13 @@ task publish {
     runBroken="Run with a broken test"
     states={{ waiting: "waiting", running: "running", done: "done", failed: "failed", skipped: "skipped" }}
   >
-    You only ask for `publish`. The order comes from `needs`.
+    You only ask for `publish`, and `needs` puts the others first. If a test fails, nothing is published.
   </TaskLine>
 </Opening>
 
-<Band title="One typo, two outcomes">
+<Band title="A typo should not publish anything">
 
-Someone types `productoin` instead of `production`. The script looks right, and this kind of mistake is easy to miss.
+Someone types `productoin` instead of `production`. A careful Bash script stops it, and so does dale. The difference is who writes the check.
 
 <Versus>
 <div>
@@ -58,7 +58,15 @@ Someone types `productoin` instead of `production`. The script looks right, and 
 #!/usr/bin/env bash
 set -euo pipefail
 
-env="$1"
+env="${1:-}"
+case "$env" in
+  staging | production) ;;
+  *)
+    echo "error: use staging or production" >&2
+    exit 1
+    ;;
+esac
+
 docker build --tag "registry.example/my-app:$env" .
 docker push "registry.example/my-app:$env"
 ```
@@ -66,13 +74,10 @@ docker push "registry.example/my-app:$env"
 ```terminal
 $ ./publish.sh productoin
 
-productoin: digest: sha256:4f1c...
-
-$ echo $?
-0
+error: use staging or production
 ```
 
-Bash did what it was told: it pushed an image with the wrong name and said everything went well. The site is still on the old version.
+The `case` does the work, and each script needs its own. Without it, this one pushes an image called `productoin` and reports success.
 
 </div>
 <div>
@@ -94,20 +99,18 @@ error: "productoin" is not a value of param --env
   Cause: env accepts staging, production
 ```
 
-The task says which values it accepts. dale refuses the wrong one before the first step and shows the right ones.
+The list of values is the check. dale refuses the wrong one before the first step and shows the right ones.
 
 </div>
 </Versus>
 
-You can do this check in Bash, with a `case`. The difference is that someone has to remember to write it in every script.
-
 </Band>
 
-<Band title="Why use it">
+<Band title="What gets better">
 
-<Reason title="Mistakes show up early" href="/learn/8/" link="How to check">
+<Reason title="A missing program shows up first" href="/learn/8/" link="How to check">
 
-A wrong name, a value that was never set, a program missing from the computer: `dale --check` finds it before any step runs.
+On a new computer, a script can run every test and only then find out that docker is missing. dale looks for the programs of a task before the first step. `dale --check` does it for the whole file and runs nothing.
 
 <Fragment slot="example">
 
@@ -124,9 +127,9 @@ Machine   1 problem
 </Fragment>
 </Reason>
 
-<Reason title="Cleanup always happens" href="/reference/on-exit/" link="How to clean up on exit">
+<Reason title="The test database does not stay on" href="/reference/on-exit/" link="How to clean up on exit">
 
-Whatever is in `on exit` runs on success, on error or on Ctrl-C. Nothing is left running by accident.
+A test fails, the script stops, and the container keeps running. What is in `on exit` runs on success, on error or on Ctrl-C, like a `trap … EXIT` in Bash.
 
 <Fragment slot="example">
 
@@ -143,9 +146,9 @@ task test {
 </Fragment>
 </Reason>
 
-<Reason title="Dangerous tasks ask first" href="/reference/confirm/" link="How to ask for confirmation">
+<Reason title="Publishing waits for your yes" href="/reference/confirm/" link="How to ask for confirmation">
 
-A task with `confirm` shows the plan and waits for a person. Without a terminal, it refuses.
+One wrong line from the terminal history can publish by accident. A task with `confirm` shows the plan and asks first. A pipeline has to name the task: `--confirm=publish`.
 
 <Fragment slot="example">
 
@@ -164,9 +167,9 @@ Continue? [y/N]
 </Fragment>
 </Reason>
 
-<Reason title="An AI understands it without guessing" href="/ai/" link="What the AI gets">
+<Reason title="You know what a task touches" href="/ai/" link="What an AI agent gets">
 
-The structure of the file itself shows what the task deletes, reads and calls, with the line and the name.
+Nobody wants to change a script without knowing what it deletes. dale reads the file and lists what a task deletes, reads and calls. An AI agent gets the same list. `docker` is in `unknown`, because dale cannot see what a program does inside.
 
 <Fragment slot="example">
 
@@ -185,7 +188,7 @@ The structure of the file itself shows what the task deletes, reads and calls, w
 
 <Band id="compare" title="Next to other tools">
 
-dale wins some rows and loses others. Each fact links to the page that proves it. The column of dale shows what the design decides.
+The other five work today. dale is a design, and its column shows what that design decides. It wins some rows and loses others, and each fact links to its source.
 
 <Comparison label="Comparison of Bash, Make, just, Task, zx and dale" />
 
@@ -193,37 +196,37 @@ Checked on 2026-12-23, in the docs of Bash 5.3, GNU Make 4.4.1, just 1.60.0, Tas
 
 </Band>
 
-<Band title="Choose another one if" tone="soft">
+<Band title="When another tool serves you better" tone="soft">
 <dl>
 <div>
-<dt>Slow builds repeat for no reason: Task</dt>
+<dt>Slow builds repeat for no reason: Make or Task</dt>
 <dd>
 
-It skips a task when its source files did not change. Make does it too, by the dates of the files.
+Both skip what did not change. Make compares the dates of the files, and Task compares their content. dale runs everything again.
 
 </dd>
 </div>
 <div>
-<dt>You want a short list of commands: just</dt>
+<dt>You want a list of commands today: just</dt>
 <dd>
 
-The recipes are lines of shell in a `justfile`. For only two commands, the README is enough.
+The recipes are lines of shell, or whole scripts in another language. just also checks the names in the file before it runs.
 
 </dd>
 </div>
 <div>
-<dt>The script has five lines: Bash</dt>
+<dt>The script is short, or you cannot install anything: Bash</dt>
 <dd>
 
-In dale, a script usually ends up the same size or longer. You gain clarity and checking, not fewer lines.
+It comes with most Linux systems. In dale, a script usually ends up the same size or longer: you gain checks, not fewer lines.
 
 </dd>
 </div>
 <div>
-<dt>The work is mostly logic: zx</dt>
+<dt>The work is mostly logic: JavaScript or Python</dt>
 <dd>
 
-Numbers with decimals, data structures and npm packages need a programming language. With zx, the script is JavaScript.
+Decimals, data structures and packages need a programming language. zx helps to call commands from JavaScript, but its repository has been read-only since 2026-12-21.
 
 </dd>
 </div>
@@ -232,7 +235,7 @@ Numbers with decimals, data structures and npm packages need a programming langu
 
 <Band title="Eight screens, one complete file" tone="loud">
 
-The walkthrough starts with one line and ends with a project that is tested, built and published with confirmation.
+You start with one task and end with a project that is tested, built and published with confirmation. You answer the exercises on the page. The tool does not exist yet, so there is nothing to install.
 
 <Button href="/learn/1/" tone="strong">Write your first task</Button>
 

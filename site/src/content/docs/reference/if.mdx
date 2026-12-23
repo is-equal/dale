@@ -49,7 +49,7 @@ If `watch` is `yes`, the text appears. If it is `no`, dale skips the block.
 $ dale start --watch=yes
 
 Watching files
-start   done
+start watch=yes   done
 ```
 
 </Column>
@@ -174,7 +174,7 @@ task preview {
 
 </LineByLine>
 
-A Mac has neither `xdg-open` nor `cmd`, and Linux has no such `open`. So dale looks for a program inside an `if` only when the task gets there. If it is missing at that point, the task stops. dale looks for the other programs before the first step.
+A Mac has neither `xdg-open` nor `cmd`, and Linux has no such `open`. So dale looks for a program inside an `if` only when the task gets there. If it is missing at that point, the task stops. To say what to do without a program, see [a program that may be missing](/reference/on-error/#a-program-that-may-be-missing).
 
 `dale --check` looks at the whole file, but for a program like this it only gives a warning. The command still succeeds. On a Mac:
 

@@ -46,6 +46,11 @@ e2e   done
 $ dale e2e -- --grep cart
 
 tasks.dale:3:3  error: npx failed with exit code 1
+
+    in "web" run npx playwright test ${args...}
+    ^^^^^^^^^^^^^^^^
+  Cause: args is ["--grep", "cart"]
+         folder: web
 ```
 
 O programa `npx` falhou, e a tarefa parou ali. A saída do programa diz o motivo.

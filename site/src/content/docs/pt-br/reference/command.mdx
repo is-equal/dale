@@ -26,6 +26,7 @@ build env=production   done   8.0s
 - Um parâmetro é `--nome=valor`. O valor começa depois do primeiro `=`.
 - Um valor com espaço precisa de aspas: `--name="Ana Lima"`.
 - Um [`param`](/pt-br/reference/param/) sem valor padrão é obrigatório.
+- A última linha mostra os parâmetros, também os que têm valor padrão. Um [`secret`](/pt-br/reference/secret/) mostra só o nome.
 - Para uma [lista](/pt-br/reference/list-of/), repita o parâmetro: `--tag=a --tag=b`.
 
 ## Opções
@@ -34,11 +35,12 @@ build env=production   done   8.0s
 |---|---|
 | `--help` | Mostra a lista de tarefas. |
 | `--check` | Verifica o arquivo e o computador, sem rodar nada. |
+| `--fmt` | Deixa os arquivos no formato padrão. |
 | `--dry-run` | Mostra o que a tarefa faria, sem rodar nada. |
 | `--confirm=TAREFA` | Responde à pergunta do `confirm` quando não há uma pessoa. |
 | `-- PALAVRAS` | Passa o que vem depois de `--` para um programa. |
 
-As duas primeiras vão sozinhas, como em `dale --help`. As outras vêm depois de uma tarefa, como em `dale publish --dry-run`. Nenhum `param` pode se chamar `help`, `check`, `dry-run` ou `confirm`.
+As três primeiras vão sozinhas, como em `dale --help`. As outras vêm depois de uma tarefa, como em `dale publish --dry-run`. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry-run` ou `confirm`.
 
 ### --help
 
@@ -66,16 +68,30 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-Um erro no arquivo ou um programa que falta é erro, e o comando falha. Duas coisas são só um aviso, e o código de saída continua 0:
+Um erro no arquivo ou um programa que falta é erro, e o comando falha. Quatro coisas são só um aviso, e o código de saída continua 0:
 
 - um programa que só aparece dentro de um `if`;
+- um programa chamado só com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), porque a tarefa diz o que fazer sem ele;
+- um `text` com nome de segredo, como `GH_TOKEN`, porque o tipo certo é [`secret`](/pt-br/reference/secret/#o-erro-mais-comum);
 - uma variável de ambiente que falta ou está vazia, porque o pipeline e o seu computador são diferentes.
 
 Antes de uma tarefa, a dale faz essa verificação sozinha, mas só procura os programas dessa tarefa e das tarefas de que ela precisa. Ali, uma variável que falta é erro.
 
+### --fmt
+
+Deixa o arquivo de tarefas, e os que ele inclui, no [formato padrão](/pt-br/reference/rules/#comentários-e-linhas-longas). Mostra os arquivos que mudaram. O formato não tem opções.
+
+```terminal
+$ dale --fmt
+
+tasks.dale   formatted
+```
+
+Num pipeline, use `dale --fmt --check`. Ele não muda nada. Se um arquivo está fora do formato, mostra o nome e sai com 1.
+
 ### --dry-run
 
-Mostra as tarefas que rodariam, em ordem e com os valores. Não inicia programas, não muda arquivos e não pergunta nada. Um valor que vem do ambiente não aparece, só o nome dele.
+Mostra as tarefas que rodariam, em ordem e com os valores. Não inicia programas, não muda arquivos e não pergunta nada. Um [`secret`](/pt-br/reference/secret/) mostra só o nome.
 
 ```terminal
 $ dale publish --dry-run
@@ -127,8 +143,13 @@ Se a tarefa não usa `args`, escrever algo depois de `--` é erro.
 
 | Saída | O que vai para lá |
 |---|---|
-| Saída padrão | O que o [`print`](/pt-br/reference/print/) mostra e o que os programas escrevem. |
-| Saída de erro | As mensagens da dale: o plano, a pergunta, os erros e o resultado de cada tarefa. |
+| Saída padrão | O que o [`print`](/pt-br/reference/print/) mostra e a saída padrão dos programas. |
+| Saída de erro | As mensagens da dale: o plano, a pergunta, os erros e o resultado de cada tarefa. Também a saída de erro dos programas. |
+
+A dale não esconde nem guarda nada: o que um programa escreve aparece na hora. Há duas exceções:
+
+- Com [`valor = run …`](/pt-br/reference/run/#guardar-a-saída) ou [`output`](/pt-br/reference/output/), a tarefa guarda a saída padrão. A saída de erro do programa continua na tela.
+- Com [`quiet`](/pt-br/reference/quiet/), a saída só aparece se o programa falha.
 
 Assim, dá para guardar só o que a tarefa mostra. Aqui, a linha com `done` não entra no arquivo:
 
@@ -179,7 +200,7 @@ Guarde senhas e tokens nos segredos do pipeline, e deixe que ele os passe como v
 
 ```dale fragment
 task release {
-  env GH_TOKEN: text
+  env GH_TOKEN: secret
   confirm "Publishes a new version"
   version = run git describe --tags
   run gh release create ${version} --generate-notes

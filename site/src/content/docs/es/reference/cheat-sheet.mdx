@@ -34,7 +34,7 @@ task test {
 
 task publish {
   param target: staging or production = staging
-  env DEPLOY_TOKEN: text
+  env DEPLOY_TOKEN: secret
   needs test
   confirm "Updates the live site"
   version = run git describe --tags
@@ -67,7 +67,7 @@ task publish {
 - **17** Llama a `npm` en la carpeta de esa app.
 - **21** Define la tarea `publish`.
 - **22** Un parámetro: `dale publish --target=production`.
-- **23** Lee una variable de entorno. Es obligatoria.
+- **23** Lee un secreto del entorno. Es obligatorio. dale nunca muestra su valor.
 - **24** Antes, ejecuta la tarea `test`.
 - **25** Pregunta a una persona antes de ejecutar nada.
 - **26** Guarda la salida de un programa en `version`.
@@ -107,12 +107,13 @@ En un comando, `|`, `>`, `&&` y un `*` sin comillas [no existen](/es/reference/r
 
 ## El comando
 
-Las dos primeras opciones van solas, como en `dale --help`. Las otras van después de una tarea, como en `dale publish --dry-run`.
+Las tres primeras opciones van solas, como en `dale --help`. Las otras van después de una tarea, como en `dale publish --dry-run`.
 
 | Opción | Qué hace |
 |---|---|
 | `--help` | Muestra la lista de tareas. |
 | `--check` | Revisa el archivo y la computadora. |
+| `--fmt` | Deja los archivos en el formato estándar. |
 | `--nombre=valor` | Le da un valor a un parámetro de la tarea. |
 | `--dry-run` | Muestra qué haría la tarea. |
 | `--confirm=TAREA` | Responde a `confirm` sin una persona. |

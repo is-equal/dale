@@ -71,6 +71,10 @@ Updates the app on staging
 Continue? [y/N] y
 
 tasks.dale:7:3  error: ssh failed with exit code 255
+
+    run ssh ${server} docker compose pull
+    ^^^^^^^
+  Cause: server is "deploy@staging.my-app.example"
 ```
 
 `255` quiere decir que falló el propio `ssh`, por ejemplo porque se cortó la conexión. Otro número viene del comando en el servidor. La aplicación no se reinició.

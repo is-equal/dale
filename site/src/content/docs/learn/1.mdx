@@ -1,6 +1,6 @@
 ---
 title: "What dale is"
-description: "Every project has commands you repeat: test, build, publish. They are spread across several files, and it is easy to get one wrong."
+description: "Every project has commands you repeat: test, build, publish. dale keeps them in one file, each with a name, and checks the file before it runs them."
 exercise:
   question: "What do you type in the terminal to run the task `test`?"
   placeholder: "type the command"
@@ -66,7 +66,7 @@ task test {
 task build {
   param env: staging or production = staging
   needs test
-  run docker build --tag registry.example/my-app:${env} .
+  run docker build --tag my-app:${env} .
 }
 
 task publish {
@@ -74,12 +74,12 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
   run docker push registry.example/my-app:${env}-${version}
 }
 ```
 
-You do not need to understand it yet. Each screen adds one part, and the first part is the task `test`.
+You do not need to understand it yet. Each screen adds one part, and the first part is the task `test`. You answer the exercises on the page, so there is nothing to install.
 
 ## What happens
 

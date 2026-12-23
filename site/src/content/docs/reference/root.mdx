@@ -49,6 +49,11 @@ logo   done
 $ dale logo
 
 tasks.dale:2:3  error: cp failed with exit code 1
+
+    in "web" run cp ${root}/logo.svg public/
+    ^^^^^^^^^^^^^^^
+  Cause: root is "/home/ana/my-app"
+         folder: web
 ```
 
 The program `cp` failed, and the task stopped there. The program's output says why.

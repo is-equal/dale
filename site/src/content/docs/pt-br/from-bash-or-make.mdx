@@ -1,6 +1,6 @@
 ---
 title: "Vindo do Bash ou do Make"
-description: "Você já faz isso em Bash ou Make. Veja como escrever em dale."
+description: "Ache a linha que você escreve hoje em Bash ou Make e veja a mesma coisa em dale. O fim da página lista o que a dale ainda não faz."
 ---
 
 import Equal from '~/components/Equal.astro'
@@ -160,7 +160,7 @@ on exit {
 }
 ```
 
-`exit_code` só existe dentro de `on exit`. [`exit_code`](/pt-br/reference/exit-code/)
+Dentro de `on exit`, `exit_code` é o código de saída da tarefa. [`exit_code`](/pt-br/reference/exit-code/)
 
 </Equal>
 
@@ -203,6 +203,28 @@ Sem `fail`, a falha é aceita, e a tarefa segue. [`on error`](/pt-br/reference/o
 <Equal>
 
 ```bash
+grep TODO notes.txt
+[ $? -le 1 ] || exit 1
+```
+
+```dale fragment
+run grep TODO notes.txt {
+  on error {
+    if exit_code is not 1 {
+      fail "grep did not work"
+    }
+    print "Nothing to do"
+  }
+}
+```
+
+Dentro de `on error`, `exit_code` é o código de saída daquele comando. [`exit_code`](/pt-br/reference/exit-code/#o-código-de-saída-de-um-comando)
+
+</Equal>
+
+<Equal>
+
+```bash
 if [ -f .env ]; then
 ```
 
@@ -226,6 +248,22 @@ for app in ["site", "admin"] {
 ```
 
 Cada item vai entre aspas, então pode ter espaço. [`for … in`](/pt-br/reference/for/)
+
+</Equal>
+
+<Equal>
+
+```bash
+[ "$app" = admin ] && continue
+```
+
+```dale fragment
+if app is "admin" {
+  skip
+}
+```
+
+Vai para o próximo item do `for`. [`skip`](/pt-br/reference/skip/)
 
 </Equal>
 
@@ -659,7 +697,6 @@ Você usa just, Task ou zx? Veja [a comparação](/pt-br/#compare).
 
 - Contas com decimais
 - Ordenar e contar linhas, como sort e wc
-- Aceitar só um código de saída específico, e não qualquer falha
 - Refazer o build só do que mudou, como o Make faz com datas. Se o projeto usa git, [esta receita](/pt-br/recipes/build-changed/) faz uma parte disso
 
 Nesses casos, mantenha o script e chame com `run ./script.sh`. A tarefa cuida dos parâmetros, da ordem e da confirmação, e o script faz o resto.

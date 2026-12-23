@@ -44,7 +44,7 @@ La lista crece solo cuando `fresh` es `yes`. Después, va entera al comando.
 ```terminal
 $ dale build --fresh=yes
 
-build   done   31s
+build fresh=yes   done   31s
 ```
 
 </Column>
@@ -54,6 +54,10 @@ build   done   31s
 $ dale build
 
 tasks.dale:7:3  error: docker failed with exit code 1
+
+    run docker ${pieces...} .
+    ^^^^^^^^^^
+  Cause: pieces is ["build", "--tag", "my-app"]
 ```
 
 El programa `docker` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.

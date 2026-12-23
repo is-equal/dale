@@ -20,6 +20,20 @@ task show-2 {
   print version
 }
 
+function image-id {
+  run docker image inspect --format '{{.Id}}' my-app {
+    on error {
+      return ""
+    }
+    return output
+  }
+}
+
+task show-image {
+  id = run image-id
+  print "Image: ${id}"
+}
+
 function port {
   param env: staging or production
   if env is production {

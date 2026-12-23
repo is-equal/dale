@@ -17,7 +17,11 @@ task install-tool {
   help "Downloads the tool to the folder bin"
   ending = ".exe" if system is windows else ""
   folder "bin" create
-  run curl --fail --location --output bin/tool${ending} https://downloads.example/tool-${system}${ending}
+  run curl \
+    --fail \
+    --location \
+    --output bin/tool${ending} \
+    https://downloads.example/tool-${system}${ending}
   if system is not windows {
     run chmod +x bin/tool
   }
@@ -29,8 +33,8 @@ task install-tool {
 - **3** No Windows, `ending` vale `".exe"`. Nos outros, fica vazio.
 - **4** Cria a pasta `"bin"`, se não existir.
 - **5** Chama `curl` para baixar o arquivo deste sistema.
-- **6** Se o sistema não for Windows:
-- **7** Chama `chmod` para o arquivo poder rodar como programa.
+- **10** Se o sistema não for Windows:
+- **11** Chama `chmod` para o arquivo poder rodar como programa.
 
 </LineByLine>
 

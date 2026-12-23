@@ -20,14 +20,15 @@ export const versions = [
     status: 'planned',
     name: inEach('Run the tasks of a project', 'Rodar as tarefas de um projeto', 'Ejecutar las tareas de un proyecto'),
     goal: inEach(
-      'One file replaces the Makefile and the scripts of a project.',
-      'Um arquivo substitui o Makefile e os scripts de um projeto.',
-      'Un archivo reemplaza el Makefile y los scripts de un proyecto.',
+      'One file for the commands that are now in the Makefile and in scripts.',
+      'Um arquivo para os comandos que hoje ficam no Makefile e em scripts.',
+      'Un archivo para los comandos que hoy están en el Makefile y en scripts.',
     ),
     words: [],
     features: [
       feature(inEach('The command `dale`', 'O comando `dale`', 'El comando `dale`'), '/reference/command/'),
       feature(inEach('`--check` looks for mistakes', '`--check` procura erros', '`--check` busca errores'), '/reference/command/#--check'),
+      feature(inEach('`--fmt` formats the files', '`--fmt` formata os arquivos', '`--fmt` da formato a los archivos'), '/reference/command/#--fmt'),
       feature(inEach('`--dry-run` shows the plan', '`--dry-run` mostra o plano', '`--dry-run` muestra el plan'), '/reference/command/#--dry-run'),
       feature(inEach('`--confirm=` for a pipeline', '`--confirm=` para um pipeline', '`--confirm=` para un pipeline'), '/reference/command/#--confirm'),
       feature(

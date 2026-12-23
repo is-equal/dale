@@ -59,7 +59,7 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
   run docker push registry.example/my-app:${env}-${version}
 }
 ```
@@ -90,7 +90,7 @@ Updates the live site
 Continue? [y/N]
 ```
 
-Só `y` continua. `N` ou uma resposta vazia interrompe a tarefa.
+`y`, `Y` e `yes` continuam. Qualquer outra resposta, ou uma resposta vazia, interrompe a tarefa.
 
 <Exercise {...frontmatter.exercise} />
 

@@ -14,7 +14,7 @@ You need: `docker` with Compose.
 
 ```dale
 function compose {
-  run docker compose --project-name my-app-test --file compose.test.yaml ${args...}
+  run docker compose --project-name my-test --file compose.test.yaml ${args...}
 }
 
 task start {
@@ -56,10 +56,15 @@ start   done
 ```terminal
 $ dale start
 
-tasks.dale:6:3  error: docker failed with exit code 1
+tasks.dale:2:3  error: docker failed with exit code 1
+
+    run docker compose --project-name my-test --file compose.test.yaml ${args...}
+    ^^^^^^^^^^
+  Cause: called from start, at tasks.dale:6:3
+         args is ["up", "--detach"]
 ```
 
-The program `docker` failed, and the task stopped there. The program's output says why. The step is in `compose`, which this task calls.
+The error points at the command in `compose`. `Cause:` says which line called the function, and what `args` holds. The program's output says why it failed.
 
 </Column>
 </Columns>

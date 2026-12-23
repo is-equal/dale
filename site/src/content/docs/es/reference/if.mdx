@@ -42,7 +42,7 @@ Si `watch` es `yes`, el texto aparece. Si es `no`, dale salta el bloque.
 $ dale start --watch=yes
 
 Watching files
-start   done
+start watch=yes   done
 ```
 
 </Column>
@@ -167,7 +167,7 @@ task preview {
 
 </LineByLine>
 
-Una Mac no tiene `xdg-open` ni `cmd`, y Linux no tiene ese `open`. Por eso, dale busca un programa dentro de un `if` solo cuando la tarea llega ahí. Si falta en ese momento, la tarea se detiene. Los demás programas dale los busca antes del primer paso.
+Una Mac no tiene `xdg-open` ni `cmd`, y Linux no tiene ese `open`. Por eso, dale busca un programa dentro de un `if` solo cuando la tarea llega ahí. Si falta en ese momento, la tarea se detiene. Para decir qué hacer sin un programa, mira [un programa que puede faltar](/es/reference/on-error/#un-programa-que-puede-faltar).
 
 `dale --check` revisa el archivo entero, pero para un programa así solo da una advertencia. El comando termina bien. En una Mac:
 

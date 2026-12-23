@@ -1,6 +1,6 @@
 ---
 title: "Lo que ve una IA"
-description: "Un agente que solo ve `make publish` tiene que abrir varios archivos y deducir. Con dale, pregunta y recibe la estructura lista para usar."
+description: "Para saber qué hace `make publish`, un agente abre el Makefile y los scripts que llama. Con dale, pregunta y recibe una lista: lo que la tarea borra, lee y llama."
 ---
 
 import Column from '~/components/Column.astro'
@@ -53,6 +53,8 @@ MCP es la forma estándar de conectar una IA a una herramienta. Aquí solo respo
 - **¿Qué hace esta?** pasos, dependencias y efectos
 - **¿Y si `env` es `staging`?** lo mismo que `--dry-run`
 - **¿Está todo bien?** lo mismo que `--check`
+
+Las respuestas nunca tienen el valor de un [`secret`](/es/reference/secret/), solo su nombre.
 
 Para ejecutar, la IA usa la terminal, con el permiso que le diste.
 

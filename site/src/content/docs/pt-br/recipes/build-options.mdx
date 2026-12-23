@@ -49,7 +49,7 @@ A lista `pieces` começa pequena e só cresce quando as duas condições são ve
 ```terminal
 $ dale report
 
-report   done
+report days=7 full=no   done
 ```
 
 `done` quer dizer que terminou bem.
@@ -61,6 +61,10 @@ report   done
 $ dale report
 
 tasks.dale:10:3  error: report failed with exit code 1
+
+    run ./report ${pieces...}
+    ^^^^^^^^^^^^
+  Cause: pieces is ["--days", "7"]
 ```
 
 O programa `report` falhou, e a tarefa parou ali. A saída do programa diz o motivo.

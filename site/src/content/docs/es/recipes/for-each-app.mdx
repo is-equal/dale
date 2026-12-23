@@ -52,6 +52,11 @@ build-web   done
 $ dale build-web
 
 tasks.dale:4:7  error: npm failed with exit code 1
+
+        run npm ci
+        ^^^^^^^
+  Cause: app is "site"
+         folder: web/site
 ```
 
 El programa `npm` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.

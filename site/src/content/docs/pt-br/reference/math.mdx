@@ -3,7 +3,7 @@ title: "+ - * / % ^"
 description: "Faz uma conta com dois números inteiros, como o próximo número do build."
 rules:
   - "Uma conta por linha: dois números e um sinal. Não há parênteses."
-  - "Ela só vai depois de `NAME =`, nunca dentro de `if`, `run` ou `${ }`."
+  - "Ela só vai depois de `NAME =`, nunca dentro de `env`, `if`, `run` ou `${ }`."
   - "Ponha um espaço de cada lado do sinal, porque `port-1` é um nome."
   - "Só números inteiros: `7 / 2` dá 3, e `7 % 2`, o resto da divisão, dá 1."
   - "`^` é a potência: `2 ^ 10` dá 1024."
@@ -45,7 +45,7 @@ O resultado não tem decimais. Para saber quanto sobra, use `%`: com 50 testes e
 $ dale plan --tests=50 --machines=4
 
 12 tests on each machine
-plan   done
+plan tests=50 machines=4   done
 ```
 
 </Column>

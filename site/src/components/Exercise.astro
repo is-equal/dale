@@ -187,18 +187,18 @@ function prose(text: string) {
     resize: none;
     width: 100%;
     min-height: calc(var(--spacing) * 12);
-    padding: calc(var(--spacing) * 2) var(--ec-codePadInl, 1.35rem);
+    padding: calc(var(--spacing) * 2.5) var(--ec-codePadInl, 1.35rem);
     border: 0;
     border-block: 2px solid var(--dale-line);
     border-radius: 0;
     background: var(--sl-color-bg);
     color: var(--sl-color-white);
-    font: 1rem/1.5 var(--__sl-font-mono);
+    font: 1rem/1.5rem var(--__sl-font-mono);
     font-variant-ligatures: none;
   }
-  dale-exercise textarea:focus-visible {
-    outline: 3px solid var(--sl-color-accent-high);
-    outline-offset: -3px;
+  dale-exercise textarea::placeholder {
+    color: var(--sl-color-gray-3);
+    opacity: 1;
   }
   dale-exercise .result .expressive-code {
     --code-shadow: none;

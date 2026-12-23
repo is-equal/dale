@@ -5,9 +5,12 @@ rules:
   - 'Fica dentro das chaves de um `run` ou de um `check`.'
   - 'Num `run`, vem primeiro. Os passos depois dele só rodam se o comando deu certo.'
   - 'Sem `fail` nele, a tarefa segue.'
+  - 'Dentro dele, `exit_code` é o código de saída do comando.'
+  - 'Um programa chamado só com `on error` não precisa estar instalado.'
   - 'Um `on error` vazio é erro.'
+  - 'Um nome só existe depois do bloco se o `on error` e os outros passos o criam, com o mesmo tipo.'
   - '`NAME = run …` não tem bloco, então não aceita `on error`.'
-aliases: ["tratar erro", "ignorar erro", "tratamento de erros", "try catch", "catch", "except", "|| true", "set -e"]
+aliases: ["tratar erro", "ignorar erro", "tratamento de erros", "try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -52,10 +55,12 @@ infra   done   1.2s
 ```terminal
 $ dale infra
 
+Error: Unsupported argument
 tasks.dale:4:7  error: Fix the infra files first
+  Cause: terraform failed with exit code 1
 ```
 
-A tarefa parou de propósito. A mensagem é a que o autor da tarefa escreveu.
+A primeira linha é do terraform. Depois vem a sua mensagem, e `Cause:` diz qual programa falhou.
 
 </Column>
 </Columns>
@@ -122,6 +127,48 @@ task deploy {
 O bloco pode ter vários passos. Quem interrompe a tarefa é o `fail`. Num `run`, `on error` é sempre o primeiro do bloco, e os passos depois dele só rodam se o comando deu certo.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/).
+
+## Um programa que pode faltar
+
+<LineByLine>
+
+```dale
+task lint {
+  run shellcheck deploy.sh {
+    on error {
+      if exit_code is not 127 {
+        fail "shellcheck found a problem in deploy.sh"
+      }
+      print "Install shellcheck to check the script"
+    }
+  }
+  run npx eslint src
+}
+```
+
+- **1** Define a tarefa `lint`.
+- **2** Chama `shellcheck` para procurar erros no script.
+- **3** Se este comando falhar:
+- **4** Se o programa rodou, e a falha é dele:
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
+- **7** Mostra este texto na tela.
+- **10** Chama `npx` para procurar erros comuns no código.
+
+</LineByLine>
+
+A dale não procura o `shellcheck` antes do primeiro passo, porque a tarefa já diz o que fazer sem ele. Se o programa falta, o `on error` roda, e `exit_code` é 127. O `dale --check` dá só um aviso:
+
+```terminal
+$ dale --check
+
+File      ok, 1 task
+Machine   ok, 1 warning
+
+tasks.dale:2:7  warning: shellcheck is not installed
+  Cause: only lint uses it, with on error
+```
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`exit_code`](/pt-br/reference/exit-code/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`print`](/pt-br/reference/print/).
 
 ## Junto com outras palavras
 

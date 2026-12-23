@@ -1,9 +1,10 @@
 ---
 title: "exit_code"
-description: "Guarda o código de saída da tarefa enquanto ela termina, dentro de `on exit`."
+description: "Guarda o código de saída da tarefa, no `on exit`, ou do comando que falhou, no `on error`."
 rules:
-  - 'Só existe dentro do `on exit`. Fora dele, é erro.'
-  - '0 é sucesso, 1 é um `fail`, 2 é um erro da própria dale, e 130 é Ctrl-C.'
+  - 'Só existe dentro de `on exit` e de `on error`. Fora deles, é erro.'
+  - 'No `on error`, é o código de saída daquele comando. Um programa que falta dá 127.'
+  - 'No `on exit`, 0 é sucesso, 1 é um `fail`, 2 é um erro da própria dale, e 130 é Ctrl-C.'
   - 'Se a falha de um comando interrompeu a tarefa, é o código de saída dele.'
   - 'Se um sinal matou o programa, é 128 mais o número do sinal. No Windows, é o código que o programa devolveu.'
   - 'O nome é reservado: nenhum parâmetro ou valor pode usá-lo.'
@@ -41,7 +42,7 @@ task test {
 
 </LineByLine>
 
-`exit_code` é um número que só existe dentro de `on exit`. O 0 é sucesso, e 130 é Ctrl-C. Se um comando falhou, é o código que ele devolveu. Se a tarefa foi interrompida por um `fail`, é 1. Se o erro é da própria dale, é 2.
+Dentro de `on exit`, `exit_code` é o número com que a tarefa termina. O 0 é sucesso, e 130 é Ctrl-C. Se um comando falhou, é o código que ele devolveu. Se a tarefa foi interrompida por um `fail`, é 1. Se o erro é da própria dale, é 2.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -99,14 +100,14 @@ run npm test
 </Columns>
 
 ```terminal
-tasks.dale:2:4  error: exit_code exists only inside on exit
+tasks.dale:2:4  error: exit_code does not exist here
 
   if exit_code is 0 {
      ^^^^^^^^^
-  Cause: before the end, the task has no exit code
+  Cause: it exists only inside on exit and on error
 ```
 
-O código só existe enquanto a tarefa está terminando. O nome é reservado: um parâmetro ou um valor seu não pode se chamar `exit_code`.
+O código só existe enquanto a tarefa está terminando, ou depois de um comando que falhou. O nome é reservado: um parâmetro ou um valor seu não pode se chamar `exit_code`.
 
 ## Só quando algo falha
 
@@ -139,6 +140,44 @@ Os logs aparecem só se a tarefa não deu certo, e a limpeza roda sempre.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`on exit`](/pt-br/reference/on-exit/).
 
+## O código de saída de um comando
+
+<LineByLine>
+
+```dale
+task todos {
+  run grep -rn TODO src {
+    on error {
+      if exit_code is not 1 {
+        fail "grep could not read the folder src"
+      }
+      print "There are no notes"
+    }
+  }
+}
+```
+
+- **1** Define a tarefa `todos`.
+- **2** Chama `grep` para procurar as anotações no código.
+- **3** Se este comando falhar:
+- **4** Se `exit_code` não for `1`:
+- **5** Interrompe a tarefa com erro e mostra esta mensagem.
+- **7** Mostra este texto na tela.
+
+</LineByLine>
+
+O grep sai com 1 quando não acha nada, e com 2 quando algo deu errado. Assim, a tarefa segue no primeiro caso e para no segundo:
+
+```terminal
+$ dale todos
+
+grep: src: No such file or directory
+tasks.dale:5:9  error: grep could not read the folder src
+  Cause: grep failed with exit code 2
+```
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`on error`](/pt-br/reference/on-error/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`print`](/pt-br/reference/print/).
+
 ## Junto com outras palavras
 
 <LineByLine>
@@ -168,11 +207,11 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-`on error` olha um comando só. `exit_code` olha o fim da tarefa inteira.
+`exit_code` é um número que diz como um programa ou a tarefa terminou. `output` é o texto que um programa escreveu.
 
 ## Quando não usar
 
-Para decidir o próximo passo depois de um comando. Aí use o bloco do comando, com `on error`.
+Só para saber se um comando falhou. O `on error` desse comando já diz isso.
 
 ## Equivalente em Bash
 

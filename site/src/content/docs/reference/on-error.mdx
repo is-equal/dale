@@ -17,9 +17,12 @@ rules:
   - 'It goes inside the braces of a `run` or a `check`.'
   - 'In a `run`, it comes first. The steps after it run only if the command worked.'
   - 'Without `fail` in it, the task goes on.'
+  - 'Inside it, `exit_code` is the exit code of the command.'
+  - 'A program that is called only with `on error` does not have to be installed.'
   - 'An empty `on error` is an error.'
+  - 'A name exists after the block only if both `on error` and the other steps create it, with the same type.'
   - '`NAME = run …` has no block, so it does not accept `on error`.'
-aliases: ["try catch", "catch", "except", "rescue", "ignore error", "|| true", "set -e", "error handling"]
+aliases: ["try", "try catch", "catch", "except", "rescue", "ignore error", "|| true", "allow failure", "continue-on-error", "set -e", "error handling"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -64,10 +67,12 @@ infra   done   1.2s
 ```terminal
 $ dale infra
 
+Error: Unsupported argument
 tasks.dale:4:7  error: Fix the infra files first
+  Cause: terraform failed with exit code 1
 ```
 
-The task stopped on purpose. The message comes from whoever wrote the task.
+The first line comes from terraform. Then comes your message, and `Cause:` says which program failed.
 
 </Column>
 </Columns>
@@ -134,6 +139,48 @@ task deploy {
 The block can have several steps. `fail` is what stops the task. In a `run`, `on error` always comes first in the block, and the steps after it only run if the command worked.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/).
+
+## A program that may be missing
+
+<LineByLine>
+
+```dale
+task lint {
+  run shellcheck deploy.sh {
+    on error {
+      if exit_code is not 127 {
+        fail "shellcheck found a problem in deploy.sh"
+      }
+      print "Install shellcheck to check the script"
+    }
+  }
+  run npx eslint src
+}
+```
+
+- **1** Defines the task `lint`.
+- **2** Calls `shellcheck` to look for mistakes in the script.
+- **3** If this command fails:
+- **4** If the program ran, and the failure is its own:
+- **5** Stops the task with an error and shows this message.
+- **7** Shows this text on the screen.
+- **10** Calls `npx` to look for common mistakes in the code.
+
+</LineByLine>
+
+dale does not look for `shellcheck` before the first step, because the task already says what to do without it. If the program is missing, `on error` runs, and `exit_code` is 127. `dale --check` gives only a warning:
+
+```terminal
+$ dale --check
+
+File      ok, 1 task
+Machine   ok, 1 warning
+
+tasks.dale:2:7  warning: shellcheck is not installed
+  Cause: only lint uses it, with on error
+```
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/reference/if/), [`exit_code`](/reference/exit-code/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`print`](/reference/print/).
 
 ## Together with other words
 

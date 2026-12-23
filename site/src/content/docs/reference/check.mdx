@@ -71,9 +71,10 @@ start   done   8.1s
 $ dale start
 
 tasks.dale:7:7  error: The app did not start
+  Cause: curl failed with exit code 7
 ```
 
-The command did not work within 1 minute. The message comes from whoever wrote the task.
+The command did not work within 1 minute. The message comes from whoever wrote the task, and `Cause:` is about the last try.
 
 </Column>
 </Columns>
@@ -134,7 +135,7 @@ task open {
 
 </LineByLine>
 
-`on error` runs only once, when the time runs out, and not after each try. Without `fail` in it, the task goes on. Without `on error`, the task stops when the time runs out.
+`on error` runs only once, when the time runs out, and not after each try. Inside it, `exit_code` is the exit code of the last try. Without `fail` in it, the task goes on. Without `on error`, the task stops when the time runs out.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/).
 

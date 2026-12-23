@@ -4,7 +4,7 @@ description: "Guarda la salida de un comando, dentro del bloque de ese comando."
 rules:
   - "Solo existe dentro del bloque del comando. El nombre está reservado."
   - "`on error` va primero en el bloque. Los otros pasos solo se ejecutan si el comando salió bien."
-  - "Cuando el bloque usa `output`, la salida no aparece en la pantalla."
+  - "Guarda solo la salida estándar, que entonces no aparece en la pantalla. La salida de error sí aparece."
   - "Sin `on error`, un comando que falla detiene la tarea."
 aliases: ["stdout", "capturar salida", "respuesta del comando", "resultado del comando", "capture output", "command substitution", "$( )"]
 ---
@@ -54,10 +54,12 @@ version   done
 ```terminal
 $ dale version
 
+fatal: No names found, cannot describe anything.
 tasks.dale:4:7  error: There is no tag yet
+  Cause: git failed with exit code 128
 ```
 
-La tarea se detuvo a propósito. El mensaje es el que escribió el autor de la tarea.
+La primera línea es la salida de error de git, que `output` no guarda. Después viene el mensaje del autor de la tarea.
 
 </Column>
 </Columns>

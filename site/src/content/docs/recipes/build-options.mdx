@@ -50,7 +50,7 @@ The list `pieces` starts small and grows only when the answer to both questions 
 ```terminal
 $ dale report
 
-report   done
+report days=7 full=no   done
 ```
 
 `done` means it succeeded.
@@ -62,6 +62,10 @@ report   done
 $ dale report
 
 tasks.dale:10:3  error: report failed with exit code 1
+
+    run ./report ${pieces...}
+    ^^^^^^^^^^^^
+  Cause: pieces is ["--days", "7"]
 ```
 
 The program `report` failed, and the task stopped there. The program's output says why.

@@ -44,7 +44,17 @@ function exampleText(page) {
     .filter((fence) => !/\bfragment\b/.test(fence[2]))
     .map((fence) => fence[3].replaceAll(`\n${fence[1]}`, '\n').slice(fence[1].length))
   if (codes.length === 0) throw new Error(`${page.path}: has "example", but no dale code`)
-  return `# ${firstLine(page)}\n\n${merge(codes)}\n`
+  return `${comment(firstLine(page))}\n\n${merge(codes)}\n`
+}
+
+function comment(text) {
+  const lines = ['#']
+  for (const word of text.split(' ')) {
+    const line = `${lines.at(-1)} ${word}`
+    if (line.length <= 80) lines[lines.length - 1] = line
+    else lines.push(`# ${word}`)
+  }
+  return lines.join('\n')
 }
 
 function firstLine(page) {
@@ -121,7 +131,7 @@ function rename(block, from, to) {
     )
 }
 
-function listFiles(folder) {
+export function listFiles(folder) {
   if (!existsSync(folder)) return []
   return readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())

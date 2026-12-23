@@ -63,9 +63,10 @@ start   done   8.1s
 $ dale start
 
 tasks.dale:7:7  error: The app did not start
+  Cause: curl failed with exit code 7
 ```
 
-O comando não deu certo em 1 minuto. A mensagem é a que o autor da tarefa escreveu.
+O comando não deu certo em 1 minuto. A mensagem é a que o autor da tarefa escreveu, e `Cause:` fala da última tentativa.
 
 </Column>
 </Columns>
@@ -126,7 +127,7 @@ task open {
 
 </LineByLine>
 
-`on error` roda uma vez só, quando o tempo acaba, e não a cada tentativa. Sem `fail` nele, a tarefa segue. Sem `on error`, a tarefa é interrompida quando o tempo acaba.
+`on error` roda uma vez só, quando o tempo acaba, e não a cada tentativa. Dentro dele, `exit_code` é o código de saída da última tentativa. Sem `fail` nele, a tarefa segue. Sem `on error`, a tarefa é interrompida quando o tempo acaba.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/), [`on error`](/pt-br/reference/on-error/).
 

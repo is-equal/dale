@@ -95,6 +95,8 @@ tasks.dale:1:23  error: | is not part of the language
 
 Each `run` calls a single program. The output becomes a value, and `text find` searches it. `>` and `>>` do not exist either: use `file write` and `file append`.
 
+You can still call [grep](/reference/exit-code/#the-exit-code-of-a-command) with `run`, but `text find` works on every system, and finding nothing is not an error.
+
 ## Search with a pattern
 
 <LineByLine>

@@ -54,6 +54,8 @@ O site usa Tailwind com os nomes de `src/styles/tokens.css`.
 2. Use `content.css` só para o que não aceita classe: texto do Markdown e partes do Starlight.
 3. Se faltar uma cor ou um tamanho, crie o nome em `tokens.css`. Não escreva o valor no componente.
 4. Para um botão ou um link com cara de botão, use `src/components/Button.astro`.
+5. O foco do teclado tem uma cor só, `--dale-focus`. Numa caixa, o anel cobre a borda. Se criar uma
+   caixa nova que recebe foco, ponha o seletor dela na regra do anel, no começo de `content.css`.
 
 ## Escrever uma página
 
@@ -100,6 +102,9 @@ task test {
 | `dale fragment` | um pedaço, ou um exemplo errado, que não vai para `../examples/` |
 | `terminal` | o que aparece no terminal; o botão copia só as linhas que começam com `$ `, e sem elas não há botão |
 | `bash`, `make`, `json` | código de outra linguagem |
+
+O código dale usa dois espaços por nível, nunca tab, e no máximo 80 colunas. `npm run check` recusa o
+que passar disso.
 
 Dentro do texto, escreva a palavra da linguagem entre crases.
 
@@ -168,7 +173,8 @@ endereço. O código está em `src/components/HomeLanguage.astro`.
 ## Cores do código
 
 As cores vêm de `../editors/vscode/syntaxes/dale.tmLanguage.json`, o mesmo arquivo da extensão do VS
-Code. Por isso, uma palavra nova ganha cor nos dois lugares. O tema é o Catppuccin.
+Code. Por isso, uma palavra nova ganha cor nos dois lugares. O tema é o Catppuccin. `ec.config.mjs` escurece
+ou clareia uma cor do tema que não tem contraste para ler.
 
 `src/plugins/dale-meaning.mjs` cobre dois casos que a extensão resolve lendo o projeto: o nome de uma
 função depois de `run`, e a opção de um parâmetro depois de `is`.

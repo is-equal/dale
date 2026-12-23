@@ -58,6 +58,10 @@ $ APP_LIST="site, admin" dale deploy
 site is live
 
 tasks.dale:5:5  error: ./deploy.sh failed with exit code 1
+
+      run ./deploy.sh ${app}
+      ^^^^^^^^^^^^^^^
+  Cause: app is " admin"
 ```
 
 `split` guarda tudo o que está entre as vírgulas. O segundo item é ` admin`, com um espaço, e nenhum aplicativo tem esse nome. [`text trim`](/pt-br/reference/text-trim/) tira o espaço.

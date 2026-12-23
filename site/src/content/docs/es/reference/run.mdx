@@ -3,10 +3,10 @@ title: "run"
 description: "Llama a un programa instalado en la computadora y, con un nombre y `=` delante, guarda su salida."
 rules:
   - "Si el programa falla, la tarea se detiene, salvo que el bloque tenga `on error`."
-  - "Con `NOMBRE =` delante, el comando no tiene bloque."
+  - "Con `NOMBRE =` delante, el comando no tiene bloque, y el valor guarda solo la salida estándar."
   - "Llama a un programa directamente, sin shell. `&&` y `|` son un error."
-  - "dale busca los programas antes del primer paso. Un programa dentro de un `if` solo se busca cuando la tarea llega a él."
-  - "Sin una terminal, como en la CI, el programa recibe una entrada vacía."
+  - "dale busca los programas antes del primer paso. Un programa dentro de un `if` solo se busca cuando la tarea llega a él, y un programa con `on error` puede faltar."
+  - "Sin una terminal, como en la CI, o con `quiet`, el programa recibe una entrada vacía."
 aliases: ["ejecutar comando", "correr", "exec", "subprocess", "child_process", "$( )", "stdin"]
 ---
 
@@ -33,7 +33,9 @@ task test {
 
 dale llama a npm con la palabra `ci`, y después con la palabra `test`. Si uno termina con error, la tarea se detiene ahí. Si el programa pregunta algo, como `psql`, respondes ahí mismo.
 
-Antes del primer paso, dale busca los programas de la tarea y de las tareas que necesita, así que la falta de uno no detiene la tarea a la mitad. Busca solo esos: sin docker, `dale test` se ejecuta. La excepción es un programa dentro de un `if`: dale lo busca solo cuando la tarea llega ahí. Mira [un programa de otro sistema](/es/reference/if/#un-programa-de-otro-sistema).
+dale no esconde ni guarda nada. Lo que escribe un programa aparece enseguida, en la misma salida: la salida estándar o la salida de error. Los mensajes de dale van a la salida de error. Mira [a dónde va la salida](/es/reference/command/#a-dónde-va-la-salida).
+
+Antes del primer paso, dale busca los programas de la tarea y de las tareas que necesita, así que la falta de uno no detiene la tarea a la mitad. Busca solo esos: sin docker, `dale test` se ejecuta. Hay dos excepciones. Un programa dentro de un `if` solo se busca cuando la tarea llega ahí: mira [un programa de otro sistema](/es/reference/if/#un-programa-de-otro-sistema). Y un programa que solo se llama con `on error` no tiene que estar instalado: mira [un programa que puede faltar](/es/reference/on-error/#un-programa-que-puede-faltar).
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -53,7 +55,7 @@ $ dale test
 tasks.dale:2:3  error: npm failed with exit code 1
 ```
 
-El programa `npm` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa.
+El programa `npm` falló, y la tarea se detuvo ahí. El motivo está en lo que escribió el propio programa. En una función, o con `${ }` en el comando, dale muestra [más de una línea](/es/reference/rules/#qué-muestra-un-error).
 
 </Column>
 </Columns>
@@ -105,7 +107,7 @@ task version {
 
 </LineByLine>
 
-Con un nombre y `=` antes de `run`, la salida no aparece en la pantalla: pasa a ser el valor `version`. El valor es el texto que escribió el programa, sin el último salto de línea, y no un aviso de que salió bien. Si el programa falla, la tarea se detiene.
+Con un nombre y `=` antes de `run`, la salida no aparece en la pantalla: pasa a ser el valor `version`. El valor es el texto de la salida estándar, sin el último salto de línea, y no un aviso de que salió bien. La salida de error del programa sigue en la pantalla. Si el programa falla, la tarea se detiene.
 
 En este ejemplo: [`task`](/es/reference/task/), [`${nombre}`](/es/reference/value/), [`print`](/es/reference/print/), [`=`](/es/reference/equals/).
 

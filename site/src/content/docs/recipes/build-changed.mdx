@@ -46,7 +46,7 @@ Each service has its own folder in `services`. git says what changed, not dale. 
 ```terminal
 $ dale build-changed
 
-build-changed   done
+build-changed since=HEAD~1   done
 ```
 
 `done` means it succeeded. If nothing changed, no image is built.
@@ -58,6 +58,11 @@ build-changed   done
 $ dale build-changed --since=mian
 
 tasks.dale:5:5  error: git failed with exit code 128
+
+      run git diff --name-only ${since} -- services/${service}
+      ^^^^^^^
+  Cause: since is "mian"
+         service is "api"
 ```
 
 git does not know the name `mian`, and the task stopped there. The program's output says why.

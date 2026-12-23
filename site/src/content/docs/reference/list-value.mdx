@@ -50,6 +50,10 @@ format   done   0.8s
 $ dale format
 
 tasks.dale:3:3  error: npx failed with exit code 1
+
+    run npx prettier --check ${files...}
+    ^^^^^^^
+  Cause: files is ["a.js", "b.js"]
 ```
 
 The program `npx` failed, and the task stopped there. The program's output says why.

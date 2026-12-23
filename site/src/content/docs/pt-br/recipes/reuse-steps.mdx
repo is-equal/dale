@@ -13,7 +13,7 @@ Você precisa de: `docker` com o Compose.
 
 ```dale
 function compose {
-  run docker compose --project-name my-app-test --file compose.test.yaml ${args...}
+  run docker compose --project-name my-test --file compose.test.yaml ${args...}
 }
 
 task start {
@@ -55,10 +55,15 @@ start   done
 ```terminal
 $ dale start
 
-tasks.dale:6:3  error: docker failed with exit code 1
+tasks.dale:2:3  error: docker failed with exit code 1
+
+    run docker compose --project-name my-test --file compose.test.yaml ${args...}
+    ^^^^^^^^^^
+  Cause: called from start, at tasks.dale:6:3
+         args is ["up", "--detach"]
 ```
 
-O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo. O passo está em `compose`, que esta tarefa chama.
+O erro aponta o comando dentro de `compose`. `Cause:` diz qual linha chamou a função e o que há em `args`. A saída do programa diz o motivo da falha.
 
 </Column>
 </Columns>

@@ -28,6 +28,7 @@ export const wordGroups = [
     'reference/text',
     'reference/list-of',
     'reference/env-input',
+    'reference/secret',
   ]),
   group('Run programs', 'Rodar programas', 'Ejecutar programas', [
     'reference/run',
@@ -49,6 +50,7 @@ export const wordGroups = [
     'reference/not',
     'reference/and-or',
     'reference/for',
+    'reference/skip',
   ]),
   group('Keep results', 'Guardar resultados', 'Guardar resultados', [
     'reference/equals',

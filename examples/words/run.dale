@@ -1,4 +1,5 @@
-# Calls a program installed on the computer and, with a name and = in front, keeps its output.
+# Calls a program installed on the computer and, with a name and = in front,
+# keeps its output.
 
 task test {
   run npm ci

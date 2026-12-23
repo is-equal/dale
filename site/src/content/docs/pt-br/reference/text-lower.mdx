@@ -39,7 +39,7 @@ O Docker só aceita nome de imagem em minúsculas. `dale image --name=MyApp` cri
 ```terminal
 $ dale image --name=MyApp
 
-image   done   3.2s
+image name=MyApp   done   3.2s
 ```
 
 </Column>
@@ -49,6 +49,10 @@ image   done   3.2s
 $ dale image --name=MyApp
 
 tasks.dale:4:3  error: docker failed with exit code 1
+
+    run docker build --tag ${small} .
+    ^^^^^^^^^^
+  Cause: small is "myapp"
 ```
 
 O programa `docker` falhou, e a tarefa parou ali. A saída do programa diz o motivo.

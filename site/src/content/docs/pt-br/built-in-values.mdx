@@ -7,5 +7,5 @@ aliases: ["nomes reservados", "variáveis prontas", "variáveis predefinidas"]
 - [`root`](/pt-br/reference/root/): O caminho da pasta principal do projeto. Existe em todo lugar.
 - [`system`](/pt-br/reference/system/): O sistema em que a tarefa roda: `macos`, `linux` ou `windows`. Existe em todo lugar.
 - [`args`](/pt-br/reference/args/): O que a pessoa escreve depois de `--`. Existe numa tarefa ou função.
-- [`output`](/pt-br/reference/output/): A saída de um comando. Só existe no bloco dele.
-- [`exit_code`](/pt-br/reference/exit-code/): O código de saída da tarefa. Só existe em `on exit`.
+- [`output`](/pt-br/reference/output/): A saída padrão de um comando. Só existe no bloco dele.
+- [`exit_code`](/pt-br/reference/exit-code/): O código de saída da tarefa, em `on exit`, ou do comando que falhou, em `on error`.

@@ -76,9 +76,6 @@ folder "dist" create
 
 ```terminal
 tasks.dale:1:1  error: mkdir failed with exit code 1
-
-  run mkdir dist
-  ^^^^^^^^^^^^^^
 ```
 
 No macOS e no Linux, funciona na primeira vez. Na segunda, a pasta já existe, e `mkdir` falha. Um Windows comum não tem um programa chamado `mkdir`. `folder create` funciona sempre, nos três sistemas.

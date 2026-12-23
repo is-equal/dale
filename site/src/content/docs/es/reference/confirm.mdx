@@ -3,6 +3,7 @@ title: "confirm"
 description: "Muestra el plan y pide la confirmación de una persona antes de empezar la tarea."
 rules:
   - 'Va antes de los pasos, porque la pregunta va antes que todo.'
+  - '`y`, `Y` y `yes` continúan. Cualquier otra respuesta detiene la tarea.'
   - 'Sin una persona en la terminal, dale no ejecuta la tarea. Un pipeline responde con `--confirm=TASK`.'
   - '`--confirm=` lleva el nombre de la tarea que llamas, aunque el `confirm` esté en una tarea que ella necesita.'
   - 'Es obligatorio para borrar una ruta que solo se conoce al ejecutar.'
@@ -218,7 +219,7 @@ En una tarea del día a día. Quien siempre responde `y` deja de leer la pregunt
 
 ```bash
 read -rp "Continue? [y/N] " ok
-[ "$ok" = y ] || exit 1
+[[ $ok == y || $ok == Y || $ok == yes ]] || exit 1
 ```
 
 ## Recetas que usan esta palabra

@@ -70,7 +70,7 @@ for app in ["site", "admin"] {
 print "${failures} failed"
 ```
 
-Tres cosas nunca cambian: un valor del inicio del archivo, un parámetro y el nombre de un `for`.
+Tres cosas nunca cambian: un valor que crea el inicio del archivo, un parámetro y el nombre de un `for`. Una variable de entorno que recibe el inicio, como en `env JAVA_HOME: text`, no es una de ellas. Una tarea puede [cambiarla](/es/reference/env-input/#cambiarla-en-una-sola-tarea) con `JAVA_HOME = "/opt/java-17"`, solo para ella.
 
 Para llevar un valor a otra tarea, pásalo con [`needs … param=valor`](/es/reference/needs-value/). Una [`function`](/es/reference/function/) también devuelve un valor, con [`return`](/es/reference/return/).
 
@@ -122,6 +122,7 @@ run ./serve --port ${port} --admin-port ${admin_port}
 - Los espacios son obligatorios, porque `port-1` es un nombre.
 - Los números son enteros, de 0 en adelante: `7 / 2` da 3. Un resultado menor que 0, o una división por 0, detiene la tarea.
 - Lo que escribe un programa es texto. Para usarlo como número, indica el tipo: `last: number = run ./last-build.sh`.
+- Una línea de `env` no tiene cuentas. Haz la cuenta en la línea anterior y pasa el valor a `env`: `env NEXT_PORT = "${next}"`.
 
 ## Comandos y espacios
 
@@ -153,6 +154,13 @@ run docker build \
   --tag my-app .
 ```
 
+El formato estándar es el mismo en todos los proyectos:
+
+- dos espacios por nivel, nunca un tabulador;
+- como máximo 80 caracteres por línea, pero un texto que no cabe queda entero, porque un corte lo cambiaría;
+- ningún espacio al final de la línea, y un salto de línea al final del archivo;
+- UTF-8, con saltos de línea LF, también en Windows.
+
 ## Los signos del shell que no existen
 
 `run` inicia un programa directamente, sin un shell. Por eso estos signos son un error en un comando, salvo entre comillas:
@@ -180,12 +188,13 @@ run docker inspect --format '{{.Id}}' my-app
 dale lee el archivo entero y lo revisa antes de ejecutar nada:
 
 - cómo está escrito el archivo, con cada nombre, tipo y opción;
+- si algo usa cada valor que creas, porque un valor sin uso es casi siempre un nombre equivocado;
 - los parámetros de la llamada y las variables de entorno que pide la tarea;
 - si los programas de la tarea, y de las tareas que necesita, están instalados.
 
 Si algo está mal, no se ejecuta ningún paso. Un programa que solo usa otra tarea no importa aquí: sin docker, `dale lint` se ejecuta igual.
 
-Hay una excepción. Un programa dentro de un `if` puede no existir en todos los sistemas, así que dale solo lo busca cuando la tarea llega a él:
+Hay dos excepciones. Un programa que solo se llama con [`on error`](/es/reference/on-error/#un-programa-que-puede-faltar) no tiene que estar instalado, porque la tarea dice qué hacer sin él. Y un programa dentro de un `if` puede no existir en todos los sistemas, así que dale solo lo busca cuando la tarea llega a él:
 
 ```dale fragment
 if system is not windows {
@@ -249,6 +258,39 @@ check     done
 
 Con valores diferentes, no es la misma tarea: `build env=staging` y `build env=production` se ejecutan las dos.
 
+## Qué muestra un error
+
+Cuando falla un comando de una tarea, dale muestra una sola línea, porque el programa ya dijo el motivo. En una función, o en un comando con `${ }`, muestra más:
+
+```dale fragment
+function build {
+  param image: text
+  in "api" run docker build --tag ${image} .
+}
+
+task publish {
+  run build image=my-app:latest
+}
+```
+
+```terminal
+$ dale publish
+
+tasks.dale:3:3  error: docker failed with exit code 1
+
+    in "api" run docker build --tag ${image} .
+    ^^^^^^^^^^^^^^^^^^^
+  Cause: called from publish, at tasks.dale:7:3
+         image is "my-app:latest"
+         folder: api
+```
+
+- **El lugar** es el comando que falló, y no la línea que llamó a la función.
+- **Las llamadas** que llevaron hasta ahí tienen una línea cada una, la más cercana primero.
+- **Los valores** son los que usa el comando. Un valor del entorno también aparece. Solo un [`secret`](/es/reference/secret/) muestra el nombre en lugar del valor: `url is "https://${TOKEN}@git.example"`.
+- **La carpeta** solo aparece si un `in` la cambió.
+- **Una señal,** como en `stopped by signal 9`, ocupa el lugar del código de salida cuando fue ella la que terminó el programa. Windows no tiene señales.
+
 ## Qué detiene una tarea
 
 - **Un comando que falla,** si no tiene [`on error`](/es/reference/on-error/). Con `on error`, la tarea sigue, salvo que tenga un `fail`.
@@ -266,4 +308,4 @@ run ./notify.sh {
 run ./deploy.sh
 ```
 
-Aquí, la tarea sigue si `notify.sh` falla, y se detiene si `deploy.sh` falla. En todos los casos, el `on exit` por el que la tarea ya pasó también se ejecuta. El número que devuelve `dale` está en [códigos de salida](/es/reference/command/#códigos-de-salida).
+El primer error detiene la tarea, salvo que el comando tenga `on error`. Aquí, la tarea sigue si `notify.sh` falla, y se detiene si `deploy.sh` falla. En todos los casos, el `on exit` por el que la tarea ya pasó también se ejecuta. El número que devuelve `dale` está en [códigos de salida](/es/reference/command/#códigos-de-salida).

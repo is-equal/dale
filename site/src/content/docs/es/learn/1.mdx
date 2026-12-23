@@ -1,6 +1,6 @@
 ---
 title: "Qué es dale"
-description: "Todo proyecto tiene comandos que repites: probar, construir, publicar. Están repartidos en varios archivos, y es fácil equivocarse en uno."
+description: "Todo proyecto tiene comandos que repites: probar, construir, publicar. dale los guarda en un archivo, cada uno con un nombre, y revisa el archivo antes de ejecutarlos."
 exercise:
   question: "¿Qué escribes en la terminal para ejecutar la tarea `test`?"
   placeholder: "escribe el comando"
@@ -66,7 +66,7 @@ task test {
 task build {
   param env: staging or production = staging
   needs test
-  run docker build --tag registry.example/my-app:${env} .
+  run docker build --tag my-app:${env} .
 }
 
 task publish {
@@ -74,12 +74,12 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
   run docker push registry.example/my-app:${env}-${version}
 }
 ```
 
-Todavía no necesitas entenderlo. Cada pantalla agrega una parte, y la primera es la tarea `test`.
+Todavía no necesitas entenderlo. Cada pantalla agrega una parte, y la primera es la tarea `test`. Los ejercicios están en la misma página, así que no hay nada que instalar.
 
 ## Qué pasa
 

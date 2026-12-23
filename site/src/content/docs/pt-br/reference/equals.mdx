@@ -4,9 +4,10 @@ description: "Dá nome a um valor, para uma tarefa ou para o arquivo inteiro."
 rules:
   - 'Dentro de uma tarefa, o valor é só dela. No topo do arquivo, ele vale em todas as tarefas.'
   - 'Os valores do topo ficam depois do `include` e antes das tarefas.'
-  - 'Uma tarefa não pode criar um valor com um nome que já está no topo.'
+  - 'Uma tarefa não pode criar um valor com um nome que já está no topo. Mas pode mudar uma variável de ambiente que o topo recebe.'
   - 'Texto vai entre aspas. Sem elas, é o nome de outro valor.'
   - 'Uma tarefa pode mudar um valor que ela criou, mas o tipo continua o mesmo.'
+  - 'Um valor que ninguém usa é um erro. A dale acha esse erro antes de rodar qualquer coisa.'
 aliases: ["variável", "atribuir", "constante", "variable", "let", "const", "var", "declare"]
 ---
 
@@ -132,7 +133,7 @@ task weight {
 
 </LineByLine>
 
-Se o nome já tem um valor na tarefa, `=` muda esse valor. A mudança feita dentro de um `for` ou de um `if` continua valendo depois do bloco. Um valor do topo do arquivo, um parâmetro e o nome de um `for` nunca mudam.
+Se o nome já tem um valor na tarefa, `=` muda esse valor. A mudança feita dentro de um `for` ou de um `if` continua valendo depois do bloco. Um valor do topo do arquivo, um parâmetro e o nome de um `for` nunca mudam. A exceção é uma variável de ambiente que o topo recebe: uma tarefa pode [mudar essa variável](/pt-br/reference/env-input/#mudar-numa-tarefa-só), só para ela.
 
 O valor novo precisa ter o mesmo tipo:
 

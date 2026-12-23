@@ -26,6 +26,7 @@ build env=production   done   8.0s
 - A parameter is `--name=value`. The value starts after the first `=`.
 - A value with a space needs quotes: `--name="Ana Lima"`.
 - A [`param`](/reference/param/) without a default value is required.
+- The last line shows the parameters, also the ones with a default value. A [`secret`](/reference/secret/) shows only its name.
 - For a [list](/reference/list-of/), repeat the parameter: `--tag=a --tag=b`.
 
 ## Options
@@ -34,11 +35,12 @@ build env=production   done   8.0s
 |---|---|
 | `--help` | Lists the tasks. |
 | `--check` | Checks the file and the computer, and runs nothing. |
+| `--fmt` | Puts the files in the standard format. |
 | `--dry-run` | Shows what the task would do, and runs nothing. |
 | `--confirm=TASK` | Answers the `confirm` question when there is no person. |
 | `-- WORDS` | Passes the words after `--` on to a program. |
 
-The first two go alone, as in `dale --help`. The others go after a task, as in `dale publish --dry-run`. No `param` can be called `help`, `check`, `dry-run` or `confirm`.
+The first three go alone, as in `dale --help`. The others go after a task, as in `dale publish --dry-run`. No `param` can be called `help`, `check`, `fmt`, `dry-run` or `confirm`.
 
 ### --help
 
@@ -66,16 +68,30 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-A mistake or a missing program is an error, and the command fails. Two things are only a warning, and the exit code is still 0:
+A mistake or a missing program is an error, and the command fails. Four things are only a warning, and the exit code is still 0:
 
 - a program that appears only inside an `if`;
+- a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
+- a `text` whose name looks like a secret, such as `GH_TOKEN`, because its type should be [`secret`](/reference/secret/#the-most-common-mistake);
 - an environment variable that is missing or empty, because the pipeline and your computer are different.
 
 Before a task, dale makes this check on its own, but looks only for the programs of that task and of the tasks that it needs. There, a missing variable is an error.
 
+### --fmt
+
+It writes the task file, and the files that it includes, in the [standard format](/reference/rules/#comments-and-long-lines). It shows the files that changed. The format has no options.
+
+```terminal
+$ dale --fmt
+
+tasks.dale   formatted
+```
+
+In a pipeline, use `dale --fmt --check`. It changes nothing. If a file is not in the format, it shows the name and exits with 1.
+
 ### --dry-run
 
-Shows the tasks that would run, in order and with their values. It starts no program, changes no file and asks nothing. A value that comes from the environment does not appear, only its name.
+Shows the tasks that would run, in order and with their values. It starts no program, changes no file and asks nothing. A [`secret`](/reference/secret/) shows only its name.
 
 ```terminal
 $ dale publish --dry-run
@@ -127,8 +143,13 @@ If the task does not use `args`, the words after `--` are an error.
 
 | Output | What goes there |
 |---|---|
-| Standard output | What [`print`](/reference/print/) shows and what the programs write. |
-| Error output | The messages of dale: the plan, the question, the errors and the result of each task. |
+| Standard output | What [`print`](/reference/print/) shows, and the standard output of the programs. |
+| Error output | The messages of dale: the plan, the question, the errors and the result of each task. Also the error output of the programs. |
+
+dale hides nothing and keeps nothing: what a program writes appears at once. There are two exceptions:
+
+- With [`value = run …`](/reference/run/#keep-the-output) or [`output`](/reference/output/), the task keeps the standard output. The error output of the program stays on the screen.
+- With [`quiet`](/reference/quiet/), the output appears only if the program fails.
 
 So you can keep only what the task shows. Here, the file does not get the `done` line:
 
@@ -179,7 +200,7 @@ Keep passwords and tokens in the secrets of the pipeline, and let it pass them a
 
 ```dale fragment
 task release {
-  env GH_TOKEN: text
+  env GH_TOKEN: secret
   confirm "Publishes a new version"
   version = run git describe --tags
   run gh release create ${version} --generate-notes

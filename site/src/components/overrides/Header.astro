@@ -62,6 +62,12 @@ const sections = [
       // Without storage, the home page follows the browser.
     }
   })
+
+  const pickers = document.querySelectorAll('.tools select')
+  const markPointer = (isPointer: boolean) =>
+    pickers.forEach((picker) => picker.toggleAttribute('data-by-pointer', isPointer))
+  addEventListener('pointerdown', () => markPointer(true), true)
+  addEventListener('keydown', () => markPointer(false), true)
 </script>
 
 <style>
@@ -83,8 +89,6 @@ const sections = [
     grid-column: 1 / -1;
     display: flex;
     gap: calc(var(--spacing) * 1);
-    /* The text of the first link stands under the logo. */
-    margin-inline-start: calc(var(--spacing) * -2 - 2px);
   }
   .tools {
     display: flex;
@@ -98,7 +102,6 @@ const sections = [
     }
     nav {
       grid-area: auto;
-      margin: 0;
     }
   }
   @media print {

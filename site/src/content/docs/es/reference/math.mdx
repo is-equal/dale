@@ -3,7 +3,7 @@ title: "+ - * / % ^"
 description: "Hace una cuenta con dos números enteros, como el próximo número de build."
 rules:
   - "Una cuenta por línea: dos números y un signo. No hay paréntesis."
-  - "Solo va después de `NAME =`, nunca dentro de `if`, `run` o `${ }`."
+  - "Solo va después de `NAME =`, nunca dentro de `env`, `if`, `run` o `${ }`."
   - "Pon un espacio a cada lado del signo, porque `port-1` es un nombre."
   - "Solo números enteros: `7 / 2` da 3, y `7 % 2`, el resto de la división, da 1."
   - "`^` es la potencia: `2 ^ 10` da 1024."
@@ -45,7 +45,7 @@ El resultado no tiene decimales. Para saber cuánto sobra, usa `%`: con 50 prueb
 $ dale plan --tests=50 --machines=4
 
 12 tests on each machine
-plan   done
+plan tests=50 machines=4   done
 ```
 
 </Column>

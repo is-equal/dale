@@ -4,7 +4,8 @@ description: "Repete os mesmos passos num laço, para cada item de uma lista."
 rules:
   - "Escreva os dois nomes sem `${ }`."
   - "Os itens rodam um de cada vez, na ordem da lista."
-  - "Se um passo falha, a tarefa para, e os outros itens não rodam."
+  - "Se um passo falha, a tarefa para, e os outros itens não rodam. Com `on error`, o laço segue."
+  - "`skip` vai para o próximo item."
   - "O nome não pode ser igual ao de um valor do topo do arquivo."
 aliases: ["percorrer lista", "iterar", "foreach", "forEach", "while", "iterate", "xargs"]
 ---
@@ -49,6 +50,11 @@ test-all   done   4.3s
 $ dale test-all
 
 tasks.dale:3:5  error: npm failed with exit code 1
+
+      in "web/${app}" run npm test
+      ^^^^^^^^^^^^^^^^^^^^^^^
+  Cause: app is "site"
+         folder: web/site
 ```
 
 `npm` falhou no primeiro item, `site`, e a tarefa parou ali. Os testes de `admin` não rodaram.
@@ -176,7 +182,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-`${lista...}` entrega todos os itens a um comando só.
+`${lista...}` entrega todos os itens a um comando só. Para deixar um item de fora, use [`skip`](/pt-br/reference/skip/).
 
 ## Quando não usar
 

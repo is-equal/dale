@@ -1,6 +1,6 @@
 ---
 title: "Coming from Bash or Make"
-description: "You already know how to do it in Bash or Make. Here is how to write the same thing in dale."
+description: "Find the line that you write today in Bash or Make, and see the same thing in dale. The end of the page lists what dale cannot do yet."
 ---
 
 import Equal from '~/components/Equal.astro'
@@ -160,7 +160,7 @@ on exit {
 }
 ```
 
-`exit_code` only exists inside `on exit`. [`exit_code`](/reference/exit-code/)
+Inside `on exit`, `exit_code` is the exit code of the task. [`exit_code`](/reference/exit-code/)
 
 </Equal>
 
@@ -203,6 +203,28 @@ Without `fail`, the failure is accepted, and the task goes on. [`on error`](/ref
 <Equal>
 
 ```bash
+grep TODO notes.txt
+[ $? -le 1 ] || exit 1
+```
+
+```dale fragment
+run grep TODO notes.txt {
+  on error {
+    if exit_code is not 1 {
+      fail "grep did not work"
+    }
+    print "Nothing to do"
+  }
+}
+```
+
+Inside `on error`, `exit_code` is the exit code of that command. [`exit_code`](/reference/exit-code/#the-exit-code-of-a-command)
+
+</Equal>
+
+<Equal>
+
+```bash
 if [ -f .env ]; then
 ```
 
@@ -226,6 +248,22 @@ for app in ["site", "admin"] {
 ```
 
 Each item goes in quotes, so an item can have a space. [`for … in`](/reference/for/)
+
+</Equal>
+
+<Equal>
+
+```bash
+[ "$app" = admin ] && continue
+```
+
+```dale fragment
+if app is "admin" {
+  skip
+}
+```
+
+It goes to the next item of the `for`. [`skip`](/reference/skip/)
 
 </Equal>
 
@@ -659,7 +697,6 @@ Do you use just, Task or zx? See [the comparison](/#compare).
 
 - Calculations with decimals
 - Sorting and counting lines, like sort and wc
-- Accepting one specific exit code, instead of any failure
 - Rebuilding only what changed, as Make does with dates. If the project uses git, [this recipe](/recipes/build-changed/) does part of it
 
 In these cases, keep the script and call it with `run ./script.sh`. The task takes care of the parameters, the order and the confirmation, and the script does the rest.

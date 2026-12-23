@@ -5,7 +5,7 @@ import terminal from './src/plugins/terminal.tmLanguage.json' with { type: 'json
 import { terminalCopy } from './src/plugins/terminal-copy.mjs'
 import { unbrokenWords } from './src/plugins/unbroken-words.mjs'
 
-// Overpass Mono has no italic, and a slanted copy looks broken.
+// The site does not load the italic of the code font, and a slanted copy looks broken.
 function withoutItalics(theme) {
   for (const { settings } of theme.settings) {
     if (settings.fontStyle?.includes('italic')) settings.fontStyle = ''
@@ -17,7 +17,8 @@ const plain = { frame: 'none' }
 export default defineEcConfig({
   themes: ['catppuccin-macchiato', 'catppuccin-latte'],
   customizeTheme: withoutItalics,
-  minSyntaxHighlightingColorContrast: 4.5,
+  // WCAG asks for 4.5. Thin colored letters read badly there, and the pages of the site differ a little from the background of the theme.
+  minSyntaxHighlightingColorContrast: 5.5,
   shiki: { langs: [dale, terminal] },
   plugins: [daleMeaning(), unbrokenWords(), terminalCopy()],
   defaultProps: {

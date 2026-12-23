@@ -1,6 +1,6 @@
 ---
 title: "Language reference"
-description: "Every word of the dale language. Each one has a page with examples, the most common mistake and what it does not do."
+description: "Every word of the dale language. Each page has examples, the most common mistake, when not to use the word and how to do the same in Bash."
 ---
 
 import PageList from '~/components/PageList.astro'
@@ -18,6 +18,8 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 - [`|`, pipe](/reference/text-find/): Keep the output in a value, as in `log = run git log`, and search it with `text find`.
 - [`>`, `>>`](/reference/file-write/): To write a file, use `file … write`. To add to the end of it, use `file … append`.
 - [`ignore error`, `|| true`, `continue-on-error`](/reference/on-error/): To go on after a failure, give the command an `on error` without `fail`.
+- [`catch`, `except`, `$?`](/reference/on-error/): To handle a failure, put an `on error` in the block of the command. There, `exit_code` says how it failed.
+- [`continue`, `next`](/reference/skip/): To go to the next item of a `for`, use `skip`.
 - [`trap`, `finally`](/reference/on-exit/): To clean up when the task ends, use `on exit`.
 - [`cd`](/reference/in/): To run steps in another folder, use `in`.
 - [`export`](/reference/env-define/): To set an environment variable, write `env NAME = value`.
@@ -25,7 +27,7 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 - [`background`, `&`](/reference/spawn/): To keep several programs running together, use `spawn`.
 - [`$1`, `option`, `flag`](/reference/param/): A value that the person gives in the terminal is a `param`, and it has a name: `--env=production`.
 - [`interactive`](/reference/run/): A program that asks questions needs nothing special. You answer in the same terminal.
-- [`secret`](/reference/env-input/): A password or a token comes from the environment: `env TOKEN: text`.
+- [`secret`](/reference/secret/): A password or a token comes from the environment: `env TOKEN: secret`.
 - [list tasks](/reference/help/): `dale --help` shows the list of tasks, and `help` describes each one.
 - [`$(command)`](/reference/run/): In Bash, it gives you the output of a program. Here, write `value = run command`.
 - [`default`](/reference/default/): The default value of a parameter comes after `=`, as in `param copies: number = 2`.

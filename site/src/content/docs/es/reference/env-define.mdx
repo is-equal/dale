@@ -4,7 +4,9 @@ description: "Define una variable de entorno para los comandos siguientes."
 rules:
   - "Vale para los programas que vienen después en esta tarea."
   - "El valor es un texto, la salida de un programa o el contenido de un archivo."
+  - "Esta línea no tiene cuentas. Haz la cuenta en la línea anterior: `next = base + 1`, y después `env PORT = \"${next}\"`."
   - "Si falla el programa que da el valor, la tarea se detiene."
+  - "Si el principio del archivo ya recibe la variable, cámbiala sin `env`: `NOMBRE = \"TEXTO\"`."
 aliases: ["exportar variable", "crear variable de entorno", "setenv", "set environment variable", "process.env", "cross-env", "NODE_ENV"]
 ---
 
@@ -130,7 +132,7 @@ Sin dos puntos, `env` define una variable: `env PORT = "3000"`. Con dos puntos y
 
 ## Cuándo no usarla
 
-Para guardar un valor que solo usa este archivo. Basta con `=`.
+Para guardar un valor que solo usa este archivo. Basta con `=`. Para cambiar una variable que recibe el principio del archivo, mira [cambiarla en una sola tarea](/es/reference/env-input/#cambiarla-en-una-sola-tarea).
 
 ## Equivalente en Bash
 

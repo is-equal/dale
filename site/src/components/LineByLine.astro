@@ -12,9 +12,9 @@ interface Props {
 }
 
 const labels = {
-  root: 'New on this screen',
-  'pt-br': 'Novo nesta tela',
-  es: 'Nuevo en esta pantalla',
+  root: { legend: 'New on this screen', isNew: 'New:' },
+  'pt-br': { legend: 'Novo nesta tela', isNew: 'Novo:' },
+  es: { legend: 'Nuevo en esta pantalla', isNew: 'Nuevo:' },
 }
 
 function linesOf(ranges: string) {
@@ -76,7 +76,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
 ---
 
 <div class="line-by-line not-content">
-  {added.length > 0 && <p class="legend">{label}</p>}
+  {added.length > 0 && <p class="legend">{label.legend}</p>}
   {/* The class gives the panel and the notes the code colors of the current theme. */}
   <div class="lines expressive-code">
     <Fragment set:html={placedCode} />
@@ -87,7 +87,10 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
         notes.map(({ line, text }) => (
           <li value={line} style={`--line:${line}`}>
             <span class="number">{line}</span>
-            <span set:html={text} />
+            <span>
+              {added.includes(line) && <span class="sr-only" data-pagefind-ignore>{label.isNew} </span>}
+              <Fragment set:html={text} />
+            </span>
           </li>
         ))
       }
@@ -99,14 +102,13 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
   .line-by-line {
     --station: 16px;
     --rail: var(--dale-coral);
-    --new-row: color-mix(in srgb, var(--dale-yellow) 30%, transparent);
-    --new-bar: inset 4px 0 0 var(--dale-line);
+    /* So light that each code color keeps 4.5:1 or more on it. */
+    --new-row: color-mix(in srgb, var(--dale-yellow) 5%, transparent);
     container-type: inline-size;
     margin-block: calc(var(--spacing) * 6);
   }
   .line-by-line code {
     font-family: var(--__sl-font-mono);
-    font-variant-ligatures: none;
   }
   .line-by-line .legend {
     display: flex;
@@ -118,19 +120,27 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
   }
   .line-by-line .legend::before {
     content: '';
-    width: 1.75rem;
+    width: 8px;
     height: 1rem;
-    border-radius: var(--dale-radius);
-    background: var(--new-row);
+    background: var(--dale-yellow);
     border: 2px solid var(--dale-line);
-    box-shadow: var(--new-bar);
   }
   .line-by-line .lines {
     font-family: var(--__sl-font);
   }
-  .line-by-line .is-new {
+  .line-by-line :is(.is-new, .new-row) {
+    position: relative;
     background: var(--new-row);
-    box-shadow: var(--new-bar);
+  }
+  /* The line beside the yellow gives the bar 3:1 on a light page, and it stays in high contrast. */
+  .line-by-line :is(.is-new, .new-row)::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 6px;
+    border-inline-end: 2px solid var(--dale-line);
+    background: var(--dale-yellow);
   }
   .line-by-line ol {
     list-style: none;
@@ -154,13 +164,14 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     border-radius: var(--dale-radius);
     font-size: 0.8125rem;
     font-weight: 600;
+    line-height: 1.25rem;
   }
   .line-by-line .rail,
   .line-by-line .new-row {
     display: none;
   }
 
-  @container (min-width: 44rem) {
+  @container (min-width: 43rem) {
     /* The wrappers of the code step aside, so that each line and its note share one grid row. */
     .line-by-line .lines {
       position: relative;
@@ -190,10 +201,12 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       z-index: 1;
       padding-block: calc(var(--spacing) * 1);
       background: none;
-      box-shadow: none;
       font-family: var(--__sl-font-mono);
       font-size: var(--sl-text-code);
       line-height: 1.5rem;
+    }
+    .line-by-line .is-new::before {
+      display: none;
     }
     .line-by-line .expressive-code .ec-line .code {
       padding-inline-end: 0;
@@ -208,8 +221,6 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       display: block;
       grid-row: var(--line);
       grid-column: 1 / -1;
-      background: var(--new-row);
-      box-shadow: var(--new-bar);
     }
     .line-by-line .rail {
       display: block;

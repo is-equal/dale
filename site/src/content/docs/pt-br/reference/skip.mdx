@@ -1,0 +1,151 @@
+---
+title: "skip"
+description: "Vai para o próximo item de um `for`, sem os passos que faltam neste."
+rules:
+  - 'Só pode ficar dentro de um `for`. Fora dele, é erro.'
+  - 'Quase sempre fica dentro de um `if` ou de um `on error`.'
+  - 'Nada vem depois dele no bloco, como no `fail`.'
+  - 'Num `for` dentro de outro, vai para o próximo item do `for` de dentro.'
+aliases: ["pular", "pular item", "próximo item", "continuar laço", "continue", "next"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task test-all {
+  apps = folder "web" list
+  for app in apps {
+    has_package = file "${app}/package.json" exists
+    if not has_package {
+      skip
+    }
+    in app run npm test
+  }
+}
+```
+
+- **1** Define a tarefa `test-all`.
+- **2** Lista a pasta `"web"` e guarda a lista em `apps`.
+- **3** Para cada `app` de `apps`:
+- **4** Guarda em `has_package` se o arquivo `"${app}/package.json"` existe.
+- **5** Se `has_package` for não:
+- **6** Vai para o próximo `app`.
+- **8** Na pasta `app`, chama `npm` para rodar os testes.
+
+</LineByLine>
+
+Uma pasta sem `package.json` não tem testes para rodar. O `skip` a deixa de fora, e o laço segue com a próxima.
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale test-all
+
+test-all   done   4.3s
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale test-all
+
+tasks.dale:8:5  error: npm failed with exit code 1
+```
+
+Os testes de um aplicativo falharam, e a tarefa parou ali. O `skip` não esconde uma falha.
+
+</Column>
+</Columns>
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+has_docs = folder "docs" exists
+if not has_docs {
+  skip
+}
+run npm run docs
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+has_docs = folder "docs" exists
+if has_docs {
+  run npm run docs
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:3:3  error: skip is outside a for
+
+    skip
+    ^^^^
+  Cause: skip goes to the next item, and here there is no list
+```
+
+Fora de um `for`, ponha os passos dentro do `if`.
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task push-all {
+  for app in ["site", "admin"] {
+    run docker build --tag registry.example/${app} web/${app} {
+      on error {
+        print "${app} did not build"
+        skip
+      }
+    }
+    run docker push registry.example/${app}
+  }
+}
+```
+
+- **1** Define a tarefa `push-all`.
+- **2** Para cada `app` de `["site", "admin"]`:
+- **3** Chama `docker` para criar a imagem.
+- **4** Se este comando falhar:
+- **5** Mostra este texto na tela.
+- **6** Vai para o próximo `app`.
+- **9** Chama `docker` para enviar a imagem ao servidor de imagens.
+
+</LineByLine>
+
+Depois de um `on error`, a tarefa segue com o próximo passo. Aqui, esse passo é o envio, e o `skip` impede o envio de uma imagem que não foi criada.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference/for/), [`run`](/pt-br/reference/run/), [`${nome}`](/pt-br/reference/value/), [`on error`](/pt-br/reference/on-error/), [`print`](/pt-br/reference/print/).
+
+## Não confunda
+
+`fail` interrompe a tarefa inteira. `skip` deixa só este item, e a tarefa segue.
+
+## Quando não usar
+
+Quando cada item tem um passo só. Ponha esse passo dentro do `if`.
+
+## Equivalente em Bash
+
+```bash
+for app in web/*; do
+  [ -f "$app/package.json" ] || continue
+  (cd "$app" && npm test) || exit
+done
+```

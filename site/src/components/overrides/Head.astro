@@ -14,8 +14,7 @@ const latin = (weight: string) => ({ weight, subset: 'latin', style: 'normal' as
 <link rel="expect" href="#page-content" blocking="render" />
 {/* Each weight that shows at the top of a page, because a late font makes the menu and the title blink. */}
 <Font cssVariable="--font-inter" preload={['400', '600', '800'].map(latin)} />
-<Font cssVariable="--font-bricolage" preload={['800'].map(latin)} />
-<Font cssVariable="--font-overpass-mono" preload={['400', '600'].map(latin)} />
+<Font cssVariable="--font-jetbrains-mono" preload={['400', '600'].map(latin)} />
 {/* These parts do nothing without JavaScript. */}
 <noscript>
   <style is:inline>

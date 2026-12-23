@@ -15,6 +15,7 @@ rules:
   - "If a program has the same name, dale calls the function."
   - "It starts in the project root, even when the call is inside `in`."
   - "The name uses letters, numbers, `-` and `_`, and starts with a letter."
+  - "If a step of it fails, the function ends there. An `on error` in the call covers every step."
 aliases: ["def", "method", "subroutine", "helper", "macro", "reuse code", "private task"]
 ---
 
@@ -65,10 +66,15 @@ show   done   0.1s
 ```terminal
 $ dale show
 
-tasks.dale:7:3  error: git failed with exit code 1
+fatal: not a git repository (or any of the parent directories): .git
+tasks.dale:2:3  error: git failed with exit code 128
+
+    id = run git rev-parse --short HEAD
+    ^^^^^^^^^^^^
+  Cause: called from show, at tasks.dale:7:3
 ```
 
-The program `git` failed, and the task stopped there. The program's output says why. The step is in `commit`, which this task calls.
+The first line comes from git. The error points at the command in `commit`, and `Cause:` says which line called the function. See [what an error shows](/reference/rules/#what-an-error-shows).
 
 </Column>
 </Columns>

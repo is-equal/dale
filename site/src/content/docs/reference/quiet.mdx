@@ -9,6 +9,7 @@ rules:
   - "It comes right before `run`, and after `in`."
   - "It does not go with `NAME =`, because the output already goes to the value."
   - "If the program fails, all its output appears."
+  - "The program gets an empty input, so a hidden question never waits for an answer."
 aliases: ["/dev/null", "silent", "hide output", "mute", "--silent", "suppress output", "no output"]
 ---
 
@@ -104,6 +105,29 @@ task install {
 The order is always the same: `name =`, folder, mode and `run`. For example, `id = in "web" run git rev-parse HEAD`, or `in "web" quiet run npm ci`. The only mode is `quiet`. You cannot use it with `name =`, because the output already goes to the value.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`in … run`](/reference/in-run/).
+
+## A command that asks something
+
+Do not hide a command that asks something, because nobody sees the question:
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+quiet run npm login
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+run npm login
+```
+
+</Column>
+</Columns>
+
+With `quiet`, npm gets an empty input. It fails instead of waiting for an answer, and dale shows everything that it wrote.
 
 ## Together with other words
 

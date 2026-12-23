@@ -7,7 +7,7 @@ forms:
   - return "TEXT"
 rules:
   - "Use it only in a `function`. In a task, it is an error."
-  - "It can be inside an `if`."
+  - "It can be inside an `if`, the block of a command or an `on error`. The function ends there."
   - "If a function returns a value, every path in it ends in `return` or `fail`."
 aliases: ["function result", "return value", "early return", "stdout"]
 ---
@@ -127,6 +127,41 @@ task show {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`print`](/reference/print/), [`=`](/reference/equals/), [`file read`](/reference/file-read/).
+
+## In the block of a command
+
+<LineByLine>
+
+```dale
+function image-id {
+  run docker image inspect --format '{{.Id}}' my-app {
+    on error {
+      return ""
+    }
+    return output
+  }
+}
+
+task show-image {
+  id = run image-id
+  print "Image: ${id}"
+}
+```
+
+- **1** Defines the function `image-id`, which only other tasks use.
+- **2** Calls `docker` to find the ID of the image.
+- **3** If this command fails:
+- **4** Gives an empty text back to the caller.
+- **6** Gives `output` back to the caller.
+- **10** Defines the task `show-image`.
+- **11** Calls `image-id` and keeps the result in `id`.
+- **12** Shows this text on the screen.
+
+</LineByLine>
+
+Each side of the block has its own `return`, so the function always gives a value back.
+
+In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`run`](/reference/run/), [`on error`](/reference/on-error/), [`output`](/reference/output/), [`print`](/reference/print/), [`=`](/reference/equals/).
 
 ## Together with other words
 

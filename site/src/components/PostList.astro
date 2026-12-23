@@ -18,10 +18,10 @@ posts.sort((a, b) => b.date.getTime() - a.date.getTime())
     posts.map(({ id, title, description, date }) => {
       const { day, text } = postDate(date, lang)
       return (
-        <li class="press relative bg-surface p-4 text-ink hover:bg-yellow hover:text-on-color has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ink">
+        <li class="press relative bg-surface p-4 text-ink hover:bg-yellow hover:text-on-color">
           <time class="text-note" datetime={day}>{text}</time>
           <h2 class="mt-1 text-xl leading-tight">
-            <a class="text-inherit no-underline outline-none after:absolute after:inset-0" href={`/${id}/`}>{title}</a>
+            <a class="text-inherit no-underline after:absolute after:inset-0" href={`/${id}/`}>{title}</a>
           </h2>
           <p class="mt-2 max-w-[43.5em] leading-normal" set:html={withCode(description ?? '')} />
         </li>

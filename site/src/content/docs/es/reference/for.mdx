@@ -4,7 +4,8 @@ description: "Repite los mismos pasos en un bucle, para cada elemento de una lis
 rules:
   - "Escribe los dos nombres sin `${ }`."
   - "Los elementos se ejecutan de a uno, en el orden de la lista."
-  - "Si un paso falla, la tarea se detiene, y los otros elementos no se ejecutan."
+  - "Si un paso falla, la tarea se detiene, y los otros elementos no se ejecutan. Con `on error`, el bucle sigue."
+  - "`skip` pasa al siguiente elemento."
   - "El nombre no puede ser igual al de un valor del inicio del archivo."
 aliases: ["ciclo", "recorrer lista", "por cada", "foreach", "forEach", "while", "iterate", "xargs"]
 ---
@@ -49,6 +50,11 @@ test-all   done   4.3s
 $ dale test-all
 
 tasks.dale:3:5  error: npm failed with exit code 1
+
+      in "web/${app}" run npm test
+      ^^^^^^^^^^^^^^^^^^^^^^^
+  Cause: app is "site"
+         folder: web/site
 ```
 
 `npm` falló con el primer elemento, `site`, y la tarea se detuvo ahí. Las pruebas de `admin` no se ejecutaron.
@@ -176,7 +182,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 
 ## No confundas
 
-`${lista...}` le entrega todos los elementos a un solo comando.
+`${lista...}` le entrega todos los elementos a un solo comando. Para dejar fuera un elemento, usa [`skip`](/es/reference/skip/).
 
 ## Cuándo no usarla
 

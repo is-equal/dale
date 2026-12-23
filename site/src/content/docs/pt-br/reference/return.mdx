@@ -3,7 +3,7 @@ title: "return"
 description: "Encerra a função e devolve um valor a quem a chamou."
 rules:
   - "Só vale numa `function`. Numa tarefa, é um erro."
-  - "Pode ficar dentro de um `if`."
+  - "Pode ficar dentro de um `if`, do bloco de um comando ou de um `on error`. A função termina ali."
   - "Se a função devolve um valor, todo caminho dela termina em `return` ou `fail`."
 aliases: ["retornar", "valor de retorno", "resultado da função", "return value", "stdout"]
 ---
@@ -123,6 +123,41 @@ task show {
 </LineByLine>
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/), [`file read`](/pt-br/reference/file-read/).
+
+## No bloco de um comando
+
+<LineByLine>
+
+```dale
+function image-id {
+  run docker image inspect --format '{{.Id}}' my-app {
+    on error {
+      return ""
+    }
+    return output
+  }
+}
+
+task show-image {
+  id = run image-id
+  print "Image: ${id}"
+}
+```
+
+- **1** Define a função `image-id`, que só outras tarefas usam.
+- **2** Chama `docker` para achar o ID da imagem.
+- **3** Se este comando falhar:
+- **4** Devolve um texto vazio a quem chamou.
+- **6** Devolve `output` a quem chamou.
+- **10** Define a tarefa `show-image`.
+- **11** Chama `image-id` e guarda o resultado em `id`.
+- **12** Mostra este texto na tela.
+
+</LineByLine>
+
+Cada lado do bloco tem o seu `return`, então a função sempre devolve um valor.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`run`](/pt-br/reference/run/), [`on error`](/pt-br/reference/on-error/), [`output`](/pt-br/reference/output/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/).
 
 ## Junto com outras palavras
 

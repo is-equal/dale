@@ -72,7 +72,7 @@ task test {
 task build {
   param env: staging or production = staging
   needs test
-  run docker build --tag registry.example/my-app:${env} .
+  run docker build --tag my-app:${env} .
 }
 
 task publish {
@@ -80,7 +80,7 @@ task publish {
   needs build env=${env}
   confirm "Updates the live site"
   version = run git describe --tags
-  run docker tag registry.example/my-app:${env} registry.example/my-app:${env}-${version}
+  run docker tag my-app:${env} registry.example/my-app:${env}-${version}
   run docker push registry.example/my-app:${env}-${version}
 }
 ```
@@ -124,7 +124,7 @@ Falta docker, y `Cause` dice qué tareas lo necesitan. dale avisa, pero nunca in
 
 dale también revisa el archivo antes de cada tarea. Pero entonces busca solo los programas de esa tarea y de las tareas que necesita. Sin docker, una tarea que solo llama a `npm` se ejecuta.
 
-Dos cosas que faltan dan solo una advertencia, porque tu computadora puede no necesitarlas: una variable de entorno y un programa que solo aparece dentro de un `if`. El programa puede ser de [otro sistema](/es/reference/if/#un-programa-de-otro-sistema).
+Algunas cosas que faltan dan solo una advertencia, porque tu computadora puede no necesitarlas: una variable de entorno y un programa que solo aparece dentro de un `if`. El programa puede ser de [otro sistema](/es/reference/if/#un-programa-de-otro-sistema). Lo mismo vale para un programa con un [`on error`](/es/reference/on-error/#un-programa-que-puede-faltar), que dice qué hacer sin él.
 
 <Exercise {...frontmatter.exercise} />
 
