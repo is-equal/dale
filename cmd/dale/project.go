@@ -172,8 +172,8 @@ func isGitHook() bool {
 
 func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool) int {
 	programs := proc.New(proc.Options{})
-	interrupted, stop := watchSignals(programs, view)
-	defer stop()
+	signals := watchSignals(programs, view)
+	defer signals.stop()
 
 	machine := sched.NewMachine(time.Now)
 	gate := &run.Gate{
@@ -182,7 +182,7 @@ func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool
 	}
 	defer gate.Close()
 	o := run.Options{
-		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: interrupted, Now: time.Now,
+		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: signals.interrupted, Pressed: signals.again, Settle: signals.settle, Now: time.Now,
 		Confirmed: c.confirm, Next: nextStep(p.check.Task(c.task), c, planned.Pipe != nil), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
 		Pipe: host.Pipe{File: os.Stdin},
 	}

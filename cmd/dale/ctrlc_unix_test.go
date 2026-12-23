@@ -1,0 +1,125 @@
+//go:build unix
+
+package main
+
+import (
+	"bytes"
+	"io"
+	"os"
+	"os/exec"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+)
+
+// startInTerminal runs dale in a session with a terminal of its own, as a shell does.
+func (s *stage) startInTerminal(args ...string) (c *process, keyboard *os.File) {
+	s.t.Helper()
+	ours, theirs := openTerminal(s.t)
+	c = &process{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
+	c.cmd.Dir, c.cmd.Env = s.folder, append(s.env, "TERM=xterm")
+	c.cmd.Stdin, c.cmd.Stdout, c.cmd.Stderr = theirs, theirs, theirs
+	c.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+	if err := c.cmd.Start(); err != nil {
+		s.t.Fatal(err)
+	}
+	theirs.Close()
+	read := make(chan struct{})
+	go func() {
+		defer close(read)
+		_, _ = io.Copy(&c.out, ours) // Linux gives an error at the end
+	}()
+	go func() {
+		c.result = c.cmd.Wait()
+		<-read
+		ours.Close()
+		c.out = *bytes.NewBufferString(strings.ReplaceAll(c.out.String(), "\r\n", "\n"))
+		close(c.ended)
+	}()
+	return c, ours
+}
+
+func press(t *testing.T, keyboard *os.File) {
+	t.Helper()
+	if _, err := keyboard.WriteString("\x03"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCtrlCStartsNothingNewWhateverTheProgramAnswers(t *testing.T) {
+	const file = `
+task t {
+  param how: text
+  run act ${how} {
+    on error {
+      run act rollback
+    }
+  }
+  run act next
+}
+`
+	s := newStage(t, file)
+	for i := range 40 {
+		c, keyboard := s.startInTerminal("t", "--how="+[]string{"usual", "clumsy"}[i%2])
+		s.next()
+		press(t, keyboard)
+		select {
+		case r := <-s.began:
+			t.Fatalf("%s began after Ctrl-C", r.words)
+		case <-c.ended:
+		}
+		expectText(t, s.expect(c, interruptedCode), "by Ctrl-C")
+		if t.Failed() {
+			return
+		}
+	}
+}
+
+func TestACtrlCDuringOnExitDoesNotCutTheCleaning(t *testing.T) {
+	s := newStage(t, `
+task t {
+  on exit {
+    run act first
+    run act second
+  }
+  run act
+}
+`)
+	c, keyboard := s.startInTerminal("t")
+	s.next().end(0, "")
+	first := s.next()
+	press(t, keyboard)
+	// The program answers only after dale read the key.
+	time.Sleep(100 * time.Millisecond)
+	first.end(0, "")
+	second := s.next()
+	expectOrder(t, []string{first.words, second.words}, "first", "second")
+	second.end(0, "")
+	expectText(t, s.expect(c, interruptedCode), "On exit: running, press Ctrl-C three times quickly to stop it")
+}
+
+func TestThreeQuickCtrlCEndEverythingAndSayWhatOnExitDid(t *testing.T) {
+	for _, one := range []struct{ name, program, want string }{
+		{"before on exit", "act stubborn", "On exit: not run"},
+		{"during on exit", "act", "On exit: stopped"},
+	} {
+		t.Run(one.name, func(t *testing.T) {
+			s := newStage(t, "task t {\n  on exit {\n    run act stubborn cleanup\n    run act never\n  }\n  quiet run "+one.program+"\n}\n")
+			c := s.start("t")
+			s.next()
+			for range 3 {
+				if err := c.cmd.Process.Signal(os.Interrupt); err != nil {
+					t.Fatal(err)
+				}
+				// Two equal signals that wait at the same time become one.
+				time.Sleep(100 * time.Millisecond)
+			}
+			output := s.expect(c, interruptedCode)
+			expectText(t, output, one.want)
+			if strings.Contains(output, "On exit: done") {
+				t.Errorf("on exit did not end:\n%s", output)
+			}
+		})
+	}
+}

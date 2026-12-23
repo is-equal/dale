@@ -237,6 +237,7 @@ func (s *scope) launch(i invocation, name string, input io.Reader, c proc.Comman
 		return value.Value{}, s.commandFailure(i, diag.New(diag.CannotStart, i.at, name))
 	}
 	k.begin(running)
+	k.cleaningBegan = k.cleaningBegan || s.cleanup
 	ended := make(chan struct{})
 	go func() {
 		select {
@@ -249,7 +250,7 @@ func (s *scope) launch(i invocation, name string, input io.Reader, c proc.Comman
 	close(ended)
 	k.end(used)
 
-	interrupted := !s.cleanup && k.r.interrupted()
+	interrupted := s.wasInterrupted(exit, w.isDirect)
 	w.close(exit.Code != 0 && !interrupted && !w.tooBig)
 	if interrupted {
 		return value.Value{}, errInterrupted
@@ -275,6 +276,28 @@ func (s *scope) launch(i invocation, name string, input io.Reader, c proc.Comman
 		return value.Value{}, notUTF8("the output of "+name, i.at)
 	}
 	return output, nil
+}
+
+// wasInterrupted waits for the Ctrl-C of the terminal, because a program can get it, and end, before
+// dale reads its own. An on error or the next step would then start after it.
+func (s *scope) wasInterrupted(exit proc.Exit, isDirect bool) bool {
+	if !isDirect || isClosed(s.stop()) {
+		return isClosed(s.stop())
+	}
+	s.task.r.Settle()
+	var wait time.Duration
+	switch {
+	case exit.Interrupted || exit.Code == interruptedCode:
+		wait = time.Second
+	case exit.Code != 0:
+		wait = 50 * time.Millisecond
+	}
+	select {
+	case <-s.stop():
+		return true
+	case <-time.After(wait):
+		return isClosed(s.stop())
+	}
 }
 
 func exitDiagnostic(at diag.Place, name string, exit proc.Exit) diag.Diagnostic {

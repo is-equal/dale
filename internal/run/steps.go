@@ -55,7 +55,7 @@ func (s *scope) steps(steps []syntax.Step) error {
 		if s.task.ran[step] {
 			continue
 		}
-		if !s.cleanup && s.task.r.interrupted() {
+		if isClosed(s.stop()) {
 			return errInterrupted
 		}
 		if s.limit != nil && !s.task.r.Now().Before(s.limit.at) {
@@ -66,6 +66,14 @@ func (s *scope) steps(steps []syntax.Step) error {
 		}
 	}
 	return nil
+}
+
+// stop closes when no new step starts. Only three quick Ctrl-C stop an on exit.
+func (s *scope) stop() <-chan struct{} {
+	if s.cleanup {
+		return s.task.r.Programs.Forced()
+	}
+	return s.task.r.Interrupted
 }
 
 func (s *scope) step(step syntax.Step) error {
@@ -289,11 +297,16 @@ func (s *scope) handle(err error, block *syntax.Block) error {
 // cleanUp runs the on exit that the steps passed, the last one first, and gives the first failure.
 func (s *scope) cleanUp() *failure {
 	var first *failure
+	if len(s.exits) > 0 {
+		s.task.r.cleaning.Add(1)
+		defer s.task.r.cleaning.Add(-1)
+	}
 	for _, exit := range slices.Backward(s.exits) {
 		inside := *s
 		inside.cleanup, inside.limit, inside.folder, inside.exits = true, nil, folder{}, nil
 		err := inside.steps(exit.Body.Steps)
 		if errors.Is(err, errInterrupted) {
+			s.task.cleaningCut = true
 			return first
 		}
 		if f := asFailure(err); f != nil && first == nil {

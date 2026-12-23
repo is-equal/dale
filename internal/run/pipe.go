@@ -33,10 +33,6 @@ func (s *scope) pipeText(at diag.Place) (value.Value, error) {
 		text, err := s.task.r.Pipe.Text()
 		read <- result{text, err}
 	}()
-	stop := s.task.r.Interrupted
-	if s.cleanup {
-		stop = nil
-	}
 	var late <-chan time.Time
 	if s.limit != nil {
 		late = time.After(s.limit.at.Sub(s.task.r.Now()))
@@ -47,7 +43,7 @@ func (s *scope) pipeText(at diag.Place) (value.Value, error) {
 			return value.Value{}, pipeFailure(got.err, at)
 		}
 		return value.NewText(got.text), nil
-	case <-stop:
+	case <-s.stop():
 		return value.Value{}, errInterrupted
 	case <-late:
 		return value.Value{}, &expired{s.limit}

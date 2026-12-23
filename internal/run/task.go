@@ -27,7 +27,9 @@ type task struct {
 	ended    chan struct{}
 	worked   bool
 	forecast state.Forecast
-	rest     time.Duration
+	// cleaningBegan tells whether an on exit started a program, and cleaningCut whether one did not end.
+	cleaningBegan, cleaningCut bool
+	rest                       time.Duration
 
 	// ran and chosen have the values and the sides of if that the question needed, so that no program
 	// runs again and no side changes.
@@ -118,13 +120,20 @@ func (k *task) run(steps []syntax.Step) bool {
 		k.r.Screen.Error(f.text())
 	}
 	stopped := errors.Is(err, errInterrupted)
-	if cleaning := k.scope.cleanUp(); cleaning != nil {
+	cleaning := k.scope.cleanUp()
+	if cleaning != nil {
 		k.r.Screen.Error(cleaning.text())
 		if f == nil && !stopped {
 			f = cleaning
 			k.r.halt(f.diag.Code)
 		}
-	} else if (f != nil || stopped) && len(k.scope.exits) > 0 {
+	}
+	switch {
+	case k.cleaningCut && k.cleaningBegan:
+		k.r.Screen.Error("On exit: stopped")
+	case k.cleaningCut:
+		k.r.Screen.Error("On exit: not run")
+	case cleaning == nil && (f != nil || stopped) && len(k.scope.exits) > 0:
 		k.r.Screen.Error("On exit: done")
 	}
 	if left := k.r.Programs.End(proc.UnitID(k.plan.Number), endGrace); left != nil {

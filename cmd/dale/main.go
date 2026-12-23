@@ -69,22 +69,46 @@ func show(view screen.Screen, err error, sources map[string]string) int {
 	return d.Code
 }
 
-// watchSignals gives Ctrl-C to the programs. The channel closes at the first one.
-func watchSignals(programs *proc.Programs, view screen.Screen) (interrupted <-chan struct{}, stop func()) {
-	presses := make(chan os.Signal, 8)
+// signals is what the person asks for while dale runs.
+type signals struct {
+	interrupted chan struct{} // closed at the first Ctrl-C
+	again       chan struct{} // gets a value at each Ctrl-C, if run is ready for it
+	settled     chan struct{}
+	arrived     chan os.Signal
+	stop        func()
+}
+
+// watchSignals gives Ctrl-C to the programs.
+func watchSignals(programs *proc.Programs, view screen.Screen) *signals {
+	s := &signals{
+		interrupted: make(chan struct{}), again: make(chan struct{}, 1), settled: make(chan struct{}, 1),
+		arrived: make(chan os.Signal, 8),
+	}
 	ignoreBrokenPipe()
-	signal.Notify(presses, proc.StopSignals()...)
-	done := make(chan struct{})
-	var once sync.Once
+	s.watchSettle()
+	signal.Notify(s.arrived, proc.StopSignals()...)
 	go func() {
-		for press := range presses {
-			once.Do(func() { close(done) })
-			programs.Interrupt(press)
+		interrupt := sync.OnceFunc(func() { close(s.interrupted) })
+		for one := range s.arrived {
+			if isSettle(one) {
+				select {
+				case s.settled <- struct{}{}:
+				default:
+				}
+				continue
+			}
+			interrupt()
+			programs.Interrupt(one)
+			select {
+			case s.again <- struct{}{}:
+			default:
+			}
 		}
 	}()
 	resume := proc.OnPause(view.Suspend, view.Resume)
-	return done, func() {
+	s.stop = func() {
 		resume()
-		signal.Stop(presses)
+		signal.Stop(s.arrived)
 	}
+	return s
 }

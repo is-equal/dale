@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/is-equal/dale/internal/diag"
@@ -40,8 +41,12 @@ type Options struct {
 	History  History // nil: nothing is kept
 	// Interrupted closes at the first Ctrl-C.
 	Interrupted <-chan struct{}
-	Now         func() time.Time
-	Confirmed   bool // --confirm
+	// Pressed gets a value at each Ctrl-C.
+	Pressed <-chan struct{}
+	// Settle waits until dale read the Ctrl-C that a program of the terminal got at the same time.
+	Settle    func()
+	Now       func() time.Time
+	Confirmed bool // --confirm
 	// Next says how to run the call again when there is no person to ask.
 	Next string
 	// Sources has the text of each file, by the path that the errors show.
@@ -56,6 +61,7 @@ type runner struct {
 	tasks map[*plan.Task]*task
 	// oneOutput tells whether the two outputs of dale go to the same place.
 	oneOutput bool
+	cleaning  atomic.Int32 // the tasks whose on exit runs
 
 	mu     sync.Mutex
 	hidden map[string]bool
@@ -76,6 +82,9 @@ func Run(o Options) int {
 
 	stop := context.AfterFunc(untilClosed(o.Interrupted), func() { r.halt(interruptedCode) })
 	defer stop()
+	ended := make(chan struct{})
+	defer close(ended)
+	go r.answerPresses(ended)
 	goal := o.Plan.Tasks[len(o.Plan.Tasks)-1]
 	r.require(goal, func() {})
 	for _, t := range o.Plan.Tasks {
@@ -87,6 +96,30 @@ func Run(o Options) int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.code
+}
+
+// answerPresses says how to stop an on exit, because a Ctrl-C does not reach its programs.
+func (r *runner) answerPresses(ended <-chan struct{}) {
+	for {
+		select {
+		case <-ended:
+			return
+		case <-r.Pressed:
+			if r.cleaning.Load() > 0 && !isClosed(r.Programs.Forced()) {
+				r.Screen.Note("On exit: running, press Ctrl-C three times quickly to stop it")
+				return
+			}
+		}
+	}
+}
+
+func isClosed(c <-chan struct{}) bool {
+	select {
+	case <-c:
+		return true
+	default:
+		return false
+	}
 }
 
 func sameFile(a, b *os.File) bool {
@@ -116,14 +149,7 @@ func (r *runner) hide(secrets []string) {
 	}
 }
 
-func (r *runner) interrupted() bool {
-	select {
-	case <-r.Interrupted:
-		return true
-	default:
-		return false
-	}
-}
+func (r *runner) interrupted() bool { return isClosed(r.Interrupted) }
 
 // halt keeps the code of the first failure.
 func (r *runner) halt(code int) {
@@ -137,14 +163,7 @@ func (r *runner) halt(code int) {
 	}
 }
 
-func (r *runner) isHalted() bool {
-	select {
-	case <-r.halted:
-		return true
-	default:
-		return false
-	}
-}
+func (r *runner) isHalted() bool { return isClosed(r.halted) }
 
 // prepare asks the person. ready is false if the call ends here, with the code.
 func (r *runner) prepare() (code int, ready bool) {

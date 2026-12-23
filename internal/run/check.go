@@ -101,13 +101,9 @@ func (s *scope) pause(interval *syntax.Duration) error {
 	left := s.limit.at.Sub(s.task.r.Now())
 	timer := time.NewTimer(min(wait, max(0, left)))
 	defer timer.Stop()
-	stop := s.task.r.Interrupted
-	if s.cleanup {
-		stop = nil
-	}
 	select {
 	case <-timer.C:
-	case <-stop:
+	case <-s.stop():
 		return errInterrupted
 	}
 	if wait >= left {

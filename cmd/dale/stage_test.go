@@ -39,7 +39,13 @@ func TestMain(m *testing.M) {
 func act(words []string) int {
 	interrupted := make(chan os.Signal, 1)
 	signal.Notify(interrupted, os.Interrupt)
-	input, _ := io.ReadAll(os.Stdin)
+	if slices.Contains(words, "stubborn") {
+		signal.Ignore(os.Interrupt)
+	}
+	var input []byte
+	if info, err := os.Stdin.Stat(); err == nil && info.Mode()&os.ModeCharDevice == 0 {
+		input, _ = io.ReadAll(os.Stdin)
+	}
 	conn, err := net.Dial("tcp", os.Getenv(stageVariable))
 	if err != nil {
 		return 99
@@ -52,6 +58,9 @@ func act(words []string) int {
 	fmt.Fprintf(conn, "%q\n", strings.Join(append(words, string(input)), " "))
 	select {
 	case <-interrupted:
+		if slices.Contains(words, "clumsy") {
+			return 1
+		}
 		return 130
 	case line := <-answer:
 		code, text, _ := strings.Cut(strings.TrimSpace(line), " ")
