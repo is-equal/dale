@@ -27,8 +27,17 @@ Decided parts:
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
   language.
+- `site/`: the docs site, in pt-BR, English and Spanish. Astro with Starlight, for local use only:
+  do not publish it. `site/README.md` tells how to write a page.
 - `examples/`: the `.dale` examples of the docs site, to test the extension. Nothing runs them yet.
-  Change them in the same change as a word of the language.
+  `npm run examples` in `site/` writes them from the pages, so change the page, not the file. Only
+  `examples/README.md` is written by hand.
+
+When a word of the language changes, change these in the same change:
+1. Its page in `site/src/content/docs/referencia/`, `en/referencia/` and `es/referencia/`.
+2. `site/src/sidebar.mjs`, if the word is new or has a new name.
+3. The grammar and the snippets in `editors/vscode/`.
+4. The examples, with `npm run examples`.
 
 Agent tools: Claude Code.
 
@@ -48,9 +57,11 @@ the same files, for the tools that read it.
 
 ## Checks
 
-The project has no code and no check commands yet. When a part gets a format, lint, test or build
-command, add it here in the same change.
+When a part gets a format, lint, test or build command, add it here in the same change.
 
+- Check `site/` with `npm run check` in that folder. It builds the site and checks the links, the
+  three languages and the examples. Use the Node version of `site/.nvmrc`. Run it too after a change
+  to the grammar in `editors/vscode/`, because the site reads that file.
 - Check the agent files with the skill `nudge:doctor`, or with `nudge doctor ai` from the
   repository root. It must report 0 errors.
 
@@ -61,6 +72,8 @@ command, add it here in the same change.
 - Commit finished work without asking when it passes its checks.
 - Never push; the owner pushes.
 - Ask the owner before you add a dependency and before any cloud action.
+- Use the latest version of a dependency, with no cooldown. Pin the exact version, and install with
+  `--ignore-scripts`.
 - Never read or edit the secret files that `nudge.yaml` lists under `secret_files`. Add a new
   secret file there, in `.claude/settings.json` and in `.gitignore`.
 
