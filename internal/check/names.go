@@ -15,21 +15,33 @@ import (
 // --version is only for dale alone.
 var optionNames = []string{"help", "check", "fmt", "dry-run", "confirm", "env-file", "plain"}
 
-// readyValues says what each ready value holds, for the error of a line that creates it.
-var readyValues = map[string]string{
-	"@root":           "the project folder",
-	"@home":           "your home folder",
-	"@system":         "the system of the computer",
-	"@system_arch":    "the processor of the computer",
-	"@system_name":    "the name of the system",
-	"@system_version": "the version of the system",
-	"@system_temp":    "the temporary folder of the system",
-	"@system_cache":   "the cache folder of this user",
-	"@args":           "the words after --",
-	"@output":         "the output of a command",
-	"@pipe":           "what comes through a pipe",
-	"@exit_code":      "the exit code of a command",
+// readyValue is what a name such as @root gives.
+type readyValue struct {
+	typ Type
+	// holds says what it is, for the error of a line that creates it.
+	holds string
 }
+
+var readyValues = map[string]readyValue{
+	"@root":        {textType, "the project folder"},
+	"@home":        {textType, "your home folder"},
+	"@system":      {choiceOf("macos", "linux", "windows"), "the system of the computer"},
+	"@system_arch": {architecture, "the processor of the computer"},
+	// The list of names is open, because new systems appear.
+	"@system_name":    {choiceOf(), "the name of the system"},
+	"@system_version": {versionType, "the version of the system"},
+	"@system_temp":    {textType, "the temporary folder of the system"},
+	"@system_cache":   {textType, "the cache folder of this user"},
+	"@args":           {listOf(textType), "the words after --"},
+	"@output":         {textType, "the output of a command"},
+	"@pipe":           {textType, "what comes through a pipe"},
+	"@exit_code":      {numberType, "the exit code of a command"},
+}
+
+var architecture = choiceOf(
+	"amd64", "arm64", "x86", "armv5", "armv6", "armv7", "riscv64", "loong64", "ppc64", "ppc64le", "s390x",
+	"mips", "mipsle", "mips64", "mips64le",
+)
 
 // collect puts the tasks and the functions of all files in the project.
 func (c *checker) collect(files []*syntax.File) {
@@ -98,7 +110,7 @@ func (s *similar) add(kind string, name syntax.Name) {
 }
 
 // create gives a name its first value in this place. It reports a name that nobody can create here.
-func (b *body) create(st state, v *value, h holding) {
+func (b *body) create(st state, v *named, h holding) {
 	v.scope = b.scope
 	if b.facts[fact{isSecret, b.scope, v.name}] {
 		v.typ.Secret = true
@@ -114,22 +126,18 @@ func (b *body) create(st state, v *value, h holding) {
 	if v.typ.Secret {
 		b.hide(v)
 	}
-	if h.nilBecause != "" {
-		b.facts[fact{canBeNil, b.scope, v.name}] = true
-	}
-	b.changes++
-	h.value, h.change = v, b.changes
-	st[v.name] = h
+	h.value = v
+	b.put(st, v.name, h)
 	if _, seen := b.created[v.name]; !seen && v.role != EnvValue {
 		b.created[v.name] = v.at
 	}
 }
 
 // reportReady refuses the name of a ready value, also of one that dale does not have.
-func (b *body) reportReady(v *value) {
+func (b *body) reportReady(v *named) {
 	d := diag.New(diag.ReadyValue, v.at, v.name, roleName(v.role), lang.ValueName(v.name))
-	if description, exists := readyValues[v.name]; exists {
-		d = d.Because("dale gives " + v.name + " " + description)
+	if ready, exists := readyValues[v.name]; exists {
+		d = d.Because("dale gives " + v.name + " " + ready.holds)
 	}
 	b.report(d)
 }
@@ -203,7 +211,7 @@ func (b *body) use(h holding) {
 }
 
 // hide makes a value secret in the whole task or function.
-func (b *body) hide(v *value) {
+func (b *body) hide(v *named) {
 	v.typ.Secret = true
 	b.facts[fact{isSecret, b.scope, v.name}] = true
 }
@@ -216,29 +224,8 @@ func (b *body) mean(name *syntax.Name, role Role, typ Type, known bool) Type {
 	return typ
 }
 
-func readyType(name string) Type {
-	switch name {
-	case "@system":
-		return Type{Kind: syntax.ChoiceType, Options: []string{"macos", "linux", "windows"}}
-	case "@system_arch":
-		return Type{Kind: syntax.ChoiceType, Options: []string{
-			"amd64", "arm64", "x86", "armv5", "armv6", "armv7", "riscv64", "loong64", "ppc64", "ppc64le", "s390x",
-			"mips", "mipsle", "mips64", "mips64le",
-		}}
-	case "@system_name":
-		return Type{Kind: syntax.ChoiceType}
-	case "@system_version":
-		return versionType
-	case "@exit_code":
-		return numberType
-	case "@args":
-		return listOf(textType)
-	}
-	return textType
-}
-
 func (b *body) readReady(name *syntax.Name) Type {
-	typ := b.mean(name, ReadyValue, readyType(name.Name), name.Name != "@output" && name.Name != "@exit_code" && name.Name != pipe)
+	typ := b.mean(name, ReadyValue, readyValues[name.Name].typ, name.Name != "@output" && name.Name != "@exit_code" && name.Name != pipe)
 	if since, _ := lang.ReadyValue(name.Name); since > lang.Current {
 		b.report(diag.New(diag.TooEarly, name.At, name.Name, since.String()))
 	}

@@ -13,43 +13,45 @@ import (
 // value checks an expression and gives its type. want is the type of the place, or unknownType: it says how to
 // read a number, the option of a choice and a json.
 func (b *body) value(e syntax.Expr, st state, want Type) Type {
+	typ, known := b.look(e, st, want)
+	return b.record(e, typ, known)
+}
+
+func (b *body) look(e syntax.Expr, st state, want Type) (typ Type, known bool) {
 	switch e := e.(type) {
 	case *syntax.Text:
-		typ, known := b.parts(e.Parts, st)
-		return b.record(e, typ, known)
+		return b.parts(e.Parts, st)
 	case *syntax.Number:
 		if want.Kind == syntax.VersionType && !want.List {
-			return b.record(e, versionType, true)
+			return versionType, true
 		}
-		return b.record(e, numberType, true)
+		return numberType, true
 	case *syntax.Version, *syntax.Wildcard:
-		return b.record(e, versionType, true)
+		return versionType, true
 	case *syntax.YesNo:
-		return b.record(e, yesNoType, true)
+		return yesNoType, true
 	case *syntax.Nil:
 		b.report(diag.New(diag.NilValue, e.At, "this value"))
-		return b.record(e, unknownType, false)
 	case *syntax.Name:
-		return b.name(e, st, want)
+		return b.name(e, st, want), b.known(e)
 	case *syntax.List:
 		return b.list(e, st, want)
 	case *syntax.Capture:
-		return b.record(e, b.capture(e, st), false)
+		return b.capture(e, st), false
 	case *syntax.Math:
 		cause := e.Op + " takes two numbers"
 		typ := b.number(e.Left, st, cause).hiddenLike(b.number(e.Right, st, cause))
-		return b.record(e, typ, b.known(e.Left) && b.known(e.Right))
+		return typ, b.known(e.Left) && b.known(e.Right)
 	case *syntax.Conditional:
 		return b.conditional(e, st, want)
 	case *syntax.TemporaryFolder:
-		return b.record(e, textType, false)
+		return textType, false
 	case *syntax.NewJSON:
-		typ, known := b.fields(e, st)
-		return b.record(e, typ, known)
+		return b.fields(e, st)
 	case *syntax.Action:
 		return b.action(e, st, want)
 	}
-	return b.record(e, unknownType, false)
+	return unknownType, false
 }
 
 func (b *body) record(e syntax.Expr, typ Type, known bool) Type {
@@ -66,6 +68,20 @@ func (b *body) reportWrong(e syntax.Expr, typ Type, cause string) {
 		name = "list"
 	}
 	b.report(diag.New(diag.WrongType, e.Place(), b.raw(e.Place()), name, cause))
+}
+
+// expect reports a list, and a value that is not of the kinds if there are any. An unknown type already has its
+// error.
+func (b *body) expect(e syntax.Expr, typ Type, cause string, kinds ...syntax.Kind) bool {
+	if typ.unknown() || !typ.List && (len(kinds) == 0 || slices.Contains(kinds, typ.Kind)) {
+		return true
+	}
+	b.reportWrong(e, typ, cause)
+	return false
+}
+
+func (b *body) reportTwoTypes(name string, typ Type, e syntax.Expr, got Type, cause string) {
+	b.report(diag.New(diag.TwoTypes, e.Place(), name, typ.String(), b.raw(e.Place()), got.String()).Because(cause))
 }
 
 // parts gives the type of the pieces of a text or of a pattern.
@@ -114,7 +130,7 @@ func (b *body) reportNeverChoice(at diag.Place, name, option string, typ Type) {
 	b.report(d)
 }
 
-func (b *body) list(e *syntax.List, st state, want Type) Type {
+func (b *body) list(e *syntax.List, st state, want Type) (typ Type, known bool) {
 	wantItem := unknownType
 	if want.List {
 		wantItem = itemOf(want)
@@ -123,15 +139,12 @@ func (b *body) list(e *syntax.List, st state, want Type) Type {
 	for i, piece := range e.Items {
 		got := b.value(piece, st, wantItem)
 		known = known && b.known(piece)
-		if got.List {
-			b.reportWrong(piece, got, "each item of a list is one value")
+		if !b.expect(piece, got, "each item of a list is one value") {
 			continue
 		}
 		joined, same := unify(item, got)
 		if !same {
-			first := e.Items[0].Place()
-			b.report(diag.New(diag.TwoTypes, piece.Place(), b.raw(first), item.String(), b.raw(piece.Place()), got.String()).
-				Because("all items of a list have the same type"))
+			b.reportTwoTypes(b.raw(e.Items[0].Place()), item, piece, got, "all items of a list have the same type")
 			continue
 		}
 		if i == 0 {
@@ -139,7 +152,7 @@ func (b *body) list(e *syntax.List, st state, want Type) Type {
 		}
 		item = joined
 	}
-	return b.record(e, listOf(item), known)
+	return listOf(item), known
 }
 
 func (b *body) number(e syntax.Expr, st state, cause string) Type {
@@ -150,23 +163,20 @@ func (b *body) number(e syntax.Expr, st state, cause string) Type {
 	if typ.List {
 		cause += ", and a list grows with list … add"
 	}
-	if typ.List || typ.Kind != syntax.NumberType {
-		b.reportWrong(e, typ, cause)
-	}
+	b.expect(e, typ, cause, syntax.NumberType)
 	return numberType.hiddenLike(typ)
 }
 
-func (b *body) conditional(e *syntax.Conditional, st state, want Type) Type {
+func (b *body) conditional(e *syntax.Conditional, st state, want Type) (typ Type, known bool) {
 	yes, no := b.ask(e.Question, st)
 	then := b.value(e.Then, yes, want)
 	otherwise := b.value(e.Else, no, want)
 	typ, same := unify(then, otherwise)
 	if !same {
-		b.report(diag.New(diag.TwoTypes, e.Else.Place(), b.raw(e.Then.Place()), then.String(), b.raw(e.Else.Place()), otherwise.String()).
-			Because("both sides of else have the same type"))
+		b.reportTwoTypes(b.raw(e.Then.Place()), then, e.Else, otherwise, "both sides of else have the same type")
 		typ = then
 	}
-	return b.record(e, typ, b.project.known[e.Question] && b.known(e.Then) && b.known(e.Else))
+	return typ, b.project.known[e.Question] && b.known(e.Then) && b.known(e.Else)
 }
 
 func (b *body) capture(e *syntax.Capture, st state) Type {
@@ -213,14 +223,10 @@ func (b *body) valueOrNil(e syntax.Expr, st state, want Type) Type {
 }
 
 // path checks the path of a file or of a folder. action names the word that takes it.
-func (b *body) path(e syntax.Expr, st state, action string) Type {
+func (b *body) path(e syntax.Expr, st state, action string) {
 	typ := b.value(e, st, textType)
-	if typ.unknown() {
-		return typ
-	}
-	if typ.List || !isWords(typ.Kind) {
-		b.reportWrong(e, typ, action+" takes one path")
-		return typ
+	if typ.unknown() || !b.expect(e, typ, action+" takes one path", syntax.TextType, syntax.ChoiceType) {
+		return
 	}
 	if constant, ok := constantText(e); ok && constant == "" {
 		d := diag.New(diag.EmptyPath, e.Place())
@@ -234,7 +240,6 @@ func (b *body) path(e syntax.Expr, st state, action string) Type {
 			b.report(homeAdvice(diag.New(diag.Tilde, e.Place(), rest), rest))
 		}
 	}
-	return typ
 }
 
 // homeAdvice gives what works in this version, because @home comes in a later one.

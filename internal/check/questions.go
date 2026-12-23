@@ -26,9 +26,7 @@ func (b *body) ask(q syntax.Question, st state) (yes, no state) {
 		return yes, no
 	case *syntax.Asked:
 		typ := b.value(q.Value, st, yesNoType)
-		if !typ.unknown() && (typ.List || typ.Kind != syntax.YesNoType) {
-			b.reportWrong(q.Value, typ, "a question needs a yes or no, or a comparison with is")
-		}
+		b.expect(q.Value, typ, "a question needs a yes or no, or a comparison with is", syntax.YesNoType)
 		b.project.known[q] = b.known(q.Value)
 	}
 	return st.copy(), st.copy()
@@ -151,8 +149,7 @@ func (b *body) compareValues(q *syntax.Comparison, left Type, st state) {
 		return
 	}
 	if _, same := unify(left, right); !same {
-		b.report(diag.New(diag.TwoTypes, at, b.raw(q.Left.Place()), left.String(), b.raw(at), right.String()).
-			Because(q.Op + " compares two values of the same type"))
+		b.reportTwoTypes(b.raw(q.Left.Place()), left, q.Right, right, q.Op+" compares two values of the same type")
 	}
 }
 

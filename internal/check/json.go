@@ -8,7 +8,6 @@ import (
 	"github.com/is-equal/dale/internal/jsondoc"
 	"github.com/is-equal/dale/internal/lang"
 	"github.com/is-equal/dale/internal/syntax"
-	"github.com/is-equal/dale/internal/version"
 )
 
 func (b *body) jsonAction(a *syntax.Action, st state, want Type) Type {
@@ -34,11 +33,7 @@ func (b *body) jsonAction(a *syntax.Action, st state, want Type) Type {
 		typ = want
 		typ.CanBeNil = false
 	}
-	typ = typ.hiddenLike(source)
-	if a.Else != nil {
-		typ = b.otherwise(a.Else, typ, st)
-	}
-	return typ
+	return b.otherwise(a.Else, typ.hiddenLike(source), st)
 }
 
 func (b *body) jsonSource(a *syntax.Action, st state) Type {
@@ -47,25 +42,25 @@ func (b *body) jsonSource(a *syntax.Action, st state) Type {
 		return jsonType
 	}
 	source := b.value(a.Subject, st, jsonType)
-	b.reportNotJSON(a.Subject, source)
+	b.expectJSON(a.Subject, source)
 	return source
 }
 
-// reportNotJSON accepts a text too, such as what a program wrote.
-func (b *body) reportNotJSON(e syntax.Expr, typ Type) {
-	isJSON := typ.Kind == syntax.JSONType || typ.Kind == syntax.TextType
-	if !typ.unknown() && (typ.List || !isJSON) {
-		b.reportWrong(e, typ, "the action needs a json")
-	}
+// expectJSON accepts a text too, such as what a program wrote.
+func (b *body) expectJSON(e syntax.Expr, typ Type) {
+	b.expect(e, typ, "the action needs a json", syntax.JSONType, syntax.TextType)
 }
 
-// otherwise checks the value after else, which takes the place of a value that is not there.
+// otherwise checks the value after else, which takes the place of a value that is not there. Without an else, e
+// is nil.
 func (b *body) otherwise(e syntax.Expr, typ Type, st state) Type {
+	if e == nil {
+		return typ
+	}
 	got := b.valueOrNil(e, st, typ)
 	joined, same := unify(typ, got)
 	if !same {
-		b.report(diag.New(diag.TwoTypes, e.Place(), "the value", typ.String(), b.raw(e.Place()), got.String()).
-			Because("the value after else has the same type"))
+		b.reportTwoTypes("the value", typ, e, got, "the value after else has the same type")
 		return typ
 	}
 	if got.unknown() {
@@ -85,24 +80,22 @@ func (b *body) changeJSON(a *syntax.Action, st state) {
 		name, h, changes = b.changing(a.Subject, st)
 	}
 	if changes {
-		b.reportNotJSON(a.Subject, h.value.typ)
+		b.expectJSON(a.Subject, h.value.typ)
 	}
 	path, _ := b.jsonPath(a.Path, st)
 	b.reportBrackets(a, path, strings.TrimPrefix(string(a.Form), "json "))
 	if a.Where != nil {
 		b.where(a.Where, st)
 	}
-	secret := false
-	if a.Argument != nil {
-		secret = b.valueOrNil(a.Argument, st, unknownType).Secret
-	}
+	secret := a.Argument != nil && b.valueOrNil(a.Argument, st, unknownType).Secret
 	if !changes {
 		return
 	}
 	if secret {
 		b.hide(h.value)
 	}
-	b.changed(name, h, false, st)
+	h.known = false
+	b.put(st, name.Name, h)
 }
 
 func (b *body) reportBrackets(a *syntax.Action, path jsondoc.Path, verb string) {
@@ -115,8 +108,7 @@ func (b *body) jsonPath(text *syntax.Text, st state) (path jsondoc.Path, ok bool
 	if text == nil {
 		return jsondoc.Path{}, false
 	}
-	typ, known := b.parts(text.Parts, st)
-	b.record(text, typ, known)
+	b.value(text, st, textType)
 	var parts []jsondoc.Part
 	for i, part := range text.Parts {
 		if part.Name == nil {
@@ -127,21 +119,22 @@ func (b *body) jsonPath(text *syntax.Text, st state) (path jsondoc.Path, ok bool
 			parts = append(parts, jsondoc.Part{Text: "x", Value: true})
 			continue
 		}
-		if got := b.project.types[part.Name]; !got.unknown() && got.Kind != syntax.NumberType {
+		if got := b.project.names[part.Name].Type; !got.unknown() && got.Kind != syntax.NumberType {
 			b.report(diag.New(diag.WrongType, part.Name.At, part.Name.Name, got.String(), "[ ] takes a position, which is a number"))
 		}
 		parts = append(parts, jsondoc.Part{Text: "0", Value: true})
 	}
 	path, err := jsondoc.ParsePath(parts...)
-	if failure, bad := errors.AsType[*jsondoc.Error](err); bad {
-		if failure.Suggest != "" {
-			b.report(diag.New(diag.PathDot, text.At, failure.Suggest))
-			return path, false
-		}
-		b.report(diag.New(diag.BadPath, text.At, failure.Reason))
-		return path, false
+	failure, bad := errors.AsType[*jsondoc.Error](err)
+	if !bad {
+		return path, true
 	}
-	return path, true
+	d := diag.New(diag.BadPath, text.At, failure.Reason)
+	if failure.Suggest != "" {
+		d = diag.New(diag.PathDot, text.At, failure.Suggest)
+	}
+	b.report(d)
+	return path, false
 }
 
 // isPosition tells whether the piece is the whole of the [ ] of a path.
@@ -164,10 +157,7 @@ func (b *body) where(q syntax.Question, st state) {
 		b.field(q.Value, st)
 	case *syntax.Comparison:
 		b.field(q.Left, st)
-		right := b.valueOrNil(q.Right, st, unknownType)
-		if right.List {
-			b.reportWrong(q.Right, right, "where compares one value")
-		}
+		b.expect(q.Right, b.valueOrNil(q.Right, st, unknownType), "where compares one value")
 	}
 }
 
@@ -177,43 +167,4 @@ func (b *body) field(e syntax.Expr, st state) {
 		return
 	}
 	b.value(e, st, unknownType)
-}
-
-func (b *body) latest(a *syntax.Action, st state) Type {
-	list := b.value(a.Subject, st, listOf(versionType))
-	if !list.unknown() && (!list.List || list.Kind != syntax.VersionType && list.Kind != syntax.UnknownType) {
-		at := a.Subject.Place()
-		b.report(diag.New(diag.WrongType, at, b.raw(at), list.String(), "latest needs a list of version"))
-	}
-	typ := versionType.hiddenLike(list)
-	if a.Else != nil {
-		typ = b.otherwise(a.Else, typ, st)
-	}
-	return typ
-}
-
-func (b *body) bump(a *syntax.Action, st state) {
-	if a.With != nil {
-		b.oneValue(a.With, st, "with")
-	}
-	if a.With != nil && a.Part == "release" {
-		b.report(diag.New(diag.NotExpected, b.wordIn(a.With.Place(), "with"), "with", "release takes the pre-release out"))
-	}
-	name, ok := a.Subject.(*syntax.Name)
-	if !ok {
-		return
-	}
-	constant := st[name.Name].constant
-	parsed, err := version.Parse(constant)
-	if err != nil {
-		return
-	}
-	_, err = parsed.Bump(version.Patch)
-	if failure, bad := errors.AsType[*version.Error](err); bad && failure.Kind == version.ThreeNumbers {
-		d := diag.New(diag.BumpThree, a.Verb, name.Name, constant)
-		if failure.Zero != "" {
-			d = d.Because(failure.Zero + " starts with a zero")
-		}
-		b.report(d)
-	}
 }

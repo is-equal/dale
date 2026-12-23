@@ -65,6 +65,8 @@ func listOf(t Type) Type {
 	return t
 }
 
+func choiceOf(options ...string) Type { return Type{Kind: syntax.ChoiceType, Options: options} }
+
 func itemOf(t Type) Type {
 	t.List = false
 	return t

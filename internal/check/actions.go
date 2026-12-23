@@ -1,46 +1,49 @@
 package check
 
 import (
+	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/lang"
 	"github.com/is-equal/dale/internal/syntax"
+	"github.com/is-equal/dale/internal/value"
+	"github.com/is-equal/dale/internal/version"
 )
 
-func (b *body) action(a *syntax.Action, st state, want Type) Type {
-	family, _, _ := strings.Cut(string(a.Form), " ")
+// action checks the parts of an action. known is true only for a calculation on values that are known.
+func (b *body) action(a *syntax.Action, st state, want Type) (typ Type, known bool) {
+	family, verb, _ := strings.Cut(string(a.Form), " ")
 	switch family {
 	case "file", "folder":
-		return b.record(a, b.fileAction(a, st), false)
+		return b.fileAction(a, st), false
 	case "text":
-		typ := b.textAction(a, st)
-		return b.record(a, typ, b.allKnown(a))
+		typ = b.textAction(a, verb, st)
+		return typ, b.allKnown(a)
 	case "list":
 		if a.Form == lang.ListAdd {
 			b.listAdd(a, st)
-			return b.record(a, unknownType, false)
+			return unknownType, false
 		}
-		typ := b.listAction(a, st)
-		return b.record(a, typ, b.allKnown(a))
+		typ = b.listAction(a, verb, st)
+		return typ, b.allKnown(a)
 	case "json":
-		return b.record(a, b.jsonAction(a, st, want), false)
+		return b.jsonAction(a, st, want), false
 	case "version":
-		return b.record(a, b.versionAction(a, st), false)
+		return b.versionAction(a, st), false
 	case "program":
-		return b.record(a, b.programAction(a, st), false)
+		return b.programAction(a, st), false
 	case "env":
 		if a.Argument != nil {
 			b.path(a.Argument, st, string(a.Form))
 		}
-		return b.record(a, yesNoType, false)
+		return yesNoType, false
 	case "now":
-		return b.record(a, b.nowAction(a, st), false)
+		return b.nowAction(a, st), false
 	}
-	return b.record(a, unknownType, false)
+	return unknownType, false
 }
 
 func (b *body) allKnown(a *syntax.Action) bool {
@@ -49,23 +52,13 @@ func (b *body) allKnown(a *syntax.Action) bool {
 			return false
 		}
 	}
-	if a.Pattern == nil {
-		return true
-	}
-	for _, part := range a.Pattern.Parts {
-		if part.Name != nil && !b.known(part.Name) {
-			return false
-		}
-	}
-	return true
+	return a.Pattern == nil || b.project.knownParts(a.Pattern.Parts)
 }
 
 // oneValue checks an argument that is not a list.
 func (b *body) oneValue(e syntax.Expr, st state, action string) Type {
 	typ := b.value(e, st, textType)
-	if typ.List {
-		b.reportWrong(e, typ, action+" takes one text")
-	}
+	b.expect(e, typ, action+" takes one text")
 	return typ
 }
 
@@ -88,8 +81,7 @@ func (b *body) fileAction(a *syntax.Action, st state) Type {
 		b.glob(a.Argument, st)
 		return listOf(textType)
 	case lang.FileWrite, lang.FileAppend:
-		typ := b.value(a.Argument, st, textType)
-		if typ.List {
+		if typ := b.value(a.Argument, st, textType); typ.List {
 			verb := strings.TrimPrefix(string(a.Form), "file ")
 			b.report(diag.New(diag.WriteList, a.Argument.Place(), b.raw(a.Argument.Place()), verb))
 		}
@@ -126,24 +118,25 @@ func (b *body) glob(e syntax.Expr, st state) {
 	}
 }
 
-func (b *body) textAction(a *syntax.Action, st state) Type {
+func (b *body) textAction(a *syntax.Action, verb string, st state) Type {
 	subject := b.value(a.Subject, st, unknownType)
-	if subject.List {
-		b.reportWrong(a.Subject, subject, strings.TrimPrefix(string(a.Form), "text ")+" takes a text")
-	}
-	hidden := subject
+	b.expect(a.Subject, subject, verb+" takes a text")
 	if a.Pattern != nil {
-		b.pattern(a, st)
+		b.pattern(a, verb, st)
 	}
-	if a.Form == lang.TextPadLeft || a.Form == lang.TextPadRight {
+	isPad := a.Form == lang.TextPadLeft || a.Form == lang.TextPadRight
+	read := subject
+	if isPad {
 		b.number(a.Argument, st, "pad takes the size of the text")
 	} else if a.Argument != nil {
-		hidden = hidden.hiddenLike(b.oneValue(a.Argument, st, string(a.Form)))
+		read = read.hiddenLike(b.oneValue(a.Argument, st, string(a.Form)))
 		b.reportEmptySearch(a)
 	}
 	if a.With != nil {
-		hidden = hidden.hiddenLike(b.oneValue(a.With, st, "with"))
-		b.reportPadText(a)
+		read = read.hiddenLike(b.oneValue(a.With, st, "with"))
+	}
+	if isPad && a.With != nil {
+		b.reportPadText(a.With)
 	}
 	switch a.Form {
 	case lang.TextContains, lang.TextMatches:
@@ -153,12 +146,11 @@ func (b *body) textAction(a *syntax.Action, st state) Type {
 	case lang.TextFloor:
 		return numberType.hiddenLike(subject)
 	case lang.TextExtract:
-		if a.Pattern != nil && strings.Contains(a.Pattern.Letters, "g") {
-			return listOf(textType).hiddenLike(subject)
-		}
-		return textType.hiddenLike(subject)
+		found := textType.hiddenLike(subject)
+		found.List = a.Pattern != nil && strings.Contains(a.Pattern.Letters, "g")
+		return found
 	}
-	return textType.hiddenLike(hidden)
+	return textType.hiddenLike(read)
 }
 
 func (b *body) reportEmptySearch(a *syntax.Action) {
@@ -173,11 +165,8 @@ func (b *body) reportEmptySearch(a *syntax.Action) {
 	b.report(d)
 }
 
-func (b *body) reportPadText(a *syntax.Action) {
-	if a.Form != lang.TextPadLeft && a.Form != lang.TextPadRight {
-		return
-	}
-	text, constant := constantText(a.With)
+func (b *body) reportPadText(with syntax.Expr) {
+	text, constant := constantText(with)
 	count := utf8.RuneCountInString(text)
 	if !constant || count == 1 {
 		return
@@ -186,56 +175,51 @@ func (b *body) reportPadText(a *syntax.Action) {
 	if count == 0 {
 		has = "no character"
 	}
-	b.report(diag.New(diag.OneCharacter, a.With.Place(), text, has))
+	b.report(diag.New(diag.OneCharacter, with.Place(), text, has))
 }
 
-func (b *body) pattern(a *syntax.Action, st state) {
+func (b *body) pattern(a *syntax.Action, verb string, st state) {
 	p := a.Pattern
 	b.parts(p.Parts, st)
-	expression := ""
+	source := ""
 	for _, part := range p.Parts {
 		if part.Name != nil {
 			// The run escapes the value, so any letter has the same effect here.
-			expression += "x"
+			source += "x"
 			continue
 		}
-		expression += part.Text
+		source += part.Text
 	}
-	if flags := strings.ReplaceAll(p.Letters, "g", ""); flags != "" {
-		expression = "(?" + flags + ")" + expression
-	}
-	compiled, err := regexp.Compile(expression)
-	if err != nil {
-		b.report(diag.New(diag.BadPattern, p.At, strings.TrimPrefix(err.Error(), "error parsing regexp: ")))
+	compiled, err := value.CompilePattern(value.NewText(source), p.Letters)
+	if wrong, bad := errors.AsType[*value.Error](err); bad {
+		b.report(diag.New(wrong.ID, p.At, strings.TrimPrefix(wrong.Detail, "error parsing regexp: ")))
 		return
 	}
-	if a.Form == lang.TextExtract && compiled.NumSubexp() > 1 {
+	if a.Form == lang.TextExtract && compiled.Groups() > 1 {
 		b.report(diag.New(diag.TwoGroups, p.At))
 	}
-	if (a.Form == lang.TextFind || a.Form == lang.TextMatches) && strings.Contains(p.Letters, "g") {
-		b.report(diag.New(diag.WarnG, p.At, strings.TrimPrefix(string(a.Form), "text ")))
+	if (a.Form == lang.TextFind || a.Form == lang.TextMatches) && compiled.All() {
+		b.report(diag.New(diag.WarnG, p.At, verb))
 	}
 }
 
-func (b *body) listAction(a *syntax.Action, st state) Type {
-	verb := strings.TrimPrefix(string(a.Form), "list ")
+func (b *body) listAction(a *syntax.Action, verb string, st state) Type {
 	list := b.value(a.Subject, st, unknownType)
 	if !list.unknown() && !list.List {
 		b.reportWrong(a.Subject, list, verb+" needs a list")
 		list = unknownType
 	}
-	item := itemOf(list)
 	switch a.Form {
 	case lang.ListSize:
 		return numberType
 	case lang.ListItem:
 		b.number(a.Argument, st, "item takes a position")
-		return item
+		return itemOf(list)
 	case lang.ListJoin:
 		separator := b.oneValue(a.Argument, st, verb)
 		return textType.hiddenLike(list).hiddenLike(separator)
 	case lang.ListContains:
-		b.checkItem(a, item, st)
+		b.checkItem(a, itemOf(list), st)
 		return yesNoType
 	case lang.ListSort:
 		if list.Kind == syntax.YesNoType {
@@ -248,15 +232,12 @@ func (b *body) listAction(a *syntax.Action, st state) Type {
 // checkItem checks the value that contains looks for, or that add puts at the end of a list.
 func (b *body) checkItem(a *syntax.Action, item Type, st state) Type {
 	got := b.value(a.Argument, st, item)
-	if got.List {
-		b.reportWrong(a.Argument, got, string(a.Form)+" takes one item")
+	if !b.expect(a.Argument, got, string(a.Form)+" takes one item") {
 		return item
 	}
 	joined, same := unify(item, got)
 	if !same {
-		at := a.Argument.Place()
-		b.report(diag.New(diag.TwoTypes, at, b.raw(a.Subject.Place()), listOf(item).String(), b.raw(at), got.String()).
-			Because("all items of a list have the same type"))
+		b.reportTwoTypes(b.raw(a.Subject.Place()), listOf(item), a.Argument, got, "all items of a list have the same type")
 		return item
 	}
 	return joined
@@ -274,8 +255,8 @@ func (b *body) changing(e syntax.Expr, st state) (*syntax.Name, holding, bool) {
 	b.read(name, st, reading{})
 	h, exists := st[name.Name]
 	if !exists {
-		if description, ready := readyValues[name.Name]; ready {
-			b.report(diag.New(diag.CannotChange, name.At, name.Name).Because("dale gives " + name.Name + " " + description))
+		if ready, exists := readyValues[name.Name]; exists {
+			b.report(diag.New(diag.CannotChange, name.At, name.Name).Because("dale gives " + name.Name + " " + ready.holds))
 		}
 		return name, h, false
 	}
@@ -302,27 +283,20 @@ func (b *body) listAdd(a *syntax.Action, st state) {
 	if item.Secret {
 		b.hide(v)
 	}
-	b.changed(name, h, h.known && b.known(a.Argument), st)
-}
-
-func (b *body) changed(name *syntax.Name, h holding, known bool, st state) {
-	b.changes++
-	h.change, h.known = b.changes, known
-	st[name.Name] = h
+	h.known = h.known && b.known(a.Argument)
+	b.put(st, name.Name, h)
 }
 
 func (b *body) versionAction(a *syntax.Action, st state) Type {
 	if a.Form == lang.VersionLatest {
 		return b.latest(a, st)
 	}
-	subject := b.value(a.Subject, st, versionType)
-	if !subject.unknown() && (subject.List || subject.Kind != syntax.VersionType) {
-		verb := a.Part
-		if a.Form == lang.VersionBump {
-			verb = "bump"
-		}
-		b.reportWrong(a.Subject, subject, verb+" needs a version")
+	verb := a.Part
+	if a.Form == lang.VersionBump {
+		verb = "bump"
 	}
+	subject := b.value(a.Subject, st, versionType)
+	b.expect(a.Subject, subject, verb+" needs a version", syntax.VersionType)
 	if a.Form == lang.VersionBump {
 		b.bump(a, st)
 		return versionType.hiddenLike(subject)
@@ -335,10 +309,43 @@ func (b *body) versionAction(a *syntax.Action, st state) Type {
 	return numberType.hiddenLike(subject)
 }
 
-func (b *body) programAction(a *syntax.Action, st state) Type {
-	if typ := b.value(a.Subject, st, textType); typ.List {
-		b.reportWrong(a.Subject, typ, "program needs one name")
+func (b *body) latest(a *syntax.Action, st state) Type {
+	list := b.value(a.Subject, st, listOf(versionType))
+	if !list.unknown() && (!list.List || list.Kind != syntax.VersionType && list.Kind != syntax.UnknownType) {
+		at := a.Subject.Place()
+		b.report(diag.New(diag.WrongType, at, b.raw(at), list.String(), "latest needs a list of version"))
 	}
+	return b.otherwise(a.Else, versionType.hiddenLike(list), st)
+}
+
+func (b *body) bump(a *syntax.Action, st state) {
+	if a.With != nil {
+		b.oneValue(a.With, st, "with")
+	}
+	if a.With != nil && a.Part == "release" {
+		b.report(diag.New(diag.NotExpected, b.wordIn(a.With.Place(), "with"), "with", "release takes the pre-release out"))
+	}
+	name, ok := a.Subject.(*syntax.Name)
+	if !ok {
+		return
+	}
+	constant := st[name.Name].constant
+	parsed, err := version.Parse(constant)
+	if err != nil {
+		return
+	}
+	_, err = parsed.Bump(version.Patch)
+	if failure, bad := errors.AsType[*version.Error](err); bad && failure.Kind == version.ThreeNumbers {
+		d := diag.New(diag.BumpThree, a.Verb, name.Name, constant)
+		if failure.Zero != "" {
+			d = d.Because(failure.Zero + " starts with a zero")
+		}
+		b.report(d)
+	}
+}
+
+func (b *body) programAction(a *syntax.Action, st state) Type {
+	b.expect(a.Subject, b.value(a.Subject, st, textType), "program needs one name")
 	if a.Form == lang.ProgramExists {
 		return yesNoType
 	}

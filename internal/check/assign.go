@@ -45,7 +45,7 @@ func (b *body) assign(s *syntax.Assign, st state) {
 		}
 		guessed := secretWord(name, typ) != ""
 		typ.Secret = typ.Secret || guessed
-		b.create(st, &value{name: name, role: role, typ: typ, at: s.Name.At, guessed: guessed}, now)
+		b.create(st, &named{name: name, role: role, typ: typ, at: s.Name.At, guessed: guessed}, now)
 		b.mean(&s.Name, role, st[name].value.typ, now.known)
 		return
 	}
@@ -87,20 +87,19 @@ func (b *body) convert(s *syntax.Assign, got, want Type) Type {
 		return result
 	}
 	if _, same := unify(want, got); !same && got.Kind != syntax.TextType && want.Kind != syntax.TextType {
-		b.report(diag.New(diag.TwoTypes, at, s.Name.Name, want.String(), b.raw(at), got.String()).
-			Because("a type before = reads a text"))
+		b.reportTwoTypes(s.Name.Name, want, s.Value, got, "a type before = reads a text")
 	}
 	return result
 }
 
-func (b *body) canAssign(s *syntax.Assign, old *value, st state) bool {
+func (b *body) canAssign(s *syntax.Assign, old *named, st state) bool {
 	if b.scope == "" {
 		return b.isFree(st, s.Name, "value")
 	}
 	return b.canChange(&s.Name, old)
 }
 
-func (b *body) canChange(name *syntax.Name, old *value) bool {
+func (b *body) canChange(name *syntax.Name, old *named) bool {
 	if old.role == TopValue {
 		b.report(diag.New(diag.AtTop, name.At, name.Name))
 		return false
@@ -129,12 +128,18 @@ func (b *body) store(name string, typ Type, e syntax.Expr, st state, now holding
 	if typ.Secret {
 		b.hide(v)
 	}
-	if now.nilBecause != "" {
+	now.value, now.own = v, true
+	b.put(st, name, now)
+}
+
+// put keeps what a name holds after a change.
+func (b *body) put(st state, name string, h holding) {
+	if h.nilBecause != "" {
 		b.facts[fact{canBeNil, b.scope, name}] = true
 	}
 	b.changes++
-	now.value, now.change, now.own = v, b.changes, true
-	st[name] = now
+	h.change = b.changes
+	st[name] = h
 }
 
 func (b *body) envSet(s *syntax.EnvSet, st state) {
@@ -163,7 +168,7 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	if !exists {
 		guessed := secretWord(name, typ) != ""
 		typ.Secret = typ.Secret || guessed
-		set := &value{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At, guessed: guessed}
+		set := &named{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At, guessed: guessed}
 		if b.scope == "" {
 			set.fixed = "the top of the file gives its value"
 		}

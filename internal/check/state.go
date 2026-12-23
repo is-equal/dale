@@ -9,8 +9,8 @@ import (
 	"github.com/is-equal/dale/internal/syntax"
 )
 
-// value is a name that a file creates.
-type value struct {
+// named is a name that a file creates.
+type named struct {
 	name string
 	role Role
 	typ  Type
@@ -25,7 +25,7 @@ type value struct {
 
 // holding is what a value has at one point of the steps.
 type holding struct {
-	value *value
+	value *named
 	// missing says when the name has no value. It is empty if it always has one.
 	missing string
 	// nilBecause says why the value can be nil here. It is empty if it cannot.

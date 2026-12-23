@@ -81,7 +81,7 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 	case *syntax.TemporaryFolder:
 		b.report(diag.New(diag.ResultUnused, s.At, string(lang.TemporaryFolder)))
 	case *syntax.Action:
-		b.action(s, st, unknownType)
+		b.value(s, st, unknownType)
 		if !lang.Changes(s.Form) {
 			b.report(diag.New(diag.ResultUnused, s.At, string(s.Form)))
 		}
@@ -140,7 +140,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 	b.forget(st, s.Body.Steps)
 	inside := st.copy()
 	if b.isFree(st, s.Name, "value") {
-		b.create(inside, &value{name: s.Name.Name, role: LocalValue, typ: item, at: s.Name.At, fixed: "it is the name of a for"}, holding{known: known})
+		b.create(inside, &named{name: s.Name.Name, role: LocalValue, typ: item, at: s.Name.At, fixed: "it is the name of a for"}, holding{known: known})
 		item = inside[s.Name.Name].value.typ
 	}
 	b.mean(&s.Name, LocalValue, item, known)

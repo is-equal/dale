@@ -223,7 +223,7 @@ func (b *body) declareParam(param *syntax.Param, st state) Variable {
 	guessed := b.warnSecret(param.Name, typ, "param ")
 	typ.Secret = typ.Secret || guessed
 	if b.isFree(st, param.Name, "param") {
-		b.create(st, &value{name: name, role: ParamValue, typ: typ, at: param.Name.At, fixed: "it is a param", guessed: guessed}, holding{known: true})
+		b.create(st, &named{name: name, role: ParamValue, typ: typ, at: param.Name.At, fixed: "it is a param", guessed: guessed}, holding{known: true})
 		typ = st[name].value.typ
 	}
 	b.mean(&param.Name, ParamValue, typ, true)
@@ -253,7 +253,7 @@ func (b *body) declareEnv(decl *syntax.EnvDecl, st state) Variable {
 	guessed := b.warnSecret(decl.Name, typ, "env ")
 	typ.Secret = typ.Secret || guessed
 	if b.isFree(st, decl.Name, "variable") {
-		b.create(st, &value{name: name, role: EnvValue, typ: typ, at: decl.Name.At, guessed: guessed}, holding{known: true})
+		b.create(st, &named{name: name, role: EnvValue, typ: typ, at: decl.Name.At, guessed: guessed}, holding{known: true})
 		typ = st[name].value.typ
 	}
 	b.mean(&decl.Name, EnvValue, typ, true)

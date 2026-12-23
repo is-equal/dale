@@ -3,6 +3,8 @@
 package check
 
 import (
+	"slices"
+
 	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/syntax"
 )
@@ -108,15 +110,11 @@ func (p *Project) Known(piece Piece) bool { return p.known[piece] }
 
 // KnownWord is Known for a word of a command.
 func (p *Project) KnownWord(word syntax.Word) bool {
-	if word.Spread != nil && !p.Known(word.Spread) {
-		return false
-	}
-	for _, part := range word.Parts {
-		if part.Name != nil && !p.Known(part.Name) {
-			return false
-		}
-	}
-	return true
+	return (word.Spread == nil || p.Known(word.Spread)) && p.knownParts(word.Parts)
+}
+
+func (p *Project) knownParts(parts []syntax.Part) bool {
+	return !slices.ContainsFunc(parts, func(part syntax.Part) bool { return part.Name != nil && !p.Known(part.Name) })
 }
 
 // CallOf gives nil if the command starts a program. The command is the field of a Run, a Capture or a Check.
