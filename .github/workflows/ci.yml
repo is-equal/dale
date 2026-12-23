@@ -28,6 +28,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Go takes the version of the binary from the tags and the commit.
+          fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -53,30 +55,7 @@ jobs:
         run: go test -race ./...
       - name: Look for known vulnerabilities
         run: go tool -modfile=tools/go.mod govulncheck ./...
-
-  binaries:
-    needs: go
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Go takes the version of the binary from the tags and the commit.
-          fetch-depth: 0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        id: go
-        with:
-          go-version-file: go.mod
-          # Its key is the key of the job "go", which has no build of the other systems.
-          cache: false
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/go/pkg/mod
-            ~/.cache/go-build
-          key: binaries-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}
-      - name: Build
+      - name: Build the binaries
         env:
           CGO_ENABLED: '0'
         run: |
@@ -113,11 +92,6 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci --ignore-scripts
-      # Only the fonts: an old cache of the pages can hide an error.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: website/node_modules/.astro/fonts
-          key: fonts-${{ hashFiles('website/astro.config.mjs', 'website/package-lock.json') }}
       - run: npm run check
 
   extension:
