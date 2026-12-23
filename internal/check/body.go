@@ -42,8 +42,9 @@ type body struct {
 
 type returned struct {
 	at diag.Place
-	// typ is nil for a return without a value.
-	typ *Type
+	// value and typ are nil for a return without a value.
+	value syntax.Expr
+	typ   *Type
 }
 
 // surroundings says what is around a step.
@@ -69,7 +70,14 @@ func (c *checker) newBody(scope string, steps []syntax.Step) *body {
 }
 
 // start gives the state before the first line of a task or of a function.
-func (b *body) start() state {
+func (b *body) start(params []*syntax.Param, env []*syntax.EnvDecl) state {
+	b.declared = map[string]diag.Place{}
+	for _, param := range params {
+		b.declared[param.Name.Name] = param.Name.At
+	}
+	for _, decl := range env {
+		b.declared[decl.Name.Name] = decl.Name.At
+	}
 	st := b.top.copy()
 	for name, h := range st {
 		if h.value.role != EnvValue {
@@ -116,8 +124,7 @@ func (c *checker) checkTopUse() {
 func (c *checker) checkTask(task *Task) *body {
 	decl := task.Decl
 	b := c.newBody(taskScope(decl.Name.Name), decl.Body.Steps)
-	st := b.start()
-	b.declare(decl.Params, decl.Env)
+	st := b.start(decl.Params, decl.Env)
 	task.Params, task.Env = b.header(decl.Params, decl.Env, st)
 	b.inNeeds = true
 	for _, needs := range decl.Needs {
@@ -141,8 +148,7 @@ func (c *checker) checkFunction(function *Function) *body {
 	b := c.newBody(functionScope(decl.Name.Name), decl.Body.Steps)
 	b.function = function
 	b.here.noConfirm = "function"
-	st := b.start()
-	b.declare(decl.Params, decl.Env)
+	st := b.start(decl.Params, decl.Env)
 	function.Params, function.Env = b.header(decl.Params, decl.Env, st)
 	_, ends := b.steps(decl.Body.Steps, st)
 	b.reportNeverUsed()
@@ -160,14 +166,12 @@ func (b *body) result(ends bool) *Type {
 			continue
 		}
 		if result == nil {
-			first := *r.typ
-			result = &first
+			result = new(*r.typ)
 			continue
 		}
 		joined, same := unify(*result, *r.typ)
 		if !same {
-			b.report(diag.New(diag.TwoTypes, r.at, name, result.String(), b.raw(r.at), r.typ.String()).
-				Because("every return of a function gives back the same type"))
+			b.reportTwoTypes(name, *result, r.value, *r.typ, "every return of a function gives back the same type")
 			continue
 		}
 		*result = joined
@@ -184,16 +188,6 @@ func (b *body) result(ends bool) *Type {
 		b.report(diag.New(diag.NoReturn, b.function.Decl.At, name))
 	}
 	return result
-}
-
-func (b *body) declare(params []*syntax.Param, env []*syntax.EnvDecl) {
-	b.declared = map[string]diag.Place{}
-	for _, param := range params {
-		b.declared[param.Name.Name] = param.Name.At
-	}
-	for _, decl := range env {
-		b.declared[decl.Name.Name] = decl.Name.At
-	}
 }
 
 // header creates the params and the variables of a task, in the order of the text.
@@ -216,25 +210,8 @@ func (b *body) declareParam(param *syntax.Param, st state) Variable {
 	if option := lang.Option(name); slices.Contains(optionNames, option) {
 		b.report(diag.New(diag.OptionName, param.Name.At, name, option))
 	}
-	typ := b.written(param.Type)
-	b.checkDefault(param.Default, typ, st, func(value string) diag.Diagnostic {
-		return notAValueOf(param.Default.Place(), value, name, typ)
-	})
-	guessed := b.warnSecret(param.Name, typ, "param ")
-	typ.Secret = typ.Secret || guessed
-	if b.isFree(st, param.Name, "param") {
-		b.create(st, &named{name: name, role: ParamValue, typ: typ, at: param.Name.At, fixed: "it is a param", guessed: guessed}, holding{known: true})
-		typ = st[name].value.typ
-	}
-	b.mean(&param.Name, ParamValue, typ, true)
-	return Variable{Name: name, Type: typ, Default: param.Default, Place: param.Name.At}
-}
-
-// notAValueOf writes the param without --, because a file has no options of the command line.
-func notAValueOf(at diag.Place, value, param string, typ Type) diag.Diagnostic {
-	d := diag.New(diag.NotAValueOf, at)
-	d.Message = value + " is not a value of param " + param
-	return d.Because(typ.accepts(param)).Suggest(typ.nearest(value))
+	v := &named{role: ParamValue, typ: b.written(param.Type), fixed: "it is a param"}
+	return b.declare(&param.Name, v, param.Default, "param ", st)
 }
 
 func (b *body) declareEnv(decl *syntax.EnvDecl, st state) Variable {
@@ -247,17 +224,36 @@ func (b *body) declareEnv(decl *syntax.EnvDecl, st state) Variable {
 		b.report(diag.New(diag.NotExpected, decl.Type.At, "json",
 			"read a text, and then write "+strings.ToLower(name)+"_json: json = "+name))
 	}
-	b.checkDefault(decl.Default, typ, st, func(value string) diag.Diagnostic {
-		return diag.New(diag.EnvValue, decl.Default.Place(), value, name).Because(typ.accepts(name)).Suggest(typ.nearest(value))
-	})
-	guessed := b.warnSecret(decl.Name, typ, "env ")
-	typ.Secret = typ.Secret || guessed
-	if b.isFree(st, decl.Name, "variable") {
-		b.create(st, &named{name: name, role: EnvValue, typ: typ, at: decl.Name.At, guessed: guessed}, holding{known: true})
-		typ = st[name].value.typ
+	return b.declare(&decl.Name, &named{role: EnvValue, typ: typ}, decl.Default, "env ", st)
+}
+
+// declare creates a param or a variable. line is the start of its line.
+func (b *body) declare(name *syntax.Name, v *named, value syntax.Expr, line string, st state) Variable {
+	if value != nil && !b.canBeDefault(value, v.typ, st) {
+		b.report(wrongDefault(value.Place(), b.raw(value.Place()), name.Name, v))
 	}
-	b.mean(&decl.Name, EnvValue, typ, true)
-	return Variable{Name: name, Type: typ, Default: decl.Default, Place: decl.Name.At}
+	v.name, v.at = name.Name, name.At
+	v.guessed = b.warnSecret(*name, v.typ, line)
+	v.typ.Secret = v.typ.Secret || v.guessed
+	if b.isFree(st, *name, roleName(v.role)) {
+		b.create(st, v, holding{known: true})
+	}
+	b.mean(name, v.role, v.typ, true)
+	return Variable{Name: name.Name, Type: v.typ, Default: value, Place: name.At}
+}
+
+func wrongDefault(at diag.Place, value, name string, v *named) diag.Diagnostic {
+	if v.role == ParamValue {
+		return notAValueOf(at, value, name, v.typ)
+	}
+	return diag.New(diag.EnvValue, at, value, name).Because(v.typ.accepts(name)).Suggest(v.typ.nearest(value))
+}
+
+// notAValueOf writes the param without --, because a file has no options of the command line.
+func notAValueOf(at diag.Place, value, param string, typ Type) diag.Diagnostic {
+	d := diag.New(diag.NotAValueOf, at)
+	d.Message = value + " is not a value of param " + param
+	return d.Because(typ.accepts(param)).Suggest(typ.nearest(value))
 }
 
 // written gives the type that the file writes.
@@ -294,50 +290,43 @@ func nearestType(name string) (string, lang.Form) {
 	return known, map[string]lang.Form{"number": lang.Number, "version": lang.VersionType, "json": lang.JSONType}[known]
 }
 
-func (b *body) checkDefault(e syntax.Expr, typ Type, st state, wrong func(value string) diag.Diagnostic) {
-	if e == nil {
-		return
-	}
+// canBeDefault tells whether a type takes the default. It is true too for a default that has another error.
+func (b *body) canBeDefault(e syntax.Expr, typ Type, st state) bool {
 	text, isText := constantText(e)
 	if typ.Secret && !typ.List && (!isText || text != "") {
 		b.report(diag.New(diag.BadDefault, e.Place()))
-		return
+		return true
 	}
 	if typ.Kind == syntax.ChoiceType && !typ.List {
-		b.checkOption(e, typ, st, wrong)
-		return
+		return b.canBeOption(e, typ, st)
 	}
 	got := b.value(e, st, typ)
 	// A top value or another variable can hold any text, and dale reads it before the task.
 	if isName(e) && got.Kind == syntax.TextType && !got.List && !typ.List {
-		return
+		return true
 	}
-	if _, same := unify(typ, got); !same {
-		b.report(wrong(b.raw(e.Place())))
-	}
+	_, same := unify(typ, got)
+	return same
 }
 
-func (b *body) checkOption(e syntax.Expr, typ Type, st state, wrong func(value string) diag.Diagnostic) {
+func (b *body) canBeOption(e syntax.Expr, typ Type, st state) bool {
 	if text, ok := constantText(e); ok && slices.Contains(typ.Options, text) {
 		b.report(diag.New(diag.ChoiceQuotes, e.Place(), text).Because("the options are " + typ.options()).Suggest(text))
-		return
+		return true
 	}
 	name, ok := e.(*syntax.Name)
 	if !ok {
-		b.report(wrong(b.raw(e.Place())))
-		return
+		return false
 	}
 	if slices.Contains(typ.Options, name.Name) {
 		b.mean(name, Option, typ, true)
-		return
+		return true
 	}
 	if _, exists := st[name.Name]; !exists {
-		b.report(wrong(name.Name))
-		return
+		return false
 	}
-	if got := b.read(name, st, reading{}); got.List || !isWords(got.Kind) && !got.unknown() {
-		b.report(wrong(name.Name))
-	}
+	got := b.read(name, st, reading{})
+	return got.unknown() || !got.List && isWords(got.Kind)
 }
 
 // constantText gives a text that has no ${ }.

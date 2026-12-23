@@ -137,7 +137,8 @@ func (b *body) ifStep(s *syntax.If, st state) (after state, ends bool) {
 func (b *body) forStep(s *syntax.For, st state) state {
 	item := b.items(s.Items, st)
 	known := b.known(s.Items)
-	b.forget(st, s.Body.Steps)
+	first, nils := assigned(s.Body.Steps)
+	forget(st, first, nils)
 	inside := st.copy()
 	if b.isFree(st, s.Name, "value") {
 		b.create(inside, &named{name: s.Name.Name, role: LocalValue, typ: item, at: s.Name.At, fixed: "it is the name of a for"}, holding{known: known})
@@ -154,8 +155,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 
 // forget prepares the state for a block that runs many times or later: a name that the steps change has no
 // known value, and can be nil.
-func (b *body) forget(st state, steps []syntax.Step) {
-	first, nils := assigned(steps)
+func forget(st state, first map[string]diag.Place, nils map[string]string) {
 	for name := range first {
 		h, exists := st[name]
 		if !exists {
@@ -200,16 +200,7 @@ func (b *body) onExit(s *syntax.OnExit, st state, last bool) {
 	}
 	// The block runs at the end, when a line below can have changed the values.
 	inside := st.copy()
-	for name, h := range inside {
-		if _, changes := b.first[name]; !changes {
-			continue
-		}
-		h.known, h.constant = false, ""
-		if h.nilBecause == "" {
-			h.nilBecause = b.nils[name]
-		}
-		inside[name] = h
-	}
+	forget(inside, b.first, b.nils)
 	b.block(&s.Body, inside, surroundings{block: "on exit", noConfirm: "on exit", exitCode: true})
 }
 
@@ -270,5 +261,5 @@ func (b *body) returnStep(s *syntax.Return, st state) {
 		return
 	}
 	typ := b.value(s.Value, st, unknownType)
-	b.returns = append(b.returns, returned{s.Value.Place(), &typ})
+	b.returns = append(b.returns, returned{s.Value.Place(), s.Value, &typ})
 }

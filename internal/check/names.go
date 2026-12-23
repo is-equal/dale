@@ -45,16 +45,18 @@ var architecture = choiceOf(
 
 // collect puts the tasks and the functions of all files in the project.
 func (c *checker) collect(files []*syntax.File) {
-	defined, locks := &similar{checker: c}, &similar{checker: c}
-	kinds, places := map[string]string{}, map[string]diag.Place{}
+	type definition struct {
+		kind string
+		at   diag.Place
+	}
+	taken, defined, locks := map[string]definition{}, map[string]string{}, map[string]string{}
 	add := func(kind string, name syntax.Name) {
-		if other, taken := kinds[name.Name]; taken {
-			first := places[name.Name]
-			c.report(diag.New(diag.NameTaken, name.At, kind, name.Name, fmt.Sprintf("%s:%d", first.File, first.Line), other))
+		if first, exists := taken[name.Name]; exists {
+			c.report(diag.New(diag.NameTaken, name.At, kind, name.Name, fmt.Sprintf("%s:%d", first.at.File, first.at.Line), first.kind))
 			return
 		}
-		kinds[name.Name], places[name.Name] = kind, name.At
-		defined.add(kind, name)
+		taken[name.Name] = definition{kind, name.At}
+		c.checkName(defined, kind, name)
 	}
 	for i, file := range files {
 		if i > 0 && len(file.Includes) > 0 {
@@ -63,7 +65,7 @@ func (c *checker) collect(files []*syntax.File) {
 		for _, task := range file.Tasks {
 			add("task", task.Name)
 			if task.Lock != nil {
-				locks.add("lock", *task.Lock)
+				c.checkName(locks, "lock", *task.Lock)
 			}
 			c.project.Tasks = append(c.project.Tasks, &Task{Decl: task})
 		}
@@ -71,42 +73,25 @@ func (c *checker) collect(files []*syntax.File) {
 			add("function", function.Name)
 			c.project.Functions = append(c.project.Functions, &Function{Decl: function})
 		}
-	}
-	for _, file := range slices.Backward(files) {
-		if file != files[0] {
-			c.project.Top = append(slices.Clone(file.Top), c.project.Top...)
-		}
-	}
-	if len(files) > 0 {
-		c.project.Top = append(c.project.Top, files[0].Top...)
+		includedFirst := files[(i+1)%len(files)]
+		c.project.Top = append(c.project.Top, includedFirst.Top...)
 	}
 }
 
-// similar finds the tasks, or the locks, that a person can take one for the other.
-type similar struct {
-	*checker
-	// folded has the first name of each group that is equal with - for _.
-	folded map[string]string
-}
-
-func (s *similar) add(kind string, name syntax.Name) {
+// checkName finds a wrong name, and one that a person can take for another. seen has the first name of each group
+// that is equal with - for _.
+func (c *checker) checkName(seen map[string]string, kind string, name syntax.Name) {
 	if !lang.IsTaskName(name.Name) {
-		s.report(diag.New(diag.BadName, name.At, name.Name, kind, lang.TaskName(name.Name)).
+		c.report(diag.New(diag.BadName, name.At, name.Name, kind, lang.TaskName(name.Name)).
 			Because("use only lower-case letters, digits, - and _"))
 		return
 	}
-	if s.folded == nil {
-		s.folded = map[string]string{}
-	}
 	fold := strings.ReplaceAll(name.Name, "_", "-")
-	other, taken := s.folded[fold]
-	if !taken {
-		s.folded[fold] = name.Name
+	if other, taken := seen[fold]; taken && other != name.Name {
+		c.report(diag.New(diag.TooSimilar, name.At, name.Name, other))
 		return
 	}
-	if other != name.Name {
-		s.report(diag.New(diag.TooSimilar, name.At, name.Name, other))
-	}
+	seen[fold] = name.Name
 }
 
 // create gives a name its first value in this place. It reports a name that nobody can create here.
@@ -278,25 +263,9 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 		return
 	}
 	b.unknowns[name.Name] = true
-	if place, below := b.declared[name.Name]; below {
+	if d, elsewhere := b.valueElsewhere(name); elsewhere {
 		b.used[name.Name] = true
-		b.report(diag.New(diag.NotYet, name.At, name.Name).Because(fmt.Sprintf("line %d creates it", place.Line)))
-		return
-	}
-	place, later := b.first[name.Name]
-	if later && b.inNeeds {
-		b.used[name.Name] = true
-		b.report(diag.New(diag.NotYet, name.At, name.Name))
-		return
-	}
-	if later && place.Line >= name.At.Line {
-		b.used[name.Name] = true
-		b.report(diag.New(diag.NotYet, name.At, name.Name).Because(fmt.Sprintf("line %d gives it its first value", place.Line)))
-		return
-	}
-	if later {
-		b.used[name.Name] = true
-		b.report(diag.New(diag.NoValue, name.At, name.Name, "").Because(fmt.Sprintf("it exists only inside the block of line %d", place.Line)))
+		b.report(d)
 		return
 	}
 	if calculation := calculationIn(name.Name, st); calculation != "" {
@@ -313,11 +282,11 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 		b.reportNoReady(name, ready, since)
 		return
 	}
-	nearest := diag.Nearest(name.Name, append(slices.Sorted(maps.Keys(st)), lang.ReadyValues(lang.Current)...))
 	if name.Name == "empty" && bare {
 		b.report(diag.New(diag.TextNeedsQuotes, name.At, name.Name, `""`).Because("a text with nothing is \"\""))
 		return
 	}
+	nearest := diag.Nearest(name.Name, append(slices.Sorted(maps.Keys(st)), lang.ReadyValues(lang.Current)...))
 	if nearest == "" && bare {
 		b.report(diag.New(diag.TextNeedsQuotes, name.At, name.Name, `"`+name.Name+`"`))
 		return
@@ -326,6 +295,23 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 		b.use(h)
 	}
 	b.report(diag.New(diag.NoValue, name.At, name.Name, nearest))
+}
+
+// valueElsewhere is the error of a name that gets a value, but in a line that this one cannot use.
+func (b *body) valueElsewhere(name *syntax.Name) (d diag.Diagnostic, found bool) {
+	d = diag.New(diag.NotYet, name.At, name.Name)
+	if place, below := b.declared[name.Name]; below {
+		return d.Because(fmt.Sprintf("line %d creates it", place.Line)), true
+	}
+	place, found := b.first[name.Name]
+	if !found || b.inNeeds {
+		return d, found
+	}
+	if place.Line >= name.At.Line {
+		return d.Because(fmt.Sprintf("line %d gives it its first value", place.Line)), true
+	}
+	return diag.New(diag.NoValue, name.At, name.Name, "").
+		Because(fmt.Sprintf("it exists only inside the block of line %d", place.Line)), true
 }
 
 // readyFor gives the ready value that a person wanted with root or @roots.
