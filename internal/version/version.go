@@ -5,6 +5,7 @@ package version
 import (
 	"cmp"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -86,12 +87,7 @@ func comparePre(a, b []string) int {
 	if len(a) == 0 || len(b) == 0 {
 		return cmp.Compare(len(b), len(a))
 	}
-	for i := range min(len(a), len(b)) {
-		if c := compareIDs(a[i], b[i]); c != 0 {
-			return c
-		}
-	}
-	return cmp.Compare(len(a), len(b))
+	return slices.CompareFunc(a, b, compareIDs)
 }
 
 // A numeric identifier comes before one with letters.
@@ -143,15 +139,11 @@ func (v Version) Matches(w Wildcard) bool {
 // Latest gives the highest version, and the first one of two equal versions. It is
 // false when there is nothing to choose.
 func Latest(list []Version, withPrerelease bool) (Version, bool) {
-	var best Version
-	found := false
-	for _, v := range list {
-		if len(v.pre) > 0 && !withPrerelease {
-			continue
-		}
-		if !found || Compare(v, best) > 0 {
-			best, found = v, true
-		}
+	if !withPrerelease {
+		list = slices.DeleteFunc(slices.Clone(list), func(v Version) bool { return len(v.pre) > 0 })
 	}
-	return best, found
+	if len(list) == 0 {
+		return Version{}, false
+	}
+	return slices.MaxFunc(list, Compare), true
 }

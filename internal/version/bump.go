@@ -1,6 +1,7 @@
 package version
 
 import (
+	"math/big"
 	"regexp"
 	"slices"
 	"strings"
@@ -100,26 +101,19 @@ func (v Version) bumpPre(name string) (Version, error) {
 // nextPre raises the last number, or adds one if there is none.
 func nextPre(pre []string) []string {
 	next := slices.Clone(pre)
-	for i := len(next) - 1; i >= 0; i-- {
-		if isNumber(next[i]) {
-			next[i] = increment(next[i])
+	for i, id := range slices.Backward(next) {
+		if isNumber(id) {
+			next[i] = increment(id)
 			return next
 		}
 	}
 	return append(next, firstPre)
 }
 
-// increment works on the digits, because a number of a version has no size limit.
+// increment takes only digits. A number of a version has no size limit.
 func increment(number string) string {
-	digits := []byte(number)
-	for i := len(digits) - 1; i >= 0; i-- {
-		if digits[i] != '9' {
-			digits[i]++
-			return string(digits)
-		}
-		digits[i] = '0'
-	}
-	return "1" + string(digits)
+	n, _ := new(big.Int).SetString(number, 10)
+	return n.Add(n, big.NewInt(1)).String()
 }
 
 func (v Version) with(numbers, pre []string) Version {

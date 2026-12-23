@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/mod/semver"
+
 	"github.com/is-equal/dale/internal/version"
 )
 
@@ -19,8 +21,7 @@ func parse(t *testing.T, text string) version.Version {
 }
 
 func kind(err error) version.Kind {
-	var failure *version.Error
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*version.Error](err); ok {
 		return failure.Kind
 	}
 	return ""
@@ -32,6 +33,24 @@ func TestPrecedenceFollowsTheExamplesOfSemverOrg(t *testing.T) {
 	for i, a := range ordered {
 		for j, b := range ordered {
 			if got, want := version.Compare(parse(t, a), parse(t, b)), max(-1, min(1, i-j)); got != want {
+				t.Errorf("Compare(%s, %s) = %d, want %d", a, b, got, want)
+			}
+		}
+	}
+}
+
+func TestStrictVersionsHaveTheOrderOfTheGoTools(t *testing.T) {
+	cores := strings.Fields("0.0.0 0.0.1 0.10.0 0.9.0 1.0.0 18446744073709551616.0.0 18446744073709551615.0.0")
+	ends := append(strings.Fields("-0 -1 -2 -10 -a -a.1 -a.b -a.1.0 -1a -A -- -18446744073709551616 +b -a+b"), "")
+	var all []string
+	for _, core := range cores {
+		for _, end := range ends {
+			all = append(all, core+end)
+		}
+	}
+	for _, a := range all {
+		for _, b := range all {
+			if got, want := version.Compare(parse(t, a), parse(t, b)), semver.Compare("v"+a, "v"+b); got != want {
 				t.Errorf("Compare(%s, %s) = %d, want %d", a, b, got, want)
 			}
 		}
@@ -216,7 +235,7 @@ func TestLatestIgnoresPrereleasesUnlessAsked(t *testing.T) {
 		{"", true, ""},
 	} {
 		var list []version.Version
-		for _, text := range strings.Fields(c.list) {
+		for text := range strings.FieldsSeq(c.list) {
 			list = append(list, parse(t, text))
 		}
 		best, found := version.Latest(list, c.withPrerelease)
