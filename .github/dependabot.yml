@@ -1,0 +1,42 @@
+version: 2
+
+# Without "cooldown", Dependabot waits 3 days before it proposes a new version.
+updates:
+  - package-ecosystem: gomod
+    directories: ['/', '/tools']
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 0
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      go:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 0
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      website:
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 0
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']

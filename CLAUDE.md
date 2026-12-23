@@ -34,6 +34,10 @@ Decided parts:
   language.
 - `website/`: the docs site, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind, for local
   use only: do not publish it. `website/README.md` tells how to write a page and change the look.
+- `.github/`: the pipeline of GitHub Actions and the settings of Dependabot. The pipeline runs only on
+  Ubuntu, so test macOS and Windows by hand.
+- `tools/`: a Go module only for the tools of the checks, because in the root `go.mod` they change the
+  versions of the libraries of dale. Ask the owner before you add a tool.
 - `examples/`: the `.dale` examples of the docs site, to test the extension. Nothing runs them yet.
   `npm run examples` in `website/` writes them from the pages, so change the page, not the file. Only
   `examples/README.md` is written by hand.
@@ -83,6 +87,10 @@ When a part gets a format, lint, test or build command, add it here in the same 
 
 - Check the Go code with `go test ./...`, `go vet ./...` and `gofmt -l .` from the repository root.
   `gofmt` must list no file.
+- Look for known vulnerabilities in the Go code with `go tool -modfile=tools/go.mod govulncheck ./...`
+  from the repository root. It fails only for code that dale calls.
+- `.github/workflows/ci.yml` runs the checks of the Go code, `website/` and `editors/vscode/` at each
+  push. If you change one of these commands here, change it there too.
 - Check `docs/` with `nudge explain check-links` and `nudge explain check-svg` from the repository
   root.
 - Check `website/` with `npm run check` in that folder. It builds the site and checks the links, the
