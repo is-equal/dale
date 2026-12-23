@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, sep } from 'node:path'
+import { attributesOf, decode } from '../src/markdown/html-tree.mjs'
 
 const minimumText = 80
 const errorPage = '404.html'
@@ -31,7 +32,7 @@ function readPage(dist, path) {
   const main = html.match(/<main[\s\S]*<\/main>/)?.[0] ?? ''
   const tags = [...html.matchAll(/<([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/gi)].map(([, name, text]) => ({
     name: name.toLowerCase(),
-    ...attributes(text),
+    ...attributesOf(text),
   }))
   return {
     tags,
@@ -41,20 +42,8 @@ function readPage(dist, path) {
   }
 }
 
-function attributes(text) {
-  const found = text.matchAll(/([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)
-  return Object.fromEntries([...found].map(([, name, double, single, bare]) => [name.toLowerCase(), decode(double ?? single ?? bare ?? '')]))
-}
-
 function textOf(html) {
   return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-}
-
-function decode(text) {
-  const names = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' }
-  return text.replace(/&(?:#(x?)([\da-f]+)|(amp|quot|apos|lt|gt));/gi, (_, hex, digits, name) =>
-    digits ? String.fromCodePoint(parseInt(digits, hex ? 16 : 10)) : names[name.toLowerCase()],
-  )
 }
 
 function brokenAddresses(built) {
@@ -178,7 +167,8 @@ function missingMenu({ pages }) {
 /** A search engine ignores the languages of a page if one of them does not point back. */
 function wrongLanguageLinks(built) {
   return contentPages(built).flatMap((path) => {
-    const links = built.pages.get(path).tags.filter(({ name }) => name === 'link')
+    // text-problems.mjs checks the link to the Markdown version.
+    const links = built.pages.get(path).tags.filter(({ name, type }) => name === 'link' && type !== 'text/markdown')
     const page = withoutLocale(built, path)
     const expected = [
       ['canonical', addressOf(built, path)],

@@ -2,6 +2,7 @@ import starlight from '@astrojs/starlight'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, fontProviders, passthroughImageService } from 'astro/config'
 import { base, locales, site } from './src/address.mjs'
+import { markdownFiles } from './src/markdown/integration.mjs'
 import { sidebar } from './src/sidebar.mjs'
 
 // A link preview needs the whole address.
@@ -66,5 +67,6 @@ export default defineConfig({
         TwoColumnContent: './src/components/overrides/TwoColumnContent.astro',
       },
     }),
+    markdownFiles({ sidebar }),
   ],
 })

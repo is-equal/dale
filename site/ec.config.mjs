@@ -19,6 +19,8 @@ export default defineEcConfig({
   customizeTheme: withoutItalics,
   // WCAG asks for 4.5. Thin colored letters read badly there, and the pages of the site differ a little from the background of the theme.
   minSyntaxHighlightingColorContrast: 5.5,
+  // Keeps the tabs, because a Makefile with spaces in their place does not run. content.css gives them their width.
+  tabWidth: 0,
   shiki: { langs: [dale, terminal] },
   plugins: [daleMeaning(), unbrokenWords(), terminalCopy()],
   defaultProps: {

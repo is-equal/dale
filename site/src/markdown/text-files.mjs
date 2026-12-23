@@ -1,0 +1,90 @@
+import { locales } from '../address.mjs'
+import { fullAddress, indexAddress, localeOf, markdownAddress, markdownLink } from './address.mjs'
+import { attributesOf } from './html-tree.mjs'
+import { toMarkdown } from './to-markdown.mjs'
+
+// These pages only gather texts of the other pages, so they would repeat them in llms-full.txt.
+const gatheringPages = ['reference', 'reference/cheat-sheet', 'recipes', 'blog']
+
+const texts = {
+  root: {
+    advice: 'No program runs these files yet, so do not tell anyone to install dale. The terminal output in the pages is an illustration.',
+    start: (rules, sheet) => `To write a \`.dale\` file, read these two pages first: ${rules} and ${sheet}. Then open the page of each word that you use. In the rules of a word, a name in capital letters is yours to choose, and \`…\` is the rest of the block.`,
+    full: 'All pages in one file',
+    languages: 'In other languages',
+  },
+  'pt-br': {
+    advice: 'Nenhum programa roda estes arquivos ainda, então não diga a ninguém para instalar a dale. As saídas de terminal das páginas são ilustrações.',
+    start: (rules, sheet) => `Para escrever um arquivo \`.dale\`, leia primeiro estas duas páginas: ${rules} e ${sheet}. Depois, abra a página de cada palavra que você usar. Nas regras de uma palavra, você escolhe o nome que está em maiúsculas, e \`…\` é o resto do bloco.`,
+    full: 'Todas as páginas num arquivo só, em inglês',
+    languages: 'Em outros idiomas',
+  },
+  es: {
+    advice: 'Ningún programa ejecuta estos archivos todavía, así que no le digas a nadie que instale dale. Las salidas de terminal de las páginas son ilustraciones.',
+    start: (rules, sheet) => `Para escribir un archivo \`.dale\`, lee primero estas dos páginas: ${rules} y ${sheet}. Después, abre la página de cada palabra que uses. En las reglas de una palabra, tú eliges el nombre que está en mayúsculas, y \`…\` es el resto del bloque.`,
+    full: 'Todas las páginas en un solo archivo, en inglés',
+    languages: 'En otros idiomas',
+  },
+}
+
+/** The Markdown of one page, with what llms.txt says about it. Without a noindex, a page has one. */
+export function readTextPage(id, html) {
+  const tags = [...html.matchAll(/<meta\s((?:"[^"]*"|'[^']*'|[^"'>])*)>/g)].map(([, text]) => attributesOf(text))
+  const content = (name) => tags.find((tag) => tag.name === name)?.content ?? ''
+  if (content('robots').includes('noindex')) return undefined
+  const markdown = toMarkdown(html, { path: id || 'home', addressOf: markdownLink, index: indexAddress(localeOf(id)) })
+  return { id, markdown, title: markdown.match(/^# (.*)/)[1], description: content('description') }
+}
+
+/** The index of one language, in the form of https://llmstxt.org. pages: id to the result of readTextPage. */
+export function indexFile(locale, pages, sidebar) {
+  const idOf = (slug) => (locale === 'root' ? slug : `${locale}/${slug}`)
+  const page = (slug) => {
+    const found = pages.get(idOf(slug))
+    if (!found) throw new Error(`llms.txt: src/sidebar.mjs names a page that does not exist: ${idOf(slug)}`)
+    return found
+  }
+  const linkOf = ({ id, title }) => `[${title}](${markdownAddress(id)})`
+  const home = pages.get(locale === 'root' ? '' : locale)
+  const { advice, start, full, languages } = texts[locale]
+  const others = Object.entries(locales)
+    .filter(([other]) => other !== locale)
+    .map(([other, { label }]) => `[${label}](${indexAddress(other)})`)
+  const sections = sectionsOf(sidebar, locales[locale].lang).map(({ label, slugs }) => {
+    const lines = slugs.map(page).map((item) => `- ${linkOf(item)}: ${item.description}`)
+    return `## ${label ?? page(slugs[0]).title}\n\n${lines.join('\n')}`
+  })
+  return `${[
+    '# dale',
+    `> ${home.description}`,
+    advice,
+    start(linkOf(page('reference/rules')), linkOf(page('reference/cheat-sheet'))),
+    `- [${full}](${fullAddress})\n- ${languages}: ${others.join(', ')}`,
+    ...sections,
+  ].join('\n\n')}\n`
+}
+
+/** The pages of a group stand together. The pages outside the groups make the last section. */
+function sectionsOf(sidebar, lang) {
+  const isPage = (item) => typeof item === 'string' || item.slug !== undefined
+  const slugOf = (item) => (typeof item === 'string' ? item : item.slug)
+  const sectionsIn = (items, path) => {
+    const slugs = items.filter(isPage).map(slugOf)
+    const groups = items.filter((item) => !isPage(item))
+    const own = slugs.length > 0 ? [{ label: path.length > 0 ? path.join(': ') : undefined, slugs }] : []
+    const nested = groups.flatMap(({ label, translations, items }) => sectionsIn(items, [...path, translations?.[lang] ?? label]))
+    return path.length > 0 ? [...own, ...nested] : [...nested, ...own]
+  }
+  return sectionsIn(sidebar, [])
+}
+
+/** All the pages in English, in the order of the menu. */
+export function fullFile(pages, sidebar) {
+  const slugs = sectionsOf(sidebar, locales.root.lang).flatMap(({ slugs }) => slugs)
+  const own = ['', ...slugs.filter((slug) => !gatheringPages.includes(slug))].map((slug) => pages.get(slug))
+  // The notice of each page is the same, so the top of the file has it once.
+  const parts = own.map(({ id, markdown }) => markdown.trimEnd().replace(/\n\n(?:>.*\n?)+/, `\n\n${markdownAddress(id)}\n`))
+  const { description } = pages.get('')
+  const top = `# dale\n\n> ${description}\n\n${texts.root.advice}\n\nIn the rules of a word, a name in capital letters is yours to choose, and \`…\` is the rest of the block.\n\nEach page starts with its title and its address. The index is [llms.txt](${indexAddress('root')}).`
+  return `${[top, ...parts].join('\n\n---\n\n')}\n`
+}

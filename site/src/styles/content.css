@@ -607,6 +607,10 @@
   text-indent: calc(-1 * var(--indent));
 }
 
+.expressive-code pre {
+  tab-size: 4;
+}
+
 /* The header of a terminal is hidden, so its button stands as high as the button of the other blocks. */
 .expressive-code .frame.is-terminal {
   --button-spacing: 0.4rem;

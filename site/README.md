@@ -22,7 +22,7 @@ site montado: rode `npm run build` e depois `npm run preview`.
 | `npm run preview` | abre o site montado, com a busca |
 | `npm run examples` | grava os exemplos das páginas em `../examples/` |
 | `npm test` | testa as conferências |
-| `npm run check` | roda os testes, monta o site e confere os links, os três idiomas e os exemplos |
+| `npm run check` | roda os testes, monta o site e confere os links, os três idiomas, as versões em texto e os exemplos |
 
 O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 
@@ -43,6 +43,7 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 | `src/styles/tokens.css` | o design system: cores dos três modos, tamanhos de letra, raio e sombra |
 | `src/styles/content.css` | o visual do que vem do Markdown e do Starlight |
 | `ec.config.mjs` | os blocos de código |
+| `src/markdown/` | as versões em texto para os modelos de IA |
 | `scripts/` | as conferências |
 
 ## Mudar o visual
@@ -175,6 +176,25 @@ inglês. Os links de uma página traduzida começam com `/pt-br/` ou
 A página inicial em inglês abre no idioma escolhido no seletor ou, sem escolha, no idioma do navegador.
 Quem chega a ela por um link do próprio site continua em inglês. As outras páginas abrem no idioma do
 endereço. O código está em `src/components/HomeLanguage.astro`.
+
+## Versões em texto, para IA
+
+O `build` lê o HTML de cada página e escreve estes arquivos. Não escreva nenhum deles à mão:
+
+| Endereço | O que tem |
+|---|---|
+| `/dale/llms.txt`, `/dale/pt-br/llms.txt` e `/dale/es/llms.txt` | o índice das páginas de cada idioma, na forma de <https://llmstxt.org> |
+| `/dale/reference/run.md` | a página `/dale/reference/run/` em Markdown. O endereço de uma página inicial termina com `index.md` |
+| `/dale/llms-full.txt` | todas as páginas em inglês, na ordem do menu, sem as que só juntam textos das outras |
+
+- O texto vem do HTML pronto, então um componente novo entra sozinho se usa as tags de sempre. Uma tag
+  sem regra para o `build` com o nome dela. Diga em `src/markdown/to-markdown.mjs` o que ela vira.
+- O que só o visual diz, como uma coluna ao lado da outra, se perde no texto. Leia o `.md` da página
+  depois de criar um componente.
+- Os arquivos também abrem com `npm run dev`. `llms-full.txt` demora alguns segundos, porque o servidor
+  monta todas as páginas. Depois de uma mudança em `src/markdown/`, abra o servidor de novo.
+- Eles ficam fora do sitemap, porque repetem as páginas. Cada página aponta para o seu com
+  `<link rel="alternate">`.
 
 ## Cores do código
 
