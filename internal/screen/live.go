@@ -1,0 +1,197 @@
+package screen
+
+import (
+	"context"
+	"io"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/x/ansi"
+)
+
+// showDelay avoids a flash in a short task. cargo uses the same value.
+const showDelay = 500 * time.Millisecond
+
+// live keeps the live rows below the lines. On each turn it erases them, writes the new lines and
+// draws them again, so a line never mixes with them.
+type live struct {
+	common
+	part      chunk // the line that a program did not end yet
+	drawn     []string
+	suspended int
+	showAt    time.Time
+	showKeys  func() // puts the echo of the keyboard back
+	fixKeys   func() // puts the keyboard as it was before a program had it
+}
+
+func newLive(dev device, now func() time.Time) *live {
+	l := &live{}
+	l.init(dev, now, l)
+	l.take()
+	return l
+}
+
+func (l *live) turn() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.suspended == 0 && !l.asking {
+		l.draw(true)
+	}
+}
+
+func (l *live) look() look {
+	cols, _ := l.dev.size()
+	return newLook(l.dev.ascii, l.dev.color, cols)
+}
+
+func (l *live) Update(t Task) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.add(l.changes(l.plan.update(t), t)...)
+	if t.State == Running && t.Step.Kind == Direct {
+		l.add(l.header(l.look(), t)...)
+	}
+	l.flush()
+}
+
+// flush leaves the lines for the next turn. It writes them now if there are many, or if a program
+// owns the terminal, because then no turn draws.
+func (l *live) flush() {
+	if !l.asking && (l.suspended > 0 || l.queued > maxQueue) {
+		l.draw(l.suspended == 0)
+	}
+}
+
+func (l *live) put(_ string, lines []chunk) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.waitAnswer()
+	l.add(lines...)
+	l.flush()
+}
+
+func (l *live) partial(label, text string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if text != "" || l.part.label == label {
+		l.part = chunk{stream: Stderr, label: label, text: text}
+	}
+}
+
+// draw writes the queue and, if visible, the live rows. It writes nothing if nothing changed.
+func (l *live) draw(visible bool) {
+	cols, height := l.dev.size()
+	var rows []string
+	if visible && !l.now().Before(l.showAt) {
+		rows = l.rows(cols, height)
+	}
+	if len(l.queue) == 0 && slices.Equal(rows, l.drawn) {
+		return
+	}
+	var before, after strings.Builder
+	before.WriteString(ansi.SetModeSynchronizedOutput)
+	if n := heightOf(l.drawn, cols); n > 0 {
+		before.WriteString("\r" + ansi.CursorUp(n) + ansi.EraseScreenBelow)
+	}
+	if len(rows) > 0 && len(l.drawn) == 0 {
+		before.WriteString(ansi.HideCursor)
+	}
+	if len(rows) == 0 && len(l.drawn) > 0 {
+		before.WriteString(ansi.ShowCursor)
+	}
+	for _, row := range rows {
+		after.WriteString(row + "\n")
+	}
+	l.write(before.String(), after.String()+ansi.ResetModeSynchronizedOutput)
+	l.drawn = rows
+}
+
+// heightOf counts the lines of the terminal, because a window that got narrower wraps the rows
+// that are already on it.
+func heightOf(rows []string, cols int) int {
+	height := 0
+	for _, row := range rows {
+		height += max(1, (ansi.StringWidth(row)+cols-1)/cols)
+	}
+	return height
+}
+
+func (l *live) rows(cols, height int) []string {
+	look := l.look()
+	var rows []string
+	if l.part.text != "" {
+		text := l.prefix(look, l.part) + strings.ReplaceAll(l.part.text, "\t", " ")
+		rows = append(rows, look.cut(text, cols-1))
+	}
+	rows = append(rows, look.rows(l.plan, l.now())...)
+	return look.fewer(rows, max(height-2, 1))
+}
+
+// take gets the terminal for the live rows.
+func (l *live) take() {
+	l.showAt = l.now().Add(showDelay)
+	l.showKeys = l.dev.hideKeys()
+}
+
+func (l *live) release() {
+	l.draw(false)
+	l.showKeys()
+}
+
+func (l *live) Ask(ctx context.Context, question string) (string, error) {
+	unlessSuspended := func(do func()) func() {
+		return func() {
+			if l.suspended == 0 {
+				do()
+			}
+		}
+	}
+	return l.ask(ctx, question, unlessSuspended(l.release), unlessSuspended(l.take))
+}
+
+func (l *live) Suspend() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.suspended++
+	if l.suspended > 1 {
+		return
+	}
+	if !l.asking {
+		l.release()
+	}
+	l.fixKeys = l.dev.keepKeys()
+	l.open = true
+}
+
+func (l *live) Resume() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.suspended--
+	if l.suspended > 0 {
+		return
+	}
+	l.fixKeys()
+	l.clean()
+	if !l.asking {
+		l.take()
+	}
+}
+
+// clean repairs the terminal: no color, a visible cursor and the first column. A full row of
+// spaces goes to the next row only if the program left text on this one.
+func (l *live) clean() {
+	cols, _ := l.dev.size()
+	_, _ = io.WriteString(l.dev.err, ansi.ResetStyle+ansi.ShowCursor+strings.Repeat(" ", cols)+"\r"+ansi.EraseLineRight)
+}
+
+func (l *live) Close() {
+	if !l.end() {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.plan.end = l.now()
+	l.addSummary(l.look().summary(l.plan))
+	l.release()
+}
