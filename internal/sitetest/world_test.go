@@ -29,7 +29,7 @@ type call struct {
 	program string
 	args    []string
 	quiet   bool
-	// usesOutput is true for a command whose block has a line with `output`.
+	// usesOutput is true for a command whose block has a line with `@output`.
 	usesOutput bool
 }
 

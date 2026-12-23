@@ -233,7 +233,7 @@ func (f *Frame) Local(name string) value.Value { return f.locals[name] }
 // Forget takes the value of a name out, because the plan cannot know it.
 func (f *Frame) Forget(name string) { delete(f.locals, name) }
 
-// WithOutput gives the frame a value for output until restore.
+// WithOutput gives the frame a value for @output until restore.
 func (f *Frame) WithOutput(v value.Value) (restore func()) {
 	before := f.output
 	f.output = &v

@@ -5,11 +5,11 @@ import (
 	"strings"
 )
 
-// System is what system, system_arch, system_name and system_version hold.
+// System is what @system, @system_arch, @system_name and @system_version hold.
 type System struct {
 	Name    string // macos, linux or windows
 	Arch    string // of the machine, not of the dale binary
-	Distro  string // system_name
+	Distro  string // @system_name
 	Version string // empty when the system has none, which is nil
 }
 
