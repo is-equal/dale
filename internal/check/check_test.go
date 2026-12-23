@@ -195,6 +195,8 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"if @system_name is <<warn-system>>ubunto {\n  run ls\n}",
 		"<<warn-condition>>if file \"a\" exists and file \"b\" exists and file \"c\" exists {\n  run ls\n}",
 		`run ls <<warn-tilde>>~/a`,
+		"task a {\n  param x: text\n  param y: text\n  needs parallel {\n    <<warn-default>>b\n    b x=${x}\n    b x=\"c\"\n    b x=${y}\n  }\n  run echo ${x} ${y}\n}\ntask b {\n  param x: text = \"c\"\n  run echo ${x}\n}",
+		"task a {\n  needs b\n}\ntask b {\n  param x: text = \"c\"\n  run echo ${x}\n}",
 		"env <<warn-env-place>>A: text\ntask a {\n  run echo ${A}\n}\ntask b {\n  run ls\n}",
 	}
 	for _, text := range tests {

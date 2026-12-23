@@ -142,6 +142,26 @@ task send {
 	}
 }
 
+func TestTheReportSaysThatANeedsUsesTheDefaultOfAParamThatBothTasksHave(t *testing.T) {
+	s := newStage(t, `
+task deploy {
+  param target: staging or production
+  needs build mode=fast
+  run act deploy ${target}
+}
+
+task build {
+  param target: staging or production = staging
+  param mode: fast or full
+  run act build ${target} ${mode}
+}
+`)
+	output, _ := s.perform(0, nil, "--check")
+	expectText(t, output, `tasks.dale:4:9  warning: deploy does not pass target to build
+  Cause: build uses its default, staging. If that is right, write needs build mode=fast target=staging
+  did you mean: needs build mode=fast target=${target}`)
+}
+
 func TestAForWithoutFilesSaysItAndTheTaskGoesOn(t *testing.T) {
 	const say = "▸ migrations/*.sql: no files\n"
 	for _, one := range []struct {

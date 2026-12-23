@@ -129,7 +129,7 @@ func (c *checker) checkTask(task *Task) *body {
 	b.inNeeds = true
 	for _, needs := range decl.Needs {
 		for _, call := range needs.Calls {
-			b.needsCall(task, call, st)
+			b.needsCall(task, needs, call, st)
 		}
 	}
 	b.inNeeds = false

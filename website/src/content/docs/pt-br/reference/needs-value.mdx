@@ -120,6 +120,29 @@ tasks.dale:2:27  error: app_version does not exist yet
 
 Se o parâmetro da outra tarefa é obrigatório, passe um valor. Se ele tem um [valor padrão](/pt-br/reference/default/), você pode deixar de fora.
 
+Se as duas tarefas têm um parâmetro com o mesmo nome e você o deixa de fora, `dale --check` dá um aviso. Aqui, `dale publish --target=production` criaria a imagem de `staging`:
+
+```dale fragment
+task publish {
+  param target: staging or production
+  needs build
+  run docker push registry.example/my-app:${target}
+}
+
+task build {
+  param target: staging or production = staging
+  run docker build --tag registry.example/my-app:${target} .
+}
+```
+
+```terminal
+tasks.dale:3:9  warning: publish does not pass target to build
+  Cause: build uses its default, staging. If that is right, write needs build target=staging
+  did you mean: needs build target=${target}
+```
+
+A tarefa roda mesmo assim, com o valor padrão. Qualquer uma das duas linhas tira o aviso.
+
 Todo valor possível precisa servir para a outra tarefa. Se `publish` aceita `local` e `build` não, `target=${target}` é um erro antes de rodar qualquer coisa, seja qual for a escolha da pessoa.
 
 ## No dia a dia

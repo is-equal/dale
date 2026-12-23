@@ -362,7 +362,7 @@ func (b *body) checkArgument(name string, word syntax.Word, param, got Type) {
 	}
 }
 
-func (b *body) needsCall(task *Task, call *syntax.Call, st state) {
+func (b *body) needsCall(task *Task, needs *syntax.Needs, call *syntax.Call, st state) {
 	name := call.Task.Name
 	target := b.project.Task(name)
 	if target == nil {
@@ -375,7 +375,56 @@ func (b *body) needsCall(task *Task, call *syntax.Call, st state) {
 	if !slices.Contains(task.Needs, target) {
 		task.Needs = append(task.Needs, target)
 	}
-	b.arguments(callee{name, taskScope(name), call.Task.At, target.Decl.Params}, call.Args, st)
+	given := b.arguments(callee{name, taskScope(name), call.Task.At, target.Decl.Params}, call.Args, st)
+	b.warnDefault(task, needs, call, target, given)
+}
+
+// warnDefault looks at a param that both tasks have and the call leaves out, because the person can think that
+// dale passes it.
+func (b *body) warnDefault(task *Task, needs *syntax.Needs, call *syntax.Call, target *Task, given map[string]syntax.Word) {
+	for _, param := range target.Decl.Params {
+		name := param.Name.Name
+		same := slices.IndexFunc(task.Params, func(v Variable) bool { return v.Name == name })
+		if _, passed := given[name]; passed || same < 0 || param.Default == nil {
+			continue
+		}
+		value, line := b.raw(param.Default.Place()), callText(needs, call)+" "+name+"="
+		pass := line + "${" + name + "}"
+		if task.Params[same].Type.List {
+			pass = line + "${" + name + "...}"
+		}
+		d := diag.New(diag.WarnDefault, call.Task.At, task.Decl.Name.Name, name, call.Task.Name, value, line+value, pass)
+		if !fitsInCall(param) {
+			d = d.Because(call.Task.Name + " uses its default, " + value)
+		}
+		b.report(d)
+	}
+}
+
+func callText(needs *syntax.Needs, call *syntax.Call) string {
+	text := call.Task.Name
+	if !needs.Parallel {
+		text = "needs " + text
+	}
+	for _, arg := range call.Args {
+		text += " " + arg.Name.Name + "=" + arg.Value.Raw
+	}
+	return text
+}
+
+// fitsInCall tells whether a default means the same after name= in a call. A name in it can be a param of the
+// other task.
+func fitsInCall(param *syntax.Param) bool {
+	switch value := param.Default.(type) {
+	case *syntax.Number, *syntax.Version, *syntax.YesNo:
+		return true
+	case *syntax.Name:
+		return slices.ContainsFunc(param.Type.Options, func(option syntax.Name) bool { return option.Name == value.Name })
+	case *syntax.Text:
+		_, constant := joinParts(value.Parts)
+		return constant && !value.Long
+	}
+	return false
 }
 
 func (b *body) reportNoTask(call *syntax.Call, from *Task) {
