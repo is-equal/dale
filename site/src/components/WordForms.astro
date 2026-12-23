@@ -2,8 +2,10 @@
 /** Every word with the ways to write it, by group. The forms are code, so only the English pages have them. */
 import { Code } from '@astrojs/starlight/components'
 import { getCollection } from 'astro:content'
+import { laterVersionOf } from '~/version-plan.mjs'
 import { wordGroupsIn } from '~/word-groups'
 import DeprecatedTag from './DeprecatedTag.astro'
+import VersionTag from './VersionTag.astro'
 
 const { locale, lang } = Astro.locals.starlightRoute
 const pages = new Map((await getCollection('docs')).map((page) => [page.id, page.data]))
@@ -13,7 +15,8 @@ const groups = wordGroupsIn(lang).map(({ id, label, items }) => ({
   label,
   words: items.map((slug) => {
     const translated = locale ? `${locale}/${slug}` : slug
-    return { slug, href: `/${translated}/`, title: pages.get(translated)?.title ?? slug, forms: pages.get(slug)?.forms }
+    const { title = slug } = pages.get(translated) ?? {}
+    return { slug, href: `/${translated}/`, title, version: laterVersionOf([slug]), forms: pages.get(slug)?.forms }
   }),
 }))
 ---
@@ -24,10 +27,11 @@ const groups = wordGroupsIn(lang).map(({ id, label, items }) => ({
       <section>
         <h3 id={id}>{label}</h3>
         <ul>
-          {words.map(({ slug, href, title, forms }) => (
+          {words.map(({ slug, href, title, version, forms }) => (
             <li>
               <div>
-                <a href={href}>{title}</a>{' '}
+                <a class="word" href={href}>{title}</a>{' '}
+                {version && <VersionTag version={version} linked />}{' '}
                 <DeprecatedTag slug={slug} />
               </div>
               {forms && <Code code={forms.join('\n')} lang="dale" />}
@@ -66,13 +70,14 @@ const groups = wordGroupsIn(lang).map(({ id, label, items }) => ({
     border-top: 1px solid var(--sl-color-hairline-light);
     break-inside: avoid;
   }
-  a {
+  .word {
+    margin-inline-end: calc(var(--spacing) * 1);
     color: var(--sl-color-white);
     font-family: var(--sl-font-mono);
     font-weight: 600;
     text-decoration: none;
   }
-  a:hover {
+  .word:hover {
     text-decoration: underline;
   }
   li :global(pre) {

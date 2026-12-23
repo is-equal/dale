@@ -74,8 +74,8 @@ if fast and staging or force {
 <Column title="Así funciona">
 
 ```dale fragment
-skip = yes if fast and staging else no
-if skip or force {
+skip_tests = yes if fast and staging else no
+if skip_tests or force {
   print "Tests skipped"
 }
 ```

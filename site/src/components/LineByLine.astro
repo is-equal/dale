@@ -171,6 +171,21 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
     display: none;
   }
 
+  /* The notes are under the code, so each line shows the number that its note names. */
+  @container (max-width: 42.99rem) {
+    .line-by-line .expressive-code .ec-line {
+      --ec-codePadInl: calc(var(--spacing) * 3);
+    }
+    .line-by-line .expressive-code .ec-line::after {
+      content: counter(line) / '';
+      counter-reset: line var(--line);
+      grid-area: gutter;
+      width: calc(var(--spacing) * 7);
+      color: var(--sl-color-gray-3);
+      text-align: end;
+    }
+  }
+
   @container (min-width: 43rem) {
     /* The wrappers of the code step aside, so that each line and its note share one grid row. */
     .line-by-line .lines {

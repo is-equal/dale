@@ -1,0 +1,14 @@
+---
+/** The number of the version that brings a feature, inside a sentence, with a link to the plan. */
+import { versionOfFeature } from '~/version-plan.mjs'
+
+interface Props {
+  /** The start of the English link of the feature in src/versions.mjs: "/ai/" */
+  of: string
+}
+
+const { locale } = Astro.locals.starlightRoute
+const { id } = versionOfFeature(Astro.props.of)
+---
+
+<a href={`${locale ? `/${locale}` : ''}/blog/roadmap/#v${id}`}>{id}</a>

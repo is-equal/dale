@@ -163,10 +163,10 @@
   --sl-line-height: 1.6;
   --sl-line-height-headings: 1.12;
 
-  /* The top bar of a phone has two rows. The 2px are its border. */
-  --sl-nav-height: calc(--spacing(26) + 2px);
-  --sl-nav-pad-y: --spacing(2);
-  --sl-menu-button-size: --spacing(10);
+  /* The top bar of a phone has two short rows, because it stays over the page. The 2px are its border. */
+  --sl-nav-height: calc(--spacing(21) + 2px);
+  --sl-nav-pad-y: --spacing(1);
+  --sl-menu-button-size: --spacing(9);
   --sl-sidebar-width: 16rem;
   --sl-content-width: 67.5rem;
   --sl-shadow-sm: none;
@@ -180,7 +180,7 @@
 
 /* The contents of the page are a row under the top bar on every screen, so an anchor stops below it. */
 :root[data-has-toc] {
-  --sl-mobile-toc-height: --spacing(12);
+  --sl-mobile-toc-height: --spacing(10);
   scroll-padding-top: calc(--spacing(6) + var(--sl-nav-height) + var(--sl-mobile-toc-height));
 }
 
@@ -231,16 +231,20 @@
   }
 }
 
-@media (min-width: 50rem) {
-  :root {
-    --sl-nav-height: 4.5rem;
-    --sl-nav-pad-y: --spacing(3);
-  }
-}
-/* A phone on its side has little height, so the header has one short row. */
-@media (min-width: 40rem) and (max-height: 30rem) {
+/* One row. It stays short on a phone on its side, which has little height. */
+@media (min-width: 40rem) {
   :root {
     --sl-nav-height: calc(--spacing(14) + 2px);
     --sl-nav-pad-y: --spacing(2);
+    --sl-menu-button-size: --spacing(10);
+  }
+  :root[data-has-toc] {
+    --sl-mobile-toc-height: --spacing(12);
+  }
+}
+@media (min-width: 50rem) and (min-height: 30.01rem) {
+  :root {
+    --sl-nav-height: 4.5rem;
+    --sl-nav-pad-y: --spacing(3);
   }
 }

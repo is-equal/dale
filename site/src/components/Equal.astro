@@ -2,11 +2,13 @@
 /** One row: what the person writes today, what it is in dale, and what changes. */
 interface Props {
   head?: boolean
+  /** The tool of the first block. Its name shows where the blocks are not side by side. */
+  from?: 'Bash' | 'Make'
 }
-const { head = false } = Astro.props
+const { head = false, from = 'Bash' } = Astro.props
 ---
 
-<div class:list={['equal', { head }]}><div class="row"><slot /></div></div>
+<div class:list={['equal', { head }]}><div class="row" style={`--from:'${from}'`}><slot /></div></div>
 
 <style>
   .equal {
@@ -32,6 +34,20 @@ const { head = false } = Astro.props
   }
   .head .row {
     display: none;
+  }
+  @container (max-width: 27.99rem) {
+    .row > :global(:nth-child(-n + 2))::before {
+      content: 'dale';
+      display: block;
+      margin-bottom: calc(var(--spacing) * 1);
+      color: var(--sl-color-gray-3);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      line-height: 1.25rem;
+    }
+    .row > :global(:first-child)::before {
+      content: var(--from);
+    }
   }
   /* The two codes side by side, with what changes under them */
   @container (min-width: 28rem) {

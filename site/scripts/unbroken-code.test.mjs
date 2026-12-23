@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { withUnbrokenCode } from '../src/unbroken-code.mjs'
+
+test('a short code stays on one line', () => {
+  assert.equal(withUnbrokenCode('Use <code dir="auto">dale --check</code>.'), 'Use <code class="whole" dir="auto">dale --check</code>.')
+})
+
+test('a sign that HTML writes with many letters counts as one letter', () => {
+  assert.equal(withUnbrokenCode('<code>a &amp;&amp; b &gt; c</code>'), '<code class="whole">a &amp;&amp; b &gt; c</code>')
+})
+
+test('a word with a hyphen stays whole in a long code', () => {
+  assert.equal(
+    withUnbrokenCode('<code>dale publish --confirm=publish now</code>'),
+    '<code>dale publish <span class="unbroken-word">--confirm=publish</span> now</code>',
+  )
+})
+
+test('a block of code and a script do not change', () => {
+  const html = '<pre><code>a-b</code></pre><script>x = "<code>a-b</code>"</script>'
+  assert.equal(withUnbrokenCode(html), html)
+})

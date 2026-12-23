@@ -4,6 +4,8 @@ description: "Las reglas que valen para todas las palabras, en el orden en que p
 aliases: ["sintaxis", "gramática", "comillas", "espacios", "comentario", "salto de línea", "línea larga", "orden", "pipe", "redirigir", "alcance", "nombres", "cuentas", "matemáticas", "concatenar", "mutable"]
 ---
 
+import FeatureVersion from '~/components/FeatureVersion.astro'
+
 ## Qué tiene un archivo
 
 El archivo se llama `tasks.dale`, y el orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
@@ -206,7 +208,7 @@ Si el programa falta en ese momento, la tarea se detiene ahí.
 
 ## macOS, Linux y Windows
 
-El mismo archivo funciona en los tres sistemas, y Windows no necesita Bash:
+El mismo archivo funciona en los tres sistemas, y Windows no necesita Bash. La primera versión es para macOS y Linux, y Windows está planeado para la versión <FeatureVersion of="/reference/rules/#macos-linux-and-windows" />.
 
 - **Las rutas usan `/`** en todos los sistemas. dale las convierte a la forma de Windows.
 - **`run npm test` encuentra `npm.cmd`** en Windows, así que escribes solo `npm`.

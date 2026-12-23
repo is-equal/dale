@@ -22,6 +22,13 @@ export function laterVersionOf(slugs) {
   return versions.slice(1).findLast((version) => slugs.some((slug) => versionOfWord(slug) === version))
 }
 
+/** The last version with a feature whose English link starts with this address, such as "/ai/". */
+export function versionOfFeature(address) {
+  const version = versions.findLast(({ features }) => features.some(({ href }) => href?.root.startsWith(address)))
+  if (!version) throw new Error(`no feature of src/versions.mjs links to ${address}`)
+  return version
+}
+
 /** The version that deprecates a word and the word that replaces it, or undefined. */
 export function deprecationOf(slug, plan = versions) {
   const version = plan.find(({ deprecated = [] }) => deprecated.some(({ word }) => word === slug))

@@ -6,7 +6,7 @@ rules:
   - "Una variable vacía cuenta como ausente: se usa el valor por defecto y, si no hay, dale se detiene antes del primer paso."
   - "Los programas de la tarea también reciben el valor, aunque sea el valor por defecto."
   - "El plan y un error pueden mostrar el valor. Para una contraseña o un token, usa el tipo `secret`."
-  - "Una tarea puede cambiar una variable que recibe el inicio del archivo, sin `env`: `NOMBRE = \"TEXTO\"`."
+  - "Una tarea puede cambiar una variable que recibe el inicio del archivo, sin `env`: `NAME = \"TEXT\"`."
 aliases: ["$HOME", "leer variable de entorno", "credencial", "clave de API", "getenv", "process.env", "os.environ", "dotenv"]
 ---
 
@@ -33,7 +33,7 @@ task health {
 
 dale lee `API_URL` del entorno, y los programas que ejecuta la tarea también reciben la variable. Si falta o está vacía, dale avisa antes del primer paso. Con un valor por defecto, como en `env PORT: text = "3000"`, dale usa ese valor.
 
-Para definir una variable en una sola llamada, escribe `NOMBRE=valor dale tarea` en Bash o zsh. En PowerShell, escribe `$env:NOMBRE = "valor"` en la línea anterior. Ahí, la variable vale hasta que cierres la terminal.
+Para definir una variable en una sola llamada, escribe `NAME=value dale task` en Bash o zsh. En PowerShell, escribe `$env:NAME = "value"` en la línea anterior. Ahí, la variable vale hasta que cierres la terminal.
 
 Con `env`, una tarea también recibe una contraseña o un token, y así el valor queda fuera del archivo. Usa el tipo [`secret`](/es/reference/secret/), y dale muestra solo el nombre, como `${TOKEN}`. Pero si pones el valor en una línea de `run`, otros programas de la computadora pueden verlo.
 

@@ -40,9 +40,9 @@ build env=production   done   8.0s
 | `--confirm=TAREA` | Responde la pregunta de `confirm` cuando no hay una persona. |
 | `-- PALABRAS` | Pasa lo que sigue a `--` a un programa. |
 
-Las tres primeras van solas, como en `dale --help`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry-run` o `confirm`.
+Las tres primeras van solas, como en `dale --help`. La única excepción es `dale --fmt --check`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry-run` o `confirm`.
 
-### --help
+### `--help`
 
 Muestra las tareas del archivo, con la frase que cada una tiene en [`help`](/es/reference/help/).
 
@@ -54,7 +54,7 @@ Tasks
   publish   Updates the live site
 ```
 
-### --check
+### `--check`
 
 Busca errores en el archivo entero y revisa si los programas que llama están instalados. No inicia ninguno.
 
@@ -77,7 +77,7 @@ Una equivocación en el archivo o un programa que falta es un error, y el comand
 
 Antes de una tarea, dale hace esta revisión por su cuenta, pero solo busca los programas de esa tarea y de las tareas que necesita. Ahí, una variable que falta es un error.
 
-### --fmt
+### `--fmt`
 
 Deja el archivo de tareas, y los que incluye, en el [formato estándar](/es/reference/rules/#comentarios-y-líneas-largas). Muestra los archivos que cambiaron. El formato no tiene opciones.
 
@@ -89,7 +89,7 @@ tasks.dale   formatted
 
 En un pipeline, usa `dale --fmt --check`. No cambia nada. Si un archivo no está en el formato, muestra el nombre y termina con 1.
 
-### --dry-run
+### `--dry-run`
 
 Muestra las tareas que se ejecutarían, en orden y con sus valores. No inicia programas, no cambia archivos y no pregunta nada. Un [`secret`](/es/reference/secret/) muestra solo su nombre.
 
@@ -103,7 +103,7 @@ $ dale publish --dry-run
 Nothing was run.
 ```
 
-### --confirm
+### `--confirm`
 
 Responde que sí a [`confirm`](/es/reference/confirm/) donde no hay una persona, como en un pipeline. Indica el nombre de la tarea que llamas. Es ese nombre incluso cuando el `confirm` está en una tarea que ella necesita:
 
@@ -126,7 +126,7 @@ publish   done   3.2s
 release   done   3.6s
 ```
 
-### --
+### `--`
 
 Todo lo que sigue a `--` va a [`args`](/es/reference/args/), y dale no lo interpreta.
 

@@ -7,6 +7,7 @@ hero: {}
 
 import Button from '~/components/Button.astro'
 import Comparison from '~/components/Comparison.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import Band from '~/components/home/Band.astro'
 import Opening from '~/components/home/Opening.astro'
 import Reason from '~/components/home/Reason.astro'
@@ -39,7 +40,7 @@ task publish {
     slot="line"
     run="Run publish"
     runBroken="Run with a broken test"
-    states={{ waiting: "waiting", running: "running", done: "done", failed: "failed", skipped: "skipped" }}
+    states={{ waiting: "waiting", running: "running", done: "done", failed: "failed", notRun: "not run" }}
   >
     You only ask for `publish`, and `needs` puts the others first. If a test fails, nothing is published.
   </TaskLine>
@@ -169,7 +170,7 @@ Continue? [y/N]
 
 <Reason title="You know what a task touches" href="/ai/" link="What an AI agent gets">
 
-Nobody wants to change a script without knowing what it deletes. dale reads the file and lists what a task deletes, reads and calls. An AI agent gets the same list. `docker` is in `unknown`, because dale cannot see what a program does inside.
+Nobody wants to change a script without knowing what it deletes. dale reads the file and lists what a task deletes, reads and calls. An AI agent gets the same list. `docker` is in `unknown`, because dale cannot see what a program does inside. This list is planned for version <FeatureVersion of="/ai/" />.
 
 <Fragment slot="example">
 

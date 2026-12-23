@@ -31,7 +31,7 @@ const sections = [
       // The hidden bold copy of the text keeps each link in its place on all pages.
       sections.map(({ name, href, folders }) => (
         <a
-          class="grid h-10 content-center justify-items-center rounded-base border-2 border-transparent px-2 text-ink no-underline after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)] hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
+          class="grid h-9 content-center sm:h-10 justify-items-center rounded-base border-2 border-transparent px-2 text-ink no-underline after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-text)] hover:border-line aria-[current]:border-line aria-[current]:bg-yellow aria-[current]:font-semibold aria-[current]:text-on-color"
           href={base + href}
           aria-current={folders.includes(folder) ? 'true' : undefined}
           data-text={name}
@@ -76,13 +76,13 @@ const sections = [
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+    gap: var(--sl-nav-pad-y) calc(var(--spacing) * 4);
     height: 100%;
   }
   .title img {
     display: block;
     width: auto;
-    height: calc(var(--spacing) * 10);
+    height: var(--sl-menu-button-size);
   }
   nav {
     grid-row: 2;
@@ -95,8 +95,17 @@ const sections = [
     justify-content: flex-end;
     gap: calc(var(--spacing) * 2);
   }
-  /* One row: on a wide window, and on a phone on its side, where a second row costs too much height. */
-  @media (min-width: 50rem), (min-width: 40rem) and (max-height: 30rem) {
+  /* The smallest phones: "Referência" would push the last link under the menu button. */
+  @media (max-width: 22rem) {
+    nav {
+      gap: 0;
+    }
+    nav a {
+      padding-inline: calc(var(--spacing) * 1);
+    }
+  }
+  /* One row, from the width where all of it fits */
+  @media (min-width: 40rem) {
     .bar {
       grid-template-columns: auto auto minmax(0, 1fr);
     }

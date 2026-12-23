@@ -4,8 +4,8 @@ description: "Roda um único comando dentro de outra pasta do projeto."
 rules:
   - "A pasta só vale para esta linha."
   - "O caminho parte da raiz do projeto, e a pasta precisa existir."
-  - "A ordem é fixa: `NOME =`, a pasta, `quiet` e `run`."
-  - "`quiet` não combina com `NOME =`."
+  - "A ordem é fixa: `NAME =`, a pasta, `quiet` e `run`."
+  - "`quiet` não combina com `NAME =`."
 aliases: ["mudar de pasta", "rodar em outra pasta", "diretório", "pushd", "cwd", "working directory", "npm --prefix", "git -C"]
 ---
 
@@ -98,7 +98,7 @@ task test-api {
 
 </LineByLine>
 
-A ordem é sempre a mesma: `nome =`, pasta, modo e `run`. Por exemplo, `id = in "web" run git rev-parse HEAD`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Ele não pode ser usado com `nome =`, porque a saída já vai para o valor.
+A ordem é sempre a mesma: `name =`, pasta, modo e `run`. Por exemplo, `id = in "web" run git rev-parse HEAD`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Ele não pode ser usado com `name =`, porque a saída já vai para o valor.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 

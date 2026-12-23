@@ -4,8 +4,8 @@ description: "Ejecuta un solo comando dentro de otra carpeta del proyecto."
 rules:
   - "La carpeta solo vale para esta línea."
   - "La ruta parte de la raíz del proyecto, y la carpeta tiene que existir."
-  - "El orden es fijo: `NOMBRE =`, la carpeta, `quiet` y `run`."
-  - "`quiet` no se combina con `NOMBRE =`."
+  - "El orden es fijo: `NAME =`, la carpeta, `quiet` y `run`."
+  - "`quiet` no se combina con `NAME =`."
 aliases: ["cambiar de carpeta", "ejecutar en otra carpeta", "directorio", "pushd", "cwd", "working directory", "npm --prefix", "git -C"]
 ---
 
@@ -98,7 +98,7 @@ task test-api {
 
 </LineByLine>
 
-El orden es siempre el mismo: `nombre =`, carpeta, modo y `run`. Por ejemplo, `id = in "web" run git rev-parse HEAD`, o `in "web" quiet run npm ci`. El único modo es `quiet`. No se puede usar con `nombre =`, porque la salida ya va al valor.
+El orden es siempre el mismo: `name =`, carpeta, modo y `run`. Por ejemplo, `id = in "web" run git rev-parse HEAD`, o `in "web" quiet run npm ci`. El único modo es `quiet`. No se puede usar con `name =`, porque la salida ya va al valor.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 

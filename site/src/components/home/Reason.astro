@@ -13,7 +13,7 @@ const { title, href, link } = Astro.props
   <div class="min-w-0 [&_p]:mt-2 [&_p]:mb-3">
     <h3 class="m-0 text-xl">{title}</h3>
     <slot />
-    <a href={href}>{link}</a>
+    <a class="inline-block" href={href}>{link}</a>
   </div>
   <div class="min-w-0 [&_.expressive-code]:m-0"><slot name="example" /></div>
 </div>

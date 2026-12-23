@@ -196,6 +196,13 @@ function prose(text: string) {
     font: 1rem/1.5rem var(--__sl-font-mono);
     font-variant-ligatures: none;
   }
+  /* Without code above or below, the sheet has the only line on that side. */
+  dale-exercise textarea:first-child {
+    border-top: 0;
+  }
+  dale-exercise textarea:last-child {
+    border-bottom: 0;
+  }
   dale-exercise textarea::placeholder {
     color: var(--sl-color-gray-3);
     opacity: 1;

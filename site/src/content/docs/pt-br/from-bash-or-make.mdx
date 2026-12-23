@@ -572,7 +572,7 @@ O que muda
 
 </Equal>
 
-<Equal>
+<Equal from="Make">
 
 ```make
 .PHONY: test
@@ -590,7 +590,7 @@ Tarefa é sempre tarefa, nunca nome de arquivo. Espaço ou tab, tanto faz. [`tas
 
 </Equal>
 
-<Equal>
+<Equal from="Make">
 
 ```make
 publish: build
@@ -604,7 +604,7 @@ Vai dentro da tarefa, depois dos parâmetros. [`needs`](/pt-br/reference/needs/)
 
 </Equal>
 
-<Equal>
+<Equal from="Make">
 
 ```bash
 make publish ENV=staging
@@ -618,7 +618,7 @@ Um parâmetro que não existe é erro. O Make aceita qualquer nome. [`param`](/p
 
 </Equal>
 
-<Equal>
+<Equal from="Make">
 
 ```make
 ENV ?= staging
@@ -632,7 +632,7 @@ O valor padrão fica junto do parâmetro. [`param … = valor`](/pt-br/reference
 
 </Equal>
 
-<Equal>
+<Equal from="Make">
 
 ```bash
 make -j check
@@ -649,7 +649,7 @@ O arquivo já diz o que roda em paralelo, e ninguém precisa lembrar do `-j`. [`
 
 </Equal>
 
-<Equal>
+<Equal from="Make">
 
 ```bash
 make -n publish
@@ -663,7 +663,7 @@ Não inicia nenhum programa.
 
 </Equal>
 
-<Equal>
+<Equal from="Make">
 
 ```make
 include db.mk
@@ -677,7 +677,7 @@ As tarefas do outro arquivo entram na mesma lista. [`include`](/pt-br/reference/
 
 </Equal>
 
-<Equal>
+<Equal from="Make">
 
 ```make
 	-rm -f app.log

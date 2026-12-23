@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { locales } from '../src/address.mjs'
 import { wordGroups } from '../src/sidebar.mjs'
-import { deprecationOf, laterVersionOf, versionOfWord, wordsOfRecipe } from '../src/version-plan.mjs'
+import { deprecationOf, laterVersionOf, versionOfFeature, versionOfWord, wordsOfRecipe } from '../src/version-plan.mjs'
 import { notPlanned, statuses, versions } from '../src/versions.mjs'
 import { versionProblems } from './version-problems.mjs'
 
@@ -29,6 +29,10 @@ test('a recipe gets the version of the last word that arrives', () => {
 
 test('a recipe with only words of the first version gets no version', () => {
   assert.equal(laterVersionOf(['reference/task', 'reference/run']), undefined)
+})
+
+test('a feature that no version has is an error', () => {
+  assert.throws(() => versionOfFeature('/no-such-page/'), /no feature/)
 })
 
 test('a recipe that does not list its words is an error', () => {

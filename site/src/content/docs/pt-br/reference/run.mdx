@@ -3,7 +3,7 @@ title: "run"
 description: "Chama um programa instalado no computador e, com um nome e `=` na frente, guarda a saída dele."
 rules:
   - "Se o programa falha, a tarefa para, a não ser que o bloco tenha `on error`."
-  - "Com `NOME =` na frente, o comando não tem bloco, e o valor guarda só a saída padrão."
+  - "Com `NAME =` na frente, o comando não tem bloco, e o valor guarda só a saída padrão."
   - "Chama um programa direto, sem shell. `&&` e `|` são um erro."
   - "A dale procura os programas antes do primeiro passo. Um programa dentro de um `if` só é procurado quando a tarefa chega nele, e um programa com `on error` pode faltar."
   - "Sem terminal, como na CI, ou com `quiet`, o programa recebe uma entrada vazia."
@@ -33,7 +33,7 @@ task test {
 
 A dale chama npm com a palavra `ci`, e depois com a palavra `test`. Se um termina com erro, a tarefa é interrompida ali. Se o programa perguntar algo, como o `psql`, você responde ali mesmo.
 
-A dale não esconde nem guarda nada. O que um programa escreve aparece na hora, na mesma saída: a saída padrão ou a saída de erro. As mensagens da dale vão para a saída de erro. Veja [para onde vai a saída](/pt-br/reference/command/#para-onde-vai-a-saída).
+A dale não esconde nem guarda a saída, a não ser com `NAME =`, [`output`](/pt-br/reference/output/) ou [`quiet`](/pt-br/reference/quiet/). O que um programa escreve aparece na hora, na mesma saída: a saída padrão ou a saída de erro. As mensagens da dale vão para a saída de erro. Veja [para onde vai a saída](/pt-br/reference/command/#para-onde-vai-a-saída).
 
 Antes do primeiro passo, a dale procura os programas da tarefa e das tarefas de que ela precisa, então a falta de um deles não interrompe a tarefa no meio. Ela procura só esses: sem o docker, `dale test` roda. Há duas exceções. Um programa dentro de um `if` só é procurado quando a tarefa chega nele: veja [um programa de outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema). E um programa chamado só com `on error` não precisa estar instalado: veja [um programa que pode faltar](/pt-br/reference/on-error/#um-programa-que-pode-faltar).
 

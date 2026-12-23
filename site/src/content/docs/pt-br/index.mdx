@@ -7,6 +7,7 @@ hero: {}
 
 import Button from '~/components/Button.astro'
 import Comparison from '~/components/Comparison.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import Band from '~/components/home/Band.astro'
 import Opening from '~/components/home/Opening.astro'
 import Reason from '~/components/home/Reason.astro'
@@ -39,7 +40,7 @@ task publish {
     slot="line"
     run="Rodar publish"
     runBroken="Rodar com um teste quebrado"
-    states={{ waiting: "na fila", running: "rodando", done: "pronta", failed: "falhou", skipped: "pulada" }}
+    states={{ waiting: "na fila", running: "rodando", done: "pronta", failed: "falhou", notRun: "não rodou" }}
   >
     Você pede só `publish`, e o `needs` põe as outras na frente. Se um teste falha, nada é publicado.
   </TaskLine>
@@ -169,7 +170,7 @@ Continue? [y/N]
 
 <Reason title="Você sabe no que a tarefa mexe" href="/pt-br/ai/" link="O que uma IA recebe">
 
-Ninguém quer mudar um script sem saber o que ele apaga. A dale lê o arquivo e lista o que a tarefa apaga, lê e chama. Uma IA recebe a mesma lista. O `docker` está em `unknown`, porque a dale não enxerga o que um programa faz por dentro.
+Ninguém quer mudar um script sem saber o que ele apaga. A dale lê o arquivo e lista o que a tarefa apaga, lê e chama. Uma IA recebe a mesma lista. O `docker` está em `unknown`, porque a dale não enxerga o que um programa faz por dentro. Essa lista está planejada para a versão <FeatureVersion of="/ai/" />.
 
 <Fragment slot="example">
 

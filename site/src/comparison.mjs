@@ -1,3 +1,5 @@
+import { versionOfWord } from './version-plan.mjs'
+
 // The facts of the comparison table, in the three languages. Each fact has the page that proves it.
 // When you change a fact, open its page again and change the date and the versions in each index.mdx.
 const bash = (page) => `https://www.gnu.org/software/bash/manual/html_node/${page}.html`
@@ -5,6 +7,8 @@ const make = (page) => `https://www.gnu.org/software/make/manual/html_node/${pag
 const just = (page) => `https://just.systems/man/en/${page}.html`
 const task = (page) => `https://taskfile.dev/docs/${page}`
 const zx = (page) => `https://google.github.io/zx/${page}`
+
+const checkVersion = versionOfWord('reference/check').id
 
 const same = (text) => ({ root: text, 'pt-br': text, es: text })
 const cell = (answer, href, root, pt, es) => ({ answer, href, text: { root, 'pt-br': pt, es } })
@@ -24,7 +28,7 @@ export const tools = [
   { id: 'just', name: same('just') },
   { id: 'task', name: same('Task') },
   { id: 'zx', name: same('zx') },
-  { id: 'dale', name: { root: 'dale (planned)', 'pt-br': 'dale (planejado)', es: 'dale (planeado)' } },
+  { id: 'dale', name: { root: 'dale (planned)', 'pt-br': 'dale (planejada)', es: 'dale (planeado)' } },
 ]
 
 export const rows = [
@@ -74,7 +78,13 @@ export const rows = [
     cell('no', just('multi-line-constructs'), 'You write the loop in the shell.', 'Você escreve o laço no shell.', 'Tú escribes el bucle en el shell.'),
     cell('no', task('reference/schema'), 'You write the loop in the shell.', 'Você escreve o laço no shell.', 'Tú escribes el bucle en el shell.'),
     cell('yes', zx('api#retry'), '`retry()` repeats a command, up to a number of times.', '`retry()` repete um comando, até um número de vezes.', '`retry()` repite un comando, hasta un número de veces.'),
-    cell('yes', '/reference/check/', '`check` repeats a command, with a time limit.', '`check` repete um comando, com tempo limite.', '`check` repite un comando, con un tiempo límite.'),
+    cell(
+      'yes',
+      '/reference/check/',
+      `\`check\` repeats a command, with a time limit. Planned for version ${checkVersion}.`,
+      `\`check\` repete um comando, com tempo limite. Planejado para a versão ${checkVersion}.`,
+      `\`check\` repite un comando, con un tiempo límite. Planeado para la versión ${checkVersion}.`,
+    ),
   ]),
   row('cache', 'Skips what did not change', 'Pula o que não mudou', 'Omite lo que no cambió', [
     cell('no', bash('Bash-Conditional-Expressions'), '`-nt` compares the dates of two files. You write the rest.', '`-nt` compara as datas de dois arquivos. Você escreve o resto.', '`-nt` compara las fechas de dos archivos. Tú escribes el resto.'),

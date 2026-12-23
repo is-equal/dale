@@ -3,7 +3,7 @@ title: "quiet"
 description: "Esconde a saída de um programa, a não ser que ele falhe."
 rules:
   - "Vem logo antes de `run`, e depois de `in`."
-  - "Não combina com `NOME =`, porque a saída já vai para o valor."
+  - "Não combina com `NAME =`, porque a saída já vai para o valor."
   - "Se o programa falha, toda a saída dele aparece."
   - "O programa recebe uma entrada vazia, então uma pergunta escondida nunca espera uma resposta."
 aliases: ["/dev/null", "silencioso", "esconder saída", "sem mensagens", "silent", "hide output", "mute"]
@@ -98,7 +98,7 @@ task install {
 
 </LineByLine>
 
-A ordem é sempre a mesma: `nome =`, pasta, modo e `run`. Por exemplo, `id = in "web" run git rev-parse HEAD`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Ele não pode ser usado com `nome =`, porque a saída já vai para o valor.
+A ordem é sempre a mesma: `name =`, pasta, modo e `run`. Por exemplo, `id = in "web" run git rev-parse HEAD`, ou `in "web" quiet run npm ci`. O único modo é `quiet`. Ele não pode ser usado com `name =`, porque a saída já vai para o valor.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`in … run`](/pt-br/reference/in-run/).
 
@@ -150,7 +150,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Não confunda
 
-Com `nome =`, a saída também não aparece na tela, mas fica guardada num valor.
+Com `name =`, a saída também não aparece na tela, mas fica guardada num valor.
 
 ## Quando não usar
 

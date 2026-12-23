@@ -106,7 +106,8 @@ task test {
 O código dale usa dois espaços por nível, nunca tab, e no máximo 80 colunas. `npm run check` recusa o
 que passar disso.
 
-Dentro do texto, escreva a palavra da linguagem entre crases.
+Dentro do texto, escreva a palavra da linguagem entre crases. Nas regras (`rules`), o nome de
+exemplo fica em inglês nas três páginas, como na forma da palavra: `NAME =`, `--name=value`.
 
 ### Duas colunas
 
@@ -125,6 +126,8 @@ saem dele:
   aviso com o link da nova, e o menu, o índice e a consulta rápida mostram uma etiqueta.
 - Uma receita ganha a etiqueta da versão mais nova entre as palavras da linha "Words used:" da página
   em inglês. Essa linha é obrigatória.
+- Para dizer numa frase a versão de algo que não é uma palavra, use `<FeatureVersion of="/ai/" />`. O
+  número vem da última versão que tem um item com um link para esse endereço em inglês.
 - `npm test` falha se um endereço não existe ou se falta um texto num dos idiomas.
 
 Quando uma versão sair, crie uma tag do git, como `v0.1`, e troque o `status` dela por um novo, que

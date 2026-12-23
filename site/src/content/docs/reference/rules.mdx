@@ -4,6 +4,8 @@ description: "The rules that apply to every word, in the order that things happe
 aliases: ["syntax", "grammar", "quotes", "spaces", "escape", "comment", "line break", "long line", "multiline", "order", "pipe", "redirect", "scope", "names", "math", "arithmetic", "concat", "mutable"]
 ---
 
+import FeatureVersion from '~/components/FeatureVersion.astro'
+
 ## What is in a file
 
 The file is called `tasks.dale`, and its order is always the same: [`include`](/reference/include/), then the values for the whole file, then the tasks and functions.
@@ -206,7 +208,7 @@ If the program is missing at that point, the task stops there.
 
 ## macOS, Linux and Windows
 
-The same file works on the three systems, and Windows does not need Bash:
+The same file works on the three systems, and Windows does not need Bash. The first version is for macOS and Linux, and Windows is planned for version <FeatureVersion of="/reference/rules/#macos-linux-and-windows" />.
 
 - **Paths use `/`** on every system. dale changes them to the form of Windows.
 - **`run npm test` finds `npm.cmd`** on Windows, so you write only `npm`.

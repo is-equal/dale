@@ -41,7 +41,7 @@ task test {
 
 dale calls npm with the word `ci`, and then with the word `test`. If one of them fails, the task stops there. If a program asks you something, as `psql` does, you answer in the same terminal.
 
-dale hides nothing and keeps nothing. What a program writes appears at once, in the same output: the standard output or the error output. The messages of dale go to the error output. See [where the output goes](/reference/command/#where-the-output-goes).
+dale does not hide or keep the output, except with `NAME =`, [`output`](/reference/output/) or [`quiet`](/reference/quiet/). What a program writes appears at once, in the same output: the standard output or the error output. The messages of dale go to the error output. See [where the output goes](/reference/command/#where-the-output-goes).
 
 Before the first step, dale looks for the programs of the task and of the tasks it needs, so a missing one does not stop the task halfway. It looks only for those: without docker, `dale test` still runs. There are two exceptions. dale looks for a program inside an `if` only when the task gets there: see [a program from another system](/reference/if/#a-program-from-another-system). And a program that is called only with `on error` does not have to be installed: see [a program that may be missing](/reference/on-error/#a-program-that-may-be-missing).
 
