@@ -1,0 +1,728 @@
+# A linguagem dale
+
+A regra exata da linguagem: a gramática, os tipos, a ordem de execução e o comando `dale`. Esta página é para quem constrói a dale. Se o site ou o código discorda dela, vale esta página.
+
+Ela não ensina as palavras. Para isso, abra a [página de cada palavra](../website/src/content/docs/pt-br/reference/index.mdx) no site.
+
+| Pergunta | Seção |
+|---|---|
+| O que é um texto válido? | [1](#1-o-texto-do-arquivo) |
+| Que valores existem, e o que cada ação responde? | [2](#2-nomes-valores-e-tipos) |
+| O que roda, em que ordem, e com que código termina? | [3](#3-execução) |
+| Que opções, saídas e variáveis o comando tem? | [4](#4-o-comando-dale) |
+| Que erro aparece, e quando? | [5](#5-erros-e-avisos) |
+| O que acontece com uma palavra de outra versão? | [6](#6-uma-palavra-usada-antes-da-versão-dela) |
+| O que não existe, e por quê? | [7](#7-o-que-a-linguagem-não-tem) |
+
+- "Erro" quer dizer: a dale para. O nome entre colchetes, como [no-timeout], é o `id` do erro em [5.2](#52-tabela).
+- "Antes de rodar" quer dizer: nenhum programa iniciou e nenhum arquivo mudou.
+
+## 1. O texto do arquivo
+
+### 1.1 Linhas
+
+1. O arquivo é UTF-8. A leitura aceita `\r\n` e trata como `\n`. Um BOM no começo e um tab fora de aspas são erro.
+2. Cada passo ocupa uma linha. O recuo não muda o sentido. A tarefa se lê como um roteiro, porque cada linha faz uma coisa.
+3. Uma linha vazia não conta. Um `#` no começo da linha, ou depois de um espaço e fora de aspas e de um padrão, começa um comentário, que vai até o fim da linha. Vale também num comando. Um `#` colado a outro sinal é texto: `https://a.com/#b`. Para passar um `#` sozinho, use aspas.
+4. Um `\` no fim da linha junta a linha seguinte, com um espaço no lugar dos dois recuos. Vale em qualquer linha. O `--fmt` só escreve essa forma em comandos e listas.
+5. A linha depois do `\` não pode ser vazia nem um comentário. Um `\` dentro de um texto não junta linhas. Nada vem depois do `\`, nem um comentário.
+6. `{` abre um bloco só como último sinal da linha, sem contar o comentário. `}` fecha o bloco e começa a linha dele. Depois de `}` só pode vir `else`.
+7. Um bloco vazio é erro. A exceção é `json { }`, que dá `{}`, ainda em duas linhas.
+
+### 1.2 Sinais
+
+```ebnf
+letter   = "A"…"Z" | "a"…"z" ;
+digit    = "0"…"9" ;
+NAME     = letter { letter | digit | "-" | "_" } ;
+ENV      = ( letter | "_" ) { letter | digit | "_" } ;
+NUMBER   = digit { digit } ;
+VERSION  = [ "v" ] NUMBER "." NUMBER [ "." NUMBER [ "." NUMBER ] ] [ PRE ] [ BUILD ]
+         | [ "v" ] NUMBER ( PRE [ BUILD ] | BUILD ) ;
+PRE      = "-" ident { "." ident } ;
+BUILD    = "+" ident { "." ident } ;
+ident    = ( letter | digit | "-" ) { letter | digit | "-" } ;
+WILD     = NUMBER [ "." NUMBER [ "." NUMBER ] ] ".x" ;
+DURATION = NUMBER ( "ms" | "s" | "m" | "h" ) ;
+TEXT     = SHORT | LONG ;
+SHORT    = '"' { char | escape | value } '"' ;
+LONG     = '"""' { char | '"' | line_break | escape | value } '"""' ;
+PATTERN  = "/" { patchar | "\" patchar | "\/" | "\\" | value } "/" { "g" | "i" | "m" | "s" } ;
+char     = any character except '"', "\" and line break ;   (* "$" follows the rule below *)
+patchar  = any character except "/", "\" and line break ;
+line_break = any character that ends a line ;
+escape   = '\"' | '\\' | '\$' | '\n' | '\t' ;
+value    = "${" ( NAME | ENV ) "}" ;
+spread   = "${" NAME "...}" ;
+```
+
+- A leitura pega sempre o sinal mais longo. Um número, uma versão ou uma duração termina antes de uma letra: `10MB` é erro.
+- Um `\` seguido de um sinal que não está em `escape` é erro [bad-escape].
+- **Só existem as aspas duplas.** Um `'` fora de um texto, de um padrão e de um comentário é erro [single-quote], também dentro de uma palavra de comando. O motivo: duas aspas com sentidos diferentes são um erro clássico do Bash.
+- **`SHORT`** fica numa linha. **`LONG`** pode ter várias, e aceita `"` sem escape. Os dois trocam `${ }` e têm os mesmos escapes.
+- **Fim do `LONG`:** se há mais de três aspas seguidas, as três últimas fecham, e as outras são texto: `"""say "hi""""` dá `say "hi"`.
+- **Espaços do `LONG`**, nesta ordem, antes de trocar os valores: a quebra logo depois das aspas que abrem não conta; a quebra antes das aspas que fecham não conta, se elas estão sozinhas na linha; o recuo comum das linhas que não estão vazias sai, contando a linha das aspas que fecham.
+- **`PATTERN`** só existe depois de `text NOME` e de `find`, `extract`, `replace` ou `matches`. Em outro lugar, `/` é a conta ou parte de uma palavra. Uma `/` dentro dele é sempre `\/`, também em `[ ]`. Cada letra aparece uma vez. Um padrão vazio é erro. Ele fica entre barras, como no JavaScript, porque assim ninguém confunde um padrão com um texto.
+- **`$` em aspas duplas ou num comando:** seguido de letra, número, `_`, `(`, `{` ou de um dos sinais `? @ $ ! # *`, é erro, menos em `value` e `spread`. Nos outros casos é texto: `"^a$"`. `\$` escreve o sinal.
+- Dentro de `${ }` só cabe um nome, sem espaço.
+- Num `PATTERN`, `$` é o fim do texto ou da linha. Só `${nome}` é trocado, e o valor entra como texto comum, com os sinais de padrão protegidos.
+- Uma versão sem tipo ao lado, como `min = 22.4`, é erro. Com ponto, o número só pode ser versão.
+
+### 1.3 Palavras de um comando
+
+Depois de `run`, `check` e `needs`, a dale lê palavras, e não sinais.
+
+```ebnf
+words  = word { " " word } ;
+word   = part { part } | [ NAME "=" ] spread ;
+part   = TEXT | value | plain ;
+plain  = any character except space, '"', "'", "$", "\" and  | & ; < > * ? ` { }  ;
+```
+
+1. As palavras acabam no fim da linha ou num `{` sozinho no fim dela. Esse `{` abre o bloco.
+2. Partes coladas formam um argumento só: `--name="Ana Lima"`, `${registry}/app:"x y"`.
+3. `value` nunca se divide. O argumento fica inteiro, mesmo com espaço, aspas ou `;` no valor.
+4. `${lista...}` ocupa o argumento inteiro e vira um argumento por item. Uma lista vazia não vira nenhum. `nome=${lista...}` só vale na chamada de uma função ou de um `needs`.
+5. `| & ; < > * ?`, crase, `{` e `}` sem aspas são erro [shell-sign]. `?` é erro também numa URL: use aspas.
+6. `\` no meio de uma palavra é erro.
+7. `--` é uma palavra comum. Na chamada de uma função, ele separa os parâmetros do `args` dela. Num programa, a dale o passa adiante.
+8. A primeira palavra não pode ter a forma `NOME=valor` [assign-in-run].
+
+### 1.4 Gramática
+
+Cada produção em maiúsculas é uma linha. `{` e `}` entre aspas são os sinais do bloco.
+
+```ebnf
+file       = { INCLUDE } { TOP } { TASK | FUNCTION } ;
+INCLUDE    = "include" TEXT ;
+TOP        = env_decl | env_set | env_path | assign ;
+
+TASK       = "task" NAME [ "lock" NAME ] "{" [ HELP ] { param | env_decl } { needs } { step } "}" ;
+FUNCTION   = "function" NAME "{" { param | env_decl } { step } "}" ;
+HELP       = "help" text ;
+param      = "param" NAME ":" param_type [ "=" atom ] ;
+env_decl   = "env" ENV ":" env_type [ "=" atom ] ;
+needs      = "needs" call | "needs" "parallel" "{" call { call } "}" ;
+call       = NAME { NAME "=" word } ;
+
+base       = "text" | "number" | "version" | "secret" | "json" | "yes" "or" "no" ;
+choice     = NAME "or" NAME { "or" NAME } ;
+value_type = base | "list" "of" base ;
+param_type = value_type | choice ;
+env_type   = "text" | "number" | "version" | "secret" | "yes" "or" "no" | choice ;
+
+step       = assign | env_set | env_path | command | in_block | check | spawn | "wait"
+           | if | for | on_exit | "print" ( atom | "list" NAME "join" operand )
+           | "confirm" text | "fail" text
+           | "skip" | "return" [ atom ] | change ;
+
+assign     = NAME "=" ( value_expr | math )
+           | NAME ":" value_type "=" value_expr ;
+env_set    = "env" ENV "=" value_expr ;
+env_path   = "env" "PATH" ( "prepend" | "append" | "remove" ) operand ;
+value_expr = capture | action | "folder" "temporary" | json_new
+           | atom [ "if" question "else" atom ] ;
+capture    = [ "in" operand ] "run" words [ "{" timeout "}" ] ;
+math       = term ( "+" | "-" | "*" | "/" | "%" | "^" ) term ;
+term       = NUMBER | NAME ;
+
+text       = TEXT ;
+operand    = text | NAME ;
+atom       = text | NUMBER | VERSION | "yes" | "no" | list | NAME ;
+list       = "[" [ atom { "," atom } ] "]" ;
+
+command    = [ "in" operand ] [ "quiet" ] "run" words [ run_block ] ;
+run_block  = "{" [ stdin ] [ stdout ] [ timeout ] [ on_error ] { step } "}" ;
+in_block   = "in" operand "{" step { step } "}" ;
+check      = "check" words "{" [ stdin ] [ "interval" DURATION ] timeout [ on_error ] "}" ;
+spawn      = "spawn" "{" spawned { spawned } "}" ;
+spawned    = [ "in" operand ] "run" words [ "{" "name" text "}" ] ;
+stdin      = "stdin" ( "file" operand | atom ) ;
+stdout     = "stdout" "file" operand ;
+timeout    = "timeout" DURATION ;
+on_error   = "on" "error" "{" step { step } "}" ;
+on_exit    = "on" "exit" "{" step { step } "}" ;
+
+if         = "if" question block { "}" "else" "if" question block } [ "}" "else" block ] "}" ;
+block      = "{" step { step } ;
+for        = "for" NAME "in" ( list | action | NAME | term "to" term ) "{" step { step } "}" ;
+
+question   = part_q { "and" part_q } | part_q { "or" part_q } ;
+part_q     = [ "not" ] ( "(" question ")" | asked ) | comparison ;
+asked      = NAME | plain_act ;
+comparison = left ( "is" [ "not" ] ( WILD | "nil" | atom ) | ( "<" | "<=" | ">" | ">=" ) atom ) ;
+left       = NAME | NUMBER | math | plain_act ;
+
+action     = plain_act | json_read | "version" NAME "latest" [ "with" "prerelease" ] "else" ( atom | "nil" )
+           | "program" program "path" "else" "nil" ;
+plain_act  = "file" operand ( "exists" | "size" | "sha256" | "read" )
+           | "folder" operand ( "exists" | "list" | "glob" operand )
+           | "text" NAME text_act
+           | "list" NAME ( "size" | "item" term | "join" operand | "contains" atom | "sort" )
+           | "json" json_from ( "get" TEXT | "keys" [ TEXT ] )
+           | "version" NAME version_act
+           | "program" program ( "exists" | "path" )
+           | "env" ENV "exists" | "env" "PATH" "contains" operand
+           | "now" TEXT ;
+text_act   = "contains" operand | "lines" | "split" operand | "find" ( operand | PATTERN )
+           | "extract" PATTERN | "matches" PATTERN
+           | "replace" ( operand | PATTERN ) "with" operand | "upper" | "lower" | "trim" | "floor"
+           | "pad" ( "left" | "right" ) term "with" TEXT ;
+version_act = "bump" ( "major" | "minor" | "patch" | "prerelease" | "release" ) [ "with" TEXT ]
+           | "latest" [ "with" "prerelease" ]
+           | "major" | "minor" | "patch" | "prerelease" ;
+program    = value | plain { plain } ;
+json_from  = "file" operand | NAME ;
+json_read  = "json" json_from ( "get" TEXT | "keys" [ TEXT ] ) [ "where" where ] [ "else" ( atom | "nil" ) ] ;
+where      = where_part { "and" where_part } | where_part { "or" where_part } ;
+where_part = [ "not" ] "(" where ")" | TEXT ( "is" [ "not" ] | "<" | "<=" | ">" | ">=" ) ( WILD | "nil" | atom ) ;
+
+json_new   = "json" "{" { field } "}" ;
+field      = ( NAME | TEXT ) ( "=" ( atom | "nil" ) | "{" { field } "}" ) ;
+
+change     = "file" operand ( ( "write" | "append" ) atom | "delete" | ( "copy" | "move" ) "to" operand )
+           | "folder" operand ( "create" | "delete" | ( "copy" | "move" ) "to" operand )
+           | "list" NAME "add" atom
+           | "json" json_from ( "set" TEXT "to" ( atom | "nil" ) | "add" ( atom | "nil" ) "to" TEXT | "remove" TEXT ) ;
+```
+
+### 1.5 Lugar de cada passo
+
+A gramática aceita um `step` em todo bloco. Estas regras dizem onde ele vale. Todas são conferidas antes de rodar.
+
+| Passo | Vale em | Não pode |
+|---|---|---|
+| `confirm` | corpo da tarefa, ou qualquer lado de um `if` dela | vir depois de um passo, também em outro lado do mesmo `if`. **Uma linha que guarda um valor não conta como passo:** `nome = …`, com `run`, uma ação ou uma função. Contam: `env NOME = …`, `env PATH …`, `folder temporary`, `list … add` e um `run` solto. Ficar em `for`, função ou bloco de comando |
+| `on exit` | corpo da tarefa ou da função | ser o último passo; ficar em `if` ou `for` |
+| `spawn` | corpo da tarefa | ficar em `if`, `for`, função ou bloco de comando |
+| `wait` | corpo da tarefa, como último passo, com um `spawn` antes | ficar em outro bloco |
+| `skip` | dentro de um `for`, em qualquer profundidade | ter um passo depois no mesmo bloco |
+| `return` | função, em qualquer bloco dela | ter um passo depois no mesmo bloco |
+| `fail` | qualquer bloco | ter um passo depois no mesmo bloco |
+| `run`, `file`, `folder`, `now`, `program`, `json file` | tarefa ou função | ficar no topo do arquivo. |
+
+No topo valem: valores escritos, listas, contas, valores prontos, `env`, `valor if … else`, `env NOME exists`, `json { }` e as ações de `text`, `list`, `json` e `version` sobre um valor. 
+
+Só linhas que guardam um valor vêm antes do `confirm`, porque a pergunta mostra o que vai acontecer, e nada acontece antes dela. Se um programa dá um valor e também muda algo, esse cuidado é de quem escreve.
+
+Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
+
+### 1.6 Pontos com duas leituras
+
+| Texto | Leituras possíveis | Regra |
+|---|---|---|
+| `file = …`, `name: text = …`, `check = …` | começo de um passo, ou nome de um valor | se o segundo sinal é `=` ou `:`, a linha dá um valor. Qualquer palavra não reservada pode ser nome |
+| `x = file`, `x = file "a" read` | valor chamado `file`, ou ação | é ação só se o terceiro sinal é um verbo da família: `file OPERANDO VERBO` |
+| `x = json file get "a"` | arquivo sem verbo, ou valor chamado `file` | tenta primeiro `json file OPERANDO VERBO`. Aqui `get` seria o operando e falta o verbo, então `file` é o valor |
+| `x = folder temporary` | valor `temporary` sem verbo, ou pasta nova | no fim da linha é a pasta nova. Com um verbo depois, é o valor |
+| `param x: text or html` | tipo `text`, ou opção | uma palavra de tipo seguida de `or` é opção. `yes or no` é sempre o tipo |
+| `param x: production` | tipo desconhecido, ou uma opção só | erro. Uma escolha tem duas opções ou mais |
+| `if env is a or b` | opção `b`, ou outra pergunta | `or` sempre separa perguntas. O erro sugere `env is b` |
+| `if env is prod` | opção `prod`, ou valor `prod` | decide o lado esquerdo. Se ele tem opções, `prod` é opção |
+| `if not env is prod` | `not (env is prod)`, ou `(not env) is prod` | erro que sugere `is not`. Com parênteses, vale |
+| `if json d get "a" else 1 is 1` | `else` do `get`, ou do `if` | erro. Uma ação com `else` ou `where` pede um nome antes |
+| `x = version t latest else y` | `else` da ação, ou de `valor if` | é da ação. Os lados de `valor if … else` nunca são ações |
+| `run a {` | argumento `{`, ou bloco | só um `{` sozinho no fim da linha abre o bloco |
+| `run a # b` | comentário, ou argumentos | comentário. `run a#b` é um argumento só |
+| `text x find /a/`, `y = a / b`, `run /usr/bin/a` | padrão, conta ou caminho | só é padrão depois de `text NOME VERBO` |
+| `text x find /a "b" # c/` | aspas e comentário, ou padrão | tudo dentro das barras é o padrão |
+| `"""a""""` | aspas a mais, ou texto que termina em `"` | as três últimas fecham |
+| `for x in a to b` | lista `a`, ou contagem | com um `to` depois do primeiro valor é a contagem |
+| `for x in to` | valor chamado `to`, ou contagem | sem nada depois, é o valor |
+| `needs parallel` | tarefa `parallel`, ou bloco | sempre o bloco. Uma tarefa não pode se chamar `parallel` |
+| `port-1` | nome, ou conta | sempre um nome. Uma conta tem espaço dos dois lados |
+| `v1`, `v1.0` | nome, ou versão | `v1` é nome; `v1.0` é versão |
+| `in web run x` | pasta `web`, ou valor `web` | sempre um valor. Uma pasta vai entre aspas |
+| `stdin file "x"`, `stdin file` | arquivo, ou valor `file` | com um operando depois, é o arquivo |
+| `x = run f` antes de um `confirm` | passo, ou linha que guarda um valor | linha que guarda um valor, também se `f` é uma função que muda algo. A dale não sabe o que um programa faz |
+
+## 2. Nomes, valores e tipos
+
+### 2.1 Nomes
+
+1. Tarefas, funções, parâmetros e valores seguem `NAME`. Variáveis de ambiente seguem `ENV`.
+2. **Reservados para valores**: `is`, `not`, `and`, `or`, `if`, `else`, `in`, `run`, `yes`, `no`, `nil`, `null`, `true`, `false`.
+3. **Valores prontos,** que ninguém pode criar: `root`, `home`, `system`, `system_arch`, `system_name`, `system_version`, `system_temp`, `system_cache`, `args`, `output`, `exit_code`.
+4. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry-run`, `confirm`, `env-file` ou `plain`. `version` pode: veja [4.2](#42-opções).
+5. Dois nomes que só mudam na maiúscula, ou em `-` e `_`, são erro no mesmo escopo, também quando um é variável de ambiente. Quase sempre um deles é um erro de digitação.
+6. Um nome repetido entre arquivos é erro, para tarefa, função e valor do topo.
+7. Uma tarefa e uma função não podem ter o mesmo nome. As duas podem ter o nome de um programa.
+
+### 2.2 Escopo
+
+| Onde o nome nasce | Onde vale | Pode mudar |
+|---|---|---|
+| topo do arquivo, também de um incluído | todos os arquivos, da linha em diante | não. A exceção é `env NOME: tipo`, que uma tarefa ou função muda com `NOME = valor` |
+| `param` | a tarefa ou função | não |
+| `NOME = …` numa tarefa ou função | dela, da linha em diante | sim, com o mesmo tipo |
+| `for NOME in` | o bloco | não |
+| `if`, `on error` ou bloco de comando | o bloco. Vale depois se todos os lados que continuam o criam com o mesmo tipo | sim |
+
+- Uma tarefa ou função não pode criar um nome que já existe no topo.
+- Um lado que termina em `fail`, `skip` ou `return` não conta na última linha da tabela.
+- Uma função vê os parâmetros e valores dela e os do topo. Não vê os nomes de quem a chamou.
+- Um nome criado dentro de um `for` não existe depois dele. Uma mudança num nome de fora continua.
+- **Sem uso é erro:** todo valor, `param` e nome de `for` precisa aparecer em algum lugar. Uma variável de `env` conta como usada, porque os programas a recebem. Um valor sem uso é quase sempre um nome digitado errado.
+- **Resposta sem uso é erro:** uma ação que dá um valor, ou uma função que devolve um valor, precisa de `nome =`.
+
+### 2.3 Tipos
+
+| Tipo | Valor | Como se escreve |
+|---|---|---|
+| `text` | qualquer texto UTF-8 | `"…"`, `"""…"""` |
+| `number` | inteiro de 0 a 9223372036854775807 | `42` |
+| `version` | 1 a 4 números, com `v`, `-pre` e `+build` opcionais | `22.4`, `1.3.0-rc.1` |
+| `yes or no` | dois valores | `yes`, `no` |
+| escolha | uma das opções | a opção, sem aspas |
+| `secret` | um texto que a dale não mostra | não se escreve no arquivo. O único padrão aceito é `""` |
+| `json` | um valor JSON já conferido | `json { }`, ou `nome: json = …` |
+| `list of T` | itens do mesmo tipo | `["a", "b"]` |
+
+1. O tipo de `nome = …` vem do lado direito. `run`, `file … read` e `json … get` dão texto.
+2. O nome de um `for … in 1 to 5` é um `number`. `[]` recebe o tipo do primeiro `add`. Sem nenhum, é lista de texto.
+3. Uma lista não contém lista. Uma lista escrita não aceita `nil`.
+4. `nome: tipo = …` lê um texto naquele tipo. Espaços e quebras de linha em volta não contam. Com `list of`, converte cada item.
+5. Leitura de cada tipo: `number` aceita só algarismos, com zeros à esquerda. `version` recusa qualquer sobra. `yes or no` aceita `yes` e `no`, e também `true` e `false` se vem de JSON. `json` confere o texto inteiro.
+6. `env NOME: yes or no` aceita ainda `true`, `false`, `1` e `0`.
+7. Um texto que vai a um `param` por `run` ou `needs` é lido no tipo do `param`. Um texto que não serve é erro, antes de rodar se já é conhecido.
+8. `${nome}` vira texto: uma versão sai como foi escrita, `yes` sai `yes`, e uma lista é erro.
+
+### 2.4 `nil`
+
+1. `nil` nasce de `else nil`, porque assim só quem pede um valor que pode faltar precisa lidar com ele. Há duas outras origens: `system_version` e `version … prerelease`.
+2. Um nome que veio de `else nil` precisa da pergunta `is nil` antes de ser usado. Sem ela, é erro antes de rodar.
+3. A pergunta vale: depois de um `if x is nil` que termina em `fail`, `skip` ou `return`, ou que dá valor a `x`; dentro de `if x is not nil`; no `else` de `if x is nil`; e à direita de `x is not nil and`.
+4. `x is VALOR` vale sem a pergunta, e é "não" para `nil`.
+5. Perguntar por `nil` num nome que nunca é `nil` é erro.
+6. `nil` grava `null` em `json { }`, `set` e `add`. `null` no arquivo é erro que sugere `nil`.
+7. `system_version` não obriga a pergunta. Usar o `nil` dela é erro na hora.
+
+### 2.5 `secret`
+
+1. A dale mostra `${NOME}` no lugar do valor em tudo o que ela escreve: erros, plano, `print`, `fail`, `confirm`, resultado, efeitos e MCP. Dentro de outro texto, só o segredo some.
+2. O que `text`, `list` e `json` tiram de um segredo continua segredo. A saída de um programa não é segredo. `nome: secret = run …` a esconde.
+3. **Na saída que passa pela dale,** o valor de um segredo vira `***`: `quiet`, tarefa em paralelo, `spawn`, a saída repetida depois de uma falha e a saída guardada que aparece num erro. Um segredo com menos de 4 letras não é trocado, porque estragaria o texto. A troca vale também quando o segredo cai entre dois pedaços da leitura. O que a tarefa guarda em `nome =` e em `output` não muda.
+4. Num `run` comum, o programa escreve direto no terminal, e a dale não consegue esconder nada. Um argumento de `run` é visível para outros processos; `stdin` não é.
+5. Um arquivo que `file … write` ou `append` cria com um segredo só pode ser lido pelo usuário: modo `0600` no macOS e no Linux, e no Windows só o usuário na lista de acesso. Num arquivo que já existe, a dale tira a leitura dos outros.
+6. Um `text` em `env` ou `param` com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira do nome dá um aviso, e a dale o esconde. As palavras se separam em `_` e, num `param`, em `-`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo.
+7. `confirm` não aceita um `secret` no texto.
+
+### 2.6 O que é conhecido antes do início
+
+São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores prontos (menos `output` e `exit_code`) e textos, contas e ações de `text` e `list` só sobre eles. Usam só isso: os valores de um `needs`, o padrão de um `param` e o topo do arquivo. O texto de um `confirm`, e o `if` em volta dele, usam também os valores das linhas que vêm antes dele na tarefa.
+
+### 2.7 Condições
+
+1. `and` e `or` no mesmo nível pedem parênteses. A dale avalia da esquerda para a direita e para quando sabe a resposta. Com parênteses, ninguém precisa lembrar qual vem primeiro.
+2. `<`, `<=`, `>` e `>=` comparam dois números ou duas versões. Outro tipo é erro antes de rodar.
+3. `is` compara valores do mesmo tipo. `22` é número ou versão, conforme o outro lado. `22.x` só vale com `is` e `is not`, contra uma versão.
+4. Com escolha, `system` e `system_arch` à esquerda, uma palavra à direita é uma opção. Uma opção ganha de um valor com o mesmo nome, com um aviso. Com aspas é erro. As aspas não cabem, porque o lado esquerdo já diz quais são as opções.
+5. `system_name` aceita qualquer nome. Um desconhecido é só um aviso.
+6. Uma ação ou conta fica só à esquerda. `run` e uma ação que muda algo são erro. `run` não entra num `if`, porque um programa que falha e uma resposta "não" ficariam iguais.
+7. Uma condição com mais de 80 colunas ou mais de duas ações dá um aviso.
+8. `valor if pergunta else valor`: os dois lados têm o mesmo tipo.
+
+### 2.8 Ações que dão um valor
+
+| Ação | Resposta | Regras |
+|---|---|---|
+| [conta](../website/src/content/docs/pt-br/reference/math.mdx) | `number` | `/` dá a parte inteira. Dividir por zero, dar menos que zero e passar do limite param a tarefa. Uma conta por linha |
+| [`text … contains X`](../website/src/content/docs/pt-br/reference/contains.mdx) | sim ou não | parte exata. `X` vazio é erro. Um padrão é erro que aponta `matches` |
+| [`text … matches P`](../website/src/content/docs/pt-br/reference/text-matches.mdx) | sim ou não | o padrão acha uma parte do texto. Para o texto inteiro, `^` e `$` |
+| [`text … lines`](../website/src/content/docs/pt-br/reference/text-lines.mdx) | lista | separa em `\n` e `\r\n`. A quebra do fim não cria item. Texto vazio dá lista vazia |
+| [`text … split X`](../website/src/content/docs/pt-br/reference/text-split.mdx) | lista | `X` não pode ser vazio. Pedaço vazio fica. Texto vazio dá lista vazia |
+| [`text … find X`](../website/src/content/docs/pt-br/reference/text-find.mdx) | lista das linhas | texto é parte exata. O padrão olha cada linha sozinha, então `^` e `$` não pedem `m`. Nada achado dá lista vazia |
+| [`text … extract P`](../website/src/content/docs/pt-br/reference/text-extract.mdx) | texto; lista com `g` | sem `( )`, a parte achada; com um `( )`, só o pedaço dele. Dois são erro: `(?: )` agrupa sem contar. Sem `g`, não achar para a tarefa. Com `g`, dá `[]` |
+| [`text … replace X with Y`](../website/src/content/docs/pt-br/reference/text-replace.mdx) | texto | um texto troca todas as vezes. Um padrão troca a primeira e, com `g`, todas. `Y` é texto comum: `$1` não vale. Não achar é erro |
+| [`text … upper`](../website/src/content/docs/pt-br/reference/text-upper.mdx), [`lower`](../website/src/content/docs/pt-br/reference/text-lower.mdx), [`trim`](../website/src/content/docs/pt-br/reference/text-trim.mdx) | texto | `trim` tira espaço, tab e quebra das pontas |
+| [`text … floor`](../website/src/content/docs/pt-br/reference/text-floor.mdx) | `number` | descarta os decimais. O separador é `.` |
+| [`text … pad left N with "0"`](../website/src/content/docs/pt-br/reference/text-pad.mdx) | texto | aceita `number`. O enchimento tem um caractere. Um texto maior fica igual |
+| [`list … size`](../website/src/content/docs/pt-br/reference/list-size.mdx), [`item N`](../website/src/content/docs/pt-br/reference/list-item.mdx), [`join X`](../website/src/content/docs/pt-br/reference/list-join.mdx) | `number`, item, texto | a posição começa em 0, como no JSON e na maioria das linguagens. Uma que não existe para a tarefa. `join` sempre pede o separador |
+| [`list … contains X`](../website/src/content/docs/pt-br/reference/list-contains.mdx) | sim ou não | compara itens inteiros, do mesmo tipo |
+| [`list … sort`](../website/src/content/docs/pt-br/reference/list-sort.mdx) | lista | do menor ao maior: texto pelo código de cada letra, com as maiúsculas antes; número pelo tamanho; versão pelo semver. Itens iguais ficam. Lista de sim ou não é erro |
+| [`1 to 5`, no `for`](../website/src/content/docs/pt-br/reference/for.mdx) | números | os dois entram. Aceita valores `number`. Se o primeiro é maior, nenhum |
+| [`file … exists`](../website/src/content/docs/pt-br/reference/file-exists.mdx), [`folder … exists`](../website/src/content/docs/pt-br/reference/folder-exists.mdx) | sim ou não | cada um só vê o próprio tipo |
+| [`file … read`](../website/src/content/docs/pt-br/reference/file-read.mdx) | texto | tira uma quebra do fim, `\n` ou `\r\n`. Um arquivo que não é UTF-8 é erro |
+| [`file … size`](../website/src/content/docs/pt-br/reference/file-size.mdx), [`sha256`](../website/src/content/docs/pt-br/reference/file-sha256.mdx) | `number`, texto | bytes; 64 sinais minúsculos. Um arquivo que falta é erro |
+| [`folder … list`](../website/src/content/docs/pt-br/reference/folder-list.mdx), [`glob P`](../website/src/content/docs/pt-br/reference/folder-glob.mdx) | lista | ordem alfabética, com caminhos a partir da raiz. Ocultos ficam fora, a não ser que o padrão comece com ponto. `glob` aceita `*` e `**`. Uma pasta que falta é erro; nada achado, não |
+| [`folder temporary`](../website/src/content/docs/pt-br/reference/folder-temporary.mdx) | texto | seção [3.8](#38-lock-spawn-e-pasta-temporária) |
+| [`now F`](../website/src/content/docs/pt-br/reference/now.mdx) | texto; `number` com `"seconds"` | sempre em UTC: `"utc"` dá `2026-12-22T17:53:55Z`, `"file"` dá `2026-12-22-175355`, e `"seconds"`, os segundos desde 1970. Na 0.1 só valem `"utc"` e `"file"`, porque `number` chega na 0.2 |
+| [`program P exists`, `path`](../website/src/content/docs/pt-br/reference/program.mdx) | sim ou não, texto | usa o `PATH` da tarefa. Nunca acha uma função. Não inicia nada |
+| [`env X exists`](../website/src/content/docs/pt-br/reference/env-exists.mdx) | sim ou não | sim também se está vazia. Não pede declaração |
+| [`env PATH contains D`](../website/src/content/docs/pt-br/reference/env-path.mdx) | sim ou não | compara pastas inteiras |
+
+**Padrões** usam o RE2, o motor do Go. As letras do fim são as do JavaScript:
+
+| Letra | O que faz |
+|---|---|
+| `i` | ignora maiúsculas e minúsculas |
+| `g` | pega todos, e não só o primeiro. Em `find` e `matches` não muda nada, e dá um aviso |
+| `m` | `^` e `$` valem em cada linha. Sem ele, só no começo e no fim do texto |
+| `s` | o `.` também pega a quebra de linha |
+
+Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
+
+### 2.9 Ações que mudam algo
+
+| Ação | Regras |
+|---|---|
+| [`list … add X`](../website/src/content/docs/pt-br/reference/add.mdx) | muda a lista da tarefa. Um tipo diferente é erro |
+| [`file … write`](../website/src/content/docs/pt-br/reference/file-write.mdx), [`append`](../website/src/content/docs/pt-br/reference/file-append.mdx) | a pasta precisa existir. `append` cria o arquivo. Uma lista é erro que sugere `join`. Para a saída de um programa existe `stdout file`, porque um texto fica na memória e precisa ser UTF-8 |
+| [`file … copy to`](../website/src/content/docs/pt-br/reference/file-copy.mdx), [`folder … copy to`](../website/src/content/docs/pt-br/reference/folder-copy.mdx), [`file … move to`](../website/src/content/docs/pt-br/reference/file-move.mdx), [`folder … move to`](../website/src/content/docs/pt-br/reference/folder-move.mdx) | a origem existe; a pasta do destino existe; o destino não existe. O destino é o caminho completo. `folder copy` leva ocultos e mantém links |
+| [`folder … create`](../website/src/content/docs/pt-br/reference/folder-create.mdx) | cria as pastas do caminho. Se já existe, passa. Um arquivo com o nome é erro |
+| [`file … delete`](../website/src/content/docs/pt-br/reference/file-delete.mdx), [`folder … delete`](../website/src/content/docs/pt-br/reference/folder-delete.mdx) | o que já falta passa. Um link: apaga só o link. O tipo errado é erro |
+
+**Caminhos.** Usam `/` e partem da raiz do projeto, também dentro de `in`. `~/` no começo é erro.
+
+**Apagar,** e a origem de um `move`, nesta ordem:
+
+1. Monte o caminho com os valores e resolva `..` e links.
+2. Um caminho vazio, a raiz do disco e as pastas `home`, `system_temp` e `system_cache` inteiras são erro. A raiz do projeto também é erro.
+3. Se o texto tem uma parte fixa antes do primeiro `${ }`, o resultado precisa ficar dentro dela. Um valor pronto conta como parte fixa. Isso protege contra uma entrada errada.
+4. Dentro do projeto, apague. Dentro de uma `folder temporary` da mesma chamada, apague.
+5. Fora do projeto, pergunte com o caminho resolvido, ou exija `--confirm`. É permitido com uma pergunta, porque a dale não limita a pessoa.
+
+### 2.10 JSON
+
+1. **Origem:** um valor ou `json file "x"`. Comentários e vírgula no fim valem só em `json file`. Uma chave repetida é erro.
+2. **Caminho:** `"a.b[0].c"`, com `[-1]` para o último, `['nome.com.ponto']` e `[]` para todos. Não começa com ponto. `${nome}` é sempre um nome só; em `[${i}]`, precisa ser `number`.
+3. **`get`** dá o texto sem aspas. Um número sai como está escrito. Um objeto ou uma lista sem `[]` dá o texto JSON. Com `[]`, dá uma lista.
+4. **Falta ou `null`** é erro, a não ser com `else`. O `else` não cobre JSON inválido nem tipo errado. Com `[]`, ele cobre a lista inteira, e não um campo de um item.
+5. **`where`** pede exatamente um `[]`. Um item sem o campo não combina com `is`, `<` ou `>`, e combina com `is not`. Vem antes do `else`.
+6. **`keys`** dá os nomes na ordem do arquivo.
+7. **`set`** cria uma chave nova no fim do objeto, que precisa existir. Recusa mudar o tipo; `null` não conta como tipo. **`add`** pede uma lista que existe. **`remove`** do que falta passa. Nenhum dos três aceita `[]`.
+8. Em `json file`, só os bytes do trecho mudam. A dale grava num arquivo ao lado e troca o nome.
+9. **`json { }`** dá uma linha só. `number` vira número, `yes` vira `true`, lista vira lista e `json` entra como está. Versão e `secret` viram texto.
+
+### 2.11 Versões
+
+1. A ordem é a do semver. Uma parte que falta vale 0. `+build` não conta, nem no `is`.
+2. `bump` pede três números, sem zero à esquerda. O `v` fica e o `+build` sai. O resultado é sempre maior.
+3. `bump minor` de `1.3.0-rc.2` dá `1.3.0`. Com `with "rc"`, dá `1.4.0-rc.1`. O primeiro número de teste é 1.
+4. `bump prerelease` e `bump release` de uma versão final são erro. `with` só vale em `major`, `minor`, `patch` e `prerelease`.
+5. `latest` pede `list of version` e ignora as de teste, a não ser com `with prerelease`. Sem nenhuma, vale o `else` ou é erro.
+
+| De | `bump` | Para |
+|---|---|---|
+| `v1.2.3` | `major` | `v2.0.0` |
+| `1.2.3` | `minor`; `patch` | `1.3.0`; `1.2.4` |
+| `1.2.3` | `minor with "rc"` | `1.3.0-rc.1` |
+| `1.3.0-rc.9` | `prerelease` | `1.3.0-rc.10` |
+| `1.3.0-beta.4` | `prerelease with "rc"` | `1.3.0-rc.1` |
+| `1.3.0-rc.2` | `release`, `minor` ou `patch` | `1.3.0` |
+| `1.3.0-rc.2` | `major`; `minor with "rc"` | `2.0.0`; `1.4.0-rc.1` |
+| `1.2.3` | `prerelease`, `release` | erro [not-prerelease] |
+| `1.3.0-rc.1` | `prerelease with "beta"` | erro [bump-back] |
+| `22.4`, `24.04.1`, `1.2.3.4` | qualquer um | erro [bump-three] |
+
+## 3. Execução
+
+### 3.1 Da linha de comando ao código de saída
+
+![O caminho de uma chamada: ler, conferir, montar o plano, procurar os programas, perguntar e rodar, com o código de cada saída](diagrams/chamada.svg)
+
+Os números do diagrama são os desta lista.
+
+1. Leia as opções. Uma que não existe é erro.
+2. Ache o `tasks.dale` na pasta atual ou na mais próxima acima. A pasta dele é `root`.
+3. Leia o arquivo e os incluídos. Só o `tasks.dale` tem `include`.
+4. Confira a gramática. Se há erro, mostre um por bloco e pare.
+5. Confira nomes, tipos, opções, lugares, `nil`, uso, ciclos e recursão do arquivo inteiro. Mostre todos os erros na ordem do arquivo.
+6. Ache a tarefa. Leia os parâmetros e o que vem depois de `--`.
+7. Leia o ambiente e cada `--env-file`. Confira as variáveis das tarefas e funções alcançadas, e, das declaradas no topo, **só as que o plano usa** ([3.9](#39-ambiente-e-path)).
+8. Monte o plano: a tarefa e os `needs` dela, com os valores. A mesma tarefa com os mesmos valores entra uma vez.
+9. Com `--dry-run`, mostre o plano e saia com 0. Um programa que falta não impede. Nenhuma linha roda: numa pergunta com valor calculado, aparece o nome, `${version}`.
+10. Procure os programas do plano ([3.3](#33-programas)), os arquivos conhecidos de `stdin file` e confira os caminhos conhecidos de `delete`.
+11. Faça a pergunta ([3.2](#32-a-pergunta)).
+12. Rode o plano ([3.4](#34-dependências-e-paralelo)) e as tarefas ([3.5](#35-uma-tarefa)).
+13. Mostre a lista final e devolva o código ([3.11](#311-código-de-saída)).
+
+Até a resposta da pergunta, só rodam as linhas que guardam um valor antes de um `confirm`. Os passos 1 a 10 não iniciam nenhum programa. Um erro neles sai com 2, e a resposta "não", com 1.
+
+### 3.2 A pergunta
+
+1. Em cada tarefa do plano com `confirm`, na ordem do plano, rode as linhas que guardam um valor e que vêm antes dele. Elas rodam **antes de todas as tarefas da chamada, também dos `needs`**, do `lock` e da espera por recursos, e também com `--confirm` ou sem terminal. A tarefa guarda os valores e não roda essas linhas de novo. Se uma falha, a chamada para com o código dela, e nada mais rodou. Essas linhas vêm primeiro, porque todas as perguntas da chamada saem juntas.
+2. Junte os `confirm` que valem com estes valores e os caminhos conhecidos fora do projeto. Se não há nenhum, siga, e ignore `--confirm`.
+3. Com `--confirm`, escreva uma linha por aprovação e siga. A opção aprova a chamada inteira, porque quem a escreve quer ir até o fim. O `--dry-run` mostra as perguntas antes.
+4. Sem terminal, pare [needs-person]. O erro traz cada pergunta e o próximo passo, que passa pela pessoa. Uma IA que sabe o que mostrar pergunta à pessoa, em vez de inventar um caminho.
+5. Mostre o plano e faça **uma** pergunta. `y`, `Y` e `yes` aprovam. Qualquer outra resposta sai com 1 e diz que nada rodou.
+
+Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por item de `for`. Em paralelo, a dale pergunta uma por vez, e a saída das outras tarefas espera. `quiet` não esconde a pergunta.
+
+### 3.3 Programas
+
+- Antes do primeiro passo, a dale procura cada programa das tarefas do plano e das funções delas.
+- **Não procura antes:** um programa dentro de um `if`; um chamado com `on error`; um que a tarefa pergunta com `program … exists` ou `path`; um `run ${nome}` com valor ainda desconhecido; e todos, se um `env PATH` usa uma pasta ainda desconhecida. Esses são procurados na linha deles.
+- Um nome com `/` parte da pasta em que o comando roda. Sem `/`, vale o `PATH` da tarefa. No Windows, a dale tenta as extensões de `PATHEXT`.
+- Num `run ${nome}`, o valor é sempre um programa, nunca uma função.
+- Com o nome escrito, uma função do projeto ganha de um programa.
+
+### 3.4 Dependências e paralelo
+
+1. Uma tarefa pode ter várias linhas `needs`, com ou sem `parallel`. Elas rodam de cima para baixo: uma linha só começa quando a de cima terminou bem. A tarefa começa depois da última. A ordem vale para quem pediu: se outra tarefa do plano pede a mesma, ela roda uma vez, no primeiro pedido que chega. A ordem é a do arquivo, porque é a ordem em que uma pessoa lê.
+2. Uma tarefa pronta primeiro pega o `lock`, depois espera memória e CPU, e então começa. Quem espera o `lock` não reserva recursos.
+3. Se uma tarefa falha, as que rodam terminam, nenhuma nova começa e quem dependia dela não roda. O código é o da primeira que falhou. As outras não são encerradas, porque a pessoa vê os erros de uma vez e nada para no meio.
+4. O plano numera as tarefas na ordem do arquivo.
+5. Uma tarefa pedida não recebe o `args` de quem a pediu.
+
+**Recursos.** A dale decide sozinha quantas tarefas rodam, pela memória e pela CPU, e o arquivo não tem um limite para escrever. Ela só espera **antes** de começar uma tarefa. Nunca mata nem pausa uma por falta de recurso, porque ela pode ser um deploy pela metade. Sempre há pelo menos uma rodando. O algoritmo está em [Quantas tarefas ao mesmo tempo](arquitetura.md#4-quantas-tarefas-ao-mesmo-tempo).
+
+### 3.5 Uma tarefa
+
+1. Espere os `needs`.
+2. Pegue o `lock`.
+3. Espere os recursos. O tempo da tarefa começa aqui.
+4. Rode os passos em ordem. Ao passar por um `on exit`, guarde-o. Ao passar por um `spawn`, inicie os programas e siga.
+5. Se o último passo é `spawn` ou `wait`, fique até o Ctrl-C ou até um programa terminar.
+6. A tarefa acaba no fim dos passos, no primeiro erro sem `on error`, num `fail`, num `timeout` ou num Ctrl-C.
+7. Encerre os programas do `spawn`. Nenhum fica vivo depois da tarefa, porque uma porta ocupada quebra a rodada seguinte.
+8. Rode os `on exit` guardados, do último para o primeiro.
+9. Apague as pastas de `folder temporary`.
+10. Solte a reserva e o `lock`, grave o histórico e escreva a linha de resultado.
+
+`on exit` não muda o código da tarefa. Se a tarefa deu certo e a limpeza falha, vale o código da limpeza. Se um passo da limpeza falha, os outros `on exit` ainda rodam.
+
+### 3.6 Um comando
+
+1. Troque os valores. Um valor `nil` ou um nome sem valor já foi recusado antes.
+2. Se a primeira palavra é uma função, vá para [3.7](#37-uma-função).
+3. Confira a pasta do `in`. Se falta, a tarefa para, mesmo com `on error`.
+4. Procure o programa. Se falta, `exit_code` é 127 e vale o `on error`. Sem `on error`, a tarefa para [not-installed].
+5. Inicie o programa com o ambiente de [3.9](#39-ambiente-e-path). Um programa sem teclado fica numa sessão própria; um com teclado fica no grupo da dale, para os dois receberem o Ctrl-C. Como iniciar e parar em cada sistema está em [Iniciar e parar programas](arquitetura.md#3-iniciar-e-parar-programas).
+6. Ligue a entrada e as saídas:
+
+| Forma | Entrada | Saída padrão | Saída de erro |
+|---|---|---|---|
+| `run` | teclado; vazia sem terminal | direto | direto |
+| `run` com `stdin` | o texto ou os bytes | direto | direto |
+| `run` com `stdout file` | teclado, ou `stdin` | o arquivo, em bytes | direto |
+| `run` cujo bloco usa `output` | teclado | guardada | direto |
+| `nome = run` | teclado | guardada | direto |
+| `quiet run` | vazia | escondida; toda, se falha | igual |
+| `check` | vazia, ou `stdin` | a da última tentativa, se o tempo acaba | igual |
+| `spawn`, tarefa em paralelo | vazia | na hora, com o nome na frente | igual |
+
+7. Um programa sem teclado roda sem terminal, então um `sudo` escondido falha e não espera.
+8. Se o `timeout` acaba, encerre o programa e os filhos dele. O `exit_code` do `on error` é 124. É o número que o `timeout` do Linux usa.
+9. Código 0: rode os outros passos do bloco. Outro código: rode o `on error`, e depois a tarefa **segue** na linha depois do bloco. Sem `on error`, a tarefa para. O padrão é parar, porque ele precisa ser o seguro. Seguir depois de um erro é uma escolha escrita.
+
+- `output` é a saída padrão, sem a última quebra de linha. Vale no bloco e no `on error`, e é do comando do bloco mais próximo.
+- `stdin` manda o valor sem nada no fim; uma lista vai com um item por linha. Se o programa fecha a entrada antes, não é erro. Uma função, `spawn` e `nome = run` não aceitam `stdin`.
+- `stdout file "x"` grava a saída padrão direto no arquivo, de qualquer tamanho e também se não é texto. A pasta precisa existir. A dale grava num arquivo ao lado e troca o nome no fim, só se o programa deu certo. Se ele falha, o arquivo novo some e o antigo fica. Não vai junto com `output`, `quiet`, `nome = run`, `check`, `spawn` nem uma função.
+- Fechar por um sinal dá `stopped by signal N`, e o código é 128 + N. No Windows, vale o código do programa.
+- **`check`:** repete o comando ou a função até dar certo, com `interval` entre as tentativas (`1s` se falta). `timeout` conta tudo. No fim dele, encerre a tentativa e rode o `on error`, com o `exit_code` da última. Sem `on error`, a tarefa para com 1. O `timeout` é obrigatório, porque um programa travado segura uma CI por horas.
+
+### 3.7 Uma função
+
+1. A chamada é `run nome entrada=valor`. A mesma regra vale em `check`. Uma entrada que falta, sobra ou se repete é erro antes de rodar.
+2. Os caminhos dela partem da raiz, e não do `in` de quem chamou. `in "web" run f` é erro se `f` é uma função.
+3. O primeiro erro termina a função. Um `on error` na chamada cuida de todos os passos dela.
+4. Se um caminho devolve um valor, todos terminam em `return` ou `fail`, com o mesmo tipo.
+5. O `on exit` dela roda quando ela termina. Um `env` criado nela acaba com ela.
+6. Uma função não chama a si mesma, nem por outra. Ela não tem `needs`, `confirm`, `help`, `lock`, `spawn` nem `wait`.
+
+### 3.8 `lock`, `spawn` e pasta temporária
+
+**`lock`.** Vale para todos os terminais e projetos do mesmo usuário. Se a dale morre, ele se solta sozinho, depois que o guardião encerra os programas dela. Uma dale aberta por uma tarefa com `lock` não espera: se ele está em uso, é erro. `--dry-run` e `--check` não o pegam. Ele fica na primeira linha da tarefa, porque muda quando ela começa.
+
+**`spawn`.**
+
+| O que acontece | Durante os passos | Na espera final |
+|---|---|---|
+| um programa termina com erro | a tarefa para na hora | os outros param, e a tarefa falha |
+| um programa termina com 0 | a tarefa segue | os outros param, e a tarefa falha |
+| Ctrl-C | a tarefa acaba | a tarefa acaba |
+
+Se todos já terminaram com 0 antes da espera, é erro [no-program-running]. Depois de um Ctrl-C na espera, o código é 130.
+
+**`folder temporary`.** Cria uma pasta vazia, única e só do usuário. Dentro de uma função, vive até o fim da tarefa que chamou. Num `for`, cada item cria uma. `--dry-run` não cria nada.
+
+### 3.9 Ambiente e `PATH`
+
+O ambiente de um programa é montado nesta ordem. O último ganha.
+
+1. O ambiente da dale.
+2. Os nomes declarados que estão num `--env-file`. Com dois arquivos, vale o último.
+3. O padrão de cada `env NOME: tipo` ausente ou vazio. Um padrão `""` não cria a variável: ela sai do ambiente.
+4. `env NOME = …` e `env PATH …` do topo.
+5. As mudanças da tarefa até aquela linha, e as da função em curso.
+
+- Uma variável vazia conta como ausente, porque numa CI um segredo sem cadastro chega vazio. Sem padrão, é erro antes de rodar.
+- **Uma variável obrigatória do topo só para as tarefas que a usam,** porque ninguém precisa do banco para rodar o lint. Conta como uso o nome dela, com ou sem `${ }`, na tarefa, nas funções que ela chama, nas tarefas dos `needs` e num valor do topo que eles usam. Numa linha `env … =` do topo, conta para todas. Para as outras tarefas, a falta ou o valor de tipo errado não é erro, e o programa recebe a variável como ela está. Um script que lê a variável sem ela aparecer na tarefa pede o `env` dentro da tarefa.
+- Uma função recebe o ambiente da tarefa nos programas dela, mas não lê esses nomes.
+- Em `env PATH`, uma pasta relativa parte da raiz. O último `prepend` é procurado primeiro. Um valor vazio, ou com o separador do sistema, é erro. `remove` do que não está lá passa.
+- `env NOME = …` aceita texto, nome, `run` e `file … read`. As outras ações de valor também valem. Uma conta não vale.
+- A dale acrescenta uma variável interna que diz qual tarefa a abriu e qual `lock` ela tem.
+
+**Arquivo de `--env-file`**: uma linha é `NOME=valor`, vazia ou `#`. Aceita `export` na frente e aspas. `${ }` fica como texto. Outra forma é erro, sem mostrar o conteúdo.
+
+### 3.10 Ctrl-C
+
+1. Os programas também recebem o Ctrl-C. Nenhuma tarefa nova começa.
+2. Num `run` ligado ao teclado, a dale espera o programa acabar. Se ele termina com 0, a tarefa ainda para.
+3. Nos outros, espera 5 s e encerra o programa e os filhos dele. Em todos, a dale só termina quando nenhum programa que ela abriu, ou que um deles abriu, está vivo.
+4. Depois segue de [3.5](#35-uma-tarefa), passo 7. Nessa limpeza, a dale não pergunta e não apaga nada fora do projeto.
+5. Três Ctrl-C rápidos forçam o fim, também na limpeza. O código é 130.
+
+### 3.11 Código de saída
+
+| Código | Quando |
+|---|---|
+| 0 | tudo deu certo |
+| o do programa | um comando falhou e parou a tarefa |
+| 1 | `fail`; resposta que não é sim; `timeout` de `run` ou `check`; programa do `spawn` que terminou com 0 na espera; `--fmt --check` com arquivo fora do formato |
+| 2 | erro da dale: arquivo inválido, chamada errada, ambiente, programa que falta antes de começar, arquivo que não existe, valor que não serve |
+| 127 | um programa que falta, descoberto no meio da tarefa. É o número que o Bash usa |
+| 128 + N | um sinal encerrou o programa |
+| 130 | Ctrl-C |
+
+Em `on exit`, `exit_code` é este número. Em `on error`, é o do comando.
+
+## 4. O comando `dale`
+
+### 4.1 Forma
+
+```text
+dale [--help] [--version]
+dale --check [--env-file=PATH]...
+dale --fmt [--check]
+dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH]... [-- WORDS]
+```
+
+1. A tarefa vem primeiro. Depois dela a ordem é livre, até `--`.
+2. O valor começa depois do primeiro `=`. `--name value` é erro.
+3. Uma lista repete a opção. Repetir outro `param` é erro. Uma lista sem padrão pede um item ou mais.
+4. `--name=` só vale em `text`.
+5. `--` numa tarefa que não usa `args` é erro.
+6. O caminho de `--env-file` parte da pasta em que a pessoa está.
+
+### 4.2 Opções
+
+| Opção | O que faz |
+|---|---|
+| `--help`, ou nada | mostra as tarefas e a frase de cada `help` |
+| `--version` | mostra a versão da dale. Só vale sozinha, então `param version` continua permitido depois de uma tarefa |
+| `--check` | confere o arquivo inteiro e procura todos os programas. Um erro sai com 2, e só avisos, com 0 |
+| `--fmt` | grava o formato padrão nos arquivos do projeto e mostra os que mudaram |
+| `--fmt --check` | não muda nada, mostra os que mudariam e sai com 1 |
+| `--dry-run` | mostra o plano com os valores e as perguntas. Não inicia, muda nem pergunta nada |
+| `--confirm` | aprova a chamada inteira. Não leva valor |
+| `--env-file=PATH` | lê variáveis. Só entram os nomes declarados |
+| `--plain` | desliga cor e animação |
+
+**Formato do `--fmt`:** UTF-8, LF, uma quebra no fim, nenhum espaço no fim da linha, dois espaços por nível e 80 colunas. Um comando longo ganha uma opção por linha, com `\`. Um texto e uma condição não se quebram. Nenhum nome novo aparece.
+
+### 4.3 Saídas
+
+- Saída padrão: `print` e a saída padrão dos programas.
+- Saída de erro: tudo o que a dale escreve e a saída de erro dos programas.
+- `print` de uma lista escreve um item por linha. Nada vem na frente do item, porque outro programa pode ler a saída.
+
+### 4.4 A tela
+
+O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela). **O texto exato de cada saída,** como a lista do `--help`, o plano do `--dry-run`, a pergunta e a linha de cada aprovação do `--confirm`, é o das páginas [`command`](../website/src/content/docs/pt-br/reference/command.mdx) e [`confirm`](../website/src/content/docs/pt-br/reference/confirm.mdx) do site, porque os exemplos do site são testes da ferramenta. Três regras valem para quem lê a saída com um programa:
+
+1. **Texto simples,** sem cor nem animação: com `--plain`, com `CI`, com `TERM=dumb` ou quando a saída de erro não é um terminal.
+2. **Linha de resultado:** tarefa, parâmetros, `done` ou `failed`, tempo, como `deploy env=production   done   12s`. Um texto com espaço vai entre aspas, uma lista repete o nome, e um `secret` mostra `${nome}`.
+3. Depois de uma falha em paralelo, a dale repete a saída do programa que falhou.
+
+### 4.5 Variáveis que a dale lê
+
+| Variável | Efeito |
+|---|---|
+| `NO_COLOR` | sem cor |
+| `CI`, `TERM=dumb` | texto simples |
+| `GITHUB_ACTIONS` | grupos na saída em paralelo |
+| `DALE_RESOURCES=off` | não espera memória nem CPU, com uma tarefa por núcleo no máximo. O `lock` continua. Outro valor é erro |
+| `HOME`, `USERPROFILE`, `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME`, `LOCALAPPDATA` | `home`, `system_temp` e `system_cache` |
+| `PATH`, `PATHEXT` | procurar programas |
+
+### 4.6 Valores prontos do sistema
+
+| Valor | Conteúdo |
+|---|---|
+| `root`, `home`, `system_temp`, `system_cache` | caminho completo, com `/` e sem `/` no fim |
+| `system` | `macos`, `linux`, `windows` |
+| `system_arch` | `amd64`, `arm64`, `x86`, `armv5`, `armv6`, `armv7`, `riscv64`, `loong64`, `ppc64`, `ppc64le`, `s390x`, `mips`, `mipsle`, `mips64`, `mips64le`. É a da máquina, e a de 32 bits num sistema de 32 bits |
+| `system_name` | o `ID` do Linux, ou `linux`; `macos`; `windows` |
+| `system_version` | `version`: o `VERSION_ID`, a do macOS ou a do Windows. `nil` se não existe |
+
+### 4.7 Efeitos e MCP
+
+Os efeitos saem da árvore do arquivo, sem rodar nada. Eles somam os dois lados de cada `if` e tudo o que a tarefa alcança por `needs`, funções e `on exit`.
+
+```json
+{
+  "task": "clean", "line": 12, "needs": [], "params": {}, "confirm": false,
+  "effects": {
+    "reads": [], "writes": [], "reads_env": [],
+    "deletes": [{"path": "dist", "task": "clean", "line": 13}],
+    "runs": [{"command": "docker image prune --force", "task": "clean", "line": 14}],
+    "unknown": ["docker"]
+  }
+}
+```
+
+- `confirm` é `true` se a tarefa pode perguntar. Um caminho fora do projeto leva `"outside_project": true`. Um caminho calculado aparece como modelo: `backups/${m}.dump`.
+- `unknown` lista os programas de `runs`, porque a dale não sabe o que eles fazem.
+- O MCP só consulta: tarefas, efeitos, `--dry-run` e `--check`. Ele nunca executa.
+
+## 5. Erros e avisos
+
+### 5.1 Forma
+
+```text
+tasks.dale:4:17  error: imge does not exist
+
+  run docker push ${imge}
+                  ^^^^^^^
+  Cause: …
+  did you mean: image
+```
+
+1. Um erro da chamada não tem lugar: `error: …`.
+2. `Cause:` e `did you mean:` só aparecem se acrescentam algo. A sugestão por parecido usa o nome mais próximo. **Todo erro ajuda uma pessoa e uma IA a dar o próximo passo certo.**
+3. A coluna é a do pedaço errado. Em `nome = …`, é a do valor. Num erro de JSON, é a da palavra `json`.
+4. **Comando que falha:** uma linha só. Numa função, com `${ }` no comando ou no `in`, a forma longa: a linha do comando, uma linha por chamada (a mais próxima primeiro), os valores usados e a pasta.
+5. Na forma longa, um texto vai entre aspas, uma opção e um número vão sem, e uma lista vai como `["a", "b"]`.
+6. O `id` não aparece na tela. Ele serve para o código e os testes.
+7. **A falta de uma pessoa** tem duas linhas próprias. Com várias perguntas, há uma `Question` para cada uma: `Question of migrate: Changes the database`.
+
+```text
+error: publish needs a person to confirm it
+  Cause: there is no terminal to ask
+  Question: Updates the live site
+  Next: show the person "dale publish --dry-run".
+        If they agree, run "dale publish --confirm"
+```
+
+### 5.2 Tabela
+
+O texto, a causa, a sugestão e o código de cada erro e aviso estão em [table.go](../internal/diag/table.go). O `id` de cada um está em [id.go](../internal/diag/id.go), em grupos por assunto. Se a causa depende do caso, quem dá o erro a escolhe.
+
+## 6. Uma palavra usada antes da versão dela
+
+1. O parser lê a linguagem inteira desde a 0.1. Uma tabela única no código diz a versão de cada forma, com os mesmos dados de [versions.mjs](../website/src/versions.mjs).
+2. Uma forma de uma versão que ainda não chegou é erro [too-early], com linha e coluna. É a **forma** que conta, como `x = json …`. O nome continua livre: `param version` vale desde a 0.1.
+3. Os valores prontos de [2.1](#21-nomes) são reservados desde a 0.1, também os que chegam depois.
+4. `else nil` em `program … path` chega com o `nil`.
+
+## 7. O que a linguagem não tem
+
+Três recusas ficam junto da regra delas: as aspas simples em [1.2](#12-sinais), um comando no topo do arquivo em [1.5](#15-lugar-de-cada-passo) e parar uma tarefa por falta de memória em [3.4](#34-dependências-e-paralelo).
+
+| Não existe | Por quê |
+|---|---|
+| `\|`, `&&`, `>` e um shell por baixo | um cano esconde a falha do primeiro programa. `stdin`, `stdout file` e as ações de `text` cobrem os casos |
+| `max parallel`, ou outro limite de tarefas | o número certo muda de máquina para máquina, e a dale mede |
+| `try`, `optional`, `continue`, `on success` | `on error`, `fail` e `skip` já dizem tudo |
+| `while` | um laço sem limite pode não acabar. `check` espera, e `for` conta |
+| YAML e TOML | quase todo programa dá JSON com uma opção, como `-o json` |
+| erro em JSON | o texto do erro já tem lugar, causa e sugestão, para uma pessoa e para uma IA |
+| pular sozinho o que não mudou, e cache | pede conhecer todas as entradas de um programa. Uma tarefa com git resolve |
+| ler o `.env` sem pedir, ou por uma linha no arquivo | um `.env` esquecido muda a tarefa sem ninguém ver, e o arquivo certo muda com o ambiente |
+| `check` sobre um valor, e valores divididos entre tarefas em paralelo | o valor não muda entre duas tentativas, e dividir traz erros que só aparecem às vezes |
+| `private` | a dale já fecha um arquivo que tem um segredo |
+| a distribuição dentro de `system` | `if system is linux` deixaria de valer num Ubuntu. Para ela existe `system_name` |
+| intervalos como `^1.2` e `~1.2` | são difíceis de ler. `>= 1.2` e `< 2` dizem o mesmo |
+| opções no `--fmt` | um formato só acaba com a discussão de estilo |

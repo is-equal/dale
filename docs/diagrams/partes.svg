@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" fill="#1A1A1A" role="img" aria-label="O arquivo tasks.dale passa por syntax, check e plan, e run executa os passos. run pergunta ao sched se pode começar, e proc inicia os programas. screen escreve no terminal.">
+<title>As partes do código da dale</title>
+<defs><marker id="pa-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1A1A1A"/></marker></defs>
+<rect width="960" height="500" rx="16" fill="#FFFFFF"/>
+<rect x="30" y="280" width="470" height="186" rx="14" fill="#F6F4EE" stroke="#C9C5BA" stroke-dasharray="5 4"/>
+<text x="46" y="304" font-weight="700" fill="#55534D" font-size="15">Usados por várias partes</text>
+<g stroke="#1A1A1A" stroke-width="2" fill="#F2EFE6"><path d="M30 48v40a56 8 0 0 0 112 0v-40"/><ellipse cx="86" cy="48" rx="56" ry="8"/></g>
+<rect x="227" y="40" width="112" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="424" y="40" width="112" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="621" y="40" width="112" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="818" y="40" width="112" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="30" y="170" width="112" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<g stroke="#1A1A1A" stroke-width="2" fill="#F2EFE6"><path d="M227 176v44a56 8 0 0 0 112 0v-44"/><ellipse cx="283" cy="176" rx="56" ry="8"/></g>
+<rect x="424" y="170" width="112" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="621" y="170" width="112" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="818" y="290" width="112" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="621" y="290" width="112" height="56" rx="10" fill="#ECEAE4" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="818" y="410" width="112" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="621" y="410" width="112" height="56" rx="10" fill="#ECEAE4" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="50" y="316" width="205" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="275" y="316" width="205" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="50" y="396" width="205" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="275" y="396" width="205" height="56" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<path d="M142 68H226" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M339 68H423" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M536 68H620" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M733 68H817" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M86 170V97" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M424 198H340" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M621 198H537" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M845 96V198H734" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M890 96V289" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M835 290V256H677V227" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M818 318H734" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M874 346V409" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<path d="M818 438H734" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#pa-a)"/>
+<text x="86" y="79" text-anchor="middle" font-weight="700">tasks.dale</text>
+<text x="283" y="64" text-anchor="middle" font-weight="700">syntax</text>
+<text x="283" y="82" text-anchor="middle" font-size="12" fill="#55534D">lê o texto</text>
+<text x="480" y="64" text-anchor="middle" font-weight="700">check</text>
+<text x="480" y="82" text-anchor="middle" font-size="12" fill="#55534D">nomes e tipos</text>
+<text x="677" y="64" text-anchor="middle" font-weight="700">plan</text>
+<text x="677" y="82" text-anchor="middle" font-size="12" fill="#55534D">o que roda</text>
+<text x="874" y="64" text-anchor="middle" font-weight="700">run</text>
+<text x="874" y="82" text-anchor="middle" font-size="12" fill="#55534D">os passos</text>
+<text x="183" y="60" text-anchor="middle" font-size="12" fill="#55534D">texto</text>
+<text x="380" y="60" text-anchor="middle" font-size="12" fill="#55534D">árvore</text>
+<text x="577" y="60" text-anchor="middle" font-size="12" fill="#55534D">conferida</text>
+<text x="774" y="60" text-anchor="middle" font-size="12" fill="#55534D">plano</text>
+<text x="86" y="194" text-anchor="middle" font-weight="700">cmd/dale</text>
+<text x="86" y="212" text-anchor="middle" font-size="12" fill="#55534D">a chamada</text>
+<text x="94" y="137" text-anchor="start" font-size="12" fill="#55534D">acha o arquivo</text>
+<text x="283" y="209" text-anchor="middle" font-weight="700">disco</text>
+<text x="480" y="194" text-anchor="middle" font-weight="700">state</text>
+<text x="480" y="212" text-anchor="middle" font-size="12" fill="#55534D">reservas</text>
+<text x="677" y="194" text-anchor="middle" font-weight="700">sched</text>
+<text x="677" y="212" text-anchor="middle" font-size="12" fill="#55534D">quem começa</text>
+<text x="382" y="190" text-anchor="middle" font-size="12" fill="#55534D">grava</text>
+<text x="579" y="190" text-anchor="middle" font-size="12" fill="#55534D">previsão</text>
+<text x="788" y="190" text-anchor="middle" font-size="12" fill="#55534D">posso começar?</text>
+<text x="874" y="314" text-anchor="middle" font-weight="700">proc</text>
+<text x="874" y="332" text-anchor="middle" font-size="12" fill="#55534D">inicia e para</text>
+<text x="898" y="160" text-anchor="start" font-size="12" fill="#55534D">inicia</text>
+<text x="756" y="248" text-anchor="middle" font-size="12" fill="#55534D">memória e CPU</text>
+<text x="677" y="314" text-anchor="middle" font-weight="700">programas</text>
+<text x="677" y="332" text-anchor="middle" font-size="12" fill="#55534D">docker, npm, …</text>
+<text x="776" y="310" text-anchor="middle" font-size="12" fill="#55534D">abre, para</text>
+<text x="874" y="434" text-anchor="middle" font-weight="700">screen</text>
+<text x="874" y="452" text-anchor="middle" font-size="12" fill="#55534D">a linha viva</text>
+<text x="866" y="382" text-anchor="end" font-size="12" fill="#55534D">linhas dos programas</text>
+<text x="677" y="443" text-anchor="middle" font-weight="700">terminal</text>
+<text x="776" y="430" text-anchor="middle" font-size="12" fill="#55534D">escreve</text>
+<text x="152.5" y="340" text-anchor="middle" font-weight="700">diag</text>
+<text x="152.5" y="358" text-anchor="middle" font-size="12" fill="#55534D">tabela e desenho dos erros</text>
+<text x="377.5" y="340" text-anchor="middle" font-weight="700">lang</text>
+<text x="377.5" y="358" text-anchor="middle" font-size="12" fill="#55534D">palavras e versões</text>
+<text x="152.5" y="420" text-anchor="middle" font-weight="700">value</text>
+<text x="152.5" y="438" text-anchor="middle" font-size="12" fill="#55534D">ações de texto, lista, JSON</text>
+<text x="377.5" y="420" text-anchor="middle" font-weight="700">host</text>
+<text x="377.5" y="438" text-anchor="middle" font-size="12" fill="#55534D">arquivos, ambiente, PATH</text>
+</svg>

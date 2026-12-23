@@ -19,10 +19,15 @@ Record each answer of the owner in the one file that owns the rule.
 
 ## Project
 
-The project is new: its purpose, its parts and its stack are not decided yet. Ask the owner before
-you choose any of them, then record the answer in this section.
+dale is a small language and a tool that run the tasks of a project, in place of a Makefile and
+shell scripts. Ask the owner before you add a part or change the stack, then record the answer in
+this section.
 
 Decided parts:
+- `cmd/` and `internal/`: the tool, in Go. Version 0.1 is in progress. The approved libraries are
+  Lip Gloss, Bubbles (only to draw: `progress` and `spinner`) and `github.com/charmbracelet/x`. The
+  code can import `golang.org/x/sys`, which comes with them.
+- `docs/`: the living docs for who builds dale. Start at `docs/README.md`.
 - `editors/vscode/`: the VS Code extension for `.dale` files. It highlights and completes the
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
@@ -38,6 +43,23 @@ When a word of the language changes, change these in the same change:
 2. `website/src/sidebar.mjs`, if the word is new or has a new name.
 3. The grammar and the snippets in `editors/vscode/`.
 4. The examples, with `npm run examples`.
+5. `docs/linguagem.md`, if the grammar, a type, the order of execution or an error changes.
+
+### Where each fact lives
+
+Write each fact in one place, and link to it from the others.
+
+| Fact | Place |
+|---|---|
+| What a word does, examples, recipes | the pages of `website/src/content/docs/` |
+| What each version brings | `website/src/versions.mjs` |
+| The exact rule of the language, and its reason | `docs/linguagem.md` |
+| The parts of the code, processes, memory and screen | `docs/arquitetura.md` |
+| The work that a version still needs | `docs/roadmap/` |
+| The text of each error and warning | `internal/diag/table.go` |
+| Where the work stopped | `HANDOFF.md` |
+
+`docs/` says how things are now: no decision log, no history and no dates.
 
 Agent tools: Claude Code.
 
@@ -59,6 +81,10 @@ the same files, for the tools that read it.
 
 When a part gets a format, lint, test or build command, add it here in the same change.
 
+- Check the Go code with `go test ./...`, `go vet ./...` and `gofmt -l .` from the repository root.
+  `gofmt` must list no file.
+- Check `docs/` with `nudge explain check-links` and `nudge explain check-svg` from the repository
+  root.
 - Check `website/` with `npm run check` in that folder. It builds the site and checks the links, the
   three languages and the examples. Use the Node version of `website/.nvmrc`. Run it too after a change
   to the grammar in `editors/vscode/`, because the site reads that file.

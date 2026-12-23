@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 490" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" fill="#1A1A1A" role="img" aria-label="A dale lê, confere e monta o plano, procura os programas, faz a pergunta e roda. Um erro antes de rodar sai com 2, a resposta não sai com 1, e --dry-run sai com 0.">
+<title>Da linha de comando ao código de saída</title>
+<defs><marker id="ch-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1A1A1A"/></marker></defs>
+<rect width="960" height="490" rx="16" fill="#FFFFFF"/>
+<rect x="30" y="40" width="220" height="64" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="370" y="40" width="220" height="64" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="710" y="40" width="220" height="64" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="370" y="140" width="220" height="52" rx="10" fill="#ECEAE4" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="710" y="240" width="220" height="64" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="370" y="240" width="220" height="64" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="30" y="240" width="220" height="64" rx="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="30" y="390" width="220" height="64" rx="10" fill="#ECEAE4" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="370" y="390" width="220" height="64" rx="10" fill="#ECEAE4" stroke="#1A1A1A" stroke-width="2"/>
+<rect x="710" y="390" width="220" height="64" rx="10" fill="#ECEAE4" stroke="#1A1A1A" stroke-width="2"/>
+<path d="M250 72H369" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)"/>
+<path d="M590 72H709" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)"/>
+<path d="M750 104V166H591" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)"/>
+<path d="M840 104V239" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)"/>
+<path d="M710 272H591" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)"/>
+<path d="M370 272H251" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)"/>
+<path d="M140 304V389" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)"/>
+<path d="M480 304V389" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)"/>
+<path d="M820 304V389" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)"/>
+<path d="M560 304V326H770V389" fill="none" stroke="#1A1A1A" stroke-width="1.6" marker-end="url(#ch-a)" stroke-dasharray="6 4"/>
+<text x="140" y="68" text-anchor="middle" font-weight="700">1 a 3. Ler</text>
+<text x="140" y="86" text-anchor="middle" font-size="12" fill="#55534D">opções, tasks.dale, incluídos</text>
+<text x="480" y="68" text-anchor="middle" font-weight="700">4 e 5. Conferir</text>
+<text x="480" y="86" text-anchor="middle" font-size="12" fill="#55534D">gramática, nomes, tipos</text>
+<text x="820" y="68" text-anchor="middle" font-weight="700">6 a 8. Montar o plano</text>
+<text x="820" y="86" text-anchor="middle" font-size="12" fill="#55534D">parâmetros, ambiente, needs</text>
+<text x="309" y="64" text-anchor="middle" font-size="12" fill="#55534D">texto</text>
+<text x="649" y="64" text-anchor="middle" font-size="12" fill="#55534D">árvore</text>
+<text x="480" y="162" text-anchor="middle" font-weight="700">9. Mostrar o plano</text>
+<text x="480" y="180" text-anchor="middle" font-size="12" fill="#55534D">código 0</text>
+<text x="670" y="158" text-anchor="middle" font-size="12" fill="#55534D">com --dry-run</text>
+<text x="820" y="268" text-anchor="middle" font-weight="700">10. Procurar</text>
+<text x="820" y="286" text-anchor="middle" font-size="12" fill="#55534D">programas, arquivos, caminhos</text>
+<text x="848" y="176" text-anchor="start" font-size="12" fill="#55534D">sem ele</text>
+<text x="480" y="268" text-anchor="middle" font-weight="700">11. Perguntar</text>
+<text x="480" y="286" text-anchor="middle" font-size="12" fill="#55534D">uma vez, para a chamada toda</text>
+<text x="650" y="264" text-anchor="middle" font-size="12" fill="#55534D">tudo existe</text>
+<text x="140" y="268" text-anchor="middle" font-weight="700">12. Rodar</text>
+<text x="140" y="286" text-anchor="middle" font-size="12" fill="#55534D">needs, passos, on exit</text>
+<text x="310" y="264" text-anchor="middle" font-size="12" fill="#55534D">aprovada</text>
+<text x="140" y="418" text-anchor="middle" font-weight="700">13. Lista final</text>
+<text x="140" y="436" text-anchor="middle" font-size="12" fill="#55534D">código da seção 3.11</text>
+<text x="148" y="350" text-anchor="start" font-size="12" fill="#55534D">fim ou primeira falha</text>
+<text x="480" y="418" text-anchor="middle" font-weight="700">Nada rodou</text>
+<text x="480" y="436" text-anchor="middle" font-size="12" fill="#55534D">código 1</text>
+<text x="488" y="350" text-anchor="start" font-size="12" fill="#55534D">resposta não</text>
+<text x="820" y="418" text-anchor="middle" font-weight="700">Erro da dale</text>
+<text x="820" y="436" text-anchor="middle" font-size="12" fill="#55534D">código 2</text>
+<text x="828" y="350" text-anchor="start" font-size="12" fill="#55534D">erro de 1 a 10</text>
+<text x="665" y="318" text-anchor="middle" font-size="12" fill="#55534D">sem terminal</text>
+</svg>
