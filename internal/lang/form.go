@@ -77,7 +77,6 @@ const (
 	Spawn           Form = "spawn"
 	Wait            Form = "wait"
 	StdoutFile      Form = "stdout file"
-	LongText        Form = "\"\"\""
 	TemporaryFolder Form = "folder temporary"
 	NewJSON         Form = "json { }"
 	EnvPathPrepend  Form = "env PATH prepend"
@@ -96,7 +95,6 @@ var later = map[Form]Version{
 	Skip:            V02,
 	Spawn:           V02,
 	StdoutFile:      V02,
-	LongText:        V02,
 	TemporaryFolder: V02,
 	EnvPathPrepend:  V02,
 	EnvPathAppend:   V02,
@@ -115,8 +113,10 @@ var later = map[Form]Version{
 	TextFind:        V02,
 	TextMatches:     V02,
 	TextReplace:     V02,
+	TextSplit:       V02,
 	TextUpper:       V02,
 	ListContains:    V02,
+	ListItem:        V02,
 	ListJoin:        V02,
 	ListSort:        V02,
 
@@ -130,14 +130,12 @@ var later = map[Form]Version{
 	EnvPathContains: V03,
 	FileMove:        V03,
 	FolderMove:      V03,
-	TextSplit:       V03,
 	TextLower:       V03,
 	TextTrim:        V03,
 	TextFloor:       V03,
 	TextPadLeft:     V03,
 	TextPadRight:    V03,
 	ListSize:        V03,
-	ListItem:        V03,
 	JSONGet:         V03,
 	JSONKeys:        V03,
 	JSONSet:         V03,
