@@ -525,6 +525,114 @@ El signo `|` no existe aquí. La salida pasa a ser un valor, y buscas en él. [`
 <Equal>
 
 ```bash
+if [[ $tag =~ ^v[0-9]+ ]]; then
+  ./publish.sh
+fi
+```
+
+```dale fragment
+if text tag matches /^v[0-9]+/ {
+  run ./publish.sh
+}
+```
+
+Un patrón, o regex, va entre dos `/`. [`text matches`](/es/reference/text-matches/)
+
+</Equal>
+
+<Equal>
+
+```bash
+git branch --format='%(refname:short)' | sort
+```
+
+```dale fragment
+all = run git branch --format "%(refname:short)"
+names = text all lines
+sorted = list names sort
+print sorted
+```
+
+Ordena una lista, y no las líneas de un texto. [`list … sort`](/es/reference/list-sort/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if printf '%s\n' "${tags[@]}" | grep -qxF "$tag"; then
+  exit 1
+fi
+```
+
+```dale fragment
+if list tags contains tag {
+  fail "${tag} already exists"
+}
+```
+
+Compara el elemento entero. [`list … contains`](/es/reference/list-contains/)
+
+</Equal>
+
+<Equal>
+
+```bash
+for i in {1..5}; do
+  ./load-test.sh "$i"
+done
+```
+
+```dale fragment
+for i in 1 to 5 {
+  run ./load-test.sh ${i}
+}
+```
+
+Los dos números cuentan. [`for … in`](/es/reference/for/#repetir-un-número-de-veces)
+
+</Equal>
+
+<Equal>
+
+```bash
+cat > notes.md <<EOF
+Version $version
+See the site.
+EOF
+```
+
+```dale fragment
+notes = """
+Version ${version}
+See the site.
+"""
+file "notes.md" write "${notes}\n"
+```
+
+Un texto de varias líneas va entre tres comillas. [`"""text"""`](/es/reference/long-text/)
+
+</Equal>
+
+<Equal>
+
+```bash
+pg_dump my-app > backup.sql
+```
+
+```dale fragment
+run pg_dump my-app {
+  stdout file "backup.sql"
+}
+```
+
+Si `pg_dump` falla, el archivo anterior queda como estaba. [`stdout file`](/es/reference/stdout-file/)
+
+</Equal>
+
+<Equal>
+
+```bash
 sed -i.bak 's/v1/v2/g' app.toml
 ```
 
@@ -947,14 +1055,15 @@ Una tarea es siempre una tarea, nunca un nombre de archivo. Ninguna línea neces
 <Equal from="Make">
 
 ```make
-publish: build
+publish: test build
 ```
 
 ```dale fragment
+needs test
 needs build
 ```
 
-Va dentro de la tarea, después de los parámetros. [`needs`](/es/reference/needs/)
+Van dentro de la tarea, después de los parámetros, y se ejecutan de arriba hacia abajo. [`needs`](/es/reference/needs/)
 
 </Equal>
 
@@ -1064,9 +1173,7 @@ Si el archivo no existe, no pasa nada. [`file delete`](/es/reference/file-delete
 ## Lo que todavía no tiene equivalente
 
 - Cuentas con decimales
-- Ordenar líneas, como `sort`
 - Mostrar la salida de un programa y guardarla al mismo tiempo, como `tee`
-- Saber si una lista tiene un elemento
 - Leer YAML o TOML. Si el programa responde en JSON, como `kubectl get pods --output json`, lee la respuesta con [`json … get`](/es/reference/json-get/)
 - Reconstruir solo lo que cambió, como hace Make con las fechas. Si el proyecto usa git, [esta receta](/es/recipes/build-changed/) hace una parte
 

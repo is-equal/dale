@@ -156,6 +156,15 @@ task app-list {
 
 En este ejemplo: [`task`](/es/reference/task/), [`folder list`](/es/reference/folder-list/), [`list … join`](/es/reference/list-join/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/).
 
+## Texto o salida de un programa
+
+| Qué guardas | Usa |
+|---|---|
+| Un texto que la tarea ya tiene, como una versión o una lista | `file "PATH" write` |
+| La salida de un programa, como un respaldo, una imagen o un zip | [`stdout file "PATH"`](/es/reference/stdout-file/) |
+
+Un texto se queda en la memoria, y tiene que ser texto. `stdout file` va directo al archivo, así que acepta cualquier tamaño y también datos binarios.
+
 ## No confundas
 
 [`file append`](/es/reference/file-append/) conserva lo que había y pone el texto al final.

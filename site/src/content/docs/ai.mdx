@@ -81,6 +81,25 @@ The answers never have the value of a [`secret`](/reference/secret/), only its n
 
 To run something, the AI uses the terminal, with the permission you gave it. There, it gets [plain text, without animation](/reference/command/#without-a-terminal). An error is the same text that a person sees. There is no JSON for errors.
 
+## What an AI can call without asking you
+
+These commands run no step and change nothing, so an AI can use them to understand the project:
+
+| Command | What it learns |
+|---|---|
+| `dale --help` | Which tasks exist, and what each one is for. |
+| `dale --check` | Mistakes in the file, and programs that are missing. |
+| `dale publish --dry-run` | Which tasks would run, in which order, with which values and questions. |
+
+## Each error gives the next step
+
+An error says where, why and, when dale knows it, what to do now: `did you mean` has the right form, and `Next` has the next command. So the AI corrects the file, or asks you, and does not have to guess:
+
+```terminal
+error: the task biuld does not exist
+  did you mean: build
+```
+
 ## `confirm` stops what must not happen by mistake
 
 <Columns>
@@ -111,14 +130,23 @@ publish   done   3.4s
 ```terminal
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
-  publish: "Updates the live site"
-  To approve: dale publish --confirm
+  Question: Updates the live site
+  Next: show the person "dale publish --dry-run".
+        If they agree, run "dale publish --confirm"
 ```
 
-Nothing ran. The message shows the question, so the AI can ask you first.
+No step ran. The decision is yours, and the message tells the AI how to ask you.
 
 </Column>
 </Columns>
+
+### After the question
+
+1. The AI runs `dale publish --dry-run` and shows you the plan.
+2. It asks you the question of the error: "Updates the live site".
+3. If you say yes, it runs `dale publish --confirm`. dale writes the approval in the log.
+
+If you say no, nothing changed. The task can also put a [value in the question](/reference/confirm/#show-a-value-in-the-question), such as the version, so you decide with all the facts.
 
 ## Where this does not protect you
 

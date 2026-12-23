@@ -5,13 +5,15 @@ rules:
   - "Escreva os dois nomes sem `${ }`."
   - "Os itens rodam um de cada vez, na ordem da lista. Uma lista vazia não roda nenhum passo, e isso não é erro."
   - "Se um passo falha, a tarefa para, e os outros itens não rodam. Com `on error`, o laço segue."
+  - "Em `1 to 5`, os dois números contam: 1, 2, 3, 4 e 5. Se o primeiro é maior, nenhum passo roda."
   - "`skip` vai para o próximo item."
   - "O nome não pode ser igual ao de um valor do topo do arquivo."
-aliases: ["percorrer lista", "iterar", "foreach", "forEach", "while", "iterate", "xargs"]
+aliases: ["percorrer lista", "iterar", "foreach", "forEach", "while", "iterate", "xargs", "contar de 1 a 5", "seq", "range"]
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Exemplo básico
@@ -137,7 +139,27 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Uma lista que vem de uma ação vai direto no `for`, sem um nome: `for page in folder "docs" glob "**/*.md" {`. Um `run` não entra ali. Dê antes um nome à resposta dele.
 
-O `for` só percorre uma lista. A dale não tem `while` nem um `for` de 1 a 10. Para repetir um comando até dar certo, use [`check`](/pt-br/reference/check/).
+A dale não tem `while`. Para repetir um comando até dar certo, use [`check`](/pt-br/reference/check/).
+
+## Repetir um número de vezes
+
+<LineByLine>
+
+```dale
+task load-test {
+  for i in 1 to 5 {
+    run ./load-test.sh ${i}
+  }
+}
+```
+
+- **1** Define a tarefa `load-test`.
+- **2** Para cada número de 1 a 5, guardado em `i`:
+- **3** Chama `load-test.sh` com o número.
+
+</LineByLine>
+
+Um dos lados também pode ser o nome de um [`number`](/pt-br/reference/number/), como em `for i in 1 to copies {`. Esta forma está planejada para a versão <FeatureVersion of="/reference/for/#repeat-a-number-of-times" />.
 
 ## Contar as falhas
 

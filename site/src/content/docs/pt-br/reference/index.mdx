@@ -18,6 +18,11 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [`&&`](/pt-br/reference/run/): No Bash, roda um comando só se o anterior deu certo. Aqui, escreva um `run` por linha.
 - [`|`, pipe](/pt-br/reference/stdin/): Para dar um valor a um programa que lê a entrada, use `stdin` no bloco dele. Para procurar na saída de um programa, guarde num valor e use [`text find`](/pt-br/reference/text-find/).
 - [`grep`](/pt-br/reference/text-find/): Para ficar com as linhas que têm um texto, use `text … find`.
+- [`=~`, `test`, regex](/pt-br/reference/text-matches/): Para saber se um texto segue um padrão, use `text … matches`. Um padrão vai entre duas `/`, como em `/^v[0-9]+/`.
+- [`includes`, `in_array`](/pt-br/reference/list-contains/): Para saber se uma lista tem um item, use `list … contains`.
+- [ordenar, `sort`](/pt-br/reference/list-sort/): Para pôr uma lista em ordem, use `list … sort`.
+- [heredoc, `<<EOF`](/pt-br/reference/long-text/): Para escrever um texto de várias linhas, use três aspas, `"""`.
+- [`seq`, `{1..5}`](/pt-br/reference/for/#repetir-um-número-de-vezes): Para repetir os passos um número de vezes, escreva `for i in 1 to 5`.
 - [`sed`](/pt-br/reference/text-replace/): Para trocar um texto, use `text … replace`.
 - [`cut`, `awk`](/pt-br/reference/text-split/): Para dividir um texto por um separador, use `text … split`, e pegue um pedaço com `list … item`.
 - [contar, `wc -l`, `length`, `count`](/pt-br/reference/list-size/): Para contar os itens de uma lista, use `list … size`.
@@ -29,7 +34,7 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [`-lt`, `-gt`, `-le`, `-ge`](/pt-br/reference/compare/): Para comparar dois números, use `<`, `>`, `<=` e `>=`.
 - [sistema operacional, `uname`, `platform`](/pt-br/reference/system/): Para saber qual é o sistema, use `system`. Para o processador, use `system_arch`.
 - [`sha256sum`, `checksum`](/pt-br/reference/file-sha256/): Para conferir um download, use `file … sha256`.
-- [`>`, `>>`](/pt-br/reference/file-write/): Para gravar um arquivo, use `file … write`. Para acrescentar no fim, use `file … append`.
+- [`>`, `>>`](/pt-br/reference/file-write/): Para gravar um arquivo, use `file … write`. Para acrescentar no fim, use `file … append`. Para gravar a saída de um programa, use [`stdout file`](/pt-br/reference/stdout-file/).
 - [ignorar erro, `ignore error`, `|| true`, `continue-on-error`](/pt-br/reference/on-error/): Para seguir depois de uma falha, ponha no comando um `on error` sem `fail`.
 - [`set -e`](/pt-br/reference/rules/): Já vem ligado. O primeiro erro interrompe a tarefa.
 - [`exit 1`, `throw`](/pt-br/reference/fail/): Para interromper a tarefa com uma mensagem, use `fail`.

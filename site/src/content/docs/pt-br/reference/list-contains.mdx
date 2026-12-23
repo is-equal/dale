@@ -1,0 +1,136 @@
+---
+title: "list … contains"
+description: "Confere se uma lista tem um item e responde sim ou não."
+rules:
+  - 'Compara o item inteiro: `app` não está em `["my-app"]`.'
+  - 'O item é um texto entre aspas, um número ou o nome de um valor, e tem o tipo da lista.'
+  - 'Maiúsculas contam: `Site` não é `site`.'
+  - 'Vai direto num `if`, ou depois de `NAME =`, se você precisa da resposta de novo.'
+  - 'Numa lista vazia, a resposta é não.'
+aliases: ["procurar na lista", "tem o item", "includes", "in", "in_array", "indexOf", "grep -x"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task tag {
+  param name: text
+  all = run git tag
+  tags = text all lines
+  if list tags contains name {
+    fail "The tag ${name} already exists"
+  }
+  run git tag ${name}
+}
+```
+
+- **1** Define a tarefa `tag`.
+- **2** Parâmetro `name`: um texto. É obrigatório.
+- **3** Pede as tags ao `git` e guarda a saída em `all`.
+- **4** Faz uma lista, com uma tag por item.
+- **5** Se a lista tem a tag que a pessoa informou:
+- **6** Interrompe a tarefa com erro e mostra esta mensagem.
+- **8** Chama `git` para criar a tag.
+
+</LineByLine>
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale tag --name=v1.4.0
+
+tag name=v1.4.0   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale tag --name=v1.3.0
+
+tasks.dale:6:5  error: The tag v1.3.0 already exists
+```
+
+A lista tem `v1.3.0`, então a tarefa parou de propósito.
+
+</Column>
+</Columns>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`run`](/pt-br/reference/run/), [`text lines`](/pt-br/reference/text-lines/), [`if`](/pt-br/reference/if/), [`fail`](/pt-br/reference/fail/), [`${name}`](/pt-br/reference/value/).
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if tags contains name {
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+if list tags contains name {
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:4  error: contains needs list before tags
+
+  if tags contains name {
+     ^^^^
+  did you mean: list tags contains name
+```
+
+A palavra `list` vem antes do nome, como em toda ação de lista.
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task build-web {
+  all = run git diff --name-only HEAD~1
+  changed = text all lines
+  if list changed contains "package-lock.json" {
+    run npm ci
+  }
+  run npm run build
+}
+```
+
+- **1** Define a tarefa `build-web`.
+- **2** Pergunta ao `git` quais arquivos o último commit mudou.
+- **3** Faz uma lista, com um arquivo por item.
+- **4** Se um deles é `"package-lock.json"`:
+- **5** Chama `npm` para instalar os pacotes de novo.
+- **7** Chama `npm` para montar o site.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`text lines`](/pt-br/reference/text-lines/), [`if`](/pt-br/reference/if/).
+
+## Não confunda
+
+[`text contains`](/pt-br/reference/contains/) procura dentro de um texto, e acha também um pedaço de uma palavra. `list … contains` compara itens inteiros.
+
+## Quando não usar
+
+- Para limitar o que a pessoa pode informar. Use [opções](/pt-br/reference/choice/), como `staging or production`, que pegam um erro de digitação antes de rodar qualquer coisa.
+- Para procurar nos itens com um padrão. Procure antes no texto, com [`text find`](/pt-br/reference/text-find/).
+
+## Equivalente em Bash
+
+```bash
+printf '%s\n' "${tags[@]}" | grep -qxF "$name"
+```

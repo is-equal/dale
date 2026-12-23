@@ -1,0 +1,176 @@
+---
+title: "stdout file"
+description: "Escribe la salida de un programa directamente en un archivo, de cualquier tamaño."
+rules:
+  - 'Va en el bloque de un `run`, después de `stdin` y antes de `timeout` y `on error`, y solo una vez.'
+  - 'Acepta cualquier tamaño y cualquier contenido, como un respaldo, una imagen o un zip.'
+  - 'Si el archivo existe, el nuevo ocupa su lugar. Si el programa falla, el archivo anterior queda como estaba.'
+  - 'La salida de error del programa sigue en la pantalla.'
+  - 'La ruta parte de la carpeta del proyecto, y la carpeta de destino tiene que existir.'
+  - 'No se combina con `NAME =`, `output` ni `quiet`, y no va en `check`, en `spawn` ni en el `run` de una función.'
+aliases: [">", "redirigir", "guardar salida", "salida a archivo", "redirect", "tee", "pg_dump", "binario"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task backup {
+  run docker compose exec -T db pg_dump --username app my-app {
+    stdout file "backup.sql"
+  }
+}
+```
+
+- **1** Define la tarea `backup`.
+- **2** Llama a `pg_dump` en el contenedor `db`, que escribe toda la base de datos en su salida.
+- **3** Esa salida va al archivo `"backup.sql"`, y no a la pantalla.
+
+</LineByLine>
+
+La salida va del programa al archivo, sin quedarse en la memoria. Por eso, el tamaño no importa.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale backup
+
+backup   done   4.2s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale backup
+
+service "db" is not running
+tasks.dale:2:3  error: docker failed with exit code 1
+```
+
+La primera línea es de docker. Si ya había un `backup.sql`, queda como estaba, porque dale solo cambia el archivo cuando el programa sale bien.
+
+</Column>
+</Columns>
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+run pg_dump my-app > backup.sql
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+run pg_dump my-app {
+  stdout file "backup.sql"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:20  error: > is not part of the language
+
+  run pg_dump my-app > backup.sql
+                     ^
+  Cause: a program writes to a file with stdout file, in its block
+```
+
+## Texto o salida de un programa
+
+| Qué guardas | Usa |
+|---|---|
+| Un texto que la tarea ya tiene, como una versión o una lista | [`file "PATH" write`](/es/reference/file-write/) |
+| La salida de un programa, como un respaldo, una imagen o un zip | `stdout file "PATH"` |
+
+Un texto se queda en la memoria, y tiene que ser texto. Una imagen guardada con `NAME = run` quedaría dañada. Si la salida es corta y quieres usarla o cambiarla antes, guárdala en un nombre:
+
+```dale fragment
+commit = run git rev-parse HEAD
+file "version.txt" write commit
+```
+
+## En el uso diario
+
+<LineByLine>
+
+```dale
+task screenshot {
+  run adb exec-out screencap -p {
+    stdout file "screen.png"
+  }
+}
+```
+
+- **1** Define la tarea `screenshot`.
+- **2** Llama a `adb` para tomar una captura de la pantalla del teléfono.
+- **3** Escribe la captura en el archivo `"screen.png"`.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task save-database {
+  day = now "file"
+  folder "backups" create
+  run docker compose exec -T db pg_dump --username app my-app {
+    stdout file "backups/${day}.sql"
+    timeout 10m
+    on error {
+      fail "There is no new backup"
+    }
+  }
+}
+```
+
+- **1** Define la tarea `save-database`.
+- **2** `day` recibe la fecha y la hora actuales.
+- **3** Crea la carpeta `"backups"`, si no existe.
+- **4** Llama a `pg_dump` en el contenedor `db`.
+- **5** Escribe la salida en un archivo con la fecha en el nombre.
+- **6** Termina el programa si pasa de 10 minutos.
+- **7** Si falla:
+- **8** Detiene la tarea con este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`now`](/es/reference/now/), [`folder create`](/es/reference/folder-create/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/).
+
+## No confundas
+
+[`stdin file`](/es/reference/stdin/#un-archivo) es lo contrario: el programa lee el archivo. [`output`](/es/reference/output/) guarda en un valor lo que escribe el programa.
+
+## Cuándo no usarla
+
+Cuando el programa tiene una opción para el archivo, como `--output` en curl o `--file` en `pg_dump`. Usa la opción, porque el programa conoce sus propios archivos.
+
+Para ver la salida y guardarla al mismo tiempo. La salida no aparece en la pantalla.
+
+## Equivalente en Bash
+
+```bash
+pg_dump my-app > backup.sql
+```
+
+Bash vacía el archivo antes de que empiece el programa. Si el programa falla, el respaldo anterior ya se perdió.
+
+## Recetas que usan esta palabra
+
+- [Respaldar y restaurar una base de datos](/es/recipes/back-up-database/)

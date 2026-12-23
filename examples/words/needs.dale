@@ -1,8 +1,13 @@
 # Says which task has to finish before this one starts.
 
 task publish {
+  needs test
   needs build
   run docker push registry.example/my-app:latest
+}
+
+task test {
+  run npm test
 }
 
 task build {
@@ -21,7 +26,7 @@ task install {
 task check {
   needs parallel {
     lint
-    test
+    test-2
   }
 }
 
@@ -30,7 +35,7 @@ task lint {
   run npx eslint src
 }
 
-task test {
+task test-2 {
   needs install-2
   run npm test
 }
@@ -40,11 +45,7 @@ task install-2 {
 }
 
 task publish-2 {
-  needs test-2
+  needs test
   confirm "Updates the live site"
   run docker push registry.example/my-app:latest
-}
-
-task test-2 {
-  run npm test
 }

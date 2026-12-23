@@ -15,6 +15,7 @@ aliases: ["$PATH", "agregar al PATH", "comando no encontrado", "export PATH", "n
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -157,6 +158,8 @@ env PATH prepend "tools"
 Aquí, un programa en `tools` tiene prioridad sobre otro con el mismo nombre en `node_modules/.bin`. dale escribe el separador de cada sistema, que es `:` en macOS y Linux y `;` en Windows. Un `:` o `;` que une dos carpetas en el texto es un error.
 
 ## Quitar una carpeta, o preguntar por ella
+
+`remove` y `contains` están planeados para la versión <FeatureVersion of="/reference/env-path/" />.
 
 <LineByLine>
 

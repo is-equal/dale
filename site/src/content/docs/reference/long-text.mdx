@@ -1,0 +1,156 @@
+---
+title: "\"\"\"text\"\"\""
+description: "Writes a text with several lines, or with many quotes inside."
+example: "words/long-text.dale"
+forms:
+  - |-
+    NAME = """
+    TEXT
+    """
+  - 'run COMMAND """TEXT"""'
+rules:
+  - 'It opens and closes with three double quotes. It goes wherever a text goes.'
+  - '`${name}` becomes the value, as in `"text"`.'
+  - 'A quote inside needs no `\`.'
+  - 'The spaces that all the lines have at the start do not count, so the text can follow the indentation of the task.'
+  - 'The line break after the first quotes and the one before the last quotes do not count.'
+aliases: ["heredoc", "<<EOF", "multiline string", "block text", "template literal", "raw string", "triple quotes"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task notes {
+  param version: text
+  notes = """
+  Version ${version}
+
+  - The app starts faster
+  - "Save" works on a phone
+  """
+  file "notes.md" write "${notes}\n"
+}
+```
+
+- **1** Defines the task `notes`.
+- **2** Parameter `version`: text. Required.
+- **3** Opens the text that goes to `notes`.
+- **4** The first line, with the value of `version`.
+- **7** The quotes inside need no `\`.
+- **8** Closes the text.
+- **9** Writes the text to the file `"notes.md"`.
+
+</LineByLine>
+
+In the file, the lines have no space at the start. dale takes away the two spaces that all of them have:
+
+```text
+Version v1.4.0
+
+- The app starts faster
+- "Save" works on a phone
+```
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale notes --version=v1.4.0
+
+notes version=v1.4.0   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale notes --version=v1.4.0
+
+tasks.dale:3:11  error: this """ is never closed
+```
+
+The last three quotes are missing, so the whole rest of the file would be text. Nothing ran.
+
+</Column>
+</Columns>
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`file write`](/reference/file-write/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+message = "First line
+Second line"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+message = """
+First line
+Second line
+"""
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:11  error: this text has no closing "
+
+  message = "First line
+            ^^^^^^^^^^^
+  Cause: a text in " stays on one line
+  did you mean: """
+```
+
+A text with one quote on each side stays on its line. That way, a forgotten quote is an error where you forgot it.
+
+## Many quotes on one line
+
+<LineByLine>
+
+```dale
+task count-users {
+  run psql my-app --command """SELECT count(*) FROM "user";"""
+}
+```
+
+- **1** Defines the task `count-users`.
+- **2** Calls `psql` with a query that has quotes of its own.
+
+</LineByLine>
+
+With one quote on each side, you would write `\"user\"`.
+
+## Easily confused with
+
+A `\` at the end of a line joins [the lines of a command](/reference/rules/#comments-and-long-lines). It does not put a line break in a text.
+
+To see all the ways to write a text, see [write a text](/reference/text/#write-a-text).
+
+## When not to use it
+
+- For a short text. `"First\nSecond"` is enough for two short lines.
+- For JSON. [`json { }`](/reference/json-new/) puts the quotes in the right places.
+- For a text of many lines that people edit. Keep it in its own file, and read it with [`file … read`](/reference/file-read/).
+
+## The Bash equivalent
+
+```bash
+cat > notes.md <<EOF
+Version $version
+
+- The app starts faster
+EOF
+```

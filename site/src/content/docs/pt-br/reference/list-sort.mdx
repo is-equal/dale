@@ -1,0 +1,139 @@
+---
+title: "list … sort"
+description: "Põe os itens de uma lista em ordem."
+rules:
+  - 'Devolve uma lista nova, do menor item para o maior. A original não muda.'
+  - 'Números seguem o tamanho, versões seguem as regras do semver, e textos vão letra por letra.'
+  - 'Itens iguais ficam, um depois do outro.'
+aliases: ["ordenar", "ordem alfabética", "classificar", "sort -n", "sort_by", "crescente"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task authors {
+  all = run git log --format=%an --max-count=20
+  names = text all lines
+  sorted = list names sort
+  print sorted
+}
+```
+
+- **1** Define a tarefa `authors`.
+- **2** Pergunta ao `git` quem fez os últimos 20 commits.
+- **3** Faz uma lista, com um nome por item.
+- **4** Põe os nomes em ordem e guarda a lista nova em `sorted`.
+- **5** Mostra cada item numa linha.
+
+</LineByLine>
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale authors
+
+Ana
+Ana
+Bo
+authors   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale authors
+
+tasks.dale:2:3  error: git failed with exit code 128
+```
+
+A pasta não tem um repositório git. A saída do programa diz o motivo.
+
+</Column>
+</Columns>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`text lines`](/pt-br/reference/text-lines/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/).
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+list names sort
+print names
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+sorted = list names sort
+print sorted
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the result of list sort is not used
+
+  list names sort
+  ^^^^^^^^^^^^^^^
+  Cause: list sort gives back a new list, and it needs a name
+```
+
+`names` fica como estava. Só [`list … add`](/pt-br/reference/add/) muda a própria lista.
+
+## A ordem de cada tipo
+
+| Itens | Em ordem |
+|---|---|
+| Textos | `"10"`, `"9"`, `"Site"`, `"admin"` |
+| [Números](/pt-br/reference/number/) | 9, 10 |
+| [Versões](/pt-br/reference/version/) | 1.9.0, 1.10.0-rc.1, 1.10.0 |
+
+Um texto vai letra por letra, e as maiúsculas vêm primeiro. Por isso, `"10"` vem antes de `"9"`. Para ordenar pelo tamanho, leia os itens como números: `ports: list of number = text answer lines`.
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task words {
+  content = file "words.txt" read
+  words = text content lines
+  sorted = list words sort
+  lines = list sorted join "\n"
+  file "words.txt" write "${lines}\n"
+}
+```
+
+- **1** Define a tarefa `words`.
+- **2** Lê o arquivo `"words.txt"` e guarda o texto em `content`.
+- **3** Faz uma lista, com uma linha por item.
+- **4** Põe as linhas em ordem e guarda em `sorted`.
+- **5** Junta os itens de novo, um por linha.
+- **6** Escreve o texto no arquivo `"words.txt"`.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text lines`](/pt-br/reference/text-lines/), [`list … join`](/pt-br/reference/list-join/), [`file write`](/pt-br/reference/file-write/), [`${name}`](/pt-br/reference/value/).
+
+## Quando não usar
+
+- Para achar só a maior versão. Use [`version … latest`](/pt-br/reference/version-latest/).
+- Para os arquivos de uma pasta. [`folder … glob`](/pt-br/reference/folder-glob/) e [`folder … list`](/pt-br/reference/folder-list/) já os dão em ordem.
+
+## Equivalente em Bash
+
+```bash
+git log --format=%an --max-count=20 | sort
+```

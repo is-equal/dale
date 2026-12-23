@@ -3,15 +3,16 @@ title: "text extract"
 description: "Takes only the piece that you need out of a text, with a pattern."
 example: "words/text-extract.dale"
 forms:
-  - "NAME = text VALUE extract 'version = ([0-9.]+)'"
-  - "NAME: number = text VALUE extract 'code = ([0-9]+)'"
+  - 'NAME = text VALUE extract /version = ([0-9.]+)/'
+  - 'NAME: number = text VALUE extract /code = ([0-9]+)/'
+  - 'NAME = text VALUE extract /PATTERN/g'
 rules:
-  - 'The pattern goes in single quotes, with `( )` around the piece that you want.'
-  - 'If several places match, it takes the first one.'
+  - 'The pattern goes between two `/`. With `( )`, only that piece comes back. Without it, the whole match does.'
+  - 'It takes the first place that matches. With `g` after the pattern, it takes every one and gives a list.'
   - 'It gives a text. For another type, write it: `NAME: number =` or `NAME: version =`.'
-  - 'Finding nothing is an error, and the task stops.'
+  - 'Finding nothing is an error, and the task stops. With `g`, it gives an empty list.'
   - 'It has no block, so it does not accept `on error`.'
-  - 'A pattern has one `( )`. To group something else, use `(?: )`.'
+  - 'A pattern has at most one `( )`. To group something else, use `(?: )`.'
 aliases: ["sed", "awk", "cut", "grep -o", "regex", "match", "capture group", "parse"]
 ---
 
@@ -26,7 +27,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task code {
   source = file "app.toml" read
-  code = text source extract 'code = ([0-9]+)'
+  code = text source extract /code = ([0-9]+)/
   print "Code ${code}"
 }
 ```
@@ -38,7 +39,7 @@ task code {
 
 </LineByLine>
 
-The text in single quotes is a pattern: a model of what to look for. `[0-9]+` means one or more digits. `text extract` gives back only the part in parentheses. If nothing in the text matches the pattern, the task stops.
+The part between the two `/` is a pattern, or regex: a model of what to look for. `[0-9]+` means one or more digits. `text extract` gives back only the part in parentheses. If nothing in the text matches the pattern, the task stops.
 
 <Columns>
 <Column title="When it works">
@@ -71,32 +72,33 @@ The file has no line with this format, so `code` has no value.
 <Column title="This does not work">
 
 ```dale fragment
-code = text source extract 'code = [0-9]+'
+code = text source extract "code = ([0-9]+)"
 ```
 
 </Column>
 <Column title="This works">
 
 ```dale fragment
-code = text source extract 'code = ([0-9]+)'
+code = text source extract /code = ([0-9]+)/
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:28  error: the pattern has no ( )
+tasks.dale:1:28  error: extract needs a pattern
 
-  code = text source extract 'code = [0-9]+'
-                             ^^^^^^^^^^^^^^^
-  Cause: the part in ( ) is the part that comes back
+  code = text source extract "code = ([0-9]+)"
+                             ^^^^^^^^^^^^^^^^^
+  Cause: a text in quotes is not a pattern
+  did you mean: /code = ([0-9]+)/
 ```
 
-The parentheses say which piece you want.
+A pattern goes between two `/`, and a text in quotes is only a text.
 
 ## Patterns in short
 
-These few signs are enough for most tasks. They work in `text extract`, `text find` and `text replace`.
+These few signs are enough for most tasks. They work in `text extract`, [`text find`](/reference/text-find/), [`text matches`](/reference/text-matches/) and [`text replace`](/reference/text-replace/).
 
 | Sign | What it matches |
 |---|---|
@@ -105,9 +107,31 @@ These few signs are enough for most tasks. They work in `text extract`, `text fi
 | `[^"]+` | Everything up to the next `"`. |
 | `.*` | Everything up to the end of the line. |
 | `\.` | A dot. A `.` alone is any character. |
-| `^` and `$` | The start and the end of each line, not of the whole text. |
+| `^` and `$` | The start and the end of the text. With the letter `m`, of each line. |
+| `\/` | A `/`, because a `/` alone ends the pattern. |
 
-A pattern cannot have a single quote inside. Write a `.` in its place.
+A value goes into a pattern with `${name}`, and its signs count as plain text.
+
+### The letters after the pattern
+
+| Letter | What it does | Example |
+|---|---|---|
+| `i` | Capital and small letters are the same. | `/error/i` |
+| `g` | Takes every match, and not only the first. | `/#([0-9]+)/g` |
+| `m` | `^` and `$` count for each line. | `/^version = (.+)$/m` |
+| `s` | A `.` also matches a line break. | `/<a>.*<\/a>/s` |
+
+They go together, as in `/^todo: (.+)$/gim`. Another letter is an error:
+
+```terminal
+tasks.dale:1:34  error: x is not a letter of a pattern
+
+  code = text source extract /code/x
+                                   ^
+  Cause: the letters are g, i, m and s
+```
+
+The patterns are those of [RE2](https://github.com/google/re2/wiki/Syntax), the engine of Go.
 
 ## In everyday use
 
@@ -116,7 +140,7 @@ A pattern cannot have a single quote inside. Write a `.` in its place.
 ```dale
 task image {
   answer = run go version
-  go = text answer extract 'go([0-9.]+)'
+  go = text answer extract /go([0-9.]+)/
   run docker build --build-arg GO_VERSION=${go} .
 }
 ```
@@ -132,6 +156,16 @@ Go answers with a sentence, `go version go1.27.5 darwin/arm64`, and only `1.27.5
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
 
+## Take every match
+
+```dale fragment
+log = run git log --format=%s
+issues = text log extract /#([0-9]+)/g
+print issues
+```
+
+With `g`, the result is a [list](/reference/list-value/), with one item for each place that matches. If nothing matches, the list is empty, and that is not an error.
+
 ## Together with other words
 
 <LineByLine>
@@ -139,7 +173,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 ```dale
 task check {
   source = file "app.toml" read
-  name = text source extract 'name = "([^"]+)"'
+  name = text source extract /name = "([^"]+)"/
   if name is not "my-app" {
     fail "This is another app"
   }
@@ -165,9 +199,9 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`is, is no
 When finding nothing is normal, because here it stops the task. Ask first with [`text find`](/reference/text-find/):
 
 ```dale fragment
-found = text source find 'code = [0-9]+'
+found = text source find /code = [0-9]+/
 if found is not [] {
-  code = text source extract 'code = ([0-9]+)'
+  code = text source extract /code = ([0-9]+)/
   print "Code ${code}"
 }
 ```

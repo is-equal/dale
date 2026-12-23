@@ -12,7 +12,7 @@ task install-tool {
   run curl --fail --location --output ${work}/${archive} ${url}
   run curl --fail --location --output ${work}/${archive}.sha256 ${url}.sha256
   published = file "${work}/${archive}.sha256" read
-  wanted = text published extract '^([0-9a-f]+)'
+  wanted = text published extract /^([0-9a-f]+)/
   if file "${work}/${archive}" sha256 is not wanted {
     fail "The file is not the one that the author published"
   }

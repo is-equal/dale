@@ -4,14 +4,14 @@ description: "Searches a text and keeps the lines that match a word or a pattern
 example: "words/text-find.dale"
 forms:
   - 'NAME = text VALUE find "TEXT"'
-  - "NAME = text VALUE find 'PATTERN'"
+  - 'NAME = text VALUE find /PATTERN/'
 rules:
-  - 'Double quotes look for the exact text. Single quotes look for a pattern, or regex.'
+  - 'In quotes, it looks for the exact text. Between two `/`, it looks for a pattern, or regex.'
   - 'The text to look for cannot be empty: `""` is an error, because every text contains it.'
   - 'It gives back a list of whole lines, not only the piece that matches.'
   - 'Finding nothing gives an empty list, `[]`, and is not an error.'
   - 'It goes directly in a `for` or an `if`, or after `NAME =` if you need the list again.'
-  - 'Capital letters count: `error` does not find `Error`.'
+  - 'Capital letters count: `error` does not find `Error`, but `/error/i` finds both.'
 aliases: ["grep", "egrep", "ripgrep", "rg", "awk", "filter lines", "search", "pipe"]
 ---
 
@@ -104,7 +104,7 @@ You can still call [grep](/reference/exit-code/#the-exit-code-of-a-command) with
 ```dale
 task check-log {
   log = file "server.log" read
-  if text log find '^ERROR [0-9]+' is not [] {
+  if text log find /^ERROR [0-9]+/ is not [] {
     fail "The log has errors"
   }
 }
@@ -112,14 +112,14 @@ task check-log {
 
 - **1** Defines the task `check-log`.
 - **2** Reads the file `"server.log"` and keeps the text in `log`.
-- **3** If a line of `log` matches `'^ERROR [0-9]+'`, so that the list is not empty:
+- **3** If a line of `log` matches `/^ERROR [0-9]+/`, so that the list is not empty:
 - **4** Stops the task with an error and shows this message.
 
 </LineByLine>
 
-In double quotes, `text find` looks for the exact text. In single quotes, it looks for a pattern, or regex, as in `text extract`. Here, `^` is the start of the line, and `[0-9]+` is one or more digits. See [patterns in short](/reference/text-extract/#patterns-in-short).
+In quotes, `text find` looks for the exact text. Between two `/`, it looks for a pattern, or regex, as in `text extract`. It looks at one line at a time. Here, `^` is the start of the line, and `[0-9]+` is one or more digits. See [patterns in short](/reference/text-extract/#patterns-in-short).
 
-Capital letters count: `"fix"` does not find `Fix`. The pattern `'[Ff]ix'` finds both.
+Capital letters count: `"fix"` does not find `Fix`. The pattern `/fix/i` finds both. `g` and `m` do nothing here, because every line that matches already comes back.
 
 In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/).
 
@@ -130,7 +130,7 @@ In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/
 ```dale
 task lint-changed {
   all = run git diff --name-only --diff-filter=d
-  files = text all find '\.ts$'
+  files = text all find /\.ts$/
   if files is not [] {
     run npx eslint ${files...}
   }
@@ -139,7 +139,7 @@ task lint-changed {
 
 - **1** Defines the task `lint-changed`.
 - **2** Runs `git` to show what changed and keeps the output in `all`.
-- **3** Looks for `'\.ts$'` in `all` and keeps the lines in `files`.
+- **3** Looks for `/\.ts$/` in `all` and keeps the lines in `files`.
 - **4** If `files` is not empty:
 - **5** Calls `npx` to look for common mistakes in the code.
 
@@ -155,7 +155,7 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 
 ## When not to use it
 
-When you only want to know whether the text has a word. Use [`text contains`](/reference/contains/), which answers yes or no. To know how many lines have it, count the list with [`list … size`](/reference/list-size/).
+When you only want to know whether the text has a word. Use [`text contains`](/reference/contains/), or [`text matches`](/reference/text-matches/) for a pattern. They answer yes or no. To know how many lines have it, count the list with [`list … size`](/reference/list-size/).
 
 ## The Bash equivalent
 

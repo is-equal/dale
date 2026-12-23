@@ -160,7 +160,7 @@ task copy-docs {
   folder "dist" create
   pages = folder "docs" glob "*.md"
   for page in pages {
-    name = text page extract '([^/]+)$'
+    name = text page extract /([^\/]+)$/
     file page copy to "dist/${name}"
   }
 }

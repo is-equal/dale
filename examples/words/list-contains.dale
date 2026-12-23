@@ -1,0 +1,20 @@
+# Checks whether a list has an item, and answers yes or no.
+
+task tag {
+  param name: text
+  all = run git tag
+  tags = text all lines
+  if list tags contains name {
+    fail "The tag ${name} already exists"
+  }
+  run git tag ${name}
+}
+
+task build-web {
+  all = run git diff --name-only HEAD~1
+  changed = text all lines
+  if list changed contains "package-lock.json" {
+    run npm ci
+  }
+  run npm run build
+}

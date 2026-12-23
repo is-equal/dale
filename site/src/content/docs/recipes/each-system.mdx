@@ -26,7 +26,7 @@ task install-tool {
   run curl --fail --location --output ${work}/${archive} ${url}
   run curl --fail --location --output ${work}/${archive}.sha256 ${url}.sha256
   published = file "${work}/${archive}.sha256" read
-  wanted = text published extract '^([0-9a-f]+)'
+  wanted = text published extract /^([0-9a-f]+)/
   if file "${work}/${archive}" sha256 is not wanted {
     fail "The file is not the one that the author published"
   }
@@ -69,7 +69,7 @@ Some authors publish one file with the checksums of every download. Then make li
 all = file "${work}/checksums.txt" read
 matches = text all find "${archive}"
 line = list matches item 0
-wanted = text line extract '^([0-9a-f]+)'
+wanted = text line extract /^([0-9a-f]+)/
 ```
 
 If the file is the program itself, and not a `tar.gz`, delete the old `bin/tool` in line 18 and copy the new one with [`file copy`](/reference/file-copy/). On macOS and Linux, let it run with `run chmod +x bin/tool`.

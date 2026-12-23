@@ -5,7 +5,7 @@ example: "words/text-split.dale"
 forms:
   - "NAME = text VALUE split \"SEPARATOR\""
 rules:
-  - "The separator is a text in double quotes, not a pattern. It cannot be empty."
+  - "The separator is a text in quotes, not a pattern. It cannot be empty."
   - "Everything between two separators stays: `a, b` split at `\",\"` gives `a` and ` b`, with the space."
   - "An empty piece stays in the list: `a,,b` gives three items. To leave it out, use `skip` in the `for`."
   - "If the text does not have the separator, the list has one item. An empty text gives an empty list."

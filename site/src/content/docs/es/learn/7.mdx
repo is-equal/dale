@@ -8,7 +8,7 @@ exercise:
   after: |2-
       run docker push registry.example/my-app
     }
-  hint: "El texto que va a leer una persona va entre comillas dobles."
+  hint: "El texto que va a leer una persona va entre comillas."
   solution: "confirm \"Updates the live site\""
   answers:
     - match: 'confirm "[^"]*[^" ][^"]*"'
@@ -31,7 +31,7 @@ exercise:
           Cause: the person needs to know what will happen
       explain: "Sin el mensaje, la persona respondería sin saber qué va a pasar."
     - match: 'confirm ''.*'''
-      explain: "Las comillas simples son para un patrón, que sirve para buscar en un texto. El mensaje va entre comillas dobles."
+      explain: "dale no tiene comillas simples. Un texto va entre comillas dobles."
     - match: 'confirm ?[:(].*'
       explain: "No lleva dos puntos ni paréntesis: solo la palabra, un espacio y el texto."
     - match: 'confirm "[^"]*'

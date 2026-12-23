@@ -2,8 +2,8 @@
 title: "confirm"
 description: "Muestra el plan y pide la confirmación de una persona antes de empezar la tarea."
 rules:
-  - 'Va antes de los pasos, porque la pregunta va antes que todo.'
-  - 'Puede ir dentro de un `if` que solo compara parámetros, variables de entorno, `system` y valores del principio del archivo.'
+  - 'Va antes de los pasos. Arriba solo pueden ir líneas que guardan un valor, como `version = run …`.'
+  - 'Puede ir dentro de un `if` que compara parámetros, variables de entorno, `system`, valores del principio del archivo y los valores que están arriba.'
   - 'El mensaje puede usar los mismos valores, menos un `secret`.'
   - 'No va dentro de un `for`, del bloque de un comando ni de una `function`.'
   - '`y`, `Y` y `yes` continúan. Cualquier otra respuesta detiene la tarea, con el código de salida 1.'
@@ -59,11 +59,12 @@ $ dale publish
 
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
-  publish: "Updates the live site"
-  To approve: dale publish --confirm
+  Question: Updates the live site
+  Next: show the person "dale publish --dry-run".
+        If they agree, run "dale publish --confirm"
 ```
 
-Aquí un pipeline llamó a la tarea, y no había nadie para responder. No se ejecutó nada.
+Aquí un pipeline o una IA llamó a la tarea, y no había nadie para responder. No se ejecutó ningún paso. El error trae la pregunta y el próximo paso, así que una IA sabe [cómo continuar contigo](/es/ai/#después-de-la-pregunta).
 
 </Column>
 </Columns>
@@ -94,10 +95,10 @@ tasks.dale:2:1  error: confirm comes after a step
 
   confirm "Updates the live site"
   ^^^^^^^
-  Cause: the question comes before anything runs
+  Cause: only lines that keep a value come before the question
 ```
 
-La pregunta va antes de cualquier paso, así que `confirm` va antes de los pasos.
+`confirm` va antes de los pasos, para que nada cambie antes de la respuesta.
 
 ## En el uso diario
 
@@ -119,6 +120,45 @@ task reset {
 </LineByLine>
 
 En este ejemplo: [`task`](/es/reference/task/), [`help`](/es/reference/help/), [`run`](/es/reference/run/).
+
+## Mostrar un valor en la pregunta
+
+<LineByLine>
+
+```dale
+task deploy {
+  version = run git describe --tags
+  confirm "Deploys ${version} to production"
+  run ./deploy.sh ${version}
+}
+```
+
+- **1** Define la tarea `deploy`.
+- **2** Ejecuta `git` para encontrar el nombre de la versión y guarda la salida en `version`.
+- **3** Muestra el plan y pide la confirmación de una persona, con la versión en la pregunta.
+- **4** Llama a `deploy.sh`, con esa versión.
+
+</LineByLine>
+
+```terminal
+$ dale deploy
+
+Plan
+  1  deploy
+
+Deploys v1.4.0 to production
+Continue? [y/N] y
+
+deploy   done   12s
+```
+
+La persona confirma sabiendo exactamente qué va a pasar. Arriba de `confirm`, una línea solo puede guardar un valor: la salida de un programa, el contenido de un archivo o el resultado de una acción como `text … trim`. Un `run` sin `NAME =` ahí es un error.
+
+- dale ejecuta esas líneas antes que todo, incluso antes de las tareas de [`needs`](/es/reference/needs/). Si una falla, la tarea se detiene y no pregunta nada.
+- dale no sabe si un programa también cambia algo. Llama a uno que solo lea.
+- `--dry-run` no ejecuta nada, así que muestra el nombre: `asks "Deploys ${version} to production"`.
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`${name}`](/es/reference/value/).
 
 ## Preguntar solo en production
 
@@ -152,7 +192,7 @@ publish-app env=staging   done   3.2s
 
 Aquí `env` es `staging`, así que dale no preguntó nada. Un pipeline solo necesita `--confirm` para `production`. Con `staging`, dale ignora la opción.
 
-La pregunta sigue yendo antes que todo. Por eso, el `if` solo puede comparar lo que dale ya sabe antes del primer paso. Si compara un valor que calcula la tarea, el error es `confirm comes after a step`. Cuando otra tarea llama a esta con [`needs`](/es/reference/needs-value/), el `if` usa los valores de esa llamada.
+La pregunta sigue yendo antes de los pasos. Por eso, el `if` solo puede comparar lo que dale ya sabe en ese momento, lo que incluye un [valor guardado arriba](#mostrar-un-valor-en-la-pregunta). Cuando otra tarea llama a esta con [`needs`](/es/reference/needs-value/), el `if` usa los valores de esa llamada.
 
 La segunda forma son dos tareas que llaman a la misma función:
 

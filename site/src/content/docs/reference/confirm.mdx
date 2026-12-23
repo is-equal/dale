@@ -16,8 +16,8 @@ forms:
       …
     }
 rules:
-  - 'It goes before the steps, because the question comes before anything runs.'
-  - 'It can be inside an `if` that tests only parameters, environment variables, `system` and values from the top of the file.'
+  - 'It goes before the steps. Only lines that keep a value can come above it, such as `version = run …`.'
+  - 'It can be inside an `if` that tests parameters, environment variables, `system`, values from the top of the file and the values above it.'
   - 'The message can use the same values, but not a `secret`.'
   - 'It does not go inside a `for`, the block of a command or a `function`.'
   - '`y`, `Y` and `yes` continue. Any other answer stops the task, with the exit code 1.'
@@ -73,11 +73,12 @@ $ dale publish
 
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
-  publish: "Updates the live site"
-  To approve: dale publish --confirm
+  Question: Updates the live site
+  Next: show the person "dale publish --dry-run".
+        If they agree, run "dale publish --confirm"
 ```
 
-Here a pipeline called the task, and nobody was there to answer. Nothing ran.
+Here a pipeline or an AI called the task, and nobody was there to answer. No step ran. The error gives the question and the next step, so an AI knows [how to go on with you](/ai/#after-the-question).
 
 </Column>
 </Columns>
@@ -108,10 +109,10 @@ tasks.dale:2:1  error: confirm comes after a step
 
   confirm "Updates the live site"
   ^^^^^^^
-  Cause: the question comes before anything runs
+  Cause: only lines that keep a value come before the question
 ```
 
-The question comes before anything runs, so `confirm` goes before the steps.
+`confirm` goes before the steps, so nothing changes before the answer.
 
 ## In everyday use
 
@@ -133,6 +134,45 @@ task reset {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`help`](/reference/help/), [`run`](/reference/run/).
+
+## Show a value in the question
+
+<LineByLine>
+
+```dale
+task deploy {
+  version = run git describe --tags
+  confirm "Deploys ${version} to production"
+  run ./deploy.sh ${version}
+}
+```
+
+- **1** Defines the task `deploy`.
+- **2** Runs `git` to find the version name and keeps the output in `version`.
+- **3** Shows the plan and asks a person to confirm, with the version in the question.
+- **4** Calls `deploy.sh`, with this version.
+
+</LineByLine>
+
+```terminal
+$ dale deploy
+
+Plan
+  1  deploy
+
+Deploys v1.4.0 to production
+Continue? [y/N] y
+
+deploy   done   12s
+```
+
+The person confirms and knows exactly what will happen. Above `confirm`, a line can only keep a value: the output of a program, the content of a file, or the result of an action such as `text … trim`. A `run` without `NAME =` is an error there.
+
+- dale runs these lines before everything else, even before the tasks of [`needs`](/reference/needs/). If one fails, the task stops and asks nothing.
+- dale does not know whether a program also changes something. Call one that only reads.
+- `--dry-run` runs nothing, so it shows the name: `asks "Deploys ${version} to production"`.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`${name}`](/reference/value/).
 
 ## Ask only for production
 
@@ -166,7 +206,7 @@ publish-app env=staging   done   3.2s
 
 Here `env` is `staging`, so dale asked nothing. A pipeline needs `--confirm` only for `production`. With `staging`, dale ignores it.
 
-The question still comes before anything runs. So the `if` can test only what dale knows before the first step. If it tests a value that the task calculates, the error is `confirm comes after a step`. When another task calls this one with [`needs`](/reference/needs-value/), the `if` uses the values of that call.
+The question still comes before the steps. So the `if` can test only what dale knows by then, which includes a [value kept above it](#show-a-value-in-the-question). When another task calls this one with [`needs`](/reference/needs-value/), the `if` uses the values of that call.
 
 The second way is two tasks that call the same function:
 
@@ -274,7 +314,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 ## Easily confused with
 
-`confirm` is dale's question, asked before anything runs. A program can also ask its own questions while it runs.
+`confirm` is dale's question, asked before the steps. A program can also ask its own questions while it runs.
 
 ## When not to use it
 

@@ -129,6 +129,28 @@ O tipo aceita qualquer coisa, então a tarefa confere o que importa. Para mudar 
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`if`](/pt-br/reference/if/), [`text contains`](/pt-br/reference/contains/), [`fail`](/pt-br/reference/fail/), [`=`](/pt-br/reference/equals/).
 
+## Escrever um texto
+
+No arquivo, um texto tem duas formas, e um padrão tem a dele:
+
+| Você escreve | Use para |
+|---|---|
+| `"Hello, ${name}"` | Um texto. Ele fica numa linha só: `\n` é uma quebra de linha, e `\"` é uma aspa. |
+| `"""…"""` | [Um texto de várias linhas](/pt-br/reference/long-text/), ou com muitas aspas dentro. |
+| `/^v[0-9]+/` | [Um padrão](/pt-br/reference/text-extract/#os-padrões-em-resumo), para procurar num texto. |
+
+- `${name}` vira o valor nas três. Para mostrá-lo como está, escreva `\${name}`.
+- Chaves de outro programa, como em `"{{.Id}}"`, ficam como estão.
+- Não existem aspas simples:
+
+```terminal
+tasks.dale:1:8  error: ' is not a quote in dale
+
+  name = 'my-app'
+         ^^^^^^^^
+  did you mean: "my-app"
+```
+
 ## Não confunda
 
 Se só alguns valores servem, prefira uma lista de opções: `staging or production`. Para uma senha ou um token, use [`secret`](/pt-br/reference/secret/).

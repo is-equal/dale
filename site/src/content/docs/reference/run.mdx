@@ -14,12 +14,12 @@ rules:
   - "If the program fails, the task stops, unless the block has `on error`."
   - "With `NAME =` in front, the value keeps only the standard output, and the block takes only `timeout`."
   - "With `timeout`, dale ends a command that takes too long. Without it, there is no limit."
-  - "The order in the block is `stdin`, `timeout`, `on error` and the steps."
+  - "The order in the block is `stdin`, `stdout`, `timeout`, `on error` and the steps."
   - "It calls one program directly, without a shell. `&&` and `|` are an error."
   - "The name of the program can be a value, as in `run ${tool}`. The value is one name or one path, and never a function."
   - "dale looks for the programs before the first step. A program inside an `if` waits until the task gets there, and one with `on error` may be missing."
   - "Without a terminal, as in CI, or with `quiet`, the program gets an empty input."
-  - 'To give a value to its input, write `stdin NAME` in the block.'
+  - 'To give a value to its input, write `stdin NAME` in the block. To save its output, write `stdout file "PATH"`.'
 aliases: ["exec", "execute", "subprocess", "child_process", "backticks", "$( )", "stdin", "timeout", "time limit"]
 ---
 
@@ -46,7 +46,7 @@ task test {
 
 dale calls npm with the word `ci`, and then with the word `test`. If one of them fails, the task stops there. The program is [connected directly to the terminal](/reference/command/#what-the-terminal-shows), so its colors and its progress bar work. If it asks you something, as `psql` does, you answer in the same terminal.
 
-dale does not hide or keep the output, except with `NAME =`, [`output`](/reference/output/) or [`quiet`](/reference/quiet/). What a program writes appears at once, in the same output: the standard output or the error output. The messages of dale go to the error output. See [where the output goes](/reference/command/#where-the-output-goes).
+dale does not hide or keep the output, except with `NAME =`, [`output`](/reference/output/), [`stdout file`](/reference/stdout-file/) or [`quiet`](/reference/quiet/). What a program writes appears at once, in the same output: the standard output or the error output. The messages of dale go to the error output. See [where the output goes](/reference/command/#where-the-output-goes).
 
 Before the first step, dale looks for the programs of the task and of the tasks it needs, so a missing one does not stop the task halfway. It looks only for those: without docker, `dale test` still runs. There are two exceptions. dale looks for a program inside an `if` only when the task gets there: see [a program from another system](/reference/if/#a-program-from-another-system). And a program that is called only with `on error` does not have to be installed: see [a program that may be missing](/reference/on-error/#a-program-that-may-be-missing).
 
@@ -83,6 +83,8 @@ $ dale test
 error: npm is not installed
   Cause: test uses it
 ```
+
+Here dale exits with 2. If a program is missing in the middle of the task, dale exits with 127, as Bash does.
 
 ## The most common mistake
 
@@ -150,6 +152,8 @@ task version {
 With a name and `=` before `run`, the output does not appear on the screen: it becomes the value `version`. The value is the text of the standard output, without the last line break. The error output of the program stays on the screen. It does not say whether the program worked. If the program fails, the task stops.
 
 To read the output as a number, give it the type, as in [`last: number = run ./last-build.sh`](/reference/number-value/). [`version`](/reference/version/) and [`json`](/reference/json-get/) work in the same way. If the output is a password or a token, the type is [`secret`](/reference/secret/), because dale does not know that on its own.
+
+The value stays in memory and has to be text. For a backup, an image or any large output, use [`stdout file`](/reference/stdout-file/).
 
 In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`print`](/reference/print/), [`=`](/reference/equals/).
 

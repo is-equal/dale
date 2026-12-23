@@ -1,9 +1,10 @@
 ---
 title: "text replace"
-description: "Reemplaza todas las coincidencias de una palabra o un patrón en un texto."
+description: "Reemplaza una palabra o un patrón en un texto."
 rules:
   - 'No encontrar nada es un error, y la tarea se detiene. Si eso es normal, pregunta antes con `text contains`.'
-  - 'Las comillas dobles buscan el texto exacto. Las comillas simples buscan un patrón, o regex.'
+  - 'Entre comillas, busca el texto exacto y reemplaza todos.'
+  - 'Entre dos `/`, busca un patrón, o regex, y reemplaza el primero. Con `g`, reemplaza todos.'
   - 'El texto que se busca no puede estar vacío: `""` es un error, porque todo texto lo contiene.'
   - 'Devuelve un texto nuevo, que necesita un nombre. El original no cambia.'
   - 'El archivo solo cambia con `file write`.'
@@ -22,7 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 task bump {
   param version: text
   config = file "compose.yaml" read
-  updated = text config replace 'image: web:.*' with "image: web:${version}"
+  updated = text config replace /image: web:.*/ with "image: web:${version}"
   file "compose.yaml" write "${updated}\n"
 }
 ```
@@ -35,7 +36,7 @@ task bump {
 
 </LineByLine>
 
-`text replace` pide tres cosas: el texto, qué buscar y qué poner en su lugar. Reemplaza todas las coincidencias y devuelve un texto nuevo. Si no encuentra nada, la tarea se detiene, para que no creas que lo cambió. `file read` quita el último salto de línea del archivo, y `\n` lo vuelve a poner.
+`text replace` pide tres cosas: el texto, qué buscar y qué poner en su lugar. Devuelve un texto nuevo. Si no encuentra nada, la tarea se detiene, para que no creas que lo cambió. `file read` quita el último salto de línea del archivo, y `\n` lo vuelve a poner.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -113,7 +114,7 @@ task page {
 
 </LineByLine>
 
-Entre comillas dobles, `text replace` busca el texto exacto. Entre comillas simples, busca un [patrón](/es/reference/text-extract/#los-patrones-en-resumen), como en `text find`. En el primer ejemplo, `.*` es el resto de la línea. Para quitar un texto, escribe `with ""`.
+Entre comillas, `text replace` busca el texto exacto y reemplaza todos. Entre dos `/`, busca un [patrón](/es/reference/text-extract/#los-patrones-en-resumen) y reemplaza el primero, o todos con la letra `g`: `text name replace /[^a-z]/g with "-"`. En el primer ejemplo, `.*` es el resto de la línea. Para quitar un texto, escribe `with ""`.
 
 El texto nuevo entra como está escrito, solo con los `${ }` cambiados. Un signo como `$1` no trae de vuelta una parte del texto anterior. Para conservar una parte, sácala antes con [`text extract`](/es/reference/text-extract/).
 

@@ -2,7 +2,7 @@
 title: "env NAME: type"
 description: "Lê uma variável de ambiente que já existe no computador."
 rules:
-  - "Sem um valor padrão, a variável é obrigatória."
+  - "Sem um valor padrão, a variável é obrigatória. No topo do arquivo, só as tarefas que a usam precisam dela."
   - "Uma variável vazia conta como ausente: vale o padrão e, sem padrão, a dale para antes do primeiro passo."
   - "Os programas da tarefa também recebem o valor, mesmo quando é o padrão. A exceção é um padrão vazio, `= \"\"`."
   - "O plano e um erro podem mostrar o valor. Para uma senha ou um token, use o tipo `secret`."
@@ -162,6 +162,40 @@ $ dale deploy --env-file=.env.staging
 
 Ela só pega dele os nomes que os arquivos `.dale` declaram com `env NAME: type`. O valor do arquivo vale no lugar do valor do terminal. Veja [`--env-file`](/pt-br/reference/command/#--env-file).
 
+## No topo do arquivo
+
+Ponha uma variável no topo quando várias tarefas a usam:
+
+```dale fragment
+env API_URL: text
+
+task lint {
+  run npx eslint src
+}
+
+task smoke {
+  run curl --fail ${API_URL}/health
+}
+
+task load {
+  run npx autocannon ${API_URL}
+}
+```
+
+Só as tarefas que usam a variável precisam dela. Sem `API_URL`, `dale lint` roda, e `dale smoke` para antes do primeiro passo.
+
+Uma tarefa usa a variável quando o nome aparece nela, numa função que ela chama ou numa tarefa de que ela precisa. Se só um script lê a variável, o nome não aparece. Aí, escreva o `env` dentro dessa tarefa.
+
+Se só uma tarefa usa uma variável do topo, `dale --check` dá um aviso:
+
+```terminal
+tasks.dale:1:5  warning: only smoke uses API_URL
+  Cause: a variable at the top is for more than one task
+  did you mean: move the line into task smoke
+```
+
+O arquivo continua funcionando. Um arquivo com uma tarefa só não dá esse aviso, nem um valor comum, como `image = "my-app"`.
+
 ## Mudar numa tarefa só
 
 <LineByLine>
@@ -170,6 +204,7 @@ Ela só pega dele os nomes que os arquivos `.dale` declaram com `env NAME: type`
 env JAVA_HOME: text
 
 task build {
+  print "Java: ${JAVA_HOME}"
   run ./gradlew build
 }
 
@@ -181,10 +216,11 @@ task build-old {
 
 - **1** Lê a variável de ambiente `JAVA_HOME`: um texto. É obrigatória. Existe em todas as tarefas.
 - **3** Define a tarefa `build`.
-- **4** Chama `gradlew`, com o Java do computador.
-- **7** Define a tarefa `build-old`.
-- **8** Daqui em diante, `JAVA_HOME` vale `"/opt/java-17"` nesta tarefa.
-- **9** Chama `gradlew`, com este Java.
+- **4** Mostra este texto na tela.
+- **5** Chama `gradlew`, com o Java do computador.
+- **8** Define a tarefa `build-old`.
+- **9** Daqui em diante, `JAVA_HOME` vale `"/opt/java-17"` nesta tarefa.
+- **10** Chama `gradlew`, com este Java.
 
 </LineByLine>
 
@@ -193,14 +229,14 @@ A mudança é só para esta tarefa, daquela linha em diante. Os programas que el
 Na tarefa, escreva o nome sem `env`:
 
 ```terminal
-tasks.dale:8:3  error: JAVA_HOME is already at the top of the file
+tasks.dale:9:3  error: JAVA_HOME is already at the top of the file
 
     env JAVA_HOME = "/opt/java-17"
     ^^^^^^^^^^^^^
   Cause: to change it in this task, write JAVA_HOME = "/opt/java-17"
 ```
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`text`](/pt-br/reference/text/), [`=`](/pt-br/reference/equals/), [`run`](/pt-br/reference/run/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`text`](/pt-br/reference/text/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`run`](/pt-br/reference/run/).
 
 ## Junto com outras palavras
 

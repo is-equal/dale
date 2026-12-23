@@ -91,8 +91,9 @@ task publish {
 | Símbolo | O que é |
 |---|---|
 | `"text"` | Texto, com `${name}`, `\n` e `\"`. |
-| `'pattern'` | Texto exatamente como está, para um padrão. |
-| `${name}` | Um valor, num comando ou entre aspas duplas. |
+| `"""text"""` | Texto de várias linhas, ou com muitas aspas dentro. |
+| `/pattern/` | Um padrão, ou regex, depois de `extract`, `find`, `matches` e `replace`. As letras `g`, `i`, `m` e `s` vão depois dele, como em `/error/i`. |
+| `${name}` | Um valor, num comando, num texto ou num padrão. `\${name}` fica como está. |
 | `${list...}` | Cada item de uma lista como um argumento separado. |
 | `["a", "b"]` | Uma lista. `[]` é uma lista vazia. |
 | `{ }` | Um bloco de passos, ou os detalhes de um comando. |
@@ -103,7 +104,7 @@ task publish {
 | `name: type` | O tipo de um parâmetro, de uma variável de ambiente ou de um valor que a tarefa lê. |
 | `22.4`, `22.x` | Uma versão, sem aspas. `22.x`, depois de `is`, é qualquer versão que começa com 22. |
 | `nil` | Um valor que falta, depois de um `else nil`. Pergunte com `is nil` antes de usar. |
-| `# comment` | Uma linha que a dale ignora. |
+| `# comment` | A dale ignora, do `#` até o fim da linha. |
 | `\` | No fim da linha, continua o comando na linha de baixo. |
 | `--` | O que vem depois vai para `args`. |
 

@@ -148,9 +148,9 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`if`](/r
 
 To compare the whole text. Use `is`, because `contains` also finds the text inside another word.
 
-To search with a pattern, such as `'v[0-9]+'`, use [`text find`](/reference/text-find/). If the list that it gives back is not `[]`, the text has the pattern.
+To search with a pattern, such as `/v[0-9]+/`, use [`text matches`](/reference/text-matches/).
 
-To search in a list, go through the items with [`for`](/reference/for/). `contains` takes only a text.
+To search in a list, use [`list … contains`](/reference/list-contains/), which compares whole items.
 
 ## The Bash equivalent
 

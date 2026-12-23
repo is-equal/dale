@@ -249,10 +249,10 @@ jq does these things better:
 - filter with a pattern, or calculate with decimals;
 - make a CSV, or read a file of many megabytes.
 
-Call it as any other program, with the filter in single quotes:
+Call it as any other program, with the filter in quotes:
 
 ```dale fragment
-total = run jq '[.items[].price] | add' orders.json
+total = run jq "[.items[].price] | add" orders.json
 ```
 
 Whoever runs the task needs to have jq. To give it a value instead of a file, use [`stdin`](/reference/stdin/).

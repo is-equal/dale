@@ -1,0 +1,149 @@
+---
+title: "\"\"\"text\"\"\""
+description: "Escreve um texto de várias linhas, ou com muitas aspas dentro."
+rules:
+  - 'Abre e fecha com três aspas duplas. Vai em qualquer lugar em que um texto vai.'
+  - '`${name}` vira o valor, como em `"text"`.'
+  - 'Uma aspa dentro não precisa de `\`.'
+  - 'Os espaços que todas as linhas têm no começo não contam. Assim, o texto acompanha o recuo da tarefa.'
+  - 'A quebra de linha depois das primeiras aspas e a de antes das últimas não contam.'
+aliases: ["texto de várias linhas", "multilinha", "três aspas", "heredoc", "<<EOF", "multiline string", "raw string"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task notes {
+  param version: text
+  notes = """
+  Version ${version}
+
+  - The app starts faster
+  - "Save" works on a phone
+  """
+  file "notes.md" write "${notes}\n"
+}
+```
+
+- **1** Define a tarefa `notes`.
+- **2** Parâmetro `version`: um texto. É obrigatório.
+- **3** Abre o texto que vai para `notes`.
+- **4** A primeira linha, com o valor de `version`.
+- **7** As aspas de dentro não precisam de `\`.
+- **8** Fecha o texto.
+- **9** Escreve o texto no arquivo `"notes.md"`.
+
+</LineByLine>
+
+No arquivo, as linhas não têm espaço no começo. A dale tira os dois espaços que todas elas têm:
+
+```text
+Version v1.4.0
+
+- The app starts faster
+- "Save" works on a phone
+```
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale notes --version=v1.4.0
+
+notes version=v1.4.0   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale notes --version=v1.4.0
+
+tasks.dale:3:11  error: this """ is never closed
+```
+
+Faltam as três aspas do fim, então todo o resto do arquivo seria texto. Nada rodou.
+
+</Column>
+</Columns>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`file write`](/pt-br/reference/file-write/).
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+message = "First line
+Second line"
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+message = """
+First line
+Second line
+"""
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:11  error: this text has no closing "
+
+  message = "First line
+            ^^^^^^^^^^^
+  Cause: a text in " stays on one line
+  did you mean: """
+```
+
+Um texto com uma aspa de cada lado fica numa linha só. Assim, uma aspa esquecida é um erro no lugar em que você a esqueceu.
+
+## Muitas aspas numa linha
+
+<LineByLine>
+
+```dale
+task count-users {
+  run psql my-app --command """SELECT count(*) FROM "user";"""
+}
+```
+
+- **1** Define a tarefa `count-users`.
+- **2** Chama `psql` com uma consulta que já tem aspas.
+
+</LineByLine>
+
+Com uma aspa de cada lado, você escreveria `\"user\"`.
+
+## Não confunda
+
+Uma `\` no fim da linha junta [as linhas de um comando](/pt-br/reference/rules/#comentários-e-linhas-longas). Ela não põe uma quebra de linha num texto.
+
+Para ver todas as formas, veja [escrever um texto](/pt-br/reference/text/#escrever-um-texto).
+
+## Quando não usar
+
+- Para um texto curto. `"First\nSecond"` basta para duas linhas curtas.
+- Para JSON. [`json { }`](/pt-br/reference/json-new/) põe as aspas nos lugares certos.
+- Para um texto de muitas linhas que as pessoas editam. Guarde-o num arquivo próprio, e leia com [`file … read`](/pt-br/reference/file-read/).
+
+## Equivalente em Bash
+
+```bash
+cat > notes.md <<EOF
+Version $version
+
+- The app starts faster
+EOF
+```

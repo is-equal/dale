@@ -5,6 +5,7 @@ example: "words/print.dale"
 forms:
   - print "TEXT ${NAME}"
   - print NAME
+  - print list LIST join "SEPARATOR"
 rules:
   - "Text goes in quotes. Without quotes, it is the name of a value."
   - "To put a value inside the text, use `${name}`."
@@ -137,11 +138,10 @@ sources   done
 
 Another program can read these lines, as in `dale sources | xargs wc -l`, because the `done` line goes to the error output. An item of a `list of secret` stays hidden.
 
-An action does not go in `print`. To show the items on one line, join them first, and then show the text:
+To show the items on one line, join them in the same line:
 
 ```dale fragment
-names = list files join ", "
-print names
+print list files join ", "
 ```
 
 In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`folder glob`](/reference/folder-glob/), [`list … join`](/reference/list-join/).

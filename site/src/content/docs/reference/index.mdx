@@ -18,6 +18,11 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 - [`&&`](/reference/run/): In Bash, it runs a command only if the one before it worked. Here, write one `run` per line.
 - [`|`, pipe](/reference/stdin/): To give a value to a program that reads its input, use `stdin` in its block. To search the output of a program, keep it in a value and use [`text find`](/reference/text-find/).
 - [`grep`](/reference/text-find/): To keep the lines that have a text, use `text … find`.
+- [`=~`, `test`, regex](/reference/text-matches/): To know whether a text follows a pattern, use `text … matches`. A pattern goes between two `/`, as in `/^v[0-9]+/`.
+- [`includes`, `in_array`](/reference/list-contains/): To know whether a list has an item, use `list … contains`.
+- [`sort`](/reference/list-sort/): To put a list in order, use `list … sort`.
+- [heredoc, `<<EOF`](/reference/long-text/): To write a text with several lines, use three quotes, `"""`.
+- [`seq`, `{1..5}`](/reference/for/#repeat-a-number-of-times): To repeat steps a number of times, write `for i in 1 to 5`.
 - [`sed`](/reference/text-replace/): To replace a text, use `text … replace`.
 - [`cut`, `awk`](/reference/text-split/): To divide a text by a separator, use `text … split`, and take a piece with `list … item`.
 - [`wc -l`, `length`, `count`](/reference/list-size/): To count the items of a list, use `list … size`.
@@ -29,7 +34,7 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 - [`-lt`, `-gt`, `-le`, `-ge`](/reference/compare/): To compare two numbers, use `<`, `>`, `<=` and `>=`.
 - [`uname`, `platform`](/reference/system/): To know the system, use `system`. For the processor, use `system_arch`.
 - [`sha256sum`, `checksum`](/reference/file-sha256/): To check a download, use `file … sha256`.
-- [`>`, `>>`](/reference/file-write/): To write a file, use `file … write`. To add to the end of it, use `file … append`.
+- [`>`, `>>`](/reference/file-write/): To write a file, use `file … write`. To add to the end of it, use `file … append`. To save the output of a program, use [`stdout file`](/reference/stdout-file/).
 - [`ignore error`, `|| true`, `continue-on-error`](/reference/on-error/): To go on after a failure, give the command an `on error` without `fail`.
 - [`set -e`](/reference/rules/#what-stops-a-task): It is always on. The first error stops the task.
 - [`exit 1`, `throw`](/reference/fail/): To stop the task with a message, use `fail`.

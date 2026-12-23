@@ -37,7 +37,7 @@ exercise:
                             ^^^
           Cause: env accepts staging, production
       explain: "Without `${ }`, `env` is just a word."
-    - match: 'needs build env=["'']\$\{env\}["'']'
+    - match: 'needs build env="\$\{env\}"'
       explain: "The name and the value are right. The quotes are not needed: `${env}` stays a single value without them."
     - match: 'needs build env=\$env'
       output: |-

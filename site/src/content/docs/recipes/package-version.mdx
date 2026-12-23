@@ -38,7 +38,7 @@ Is the version in a file that is not JSON, such as `pyproject.toml` or `Cargo.to
 
 ```dale fragment
 content = file "pyproject.toml" read
-version = text content extract '^version = "([^"]+)"'
+version = text content extract /^version = "([^"]+)"/m
 ```
 
 <Columns>

@@ -111,10 +111,10 @@ tasks.dale:1:11  error: needs has no comma
 
   needs lint, test
             ^
-  Cause: several tasks go in needs parallel { }, one per line
+  Cause: write one needs per line, or use needs parallel { }
 ```
 
-`needs` pide una sola tarea. Para varias, usa `needs parallel`, con una por línea.
+Cada línea de `needs` pide una tarea. En `needs parallel`, escribe una tarea por línea.
 
 El bloque solo acepta tareas, y no pasos. Para ejecutar un comando en él, pon el comando en una tarea propia.
 
@@ -210,7 +210,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`needs … param=value`](/es/re
 
 ## No confundas
 
-Para ejecutar una después de la otra, escribe `needs lint` dentro de `test`. Así el orden vale siempre.
+Para ejecutar una después de la otra, escribe [una línea de `needs` para cada una](/es/reference/needs/#varias-en-orden), sin el bloque. También puedes poner una línea de `needs` antes o después del bloque.
 
 [`spawn`](/es/reference/spawn/) también ejecuta varias cosas al mismo tiempo. Pero inicia programas, y no tareas, y siguen en ejecución hasta que termina su tarea.
 

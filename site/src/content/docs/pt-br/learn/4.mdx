@@ -37,7 +37,7 @@ exercise:
                             ^^^
           Cause: env accepts staging, production
       explain: "Sem `${ }`, `env` é só uma palavra."
-    - match: 'needs build env=["'']\$\{env\}["'']'
+    - match: 'needs build env="\$\{env\}"'
       explain: "O nome e o valor estão certos. As aspas não são necessárias: `${env}` já é um valor só sem elas."
     - match: 'needs build env=\$env'
       output: |-

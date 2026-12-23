@@ -5,12 +5,13 @@ example: "words/needs.dale"
 forms:
   - needs TASK
 rules:
-  - "It takes one task. For several, use `needs parallel { }`. A comma is an error."
-  - "The other task runs before all the steps of this one."
-  - "If the other task fails, this one does not start."
+  - "Each line asks for one task. For another one, write one more line. A comma is an error."
+  - "The lines run from top to bottom, before all the steps of this task."
+  - "If one of them fails, the next ones do not start, and neither does this task."
+  - "To run several at the same time, use `needs parallel { }`. You can mix the two."
   - "It is the only way for a task to call another task."
   - "Two tasks cannot need each other, not even through another task. It is an error before anything runs."
-  - "A task has only one `needs`. For several tasks, use `needs parallel`."
+  - "In one call, a task with the same values runs only once, even if several tasks need it."
 aliases: ["dependency", "depends on", "dependsOn", "prerequisite", "pretest", "prebuild", "run before", "task calls task"]
 ---
 
@@ -24,8 +25,13 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
+  needs test
   needs build
   run docker push registry.example/my-app:latest
+}
+
+task test {
+  run npm test
 }
 
 task build {
@@ -34,16 +40,19 @@ task build {
 ```
 
 - **1** Defines the task `publish`.
-- **2** First, runs the task `build`.
-- **3** Calls `docker` to push the image to the image server.
-- **6** Defines the task `build`.
-- **7** Calls `docker` to build the image.
+- **2** First, runs the task `test`.
+- **3** Then, runs the task `build`.
+- **4** Calls `docker` to push the image to the image server.
+- **7** Defines the task `test`.
+- **8** Calls `npm` to run the tests.
+- **11** Defines the task `build`.
+- **12** Calls `docker` to build the image.
 
 </LineByLine>
 
-dale runs `build` first. If `build` fails, `publish` does not even start.
+dale runs `test`, then `build`, then the steps of `publish`. If `test` fails, `build` and `publish` do not even start.
 
-To run more tasks in order, make a chain: `publish` needs `build`, and `build` needs `test`. dale runs `test`, then `build`, then `publish`. For tasks that do not depend on each other, use [`needs parallel`](/reference/needs-parallel/). To choose something in the other task, [pass it a value](/reference/needs-value/).
+For tasks that do not depend on each other, use [`needs parallel`](/reference/needs-parallel/). To choose something in the other task, [pass it a value](/reference/needs-value/).
 
 <Columns>
 <Column title="When it works">
@@ -51,6 +60,7 @@ To run more tasks in order, make a chain: `publish` needs `build`, and `build` n
 ```terminal
 $ dale publish
 
+test      done   2.1s
 build     done   8.0s
 publish   done   3.2s
 ```
@@ -61,8 +71,9 @@ publish   done   3.2s
 ```terminal
 $ dale publish
 
-tasks.dale:7:3  error: docker failed with exit code 1
+tasks.dale:12:3  error: docker failed with exit code 1
 
+test      done
 build     failed
 publish   skipped
 ```
@@ -100,6 +111,26 @@ tasks.dale:1:7  error: the task biuld does not exist
 ```
 
 There is no task with that name. dale shows the closest one.
+
+## Several in order
+
+You can mix `needs` and `needs parallel`. dale goes from top to bottom, and each line waits for the one above it:
+
+```dale fragment
+task release {
+  needs install
+  needs parallel {
+    lint
+    test
+  }
+  needs build
+  run ./release.sh
+}
+```
+
+Here, `install` runs first. Then `lint` and `test` run at the same time. `build` starts only when both succeed.
+
+If a task always depends on another one, write the `needs` in that task, and not in each task that calls it. For example, `test` needs `install` whoever calls it.
 
 ## In everyday use
 
@@ -235,17 +266,17 @@ When the steps only run sometimes, inside an `if`. Put those steps in a `functio
 ## The Bash equivalent
 
 ```bash
-./build.sh && ./publish.sh
+./test.sh && ./build.sh && ./publish.sh
 ```
 
-In make, the other task goes after the colon:
+In make, the other tasks go after the colon:
 
 ```make
-publish: build
+publish: test build
 	docker push registry.example/my-app:latest
 ```
 
-There, `build` can also be a file, and make skips it if it is up to date. In dale it is always a task, and it always runs. To skip what did not change, see [this recipe](/recipes/build-changed/).
+With `make -j`, these two run at the same time. In dale, separate lines always keep the order. In make, `build` can also be a file, and make skips it if it is up to date. In dale it is always a task, and it always runs. To skip what did not change, see [this recipe](/recipes/build-changed/).
 
 ## Recipes that use it
 

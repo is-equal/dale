@@ -144,9 +144,9 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 Para comparar o texto inteiro. Use `is`: `contains` acha também um pedaço de outra palavra.
 
-Para procurar com um padrão, como `'v[0-9]+'`, use [`text find`](/pt-br/reference/text-find/). Se a lista que ele devolve não é `[]`, o texto tem o padrão.
+Para procurar com um padrão, como `/v[0-9]+/`, use [`text matches`](/pt-br/reference/text-matches/).
 
-Para procurar numa lista, percorra os itens com [`for`](/pt-br/reference/for/). O `contains` só aceita um texto.
+Para procurar numa lista, use [`list … contains`](/pt-br/reference/list-contains/), que compara itens inteiros.
 
 ## Equivalente em Bash
 

@@ -129,6 +129,28 @@ El tipo acepta cualquier cosa, así que la tarea revisa lo que importa. Para cam
 
 En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`if`](/es/reference/if/), [`text contains`](/es/reference/contains/), [`fail`](/es/reference/fail/), [`=`](/es/reference/equals/).
 
+## Escribir un texto
+
+En el archivo, un texto tiene dos formas, y un patrón tiene la suya:
+
+| Escribes | Úsalo para |
+|---|---|
+| `"Hello, ${name}"` | Un texto. Queda en una sola línea: `\n` es un salto de línea, y `\"` es una comilla. |
+| `"""…"""` | [Un texto de varias líneas](/es/reference/long-text/), o con muchas comillas dentro. |
+| `/^v[0-9]+/` | [Un patrón](/es/reference/text-extract/#los-patrones-en-resumen), para buscar en un texto. |
+
+- `${name}` se convierte en el valor en las tres. Para mostrarlo tal como está, escribe `\${name}`.
+- Las llaves de otro programa, como en `"{{.Id}}"`, quedan como están.
+- No existen las comillas simples:
+
+```terminal
+tasks.dale:1:8  error: ' is not a quote in dale
+
+  name = 'my-app'
+         ^^^^^^^^
+  did you mean: "my-app"
+```
+
 ## No confundas
 
 Si solo sirven algunos valores, prefiere opciones fijas: `staging or production`. Para una contraseña o un token, usa [`secret`](/es/reference/secret/).

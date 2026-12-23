@@ -73,7 +73,7 @@ go: version = run go version
 
 ```dale fragment
 answer = run go version
-go: version = text answer extract 'go([0-9.]+)'
+go: version = text answer extract /go([0-9.]+)/
 ```
 
 </Column>
@@ -144,7 +144,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 ```dale
 task image {
   content = file "Dockerfile" read
-  wanted: version = text content extract 'FROM node:([0-9.]+)'
+  wanted: version = text content extract /FROM node:([0-9.]+)/
   major = version wanted major
   run docker build --tag my-app:node${major} .
 }
@@ -163,7 +163,7 @@ task image {
 Para tirar só o `v`, use a versão como texto:
 
 ```dale fragment
-plain = text tag extract '^v?(.+)$'
+plain = text tag extract /^v?(.+)$/
 ```
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`text extract`](/pt-br/reference/text-extract/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).

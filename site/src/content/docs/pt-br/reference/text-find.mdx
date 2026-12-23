@@ -2,12 +2,12 @@
 title: "text find"
 description: "Procura num texto e guarda as linhas que combinam com uma palavra ou um padrão."
 rules:
-  - 'Aspas duplas procuram o texto exato. Aspas simples procuram um padrão, ou regex.'
+  - 'Entre aspas, procura o texto exato. Entre duas `/`, procura um padrão, ou regex.'
   - 'O texto procurado não pode ser vazio: `""` é erro, porque todo texto o contém.'
   - 'Devolve uma lista de linhas inteiras, e não só o pedaço que combina.'
   - 'Não achar nada dá uma lista vazia, `[]`, e não é erro.'
   - 'Vai direto num `for` ou num `if`, ou depois de `NAME =`, se você precisa da lista de novo.'
-  - 'Maiúsculas contam: `error` não acha `Error`.'
+  - 'Maiúsculas contam: `error` não acha `Error`, mas `/error/i` acha os dois.'
 aliases: ["buscar", "filtrar linhas", "expressão regular", "grep", "egrep", "ripgrep", "awk", "pipe"]
 ---
 
@@ -100,7 +100,7 @@ Você ainda pode chamar o [grep](/pt-br/reference/exit-code/#o-código-de-saída
 ```dale
 task check-log {
   log = file "server.log" read
-  if text log find '^ERROR [0-9]+' is not [] {
+  if text log find /^ERROR [0-9]+/ is not [] {
     fail "The log has errors"
   }
 }
@@ -108,14 +108,14 @@ task check-log {
 
 - **1** Define a tarefa `check-log`.
 - **2** Lê o arquivo `"server.log"` e guarda o texto em `log`.
-- **3** Se alguma linha de `log` combina com `'^ERROR [0-9]+'`, ou seja, a lista não está vazia:
+- **3** Se alguma linha de `log` combina com `/^ERROR [0-9]+/`, ou seja, a lista não está vazia:
 - **4** Interrompe a tarefa com erro e mostra esta mensagem.
 
 </LineByLine>
 
-Entre aspas duplas, `text find` procura o texto exato. Entre aspas simples, procura um padrão, ou regex, como em `text extract`. Aqui, `^` é o começo da linha, e `[0-9]+` é um ou mais dígitos. Veja [os padrões em resumo](/pt-br/reference/text-extract/#os-padrões-em-resumo).
+Entre aspas, `text find` procura o texto exato. Entre duas `/`, procura um padrão, ou regex, como em `text extract`. Ele olha uma linha por vez. Aqui, `^` é o começo da linha, e `[0-9]+` é um ou mais dígitos. Veja [os padrões em resumo](/pt-br/reference/text-extract/#os-padrões-em-resumo).
 
-Maiúsculas contam: `"fix"` não acha `Fix`. O padrão `'[Ff]ix'` acha os dois.
+Maiúsculas contam: `"fix"` não acha `Fix`. O padrão `/fix/i` acha os dois. O `g` e o `m` não mudam nada aqui, porque todas as linhas que combinam já voltam.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/file-read/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/).
 
@@ -126,7 +126,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`file read`](/pt-br/reference/
 ```dale
 task lint-changed {
   all = run git diff --name-only --diff-filter=d
-  files = text all find '\.ts$'
+  files = text all find /\.ts$/
   if files is not [] {
     run npx eslint ${files...}
   }
@@ -135,7 +135,7 @@ task lint-changed {
 
 - **1** Define a tarefa `lint-changed`.
 - **2** Roda `git` para mostrar o que mudou e guarda a saída em `all`.
-- **3** Procura `'\.ts$'` em `all` e guarda as linhas em `files`.
+- **3** Procura `/\.ts$/` em `all` e guarda as linhas em `files`.
 - **4** Se `files` não estiver vazia:
 - **5** Chama `npx` para procurar erros comuns no código.
 
@@ -151,7 +151,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/),
 
 ## Quando não usar
 
-Para só saber se o texto tem uma palavra. Use [`text contains`](/pt-br/reference/contains/), que guarda sim ou não. Para saber quantas linhas têm a palavra, conte a lista com [`list … size`](/pt-br/reference/list-size/).
+Para só saber se o texto tem uma palavra. Use [`text contains`](/pt-br/reference/contains/), ou [`text matches`](/pt-br/reference/text-matches/) para um padrão. Eles respondem sim ou não. Para saber quantas linhas têm a palavra, conte a lista com [`list … size`](/pt-br/reference/list-size/).
 
 ## Equivalente em Bash
 

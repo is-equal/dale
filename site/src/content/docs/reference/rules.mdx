@@ -22,7 +22,7 @@ task push {
 }
 ```
 
-A task has an order too: [`help`](/reference/help/), [`param`](/reference/param/), [`env NAME: type`](/reference/env-input/), [`needs`](/reference/needs/), [`confirm`](/reference/confirm/), and then the steps. A [`lock`](/reference/lock/) goes in the first line, after the name of the task. Leave out what you do not need.
+A task has an order too: [`help`](/reference/help/), [`param`](/reference/param/), [`env NAME: type`](/reference/env-input/), [`needs`](/reference/needs/), [`confirm`](/reference/confirm/), and then the steps. A line that only keeps a value may come before the `confirm`, to [show it in the question](/reference/confirm/#show-a-value-in-the-question). A [`lock`](/reference/lock/) goes in the first line, after the name of the task. Leave out what you do not need.
 
 Each step has its own line. A block opens with `{` at the end of a line and closes with `}`. The indentation is only for people: it does not change the meaning.
 
@@ -86,7 +86,7 @@ tasks.dale:1:11  error: run goes inside a task or a function
   Cause: dale opens the file without running anything
 ```
 
-That way, `dale --help` and `dale --check` never run a program, and [`confirm`](/reference/confirm/) always asks before the first one. Move the line into the task that uses it. If several tasks use it, write a [`function`](/reference/function/) that returns it.
+That way, `dale --help` and `dale --check` never run a program. Move the line into the task that uses it. If several tasks use it, write a [`function`](/reference/function/) that returns it.
 
 [`file`](/reference/file-read/), [`folder`](/reference/folder-list/) and [`now`](/reference/now/) follow the same rule, because their answer can change after dale opens the file. Text, numbers, lists, math, [`system`](/reference/system/), [`root`](/reference/root/), [`home`](/reference/home/), environment variables and the `text`, `list` and `version` actions work at the top. A `json file` does not.
 
@@ -105,13 +105,16 @@ Text goes in quotes. Without them, a word is the name of a value. A number has n
 | You write | What it is |
 |---|---|
 | `"Hello, ${name}"` | Text. `${name}` becomes the value, `\n` is a line break and `\"` is a quote. |
-| `'^v[0-9]+'` | Text exactly as written, with nothing replaced. Use it for a pattern. |
+| `"""…"""` | [Text with several lines](/reference/long-text/), or with many quotes inside. |
+| `/^v[0-9]+/` | A [pattern](/reference/text-extract/#patterns-in-short), only after `extract`, `find`, `matches` and `replace`. |
+
+There are no single quotes. See [how to write a text](/reference/text/#write-a-text).
 
 The words of a command need no quotes. Neither does a [choice](/reference/choice/), such as `staging`, wherever you write it. In `if env is staging`, dale knows the choices of `env`. A word that is not one of them is an error, which shows the closest one.
 
 ## Values with `${ }`
 
-In a command and in double quotes, write [`${name}`](/reference/value/). In `if`, in `for` and after `=`, write the name alone.
+In a command, in a text and in a pattern, write [`${name}`](/reference/value/). In `if`, in `for` and after `=`, write the name alone.
 
 ```dale fragment
 image = "my-app:${env}"
@@ -161,13 +164,14 @@ run npx prettier --check ${files...}
 
 ## Comments and long lines
 
-A line that starts with `#` is a comment. A `\` at the end of a line continues the command on the next one.
+What comes after a `#` is a comment, at the start of a line or after a space, also in a command. In quotes, a `#` is only text. A `\` at the end of a line continues the command on the next one.
 
 ```dale fragment
 # The image that goes to the server
 run docker build \
   --file web/Dockerfile \
   --tag my-app .
+run docker push my-app # Needs a login
 ```
 
 The standard format is the same in every project:
@@ -186,7 +190,7 @@ The standard format is the same in every project:
 | `a && b`, `a ; b` | One [`run`](/reference/run/) per line. The second one runs only if the first one worked. |
 | `a \|\| b` | [`on error`](/reference/on-error/), in the block of the command. |
 | `a \| b` | `log = run a`, and then [`text find`](/reference/text-find/), or [`stdin`](/reference/stdin/) to give it to a program. |
-| `a > file` | [`file … write`](/reference/file-write/) |
+| `a > file` | [`stdout file`](/reference/stdout-file/), in the block of the command. For a text, [`file … write`](/reference/file-write/). |
 | `a >> file` | [`file … append`](/reference/file-append/) |
 | `*.ts` | [`folder … glob`](/reference/folder-glob/) |
 | `$(a)` | [`value = run a`](/reference/run/) |
@@ -196,7 +200,7 @@ The standard format is the same in every project:
 Braces that belong to the program also need quotes:
 
 ```dale fragment
-run docker inspect --format '{{.Id}}' my-app
+run docker inspect --format "{{.Id}}" my-app
 ```
 
 ## Before the first step
@@ -233,8 +237,8 @@ dale does not bring the programs that you call. `run grep` and `run ./deploy.sh`
 
 ## The order of a run
 
-1. **The plan and the question.** If the task has a [`confirm`](/reference/confirm/), or needs a task that has one, dale shows the plan and asks. Nothing has run yet.
-2. **The tasks that it needs.** [`needs`](/reference/needs/) runs one, and [`needs parallel`](/reference/needs-parallel/) runs several at the same time.
+1. **The plan and the question.** If the task has a [`confirm`](/reference/confirm/), or needs a task that has one, dale shows the plan and asks. Only the lines above the question that keep a value have run, such as `version = run git describe --tags`.
+2. **The tasks that it needs.** Each [`needs`](/reference/needs/) runs one task, from top to bottom, and [`needs parallel`](/reference/needs-parallel/) runs several at the same time. If one fails, the next ones do not start.
 3. **The steps,** from top to bottom. A task with a [`lock`](/reference/lock/) first waits until no other task uses it.
 4. **The cleanup.** dale stops the programs of [`spawn`](/reference/spawn/), and then runs [`on exit`](/reference/on-exit/).
 

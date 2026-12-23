@@ -9,14 +9,14 @@ task fixes {
 
 task check-log {
   log = file "server.log" read
-  if text log find '^ERROR [0-9]+' is not [] {
+  if text log find /^ERROR [0-9]+/ is not [] {
     fail "The log has errors"
   }
 }
 
 task lint-changed {
   all = run git diff --name-only --diff-filter=d
-  files = text all find '\.ts$'
+  files = text all find /\.ts$/
   if files is not [] {
     run npx eslint ${files...}
   }

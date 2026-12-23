@@ -9,17 +9,20 @@ forms:
     }
   - for NAME in ["A", "B"] {
   - for NAME in folder "PATH" list {
+  - for NAME in NUMBER to NUMBER {
 rules:
   - "Write the two names without `${ }`."
   - "The items run one at a time, in the order of the list. An empty list runs no step, and that is not an error."
   - "If a step fails, the task stops, and the other items do not run. With `on error`, the loop goes on."
+  - "In `1 to 5`, both numbers count: 1, 2, 3, 4 and 5. If the first one is larger, no step runs."
   - "`skip` goes to the next item."
   - "The name cannot be the same as a value at the top of the file."
-aliases: ["foreach", "forEach", "while", "iterate", "map", "xargs"]
+aliases: ["foreach", "forEach", "while", "iterate", "map", "xargs", "seq", "range", "{1..5}"]
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -145,7 +148,27 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 A list that an action gives goes directly in the `for`, without a name: `for page in folder "docs" glob "**/*.md" {`. A `run` does not go there. Give its answer a name first.
 
-`for` only goes through a list. dale has no `while`, and no `for` from 1 to 10. To repeat a command until it works, use [`check`](/reference/check/).
+dale has no `while`. To repeat a command until it works, use [`check`](/reference/check/).
+
+## Repeat a number of times
+
+<LineByLine>
+
+```dale
+task load-test {
+  for i in 1 to 5 {
+    run ./load-test.sh ${i}
+  }
+}
+```
+
+- **1** Defines the task `load-test`.
+- **2** For each number from 1 to 5, kept in `i`:
+- **3** Calls `load-test.sh` with the number.
+
+</LineByLine>
+
+A side can also be the name of a [`number`](/reference/number/), as in `for i in 1 to copies {`. This form is planned for version <FeatureVersion of="/reference/for/#repeat-a-number-of-times" />.
 
 ## Count the failures
 

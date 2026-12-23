@@ -1,0 +1,15 @@
+# Writes a text with several lines, or with many quotes inside.
+
+task notes {
+  param version: text
+  notes = """
+  Version ${version}
+  - The app starts faster
+  - "Save" works on a phone
+  """
+  file "notes.md" write "${notes}\n"
+}
+
+task count-users {
+  run psql my-app --command """SELECT count(*) FROM "user";"""
+}

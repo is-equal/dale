@@ -11,6 +11,12 @@ task reset {
   run docker compose down --volumes
 }
 
+task deploy {
+  version = run git describe --tags
+  confirm "Deploys ${version} to production"
+  run ./deploy.sh ${version}
+}
+
 task publish-app {
   param env: staging or production
   if env is production {

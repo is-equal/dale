@@ -81,7 +81,7 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-Um erro no arquivo ou um programa que falta é erro, e o comando falha. Onze coisas são só um aviso, e o código de saída continua 0:
+Um erro no arquivo ou um programa que falta é erro, e o comando falha. Doze coisas são só um aviso, e o código de saída continua 0:
 
 - um programa que só aparece dentro de um `if`. Se a tarefa pergunta por ele com [`program … exists`](/pt-br/reference/program/), não há aviso;
 - um programa chamado só com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), porque a tarefa diz o que fazer sem ele;
@@ -93,6 +93,7 @@ Um erro no arquivo ou um programa que falta é erro, e o comando falha. Onze coi
 - um nome que a dale não conhece numa pergunta sobre [`system_name`](/pt-br/reference/system-name/), porque surgem sistemas novos;
 - uma condição [difícil de ler](/pt-br/reference/if/#uma-condição-longa), porque um nome na linha de antes diz o que ela significa;
 - um argumento do `run` que começa com `~/`, porque o `~` não é a sua [pasta pessoal](/pt-br/reference/home/) na dale;
+- um `env` no topo do arquivo que [só uma tarefa usa](/pt-br/reference/env-input/#no-topo-do-arquivo), porque o lugar dele é dentro dessa tarefa;
 - uma variável de ambiente que falta ou está vazia, porque o pipeline e o seu computador são diferentes.
 
 Um programa que falta aparece assim:
@@ -109,7 +110,7 @@ Machine   1 problem
   ok: git, npm
 ```
 
-Antes de uma tarefa, a dale faz essa verificação sozinha, mas só procura os programas dessa tarefa e das tarefas de que ela precisa. Ali, uma variável que falta é erro.
+Antes de uma tarefa, a dale faz essa verificação sozinha, mas só procura os programas dessa tarefa e das tarefas de que ela precisa. Ali, uma variável que falta é erro, se uma dessas tarefas a usa.
 
 ### `--fmt`
 
@@ -127,7 +128,7 @@ Num pipeline, use `dale --fmt --check`. Ele não muda nada. Se um arquivo está 
 
 ### `--dry-run`
 
-Mostra as tarefas que rodariam, em ordem e com os valores. Não inicia programas, não muda arquivos e não pergunta nada. Um [`secret`](/pt-br/reference/secret/) mostra só o nome. Uma tarefa com [`confirm`](/pt-br/reference/confirm/) mostra a pergunta dela.
+Mostra as tarefas que rodariam, em ordem e com os valores. Não inicia programas, não muda arquivos e não pergunta nada. Um [`secret`](/pt-br/reference/secret/) mostra só o nome. Uma tarefa com [`confirm`](/pt-br/reference/confirm/) mostra a pergunta dela. Se a pergunta tem um valor que a tarefa ainda vai descobrir, aparece o nome, como `${version}`.
 
 ```terminal
 $ dale publish --dry-run
@@ -176,7 +177,7 @@ error: --confirm takes no name
 
 ### `--env-file`
 
-Lê as variáveis de ambiente de um arquivo. É uma opção da chamada, e não uma linha do arquivo `.dale`, porque o arquivo muda com o ambiente:
+Esta opção está planejada para a versão <FeatureVersion of="/reference/command/#--env-file" />. Ela lê as variáveis de ambiente de um arquivo. É uma opção da chamada, e não uma linha do arquivo `.dale`, porque o arquivo muda com o ambiente:
 
 ```terminal
 $ dale deploy --env-file=.env.staging
@@ -227,12 +228,15 @@ Se a tarefa não usa `args`, escrever algo depois de `--` é erro.
 | Saída padrão | O que o [`print`](/pt-br/reference/print/) mostra e a saída padrão dos programas. |
 | Saída de erro | As mensagens da dale: o plano, a pergunta, os erros e o resultado de cada tarefa. Também a saída de erro dos programas. |
 
-A dale não esconde nada: o que um programa escreve aparece na hora. Há quatro exceções:
+A dale não esconde nada: o que um programa escreve aparece na hora. Há cinco exceções:
 
 - Com [`value = run …`](/pt-br/reference/run/#guardar-a-saída) ou [`output`](/pt-br/reference/output/), a tarefa guarda a saída padrão. A saída de erro do programa continua na tela.
+- Com [`stdout file`](/pt-br/reference/stdout-file/), a saída padrão vai para um arquivo.
 - Com [`quiet`](/pt-br/reference/quiet/), a saída só aparece se o programa falha.
 - Com [`check`](/pt-br/reference/check/), só aparece a saída da última tentativa.
 - No GitHub Actions, a saída de cada tarefa de um [`needs parallel`](/pt-br/reference/needs-parallel/) vem junta, sem se misturar com a das outras.
+
+Quando a saída passa pela dale, um [`secret`](/pt-br/reference/secret/#na-saída-de-um-programa) nela vira `***`.
 
 Assim, dá para guardar só o que a tarefa mostra. Aqui, a linha com `done` não entra no arquivo:
 
@@ -300,15 +304,18 @@ A dale também encerra os programas que eles abriram. Depois, o [`on exit`](/pt-
 Num pipeline, ou quando uma IA chama a dale, não há uma pessoa para responder. Três coisas mudam:
 
 - Os programas recebem uma entrada vazia. Se um deles precisa de resposta, ele falha sozinho e não fica esperando.
-- O `confirm` recusa a tarefa, a não ser que a chamada tenha `--confirm`. O erro lista todas as perguntas.
+- O `confirm` recusa a tarefa, a não ser que a chamada tenha `--confirm`. O erro lista todas as perguntas e diz o próximo passo.
 - A dale escreve só texto simples, sem animação. Enquanto um `quiet` roda, ou uma tarefa espera, ela escreve uma linha a cada 30 segundos.
 
 ```terminal
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
-  publish: "Updates the live site"
-  To approve: dale publish --confirm
+  Question: Updates the live site
+  Next: show the person "dale publish --dry-run".
+        If they agree, run "dale publish --confirm"
 ```
+
+Se várias tarefas perguntam, há uma linha para cada, como `Question of migrate: Changes the database`.
 
 ## Códigos de saída
 
@@ -318,8 +325,9 @@ O código de saída é o número que a `dale` devolve para quem a chamou.
 |---|---|
 | 0 | Deu tudo certo. |
 | o código do programa | Um programa falhou e parou a tarefa. Se o npm sai com 7, a dale também sai com 7. |
+| 127 | Faltou um programa no meio da tarefa, como dentro de um `if`. |
 | 1 | Um [`fail`](/pt-br/reference/fail/) parou a tarefa, mesmo dentro de `on error`. Ou uma pessoa não respondeu que sim a um [`confirm`](/pt-br/reference/confirm/), o `timeout` de um [`check`](/pt-br/reference/check/) ou de um [`run`](/pt-br/reference/run/#um-limite-de-tempo) acabou, ou o `dale --fmt --check` achou um arquivo fora do formato. |
-| 2 | O erro é da própria dale, como um parâmetro errado, um arquivo que falta ou um engano no arquivo `.dale`. O `dale --check` também sai com ele. |
+| 2 | O erro é da própria dale, como um parâmetro errado, um arquivo que falta, um engano no arquivo `.dale` ou um programa que falta antes do primeiro passo. O `dale --check` também sai com ele. |
 | 130 | Uma pessoa apertou Ctrl-C. |
 
 Um programa também pode sair com 1 ou 2, então só o número não diz quem falhou. A mensagem de erro diz. Dentro de `on exit`, a tarefa lê esse número em [`exit_code`](/pt-br/reference/exit-code/).
@@ -340,8 +348,8 @@ Guarde senhas e tokens nos segredos do pipeline, e deixe que ele os passe como v
 ```dale fragment
 task release {
   env GH_TOKEN: secret
-  confirm "Publishes a new version"
   version = run git describe --tags
+  confirm "Publishes ${version}"
   run gh release create ${version} --generate-notes
 }
 ```

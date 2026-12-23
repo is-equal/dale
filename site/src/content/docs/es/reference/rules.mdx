@@ -22,7 +22,7 @@ task push {
 }
 ```
 
-Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NAME: type`](/es/reference/env-input/), [`needs`](/es/reference/needs/), [`confirm`](/es/reference/confirm/) y, después, los pasos. Un [`lock`](/es/reference/lock/) va en la primera línea, después del nombre de la tarea. Omite lo que no necesites.
+Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NAME: type`](/es/reference/env-input/), [`needs`](/es/reference/needs/), [`confirm`](/es/reference/confirm/) y, después, los pasos. Una línea que solo guarda un valor puede ir antes del `confirm`, para [mostrarlo en la pregunta](/es/reference/confirm/#mostrar-un-valor-en-la-pregunta). Un [`lock`](/es/reference/lock/) va en la primera línea, después del nombre de la tarea. Omite lo que no necesites.
 
 Cada paso tiene su propia línea. Un bloque se abre con `{` al final de la línea y se cierra con `}`. La sangría es solo para las personas: no cambia el sentido.
 
@@ -86,7 +86,7 @@ tasks.dale:1:11  error: run goes inside a task or a function
   Cause: dale opens the file without running anything
 ```
 
-Así, `dale --help` y `dale --check` nunca ejecutan un programa, y [`confirm`](/es/reference/confirm/) siempre pregunta antes del primero. Lleva la línea a la tarea que usa el valor. Si varias tareas lo usan, escribe una [`function`](/es/reference/function/) que lo devuelva.
+Así, `dale --help` y `dale --check` nunca ejecutan un programa. Lleva la línea a la tarea que usa el valor. Si varias tareas lo usan, escribe una [`function`](/es/reference/function/) que lo devuelva.
 
 [`file`](/es/reference/file-read/), [`folder`](/es/reference/folder-list/) y [`now`](/es/reference/now/) siguen la misma regla, porque la respuesta puede cambiar después de que dale abre el archivo. Texto, números, listas, cuentas, [`system`](/es/reference/system/), [`root`](/es/reference/root/), [`home`](/es/reference/home/), variables de entorno y las acciones de `text`, de `list` y de `version` funcionan al principio. Un `json file` no.
 
@@ -105,13 +105,16 @@ El texto va entre comillas. Sin ellas, una palabra es el nombre de un valor. Un 
 | Escribes | Qué es |
 |---|---|
 | `"Hello, ${name}"` | Texto. `${name}` se convierte en el valor, `\n` es un salto de línea y `\"` es una comilla. |
-| `'^v[0-9]+'` | Texto tal como está, sin reemplazar nada. Úsalo para un patrón. |
+| `"""…"""` | [Texto de varias líneas](/es/reference/long-text/), o con muchas comillas dentro. |
+| `/^v[0-9]+/` | Un [patrón](/es/reference/text-extract/#los-patrones-en-resumen), solo después de `extract`, `find`, `matches` y `replace`. |
+
+No existen las comillas simples. Mira [cómo escribir un texto](/es/reference/text/#escribir-un-texto).
 
 Las palabras de un comando no necesitan comillas. Una [opción de `param`](/es/reference/choice/), como `staging`, tampoco, en ningún lugar. En `if env is staging`, dale conoce las opciones de `env`. Una palabra que no es una de ellas es un error, y el mensaje muestra la más parecida.
 
 ## Valores con `${ }`
 
-En un comando y entre comillas dobles, escribe [`${name}`](/es/reference/value/). En `if`, en `for` y después de `=`, escribe solo el nombre.
+En un comando, en un texto y en un patrón, escribe [`${name}`](/es/reference/value/). En `if`, en `for` y después de `=`, escribe solo el nombre.
 
 ```dale fragment
 image = "my-app:${env}"
@@ -161,13 +164,14 @@ run npx prettier --check ${files...}
 
 ## Comentarios y líneas largas
 
-Una línea que empieza con `#` es un comentario. Una `\` al final de la línea continúa el comando en la siguiente.
+Lo que viene después de un `#` es un comentario, al comienzo de la línea o después de un espacio, también en un comando. Entre comillas, el `#` es solo texto. Una `\` al final de la línea continúa el comando en la siguiente.
 
 ```dale fragment
 # The image that goes to the server
 run docker build \
   --file web/Dockerfile \
   --tag my-app .
+run docker push my-app # Needs a login
 ```
 
 El formato estándar es el mismo en todos los proyectos:
@@ -186,7 +190,7 @@ El formato estándar es el mismo en todos los proyectos:
 | `a && b`, `a ; b` | Un [`run`](/es/reference/run/) por línea. El segundo solo se ejecuta si el primero salió bien. |
 | `a \|\| b` | [`on error`](/es/reference/on-error/), en el bloque del comando. |
 | `a \| b` | `log = run a` y, después, [`text find`](/es/reference/text-find/), o [`stdin`](/es/reference/stdin/) para dárselo a un programa. |
-| `a > file` | [`file … write`](/es/reference/file-write/) |
+| `a > file` | [`stdout file`](/es/reference/stdout-file/), en el bloque del comando. Para un texto, [`file … write`](/es/reference/file-write/). |
 | `a >> file` | [`file … append`](/es/reference/file-append/) |
 | `*.ts` | [`folder … glob`](/es/reference/folder-glob/) |
 | `$(a)` | [`value = run a`](/es/reference/run/) |
@@ -196,7 +200,7 @@ El formato estándar es el mismo en todos los proyectos:
 Las llaves que son del programa también necesitan comillas:
 
 ```dale fragment
-run docker inspect --format '{{.Id}}' my-app
+run docker inspect --format "{{.Id}}" my-app
 ```
 
 ## Antes del primer paso
@@ -233,8 +237,8 @@ dale no trae los programas que llamas. `run grep` y `run ./deploy.sh` dependen d
 
 ## El orden de una ejecución
 
-1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Todavía no se ejecutó nada.
-2. **Las tareas que necesita.** [`needs`](/es/reference/needs/) ejecuta una, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo.
+1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Solo se ejecutaron las líneas de arriba de la pregunta que guardan un valor, como `version = run git describe --tags`.
+2. **Las tareas que necesita.** Cada [`needs`](/es/reference/needs/) ejecuta una tarea, de arriba hacia abajo, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo. Si una falla, las siguientes no empiezan.
 3. **Los pasos,** de arriba hacia abajo. Una tarea con un [`lock`](/es/reference/lock/) primero espera a que ninguna otra tarea use el candado.
 4. **La limpieza.** dale detiene los programas de [`spawn`](/es/reference/spawn/) y después ejecuta [`on exit`](/es/reference/on-exit/).
 

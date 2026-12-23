@@ -81,6 +81,25 @@ Las respuestas nunca tienen el valor de un [`secret`](/es/reference/secret/), so
 
 Para ejecutar, la IA usa la terminal, con el permiso que le diste. Ahí recibe [texto simple, sin animación](/es/reference/command/#sin-una-terminal). Un error es el mismo texto que ve una persona. No hay JSON de errores.
 
+## Qué puede llamar una IA sin preguntarte
+
+Estos comandos no ejecutan ningún paso y no cambian nada, así que una IA puede usarlos para entender el proyecto:
+
+| Comando | Qué descubre |
+|---|---|
+| `dale --help` | Qué tareas existen, y para qué sirve cada una. |
+| `dale --check` | Errores en el archivo y programas que faltan. |
+| `dale publish --dry-run` | Qué tareas se ejecutarían, en qué orden, con qué valores y preguntas. |
+
+## Cada error dice el próximo paso
+
+Un error dice dónde, por qué y, cuando dale lo sabe, qué hacer ahora: `did you mean` trae la forma correcta, y `Next` trae el próximo comando. Así, la IA corrige el archivo o te pregunta, sin tener que adivinar:
+
+```terminal
+error: the task biuld does not exist
+  did you mean: build
+```
+
 ## `confirm` evita una acción por error
 
 <Columns>
@@ -111,14 +130,23 @@ publish   done   3.4s
 ```terminal
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
-  publish: "Updates the live site"
-  To approve: dale publish --confirm
+  Question: Updates the live site
+  Next: show the person "dale publish --dry-run".
+        If they agree, run "dale publish --confirm"
 ```
 
-No se ejecutó nada. El mensaje muestra la pregunta, así que la IA puede preguntarte antes.
+No se ejecutó ningún paso. La decisión es tuya, y el mensaje le dice a la IA cómo preguntarte.
 
 </Column>
 </Columns>
+
+### Después de la pregunta
+
+1. La IA ejecuta `dale publish --dry-run` y te muestra el plan.
+2. Te hace la pregunta que está en el error: "Updates the live site".
+3. Si dices que sí, ejecuta `dale publish --confirm`. dale escribe la aprobación en el log.
+
+Si dices que no, nada cambió. La tarea también puede poner un [valor en la pregunta](/es/reference/confirm/#mostrar-un-valor-en-la-pregunta), como la versión, para que decidas con toda la información.
 
 ## Cuándo esto no protege
 

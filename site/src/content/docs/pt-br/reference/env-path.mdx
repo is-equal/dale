@@ -15,6 +15,7 @@ aliases: ["$PATH", "adicionar ao PATH", "comando não encontrado", "export PATH"
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Exemplo básico
@@ -157,6 +158,8 @@ env PATH prepend "tools"
 Aqui, a dale usa um programa de `tools` no lugar de outro com o mesmo nome em `node_modules/.bin`. A dale escreve o separador de cada sistema, que é `:` no macOS e no Linux e `;` no Windows. Um `:` ou `;` que junta duas pastas no texto é erro.
 
 ## Tirar uma pasta, ou perguntar por ela
+
+`remove` e `contains` estão planejados para a versão <FeatureVersion of="/reference/env-path/" />.
 
 <LineByLine>
 

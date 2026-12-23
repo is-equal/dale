@@ -2,7 +2,7 @@
 title: "stdin"
 description: "Entrega um texto à entrada de um programa, como um token que não pode aparecer no comando."
 rules:
-  - 'É a primeira linha do bloco de um `run`, antes do `on error`, e só uma vez.'
+  - 'É a primeira linha do bloco de um `run`, antes de `stdout`, `timeout` e `on error`, e só uma vez.'
   - 'Aceita texto, número, versão ou JSON, e não põe nada no fim. Uma lista vai com um item por linha. `nil` é erro.'
   - 'Um `secret` não aparece no comando, no plano nem num erro.'
   - 'Vale também num `check`, antes do `interval`. Cada tentativa recebe o texto desde o começo.'
@@ -175,7 +175,7 @@ run curl --fail --json @- https://api.example.com/pulls {
 
 ## Não confunda
 
-[`output`](/pt-br/reference/output/) é o que o programa escreve. `stdin` é o que ele lê.
+[`output`](/pt-br/reference/output/) é o que o programa escreve. `stdin` é o que ele lê. Para mandar o que ele escreve para um arquivo, use [`stdout file`](/pt-br/reference/stdout-file/).
 
 ## Quando não usar
 

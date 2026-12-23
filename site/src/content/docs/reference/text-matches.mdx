@@ -1,0 +1,142 @@
+---
+title: "text matches"
+description: "Checks whether a text follows a pattern, and answers yes or no."
+example: "words/text-matches.dale"
+forms:
+  - 'if text VALUE matches /PATTERN/ {'
+  - 'NAME = text VALUE matches /PATTERN/'
+rules:
+  - 'The pattern, or regex, goes between two `/`. A text in quotes is an error.'
+  - 'One place that matches is enough. For the whole text, start the pattern with `^` and end it with `$`.'
+  - 'The letters `i`, `m` and `s` go after the pattern. `g` does nothing here.'
+  - 'It goes directly in an `if`, or after `NAME =` if you need the answer again.'
+  - 'Finding nothing is the answer no, and not an error.'
+aliases: ["regex", "regexp", "=~", "test", "grep -E", "validate", "format", "regular expression"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task release {
+  param tag: text
+  if not text tag matches /^v[0-9]+\.[0-9]+\.[0-9]+$/ {
+    fail "Write the tag as v1.4.0"
+  }
+  run git tag ${tag}
+}
+```
+
+- **1** Defines the task `release`.
+- **2** Parameter `tag`: text. Required.
+- **3** If the tag is not a `v` and three numbers with dots:
+- **4** Stops the task with an error and shows this message.
+- **6** Calls `git` to create the tag.
+
+</LineByLine>
+
+A pattern is a model of what to look for. `[0-9]+` is one or more digits, and `\.` is a dot. See [patterns in short](/reference/text-extract/#patterns-in-short).
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale release --tag=v1.4.0
+
+release tag=v1.4.0   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale release --tag=1.4
+
+tasks.dale:4:5  error: Write the tag as v1.4.0
+```
+
+`1.4` does not follow the pattern. No tag was created.
+
+</Column>
+</Columns>
+
+In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`if`](/reference/if/), [`not`](/reference/not/), [`fail`](/reference/fail/), [`run`](/reference/run/), [`${name}`](/reference/value/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+if text tag matches "^v[0-9]+" {
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+if text tag matches /^v[0-9]+/ {
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:21  error: matches needs a pattern
+
+  if text tag matches "^v[0-9]+" {
+                      ^^^^^^^^^^
+  Cause: a text in quotes is not a pattern
+  did you mean: /^v[0-9]+/
+```
+
+In quotes, `^` and `+` are only signs. Between two `/`, they are part of a pattern.
+
+Another mistake gives no error: without `^` and `$`, the pattern can match in the middle. `/v[0-9]+/` also accepts `dev2`.
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task publish {
+  branch = run git branch --show-current
+  if text branch matches /^(main|release-[0-9]+)$/ {
+    run npm publish
+  } else {
+    fail "Publish from main or from a release branch"
+  }
+}
+```
+
+- **1** Defines the task `publish`.
+- **2** Runs `git` and keeps the output in `branch`.
+- **3** If the branch is `main`, or `release-` and a number:
+- **4** Calls `npm` to publish the package.
+- **5** Otherwise:
+- **6** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`if`](/reference/if/), [`else`](/reference/else/), [`fail`](/reference/fail/).
+
+## Easily confused with
+
+[`text find`](/reference/text-find/) gives back the lines that match. [`text extract`](/reference/text-extract/) gives back a piece. `matches` only answers yes or no.
+
+## When not to use it
+
+- To look for a plain word. [`text contains`](/reference/contains/) needs no pattern.
+- To compare the whole text. Use [`is`](/reference/is/).
+- To compare versions. Give the value the type [`version`](/reference/version/).
+
+## The Bash equivalent
+
+```bash
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+```

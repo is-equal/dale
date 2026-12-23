@@ -1,0 +1,138 @@
+---
+title: "text matches"
+description: "Revisa si un texto sigue un patrón y responde sí o no."
+rules:
+  - 'El patrón, o regex, va entre dos `/`. Un texto entre comillas es un error.'
+  - 'Basta un lugar que coincida. Para el texto entero, empieza el patrón con `^` y termínalo con `$`.'
+  - 'Las letras `i`, `m` y `s` van después del patrón. `g` no cambia nada aquí.'
+  - 'Va directo en un `if`, o después de `NAME =`, si necesitas la respuesta otra vez.'
+  - 'No encontrar nada es la respuesta no, y no un error.'
+aliases: ["expresión regular", "validar", "formato", "regex", "regexp", "=~", "test", "grep -E"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task release {
+  param tag: text
+  if not text tag matches /^v[0-9]+\.[0-9]+\.[0-9]+$/ {
+    fail "Write the tag as v1.4.0"
+  }
+  run git tag ${tag}
+}
+```
+
+- **1** Define la tarea `release`.
+- **2** Parámetro `tag`: un texto. Es obligatorio.
+- **3** Si la etiqueta no es una `v` y tres números con puntos:
+- **4** Detiene la tarea con error y muestra este mensaje.
+- **6** Llama a `git` para crear la etiqueta.
+
+</LineByLine>
+
+Un patrón es un modelo de lo que hay que buscar. `[0-9]+` es uno o más dígitos, y `\.` es un punto. Mira [los patrones en resumen](/es/reference/text-extract/#los-patrones-en-resumen).
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale release --tag=v1.4.0
+
+release tag=v1.4.0   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale release --tag=1.4
+
+tasks.dale:4:5  error: Write the tag as v1.4.0
+```
+
+`1.4` no sigue el patrón. No se creó ninguna etiqueta.
+
+</Column>
+</Columns>
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`if`](/es/reference/if/), [`not`](/es/reference/not/), [`fail`](/es/reference/fail/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+if text tag matches "^v[0-9]+" {
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+if text tag matches /^v[0-9]+/ {
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:21  error: matches needs a pattern
+
+  if text tag matches "^v[0-9]+" {
+                      ^^^^^^^^^^
+  Cause: a text in quotes is not a pattern
+  did you mean: /^v[0-9]+/
+```
+
+Entre comillas, `^` y `+` son solo signos. Entre dos `/`, son parte de un patrón.
+
+Otro error no da ningún aviso: sin `^` y `$`, el patrón puede coincidir en el medio. `/v[0-9]+/` también acepta `dev2`.
+
+## Junto con otras palabras
+
+<LineByLine>
+
+```dale
+task publish {
+  branch = run git branch --show-current
+  if text branch matches /^(main|release-[0-9]+)$/ {
+    run npm publish
+  } else {
+    fail "Publish from main or from a release branch"
+  }
+}
+```
+
+- **1** Define la tarea `publish`.
+- **2** Ejecuta `git` y guarda la salida en `branch`.
+- **3** Si la rama es `main`, o `release-` y un número:
+- **4** Llama a `npm` para publicar el paquete.
+- **5** Si no:
+- **6** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=`](/es/reference/equals/), [`if`](/es/reference/if/), [`else`](/es/reference/else/), [`fail`](/es/reference/fail/).
+
+## No confundas
+
+[`text find`](/es/reference/text-find/) devuelve las líneas que coinciden. [`text extract`](/es/reference/text-extract/) devuelve una parte. `matches` solo responde sí o no.
+
+## Cuándo no usarla
+
+- Para buscar una palabra común. [`text contains`](/es/reference/contains/) no necesita un patrón.
+- Para comparar el texto entero. Usa [`is`](/es/reference/is/).
+- Para comparar versiones. Declara el valor con el tipo [`version`](/es/reference/version/).
+
+## Equivalente en Bash
+
+```bash
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+```

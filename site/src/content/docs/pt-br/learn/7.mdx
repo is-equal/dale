@@ -8,7 +8,7 @@ exercise:
   after: |2-
       run docker push registry.example/my-app
     }
-  hint: "Texto que uma pessoa vai ler fica entre aspas duplas."
+  hint: "Texto que uma pessoa vai ler fica entre aspas."
   solution: "confirm \"Updates the live site\""
   answers:
     - match: 'confirm "[^"]*[^" ][^"]*"'
@@ -31,7 +31,7 @@ exercise:
           Cause: the person needs to know what will happen
       explain: "Sem a mensagem, a pessoa responderia sem saber o que vai acontecer."
     - match: 'confirm ''.*'''
-      explain: "Aspas simples são para um padrão, usado para procurar num texto. A mensagem vai entre aspas duplas."
+      explain: "A dale não tem aspas simples. Um texto vai entre aspas duplas."
     - match: 'confirm ?[:(].*'
       explain: "Não leva dois-pontos nem parênteses: só a palavra, um espaço e o texto."
     - match: 'confirm "[^"]*'

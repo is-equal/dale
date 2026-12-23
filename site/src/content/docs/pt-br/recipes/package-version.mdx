@@ -37,7 +37,7 @@ A versão está num arquivo que não é JSON, como `pyproject.toml` ou `Cargo.to
 
 ```dale fragment
 content = file "pyproject.toml" read
-version = text content extract '^version = "([^"]+)"'
+version = text content extract /^version = "([^"]+)"/m
 ```
 
 <Columns>

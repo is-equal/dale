@@ -14,7 +14,7 @@ task release {
   } else {
     next = version last bump patch
   }
-  plain = text next extract '^v?(.+)$'
+  plain = text next extract /^v?(.+)$/
   json file "package.json" set "version" to plain
   run git commit --message "chore: release ${next}" package.json
   run git tag ${next}

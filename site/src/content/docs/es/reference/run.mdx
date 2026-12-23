@@ -5,12 +5,12 @@ rules:
   - "Si el programa falla, la tarea se detiene, salvo que el bloque tenga `on error`."
   - "Con `NAME =` delante, el valor guarda solo la salida estándar, y el bloque solo acepta `timeout`."
   - "Con `timeout`, dale termina un comando que tarda demasiado. Sin él, no hay límite."
-  - "El orden en el bloque es `stdin`, `timeout`, `on error` y los pasos."
+  - "El orden en el bloque es `stdin`, `stdout`, `timeout`, `on error` y los pasos."
   - "Llama a un programa directamente, sin shell. `&&` y `|` son un error."
   - "El nombre del programa puede ser un valor, como en `run ${tool}`. El valor es un solo nombre o una sola ruta, y nunca una función."
   - "dale busca los programas antes del primer paso. Un programa dentro de un `if` solo se busca cuando la tarea llega a él, y un programa con `on error` puede faltar."
   - "Sin una terminal, como en la CI, o con `quiet`, el programa recibe una entrada vacía."
-  - 'Para darle un valor a su entrada, escribe `stdin NAME` en el bloque.'
+  - 'Para darle un valor a su entrada, escribe `stdin NAME` en el bloque. Para guardar su salida en un archivo, escribe `stdout file "PATH"`.'
 aliases: ["ejecutar comando", "correr", "exec", "subprocess", "child_process", "$( )", "stdin", "timeout", "límite de tiempo"]
 ---
 
@@ -37,7 +37,7 @@ task test {
 
 dale llama a npm con la palabra `ci`, y después con la palabra `test`. Si uno termina con error, la tarea se detiene ahí. El programa está [conectado directamente a la terminal](/es/reference/command/#qué-muestra-la-terminal), así que sus colores y su barra de progreso funcionan. Si pregunta algo, como `psql`, respondes ahí mismo.
 
-dale no esconde ni guarda la salida, salvo con `NAME =`, [`output`](/es/reference/output/) o [`quiet`](/es/reference/quiet/). Lo que escribe un programa aparece enseguida, en la misma salida: la salida estándar o la salida de error. Los mensajes de dale van a la salida de error. Mira [a dónde va la salida](/es/reference/command/#a-dónde-va-la-salida).
+dale no esconde ni guarda la salida, salvo con `NAME =`, [`output`](/es/reference/output/), [`stdout file`](/es/reference/stdout-file/) o [`quiet`](/es/reference/quiet/). Lo que escribe un programa aparece enseguida, en la misma salida: la salida estándar o la salida de error. Los mensajes de dale van a la salida de error. Mira [a dónde va la salida](/es/reference/command/#a-dónde-va-la-salida).
 
 Antes del primer paso, dale busca los programas de la tarea y de las tareas que necesita, así que la falta de uno no detiene la tarea a la mitad. Busca solo esos: sin docker, `dale test` se ejecuta. Hay dos excepciones. Un programa dentro de un `if` solo se busca cuando la tarea llega ahí: mira [un programa de otro sistema](/es/reference/if/#un-programa-de-otro-sistema). Y un programa que solo se llama con `on error` no tiene que estar instalado: mira [un programa que puede faltar](/es/reference/on-error/#un-programa-que-puede-faltar).
 
@@ -74,6 +74,8 @@ $ dale test
 error: npm is not installed
   Cause: test uses it
 ```
+
+Aquí dale termina con 2. Si falta un programa en medio de la tarea, termina con 127, como Bash.
 
 ## El error más común
 
@@ -141,6 +143,8 @@ task version {
 Con un nombre y `=` antes de `run`, la salida no aparece en la pantalla: pasa a ser el valor `version`. El valor es el texto de la salida estándar, sin el último salto de línea, y no un aviso de que salió bien. La salida de error del programa sigue en la pantalla. Si el programa falla, la tarea se detiene.
 
 Para leer la salida como número, indica el tipo, como en [`last: number = run ./last-build.sh`](/es/reference/number-value/). [`version`](/es/reference/version/) y [`json`](/es/reference/json-get/) funcionan de la misma manera. Si la salida es una contraseña o un token, el tipo es [`secret`](/es/reference/secret/), porque dale no lo sabe por su cuenta.
+
+El valor queda en la memoria y tiene que ser texto. Para un respaldo, una imagen o una salida grande, usa [`stdout file`](/es/reference/stdout-file/).
 
 En este ejemplo: [`task`](/es/reference/task/), [`${name}`](/es/reference/value/), [`print`](/es/reference/print/), [`=`](/es/reference/equals/).
 

@@ -525,6 +525,114 @@ O sinal `|` não existe aqui. A saída vira um valor, e você procura nele. [`te
 <Equal>
 
 ```bash
+if [[ $tag =~ ^v[0-9]+ ]]; then
+  ./publish.sh
+fi
+```
+
+```dale fragment
+if text tag matches /^v[0-9]+/ {
+  run ./publish.sh
+}
+```
+
+Um padrão, ou regex, vai entre duas `/`. [`text matches`](/pt-br/reference/text-matches/)
+
+</Equal>
+
+<Equal>
+
+```bash
+git branch --format='%(refname:short)' | sort
+```
+
+```dale fragment
+all = run git branch --format "%(refname:short)"
+names = text all lines
+sorted = list names sort
+print sorted
+```
+
+Ele ordena uma lista, e não as linhas de um texto. [`list … sort`](/pt-br/reference/list-sort/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if printf '%s\n' "${tags[@]}" | grep -qxF "$tag"; then
+  exit 1
+fi
+```
+
+```dale fragment
+if list tags contains tag {
+  fail "${tag} already exists"
+}
+```
+
+Ele compara o item inteiro. [`list … contains`](/pt-br/reference/list-contains/)
+
+</Equal>
+
+<Equal>
+
+```bash
+for i in {1..5}; do
+  ./load-test.sh "$i"
+done
+```
+
+```dale fragment
+for i in 1 to 5 {
+  run ./load-test.sh ${i}
+}
+```
+
+Os dois números contam. [`for … in`](/pt-br/reference/for/#repetir-um-número-de-vezes)
+
+</Equal>
+
+<Equal>
+
+```bash
+cat > notes.md <<EOF
+Version $version
+See the site.
+EOF
+```
+
+```dale fragment
+notes = """
+Version ${version}
+See the site.
+"""
+file "notes.md" write "${notes}\n"
+```
+
+Um texto de várias linhas vai entre três aspas. [`"""text"""`](/pt-br/reference/long-text/)
+
+</Equal>
+
+<Equal>
+
+```bash
+pg_dump my-app > backup.sql
+```
+
+```dale fragment
+run pg_dump my-app {
+  stdout file "backup.sql"
+}
+```
+
+Se o `pg_dump` falha, o arquivo antigo fica como estava. [`stdout file`](/pt-br/reference/stdout-file/)
+
+</Equal>
+
+<Equal>
+
+```bash
 sed -i.bak 's/v1/v2/g' app.toml
 ```
 
@@ -947,14 +1055,15 @@ Tarefa é sempre tarefa, nunca nome de arquivo. Nenhuma linha precisa de tab. [`
 <Equal from="Make">
 
 ```make
-publish: build
+publish: test build
 ```
 
 ```dale fragment
+needs test
 needs build
 ```
 
-Vai dentro da tarefa, depois dos parâmetros. [`needs`](/pt-br/reference/needs/)
+Vão dentro da tarefa, depois dos parâmetros, e rodam de cima para baixo. [`needs`](/pt-br/reference/needs/)
 
 </Equal>
 
@@ -1064,9 +1173,7 @@ Você usa just, Task ou zx? Veja [a comparação](/pt-br/#compare).
 ## O que ainda não tem equivalente
 
 - Contas com decimais
-- Ordenar linhas, como o `sort`
 - Mostrar a saída de um programa e guardá-la ao mesmo tempo, como o `tee`
-- Saber se uma lista tem um item
 - Ler YAML ou TOML. Se o programa responde em JSON, como `kubectl get pods --output json`, leia a resposta com [`json … get`](/pt-br/reference/json-get/)
 - Refazer o build só do que mudou, como o Make faz com datas. Se o projeto usa git, [esta receita](/pt-br/recipes/build-changed/) faz uma parte disso
 

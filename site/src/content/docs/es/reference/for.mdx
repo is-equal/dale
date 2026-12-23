@@ -5,13 +5,15 @@ rules:
   - "Escribe los dos nombres sin `${ }`."
   - "Los elementos se ejecutan uno por uno, en el orden de la lista. Una lista vacía no ejecuta ningún paso, y eso no es un error."
   - "Si un paso falla, la tarea se detiene, y los otros elementos no se ejecutan. Con `on error`, el bucle sigue."
+  - "En `1 to 5`, los dos números cuentan: 1, 2, 3, 4 y 5. Si el primero es mayor, no se ejecuta ningún paso."
   - "`skip` pasa al siguiente elemento."
   - "El nombre no puede ser igual al de un valor del principio del archivo."
-aliases: ["ciclo", "recorrer lista", "por cada", "foreach", "forEach", "while", "iterate", "xargs"]
+aliases: ["ciclo", "recorrer lista", "por cada", "foreach", "forEach", "while", "iterate", "xargs", "contar de 1 a 5", "seq", "range"]
 ---
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -137,7 +139,27 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 Una lista que viene de una acción va directo en el `for`, sin un nombre: `for page in folder "docs" glob "**/*.md" {`. Un `run` no va ahí. Ponle antes un nombre a su respuesta.
 
-`for` solo recorre una lista. dale no tiene `while` ni un `for` de 1 a 10. Para repetir un comando hasta que salga bien, usa [`check`](/es/reference/check/).
+dale no tiene `while`. Para repetir un comando hasta que salga bien, usa [`check`](/es/reference/check/).
+
+## Repetir un número de veces
+
+<LineByLine>
+
+```dale
+task load-test {
+  for i in 1 to 5 {
+    run ./load-test.sh ${i}
+  }
+}
+```
+
+- **1** Define la tarea `load-test`.
+- **2** Para cada número de 1 a 5, guardado en `i`:
+- **3** Llama a `load-test.sh` con el número.
+
+</LineByLine>
+
+Uno de los lados también puede ser el nombre de un [`number`](/es/reference/number/), como en `for i in 1 to copies {`. Esta forma está planeada para la versión <FeatureVersion of="/reference/for/#repeat-a-number-of-times" />.
 
 ## Contar las fallas
 

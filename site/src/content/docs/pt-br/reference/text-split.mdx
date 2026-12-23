@@ -2,7 +2,7 @@
 title: "text split"
 description: "Separa um texto numa lista, a cada separador, como uma vírgula."
 rules:
-  - "O separador é um texto entre aspas duplas, não um padrão. Ele não pode ser vazio."
+  - "O separador é um texto entre aspas, não um padrão. Ele não pode ser vazio."
   - "Tudo o que está entre dois separadores fica: `a, b` separado a cada `\",\"` dá `a` e ` b`, com o espaço."
   - "Um pedaço vazio fica na lista: `a,,b` dá três itens. Para deixá-lo de fora, use `skip` no `for`."
   - "Se o texto não tem o separador, a lista tem um item. Um texto vazio dá uma lista vazia."

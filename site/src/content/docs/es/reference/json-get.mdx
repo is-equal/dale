@@ -242,10 +242,10 @@ jq es mejor para:
 - filtrar con un patrón, o hacer cuentas con decimales;
 - generar un CSV, o leer un archivo de muchos megabytes.
 
-Llámalo como a cualquier otro programa, con el filtro entre comillas simples:
+Llámalo como a cualquier otro programa, con el filtro entre comillas:
 
 ```dale fragment
-total = run jq '[.items[].price] | add' orders.json
+total = run jq "[.items[].price] | add" orders.json
 ```
 
 Quien ejecuta la tarea necesita tener jq. Para darle un valor en vez de un archivo, usa [`stdin`](/es/reference/stdin/).

@@ -5,12 +5,12 @@ rules:
   - "Se o programa falha, a tarefa para, a não ser que o bloco tenha `on error`."
   - "Com `NAME =` na frente, o valor guarda só a saída padrão, e o bloco só aceita `timeout`."
   - "Com `timeout`, a dale encerra um comando que demora demais. Sem ele, não há limite."
-  - "A ordem no bloco é `stdin`, `timeout`, `on error` e os passos."
+  - "A ordem no bloco é `stdin`, `stdout`, `timeout`, `on error` e os passos."
   - "Chama um programa direto, sem shell. `&&` e `|` são um erro."
   - "O nome do programa pode ser um valor, como em `run ${tool}`. O valor é um nome ou um caminho só, e nunca uma função."
   - "A dale procura os programas antes do primeiro passo. Um programa dentro de um `if` só é procurado quando a tarefa chega nele, e um programa com `on error` pode faltar."
   - "Sem terminal, como num pipeline, ou com `quiet`, o programa recebe uma entrada vazia."
-  - 'Para dar um valor à entrada dele, escreva `stdin NAME` no bloco.'
+  - 'Para dar um valor à entrada dele, escreva `stdin NAME` no bloco. Para gravar a saída, escreva `stdout file "PATH"`.'
 aliases: ["executar comando", "chamar programa", "exec", "subprocess", "child_process", "$( )", "stdin", "timeout", "limite de tempo"]
 ---
 
@@ -37,7 +37,7 @@ task test {
 
 A dale chama npm com a palavra `ci`, e depois com a palavra `test`. Se um termina com erro, a tarefa é interrompida ali. O programa é [ligado direto ao terminal](/pt-br/reference/command/#o-que-o-terminal-mostra), então as cores e a barra de progresso dele funcionam. Se ele perguntar algo, como o `psql`, você responde ali mesmo.
 
-A dale não esconde nem guarda a saída, a não ser com `NAME =`, [`output`](/pt-br/reference/output/) ou [`quiet`](/pt-br/reference/quiet/). O que um programa escreve aparece na hora, na mesma saída: a saída padrão ou a saída de erro. As mensagens da dale vão para a saída de erro. Veja [para onde vai a saída](/pt-br/reference/command/#para-onde-vai-a-saída).
+A dale não esconde nem guarda a saída, a não ser com `NAME =`, [`output`](/pt-br/reference/output/), [`stdout file`](/pt-br/reference/stdout-file/) ou [`quiet`](/pt-br/reference/quiet/). O que um programa escreve aparece na hora, na mesma saída: a saída padrão ou a saída de erro. As mensagens da dale vão para a saída de erro. Veja [para onde vai a saída](/pt-br/reference/command/#para-onde-vai-a-saída).
 
 Antes do primeiro passo, a dale procura os programas da tarefa e das tarefas de que ela precisa, então a falta de um deles não interrompe a tarefa no meio. Ela procura só esses: sem o docker, `dale test` roda. Há duas exceções. Um programa dentro de um `if` só é procurado quando a tarefa chega nele: veja [um programa de outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema). E um programa chamado só com `on error` não precisa estar instalado: veja [um programa que pode faltar](/pt-br/reference/on-error/#um-programa-que-pode-faltar).
 
@@ -74,6 +74,8 @@ $ dale test
 error: npm is not installed
   Cause: test uses it
 ```
+
+Aqui a dale sai com 2. Se falta um programa no meio da tarefa, ela sai com 127, como o Bash.
 
 ## O erro mais comum
 
@@ -141,6 +143,8 @@ task version {
 Com um nome e `=` antes de `run`, a saída não aparece na tela: ela vira o valor `version`. O valor é o texto da saída padrão, sem a última quebra de linha. Ele não diz se o programa deu certo. A saída de erro do programa continua na tela. Se o programa falha, a tarefa é interrompida.
 
 Para ler a saída como número, dê o tipo, como em [`last: number = run ./last-build.sh`](/pt-br/reference/number-value/). [`version`](/pt-br/reference/version/) e [`json`](/pt-br/reference/json-get/) funcionam do mesmo jeito. Se a saída é uma senha ou um token, o tipo é [`secret`](/pt-br/reference/secret/), porque a dale não descobre isso sozinha.
+
+O valor fica na memória e precisa ser um texto. Para um backup, uma imagem ou uma saída grande, use [`stdout file`](/pt-br/reference/stdout-file/).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`print`](/pt-br/reference/print/), [`=`](/pt-br/reference/equals/).
 

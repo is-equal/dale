@@ -3,7 +3,7 @@
 
 task verify {
   published = file "tool.tar.gz.sha256" read
-  wanted = text published extract '^([0-9a-f]+)'
+  wanted = text published extract /^([0-9a-f]+)/
   hash = file "tool.tar.gz" sha256
   if hash is not wanted {
     fail "The download is not the file that the author published"
@@ -14,7 +14,7 @@ task verify-linux {
   sums = file "checksums.txt" read
   found = text sums find "tool-linux-amd64.tar.gz"
   line = list found item 0
-  wanted = text line extract '^([0-9a-f]+)'
+  wanted = text line extract /^([0-9a-f]+)/
   hash = file "tool-linux-amd64.tar.gz" sha256
   if hash is not wanted {
     fail "The download is not the file that the author published"

@@ -81,7 +81,7 @@ tasks.dale:12:7  warning: the environment variable GH_TOKEN is missing or empty
   Cause: release needs it, and it has no default
 ```
 
-A mistake or a missing program is an error, and the command fails. Eleven things are only a warning, and the exit code is still 0:
+A mistake or a missing program is an error, and the command fails. Twelve things are only a warning, and the exit code is still 0:
 
 - a program that appears only inside an `if`. If the task asks about it with [`program … exists`](/reference/program/), there is no warning;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
@@ -93,6 +93,7 @@ A mistake or a missing program is an error, and the command fails. Eleven things
 - a name that dale does not know in a question about [`system_name`](/reference/system-name/), because new systems appear;
 - a condition that is [hard to read](/reference/if/#a-long-condition), because a name in the line before says what it means;
 - an argument of `run` that starts with `~/`, because `~` is not your [home folder](/reference/home/) in dale;
+- an `env` at the top of the file that [only one task uses](/reference/env-input/#at-the-top-of-the-file), because its place is in that task;
 - an environment variable that is missing or empty, because the pipeline and your computer are different.
 
 This is a missing program:
@@ -109,7 +110,7 @@ Machine   1 problem
   ok: git, npm
 ```
 
-Before a task, dale makes this check on its own, but looks only for the programs of that task and of the tasks that it needs. There, a missing variable is an error.
+Before a task, dale makes this check on its own, but looks only for the programs of that task and of the tasks that it needs. There, a missing variable is an error, if one of these tasks uses it.
 
 ### `--fmt`
 
@@ -127,7 +128,7 @@ In a pipeline, use `dale --fmt --check`. It changes nothing. If a file is not in
 
 ### `--dry-run`
 
-Shows the tasks that would run, in order and with their values. It starts no program, changes no file and asks nothing. A [`secret`](/reference/secret/) shows only its name. A task with a [`confirm`](/reference/confirm/) shows its question.
+Shows the tasks that would run, in order and with their values. It starts no program, changes no file and asks nothing. A [`secret`](/reference/secret/) shows only its name. A task with a [`confirm`](/reference/confirm/) shows its question. If the question has a value that the task still has to find, it shows the name, such as `${version}`.
 
 ```terminal
 $ dale publish --dry-run
@@ -176,7 +177,7 @@ error: --confirm takes no name
 
 ### `--env-file`
 
-Reads the environment variables from a file. It is an option of the call, and not a line of the `.dale` file, because the file changes with the environment:
+This option is planned for version <FeatureVersion of="/reference/command/#--env-file" />. It reads the environment variables from a file. It is an option of the call, and not a line of the `.dale` file, because the file changes with the environment:
 
 ```terminal
 $ dale deploy --env-file=.env.staging
@@ -227,12 +228,15 @@ If the task does not use `args`, the words after `--` are an error.
 | Standard output | What [`print`](/reference/print/) shows, and the standard output of the programs. |
 | Error output | The messages of dale: the plan, the question, the errors and the result of each task. Also the error output of the programs. |
 
-dale hides nothing: what a program writes appears at once. There are four exceptions:
+dale hides nothing: what a program writes appears at once. There are five exceptions:
 
 - With [`value = run …`](/reference/run/#keep-the-output) or [`output`](/reference/output/), the task keeps the standard output. The error output of the program stays on the screen.
+- With [`stdout file`](/reference/stdout-file/), the standard output goes to a file.
 - With [`quiet`](/reference/quiet/), the output appears only if the program fails.
 - With [`check`](/reference/check/), only the output of the last try appears.
 - On GitHub Actions, the output of each task of a [`needs parallel`](/reference/needs-parallel/) comes together, and not mixed with the others.
+
+When the output passes through dale, a [`secret`](/reference/secret/#in-the-output-of-a-program) in it becomes `***`.
 
 So you can keep only what the task shows. Here, the file does not get the `done` line:
 
@@ -300,15 +304,18 @@ dale also ends the programs that these started. Then [`on exit`](/reference/on-e
 In a pipeline, or when an AI calls dale, there is no person to answer. Three things change:
 
 - Programs get an empty input. One that needs an answer fails on its own, and does not wait.
-- `confirm` refuses the task, unless the call has `--confirm`. The error lists every question.
+- `confirm` refuses the task, unless the call has `--confirm`. The error lists every question and says the next step.
 - dale writes only plain text, without animation. While a `quiet` runs, or while a task waits, it writes a line every 30 seconds.
 
 ```terminal
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
-  publish: "Updates the live site"
-  To approve: dale publish --confirm
+  Question: Updates the live site
+  Next: show the person "dale publish --dry-run".
+        If they agree, run "dale publish --confirm"
 ```
+
+If several tasks ask, there is one line for each, such as `Question of migrate: Changes the database`.
 
 ## Exit codes
 
@@ -318,8 +325,9 @@ The exit code is the number that `dale` gives back to whoever called it.
 |---|---|
 | 0 | Everything went well. |
 | the code of the program | A program failed and stopped the task. If npm exits with 7, so does dale. |
+| 127 | A program was missing in the middle of the task, as inside an `if`. |
 | 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), the `timeout` of a [`check`](/reference/check/) or of a [`run`](/reference/run/#a-time-limit) ran out, or `dale --fmt --check` found a file out of the format. |
-| 2 | The error comes from dale itself, such as a wrong parameter, a missing file, or a mistake in the `.dale` file. `dale --check` gives it too. |
+| 2 | The error comes from dale itself, such as a wrong parameter, a missing file, a mistake in the `.dale` file, or a program that is missing before the first step. `dale --check` gives it too. |
 | 130 | A person pressed Ctrl-C. |
 
 A program can also exit with 1 or 2, so the number alone does not say who failed. The error message does. Inside `on exit`, the task reads this number in [`exit_code`](/reference/exit-code/).
@@ -340,8 +348,8 @@ Keep passwords and tokens in the secrets of the pipeline, and let it pass them a
 ```dale fragment
 task release {
   env GH_TOKEN: secret
-  confirm "Publishes a new version"
   version = run git describe --tags
+  confirm "Publishes ${version}"
   run gh release create ${version} --generate-notes
 }
 ```

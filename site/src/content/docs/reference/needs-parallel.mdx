@@ -118,10 +118,10 @@ tasks.dale:1:11  error: needs has no comma
 
   needs lint, test
             ^
-  Cause: several tasks go in needs parallel { }, one per line
+  Cause: write one needs per line, or use needs parallel { }
 ```
 
-`needs` alone asks for one task. For several tasks, use `needs parallel`, with one task per line.
+Each `needs` line asks for one task. In `needs parallel`, write one task per line.
 
 The block accepts only tasks, and no steps. To run a command in it, put the command in a task of its own.
 
@@ -217,7 +217,7 @@ In this example: [`task`](/reference/task/), [`needs … param=value`](/referenc
 
 ## Easily confused with
 
-To run one after the other, write `needs lint` inside `test`. That way, the order is always the same.
+To run one after the other, write [one `needs` line for each](/reference/needs/#several-in-order), without a block. You can also put a `needs` line above or below the block.
 
 [`spawn`](/reference/spawn/) also runs several things at the same time. But it starts programs, and not tasks, and they stay on until their task ends.
 

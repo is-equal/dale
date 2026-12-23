@@ -175,7 +175,7 @@ In this example: [`task`](/reference/task/), [`function`](/reference/function/),
 
 ```dale
 function image-id {
-  run docker image inspect --format '{{.Id}}' my-app {
+  run docker image inspect --format "{{.Id}}" my-app {
     on error {
       return ""
     }

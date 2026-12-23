@@ -25,7 +25,7 @@ task install-tool {
   run curl --fail --location --output ${work}/${archive} ${url}
   run curl --fail --location --output ${work}/${archive}.sha256 ${url}.sha256
   published = file "${work}/${archive}.sha256" read
-  wanted = text published extract '^([0-9a-f]+)'
+  wanted = text published extract /^([0-9a-f]+)/
   if file "${work}/${archive}" sha256 is not wanted {
     fail "The file is not the one that the author published"
   }
@@ -68,7 +68,7 @@ Algunos autores publican un solo archivo con las sumas de todas las descargas. E
 all = file "${work}/checksums.txt" read
 matches = text all find "${archive}"
 line = list matches item 0
-wanted = text line extract '^([0-9a-f]+)'
+wanted = text line extract /^([0-9a-f]+)/
 ```
 
 Si el archivo es el propio programa, y no un `tar.gz`, borra el `bin/tool` anterior en la línea 18 y copia el nuevo con [`file copy`](/es/reference/file-copy/). En macOS y Linux, deja que se ejecute con `run chmod +x bin/tool`.

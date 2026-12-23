@@ -32,7 +32,7 @@ task images {
 
 </LineByLine>
 
-If the program succeeds, the screen stays clean. If it fails, you see everything that the program wrote.
+If the program succeeds, the screen stays clean. If it fails, you see everything that the program wrote, with `***` in place of a [`secret`](/reference/secret/#in-the-output-of-a-program).
 
 While it runs, one line [shows the elapsed time](/reference/command/#what-the-terminal-shows), so a slow command does not look frozen. Without a terminal, as in CI, dale writes a line every 30 seconds.
 

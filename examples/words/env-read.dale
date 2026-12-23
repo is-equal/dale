@@ -13,6 +13,7 @@ task release {
 }
 
 task build {
+  print "Java: ${JAVA_HOME}"
   run ./gradlew build
 }
 

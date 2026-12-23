@@ -1,0 +1,183 @@
+---
+title: "stdout file"
+description: "Writes the output of a program directly to a file, of any size."
+example: "words/stdout-file.dale"
+forms:
+  - |-
+    run COMMAND {
+      stdout file "PATH"
+      on error { … }
+    }
+rules:
+  - 'It goes in the block of a `run`, after `stdin` and before `timeout` and `on error`, and only once.'
+  - 'It takes any size and any content, such as a backup, an image or a zip.'
+  - 'If the file exists, the new one takes its place. If the program fails, the old file stays as it was.'
+  - 'The error output of the program stays on the screen.'
+  - 'The path starts at the main folder of the project, and the folder has to exist.'
+  - 'It does not go with `NAME =`, `output` or `quiet`, nor in `check`, `spawn` or the `run` of a function.'
+aliases: [">", "redirect", "redirection", "save output", "output to file", "tee", "pg_dump", "binary"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task backup {
+  run docker compose exec -T db pg_dump --username app my-app {
+    stdout file "backup.sql"
+  }
+}
+```
+
+- **1** Defines the task `backup`.
+- **2** Calls `pg_dump` in the container `db`, which writes the whole database to its output.
+- **3** That output goes to the file `"backup.sql"`, and not to the screen.
+
+</LineByLine>
+
+The output goes from the program to the file, without staying in memory. So the size does not matter.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale backup
+
+backup   done   4.2s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale backup
+
+service "db" is not running
+tasks.dale:2:3  error: docker failed with exit code 1
+```
+
+The first line comes from docker. If there was a `backup.sql`, it stays as it was, because dale changes the file only when the program succeeds.
+
+</Column>
+</Columns>
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+run pg_dump my-app > backup.sql
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+run pg_dump my-app {
+  stdout file "backup.sql"
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:20  error: > is not part of the language
+
+  run pg_dump my-app > backup.sql
+                     ^
+  Cause: a program writes to a file with stdout file, in its block
+```
+
+## Text or output of a program
+
+| What you save | Use |
+|---|---|
+| A text that the task already has, such as a version or a list | [`file "PATH" write`](/reference/file-write/) |
+| The output of a program, such as a backup, an image or a zip | `stdout file "PATH"` |
+
+A text stays in memory, and it has to be text. An image kept with `NAME = run` would be damaged. If the output is short and you want to use it or change it first, keep it in a name:
+
+```dale fragment
+commit = run git rev-parse HEAD
+file "version.txt" write commit
+```
+
+## In everyday use
+
+<LineByLine>
+
+```dale
+task screenshot {
+  run adb exec-out screencap -p {
+    stdout file "screen.png"
+  }
+}
+```
+
+- **1** Defines the task `screenshot`.
+- **2** Calls `adb` to take a picture of the phone's screen.
+- **3** Writes the picture to the file `"screen.png"`.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/).
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task save-database {
+  day = now "file"
+  folder "backups" create
+  run docker compose exec -T db pg_dump --username app my-app {
+    stdout file "backups/${day}.sql"
+    timeout 10m
+    on error {
+      fail "There is no new backup"
+    }
+  }
+}
+```
+
+- **1** Defines the task `save-database`.
+- **2** `day` gets the current date and time.
+- **3** Creates the folder `"backups"`, if it does not exist.
+- **4** Calls `pg_dump` in the container `db`.
+- **5** Writes the output to a file with the date in its name.
+- **6** Ends the program if it takes more than 10 minutes.
+- **7** If it fails:
+- **8** Stops the task with this message.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`now`](/reference/now/), [`folder create`](/reference/folder-create/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/).
+
+## Easily confused with
+
+[`stdin file`](/reference/stdin/#a-file) is the opposite: the program reads the file. [`output`](/reference/output/) keeps what the program writes in a value.
+
+## When not to use it
+
+When the program has an option for the file, such as `--output` in curl or `--file` in `pg_dump`. Use the option, because the program knows its own files.
+
+To see the output and save it at the same time. The output does not appear on the screen.
+
+## The Bash equivalent
+
+```bash
+pg_dump my-app > backup.sql
+```
+
+Bash empties the file before the program starts. If the program fails, the old backup is already gone.
+
+## Recipes that use it
+
+- [Back up and restore a database](/recipes/back-up-database/)

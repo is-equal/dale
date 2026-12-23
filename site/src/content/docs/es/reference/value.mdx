@@ -6,7 +6,7 @@ rules:
   - "El programa recibe el valor como un solo argumento, incluso con espacios."
   - "Para una lista, usa `${list...}`. `${list}` es un error."
   - "En `if`, en `for` y después de `=`, escribe solo el nombre."
-  - "Entre comillas simples no se reemplaza nada: `'${name}'` queda como está."
+  - 'Para escribir `${name}` sin reemplazarlo, pon una `\` delante: `"\${name}"`. Las llaves como `{{.Id}}` no son de dale, y quedan como están.'
 aliases: ["variable", "interpolación", "unir textos", "concatenar", "juntar textos", "concat", "template string", "interpolation", "f-string"]
 ---
 

@@ -1,0 +1,143 @@
+---
+title: "list … sort"
+description: "Puts the items of a list in order."
+example: "words/list-sort.dale"
+forms:
+  - 'NAME = list LIST sort'
+  - 'for NAME in list LIST sort {'
+rules:
+  - 'It gives back a new list, from the smallest item to the largest. The original does not change.'
+  - 'Numbers go by size, versions by the rules of semver, and texts letter by letter.'
+  - 'Equal items stay, one after the other.'
+aliases: ["order", "alphabetical", "sort -n", "sort_by", "arrange", "ascending"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task authors {
+  all = run git log --format=%an --max-count=20
+  names = text all lines
+  sorted = list names sort
+  print sorted
+}
+```
+
+- **1** Defines the task `authors`.
+- **2** Asks `git` who made the last 20 commits.
+- **3** Makes a list, with one name per item.
+- **4** Puts the names in order and keeps the new list in `sorted`.
+- **5** Shows each item on its own line.
+
+</LineByLine>
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale authors
+
+Ana
+Ana
+Bo
+authors   done
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale authors
+
+tasks.dale:2:3  error: git failed with exit code 128
+```
+
+The folder has no git repository. The program's output says why.
+
+</Column>
+</Columns>
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`text lines`](/reference/text-lines/), [`print`](/reference/print/), [`=`](/reference/equals/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+list names sort
+print names
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+sorted = list names sort
+print sorted
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:1  error: the result of list sort is not used
+
+  list names sort
+  ^^^^^^^^^^^^^^^
+  Cause: list sort gives back a new list, and it needs a name
+```
+
+`names` stays as it was. Only [`list … add`](/reference/add/) changes the list itself.
+
+## The order of each type
+
+| Items | In order |
+|---|---|
+| Texts | `"10"`, `"9"`, `"Site"`, `"admin"` |
+| [Numbers](/reference/number/) | 9, 10 |
+| [Versions](/reference/version/) | 1.9.0, 1.10.0-rc.1, 1.10.0 |
+
+A text goes letter by letter, and capital letters come first. So `"10"` comes before `"9"`. To sort by size, read the items as numbers: `ports: list of number = text answer lines`.
+
+## Together with other words
+
+<LineByLine>
+
+```dale
+task words {
+  content = file "words.txt" read
+  words = text content lines
+  sorted = list words sort
+  lines = list sorted join "\n"
+  file "words.txt" write "${lines}\n"
+}
+```
+
+- **1** Defines the task `words`.
+- **2** Reads the file `"words.txt"` and keeps the text in `content`.
+- **3** Makes a list, with one line per item.
+- **4** Puts the lines in order and keeps them in `sorted`.
+- **5** Joins the items again, one per line.
+- **6** Writes the text to the file `"words.txt"`.
+
+</LineByLine>
+
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`text lines`](/reference/text-lines/), [`list … join`](/reference/list-join/), [`file write`](/reference/file-write/), [`${name}`](/reference/value/).
+
+## When not to use it
+
+- To find only the largest version. Use [`version … latest`](/reference/version-latest/).
+- For the files of a folder. [`folder … glob`](/reference/folder-glob/) and [`folder … list`](/reference/folder-list/) already give them in order.
+
+## The Bash equivalent
+
+```bash
+git log --format=%an --max-count=20 | sort
+```

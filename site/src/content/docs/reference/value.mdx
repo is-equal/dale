@@ -10,7 +10,7 @@ rules:
   - "The program gets the value as one argument, even with spaces."
   - "For a list, use `${list...}`. `${list}` is an error."
   - "In `if`, in `for` and after `=`, write the name alone."
-  - "In single quotes, nothing is replaced: `'${name}'` stays as it is."
+  - 'To write `${name}` as it is, put a `\` in front: `"\${name}"`. Braces such as `{{.Id}}` are not part of dale, and stay as they are.'
 aliases: ["interpolation", "template string", "variable", "string concatenation", "concat", "concatenate", "join text", "f-string", "placeholder", "expansion"]
 ---
 

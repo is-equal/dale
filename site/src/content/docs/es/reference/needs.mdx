@@ -2,12 +2,13 @@
 title: "needs"
 description: "Dice qué tarea tiene que terminar antes que esta."
 rules:
-  - "Pide una sola tarea. Para varias, usa `needs parallel { }`. Una coma es un error."
-  - "La otra tarea se ejecuta antes de todos los pasos de esta."
-  - "Si la otra tarea falla, esta no empieza."
+  - "Cada línea pide una tarea. Para pedir otra, escribe una línea más. Una coma es un error."
+  - "Las líneas se ejecutan de arriba abajo, antes de todos los pasos de esta tarea."
+  - "Si una falla, las siguientes no empiezan, y esta tarea tampoco."
+  - "Para ejecutar varias al mismo tiempo, usa `needs parallel { }`. Puedes mezclar los dos."
   - "Es la única forma de que una tarea llame a otra."
   - "Dos tareas no pueden necesitarse entre sí, ni a través de una tercera. Es un error antes de ejecutar nada."
-  - "Una tarea tiene un solo `needs`. Para varias tareas, usa `needs parallel`."
+  - "En una llamada, una tarea con los mismos valores se ejecuta una sola vez, aunque varias la necesiten."
 aliases: ["dependencia", "depende de", "prerrequisito", "ejecutar antes", "llamar a otra tarea", "dependency", "dependsOn", "pretest"]
 ---
 
@@ -21,8 +22,13 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task publish {
+  needs test
   needs build
   run docker push registry.example/my-app:latest
+}
+
+task test {
+  run npm test
 }
 
 task build {
@@ -31,16 +37,19 @@ task build {
 ```
 
 - **1** Define la tarea `publish`.
-- **2** Antes, ejecuta la tarea `build`.
-- **3** Llama a `docker` para enviar la imagen al servidor de imágenes.
-- **6** Define la tarea `build`.
-- **7** Llama a `docker` para construir la imagen.
+- **2** Antes, ejecuta la tarea `test`.
+- **3** Después, ejecuta la tarea `build`.
+- **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
+- **7** Define la tarea `test`.
+- **8** Llama a `npm` para ejecutar las pruebas.
+- **11** Define la tarea `build`.
+- **12** Llama a `docker` para construir la imagen.
 
 </LineByLine>
 
-dale ejecuta `build` primero. Si `build` falla, `publish` ni siquiera empieza.
+dale ejecuta `test`, después `build` y, por último, los pasos de `publish`. Si `test` falla, `build` y `publish` ni siquiera empiezan.
 
-Para ejecutar más tareas en orden, encadénalas: `publish` necesita `build`, y `build` necesita `test`. dale ejecuta `test`, después `build`, después `publish`. Para tareas que no dependen una de la otra, usa [`needs parallel`](/es/reference/needs-parallel/). Para elegir algo en la otra tarea, [pásale un valor](/es/reference/needs-value/).
+Para tareas que no dependen una de la otra, usa [`needs parallel`](/es/reference/needs-parallel/). Para elegir algo en la otra tarea, [pásale un valor](/es/reference/needs-value/).
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -48,6 +57,7 @@ Para ejecutar más tareas en orden, encadénalas: `publish` necesita `build`, y 
 ```terminal
 $ dale publish
 
+test      done   2.1s
 build     done   8.0s
 publish   done   3.2s
 ```
@@ -58,8 +68,9 @@ publish   done   3.2s
 ```terminal
 $ dale publish
 
-tasks.dale:7:3  error: docker failed with exit code 1
+tasks.dale:12:3  error: docker failed with exit code 1
 
+test      done
 build     failed
 publish   skipped
 ```
@@ -97,6 +108,26 @@ tasks.dale:1:7  error: the task biuld does not exist
 ```
 
 No existe una tarea con ese nombre. dale muestra el nombre más parecido.
+
+## Varias en orden
+
+Puedes mezclar `needs` y `needs parallel`. dale va de arriba abajo, y cada línea espera a que termine la anterior:
+
+```dale fragment
+task release {
+  needs install
+  needs parallel {
+    lint
+    test
+  }
+  needs build
+  run ./release.sh
+}
+```
+
+Aquí, `install` se ejecuta primero. Después, `lint` y `test` se ejecutan al mismo tiempo. `build` solo empieza cuando las dos salen bien.
+
+Si una tarea siempre depende de otra, escribe el `needs` en ella, y no en cada tarea que la llama. Por ejemplo, `test` necesita `install`, sin importar quién la llame.
 
 ## En el uso diario
 
@@ -232,17 +263,17 @@ Cuando los pasos solo se ejecutan a veces, dentro de un `if`. Pon esos pasos en 
 ## Equivalente en Bash
 
 ```bash
-./build.sh && ./publish.sh
+./test.sh && ./build.sh && ./publish.sh
 ```
 
-En make, la otra tarea va después de los dos puntos:
+En make, las otras tareas van después de los dos puntos:
 
 ```make
-publish: build
+publish: test build
 	docker push registry.example/my-app:latest
 ```
 
-Ahí, `build` también puede ser un archivo, y make omite lo que ya está actualizado. En dale siempre es una tarea, y siempre se ejecuta. Para omitir lo que no cambió, mira [esta receta](/es/recipes/build-changed/).
+Con `make -j`, esas dos se ejecutan al mismo tiempo. En dale, las líneas separadas siempre mantienen el orden. En make, `build` también puede ser un archivo, y make omite lo que ya está actualizado. En dale siempre es una tarea, y siempre se ejecuta. Para omitir lo que no cambió, mira [esta receta](/es/recipes/build-changed/).
 
 ## Recetas que usan esta palabra
 

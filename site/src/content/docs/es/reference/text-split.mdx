@@ -2,7 +2,7 @@
 title: "text split"
 description: "Separa un texto en una lista, en cada separador, como una coma."
 rules:
-  - "El separador es un texto entre comillas dobles, no un patrón. No puede estar vacío."
+  - "El separador es un texto entre comillas, no un patrón. No puede estar vacío."
   - "Todo lo que está entre dos separadores se queda: `a, b` separado en `\",\"` da `a` y ` b`, con el espacio."
   - "Una parte vacía se queda en la lista: `a,,b` da tres elementos. Para dejarla fuera, usa `skip` en el `for`."
   - "Si el texto no tiene el separador, la lista tiene un elemento. Un texto vacío da una lista vacía."

@@ -8,7 +8,7 @@ exercise:
   after: |2-
       run docker push registry.example/my-app
     }
-  hint: "Text that a person will read goes in double quotes."
+  hint: "Text that a person will read goes in quotes."
   solution: "confirm \"Updates the live site\""
   answers:
     - match: 'confirm "[^"]*[^" ][^"]*"'
@@ -31,7 +31,7 @@ exercise:
           Cause: the person needs to know what will happen
       explain: "Without the message, the person would not know what they are agreeing to."
     - match: 'confirm ''.*'''
-      explain: "Single quotes are for a pattern, used to search a text. A message goes in double quotes."
+      explain: "dale has no single quotes. A text goes in double quotes."
     - match: 'confirm ?[:(].*'
       explain: "There is no colon and no parenthesis: only the word, a space and the text."
     - match: 'confirm "[^"]*'

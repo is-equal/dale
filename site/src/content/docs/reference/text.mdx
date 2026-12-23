@@ -133,6 +133,28 @@ The type accepts anything, so the task checks what matters. To change a text or 
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`if`](/reference/if/), [`text contains`](/reference/contains/), [`fail`](/reference/fail/), [`=`](/reference/equals/).
 
+## Write a text
+
+In the file, a text has two forms, and a pattern has its own:
+
+| You write | Use it for |
+|---|---|
+| `"Hello, ${name}"` | A text. It stays on one line: `\n` is a line break, and `\"` is a quote. |
+| `"""…"""` | [A text with several lines](/reference/long-text/), or with many quotes inside. |
+| `/^v[0-9]+/` | [A pattern](/reference/text-extract/#patterns-in-short), to search in a text. |
+
+- `${name}` becomes the value in all three. To show it as it is, write `\${name}`.
+- Braces of another program, as in `"{{.Id}}"`, stay as they are.
+- There are no single quotes:
+
+```terminal
+tasks.dale:1:8  error: ' is not a quote in dale
+
+  name = 'my-app'
+         ^^^^^^^^
+  did you mean: "my-app"
+```
+
 ## Easily confused with
 
 If only some values are valid, use a choice: `staging or production`. For a password or a token, use [`secret`](/reference/secret/).

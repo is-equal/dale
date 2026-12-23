@@ -2,12 +2,12 @@
 title: "text extract"
 description: "Saca de un texto solo la parte que necesitas, con un patrón."
 rules:
-  - 'El patrón va entre comillas simples, con `( )` alrededor de la parte que quieres.'
-  - 'Si varios lugares coinciden, toma el primero.'
+  - 'El patrón va entre dos `/`. Con `( )`, vuelve solo esa parte. Sin `( )`, vuelve todo lo que coincide.'
+  - 'Toma el primer lugar que coincide. Con `g` después del patrón, toma todos y da una lista.'
   - 'Da un texto. Para otro tipo, escríbelo: `NAME: number =` o `NAME: version =`.'
-  - 'No encontrar nada es un error, y la tarea se detiene.'
+  - 'No encontrar nada es un error, y la tarea se detiene. Con `g`, da una lista vacía.'
   - 'No tiene bloque, así que no acepta `on error`.'
-  - 'Un patrón tiene un solo `( )`. Para agrupar otra cosa, usa `(?: )`.'
+  - 'Un patrón tiene como máximo un `( )`. Para agrupar otra cosa, usa `(?: )`.'
 aliases: ["extraer", "recortar", "expresión regular", "regex", "sed", "awk", "cut", "grep -o"]
 ---
 
@@ -22,7 +22,7 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task code {
   source = file "app.toml" read
-  code = text source extract 'code = ([0-9]+)'
+  code = text source extract /code = ([0-9]+)/
   print "Code ${code}"
 }
 ```
@@ -34,7 +34,7 @@ task code {
 
 </LineByLine>
 
-El texto entre comillas simples es un patrón: un modelo de lo que hay que buscar. `[0-9]+` quiere decir uno o más dígitos. `text extract` devuelve solo la parte entre paréntesis. Si nada en el texto sigue el modelo, la tarea se detiene.
+Lo que está entre las dos `/` es un patrón, o regex: un modelo de lo que hay que buscar. `[0-9]+` quiere decir uno o más dígitos. `text extract` devuelve solo la parte entre paréntesis. Si nada en el texto sigue el modelo, la tarea se detiene.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -67,32 +67,33 @@ El archivo no tiene una línea con este formato, así que `code` se queda sin va
 <Column title="Así no funciona">
 
 ```dale fragment
-code = text source extract 'code = [0-9]+'
+code = text source extract "code = ([0-9]+)"
 ```
 
 </Column>
 <Column title="Así funciona">
 
 ```dale fragment
-code = text source extract 'code = ([0-9]+)'
+code = text source extract /code = ([0-9]+)/
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:1:28  error: the pattern has no ( )
+tasks.dale:1:28  error: extract needs a pattern
 
-  code = text source extract 'code = [0-9]+'
-                             ^^^^^^^^^^^^^^^
-  Cause: the part in ( ) is the part that comes back
+  code = text source extract "code = ([0-9]+)"
+                             ^^^^^^^^^^^^^^^^^
+  Cause: a text in quotes is not a pattern
+  did you mean: /code = ([0-9]+)/
 ```
 
-Los paréntesis dicen qué parte quieres.
+Un patrón va entre dos `/`, y un texto entre comillas es solo un texto.
 
 ## Los patrones en resumen
 
-Estos pocos signos bastan para la mayoría de las tareas. Sirven en `text extract`, `text find` y `text replace`.
+Estos pocos signos bastan para la mayoría de las tareas. Sirven en `text extract`, [`text find`](/es/reference/text-find/), [`text matches`](/es/reference/text-matches/) y [`text replace`](/es/reference/text-replace/).
 
 | Signo | Con qué coincide |
 |---|---|
@@ -101,9 +102,31 @@ Estos pocos signos bastan para la mayoría de las tareas. Sirven en `text extrac
 | `[^"]+` | Todo hasta la próxima `"`. |
 | `.*` | Todo hasta el final de la línea. |
 | `\.` | Un punto. Un `.` solo es cualquier carácter. |
-| `^` y `$` | El comienzo y el final de cada línea, no del texto entero. |
+| `^` y `$` | El comienzo y el final del texto. Con la letra `m`, de cada línea. |
+| `\/` | Una `/`, porque una `/` sola termina el patrón. |
 
-Un patrón no puede tener una comilla simple dentro. Escribe un `.` en su lugar.
+Un valor entra en el patrón con `${name}`, y sus signos cuentan como texto común.
+
+### Las letras después del patrón
+
+| Letra | Qué hace | Ejemplo |
+|---|---|---|
+| `i` | Las mayúsculas y las minúsculas son iguales. | `/error/i` |
+| `g` | Toma todos los lugares que coinciden, y no solo el primero. | `/#([0-9]+)/g` |
+| `m` | `^` y `$` valen en cada línea. | `/^version = (.+)$/m` |
+| `s` | El `.` también coincide con un salto de línea. | `/<a>.*<\/a>/s` |
+
+Se pueden juntar, como en `/^todo: (.+)$/gim`. Otra letra es un error:
+
+```terminal
+tasks.dale:1:34  error: x is not a letter of a pattern
+
+  code = text source extract /code/x
+                                   ^
+  Cause: the letters are g, i, m and s
+```
+
+Los patrones son los de [RE2](https://github.com/google/re2/wiki/Syntax), el motor de Go.
 
 ## En el uso diario
 
@@ -112,7 +135,7 @@ Un patrón no puede tener una comilla simple dentro. Escribe un `.` en su lugar.
 ```dale
 task image {
   answer = run go version
-  go = text answer extract 'go([0-9.]+)'
+  go = text answer extract /go([0-9.]+)/
   run docker build --build-arg GO_VERSION=${go} .
 }
 ```
@@ -128,6 +151,16 @@ Go responde con una frase, `go version go1.27.5 darwin/arm64`, y solo importa `1
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/).
 
+## Tomar todos
+
+```dale fragment
+log = run git log --format=%s
+issues = text log extract /#([0-9]+)/g
+print issues
+```
+
+Con `g`, el resultado es una [lista](/es/reference/list-value/), con un elemento por cada lugar que coincide. Si nada coincide, la lista queda vacía, y eso no es un error.
+
 ## Junto con otras palabras
 
 <LineByLine>
@@ -135,7 +168,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 ```dale
 task check {
   source = file "app.toml" read
-  name = text source extract 'name = "([^"]+)"'
+  name = text source extract /name = "([^"]+)"/
   if name is not "my-app" {
     fail "This is another app"
   }
@@ -161,9 +194,9 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`is,
 Cuando no encontrar nada es normal, porque aquí eso detiene la tarea. Pregunta antes con [`text find`](/es/reference/text-find/):
 
 ```dale fragment
-found = text source find 'code = [0-9]+'
+found = text source find /code = [0-9]+/
 if found is not [] {
-  code = text source extract 'code = ([0-9]+)'
+  code = text source extract /code = ([0-9]+)/
   print "Code ${code}"
 }
 ```

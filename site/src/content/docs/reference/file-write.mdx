@@ -160,6 +160,15 @@ task app-list {
 
 In this example: [`task`](/reference/task/), [`folder list`](/reference/folder-list/), [`list … join`](/reference/list-join/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
 
+## Text or output of a program
+
+| What you save | Use |
+|---|---|
+| A text that the task already has, such as a version or a list | `file "PATH" write` |
+| The output of a program, such as a backup, an image or a zip | [`stdout file "PATH"`](/reference/stdout-file/) |
+
+A text stays in memory, and it has to be text. `stdout file` goes straight to the file, so it takes any size and also binary data.
+
 ## Easily confused with
 
 [`file append`](/reference/file-append/) keeps what was there and puts the text at the end.

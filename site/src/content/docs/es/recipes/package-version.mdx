@@ -37,7 +37,7 @@ La imagen `my-app` ya tiene que estar construida. Para cambiar la versión en el
 
 ```dale fragment
 content = file "pyproject.toml" read
-version = text content extract '^version = "([^"]+)"'
+version = text content extract /^version = "([^"]+)"/m
 ```
 
 <Columns>

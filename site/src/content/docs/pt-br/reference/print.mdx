@@ -133,11 +133,10 @@ sources   done
 
 Outro programa pode ler essas linhas, como em `dale sources | xargs wc -l`, porque a linha com `done` vai para a saída de erro. Um item de uma `list of secret` continua escondido.
 
-Uma ação não entra no `print`. Para mostrar os itens numa linha só, junte-os antes e depois mostre o texto:
+Para mostrar os itens numa linha só, junte-os no próprio `print`:
 
 ```dale fragment
-names = list files join ", "
-print names
+print list files join ", "
 ```
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`=`](/pt-br/reference/equals/), [`folder glob`](/pt-br/reference/folder-glob/), [`list … join`](/pt-br/reference/list-join/).

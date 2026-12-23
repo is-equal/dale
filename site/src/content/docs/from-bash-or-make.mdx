@@ -525,6 +525,114 @@ There is no `|` here. The output becomes a value, and you search that value. [`t
 <Equal>
 
 ```bash
+if [[ $tag =~ ^v[0-9]+ ]]; then
+  ./publish.sh
+fi
+```
+
+```dale fragment
+if text tag matches /^v[0-9]+/ {
+  run ./publish.sh
+}
+```
+
+A pattern, or regex, goes between two `/`. [`text matches`](/reference/text-matches/)
+
+</Equal>
+
+<Equal>
+
+```bash
+git branch --format='%(refname:short)' | sort
+```
+
+```dale fragment
+all = run git branch --format "%(refname:short)"
+names = text all lines
+sorted = list names sort
+print sorted
+```
+
+It puts a list in order, and not the lines of a text. [`list … sort`](/reference/list-sort/)
+
+</Equal>
+
+<Equal>
+
+```bash
+if printf '%s\n' "${tags[@]}" | grep -qxF "$tag"; then
+  exit 1
+fi
+```
+
+```dale fragment
+if list tags contains tag {
+  fail "${tag} already exists"
+}
+```
+
+It compares the whole item. [`list … contains`](/reference/list-contains/)
+
+</Equal>
+
+<Equal>
+
+```bash
+for i in {1..5}; do
+  ./load-test.sh "$i"
+done
+```
+
+```dale fragment
+for i in 1 to 5 {
+  run ./load-test.sh ${i}
+}
+```
+
+Both numbers count. [`for … in`](/reference/for/#repeat-a-number-of-times)
+
+</Equal>
+
+<Equal>
+
+```bash
+cat > notes.md <<EOF
+Version $version
+See the site.
+EOF
+```
+
+```dale fragment
+notes = """
+Version ${version}
+See the site.
+"""
+file "notes.md" write "${notes}\n"
+```
+
+A text with several lines goes between three quotes. [`"""text"""`](/reference/long-text/)
+
+</Equal>
+
+<Equal>
+
+```bash
+pg_dump my-app > backup.sql
+```
+
+```dale fragment
+run pg_dump my-app {
+  stdout file "backup.sql"
+}
+```
+
+If `pg_dump` fails, the old file stays as it was. [`stdout file`](/reference/stdout-file/)
+
+</Equal>
+
+<Equal>
+
+```bash
 sed -i.bak 's/v1/v2/g' app.toml
 ```
 
@@ -947,14 +1055,15 @@ A task is always a task, never a file name. No line needs a tab. [`task`](/refer
 <Equal from="Make">
 
 ```make
-publish: build
+publish: test build
 ```
 
 ```dale fragment
+needs test
 needs build
 ```
 
-It goes inside the task, after the parameters. [`needs`](/reference/needs/)
+They go inside the task, after the parameters, and run from top to bottom. [`needs`](/reference/needs/)
 
 </Equal>
 
@@ -1064,9 +1173,7 @@ Do you use just, Task or zx? See [the comparison](/#compare).
 ## What has no equivalent yet
 
 - Calculations with decimals
-- Sorting lines, like `sort`
 - Showing the output of a program and keeping it at the same time, like `tee`
-- Knowing whether a list has an item
 - Reading YAML or TOML. If the program can answer in JSON, as `kubectl get pods --output json` does, read that with [`json … get`](/reference/json-get/)
 - Rebuilding only what changed, as Make does with dates. If the project uses git, [this recipe](/recipes/build-changed/) does part of it
 

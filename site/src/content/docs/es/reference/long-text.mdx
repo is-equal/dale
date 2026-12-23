@@ -1,0 +1,149 @@
+---
+title: "\"\"\"text\"\"\""
+description: "Escribe un texto de varias líneas, o con muchas comillas dentro."
+rules:
+  - 'Abre y cierra con tres comillas dobles. Va en cualquier lugar donde va un texto.'
+  - '`${name}` se convierte en el valor, como en `"text"`.'
+  - 'Una comilla dentro no necesita `\`.'
+  - 'Los espacios que todas las líneas tienen al comienzo no cuentan. Así, el texto sigue la sangría de la tarea.'
+  - 'El salto de línea después de las primeras comillas y el de antes de las últimas no cuentan.'
+aliases: ["texto de varias líneas", "multilínea", "tres comillas", "heredoc", "<<EOF", "multiline string", "raw string"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task notes {
+  param version: text
+  notes = """
+  Version ${version}
+
+  - The app starts faster
+  - "Save" works on a phone
+  """
+  file "notes.md" write "${notes}\n"
+}
+```
+
+- **1** Define la tarea `notes`.
+- **2** Parámetro `version`: un texto. Es obligatorio.
+- **3** Abre el texto que va a `notes`.
+- **4** La primera línea, con el valor de `version`.
+- **7** Las comillas de dentro no necesitan `\`.
+- **8** Cierra el texto.
+- **9** Escribe el texto en el archivo `"notes.md"`.
+
+</LineByLine>
+
+En el archivo, las líneas no tienen espacios al comienzo. dale quita los dos espacios que todas tienen:
+
+```text
+Version v1.4.0
+
+- The app starts faster
+- "Save" works on a phone
+```
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale notes --version=v1.4.0
+
+notes version=v1.4.0   done
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale notes --version=v1.4.0
+
+tasks.dale:3:11  error: this """ is never closed
+```
+
+Faltan las tres comillas del final, así que todo el resto del archivo sería texto. No se ejecutó nada.
+
+</Column>
+</Columns>
+
+En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/), [`file write`](/es/reference/file-write/).
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+message = "First line
+Second line"
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+message = """
+First line
+Second line
+"""
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:11  error: this text has no closing "
+
+  message = "First line
+            ^^^^^^^^^^^
+  Cause: a text in " stays on one line
+  did you mean: """
+```
+
+Un texto con una comilla de cada lado queda en una sola línea. Así, una comilla olvidada es un error en el lugar donde la olvidaste.
+
+## Muchas comillas en una línea
+
+<LineByLine>
+
+```dale
+task count-users {
+  run psql my-app --command """SELECT count(*) FROM "user";"""
+}
+```
+
+- **1** Define la tarea `count-users`.
+- **2** Llama a `psql` con una consulta que ya tiene comillas.
+
+</LineByLine>
+
+Con una comilla de cada lado, escribirías `\"user\"`.
+
+## No confundas
+
+Una `\` al final de la línea une [las líneas de un comando](/es/reference/rules/#comentarios-y-líneas-largas). No pone un salto de línea en un texto.
+
+Para ver todas las formas, mira [escribir un texto](/es/reference/text/#escribir-un-texto).
+
+## Cuándo no usarla
+
+- Para un texto corto. `"First\nSecond"` basta para dos líneas cortas.
+- Para JSON. [`json { }`](/es/reference/json-new/) pone las comillas en los lugares correctos.
+- Para un texto de muchas líneas que las personas editan. Guárdalo en su propio archivo, y léelo con [`file … read`](/es/reference/file-read/).
+
+## Equivalente en Bash
+
+```bash
+cat > notes.md <<EOF
+Version $version
+
+- The app starts faster
+EOF
+```

@@ -21,6 +21,7 @@ aliases: ["$PATH", "export PATH", "add to PATH", "node_modules/.bin", "command n
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import FeatureVersion from '~/components/FeatureVersion.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -163,6 +164,8 @@ env PATH prepend "tools"
 Here, a program in `tools` wins over one with the same name in `node_modules/.bin`. dale writes the separator of each system, which is `:` on macOS and Linux and `;` on Windows. A `:` or `;` that joins two folders in the text is an error.
 
 ## Remove a folder, or ask for it
+
+`remove` and `contains` are planned for version <FeatureVersion of="/reference/env-path/" />.
 
 <LineByLine>
 

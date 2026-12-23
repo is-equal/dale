@@ -81,6 +81,25 @@ As respostas nunca têm o valor de um [`secret`](/pt-br/reference/secret/), só 
 
 Para rodar, a IA usa o terminal, com a permissão que você deu a ela. Ali, ela recebe [texto simples, sem animação](/pt-br/reference/command/#sem-um-terminal). Um erro é o mesmo texto que uma pessoa vê. Não há JSON de erros.
 
+## O que uma IA pode chamar sem perguntar a você
+
+Estes comandos não rodam nenhum passo e não mudam nada, então uma IA pode usá-los para entender o projeto:
+
+| Comando | O que ela descobre |
+|---|---|
+| `dale --help` | Quais tarefas existem, e para que serve cada uma. |
+| `dale --check` | Erros no arquivo e programas que faltam. |
+| `dale publish --dry-run` | Quais tarefas rodariam, em que ordem, com quais valores e perguntas. |
+
+## Cada erro diz o próximo passo
+
+Um erro diz onde, por que e, quando a dale sabe, o que fazer agora: `did you mean` traz a forma certa, e `Next` traz o próximo comando. Assim, a IA corrige o arquivo ou pergunta a você, sem ter que adivinhar:
+
+```terminal
+error: the task biuld does not exist
+  did you mean: build
+```
+
 ## `confirm` evita uma ação por engano
 
 <Columns>
@@ -111,14 +130,23 @@ publish   done   3.4s
 ```terminal
 error: publish needs a person to confirm it
   Cause: there is no terminal to ask
-  publish: "Updates the live site"
-  To approve: dale publish --confirm
+  Question: Updates the live site
+  Next: show the person "dale publish --dry-run".
+        If they agree, run "dale publish --confirm"
 ```
 
-Nada rodou. A mensagem mostra a pergunta, então a IA pode perguntar a você antes.
+Nenhum passo rodou. A decisão é sua, e a mensagem diz à IA como perguntar a você.
 
 </Column>
 </Columns>
+
+### Depois da pergunta
+
+1. A IA roda `dale publish --dry-run` e mostra o plano a você.
+2. Ela faz a pergunta que está no erro: "Updates the live site".
+3. Se você disser que sim, ela roda `dale publish --confirm`. A dale escreve a aprovação no log.
+
+Se você disser que não, nada mudou. A tarefa também pode pôr um [valor na pergunta](/pt-br/reference/confirm/#mostrar-um-valor-na-pergunta), como a versão, para você decidir com tudo à vista.
 
 ## Onde isso não protege
 

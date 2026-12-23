@@ -1,13 +1,15 @@
 ---
 title: "text replace"
-description: "Replaces every match of a word or a pattern in a text."
+description: "Replaces a word or a pattern in a text."
 example: "words/text-replace.dale"
 forms:
   - 'NAME = text VALUE replace "OLD" with "NEW"'
-  - "NAME = text VALUE replace 'PATTERN' with \"NEW\""
+  - 'NAME = text VALUE replace /PATTERN/ with "NEW"'
+  - 'NAME = text VALUE replace /PATTERN/g with "NEW"'
 rules:
   - 'Finding nothing is an error, and the task stops. If that is normal, ask first with `text contains`.'
-  - 'Double quotes look for the exact text. Single quotes look for a pattern, or regex.'
+  - 'In quotes, it looks for the exact text and replaces every match.'
+  - 'Between two `/`, it looks for a pattern, or regex, and replaces the first match. With `g`, it replaces every one.'
   - 'The text to look for cannot be empty: `""` is an error, because every text contains it.'
   - 'It gives back a new text, which needs a name. The original does not change.'
   - 'The file changes only with `file write`.'
@@ -26,7 +28,7 @@ import LineByLine from '~/components/LineByLine.astro'
 task bump {
   param version: text
   config = file "compose.yaml" read
-  updated = text config replace 'image: web:.*' with "image: web:${version}"
+  updated = text config replace /image: web:.*/ with "image: web:${version}"
   file "compose.yaml" write "${updated}\n"
 }
 ```
@@ -39,7 +41,7 @@ task bump {
 
 </LineByLine>
 
-`text replace` needs three things: the text, what to look for and what to put in its place. It replaces every match and gives back a new text. If it finds nothing, the task stops, so that you do not think it replaced something. `file read` drops the last line break of the file, so `\n` puts it back.
+`text replace` needs three things: the text, what to look for and what to put in its place. It gives back a new text. If it finds nothing, the task stops, so that you do not think it replaced something. `file read` drops the last line break of the file, so `\n` puts it back.
 
 <Columns>
 <Column title="When it works">
@@ -117,7 +119,7 @@ task page {
 
 </LineByLine>
 
-In double quotes, `text replace` looks for the exact text. In single quotes, it looks for a [pattern](/reference/text-extract/#patterns-in-short), as in `text find`. In the first example, `.*` is the rest of the line. To remove a text, write `with ""`.
+In quotes, `text replace` looks for the exact text and replaces every match. Between two `/`, it looks for a [pattern](/reference/text-extract/#patterns-in-short) and replaces the first match, or every one with the letter `g`: `text name replace /[^a-z]/g with "-"`. In the first example, `.*` is the rest of the line. To remove a text, write `with ""`.
 
 The new text goes in as written, with only the `${ }` replaced. A sign such as `$1` does not bring back a piece of the old text. To keep a piece, take it out first with [`text extract`](/reference/text-extract/).
 

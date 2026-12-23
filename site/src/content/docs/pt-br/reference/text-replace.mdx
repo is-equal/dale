@@ -1,9 +1,10 @@
 ---
 title: "text replace"
-description: "Substitui todas as ocorrências de uma palavra ou de um padrão num texto."
+description: "Troca uma palavra ou um padrão num texto."
 rules:
   - 'Não achar é erro, e a tarefa é interrompida. Se isso for normal, pergunte antes com `text contains`.'
-  - 'Aspas duplas procuram o texto exato. Aspas simples procuram um padrão, ou regex.'
+  - 'Entre aspas, procura o texto exato e troca todos.'
+  - 'Entre duas `/`, procura um padrão, ou regex, e troca o primeiro. Com `g`, troca todos.'
   - 'O texto procurado não pode ser vazio: `""` é erro, porque todo texto o contém.'
   - 'Devolve um texto novo, que precisa de um nome. O original não muda.'
   - 'O arquivo só muda com `file write`.'
@@ -22,7 +23,7 @@ import LineByLine from '~/components/LineByLine.astro'
 task bump {
   param version: text
   config = file "compose.yaml" read
-  updated = text config replace 'image: web:.*' with "image: web:${version}"
+  updated = text config replace /image: web:.*/ with "image: web:${version}"
   file "compose.yaml" write "${updated}\n"
 }
 ```
@@ -35,7 +36,7 @@ task bump {
 
 </LineByLine>
 
-`text replace` pede três coisas: o texto, o que procurar e o que pôr no lugar. Substitui todas as ocorrências e devolve um texto novo. Se não encontrar nada, a tarefa é interrompida, para você não pensar que houve troca. O `file read` tira a última quebra de linha do arquivo, e o `\n` a põe de volta.
+`text replace` pede três coisas: o texto, o que procurar e o que pôr no lugar. Devolve um texto novo. Se não encontrar nada, a tarefa é interrompida, para você não pensar que houve troca. O `file read` tira a última quebra de linha do arquivo, e o `\n` a põe de volta.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -113,7 +114,7 @@ task page {
 
 </LineByLine>
 
-Entre aspas duplas, `text replace` procura o texto exato. Entre aspas simples, procura um [padrão](/pt-br/reference/text-extract/#os-padrões-em-resumo), como em `text find`. No primeiro exemplo, `.*` é o resto da linha. Para tirar um texto, escreva `with ""`.
+Entre aspas, `text replace` procura o texto exato e troca todos. Entre duas `/`, procura um [padrão](/pt-br/reference/text-extract/#os-padrões-em-resumo) e troca o primeiro, ou todos com a letra `g`: `text name replace /[^a-z]/g with "-"`. No primeiro exemplo, `.*` é o resto da linha. Para tirar um texto, escreva `with ""`.
 
 O texto novo entra como está escrito, só com os `${ }` trocados. Um sinal como `$1` não traz de volta um pedaço do texto antigo. Para manter um pedaço, pegue-o antes com [`text extract`](/pt-br/reference/text-extract/).
 

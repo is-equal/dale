@@ -1,0 +1,138 @@
+---
+title: "text matches"
+description: "Confere se um texto segue um padrão e responde sim ou não."
+rules:
+  - 'O padrão, ou regex, vai entre duas `/`. Um texto entre aspas é erro.'
+  - 'Basta um lugar que combine. Para o texto inteiro, comece o padrão com `^` e termine com `$`.'
+  - 'As letras `i`, `m` e `s` vão depois do padrão. O `g` não muda nada aqui.'
+  - 'Vai direto num `if`, ou depois de `NAME =`, se você precisa da resposta de novo.'
+  - 'Não achar nada é a resposta não, e não um erro.'
+aliases: ["expressão regular", "validar", "formato", "regex", "regexp", "=~", "test", "grep -E"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Exemplo básico
+
+<LineByLine>
+
+```dale
+task release {
+  param tag: text
+  if not text tag matches /^v[0-9]+\.[0-9]+\.[0-9]+$/ {
+    fail "Write the tag as v1.4.0"
+  }
+  run git tag ${tag}
+}
+```
+
+- **1** Define a tarefa `release`.
+- **2** Parâmetro `tag`: um texto. É obrigatório.
+- **3** Se a tag não é um `v` e três números com pontos:
+- **4** Interrompe a tarefa com erro e mostra esta mensagem.
+- **6** Chama `git` para criar a tag.
+
+</LineByLine>
+
+Um padrão é um modelo do que procurar. `[0-9]+` é um ou mais dígitos, e `\.` é um ponto. Veja [os padrões em resumo](/pt-br/reference/text-extract/#os-padrões-em-resumo).
+
+<Columns>
+<Column title="Quando dá certo">
+
+```terminal
+$ dale release --tag=v1.4.0
+
+release tag=v1.4.0   done
+```
+
+</Column>
+<Column title="Quando dá errado">
+
+```terminal
+$ dale release --tag=1.4
+
+tasks.dale:4:5  error: Write the tag as v1.4.0
+```
+
+`1.4` não segue o padrão. Nenhuma tag foi criada.
+
+</Column>
+</Columns>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/param/), [`if`](/pt-br/reference/if/), [`not`](/pt-br/reference/not/), [`fail`](/pt-br/reference/fail/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
+
+## O erro mais comum
+
+<Columns>
+<Column title="Assim não funciona">
+
+```dale fragment
+if text tag matches "^v[0-9]+" {
+```
+
+</Column>
+<Column title="Assim funciona">
+
+```dale fragment
+if text tag matches /^v[0-9]+/ {
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:21  error: matches needs a pattern
+
+  if text tag matches "^v[0-9]+" {
+                      ^^^^^^^^^^
+  Cause: a text in quotes is not a pattern
+  did you mean: /^v[0-9]+/
+```
+
+Entre aspas, `^` e `+` são só sinais. Entre duas `/`, eles fazem parte de um padrão.
+
+Outro engano não dá erro: sem `^` e `$`, o padrão pode combinar no meio. `/v[0-9]+/` também aceita `dev2`.
+
+## Junto com outras palavras
+
+<LineByLine>
+
+```dale
+task publish {
+  branch = run git branch --show-current
+  if text branch matches /^(main|release-[0-9]+)$/ {
+    run npm publish
+  } else {
+    fail "Publish from main or from a release branch"
+  }
+}
+```
+
+- **1** Define a tarefa `publish`.
+- **2** Roda `git` e guarda a saída em `branch`.
+- **3** Se a branch é `main`, ou `release-` e um número:
+- **4** Chama `npm` para publicar o pacote.
+- **5** Senão:
+- **6** Interrompe a tarefa com erro e mostra esta mensagem.
+
+</LineByLine>
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`else`](/pt-br/reference/else/), [`fail`](/pt-br/reference/fail/).
+
+## Não confunda
+
+[`text find`](/pt-br/reference/text-find/) devolve as linhas que combinam. [`text extract`](/pt-br/reference/text-extract/) devolve um pedaço. `matches` só responde sim ou não.
+
+## Quando não usar
+
+- Para procurar uma palavra comum. [`text contains`](/pt-br/reference/contains/) não precisa de padrão.
+- Para comparar o texto inteiro. Use [`is`](/pt-br/reference/is/).
+- Para comparar versões. Dê ao valor o tipo [`version`](/pt-br/reference/version/).
+
+## Equivalente em Bash
+
+```bash
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+```
