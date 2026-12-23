@@ -51,6 +51,15 @@ func TestAnErrorExitsWith2UnlessTheTableSaysAnotherCodeAndAWarningExitsWith0(t *
 	}
 }
 
+func TestAWordOfALaterVersionSaysWhatToDoToday(t *testing.T) {
+	if d := New(TooEarly, Place{}, "list join", "0.2"); !strings.Contains(d.Cause, "join the items in a for") {
+		t.Errorf("got cause %q", d.Cause)
+	}
+	if d := New(TooEarly, Place{}, "text upper", "0.2"); d.Cause != "" {
+		t.Errorf("got cause %q for a word with no advice", d.Cause)
+	}
+}
+
 func TestTheMarksAreUnderThePiece(t *testing.T) {
 	tests := map[string]struct{ line, piece string }{
 		"plain":               {"  run docker push ${imge}", "${imge}"},

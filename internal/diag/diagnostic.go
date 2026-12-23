@@ -52,6 +52,9 @@ func New(id ID, at Place, args ...string) Diagnostic {
 	if cause, whole := fill(e.cause, values); whole {
 		d.Cause = cause
 	}
+	if id == TooEarly {
+		d.Cause = untilThen[values["word"]]
+	}
 	if suggestion, whole := fill(e.suggestion, values); whole {
 		d.Suggestion = suggestion
 	}
