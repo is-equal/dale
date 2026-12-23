@@ -56,13 +56,7 @@ func IsReserved(name string) bool {
 
 // VerbsNow gives the verbs of a family that this version has.
 func VerbsNow(family string) []string {
-	var now []string
-	for _, verb := range verbs[family] {
-		if Arrived(FormOf(family, verb)) {
-			now = append(now, verb)
-		}
-	}
-	return now
+	return slices.DeleteFunc(slices.Clone(verbs[family]), func(verb string) bool { return !Arrived(FormOf(family, verb)) })
 }
 
 // Verbs gives the words that can follow a family, such as file, and what it is about.

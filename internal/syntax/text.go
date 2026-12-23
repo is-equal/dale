@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/is-equal/dale/internal/diag"
@@ -304,7 +305,7 @@ func (p *parser) braces(runes []rune, at int) dollar {
 		p.report(diag.New(diag.OnlyNameInBraces, place).Because(causeInBraces(inside)))
 		return dollar{length: length}
 	}
-	return dollar{name: &Name{Node: Node{At: place}, Name: name}, spread: spread, length: length}
+	return dollar{name: &Name{At: place, Name: name}, spread: spread, length: length}
 }
 
 func causeInBraces(inside string) string {
@@ -312,12 +313,8 @@ func causeInBraces(inside string) string {
 	if len(words) == 0 {
 		return "the name of a value goes there, as in ${name}"
 	}
-	if len(words) > 2 {
-		for _, verb := range lang.Verbs(words[0]) {
-			if words[2] == verb {
-				return words[0] + " " + verb + " gives back a value, so give it a name first"
-			}
-		}
+	if len(words) > 2 && slices.Contains(lang.Verbs(words[0]), words[2]) {
+		return words[0] + " " + words[2] + " gives back a value, so give it a name first"
 	}
 	return "a value that is not a name yet gets one in the line before"
 }

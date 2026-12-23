@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -168,13 +169,7 @@ func marked(t *testing.T, source string) (string, diag.Place) {
 }
 
 func withoutLaterForms(diagnostics []diag.Diagnostic, wanted diag.ID) []diag.Diagnostic {
-	var left []diag.Diagnostic
-	for _, d := range diagnostics {
-		if d.ID != diag.TooEarly || wanted == diag.TooEarly {
-			left = append(left, d)
-		}
-	}
-	return left
+	return slices.DeleteFunc(diagnostics, func(d diag.Diagnostic) bool { return d.ID == diag.TooEarly && wanted != diag.TooEarly })
 }
 
 func texts(diagnostics []diag.Diagnostic, source string) string {

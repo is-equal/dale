@@ -2,6 +2,7 @@ package check
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/is-equal/dale/internal/diag"
 	"github.com/is-equal/dale/internal/lang"
@@ -50,12 +51,7 @@ type path struct {
 
 // merge joins the paths that can reach the next step. known tells whether the plan can choose the path.
 func merge(known bool, paths ...path) (after state, ends bool) {
-	var live []path
-	for _, p := range paths {
-		if !p.ends {
-			live = append(live, p)
-		}
-	}
+	live := slices.DeleteFunc(slices.Clone(paths), func(p path) bool { return p.ends })
 	if len(live) == 0 {
 		return paths[0].state, true
 	}
@@ -207,11 +203,5 @@ func blocksOf(step syntax.Step) []*syntax.Block {
 	case *syntax.OnExit:
 		blocks = []*syntax.Block{&s.Body}
 	}
-	var present []*syntax.Block
-	for _, block := range blocks {
-		if block != nil {
-			present = append(present, block)
-		}
-	}
-	return present
+	return slices.DeleteFunc(blocks, func(block *syntax.Block) bool { return block == nil })
 }

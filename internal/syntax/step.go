@@ -354,7 +354,7 @@ func (p *parser) readRun() Step {
 
 func (p *parser) readCheck() Step {
 	t := p.next()
-	step := &Check{Node: p.node(t.from, t.to), Command: Command{Words: p.readCommand(t)}}
+	step := &Check{Node: p.node(t.from, t.to), Words: p.readCommand(t)}
 	mistakes := p.mistakes
 	if p.hasBlock() {
 		s := p.readSettings(p.openBlock(t.from, ""), "check", []string{"stdin", "interval", "timeout", "on error"}, false)

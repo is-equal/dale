@@ -535,7 +535,7 @@ func (p *parser) readCapture() Expr {
 		p.unexpectedOrMissing("run", "run comes after in and its folder")
 	}
 	p.refuseAtTop(run)
-	capture := &Capture{Command: Command{Folder: folder, Words: p.readCommand(run)}}
+	capture := &Capture{Folder: folder, Words: p.readCommand(run)}
 	capture.Node = p.commandNode(from, capture.Words)
 	if p.hasBlock() {
 		o := p.openBlock(from, "")

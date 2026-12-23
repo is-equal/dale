@@ -1,6 +1,7 @@
 package check
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -93,20 +94,14 @@ func (c *checker) checkTop() {
 			c.topVariables = append(c.topVariables, b.declareEnv(s, st))
 		case *syntax.EnvSet:
 			b.envSet(s, st)
-			c.addTopEnv(b.reads)
+			maps.Copy(c.topEnv, b.reads)
 		case *syntax.EnvPath:
 			b.envPath(s, st)
-			c.addTopEnv(b.reads)
+			maps.Copy(c.topEnv, b.reads)
 		case *syntax.Assign:
 			b.assign(s, st)
 			c.topReads[s.Name.Name] = b.reads
 		}
-	}
-}
-
-func (c *checker) addTopEnv(reads map[string]bool) {
-	for name := range reads {
-		c.topEnv[name] = true
 	}
 }
 
@@ -355,12 +350,12 @@ func constantText(e syntax.Expr) (string, bool) {
 }
 
 func joinParts(parts []syntax.Part) (string, bool) {
-	joined := ""
+	var joined strings.Builder
 	for _, part := range parts {
 		if part.Name != nil {
 			return "", false
 		}
-		joined += part.Text
+		joined.WriteString(part.Text)
 	}
-	return joined, true
+	return joined.String(), true
 }
