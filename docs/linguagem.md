@@ -65,7 +65,7 @@ ref      = NAME | READY ;
 - **Fim do `LONG`:** se há mais de três aspas seguidas, as três últimas fecham, e as outras são texto: `"""say "hi""""` dá `say "hi"`.
 - **Espaços do `LONG`**, nesta ordem, antes de trocar os valores: a quebra logo depois das aspas que abrem não conta; a quebra antes das aspas que fecham não conta, se elas estão sozinhas na linha; o recuo comum das linhas que não estão vazias sai, contando a linha das aspas que fecham.
 - **`PATTERN`** só existe depois de `text NOME` e de `find`, `extract`, `replace` ou `matches`. Em outro lugar, `/` é a conta ou parte de uma palavra. Uma `/` dentro dele é sempre `\/`, também em `[ ]`. Cada letra aparece uma vez. Um padrão vazio é erro. Ele fica entre barras, como no JavaScript, porque assim ninguém confunde um padrão com um texto.
-- **`$` em aspas duplas ou num comando:** seguido de letra, número, `_`, `(`, `{` ou de um dos sinais `? @ $ ! # *`, é erro, menos em `value` e `spread`. Nos outros casos é texto: `"^a$"`. `\$` escreve o sinal.
+- **`$` em aspas duplas ou num comando:** seguido de letra, número, `_`, `(`, `{` ou de um dos sinais `? @ $ ! # *`, é erro, menos em `value` e `spread`. Nos outros casos é texto: `"^a$"`. Dentro das aspas, `\$` escreve o sinal.
 - Dentro de `${ }` só cabe um nome, sem espaço. O `@` de um valor pronto fica dentro: `${@root}`.
 - Num `PATTERN`, `$` é o fim do texto ou da linha. Só `${nome}` é trocado, e o valor entra como texto comum, com os sinais de padrão protegidos.
 - Uma versão sem tipo ao lado, como `min = 22.4`, é erro. Com ponto, o número só pode ser versão.
@@ -233,7 +233,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 | `for x in a to b` | lista `a`, ou contagem | com um `to` depois do primeiro valor é a contagem |
 | `for x in to` | valor chamado `to`, ou contagem | sem nada depois, é o valor |
 | `needs parallel` | tarefa `parallel`, ou bloco | sempre o bloco. Uma tarefa não pode se chamar `parallel` |
-| `port-1` | nome, ou conta | nunca uma conta, porque ela tem espaço dos dois lados. É erro, e sugere `port - 1` se `port` é um número |
+| `port-1` | nome, ou conta | nunca uma conta, porque ela tem espaço dos dois lados. É erro, e sugere `port - 1` se `port` é um número (0.2) |
 | `v1`, `v1.0` | nome, ou versão | `v1` é nome; `v1.0` é versão |
 | `in web run x` | pasta `web`, ou valor `web` | sempre um valor. Uma pasta vai entre aspas |
 | `stdin file "x"`, `stdin file` | arquivo, ou valor `file` | com um operando depois, é o arquivo |
@@ -257,7 +257,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
    - quem lê sabe, sem cores, o que vem da dale e o que a pessoa criou;
    - um valor pronto novo de uma versão futura nunca quebra um arquivo.
 
-   Criar um nome com `@`, como em `@x = 1` ou `param @x: text`, é erro [ready-value]. O mesmo nome sem `@` é livre: `root = "x"` e `output = run …` estão certos. Um nome desconhecido com `@` é erro [no-value], com o nome mais próximo, ou com a versão se ele chega depois. `root` sem um valor com esse nome sugere `@root`.
+   Criar um nome com `@`, como em `@x = 1` ou `param @x: text`, é erro [ready-value]. O mesmo nome sem `@` é livre: `root = "x"` e `output = run …` estão certos. Um nome desconhecido com `@` é erro [no-value], com o nome mais próximo. Um que chega depois é [too-early], com a versão. `root` sem um valor com esse nome sugere `@root`.
 
    Não levam `@`: as palavras de um passo, como `run` e `stdin`; `yes`, `no` e `nil`; as opções, como `macos` e `amd64`; e `now`.
 4. Nenhum `param` pode se chamar `help`, `check`, `fmt`, `dry_run`, `confirm`, `env_file` ou `plain`, porque a opção dele seria uma da dale. `version` pode: veja [4.2](#42-opções).
@@ -318,10 +318,10 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
 1. A dale mostra `${NOME}` no lugar do valor em tudo o que ela escreve: erros, plano, `print`, `fail`, `confirm`, resultado, efeitos e MCP. Dentro de outro texto, só o segredo some.
 2. **Um segredo nunca deixa de ser segredo.** O que vem dele também é: as ações de `text`, `list`, `json` e `version`, as contas, `${ }`, um `param`, uma variável e o que uma função devolve, também um número ou um `yes`. Numa lista, só o item secreto some. Um valor novo num nome que é `secret` é segredo. A saída de um programa só é segredo se o nome é `secret` ou parece um (regra 6).
-3. **Na saída que passa pela dale,** o valor de um segredo vira `***`: `quiet`, tarefa em paralelo, `spawn`, a saída repetida depois de uma falha e a saída guardada que aparece num erro. Um segredo com menos de 4 letras não é trocado, porque estragaria o texto. A troca vale também quando o segredo cai entre dois pedaços da leitura. O que a tarefa guarda em `nome =` e em `output` não muda.
+3. **Na saída que passa pela dale,** o valor de um segredo vira `***`: `quiet`, tarefa em paralelo, `spawn`, a saída repetida depois de uma falha e a saída guardada que aparece num erro. Um segredo com menos de 4 letras não é trocado, porque estragaria o texto. A troca vale também quando o segredo cai entre dois pedaços da leitura. O que a tarefa guarda em `nome =` e em `@output` não muda.
 4. Num `run` comum, o programa escreve direto no terminal, e a dale não consegue esconder nada. Um argumento de `run` é visível para outros processos; `stdin` não é.
 5. Um arquivo que `file … write` ou `append` cria com um segredo só pode ser lido pelo usuário: modo `0600` no macOS e no Linux, e no Windows só o usuário na lista de acesso. Num arquivo que já existe, a dale tira a leitura dos outros.
-6. Um `text` em `env` ou `param` com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira do nome dá um aviso, e a dale o esconde. Ela esconde também a saída guardada num nome assim, em `nome = run …` e `env NOME = run …`, e o que veio em `nome = @pipe`. As palavras se separam em `_`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo.
+6. Um nome com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira parece um segredo. A dale esconde o valor dele, e o `--check` dá um aviso. A regra vale para um `text` em `env` ou `param`, para `nome = run …`, `env NOME = run …` e `nome = @pipe`. As palavras se separam em `_`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo.
 7. `confirm` não aceita um `secret` no texto.
 
 ### 2.6 O que é conhecido antes do início
@@ -344,7 +344,7 @@ São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores p
 | Ação | Resposta | Regras |
 |---|---|---|
 | [conta](../website/src/content/docs/pt-br/reference/math.mdx) | `number` | `/` dá a parte inteira. Dividir por zero, dar menos que zero e passar do limite param a tarefa. Uma conta por linha |
-| [`text … contains X`](../website/src/content/docs/pt-br/reference/contains.mdx) | sim ou não | parte exata. `X` vazio é erro. Um padrão é erro que aponta `matches` |
+| [`text … contains X`](../website/src/content/docs/pt-br/reference/contains.mdx) | sim ou não | parte exata. `X` vazio é erro. Um padrão é erro que aponta `matches`, ou `extract` na 0.1 |
 | [`text … matches P`](../website/src/content/docs/pt-br/reference/text-matches.mdx) | sim ou não | o padrão acha uma parte do texto. Para o texto inteiro, `^` e `$` |
 | [`text … lines`](../website/src/content/docs/pt-br/reference/text-lines.mdx) | lista | separa em `\n` e `\r\n`. A quebra do fim não cria item. Texto vazio dá lista vazia |
 | [`text … split X`](../website/src/content/docs/pt-br/reference/text-split.mdx) | lista | `X` não pode ser vazio. Pedaço vazio fica. Texto vazio dá lista vazia |
@@ -398,7 +398,8 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 3. Se o texto tem uma parte fixa antes do primeiro `${ }`, o resultado precisa ficar dentro dela. Um valor pronto conta como parte fixa. Se ela termina no meio de um nome, como `dist/app-`, o nome seguinte a `dist/` precisa começar com `app-`. Isso protege contra uma entrada errada.
 4. Dentro do projeto, apague. Dentro de uma `folder temporary` da mesma chamada, apague.
 5. Fora do projeto, pergunte com o caminho resolvido, ou exija `--confirm`. É permitido com uma pergunta, porque a dale não limita a pessoa.
-6. Na hora de apagar, abra cada pasta do caminho e apague a partir da última. Se uma delas virou um link, é erro, porque a pessoa aprovou outro lugar. `write`, `append`, `copy` e `read` seguem os links, porque um link do projeto pode levar para fora de propósito.
+6. Um caminho que começa com um valor, como `"${dir}/cache"`, é erro se o valor está vazio, também com `--confirm`, porque ele vira `/cache`. A regra vale também para `write`, `append`, `copy` e `move`.
+7. Na hora de apagar, abra cada pasta do caminho e apague a partir da última. Se uma delas virou um link, é erro, porque a pessoa aprovou outro lugar. `write`, `append`, `copy` e `read` seguem os links, porque um link do projeto pode levar para fora de propósito.
 
 ### 2.10 JSON
 
@@ -522,7 +523,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 | `spawn`, tarefa em paralelo | vazia | na hora, com o nome na frente | igual |
 
 7. Um programa sem teclado roda sem terminal, então um `sudo` escondido falha e não espera.
-8. Se o `timeout` acaba, encerre o programa e os filhos dele. O `@exit_code` do `on error` é 124. É o número que o `timeout` do Linux usa.
+8. Se o `timeout` acaba, encerre o programa e o grupo dele. O `@exit_code` do `on error` é 124. É o número que o `timeout` do Linux usa.
 9. Código 0: rode os outros passos do bloco. Outro código: rode o `on error`, e depois a tarefa **segue** na linha depois do bloco. Sem `on error`, a tarefa para. O padrão é parar, porque ele precisa ser o seguro. Seguir depois de um erro é uma escolha escrita.
 
 - Uma saída guardada, em `@output` ou em `nome = run`, vai até 16 MB. Acima disso, é erro [too-big], e o erro indica `stdout file`.
@@ -572,7 +573,7 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 - Uma função recebe o ambiente da tarefa nos programas dela, mas não lê esses nomes.
 - Em `env PATH`, uma pasta relativa parte da raiz. O último `prepend` é procurado primeiro. Um valor vazio, ou com o separador do sistema, é erro. `remove` do que não está lá passa.
 - `env NOME = …` aceita texto, nome, `run` e `file … read`. As outras ações de valor também valem. Uma conta não vale.
-- A dale acrescenta uma variável interna que diz qual tarefa a abriu e qual `lock` ela tem.
+- A dale acrescenta a variável interna `DALE_TASK`, com o nome da tarefa que abriu o programa. Uma dale dentro de outra sabe por ela que não deve esperar recursos. A partir da 0.2, uma variável diz também qual `lock` a tarefa tem.
 
 **Arquivo de `--env-file`**: uma linha é `NOME=valor`, vazia ou `#`. Aceita `export` na frente e aspas. `${ }` fica como texto, e um `#` depois do valor faz parte dele. O arquivo vai até 1 MB. Outra forma é erro, sem mostrar o conteúdo.
 
@@ -580,7 +581,7 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 
 1. Os programas também recebem o Ctrl-C. Depois dele, nada novo começa: nem uma tarefa, nem um passo, nem um `on error`. Só os passos do `on exit` rodam.
 2. Num `run` ligado ao teclado, a dale espera o programa acabar. Se ele termina com 0, a tarefa ainda para.
-3. Nos outros, espera 5 s e encerra o programa e os filhos dele. Em todos, a dale só termina quando nenhum programa que ela abriu, ou que um deles abriu, está vivo.
+3. Nos outros, espera 5 s e encerra o programa e o grupo dele, como o terminal faz. Um programa que saiu do grupo não é da dale. Um serviço, como o do docker, é para o `on exit`.
 4. Depois segue de [3.5](#35-uma-tarefa), passo 7. Nessa limpeza, a dale não pergunta e não apaga nada fora do projeto.
 5. Os programas do `on exit` rodam sem teclado e não recebem o Ctrl-C, porque uma limpeza cortada deixa coisas para trás. Um Ctrl-C durante ela só mostra como forçar o fim: `On exit: running, press Ctrl-C three times quickly to stop it`.
 6. Três Ctrl-C rápidos encerram tudo na hora, também a limpeza. O resultado diz `On exit: not run`, ou `On exit: stopped` se ela já tinha começado.
@@ -659,7 +660,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 
 O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela). **O texto exato de cada saída,** como a lista do `--help`, o plano do `--dry-run`, a pergunta e a linha de cada aprovação do `--confirm`, é o das páginas [`command`](../website/src/content/docs/pt-br/reference/command.mdx) e [`confirm`](../website/src/content/docs/pt-br/reference/confirm.mdx) do site, porque os exemplos do site são testes da ferramenta. Três regras valem para quem lê a saída com um programa:
 
-1. **Texto simples,** sem cor nem animação: com `--plain`, com `CI`, com `TERM=dumb` ou quando a saída de erro não é um terminal.
+1. **Texto simples,** sem cor nem animação: com `--plain`, com `CI`, com `TERM=dumb`, com `TERM` vazio (menos no Windows) ou quando a saída de erro não é um terminal.
 2. **Linha de resultado:** tarefa, parâmetros com o nome do arquivo, `done` ou `failed`, tempo, como `deploy env=production   done   12s`. Um texto com espaço vai entre aspas, uma lista repete o nome, e um `secret` mostra `${nome}`.
 3. Depois de uma falha em paralelo, a dale repete a saída do programa que falhou.
 
@@ -668,8 +669,10 @@ O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela
 | Variável | Efeito |
 |---|---|
 | `NO_COLOR` | sem cor |
-| `CI`, `TERM=dumb` | texto simples |
-| `GITHUB_ACTIONS` | grupos na saída em paralelo |
+| `CI`, `TERM` | texto simples, como em [4.4](#44-a-tela) |
+| `LC_ALL`, `LC_CTYPE`, `LANG` | a primeira que não está vazia diz se o terminal usa UTF-8. Se não usa, ou se todas estão vazias, os símbolos viram ASCII. O Windows não lê nenhuma |
+| `GITHUB_ACTIONS=true` | grupos na saída em paralelo |
+| `GIT_PREFIX`, `GIT_DIR` | nenhum aviso sobre o cano ([3.12](#312-o-que-chega-por-um-cano)) |
 | `DALE_RESOURCES=off` | não espera memória nem CPU, com uma tarefa por núcleo no máximo. O `lock` continua. Outro valor é erro |
 | `HOME`, `USERPROFILE`, `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME`, `LOCALAPPDATA` | `@home`, `@system_temp` e `@system_cache` |
 | `PATH`, `PATHEXT` | procurar programas |
@@ -718,7 +721,7 @@ tasks.dale:4:17  error: imge does not exist
 ```
 
 1. Um erro da chamada não tem lugar: `error: …`.
-2. `Cause:` e `did you mean:` só aparecem se acrescentam algo. A sugestão por parecido usa o nome mais próximo. **Todo erro ajuda uma pessoa e uma IA a dar o próximo passo certo.**
+2. `Cause:` e `did you mean:` só aparecem se acrescentam algo. A sugestão por parecido usa o nome mais próximo. Uma sugestão só usa o que a versão em uso tem, porque a pessoa vai escrever o que leu. **Todo erro ajuda uma pessoa e uma IA a dar o próximo passo certo.**
 3. A coluna é a do pedaço errado. Em `nome = …`, é a do valor. Num erro de JSON, é a da palavra `json`.
 4. **Comando que falha:** uma linha só. Numa função, com `${ }` no comando ou no `in`, a forma longa: a linha do comando, uma linha por chamada (a mais próxima primeiro), os valores usados e a pasta.
 5. Na forma longa, um texto vai entre aspas, uma opção e um número vão sem, e uma lista vai como `["a", "b"]`.
@@ -741,7 +744,7 @@ O texto, a causa, a sugestão e o código de cada erro e aviso estão em [table.
 
 1. O parser lê a linguagem inteira desde a 0.1. Uma tabela única no código diz a versão de cada forma, com os mesmos dados de [versions.mjs](../website/src/versions.mjs).
 2. Uma forma de uma versão que ainda não chegou é erro [too-early], com linha e coluna. É a **forma** que conta, como `x = json …`. O nome continua livre: `param version` vale desde a 0.1.
-3. Um valor pronto que ainda não chegou é erro [no-value], com a versão dele. Nenhum nome precisa ficar reservado para ele, porque só a dale cria nomes com `@`.
+3. Um valor pronto que ainda não chegou também é erro [too-early]. `home` sem `@` é [no-value], e a causa diz a versão de `@home`. Nenhum nome precisa ficar reservado para ele, porque só a dale cria nomes com `@`.
 4. `else nil` em `program … path` chega com o `nil`.
 
 ## 7. O que a linguagem não tem
