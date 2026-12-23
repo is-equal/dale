@@ -426,6 +426,7 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 3. `bump minor` de `1.3.0-rc.2` dá `1.3.0`. Com `with "rc"`, dá `1.4.0-rc.1`. O primeiro número de teste é 1.
 4. `bump prerelease` e `bump release` de uma versão final são erro. `with` só vale em `major`, `minor`, `patch` e `prerelease`.
 5. `latest` pede `list of version` e ignora as de teste, a não ser com `with prerelease`. Sem nenhuma, vale o `else` ou é erro.
+6. O nome em `with` é o nome de uma versão de teste, como `rc`. Ele tem só letras ASCII, algarismos e hífens ([SemVer 2.0.0](https://semver.org/#spec-item-9), item 9). Ele não é vazio nem só de algarismos, porque a dale acrescenta o número. O `--check` recusa outro nome escrito no arquivo. Um nome que vem de um valor é recusado quando o passo roda.
 
 | De | `bump` | Para |
 |---|---|---|
