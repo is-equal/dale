@@ -34,11 +34,8 @@ type cpuSample struct {
 
 func (l *linuxMachine) Read() (Snapshot, error) {
 	info, err := l.fields("proc/meminfo")
-	if err != nil {
-		return Snapshot{}, err
-	}
-	if info["MemTotal:"] == 0 {
-		return Snapshot{}, errors.New("proc/meminfo has no MemTotal")
+	if err == nil && info["MemTotal:"] == 0 {
+		err = errors.New("proc/meminfo has no MemTotal")
 	}
 	m := Snapshot{
 		Now:   l.now(),
@@ -47,6 +44,9 @@ func (l *linuxMachine) Read() (Snapshot, error) {
 		Cores: float64(l.cpus),
 	}
 	limited := l.applyCgroups(&m)
+	if err != nil {
+		return m, err
+	}
 	m.BusyCPU = l.busyCPU(m.Now, limited, m.Cores)
 	m.Pressure = l.underPressure(m.Now)
 	return m, nil

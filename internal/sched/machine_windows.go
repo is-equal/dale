@@ -37,23 +37,19 @@ func NewMachine(now func() time.Time) Machine {
 }
 
 func (w *windowsMachine) Read() (Snapshot, error) {
+	m := Snapshot{Now: w.now(), Cores: float64(runtime.NumCPU())}
 	status := memoryStatus{length: uint32(unsafe.Sizeof(memoryStatus{}))}
 	if ok, _, err := globalMemoryStatus.Call(uintptr(unsafe.Pointer(&status))); ok == 0 {
-		return Snapshot{}, fmt.Errorf("GlobalMemoryStatusEx: %w", err)
+		return m, fmt.Errorf("GlobalMemoryStatusEx: %w", err)
 	}
 	var low int32
 	if w.low != 0 {
 		queryNotification.Call(w.low, uintptr(unsafe.Pointer(&low)))
 	}
-	now := w.now()
-	return Snapshot{
-		Now:      now,
-		Total:    int64(status.totalPhys),
-		Free:     int64(status.availPhys),
-		Cores:    float64(runtime.NumCPU()),
-		BusyCPU:  w.busyCPU(),
-		Pressure: w.pressure.seen(now, low != 0),
-	}, nil
+	m.Total, m.Free = int64(status.totalPhys), int64(status.availPhys)
+	m.BusyCPU = w.busyCPU()
+	m.Pressure = w.pressure.seen(m.Now, low != 0)
+	return m, nil
 }
 
 func (w *windowsMachine) busyCPU() float64 {

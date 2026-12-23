@@ -70,13 +70,28 @@ func TestAWarningOfTheSystemHoldsFor10Seconds(t *testing.T) {
 	}
 }
 
+func TestAComputerThatCannotBeReadStillGivesItsCores(t *testing.T) {
+	root := fstest.MapFS{"sys/fs/cgroup/cpu.max": file("200000 100000\n")}
+	l := &linuxMachine{root: root, cpus: 8, now: time.Now}
+	if m, err := l.Read(); err == nil || m.Cores != 2 || m.Now.IsZero() {
+		t.Fatalf("got %+v, %v", m, err)
+	}
+}
+
 func TestThisComputerCanBeRead(t *testing.T) {
-	m, err := NewMachine(time.Now).Read()
+	machine := NewMachine(time.Now)
+	if _, err := machine.Read(); err != nil {
+		t.Fatal(err)
+	}
+	// The systems count the CPU in steps of up to 16 ms.
+	for start := time.Now(); time.Since(start) < 200*time.Millisecond; {
+	}
+	m, err := machine.Read()
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Logf("%s: %+v", runtime.GOOS, m)
-	if m.Total <= 0 || m.Free <= 0 || m.Free > m.Total || m.Cores <= 0 {
+	if m.Total <= 0 || m.Free <= 0 || m.Free > m.Total || m.BusyCPU <= 0 || m.BusyCPU > m.Cores*1.5 {
 		t.Fatalf("%s: %+v", runtime.GOOS, m)
 	}
 }

@@ -157,13 +157,13 @@ func TestSpawnIsNotATaskThatEnds(t *testing.T) {
 	}
 }
 
-func TestOnlyANestedDaleStartsItsFirstTaskWhileAnotherDaleRuns(t *testing.T) {
+func TestANestedDaleStartsItsFirstTaskInTheRoomThatTheOuterTaskHolds(t *testing.T) {
 	outer := running(gb, 0)
 	outer.Elsewhere = true
 	for _, nested := range []bool{true, false} {
 		d := sched.Decide(machine(gb), []sched.Claim{outer}, []sched.Request{known(1, gb)}, sched.Policy{Nested: nested})
-		if d[0].Start != nested {
-			t.Fatalf("nested = %v: start = %v", nested, d[0].Start)
+		if d[0].Start != nested || d[0].Reason.Kind == sched.LowMemory {
+			t.Fatalf("nested = %v: got %+v", nested, d[0])
 		}
 	}
 }

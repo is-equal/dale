@@ -3,47 +3,87 @@ package sched
 import (
 	"encoding/binary"
 	"fmt"
-	"os"
 	"runtime"
+	"syscall"
 	"time"
+	"unsafe"
 
 	"golang.org/x/sys/unix"
 )
 
+// macOS gives the CPU of the machine only through these functions of its library. This is how
+// golang.org/x/sys calls the library without cgo; machine_darwin.s has the other half.
+
+//go:cgo_import_dynamic libc_mach_host_self mach_host_self "/usr/lib/libSystem.B.dylib"
+//go:cgo_import_dynamic libc_host_statistics host_statistics "/usr/lib/libSystem.B.dylib"
+
+//go:linkname syscall_syscall6 syscall.syscall6
+func syscall_syscall6(fn, a1, a2, a3, a4, a5, a6 uintptr) (r1, r2 uintptr, err syscall.Errno)
+
+var hostSelfAddress, hostStatisticsAddress uintptr
+
+// cpuTicks is struct host_cpu_load_info. The counters start again at 0 after some weeks.
+type cpuTicks struct{ user, system, idle, nice uint32 }
+
 type darwinMachine struct {
 	now      func() time.Time
 	pressure recent
+	host     uintptr
+	last     cpuTicks
 }
 
-func NewMachine(now func() time.Time) Machine { return &darwinMachine{now: now} }
+func NewMachine(now func() time.Time) Machine {
+	// Once, because each call takes one more reference to the port.
+	host, _, _ := syscall_syscall6(hostSelfAddress, 0, 0, 0, 0, 0, 0)
+	return &darwinMachine{now: now, host: host}
+}
 
-// Read leaves BusyCPU at 0, because macOS gives the CPU of the machine only through cgo.
 func (d *darwinMachine) Read() (Snapshot, error) {
+	m := Snapshot{Now: d.now(), Cores: float64(runtime.NumCPU())}
 	total, err := unix.SysctlUint64("hw.memsize")
 	if err != nil {
-		return Snapshot{}, fmt.Errorf("read hw.memsize: %w", err)
+		return m, fmt.Errorf("read hw.memsize: %w", err)
+	}
+	// Not os.Getpagesize: under Rosetta it is 4 times smaller than the pages that are counted.
+	pageSize, err := counter("vm.pagesize")
+	if err != nil {
+		return m, err
 	}
 	// Free pages alone look like a full computer: the system can drop file and purgeable pages.
 	var pages uint64
 	for _, name := range []string{"vm.page_free_count", "vm.page_pageable_external_count", "vm.page_purgeable_count"} {
 		n, err := counter(name)
 		if err != nil {
-			return Snapshot{}, err
+			return m, err
 		}
 		pages += n
 	}
 	level, err := unix.SysctlUint32("kern.memorystatus_vm_pressure_level")
 	if err != nil {
-		return Snapshot{}, fmt.Errorf("read the memory pressure: %w", err)
+		return m, fmt.Errorf("read the memory pressure: %w", err)
 	}
-	now := d.now()
-	return Snapshot{
-		Now:      now,
-		Total:    int64(total),
-		Free:     int64(min(pages*uint64(os.Getpagesize()), total)),
-		Cores:    float64(runtime.NumCPU()),
-		Pressure: d.pressure.seen(now, level != 1), // 1 is normal
-	}, nil
+	m.Total, m.Free = int64(total), int64(min(pages*pageSize, total))
+	m.BusyCPU = d.busyCPU()
+	m.Pressure = d.pressure.seen(m.Now, level != 1) // 1 is normal
+	return m, nil
+}
+
+func (d *darwinMachine) busyCPU() float64 {
+	const cpuLoadInfo = 3 // HOST_CPU_LOAD_INFO, mach/host_info.h
+	var next cpuTicks
+	size := uint32(unsafe.Sizeof(next) / 4)
+	failed, _, _ := syscall_syscall6(hostStatisticsAddress, d.host, cpuLoadInfo, uintptr(unsafe.Pointer(&next)), uintptr(unsafe.Pointer(&size)), 0, 0)
+	if failed != 0 {
+		return 0
+	}
+	last := d.last
+	d.last = next
+	worked := float64(next.user-last.user) + float64(next.system-last.system) + float64(next.nice-last.nice)
+	all := worked + float64(next.idle-last.idle)
+	if last == (cpuTicks{}) || all == 0 {
+		return 0
+	}
+	return worked / all * float64(runtime.NumCPU())
 }
 
 // counter reads a number of 4 or 8 bytes: the page counts do not all have one size.

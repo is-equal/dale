@@ -28,7 +28,7 @@ type Snapshot struct {
 	Total    int64
 	Free     int64
 	Cores    float64
-	BusyCPU  float64 // of all programs; 0 when the system does not tell
+	BusyCPU  float64 // of all programs; 0 at the first read
 	Pressure bool
 }
 
@@ -226,7 +226,10 @@ func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 		return wait(WaitCPU, Holder{})
 	}
 	noRoom := m.Free-l.missing-r.Memory < why.Margin
-	if l.ending == 0 || (p.Nested && l.own == 0) {
+	if p.Nested && l.own == 0 {
+		return true, Reason{}
+	}
+	if l.ending == 0 {
 		if noRoom {
 			why.Kind = LowMemory
 			return true, why
