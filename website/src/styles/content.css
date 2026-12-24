@@ -485,9 +485,18 @@
     line-height: 1;
   }
 
-  /* Previous and next */
+  /* Previous and next, each as wide as its text */
+  .pagination-links {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .pagination-links [rel='next'] {
+    margin-inline-start: auto;
+  }
   .pagination-links a {
     @apply press;
+    flex: 0 1 auto;
+    width: auto;
     padding: --spacing(4);
     background: var(--dale-surface);
     font-size: var(--text-sm);
