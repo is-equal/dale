@@ -254,5 +254,6 @@ const (
 	WarnPath       ID = "warn-path"
 	WarnDefault    ID = "warn-default"
 	WarnMeasure    ID = "warn-measure"
+	WarnCache      ID = "warn-cache"
 	WarnPipe       ID = "warn-pipe"
 )

@@ -157,6 +157,8 @@ Os números entre parênteses são a parte da memória livre que a dale não dá
 
 O histórico fica no seu computador, na pasta de cache. Ele guarda o tempo, a memória e a CPU de cada tarefa. Nunca guarda a saída, nem o que você escreveu num parâmetro `text`, `number` ou `secret`.
 
+Se a dale não consegue gravar nessa pasta, como num contêiner com o disco só de leitura, as tarefas rodam do mesmo jeito. Cada chamada fica como a primeira, e a dale não vê uma dale em outro terminal. Uma chamada com tarefas em paralelo avisa uma vez: `warning: dale cannot use its cache folder` (a dale não consegue usar a pasta de cache dela). No Linux, a variável `XDG_CACHE_HOME` pode dar outra pasta.
+
 Se a dale esperar sem motivo, dá para [desligar esse controle](/pt-br/reference/command/#se-a-dale-esperar-sem-motivo).
 
 ## No dia a dia

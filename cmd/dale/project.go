@@ -3,7 +3,9 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -220,15 +222,16 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	sum := sha256.Sum256([]byte(p.sources[fileName]))
 	o.Key = schedule.TaskKey{Project: p.root, Source: hex.EncodeToString(sum[:])}
 
-	// Without its folder, dale still runs, and only knows less about other runs.
-	if store, err := openStore(); err == nil {
+	store, ledger, err := openStore()
+	if err == nil {
+		defer ledger.Close()
+		gate.Ledger = ledger
 		if size, err := machine.Read(); err == nil {
 			o.History = store.History(schedule.MachineSize{Cores: size.Cores, Memory: size.Total}, time.Now)
 		}
-		if ledger, err := store.Ledger(); err == nil {
-			gate.Ledger = ledger
-			defer ledger.Close()
-		}
+	} else if !off && planned.HasParallel() {
+		// In the other calls nothing changes for the person, and on a read-only disk the line comes each time.
+		view.Note(diagnostic.New(diagnostic.WarnCache, diagnostic.Place{}, cacheReason(err)).Text(""))
 	}
 	code := run.Run(o)
 	if err := programs.Close(); err != nil {
@@ -237,10 +240,24 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	return code
 }
 
-func openStore() (*schedule.Store, error) {
+// openStore gives the memory of other runs and the claims of this one. The two need the same folder and the same
+// lock, so without one of them the other does not work.
+func openStore() (*schedule.Store, *schedule.Ledger, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return schedule.OpenStore(filepath.Join(cache, "dale"))
+	store, err := schedule.OpenStore(filepath.Join(cache, "dale"))
+	if err != nil {
+		return nil, nil, err
+	}
+	ledger, err := store.Ledger()
+	return store, ledger, err
+}
+
+func cacheReason(err error) string {
+	if file, ok := errors.AsType[*fs.PathError](err); ok {
+		return shown(file.Path) + ": " + file.Err.Error()
+	}
+	return err.Error()
 }

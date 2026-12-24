@@ -189,6 +189,7 @@ Quando a memória falta e a tarefa começa assim mesmo, a dale avisa `low memory
 ### 4.4 No disco
 
 - **Lugar:** `os.UserCacheDir()`, em `dale/`. Só o usuário lê. Apagar a pasta é seguro.
+- **Sem a pasta,** como num disco só de leitura, a dale roda do mesmo jeito. Cada rodada conta como a primeira, e uma dale não vê a outra. O aviso [warn-cache] sai uma vez por chamada, e só se duas tarefas dela podem rodar juntas, sem `DALE_RESOURCES=off`. Nas outras chamadas nada muda para a pessoa, e num contêiner com o disco só de leitura a linha sairia sempre.
 - **Histórico:** um arquivo por projeto, com o hash da pasta no nome. A chave é a tarefa e as escolhas fechadas dos parâmetros. Guarda pico, CPU, tempo, se falhou, data e o tamanho da máquina. **Nunca guarda texto, número, `secret` nem comando.** Uma rodada que falhou só conta se o pico foi maior, e não ajuda a tornar a tarefa conhecida, porque ela pode parar muito antes do pico. O que tem 90 dias sai.
 - **Sem rodada com essas escolhas,** a previsão usa as da tarefa. Sem nenhuma, usa as do mesmo `tasks.dale` em outra pasta, como desconhecida, porque agentes trabalham em cópias do projeto.
 - **Outro tamanho de máquina:** com menos de 3 rodadas neste tamanho, a tarefa é desconhecida.

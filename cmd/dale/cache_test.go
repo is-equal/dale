@@ -1,0 +1,51 @@
+package main
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestACallWithoutACacheFolderWorksAndSaysItOnceOnlyIfItChangesTheRun(t *testing.T) {
+	const file = `
+task all {
+  needs parallel {
+    a
+    b
+  }
+}
+
+task a {
+  run act a
+}
+
+task b {
+  run act b
+}
+`
+	s := newStage(t, file, "DALE_RESOURCES=")
+	s.joined = true
+	const message = "warning: dale cannot use its cache folder\n  Cause: "
+	if output, _ := s.perform(0, nil, "all"); strings.Contains(output, message) {
+		t.Errorf("the folder works, and dale warns:\n%s", output)
+	}
+
+	// A folder cannot be inside a file, also for an administrator and on Windows.
+	blocked := filepath.Join(s.folder, "tasks.dale")
+	s.env = append(s.env, "HOME="+blocked, "XDG_CACHE_HOME="+blocked, "LOCALAPPDATA="+blocked)
+	output, order := s.perform(0, nil, "all")
+	if strings.Count(output, message) != 1 || strings.Index(output, message) > strings.Index(output, "done") || len(order) != 2 {
+		t.Errorf("dale does not say it once before the tasks, and run them:\n%s", output)
+	}
+	expectText(t, output, blocked)
+
+	for name, args := range map[string][]string{"one task": {"a"}, "a dry run": {"all", "--dry-run"}} {
+		if output, _ := s.perform(0, nil, args...); strings.Contains(output, message) {
+			t.Errorf("%s warns:\n%s", name, output)
+		}
+	}
+	s.env = append(s.env, "DALE_RESOURCES=off")
+	if output, _ := s.perform(0, nil, "all"); strings.Contains(output, message) {
+		t.Errorf("DALE_RESOURCES=off warns:\n%s", output)
+	}
+}

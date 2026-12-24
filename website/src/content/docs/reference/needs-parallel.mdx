@@ -164,6 +164,8 @@ The numbers in parentheses are the part of the free memory that dale does not gi
 
 The history stays on your computer, in the cache folder. It has the time, the memory and the CPU of each task. It never has the output, or what you wrote in a `text`, `number` or `secret` parameter.
 
+If dale cannot write in that folder, as in a container with a read-only disk, the tasks still run. Each call is then like the first one, and dale does not see a dale in another terminal. A call with parallel tasks says it once: `warning: dale cannot use its cache folder`. On Linux, the variable `XDG_CACHE_HOME` can give another folder.
+
 If dale waits without a reason, you can [turn this control off](/reference/command/#if-dale-waits-without-a-reason).
 
 ## In everyday use

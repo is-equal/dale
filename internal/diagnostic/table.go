@@ -266,5 +266,6 @@ var table = map[ID]entry{
 	WarnPath:       {when: inReport, severity: Warning, message: "the folder <path> does not exist", cause: "env PATH uses it"},
 	WarnDefault:    {when: inReport, severity: Warning, message: "<caller> does not pass <param> to <task>", cause: "<task> uses its default, <value>. If that is right, write <line>", suggestion: "<call>"},
 	WarnMeasure:    {when: inRun, severity: Warning, message: "dale cannot read the free memory", cause: "it runs one task for each core"},
+	WarnCache:      {when: inRun, severity: Warning, message: "dale cannot use its cache folder", cause: "<cause>. Parallel tasks can start a few at a time, as in a first run"},
 	WarnPipe:       {when: inRun, severity: Warning, message: "<task> did not use what came through the pipe", suggestion: "stdin @pipe, in the block of a run"},
 }

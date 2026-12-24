@@ -216,6 +216,11 @@ func (t *Task) Label() string {
 	return strings.Join(parts, " ")
 }
 
+// HasParallel tells whether two tasks can run at the same time.
+func (p *Plan) HasParallel() bool {
+	return slices.ContainsFunc(p.Tasks, func(t *Task) bool { return t.Parallel })
+}
+
 // HasConfirm tells whether one of the steps asks the person, also inside an if.
 func HasConfirm(steps []syntax.Step) bool {
 	return slices.ContainsFunc(steps, func(step syntax.Step) bool {

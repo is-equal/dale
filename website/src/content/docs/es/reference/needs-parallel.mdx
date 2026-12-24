@@ -157,6 +157,8 @@ Los números entre paréntesis son la parte de la memoria libre que dale no le d
 
 El historial se queda en tu computadora, en la carpeta de caché. Guarda el tiempo, la memoria y la CPU de cada tarea. Nunca guarda la salida, ni lo que escribiste en un parámetro `text`, `number` o `secret`.
 
+Si dale no puede escribir en esa carpeta, como en un contenedor con el disco de solo lectura, las tareas se ejecutan igual. Cada llamada queda como la primera, y dale no ve un dale en otra terminal. Una llamada con tareas en paralelo lo avisa una vez: `warning: dale cannot use its cache folder` (dale no puede usar su carpeta de caché). En Linux, la variable `XDG_CACHE_HOME` puede dar otra carpeta.
+
 Si dale espera sin motivo, puedes [desactivar este control](/es/reference/command/#si-dale-espera-sin-motivo).
 
 ## En el uso diario
