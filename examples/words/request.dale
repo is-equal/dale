@@ -10,6 +10,18 @@ task notify {
   }
 }
 
+task search {
+  param name: text
+  answer = request GET "https://api.example.com/search" {
+    query {
+      name = name
+      page = 2
+    }
+  }
+  found = response answer text
+  print found
+}
+
 task deployed {
   env GITHUB_TOKEN: secret
   param id: text

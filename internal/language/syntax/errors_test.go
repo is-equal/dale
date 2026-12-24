@@ -173,6 +173,9 @@ func TestALineWithAMistakeAndAWordOfALaterVersionHasOneError(t *testing.T) {
 
 func TestARequestHasOneErrorWithItsVersion(t *testing.T) {
 	block := ` {
+    query {
+      page = 2
+    }
     header {
       Accept = "application/json"
     }

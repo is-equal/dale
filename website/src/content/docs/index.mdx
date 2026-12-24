@@ -206,8 +206,16 @@ Nobody wants to change a script without knowing what it deletes. dale reads the 
 
 ```json frame="none"
 "effects": {
-  "deletes": ["dist"],
-  "runs": ["docker push registry.example/my-app"],
+  "deletes": [
+    { "path": "dist", "task": "publish", "line": 2 }
+  ],
+  "runs": [
+    {
+      "command": "docker push registry.example/my-app",
+      "task": "publish",
+      "line": 3
+    }
+  ],
   "unknown": ["docker"]
 }
 ```

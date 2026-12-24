@@ -47,9 +47,17 @@ task clean {
   "effects": {
     "reads": [],
     "writes": [],
-    "deletes": ["dist"],
+    "deletes": [
+      { "path": "dist", "task": "clean", "line": 2 }
+    ],
     "reads_env": [],
-    "runs": ["docker image prune --force"],
+    "runs": [
+      {
+        "command": "docker image prune --force",
+        "task": "clean",
+        "line": 3
+      }
+    ],
     "requests": [],
     "unknown": ["docker"]
   }
@@ -62,7 +70,9 @@ task clean {
 Una ruta fuera del proyecto aparece entera y marcada, para que una persona o una IA la vea antes de ejecutar la tarea. dale también pregunta antes de [borrar ahí](/es/reference/folder-delete/):
 
 ```json
-"deletes": [{ "path": "/tmp/my-app", "outside_project": true }]
+"deletes": [
+  { "path": "/tmp/my-app", "task": "clean", "line": 2, "outside_project": true }
+]
 ```
 
 `requests` lista el método y la dirección de cada [`download`](/es/reference/download/) y [`request`](/es/reference/request/). Un secreto en la dirección no aparece.

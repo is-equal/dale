@@ -47,9 +47,17 @@ task clean {
   "effects": {
     "reads": [],
     "writes": [],
-    "deletes": ["dist"],
+    "deletes": [
+      { "path": "dist", "task": "clean", "line": 2 }
+    ],
     "reads_env": [],
-    "runs": ["docker image prune --force"],
+    "runs": [
+      {
+        "command": "docker image prune --force",
+        "task": "clean",
+        "line": 3
+      }
+    ],
     "requests": [],
     "unknown": ["docker"]
   }
@@ -62,7 +70,9 @@ task clean {
 A path outside the project appears whole and marked, so a person or an AI sees it before the task runs. dale also asks before it [deletes there](/reference/folder-delete/):
 
 ```json
-"deletes": [{ "path": "/tmp/my-app", "outside_project": true }]
+"deletes": [
+  { "path": "/tmp/my-app", "task": "clean", "line": 2, "outside_project": true }
+]
 ```
 
 `requests` lists the method and the address of each [`download`](/reference/download/) and [`request`](/reference/request/). A secret in the address does not appear.

@@ -3,14 +3,14 @@ title: "request"
 description: "Chama uma API, sem `curl` nem outro programa."
 rules:
   - 'O método é sempre escrito, em letras maiúsculas.'
-  - 'Cada linha do bloco é opcional e aparece uma vez, nesta ordem: `header`, `body`, `retry`, `timeout`, `on error`. Nenhum passo cabe no bloco fora do `on error`.'
+  - 'Cada linha do bloco é opcional e aparece uma vez, nesta ordem: `query`, `header`, `body`, `retry`, `timeout`, `on error`. Nenhum passo cabe no bloco fora do `on error`.'
   - 'Com `NAME =`, não há `on error`. Num `check`, `interval` fica no lugar de `retry`, e o `timeout` é obrigatório.'
-  - 'O endereço começa com `http://` ou `https://`. A dale não muda nada nele, então um espaço se escreve `%20`.'
+  - 'O endereço começa com `http://` ou `https://`. A dale não muda nada no texto dele, então um espaço se escreve `%20`. Só `query { }` codifica os valores.'
   - 'A dale sempre confere o certificado de `https://`, e nada desliga isso.'
   - 'A dale segue até 10 redirecionamentos. Para outro servidor, ela nunca leva um segredo de um cabeçalho, nem `Authorization` ou `Cookie`.'
   - 'A dale usa o proxy de `HTTPS_PROXY`, `HTTP_PROXY` e `NO_PROXY`.'
   - '`--dry-run` e `--check` não enviam nada.'
-aliases: ["requisição", "chamar uma API", "curl", "wget", "fetch", "http", "https", "api", "rest", "webhook", "post", "axios", "httpie", "slack", "cabeçalho"]
+aliases: ["requisição", "chamar uma API", "curl", "wget", "fetch", "http", "https", "api", "rest", "webhook", "post", "axios", "httpie", "slack", "cabeçalho", "query string", "search params", "parâmetros da url"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -117,6 +117,45 @@ Quem lê o arquivo vê na hora se a linha lê ou muda algo:
 | `check request` | Tenta de novo. | Tenta de novo. |
 
 Dentro do `on error`, [`@status`](/pt-br/reference/status/) é o código. Um `fail` ali interrompe a tarefa.
+
+## Campos no endereço
+
+`query { }` põe campos depois do `?` do endereço:
+
+<LineByLine>
+
+```dale
+task search {
+  param name: text
+  answer = request GET "https://api.example.com/search" {
+    query {
+      name = name
+      page = 2
+    }
+  }
+  found = response answer text
+  print found
+}
+```
+
+- **1** Define a tarefa `search`.
+- **2** Parâmetro `name`: um texto. É obrigatório.
+- **3** Envia um `GET` e guarda a resposta em `answer`.
+- **4** Põe estes campos no endereço:
+- **5** O campo `name` tem o valor do parâmetro.
+- **6** O campo `page` tem este número.
+- **9** Guarda o corpo da resposta em `found`.
+- **10** Mostra o corpo na tela.
+
+</LineByLine>
+
+Com `--name="Ana & Lia"`, o endereço termina em `/search?name=Ana%20%26%20Lia&page=2`. A dale cuida de espaços, acentos e sinais como `&`, `/` e `?`. Se o endereço já tem um `?`, os campos vêm depois do que ele tem.
+
+Um campo pode aparecer mais de uma vez, mas o valor dele não pode ser uma lista. A tela mostra `?…` no lugar dos campos, porque muitas APIs põem uma chave ali.
+
+Um valor dentro do texto do endereço, como em `"${api}/users/${id}"`, vai como está. Uma `/` ou um `?` nele muda o endereço.
+
+Neste exemplo: [`param`](/pt-br/reference/param/), [`response`](/pt-br/reference/response/), [`print`](/pt-br/reference/print/).
 
 ## Cabeçalhos
 

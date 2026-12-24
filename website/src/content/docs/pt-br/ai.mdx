@@ -47,9 +47,17 @@ task clean {
   "effects": {
     "reads": [],
     "writes": [],
-    "deletes": ["dist"],
+    "deletes": [
+      { "path": "dist", "task": "clean", "line": 2 }
+    ],
     "reads_env": [],
-    "runs": ["docker image prune --force"],
+    "runs": [
+      {
+        "command": "docker image prune --force",
+        "task": "clean",
+        "line": 3
+      }
+    ],
     "requests": [],
     "unknown": ["docker"]
   }
@@ -62,7 +70,9 @@ task clean {
 Um caminho fora do projeto aparece inteiro e marcado, para uma pessoa ou uma IA ver isso antes de a tarefa rodar. A dale também pergunta antes de [apagar ali](/pt-br/reference/folder-delete/):
 
 ```json
-"deletes": [{ "path": "/tmp/my-app", "outside_project": true }]
+"deletes": [
+  { "path": "/tmp/my-app", "task": "clean", "line": 2, "outside_project": true }
+]
 ```
 
 `requests` lista o método e o endereço de cada [`download`](/pt-br/reference/download/) e [`request`](/pt-br/reference/request/). Um segredo no endereço não aparece.

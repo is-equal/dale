@@ -30,8 +30,8 @@ var starters = map[string][]string{
 	"on": nil, "print": nil, "confirm": nil, "fail": nil, "skip": nil, "return": nil,
 	"stdin": nil, "stdout": nil, "timeout": nil, "interval": nil,
 	// These come in 0.2 and 0.3. They are reserved now, so that a new version never breaks a file.
-	"download": nil, "request": nil, "response": nil, "retry": nil, "header": nil, "body": nil, "method": nil,
-	"sha256": nil, "executable": nil,
+	"download": nil, "request": nil, "response": nil, "retry": nil, "query": nil, "header": nil, "body": nil,
+	"method": nil, "sha256": nil, "executable": nil,
 
 	"is": nil, "not": nil, "and": nil, "or": nil, "default": nil, "yes": nil, "no": nil, "nil": nil, "now": nil,
 	"number": nil, "secret": nil,
@@ -62,6 +62,7 @@ var betterNames = map[string]string{
 	"method":     "http_method",
 	"number":     "count",
 	"program":    "tool",
+	"query":      "search",
 	"response":   "answer",
 	"retry":      "attempts",
 	"secret":     "token",

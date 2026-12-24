@@ -8,8 +8,8 @@ rules:
   - '`executable` deixa o arquivo rodar no macOS e no Linux. No Windows não faz nada, porque lá vale o `.exe` do nome.'
   - 'Um código fora de 200 a 299 interrompe a tarefa, porque uma página de erro não é o arquivo.'
   - 'Sem `method`, é um `GET`. `method HEAD` é erro, porque a resposta dele nunca tem um arquivo.'
-  - 'A ordem no bloco é `method`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` e `on error`.'
-aliases: ["baixar arquivo", "baixar", "curl", "curl -O", "wget", "fetch", "http", "Invoke-WebRequest", "instalar uma ferramenta", "continuar download"]
+  - 'A ordem no bloco é `method`, `query`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` e `on error`.'
+aliases: ["baixar arquivo", "baixar", "curl", "curl -O", "wget", "fetch", "http", "Invoke-WebRequest", "instalar uma ferramenta", "continuar download", "query string", "search params"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -144,6 +144,33 @@ dataset   done   41s
 A tentativa seguinte pede só a parte que falta. Se o servidor não sabe fazer isso, ou se o arquivo mudou lá, a dale recomeça e avisa. Sem `retry`, a primeira queda da conexão interrompe a tarefa.
 
 O que faz a dale [tentar de novo](/pt-br/reference/request/#tentar-de-novo), e como ela conta [o tempo](/pt-br/reference/request/#um-limite-de-tempo), é igual num `request`.
+
+## Campos no endereço
+
+<LineByLine>
+
+```dale
+task report {
+  param city: text
+  download "https://api.example.com/reports" to "build/report.csv" {
+    query {
+      city = city
+      format = "csv"
+    }
+  }
+}
+```
+
+- **1** Define a tarefa `report`.
+- **2** Parâmetro `city`: um texto. É obrigatório.
+- **3** Baixa o arquivo e guarda em `"build/report.csv"`.
+- **4** Põe estes campos no endereço:
+- **5** O campo `city` tem o valor do parâmetro.
+- **6** O campo `format` tem este texto.
+
+</LineByLine>
+
+Com `--city="São Paulo"`, o endereço termina em `/reports?city=S%C3%A3o%20Paulo&format=csv`. As regras são as mesmas de um [`request`](/pt-br/reference/request/#campos-no-endereço).
 
 ## Um arquivo que precisa de um token
 

@@ -15,6 +15,16 @@ task dataset {
   }
 }
 
+task report {
+  param city: text
+  download "https://api.example.com/reports" to "build/report.csv" {
+    query {
+      city = city
+      format = "csv"
+    }
+  }
+}
+
 task private-asset {
   env GITHUB_TOKEN: secret
   param id: text

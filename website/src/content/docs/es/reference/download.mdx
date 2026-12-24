@@ -8,8 +8,8 @@ rules:
   - '`executable` permite ejecutar el archivo en macOS y Linux. En Windows no hace nada, porque ahí vale el `.exe` del nombre.'
   - 'Un código fuera de 200 a 299 detiene la tarea, porque una página de error no es el archivo.'
   - 'Sin `method`, es un `GET`. `method HEAD` es un error, porque su respuesta nunca tiene un archivo.'
-  - 'El orden en el bloque es `method`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` y `on error`.'
-aliases: ["descargar archivo", "bajar archivo", "curl", "curl -O", "wget", "fetch", "http", "Invoke-WebRequest", "instalar una herramienta", "continuar descarga"]
+  - 'El orden en el bloque es `method`, `query`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` y `on error`.'
+aliases: ["descargar archivo", "bajar archivo", "curl", "curl -O", "wget", "fetch", "http", "Invoke-WebRequest", "instalar una herramienta", "continuar descarga", "query string", "search params"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -144,6 +144,33 @@ dataset   done   41s
 El intento siguiente pide solo la parte que falta. Si el servidor no puede hacerlo, o si el archivo cambió ahí, dale empieza otra vez y lo dice. Sin `retry`, la primera conexión perdida detiene la tarea.
 
 Lo que hace que dale [vuelva a intentar](/es/reference/request/#volver-a-intentar), y cómo cuenta [el tiempo](/es/reference/request/#un-límite-de-tiempo), es igual que en un `request`.
+
+## Campos en la dirección
+
+<LineByLine>
+
+```dale
+task report {
+  param city: text
+  download "https://api.example.com/reports" to "build/report.csv" {
+    query {
+      city = city
+      format = "csv"
+    }
+  }
+}
+```
+
+- **1** Define la tarea `report`.
+- **2** Parámetro `city`: un texto. Es obligatorio.
+- **3** Descarga el archivo y lo guarda en `"build/report.csv"`.
+- **4** Pone estos campos en la dirección:
+- **5** El campo `city` tiene el valor del parámetro.
+- **6** El campo `format` tiene este texto.
+
+</LineByLine>
+
+Con `--city="São Paulo"`, la dirección termina en `/reports?city=S%C3%A3o%20Paulo&format=csv`. Las reglas son las mismas que en un [`request`](/es/reference/request/#campos-en-la-dirección).
 
 ## Un archivo que necesita un token
 

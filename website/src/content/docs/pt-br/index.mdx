@@ -189,8 +189,16 @@ Ninguém quer mudar um script sem saber o que ele apaga. A dale lê o arquivo e 
 
 ```json frame="none"
 "effects": {
-  "deletes": ["dist"],
-  "runs": ["docker push registry.example/my-app"],
+  "deletes": [
+    { "path": "dist", "task": "publish", "line": 2 }
+  ],
+  "runs": [
+    {
+      "command": "docker push registry.example/my-app",
+      "task": "publish",
+      "line": 3
+    }
+  ],
   "unknown": ["docker"]
 }
 ```

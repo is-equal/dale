@@ -19,8 +19,8 @@ rules:
   - '`executable` lets the file run on macOS and Linux. On Windows it does nothing, because there the `.exe` of the name counts.'
   - 'A code outside 200 to 299 stops the task, because an error page is not the file.'
   - 'Without `method`, it is a `GET`. `method HEAD` is an error, because its answer never has a file.'
-  - 'The order in the block is `method`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` and `on error`.'
-aliases: ["curl", "curl -O", "wget", "fetch", "http", "get a file", "Invoke-WebRequest", "install a tool", "resume"]
+  - 'The order in the block is `method`, `query`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` and `on error`.'
+aliases: ["curl", "curl -O", "wget", "fetch", "http", "get a file", "Invoke-WebRequest", "install a tool", "resume", "query string", "search params"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -155,6 +155,33 @@ dataset   done   41s
 The next try asks only for the part that is missing. If the server cannot do that, or if the file changed there, dale starts again and says so. Without `retry`, the first lost connection stops the task.
 
 What makes dale [try again](/reference/request/#try-again), and how it counts [the time](/reference/request/#a-time-limit), is the same as in a `request`.
+
+## Fields in the address
+
+<LineByLine>
+
+```dale
+task report {
+  param city: text
+  download "https://api.example.com/reports" to "build/report.csv" {
+    query {
+      city = city
+      format = "csv"
+    }
+  }
+}
+```
+
+- **1** Defines the task `report`.
+- **2** Parameter `city`: text. Required.
+- **3** Downloads the file and saves it in `"build/report.csv"`.
+- **4** Puts these fields in the address:
+- **5** The field `city` has the value of the parameter.
+- **6** The field `format` has this text.
+
+</LineByLine>
+
+With `--city="São Paulo"`, the address ends in `/reports?city=S%C3%A3o%20Paulo&format=csv`. The rules are the same as in a [`request`](/reference/request/#fields-in-the-address).
 
 ## A file that needs a token
 

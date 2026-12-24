@@ -148,7 +148,7 @@ command    = [ "in" operand ] [ "quiet" ] "run" words [ run_block ] ;
 run_block  = "{" [ stdin ] [ stdout ] [ timeout ] [ on_error ] { step } "}" ;
 in_block   = "in" operand "{" step { step } "}" ;
 check      = "check" words "{" [ stdin ] [ "interval" DURATION ] timeout [ on_error ] "}"
-           | "check" ask "{" [ header ] [ body ] [ "interval" DURATION ] timeout [ on_error ] "}" ;
+           | "check" ask "{" [ query ] [ header ] [ body ] [ "interval" DURATION ] timeout [ on_error ] "}" ;
 spawn      = "spawn" "{" spawned { spawned } "}" ;
 spawned    = [ "in" operand ] "run" words [ "{" "name" text "}" ] ;
 stdin      = "stdin" ( "file" operand | atom ) ;
@@ -157,11 +157,12 @@ timeout    = "timeout" DURATION ;
 on_error   = "on" "error" "{" step { step } "}" ;
 on_exit    = "on" "exit" "{" step { step } "}" ;
 
-download   = "download" operand "to" operand [ "{" [ "method" METHOD ] [ header ] [ body ]
+download   = "download" operand "to" operand [ "{" [ "method" METHOD ] [ query ] [ header ] [ body ]
              [ "sha256" operand ] [ "executable" ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
-request    = ask [ "{" [ header ] [ body ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
-answer     = ask [ "{" [ header ] [ body ] [ retry ] [ timeout ] "}" ] ;
+request    = ask [ "{" [ query ] [ header ] [ body ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
+answer     = ask [ "{" [ query ] [ header ] [ body ] [ retry ] [ timeout ] "}" ] ;
 ask        = "request" METHOD operand ;
+query      = "query" "{" form_field { form_field } "}" ;
 header     = "header" "{" HEADER "=" atom { HEADER "=" atom } "}" ;
 body       = "body" ( json_new | form | "file" operand | atom ) ;
 form       = "form" "{" form_field { form_field } "}" ;
@@ -278,7 +279,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
    A regra não vale para uma opção de `choice`, um campo de `json { }` e o `name` de um `spawn`, porque eles são textos e não nomes de valores.
 2. **Reservados:** toda palavra que começa um passo, um valor, uma ação, um tipo ou uma linha de um bloco, e as que ligam valores e perguntas: `is`, `not`, `and`, `or`, `else` e `default`. Assim uma palavra da linguagem tem sempre uma leitura só. Um valor, um `param` ou um `for` com esse nome é erro [reserved], com um nome livre pronto: `version` sugere `app_version`. A tabela está em [names.go](../internal/language/syntax/names.go).
    - São, por exemplo, `run`, `check`, `lock`, `stdin`, `timeout`, `env`, `file`, `folder`, `text`, `list`, `json`, `version`, `program`, `number`, `secret`, `now` e `is`. `null`, `true` e `false` também, porque são o `nil`, o `yes` e o `no` de outras linguagens.
-   - As palavras de todas as versões já são reservadas, porque assim uma versão nova nunca quebra um arquivo. `download`, `request`, `response`, `retry`, `header`, `body`, `method`, `sha256` e `executable` são dos passos `download` (0.2) e `request` (0.3). As regras deles estão em [3.13](#313-pedidos-pela-rede).
+   - As palavras de todas as versões já são reservadas, porque assim uma versão nova nunca quebra um arquivo. `download`, `request`, `response`, `retry`, `query`, `header`, `body`, `method`, `sha256` e `executable` são dos passos `download` (0.2) e `request` (0.3). As regras deles estão em [3.13](#313-pedidos-pela-rede).
    - Uma palavra que só vem depois de outra é livre, como `path`, `size` e `lines`, porque o lugar dela nunca se confunde. `name` também é livre: ele começa uma linha de um `spawn`, mas `name =` é sempre um valor.
    - Uma tarefa, uma função, um `lock`, uma opção de `choice`, uma variável de ambiente e um campo de `json { }` podem ter qualquer um desses nomes: `task check` está certo. A exceção é uma tarefa chamada `parallel`.
 3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`, `@status`. O que começa com `@` vem da dale. O `@` tem dois motivos:
@@ -704,7 +705,7 @@ O que só vale para um deles está em [3.14](#314-download) e [3.15](#315-reques
 | Linha | `download` | `request` | `nome = request` | `check request` |
 |---|---|---|---|---|
 | `method` | sim | não, porque o método vem depois da palavra | não | não |
-| `header`, `body` | sim | sim | sim | sim |
+| `query`, `header`, `body` | sim | sim | sim | sim |
 | `sha256`, `executable` | sim | não, porque nenhum arquivo é gravado | não | não |
 | `retry` | sim | sim | sim | não, porque o `check` já repete toda falha |
 | `interval` | não | não | não | sim. `1s` se falta |
@@ -720,10 +721,28 @@ O que só vale para um deles está em [3.14](#314-download) e [3.15](#315-reques
 **Endereço.**
 
 1. Ele começa com `http://` ou `https://` e tem um servidor. Um endereço errado é erro, antes de rodar se já é conhecido.
-2. Um valor entra no endereço como está. A dale não codifica nada, porque não sabe se uma `/` ou um `?` do valor é de propósito. Um espaço ou um sinal de controle é erro, e um espaço se escreve `%20`.
+2. O texto do endereço vai como está, também um valor dentro dele. A dale não codifica nada ali, porque não sabe se uma `/` ou um `?` do valor é de propósito. Um espaço ou um sinal de controle é erro, e um espaço se escreve `%20`.
+   - Para um valor depois do `?`, use `query { }`, que codifica.
+   - Para um valor no caminho, não há uma forma que codifique. Uma `/`, um `?` ou um `#` dele muda o endereço.
 3. Um `usuário:senha@` antes do servidor vai no cabeçalho `Authorization`, na forma Basic, e nunca aparece na tela. Junto com um `Authorization` no bloco, é erro.
 4. O que vem depois de `#` não é enviado.
 5. O certificado de `https://` é sempre conferido, e nada desliga isso.
+
+**Campos do endereço.** `query { }` põe campos depois do `?`, na ordem do arquivo, com qualquer método.
+
+```dale
+answer = request GET "https://api.example.com/search" {
+  query {
+    name = name
+    page = 2
+  }
+}
+```
+
+1. A dale codifica cada nome e cada valor, em UTF-8. Só letras sem acento, números, `-`, `.`, `_` e `~` ficam como estão. Um espaço vira `%20`, e não `+`, porque `+` só é um espaço num formulário. Um `%` também é codificado, então o valor se escreve sem codificar.
+2. Se o endereço já tem `?`, os campos vêm depois do que ele tem, e nada dele muda, também com um nome igual. Os campos ficam antes do `#`.
+3. Os campos seguem as regras de `body form { }`: uma lista, um `nil` e um campo dentro de campo são erro, o mesmo nome pode se repetir, um nome com outros sinais vai entre aspas, e `yes` vai como `yes`.
+4. Um redirecionamento usa o endereço que o servidor deu. A dale não põe os campos nele.
 
 **Cabeçalhos.**
 
@@ -795,7 +814,7 @@ O que só vale para um deles está em [3.14](#314-download) e [3.15](#315-reques
 | `download` pronto | `dataset.zip   120 MB, done`, ou `node.tar.gz   already here, sha256 is right` |
 | falha | o método, o endereço e o código, e também o corpo, porque é nele que a API diz o motivo |
 
-1. O endereço aparece sem `https://` numa linha e inteiro num erro. O que vem depois de `?` aparece como `?…`, porque muitas APIs põem ali uma chave. De um redirecionamento, só aparece o nome do servidor.
+1. O endereço aparece sem `https://` numa linha e inteiro num erro. O que vem depois de `?`, também os campos de `query { }`, aparece como `?…`, porque muitas APIs põem ali uma chave. De um redirecionamento, só aparece o nome do servidor.
 2. O corpo de uma falha aparece também com `on error`, porque o bloco não consegue ler o corpo. Só os primeiros 4 KB aparecem, sem códigos de controle. Se ele não é texto, aparece só o tamanho.
 3. Uma falha cujo `on error` só tem `print` entra na linha de resultado ([4.4](#44-a-tela)): `1 failure ignored: POST ${SLACK_WEBHOOK} (answered 500)`, ou `(no answer)`. O aviso [warn-only-prints] também vale.
 
