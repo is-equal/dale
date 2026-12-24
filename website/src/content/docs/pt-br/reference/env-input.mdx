@@ -152,6 +152,28 @@ Para separar uma variável ausente de uma vazia, pergunte com [`env NAME exists`
 | está vazia | erro | `""` | sim |
 | é `true` | `"true"` | `"true"` | sim |
 
+### Um nome com erro de digitação
+
+Se a variável não está definida, mas o ambiente tem um nome quase igual, a dale para antes do primeiro passo. Sem esse erro, a tarefa usaria o valor padrão, e ninguém veria:
+
+```dale fragment
+task deploy {
+  env REGION: text = "us-east-1"
+  run ./deploy.sh ${REGION}
+}
+```
+
+```terminal
+$ REGON=eu-west-1 dale deploy
+
+error: the environment variable REGION is not set, but REGON is
+  Cause: deploy would use the default of REGION, and the two names are almost the same
+  Next: rename REGON to REGION.
+        If both names are right, set REGION too, also when you want its default
+```
+
+A dale aceita os dois nomes se os seus arquivos `.dale` também declaram o outro. `dale --check` dá só um aviso.
+
 ## De um arquivo `.env`
 
 A dale não lê um `.env` sozinha. Diga o arquivo na chamada:

@@ -194,6 +194,7 @@ var table = map[ID]entry{
 	ResourcesValue: {when: inCall, message: "DALE_RESOURCES accepts only off"},
 
 	EnvMissing:     {when: beforeRun | inReport, message: "<task> needs the environment variable <name>", cause: "<name> is missing or empty, and has no default", variants: []string{`.env has it, but dale did not read .env`}},
+	EnvNear:        {when: beforeRun | inReport, message: "the environment variable <name> is not set, but <other> is", cause: "<task> would use the default of <name>, and the two names are almost the same"},
 	EnvFileMissing: {when: beforeRun, message: "<path> does not exist", cause: "--env-file starts at the folder where you are", suggestion: "<suggestion>"},
 	EnvFileLine:    {when: beforeRun, message: "this line is not NAME=value"},
 	NotInstalled:   {when: beforeRun | inRun | inReport, message: "<program> is not installed", cause: "<tasks> use it"},

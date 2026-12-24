@@ -70,7 +70,7 @@ type builder struct {
 // Build puts the task and all that it needs in order.
 func Build(world *eval.World, env system.Env, goal Goal) (*Plan, error) {
 	reached := reachable(goal.Task)
-	required, err := checkVariables(env, reached)
+	required, err := checkVariables(world.Project, env, reached)
 	if err != nil {
 		return nil, err
 	}
@@ -100,28 +100,6 @@ func reachable(task *check.Task) []*check.Task {
 	}
 	visit(task)
 	return found
-}
-
-func checkVariables(env system.Env, tasks []*check.Task) (required map[string]bool, err error) {
-	required = map[string]bool{}
-	for _, task := range tasks {
-		for _, variable := range task.Env {
-			required[variable.Name] = true
-			if IsMissing(env, variable) {
-				return nil, diagnostic.New(diagnostic.EnvMissing, diagnostic.Place{}, task.Decl.Name.Name, variable.Name)
-			}
-			if err := eval.CheckVariable(env, variable); err != nil {
-				return nil, err
-			}
-		}
-	}
-	return required, nil
-}
-
-// IsMissing tells whether a variable has no value and no default.
-func IsMissing(env system.Env, variable check.Variable) bool {
-	text, _ := env.Lookup(variable.Name)
-	return text == "" && variable.Default == nil
 }
 
 func (b *builder) add(goal Goal, parallel bool) (*Task, error) {

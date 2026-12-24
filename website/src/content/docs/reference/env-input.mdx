@@ -157,6 +157,28 @@ To tell a missing variable from an empty one, ask with [`env NAME exists`](/refe
 | is empty | error | `""` | yes |
 | is `true` | `"true"` | `"true"` | yes |
 
+### A name with a typing mistake
+
+If the variable is not set, but the environment has almost the same name, dale stops before the first step. Without this error, the task would use the default, and nobody would see it:
+
+```dale fragment
+task deploy {
+  env REGION: text = "us-east-1"
+  run ./deploy.sh ${REGION}
+}
+```
+
+```terminal
+$ REGON=eu-west-1 dale deploy
+
+error: the environment variable REGION is not set, but REGON is
+  Cause: deploy would use the default of REGION, and the two names are almost the same
+  Next: rename REGON to REGION.
+        If both names are right, set REGION too, also when you want its default
+```
+
+dale accepts both names if your `.dale` files also declare the other one. `dale --check` only gives a warning.
+
 ## From a `.env` file
 
 dale does not read a `.env` on its own. Name the file in the call:
