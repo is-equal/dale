@@ -21,7 +21,7 @@ import { measured } from '~/measured.mjs'
   title="Run as many tasks as fit"
   mark="as fit"
   lead="dale is a small language and a task runner, for the commands of your Makefile and shell scripts. It starts the tasks that fit in the memory and CPU that are free now. First, it checks names, values and missing programs."
-  note="no `-j` number"
+  note="simulated, no `-j` number"
 >
   <Fragment slot="actions">
     <Button href="/learn/1/" tone="strong">Write your first task</Button>
@@ -51,7 +51,7 @@ dale starts the tasks that fit in the free memory, and the others wait. `make -j
 
 <Measured title="Measured, not simulated" bars={measured.times}>
 
-Six heavy steps of the project of dale, on one MacBook Pro M1 with 16 GB. dale used {measured.moreMemory}% more memory than `make -j4`.
+Six heavy steps of the project of dale, on one MacBook Pro M1 with 16 GB. dale already knew them from three earlier runs, and its first run starts fewer together. dale used {measured.moreMemory}% more memory than `make -j4`.
 
 [How we measured, and where dale loses](/speed/)
 
@@ -59,7 +59,7 @@ Six heavy steps of the project of dale, on one MacBook Pro M1 with 16 GB. dale u
 
 </Band>
 
-<Band title="A typo stops before the first command">
+<Band title="A typo shows before the first command">
 
 Someone types `productoin`, or uses a computer without docker. dale says it before the first command of the task runs.
 
@@ -108,7 +108,7 @@ Machine   1 problem
 
 </Band>
 
-<Band title="When something fails">
+<Band title="When something goes wrong">
 
 <Reasons>
 
@@ -330,6 +330,8 @@ The other five work today. dale wins some rows and loses others.
 </dd>
 </div>
 </dl>
+
+If you give up on dale later, your tasks already call the usual programs. You copy those commands back to a script, and write again only the parts in the words of dale.
 
 [The reasons, with more detail](/compare/#when-another-tool-serves-you-better)
 

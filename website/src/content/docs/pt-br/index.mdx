@@ -21,7 +21,7 @@ import { measured } from '~/measured.mjs'
   title="Rode quantas tarefas couberem"
   mark="couberem"
   lead="A dale é uma linguagem pequena e um executor de tarefas, para os comandos do seu Makefile e dos seus scripts de shell. Ela começa as tarefas que cabem na memória e na CPU livres agora. Antes, confere nomes, valores e programas que faltam."
-  note="sem número no `-j`"
+  note="simulado, sem número no `-j`"
 >
   <Fragment slot="actions">
     <Button href="/pt-br/learn/1/" tone="strong">Escreva sua primeira tarefa</Button>
@@ -51,7 +51,7 @@ A dale começa as tarefas que cabem na memória livre, e as outras esperam. O `m
 
 <Measured title="Medido, não simulado" bars={measured.times}>
 
-Seis passos pesados do projeto da dale, em um MacBook Pro M1 com 16 GB. A dale usou {measured.moreMemory}% mais memória que o `make -j4`.
+Seis passos pesados do projeto da dale, em um MacBook Pro M1 com 16 GB. A dale já conhecia os passos de três rodadas anteriores, e a primeira rodada dela começa menos passos juntos. A dale usou {measured.moreMemory}% mais memória que o `make -j4`.
 
 [Como medimos, e onde a dale perde](/pt-br/speed/)
 
@@ -59,7 +59,7 @@ Seis passos pesados do projeto da dale, em um MacBook Pro M1 com 16 GB. A dale u
 
 </Band>
 
-<Band title="Um erro de digitação para antes do primeiro comando">
+<Band title="Um erro de digitação aparece antes do primeiro comando">
 
 Alguém digita `productoin`, ou usa um computador sem o docker. A dale avisa antes de rodar o primeiro comando da tarefa.
 
@@ -108,7 +108,7 @@ Machine   1 problem
 
 </Band>
 
-<Band title="Quando algo falha">
+<Band title="Quando algo dá errado">
 
 <Reasons>
 
@@ -275,6 +275,8 @@ As outras cinco já funcionam hoje. A dale ganha em algumas linhas e perde em ou
 </dd>
 </div>
 </dl>
+
+Se você desistir da dale depois, suas tarefas já chamam os programas de sempre. Você copia esses comandos de volta para um script e reescreve só as partes com as palavras da dale.
 
 [Os motivos, com mais detalhe](/pt-br/compare/#quando-outra-ferramenta-serve-melhor)
 

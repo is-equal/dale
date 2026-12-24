@@ -21,7 +21,7 @@ import { measured } from '~/measured.mjs'
   title="Ejecuta tantas tareas como quepan"
   mark="como quepan"
   lead="dale es un lenguaje pequeño y un ejecutor de tareas, para los comandos de tu Makefile y tus scripts de shell. Empieza las tareas que caben en la memoria y la CPU libres ahora. Antes, revisa nombres, valores y programas que faltan."
-  note="sin número en `-j`"
+  note="simulado, sin número en `-j`"
 >
   <Fragment slot="actions">
     <Button href="/es/learn/1/" tone="strong">Escribe tu primera tarea</Button>
@@ -51,7 +51,7 @@ dale empieza las tareas que caben en la memoria libre, y las otras esperan. `mak
 
 <Measured title="Medido, no simulado" bars={measured.times}>
 
-Seis pasos pesados del proyecto de dale, en una MacBook Pro M1 con 16 GB. dale usó {measured.moreMemory}% más memoria que `make -j4`.
+Seis pasos pesados del proyecto de dale, en una MacBook Pro M1 con 16 GB. dale ya conocía los pasos de tres ejecuciones anteriores, y su primera ejecución empieza menos pasos juntos. dale usó {measured.moreMemory}% más memoria que `make -j4`.
 
 [Cómo medimos, y dónde pierde dale](/es/speed/)
 
@@ -59,7 +59,7 @@ Seis pasos pesados del proyecto de dale, en una MacBook Pro M1 con 16 GB. dale u
 
 </Band>
 
-<Band title="Un error al escribir se detiene antes del primer comando">
+<Band title="Un error al escribir aparece antes del primer comando">
 
 Alguien escribe `productoin`, o usa una computadora sin docker. dale avisa antes de ejecutar el primer comando de la tarea.
 
@@ -108,7 +108,7 @@ Machine   1 problem
 
 </Band>
 
-<Band title="Cuando algo falla">
+<Band title="Cuando algo sale mal">
 
 <Reasons>
 
@@ -275,6 +275,8 @@ Las otras cinco ya funcionan hoy. dale gana en algunas filas y pierde en otras.
 </dd>
 </div>
 </dl>
+
+Si dejas dale más adelante, tus tareas ya llaman a los programas de siempre. Copias esos comandos de vuelta a un script y reescribes solo las partes con las palabras de dale.
 
 [Los motivos, con más detalle](/es/compare/#cuándo-te-sirve-más-otra-herramienta)
 
