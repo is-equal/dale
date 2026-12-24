@@ -652,8 +652,8 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 
 | Opção | O que faz |
 |---|---|
-| `--help` | mostra as tarefas e a frase de cada `help`, e sai com 0 |
-| nada | mostra o mesmo que `--help`. Sem terminal, com a mesma regra da pergunta ([3.2](#32-a-pergunta)), ele mostra a lista, para com [nothing-ran] e sai com 2, porque nada rodou e um pipeline não pode passar |
+| `--help` | mostra as tarefas e a frase de cada `help`, e sai com 0. Sem um `tasks.dale`, mostra as opções e como começar, e também sai com 0, porque a pessoa pediu ajuda e a recebeu. Um arquivo com erro mostra os erros e sai com 2 |
+| nada | mostra o mesmo que `--help`. Sem um `tasks.dale`, também para com [no-file] e sai com 2. Sem terminal, com a mesma regra da pergunta ([3.2](#32-a-pergunta)), ele mostra a lista, para com [nothing-ran] e sai com 2, porque nada rodou e um pipeline não pode passar |
 | `--version` | mostra a versão da dale. Só vale sozinha |
 | `--check` | confere o arquivo inteiro e procura todos os programas. Um erro sai com 2, e só avisos, com 0 |
 | `--fmt` | grava o formato padrão nos arquivos do projeto e mostra os que mudaram |
@@ -740,12 +740,12 @@ tasks.dale:4:17  error: imge does not exist
 ```
 
 1. Um erro da chamada não tem lugar: `error: …`.
-2. `Cause:` e `did you mean:` só aparecem se acrescentam algo. A sugestão por parecido usa o nome mais próximo. Uma sugestão só usa o que a versão em uso tem, porque a pessoa vai escrever o que leu. **Todo erro ajuda uma pessoa e uma IA a dar o próximo passo certo.**
+2. `Cause:`, `Next:` e `did you mean:` só aparecem se acrescentam algo. `Next:` diz o próximo passo quando não há um nome para sugerir. A sugestão por parecido usa o nome mais próximo. Uma sugestão só usa o que a versão em uso tem, porque a pessoa vai escrever o que leu. **Todo erro ajuda uma pessoa e uma IA a dar o próximo passo certo.**
 3. A coluna é a do pedaço errado. Em `nome = …`, é a do valor. Num erro de JSON, é a da palavra `json`.
 4. **Comando que falha:** uma linha só. Numa função, com `${ }` no comando ou no `in`, a forma longa: a linha do comando, uma linha por chamada (a mais próxima primeiro), os valores usados e a pasta.
 5. Na forma longa, um texto vai entre aspas, uma opção e um número vão sem, e uma lista vai como `["a", "b"]`.
 6. O `id` não aparece na tela. Ele serve para o código e os testes.
-7. **A falta de uma pessoa** tem duas linhas próprias. Com várias perguntas, há uma `Question` para cada uma: `Question of migrate: Changes the database`.
+7. **A falta de uma pessoa** tem uma linha própria, `Question`, e o `Next` dela passa pela pessoa. Com várias perguntas, há uma `Question` para cada uma: `Question of migrate: Changes the database`.
 
 ```text
 error: publish needs a person to confirm it

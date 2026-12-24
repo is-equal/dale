@@ -47,6 +47,9 @@ func sourcesOf(b block, task string, pool []block) []source {
 
 // shownFiles gives the files of a block, and the block with the wrong line that the error shows.
 func shownFiles(one shown, b block, pool []block) []source {
+	if slices.ContainsFunc(one.output, func(line string) bool { return strings.HasPrefix(line, "There is no tasks.dale") }) {
+		return []source{{}}
+	}
 	task := taskOf(one.command)
 	all := sourcesOf(b, task, pool)
 	if wrong, changed := withWrongLine(b.code, one); changed {

@@ -342,7 +342,8 @@ var (
 	errTwoKinds = errors.New("uses one path as a program and as a folder")
 )
 
-// prepare makes a new project with the code and the fake programs, and the environment of dale.
+// prepare makes a new project with the code and the fake programs, and the environment of dale. Without
+// code, the project has no tasks.dale.
 // PATH has only the fakes, so no real program of this computer runs.
 func (r *runner) prepare(code string, w world) (project string, env []string, at places, err error) {
 	r.mu.Lock()
@@ -356,7 +357,9 @@ func (r *runner) prepare(code string, w world) (project string, env []string, at
 		bin:  filepath.ToSlash(filepath.Join(base, "bin")),
 	}
 	files := maps.Clone(w.files)
-	files["tasks.dale"] = code
+	if code != "" {
+		files["tasks.dale"] = code
+	}
 	for _, include := range included.FindAllStringSubmatch(code, -1) {
 		text, found := r.includedFile(include[1])
 		if !found {

@@ -37,7 +37,10 @@ type call struct {
 	plain   bool
 }
 
-var options = []string{"help", "version", "check", "dry-run", "confirm", "plain"}
+var (
+	aloneOptions = []string{"help", "version", "check"}
+	taskOptions  = []string{"dry-run", "confirm", "plain"}
+)
 
 func readCall(args []string) (call, error) {
 	if len(args) == 0 {
@@ -83,12 +86,11 @@ func goesAlone(option string) error {
 func wrongFirstOption(args []string) error {
 	word := args[0]
 	name, _, _ := strings.Cut(strings.TrimLeft(word, "-"), "=")
-	near := diagnostic.Nearest(name, options)
-	alone := []string{"help", "version", "check"}
-	if slices.Contains(alone, name) {
+	near := diagnostic.Nearest(name, slices.Concat(aloneOptions, taskOptions))
+	if slices.Contains(aloneOptions, name) {
 		return goesAlone("--" + name)
 	}
-	if slices.Contains(options, name) {
+	if slices.Contains(taskOptions, name) {
 		d := diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{})
 		d.Message = "--" + name + " needs a task"
 		return d.Because("the name of the task comes first, as in dale TASK --" + name)
@@ -96,13 +98,13 @@ func wrongFirstOption(args []string) error {
 	d := diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{}, name)
 	d.Message = "dale has no option " + shown(strings.SplitN(word, "=", 2)[0])
 	hasTask := slices.ContainsFunc(args[1:], func(w string) bool { return !strings.HasPrefix(w, "-") })
-	if near != "" && (!hasTask || slices.Contains(alone, near)) {
+	if near != "" && (!hasTask || slices.Contains(aloneOptions, near)) {
 		return d.Suggest("--" + near)
 	}
 	if !hasTask {
 		return d
 	}
-	if slices.Contains([]string{"dry-run", "confirm", "plain"}, near) {
+	if slices.Contains(taskOptions, near) {
 		name = near
 	}
 	return d.Because("the name of the task comes first, as in dale TASK --" + shown(name))
@@ -150,7 +152,7 @@ func goalOf(project *check.Project, c call) (plan.Goal, error) {
 	for i, word := range c.words {
 		option, text, hasValue := strings.Cut(strings.TrimPrefix(word, "--"), "=")
 		if !strings.HasPrefix(word, "--") {
-			return plan.Goal{}, noArgument(task, c, i)
+			return plan.Goal{}, noArgument(project, task, c, i)
 		}
 		param := paramOf(task, option)
 		if param == nil {
@@ -209,11 +211,19 @@ func noTask(project *check.Project, name string) error {
 	if project.Function(name) != nil {
 		return diagnostic.New(diagnostic.FunctionCalled, diagnostic.Place{}, name)
 	}
+	d := diagnostic.New(diagnostic.NoTask, diagnostic.Place{}, shown(name))
+	if slices.Contains(aloneOptions, name) {
+		return d.Suggest("dale --" + name)
+	}
 	var names []string
 	for _, task := range project.Tasks {
 		names = append(names, task.Decl.Name.Name)
 	}
-	return diagnostic.New(diagnostic.NoTask, diagnostic.Place{}, shown(name)).Suggest(diagnostic.Nearest(name, names))
+	if near := diagnostic.Nearest(name, names); near != "" {
+		return d.Suggest(near)
+	}
+	d.Next = `to see the tasks, run "dale --help"`
+	return d
 }
 
 // shown keeps a word of the person on one line, because a control code can hide the error.
@@ -234,7 +244,7 @@ func paramOf(task *check.Task, option string) *check.Variable {
 
 func unknownParam(task *check.Task, option string, place int) error {
 	d := diagnostic.New(diagnostic.UnknownParam, diagnostic.Place{}, task.Decl.Name.Name, shown(option))
-	known := []string{"dry-run", "confirm", "plain"}
+	known := slices.Clone(taskOptions)
 	for _, p := range task.Params {
 		known = append(known, syntax.Option(p.Name))
 	}
@@ -260,7 +270,7 @@ func hiddenWord(task *check.Task, place int) string {
 	return "it is word " + strconv.Itoa(place) + " after " + task.Decl.Name.Name + ", and dale does not show it, because this task takes a secret"
 }
 
-func noArgument(task *check.Task, c call, i int) error {
+func noArgument(project *check.Project, task *check.Task, c call, i int) error {
 	word := c.words[i]
 	problem := func(word string) diagnostic.Problem {
 		return diagnostic.New(diagnostic.NoArgument, diagnostic.Place{}, task.Decl.Name.Name, shown(word))
@@ -284,6 +294,11 @@ func noArgument(task *check.Task, c call, i int) error {
 	}
 	if param := choiceWith(task, word); param != nil {
 		return problem(word).Suggest("--" + syntax.Option(param.Name) + "=" + word)
+	}
+	if project.Task(word) != nil {
+		d := problem(word).Because(word + " is a task, and a call runs one task")
+		d.Next = "to run several tasks, write a task with a needs for each one"
+		return d
 	}
 	if option != "" {
 		return problem(word).Because("the space ended the value of " + option)

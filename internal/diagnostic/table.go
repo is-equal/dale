@@ -183,7 +183,7 @@ var table = map[ID]entry{
 	NoFile:         {when: inCall, message: "there is no tasks.dale here", cause: "dale looked in this folder and in the ones above"},
 	NothingRan:     {when: inCall, message: "the call has no task, so nothing ran", cause: "without a terminal, as in a pipeline, dale needs the name of a task"},
 	UnknownParam:   {when: inCall, message: "<task> has no param --<param>", suggestion: "<suggestion>"},
-	NoArgument:     {when: inCall, message: "<task> has no argument <word>", suggestion: "<suggestion>"},
+	NoArgument:     {when: inCall, message: "<task> has no argument <word>", suggestion: "<suggestion>", variants: []string{`lint is a task, and a call runs one task`}},
 	ParamMissing:   {when: inCall, message: "<task> needs the param --<option>", cause: "<param> has no default"},
 	ParamEmpty:     {when: inCall, message: "--<option> has no value", cause: "<param> accepts <options>"},
 	ParamTwice:     {when: inCall, message: "--<param> appears twice", cause: "only a list accepts several values"},

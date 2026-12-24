@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -41,6 +42,14 @@ func dale(args []string) int {
 	}
 	p, err := load()
 	if err != nil {
+		if isNoFile(err) && (call.mode == showHelp || call.mode == listOnly) {
+			for line := range strings.SplitSeq(firstHelp, "\n") {
+				view.Print(terminal.Stdout, "", line)
+			}
+		}
+		if isNoFile(err) && call.mode == showHelp {
+			return 0
+		}
 		return show(view, err, nil)
 	}
 	switch call.mode {

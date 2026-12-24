@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -132,6 +133,34 @@ func (p *project) showProblems(view terminal.Screen) int {
 	return 2
 }
 
+// firstHelp is the help of a folder without a file, for a person who just installed dale.
+const firstHelp = `Usage
+  dale TASK [--name=value]... [OPTIONS] [-- WORDS]
+
+Options after a task
+  --dry-run   Shows what the task would do, and runs nothing
+  --confirm   Approves every question of the call when there is no person
+  --plain     Writes only plain text, without color or animation
+  -- WORDS    Passes the words after -- on to a program
+
+Options that go alone
+  --help      Lists the tasks
+  --check     Checks the file and the computer, and runs nothing
+  --version   Shows the version of dale
+
+There is no tasks.dale in this folder or in the ones above.
+To start, create the file tasks.dale with this task, and run "dale hello":
+
+  task hello {
+    help "Says hello"
+    print "Hello"
+  }`
+
+func isNoFile(err error) bool {
+	var d diagnostic.Problem
+	return errors.As(err, &d) && d.ID == diagnostic.NoFile
+}
+
 func (p *project) help() []string {
 	names, width := []string{}, 0
 	for _, task := range p.check.Tasks {
@@ -155,7 +184,9 @@ func (p *project) help() []string {
 		}
 		lines = append(lines, strings.TrimRight(fmt.Sprintf("  %-*s   %s", width, names[i], text), " "))
 	}
-	return lines
+	return append(lines, "",
+		"To see what a task does without running it: dale TASK --dry-run",
+		"To check the file and the computer: dale --check")
 }
 
 // nothingRan is the error of a call without a task. Its task is only an example, the first of the list,

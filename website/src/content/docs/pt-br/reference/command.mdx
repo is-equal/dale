@@ -40,6 +40,25 @@ error: the task biuld does not exist
   did you mean: build
 ```
 
+Se nenhum nome é parecido, ela diz como ver as tarefas:
+
+```terminal
+$ dale banana
+
+error: the task banana does not exist
+  Next: to see the tasks, run "dale --help"
+```
+
+O nome de uma segunda tarefa também é erro:
+
+```terminal
+$ dale test build
+
+error: test has no argument build
+  Cause: build is a task, and a call runs one task
+  Next: to run several tasks, write a task with a needs for each one
+```
+
 ## Opções
 
 | Opção | O que faz |
@@ -66,6 +85,37 @@ Tasks
   test      Runs the tests
   build     Builds the image
   publish   Updates the live site
+
+To see what a task does without running it: dale TASK --dry-run
+To check the file and the computer: dale --check
+```
+
+Numa pasta sem `tasks.dale`, ele mostra as opções e como começar, e o código de saída também é 0. Ali, `dale` sem nada depois mostra o mesmo texto, mas falha com 2.
+
+```terminal
+$ dale --help
+
+Usage
+  dale TASK [--name=value]... [OPTIONS] [-- WORDS]
+
+Options after a task
+  --dry-run   Shows what the task would do, and runs nothing
+  --confirm   Approves every question of the call when there is no person
+  --plain     Writes only plain text, without color or animation
+  -- WORDS    Passes the words after -- on to a program
+
+Options that go alone
+  --help      Lists the tasks
+  --check     Checks the file and the computer, and runs nothing
+  --version   Shows the version of dale
+
+There is no tasks.dale in this folder or in the ones above.
+To start, create the file tasks.dale with this task, and run "dale hello":
+
+  task hello {
+    help "Says hello"
+    print "Hello"
+  }
 ```
 
 ### `--check`

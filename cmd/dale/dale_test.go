@@ -149,9 +149,33 @@ func TestACallWithoutATaskAndWithoutATerminalShowsTheListAndFails(t *testing.T) 
 
 	output, _ = s.perform(0, nil, "--help")
 	expectText(t, output, list)
+	expectText(t, output, "dale TASK --dry-run")
+	expectText(t, output, "dale --check")
 
 	empty, _ := newStage(t, "").perform(2, nil)
 	expectText(t, empty, failure)
+}
+
+func TestHelpWithoutAFileSaysHowToStart(t *testing.T) {
+	s := newStage(t, "")
+	file := filepath.Join(s.folder, "tasks.dale")
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	help, _ := s.perform(0, nil, "--help")
+	expectText(t, help, "--dry-run")
+	expectText(t, help, "There is no tasks.dale")
+	alone, _ := s.perform(2, nil)
+	expectText(t, alone, help)
+	expectText(t, alone, "error: there is no tasks.dale here")
+
+	_, after, _ := strings.Cut(help, "\n  task hello {\n")
+	body, _, _ := strings.Cut(after, "\n  }\n")
+	if err := os.WriteFile(file, []byte("task hello {\n"+body+"\n}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	output, _ := s.perform(0, nil, "hello")
+	expectText(t, output, "Hello\n")
 }
 
 func TestCtrlCStopsTheProgramRunsOnExitAndGives130(t *testing.T) {
@@ -468,6 +492,20 @@ task deploy {
 		{"--dryrun deploy", "as in dale TASK --dry-run"},
 		{"--chek deploy", "did you mean: --check"},
 		{"--env-file=a deploy", "--env-file comes in version 0.2"},
+	} {
+		output, order := s.perform(2, nil, strings.Fields(one.words)...)
+		expectOrder(t, order)
+		expectText(t, output, one.want)
+	}
+}
+
+func TestAWrongTaskLeadsToTheRightCall(t *testing.T) {
+	s := newStage(t, "task test {\n  run act\n}\n\ntask lint {\n  run act\n}\n")
+	for _, one := range []struct{ words, want string }{
+		{"tset", "did you mean: test"},
+		{"banana", `Next: to see the tasks, run "dale --help"`},
+		{"check", "did you mean: dale --check"},
+		{"test lint", "Cause: lint is a task, and a call runs one task\n  Next: to run several tasks, write a task with a needs for each one"},
 	} {
 		output, order := s.perform(2, nil, strings.Fields(one.words)...)
 		expectOrder(t, order)
