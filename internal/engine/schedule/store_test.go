@@ -159,7 +159,8 @@ func kill(t *testing.T, p process) {
 	if err := p.cmd.Process.Kill(); err != nil { // SIGKILL on unix
 		t.Fatal(err)
 	}
-	p.cmd.Wait()
+	// Wait of cmd also closes the input, and that ends the programs that must live on.
+	p.cmd.Process.Wait()
 }
 
 func claims(t *testing.T, l *schedule.Ledger) []schedule.Claim {
