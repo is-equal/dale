@@ -50,9 +50,9 @@ func (l *live) Update(t Task) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	t.Item.Text = l.secrets.show(t.Item.Text)
-	l.add(l.changes(l.plan.update(t), t)...)
+	l.addChanges(l.plan.update(t), t)
 	if t.State == Running && !t.Parallel && (t.Step.Kind == Direct || t.Step.Kind == Printing) {
-		l.add(l.header(l.look(), t)...)
+		l.addHeader(l.look(), t)
 	}
 	l.flush()
 }

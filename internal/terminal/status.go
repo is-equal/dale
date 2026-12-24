@@ -118,6 +118,14 @@ func (s *SkippedSteps) Add(name, value, wanted string) {
 	s.Count++
 }
 
+// label is the name in front of the lines of the task. Only parallel tasks have one, because their lines mix.
+func (t Task) label() string {
+	if t.Parallel {
+		return t.Name
+	}
+	return ""
+}
+
 func (t Task) failed() bool { return t.State == Failed || t.State == Running && t.Failing }
 
 // plan is the only state of a run. The drawing is calculated from it.

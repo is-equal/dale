@@ -7,16 +7,14 @@ import (
 	"github.com/is-equal/dale/internal/engine/schedule"
 )
 
-// changes gives the lines that every writer says when a task changes. The caller holds the lock.
-func (c *common) changes(before, t Task) []chunk {
-	var lines []chunk
+// addChanges writes what every writer says when a task changes. The caller holds the lock.
+func (c *common) addChanges(before, t Task) {
 	if t.Low.Kind == schedule.LowMemory && before.State == Waiting && t.State == Running {
-		lines = append(lines, c.notes(lowMemoryText(t))...)
+		c.add(c.notes(lowMemoryText(t))...)
 	}
 	if t.Step.FailedTries > 0 && before.Step.FailedTries == 0 {
-		lines = append(lines, c.notes(readyText(t.Step, c.now()))...)
+		c.putNamed(t.label(), c.notes(readyText(t.Step, c.now())))
 	}
-	return lines
 }
 
 func readyText(s Step, now time.Time) string {
@@ -27,20 +25,19 @@ func readyText(s Step, now time.Time) string {
 	return "Ready after " + elapsed(now.Sub(s.Start)) + ", " + tries + " failed before: " + s.LastTry.String()
 }
 
-// header gives the lines before the first output: one for the task and one for each item.
-// A task alone in the call has no line of its own.
-func (c *common) header(l look, t Task) []chunk {
-	var lines []chunk
+// addHeader writes the lines before the first output: one for the task and one for each item.
+// A task alone in the call has no line of its own. The one of a parallel task does not wait for its
+// group, because it says that the task began. The caller holds the lock.
+func (c *common) addHeader(l look, t Task) {
 	last, seen := c.headed[t.Name]
 	c.headed[t.Name] = t.Item
 	if !seen && c.plan.many() {
-		lines = append(lines, c.notes(l.header(t.Name, counted(c.plan.begun, len(c.plan.tasks))))...)
+		c.add(c.notes(l.header(t.Name, counted(c.plan.begun, len(c.plan.tasks))))...)
 	}
 	if t.Item.Total > 0 && last != t.Item {
 		c.itemized = true
-		lines = append(lines, c.notes(l.header(t.Item.Text, counted(t.Item.Number, t.Item.Total)))...)
+		c.putNamed(t.label(), c.notes(l.header(t.Item.Text, counted(t.Item.Number, t.Item.Total))))
 	}
-	return lines
 }
 
 // separate leaves an empty line before the end of a call. A task alone and without items ends right

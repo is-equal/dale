@@ -141,3 +141,57 @@ task setup {
 	expectLines(t, s.lines("publish"),
 		"▸ setup  1 of 2", "▸ migrations/*.sql: no files", "ready", "▸ publish  2 of 2", "before")
 }
+
+func TestTheLinesOfAParallelTaskHaveItsNameAlsoTheOnesOfItsItems(t *testing.T) {
+	s := newStage(t, `
+task all {
+  needs parallel {
+    web
+    api
+  }
+}
+
+task web {
+  for app in ["site", "admin"] {
+    print "before ${app}"
+    run act ${app}
+  }
+}
+
+task api {
+  for path in folder "migrations" glob "*.sql" {
+    print path
+  }
+  for app in ["site", "admin"] {
+    print "before ${app}"
+    run act ${app}
+  }
+}
+`)
+	if err := os.Mkdir(filepath.Join(s.folder, "migrations"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	items := []string{"▸ site  1 of 2", "before site", "▸ admin  2 of 2", "before admin"}
+	want := map[string][]string{"web": items, "api": append([]string{"▸ migrations/*.sql: no files"}, items...)}
+
+	got := map[string][]string{}
+	for _, line := range s.lines("all") {
+		if name, text, found := strings.Cut(line, " | "); found {
+			got[name] = append(got[name], text)
+		} else if !strings.HasPrefix(line, "▸ web  ") && !strings.HasPrefix(line, "▸ api  ") {
+			t.Errorf("a line has no name: %q", line)
+		}
+	}
+	for name, lines := range want {
+		expectLines(t, got[name], lines...)
+	}
+
+	s.env = append(s.env, "GITHUB_ACTIONS=true")
+	log := strings.Join(s.lines("all"), "\n") + "\n"
+	for name, lines := range want {
+		group := "::group::Output of " + name + "\n" + strings.Join(lines, "\n") + "\n::endgroup::\n"
+		if !strings.Contains(log, group) {
+			t.Errorf("the log has no group\n%s\nin\n%s", group, log)
+		}
+	}
+}

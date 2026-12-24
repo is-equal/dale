@@ -121,18 +121,26 @@ func (c *common) Program(p Program) *Output {
 }
 
 func (c *common) Print(s Stream, task, line string) {
-	c.lockedPut(task, []chunk{{stream: s, label: task, text: c.secrets.mask(c.secrets.clean(line))}})
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.putNamed(task, []chunk{{stream: s, text: c.secrets.mask(c.secrets.clean(line))}})
 }
 
 func (c *common) NoFiles(task, search string) {
 	l := newLook(c.dev.ascii, c.dev.color, 0)
 	lines := c.notes(l.mark(Running) + " " + l.bold.Render(diagnostic.Clear(search)) + ": no files")
-	for i := range lines {
-		lines[i].label = task
-	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.itemized = true
+	c.putNamed(task, lines)
+}
+
+// putNamed writes lines of a parallel task with its name in front, or in its group. An empty task
+// means one that does not run in parallel. The caller holds the lock.
+func (c *common) putNamed(task string, lines []chunk) {
+	for i := range lines {
+		lines[i].label = task
+	}
 	c.writer.put(task, lines)
 }
 

@@ -259,6 +259,97 @@ func TestGitHubKeepsEachTaskTogetherAndFoldsOnlyTheOnesThatWorked(t *testing.T) 
 	}
 }
 
+func item(t Task, text string, number int) Task {
+	t.Item = Item{Text: text, Number: number, Total: 2}
+	return t
+}
+
+// startLoops runs two parallel tasks at the same time. Each one prints a line and runs a program for each item.
+func startLoops(gitHub bool) *plainRun {
+	r := startPlain(gitHub, "web", "api")
+	// The log joins the two streams.
+	r.dev.out = r.err
+	for i, app := range []string{"site", "admin"} {
+		for _, name := range []string{"web", "api"} {
+			r.Update(item(parallel(running(name, Printing)), app, i+1))
+			r.Print(Stdout, name, "before "+app)
+		}
+		for _, name := range []string{"web", "api"} {
+			r.Update(item(parallel(running(name, Named)), app, i+1))
+			o := r.Program(Program{Task: name, Name: "npm", Kind: Named})
+			o.Write(Stdout, []byte("built "+app+"\n"))
+			o.Close(false)
+		}
+	}
+	r.Update(parallel(ended("web", Done)))
+	r.Update(parallel(ended("api", Done)))
+	return r
+}
+
+func TestLineOfAnItemHasTheNameOfItsParallelTask(t *testing.T) {
+	want := `▸ web  1 of 2
+web | ▸ site  1 of 2
+web | before site
+▸ api  2 of 2
+api | ▸ site  1 of 2
+api | before site
+web | built site
+api | built site
+web | ▸ admin  2 of 2
+web | before admin
+api | ▸ admin  2 of 2
+api | before admin
+web | built admin
+api | built admin
+`
+	if text := startLoops(false).err.String(); text != want {
+		t.Errorf("there is:\n%s", text)
+	}
+}
+
+func TestGitHubKeepsTheLineOfAnItemInTheGroupOfItsTask(t *testing.T) {
+	const items = "▸ site  1 of 2\nbefore site\nbuilt site\n▸ admin  2 of 2\nbefore admin\nbuilt admin\n::endgroup::\n"
+	want := "▸ web  1 of 2\n▸ api  2 of 2\n::group::Output of web\n" + items + "::group::Output of api\n" + items
+	if text := startLoops(true).err.String(); text != want {
+		t.Errorf("there is:\n%s", text)
+	}
+}
+
+func TestGitHubKeepsTheLineOfAnItemWithItsOutputAfterAFailure(t *testing.T) {
+	r := startPlain(true, "web", "api")
+	r.dev.out = r.err
+	failing := parallel(running("web", Printing))
+	failing.Failing = true
+	r.Update(failing)
+	for i, app := range []string{"site", "admin"} {
+		r.Update(item(failing, app, i+1))
+		r.Print(Stdout, "web", "clean "+app)
+	}
+	r.Update(parallel(ended("web", Failed)))
+	r.Close()
+	for _, part := range []string{"▸ site  1 of 2\nclean site\n", "▸ admin  2 of 2\nclean admin\n"} {
+		if !strings.Contains(r.err.String(), part) {
+			t.Errorf("%q is not together in:\n%s", part, r.err)
+		}
+	}
+}
+
+func TestLineOfACheckThatWorkedHasTheNameOfItsParallelTask(t *testing.T) {
+	for _, gitHub := range []bool{false, true} {
+		r := startPlain(gitHub, "web", "api")
+		r.Update(parallel(running("web", Check)))
+		ready := parallel(running("web", Named))
+		ready.Step.FailedTries, ready.Step.LastTry = 1, Failure{Command: []string{"curl"}, Reason: "exit code 7"}
+		r.Update(ready)
+		r.Update(parallel(ended("web", Done)))
+		if gitHub {
+			expectInOrder(t, r.err.String(), "::group::Output of web Ready after", "::endgroup::")
+		} else {
+			expectInOrder(t, r.err.String(), "web | Ready after")
+		}
+	}
+}
+
 func TestGitHubGivesTheHiddenOutputOfAFailureOneTitle(t *testing.T) {
 	r := startPlain(true, "lint", "test")
 	r.Update(running("lint", Hidden))

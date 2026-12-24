@@ -54,21 +54,22 @@ func (p *plain) Update(t Task) {
 	defer p.mu.Unlock()
 	t.Item.Text = p.secrets.show(t.Item.Text)
 	before := p.plan.update(t)
-	p.add(p.changes(before, t)...)
+	p.addChanges(before, t)
 	if t.failed() && !before.failed() && t.OthersContinue {
 		p.add(p.notes(plainText(t.Name + " failed, the other tasks continue"))...)
 	}
 	if startsWait(before, t) {
 		p.say(t, waitText(t, p.now(), p.plan.many()))
 	}
-	if t.State == Running {
-		p.add(p.header(p.look(), t)...)
-	}
 	if before.State != t.State || before.Step.Kind != t.Step.Kind || before.Item != t.Item {
 		p.spoke[t.Name] = p.now()
 	}
 	if p.groups != nil && (t.failed() || t.State > Running) {
 		p.endGroup(t)
+	}
+	// After endGroup, so that the line of an item stays with the output that follows it.
+	if t.State == Running {
+		p.addHeader(p.look(), t)
 	}
 	p.flush()
 }
