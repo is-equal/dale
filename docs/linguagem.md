@@ -278,7 +278,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
    A regra não vale para uma opção de `choice`, um campo de `json { }` e o `name` de um `spawn`, porque eles são textos e não nomes de valores.
 2. **Reservados:** toda palavra que começa um passo, um valor, uma ação, um tipo ou uma linha de um bloco, e as que ligam valores e perguntas: `is`, `not`, `and`, `or`, `else` e `default`. Assim uma palavra da linguagem tem sempre uma leitura só. Um valor, um `param` ou um `for` com esse nome é erro [reserved], com um nome livre pronto: `version` sugere `app_version`. A tabela está em [names.go](../internal/language/syntax/names.go).
    - São, por exemplo, `run`, `check`, `lock`, `stdin`, `timeout`, `env`, `file`, `folder`, `text`, `list`, `json`, `version`, `program`, `number`, `secret`, `now` e `is`. `null`, `true` e `false` também, porque são o `nil`, o `yes` e o `no` de outras linguagens.
-   - As palavras de todas as versões já são reservadas, porque assim uma versão nova nunca quebra um arquivo. `download`, `request`, `response`, `retry`, `header`, `body`, `method`, `sha256` e `executable` são dos passos `download` (0.2) e `request` (0.3), que o parser ainda não lê. As regras deles estão em [3.13](#313-pedidos-pela-rede).
+   - As palavras de todas as versões já são reservadas, porque assim uma versão nova nunca quebra um arquivo. `download`, `request`, `response`, `retry`, `header`, `body`, `method`, `sha256` e `executable` são dos passos `download` (0.2) e `request` (0.3). As regras deles estão em [3.13](#313-pedidos-pela-rede).
    - Uma palavra que só vem depois de outra é livre, como `path`, `size` e `lines`, porque o lugar dela nunca se confunde. `name` também é livre: ele começa uma linha de um `spawn`, mas `name =` é sempre um valor.
    - Uma tarefa, uma função, um `lock`, uma opção de `choice`, uma variável de ambiente e um campo de `json { }` podem ter qualquer um desses nomes: `task check` está certo. A exceção é uma tarefa chamada `parallel`.
 3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`, `@status`. O que começa com `@` vem da dale. O `@` tem dois motivos:
@@ -766,9 +766,9 @@ O que só vale para um deles está em [3.14](#314-download) e [3.15](#315-reques
 **`timeout`.** Conta tudo junto: as tentativas, as esperas e os redirecionamentos.
 
 1. Sem ele, 30 s sem receber nada contam como conexão caída.
-2. Com ele, só ele conta, porque uma API pode demorar para fazer um relatório.
+2. Com ele, só ele conta até o primeiro byte da resposta, porque uma API pode demorar para fazer um relatório. Depois do primeiro byte, os 30 s contam também, porque `retry 5` com `timeout 30m` não pode gastar os 30 min numa conexão morta.
 3. Se a próxima espera não cabe no tempo que falta, a dale não espera, e vale o último resultado.
-4. Num `check request`, os 30 s valem em cada tentativa, para uma conexão parada não gastar o tempo todo.
+4. Num `check request`, os 30 s valem sempre, também antes do primeiro byte, para uma conexão parada não gastar o tempo todo.
 
 **Redirecionamento.** A dale segue 301, 302, 303, 307 e 308, até 10 vezes. O código que conta é o da última resposta.
 
@@ -1004,7 +1004,7 @@ O texto, a causa, a sugestão e o código de cada erro e aviso estão em [table.
 
 ## 6. Uma palavra usada antes da versão dela
 
-1. O parser lê a linguagem inteira desde a 0.1. Uma tabela única no código diz a versão de cada forma, com os mesmos dados de [versions.mjs](../website/src/versions.mjs).
+1. O parser lê a linguagem inteira desde a 0.1, menos `download`, `request` e `response`. Deles, ele só diz a versão, e pula a linha com o bloco dela, para dar um erro só. Uma tabela única no código diz a versão de cada forma, com os mesmos dados de [versions.mjs](../website/src/versions.mjs).
 2. Uma forma de uma versão que ainda não chegou é erro [too-early], com linha e coluna. É a **forma** que conta, como `x = json …`. A palavra já é reservada desde a 0.1, porque assim uma versão nova nunca quebra um arquivo.
 3. Um valor pronto que ainda não chegou também é erro [too-early]. `home` sem `@` é [no-value], e a causa diz a versão de `@home`. Nenhum nome precisa ficar reservado para ele, porque só a dale cria nomes com `@`.
 4. `default nil` em `program … path` chega com o `nil`.

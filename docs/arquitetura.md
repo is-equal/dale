@@ -209,6 +209,7 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 | `quiet run` | a linha viva: indicador, nomes, contador, barra e tempo |
 | `nome = run` | nenhuma linha viva, porque o programa tem o teclado e pode perguntar no terminal |
 | `check` | o tempo e o limite: `6s of 1m` |
+| `download` (0.2) e `request` (0.3) | as linhas de [Pedidos pela rede](linguagem.md#313-pedidos-pela-rede) |
 | paralelo | cada linha com o nome da tarefa na frente, e a linha viva embaixo. As falhas esperam o fim, como diz [A tela](linguagem.md#44-a-tela) |
 | tarefa que falhou | `✗ test-api failed` na linha viva, também durante o `on exit` dela |
 | `spawn` na espera | `⠋ dev  2 running, Ctrl-C stops them` |
