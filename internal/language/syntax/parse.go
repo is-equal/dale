@@ -13,7 +13,7 @@ import (
 // must not run. path is the name that the errors show, such as tasks.dale.
 //
 // The tree always exists. A step with an error is not in it, except for diagnostic.TooEarly: a form of a later version
-// has its whole node.
+// has its whole node, unless isUnread knows it.
 func Parse(path, source string) (*File, []diagnostic.Problem) {
 	p := newParser(path, source)
 	file := &File{Path: path, Source: source}

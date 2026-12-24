@@ -87,6 +87,8 @@ export const versions = [
       'reference/stdout-file',
       'reference/spawn',
       'reference/lock',
+      'reference/download',
+      'reference/status',
     ],
     features: [
       feature(
@@ -113,6 +115,7 @@ export const versions = [
       ),
       feature(inEach('Start a server, use it and stop it', 'Iniciar um servidor, usar e encerrar', 'Iniciar un servidor, usarlo y detenerlo'), '/reference/spawn/'),
       feature(inEach('One task at a time on the computer', 'Uma tarefa por vez no computador', 'Una tarea a la vez en la computadora'), '/reference/lock/'),
+      feature(inEach('Download a file and check its checksum', 'Baixar um arquivo e conferir o checksum', 'Descargar un archivo y revisar su suma de verificación'), '/reference/download/'),
     ],
   },
   {
@@ -143,10 +146,13 @@ export const versions = [
       'reference/text-trim',
       'reference/text-pad',
       'reference/text-floor',
+      'reference/request',
+      'reference/response',
     ],
     features: [
       feature(inEach('Read, filter and change JSON', 'Ler, filtrar e mudar JSON', 'Leer, filtrar y cambiar JSON'), '/reference/json-get/'),
       feature(inEach('Compare versions and calculate the next one', 'Comparar versões e calcular a próxima', 'Comparar versiones y calcular la próxima'), '/reference/version/'),
+      feature(inEach('Call an API and read its answer', 'Chamar uma API e ler a resposta', 'Llamar a una API y leer su respuesta'), '/reference/request/'),
       feature(
         inEach('Remove a folder from the `PATH`', 'Tirar uma pasta do `PATH`', 'Quitar una carpeta del `PATH`'),
         inEach('/reference/env-path/#remove-a-folder-or-ask-for-it', '/reference/env-path/#tirar-uma-pasta-ou-perguntar-por-ela', '/reference/env-path/#quitar-una-carpeta-o-preguntar-por-ella'),

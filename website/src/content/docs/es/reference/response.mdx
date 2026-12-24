@@ -1,0 +1,216 @@
+---
+title: "response"
+description: "Lee la respuesta de un `request`: el código, el cuerpo o un encabezado."
+rules:
+  - 'Solo lee un nombre que viene de `NAME = request`.'
+  - '`status` es un `number`, `json` es un `json`, y `text` y `header` son un `text`.'
+  - 'Lee el cuerpo de cualquier código, también de un 404.'
+  - '`json` detiene la tarea si el cuerpo está vacío o no es JSON.'
+  - '`text` quita el último salto de línea. Un cuerpo vacío da `""`.'
+  - 'Un encabezado que falta detiene la tarea, a menos que la línea tenga `default`. Las mayúsculas de su nombre no importan.'
+  - 'El cuerpo puede tener hasta 16 MB. Para más que eso, usa `download`.'
+  - 'Una respuesta que ningún `response` lee es un error. Para no leer nada, escribe `request` sin un nombre.'
+aliases: ["respuesta", "código de estado", "status code", "http_code", "response.json", "response.ok", "body", "curl --write-out", "curl -i", "encabezado", "Location", "api", "http"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task publish {
+  release = json file "package.json" get "version"
+  answer = request GET "https://registry.npmjs.org/my-app/${release}"
+  code = response answer status
+  if code is 404 {
+    run npm publish
+  } else if code is 200 {
+    print "${release} is already on npm"
+  } else {
+    fail "npm answered ${code}"
+  }
+}
+```
+
+- **1** Define la tarea `publish`.
+- **2** Lee la versión de `package.json`.
+- **3** Le pregunta a npm por esta versión y guarda la respuesta en `answer`.
+- **4** Guarda el código de la respuesta en `code`.
+- **5** Si npm no tiene esta versión:
+- **6** Llama a `npm` para publicarla.
+- **7** Si no, y ya está ahí:
+- **8** Muestra este texto en la pantalla.
+- **9** Si no:
+- **10** Detiene la tarea con error y muestra este mensaje.
+
+</LineByLine>
+
+Con `answer =`, un 404 o un 500 no detiene la tarea. Es una respuesta, y la tarea decide qué hacer.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale publish
+
+1.4.0 is already on npm
+publish   done   0.3s
+```
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale publish
+
+tasks.dale:10:5  error: npm answered 503
+```
+
+npm respondió con un código que la tarea no espera.
+
+</Column>
+</Columns>
+
+En este ejemplo: [`json … get`](/es/reference/json-get/), [`request`](/es/reference/request/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`print`](/es/reference/print/), [`fail`](/es/reference/fail/).
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+answer = request GET "https://dl.k8s.io/release/stable.txt"
+print "Latest: ${answer}"
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+answer = request GET "https://dl.k8s.io/release/stable.txt"
+latest = response answer text
+print "Latest: ${latest}"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:16  error: answer is a response, and not a text
+
+  print "Latest: ${answer}"
+                 ^^^^^^^^^
+  Next: read it in the line before: content = response answer text
+```
+
+Una respuesta tiene un código, encabezados y un cuerpo, así que no es un texto. `response` toma una de esas partes.
+
+## Leer un campo del JSON
+
+<LineByLine>
+
+```dale
+task mark-deploy {
+  env GRAFANA_TOKEN: secret
+  answer = request POST "https://grafana.example.com/api/annotations" {
+    header {
+      Authorization = "Bearer ${GRAFANA_TOKEN}"
+    }
+    body json {
+      text = "New deploy"
+      tags = ["deploy", "production"]
+    }
+  }
+  if response answer status is not 200 {
+    fail "Grafana did not accept the annotation"
+  }
+  annotation = response answer json
+  id = json annotation get "id"
+  print "Annotation ${id}"
+}
+```
+
+- **1** Define la tarea `mark-deploy`.
+- **2** Lee la variable de entorno `GRAFANA_TOKEN`: un secreto. Es obligatoria.
+- **3** Envía un `POST` a Grafana y guarda la respuesta en `answer`.
+- **4** Envía este encabezado:
+- **5** Envía el token.
+- **7** Envía un JSON:
+- **8** El campo `text` tiene este texto.
+- **9** El campo `tags` tiene esta lista.
+- **12** Si el código no es `200`:
+- **13** Detiene la tarea con error y muestra este mensaje.
+- **15** Lee el cuerpo como JSON y lo guarda en `annotation`.
+- **16** Lee el campo `id`.
+- **17** Muestra este texto en la pantalla.
+
+</LineByLine>
+
+Pregunta primero por el código. El cuerpo de un error suele ser una página, y no el JSON que esperas.
+
+En este ejemplo: [`secret`](/es/reference/secret/), [`request`](/es/reference/request/), [`if`](/es/reference/if/), [`json … get`](/es/reference/json-get/).
+
+## Leer un encabezado
+
+<LineByLine>
+
+```dale
+task monthly-report {
+  env API_TOKEN: secret
+  answer = request POST "https://api.example.com/reports" {
+    header {
+      Authorization = "Bearer ${API_TOKEN}"
+    }
+    body json {
+      month = "2026-11"
+    }
+  }
+  address = response answer header "Location"
+  left = response answer header "X-RateLimit-Remaining" default "unknown"
+  print "The report will be in ${address}. Requests left: ${left}"
+}
+```
+
+- **1** Define la tarea `monthly-report`.
+- **2** Lee la variable de entorno `API_TOKEN`: un secreto. Es obligatoria.
+- **3** Envía un `POST` y guarda la respuesta en `answer`.
+- **4** Envía este encabezado:
+- **5** Envía el token.
+- **7** Envía un JSON:
+- **8** El campo `month` tiene este texto.
+- **11** Lee el encabezado `Location`. Si falta, la tarea se detiene.
+- **12** Lee este encabezado. Si falta, `left` es `unknown`.
+- **13** Muestra este texto en la pantalla.
+
+</LineByLine>
+
+Si el servidor envía el mismo encabezado más de una vez, los valores llegan juntos, con una coma entre ellos. `default nil` sirve para un encabezado por el que quieres [preguntar](/es/reference/nil/) después.
+
+En este ejemplo: [`secret`](/es/reference/secret/), [`request`](/es/reference/request/), [`print`](/es/reference/print/).
+
+## Una respuesta con un secreto
+
+dale no sabe que una respuesta tiene una contraseña o un token. Dale al valor el tipo `secret`, para que la pantalla nunca lo muestre:
+
+```dale fragment
+token: secret = response answer text
+```
+
+## No confundas
+
+[`@status`](/es/reference/status/) es el código dentro de `on error`, donde la respuesta no tiene nombre. [`@output`](/es/reference/output/) es lo que escribió un programa.
+
+## Cuándo no usarla
+
+Solo para saber si la solicitud salió bien. Un `request` sin nombre ya detiene la tarea si el código no es de 200 a 299.
+
+## Equivalente en Bash
+
+```bash
+code=$(curl --silent --output answer.json --write-out '%{http_code}' "$url")
+[ "$code" = 404 ] && npm publish
+```

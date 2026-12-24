@@ -47,7 +47,7 @@ task build-image {
 
 - A capital letter or a `-` in the wrong place is an error, and dale gives the right name: `web_port` for `webPort`.
 - A reserved word cannot be the name of a value, a parameter or the item of a `for`. A word is reserved if it begins something in dale, such as `env`, `version`, `file`, `text`, `list`, `json`, `run` and `check`. So are `is`, `not`, `and`, `or`, `else` and `default`. dale gives another name: `app_version` for `version`. The [cheat sheet](/reference/cheat-sheet/#every-word) has every word of dale.
-- The words of later versions are reserved too, so a new version never breaks your file. These have no page yet: `download`, `request`, `response`, `retry`, `header`, `body`, `method` and `executable`. `sha256` is also reserved.
+- The words of later versions are reserved too, so a new version never breaks your file. The lines of the block of a [`download`](/reference/download/) or a [`request`](/reference/request/) have no page of their own, and are reserved: `retry`, `header`, `body`, `method`, `sha256` and `executable`.
 - A word that only comes after another one, such as `path`, `size` or `lines`, is free. `name` is free too. A task, a function or a lock can have any of these words as its name: `task check` is right.
 - `port` and `PORT` are two names, so `env PORT = "${port}"` is right. A value and an environment variable with exactly the same name are an error.
 - Two tasks or functions that differ only in `-` and `_` are an error: `build-app` and `build_app`.

@@ -16,6 +16,8 @@ const builtIns = {
     'What another program or a file gives to dale, as in `helm template my-app | dale apply`. It goes in `stdin`, or it gets a name with `=`, because its content comes only once.',
   '@exit_code':
     'Inside `on error`, the exit code of the command that failed. A missing program gives 127. Inside `on exit`, the code that the task ends with: 0 is success, 1 is a `fail`, 2 is an error of dale and 130 is Ctrl-C. If a command stopped the task, it is the code of that command.',
+  '@status':
+    'The code that the server answered, inside the `on error` of a `download` or a `request`. It is 0 if the whole answer did not arrive.',
 }
 
 module.exports = { builtIns }

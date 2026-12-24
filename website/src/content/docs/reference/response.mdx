@@ -1,0 +1,223 @@
+---
+title: "response"
+description: "Reads the answer of a `request`: the code, the body or a header."
+example: "words/response.dale"
+forms:
+  - 'NAME = response ANSWER status'
+  - 'NAME = response ANSWER json'
+  - 'NAME = response ANSWER text'
+  - 'NAME = response ANSWER header "HEADER"'
+  - 'NAME = response ANSWER header "HEADER" default VALUE'
+rules:
+  - 'It reads only a name that comes from `NAME = request`.'
+  - '`status` is a `number`, `json` is a `json`, and `text` and `header` are a `text`.'
+  - 'It reads the body of any code, also of a 404.'
+  - '`json` stops the task if the body is empty or is not JSON.'
+  - '`text` takes out the last line break. An empty body gives `""`.'
+  - 'A header that is missing stops the task, unless the line has `default`. Capital letters in its name do not matter.'
+  - 'The body can have up to 16 MB. For more than that, use `download`.'
+  - 'An answer that no `response` reads is an error. To read nothing, write `request` without a name.'
+aliases: ["status code", "http_code", "response.json", "response.ok", "body", "curl --write-out", "curl -i", "headers", "Location", "api", "http"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task publish {
+  release = json file "package.json" get "version"
+  answer = request GET "https://registry.npmjs.org/my-app/${release}"
+  code = response answer status
+  if code is 404 {
+    run npm publish
+  } else if code is 200 {
+    print "${release} is already on npm"
+  } else {
+    fail "npm answered ${code}"
+  }
+}
+```
+
+- **1** Defines the task `publish`.
+- **2** Reads the version of `package.json`.
+- **3** Asks npm for this version and keeps the answer in `answer`.
+- **4** Keeps the code of the answer in `code`.
+- **5** If npm does not have this version:
+- **6** Calls `npm` to publish it.
+- **7** Otherwise, if it is already there:
+- **8** Shows this text on the screen.
+- **9** Otherwise:
+- **10** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+With `answer =`, a 404 or a 500 does not stop the task. It is an answer, and the task decides what to do.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale publish
+
+1.4.0 is already on npm
+publish   done   0.3s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale publish
+
+tasks.dale:10:5  error: npm answered 503
+```
+
+npm answered with a code that the task does not expect.
+
+</Column>
+</Columns>
+
+In this example: [`json … get`](/reference/json-get/), [`request`](/reference/request/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`print`](/reference/print/), [`fail`](/reference/fail/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+answer = request GET "https://dl.k8s.io/release/stable.txt"
+print "Latest: ${answer}"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+answer = request GET "https://dl.k8s.io/release/stable.txt"
+latest = response answer text
+print "Latest: ${latest}"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:16  error: answer is a response, and not a text
+
+  print "Latest: ${answer}"
+                 ^^^^^^^^^
+  Next: read it in the line before: content = response answer text
+```
+
+An answer has a code, headers and a body, so it is not a text. `response` takes one of these parts.
+
+## Read a field of the JSON
+
+<LineByLine>
+
+```dale
+task mark-deploy {
+  env GRAFANA_TOKEN: secret
+  answer = request POST "https://grafana.example.com/api/annotations" {
+    header {
+      Authorization = "Bearer ${GRAFANA_TOKEN}"
+    }
+    body json {
+      text = "New deploy"
+      tags = ["deploy", "production"]
+    }
+  }
+  if response answer status is not 200 {
+    fail "Grafana did not accept the annotation"
+  }
+  annotation = response answer json
+  id = json annotation get "id"
+  print "Annotation ${id}"
+}
+```
+
+- **1** Defines the task `mark-deploy`.
+- **2** Reads the environment variable `GRAFANA_TOKEN`: a secret. Required.
+- **3** Sends a `POST` to Grafana and keeps the answer in `answer`.
+- **4** Sends this header:
+- **5** Sends the token.
+- **7** Sends a JSON:
+- **8** The field `text` has this text.
+- **9** The field `tags` has this list.
+- **12** If the code is not `200`:
+- **13** Stops the task with an error and shows this message.
+- **15** Reads the body as JSON and keeps it in `annotation`.
+- **16** Reads the field `id`.
+- **17** Shows this text on the screen.
+
+</LineByLine>
+
+Ask for the code first. The body of an error is often a page, and not the JSON that you expect.
+
+In this example: [`secret`](/reference/secret/), [`request`](/reference/request/), [`if`](/reference/if/), [`json … get`](/reference/json-get/).
+
+## Read a header
+
+<LineByLine>
+
+```dale
+task monthly-report {
+  env API_TOKEN: secret
+  answer = request POST "https://api.example.com/reports" {
+    header {
+      Authorization = "Bearer ${API_TOKEN}"
+    }
+    body json {
+      month = "2026-11"
+    }
+  }
+  address = response answer header "Location"
+  left = response answer header "X-RateLimit-Remaining" default "unknown"
+  print "The report will be in ${address}. Requests left: ${left}"
+}
+```
+
+- **1** Defines the task `monthly-report`.
+- **2** Reads the environment variable `API_TOKEN`: a secret. Required.
+- **3** Sends a `POST` and keeps the answer in `answer`.
+- **4** Sends this header:
+- **5** Sends the token.
+- **7** Sends a JSON:
+- **8** The field `month` has this text.
+- **11** Reads the header `Location`. If it is missing, the task stops.
+- **12** Reads this header. If it is missing, `left` is `unknown`.
+- **13** Shows this text on the screen.
+
+</LineByLine>
+
+If the server sends the same header more than once, the values come together, with a comma between them. `default nil` is for a header that you want to [ask about](/reference/nil/) later.
+
+In this example: [`secret`](/reference/secret/), [`request`](/reference/request/), [`print`](/reference/print/).
+
+## An answer with a secret
+
+dale does not know that an answer has a password or a token. Give the value the type `secret`, so that the screen never shows it:
+
+```dale fragment
+token: secret = response answer text
+```
+
+## Easily confused with
+
+[`@status`](/reference/status/) is the code inside `on error`, where the answer has no name. [`@output`](/reference/output/) is what a program wrote.
+
+## When not to use it
+
+To know only whether the request worked. A `request` without a name already stops the task if the code is not from 200 to 299.
+
+## The Bash equivalent
+
+```bash
+code=$(curl --silent --output answer.json --write-out '%{http_code}' "$url")
+[ "$code" = 404 ] && npm publish
+```

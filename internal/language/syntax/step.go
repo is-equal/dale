@@ -15,6 +15,7 @@ func (p *parser) isAssignment() bool {
 
 var stepWords = []string{
 	"run", "quiet", "in", "check", "spawn", "wait", "if", "for", "on", "print", "confirm", "fail", "skip", "return",
+	"download", "request", "response",
 	"file", "folder", "text", "list", "json", "version", "program", "now", "env",
 }
 
@@ -25,8 +26,18 @@ func (p *parser) readStep() Step {
 	switch {
 	case p.isAssignment():
 		return p.readAssign()
+	case p.isUnread(t):
+		p.leaveOut(t)
+		p.skipStatement()
+		return nil
+	case t.is("check") && p.look(1).is("request") && !p.isGlued(p.look(1).to):
+		p.leaveOut(p.look(1))
+		p.skipStatement()
+		return nil
 	case t.is("env"):
 		step = p.readEnv()
+		p.endStep()
+		return step
 	case p.isTemporaryFolder():
 		step = p.readTemporaryFolder()
 	case p.isAction():
@@ -58,6 +69,24 @@ func (p *parser) readStep() Step {
 	}
 	p.endLine()
 	return step
+}
+
+// isUnread tells whether t starts a download, a request or a response, whose grammar the parser does not have yet.
+func (p *parser) isUnread(t token) bool {
+	return t.is("download", "request", "response") && !p.isGlued(t.to)
+}
+
+// isUnreadValue is isUnread where a value goes. There, a variable can also have the name request.
+func (p *parser) isUnreadValue() bool {
+	t, second := p.peek(), p.look(1)
+	return p.isUnread(t) && second.kind == word && !second.is(joints...)
+}
+
+// leaveOut reports the version of a form that the parser does not read, and leaves its step out of the tree.
+func (p *parser) leaveOut(t token) {
+	p.arrives(Form(t.text), p.placeOf(t))
+	p.mistakes++
+	p.broken = true
 }
 
 // endStep ends a step that has no block, and goes over the block that a wrong { opens.

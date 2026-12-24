@@ -18,6 +18,7 @@ What begins with `@` comes from dale. You only use it, and no parameter or value
 - [`@output`](/reference/output/): The standard output of a command. It exists only in the block of that command.
 - [`@pipe`](/reference/pipe/): What another program or a file gives to dale. It exists in a task or a function.
 - [`@exit_code`](/reference/exit-code/): The exit code of the task, in `on exit`, or of the command that failed, in `on error`.
+- [`@status`](/reference/status/): The code that a server answered. It exists only in the `on error` of a `download` or a `request`.
 
 In a text or a command, the name goes inside `${ }`. In the other places, it goes alone, as in `if @system is macos {`:
 

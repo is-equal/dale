@@ -1,0 +1,326 @@
+---
+title: "request"
+description: "Calls an API, without `curl` or another program."
+example: "words/request.dale"
+forms:
+  - |-
+    request METHOD "URL" {
+      header { … }
+      body json { … }
+      retry 3
+      timeout 30s
+      on error { … }
+    }
+  - 'NAME = request METHOD "URL"'
+  - |-
+    check request METHOD "URL" {
+      interval 5s
+      timeout 2m
+    }
+rules:
+  - 'The method is always written, in capital letters.'
+  - 'Each line of the block is optional and appears once, in this order: `header`, `body`, `retry`, `timeout`, `on error`. No step goes in the block outside `on error`.'
+  - 'With `NAME =`, there is no `on error`. In a `check`, `interval` takes the place of `retry`, and `timeout` is required.'
+  - 'The address starts with `http://` or `https://`. dale changes nothing in it, so a space is written `%20`.'
+  - 'dale always checks the certificate of `https://`, and nothing turns this off.'
+  - 'dale follows up to 10 redirects. To another server, it never takes a secret of a header, nor `Authorization` or `Cookie`.'
+  - 'dale uses the proxy of `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`.'
+  - '`--dry-run` and `--check` send nothing.'
+aliases: ["curl", "wget", "fetch", "http", "https", "api", "rest", "webhook", "post", "axios", "httpie", "Invoke-RestMethod", "slack", "headers"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task notify {
+  env SLACK_WEBHOOK: secret
+  param message: text
+  request POST SLACK_WEBHOOK {
+    body json {
+      text = message
+    }
+  }
+}
+```
+
+- **1** Defines the task `notify`.
+- **2** Reads the environment variable `SLACK_WEBHOOK`: a secret. Required.
+- **3** Parameter `message`: text. Required.
+- **4** Sends a `POST` to that address.
+- **5** Sends a JSON:
+- **6** The field `text` has the message.
+
+</LineByLine>
+
+A webhook is an address that receives messages. Who has it can write in the channel, so here it is a secret, and the screen never shows it.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale notify --message="Version 1.4.0 is live"
+
+POST ${SLACK_WEBHOOK}   200, 0.4s
+notify   done   0.4s
+```
+
+One line shows the method, the address, the code of the answer and the time. The body of the answer does not appear.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale notify --message="Version 1.4.0 is live"
+
+tasks.dale:4:3  error: POST ${SLACK_WEBHOOK} answered 410
+  Answer: channel_is_archived
+```
+
+The task stops, and `Answer:` shows what the server wrote, because an API says the reason there.
+
+</Column>
+</Columns>
+
+In this example: [`task`](/reference/task/), [`secret`](/reference/secret/), [`param`](/reference/param/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+request "https://api.example.com/status"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+request GET "https://api.example.com/status"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:9  error: the method is missing
+
+  request "https://api.example.com/status"
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Cause: the method comes after request, as in request GET
+```
+
+Who reads the file sees at once whether the line reads or changes something:
+
+| Methods | What they do |
+|---|---|
+| `GET`, `HEAD`, `OPTIONS`, `TRACE`, `QUERY` | Read. |
+| `POST`, `PUT`, `PATCH`, `DELETE` | Send or change something. |
+
+## What stops the task
+
+| Form | No answer | A code outside 200 to 299 |
+|---|---|---|
+| `request` | Stops the task. | Stops the task. |
+| `request` with `on error` | Runs the block, and the task goes on. | Runs the block, and the task goes on. |
+| `NAME = request` | Stops the task. | Goes on. The task reads the code with [`response`](/reference/response/). |
+| `check request` | Tries again. | Tries again. |
+
+Inside `on error`, [`@status`](/reference/status/) is the code. A `fail` there stops the task.
+
+## Headers
+
+<LineByLine>
+
+```dale
+task deployed {
+  env GITHUB_TOKEN: secret
+  param id: text
+  api = "https://api.github.com/repos/acme/app"
+  request POST "${api}/deployments/${id}/statuses" {
+    header {
+      Accept = "application/vnd.github+json"
+      Authorization = "Bearer ${GITHUB_TOKEN}"
+    }
+    body json {
+      state = "success"
+      environment = "production"
+    }
+    timeout 30s
+  }
+}
+```
+
+- **1** Defines the task `deployed`.
+- **2** Reads the environment variable `GITHUB_TOKEN`: a secret. Required.
+- **3** Parameter `id`: text. Required.
+- **4** Keeps the start of the address in `api`.
+- **5** Sends a `POST` to GitHub.
+- **6** Sends these headers:
+- **7** Says which form of answer it wants.
+- **8** Sends the token.
+- **10** Sends a JSON:
+- **11** The field `state` has this text.
+- **12** The field `environment` has this text.
+- **14** Gives up after 30 seconds.
+
+</LineByLine>
+
+The name of a header has no quotes. The same header twice is an error, also with other capital letters. dale writes `Content-Length`, `Transfer-Encoding` and `Connection` by itself, so they are an error too.
+
+When many requests have the same headers, put the request in a [`function`](/reference/function/) with a parameter for the address.
+
+## The body
+
+| Form | What it sends | `Content-Type` |
+|---|---|---|
+| `body json { … }` | A new JSON, written as in [`json { }`](/reference/json-new/). | `application/json` |
+| `body form { … }` | The fields of a form, as a web page does. | `application/x-www-form-urlencoded` |
+| `body file "PATH"` | The content of a file of any size. | `application/octet-stream` |
+| `body NAME` | A value that already exists. | `application/json` for a `json`, or else `text/plain` |
+
+If `header` has a `Content-Type`, that one counts. `GET`, `HEAD` and `TRACE` take no body.
+
+Some APIs want a form, and not a JSON:
+
+<LineByLine>
+
+```dale
+task refund {
+  env STRIPE_KEY: secret
+  param charge: text
+  confirm "Refund ${charge}?"
+  request POST "https://api.stripe.com/v1/refunds" {
+    header {
+      Authorization = "Bearer ${STRIPE_KEY}"
+    }
+    body form {
+      charge = charge
+      reason = "requested_by_customer"
+    }
+  }
+}
+```
+
+- **1** Defines the task `refund`.
+- **2** Reads the environment variable `STRIPE_KEY`: a secret. Required.
+- **3** Parameter `charge`: text. Required.
+- **4** Asks the person before it goes on.
+- **5** Sends a `POST` to Stripe.
+- **6** Sends this header:
+- **7** Sends the key.
+- **9** Sends these fields as a form:
+- **10** The field `charge` has the value of the parameter.
+- **11** The field `reason` has this text.
+
+</LineByLine>
+
+dale takes care of spaces, accents and `&` in the values. A field can appear more than once, and a name with other signs goes in quotes, as in `"items[0][price]" = price`.
+
+In this example: [`confirm`](/reference/confirm/), [`secret`](/reference/secret/), [`param`](/reference/param/).
+
+## Try again
+
+dale never repeats a request by itself. `retry 3` allows 3 more tries after the first one:
+
+```dale fragment
+answer = request GET "https://api.example.com/status" {
+  retry 3
+  timeout 1m
+}
+```
+
+```terminal
+GET api.example.com/status answered 503, trying again in 1s (try 2 of 4)
+GET api.example.com/status answered 503, trying again in 2s (try 3 of 4)
+```
+
+| What happened | Tries again |
+|---|---|
+| The server was not found, or the connection was refused or lost | Yes. |
+| The code is 429, 502, 503 or 504 | Yes. |
+| Another code, such as 401, 404 or 500 | No, because it almost never goes away by itself. |
+| The certificate or the `sha256` is wrong | No, because it can be an attack. |
+
+The wait is 1 second, and it doubles at each try, up to 30 seconds. If the server says how long to wait, dale obeys. Without a `timeout`, it does not wait for more than 5 minutes.
+
+Before you put `retry` in a `POST`, find out whether the API accepts the same request twice. If the connection is lost, nobody knows whether the first one arrived:
+
+```terminal
+tasks.dale:5:3  error: the connection was lost, and the server may have received the POST
+  Next: look in the API before you run it again
+```
+
+## A time limit
+
+`timeout` counts everything together: the tries, the waits and the redirects.
+
+- **Without `timeout`:** 30 seconds without receiving anything count as a lost connection.
+- **With `timeout`:** the server can take all that time to begin its answer. After the first byte, 30 seconds without receiving anything count as a lost connection too.
+
+So `retry 5` with `timeout 30m` does not spend half an hour in a dead connection.
+
+## Wait until it answers
+
+<LineByLine>
+
+```dale
+task end-to-end {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  check request GET "http://localhost:3000/health" {
+    interval 1s
+    timeout 1m
+    on error {
+      run docker compose logs
+      fail "The app did not start"
+    }
+  }
+  run npm run test:e2e
+}
+```
+
+- **1** Defines the task `end-to-end`.
+- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
+- **3** Calls `docker` to stop the programs and clean up.
+- **5** Calls `docker` to start the programs.
+- **6** Repeats the request until the code is from 200 to 299:
+- **7** Waits 1 second between two tries.
+- **8** Gives up after 1 minute.
+- **9** If the time runs out:
+- **10** Calls `docker` to show the logs of the programs.
+- **11** Stops the task with an error and shows this message.
+- **14** Calls `npm` to run the tests.
+
+</LineByLine>
+
+```terminal
+Ready after 6s, 6 tries failed before: GET localhost:3000/health (no answer)
+```
+
+`check request` repeats after every failure, also after a 404. In each try, 30 seconds without receiving anything end the try.
+
+In this example: [`check`](/reference/check/), [`on exit`](/reference/on-exit/), [`on error`](/reference/on-error/), [`run`](/reference/run/), [`fail`](/reference/fail/).
+
+## Easily confused with
+
+[`download`](/reference/download/) saves the answer in a file. [`response`](/reference/response/) reads an answer that has a name. In `check request`, dale calls the address. To repeat a program with this name, write `check "request"`.
+
+## When not to use it
+
+When the API needs cookies, a certificate of yours or a login in several steps. Call `run curl`, or the program of the service, such as `gh`.
+
+## The Bash equivalent
+
+```bash
+jq -n --arg text "$message" '{text: $text}' |
+  curl --fail --silent --show-error --json @- "$SLACK_WEBHOOK"
+```

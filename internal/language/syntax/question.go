@@ -133,6 +133,10 @@ func (q questions) readAsked(left Expr, from int) Question {
 
 func (q questions) readLeft() Expr {
 	t := q.peek()
+	if q.isUnreadValue() {
+		q.leaveOut(t)
+		return nil
+	}
 	if q.inWhere {
 		return q.readOnlyText("where", "the path of the field comes in quotes")
 	}

@@ -36,6 +36,7 @@ var readyValues = map[string]readyValue{
 	"@output":         {textType, "the output of a command"},
 	"@pipe":           {textType, "what comes through a pipe"},
 	"@exit_code":      {numberType, "the exit code of a command"},
+	"@status":         {numberType, "the code of the last answer of a server"},
 }
 
 var architecture = choiceOf(
@@ -227,7 +228,7 @@ func (b *body) mean(name *syntax.Name, role Role, typ Type, known bool) Type {
 }
 
 func (b *body) readReady(name *syntax.Name) Type {
-	typ := b.mean(name, ReadyValue, readyValues[name.Name].typ, name.Name != "@output" && name.Name != "@exit_code" && name.Name != pipe)
+	typ := b.mean(name, ReadyValue, readyValues[name.Name].typ, name.Name != "@output" && name.Name != "@exit_code" && name.Name != "@status" && name.Name != pipe)
 	if since, _ := syntax.ReadyValue(name.Name); since > syntax.CurrentVersion {
 		b.report(diagnostic.New(diagnostic.TooEarly, name.At, name.Name, since.String()))
 	}

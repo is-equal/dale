@@ -1,0 +1,310 @@
+---
+title: "request"
+description: "Llama a una API, sin `curl` ni otro programa."
+rules:
+  - 'El método siempre se escribe, en letras mayúsculas.'
+  - 'Cada línea del bloque es opcional y aparece una vez, en este orden: `header`, `body`, `retry`, `timeout`, `on error`. Ningún paso va en el bloque fuera de `on error`.'
+  - 'Con `NAME =`, no hay `on error`. En un `check`, `interval` va en lugar de `retry`, y `timeout` es obligatorio.'
+  - 'La dirección empieza con `http://` o `https://`. dale no cambia nada en ella, así que un espacio se escribe `%20`.'
+  - 'dale siempre revisa el certificado de `https://`, y nada apaga esto.'
+  - 'dale sigue hasta 10 redirecciones. A otro servidor, nunca lleva un secreto de un encabezado, ni `Authorization` o `Cookie`.'
+  - 'dale usa el proxy de `HTTPS_PROXY`, `HTTP_PROXY` y `NO_PROXY`.'
+  - '`--dry-run` y `--check` no envían nada.'
+aliases: ["solicitud", "petición", "llamar a una API", "curl", "wget", "fetch", "http", "https", "api", "rest", "webhook", "post", "axios", "httpie", "slack", "encabezado"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Ejemplo básico
+
+<LineByLine>
+
+```dale
+task notify {
+  env SLACK_WEBHOOK: secret
+  param message: text
+  request POST SLACK_WEBHOOK {
+    body json {
+      text = message
+    }
+  }
+}
+```
+
+- **1** Define la tarea `notify`.
+- **2** Lee la variable de entorno `SLACK_WEBHOOK`: un secreto. Es obligatoria.
+- **3** Parámetro `message`: un texto. Es obligatorio.
+- **4** Envía un `POST` a esa dirección.
+- **5** Envía un JSON:
+- **6** El campo `text` tiene el mensaje.
+
+</LineByLine>
+
+Un webhook es una dirección que recibe mensajes. Quien la tiene puede escribir en el canal, así que aquí es un secreto, y la pantalla nunca la muestra.
+
+<Columns>
+<Column title="Cuando sale bien">
+
+```terminal
+$ dale notify --message="Version 1.4.0 is live"
+
+POST ${SLACK_WEBHOOK}   200, 0.4s
+notify   done   0.4s
+```
+
+Una línea muestra el método, la dirección, el código de la respuesta y el tiempo. El cuerpo de la respuesta no aparece.
+
+</Column>
+<Column title="Cuando sale mal">
+
+```terminal
+$ dale notify --message="Version 1.4.0 is live"
+
+tasks.dale:4:3  error: POST ${SLACK_WEBHOOK} answered 410
+  Answer: channel_is_archived
+```
+
+La tarea se detiene, y `Answer:` muestra lo que escribió el servidor, porque ahí es donde una API dice el motivo.
+
+</Column>
+</Columns>
+
+En este ejemplo: [`task`](/es/reference/task/), [`secret`](/es/reference/secret/), [`param`](/es/reference/param/).
+
+## El error más común
+
+<Columns>
+<Column title="Así no funciona">
+
+```dale fragment
+request "https://api.example.com/status"
+```
+
+</Column>
+<Column title="Así funciona">
+
+```dale fragment
+request GET "https://api.example.com/status"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:9  error: the method is missing
+
+  request "https://api.example.com/status"
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Cause: the method comes after request, as in request GET
+```
+
+Quien lee el archivo ve de inmediato si la línea lee o cambia algo:
+
+| Métodos | Qué hacen |
+|---|---|
+| `GET`, `HEAD`, `OPTIONS`, `TRACE`, `QUERY` | Leen. |
+| `POST`, `PUT`, `PATCH`, `DELETE` | Envían o cambian algo. |
+
+## Qué detiene la tarea
+
+| Forma | Ninguna respuesta | Un código fuera de 200 a 299 |
+|---|---|---|
+| `request` | Detiene la tarea. | Detiene la tarea. |
+| `request` con `on error` | Ejecuta el bloque, y la tarea sigue. | Ejecuta el bloque, y la tarea sigue. |
+| `NAME = request` | Detiene la tarea. | Sigue. La tarea lee el código con [`response`](/es/reference/response/). |
+| `check request` | Lo intenta de nuevo. | Lo intenta de nuevo. |
+
+Dentro de `on error`, [`@status`](/es/reference/status/) es el código. Un `fail` ahí detiene la tarea.
+
+## Encabezados
+
+<LineByLine>
+
+```dale
+task deployed {
+  env GITHUB_TOKEN: secret
+  param id: text
+  api = "https://api.github.com/repos/acme/app"
+  request POST "${api}/deployments/${id}/statuses" {
+    header {
+      Accept = "application/vnd.github+json"
+      Authorization = "Bearer ${GITHUB_TOKEN}"
+    }
+    body json {
+      state = "success"
+      environment = "production"
+    }
+    timeout 30s
+  }
+}
+```
+
+- **1** Define la tarea `deployed`.
+- **2** Lee la variable de entorno `GITHUB_TOKEN`: un secreto. Es obligatoria.
+- **3** Parámetro `id`: un texto. Es obligatorio.
+- **4** Guarda el comienzo de la dirección en `api`.
+- **5** Envía un `POST` a GitHub.
+- **6** Envía estos encabezados:
+- **7** Dice qué forma de respuesta quiere.
+- **8** Envía el token.
+- **10** Envía un JSON:
+- **11** El campo `state` tiene este texto.
+- **12** El campo `environment` tiene este texto.
+- **14** Deja de intentarlo después de 30 segundos.
+
+</LineByLine>
+
+El nombre de un encabezado no lleva comillas. El mismo encabezado dos veces es un error, también con otras mayúsculas. dale escribe por su cuenta `Content-Length`, `Transfer-Encoding` y `Connection`, así que también son un error.
+
+Cuando muchas solicitudes tienen los mismos encabezados, pon la solicitud en una [`function`](/es/reference/function/) con un parámetro para la dirección.
+
+## El cuerpo
+
+| Forma | Qué envía | `Content-Type` |
+|---|---|---|
+| `body json { … }` | Un JSON nuevo, escrito como en [`json { }`](/es/reference/json-new/). | `application/json` |
+| `body form { … }` | Los campos de un formulario, como lo hace una página web. | `application/x-www-form-urlencoded` |
+| `body file "PATH"` | El contenido de un archivo de cualquier tamaño. | `application/octet-stream` |
+| `body NAME` | Un valor que ya existe. | `application/json` para un `json`, o si no `text/plain` |
+
+Si `header` tiene un `Content-Type`, vale ese. `GET`, `HEAD` y `TRACE` no aceptan un cuerpo.
+
+Algunas API piden un formulario, y no un JSON:
+
+<LineByLine>
+
+```dale
+task refund {
+  env STRIPE_KEY: secret
+  param charge: text
+  confirm "Refund ${charge}?"
+  request POST "https://api.stripe.com/v1/refunds" {
+    header {
+      Authorization = "Bearer ${STRIPE_KEY}"
+    }
+    body form {
+      charge = charge
+      reason = "requested_by_customer"
+    }
+  }
+}
+```
+
+- **1** Define la tarea `refund`.
+- **2** Lee la variable de entorno `STRIPE_KEY`: un secreto. Es obligatoria.
+- **3** Parámetro `charge`: un texto. Es obligatorio.
+- **4** Pregunta a la persona antes de seguir.
+- **5** Envía un `POST` a Stripe.
+- **6** Envía este encabezado:
+- **7** Envía la clave.
+- **9** Envía estos campos como un formulario:
+- **10** El campo `charge` tiene el valor del parámetro.
+- **11** El campo `reason` tiene este texto.
+
+</LineByLine>
+
+dale se encarga de los espacios, los acentos y el `&` en los valores. Un campo puede aparecer más de una vez, y un nombre con otros signos va entre comillas, como en `"items[0][price]" = price`.
+
+En este ejemplo: [`confirm`](/es/reference/confirm/), [`secret`](/es/reference/secret/), [`param`](/es/reference/param/).
+
+## Volver a intentar
+
+dale nunca repite una solicitud por su cuenta. `retry 3` permite 3 intentos más después del primero:
+
+```dale fragment
+answer = request GET "https://api.example.com/status" {
+  retry 3
+  timeout 1m
+}
+```
+
+```terminal
+GET api.example.com/status answered 503, trying again in 1s (try 2 of 4)
+GET api.example.com/status answered 503, trying again in 2s (try 3 of 4)
+```
+
+| Qué pasó | Lo intenta de nuevo |
+|---|---|
+| No se encontró el servidor, o la conexión fue rechazada o se perdió | Sí. |
+| El código es 429, 502, 503 o 504 | Sí. |
+| Otro código, como 401, 404 o 500 | No, porque casi nunca se arregla solo. |
+| El certificado o el `sha256` es incorrecto | No, porque puede ser un ataque. |
+
+La espera es de 1 segundo, y se duplica en cada intento, hasta 30 segundos. Si el servidor dice cuánto esperar, dale obedece. Sin un `timeout`, no espera más de 5 minutos.
+
+Antes de poner `retry` en un `POST`, averigua si la API acepta la misma solicitud dos veces. Si se pierde la conexión, nadie sabe si la primera llegó:
+
+```terminal
+tasks.dale:5:3  error: the connection was lost, and the server may have received the POST
+  Next: look in the API before you run it again
+```
+
+## Un límite de tiempo
+
+`timeout` cuenta todo junto: los intentos, las esperas y las redirecciones.
+
+- **Sin `timeout`:** 30 segundos sin recibir nada cuentan como una conexión perdida.
+- **Con `timeout`:** el servidor puede usar todo ese tiempo para empezar su respuesta. Después del primer byte, 30 segundos sin recibir nada también cuentan como una conexión perdida.
+
+Así, `retry 5` con `timeout 30m` no pasa media hora en una conexión muerta.
+
+## Esperar hasta que responda
+
+<LineByLine>
+
+```dale
+task end-to-end {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  check request GET "http://localhost:3000/health" {
+    interval 1s
+    timeout 1m
+    on error {
+      run docker compose logs
+      fail "The app did not start"
+    }
+  }
+  run npm run test:e2e
+}
+```
+
+- **1** Define la tarea `end-to-end`.
+- **2** De aquí en adelante, cuando la tarea termine, con éxito, con error o por Ctrl-C:
+- **3** Llama a `docker` para detener los programas y limpiar.
+- **5** Llama a `docker` para iniciar los programas.
+- **6** Repite la solicitud hasta que el código sea de 200 a 299:
+- **7** Espera 1 segundo entre dos intentos.
+- **8** Deja de intentarlo después de 1 minuto.
+- **9** Si se acaba el tiempo, hace esto:
+- **10** Llama a `docker` para mostrar los logs de los programas.
+- **11** Detiene la tarea con error y muestra este mensaje.
+- **14** Llama a `npm` para ejecutar las pruebas.
+
+</LineByLine>
+
+```terminal
+Ready after 6s, 6 tries failed before: GET localhost:3000/health (no answer)
+```
+
+`check request` repite después de cada falla, también después de un 404. En cada intento, 30 segundos sin recibir nada terminan el intento.
+
+En este ejemplo: [`check`](/es/reference/check/), [`on exit`](/es/reference/on-exit/), [`on error`](/es/reference/on-error/), [`run`](/es/reference/run/), [`fail`](/es/reference/fail/).
+
+## No confundas
+
+[`download`](/es/reference/download/) guarda la respuesta en un archivo. [`response`](/es/reference/response/) lee una respuesta que tiene nombre. En `check request`, dale llama a la dirección. Para repetir un programa con ese nombre, escribe `check "request"`.
+
+## Cuándo no usarla
+
+Cuando la API necesita cookies, un certificado tuyo o un inicio de sesión en varios pasos. Llama a `run curl`, o al programa del servicio, como `gh`.
+
+## Equivalente en Bash
+
+```bash
+jq -n --arg text "$message" '{text: $text}' |
+  curl --fail --silent --show-error --json @- "$SLACK_WEBHOOK"
+```

@@ -34,10 +34,12 @@ const (
 
 // untilThen has the way of today for the words of a later version that people miss most. New puts it in the cause of TooEarly.
 var untilThen = map[string]string{
+	"download":   "until then, a program does it, as in run curl --fail --location --output FILE URL",
 	"file write": "until then, give the text to a program that writes it, as in quiet run tee notes.txt { with stdin inside",
 	"list join":  `until then, join the items in a for, as in names = "${names} ${name}"`,
 	"lock":       "until then, no word makes a task wait for another call of dale",
 	"number":     `until then, a text holds it, as in "8080"`,
+	"request":    "until then, a program does it, as in run curl --fail --request GET URL",
 	"spawn":      "until then, use a program that starts it in the background, as in run docker compose up --detach",
 }
 

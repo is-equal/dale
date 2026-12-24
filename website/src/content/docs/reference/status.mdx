@@ -1,0 +1,177 @@
+---
+title: "@status"
+description: "Holds the code that the server answered, in the `on error` of a `download` or a `request`."
+example: "words/status.dale"
+forms:
+  - |-
+    on error {
+      if @status is 404 { … }
+    }
+rules:
+  - 'It exists only inside the `on error` of a `download` or a `request`, also with `check`. Anywhere else, it is an error.'
+  - 'It is a `number`: the code of the last answer.'
+  - 'It is 0 if the whole answer did not arrive, as when the network fails or the `timeout` runs out.'
+  - 'If the `sha256` of a file is wrong, it is the code that came, such as 200.'
+  - 'There is no `@output` and no `@exit_code` in this `on error`, because no program ran.'
+aliases: ["http status", "status code", "http_code", "404", "401", "403", "500", "response code", "curl --write-out"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task binary {
+  env GITLAB_TOKEN: secret
+  param release: text
+  base = "https://gitlab.com/api/v4/projects/1234/packages/generic/app"
+  download "${base}/${release}/app.tar.gz" to "dist/app.tar.gz" {
+    header {
+      PRIVATE-TOKEN = GITLAB_TOKEN
+    }
+    on error {
+      if @status is not 404 {
+        fail "GitLab answered ${@status}"
+      }
+      run make dist/app.tar.gz
+    }
+  }
+}
+```
+
+- **1** Defines the task `binary`.
+- **2** Reads the environment variable `GITLAB_TOKEN`: a secret. Required.
+- **3** Parameter `release`: text. Required.
+- **4** Keeps the start of the address in `base`.
+- **5** Downloads the file and saves it in `"dist/app.tar.gz"`.
+- **6** Sends this header:
+- **7** Sends the token.
+- **9** If the download fails:
+- **10** If `@status` is not `404`:
+- **11** Stops the task with an error and shows this message.
+- **13** Calls `make` to build the file here.
+
+</LineByLine>
+
+A 404 says that nobody published this version yet, so the task builds it. Another code is a real problem, such as a wrong token, and the task stops.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale binary --release=1.4.0
+
+app.tar.gz   12 MB, done
+binary   done   1.8s
+```
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale binary --release=1.4.0
+
+{"message":"401 Unauthorized"}
+tasks.dale:11:9  error: GitLab answered 401
+  Cause: GET https://gitlab.com/api/v4/projects/1234/packages/generic/app/1.4.0/app.tar.gz answered 401
+```
+
+The first line is what the server wrote. The message comes from whoever wrote the task.
+
+</Column>
+</Columns>
+
+In this example: [`download`](/reference/download/), [`secret`](/reference/secret/), [`param`](/reference/param/), [`on error`](/reference/on-error/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`run`](/reference/run/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+download "https://example.com/app.zip" to "build/app.zip"
+if @status is 404 {
+  fail "There is no build yet"
+}
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+download "https://example.com/app.zip" to "build/app.zip" {
+  on error {
+    if @status is 404 {
+      fail "There is no build yet"
+    }
+    fail "The server answered ${@status}"
+  }
+}
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:2:4  error: @status does not exist here
+
+  if @status is 404 {
+     ^^^^^^^
+  Cause: it exists only inside the on error of a download or a request
+```
+
+The task stops at the `download` that failed, so the next line does not run.
+
+## When there was no answer
+
+<LineByLine>
+
+```dale
+task announce {
+  env SLACK_WEBHOOK: secret
+  request POST SLACK_WEBHOOK {
+    body json {
+      text = "The deploy ended"
+    }
+    on error {
+      if @status is 0 {
+        fail "Slack did not answer. Look at the network"
+      }
+      fail "Slack answered ${@status}. Look at the webhook"
+    }
+  }
+}
+```
+
+- **1** Defines the task `announce`.
+- **2** Reads the environment variable `SLACK_WEBHOOK`: a secret. Required.
+- **3** Sends a `POST` to that address.
+- **4** Sends a JSON:
+- **5** The field `text` has this text.
+- **7** If the request fails:
+- **8** If no answer came:
+- **9** Stops the task with an error and shows this message.
+- **11** Stops the task with an error and shows this message.
+
+</LineByLine>
+
+In this example: [`secret`](/reference/secret/), [`request`](/reference/request/), [`on error`](/reference/on-error/), [`if`](/reference/if/), [`fail`](/reference/fail/).
+
+## Easily confused with
+
+[`@exit_code`](/reference/exit-code/) says how a program ended. [`response … status`](/reference/response/) reads the code of an answer that has a name, outside `on error`.
+
+## When not to use it
+
+To stop the task when the server refuses. Without `on error`, the task already stops and shows the code and the answer.
+
+## The Bash equivalent
+
+```bash
+status=$(curl --silent --location --output app.tar.gz --write-out '%{http_code}' "$url")
+[ "$status" = 404 ] && make app.tar.gz
+```

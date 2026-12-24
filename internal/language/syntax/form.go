@@ -83,6 +83,9 @@ const (
 	FormEnvPathPrepend  Form = "env PATH prepend"
 	FormEnvPathAppend   Form = "env PATH append"
 	FormEnvPathRemove   Form = "env PATH remove"
+	FormDownload        Form = "download"
+	FormRequest         Form = "request"
+	FormResponse        Form = "response"
 )
 
 // later has the forms that do not belong to the first version. website/src/versions.mjs has the same plan.
@@ -99,6 +102,7 @@ var later = map[Form]LanguageVersion{
 	FormTemporaryFolder: V02,
 	FormEnvPathPrepend:  V02,
 	FormEnvPathAppend:   V02,
+	FormDownload:        V02,
 	EnvExists:           V02,
 	ProgramPath:         V02,
 	FileSize:            V02,
@@ -128,6 +132,8 @@ var later = map[Form]LanguageVersion{
 	FormWait:          V03,
 	FormNewJSON:       V03,
 	FormEnvPathRemove: V03,
+	FormRequest:       V03,
+	FormResponse:      V03,
 	EnvPathContains:   V03,
 	FileMove:          V03,
 	FolderMove:        V03,

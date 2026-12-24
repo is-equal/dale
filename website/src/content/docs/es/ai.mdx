@@ -50,6 +50,7 @@ task clean {
     "deletes": ["dist"],
     "reads_env": [],
     "runs": ["docker image prune --force"],
+    "requests": [],
     "unknown": ["docker"]
   }
 }
@@ -63,6 +64,8 @@ Una ruta fuera del proyecto aparece entera y marcada, para que una persona o una
 ```json
 "deletes": [{ "path": "/tmp/my-app", "outside_project": true }]
 ```
+
+`requests` lista el método y la dirección de cada [`download`](/es/reference/download/) y [`request`](/es/reference/request/). Un secreto en la dirección no aparece.
 
 ## `unknown` es la parte honesta
 

@@ -1,0 +1,248 @@
+---
+title: "download"
+description: "Saves a file from the internet, and keeps the old one if something fails."
+example: "words/download.dale"
+forms:
+  - 'download "URL" to "PATH"'
+  - |-
+    download "URL" to "PATH" {
+      sha256 "CHECKSUM"
+      executable
+      retry 3
+      timeout 5m
+      on error { … }
+    }
+rules:
+  - 'The path after `to` is complete, with the name of the file. dale creates the folders that are missing.'
+  - 'A file that already exists is replaced, but only when the new one arrived whole. After a failure, the old one stays as it was.'
+  - 'If the file exists and its `sha256` is right, dale does not download it again. Without `sha256`, it downloads every time.'
+  - '`executable` lets the file run on macOS and Linux. On Windows it does nothing, because there the `.exe` of the name counts.'
+  - 'A code outside 200 to 299 stops the task, because an error page is not the file.'
+  - 'Without `method`, it is a `GET`. `method HEAD` is an error, because its answer never has a file.'
+  - 'The order in the block is `method`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` and `on error`.'
+aliases: ["curl", "curl -O", "wget", "fetch", "http", "get a file", "Invoke-WebRequest", "install a tool", "resume"]
+---
+
+import Column from '~/components/Column.astro'
+import Columns from '~/components/Columns.astro'
+import LineByLine from '~/components/LineByLine.astro'
+
+## Basic example
+
+<LineByLine>
+
+```dale
+task hadolint {
+  base = "https://github.com/hadolint/hadolint/releases/download/v2.14.0"
+  download "${base}/hadolint-linux-x86_64" to "bin/hadolint" {
+    sha256 "6bf226944684f56c84dd014e8b979d27425c0148f61b3bd99bcc6f39e9dc5a47"
+    executable
+  }
+}
+```
+
+- **1** Defines the task `hadolint`.
+- **2** Keeps the start of the address in `base`.
+- **3** Downloads the file and saves it in `"bin/hadolint"`.
+- **4** Compares the file with the checksum that the author published.
+- **5** Lets the file run, on macOS and Linux.
+
+</LineByLine>
+
+The file can have any size, because it goes to the disk without staying in memory. The computer does not need `curl` or `wget`.
+
+<Columns>
+<Column title="When it works">
+
+```terminal
+$ dale hadolint
+
+▸ created the folder bin
+hadolint   55 MB, done
+hadolint   done   3.2s
+```
+
+During the download, a line shows how much arrived, such as `32 MB of 55 MB`.
+
+</Column>
+<Column title="When it fails">
+
+```terminal
+$ dale hadolint
+
+tasks.dale:3:3  error: GET https://github.com/hadolint/hadolint/releases/download/v2.14.0/hadolint-linux-x86_64 answered 404
+  Answer: Not Found
+```
+
+The address is wrong, or the author deleted the file. `Answer:` is what the server wrote. No file changed.
+
+</Column>
+</Columns>
+
+In this example: [`task`](/reference/task/), [`=`](/reference/equals/), [`${name}`](/reference/value/).
+
+## The most common mistake
+
+<Columns>
+<Column title="This does not work">
+
+```dale fragment
+download "https://example.com/app.zip" to "build/"
+```
+
+</Column>
+<Column title="This works">
+
+```dale fragment
+download "https://example.com/app.zip" to "build/app.zip"
+```
+
+</Column>
+</Columns>
+
+```terminal
+tasks.dale:1:43  error: build/ is a folder
+
+  download "https://example.com/app.zip" to "build/"
+                                            ^^^^^^^^
+  Cause: the path after to is the full path of the file
+```
+
+The name of the file does not come from the address. Write it after `to`.
+
+## Do not download again
+
+`sha256` compares the file with a checksum: 64 digits and letters, which the author usually publishes beside the file. A wrong file never reaches the path. When you call the task again, dale looks at the file first:
+
+```terminal
+$ dale hadolint
+
+hadolint   already here, sha256 is right
+hadolint   done
+```
+
+To use a new version, change the address and the checksum together.
+
+## Continue after a lost connection
+
+<LineByLine>
+
+```dale
+task dataset {
+  download "https://example.com/dataset.zip" to "data/dataset.zip" {
+    retry 5
+    timeout 30m
+  }
+}
+```
+
+- **1** Defines the task `dataset`.
+- **2** Downloads the file and saves it in `"data/dataset.zip"`.
+- **3** Tries up to 5 more times.
+- **4** Gives up after 30 minutes, with all the tries together.
+
+</LineByLine>
+
+```terminal
+$ dale dataset
+
+dataset.zip   48 MB of 120 MB, connection lost, trying again in 1s (try 2 of 6)
+dataset.zip   continuing from 48 MB
+dataset.zip   120 MB, done
+dataset   done   41s
+```
+
+The next try asks only for the part that is missing. If the server cannot do that, or if the file changed there, dale starts again and says so. Without `retry`, the first lost connection stops the task.
+
+What makes dale [try again](/reference/request/#try-again), and how it counts [the time](/reference/request/#a-time-limit), is the same as in a `request`.
+
+## A file that needs a token
+
+<LineByLine>
+
+```dale
+task private-asset {
+  env GITHUB_TOKEN: secret
+  param id: text
+  url = "https://api.github.com/repos/acme/app/releases/assets/${id}"
+  download url to "build/app.zip" {
+    header {
+      Accept = "application/octet-stream"
+      Authorization = "Bearer ${GITHUB_TOKEN}"
+    }
+  }
+}
+```
+
+- **1** Defines the task `private-asset`.
+- **2** Reads the environment variable `GITHUB_TOKEN`: a secret. Required.
+- **3** Parameter `id`: text. Required.
+- **4** Keeps the address in `url`.
+- **5** Downloads the file and saves it in `"build/app.zip"`.
+- **6** Sends these headers:
+- **7** Asks for the file, and not for its data in JSON.
+- **8** Sends the token.
+
+</LineByLine>
+
+GitHub sends dale to another server to get the file, and the token does not go there.
+
+In this example: [`secret`](/reference/secret/), [`param`](/reference/param/), [`header`](/reference/request/#headers).
+
+## A file that only comes after a POST
+
+<LineByLine>
+
+```dale
+task invoice {
+  env API_TOKEN: secret
+  param order: text
+  download "https://api.example.com/invoices" to "build/invoice.pdf" {
+    method POST
+    header {
+      Authorization = "Bearer ${API_TOKEN}"
+    }
+    body form {
+      order = order
+      format = "pdf"
+    }
+    timeout 2m
+  }
+}
+```
+
+- **1** Defines the task `invoice`.
+- **2** Reads the environment variable `API_TOKEN`: a secret. Required.
+- **3** Parameter `order`: text. Required.
+- **4** Saves the answer in `"build/invoice.pdf"`.
+- **5** Uses the method `POST` in the place of `GET`.
+- **6** Sends this header:
+- **7** Sends the token.
+- **9** Sends these fields as a form:
+- **10** The field `order` has the value of the parameter.
+- **11** The field `format` has this text.
+- **13** Gives up after 2 minutes.
+
+</LineByLine>
+
+The other forms of the body are in [`request`](/reference/request/#the-body).
+
+## An address with `http://`
+
+It works, with a warning, because someone in the network can change the file on the way. Use `https://` or write a `sha256`. For `localhost`, there is no warning.
+
+## Easily confused with
+
+[`request`](/reference/request/) talks to an API and does not write a file. To check a file that is already on the computer, use [`file … sha256`](/reference/file-sha256/). To wait until a file exists on the server, use [`check request`](/reference/request/#wait-until-it-answers) before the `download`.
+
+## When not to use it
+
+For the packages of the project. `npm ci`, `go mod download` and the others already know the versions and the checksums. For a repository, call `git clone`.
+
+## The Bash equivalent
+
+```bash
+curl --fail --location --create-dirs --output bin/hadolint "$url"
+echo "$sum  bin/hadolint" | sha256sum --check
+chmod +x bin/hadolint
+```

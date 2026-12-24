@@ -18,6 +18,7 @@ Lo que empieza con `@` viene de dale. Tú solo lo usas, y ningún parámetro o v
 - [`@output`](/es/reference/output/): La salida estándar de un comando. Solo existe en el bloque de ese comando.
 - [`@pipe`](/es/reference/pipe/): Lo que otro programa o un archivo le entrega a dale. Existe en una tarea o función.
 - [`@exit_code`](/es/reference/exit-code/): El código de salida de la tarea, en `on exit`, o del comando que falló, en `on error`.
+- [`@status`](/es/reference/status/): El código que respondió un servidor. Solo existe en el `on error` de un `download` o de un `request`.
 
 En un texto o un comando, el nombre va dentro de `${ }`. En los otros lugares va solo, como en `if @system is macos {`:
 

@@ -1,0 +1,44 @@
+# Saves a file from the internet, and keeps the old one if something fails.
+
+task hadolint {
+  base = "https://github.com/hadolint/hadolint/releases/download/v2.14.0"
+  download "${base}/hadolint-linux-x86_64" to "bin/hadolint" {
+    sha256 "6bf226944684f56c84dd014e8b979d27425c0148f61b3bd99bcc6f39e9dc5a47"
+    executable
+  }
+}
+
+task dataset {
+  download "https://example.com/dataset.zip" to "data/dataset.zip" {
+    retry 5
+    timeout 30m
+  }
+}
+
+task private-asset {
+  env GITHUB_TOKEN: secret
+  param id: text
+  url = "https://api.github.com/repos/acme/app/releases/assets/${id}"
+  download url to "build/app.zip" {
+    header {
+      Accept = "application/octet-stream"
+      Authorization = "Bearer ${GITHUB_TOKEN}"
+    }
+  }
+}
+
+task invoice {
+  env API_TOKEN: secret
+  param order: text
+  download "https://api.example.com/invoices" to "build/invoice.pdf" {
+    method POST
+    header {
+      Authorization = "Bearer ${API_TOKEN}"
+    }
+    body form {
+      order = order
+      format = "pdf"
+    }
+    timeout 2m
+  }
+}

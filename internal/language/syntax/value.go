@@ -370,6 +370,10 @@ func insideText(e Expr) (text string, ok bool) {
 // readValueOf reads the right side of an =. name is the value that the line gives.
 func (p *parser) readValueOf(name string) Expr {
 	t, second := p.peek(), p.look(1)
+	if p.isUnreadValue() {
+		p.leaveOut(t)
+		return nil
+	}
 	if t.is("run", "in") {
 		return p.readCapture()
 	}

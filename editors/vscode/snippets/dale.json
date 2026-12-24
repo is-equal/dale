@@ -232,6 +232,34 @@
       "}"
     ]
   },
+  "download": {
+    "prefix": "download",
+    "description": "Saves a file from the internet",
+    "body": [
+      "download \"${1:https://example.com/tool}\" to \"${2:bin/tool}\" {",
+      "  sha256 \"${3:checksum}\"",
+      "}"
+    ]
+  },
+  "request": {
+    "prefix": "request",
+    "description": "Calls an API",
+    "body": [
+      "request ${1:POST} \"${2:https://api.example.com}\" {",
+      "  body json {",
+      "    ${3:text} = ${4:message}",
+      "  }",
+      "}"
+    ]
+  },
+  "response": {
+    "prefix": "response",
+    "description": "Reads the answer of a request",
+    "body": [
+      "${1:answer} = request GET \"${2:https://api.example.com}\"",
+      "${3:code} = response ${1:answer} status"
+    ]
+  },
   "on error": {
     "prefix": "on error",
     "description": "What to do when this command fails",

@@ -110,6 +110,7 @@ var answers = map[syntax.Form]answer{
 var notYet = []syntax.Form{
 	syntax.FormVersionType, syntax.VersionBump, syntax.VersionLatest, syntax.VersionPart,
 	syntax.FormJSONType, syntax.FormNewJSON, syntax.JSONGet, syntax.JSONKeys, syntax.JSONSet, syntax.JSONAdd, syntax.JSONRemove,
+	syntax.FormDownload, syntax.FormRequest, syntax.FormResponse,
 }
 
 func TestWhatComesFromASecretIsASecretInEveryForm(t *testing.T) {

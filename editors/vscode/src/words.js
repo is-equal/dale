@@ -118,6 +118,10 @@ const words = [
   { page: 'folder-move', title: 'folder move', at: dataAction('folder', '(move\\s+to)'), says: 'Moves a folder to another place, or gives it a new name.' },
   { page: 'folder-delete', title: 'folder delete', at: dataAction('folder', '(delete)'), says: 'Deletes a folder and everything in it, but never an empty path.' },
 
+  { page: 'download', title: 'download', at: /^\s*(download)\s/, says: 'Saves a file from the internet, and keeps the old one if something fails.' },
+  { page: 'request', title: 'request', at: /(?:^|\s=)\s*(request)\s/, says: 'Calls an API, without `curl` or another program.' },
+  { page: 'response', title: 'response', at: /(?:^|\s=)\s*(response)\s/, says: 'Reads the answer of a `request`: the code, the body or a header.' },
+
   { page: 'long-text', title: '"""text"""', isInserted: true, at: /(""")/, says: 'Writes a text with several lines, or with many quotes inside.' },
   { page: 'list-value', title: '${list...}', isInserted: true, at: new RegExp(`(\\$\\{${VALUE}\\.\\.\\.\\})`), says: 'Passes each item of a list to a command as a separate argument.' },
   { page: 'value', title: '${name}', isInserted: true, at: new RegExp(`(\\$\\{${VALUE}\\})`), says: 'Puts a value inside a command or inside quoted text.' },

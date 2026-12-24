@@ -93,6 +93,12 @@ export const wordGroups = [
     'reference/text-floor',
     'reference/now',
   ]),
+  group('Use the network', 'Usar a rede', 'Usar la red', [
+    'reference/download',
+    'reference/request',
+    'reference/response',
+    'reference/status',
+  ]),
   group('JSON', 'JSON', 'JSON', [
     'reference/json-get',
     'reference/json-where',

@@ -15,6 +15,7 @@ var ready = map[string]LanguageVersion{
 	"@system_temp":    V02,
 	"@system_cache":   V02,
 	"@exit_code":      V02,
+	"@status":         V02,
 	"@system_version": V03,
 }
 

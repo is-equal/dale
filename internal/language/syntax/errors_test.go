@@ -171,6 +171,58 @@ func TestALineWithAMistakeAndAWordOfALaterVersionHasOneError(t *testing.T) {
 	}
 }
 
+func TestARequestHasOneErrorWithItsVersion(t *testing.T) {
+	block := ` {
+    header {
+      Accept = "application/json"
+    }
+    body json {
+      tags = ["a"]
+    }
+    timeout 1m
+    on error {
+      if @status is 404 {
+        run a
+      } else {
+        fail "no"
+      }
+    }
+  }`
+	tests := []struct{ step, version string }{
+		{`«download» "https://a.com/b" to "b"`, "0.2"},
+		{`«download» url to "b"` + block, "0.2"},
+		{`«request» POST "https://a.com"` + block, "0.3"},
+		{`check «request» GET url` + block, "0.3"},
+		{`x = «request» GET "https://a.com"`, "0.3"},
+		{`x = «request» GET "https://a.com"` + block, "0.3"},
+		{`env X = «request» GET url` + block, "0.3"},
+		{`«response» answer status`, "0.3"},
+		{`x = «response» answer header "Location" default nil`, "0.3"},
+		{"if «response» answer status is 404 {\n    run a\n  } else {\n    run b\n  }", "0.3"},
+	}
+	for _, test := range tests {
+		t.Run(test.step, func(t *testing.T) {
+			source, at := marked(t, "task a {\n  "+test.step+"\n}\ntask b {\n  run a\n}\n")
+			file, found := Parse("tasks.dale", source)
+			if len(found) != 1 || found[0].ID != diagnostic.TooEarly || found[0].Place != at || !strings.HasSuffix(found[0].Message, test.version) {
+				t.Fatalf("want only the error of version %s at %v\n%s", test.version, at, texts(found, source))
+			}
+			if len(file.Tasks) != 2 {
+				t.Errorf("%d tasks, want 2", len(file.Tasks))
+			}
+		})
+	}
+}
+
+func TestAProgramOrAVariableCanHaveTheNameOfARequest(t *testing.T) {
+	for _, step := range []string{"run download a", "run request", "check \"request\" {\n    timeout 1m\n  }", "x = request"} {
+		source := "task a {\n  " + step + "\n}\n"
+		if _, found := Parse("tasks.dale", source); len(found) != 0 {
+			t.Errorf("%s", texts(found, source))
+		}
+	}
+}
+
 // marked gives the whole file and the place of the piece between « and ».
 func marked(t *testing.T, source string) (string, diagnostic.Place) {
 	t.Helper()
