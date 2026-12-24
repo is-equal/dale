@@ -23,11 +23,11 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == process.GuardianArg {
 		os.Exit(process.GuardianMain())
 	}
-	os.Exit(dale(os.Args[1:]))
+	os.Exit(dale(os.Args[1:], newMachine))
 }
 
 // dale does one call of the command line and gives its exit code.
-func dale(args []string) int {
+func dale(args []string, newMachine machineMaker) int {
 	call, err := readCall(args)
 	view := terminal.Open(terminal.Options{
 		In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Env: os.Environ(), Plain: call.plain, Now: time.Now,
@@ -68,7 +68,7 @@ func dale(args []string) int {
 	if call.mode == showTaskHelp {
 		return p.showTaskHelp(view, call)
 	}
-	return p.runTask(view, call)
+	return p.runTask(view, call, newMachine)
 }
 
 func (p *project) showTaskHelp(view terminal.Screen, c call) int {

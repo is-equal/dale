@@ -30,11 +30,13 @@ const stageCores = 8
 
 func TestMain(m *testing.M) {
 	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
-	if name == "dale" || len(os.Args) > 1 && os.Args[1] == process.GuardianArg {
-		newMachine = func(func() time.Time) schedule.Machine {
-			return schedule.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}
-		}
+	if len(os.Args) > 1 && os.Args[1] == process.GuardianArg {
 		main()
+	}
+	if name == "dale" {
+		os.Exit(dale(os.Args[1:], func(func() time.Time) schedule.Machine {
+			return schedule.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}
+		}))
 	}
 	if name == "act" {
 		os.Exit(act(os.Args[1:]))

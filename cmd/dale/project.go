@@ -148,7 +148,10 @@ func (p *project) world() *eval.World {
 	return &eval.World{Project: p.check, Root: p.root, System: system.Detect(), Now: time.Now}
 }
 
-func (p *project) runTask(view terminal.Screen, c call) int {
+// machineMaker is a function because only a call that runs a task reads the machine.
+type machineMaker func(now func() time.Time) schedule.Machine
+
+func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker) int {
 	goal, err := goalOf(p.check, c)
 	if err != nil {
 		return show(view, err, nil)
@@ -180,7 +183,7 @@ func (p *project) runTask(view terminal.Screen, c call) int {
 		return show(view, planned.PipeMissing(use.Task.Name(), diagnostic.Place{}), nil)
 	}
 	p.noteWarnings(view, planned)
-	code := p.start(view, planned, c, resources == "off")
+	code := p.start(view, planned, c, resources == "off", newMachine(time.Now))
 	if planned.Pipe == nil && pipe.HasLeft() && !isGitHook() {
 		view.Note(diagnostic.New(diagnostic.WarnPipe, diagnostic.Place{}, c.task).Text(""))
 	}
@@ -195,14 +198,11 @@ func isGitHook() bool {
 	return prefix || folder
 }
 
-var newMachine = schedule.NewMachine
-
-func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bool) int {
+func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bool, machine schedule.Machine) int {
 	programs := process.New(process.Options{})
 	signals := watchSignals(programs, view)
 	defer signals.stop()
 
-	machine := newMachine(time.Now)
 	gate := &run.Gate{
 		Machine: machine, Now: time.Now, Blind: func() { view.Note(diagnostic.New(diagnostic.WarnMeasure, diagnostic.Place{}).Text("")) },
 		Policy: schedule.Policy{Off: off, Nested: os.Getenv(run.ParentVar) != ""},
