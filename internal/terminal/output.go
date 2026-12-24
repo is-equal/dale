@@ -23,7 +23,7 @@ type Output struct {
 }
 
 func newOutput(c *common, p Program) *Output {
-	o := &Output{screen: c, program: p}
+	o := &Output{screen: c, program: p, kept: kept{onlyEnd: p.Kind == Named}}
 	for s := range o.streams {
 		o.streams[s] = lines{secrets: c.secrets, emit: func(line string) { o.line(Stream(s), line) }}
 	}

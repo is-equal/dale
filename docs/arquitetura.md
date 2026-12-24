@@ -240,7 +240,11 @@ Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mes
 - Os códigos de controle saem antes de esconder os segredos, porque um código no meio parte o segredo. Num texto da dale, ela também procura o segredo sem os sinais invisíveis, como o U+202E, e o mostra como `***`. Só um valor sem segredo mostra esses sinais como `\u202e`. Cada linha de um segredo some sozinha, porque uma saída pode mostrar só uma linha de uma chave.
 - Um valor dentro de uma mensagem da dale perde todos os códigos, porque um programa pode escrever por cima do texto. Antes de uma pergunta, a dale arruma o terminal e joga fora as teclas que a pessoa já digitou, porque elas responderiam sem ler.
 - A fila tem 64 KB, e um programa rápido espera por ela.
-- A saída escondida fica na memória até 1 MB, e o resto vai para um arquivo temporário. O começo não se perde, porque o primeiro erro de um build costuma estar nele.
+- A saída escondida de cada programa fica na memória até 256 KB, e o resto vai para um arquivo temporário. O começo não se perde, porque o primeiro erro de um build costuma estar nele.
+  - A soma das saídas não tem limite próprio, porque cada uma é de um programa que roda, e ele ocupa mais memória que isso. Um limite da soma mandaria ao disco também a saída curta de uma tarefa, por causa das outras.
+  - De um programa que já aparece na tela, a dale guarda só as últimas 50 linhas, sem arquivo.
+  - O arquivo é só do usuário, e recebe o texto já sem os segredos. No macOS e no Linux ele perde o nome logo depois de abrir, e some também com `kill -9`. **Limite conhecido, no Windows:** depois de uma morte forçada da dale, o arquivo `dale-output-…` fica na pasta temporária.
+  - Se o disco está cheio ou só aceita leitura, a tarefa continua. A dale guarda o começo e o fim, apaga o arquivo, porque o programa pode precisar do espaço, e diz no lugar do corte que faltam linhas e por quê.
 - O eco do teclado fica desligado durante a linha viva, e o Ctrl-C continua.
 - Depois de cada programa, a dale volta a cor, o cursor e a coluna, porque um programa pode deixar os três errados.
 - O indicador e a barra vêm do Bubbles, e as cores, o alinhamento e a tabela, do Lip Gloss. A dale escolhe o quadro do indicador com o relógio dela, porque o do Bubbles só anda com mensagens do Bubble Tea.

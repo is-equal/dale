@@ -309,9 +309,6 @@ func (c *common) showFailure(p Program, k *kept) {
 	if !c.plan.many() || c.grouped {
 		title = nil
 	}
-	if k.cut {
-		title = append(title, c.notes("(only the last part, because the output is long)")...)
-	}
 	k.each(func(lines []chunk) {
 		c.writer.put(p.Task, append(title, lines...))
 		title = nil
