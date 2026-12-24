@@ -94,8 +94,8 @@ func TestMemoryThatATaskAlreadyUsesIsNotCountedTwice(t *testing.T) {
 func TestEachWaitSaysItsReason(t *testing.T) {
 	cpuFull := running(mb, mb)
 	cpuFull.CPUNow = 7
-	young := schedule.Claim{Task: "a", Memory: mb, Started: now.Add(-time.Second)}
-	growing := schedule.Claim{Task: "b", Memory: mb, Started: now.Add(-time.Minute), Growth: 0.2}
+	young := schedule.Claim{Task: "a", Memory: gb, Started: now.Add(-time.Second)}
+	growing := schedule.Claim{Task: "b", Memory: gb, MemoryNow: 2 * gb, Started: now.Add(-time.Minute), Growth: 0.2}
 	settled := schedule.Claim{Task: "c", Memory: mb, Started: now.Add(-time.Minute)}
 	pressed := machine(3 * gb)
 	pressed.Pressure = true
@@ -103,6 +103,7 @@ func TestEachWaitSaysItsReason(t *testing.T) {
 	busyOutside.BusyCPU = 7.5
 	heavy := known(1, gb)
 	heavy.CPU = 4
+	plenty := schedule.Snapshot{Now: now, Total: 16 * gb, Free: 8 * gb, Cores: 8}
 
 	tests := []struct {
 		name    string
@@ -118,6 +119,7 @@ func TestEachWaitSaysItsReason(t *testing.T) {
 		{"a small task does not wait for CPU", machine(3 * gb), []schedule.Claim{cpuFull, cpuFull}, known(1, mb), schedule.NoReason},
 		{"two unknown tasks, one of them young", machine(3 * gb), []schedule.Claim{young, settled}, unknown(1), schedule.WaitFirstRun},
 		{"two unknown tasks, one of them grows", machine(3 * gb), []schedule.Claim{growing, settled}, unknown(1), schedule.WaitFirstRun},
+		{"two unknown tasks, one of them young, with plenty of memory", plenty, []schedule.Claim{young, settled}, unknown(1), schedule.NoReason},
 		{"two unknown tasks that stopped growing", machine(3 * gb), []schedule.Claim{settled, settled}, unknown(1), schedule.NoReason},
 		{"a known task does not wait for unknown ones", machine(3 * gb), []schedule.Claim{young, young}, known(1, mb), schedule.NoReason},
 	}
@@ -135,11 +137,35 @@ func TestEachWaitSaysItsReason(t *testing.T) {
 	}
 }
 
-func TestTasksWithoutHistoryStartStepByStep(t *testing.T) {
-	d := schedule.Decide(machine(3*gb), nil, queueOf(5, unknown), schedule.Policy{})
-	if got := started(d); len(got) != 2 {
-		t.Fatalf("started %v, want 2", got)
+func TestTasksWithoutHistoryStartTogetherOnlyWithPlentyOfMemory(t *testing.T) {
+	young := func(id int) schedule.Claim {
+		return schedule.Claim{ID: schedule.RequestID(id), Task: "t", Memory: gb, CPU: 1, Started: now, Elsewhere: true}
 	}
+	otherDale := []schedule.Claim{young(1), young(2), young(3), young(4)}
+	tests := []struct {
+		name    string
+		machine schedule.Snapshot
+		claims  []schedule.Claim
+		want    int
+	}{
+		{"plenty of memory", schedule.Snapshot{Now: now, Total: 32 * gb, Free: 20 * gb, Cores: 16}, nil, 8},
+		{"plenty of memory, but only 4 cores", schedule.Snapshot{Now: now, Total: 32 * gb, Free: 20 * gb, Cores: 4}, nil, 4},
+		{"half of the memory is free", schedule.Snapshot{Now: now, Total: 16 * gb, Free: 8 * gb, Cores: 16}, nil, 5},
+		{"another dale just started tasks that do not use memory yet", schedule.Snapshot{Now: now, Total: 16 * gb, Free: 8 * gb, Cores: 16}, otherDale, 1},
+		{"little memory", schedule.Snapshot{Now: now, Total: 16 * gb, Free: 4 * gb, Cores: 16}, nil, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := started(schedule.Decide(tt.machine, tt.claims, queueOf(8, unknown), schedule.Policy{}))
+			if len(got) != tt.want {
+				t.Fatalf("started %v, want %d tasks", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestATaskWithoutHistoryCountsAFifthOfTheFreeMemoryAndOneCore(t *testing.T) {
+	d := schedule.Decide(machine(3*gb), nil, []schedule.Request{unknown(1)}, schedule.Policy{})
 	if d[0].Claim.Memory != 3*gb/5 || d[0].Claim.CPU != 1 {
 		t.Fatalf("first forecast %+v, want a fifth of the free memory and 1 core", d[0].Claim)
 	}

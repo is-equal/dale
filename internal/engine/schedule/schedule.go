@@ -188,7 +188,7 @@ type load struct {
 	ownLight  int64 // the light tasks of this dale
 	awaited   Claim // the largest of another dale that ends soon
 	unknown   int
-	unsettled bool
+	doubt     int64 // what one unknown task that is not settled can still take beyond its forecast
 	topMemory Holder
 	topCPU    Holder
 }
@@ -229,7 +229,9 @@ func (l *load) add(c Claim, m Snapshot) {
 	}
 	if !c.Known {
 		l.unknown++
-		l.unsettled = l.unsettled || m.Now.Sub(c.Started) < settledAge || c.Growth >= settledGrowth
+		if m.Now.Sub(c.Started) < settledAge || c.Growth >= settledGrowth {
+			l.doubt = max(l.doubt, c.holds())
+		}
 	}
 	holder := c.holder()
 	if holder.Memory > l.topMemory.Memory {
@@ -262,7 +264,7 @@ func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 	if l.own > 0 && !claimOf(r, m.Now).small(m) && why.CPU+why.Busy > m.Cores {
 		return wait(WaitCPU, l.topCPU)
 	}
-	if l.own > 0 && !r.Known && l.unknown >= 2 && l.unsettled {
+	if l.own > 0 && !r.Known && l.unknown >= 2 && l.room(m, r)-l.doubt < margin(m) {
 		return wait(WaitFirstRun, Holder{})
 	}
 	if kind == LowMemory {
@@ -275,13 +277,16 @@ func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 // margin is what stays free for the system.
 func margin(m Snapshot) int64 { return min(max(m.Total/10, 512*mib), 4*gib) }
 
+// room is the memory that stays free after this task and the running ones take their forecasts.
+func (l *load) room(m Snapshot, r Request) int64 { return m.Free - l.missing - r.Memory }
+
 // memory lets at most one large task start without room, beside light ones that together hold 5% of the
 // memory. This is almost the same as one task after the other, so a longer wait protects nothing.
 func (l *load) memory(m Snapshot, r Request, p Policy) (Kind, Holder) {
 	if r.Known && l.ownLight+r.Memory <= lightShare(m) {
 		return NoReason, Holder{}
 	}
-	room := m.Free - l.missing - r.Memory
+	room := l.room(m, r)
 	noRoom := room < margin(m)
 	// The use of an unknown task is a guess, so it does not count as light.
 	onlyLight := l.unknown == 0 && l.ownMemory <= lightShare(m)

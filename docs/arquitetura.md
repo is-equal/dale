@@ -101,7 +101,7 @@ A dale abre um arquivo ao lado, com um nome único, e dá o descritor ao program
 
 Uma tarefa começa se sobra memória e CPU depois de contar o que as outras ainda vão pedir. A dale decide a cada 0,5 s e quando uma tarefa acaba, com uma trava curta que vale na máquina inteira. Ela começa pela tarefa com o maior tempo até o fim do plano.
 
-![Cinco perguntas em ordem: se esta dale não roda nada, começa; entre tarefas grandes, com aperto ou sem memória, espera; sem CPU ou na primeira rodada, espera; senão, começa](diagrams/decidir.svg)
+![Cinco perguntas em ordem: se esta dale não roda nada, começa; entre tarefas grandes, com aperto ou sem memória, espera; sem CPU, ou na primeira rodada sem memória de sobra, espera; senão, começa](diagrams/decidir.svg)
 
 | Pergunta | Conta exata |
 |---|---|
@@ -109,13 +109,15 @@ Uma tarefa começa se sobra memória e CPU depois de contar o que as outras aind
 | 2 | o sinal de aperto de [Medir](#43-medir), entre tarefas grandes |
 | 3 | `free - missing - forecast < margin`, entre tarefas grandes |
 | 4 | a tarefa não é pequena, e `busy + 0.6 * cpu forecast > cores` |
-| 5 | é desconhecida, duas desconhecidas rodam, e uma delas tem menos de 2 s ou cresceu 5% no último segundo |
+| 5 | é desconhecida, duas desconhecidas rodam, e `free - missing - forecast - doubt < margin` |
 
 ```text
 margin  = clamp(10% of memory, 512 MB, 4 GB)
 cores   = min(cores of the machine, limit of the container)
 missing = sum(max(0, forecast - used now)) of the running tasks
 busy    = sum(max(cpu forecast, cpu now)) of the running tasks + cpu of other programs
+doubt   = max(forecast, used now) of the largest running unknown task that started under 2 s ago
+          or grew 5% in the last second; 0 without one
 light   = known, memory <= 5% of memory
 small   = light and cpu <= 1
 ```
@@ -126,6 +128,8 @@ small   = light and cpu <= 1
 - Todas as que rodam nesta dale são conhecidas e, somadas, ficam em até 5% da memória. O fim delas não abriria espaço, então esperar não protege nada. Ao lado de outra dale, vale a regra de [Duas dales ao mesmo tempo](#41-duas-dales-ao-mesmo-tempo).
 
 Por isso, quando a memória falta, a dale começa no máximo uma tarefa grande por vez, com até 5% da memória em tarefas leves ao lado. É quase o mesmo que rodar uma depois da outra.
+
+**A pergunta 5 cobre um palpite errado.** A previsão de uma desconhecida é um palpite, então `doubt` guarda espaço para uma delas usar o dobro. Com memória de sobra, as desconhecidas começam juntas: com 20 GB livres de 32 GB, 8 começam na hora, se há CPU. Com 8 GB livres de 16 GB, começam 5, e com 4 GB, 2. As outras começam quando as que rodam param de crescer ou acabam. **Limite conhecido:** várias desconhecidas que crescem tarde, além do palpite, ainda podem deixar a máquina lenta na primeira vez.
 
 `missing` evita contar duas vezes: o que uma tarefa já usa já saiu do que a máquina diz que está livre. `free` é um sinal vivo, então inclui o docker, o navegador e o resto.
 
