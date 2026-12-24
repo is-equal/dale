@@ -243,6 +243,16 @@ func TestTheValueOfAQuestionRunsOnceBeforeEveryTask(t *testing.T) {
 	expectText(t, s.expect(c, 0), `confirmed by --confirm: publish, "Publishes v2"`)
 }
 
+func TestAControlCharacterOfAQuestionIsEscapedOnce(t *testing.T) {
+	s := newStage(t, "task t {\n  param v: text\n  confirm \"Deletes ${v}\"\n  run act\n}\n")
+	for value, want := range map[string]string{"PROD\rstaging": `PROD\rstaging`, `PROD\rstaging`: `PROD\\rstaging`} {
+		output, _ := s.perform(0, nil, "t", "--v="+value, "--confirm")
+		expectText(t, output, `confirmed by --confirm: t, "Deletes `+want+`"`)
+	}
+	output, _ := s.perform(2, nil, "t", "--v=PROD\rstaging")
+	expectText(t, output, `Question: Deletes PROD\rstaging`)
+}
+
 func TestNoTaskRunsWithoutAPersonToConfirm(t *testing.T) {
 	s := newStage(t, confirmFile)
 	_, order := s.perform(2, nil, "publish")

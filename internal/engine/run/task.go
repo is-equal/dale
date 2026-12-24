@@ -226,7 +226,7 @@ func (s *scope) prelude(steps []syntax.Step, all bool, asked *[]question) error 
 			if err != nil {
 				return err
 			}
-			*asked = append(*asked, question{k.plan.Name(), text})
+			*asked = append(*asked, question{k.plan.Name(), text, s.frame.Preview(step.Text)})
 			k.ran[step] = true
 		case *syntax.If:
 			side, err := s.side(step)

@@ -193,14 +193,15 @@ func (r *runner) prepare() (code int, ready bool) {
 	}
 	if r.Confirmed {
 		for _, q := range asked {
-			r.Screen.Note("confirmed by --confirm: " + q.task + ", " + diagnostic.Quoted(q.text))
+			r.Screen.Note("confirmed by --confirm: " + q.task + ", " + diagnostic.Quoted(q.raw))
 		}
 		return 0, true
 	}
 	return r.ask(asked)
 }
 
-type question struct{ task, text string }
+// question is a confirm. raw is its text without the escapes, for a line that puts it in quotes.
+type question struct{ task, text, raw string }
 
 func (r *runner) ask(asked []question) (code int, ready bool) {
 	ctx := untilClosed(r.Interrupted)
