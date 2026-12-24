@@ -1,3 +1,6 @@
+# Go has no race detector for Windows on ARM, and on amd64 it needs a C compiler.
+race = [] if @system is windows else ["-race"]
+
 task check {
   help "Checks everything, before a commit"
   needs parallel {
@@ -11,18 +14,52 @@ task check {
 
 task test {
   help "Tests the Go code"
-  run go test ./...
+  needs parallel {
+    test-code
+    test-examples
+  }
+}
+
+task test-code {
+  help "Tests the Go code, without the examples of the website"
+  all = run go list ./...
+  packages = []
+  for name in text all lines {
+    if name is not "github.com/is-equal/dale/internal/docstest" {
+      list packages add name
+    }
+  }
+  run go test ${race...} ${packages...}
+}
+
+task test-examples {
+  help "Runs the examples of the website"
+  # This test builds dale by itself, so the test cache of Go does not see a change of dale.
+  run go test ${race...} -count=1 ./internal/docstest
 }
 
 task lint {
-  help "Looks for mistakes, wrong format and known vulnerabilities in the Go code"
-  run go vet ./...
+  help "Looks for mistakes, wrong format, wrong modules and known vulnerabilities in the Go code"
+  needs parallel {
+    vet system=linux
+    vet system=darwin
+    vet system=windows
+  }
   unformatted = run gofmt -l .
   if unformatted is not "" {
     print unformatted
     fail "Run gofmt -w . to format these files"
   }
+  run go mod verify
+  run go mod tidy -diff
   run go tool govulncheck ./...
+}
+
+task vet {
+  help "Looks for mistakes in the Go code of one system"
+  param system: linux or darwin or windows
+  env GOOS = "${system}"
+  run go vet ./...
 }
 
 task website {

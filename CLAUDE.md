@@ -1,4 +1,4 @@
-# etask: instructions for coding agents
+# dale: instructions for coding agents
 
 <!-- nudge:begin when-to-ask v1 -->
 ## When to decide and when to ask
@@ -106,7 +106,8 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 - `.github/workflows/ci.yml` checks the Go code, `website/` and `editors/vscode/` at each push, with the
   commands and not with the tasks. If you change a command in `tasks.dale`, change it there too.
 - The pipeline calls `go test` directly, because a defect of dale could say that a test passed when it
-  did not run. Before you trust a change to how dale runs programs, run `go test ./...` directly too.
+  did not run. Before you trust a change to how dale runs programs, run `go test -count=1 ./...` directly too.
+- `test` uses the race detector, but not on Windows, because Go has none for Windows on ARM.
 - Check the agent files with the skill `nudge:doctor`, or with `nudge doctor ai` from the
   repository root. It must report 0 errors.
 
