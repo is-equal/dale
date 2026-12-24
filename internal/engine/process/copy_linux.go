@@ -5,54 +5,32 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
+
+	"golang.org/x/sys/unix"
 )
 
-// The files that the copy of dale gets after the three of the program.
-const (
-	guardianFile = 3
-	failureFile  = 4
-)
-
-// GuardianMain waits for the end of dale and gives back the exit code of the guardian. With a number
-// and a program as arguments, it becomes that program.
+// GuardianMain waits for the end of dale and gives back the exit code of the guardian. With the arguments of
+// startCopy, it becomes a program.
 func GuardianMain() int {
-	if len(os.Args) > 3 {
-		return becomeProgram(os.Args[2], os.Args[3], os.Args[4:])
+	if len(os.Args) > 5 {
+		guardian, _ := strconv.Atoi(os.Args[3])
+		failure, _ := strconv.Atoi(os.Args[4])
+		return becomeProgram(os.Args[2], guardian, failure, os.Args[5], os.Args[6:])
 	}
 	guard()
 	return 0
 }
 
-// ownSession takes the terminal away. A program that asks for a password then fails at once. With
-// only a group of its own, the system would stop it, and dale would wait for ever.
-func ownSession() *syscall.SysProcAttr { return &syscall.SysProcAttr{Setsid: true} }
-
 func (t *tree) startAlone(c Command, files [3]*os.File) error {
-	if _, err := os.Stat(ownPath); err != nil {
-		return t.startDirect(c, files)
-	}
 	p, err := startCopy(t.guardian, t.number, c, files)
 	if err != nil {
 		return err
 	}
 	t.process, t.group = p, p.Pid
-	return nil
-}
-
-// startDirect is for a system without /proc. The guardian knows the program only after it runs, but a
-// deploy that stops in the middle is worse.
-func (t *tree) startDirect(c Command, files [3]*os.File) error {
-	p, err := os.StartProcess(c.Path, append([]string{c.Path}, c.Args...), &os.ProcAttr{
-		Dir: c.Dir, Env: c.Env, Files: files[:], Sys: ownSession(),
-	})
-	if err != nil {
-		return err
-	}
-	t.process, t.group = p, p.Pid
-	t.guardian.began(t)
 	return nil
 }
 
@@ -65,14 +43,21 @@ func startCopy(g *guardian, number int, c Command, files [3]*os.File) (*os.Proce
 		return nil, err
 	}
 	defer read.Close()
-	args := append([]string{ownPath, GuardianArg, strconv.Itoa(number), c.Path}, c.Args...)
-	p, err := os.StartProcess(ownPath, args, &os.ProcAttr{
-		Dir: c.Dir, Env: hide(c.Env), Files: append(files[:], g.pipe, write), Sys: ownSession(),
+	numbers := []uintptr{files[0].Fd(), files[1].Fd(), files[2].Fd()}
+	numbers, guardianFile := addFile(numbers, g.pipe)
+	numbers, failureFile := addFile(numbers, write)
+	args := append([]string{ownPath, GuardianArg, strconv.Itoa(number), guardianFile, failureFile, c.Path}, c.Args...)
+	// Its own session takes the terminal away. A program that asks for a password then fails at once. With
+	// only a group of its own, the system would stop it, and dale would wait for ever.
+	pid, _, err := syscall.StartProcess(ownPath, args, &syscall.ProcAttr{
+		Dir: c.Dir, Env: hide(c.Env), Files: numbers, Sys: &syscall.SysProcAttr{Setsid: true},
 	})
+	runtime.KeepAlive(files)
 	write.Close()
 	if err != nil {
 		return nil, startError(c, err)
 	}
+	p, _ := os.FindProcess(pid) // it never fails on Unix
 	// The pipe closes without a text when the copy becomes the program.
 	failure, _ := io.ReadAll(read)
 	if len(failure) == 0 {
@@ -81,6 +66,19 @@ func startCopy(g *guardian, number int, c Command, files [3]*os.File) (*os.Proce
 	_, _ = p.Wait()
 	numberOfError, _ := strconv.Atoi(string(failure))
 	return nil, startError(c, syscall.Errno(numberOfError))
+}
+
+// addFile gives a file of dale the next number that is not of the shell, because the program gets the files
+// that the shell gave to dale. Each file of dale closes on exec, and those of the shell do not.
+func addFile(numbers []uintptr, f *os.File) ([]uintptr, string) {
+	for {
+		next := uintptr(len(numbers))
+		flags, err := unix.FcntlInt(next, unix.F_GETFD, 0)
+		if err != nil || flags&unix.FD_CLOEXEC != 0 {
+			return append(numbers, f.Fd()), strconv.Itoa(len(numbers))
+		}
+		numbers = append(numbers, next)
+	}
 }
 
 func startError(c Command, err error) error {
@@ -92,16 +90,16 @@ func startError(c Command, err error) error {
 }
 
 // becomeProgram runs in the copy. It gives back a code only if the program cannot start.
-func becomeProgram(number, path string, args []string) int {
+func becomeProgram(number string, guardian, failure int, path string, args []string) int {
 	// A program that holds the pipe of the guardian hides the end of dale from it.
-	syscall.CloseOnExec(guardianFile)
-	syscall.CloseOnExec(failureFile)
+	syscall.CloseOnExec(guardian)
+	syscall.CloseOnExec(failure)
 	// This fails only if somebody killed the guardian. dale still stops the programs itself.
-	_, _ = syscall.Write(guardianFile, fmt.Appendf(nil, "began %s %d\n", number, os.Getpid()))
+	_, _ = syscall.Write(guardian, fmt.Appendf(nil, "began %s %d\n", number, os.Getpid()))
 	err := syscall.Exec(path, append([]string{path}, args...), show(os.Environ()))
 	var errno syscall.Errno
 	errors.As(err, &errno)
-	_, _ = syscall.Write(failureFile, []byte(strconv.Itoa(int(errno))))
+	_, _ = syscall.Write(failure, []byte(strconv.Itoa(int(errno))))
 	return 1
 }
 
