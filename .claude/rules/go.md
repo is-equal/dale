@@ -2,7 +2,7 @@
 paths:
   - "**/*.go"
 trigger: model_decision
-description: How the Go code of dale plugs parts together and uses interfaces, options, memory, goroutines and locks. Apply when you write or change Go code.
+description: How the Go code of dale plugs parts together and uses interfaces, options, memory, goroutines and locks, and how to measure an optimization. Apply when you write, change or optimize Go code.
 ---
 
 # Go rules
@@ -41,8 +41,32 @@ this project without an outside source.
 2. In the path of the output of a program, read into one buffer and pass it on. Do not collect the
    whole output, because its size has no limit. Copy the bytes that you keep (P).
 3. Give `make` a size if you know it. Do not guess one, because a wrong size wastes memory (B).
-4. Optimize only with a number from before and after, from a benchmark with `b.Loop` or a profile,
-   because a guess can add code and no speed (H, T).
+
+## Optimization
+
+1. Before you optimize, take a profile of the real scenario, and change only what it shows, because a
+   guess can add code and no speed (S, H). After the change, take the same profile again.
+2. Name a cause only if a tool shows it, and never guess. If no tool shows it, say that the cause is not
+   known. Choose the tool by the question (N):
+
+   | Question | Tool |
+   |---|---|
+   | Which function uses the CPU? | CPU profile, with `go tool pprof -top -cum` and `-peek` |
+   | Which code asks for memory? | `allocs` profile |
+   | What stays in memory? | `heap` profile |
+   | Where does dale wait, for a lock, a goroutine or the system? | `runtime/trace`, `block` and `mutex` profiles |
+   | What does each package cost at the start? | `GODEBUG=inittrace=1` |
+   | Why does a value go to the heap? | `go build -gcflags=-m` |
+   | Is the difference real? | `b.Loop` with `-count=10`, or the two binaries in turns |
+3. A profile shows where the cost is, not how large the gain is. Also compare the old and the new binary:
+   time, CPU and peak memory, one run of each in turns, with the median (P).
+4. The CPU profile takes 100 samples per second, so a run of a few milliseconds gives almost none. Join
+   the profiles of many runs, or write a benchmark with `b.Loop` (T).
+5. A profile sees only dale. Measure the programs that it starts, and the guardian, apart (P).
+6. Do not leave the profiler in dale. Add it to a copy of `main.go` outside the project, and build with
+   `go build -overlay` (P).
+7. Keep a change only if the gain is larger than the noise and worth its code. Write the numbers in the
+   report, also when you drop the change (P).
 
 ## Goroutines and locks
 
@@ -63,6 +87,8 @@ this project without an outside source.
 - (H) A Guide to the Go Garbage Collector: https://go.dev/doc/gc-guide
 - (L) Package plugin, "Warnings": https://pkg.go.dev/plugin
 - (M) Go Wiki, Mutex or Channel: https://go.dev/wiki/MutexOrChannel
+- (N) Go Diagnostics: https://go.dev/doc/diagnostics
 - (R) Package runtime, `inittrace`: https://pkg.go.dev/runtime
+- (S) The Go Blog, Profiling Go Programs: https://go.dev/blog/pprof
 - (T) The Go Blog, `testing.B.Loop`: https://go.dev/blog/testing-b-loop
 - (W) The Go Blog, Wire: https://go.dev/blog/wire
