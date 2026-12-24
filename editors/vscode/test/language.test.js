@@ -690,9 +690,12 @@ test('the fields of a json block are names, also when they are words of dale', {
   const lines = tokenize('  body = json {\n    help = message\n    "a.b" = 1\n    if {\n      run = yes\n    }\n  }\n  run ls')
   const scopeOf = (number, word) => lines[number].find(({ text }) => text === word)?.scopes.at(-1)
   assert.equal(scopeOf(0, 'json'), 'support.function.dale')
-  assert.equal(scopeOf(1, 'help'), 'variable.parameter.dale')
-  assert.equal(scopeOf(3, 'if'), 'variable.parameter.dale')
-  assert.equal(scopeOf(4, 'run'), 'variable.parameter.dale')
+  const field = 'support.type.property-name.json.dale'
+  assert.equal(scopeOf(1, 'help'), field)
+  assert.equal(scopeOf(1, 'message'), 'variable.parameter.dale')
+  assert.equal(scopeOf(2, 'a.b'), field)
+  assert.equal(scopeOf(3, 'if'), field)
+  assert.equal(scopeOf(4, 'run'), field)
   assert.equal(scopeOf(7, 'run'), 'keyword.control.dale')
 })
 

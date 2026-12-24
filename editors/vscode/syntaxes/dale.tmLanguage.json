@@ -1166,10 +1166,7 @@
             "1": {
               "patterns": [
                 {
-                  "include": "#string"
-                },
-                {
-                  "include": "#plain-name"
+                  "include": "#json-field"
                 }
               ]
             }
@@ -1187,10 +1184,7 @@
             "1": {
               "patterns": [
                 {
-                  "include": "#string"
-                },
-                {
-                  "include": "#plain-name"
+                  "include": "#json-field"
                 }
               ]
             },
@@ -1204,9 +1198,28 @@
         }
       ]
     },
-    "plain-name": {
-      "match": "(?<![\\w-])[A-Za-z_][\\w-]*",
-      "name": "variable.parameter.dale"
+    "json-field": {
+      "comment": "The scope of a key in a JSON file, so that a theme gives both the same color.",
+      "patterns": [
+        {
+          "name": "support.type.property-name.json.dale",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.dale"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        },
+        {
+          "match": "(?<![\\w-])[A-Za-z_][\\w-]*",
+          "name": "support.type.property-name.json.dale"
+        }
+      ]
     }
   }
 }

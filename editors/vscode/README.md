@@ -31,8 +31,12 @@ cor para dois papéis.
 | Texto e padrão | `"texto"`, `"""várias linhas"""`, `/^v[0-9]+/` depois de `find`, `extract`, `matches` ou `replace` |
 | Erro | `'texto'`, porque a dale não tem aspas simples, e um nome na forma errada, como `param webPort`, `task Build` ou `@x = 1`, e uma palavra da dale como nome de um valor, como `param env` ou `version = 1` |
 | Valor | `target`, `${target}` |
+| Campo de `json { }` | `port` em `port = 3000`, com a cor das chaves de um arquivo JSON |
 | Valor pronto | todo nome com `@`, como `@root`, `@args` e `${@output}` |
 | Comando de fora | `docker push --tag`, sem cor |
+
+A ação `delete` fica em negrito, porque apaga, e um erro fica sublinhado. Se você tem as suas próprias
+`textMateRules` nas configurações do VS Code, elas ficam no lugar destas.
 
 O nome depois de `run` ou de `check` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
 é de um programa ou está errado. Os valores da chamada, como `target=staging`, seguem a mesma regra.

@@ -47,6 +47,25 @@
       }
     ],
     "configurationDefaults": {
+      "editor.tokenColorCustomizations": {
+        "textMateRules": [
+          {
+            "scope": "support.function.delete.dale",
+            "settings": {
+              "fontStyle": "bold"
+            }
+          },
+          {
+            "scope": [
+              "invalid.illegal.name.dale",
+              "invalid.illegal.quote.dale"
+            ],
+            "settings": {
+              "fontStyle": "underline"
+            }
+          }
+        ]
+      },
       "[dale]": {
         "editor.insertSpaces": true,
         "editor.tabSize": 2,
