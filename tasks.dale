@@ -33,9 +33,12 @@ task test-code {
 }
 
 task test-examples {
-  help "Runs the examples of the website"
-  # This test builds dale by itself, so the test cache of Go does not see a change of dale.
-  run go test ${race...} -count=1 ./internal/docstest
+  help "Runs the examples of the website, on macOS and Linux"
+  # On Windows the package has no files, and go test fails.
+  if @system is not windows {
+    # This test builds dale by itself, so the test cache of Go does not see a change of dale.
+    run go test ${race...} -count=1 ./internal/docstest
+  }
 }
 
 task lint {
