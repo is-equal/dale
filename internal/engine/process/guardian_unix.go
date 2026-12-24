@@ -62,8 +62,11 @@ func (g *guardian) began(t *tree) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	line := fmt.Sprintf("began %d %d", t.number, t.group)
-	for pid := range t.others {
-		line += " " + strconv.Itoa(pid)
+	if t.shared {
+		line += " " + string(t.dale)
+	}
+	for other := range t.others {
+		line += " " + string(other)
 	}
 	// This fails only if somebody killed the guardian. dale still stops the programs itself.
 	_, _ = fmt.Fprintln(g.pipe, line)
@@ -89,28 +92,35 @@ func GuardianMain() int {
 	return 0
 }
 
-func readGroups(from io.Reader) map[int]*tree {
-	groups := map[int]*tree{}
+// readGroups gives the groups that began and did not end, by the number of their tree.
+func readGroups(from io.Reader) map[string]*tree {
+	groups := map[string]*tree{}
 	for lines := bufio.NewScanner(from); lines.Scan(); {
-		kind, rest, _ := strings.Cut(lines.Text(), " ")
-		var numbers []int
-		for word := range strings.FieldsSeq(rest) {
-			n, err := strconv.Atoi(word)
-			if err != nil {
-				return groups
-			}
-			numbers = append(numbers, n)
+		words := strings.Fields(lines.Text())
+		if len(words) == 2 && words[0] == "ended" {
+			delete(groups, words[1])
 		}
-		switch {
-		case kind == "ended" && len(numbers) == 1:
-			delete(groups, numbers[0])
-		case kind == "began" && len(numbers) >= 2 && numbers[1] > 1:
-			t := &tree{group: numbers[1], shared: len(numbers) > 2, ended: true, others: map[int]bool{}}
-			for _, pid := range numbers[2:] {
-				t.others[pid] = true
-			}
-			groups[numbers[0]] = t
+		if len(words) < 3 || words[0] != "began" {
+			continue
 		}
+		group, err := strconv.Atoi(words[2])
+		if err != nil || group <= 1 {
+			continue
+		}
+		groups[words[1]] = readTree(group, words[3:])
 	}
 	return groups
+}
+
+// readTree gets dale and the others of a shared group. For a group of its own there is none.
+func readTree(group int, others []string) *tree {
+	t := &tree{group: group, ended: true, others: map[identity]bool{}}
+	if len(others) == 0 {
+		return t
+	}
+	t.shared, t.dale = true, identity(others[0])
+	for _, other := range others {
+		t.others[identity(other)] = true
+	}
+	return t
 }

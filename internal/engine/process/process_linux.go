@@ -28,6 +28,7 @@ const (
 	groupField   = 2
 	userField    = 11 // then system, and both again for the children that ended
 	threadsField = 17
+	startedField = 19
 )
 
 // readStat gives the fields after the name, which can have spaces and parentheses.
@@ -37,7 +38,7 @@ func readStat(pid int) []string {
 		return nil
 	}
 	fields := strings.Fields(string(raw[bytes.LastIndexByte(raw, ')')+1:]))
-	if len(fields) <= threadsField {
+	if len(fields) <= startedField {
 		return nil
 	}
 	return fields
@@ -66,7 +67,7 @@ func processesOf(group int) ([]process, error) {
 		parent, _ := strconv.Atoi(fields[parentField])
 		// If only the first thread ended, the process looks like a zombie, but its other threads run.
 		zombie := fields[stateField] == "X" || fields[stateField] == "Z" && fields[threadsField] <= "1"
-		table = append(table, process{pid: pid, ppid: parent, zombie: zombie})
+		table = append(table, process{pid: pid, ppid: parent, id: identity(name + ":" + fields[startedField]), zombie: zombie})
 	}
 	return table, nil
 }

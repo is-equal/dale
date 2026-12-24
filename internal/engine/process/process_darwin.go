@@ -1,6 +1,7 @@
 package process
 
 import (
+	"fmt"
 	"os"
 	"sync"
 	"syscall"
@@ -32,8 +33,10 @@ func processesOf(group int) ([]process, error) {
 	}
 	table := make([]process, 0, len(infos))
 	for i := range infos {
+		p := &infos[i].Proc
 		table = append(table, process{
-			pid: int(infos[i].Proc.P_pid), ppid: int(infos[i].Eproc.Ppid), zombie: infos[i].Proc.P_stat == zombieState,
+			pid: int(p.P_pid), ppid: int(infos[i].Eproc.Ppid), zombie: p.P_stat == zombieState,
+			id: identity(fmt.Sprintf("%d:%d.%d", p.P_pid, p.P_starttime.Sec, p.P_starttime.Usec)),
 		})
 	}
 	return table, nil

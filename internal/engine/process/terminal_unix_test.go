@@ -8,6 +8,10 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -41,6 +45,10 @@ func init() {
 	} {
 		terminalDales[name] = dale
 	}
+	for _, kind := range []string{"simple", "stubborn"} {
+		terminalDales["slow "+kind] = func(folder string) int { return slowToEnd(folder, kind) }
+		terminalDales["pipeline "+kind] = func(folder string) int { return pipelineMain(folder, "slow "+kind) }
+	}
 	children["ask"] = func(string, []string) int {
 		fmt.Print("Name? ")
 		answer, _ := bufio.NewReader(os.Stdin).ReadString('\n')
@@ -48,6 +56,7 @@ func init() {
 		return 0
 	}
 	children["simple"] = func(string, []string) int { fmt.Println("ready"); time.Sleep(time.Minute); return 0 }
+	children["neighbor"] = children["sleep"]
 	children["repl"] = func(string, []string) int {
 		stop := make(chan os.Signal, 1)
 		signal.Notify(stop, os.Interrupt)
@@ -114,6 +123,47 @@ func shellMain(folder string) int {
 	_ = unix.Kill(-dale.Process.Pid, unix.SIGCONT)
 	waitChange(dale.Process.Pid, &status, 0)
 	return status.ExitStatus()
+}
+
+// pipelineMain is a shell with "neighbor | dale". It lives longer than dale.
+func pipelineMain(folder, kind string) int {
+	neighbor := exec.Command(os.Args[0], childArg, "neighbor", folder)
+	neighbor.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Foreground: true}
+	if err := neighbor.Start(); err != nil {
+		return 1
+	}
+	dale := exec.Command(os.Args[0], daleArg, kind, folder)
+	dale.Stdin, dale.Stdout, dale.Stderr = os.Stdin, os.Stdout, os.Stderr
+	dale.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pgid: neighbor.Process.Pid}
+	_ = dale.Run()
+	time.Sleep(time.Minute)
+	return 0
+}
+
+var openFiles []*os.File
+
+func openMany() {
+	for range 10000 {
+		if f, err := os.Open(os.DevNull); err == nil {
+			openFiles = append(openFiles, f)
+		}
+	}
+}
+
+// slowToEnd is a dale with many files to close when somebody kills it. The guardian then sees the end
+// of its pipe some time before the system gives the program another parent. Linux closes the oldest
+// file first and macOS the newest, so the pipe has files on both sides.
+func slowToEnd(folder, kind string) int {
+	openMany()
+	go func() {
+		running := func(name string) bool { return strings.HasPrefix(name, kind+" ") }
+		for !slices.ContainsFunc(livingIn(folder), running) {
+			time.Sleep(time.Millisecond)
+		}
+		openMany()
+		_ = os.WriteFile(filepath.Join(folder, "dale"), []byte(strconv.Itoa(os.Getpid())), 0o600)
+	}()
+	return runWithKeyboard(child(folder, kind))
 }
 
 func waitChange(pid int, status *unix.WaitStatus, options int) {
@@ -235,6 +285,30 @@ func TestCleanupHasNoKeyboard(t *testing.T) {
 
 func TestTerminalWorksAfterAProgramThatBrokeIt(t *testing.T) {
 	inTerminal(t, "break").sees("end 137 normal true")
+}
+
+func TestDaleKilledByForceInATerminalEndsItsProgramAndNoOther(t *testing.T) {
+	for kind, neighbors := range map[string]int{
+		"slow simple": 0, "slow stubborn": 0, "pipeline simple": 1, "pipeline stubborn": 1,
+	} {
+		t.Run(kind, func(t *testing.T) {
+			s := inTerminal(t, kind)
+			dale := 0
+			waitFor(t, "the pid of dale", func() bool {
+				text, _ := os.ReadFile(filepath.Join(s.folder, "dale"))
+				dale, _ = strconv.Atoi(string(text))
+				return dale > 0
+			})
+			_ = unix.Kill(dale, unix.SIGKILL)
+			waitFor(t, "the end of the program", func() bool { return len(livingIn(s.folder)) <= neighbors })
+			time.Sleep(lateTime)
+			living := livingIn(s.folder)
+			isNeighbor := func(name string) bool { return strings.HasPrefix(name, "neighbor ") }
+			if len(living) != neighbors || slices.ContainsFunc(living, func(name string) bool { return !isNeighbor(name) }) {
+				t.Errorf("alive: %q, want %d neighbors", living, neighbors)
+			}
+		})
+	}
 }
 
 func TestCtrlZStopsDaleAndTheProgramGoesOnLater(t *testing.T) {

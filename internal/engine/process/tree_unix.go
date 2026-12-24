@@ -3,6 +3,7 @@
 package process
 
 import (
+	"errors"
 	"os"
 	"sync"
 	"syscall"
@@ -13,8 +14,13 @@ import (
 
 type process struct {
 	pid, ppid int
+	id        identity
 	zombie    bool
 }
+
+// identity is a pid and the time of its start, because the system gives the pid of a dead process
+// again.
+type identity string
 
 // tree is a program and the others of its group. A program with the keyboard shares the group of
 // dale, because the terminal then gives the Ctrl-C to both.
@@ -24,7 +30,8 @@ type tree struct {
 	process  *os.Process // nil in the guardian itself
 	group    int
 	shared   bool
-	others   map[int]bool // dale, and who was in the shared group before
+	dale     identity          // only for a shared group
+	others   map[identity]bool // dale, and who was in the shared group before
 
 	mu    sync.Mutex
 	ended bool
@@ -94,9 +101,15 @@ func (t *tree) share() error {
 	if err != nil {
 		return err
 	}
-	t.others = map[int]bool{os.Getpid(): true}
+	t.others = map[identity]bool{}
 	for _, p := range table {
-		t.others[p.pid] = true
+		t.others[p.id] = true
+		if p.pid == os.Getpid() {
+			t.dale = p.id
+		}
+	}
+	if t.dale == "" {
+		return errors.New("dale does not find itself in its group")
 	}
 	return nil
 }
@@ -180,17 +193,21 @@ func (t *tree) members() []int {
 
 // has tells whether a member of the shared group comes from this program, and not for example from
 // the other side of "dale test | tee log". A program in the background has no parent in the group
-// after its script ended.
+// after its script ended. The guardian can come before the system gives the program of a dead dale
+// another parent, and there dale is still the parent.
 func (t *tree) has(p process, group map[int]process) bool {
 	for range group {
 		if t.process != nil && p.pid == t.process.Pid {
 			return true
 		}
-		if t.others[p.pid] {
+		if t.others[p.id] {
 			return false
 		}
 		parent, ok := group[p.ppid]
 		if !ok || p.ppid == 1 {
+			return true
+		}
+		if t.process == nil && parent.id == t.dale {
 			return true
 		}
 		p = parent
