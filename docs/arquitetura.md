@@ -4,27 +4,25 @@ Como o código se divide, como a dale inicia e para programas, como decide quant
 
 ## 1. As partes
 
-![As partes do código: o arquivo passa por syntax, check e plan até run, que pergunta ao sched e usa o proc; screen escreve no terminal](diagrams/partes.svg)
+![As partes do código: o arquivo passa por syntax, check e plan até run, que pergunta ao schedule e usa o process; terminal escreve na tela](diagrams/partes.svg)
 
 | Pacote | O que faz | Não faz |
 |---|---|---|
 | `cmd/dale` | lê a linha de comando, acha e lê o arquivo, faz o `--check` e devolve o código de saída | nenhuma regra da linguagem |
-| `internal/diag` | a tabela de erros e avisos, e o desenho deles com linha, coluna e `^^^` | não decide quando há erro |
-| `internal/lang` | a tabela das palavras, dos valores prontos e da versão de cada forma | |
-| `internal/syntax` | lê o texto e dá a árvore, com lugar e comentários | não conhece tipos |
-| `internal/check` | nomes, tipos, usos, lugares, ciclos, `nil` | não lê o ambiente nem procura programas |
-| `internal/plan` | o que vai rodar, com valores, programas e perguntas | não inicia nada |
-| `internal/eval` | o valor de cada expressão, para `plan` e `run` | não inicia programas |
-| `internal/value` | os valores e as ações de texto, lista, número e hora | não toca no disco |
-| `internal/jsondoc` | lê um JSON por caminho e muda só um trecho | não conhece a linguagem |
-| `internal/version` | lê, ordena e aumenta versões | não conhece a linguagem |
-| `internal/host` | o computador: arquivos, ambiente, `PATH`, pastas do usuário, sistema | |
-| `internal/run` | a ordem das tarefas, os passos, `on error`, `on exit`, `lock` | não chama `os/exec` |
-| `internal/proc` | **o único lugar que inicia e para programas** | |
-| `internal/sched` | mede a máquina, em `machine_*.go`, e decide quem começa, em `Decide` | `Decide` não lê relógio nem arquivo |
-| `internal/state` | histórico, reservas e travas no disco | |
-| `internal/screen` | **o único lugar que escreve no terminal** | |
-| `internal/sitetest` | os exemplos do site, como testes da dale | não entra no binário |
+| `internal/diagnostic` | a tabela de erros e avisos, e o desenho deles com linha, coluna e `^^^` | não decide quando há erro |
+| `internal/language/syntax` | a tabela das palavras, dos valores prontos e da versão de cada forma; lê o texto e dá a árvore, com lugar e comentários | não conhece tipos |
+| `internal/language/check` | nomes, tipos, usos, lugares, ciclos, `nil` | não lê o ambiente nem procura programas |
+| `internal/engine/plan` | o que vai rodar, com valores, programas e perguntas | não inicia nada |
+| `internal/engine/eval` | o valor de cada expressão, para `plan` e `run` | não inicia programas |
+| `internal/language/value` | os valores e as ações de texto, lista, número e hora | não toca no disco |
+| `internal/language/jsondoc` | lê um JSON por caminho e muda só um trecho | não conhece a linguagem |
+| `internal/language/version` | lê, ordena e aumenta versões | não conhece a linguagem |
+| `internal/system` | o computador: arquivos, ambiente, `PATH`, pastas do usuário, sistema | |
+| `internal/engine/run` | a ordem das tarefas, os passos, `on error`, `on exit`, `lock` | não chama `os/exec` |
+| `internal/engine/process` | **o único lugar que inicia e para programas** | |
+| `internal/engine/schedule` | mede a máquina, em `machine_*.go`, e decide quem começa, em `Decide`; guarda no disco o histórico, as reservas e as travas | `Decide` não lê relógio nem arquivo |
+| `internal/terminal` | **o único lugar que escreve no terminal** | |
+| `internal/docstest` | os exemplos do site, como testes da dale | não entra no binário |
 
 O módulo fica na raiz do repositório, `github.com/is-equal/dale`. O binário é `dale`.
 
@@ -38,7 +36,7 @@ O módulo fica na raiz do repositório, `github.com/is-equal/dale`. O binário �
 6. **O tipo de um valor diz se ele pode faltar,** porque `nil`, `number` e `version` entram na mesma conferência.
 7. **O motivo de uma espera é um dado,** e não um texto. A tela escreve a frase.
 8. **O relógio vem de fora em todas as partes,** para testar sem `sleep`.
-9. **O `proc` recebe tudo pronto:** o caminho do programa, os argumentos, a pasta e o ambiente inteiro. Ele não procura nada.
+9. **O `process` recebe tudo pronto:** o caminho do programa, os argumentos, a pasta e o ambiente inteiro. Ele não procura nada.
 10. **Tudo o que vai para o disco leva um número de versão,** porque duas versões da dale podem rodar juntas.
 
 ## 3. Iniciar e parar programas
@@ -187,7 +185,7 @@ O aperto sozinho não gera o aviso, porque um Mac pode ficar horas assim, e uma 
 - **Outro tamanho de máquina:** com menos de 3 rodadas neste tamanho, a tarefa é desconhecida.
 - **Gravar:** um arquivo ao lado e a troca do nome. A dale ignora um arquivo estragado, segue e o grava de novo. Ela não grava por cima do histórico de uma dale mais nova.
 - **Reservas:** cada dale trava um arquivo próprio, com `flock` ou `LockFileEx`, e o sistema o solta se ela morre. **Os programas filhos não podem herdar esse arquivo,** porque a reserva ficaria presa.
-- **Trava da linguagem, `lock` (0.2):** outro arquivo, separado das reservas. O guardião também o segura, para a trava não abrir enquanto um programa órfão ainda vive. `state` já tem o arquivo, e nada o usa ainda.
+- **Trava da linguagem, `lock` (0.2):** outro arquivo, separado das reservas. O guardião também o segura, para a trava não abrir enquanto um programa órfão ainda vive. `schedule` já tem o arquivo, e nada o usa ainda.
 
 ## 5. A tela
 
@@ -253,7 +251,7 @@ Os limites não mudam depois de ver o resultado. Entre "passa" e "falha", o dono
 | Uma pessoa entende | 5 pessoas que não viram a dale: "o que roda, e o que acontece se falhar?" | mais acertos que no original, sem demorar mais | menos acertos |
 
 - "Peso", "Máquina fraca" e "Velocidade" se medem no fim de cada versão do roadmap, com o computador sem mais nada rodando, porque outro programa muda o número. O site mostra o resultado com a máquina, as versões e o script, e também onde a dale perde.
-- Os testes que rodam tarefas em paralelo dão à dale um computador fixo (`sched.Fixed`), porque `DALE_RESOURCES=off` ainda limita a uma tarefa por núcleo. O teste do site constrói a dale com a tag `sitetest` para isso.
+- Os testes que rodam tarefas em paralelo dão à dale um computador fixo (`schedule.Fixed`), porque `DALE_RESOURCES=off` ainda limita a uma tarefa por núcleo. O teste do site constrói a dale com a tag `docstest` para isso.
 - Se "Parar" falha num sistema, esse sistema não sai na 0.1.
 - Se "Paralelo" falha, volta um limite por núcleo.
 - Se "Erros calados" falha, o projeto para, porque é o motivo de ele existir.

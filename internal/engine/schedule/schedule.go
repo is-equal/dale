@@ -1,0 +1,300 @@
+// Package schedule decides which tasks start now, and keeps on disk what dale runs share: the history of
+// the tasks, the claims of the running tasks and the named locks. The decision is a calculation from numbers:
+// the caller gives the machine and the claims. Deleting the folder on disk is safe.
+package schedule
+
+import (
+	"cmp"
+	"slices"
+	"time"
+)
+
+const (
+	mib = 1 << 20
+	gib = 1 << 30
+
+	starvedAfter = time.Minute
+	// How long the first task of a dale waits for the memory of another dale.
+	longestWait = time.Minute
+	// A task that started under 2 s ago, or grew 5% in the last second, is not settled.
+	settledAge    = 2 * time.Second
+	settledGrowth = 0.05
+	// Bazel counts the same share of the CPU of a new action.
+	cpuShare = 0.6
+)
+
+type RequestID int
+
+// Snapshot is the machine at one moment. Memory is in bytes and CPU is in cores.
+type Snapshot struct {
+	Now      time.Time
+	Total    int64
+	Free     int64
+	Cores    float64
+	BusyCPU  float64 // of all programs; 0 at the first read
+	Pressure bool
+}
+
+// Claim is what a started task holds, in this dale or in another one of the same user.
+type Claim struct {
+	ID        RequestID
+	Task      string
+	Memory    int64 // forecast
+	MemoryNow int64
+	CPU       float64 // forecast
+	CPUNow    float64
+	Known     bool
+	Spawn     bool // it does not end by itself
+	Started   time.Time
+	Usual     time.Duration // of its other runs; 0 without history
+	Growth    float64       // share that MemoryNow grew in the last second
+	Elsewhere bool          `json:"-"` // of another dale
+}
+
+// Request is a task that waits only for memory and CPU.
+type Request struct {
+	ID     RequestID
+	Task   string
+	Memory int64 // 0 without history
+	CPU    float64
+	Known  bool
+	Spawn  bool
+	Usual  time.Duration // of its other runs; 0 without history
+	Rest   time.Duration // longest time from its start to the end of the plan; 0 without history
+	Order  int           // place in the file
+	Since  time.Time     // when it began to wait
+}
+
+type Policy struct {
+	Off    bool // DALE_RESOURCES=off, or the machine cannot be read
+	Nested bool // a task started this dale, and it already holds the memory and CPU
+}
+
+type Kind int
+
+const (
+	NoReason Kind = iota
+	WaitPressure
+	WaitMemory
+	WaitCPU
+	WaitFirstRun
+	WaitTurn  // a task that waits for 1 minute goes first; Holder names it
+	LowMemory // it starts, but it may not fit
+)
+
+type Holder struct {
+	Task      string
+	Memory    int64
+	CPU       float64
+	Elsewhere bool
+}
+
+type Reason struct {
+	Kind    Kind
+	Needed  int64
+	Free    int64
+	Missing int64 // what the running tasks did not take yet
+	CPU     float64
+	Busy    float64
+	Cores   float64
+	Holder  Holder
+}
+
+type Decision struct {
+	Request RequestID
+	Start   bool
+	Reason  Reason
+	Claim   Claim // to write in the ledger when Start is true
+}
+
+// Decide gives one decision for each request, in the order of priority. A started request
+// counts for the ones after it.
+func Decide(m Snapshot, claims []Claim, queue []Request, p Policy) []Decision {
+	load := measure(m, claims)
+	var decisions []Decision
+	var starved string
+	for _, r := range byPriority(queue, m.Now) {
+		r = withDefaults(r, m)
+		d := Decision{Request: r.ID, Claim: claimOf(r, m.Now)}
+		d.Start, d.Reason = load.judge(m, r, p)
+		if d.Start && starved != "" && !small(r, m) && !p.Off {
+			d.Start, d.Reason = false, Reason{Kind: WaitTurn, Holder: Holder{Task: starved}}
+		}
+		if d.Start {
+			load.add(d.Claim, m.Now)
+		} else if starved == "" && isStarved(r, m.Now) {
+			starved = r.Task
+		}
+		decisions = append(decisions, d)
+	}
+	return decisions
+}
+
+func isStarved(r Request, now time.Time) bool {
+	return !r.Since.IsZero() && now.Sub(r.Since) >= starvedAfter
+}
+
+func byPriority(queue []Request, now time.Time) []Request {
+	sorted := slices.Clone(queue)
+	slices.SortStableFunc(sorted, func(a, b Request) int {
+		aStarved, bStarved := isStarved(a, now), isStarved(b, now)
+		if aStarved != bStarved {
+			if aStarved {
+				return -1
+			}
+			return 1
+		}
+		if aStarved {
+			return a.Since.Compare(b.Since)
+		}
+		return cmp.Or(cmp.Compare(b.Rest, a.Rest), cmp.Compare(a.Order, b.Order))
+	})
+	return sorted
+}
+
+func withDefaults(r Request, m Snapshot) Request {
+	if !r.Known && r.Memory == 0 {
+		// Buck2 starts an unknown action with the smaller of 1 GiB and a fifth of the limit.
+		r.Memory = min(gib, m.Free/5)
+		r.CPU = max(r.CPU, 1)
+	}
+	return r
+}
+
+func claimOf(r Request, now time.Time) Claim {
+	return Claim{ID: r.ID, Task: r.Task, Memory: r.Memory, CPU: r.CPU, Known: r.Known, Spawn: r.Spawn, Usual: r.Usual, Started: now}
+}
+
+func small(r Request, m Snapshot) bool {
+	return r.Known && r.Memory <= m.Total/20 && r.CPU <= 1
+}
+
+// mayNotFit tells that a warning helps the person. The state of the machine alone is no reason,
+// because macOS can report memory pressure for hours.
+func mayNotFit(r Request, m Snapshot) bool {
+	return r.Memory > m.Free/2 || isStarved(r, m.Now) && r.Memory > m.Total/20
+}
+
+// lasts tells that a task does not end soon, as a server. A server that the person stops leaves no
+// history, so without history 1 minute is enough.
+func (c Claim) lasts(now time.Time) bool {
+	return c.Spawn || now.Sub(c.Started) > max(time.Minute, 3*c.Usual)
+}
+
+// load is the sum of the claims.
+type load struct {
+	missing   int64
+	busy      float64
+	own       int // tasks that end, in this dale
+	ownMemory int64
+	others    int64 // memory of the other dales
+	awaited   Claim // the largest of another dale that ends soon
+	unknown   int
+	unsettled bool
+	topMemory Holder
+	topCPU    Holder
+}
+
+func measure(m Snapshot, claims []Claim) load {
+	var l load
+	var usedCPU float64
+	for _, c := range claims {
+		usedCPU += c.CPUNow
+		l.add(c, m.Now)
+	}
+	l.busy += max(0, m.BusyCPU-usedCPU)
+	return l
+}
+
+// holds is the memory that comes free when the task ends, with the part that it did not take yet.
+func (c Claim) holds() int64 { return max(c.Memory, c.MemoryNow) }
+
+func (c Claim) holder() Holder {
+	return Holder{Task: c.Task, Memory: c.MemoryNow, CPU: c.CPUNow, Elsewhere: c.Elsewhere}
+}
+
+func (l *load) add(c Claim, now time.Time) {
+	l.missing += max(0, c.Memory-c.MemoryNow)
+	l.busy += max(c.CPU, c.CPUNow)
+	if c.Elsewhere {
+		l.others += c.holds()
+		if !c.lasts(now) && c.holds() > l.awaited.holds() {
+			l.awaited = c
+		}
+	} else {
+		l.ownMemory += c.holds()
+		if !c.Spawn {
+			l.own++
+		}
+	}
+	if !c.Known {
+		l.unknown++
+		l.unsettled = l.unsettled || now.Sub(c.Started) < settledAge || c.Growth >= settledGrowth
+	}
+	holder := c.holder()
+	if holder.Memory > l.topMemory.Memory {
+		l.topMemory = holder
+	}
+	if holder.CPU > l.topCPU.CPU {
+		l.topCPU = holder
+	}
+}
+
+func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
+	why := Reason{
+		Needed: r.Memory, Free: m.Free, Missing: l.missing,
+		CPU: r.CPU, Busy: l.busy, Cores: m.Cores,
+	}
+	wait := func(k Kind, h Holder) (bool, Reason) {
+		why.Kind, why.Holder = k, h
+		return false, why
+	}
+	if p.Off {
+		if l.own < max(1, int(m.Cores)) {
+			return true, Reason{}
+		}
+		return wait(WaitCPU, Holder{})
+	}
+	margin := min(max(m.Total/10, 512*mib), 4*gib)
+	room := m.Free - l.missing - r.Memory
+	noRoom := room < margin
+	if l.own == 0 {
+		// The forecast of an unknown task is a guess, so only the state of the machine counts.
+		short := m.Pressure || noRoom
+		if !r.Known {
+			short = m.Pressure || m.Free < margin
+		}
+		if p.Nested || small(r, m) || !short {
+			return true, Reason{}
+		}
+		helps := l.awaited.holds() > m.Total/20 && room+l.awaited.holds() >= margin
+		if helps && m.Now.Sub(r.Since) < longestWait {
+			if l.awaited.MemoryNow == 0 { // not measured yet
+				return wait(WaitMemory, Holder{})
+			}
+			return wait(WaitMemory, l.awaited.holder())
+		}
+		if !mayNotFit(r, m) {
+			return true, Reason{}
+		}
+		why.Kind = LowMemory
+		return true, why
+	}
+	// A small task waits for its own dale, and never for another one.
+	if small(r, m) && l.others > l.ownMemory {
+		return true, Reason{}
+	}
+	if m.Pressure {
+		return wait(WaitPressure, l.topMemory)
+	}
+	if noRoom {
+		return wait(WaitMemory, l.topMemory)
+	}
+	if !small(r, m) && l.busy+cpuShare*r.CPU > m.Cores {
+		return wait(WaitCPU, l.topCPU)
+	}
+	if !r.Known && l.unknown >= 2 && l.unsettled {
+		return wait(WaitFirstRun, Holder{})
+	}
+	return true, Reason{}
+}

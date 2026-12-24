@@ -484,7 +484,7 @@ test('a new name in the wrong form has the color of an error, but the name of an
 })
 
 test('a word that begins something in dale has the color of an error as the name of a value, and a word that follows it does not', { skip: withoutEngine }, async () => {
-  const names = fs.readFileSync(path.join(__dirname, '../../../internal/lang/names.go'), 'utf8')
+  const names = fs.readFileSync(path.join(__dirname, '../../../internal/language/syntax/names.go'), 'utf8')
   const starters = names.match(/var starters = .+?\n\}/s)[0].matchAll(/"(\w+)":/g)
   const tokenize = await createTokenizer()
   const scopeOf = (line, word) => tokenize(line)[0].findLast(({ text }) => text === word)?.scopes.at(-1)

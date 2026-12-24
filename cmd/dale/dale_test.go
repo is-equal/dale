@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/is-equal/dale/internal/diag"
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 func TestATaskThatTwoTasksNeedRunsOnceBeforeThem(t *testing.T) {
@@ -593,7 +593,7 @@ func FuzzTheCommandLineGivesACallOrAnErrorOfDale(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, text string) {
 		_, err := readCall(strings.Split(text, "\n"))
-		var d diag.Diagnostic
+		var d diagnostic.Problem
 		if err != nil && !(errors.As(err, &d) && d.Code == 2 && d.Message != "") {
 			t.Errorf("%q gives %v", text, err)
 		}

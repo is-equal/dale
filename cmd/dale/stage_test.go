@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/is-equal/dale/internal/proc"
-	"github.com/is-equal/dale/internal/sched"
+	"github.com/is-equal/dale/internal/engine/process"
+	"github.com/is-equal/dale/internal/engine/schedule"
 )
 
 // The test binary is also dale and act, the only program of these tests. Its file name tells which.
@@ -30,9 +30,9 @@ const stageCores = 8
 
 func TestMain(m *testing.M) {
 	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
-	if name == "dale" || len(os.Args) > 1 && os.Args[1] == proc.GuardianArg {
-		newMachine = func(func() time.Time) sched.Machine {
-			return sched.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}
+	if name == "dale" || len(os.Args) > 1 && os.Args[1] == process.GuardianArg {
+		newMachine = func(func() time.Time) schedule.Machine {
+			return schedule.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}
 		}
 		main()
 	}
@@ -176,7 +176,7 @@ func (s *stage) next() *running {
 	}
 }
 
-type process struct {
+type startedDale struct {
 	cmd    *exec.Cmd
 	out    bytes.Buffer
 	errs   bytes.Buffer
@@ -184,15 +184,15 @@ type process struct {
 	result error
 }
 
-func (s *stage) start(args ...string) *process {
+func (s *stage) start(args ...string) *startedDale {
 	s.t.Helper()
 	return s.startWith(nil, args...)
 }
 
 // startWith gives dale an input. A nil input is the null device.
-func (s *stage) startWith(input io.Reader, args ...string) *process {
+func (s *stage) startWith(input io.Reader, args ...string) *startedDale {
 	s.t.Helper()
-	c := &process{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
+	c := &startedDale{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
 	c.cmd.Stdin = input
 	c.cmd.Dir, c.cmd.Env, c.cmd.Stdout, c.cmd.Stderr = s.folder, s.env, &c.out, &c.errs
 	if s.joined {
@@ -209,7 +209,7 @@ func (s *stage) startWith(input io.Reader, args ...string) *process {
 }
 
 // expect waits for the end of the call and checks its exit code.
-func (s *stage) expect(c *process, code int) string {
+func (s *stage) expect(c *startedDale, code int) string {
 	s.t.Helper()
 	select {
 	case <-c.ended:

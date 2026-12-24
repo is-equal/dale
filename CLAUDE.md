@@ -58,7 +58,7 @@ Write each fact in one place, and link to it from the others.
 | The exact rule of the language, and its reason | `docs/linguagem.md` |
 | The parts of the code, processes, memory and screen | `docs/arquitetura.md` |
 | The work that a version still needs | `docs/roadmap/` |
-| The text of each error and warning | `internal/diag/table.go` |
+| The text of each error and warning | `internal/diagnostic/table.go` |
 | Where the work stopped | `HANDOFF.md` |
 
 `docs/` says how things are now: no decision log, no history and no dates.

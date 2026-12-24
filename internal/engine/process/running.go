@@ -1,0 +1,198 @@
+package process
+
+import (
+	"errors"
+	"path/filepath"
+	"sync"
+	"syscall"
+	"time"
+)
+
+// ending is what the system says about the first program of a tree when it ends.
+type ending struct {
+	code, signal int
+	ctrlC        bool
+	cpu          time.Duration
+	peak         uint64
+}
+
+type running struct {
+	name     string
+	unit     UnitID
+	keyboard bool
+	cleanup  bool
+	tree     *tree
+	wires    *wires
+	terminal *terminalState
+
+	mu          sync.Mutex
+	ended       bool
+	timedOut    bool
+	interrupted bool
+	stopping    bool
+	stops       sync.WaitGroup // the stops that began before the end
+	stuck       bool
+
+	giveUp    sync.Once
+	abandoned chan struct{} // closed if the system does not let dale kill the program
+	done      chan struct{}
+	exit      Exit
+	usage     Usage
+}
+
+func start(g *guardian, o Options, c Command, unit UnitID) (*running, error) {
+	keyboard := c.Keyboard && !c.Cleanup && c.Stdin == nil && isTerminal(o.Keyboard)
+	w, err := connect(c, o.Keyboard, keyboard)
+	if err != nil {
+		return nil, err
+	}
+	var terminal *terminalState
+	if keyboard || w.direct {
+		terminal = saveTerminal(o.Keyboard)
+	}
+	t, err := startTree(g, c, w.child, keyboard)
+	if err != nil {
+		w.abort()
+		return nil, err
+	}
+	w.started()
+	r := &running{
+		name: filepath.Base(c.Path), unit: unit, keyboard: keyboard, cleanup: c.Cleanup, tree: t, wires: w, terminal: terminal,
+		abandoned: make(chan struct{}), done: make(chan struct{}),
+	}
+	go r.supervise(c.Timeout, o.Grace)
+	return r, nil
+}
+
+func (r *running) supervise(timeout, grace time.Duration) {
+	defer close(r.done)
+	if timeout > 0 {
+		timer := time.AfterFunc(timeout, func() { r.runOut(grace) })
+		defer timer.Stop()
+	}
+	ended := make(chan ending, 1)
+	go func() { ended <- r.tree.wait() }()
+	var end ending
+	select {
+	case end = <-ended:
+	case <-r.abandoned:
+		end = ending{code: 1}
+	}
+
+	r.mu.Lock()
+	r.ended = true
+	r.mu.Unlock()
+	r.stops.Wait()
+	r.terminal.restore()
+
+	r.mu.Lock()
+	timedOut, interrupted, stuck := r.timedOut, r.interrupted, r.stuck
+	r.mu.Unlock()
+	r.exit = Exit{Code: end.code, Signal: end.signal, TimedOut: timedOut, Interrupted: r.keyboard && end.ctrlC}
+	if timedOut {
+		r.exit.Code = timeoutCode
+	}
+	r.exit.Err = r.wires.finish(r.exit.Code == 0 && !interrupted)
+	if stuck {
+		r.exit.Err = r.stuckError()
+	}
+	r.usage = r.tree.sample()
+	r.usage.CPU = max(r.usage.CPU, end.cpu)
+	if r.usage.Peak == 0 {
+		r.usage.Peak = end.peak
+	}
+}
+
+func (r *running) Sample() Usage { return r.tree.sample() }
+
+func (r *running) Wait() (Exit, Usage) {
+	<-r.done
+	return r.exit, r.usage
+}
+
+func (r *running) Stop(grace time.Duration) { _ = r.stop(syscall.SIGTERM, grace) }
+
+func (r *running) stop(sig syscall.Signal, grace time.Duration) error {
+	if r.beginStop(false) {
+		defer r.stops.Done()
+	}
+	return r.askAndKill(sig, grace)
+}
+
+func (r *running) runOut(grace time.Duration) {
+	if !r.beginStop(true) {
+		return
+	}
+	defer r.stops.Done()
+	_ = r.askAndKill(syscall.SIGTERM, grace)
+}
+
+// beginStop says if the program still runs. Wait then also waits for this stop.
+func (r *running) beginStop(timedOut bool) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.ended {
+		return false
+	}
+	r.interrupted = true
+	r.stopping = true
+	r.timedOut = r.timedOut || timedOut
+	r.stops.Add(1)
+	return true
+}
+
+func (r *running) askAndKill(sig syscall.Signal, grace time.Duration) error {
+	if grace > 0 && r.tree.alive() && r.tree.ask(sig) {
+		r.waitGone(sig, grace)
+	}
+	if r.tree.kill() {
+		return nil
+	}
+	r.mu.Lock()
+	r.stuck = true
+	r.mu.Unlock()
+	r.giveUp.Do(func() { close(r.abandoned) })
+	return r.stuckError()
+}
+
+func (r *running) stuckError() error { return errors.New("cannot stop " + r.name) }
+
+// end stops what the program left behind too.
+func (r *running) end(grace time.Duration) error {
+	err := r.stop(syscall.SIGTERM, grace)
+	<-r.done
+	r.tree.forget()
+	return err
+}
+
+// waitGone asks with SIGTERM too after a part of the time, if only what the program left behind is
+// alive, because a shell makes its background programs ignore SIGINT.
+func (r *running) waitGone(sig syscall.Signal, grace time.Duration) {
+	begin := time.Now()
+	asked := false
+	for pause := 5 * time.Millisecond; r.tree.alive(); pause = min(2*pause, 100*time.Millisecond) {
+		passed := time.Since(begin)
+		if passed >= grace {
+			return
+		}
+		if sig == syscall.SIGINT && !asked && passed >= grace/5 && r.tree.hasEnded() {
+			asked = r.tree.ask(syscall.SIGTERM)
+		}
+		time.Sleep(min(pause, grace-passed))
+	}
+}
+
+// interrupt marks a program that still runs, and says if the caller has to stop it.
+func (r *running) interrupt(stop bool) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.ended {
+		return false
+	}
+	r.interrupted = true
+	if !stop || r.stopping {
+		return false
+	}
+	r.stopping = true
+	return true
+}

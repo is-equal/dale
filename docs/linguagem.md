@@ -255,7 +255,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
    | variável de ambiente | qualquer uma que siga `ENV`, quase sempre em maiúsculas | o programa escolhe o nome, como `TF_VAR_region` e `http_proxy` |
 
    A regra não vale para uma opção de `choice`, um campo de `json { }` e o `name` de um `spawn`, porque eles são textos e não nomes de valores.
-2. **Reservados:** toda palavra que pode começar um passo, um valor, uma ação ou um tipo, de todas as versões, porque assim o começo de uma linha tem sempre uma leitura só. Um valor, um `param` ou um `for` com esse nome é erro [reserved], com um nome livre pronto: `version` sugere `app_version`. A tabela está em [names.go](../internal/lang/names.go).
+2. **Reservados:** toda palavra que pode começar um passo, um valor, uma ação ou um tipo, de todas as versões, porque assim o começo de uma linha tem sempre uma leitura só. Um valor, um `param` ou um `for` com esse nome é erro [reserved], com um nome livre pronto: `version` sugere `app_version`. A tabela está em [names.go](../internal/language/syntax/names.go).
    - São, por exemplo, `run`, `check`, `lock`, `stdin`, `timeout`, `env`, `file`, `folder`, `text`, `list`, `json`, `version`, `program`, `number`, `secret`, `now` e `is`. `null`, `true` e `false` também, porque são o `nil`, o `yes` e o `no` de outras linguagens.
    - Uma palavra que só vem depois de outra é livre, como `name`, `path`, `size` e `lines`, porque o lugar dela nunca se confunde.
    - Uma tarefa, uma função, um `lock`, uma opção de `choice` e uma variável de ambiente também são livres: `task check` está certo. A exceção é uma tarefa chamada `parallel`.
@@ -755,7 +755,7 @@ error: publish needs a person to confirm it
 
 ### 5.2 Tabela
 
-O texto, a causa, a sugestão e o código de cada erro e aviso estão em [table.go](../internal/diag/table.go). O `id` de cada um está em [id.go](../internal/diag/id.go), em grupos por assunto. Se a causa depende do caso, quem dá o erro a escolhe.
+O texto, a causa, a sugestão e o código de cada erro e aviso estão em [table.go](../internal/diagnostic/table.go). O `id` de cada um está em [id.go](../internal/diagnostic/id.go), em grupos por assunto. Se a causa depende do caso, quem dá o erro a escolhe.
 
 ## 6. Uma palavra usada antes da versão dela
 

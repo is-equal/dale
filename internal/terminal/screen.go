@@ -1,0 +1,81 @@
+// Package terminal is the only place that writes to the terminal.
+package terminal
+
+import (
+	"context"
+	"errors"
+	"os"
+	"time"
+)
+
+type Stream int
+
+const (
+	Stdout Stream = iota
+	Stderr
+)
+
+// ErrNoTerminal is the answer of Ask when no person can see the question and type.
+var ErrNoTerminal = errors.New("there is no terminal to ask")
+
+// Screen shows a run. The output of the programs keeps its own stream, and everything that dale
+// says goes to the error output. Every method can be called from any goroutine.
+type Screen interface {
+	// Start gives the names of all the tasks of the plan. Each name is unique in it.
+	Start(tasks []string)
+	// Update gives the newest state of one task. The screen writes every line about it.
+	Update(task Task)
+	// Program receives the bytes of a program that does not own the terminal.
+	Program(p Program) *Output
+	// Print writes one line of a task. An empty task puts no name in front.
+	Print(s Stream, task, line string)
+	// NoFiles says that a for of this task has no item, because its search found nothing.
+	NoFiles(task, search string)
+	// Note writes a message of dale, of one or more lines.
+	Note(text string)
+	// Error writes the text of an error, with an empty line before it.
+	Error(text string)
+	// Partial shows a line that is not complete yet. An empty text removes it.
+	Partial(task, text string)
+	// CanAsk tells whether a person can see a question and type. If not, Ask gives ErrNoTerminal.
+	CanAsk() bool
+	// Ask waits for the answer of the person. The lines of the programs wait too.
+	Ask(ctx context.Context, question string) (string, error)
+	// Hide makes each secret appear as *** from now on.
+	Hide(secrets ...string)
+	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a
+	// terminal, which the program must have itself.
+	Raw() func([]byte) error
+	// Suspend gives the terminal to a program, or to the shell after Ctrl-Z.
+	Suspend()
+	// Resume takes the terminal back and repairs what the program left.
+	Resume()
+	// Close writes the final list and puts the terminal back as it was.
+	Close()
+}
+
+type Options struct {
+	In, Out, Err *os.File
+	Env          []string
+	Plain        bool // --plain
+	Now          func() time.Time
+}
+
+const (
+	frameTime = 50 * time.Millisecond
+	// pulseCheck is how often the plain text looks for a line that is due.
+	pulseCheck = time.Second
+)
+
+// Open chooses the writer: a terminal with a live line, plain text or GitHub Actions.
+func Open(o Options) Screen {
+	dev, chosen := detect(o)
+	if chosen == liveKind {
+		l := newLive(dev, o.Now)
+		l.repeat(frameTime, l.turn)
+		return l
+	}
+	p := newPlain(dev, o.Now, chosen == gitHubKind)
+	p.repeat(pulseCheck, p.turn)
+	return p
+}

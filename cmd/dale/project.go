@@ -12,17 +12,16 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/is-equal/dale/internal/check"
-	"github.com/is-equal/dale/internal/diag"
-	"github.com/is-equal/dale/internal/eval"
-	"github.com/is-equal/dale/internal/host"
-	"github.com/is-equal/dale/internal/plan"
-	"github.com/is-equal/dale/internal/proc"
-	"github.com/is-equal/dale/internal/run"
-	"github.com/is-equal/dale/internal/sched"
-	"github.com/is-equal/dale/internal/screen"
-	"github.com/is-equal/dale/internal/state"
-	"github.com/is-equal/dale/internal/syntax"
+	"github.com/is-equal/dale/internal/diagnostic"
+	"github.com/is-equal/dale/internal/engine/eval"
+	"github.com/is-equal/dale/internal/engine/plan"
+	"github.com/is-equal/dale/internal/engine/process"
+	"github.com/is-equal/dale/internal/engine/run"
+	"github.com/is-equal/dale/internal/engine/schedule"
+	"github.com/is-equal/dale/internal/language/check"
+	"github.com/is-equal/dale/internal/language/syntax"
+	"github.com/is-equal/dale/internal/system"
+	"github.com/is-equal/dale/internal/terminal"
 )
 
 const (
@@ -34,8 +33,8 @@ const (
 type project struct {
 	root     string
 	check    *check.Project
-	problems []diag.Diagnostic
-	warnings []diag.Diagnostic
+	problems []diagnostic.Problem
+	warnings []diagnostic.Problem
 	sources  map[string]string
 }
 
@@ -44,26 +43,26 @@ func load() (*project, error) {
 	if err != nil {
 		return nil, err
 	}
-	root, ok := host.FindRoot(folder)
+	root, ok := system.FindRoot(folder)
 	if !ok {
-		return nil, diag.New(diag.NoFile, diag.Place{})
+		return nil, diagnostic.New(diagnostic.NoFile, diagnostic.Place{})
 	}
 	data, err := readFile(filepath.Join(root, fileName))
 	if err != nil {
-		return nil, diag.New(diag.SystemRefused, diag.Place{}, fileName, "read", "the system refused it")
+		return nil, diagnostic.New(diagnostic.SystemRefused, diagnostic.Place{}, fileName, "read", "the system refused it")
 	}
 	if len(data) > maxFile {
-		d := diag.New(diag.TooBig, diag.Place{})
+		d := diagnostic.New(diagnostic.TooBig, diagnostic.Place{})
 		d.Message = fileName + " is too big"
 		return nil, d.Because("a file goes up to 1 MB")
 	}
 	if !utf8.Valid(data) {
-		return nil, diag.New(diag.NotUTF8, diag.Place{}, fileName)
+		return nil, diagnostic.New(diagnostic.NotUTF8, diagnostic.Place{}, fileName)
 	}
 	p := &project{root: root, sources: map[string]string{fileName: string(data)}}
 	file, problems := syntax.Parse(fileName, string(data))
 	if target := outsideTarget(root); target != "" && len(problems) > 0 && problems[0].Place.Line <= firstLine(string(data)) {
-		d := diag.New(diag.NotExpected, diag.Place{})
+		d := diagnostic.New(diagnostic.NotExpected, diagnostic.Place{})
 		d.Message = fileName + " is not a dale file"
 		return nil, d.Because("it is a link to " + shown(target))
 	}
@@ -74,7 +73,7 @@ func load() (*project, error) {
 	checked, found := check.Check(file)
 	p.check = checked
 	for _, d := range found {
-		if d.Severity == diag.Error {
+		if d.Severity == diagnostic.Error {
 			p.problems = append(p.problems, d)
 			continue
 		}
@@ -122,7 +121,7 @@ func readFile(path string) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(file, maxFile+1))
 }
 
-func (p *project) showProblems(view screen.Screen) int {
+func (p *project) showProblems(view terminal.Screen) int {
 	lines := map[string][]string{}
 	for path, source := range p.sources {
 		lines[path] = strings.Split(source, "\n")
@@ -161,8 +160,8 @@ func (p *project) help() []string {
 
 // nothingRan is the error of a call without a task. Its task is only an example, the first of the list,
 // because dale does not know which one is safe.
-func (p *project) nothingRan() diag.Diagnostic {
-	d := diag.New(diag.NothingRan, diag.Place{})
+func (p *project) nothingRan() diagnostic.Problem {
+	d := diagnostic.New(diagnostic.NothingRan, diagnostic.Place{})
 	if len(p.check.Tasks) == 0 {
 		d.Next = "write a task in " + fileName
 		return d
@@ -173,19 +172,19 @@ func (p *project) nothingRan() diag.Diagnostic {
 }
 
 func (p *project) world() *eval.World {
-	return &eval.World{Project: p.check, Root: p.root, System: host.Detect(), Now: time.Now}
+	return &eval.World{Project: p.check, Root: p.root, System: system.Detect(), Now: time.Now}
 }
 
-func (p *project) runTask(view screen.Screen, c call) int {
+func (p *project) runTask(view terminal.Screen, c call) int {
 	goal, err := goalOf(p.check, c)
 	if err != nil {
 		return show(view, err, nil)
 	}
 	resources := os.Getenv("DALE_RESOURCES")
 	if resources != "" && resources != "off" {
-		return show(view, diag.New(diag.ResourcesValue, diag.Place{}), nil)
+		return show(view, diagnostic.New(diagnostic.ResourcesValue, diagnostic.Place{}), nil)
 	}
-	planned, err := plan.Build(p.world(), host.NewEnv(runtime.GOOS, os.Environ()), goal)
+	planned, err := plan.Build(p.world(), system.NewEnv(runtime.GOOS, os.Environ()), goal)
 	if err != nil {
 		return show(view, err, p.sources)
 	}
@@ -203,14 +202,14 @@ func (p *project) runTask(view screen.Screen, c call) int {
 	if planned.MissingFile != nil {
 		return show(view, planned.MissingFile, nil)
 	}
-	pipe := host.Pipe{File: os.Stdin}
+	pipe := system.Pipe{File: os.Stdin}
 	if use := planned.Pipe; use != nil && use.Certain && !pipe.Exists() {
-		return show(view, planned.PipeMissing(use.Task.Name(), diag.Place{}), nil)
+		return show(view, planned.PipeMissing(use.Task.Name(), diagnostic.Place{}), nil)
 	}
 	p.noteWarnings(view, planned)
 	code := p.start(view, planned, c, resources == "off")
 	if planned.Pipe == nil && pipe.HasLeft() && !isGitHook() {
-		view.Note(diag.New(diag.WarnPipe, diag.Place{}, c.task).Text(""))
+		view.Note(diagnostic.New(diagnostic.WarnPipe, diagnostic.Place{}, c.task).Text(""))
 	}
 	return code
 }
@@ -223,31 +222,31 @@ func isGitHook() bool {
 	return prefix || folder
 }
 
-var newMachine = sched.NewMachine
+var newMachine = schedule.NewMachine
 
-func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool) int {
-	programs := proc.New(proc.Options{})
+func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bool) int {
+	programs := process.New(process.Options{})
 	signals := watchSignals(programs, view)
 	defer signals.stop()
 
 	machine := newMachine(time.Now)
 	gate := &run.Gate{
-		Machine: machine, Now: time.Now, Blind: func() { view.Note(diag.New(diag.WarnMeasure, diag.Place{}).Text("")) },
-		Policy: sched.Policy{Off: off, Nested: os.Getenv(run.ParentVar) != ""},
+		Machine: machine, Now: time.Now, Blind: func() { view.Note(diagnostic.New(diagnostic.WarnMeasure, diagnostic.Place{}).Text("")) },
+		Policy: schedule.Policy{Off: off, Nested: os.Getenv(run.ParentVar) != ""},
 	}
 	defer gate.Close()
 	o := run.Options{
 		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: signals.interrupted, StoppedBy: signals.stoppedBy, Pressed: signals.again, Settle: signals.settle, Now: time.Now,
 		Confirmed: c.confirm, Next: nextStep(runtime.GOOS, p.check.Task(c.task), c, planned.Pipe != nil), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
-		Pipe: host.Pipe{File: os.Stdin},
+		Pipe: system.Pipe{File: os.Stdin},
 	}
 	sum := sha256.Sum256([]byte(p.sources[fileName]))
-	o.Key = state.Key{Project: p.root, Source: hex.EncodeToString(sum[:])}
+	o.Key = schedule.TaskKey{Project: p.root, Source: hex.EncodeToString(sum[:])}
 
 	// Without its folder, dale still runs, and only knows less about other runs.
 	if store, err := openStore(); err == nil {
 		if size, err := machine.Read(); err == nil {
-			o.History = store.History(state.Size{Cores: size.Cores, Memory: size.Total}, time.Now)
+			o.History = store.History(schedule.MachineSize{Cores: size.Cores, Memory: size.Total}, time.Now)
 		}
 		if ledger, err := store.Ledger(); err == nil {
 			gate.Ledger = ledger
@@ -261,10 +260,10 @@ func (p *project) start(view screen.Screen, planned *plan.Plan, c call, off bool
 	return code
 }
 
-func openStore() (*state.Store, error) {
+func openStore() (*schedule.Store, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return nil, err
 	}
-	return state.Open(filepath.Join(cache, "dale"))
+	return schedule.OpenStore(filepath.Join(cache, "dale"))
 }

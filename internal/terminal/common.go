@@ -1,0 +1,362 @@
+package terminal
+
+import (
+	"context"
+	"io"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+)
+
+// maxQueue makes a fast program wait for the terminal, or for an answer, and not fill the memory.
+const maxQueue = 64 * 1024
+
+// chunk is one line. The label is the name that goes in front of it.
+type chunk struct {
+	stream      Stream
+	label, text string
+	gap         bool // an empty line, only if the line before it has text
+}
+
+var gapLine = chunk{stream: Stderr, gap: true}
+
+type writer interface {
+	// put writes whole lines in this order, and nothing enters between them. GitHub Actions keeps
+	// the lines of a task together, and an empty task means a line that does not wait. The caller
+	// holds the lock.
+	put(task string, lines []chunk)
+	partial(label, text string)
+	// flush writes the queue if the writer does it now. The caller holds the lock.
+	flush()
+}
+
+// common is what the three writers share.
+type common struct {
+	dev     device
+	now     func() time.Time
+	secrets *secrets
+	writer  writer
+	grouped bool // the output of a task comes together, so a failure needs no copy of it
+
+	mu       sync.Mutex
+	plan     plan
+	headed   map[string]Item // the last item with a header, for each task that has one
+	labels   []string        // in the order in which they appeared, for the width and the color
+	queue    []chunk
+	queued   int
+	open     bool // the last line has text
+	problem  bool // the last line is of an error
+	itemized bool // the line of an item appeared
+	unended  bool // the last byte of a direct program is not the end of a line
+	asking   bool
+	closed   bool
+	answered *sync.Cond
+
+	questions sync.Mutex // one question at a time
+	stop      chan struct{}
+	loops     sync.WaitGroup
+}
+
+func (c *common) init(dev device, now func() time.Time, w writer) {
+	c.dev, c.now, c.writer = dev, now, w
+	c.secrets = &secrets{}
+	c.headed = map[string]Item{}
+	c.answered = sync.NewCond(&c.mu)
+	c.stop = make(chan struct{})
+}
+
+func (c *common) repeat(every time.Duration, turn func()) {
+	c.loops.Go(func() {
+		ticker := time.NewTicker(every)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-c.stop:
+				return
+			case <-ticker.C:
+				turn()
+			}
+		}
+	})
+}
+
+// end stops the loop. It tells if this is the first call.
+func (c *common) end() bool {
+	c.mu.Lock()
+	first := !c.closed
+	c.closed = true
+	c.answered.Broadcast()
+	c.mu.Unlock()
+	if first {
+		close(c.stop)
+		c.loops.Wait()
+	}
+	return first
+}
+
+func (c *common) Start(tasks []string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.plan = newPlan(tasks, c.now())
+}
+
+func (c *common) Hide(values ...string) { c.secrets.add(values) }
+
+func (c *common) Program(p Program) *Output {
+	o := newOutput(c, p)
+	if o.shown() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.register(o.label())
+	}
+	return o
+}
+
+func (c *common) Print(s Stream, task, line string) {
+	c.lockedPut(task, []chunk{{stream: s, label: task, text: c.secrets.mask(cleanLine(line))}})
+}
+
+func (c *common) NoFiles(task, search string) {
+	l := newLook(c.dev.ascii, c.dev.color, 0)
+	lines := c.notes(l.mark(Running) + " " + l.bold.Render(quoted(search)) + ": no files")
+	for i := range lines {
+		lines[i].label = task
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.itemized = true
+	c.writer.put(task, lines)
+}
+
+func (c *common) lockedPut(task string, lines []chunk) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.writer.put(task, lines)
+}
+
+// Raw writes the bytes of a program that owns the output. It gives nil if the error output is a
+// terminal, because then the program writes to the terminal itself.
+func (c *common) Raw() func([]byte) error {
+	if c.dev.errTerminal {
+		return nil
+	}
+	return func(b []byte) error {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.unended = len(b) > 0 && b[len(b)-1] != '\n'
+		_, err := c.dev.err.Write(b)
+		return err
+	}
+}
+
+func (c *common) Partial(task, text string) {
+	c.writer.partial(task, c.secrets.mask(cleanLine(text)))
+}
+
+func (c *common) Note(text string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.add(c.notes(plainText(text))...)
+	c.writer.flush()
+}
+
+func (c *common) Error(text string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.problem {
+		c.add(gapLine)
+	} else {
+		c.separate()
+	}
+	c.add(c.notes(newLook(c.dev.ascii, c.dev.color, 0).problem(plainText(text)))...)
+	c.problem = true
+	c.writer.flush()
+}
+
+// notes makes the lines of a message of dale. The colors are of dale, so the values in the text
+// went through plainText before.
+func (c *common) notes(text string) []chunk {
+	if !c.dev.color {
+		text = ansi.Strip(text)
+	}
+	var lines []chunk
+	for line := range strings.SplitSeq(text, "\n") {
+		lines = append(lines, chunk{stream: Stderr, text: c.secrets.mask(line)})
+	}
+	return lines
+}
+
+func (c *common) add(lines ...chunk) {
+	for _, l := range lines {
+		if l.gap && !c.open {
+			continue
+		}
+		c.queue = append(c.queue, l)
+		c.queued += len(l.text) + 1
+		c.open = l.text != ""
+		c.problem = false
+	}
+}
+
+// waitAnswer keeps a program from filling the queue while a question is on the screen.
+func (c *common) waitAnswer() {
+	for c.asking && !c.closed && c.queued > maxQueue {
+		c.answered.Wait()
+	}
+}
+
+// write empties the queue into the two streams. before and after go to the error output.
+func (c *common) write(before, after string) {
+	names := newLook(c.dev.ascii, c.dev.color, 0)
+	var text strings.Builder
+	stream := Stderr
+	turnTo := func(next Stream) {
+		if next == stream {
+			return
+		}
+		_, _ = io.WriteString(c.dev.stream(stream), text.String())
+		text.Reset()
+		stream = next
+	}
+	text.WriteString(before)
+	for _, line := range c.queue {
+		turnTo(line.stream)
+		text.WriteString(c.prefix(names, line) + line.text + "\n")
+	}
+	turnTo(Stderr)
+	text.WriteString(after)
+	_, _ = io.WriteString(c.dev.err, text.String())
+	c.queue, c.queued = nil, 0
+}
+
+func (c *common) register(label string) int {
+	if i := slices.Index(c.labels, label); i >= 0 {
+		return i
+	}
+	c.labels = append(c.labels, label)
+	return len(c.labels) - 1
+}
+
+func (c *common) prefix(names look, line chunk) string {
+	if line.label == "" {
+		return ""
+	}
+	i, width := c.register(line.label), 0
+	for _, label := range c.labels {
+		width = max(width, ansi.StringWidth(label))
+	}
+	text := lipgloss.PlaceHorizontal(width, lipgloss.Left, line.label) + " | "
+	if line.stream == Stdout && !c.dev.outTerminal {
+		return text
+	}
+	return names.name(i).Render(text)
+}
+
+// showFailure writes the output of a program that failed, near its error.
+func (c *common) showFailure(p Program, k *kept) {
+	if k.empty() || p.Kind == Serving || p.Kind == Named && c.grouped {
+		return
+	}
+	title := append([]chunk{gapLine}, c.notes(plainText("Output of "+p.Name+", from "+p.Task))...)
+	// The lock stays for all the parts, so that no other line comes between them. A question ends
+	// first, because the lines that wait for it fill the memory.
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for c.asking && !c.closed {
+		c.answered.Wait()
+	}
+	alone := !c.plan.many()
+	// In a group, the task already has a title.
+	if p.Kind != Named && (alone || c.grouped) {
+		title = nil
+	}
+	if k.cut {
+		title = append(title, c.notes("(only the last part, because the output is long)")...)
+	}
+	task := p.Task
+	if p.Kind == Named {
+		task = ""
+	}
+	k.each(func(lines []chunk) {
+		if p.Kind == Named {
+			// The lines are already in the output, so this copy is a message of dale.
+			for i, line := range lines {
+				lines[i] = chunk{stream: Stderr, text: "  " + line.text}
+			}
+		}
+		c.writer.put(task, append(title, lines...))
+		title = nil
+	})
+}
+
+func (c *common) CanAsk() bool { return c.dev.asks }
+
+// ask holds the lines of the programs until the person answers. before and after run under the
+// lock.
+func (c *common) ask(ctx context.Context, question string, before, after func()) (string, error) {
+	if !c.CanAsk() {
+		return "", ErrNoTerminal
+	}
+	c.questions.Lock()
+	defer c.questions.Unlock()
+
+	c.mu.Lock()
+	before()
+	c.asking = true
+	asked := strings.Split(plainText(question), "\n")
+	for i, line := range asked {
+		asked[i] = c.secrets.mask(line)
+	}
+	// A key from before the question would answer it.
+	c.dev.dropKeys()
+	_, _ = io.WriteString(c.dev.err, strings.Join(asked, "\n"))
+	c.mu.Unlock()
+
+	answer, err := readLine(ctx, c.dev.in)
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	// The Enter of the person ended the line, so this is an empty line. After an error it is the
+	// end of the line of the question.
+	_, _ = io.WriteString(c.dev.err, "\n")
+	c.asking = false
+	c.open = err != nil || len(c.queue) > 0
+	after()
+	c.answered.Broadcast()
+	return answer, err
+}
+
+// readLine takes one byte at a time, because the rest of the input is for the next program.
+func readLine(ctx context.Context, in io.Reader) (string, error) {
+	type result struct {
+		text string
+		err  error
+	}
+	read := make(chan result, 1)
+	go func() {
+		var line []byte
+		b := make([]byte, 1)
+		for {
+			n, err := in.Read(b)
+			if err != nil {
+				read <- result{err: err}
+				return
+			}
+			if n > 0 && b[0] == '\n' {
+				read <- result{text: strings.TrimSuffix(string(line), "\r")}
+				return
+			}
+			line = append(line, b[:n]...)
+		}
+	}()
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case r := <-read:
+		return r.text, r.err
+	}
+}

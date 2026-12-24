@@ -9,20 +9,20 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/is-equal/dale/internal/check"
-	"github.com/is-equal/dale/internal/diag"
-	"github.com/is-equal/dale/internal/eval"
-	"github.com/is-equal/dale/internal/host"
-	"github.com/is-equal/dale/internal/plan"
-	"github.com/is-equal/dale/internal/screen"
+	"github.com/is-equal/dale/internal/diagnostic"
+	"github.com/is-equal/dale/internal/engine/eval"
+	"github.com/is-equal/dale/internal/engine/plan"
+	"github.com/is-equal/dale/internal/language/check"
+	"github.com/is-equal/dale/internal/system"
+	"github.com/is-equal/dale/internal/terminal"
 )
 
 // checkAll is dale --check: the whole file, and what the computer has of it.
-func (p *project) checkAll(view screen.Screen) int {
+func (p *project) checkAll(view terminal.Screen) int {
 	if len(p.problems) > 0 {
 		return p.fileProblems(view)
 	}
-	env := host.NewEnv(runtime.GOOS, os.Environ())
+	env := system.NewEnv(runtime.GOOS, os.Environ())
 	uses, err := plan.AllPrograms(p.world(), env)
 	if err != nil {
 		return show(view, err, p.sources)
@@ -59,7 +59,7 @@ func (p *project) checkAll(view screen.Screen) int {
 	return 0
 }
 
-func (p *project) fileProblems(view screen.Screen) int {
+func (p *project) fileProblems(view terminal.Screen) int {
 	view.Note("File      " + counted(len(p.problems), "problem"))
 	return p.showProblems(view)
 }
@@ -72,16 +72,16 @@ func counted(n int, what string) string {
 }
 
 // missingPrograms gives one error for each program that a task always needs.
-func missingPrograms(project *check.Project, uses []plan.Use) []diag.Diagnostic {
-	var missing []diag.Diagnostic
+func missingPrograms(project *check.Project, uses []plan.Use) []diagnostic.Problem {
+	var missing []diagnostic.Problem
 	var seen []string
 	for i, use := range uses {
 		if use.Found || use.Need != plan.Always || slices.Contains(seen, use.Program) {
 			continue
 		}
 		seen = append(seen, use.Program)
-		var d diag.Diagnostic
-		if errors.As(plan.Require(project, uses[i:i+1]), &d) && d.ID == diag.TaskAsProgram {
+		var d diagnostic.Problem
+		if errors.As(plan.Require(project, uses[i:i+1]), &d) && d.ID == diagnostic.TaskAsProgram {
 			missing = append(missing, d)
 			continue
 		}
@@ -91,15 +91,15 @@ func missingPrograms(project *check.Project, uses []plan.Use) []diag.Diagnostic 
 }
 
 // taskCalled finds a mistake of the file that only the PATH shows.
-func taskCalled(missing []diag.Diagnostic) *diag.Diagnostic {
-	i := slices.IndexFunc(missing, func(d diag.Diagnostic) bool { return d.ID == diag.TaskAsProgram })
+func taskCalled(missing []diagnostic.Problem) *diagnostic.Problem {
+	i := slices.IndexFunc(missing, func(d diagnostic.Problem) bool { return d.ID == diagnostic.TaskAsProgram })
 	if i < 0 {
 		return nil
 	}
 	return &missing[i]
 }
 
-func machineText(missing []diag.Diagnostic, uses []plan.Use) string {
+func machineText(missing []diagnostic.Problem, uses []plan.Use) string {
 	var blocks []string
 	for _, d := range missing {
 		blocks = append(blocks, "  "+strings.ReplaceAll(d.Text(""), "\n", "\n  "))
@@ -117,8 +117,8 @@ func machineText(missing []diag.Diagnostic, uses []plan.Use) string {
 	return strings.Join(blocks, "\n\n")
 }
 
-func warningText(warnings []diag.Diagnostic) string {
-	slices.SortStableFunc(warnings, func(a, b diag.Diagnostic) int {
+func warningText(warnings []diagnostic.Problem) string {
+	slices.SortStableFunc(warnings, func(a, b diagnostic.Problem) int {
 		return cmp.Or(cmp.Compare(a.Place.Line, b.Place.Line), cmp.Compare(a.Place.Column, b.Place.Column))
 	})
 	texts := make([]string, len(warnings))
@@ -129,8 +129,8 @@ func warningText(warnings []diag.Diagnostic) string {
 }
 
 // programWarnings is for the programs that a task can live without.
-func programWarnings(project *check.Project, uses []plan.Use) []diag.Diagnostic {
-	var warnings []diag.Diagnostic
+func programWarnings(project *check.Project, uses []plan.Use) []diagnostic.Problem {
+	var warnings []diagnostic.Problem
 	var seen []string
 	for _, use := range uses {
 		skip := use.Found || use.Need == plan.Always || use.Need == plan.Asked || slices.Contains(seen, use.Program)
@@ -138,7 +138,7 @@ func programWarnings(project *check.Project, uses []plan.Use) []diag.Diagnostic 
 			continue
 		}
 		seen = append(seen, use.Program)
-		d := diag.New(diag.WarnProgram, use.Place, use.Program, whyOnlyAWarning(use, uses))
+		d := diagnostic.New(diagnostic.WarnProgram, use.Place, use.Program, whyOnlyAWarning(use, uses))
 		cannot := plan.CannotRun(project, use.Program, use.File, use.Place)
 		d.Message, d.Suggestion = cannot.Message, cannot.Suggestion
 		warnings = append(warnings, d)
@@ -172,8 +172,8 @@ func together(names []string, one, many string) string {
 	return strings.Join(names[:last], ", ") + " and " + names[last] + " " + many
 }
 
-func variableWarnings(project *check.Project, env host.Env) []diag.Diagnostic {
-	users := map[diag.Place][]string{}
+func variableWarnings(project *check.Project, env system.Env) []diagnostic.Problem {
+	users := map[diagnostic.Place][]string{}
 	var found []check.Variable
 	for _, task := range project.Tasks {
 		for _, variable := range task.Env {
@@ -183,28 +183,28 @@ func variableWarnings(project *check.Project, env host.Env) []diag.Diagnostic {
 			users[variable.Place] = append(users[variable.Place], task.Decl.Name.Name)
 		}
 	}
-	var warnings []diag.Diagnostic
+	var warnings []diagnostic.Problem
 	for _, variable := range found {
 		if plan.IsMissing(env, variable) {
-			d := diag.New(diag.WarnEnv, variable.Place)
+			d := diagnostic.New(diagnostic.WarnEnv, variable.Place)
 			d.Message = "the environment variable " + variable.Name + " is missing or empty"
 			warnings = append(warnings, d.Because(together(users[variable.Place], "needs it", "need it")+", and it has no default"))
 			continue
 		}
-		if d, ok := errors.AsType[diag.Diagnostic](eval.CheckVariable(env, variable)); ok {
-			d.Severity, d.Place = diag.Warning, variable.Place
+		if d, ok := errors.AsType[diagnostic.Problem](eval.CheckVariable(env, variable)); ok {
+			d.Severity, d.Place = diagnostic.Warning, variable.Place
 			warnings = append(warnings, d)
 		}
 	}
 	return warnings
 }
 
-func functionWarnings(project *check.Project, env host.Env, root string) []diag.Diagnostic {
-	var warnings []diag.Diagnostic
+func functionWarnings(project *check.Project, env system.Env, root string) []diagnostic.Problem {
+	var warnings []diagnostic.Problem
 	for _, function := range project.Functions {
 		name := function.Decl.Name
 		if _, found := env.LookPath(root, name.Name); found {
-			warnings = append(warnings, diag.New(diag.WarnFunction, name.At, name.Name))
+			warnings = append(warnings, diagnostic.New(diagnostic.WarnFunction, name.At, name.Name))
 		}
 	}
 	return warnings

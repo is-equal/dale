@@ -3,13 +3,13 @@ package main
 import (
 	"slices"
 
-	"github.com/is-equal/dale/internal/plan"
-	"github.com/is-equal/dale/internal/screen"
+	"github.com/is-equal/dale/internal/engine/plan"
+	"github.com/is-equal/dale/internal/terminal"
 )
 
 // noteWarnings points to dale --check. It counts only what the read of the file already found, so that a small
 // call stays fast.
-func (p *project) noteWarnings(view screen.Screen, planned *plan.Plan) {
+func (p *project) noteWarnings(view terminal.Screen, planned *plan.Plan) {
 	count := 0
 	for _, d := range p.warnings {
 		if slices.ContainsFunc(planned.Tasks, func(t *plan.Task) bool { return t.Check.Uses(d.Place) }) {

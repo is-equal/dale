@@ -1,0 +1,349 @@
+package eval
+
+import (
+	"fmt"
+	"path"
+	"strings"
+
+	"github.com/is-equal/dale/internal/diagnostic"
+	"github.com/is-equal/dale/internal/language/check"
+	"github.com/is-equal/dale/internal/language/syntax"
+	"github.com/is-equal/dale/internal/language/value"
+	"github.com/is-equal/dale/internal/system"
+)
+
+// Expr gives the value of an expression that is not a run.
+func (f *Frame) Expr(e syntax.Expr) (value.Value, error) {
+	switch e := e.(type) {
+	case *syntax.Text:
+		return f.Join(e.Parts)
+	case *syntax.YesNo:
+		return value.NewBool(e.Value), nil
+	case *syntax.Name:
+		return f.Name(e)
+	case *syntax.List:
+		return f.list(e)
+	case *syntax.Conditional:
+		yes, err := f.Question(e.Question)
+		if err != nil {
+			return value.Value{}, err
+		}
+		if yes {
+			return f.Expr(e.Then)
+		}
+		return f.Expr(e.Else)
+	case *syntax.Action:
+		return f.action(e)
+	}
+	return value.Value{}, fmt.Errorf("dale %s has no value for %T", syntax.CurrentVersion, e)
+}
+
+func (f *Frame) list(e *syntax.List) (value.Value, error) {
+	items := make([]value.Value, len(e.Items))
+	for i, item := range e.Items {
+		v, err := f.Expr(item)
+		if err != nil {
+			return value.Value{}, err
+		}
+		items[i] = v
+	}
+	return value.NewList(items...), nil
+}
+
+func (f *Frame) Name(n *syntax.Name) (value.Value, error) {
+	var names map[string]value.Value
+	switch f.world.Project.MeaningOf(n).Role {
+	case check.Option:
+		return value.NewOption(n.Name), nil
+	case check.ReadyValue:
+		return f.ready(n.Name)
+	case check.TopValue:
+		names = f.top
+	case check.EnvValue:
+		names = f.vars
+	default:
+		names = f.locals
+	}
+	v, ok := names[n.Name]
+	if !ok {
+		return value.Value{}, &MissingError{n.Name}
+	}
+	return v, nil
+}
+
+func (f *Frame) ready(name string) (value.Value, error) {
+	switch name {
+	case "@root":
+		return value.NewText(f.world.Root), nil
+	case "@system":
+		return value.NewOption(f.world.System.Name), nil
+	case "@args":
+		return f.args, nil
+	case "@output":
+		if f.output != nil {
+			return *f.output, nil
+		}
+	}
+	return value.Value{}, &MissingError{name}
+}
+
+// maxText stops lines such as b = "${a}${a}", where each one doubles the memory.
+const maxText = 16 << 20
+
+// Join gives the text of the pieces of a text or of a word.
+func (f *Frame) Join(parts []syntax.Part) (value.Value, error) {
+	return f.join(parts, func(v value.Value) value.Value { return v })
+}
+
+func (f *Frame) join(parts []syntax.Part, change func(value.Value) value.Value) (value.Value, error) {
+	pieces, size := make([]value.Value, len(parts)), 0
+	for i, part := range parts {
+		if part.Name == nil {
+			pieces[i] = value.NewText(part.Text)
+			continue
+		}
+		v, err := f.Name(part.Name)
+		if err != nil {
+			return value.Value{}, err
+		}
+		pieces[i] = change(v)
+		if size += len(v.Reveal()); size > maxText {
+			d := diagnostic.New(diagnostic.TooBig, part.Name.At)
+			d.Message = "the text is too big"
+			return value.Value{}, d.Because("a text with ${ } goes up to 16 MB")
+		}
+	}
+	return value.Concat(pieces...), nil
+}
+
+// Preview gives a text where a name without a value stays as ${name}.
+func (f *Frame) Preview(t *syntax.Text) string {
+	var text strings.Builder
+	for _, part := range t.Parts {
+		piece, err := f.Join([]syntax.Part{part})
+		if err != nil {
+			text.WriteString("${" + part.Name.Name + "}")
+			continue
+		}
+		text.WriteString(piece.String())
+	}
+	return text.String()
+}
+
+var lineBreaks = strings.NewReplacer("\r", `\r`, "\n", `\n`)
+
+// OneLine gives a text for a question. A line break inside a value stays visible, because a value
+// could add a line that looks like the text of the author or of dale.
+func (f *Frame) OneLine(t *syntax.Text) (string, error) {
+	var text strings.Builder
+	for _, part := range t.Parts {
+		piece, err := f.Join([]syntax.Part{part})
+		if err != nil {
+			return "", err
+		}
+		if part.Name == nil {
+			text.WriteString(piece.String())
+			continue
+		}
+		text.WriteString(lineBreaks.Replace(piece.String()))
+	}
+	return text.String(), nil
+}
+
+// Words gives the arguments of a command. ${list...} gives one for each item.
+func (f *Frame) Words(words []syntax.Word) ([]value.Value, error) {
+	var arguments []value.Value
+	for _, word := range words {
+		if word.Spread != nil {
+			list, err := f.Name(word.Spread)
+			if err != nil {
+				return nil, err
+			}
+			arguments = append(arguments, list.Items()...)
+			continue
+		}
+		v, err := f.Join(word.Parts)
+		if err != nil {
+			return nil, err
+		}
+		arguments = append(arguments, v)
+	}
+	return arguments, nil
+}
+
+// Arguments reads what a call gives to the params, each one in the type of its param.
+func (f *Frame) Arguments(params []check.Variable, given map[string]syntax.Word) (map[string]value.Value, error) {
+	values := map[string]value.Value{}
+	for _, p := range params {
+		word, ok := given[p.Name]
+		if !ok {
+			continue
+		}
+		v, err := f.argument(p, word)
+		if err != nil {
+			return nil, err
+		}
+		values[p.Name] = v
+	}
+	return values, nil
+}
+
+func (f *Frame) argument(p check.Variable, word syntax.Word) (value.Value, error) {
+	v, err := f.word(p, word)
+	if err != nil {
+		return value.Value{}, err
+	}
+	read, err := Convert(p.Name, p.Type, v)
+	if err != nil {
+		d := NotAValueOf(err, p)
+		d.Place = word.At
+		return value.Value{}, d
+	}
+	return read, nil
+}
+
+func (f *Frame) word(p check.Variable, word syntax.Word) (value.Value, error) {
+	if word.Spread != nil {
+		return f.Name(word.Spread)
+	}
+	v, err := f.Join(word.Parts)
+	if err != nil || !p.Type.List {
+		return v, err
+	}
+	return value.NewList(v), nil
+}
+
+// Question answers a condition, and stops as soon as it knows the answer.
+func (f *Frame) Question(q syntax.Question) (bool, error) {
+	switch q := q.(type) {
+	case *syntax.Logic:
+		decisive := q.Op == "or"
+		for _, part := range q.Parts {
+			yes, err := f.Question(part)
+			if err != nil || yes == decisive {
+				return yes, err
+			}
+		}
+		return !decisive, nil
+	case *syntax.Not:
+		yes, err := f.Question(q.Question)
+		return !yes, err
+	case *syntax.Asked:
+		v, err := f.Expr(q.Value)
+		return err == nil && v.Bool(), err
+	case *syntax.Comparison:
+		return f.comparison(q)
+	}
+	return false, fmt.Errorf("dale %s has no answer for %T", syntax.CurrentVersion, q)
+}
+
+func (f *Frame) comparison(q *syntax.Comparison) (bool, error) {
+	left, err := f.Expr(q.Left)
+	if err != nil {
+		return false, err
+	}
+	right, err := f.Expr(q.Right)
+	if err != nil {
+		return false, err
+	}
+	switch q.Op {
+	case "is":
+		return value.Equal(left, right), nil
+	case "is not":
+		return !value.Equal(left, right), nil
+	}
+	return false, fmt.Errorf("dale %s does not compare with %s", syntax.CurrentVersion, q.Op)
+}
+
+func (f *Frame) action(a *syntax.Action) (value.Value, error) {
+	if a.Form == syntax.Now {
+		form, err := f.Expr(a.Argument)
+		if err != nil {
+			return value.Value{}, err
+		}
+		return value.Now(form.Reveal(), f.world.Now())
+	}
+	subject, err := f.Expr(a.Subject)
+	if err != nil {
+		return value.Value{}, err
+	}
+	v, err := f.answer(a, subject)
+	if err != nil {
+		return value.Value{}, f.explain(err, shownSubject(a, subject), a.At)
+	}
+	return v, nil
+}
+
+func (f *Frame) answer(a *syntax.Action, subject value.Value) (value.Value, error) {
+	switch a.Form {
+	case syntax.FileExists:
+		return value.NewBool(system.FileExists(f.Path(subject))), nil
+	case syntax.FolderExists:
+		return value.NewBool(system.FolderExists(f.Path(subject))), nil
+	case syntax.FileRead:
+		text, err := system.ReadText(f.Path(subject))
+		return value.NewText(text), err
+	case syntax.FolderGlob:
+		return f.glob(a, subject)
+	case syntax.ProgramExists:
+		_, found := f.Env.LookPath(f.world.Root, subject.Reveal())
+		return value.NewBool(found), nil
+	case syntax.TextLines:
+		return value.Lines(subject), nil
+	case syntax.TextContains:
+		search, err := f.Expr(a.Argument)
+		if err != nil {
+			return value.Value{}, err
+		}
+		return value.Contains(subject, search)
+	case syntax.TextExtract:
+		pattern, err := f.pattern(a.Pattern)
+		if err != nil {
+			return value.Value{}, err
+		}
+		return value.Extract(subject, pattern)
+	}
+	return value.Value{}, fmt.Errorf("dale %s does not run %s", syntax.CurrentVersion, a.Form)
+}
+
+func (f *Frame) glob(a *syntax.Action, folder value.Value) (value.Value, error) {
+	pattern, err := f.Expr(a.Argument)
+	if err != nil {
+		return value.Value{}, err
+	}
+	found, err := system.Glob(f.world.Root, folder.Reveal(), pattern.Reveal())
+	if err != nil {
+		return value.Value{}, err
+	}
+	items := make([]value.Value, len(found))
+	for i, file := range found {
+		items[i] = value.NewText(file)
+	}
+	return value.NewFound(path.Join(folder.String(), pattern.String()), items...), nil
+}
+
+func (f *Frame) pattern(p *syntax.Pattern) (*value.Pattern, error) {
+	source, err := f.join(p.Parts, value.Quote)
+	if err != nil {
+		return nil, err
+	}
+	return value.CompilePattern(source, p.Letters)
+}
+
+// Path gives the absolute path of a path of the file, which starts at the root.
+func (f *Frame) Path(v value.Value) string { return system.Resolve(f.world.Root, v.Reveal()) }
+
+// Add runs the step "list NAME add item".
+func (f *Frame) Add(a *syntax.Action) error {
+	name := a.Subject.(*syntax.Name)
+	list, err := f.Name(name)
+	if err != nil {
+		return err
+	}
+	item, err := f.Expr(a.Argument)
+	if err != nil {
+		return err
+	}
+	f.locals[name.Name] = value.Add(list, item)
+	return nil
+}

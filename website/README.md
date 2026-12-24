@@ -116,7 +116,7 @@ vale para os títulos e para o texto: `env NAME: type`, `${name}`.
 
 ### Os exemplos são testes
 
-`go test -v ./internal/sitetest/`, na raiz do projeto, roda os comandos das páginas em inglês na `dale` de
+`go test -v ./internal/docstest/`, na raiz do projeto, roda os comandos das páginas em inglês na `dale` de
 verdade, com programas falsos, e compara a saída inteira. Se o teste não acha na página o que o exemplo
 usa, ponha um destes comentários antes do bloco `terminal`, só na página em inglês. Quem lê não os vê:
 

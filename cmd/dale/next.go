@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/is-equal/dale/internal/check"
+	"github.com/is-equal/dale/internal/language/check"
 )
 
 // nextStep tells how to repeat the call of the person, with a question before it. A secret is not in it.

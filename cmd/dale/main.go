@@ -10,17 +10,17 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/is-equal/dale/internal/diag"
-	"github.com/is-equal/dale/internal/proc"
-	"github.com/is-equal/dale/internal/run"
-	"github.com/is-equal/dale/internal/screen"
+	"github.com/is-equal/dale/internal/diagnostic"
+	"github.com/is-equal/dale/internal/engine/process"
+	"github.com/is-equal/dale/internal/engine/run"
+	"github.com/is-equal/dale/internal/terminal"
 )
 
 const version = "0.1.0"
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == proc.GuardianArg {
-		os.Exit(proc.GuardianMain())
+	if len(os.Args) > 1 && os.Args[1] == process.GuardianArg {
+		os.Exit(process.GuardianMain())
 	}
 	os.Exit(dale(os.Args[1:]))
 }
@@ -28,7 +28,7 @@ func main() {
 // dale does one call of the command line and gives its exit code.
 func dale(args []string) int {
 	call, err := readCall(args)
-	view := screen.Open(screen.Options{
+	view := terminal.Open(terminal.Options{
 		In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Env: os.Environ(), Plain: call.plain, Now: time.Now,
 	})
 	defer view.Close()
@@ -36,7 +36,7 @@ func dale(args []string) int {
 		return show(view, err, nil)
 	}
 	if call.mode == showVersion {
-		view.Print(screen.Stdout, "", "dale "+version)
+		view.Print(terminal.Stdout, "", "dale "+version)
 		return 0
 	}
 	p, err := load()
@@ -49,7 +49,7 @@ func dale(args []string) int {
 			return p.showProblems(view)
 		}
 		for _, line := range p.help() {
-			view.Print(screen.Stdout, "", line)
+			view.Print(terminal.Stdout, "", line)
 		}
 		if call.mode == listOnly && !view.CanAsk() {
 			return show(view, p.nothingRan(), nil)
@@ -65,8 +65,8 @@ func dale(args []string) int {
 }
 
 // show writes an error and gives its exit code.
-func show(view screen.Screen, err error, sources map[string]string) int {
-	var d diag.Diagnostic
+func show(view terminal.Screen, err error, sources map[string]string) int {
+	var d diagnostic.Problem
 	if !errors.As(err, &d) {
 		view.Error("error: " + err.Error())
 		return 2
@@ -86,14 +86,14 @@ type signals struct {
 }
 
 // watchSignals gives Ctrl-C to the programs.
-func watchSignals(programs *proc.Programs, view screen.Screen) *signals {
+func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 	s := &signals{
 		interrupted: make(chan struct{}), again: make(chan struct{}, 1), settled: make(chan struct{}, 1),
 		arrived: make(chan os.Signal, 8),
 	}
 	ignoreBrokenPipe()
 	s.watchSettle()
-	signal.Notify(s.arrived, proc.StopSignals()...)
+	signal.Notify(s.arrived, process.StopSignals()...)
 	go func() {
 		interrupt := sync.OnceFunc(func() { close(s.interrupted) })
 		for one := range s.arrived {
@@ -115,7 +115,7 @@ func watchSignals(programs *proc.Programs, view screen.Screen) *signals {
 			}
 		}
 	}()
-	resume := proc.OnPause(view.Suspend, view.Resume)
+	resume := process.OnPause(view.Suspend, view.Resume)
 	s.stop = func() {
 		resume()
 		signal.Stop(s.arrived)

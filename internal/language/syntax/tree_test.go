@@ -1,0 +1,304 @@
+package syntax
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/is-equal/dale/internal/diagnostic"
+)
+
+func TestAPieceWithTwoReadingsHasOne(t *testing.T) {
+	tests := map[string]string{
+		`name: text = "a"`:                  `name = "a"`,
+		`x = file`:                          `x = file`,
+		`x = file "a" read`:                 `x = <file read "a">`,
+		`x = file exists read`:              `x = <file read exists>`,
+		`x = text to lower`:                 `x = <text lower to>`,
+		`x = json file path get "a"`:        `x = <json get from file path at "a">`,
+		`x = folder temporary`:              `x = temporary`,
+		`x = folder temporary exists`:       `x = <folder exists temporary>`,
+		`if env is a or b {`:                `if ((env is a) or b)`,
+		`if not (env is prod) {`:            `if not (env is prod)`,
+		`x = version t latest else y`:       `x = <version latest t else y>`,
+		`x = "a" if b else "c"`:             `x = ("a" if b else "c")`,
+		`x = "a" if file "b" exists else c`: `x = ("a" if <file exists "b"> else c)`,
+		`run a {`:                           `run a then 1`,
+		`run a "{"`:                         `run a "{"`,
+		`run a # b`:                         `run a`,
+		`run a#b`:                           `run a#b`,
+		`run /usr/bin/a`:                    `run /usr/bin/a`,
+		`run a \` + "\n    b":               `run a b`,
+		`y = a / b`:                         `y = (a / b)`,
+		`y = text x find /a "b" # c/g # d`:  `y = <text find x /a "b" # c/g>`,
+		`for x in a to b {`:                 `for x in (a to b)`,
+		`for x in to {`:                     `for x in to`,
+		`x = port-1`:                        `x = port-1`,
+		`x = v1`:                            `x = v1`,
+		`x = v1.0`:                          `x = version v1.0`,
+		`in web run x`:                      `in web run x`,
+		`in "web" {`:                        `in "web" 1`,
+		`x = in "web" run y`:                `x = in "web" run y`,
+		"run a {\n stdin file \"x\"\n }":    `run a stdin file "x" then 0`,
+		`print list apps join ", "`:         `print <list join apps ", ">`,
+		`env PATH contains "a"`:             `<env PATH contains "a">`,
+	}
+	for source, want := range tests {
+		t.Run(source, func(t *testing.T) {
+			task := onlyTask(t, "task t {\n  "+closedBlock(source)+"\n}\n")
+			if got := show(task.Body.Steps[0]); got != want {
+				t.Errorf("got  %s\nwant %s", got, want)
+			}
+		})
+	}
+}
+
+func TestATypeFollowedByOrIsAnOption(t *testing.T) {
+	for source, want := range map[string]Type{
+		"text or html": {Kind: ChoiceType}, "yes or no": {Kind: YesNoType}, "list or tree": {Kind: ChoiceType},
+		"list of text": {Kind: TextType, List: true}, "secret": {Kind: SecretType}, "production": {Kind: UnknownType},
+	} {
+		task := onlyTask(t, "task t {\n  param x: "+source+"\n  print x\n}")
+		if got := task.Params[0].Type; got.Kind != want.Kind || got.List != want.List {
+			t.Errorf("%s: got kind %d, list %v", source, got.Kind, got.List)
+		}
+	}
+}
+
+func TestNeedsParallelIsAlwaysTheBlock(t *testing.T) {
+	needs := onlyTask(t, "task t {\n  needs parallel {\n    a\n    b env=prod\n  }\n  needs c\n}").Needs
+	if len(needs) != 2 || !needs[0].Parallel || len(needs[0].Calls) != 2 || needs[1].Parallel {
+		t.Fatalf("got %+v", needs)
+	}
+	if argument := needs[0].Calls[1].Args[0]; argument.Name.Name != "env" || argument.Value.Raw != "prod" {
+		t.Errorf("got %+v", argument)
+	}
+}
+
+func TestTheValueOfAText(t *testing.T) {
+	for source, want := range map[string]string{
+		`"a\n\t\"\\\$b"`:  "a\n\t\"\\$b",
+		`"^a$"`:           "^a$",
+		`"${a} and ${b}"`: "{a} and {b}",
+		`"""say "hi""""`:  `say "hi"`,
+		"\"\"\"\n    one\n      two\n\n    three\n    \"\"\"": "one\n  two\n\nthree",
+		"\"\"\"\r\n    one\r\n    two\r\n  \"\"\"":            "  one\n  two",
+		"\"\"\"one\n    two\"\"\"":                            "one\ntwo",
+	} {
+		value := onlyTask(t, "task t {\n  x = "+source+"\n}").Body.Steps[0].(*Assign).Value.(*Text)
+		if got := joined(value.Parts); got != want {
+			t.Errorf("%s: got %q, want %q", source, got, want)
+		}
+	}
+}
+
+func TestPiecesThatTouchMakeOneArgument(t *testing.T) {
+	run := onlyTask(t, "task t {\n  run call --name=\"Ana Lima\" ${registry}/app:\"x y\" files=${apps...} ${apps...}\n}").Body.Steps[0].(*Run)
+	var got []string
+	for _, word := range run.Words {
+		text := joined(word.Parts)
+		if word.Spread != nil {
+			text += "{" + word.Spread.Name + "...}"
+		}
+		got = append(got, text)
+	}
+	want := []string{"call", "--name=Ana Lima", "{registry}/app:x y", "files={apps...}", "{apps...}"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q", got)
+	}
+	if argument, ok := run.Words[3].Argument(); !ok || argument.Name.Name != "files" || argument.Value.Spread.Name != "apps" {
+		t.Errorf("got %+v, %v", argument, ok)
+	}
+}
+
+func TestTheErrorsOfAFile(t *testing.T) {
+	tests := map[string]struct{ source, want string }{
+		"a block shows its first mistake": {
+			"task a {\n  x = 'b'\n  npm test\n  if x is \"b\" {\n    npm c\n    npm d\n  }\n}\ntask b {\n  npm e\n}\n",
+			"2 single-quote, 5 not-a-step, 10 not-a-step",
+		},
+		"the block of a wrong line is still read as a block": {
+			"task a {\n  while x {\n    npm test\n  }\n  print \"a\" b\n}\ntask b {\n  run\n}\n",
+			"2 not-in-language, 8 no-command",
+		},
+		"a missing } is an error of its own block": {
+			"task a {\n  if x {\n    run b\n}\n\ntask c {\n  run d\n}\n",
+			"2 open-block",
+		},
+		"a missing } does not make a block look empty": {"task a {\n  if x {\n}\n", "2 open-block"},
+		"a missing } does not hide the errors of the next task": {
+			"task a {\n  run b\n\ntask c {\n  npm d\n}\n",
+			"1 open-block, 5 not-a-step",
+		},
+		"a missing { does not hide the errors of the next task": {
+			"task a\n  run d\n}\ntask b {\n  npm c\n}\n",
+			"1 no-block, 5 not-a-step",
+		},
+		"a } too many": {"task a {\n  run b\n}\n}\ntask c {\n  run d\n}\n", "4 not-expected"},
+		"an open text hides the rest of the file": {
+			"task a {\n  x = \"\"\"a\n  npm c\n}\n",
+			"2 open-long",
+		},
+		"else in the line below the }": {
+			"task a {\n  if x {\n    run b\n  }\n  else {\n    npm c\n  }\n}\n",
+			"5 not-expected, 6 not-a-step",
+		},
+		"a list over many lines":      {"task a {\n  x = [\n    \"b\",\n    \"c\"\n  ]\n}\n", "2 missing-part"},
+		"an open text over two lines": {"task a {\n  print \"b\n  c\"\n}\n", "2 open-quote"},
+		"the if of a shell":           {"task a {\n  if x is y then\n    print \"b\"\n  fi\n}\n", "2 not-in-language"},
+		"the for of a shell":          {"task a {\n  for a in b c; do\n    echo $a\n  done\n}\n", "2 not-expected"},
+		"elif keeps the block open": {
+			"task a {\n  if x is \"a\" {\n    run b\n  } elif x is \"b\" {\n    run c\n  }\n}\n", "4 not-in-language",
+		},
+		"a task after }":                         {"task a {\n  run b\n} task c {\n  run d\n}\n", "3 not-expected"},
+		"a task in a task":                       {"task a {\n  task b {\n    run c\n  }\n}\n", "1 open-block"},
+		"a comment after a \\":                   {"task a {\n  run b \\\n  # c\n  d\n}\n", "2 bad-continuation"},
+		"a word of dale as a name":               {"task a {\n  is = \"x\"\n  print is\n}\n", "2 reserved"},
+		"a file with \\r\\n has the same places": {"task a {\r\n  run b\r\n  npm c\r\n}\r\n", "3 not-a-step"},
+		"a block with 200 levels stops the reading": {
+			"task a {\n" + strings.Repeat("if x {\n", 200) + strings.Repeat("}\n", 201),
+			"101 not-expected",
+		},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, diagnostics := Parse("tasks.dale", test.source)
+			var got []string
+			for _, d := range diagnostics {
+				got = append(got, fmt.Sprintf("%d %s", d.Place.Line, d.ID))
+			}
+			if got := strings.Join(got, ", "); got != test.want {
+				t.Errorf("got  %s\nwant %s\n%s", got, test.want, texts(diagnostics, test.source))
+			}
+		})
+	}
+}
+
+func TestCommentsAreKeptWithTheirPlace(t *testing.T) {
+	file, _ := Parse("tasks.dale", "# one\ntask a { # two\n  run b#c\n  # three\n}\n")
+	var got []string
+	for _, c := range file.Comments {
+		got = append(got, fmt.Sprint(c.At.Line, ":", c.At.Column, " ", c.Text, " ", c.Trailing))
+	}
+	if want := []string{"1:1 # one false", "2:10 # two true", "4:3 # three false"}; !slices.Equal(got, want) {
+		t.Errorf("got %q", got)
+	}
+}
+
+// closedBlock gives a step to the block that a line opens.
+func closedBlock(source string) string {
+	if strings.HasSuffix(source, "{") {
+		return source + "\n    print \"a\"\n  }"
+	}
+	return source
+}
+
+func onlyTask(t *testing.T, source string) *Task {
+	t.Helper()
+	file, diagnostics := Parse("tasks.dale", source)
+	if left := withoutLaterForms(diagnostics, diagnostic.NotExpected); len(left) > 0 {
+		t.Fatalf("%s", texts(left, source))
+	}
+	return file.Tasks[0]
+}
+
+func joined(parts []Part) string {
+	text := ""
+	for _, part := range parts {
+		if part.Name != nil {
+			text += "{" + part.Name.Name + "}"
+		}
+		text += part.Text
+	}
+	return text
+}
+
+// show writes a piece of the tree in one line, with ( ) around each calculation and question, and < > around each
+// action.
+func show(piece any) string {
+	switch n := piece.(type) {
+	case *Assign:
+		return n.Name.Name + " = " + show(n.Value)
+	case *Print:
+		return "print " + show(n.Value)
+	case *If:
+		return "if " + show(n.Branches[0].Question)
+	case *For:
+		return "for " + n.Name.Name + " in " + show(n.Items)
+	case *In:
+		return fmt.Sprint("in ", show(n.Folder), " ", len(n.Body.Steps))
+	case *Run:
+		text := showCommand(n.Command)
+		if n.Stdin != nil {
+			text += " stdin " + map[bool]string{true: "file "}[n.Stdin.File] + show(n.Stdin.Value)
+		}
+		if n.Then != nil {
+			text += fmt.Sprint(" then ", len(n.Then.Steps))
+		}
+		return text
+	case *Capture:
+		return showCommand(n.Command)
+	case *Text:
+		return n.Raw
+	case *Name:
+		return n.Name
+	case *Version:
+		return "version " + n.Raw
+	case *YesNo:
+		return map[bool]string{true: "yes", false: "no"}[n.Value]
+	case *TemporaryFolder:
+		return "temporary"
+	case *Math:
+		return "(" + show(n.Left) + " " + n.Op + " " + show(n.Right) + ")"
+	case *Range:
+		return "(" + show(n.From) + " to " + show(n.To) + ")"
+	case *Conditional:
+		return "(" + show(n.Then) + " if " + show(n.Question) + " else " + show(n.Else) + ")"
+	case *Comparison:
+		return "(" + show(n.Left) + " " + n.Op + " " + show(n.Right) + ")"
+	case *Logic:
+		return "(" + show(n.Parts[0]) + " " + n.Op + " " + show(n.Parts[1]) + ")"
+	case *Not:
+		return "not " + show(n.Question)
+	case *Asked:
+		return show(n.Value)
+	case *Action:
+		return "<" + showAction(n) + ">"
+	}
+	return fmt.Sprintf("%T", piece)
+}
+
+func showCommand(c Command) string {
+	text := "run"
+	if c.Folder != nil {
+		text = "in " + show(c.Folder) + " run"
+	}
+	for _, word := range c.Words {
+		text += " " + word.Raw
+	}
+	return text
+}
+
+func showAction(a *Action) string {
+	text := string(a.Form)
+	if a.FromFile {
+		text += " from file"
+	}
+	if a.Subject != nil {
+		text += " " + show(a.Subject)
+	}
+	if a.Argument != nil {
+		text += " " + show(a.Argument)
+	}
+	if a.Pattern != nil {
+		text += " " + a.Pattern.Raw
+	}
+	if a.Path != nil {
+		text += " at " + a.Path.Raw
+	}
+	if a.Else != nil {
+		text += " else " + show(a.Else)
+	}
+	return text
+}

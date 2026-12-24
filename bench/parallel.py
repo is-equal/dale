@@ -19,7 +19,7 @@ import speed  # noqa: E402
 SOURCES = ["cmd", "internal", "docs", "editors", "examples", "website", "go.mod", "go.sum", ".editorconfig"]
 SECRETS = shutil.ignore_patterns(".env", ".env.*", "*.pem", "*.key", "*.p12", "credentials.json", "secrets")
 # The examples of the site fail while dale is not complete, and a failed step cuts the round short.
-PACKAGES = "$(go list ./... | grep -v /internal/sitetest)"
+PACKAGES = "$(go list ./... | grep -v /internal/docstest)"
 STEPS = {
     "build": "go build -trimpath -ldflags '-s -w' -o .cache/dale-built ./cmd/dale",
     "build-windows": "GOOS=windows GOARCH=amd64 go build ./...",

@@ -3,7 +3,7 @@
 Arquivos `.dale` com os exemplos da documentação. Eles servem para ler a linguagem e testar a extensão
 do VS Code.
 
-A dale 0.1 está em construção neste repositório. `go test ./internal/sitetest`, na raiz do projeto,
+A dale 0.1 está em construção neste repositório. `go test ./internal/docstest`, na raiz do projeto,
 roda os exemplos do site na `dale` de verdade, com programas falsos. Ele também confere os arquivos
 `.dale` desta pasta com `dale --check`. Um arquivo com uma palavra de uma versão posterior fica sem
 essa conferência.

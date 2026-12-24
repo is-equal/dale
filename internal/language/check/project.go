@@ -1,0 +1,131 @@
+// Package check finds what is wrong in the files of a project before anything runs: names, types, places,
+// cycles and uses. It does not read the environment, the disk or the PATH.
+package check
+
+import (
+	"slices"
+
+	"github.com/is-equal/dale/internal/diagnostic"
+	"github.com/is-equal/dale/internal/language/syntax"
+)
+
+// Project is what the check learned about the files. plan and run read it and calculate nothing of it again.
+// It is complete only if the check gave no error.
+type Project struct {
+	// Top has the steps of the top of all files, in the order to run them: the included files come first.
+	Top []syntax.Step
+	// Tasks and Functions have the order of the text, with tasks.dale first.
+	Tasks     []*Task
+	Functions []*Function
+
+	types   map[syntax.Expr]Type
+	names   map[*syntax.Name]Meaning
+	known   map[Piece]bool
+	calls   map[*syntax.Command]*Call
+	outputs map[syntax.Step]bool
+}
+
+// Piece is an expression or a question of the tree.
+type Piece interface{ Place() diagnostic.Place }
+
+type Task struct {
+	Decl   *syntax.Task
+	Params []Variable
+	// Env has the variables that must have a value when this task runs: the ones that it declares, the ones
+	// that its functions declare, and the ones of the top that it, its functions and the lines env … = of the
+	// top use. The ones of its needs are in the tasks of Needs.
+	Env []Variable
+	// Needs has the tasks of all lines needs, once each, in the order of the text.
+	Needs []*Task
+	// UsesArgs tells whether the words after -- have a use.
+	UsesArgs bool
+	// parts has the task, its functions and the lines of the top that they use.
+	parts []lines
+}
+
+type lines struct {
+	file        string
+	first, last int
+}
+
+// Uses tells whether a place is in the task, in one of its functions or in a line of the top that they use.
+// The tasks of Needs answer for themselves.
+func (t *Task) Uses(at diagnostic.Place) bool {
+	return slices.ContainsFunc(t.parts, func(part lines) bool {
+		return part.file == at.File && part.first <= at.Line && at.Line <= part.last
+	})
+}
+
+type Function struct {
+	Decl   *syntax.Function
+	Params []Variable
+	// Env has the variables that it declares.
+	Env []Variable
+	// Returns is nil if the function gives back no value.
+	Returns *Type
+	// UsesPipe tells whether a call can read @pipe.
+	UsesPipe bool
+}
+
+// Variable is a declared param or a declared variable of the environment.
+type Variable struct {
+	Name string
+	Type Type
+	// Default is nil if there is none.
+	Default syntax.Expr
+	Place   diagnostic.Place
+}
+
+// Call is a command whose first word is a function.
+type Call struct {
+	Function *Function
+	// Args has what comes after "name=" of each param that the call gives. A word is read in the type of the
+	// param.
+	Args map[string]syntax.Word
+	// Rest has the words after --, which are the args of the function.
+	Rest []syntax.Word
+}
+
+// Task gives nil if there is no task with this name.
+func (p *Project) Task(name string) *Task {
+	for _, task := range p.Tasks {
+		if task.Decl.Name.Name == name {
+			return task
+		}
+	}
+	return nil
+}
+
+// Function gives nil if there is no function with this name.
+func (p *Project) Function(name string) *Function {
+	for _, function := range p.Functions {
+		if function.Decl.Name.Name == name {
+			return function
+		}
+	}
+	return nil
+}
+
+// MeaningOf tells what a name stands for in its place. It works for the names of expressions, of texts, of
+// patterns and of words.
+func (p *Project) MeaningOf(name *syntax.Name) Meaning { return p.names[name] }
+
+// Known tells whether an expression or a question has its value before the first program starts, so that the
+// plan can calculate it. In a function, a param counts as known: the call says whether it really is.
+func (p *Project) Known(piece Piece) bool { return p.known[piece] }
+
+// KnownWord is Known for a word of a command.
+func (p *Project) KnownWord(word syntax.Word) bool {
+	return (word.Spread == nil || p.Known(word.Spread)) && p.knownParts(word.Parts)
+}
+
+func (p *Project) knownParts(parts []syntax.Part) bool {
+	return !slices.ContainsFunc(parts, func(part syntax.Part) bool { return part.Name != nil && !p.Known(part.Name) })
+}
+
+// CallOf gives nil if the command starts a program. The command is the field of a Run, a Capture or a Check.
+func (p *Project) CallOf(command *syntax.Command) *Call { return p.calls[command] }
+
+// UsesOutput tells whether the block of a Run or of a Check uses output, so that dale must keep what the program
+// writes.
+func (p *Project) UsesOutput(step syntax.Step) bool { return p.outputs[step] }

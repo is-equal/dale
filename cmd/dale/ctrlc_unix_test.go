@@ -14,10 +14,10 @@ import (
 )
 
 // startInTerminal runs dale in a session with a terminal of its own, as a shell does.
-func (s *stage) startInTerminal(args ...string) (c *process, keyboard *os.File) {
+func (s *stage) startInTerminal(args ...string) (c *startedDale, keyboard *os.File) {
 	s.t.Helper()
 	ours, theirs := openTerminal(s.t)
-	c = &process{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
+	c = &startedDale{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
 	c.cmd.Dir, c.cmd.Env = s.folder, append(s.env, "TERM=xterm")
 	c.cmd.Stdin, c.cmd.Stdout, c.cmd.Stderr = theirs, theirs, theirs
 	c.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}

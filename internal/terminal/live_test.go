@@ -1,0 +1,318 @@
+package terminal
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestLiveLineWaitsHalfASecond(t *testing.T) {
+	r := startLive(t, 80, "build")
+	r.Update(running("build", Hidden))
+	expectNone(t, r.after(499*time.Millisecond), "build")
+	expectInOrder(t, r.after(time.Millisecond), "build")
+}
+
+func TestLinesOfParallelTasksStayWholeAboveTheLiveLine(t *testing.T) {
+	r := startLive(t, 80, "lint", "test-api", "check")
+	r.Update(running("lint", Named))
+	r.Update(running("test-api", Named))
+	lint := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
+	api := r.Program(Program{Task: "test-api", Name: "npm", Kind: Named})
+	r.after(3 * time.Second)
+	api.Write(Stdout, []byte("first\nsec"))
+	lint.Write(Stderr, []byte("warning\n"))
+	api.Write(Stdout, []byte("ond\n"))
+	expectInOrder(t, r.after(0), "test-api | first", "lint | warning", "test-api | second", "lint, test-api", "0 of 3", "3s")
+}
+
+func TestFailureInParallelRepeatsItsOutputBeforeTheError(t *testing.T) {
+	r := startLive(t, 80, "lint", "test", "check")
+	r.Update(running("lint", Named))
+	r.Update(running("test", Named))
+	lint := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
+	test := r.Program(Program{Task: "test", Name: "npm", Kind: Named})
+	lint.Write(Stdout, []byte("src/cart.js\n"))
+	test.Write(Stdout, []byte("42 passed\n"))
+	lint.Write(Stdout, []byte("12:7 no line end"))
+	lint.Close(true)
+	r.Update(ended("lint", Failed))
+	r.Error("error: npx failed")
+	test.Close(false)
+	r.Update(ended("test", Done))
+	r.Update(Task{Name: "check", State: Skipped})
+	r.Close()
+	expectInOrder(t, r.term.text(),
+		"lint | src/cart.js", "test | 42 passed", "lint | 12:7 no line end",
+		"Output of npx, from lint", "src/cart.js", "12:7 no line end", "error: npx failed",
+		"✗ lint failed", "✓ test done", "check skipped", "Total")
+	r.term.checkRestored()
+}
+
+func TestHiddenOutputAppearsOnlyAfterAFailure(t *testing.T) {
+	for _, failed := range []bool{true, false} {
+		r := startLive(t, 80, "images")
+		r.Update(running("images", Hidden))
+		o := r.Program(Program{Task: "images", Name: "docker", Kind: Hidden})
+		o.Write(Stderr, []byte("manifest unknown\n"))
+		expectNone(t, r.after(time.Second), "manifest")
+		o.Close(failed)
+		if shows := strings.Contains(r.after(0), "manifest unknown"); shows != failed {
+			t.Errorf("failed is %v, and the output shows is %v", failed, shows)
+		}
+	}
+}
+
+func TestTwentyThousandFastLinesStayWholeAndInOrder(t *testing.T) {
+	for _, cols := range []int{40, 80, 120} {
+		r := startLive(t, cols, "test")
+		r.Update(running("test", Named))
+		o := r.Program(Program{Task: "test", Name: "cat", Kind: Named})
+		r.after(time.Second)
+		var want strings.Builder
+		for i := range 20_000 {
+			line := fmt.Sprintf("line %05d of a big log that does not fit on the screen\n", i)
+			want.WriteString("test | " + line)
+			o.Write(Stdout, []byte(line))
+			if i%700 == 0 {
+				r.clock.pass(frameTime)
+				r.turn()
+			}
+		}
+		o.Close(false)
+		r.Update(ended("test", Done))
+		r.Close()
+		text, found := strings.CutPrefix(r.term.text(), want.String())
+		if !found {
+			t.Errorf("%d columns: the lines are not whole and in order", cols)
+			continue
+		}
+		if rest := squeeze(text); rest != "✓ test done 2.0s" {
+			t.Errorf("%d columns: after the lines there is %q", cols, rest)
+		}
+		r.term.checkRestored()
+	}
+}
+
+func TestLongAndWideLinesStayWhole(t *testing.T) {
+	long, wide := "start:"+strings.Repeat("0123456789", 200)+":end", strings.Repeat("漢字", 45)+"🥕"
+	for _, cols := range []int{40, 80, 120} {
+		r := startLive(t, cols, "漢字")
+		r.Update(running("漢字", Named))
+		o := r.Program(Program{Task: "漢字", Name: "cat", Kind: Named})
+		o.Write(Stdout, []byte(wide))
+		r.after(time.Second)
+		o.Write(Stdout, []byte("\n"+long+"\n"))
+		r.after(time.Second)
+		o.Close(false)
+		r.Close()
+		text := r.term.text()
+		expectInOrder(t, text, wide, long)
+		if strings.Count(text, "字 |") != 2 {
+			t.Errorf("a part of the live area stayed:\n%s", text)
+		}
+	}
+}
+
+func TestNarrowerWindowLeavesNothingOfTheLiveLine(t *testing.T) {
+	const line = "src/menu.test.tsx (9 tests) in a line that also wraps"
+	r := startLive(t, 120, "lint", "test", "check")
+	r.Update(running("lint", Named))
+	r.Update(running("test", Named))
+	r.Print(Stdout, "test", line)
+	r.after(time.Second)
+	for _, cols := range []int{40, 20, 90, 33} {
+		r.term.resize(cols)
+		text := r.after(time.Second)
+		expectInOrder(t, text, line)
+		if n := strings.Count(text, "lint"); n != 1 {
+			t.Errorf("%d live lines at %d columns:\n%s", n, cols, text)
+		}
+	}
+}
+
+func TestUnfinishedLineShowsOnceAndThenWhole(t *testing.T) {
+	r := startLive(t, 80, "setup")
+	r.Update(running("setup", Named))
+	o := r.Program(Program{Task: "setup", Name: "npm", Kind: Named})
+	o.Write(Stdout, []byte("Package name: "))
+	expectInOrder(t, r.after(time.Second), "setup | Package name:")
+	o.Write(Stdout, []byte("dale\n"))
+	o.Close(false)
+	text := r.after(0)
+	expectInOrder(t, text, "Package name: dale")
+	if strings.Count(text, "Package name") != 1 {
+		t.Errorf("the unfinished line stayed:\n%s", text)
+	}
+}
+
+// ask starts a question and comes back when the question is on the screen, because the write to
+// the keyboard ends only when Ask reads it.
+func ask(ctx context.Context, r *liveRun) (person io.Writer, answer <-chan string, failure <-chan error) {
+	keyboard, writer := io.Pipe()
+	r.dev.in = keyboard
+	answers, failures := make(chan string, 1), make(chan error, 1)
+	go func() {
+		text, err := r.Ask(ctx, "Delete /cache? [y/N] ")
+		answers <- text
+		failures <- err
+	}()
+	_, _ = writer.Write([]byte("y"))
+	return writer, answers, failures
+}
+
+func TestQuestionHoldsTheOtherLinesUntilTheAnswer(t *testing.T) {
+	r := startLive(t, 80, "clean", "test")
+	r.Update(running("clean", Hidden))
+	r.Update(running("test", Named))
+	r.after(time.Second)
+	person, answer, _ := ask(t.Context(), r)
+	r.Print(Stdout, "test", "42 passed")
+	if text := squeeze(r.after(time.Second)); text != "Delete /cache? [y/N]" {
+		t.Errorf("the question is not alone:\n%s", text)
+	}
+	if !r.term.hasEcho() {
+		t.Error("the person does not see what they type")
+	}
+	_, _ = r.term.Write([]byte("yes\n"))
+	_, _ = person.Write([]byte("es\n"))
+	if got := <-answer; got != "yes" {
+		t.Errorf("the answer is %q", got)
+	}
+	r.Close()
+	expectInOrder(t, r.term.text(), "Delete /cache? [y/N] yes", "test | 42 passed")
+	r.term.checkRestored()
+}
+
+func TestFastProgramWaitsForTheAnswerAndLosesNoLine(t *testing.T) {
+	r := startLive(t, 80)
+	ctx, interrupt := context.WithCancel(t.Context())
+	_, _, failure := ask(ctx, r)
+
+	const lines = 100
+	line := strings.Repeat("x", 1023)
+	printed := make(chan bool, lines)
+	go func() {
+		defer close(printed)
+		for range lines {
+			r.Print(Stdout, "", line)
+			printed <- true
+		}
+	}()
+	for range maxQueue / 1024 {
+		<-printed
+	}
+	r.mu.Lock()
+	queued := r.queued
+	r.mu.Unlock()
+	if queued > maxQueue+1024 {
+		t.Errorf("%d bytes wait in the memory", queued)
+	}
+	interrupt()
+	if err := <-failure; !errors.Is(err, context.Canceled) {
+		t.Errorf("Ask gave %v after Ctrl-C", err)
+	}
+	for range printed {
+		continue
+	}
+	r.Close()
+	if n := strings.Count(r.term.text(), line); n != lines {
+		t.Errorf("%d lines, want %d", n, lines)
+	}
+}
+
+func TestProgramOwnsTheTerminalUntilItEnds(t *testing.T) {
+	r := startLive(t, 80, "build", "publish")
+	r.Update(running("build", Hidden))
+	r.after(time.Second)
+	r.Update(ended("build", Done))
+	r.Update(running("publish", Direct))
+	r.Suspend()
+	if text := squeeze(r.term.text()); text != "▸ publish 2 of 2" {
+		t.Errorf("before the program there is:\n%s", text)
+	}
+	r.term.checkRestored()
+
+	before := r.term.bytes()
+	r.after(5 * time.Second)
+	if r.term.bytes() != before {
+		t.Error("dale drew over the program")
+	}
+	_, _ = r.term.Write([]byte("\x1b[31m\x1b[?25lstopped in the middle"))
+	r.term.setEcho(false)
+	r.Resume()
+	r.Error("error: docker failed")
+	r.Close()
+	if !strings.Contains(r.term.text(), "\nerror: docker failed") {
+		t.Errorf("the error is on the line of the program:\n%s", r.term.text())
+	}
+	r.term.checkRestored()
+}
+
+func TestQuestionStartsOnACleanLineAfterAProgram(t *testing.T) {
+	r := startLive(t, 80, "build")
+	r.dev.in = strings.NewReader("y\n")
+	r.Suspend()
+	_, _ = r.term.Write([]byte("one\ntwo\nthree\x1b[31m\x1b[?25l\x1b[2A"))
+	if _, err := r.Ask(t.Context(), "Deletes "+rewriter+"\nContinue? "); err != nil {
+		t.Error(err)
+	}
+	text := r.term.text()
+	expectInOrder(t, text, "\nDeletes v1", "Just a check", "Continue?")
+	expectNone(t, text, "two", "three")
+	r.Resume()
+	r.Close()
+}
+
+func TestEachItemOfADirectRunIsAnnouncedOnce(t *testing.T) {
+	r := startLive(t, 80, "build-web")
+	for i, item := range []string{"site", " admin"} {
+		task := running("build-web", Direct)
+		task.Item = Item{Text: item, Number: i + 1, Total: 2}
+		r.Update(task)
+		r.Update(task)
+	}
+	r.Update(ended("build-web", Done))
+	r.Close()
+	text := r.term.text()
+	expectInOrder(t, text, "▸ site 1 of 2", `▸ " admin" 2 of 2`)
+	if strings.Count(text, "▸") != 2 {
+		t.Errorf("an item is there twice:\n%s", text)
+	}
+}
+
+func TestOutputOfAProgramInAFileHasNoCodeOfDale(t *testing.T) {
+	var file strings.Builder
+	r := startLive(t, 80, "test")
+	r.dev.out, r.dev.outTerminal = &file, false
+	r.Update(running("test", Named))
+	r.after(time.Second)
+	r.Print(Stdout, "test", "42 passed")
+	r.Print(Stderr, "test", "a warning")
+	r.Close()
+	if file.String() != "test | 42 passed\n" {
+		t.Errorf("the file has %q", file.String())
+	}
+	expectInOrder(t, r.term.text(), "a warning")
+	expectNone(t, r.term.text(), "42 passed")
+}
+
+func TestNoColorRemovesOnlyTheColor(t *testing.T) {
+	color := regexp.MustCompile(`\x1b\[[0-9;:]*m`)
+	for _, colored := range []bool{true, false} {
+		r := startLive(t, 80, "lint", "test")
+		r.dev.color = colored
+		r.Update(running("lint", Hidden))
+		expectInOrder(t, r.after(time.Second), "lint")
+		r.Error("error: bad")
+		r.Close()
+		if raw := r.term.bytes(); color.MatchString(raw) != colored {
+			t.Errorf("color is %v, and the bytes are %q", colored, raw)
+		}
+	}
+}
