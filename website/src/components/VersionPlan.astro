@@ -1,12 +1,15 @@
 ---
-/** One block for each planned version, from src/versions.mjs. */
+/**
+ * One block for each planned version, from src/versions.mjs. The block says the version of its links, so
+ * data-own-version keeps src/later-words.mjs away from them.
+ */
 import { getEntry } from 'astro:content'
-import { wordCount } from '~/version-plan.mjs'
+import { wordsOf } from '~/version-plan.mjs'
 import { statuses, versions } from '~/versions.mjs'
 import { withCode } from '~/with-code'
 
+const wordsLabel = { root: 'Words', 'pt-br': 'Palavras', es: 'Palabras' }
 const newWordsLabel = { root: 'New words', 'pt-br': 'Palavras novas', es: 'Palabras nuevas' }
-const wordsLabel = { root: 'words of the language', 'pt-br': 'palavras da linguagem', es: 'palabras del lenguaje' }
 const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof wordsLabel
 const address = (href: string) => (locale === 'root' ? href : `/${locale}${href}`)
 
@@ -16,18 +19,16 @@ const wordItems = (words: string[]) =>
 const plans = await Promise.all(
   versions.map(async (version, index) => ({
     version,
-    words: await wordItems(version.words),
-    items: [
-      ...(index === 0 ? [{ label: `${wordCount(version)} ${wordsLabel[locale]}`, href: '/reference/' }] : []),
-      ...version.features.map(({ label, href }) => ({ label: label[locale], href: href?.[locale] })),
-    ],
+    wordsTitle: (index === 0 ? wordsLabel : newWordsLabel)[locale],
+    words: await wordItems(wordsOf(version)),
+    items: version.features.map(({ label, href }) => ({ label: label[locale], href: href?.[locale] })),
   })),
 )
 ---
 
 <ol class="not-content mt-6 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2">
   {
-    plans.map(({ version, words, items }) => (
+    plans.map(({ version, wordsTitle, words, items }) => (
       <li id={`v${version.id}`} class="rounded-base border-2 border-line bg-surface p-4 text-ink">
         <p class="flex flex-wrap items-center gap-2">
           <strong class="me-1 font-mono text-2xl leading-tight">{version.id}</strong>
@@ -37,14 +38,14 @@ const plans = await Promise.all(
         <p class="mt-2 leading-normal" set:html={withCode(version.goal[locale])} />
         <ul class="mt-3 list-disc space-y-1 ps-5 leading-normal">
           {items.map(({ label, href }) => (
-            <li>{href ? <a href={address(href)} set:html={withCode(label)} /> : <Fragment set:html={withCode(label)} />}</li>
+            <li>{href ? <a href={address(href)} data-own-version set:html={withCode(label)} /> : <Fragment set:html={withCode(label)} />}</li>
           ))}
         </ul>
         {words.length > 0 && (
           <>
-            <p class="mt-4 font-bold">{newWordsLabel[locale]}</p>
+            <p class="mt-4 font-bold">{wordsTitle} ({words.length})</p>
             <ul class="mt-2 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 leading-normal">
-              {words.map(({ label, href }) => <li><a href={address(href)} set:html={withCode(label)} /></li>)}
+              {words.map(({ label, href }) => <li><a href={address(href)} data-own-version set:html={withCode(label)} /></li>)}
             </ul>
           </>
         )}

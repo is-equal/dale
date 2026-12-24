@@ -11,8 +11,9 @@ export function versionOfWord(slug) {
   return versions.find((version) => version.words.includes(slug)) ?? versions[0]
 }
 
-export function wordCount(version) {
-  return words.filter((slug) => versionOfWord(slug) === version).length
+/** The words that the version brings, in the order of the menu. */
+export function wordsOf(version) {
+  return words.filter((slug) => versionOfWord(slug) === version)
 }
 
 /** The version that brings the last of these words. The first version gives undefined, because it needs no tag. */

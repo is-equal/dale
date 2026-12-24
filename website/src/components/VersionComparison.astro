@@ -1,6 +1,6 @@
 ---
 /** What each planned version has, from src/versions.mjs. */
-import { wordCount } from '~/version-plan.mjs'
+import { wordsOf } from '~/version-plan.mjs'
 import { notPlanned, versions } from '~/versions.mjs'
 import ComparisonTable from './ComparisonTable.astro'
 
@@ -20,7 +20,7 @@ const answer = (tone: 'yes' | 'arrives' | 'later-on' | 'no') => ({ tone, answer:
 const cellsSince = (first: number) =>
   versions.map((_, index) => answer(index === first ? 'arrives' : index > first ? 'yes' : 'later-on'))
 
-const counts = versions.map(wordCount)
+const counts = versions.map((version) => wordsOf(version).length)
 const wordsUntil = (index: number) => counts.slice(0, index + 1).reduce((sum, count) => sum + count)
 const allWords = {
   label: text.words,
