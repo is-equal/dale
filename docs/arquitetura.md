@@ -238,7 +238,10 @@ Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mes
 - A saída escondida fica na memória até 1 MB, e o resto vai para um arquivo temporário. O começo não se perde, porque o primeiro erro de um build costuma estar nele.
 - O eco do teclado fica desligado durante a linha viva, e o Ctrl-C continua.
 - Depois de cada programa, a dale volta a cor, o cursor e a coluna, porque um programa pode deixar os três errados.
-- A área viva é código próprio. O Bubble Tea não serve, porque toma o Ctrl-C dos programas, engole linhas vazias e tem uma saída só. O Lip Gloss só dá o desenho. O Bubbles fica fora, porque a barra e o indicador dele trazem o Bubble Tea junto.
+- O indicador e a barra vêm do Bubbles, e as cores, o alinhamento e a tabela, do Lip Gloss. A dale escolhe o quadro do indicador com o relógio dela, porque o do Bubbles só anda com mensagens do Bubble Tea.
+- A área viva é código próprio, porque as bibliotecas do Charm perdem saída dos programas:
+  - O Bubble Tea 2 descarta a linha vazia de `Println("")` e escreve numa saída só: com o stdout num arquivo, o arquivo não recebe nada. Quando ele devolve o terminal a um programa com `ReleaseTerminal` e `RestoreTerminal`, pode apagar a última linha do programa.
+  - O `ultraviolet` não tem versão estável, e o `InsertAbove` dele perde o último caractere de uma linha com a largura exata da janela.
 - Numa janela que diminui, a dale conta de novo quantas linhas a área viva ocupa, porque o terminal a quebra. Num terminal que corta em vez de quebrar, como o xterm, ela pode apagar uma linha de um programa.
 
 ## 6. As medidas

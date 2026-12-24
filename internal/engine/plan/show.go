@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/eval"
 	"github.com/is-equal/dale/internal/language/check"
@@ -25,8 +27,8 @@ func (p *Plan) Text() string {
 }
 
 func (p *Plan) title(task *Task) string {
-	number, last := strconv.Itoa(task.Number), strconv.Itoa(len(p.Tasks))
-	return strings.Repeat(" ", len(last)-len(number)) + number + "  " + task.Label()
+	width := len(strconv.Itoa(len(p.Tasks)))
+	return lipgloss.PlaceHorizontal(width, lipgloss.Right, strconv.Itoa(task.Number)) + "  " + task.Label()
 }
 
 // TextWithSteps is the plan that --dry-run shows: also the steps of each task, the questions and the tasks

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/progress"
+	"charm.land/bubbles/v2/spinner"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -14,9 +16,8 @@ const (
 	// maxWidth keeps the live line short, so most window changes do not wrap it.
 	maxWidth = 74
 	// wideCols is the least width for the long bar, and spanCols for the bars of the final list.
-	wideCols    = 80
-	spanCols    = 60
-	spinnerTime = time.Second / 12
+	wideCols = 80
+	spanCols = 60
 )
 
 // look draws the state of a run as text. It has no side effect.
@@ -66,27 +67,35 @@ func (l look) mark(s State) string {
 	return l.style(s).Render(symbols[s])
 }
 
+// spinner picks the frame with our clock, because the model of Bubbles moves only with messages of Bubble Tea.
 func (l look) spinner(d time.Duration) string {
-	frames := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+	s := spinner.MiniDot
 	if l.ascii {
-		frames = []string{"|", "/", "-", `\`}
+		s = spinner.Line
 	}
-	return l.run.Render(frames[int(max(d, 0)/spinnerTime)%len(frames)])
+	// FPS is the time of one frame.
+	return l.run.Render(s.Frames[int(max(d, 0)/s.FPS)%len(s.Frames)])
 }
 
 func (l look) bar(part, total float64) string {
-	size, on, off := 12, "━", "─"
+	size, on, off := 12, '━', '─'
 	if l.cols >= wideCols {
 		size = 20
 	}
 	if l.ascii {
-		on, off = "#", "-"
+		on, off = '#', '-'
 	}
-	full := 0
+	share := 0.0
 	if total > 0 {
-		full = int(float64(size)*min(max(part/total, 0), 1) + .5)
+		share = part / total
 	}
-	text := l.run.Render(strings.Repeat(on, full)) + l.dim.Render(strings.Repeat(off, size-full))
+	// The bar comes without color, because Bubbles gives the empty part a color and not Faint.
+	bar := progress.New(progress.WithWidth(size), progress.WithoutPercentage(),
+		progress.WithFillCharacters(on, off), progress.WithColors(lipgloss.NoColor{}))
+	bar.EmptyColor = lipgloss.NoColor{}
+	plain := bar.ViewAs(share)
+	full := strings.TrimRight(plain, string(off))
+	text := l.run.Render(full) + l.dim.Render(plain[len(full):])
 	if l.ascii {
 		return "[" + text + "]"
 	}

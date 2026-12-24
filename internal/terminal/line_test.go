@@ -43,6 +43,14 @@ func TestBarNeedsAKnownTotal(t *testing.T) {
 	expectNone(t, lineText(80, running("build", Hidden)), "━", "─")
 }
 
+func TestBarFillsWithTheDonePartOfTheTotal(t *testing.T) {
+	for done, want := range map[float64]string{0: "[------------]", 1: "[####--------]", 3: "[############]", 4: "[############]"} {
+		if bar := newLook(true, false, 60).bar(done, 3); bar != want {
+			t.Errorf("%v of 3: %s, want %s", done, bar, want)
+		}
+	}
+}
+
 func TestFailedTaskStaysInTheLineDuringItsOnExit(t *testing.T) {
 	failing := running("test-api", Hidden)
 	failing.Failing = true
