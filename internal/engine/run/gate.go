@@ -2,6 +2,7 @@ package run
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -31,6 +32,7 @@ type Gate struct {
 	mu      sync.Mutex
 	queue   []*waiter
 	running map[schedule.RequestID]*holder
+	shared  []schedule.Claim // what the ledger has of this dale
 	stop    chan struct{}
 	held    int  // the tasks that Hold waits for
 	warned  bool // of low memory: one warning for each call is enough
@@ -151,16 +153,29 @@ func (g *Gate) decide() {
 	for _, h := range g.running {
 		h.measure(now.Now)
 	}
+	asks := len(g.queue) > 0 && g.held == 0
+	if !asks && !schedule.Moved(now, g.shared, g.claims()) {
+		return // nothing to read or to say, so the disk and the other dales have no work
+	}
+	var share []schedule.Claim
 	start := func(claims []schedule.Claim) []schedule.Claim {
 		claims = slices.DeleteFunc(claims, func(c schedule.Claim) bool { return !c.Elsewhere })
-		for _, h := range g.running {
-			claims = append(claims, h.claim)
+		if asks {
+			g.start(now, append(claims, g.claims()...))
 		}
-		return append(claims, g.start(now, claims)...)
+		share = g.shared
+		if mine := g.claims(); schedule.Moved(now, share, mine) {
+			share = mine
+		}
+		return share
 	}
 	if g.Ledger != nil {
 		err := g.Ledger.Update(start)
-		if err == nil || errors.Is(err, schedule.ErrStopped) {
+		if err == nil {
+			g.shared = share
+			return
+		}
+		if errors.Is(err, schedule.ErrStopped) {
 			return
 		}
 		if !g.alone {
@@ -169,6 +184,15 @@ func (g *Gate) decide() {
 		}
 	}
 	start(nil)
+}
+
+// claims gives the ones of this dale, in the order of the ID.
+func (g *Gate) claims() []schedule.Claim {
+	var all []schedule.Claim
+	for _, id := range slices.Sorted(maps.Keys(g.running)) {
+		all = append(all, g.running[id].claim)
+	}
+	return all
 }
 
 func (g *Gate) read() schedule.Snapshot {
@@ -183,15 +207,11 @@ func (g *Gate) read() schedule.Snapshot {
 	return now
 }
 
-func (g *Gate) start(now schedule.Snapshot, claims []schedule.Claim) []schedule.Claim {
-	if len(g.queue) == 0 || g.held > 0 {
-		return nil
-	}
+func (g *Gate) start(now schedule.Snapshot, claims []schedule.Claim) {
 	requests := make([]schedule.Request, len(g.queue))
 	for i, w := range g.queue {
 		requests[i] = w.request
 	}
-	var started []schedule.Claim
 	for _, d := range schedule.Decide(now, claims, requests, g.Policy) {
 		i := slices.IndexFunc(g.queue, func(w *waiter) bool { return w.request.ID == d.Request })
 		w := g.queue[i]
@@ -203,7 +223,6 @@ func (g *Gate) start(now schedule.Snapshot, claims []schedule.Claim) []schedule.
 			w.why <- d.Reason
 			continue
 		}
-		started = append(started, d.Claim)
 		g.running[d.Request] = &holder{claim: d.Claim, usage: w.usage, at: now.Now}
 		g.queue = slices.Delete(g.queue, i, i+1)
 		if g.warned {
@@ -212,7 +231,6 @@ func (g *Gate) start(now schedule.Snapshot, claims []schedule.Claim) []schedule.
 		g.warned = g.warned || d.Reason.Kind == schedule.LowMemory
 		w.started <- d.Reason
 	}
-	return started
 }
 
 func (h *holder) measure(now time.Time) {

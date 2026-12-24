@@ -5,6 +5,7 @@ package schedule
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"time"
 )
@@ -166,6 +167,21 @@ func claimOf(r Request, now time.Time) Claim {
 	return Claim{ID: r.ID, Task: r.Task, Memory: r.Memory, CPU: r.CPU, Known: r.Known, Spawn: r.Spawn, Usual: r.Usual, Started: now}
 }
 
+// Moved tells whether the claims of this dale changed enough since the old ones for a decision of another
+// dale. Both lists are in the order of the ID. A sixteenth is far below the memory that dale keeps for the
+// system, and below the error of a forecast.
+func Moved(m Snapshot, old, now []Claim) bool {
+	memory, cpu := float64(margin(m))/16, m.Cores/16
+	return !slices.EqualFunc(old, now, func(a, b Claim) bool {
+		return a.ID == b.ID && a.settled() == b.settled() &&
+			(a.MemoryNow == 0) == (b.MemoryNow == 0) && // 0 is a task that nobody measured yet
+			math.Abs(float64(a.MemoryNow-b.MemoryNow)) < memory && math.Abs(a.CPUNow-b.CPUNow) < cpu
+	})
+}
+
+// settled tells that the memory of a task does not grow. For a known task, the growth does not count.
+func (c Claim) settled() bool { return c.Known || c.Growth < settledGrowth }
+
 // small tells that a task is light in memory and in CPU.
 func (c Claim) small(m Snapshot) bool { return c.light(m) && c.CPU <= 1 }
 
@@ -229,7 +245,7 @@ func (l *load) add(c Claim, m Snapshot) {
 	}
 	if !c.Known {
 		l.unknown++
-		if m.Now.Sub(c.Started) < settledAge || c.Growth >= settledGrowth {
+		if m.Now.Sub(c.Started) < settledAge || !c.settled() {
 			l.doubt = max(l.doubt, c.holds())
 		}
 	}

@@ -2,6 +2,7 @@ package run_test
 
 import (
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -73,6 +74,67 @@ func TestABlockedScreenOfOneDaleDoesNotStopAnother(t *testing.T) {
 	close(free)
 	<-ended
 	<-started
+}
+
+// slow is a container where 1 s passes between two reads.
+type slow struct{ now time.Time }
+
+func (s *slow) Read() (schedule.Snapshot, error) {
+	s.now = s.now.Add(time.Second)
+	m, err := container{}.Read()
+	m.Now = s.now
+	return m, err
+}
+
+func TestAnotherDaleSeesOnlyTheChangesThatMatter(t *testing.T) {
+	dir := t.TempDir()
+	gate := openGate(t, dir)
+	gate.Machine = &slow{now: time.Unix(1000, 0)}
+	store, err := schedule.OpenStore(dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := store.Ledger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+
+	var memory atomic.Uint64
+	usage := func() process.Usage { return process.Usage{Memory: memory.Load()} }
+	gate.Enter(request(1, 200<<20), usage, func(schedule.Reason) {}, func() {}, nil)
+	for _, step := range []struct {
+		name       string
+		used, seen int64 // in MB
+	}{
+		{"the first measure", 1, 1},
+		{"a small change", 3, 1},
+		{"a large change", 100, 100},
+		{"a small change after it", 95, 100},
+	} {
+		memory.Store(uint64(step.used) << 20)
+		gate.Hold(1)
+		gate.Release() // decides now
+		if got := claimsOf(t, other); len(got) != 1 || got[0].MemoryNow != step.seen<<20 {
+			t.Errorf("%s: got %+v, want %d MB", step.name, got, step.seen)
+		}
+	}
+	gate.Leave(1)
+	if got := claimsOf(t, other); len(got) != 0 {
+		t.Errorf("the task ended: got %+v", got)
+	}
+}
+
+func claimsOf(t *testing.T, l *schedule.Ledger) (seen []schedule.Claim) {
+	t.Helper()
+	err := l.Update(func(claims []schedule.Claim) []schedule.Claim {
+		seen = claims
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return seen
 }
 
 // broken is a ledger that does not work.

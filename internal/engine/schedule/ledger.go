@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // Ledger holds the claims of this dale in a file that it keeps locked while it lives.
 type Ledger struct {
-	store *Store
-	own   *os.File
+	store   *Store
+	own     *os.File
+	written []Claim // what own has
 }
 
 type claimsFile struct {
@@ -45,15 +47,19 @@ func (l *Ledger) Update(fn func([]Claim) []Claim) error {
 		if err != nil {
 			return fmt.Errorf("read the claims: %w", err)
 		}
-		mine := claimsFile{Version: version}
+		var mine []Claim
 		for _, c := range fn(claims) {
 			if !c.Elsewhere {
-				mine.Claims = append(mine.Claims, c)
+				mine = append(mine, c)
 			}
 		}
-		if err := rewrite(l.own, mine); err != nil {
+		if slices.Equal(mine, l.written) {
+			return nil
+		}
+		if err := rewrite(l.own, claimsFile{version, mine}); err != nil {
 			return fmt.Errorf("write the claims: %w", err)
 		}
+		l.written = mine
 		return nil
 	})
 }
@@ -64,16 +70,9 @@ func (l *Ledger) read() ([]Claim, error) {
 	if err != nil {
 		return nil, err
 	}
-	var claims []Claim
+	claims := slices.Clone(l.written)
 	for _, entry := range entries {
 		if entry.Name() == filepath.Base(l.own.Name()) {
-			var mine claimsFile
-			if _, err := l.own.Seek(0, 0); err != nil {
-				return nil, err
-			}
-			if decode(l.own, &mine) == nil {
-				claims = append(claims, mine.Claims...)
-			}
 			continue
 		}
 		for _, c := range readOther(filepath.Join(dir, entry.Name())) {
