@@ -3,7 +3,6 @@ package eval
 import (
 	"errors"
 	"path"
-	"strconv"
 	"strings"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -58,7 +57,7 @@ func explainValue(e *value.Error, name string, at diagnostic.Place) error {
 		return diagnostic.New(e.ID, at, e.Detail)
 	case diagnostic.NotAValueOf:
 		d := diagnostic.New(e.ID, at)
-		d.Message = name + " is " + strconv.Quote(e.Got)
+		d.Message = name + " is " + got(e, name, check.Type{})
 		return d.Because(name + " accepts " + strings.Join(e.Options, ", "))
 	}
 	return diagnostic.New(e.ID, at, name)
@@ -92,37 +91,41 @@ func (f *Frame) Nearest(shown string) string {
 	return diagnostic.Nearest(shown, siblings)
 }
 
-// NotAValueOf is the error of a value that a param does not take. It has no place.
-func NotAValueOf(err error, p check.Variable) diagnostic.Problem {
-	d := diagnostic.New(diagnostic.NotAValueOf, diagnostic.Place{}, got(err), syntax.Option(p.Name), p.Name, Accepted(p.Type))
-	return d.Suggest(nearestOption(err, p.Type))
+// NotAValueOf is the error of a value that a param does not take. written is the param as the call writes it.
+func NotAValueOf(err error, at diagnostic.Place, p check.Variable, written string) diagnostic.Problem {
+	d := diagnostic.New(diagnostic.NotAValueOf, at, got(err, p.Name, p.Type), written, p.Name, Accepted(p.Type))
+	return d.Suggest(nearestOption(err, p.Name, p.Type))
 }
 
 func wrongVariable(err error, name string, t check.Type) error {
-	shown := got(err)
-	if t.Secret {
-		shown = "${" + name + "}"
-	}
 	accepted := Accepted(t)
 	if t.Kind == syntax.YesNoType {
 		accepted += ", true, false, 1, 0"
 	}
-	return diagnostic.New(diagnostic.EnvValue, diagnostic.Place{}, shown, name, accepted).Suggest(nearestOption(err, t))
+	return diagnostic.New(diagnostic.EnvValue, diagnostic.Place{}, got(err, name, t), name, accepted).Suggest(nearestOption(err, name, t))
 }
 
 // nearestOption gives nothing for a secret, because a near option tells what the value looks like.
-func nearestOption(err error, t check.Type) string {
+func nearestOption(err error, name string, t check.Type) string {
 	wrong, ok := errors.AsType[*value.Error](err)
-	if t.Secret || !ok {
+	if !ok || canHoldSecret(name, t) {
 		return ""
 	}
 	return diagnostic.Nearest(wrong.Got, t.Options)
 }
 
-func got(err error) string {
+// canHoldSecret is also true for a name such as API_KEY with another type, because the wrong value can be the key.
+func canHoldSecret(name string, t check.Type) bool {
+	return t.Secret || check.SecretWord(name) != ""
+}
+
+func got(err error, name string, t check.Type) string {
 	wrong, ok := errors.AsType[*value.Error](err)
 	if !ok {
 		return "this"
+	}
+	if canHoldSecret(name, t) {
+		return "${" + name + "}"
 	}
 	return diagnostic.Quoted(wrong.Got)
 }

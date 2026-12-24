@@ -157,6 +157,72 @@ task a {
 	}
 }
 
+func TestAWrongValueOfANameThatLooksLikeASecretStaysHidden(t *testing.T) {
+	s := newStage(t, `
+task choice {
+  env API_KEY: staging or production
+  run act ${API_KEY}
+}
+
+task answer {
+  env DEPLOY_TOKEN: yes or no
+  if DEPLOY_TOKEN {
+    run act
+  }
+}
+
+task param {
+  param api_key: staging or production
+  run act ${api_key}
+}
+
+task output {
+  api_key: yes or no = run act mint
+  if api_key {
+    run act
+  }
+}
+`, "API_KEY="+token, "DEPLOY_TOKEN="+token)
+	expect := func(output, want string) {
+		t.Helper()
+		expectText(t, output, want)
+		if strings.Contains(output, token) {
+			t.Errorf("the secret is in the output:\n%s", output)
+		}
+	}
+	output, _ := s.perform(2, nil, "choice")
+	expect(output, "${API_KEY} is not a value of the environment variable API_KEY")
+	output, _ = s.perform(2, nil, "answer")
+	expect(output, "${DEPLOY_TOKEN} is not a value of the environment variable DEPLOY_TOKEN")
+	output, _ = s.perform(2, nil, "param", "--api-key="+token)
+	expect(output, "${api_key} is not a value of param --api-key")
+	output, _ = s.perform(0, nil, "--check")
+	expect(output, "${API_KEY} is not a value of the environment variable API_KEY")
+	c := s.start("output")
+	s.next().end(0, token+"\n")
+	expect(s.expect(c, 2), "api_key is ${api_key}")
+}
+
+func TestTheErrorOfAWrongValueWritesTheParamAsTheCallDoes(t *testing.T) {
+	s := newStage(t, `
+task a {
+  param mode: x or y = x
+  bad = "z"
+  run f web_mode=${bad}
+  run act ${mode}
+}
+
+function f {
+  param web_mode: x or y
+  run act ${web_mode}
+}
+`)
+	output, _ := s.perform(2, nil, "a")
+	expectText(t, output, `"z" is not a value of param web_mode`)
+	output, _ = s.perform(2, nil, "a", "--mode=z")
+	expectText(t, output, `"z" is not a value of param --mode`)
+}
+
 func TestAControlCodeInsideASecretDoesNotShowIt(t *testing.T) {
 	for name, code := range map[string]string{
 		"color": "\x1b[31m", "title": "\x1b]0;t\a", "title with ST": "\x1b]0;t\x1b\\", "device": "\x1bPq\x1b\\", "no end": "\x1b]0;t",

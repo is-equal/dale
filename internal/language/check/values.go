@@ -302,6 +302,11 @@ func secretWord(name string, typ Type) string {
 	if typ.Kind != syntax.TextType || typ.List || typ.Secret {
 		return ""
 	}
+	return SecretWord(name)
+}
+
+// SecretWord gives the word that makes a name look like the one of a secret, or nothing.
+func SecretWord(name string) string {
 	words := strings.Split(strings.ToUpper(name), "_")
 	for _, word := range secretWords {
 		if slices.Contains(words, word) {

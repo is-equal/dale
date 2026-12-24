@@ -247,11 +247,8 @@ func wrongDefault(at diagnostic.Place, value, name string, v *named) diagnostic.
 	return diagnostic.New(diagnostic.EnvValue, at, value, name).Because(v.typ.accepts(name)).Suggest(v.typ.nearest(value))
 }
 
-// notAValueOf writes the param without --, because a file has no options of the command line.
 func notAValueOf(at diagnostic.Place, value, param string, typ Type) diagnostic.Problem {
-	d := diagnostic.New(diagnostic.NotAValueOf, at)
-	d.Message = value + " is not a value of param " + param
-	return d.Because(typ.accepts(param)).Suggest(typ.nearest(value))
+	return diagnostic.New(diagnostic.NotAValueOf, at, value, param).Because(typ.accepts(param)).Suggest(typ.nearest(value))
 }
 
 // written gives the type that the file writes.

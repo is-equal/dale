@@ -238,9 +238,10 @@ func readParams(task *check.Task, given map[string][]value.Value) (map[string]va
 		}
 		v, err := eval.Convert(param.Name, param.Type, raw)
 		if err != nil {
-			d := eval.NotAValueOf(err, param)
+			option := "--" + syntax.Option(param.Name)
+			d := eval.NotAValueOf(err, diagnostic.Place{}, param, option)
 			if hasSecret(task) {
-				d.Message, d.Suggestion = "--"+syntax.Option(param.Name)+" does not take this value", ""
+				d.Message, d.Suggestion = option+" does not take this value", ""
 			}
 			return nil, d
 		}

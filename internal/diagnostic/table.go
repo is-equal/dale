@@ -161,7 +161,7 @@ var table = map[ID]entry{
 	ListAsOne:         {when: inCheck, message: "<name> is a list", cause: "${<name>} is one argument, and a list has many", suggestion: "${<name>...}"},
 	WholeArgument:     {when: inRead | inCheck, message: "${<name>...} must be a whole argument"},
 	NeverChoice:       {when: inCheck, message: "<name> is never <option>", cause: "<name> is <options>", suggestion: "<suggestion>", variants: []string{`dale calls it amd64`}},
-	NotAValueOf:       {when: inCheck | inCall, message: "<value> is not a value of param --<option>", cause: "<param> accepts <options>", variants: []string{`"maybe" is not a value of watch`, `days accepts a whole number`, `a version starts with a number, like 1.2.3`}},
+	NotAValueOf:       {when: inCheck | inCall, message: "<value> is not a value of param <written>", cause: "<param> accepts <options>", variants: []string{`"maybe" is not a value of watch`, `days accepts a whole number`, `a version starts with a number, like 1.2.3`}},
 	EnvValue:          {when: beforeRun, message: "<value> is not a value of the environment variable <name>", cause: "<name> accepts <options>"},
 	BadDefault:        {when: inCheck, message: "a secret has no default", cause: "it would keep the secret in the file"},
 	CanBeNil:          {when: inCheck, message: "<name> can be nil here", cause: "line <line> has default nil. Ask first with if <name> is nil"},
