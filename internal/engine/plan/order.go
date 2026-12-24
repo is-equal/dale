@@ -90,6 +90,14 @@ func nearest(before []*big.Int, first, task int) []string {
 	return numbers
 }
 
+// Together writes "a uses it" or "a, b and c use it".
+func Together(names []string, one, many string) string {
+	if len(names) == 1 {
+		return names[0] + " " + one
+	}
+	return listed(names) + " " + many
+}
+
 func listed(items []string) string {
 	last := len(items) - 1
 	if last < 1 {

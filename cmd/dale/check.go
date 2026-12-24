@@ -160,16 +160,7 @@ func whyOnlyAWarning(use plan.Use, uses []plan.Use) string {
 	if use.Need == plan.WithOnError {
 		where = "with on error"
 	}
-	return "only " + together(tasks, "uses it", "use it") + ", " + where
-}
-
-// together writes "a uses it" or "a, b and c use it".
-func together(names []string, one, many string) string {
-	if len(names) == 1 {
-		return names[0] + " " + one
-	}
-	last := len(names) - 1
-	return strings.Join(names[:last], ", ") + " and " + names[last] + " " + many
+	return "only " + plan.Together(tasks, "uses it", "use it") + ", " + where
 }
 
 func variableWarnings(project *check.Project, env system.Env) []diagnostic.Problem {
@@ -188,7 +179,7 @@ func variableWarnings(project *check.Project, env system.Env) []diagnostic.Probl
 		if plan.IsMissing(env, variable) {
 			d := diagnostic.New(diagnostic.WarnEnv, variable.Place)
 			d.Message = "the environment variable " + variable.Name + " is missing or empty"
-			warnings = append(warnings, d.Because(together(users[variable.Place], "needs it", "need it")+", and it has no default"))
+			warnings = append(warnings, d.Because(plan.Together(users[variable.Place], "needs it", "need it")+", and it has no default"))
 			continue
 		}
 		if d, ok := errors.AsType[diagnostic.Problem](eval.CheckVariable(env, variable)); ok {

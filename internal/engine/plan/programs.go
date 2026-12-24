@@ -106,11 +106,7 @@ func NotInstalled(project *check.Project, program string, uses []Use) diagnostic
 	if project.Function(program) != nil {
 		return d
 	}
-	if len(tasks) == 1 {
-		return d.Because(tasks[0] + " uses it")
-	}
-	last := len(tasks) - 1
-	return d.Because(strings.Join(tasks[:last], ", ") + " and " + tasks[last] + " use it")
+	return d.Because(Together(tasks, "uses it", "use it"))
 }
 
 // CannotRun is the error of a program that LookPath did not find. LookPath still gives the file of a
@@ -257,22 +253,10 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 			frame.SetEnv(s, v)
 		}
 	case *syntax.Run:
-		inside := now
-		if s.OnError != nil && now.need == Always {
-			inside.need = WithOnError
-		}
-		w.stdin(frame, s.Stdin, inside)
-		w.command(frame, &s.Command, inside)
-		w.block(frame.Clone(), s.OnError, now.maybe())
+		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
 		w.block(frame, s.Then, now)
 	case *syntax.Check:
-		inside := now
-		if s.OnError != nil && now.need == Always {
-			inside.need = WithOnError
-		}
-		w.stdin(frame, s.Stdin, inside)
-		w.command(frame, &s.Command, inside)
-		w.block(frame.Clone(), s.OnError, now.maybe())
+		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
 	case *syntax.In:
 		now.folder, now.frame = s.Folder, frame.Clone()
 		w.steps(frame, s.Body.Steps, now)
@@ -289,6 +273,17 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 			_ = frame.Add(s) // a list without a value stays without one
 		}
 	}
+}
+
+// attempt looks at a command and at what runs if it fails.
+func (w *walker) attempt(frame *eval.Frame, c *syntax.Command, in *syntax.Stdin, onError *syntax.Block, now situation) {
+	inside := now
+	if onError != nil && now.need == Always {
+		inside.need = WithOnError
+	}
+	w.stdin(frame, in, inside)
+	w.command(frame, c, inside)
+	w.block(frame.Clone(), onError, now.maybe())
 }
 
 func (w *walker) block(frame *eval.Frame, block *syntax.Block, now situation) {

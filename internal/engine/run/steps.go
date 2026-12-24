@@ -340,7 +340,7 @@ func (s *scope) shown(command *syntax.Command, f *failure) terminal.Failure {
 func (s *scope) shownWords(command *syntax.Command) []string {
 	words, err := s.frame.Words(command.Words)
 	if err != nil {
-		return []string{written(command)}
+		return []string{command.Written()}
 	}
 	shown := make([]string, len(words))
 	for i, word := range words {

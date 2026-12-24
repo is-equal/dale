@@ -4,6 +4,7 @@
 package syntax
 
 import (
+	"strings"
 	"time"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -184,6 +185,15 @@ type Command struct {
 	// Folder is the operand of "in" before run, or nil.
 	Folder Expr
 	Words  []Word
+}
+
+// Written gives the words as the file has them.
+func (c *Command) Written() string {
+	words := make([]string, len(c.Words))
+	for i, word := range c.Words {
+		words[i] = word.Raw
+	}
+	return strings.Join(words, " ")
 }
 
 // Run is a run as a step. Its place goes from the start, which can be in or quiet, to the end of the first

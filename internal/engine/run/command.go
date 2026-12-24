@@ -50,7 +50,7 @@ func (s *scope) command(i invocation) (value.Value, error) {
 	inside.limit = nearest(s.limit, mine)
 	output, err := inside.start(i)
 	if isExpired(err, mine) {
-		return output, s.commandFailure(i, diagnostic.New(diagnostic.RunTimeout, i.at, written(i.command), i.timeout.Raw))
+		return output, s.commandFailure(i, diagnostic.New(diagnostic.RunTimeout, i.at, i.command.Written(), i.timeout.Raw))
 	}
 	return output, err
 }
@@ -65,14 +65,6 @@ func nearest(a, b *limit) *limit {
 func isExpired(err error, l *limit) bool {
 	var late *expired
 	return errors.As(err, &late) && late.limit == l
-}
-
-func written(c *syntax.Command) string {
-	words := make([]string, len(c.Words))
-	for i, word := range c.Words {
-		words[i] = word.Raw
-	}
-	return strings.Join(words, " ")
 }
 
 func (s *scope) start(i invocation) (value.Value, error) {

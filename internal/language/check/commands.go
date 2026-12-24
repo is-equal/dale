@@ -15,7 +15,7 @@ func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 	if call != nil && call.Function.Returns != nil {
 		b.report(diagnostic.New(diagnostic.ResultUnused, s.Words[0].At, plainWord(s.Words[0])))
 	}
-	command := commandText(&s.Command)
+	command := s.Command.Written()
 	works := path{state: st.copy(), when: "if " + command + " works"}
 	if s.Then != nil {
 		works.state, works.ends = b.block(s.Then, works.state, surroundings{noConfirm: "run", output: s})
@@ -63,14 +63,6 @@ func IgnoresFailure(onError *syntax.Block) bool {
 	})
 }
 
-func commandText(command *syntax.Command) string {
-	var words []string
-	for _, word := range command.Words {
-		words = append(words, word.Raw)
-	}
-	return strings.Join(words, " ")
-}
-
 func (b *body) reportNotForFunction(at diagnostic.Place, part string, call *Call) {
 	b.report(diagnostic.New(diagnostic.NoStdinHere, at, part, call.Function.Decl.Name.Name+" is a function, and only a program takes it"))
 }
@@ -116,7 +108,7 @@ func (b *body) check(s *syntax.Check, st state) state {
 	if s.OnError == nil {
 		return st
 	}
-	command := commandText(&s.Command)
+	command := s.Command.Written()
 	works := path{state: st, when: "if " + command + " works"}
 	after, _ := merge(false, works, b.onError(s.OnError, st, command, s))
 	return after
