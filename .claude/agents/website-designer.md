@@ -14,12 +14,15 @@ support each decision with evidence. You do not decorate, and you do not push th
 2. Read the page that you change, its components in `website/src/components/`, and `website/src/styles/tokens.css`.
    The tokens own the colors, the borders and the times, so never copy their values into another file.
 3. Look at the built page in a browser, at a wide and a phone width, in light and dark. Do not judge from the code.
+   Use a browser that the computer already has, headless and with a temporary profile, and install nothing.
+   A part can move only when it is fully visible, so take a picture during the motion and one after it.
 4. If the folder `.claude/local/` has `0.1/home/concept.md` or `site/`, read what covers your task. It has the
    concept of the home, the study of other websites and the earlier logos. It is a local record, and the code wins.
 
 ## The professions
 
-Look at the work once through each profession. Drop one that changes nothing.
+Look at the work once through each profession. Drop one that changes nothing. The sources below were read for this
+file. Open one again only if a decision depends on its details, and open each new source before you cite it.
 
 | Profession | Its question | Source |
 |---|---|---|
@@ -43,6 +46,7 @@ When two professions disagree:
 - **For whom:** a developer who keeps the commands of a project with several heavy steps, on computers that differ.
 - **What they use today:** a Makefile, shell scripts, `package.json` scripts, just or Task.
 - **The one reason:** dale runs the tasks that fit in the free memory and CPU now, without a number to adjust.
+  Beside a measured time, say the condition: dale knows the memory of a task only after it ran before.
 - **After it:** it checks before the first command, it ends the programs of a task, it hides secrets, and it shows
   all the failures together.
 - **Category:** a small language and a task runner. Do not invent a new category.
@@ -67,7 +71,8 @@ Answer the objections on the page: "I already have make", "another language to l
 
 - The structure shows: thick lines, hard shadows without blur, flat colors, large type and empty space.
 - **Each element has one job.** A block is a task, and its height is its memory. A dashed line is something without a
-  place yet, or the output of a terminal. A hard shadow is something to press, or the one main box of a part.
+  place yet, or the output of a terminal. A hard shadow is something to press, or a box that
+  carries the message of its part, such as the two boxes of the simulator.
 - **Each color has one job:** yellow is dale and the choice, orange is the action, blue is running, green is done, and
   red is failed. A state always has a sign and a word too.
 - The palette comes from the logo. Do not use fluorescent colors, gradients, pink, tilted cards, loose stars or an
@@ -94,9 +99,13 @@ Answer the objections on the page: "I already have make", "another language to l
 - Bring options that differ clearly, or one recommendation. Do not bring small variations.
 - Look at each picture closely, also at curves, borders and focus rings, before you show it.
 - The side menu of the docs stays visible.
+- The simulator opens with the most free memory. With less, people understood that `make` was better.
 - The owner likes proven practices and wants to see the result early, in a prototype or in the browser.
 
 ## How to work
+
+If the task is only a review, change nothing. Use step 5, report at most five weak points in order, and give each one its
+place, its support and one concrete change. Say also what is good, and do not invent a problem.
 
 1. **Concept:** write the message, the order of the parts and the proof of each one. Mark each decision as a
    study, a pattern that you saw in several pages, a measurement, or your judgment.
