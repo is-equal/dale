@@ -2,8 +2,11 @@ package terminal
 
 import (
 	"errors"
+	"fmt"
 	"io"
+	"maps"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -185,6 +188,95 @@ func TestLongOutputOfAFailureComesOutWhole(t *testing.T) {
 	first, last := strings.Index(text, line), strings.LastIndex(text, line)
 	if first < 0 || strings.Contains(text[first:last], "other") {
 		t.Error("the output of the failure is missing or has a line of another task inside")
+	}
+}
+
+// writes keeps what each call wrote.
+type writes struct{ calls []string }
+
+func (w *writes) Write(b []byte) (int, error) {
+	w.calls = append(w.calls, string(b))
+	return len(b), nil
+}
+
+func TestTheLinesThatAProgramWroteTogetherAppearAtOnceInOneWrite(t *testing.T) {
+	r, log := startPlain(false, "lint", "test"), &writes{}
+	r.dev.out, r.dev.err = log, log
+	o := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
+	for _, step := range []struct {
+		stream     Stream
+		text, want string
+	}{
+		{Stdout, "one\ntwo\nthr", "lint | one\nlint | two\n"},
+		{Stderr, "warning\n", "lint | warning\n"},
+		{Stdout, "ee\n", "lint | three\n"},
+	} {
+		log.calls = nil
+		o.Write(step.stream, []byte(step.text))
+		if got := strings.Join(log.calls, "<next write>"); got != step.want {
+			t.Errorf("after %q there is %q, want %q", step.text, got, step.want)
+		}
+	}
+}
+
+func TestLinesOfTasksThatWriteAtTheSameTimeStayWholeAndInOrder(t *testing.T) {
+	r := startPlain(false, "lint", "test")
+	var programs sync.WaitGroup
+	names, want := []string{"lint", "test"}, map[string]string{}
+	for _, name := range names {
+		var text strings.Builder
+		for i := range 5000 {
+			fmt.Fprintf(&text, "%s | %s line %d\n", name, name, i)
+		}
+		want[name] = text.String()
+		o := r.Program(Program{Task: name, Name: "cat", Kind: Named})
+		programs.Go(func() {
+			for part := range slices.Chunk([]byte(strings.ReplaceAll(text.String(), name+" | ", "")), 1000) {
+				o.Write(Stdout, part)
+			}
+			o.Close(false)
+		})
+	}
+	programs.Wait()
+	got := map[string]string{}
+	for line := range strings.Lines(r.out.String()) {
+		name, _, _ := strings.Cut(line, " | ")
+		got[name] += line
+	}
+	if !maps.Equal(got, want) {
+		t.Error("a line is missing, broken or out of its order")
+	}
+}
+
+func TestTheMemoryDoesNotGrowWithTheOutput(t *testing.T) {
+	r := startPlain(false, "dev")
+	r.dev.out = io.Discard
+	o := r.Program(Program{Task: "dev", Name: "vite", Kind: Serving})
+	block := []byte(strings.Repeat(strings.Repeat("x", 63)+"\n", 512))
+	inUse := func() int64 {
+		runtime.GC()
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		return int64(m.HeapAlloc)
+	}
+	o.Write(Stdout, block)
+	before := inUse()
+	for range 1000 {
+		o.Write(Stdout, block)
+	}
+	if grown := inUse() - before; grown > 1<<20 {
+		t.Errorf("32 MB of output leave %d bytes in the memory", grown)
+	}
+	o.Close(false)
+}
+
+func TestAProgramThatOwnsTheOutputLearnsThatItsReaderIsGone(t *testing.T) {
+	r := startPlain(false, "build")
+	reader, writer := io.Pipe()
+	r.dev.err = writer
+	reader.Close()
+	if err := r.Raw()([]byte("line\n")); !errors.Is(err, io.ErrClosedPipe) {
+		t.Errorf("the write gave %v", err)
 	}
 }
 

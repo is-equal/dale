@@ -18,6 +18,7 @@ type Output struct {
 
 	mu      sync.Mutex
 	streams [2]lines
+	ready   []chunk // the lines of one Write, which go to the screen together
 	kept    kept
 }
 
@@ -35,6 +36,7 @@ func (o *Output) Write(s Stream, b []byte) {
 	st := &o.streams[s]
 	st.write(b)
 	if o.shown() {
+		o.showReady()
 		o.screen.writer.partial(o.label(), st.partial())
 	}
 }
@@ -47,6 +49,7 @@ func (o *Output) Close(failed bool) {
 		o.streams[s].flush()
 	}
 	if o.shown() {
+		o.showReady()
 		o.screen.writer.partial(o.label(), "")
 	}
 	if failed {
@@ -69,13 +72,20 @@ func (o *Output) line(s Stream, text string) {
 	if o.program.Kind != Serving {
 		o.kept.add(line)
 	}
-	if !o.shown() {
+	if o.shown() {
+		line.label = o.label()
+		o.ready = append(o.ready, line)
+	}
+}
+
+func (o *Output) showReady() {
+	if len(o.ready) == 0 {
 		return
 	}
-	line.label = o.label()
 	task := o.program.Task
 	if o.program.Kind == Serving {
 		task = ""
 	}
-	o.screen.lockedPut(task, []chunk{line})
+	o.screen.lockedPut(task, o.ready)
+	o.ready = nil
 }

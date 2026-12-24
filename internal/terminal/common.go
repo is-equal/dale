@@ -234,22 +234,30 @@ func (c *common) write(before, after string) {
 	names := newLook(c.dev.ascii, c.dev.color, 0)
 	var text strings.Builder
 	stream := Stderr
-	turnTo := func(next Stream) {
-		if next == stream {
-			return
+	send := func() {
+		if text.Len() > 0 {
+			_, _ = io.WriteString(c.dev.stream(stream), text.String())
+			text.Reset()
 		}
-		_, _ = io.WriteString(c.dev.stream(stream), text.String())
-		text.Reset()
-		stream = next
+	}
+	turnTo := func(next Stream) {
+		if next != stream {
+			send()
+			stream = next
+		}
 	}
 	text.WriteString(before)
-	for _, line := range c.queue {
+	prefix := ""
+	for i, line := range c.queue {
 		turnTo(line.stream)
-		text.WriteString(c.prefix(names, line) + line.text + "\n")
+		if i == 0 || line.label != c.queue[i-1].label || line.stream != c.queue[i-1].stream {
+			prefix = c.prefix(names, line)
+		}
+		text.WriteString(prefix + line.text + "\n")
 	}
 	turnTo(Stderr)
 	text.WriteString(after)
-	_, _ = io.WriteString(c.dev.err, text.String())
+	send()
 	c.queue, c.queued = nil, 0
 }
 
