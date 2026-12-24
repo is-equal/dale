@@ -305,7 +305,27 @@ def first_line(command):
 
 
 def computer():
-    return {**HERE.computer(), "load_at_start": os.getloadavg()}
+    free = HERE.free_memory()
+    found = {
+        **HERE.computer(),
+        "free_memory_gb_at_start": free / 2**30 if free is not None else None,
+        "load_at_start": os.getloadavg(),
+    }
+    return {name: value for name, value in found.items() if value not in (None, "")}
+
+
+def computer_lines(found):
+    kinds = ", ".join(f"{count} {name}" for name, count in found.get("core_kinds", {}).items())
+    free = found.get("free_memory_gb_at_start")
+    lines = [
+        f"- Model: {found['model']}" if "model" in found else None,
+        f"- Processor: {found['chip']}, {found['cores']} cores" + (f" ({kinds})" if kinds else ""),
+        f"- Memory: {found['memory_gb']:.0f} GB" + (f", {free:.1f} GB free at the start" if free is not None else ""),
+        f"- System: {found['system']}",
+        f"- Power: {found['power']}" if "power" in found else None,
+        f"- Load at the start: {found['load_at_start'][0]:.2f}",
+    ]
+    return [line for line in lines if line]
 
 
 def now():
@@ -313,12 +333,16 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def dale_version(binary):
+    """With the Go that built it, which can differ from the Go in PATH, and the commit."""
+    build = output(["go", "version", "-m", str(binary)]).splitlines()
+    stamps = [line.split()[-1] for line in build if "vcs.revision=" in line or "vcs.modified=" in line]
+    return ", ".join([first_line([str(binary), "--version"]), "built with " + build[0].split(": ")[-1], *stamps])
+
+
 def versions(commands, hyperfine):
     found = {tool: first_line(command[:1] + ["--version"]) for tool, command in commands.items() if tool != "zx"}
-    build = subprocess.run(["go", "version", "-m", commands["dale"][0]], capture_output=True, text=True).stdout
-    stamps = [line.split()[-1] for line in build.splitlines() if "vcs.revision=" in line or "vcs.modified=" in line]
-    found["dale"] += " " + " ".join(stamps)
-    found["go"] = first_line(["go", "version"])
+    found["dale"] = dale_version(commands["dale"][0])
     if "zx" in commands:
         package = json.loads((Path(commands["zx"][1]).parent.parent / "package.json").read_text())
         found["zx"] = f"zx {package['version']}, node {first_line([commands['zx'][0], '--version'])}"
@@ -368,13 +392,11 @@ def markdown(report):
         rows.append(["Memory during the sleep", *[cell(memory, t, with_spread("MB", 1)) for t in tools]])
         rows.append(["CPU during the sleep, % of one core", *[cell(cpu, t, with_spread("%", 2)) for t in tools]])
     rows.append(["Installed size", *[f"{report['size_mb'][t]:.1f} MB" for t in tools]])
-    computer_found = report["computer"]
     text = [
         f"# Speed and weight, {report['date']}",
         "",
         *(["**Quick run: it only proves that the script works. Do not use the numbers.**", ""] if report["quick"] else []),
-        f"{computer_found['chip']}, {computer_found['cores']} cores, {computer_found['memory_gb']:.0f} GB, "
-        f"{computer_found['system']}. Load at the start: {computer_found['load_at_start'][0]:.2f}.",
+        *computer_lines(report["computer"]),
         "",
         "Median (minimum to maximum). Warm cache: each measure of time has warm-up runs, "
         "and the order of the tools changes in each round.",

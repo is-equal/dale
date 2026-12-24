@@ -8,10 +8,28 @@ import shutil
 import subprocess
 from pathlib import Path
 
+UNKNOWN_CHIP = "unknown processor"
+
 
 def output(command):
     done = subprocess.run(command, capture_output=True, text=True)
     return (done.stdout or done.stderr).strip()
+
+
+def answer(command):
+    """What the command prints, or an empty text if this computer does not have the command or the value."""
+    try:
+        return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return ""
+
+
+def read(path):
+    """The text of the file, or an empty text if this computer does not have it or does not let us read it."""
+    try:
+        return Path(path).read_text(errors="replace").strip()
+    except OSError:
+        return ""
 
 
 def existing(path):
@@ -55,15 +73,38 @@ class Mac:
     def find_bash(self):
         return existing("/bin/bash")
 
-    def computer(self):
-        def sysctl(name):
-            return output(["/usr/sbin/sysctl", "-n", name])
+    def sysctl(self, *names):
+        return answer(["/usr/sbin/sysctl", "-n", *names])
 
+    def free_memory(self):
+        """In bytes, as internal/engine/schedule/machine_darwin.go counts it."""
+        kinds = ["vm.page_free_count", "vm.page_pageable_external_count", "vm.page_purgeable_count"]
+        found = [int(line) for line in self.sysctl("hw.memsize", "vm.pagesize", *kinds).splitlines()]
+        if len(found) != 5:
+            return None
+        total, page, *pages = found
+        return min(sum(pages) * page, total)
+
+    def core_kinds(self):
+        levels = range(int(self.sysctl("hw.nperflevels") or 0))
+        kinds = {self.sysctl(f"hw.perflevel{n}.name"): self.sysctl(f"hw.perflevel{n}.physicalcpu") for n in levels}
+        if len(kinds) < 2 or not all(kinds.values()):
+            return None
+        return {name: int(count) for name, count in kinds.items()}
+
+    def power(self):
+        found = re.search(r"drawing from '(AC|Battery) Power'", answer(["/usr/bin/pmset", "-g", "batt"]))
+        return {"AC": "plugged in", "Battery": "battery"}[found[1]] if found else None
+
+    def computer(self):
         return {
-            "chip": sysctl("machdep.cpu.brand_string"),
-            "cores": int(sysctl("hw.ncpu")),
-            "memory_gb": int(sysctl("hw.memsize")) / 2**30,
+            "model": self.sysctl("hw.model"),
+            "chip": self.sysctl("machdep.cpu.brand_string") or UNKNOWN_CHIP,
+            "cores": os.cpu_count(),
+            "core_kinds": self.core_kinds(),
+            "memory_gb": int(self.sysctl("hw.memsize")) / 2**30,
             "system": f"macOS {platform.mac_ver()[0]} {platform.machine()}",
+            "power": self.power(),
         }
 
 
@@ -111,22 +152,45 @@ class Linux:
     def chip(self):
         # /proc/cpuinfo has no name for most ARM processors. lscpu knows some of them by their number.
         listing = output(["env", "LC_ALL=C", "lscpu"]) if shutil.which("lscpu") else ""
-        for text in (listing, Path("/proc/cpuinfo").read_text()):
+        for text in (listing, read("/proc/cpuinfo")):
             found = re.search(r"^model name\s*:\s*(\w.*)$", text, re.M | re.I)
             if found:
                 return found[1].strip()
-        return "unknown processor"
+        return UNKNOWN_CHIP
+
+    def free_memory(self):
+        """In bytes, as internal/engine/schedule/procfs.go counts it."""
+        available = re.search(r"^MemAvailable:\s+(\d+)", read("/proc/meminfo"), re.M)
+        if not available:
+            return None
+        free = int(available[1]) * 1024
+        group = re.search(r"^0::(/.*)$", read("/proc/self/cgroup"), re.M)
+        folder = Path("/sys/fs/cgroup" + (group[1] if group else "/"))
+        for place in [folder, *folder.parents][: len(folder.parts) - 3]:
+            limit, used = read(place / "memory.max"), read(place / "memory.current")
+            if limit.isdigit() and used.isdigit():
+                unused_files = re.search(r"^inactive_file (\d+)", read(place / "memory.stat"), re.M)
+                free = min(free, max(0, int(limit) - int(used) + int(unused_files[1] if unused_files else 0)))
+        return free
+
+    def power(self):
+        supplies = Path("/sys/class/power_supply").glob("*")
+        mains = [read(supply / "online") for supply in supplies if read(supply / "type") == "Mains"]
+        if not mains:
+            return None
+        return "plugged in" if "1" in mains else "battery"
 
     def computer(self):
-        release = Path("/etc/os-release").read_text()
-        system = re.search(r'^PRETTY_NAME="?([^"\n]*)', release, re.M)
+        system = re.search(r'^PRETTY_NAME="?([^"\n]*)', read("/etc/os-release"), re.M)
         # Only the number of the kernel, because the rest is a free text of the person who built it.
         kernel = re.match(r"[\d.]*", platform.release())[0]
         return {
+            "model": read("/sys/class/dmi/id/product_name"),
             "chip": self.chip(),
             "cores": os.cpu_count(),
             "memory_gb": os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**30,
             "system": f"{system[1] if system else 'Linux'}, kernel {kernel}, {platform.machine()}",
+            "power": self.power(),
         }
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Heavy work in parallel: six heavy steps of this repository, with dale and with `make -j4`. macOS only."""
+"""Six heavy steps of this repository in parallel, with dale, `make -j4` and make with one job per core. macOS only."""
 
 import argparse
 import os
@@ -28,7 +28,14 @@ STEPS = {
     "test-race": f"go test -race -count=1 {PACKAGES}",
     "website": "cd website\nnpm run check",
 }
-RUNNERS = {"dale": "dale", "fixed": "make -j4"}
+# The runner that the limits of docs/arquitetura.md, section 6, compare dale with.
+REFERENCE = "make -j4"
+
+
+def runners(dale, make):
+    """The command of each runner, by the name that the result shows."""
+    jobs = [4, os.cpu_count()]
+    return {"dale": [str(dale), "all"], **{f"make -j{n}": [str(make), f"-j{n}", "all"] for n in jobs}}
 
 
 def copy_repository(target):
@@ -117,6 +124,7 @@ def failed_steps(repo):
 
 def run_round(command, repo, env):
     reset(repo)
+    free_before = HERE.free_memory()
     written_before, used_before, _ = swap()
     peak, used_most, pressure_most = 0, used_before, 1
     started = time.monotonic()
@@ -133,6 +141,7 @@ def run_round(command, repo, env):
             pass
     return {
         "seconds": time.monotonic() - started,
+        "free_before_mb": free_before / 1e6 if free_before is not None else None,
         "peak_memory_mb": peak / 1e6,
         "swap_written_mb": (swap()[0] - written_before) / 1e6,
         "swap_used_before_mb": used_before / 1e6,
@@ -145,7 +154,9 @@ def run_round(command, repo, env):
 
 def summary(rounds):
     good = [r for r in rounds if r["exit_code"] == 0]
+    free = [r["free_before_mb"] for r in rounds if r["free_before_mb"] is not None]
     return {
+        "free_before_mb": speed.spread(free) if free else None,
         "seconds": speed.spread([r["seconds"] for r in good]) if good else None,
         "peak_memory_mb": speed.spread([r["peak_memory_mb"] for r in good]) if good else None,
         "rounds_with_swap": sum(r["swap_written_mb"] > 0 for r in rounds),
@@ -156,7 +167,7 @@ def summary(rounds):
 
 def verdict(found):
     """The limits of docs/arquitetura.md, section 6."""
-    dale, fixed = found["dale"], found["fixed"]
+    dale, fixed = found["dale"], found[REFERENCE]
     if not dale["seconds"] or not fixed["seconds"]:
         return None, "no time to compare, because the rounds failed"
     ratio = dale["seconds"]["median"] / fixed["seconds"]["median"]
@@ -167,48 +178,52 @@ def verdict(found):
     return ratio, "between pass and fail: the owner decides"
 
 
+def losses(summaries):
+    dale = summaries["dale"]
+    for name, other in summaries.items():
+        for key, title in (("seconds", "Time"), ("peak_memory_mb", "Most memory")):
+            if dale[key] and other[key] and dale[key]["median"] > other[key]["median"]:
+                yield f"- {title}: {dale[key]['median'] / other[key]['median']:.2f} times that of `{name}`."
+        if dale["rounds_with_swap"] > other["rounds_with_swap"]:
+            yield f"- It uses swap in more rounds than `{name}`."
+
+
 def markdown(report):
+    def cell(found, unit, digits):
+        if not found:
+            return "-"
+        return f"{found['median']:.{digits}f} {unit} ({found['min']:.{digits}f} to {found['max']:.{digits}f})"
+
     rows = []
     for name, found in report["summary"].items():
-        seconds, peak = found["seconds"], found["peak_memory_mb"]
         rows.append(
             [
-                RUNNERS[name],
-                f"{seconds['median']:.1f} s ({seconds['min']:.1f} to {seconds['max']:.1f})" if seconds else "-",
-                f"{peak['median']:.0f} MB ({peak['min']:.0f} to {peak['max']:.0f})" if peak else "-",
+                name,
+                cell(found["seconds"], "s", 1),
+                cell(found["peak_memory_mb"], "MB", 0),
+                cell(found["free_before_mb"], "MB", 0),
                 f"{found['rounds_with_swap']} of {report['rounds']}",
                 f"{found['swap_written_mb']:.0f} MB",
                 str(found["failed_rounds"]),
             ]
         )
-    header = ["Runner", "Time", "Most memory", "Rounds with swap", "Written to swap", "Failed rounds"]
+    header = ["Runner", "Time", "Most memory", "Free memory before", "Rounds with swap", "Written to swap", "Failed rounds"]
     ratio, word = verdict(report["summary"])
-    dale, fixed = report["summary"]["dale"], report["summary"]["fixed"]
-    lost = []
-    if ratio and ratio > 1:
-        lost.append(f"- Time: {ratio:.2f} times that of `make -j4`.")
-    if dale["peak_memory_mb"] and fixed["peak_memory_mb"]:
-        if dale["peak_memory_mb"]["median"] > fixed["peak_memory_mb"]["median"]:
-            lost.append("- It uses more memory than `make -j4`.")
-    if dale["rounds_with_swap"] > fixed["rounds_with_swap"]:
-        lost.append("- It uses swap in more rounds.")
-    computer = report["computer"]
     text = [
         f"# Heavy work in parallel, {report['date']}",
         "",
-        f"{computer['chip']}, {computer['cores']} cores, {computer['memory_gb']:.0f} GB, {computer['system']}. "
-        f"Load at the start: {computer['load_at_start'][0]:.2f}.",
+        *speed.computer_lines(report["computer"]),
         "",
         f"Steps: {', '.join(STEPS)}. Cold build cache of Go; warm modules, npm packages and disk. "
-        f"dale did {report['warmup']} rounds before, to have a history, and the order alternates.",
+        f"dale did {report['warmup']} rounds before, to have a history, and the order changes in each round.",
         "",
         speed.table(header, rows),
         "",
-        f"Time of dale divided by that of the fixed limit: {f'{ratio:.2f}' if ratio else '-'}. Result: {word}.",
+        f"Time of dale divided by that of `{REFERENCE}`: {f'{ratio:.2f}' if ratio else '-'}. Result: {word}.",
         "",
         "## Where dale loses",
         "",
-        *(lost or ["- In no measure."]),
+        *(list(losses(report["summary"])) or ["- In no measure."]),
         "",
         "Swap is that of the whole computer, so another open program changes the number.",
         "",
@@ -241,7 +256,7 @@ def main():
         write_tasks(repo)
         dale = speed.build_dale(folder)
         make = str(HERE.find_make())
-        commands = {"dale": [str(dale), "all"], "fixed": [make, "-j4", "all"]}
+        commands = runners(dale, make)
         computer = speed.computer()
         node = str(speed.find_node())
         for turn in range(args.warmup):
@@ -252,14 +267,14 @@ def main():
             for name in speed.rotated(list(commands), turn):
                 time.sleep(args.pause)
                 found = run_round(commands[name], repo, env)
-                print(f"round {turn + 1}/{args.rounds}, {RUNNERS[name]}: {found['seconds']:.0f} s", file=sys.stderr)
+                print(f"round {turn + 1}/{args.rounds}, {name}: {found['seconds']:.0f} s", file=sys.stderr)
                 rounds[name].append(found)
         report = {
             "date": speed.now(),
             "computer": computer,
             "memory_measure": HERE.memory_measure,
             "versions": {
-                "dale": speed.first_line([str(dale), "--version"]),
+                "dale": speed.dale_version(dale),
                 "make": speed.first_line([make, "--version"]),
                 "go": speed.first_line(["go", "version"]),
                 "node": speed.first_line([node, "--version"]),

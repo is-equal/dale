@@ -6,7 +6,7 @@ These scripts measure dale beside other tools, on macOS and Linux. Run them to c
 |---|---|---|---|
 | `setup.py` | downloads the other tools into one folder | macOS, Linux | less than 1 minute |
 | `speed.py` | measures dale, make, just, Task, Bash and zx | macOS, Linux | about 20 minutes |
-| `parallel.py` | runs six heavy steps of this repository, with dale and with `make -j4` | macOS | 20 rounds, some minutes each |
+| `parallel.py` | runs six heavy steps of this repository, with dale, with `make -j4` and with make and one job per core, such as `make -j8` | macOS | 20 rounds, some minutes each |
 
 `machine.py` holds what differs between the systems. The limits that dale must meet are in [arquitetura.md, section 6](../docs/arquitetura.md#6-as-medidas).
 
@@ -79,13 +79,25 @@ On macOS, `python3 bench/parallel.py` runs the heavy work. To only prove that it
 ## Read the result
 
 - **Time** is in milliseconds: the median, then the minimum and the maximum. The JSON also has the quartiles and the number of runs. If the minimum and the maximum are far apart, other work disturbed the run.
+- **The computer** is described by its model, processor, kinds of core, memory, system and power. The script leaves out a value that the system does not give. On Linux, it does not look for kinds of core.
 - **Load at the start** is the work of the computer before the run. Measure again if it is high for the number of cores.
-- **Memory** is that of the tool and of the processes that it started, without the `sleep`. 1 MB is 1,000,000 bytes.
+- **Memory** is that of the tool and of the processes that it started, without the `sleep`. 1 MB is 1,000,000 bytes. Only the memory of the computer, total and free at the start, uses GB of 1,073,741,824 bytes.
 - **"none"** means that the tool has no command for the measure.
 - **"Where dale loses"** lists each measure in which another tool had a lower number.
 - **`vcs.modified=true`** means that the clone had changes or new files. Move earlier results out of the clone before you measure.
 
 Compare only numbers of the same run. Never mix the results of two computers in one table.
+
+### Free memory
+
+dale chooses how many tasks run at the same time by the free memory, so its time depends on it. The number of make is fixed. The result has the free memory at the start, and `parallel.py` also records it before each round.
+
+Free memory has the same meaning as in dale. It is what the programs can take without swap, and not only the empty memory:
+
+| System | What it adds |
+|---|---|
+| macOS | the empty pages, the pages of files and the pages that programs marked as disposable |
+| Linux | `MemAvailable` of `/proc/meminfo`, or what is left of the limit of the cgroup v2, if that is less |
 
 ### Memory on macOS and on Linux
 
@@ -108,7 +120,7 @@ On Linux, the CPU time comes from `/proc/PID/stat`, which counts in steps of 10 
 - **Clean environment.** The tools run with a temporary `HOME` and few variables. They do not read or change your settings.
 - **Same dale.** The script builds dale from the clone. On Linux it sets `CGO_ENABLED=0`, so that a C compiler on the computer does not change the program.
 - **Size.** It leaves out the libraries of the system. That of zx is Node and the package of zx. On macOS, make and Bash hold the code of two architectures.
-- **`parallel.py`.** The build cache of Go is cold in each round, and the rest is warm.
+- **`parallel.py`.** The build cache of Go is cold in each round, and the rest is warm. There are six steps, so make with six jobs or more starts all of them at once.
 
 make and Bash are those of your system, so their versions differ between computers. The result records each version.
 
@@ -118,6 +130,6 @@ make and Bash are those of your system, so their versions differ between compute
 2. Copy the JSON file to `bench/results/community/`. Do not change its content or its name.
 3. Open a pull request with only that file. Write if it ran in a virtual machine or a container. If the file says `unknown processor`, write the name of the processor.
 
-The file has the processor, the cores, the memory, the system, the load, the versions, the time in UTC and the numbers. It has no user name, folder or name of the computer. Read it before you send it, because a pull request is public.
+The file has the model of the computer, the processor, the cores, the total and the free memory, the system, the power, the load, the versions, the time in UTC and the numbers. It has no serial number, user name, folder or name of the computer. Read it before you send it, because a pull request is public.
 
 **We do not verify a result that another person sends.** It stays in `community/`, apart from ours, and shows what one person measured on one computer.
