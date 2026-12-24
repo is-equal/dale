@@ -50,7 +50,7 @@ func (p *parser) readAtom(before string) Expr {
 	return nil
 }
 
-const spacesInMath = "a calculation has a space on each side of its sign"
+var spacesInMath = Advice("a calculation has a space on each side of its sign", FormMath)
 
 // arrivesInText reports a number or a version, which a text can replace in this version if nothing calculates with it.
 func (p *parser) arrivesInText(form Form, t token) {
@@ -305,7 +305,7 @@ func (p *parser) readMath(left Expr, from int) Expr {
 	p.arrives(form, p.placeOf(t))
 	right := p.readAtom(t.text)
 	if next := p.peek(); next.is(mathSigns...) {
-		p.unexpected(next, "a line has one calculation")
+		p.unexpected(next, Advice("a line has one calculation", FormMath))
 	}
 	return &Math{Node: p.node(from, p.pos), Left: left, Op: t.text, OpAt: p.placeOf(t), Right: right}
 }

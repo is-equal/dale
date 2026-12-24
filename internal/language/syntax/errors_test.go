@@ -99,7 +99,7 @@ func TestEachMistakeHasItsErrorAtTheWrongPiece(t *testing.T) {
 		{diagnostic.WaitValue, "wait «10s»", ""},
 		{diagnostic.NoTimeout, "«check» curl a", ""},
 		{diagnostic.NoStdinHere, "x = run a {\n    «stdin» \"b\"\n  }", ""},
-		{diagnostic.StdoutForm, "run a {\n    «stdout» \"b.sql\"\n  }", "stdout file \"b.sql\""},
+		{diagnostic.StdoutForm, "run a {\n    «stdout» \"b.sql\"\n  }", ""},
 		{diagnostic.Reserved, "«is» = 1", "my_is"},
 		{diagnostic.Reserved, "top:«version» = \"1\"", "app_version"},
 		{diagnostic.Reserved, "task a {\n  param «env»: staging or production\n  run b ${env}\n}", "target"},

@@ -333,7 +333,11 @@ func (p *parser) readStdout(t token) Expr {
 		if next.kind == quoted {
 			path = next.text
 		}
-		p.fail(diagnostic.New(diagnostic.StdoutForm, p.placeOf(t), path))
+		d := diagnostic.New(diagnostic.StdoutForm, p.placeOf(t), path)
+		if !Arrived(FormStdoutFile) {
+			d = d.Because(Advice("a program writes to a file with stdout file "+path, FormStdoutFile)).Suggest("")
+		}
+		p.fail(d)
 	}
 	p.next()
 	return p.readOperand("file")

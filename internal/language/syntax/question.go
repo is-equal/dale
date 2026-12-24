@@ -187,7 +187,7 @@ func (q questions) readRight(op token) Expr {
 	}
 	right := q.readAtom(op.text)
 	if sign := q.peek(); sign.is(mathSigns...) {
-		q.unexpected(sign, "a calculation goes on the left of "+op.text)
+		q.unexpected(sign, Advice("a calculation goes on the left of "+op.text, FormMath))
 	}
 	return right
 }

@@ -203,7 +203,7 @@ func (p *parser) readAssign() Step {
 	step.Value = p.readValueOf(t.text)
 	p.learn(t.text, step.Type, step.Value)
 	if math, ok := step.Value.(*Math); ok && step.Type != nil {
-		p.fail(diagnostic.New(diagnostic.NotExpected, math.OpAt, math.Op).Because("a calculation already gives a number, so the line has no type"))
+		p.fail(diagnostic.New(diagnostic.NotExpected, math.OpAt, math.Op).Because(Advice("a calculation already gives a number, so the line has no type", FormMath)))
 	}
 	if capture, ok := step.Value.(*Capture); ok {
 		step.At = upTo(step.At, capture.At)
@@ -522,7 +522,11 @@ func (p *parser) readItems() Expr {
 	case nil, *List, *Name:
 		return items
 	}
-	p.unexpected(t, "for takes a list, or a count such as 1 to 5")
+	cause := "for takes a list"
+	if Arrived(FormRange) {
+		cause += ", or a count such as 1 to 5"
+	}
+	p.unexpected(t, cause)
 	return nil
 }
 

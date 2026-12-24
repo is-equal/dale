@@ -106,7 +106,7 @@ var table = map[ID]entry{
 	UnknownStep:      {when: beforeRun | inRun | inReport, message: "dale does not know what this step does", cause: "this is a defect of dale, and not of your file"},
 
 	IncludeLate:    {when: inCheck, message: "include comes after <piece>", cause: "include goes at the top of the file"},
-	ValueLate:      {when: inCheck, message: "<name> comes after a task", cause: "values for the whole file go at the top, after include"},
+	ValueLate:      {when: inCheck, message: "<name> comes after a task", cause: "values for the whole file go at the top"},
 	HelpLate:       {when: inCheck, message: "help comes after a step", cause: "help is the first line of a task"},
 	ParamLate:      {when: inCheck, message: "<word> comes after a step", cause: "the order is help, param, env, needs, confirm and the steps"},
 	ConfirmLate:    {when: inCheck, message: "confirm comes after a step", cause: "only lines that keep a value come before the question"},
