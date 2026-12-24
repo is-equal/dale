@@ -15,9 +15,6 @@ export const statuses = {
   },
 }
 
-// A version can also have "deprecated", a list of { word, replacement }: from this version on, a reader
-// uses the replacement. Both are pages of words, such as 'reference/run'.
-
 const systems = inEach('/reference/rules/#macos-linux-and-windows', '/reference/rules/#macos-linux-e-windows', '/reference/rules/#macos-linux-y-windows')
 
 export const versions = [

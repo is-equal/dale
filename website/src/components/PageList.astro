@@ -4,7 +4,6 @@ import { getCollection } from 'astro:content'
 import { laterVersionOf, wordsOfRecipe } from '~/version-plan.mjs'
 import { withCode } from '~/with-code'
 import { recipeGroupsIn, wordGroupsIn } from '~/word-groups'
-import DeprecatedTag from './DeprecatedTag.astro'
 import VersionTag from './VersionTag.astro'
 
 interface Props {
@@ -21,7 +20,7 @@ const lists = groups.map(({ id, label, items }) => ({
   pages: items.map((slug) => {
     const id = locale ? `${locale}/${slug}` : slug
     const words = isWords ? [slug] : wordsOfRecipe(pages.get(slug)!.body ?? '')
-    return { slug, href: `/${id}/`, version: laterVersionOf(words), ...pages.get(id)!.data }
+    return { href: `/${id}/`, version: laterVersionOf(words), ...pages.get(id)!.data }
   }),
 }))
 ---
@@ -31,12 +30,11 @@ const lists = groups.map(({ id, label, items }) => ({
     <section class:list={['page-list', { words: isWords }]}>
       <h2 id={id}>{label}</h2>
       <ul class="not-content">
-        {pages.map(({ slug, href, title, description, version }) => (
+        {pages.map(({ href, title, description, version }) => (
           <li>
             <a href={href}>
               <span class="me-1">{title}</span>{' '}
-              {version && <VersionTag version={version} />}{' '}
-              <DeprecatedTag slug={slug} />
+              {version && <VersionTag version={version} />}
             </a>
             <span set:html={withCode(description ?? '')} />
           </li>

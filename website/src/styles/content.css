@@ -470,10 +470,6 @@
     font-size: var(--text-sm);
     line-height: 1;
   }
-  .version-tag.deprecated,
-  .sidebar-content a > .version-tag.deprecated {
-    background: var(--dale-coral);
-  }
 
   /* Previous and next */
   .pagination-links a {

@@ -1,7 +1,6 @@
 ---
 import { getEntry } from 'astro:content'
 import CopyMarkdown from '~/components/CopyMarkdown.astro'
-import DeprecatedNotice from '~/components/DeprecatedNotice.astro'
 import VersionTag from '~/components/VersionTag.astro'
 import WordRules from '~/components/WordRules.astro'
 import { hasMarkdown } from '~/markdown/address.mjs'
@@ -43,7 +42,6 @@ const posted = date && postDate(date, lang)
   )
 }
 {description && <p class="lead" set:html={withCode(description)} />}
-{wordPage && <DeprecatedNotice slug={slug} />}
 {/* Only the search reads the other names. */}
 {aliases.length > 0 && <span hidden data-aliases={aliases.join(', ')} data-pagefind-meta={`${otherNames[(locale ?? 'root') as keyof typeof otherNames]}[data-aliases]`} />}
 {forms && rules && <WordRules forms={forms} rules={rules} />}

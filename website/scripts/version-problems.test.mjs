@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { locales } from '../src/address.mjs'
 import { wordGroups } from '../src/sidebar.mjs'
-import { deprecationOf, laterVersionOf, versionOfFeature, versionOfWord, wordsOfRecipe } from '../src/version-plan.mjs'
+import { laterVersionOf, versionOfFeature, versionOfWord, wordsOfRecipe } from '../src/version-plan.mjs'
 import { notPlanned, statuses, versions } from '../src/versions.mjs'
 import { versionProblems } from './version-problems.mjs'
 
 const text = { root: 'Text', es: 'Texto' }
 const version = (id, changes = {}) => ({ id, status: 'planned', name: text, goal: text, words: [], features: [], ...changes })
 const problemsOf = (versions, notPlanned = []) =>
-  versionProblems({ versions, notPlanned, statuses: { planned: { label: text, tag: text } }, words: ['reference/run', 'reference/spawn'], locales: ['root', 'es'] })
+  versionProblems({ versions, notPlanned, statuses: { planned: { label: text, tag: text } }, words: ['reference/run'], locales: ['root', 'es'] })
 
 test('the plan of the site has no problem', () => {
   const words = wordGroups.flatMap(({ items }) => items)
@@ -39,18 +39,9 @@ test('a recipe that does not list its words is an error', () => {
   assert.throws(() => wordsOfRecipe('Only text.'), /Words used/)
 })
 
-test('a deprecated word names its version and its replacement', () => {
-  const plan = [version('0.1'), version('0.2', { deprecated: [{ word: 'reference/run', replacement: 'reference/spawn' }] })]
-  assert.deepEqual(deprecationOf('reference/run', plan), { version: plan[1], replacement: 'reference/spawn' })
-  assert.equal(deprecationOf('reference/spawn', plan), undefined)
-  assert.deepEqual(problemsOf(plan), [])
-})
-
 for (const [rule, plan, expected] of [
   ['a word that does not exist', [version('0.1', { words: ['reference/gone'] })], /reference\/gone is not a word/],
   ['a word in two versions', [version('0.1', { words: ['reference/run'] }), version('0.2', { words: ['reference/run'] })], /arrives twice/],
-  ['a replacement that does not exist', [version('0.1', { deprecated: [{ word: 'reference/run', replacement: 'reference/gone' }] })], /reference\/gone is not a word/],
-  ['a deprecated word that does not exist', [version('0.1', { deprecated: [{ word: 'reference/gone', replacement: 'reference/run' }] })], /reference\/gone is not a word/],
   ['an id in two versions', [version('0.1'), version('0.1')], /0\.1: two versions/],
   ['a status that does not exist', [version('0.1', { status: 'soon' })], /the status soon does not exist/],
   ['a name without its translation', [version('0.1', { name: { root: 'Only English' } })], /"Only English" has no text in "es"/],

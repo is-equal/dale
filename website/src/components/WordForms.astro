@@ -4,7 +4,6 @@ import { Code } from '@astrojs/starlight/components'
 import { getCollection } from 'astro:content'
 import { laterVersionOf } from '~/version-plan.mjs'
 import { wordGroupsIn } from '~/word-groups'
-import DeprecatedTag from './DeprecatedTag.astro'
 import VersionTag from './VersionTag.astro'
 
 const { locale, lang } = Astro.locals.starlightRoute
@@ -16,7 +15,7 @@ const groups = wordGroupsIn(lang).map(({ id, label, items }) => ({
   words: items.map((slug) => {
     const translated = locale ? `${locale}/${slug}` : slug
     const { title = slug } = pages.get(translated) ?? {}
-    return { slug, href: `/${translated}/`, title, version: laterVersionOf([slug]), forms: pages.get(slug)?.forms }
+    return { href: `/${translated}/`, title, version: laterVersionOf([slug]), forms: pages.get(slug)?.forms }
   }),
 }))
 ---
@@ -27,12 +26,11 @@ const groups = wordGroupsIn(lang).map(({ id, label, items }) => ({
       <section>
         <h3 id={id}>{label}</h3>
         <ul>
-          {words.map(({ slug, href, title, version, forms }) => (
+          {words.map(({ href, title, version, forms }) => (
             <li>
               <div>
                 <a class="word" href={href}>{title}</a>{' '}
-                {version && <VersionTag version={version} linked />}{' '}
-                <DeprecatedTag slug={slug} />
+                {version && <VersionTag version={version} linked />}
               </div>
               {forms && <Code code={forms.join('\n')} lang="dale" />}
             </li>

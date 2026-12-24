@@ -145,9 +145,6 @@ saem dele:
 
 - Uma palavra que nenhuma versão lista chega na primeira.
 - Para levar uma palavra a outra versão, mova o endereço dela para o `words` dessa versão.
-- Para marcar uma palavra como obsoleta, ponha na versão
-  `deprecated: [{ word: 'reference/antiga', replacement: 'reference/nova' }]`. A página dela mostra um
-  aviso com o link da nova, e o menu, o índice e a consulta rápida mostram uma etiqueta.
 - Uma receita ganha a etiqueta da versão mais nova entre as palavras da linha "Words used:" da página
   em inglês. Essa linha é obrigatória.
 - Um link para uma palavra que chega depois da página ganha o número da versão, pelo
@@ -185,7 +182,7 @@ O post de um lançamento tem estas partes, nesta ordem. Se uma parte não tem na
 |---|---|
 | O que quebra | cada mudança que faz um arquivo parar de funcionar, com o código antes e depois |
 | Novo | as palavras e as opções que chegaram, com o link da página de cada uma |
-| Mudou | o que funciona de outro jeito, e as palavras que ficaram obsoletas |
+| Mudou | o que funciona de outro jeito |
 | Corrigido | os erros que não acontecem mais |
 
 ## Traduzir
