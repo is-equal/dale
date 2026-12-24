@@ -97,7 +97,7 @@ const frontmatter = {
       }
       if (path) line.querySelector('.code > span').textContent = `error: there is no page "${shortened(path)}"`
 
-      root.querySelectorAll('[data-locale]').forEach((part) => part.dataset.locale !== locale && part.remove())
+      document.querySelectorAll('[data-locale]').forEach((part) => part.dataset.locale !== locale && part.remove())
       root.querySelector('[data-search]').addEventListener('click', (event) => {
         // The search closes with a click outside it, and this click is one.
         event.stopPropagation()

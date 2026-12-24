@@ -44,6 +44,7 @@ The first `build` needs the internet, because it downloads the fonts from Google
 | `src/measured.mjs` | the measured times that the home page shows, one bar for each tool. Change the table of the page `speed` too, because a test compares the two |
 | `src/address.mjs` | the public address of the website and the folder `/dale` |
 | `src/components/` | the components of the pages |
+| `src/components/overrides/Search.astro` | the search, with the list of the links that it shows while the field is empty. The title and the first sentence come from each page |
 | `src/styles/tokens.css` | the design system: colors of the three modes, font sizes, lines, shadows and times |
 | `src/styles/content.css` | the look of what comes from Markdown and from Starlight |
 | `ec.config.mjs` | the code blocks |

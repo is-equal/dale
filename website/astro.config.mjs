@@ -58,6 +58,7 @@ export default defineConfig({
         ThemeSelect: './src/components/overrides/ThemeSelect.astro',
         PageFrame: './src/components/overrides/PageFrame.astro',
         Header: './src/components/overrides/Header.astro',
+        Search: './src/components/overrides/Search.astro',
         Sidebar: './src/components/overrides/Sidebar.astro',
         Hero: './src/components/overrides/Hero.astro',
         Footer: './src/components/overrides/Footer.astro',

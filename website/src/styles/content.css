@@ -26,11 +26,12 @@
   }
   /* The box around these cuts what is outside them. */
   :is(textarea, site-search input, .dropdown a):focus-visible,
+  .search-start li:has(:focus-visible),
   :is(.pagefind-ui__result-inner > .pagefind-ui__result-title, .pagefind-ui__result-nested):has(:focus-visible) {
     outline: 3px solid var(--dale-focus) !important;
     outline-offset: -3px;
   }
-  :is(:is(.tools, .settings) select, li.press a, .page-list a, .pagefind-ui__result-link, .learn-progress a):focus-visible {
+  :is(:is(.tools, .settings) select, li.press a, .page-list a, .search-start a, .pagefind-ui__result-link, .learn-progress a):focus-visible {
     outline: none !important;
   }
   ::selection {
