@@ -112,7 +112,7 @@ func TestValueCannotRewriteTheTextOfDale(t *testing.T) {
 	r.Update(task)
 	r.Close()
 	expectInOrder(t, r.err.String(), "Deletes PRODUCTION v1", "Just a check", "Continue?",
-		"error: Question: Deletes STAGING v1", "Just a check", "Plan v1", "Just a check", "v=", "v1", "Just a check", "done")
+		"error: Question: Deletes STAGING v1", "Just a check", "Plan v1", "Just a check", `v="v1\x1b[2K`, "done")
 	expectNone(t, r.err.String(), "\x1b", "\r", "\u202e")
 }
 

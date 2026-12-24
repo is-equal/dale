@@ -111,6 +111,14 @@ func (p *Project) Function(name string) *Function {
 // patterns and of words.
 func (p *Project) MeaningOf(name *syntax.Name) Meaning { return p.names[name] }
 
+// IsSecret tells whether dale hides the value of an expression.
+func (p *Project) IsSecret(e syntax.Expr) bool {
+	if name, ok := e.(*syntax.Name); ok {
+		return p.names[name].Type.Secret
+	}
+	return p.types[e].Secret
+}
+
 // Known tells whether an expression or a question has its value before the first program starts, so that the
 // plan can calculate it. In a function, a param counts as known: the call says whether it really is.
 func (p *Project) Known(piece Piece) bool { return p.known[piece] }

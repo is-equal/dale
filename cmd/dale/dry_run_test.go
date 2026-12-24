@@ -78,6 +78,91 @@ function enter {
 `, "login")
 }
 
+func TestADryRunHidesWhatTheFileComparesWithASecret(t *testing.T) {
+	s := newStage(t, `
+task login {
+  pw: secret = run act password
+  if pw is "abc" {
+    run act first
+  } else if pw is not "" and (pw is "é" or not text pw contains "abc") {
+    run act second
+  } else if text pw extract /abc(.)/ is "d" {
+    run act third
+  }
+  area = "us" if pw is "abc" else "eu"
+  run act ${area}
+}
+`)
+	s.expectPlan(`
+  1  login
+       pw = run act password
+       if pw is ***
+         act first
+       else if pw is not "" and (pw is *** or not text pw contains ***)
+         act second
+       else if text pw extract *** is ***
+         act third
+       area = "us" if pw is *** else "eu"
+       act ${area}
+`, "login")
+}
+
+func TestADryRunSaysThatTheTaskGoesOnAfterAFailureThatShowsNoStep(t *testing.T) {
+	s := newStage(t, `
+task a {
+  run act print {
+    on error {
+      note = "kept old version"
+      print note
+    }
+  }
+  run act step {
+    on error {
+      run act clean
+    }
+  }
+  run stop
+}
+
+function stop {
+  run act stop {
+    on error {
+      print "stops"
+      return
+    }
+  }
+  run act after
+}
+`)
+	s.expectPlan(`
+  1  a
+       act print   continues if it fails
+       act step
+         on error
+           act clean
+       function stop
+         act stop
+           on error
+             return
+         act after
+`, "a")
+}
+
+func TestThePlanShowsTheInvisibleSignsOfAValue(t *testing.T) {
+	s := newStage(t, `
+task a {
+  param target: text
+  run act ${target}
+}
+`)
+	for value, want := range map[string]string{
+		"prod\x9b31m-eu": `"prod\x9b31m-eu"`, "prod\u202e-eu": `"prod\u202e-eu"`, "prod\u200b": `"prod\u200b"`,
+		"ação-日本": "ação-日本", "👨\u200d👩": "👨\u200d👩",
+	} {
+		s.expectPlan("\n  1  a target="+want+"\n       act "+want+"\n", "a", "--target="+value)
+	}
+}
+
 func TestADryRunShowsOnlyTheSideOfAnIfThatRunsOrItsQuestion(t *testing.T) {
 	s := newStage(t, `
 task deploy {

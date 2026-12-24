@@ -350,7 +350,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 3. **Na saída que passa pela dale,** o valor de um segredo vira `***`: `quiet`, tarefa em paralelo, `spawn`, a saída repetida depois de uma falha e a saída guardada que aparece num erro. Um segredo com menos de 4 letras não é trocado, porque estragaria o texto. A troca vale também quando o segredo cai entre dois pedaços da leitura. O que a tarefa guarda em `nome =` e em `@output` não muda.
 4. Num `run` comum, o programa escreve direto no terminal, e a dale não consegue esconder nada. Um argumento de `run` é visível para outros processos; `stdin` não é.
 5. Um arquivo que `file … write` ou `append` cria com um segredo só pode ser lido pelo usuário: modo `0600` no macOS e no Linux, e no Windows só o usuário na lista de acesso. Num arquivo que já existe, a dale tira a leitura dos outros.
-6. Um nome com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira parece um segredo. A dale esconde o valor dele, e o `--check` dá um aviso. A regra vale para um `text` em `env` ou `param`, para `nome = run …`, `env NOME = run …`, `nome = @pipe` e o texto de um `response`. As palavras se separam em `_`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo.
+6. Um nome com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira parece um segredo. A dale esconde o valor dele, e o `--check` dá um aviso. A regra vale para um `text` em `env` ou `param`, para `nome = run …`, `env NOME = run …`, `nome = @pipe` e o texto de um `response`. As palavras se separam em `_`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo. Com um nome desses e outro tipo, como `env API_KEY: staging or production`, o erro de um valor errado mostra `${API_KEY}` no lugar do valor, porque ele pode ser a chave.
 7. `confirm` não aceita um `secret` no texto.
 
 ### 2.6 O que é conhecido antes do início
@@ -928,11 +928,11 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 **Os passos no `--dry-run`:**
 
 1. Um valor conhecido antes de rodar aparece pronto: um `param`, uma constante, uma variável do ambiente e uma conta com eles. Um valor que só a execução dá fica com o nome, `${app_version}`. A linha que dá esse valor aparece, para explicar o nome. Um `env NOME = …` de uma tarefa ou função aparece sempre, porque muda os programas. As duas ficam fora se o nome é um `secret`. A dale não lê um arquivo para saber um valor.
-2. Um `secret` aparece como `${nome}`, também dentro de um texto maior.
+2. Um `secret` aparece como `${nome}`, também dentro de um texto maior. Um texto ou número que o arquivo compara com um segredo vira `***`, como em `if pw is ***`, porque ele pode ser o segredo.
 3. Um `if` com a resposta conhecida mostra só os passos que rodam. Num `and` ou `or`, basta a parte que decide. Sem a resposta, aparecem a pergunta como o arquivo a escreve, os passos e o `else`.
 4. Um `for` mostra a lista e os passos uma vez, com o nome do item, porque a lista pode ser longa. Uma lista conhecida e vazia não mostra nada.
 5. Uma função mostra a chamada e os passos dela. Depois de 20 mil passos, cada função só aparece mais uma vez, porque funções que chamam outras duas vezes dobram o texto.
-6. `check` mostra o `timeout`, e um comando, o `stdin`. `in`, `on error` e `on exit` mostram os passos deles. Um `on error` que só tem `print` vira `continues if it fails` no comando.
+6. `check` mostra o `timeout`, e um comando, o `stdin`. `in`, `on error` e `on exit` mostram os passos deles. Um `on error` sem nada para mostrar, como um que só tem `print`, vira `continues if it fails` no comando.
 7. `print`, `quiet` e o `timeout` de um `run` não aparecem, porque não dizem o que muda. Um passo depois de um `fail` ou `return` certo também não.
 8. **`At the same time`** junta as tarefas que o plano deixa rodar ao mesmo tempo. Ele vem da ordem dos `needs`, e não da memória livre. Dentro dele, `after 3` diz que a tarefa espera a 3. Uma tarefa que dois lugares pedem começa no primeiro pedido, então só conta a espera que vale para todos.
 

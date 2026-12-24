@@ -111,9 +111,10 @@ func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bo
 	case *syntax.Run:
 		return s.run(frame, step, unsure)
 	case *syntax.Check:
+		onError, note := s.onError(frame, step.OnError)
 		notes := append(s.stdin(frame, step.Stdin), "up to "+step.Timeout.Raw)
-		s.command(frame, "check ", &step.Command, append(notes, onlyPrints(step.OnError)...))
-		s.onError(frame, step.OnError)
+		s.command(frame, "check ", &step.Command, append(notes, note...))
+		s.lines = append(s.lines, onError...)
 	case *syntax.Assign:
 		line := s.assignment(frame, &step.Name, step.Name.Name+" = ", step.Value)
 		if err := preview(project, frame, step); line != "" && (err != nil || !project.Known(step.Value)) {
@@ -160,29 +161,31 @@ func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bo
 }
 
 func (s *shower) run(frame *eval.Frame, step *syntax.Run, unsure bool) (ends bool) {
-	s.command(frame, "", &step.Command, append(s.stdin(frame, step.Stdin), onlyPrints(step.OnError)...))
+	onError, note := s.onError(frame, step.OnError)
+	s.command(frame, "", &step.Command, append(s.stdin(frame, step.Stdin), note...))
 	if step.Then != nil {
 		s.inside(func() { ends = s.steps(frame, step.Then.Steps, unsure || step.OnError != nil) })
 	}
-	s.onError(frame, step.OnError)
+	s.lines = append(s.lines, onError...)
 	return ends && step.OnError == nil
 }
 
-func (s *shower) onError(frame *eval.Frame, block *syntax.Block) {
+// onError gives the lines of the block, or a note for the command if there is nothing to show. The task goes on
+// after such a block, because fail and return have a line.
+func (s *shower) onError(frame *eval.Frame, block *syntax.Block) (lines, note []string) {
 	if block == nil {
-		return
+		return nil, nil
 	}
+	before := s.lines
+	s.lines = nil
 	s.inside(func() {
 		s.block("on error", func() { s.steps(frame.Clone(), block.Steps, true) })
 	})
-}
-
-// onlyPrints says that a failure stops nothing, because an on error that only prints has no line.
-func onlyPrints(onError *syntax.Block) []string {
-	if onError == nil || !check.IgnoresFailure(onError) {
-		return nil
+	lines, s.lines = s.lines, before
+	if len(lines) == 0 {
+		return nil, []string{"continues if it fails"}
 	}
-	return []string{"continues if it fails"}
+	return lines, nil
 }
 
 func (s *shower) stdin(frame *eval.Frame, in *syntax.Stdin) []string {
@@ -295,7 +298,7 @@ func (s *shower) choose(frame *eval.Frame, step *syntax.If, unsure bool) (ends b
 			if titles > 0 {
 				title = "else if "
 			}
-			s.add(title + s.world.Project.Written(branch.Question))
+			s.add(title + written(s.world.Project, branch.Question))
 			titles++
 			s.inside(func() { s.steps(frame.Clone(), branch.Body.Steps, true) })
 			continue
@@ -399,7 +402,68 @@ func (s *shower) value(frame *eval.Frame, e syntax.Expr) string {
 		}
 		return "[" + strings.Join(items, ", ") + "]"
 	}
-	return s.world.Project.Written(e)
+	return written(s.world.Project, e)
+}
+
+// written gives a piece as the file has it, with *** for what it compares with a secret.
+func written(project *check.Project, piece check.Piece) string {
+	text, start := []rune(project.Written(piece)), piece.Place()
+	hidden := besideSecrets(project, piece)
+	slices.Reverse(hidden)
+	for _, at := range hidden {
+		from := at.Column - start.Column
+		if at.Line == start.Line && from < len(text) {
+			text = slices.Replace(text, from, min(from+at.Width, len(text)), []rune("***")...)
+		}
+	}
+	return string(text)
+}
+
+// besideSecrets gives the places, in order, of the texts and numbers that a piece compares with a secret,
+// because they can be the secret.
+func besideSecrets(project *check.Project, piece check.Piece) []diagnostic.Place {
+	var found []diagnostic.Place
+	switch piece := piece.(type) {
+	case *syntax.Logic:
+		for _, part := range piece.Parts {
+			found = append(found, besideSecrets(project, part)...)
+		}
+	case *syntax.Not:
+		return besideSecrets(project, piece.Question)
+	case *syntax.Asked:
+		return besideSecrets(project, piece.Value)
+	case *syntax.Conditional:
+		return besideSecrets(project, piece.Question)
+	case *syntax.Comparison:
+		// Only the right side can be a text.
+		found = besideSecrets(project, piece.Left)
+		if project.IsSecret(piece.Left) {
+			found = append(found, literal(piece.Right)...)
+		}
+	case *syntax.Action:
+		if !project.IsSecret(piece.Subject) {
+			return nil
+		}
+		if piece.Pattern != nil {
+			return []diagnostic.Place{piece.Pattern.At}
+		}
+		return literal(piece.Argument)
+	}
+	return found
+}
+
+// literal gives the place of a value that the file writes. An empty text has nothing to hide.
+func literal(e syntax.Expr) []diagnostic.Place {
+	switch e := e.(type) {
+	case *syntax.Text:
+		if len(e.Parts) == 0 {
+			return nil
+		}
+	case *syntax.Number, *syntax.Version, *syntax.Wildcard:
+	default:
+		return nil
+	}
+	return []diagnostic.Place{e.Place()}
 }
 
 // words shows each argument of a command. A name without a known value stays as ${name}.
@@ -407,7 +471,7 @@ func (s *shower) words(frame *eval.Frame, words []syntax.Word) []string {
 	var shown []string
 	for _, word := range words {
 		if word.Spread == nil {
-			shown = append(shown, quoted(s.text(frame, word.Parts)))
+			shown = append(shown, diagnostic.Clear(s.text(frame, word.Parts)))
 			continue
 		}
 		list, known := s.known(frame, word.Spread)
@@ -416,7 +480,7 @@ func (s *shower) words(frame *eval.Frame, words []syntax.Word) []string {
 			continue
 		}
 		for _, item := range list.Items() {
-			shown = append(shown, quoted(item.String()))
+			shown = append(shown, diagnostic.Clear(item.String()))
 		}
 	}
 	return shown

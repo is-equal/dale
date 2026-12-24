@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/eval"
@@ -212,16 +211,9 @@ func (t *Task) Values() [][2]string {
 func (t *Task) Label() string {
 	parts := []string{t.Name()}
 	for _, pair := range t.Values() {
-		parts = append(parts, pair[0]+"="+quoted(pair[1]))
+		parts = append(parts, pair[0]+"="+diagnostic.Clear(pair[1]))
 	}
 	return strings.Join(parts, " ")
-}
-
-func quoted(text string) string {
-	if text == "" || strings.ContainsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
-		return diagnostic.Quoted(text)
-	}
-	return text
 }
 
 // HasConfirm tells whether one of the steps asks the person, also inside an if.

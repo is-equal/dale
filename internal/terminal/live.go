@@ -206,6 +206,12 @@ func (l *live) Close() {
 	l.plan.end = l.now()
 	l.addHeld()
 	l.cutReasons(l.look())
-	l.addSummary(l.look().summary(l.plan))
+	look := l.look()
+	rows := look.summary(l.plan)
+	for i, row := range rows {
+		// mask does not find a secret that is in two rows.
+		rows[i] = look.wrapped(l.secrets.mask(row))
+	}
+	l.addSummary(rows)
 	l.release()
 }

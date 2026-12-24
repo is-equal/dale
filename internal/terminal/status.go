@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/schedule"
@@ -197,20 +196,10 @@ func limitText(d time.Duration) string {
 	return elapsed(d)
 }
 
-// quoted puts a value in quotes if a reader could not see where it ends.
-func quoted(value string) string {
-	value = plainText(value)
-	unclear := func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }
-	if value == "" || strings.ContainsFunc(value, unclear) {
-		return diagnostic.Quoted(value)
-	}
-	return value
-}
-
 func (t Task) title() string {
 	parts := []string{t.Name}
 	for _, p := range t.Params {
-		parts = append(parts, p.Name+"="+quoted(p.Value))
+		parts = append(parts, p.Name+"="+diagnostic.Clear(p.Value))
 	}
 	return strings.Join(parts, " ")
 }

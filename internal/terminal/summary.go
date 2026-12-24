@@ -37,7 +37,7 @@ func trimmed(grid string) []string {
 func (f Failure) String() string {
 	words := make([]string, len(f.Command))
 	for i, word := range f.Command {
-		words[i] = quoted(word)
+		words[i] = diagnostic.Clear(word)
 	}
 	return strings.Join(words, " ") + " (" + f.Reason + ")"
 }
@@ -154,6 +154,11 @@ func (l look) summary(p plan) []string {
 		list = grid(rows, 2, 3, 3, 0)
 	}
 	return append(trimmed(list), l.bold.Render("Total "+took(p.end.Sub(p.start))))
+}
+
+// wrapped breaks a row at its spaces, because a narrow terminal breaks it inside a word.
+func (l look) wrapped(row string) string {
+	return strings.Join(trimmed(ansi.Wrap(row, l.cols-1, "")), "\n")
 }
 
 func (l look) spanSize() int {

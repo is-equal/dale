@@ -318,7 +318,7 @@ Nothing was run.
 - A task with a [`confirm`](/reference/confirm/) shows its question. `may ask` means that only the run knows whether the question comes.
 - An [`if`](/reference/if/) with a known answer shows only the steps that will run. With an answer that depends on the run, it shows the question.
 - A [`for`](/reference/for/) shows its list, and its steps once.
-- `continues if it fails` marks a command whose [`on error`](/reference/on-error/) only prints.
+- `continues if it fails` marks a command whose [`on error`](/reference/on-error/) has nothing to show, such as one that only prints.
 - What changes nothing, such as [`print`](/reference/print/), does not appear.
 
 ### `--confirm`

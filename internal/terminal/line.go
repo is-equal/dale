@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 // rows gives the live line, and below it one row for each task that waits before its start.
@@ -141,7 +143,7 @@ func (l look) activeText(active []Task, shown int) string {
 		return text + fmt.Sprintf(" +%d", len(active)-shown)
 	}
 	if len(active) == 1 && active[0].Item.Total > 0 {
-		return text + "  " + quoted(active[0].Item.Text)
+		return text + "  " + diagnostic.Clear(active[0].Item.Text)
 	}
 	return text
 }

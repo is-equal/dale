@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/schedule"
 )
 
@@ -38,7 +39,7 @@ func (c *common) header(l look, t Task) []chunk {
 	}
 	if t.Item.Total > 0 && last != t.Item {
 		c.itemized = true
-		lines = append(lines, c.notes(l.header(quoted(t.Item.Text), counted(t.Item.Number, t.Item.Total)))...)
+		lines = append(lines, c.notes(l.header(diagnostic.Clear(t.Item.Text), counted(t.Item.Number, t.Item.Total)))...)
 	}
 	return lines
 }

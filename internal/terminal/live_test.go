@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -81,6 +82,24 @@ func TestTheReasonOfASkippedStepStaysInOneRow(t *testing.T) {
 		r.Close()
 		if got := squeeze(r.term.text()); got != want {
 			t.Errorf("%d columns: there is %q, want %q", cols, got, want)
+		}
+	}
+}
+
+func TestANarrowWindowBreaksTheResultAtASpace(t *testing.T) {
+	for cols := 12; cols < 50; cols++ {
+		r := startLive(t, cols, "lint")
+		r.Hide("first second")
+		lint := ended("lint", Done)
+		lint.Waited = 2 * time.Second
+		lint.Params = []Param{{Name: "key", Value: "first second"}}
+		r.Update(lint)
+		r.Close()
+		if got, want := squeeze(r.term.text()), `✓ lint key="***" done 2.0s, waited 2s`; got != want {
+			t.Errorf("%d columns: there is %q, want %q", cols, got, want)
+		}
+		if slices.ContainsFunc(r.term.lines, func(line row) bool { return line.wrapped }) {
+			t.Errorf("%d columns: the terminal broke a line", cols)
 		}
 	}
 }

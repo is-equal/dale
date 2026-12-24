@@ -10,6 +10,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 // maxQueue makes a fast program wait for the terminal, or for an answer, and not fill the memory.
@@ -124,7 +126,7 @@ func (c *common) Print(s Stream, task, line string) {
 
 func (c *common) NoFiles(task, search string) {
 	l := newLook(c.dev.ascii, c.dev.color, 0)
-	lines := c.notes(l.mark(Running) + " " + l.bold.Render(quoted(search)) + ": no files")
+	lines := c.notes(l.mark(Running) + " " + l.bold.Render(diagnostic.Clear(search)) + ": no files")
 	for i := range lines {
 		lines[i].label = task
 	}

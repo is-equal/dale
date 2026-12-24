@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
 )
@@ -116,16 +117,26 @@ func printable(line string) string {
 	}, line)
 }
 
-// Quoted puts a value in quotes, with its control codes visible. The joiner stays as it is, because
-// without it an emoji of a family comes apart.
+// joiner stays as it is in a value, because without it an emoji of a family comes apart.
+const joiner = '\u200d'
+
+// Quoted puts a value in quotes, with its control codes visible.
 func Quoted(text string) string {
-	const joiner = "\u200d"
-	parts := strings.Split(cutCodes(text), joiner)
+	parts := strings.Split(cutCodes(text), string(joiner))
 	for i, part := range parts {
 		quoted := strconv.Quote(part)
 		parts[i] = quoted[1 : len(quoted)-1]
 	}
-	return `"` + strings.Join(parts, joiner) + `"`
+	return `"` + strings.Join(parts, string(joiner)) + `"`
+}
+
+// Clear gives a value as it is, or in quotes if a reader could not see where it ends or all that it has.
+func Clear(text string) string {
+	unclear := func(r rune) bool { return r == ' ' || r != joiner && !strconv.IsPrint(r) }
+	if text == "" || !utf8.ValidString(text) || strings.ContainsFunc(text, unclear) {
+		return Quoted(text)
+	}
+	return text
 }
 
 // cutCodes leaves only the start of a code that holds a text, such as a title, because one without an
