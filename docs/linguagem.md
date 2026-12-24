@@ -897,7 +897,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 5. `--` numa tarefa que não usa `@args` é erro.
 6. O caminho de `--env-file` parte da pasta em que a pessoa está.
 7. Se a tarefa tem um `param` do tipo `secret`, um erro da chamada nunca mostra um valor digitado, porque qualquer palavra pode ser o segredo. Ele diz a opção ou o lugar da palavra.
-8. O `Next` que repete a chamada dá exatamente os mesmos valores, no Windows também no `cmd` e no PowerShell. Um valor que não cabe com segurança em uma linha fica fora, e o texto diz qual falta.
+8. O `Next` que repete a chamada dá exatamente os mesmos valores, no Windows também no `cmd` e no PowerShell. Se um valor não cabe com segurança em uma linha, ou é segredo, o `Next` não traz um comando: ele diz para repetir a mesma chamada e qual valor dar de novo. Um comando sem o valor usaria o padrão do `param`, e seria outra execução sem nenhum erro.
 9. A dale segue um `tasks.dale` que é um link. Se ele sai do projeto e a primeira linha do arquivo não é dale, o erro diz qual é o arquivo e não mostra o conteúdo, porque ele pode ser privado.
 
 ### 4.2 Opções

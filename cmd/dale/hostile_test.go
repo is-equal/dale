@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/system"
 )
 
@@ -123,23 +124,16 @@ func TestTheNextCallIsTheCallOfThePerson(t *testing.T) {
 	s := newStage(t, `
 task a {
   param msg: text
-  param token: secret = ""
   confirm "Sends ${msg}"
-  run act ${msg} ${@args...} {
-    stdin token
-  }
+  run act ${msg} ${@args...}
 }
 `)
-	output, _ := s.perform(2, nil, "a", "--msg={a,b}", "--token="+token, "--", "prod", "--force")
+	output, _ := s.perform(2, nil, "a", "--msg={a,b}", "--", "prod", "--force")
 	quote := "'"
 	if runtime.GOOS == "windows" {
 		quote = `"`
 	}
 	expectText(t, output, "dale a "+quote+"--msg={a,b}"+quote+" --confirm -- prod --force")
-	expectText(t, output, "Add --token again")
-	if strings.Contains(output, token) {
-		t.Errorf("the secret is in the output:\n%s", output)
-	}
 }
 
 func TestAWrongCallDoesNotShowTheSecretThatThePersonTyped(t *testing.T) {
@@ -346,18 +340,46 @@ task error {
 	}
 }
 
-func TestTheNextCallLeavesOutAValueThatOneLineCannotHold(t *testing.T) {
+func TestAnIncompleteNextCallIsNotACommandToCopy(t *testing.T) {
 	s := newStage(t, `
 task a {
-  param msg: text
+  param msg: text = "hello"
+  param to: list of text = []
+  param token: secret = ""
   confirm "go"
-  run act ${msg} ${@args...}
+  run act ${msg} ${to...} ${@args...} {
+    stdin token
+  }
 }
 `)
-	output, _ := s.perform(2, nil, "a", "--msg=a\nb", "--", "prod", "c\td")
-	expectText(t, output, `run "dale a --confirm -- prod"`)
-	expectText(t, output, "Add --msg again, because one line cannot hold its value safely")
-	expectText(t, output, "Put word 2 after -- back in its place, because one line cannot hold it safely")
+	for _, one := range []struct {
+		words []string
+		want  string
+	}{
+		{[]string{"--msg=a\nb"}, "Give --msg the same value again, because one line cannot hold it safely"},
+		{[]string{"--to=x", "--to=a\tb"}, "Give --to the same value again, because one line cannot hold it safely"},
+		{[]string{"--token=" + token}, "Give --token the same value again, because dale does not show a secret"},
+		{[]string{"--", "prod", "c\td"}, "Give word 2 after -- again in its place, because one line cannot hold it safely"},
+	} {
+		output, _ := s.perform(2, nil, append([]string{"a"}, one.words...)...)
+		expectText(t, output, one.want)
+		if strings.Contains(output, "dale a") {
+			t.Errorf("%q gives a command that runs without a value:\n%s", one.words, output)
+		}
+		if strings.Contains(output, token) {
+			t.Errorf("the secret is in the output:\n%s", output)
+		}
+	}
+}
+
+func TestTheNextCallOnWindowsIsNoCommandWhenAValueHasASignOfTheShell(t *testing.T) {
+	for _, text := range []string{`say "hi"`, "50%"} {
+		next := nextStep("windows", &check.Task{}, call{task: "a", words: []string{"--msg=" + text}}, false)
+		expectText(t, next, "Give --msg the same value again")
+		if strings.Contains(next, "dale a") {
+			t.Errorf("%q gives a command that runs without a value:\n%s", text, next)
+		}
+	}
 }
 
 func TestAWordForWindowsIsTheSameInCmdAndInPowerShell(t *testing.T) {
