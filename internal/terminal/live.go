@@ -22,12 +22,13 @@ type live struct {
 	drawn     []string
 	suspended int
 	showAt    time.Time
-	showKeys  func() // puts the echo of the keyboard back
-	fixKeys   func() // puts the keyboard as it was before a program had it
+	frames    *time.Ticker // runs only while dale has the terminal
+	showKeys  func()       // puts the echo of the keyboard back
+	fixKeys   func()       // puts the keyboard as it was before a program had it
 }
 
 func newLive(dev device, now func() time.Time) *live {
-	l := &live{}
+	l := &live{frames: time.NewTicker(frameTime)}
 	l.init(dev, now, l)
 	l.take()
 	return l
@@ -133,9 +134,11 @@ func (l *live) rows(cols, height int) []string {
 func (l *live) take() {
 	l.showAt = l.now().Add(showDelay)
 	l.showKeys = l.dev.hideKeys()
+	l.frames.Reset(frameTime)
 }
 
 func (l *live) release() {
+	l.frames.Stop()
 	l.draw(false)
 	l.showKeys()
 }

@@ -8,7 +8,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -288,6 +290,43 @@ func TestProgramOwnsTheTerminalUntilItEnds(t *testing.T) {
 		t.Errorf("the error is on the line of the program:\n%s", r.term.text())
 	}
 	r.term.checkRestored()
+}
+
+func TestDaleSleepsWhileAProgramOwnsTheTerminalAndThenDrawsAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		term := newTerminal(t, 80, 24)
+		l := newLive(term.device(), time.Now)
+		var turns atomic.Int32
+		l.repeat(l.frames, func() {
+			turns.Add(1)
+			l.turn()
+		})
+		after := func(d time.Duration) string {
+			time.Sleep(d)
+			synctest.Wait()
+			return term.text()
+		}
+		l.Start([]string{"build"})
+		l.Update(Task{Name: "build", State: Running, Start: time.Now()})
+		expectInOrder(t, after(1100*time.Millisecond), "build", "1s")
+
+		l.Suspend()
+		before := turns.Load()
+		expectNone(t, after(time.Minute), "build")
+		if n := turns.Load() - before; n > 0 {
+			t.Errorf("dale woke up %d times with nothing to draw", n)
+		}
+
+		l.Resume()
+		expectNone(t, after(showDelay-frameTime), "build")
+		expectInOrder(t, after(2*frameTime), "build", "1m 1s")
+		expectInOrder(t, after(time.Second), "build", "1m 2s")
+		term.resize(40)
+		if text := after(time.Second); strings.Count(text, "build") != 1 {
+			t.Errorf("there is not one live line after a new window size:\n%s", text)
+		}
+		l.Close()
+	})
 }
 
 func TestQuestionStartsOnACleanLineAfterAProgram(t *testing.T) {

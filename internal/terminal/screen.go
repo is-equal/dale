@@ -77,10 +77,10 @@ func Open(o Options) Screen {
 	dev, chosen := detect(o)
 	if chosen == liveKind {
 		l := newLive(dev, o.Now)
-		l.repeat(frameTime, l.turn)
+		l.repeat(l.frames, l.turn)
 		return l
 	}
 	p := newPlain(dev, o.Now, chosen == gitHubKind)
-	p.repeat(pulseCheck, p.turn)
+	p.repeat(time.NewTicker(pulseCheck), p.turn)
 	return p
 }

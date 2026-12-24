@@ -73,9 +73,8 @@ func (c *common) init(dev device, now func() time.Time, w writer) {
 	c.stop = make(chan struct{})
 }
 
-func (c *common) repeat(every time.Duration, turn func()) {
+func (c *common) repeat(ticker *time.Ticker, turn func()) {
 	c.loops.Go(func() {
-		ticker := time.NewTicker(every)
 		defer ticker.Stop()
 		for {
 			select {
