@@ -34,6 +34,26 @@ func (b *body) onError(block *syntax.Block, st state, command string, output syn
 	return path{after, ends, "if " + command + " fails"}
 }
 
+// DoesWork tells whether a block starts a program or changes a file, and then lets the task go on.
+func DoesWork(block *syntax.Block) bool {
+	if len(block.Steps) == 0 {
+		return false
+	}
+	if whyNothingFollows(block.Steps[len(block.Steps)-1]) != "" {
+		return false
+	}
+	works := false
+	walk(block.Steps, func(step syntax.Step) {
+		switch s := step.(type) {
+		case *syntax.Run, *syntax.Check, *syntax.Spawn:
+			works = true
+		case *syntax.Action:
+			works = works || syntax.Changes(s.Form) && !changesSubject(s)
+		}
+	})
+	return works
+}
+
 // IgnoresFailure tells whether an on error only prints. Any other step, such as fail, a new value or
 // another command, handles the failure.
 func IgnoresFailure(onError *syntax.Block) bool {

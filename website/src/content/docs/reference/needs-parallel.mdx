@@ -77,6 +77,7 @@ $ dale check
 
 lint | src/cart.js
 lint |   12:7  error  'total' is never used
+lint failed, the other tasks continue
 test | 1 test failed: adds an item
 
 Output of npx, from lint
@@ -104,7 +105,7 @@ check   skipped
 
 A failure stops only the tasks that need the one that failed. The other tasks of the block run to their end, also the ones that did not start yet, with everything that they need.
 
-At the end, dale shows the failures one after the other, in the order of the file. Each one has the output of the program beside the error, because above it the lines of several tasks mix. If the output is long, only its last 50 lines are there, and all of it is above. A task without output has only its name, as in `From lint`.
+The plain text, as in a pipeline, says at once which task failed, if others still run. At the end, dale shows the failures one after the other, in the order of the file. Each one has the output of the program beside the error, because above it the lines of several tasks mix. If the output is long, only its last 50 lines are there, and all of it is above. A task without output has only its name, as in `From lint`.
 
 The exit code is the one of the first task that failed in the order of the file, and not the one that failed first. So the same failures always give the same code.
 

@@ -192,7 +192,27 @@ func (s *scope) choose(step *syntax.If) error {
 			return err
 		}
 	}
+	if side < 0 {
+		s.noteSkipped(step)
+	}
 	return s.steps(stepsOf(step, side))
+}
+
+// noteSkipped keeps, for the result line, why an if did no work. An on error and an on exit ask what
+// happened, so a no there is no surprise.
+func (s *scope) noteSkipped(step *syntax.If) {
+	if s.cleanup || s.cause != "" {
+		return
+	}
+	for _, branch := range step.Branches {
+		if !check.DoesWork(&branch.Body) {
+			continue
+		}
+		if why, found := s.frame.Difference(branch.Question); found {
+			s.task.skipped.Add(why.Name, why.Got.String(), why.Wanted.String())
+			return
+		}
+	}
 }
 
 func (s *scope) repeat(step *syntax.For) error {

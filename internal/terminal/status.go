@@ -97,6 +97,22 @@ type Task struct {
 	Low        schedule.Reason // set if the task started without room for it
 	Cause      string          // why it was skipped or stopped
 	Ignored    []Failure       // that the file does not handle, of a task that is Done
+	// SkippedSteps is of a task that is Done.
+	SkippedSteps SkippedSteps
+}
+
+// SkippedSteps has how many if did no work, and why the first one did not: Name is Value, and not Wanted.
+type SkippedSteps struct {
+	Count               int
+	Name, Value, Wanted string
+}
+
+// Add counts one more, and keeps only the first reason, because a loop can skip many.
+func (s *SkippedSteps) Add(name, value, wanted string) {
+	if s.Count == 0 {
+		s.Name, s.Value, s.Wanted = name, value, wanted
+	}
+	s.Count++
 }
 
 func (t Task) failed() bool { return t.State == Failed || t.State == Running && t.Failing }
@@ -150,6 +166,14 @@ func (p *plan) count(states ...State) int {
 		}
 	}
 	return n
+}
+
+// goesOn tells whether a task that did not fail runs or waits for its turn. One that waits for other
+// tasks does not count, because it can need the one that failed.
+func (p *plan) goesOn() bool {
+	return slices.ContainsFunc(p.tasks, func(t Task) bool {
+		return t.State == Running && !t.Failing || t.State == Waiting && t.Wait.active()
+	})
 }
 
 // elapsed writes a time that still counts: 7s, 1m 4s, 1h 2m.

@@ -47,6 +47,7 @@ var (
 	printName    = regexp.MustCompile(`(?m)^\s*print (@?[\w-]+)\s*$`)
 	hole         = regexp.MustCompile(`\\\$\\\{(@?[\w-]+)\\\}`)
 	causeValue   = regexp.MustCompile(`^\s*(?:Cause: )?(@?[\w-]+) is "([^"]*)"$`)
+	skippedValue = regexp.MustCompile(`steps? skipped(?:, first)?: (@?[\w-]+) is "([^"]*)", not "`)
 	causeList    = regexp.MustCompile(`^\s*(?:Cause: )?@?[\w-]+ is \[(".*")\]$`)
 	options      = regexp.MustCompile(`(?m)^\s*param ([\w-]+): *([\w-]+(?: or [\w-]+)+)`)
 	openFolder   = regexp.MustCompile(`^\s*in "([^"]*)" (?:.*\brun|.*\bcheck|\{)`)
@@ -62,7 +63,7 @@ var (
 	rightFolder  = regexp.MustCompile(`the folder \S+ does not exist\n(?:.*\n)*?  did you mean: (\S+)`)
 	openTask     = regexp.MustCompile(`^(?:task|function) ([\w-]+)`)
 	itemLine     = regexp.MustCompile(`^▸ (\S+) `)
-	daleLine     = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(, \d+ failures? ignored: .*|\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|From [\w-]+|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
+	daleLine     = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(, \d+ (?:failures? ignored|steps? skipped).*|, the other tasks continue|\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|From [\w-]+|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
 )
 
 func calls(code string) []call {
@@ -326,6 +327,9 @@ func shownValues(code string, output []string) (values map[string]string, claime
 	values, claimed = map[string]string{}, map[int]bool{}
 	for i, line := range output {
 		if found := causeValue.FindStringSubmatch(line); found != nil {
+			values[found[1]] = found[2]
+		}
+		if found := skippedValue.FindStringSubmatch(line); found != nil {
 			values[found[1]] = found[2]
 		}
 		for _, template := range printed.FindAllStringSubmatch(code, -1) {

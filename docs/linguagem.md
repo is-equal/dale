@@ -689,10 +689,16 @@ O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela
 
 1. **Texto simples,** sem cor nem animação: com `--plain`, com `CI`, com `TERM=dumb`, com `TERM` vazio (menos no Windows) ou quando a saída de erro não é um terminal.
 2. **Linha de resultado:** tarefa, parâmetros com o nome do arquivo, `done` ou `failed`, tempo, como `deploy env=production   done   12s`. Um texto com espaço vai entre aspas, uma lista repete o nome, e um `secret` mostra `${nome}`. Uma falha cujo `on error` só tem `print` aparece depois do `done`: `deploy   done, 1 failure ignored: npm test (exit code 1)   12s`. Com várias, a linha dá o número e as duas primeiras. É a mesma regra do aviso [warn-only-prints] do `--check`, porque outro passo no bloco cuida da falha. O código continua 0, e não há aviso na hora, porque o programa já mostrou o erro.
+   - **Um passo pulado também aparece,** porque um deploy que não saiu parece um que deu certo: `release   done, 1 step skipped: GITHUB_REF is "refs/heads/main", not "main"   3s`. Com vários, a linha dá o número e o primeiro motivo: `2 steps skipped, first: …`.
+   - Conta cada vez que um `if` sem `else` dá "não", com um `run`, `check`, `spawn` ou uma mudança de arquivo no bloco. Um bloco que termina em `fail`, `skip` ou `return` não conta.
+   - Só conta se o "não" vem de um `nome is valor`, em que o valor não é um texto vazio. Num `and`, vale a parte que decidiu; num `or`, a primeira desse tipo. As outras perguntas, como `is not ""`, `exists` e `contains`, quase sempre perguntam se há trabalho a fazer.
+   - Não conta um nome do tipo `yes or no` ou de escolha, como `@system`, porque a pessoa ou o computador já escolheu. Também não conta um `if` dentro de `on error` ou `on exit`, que pergunta o que aconteceu.
+   - Um valor longo aparece cortado, sempre depois de esconder os segredos, porque um pedaço de um segredo não seria reconhecido.
 3. **As falhas em paralelo vêm no fim,** antes da lista de tarefas, uma depois da outra e na ordem do arquivo.
    - Cada uma tem o título `Output of npx, from lint`, a saída do programa que falhou e o erro. Sem saída, o título é `From lint`.
    - De uma saída longa, só vêm as últimas 50 linhas, porque ela já apareceu inteira na hora. A de um `quiet` aparece inteira quando ele falha, se passa de 50 linhas.
    - Uma falha que um `on error` trata não vem no fim.
+   - No texto simples, também no GitHub Actions, uma linha diz a falha na hora, se outras tarefas ainda rodam: `lint failed, the other tasks continue`. Sem ela, uma CI fica em silêncio até o fim. A linha viva já mostra a falha.
 4. **Avisos do arquivo:** se as tarefas da chamada têm avisos, a dale diz quantos em uma linha, uma vez: `1 warning in the tasks of this call. To see it, run "dale --check"`. O texto de cada aviso só aparece no `--check`.
    - A linha vem antes da pergunta do `confirm`, porque é ali que a pessoa decide. O `--dry-run` também a mostra. Ela não para a chamada nem muda o código.
    - Contam os avisos das tarefas da chamada, das que elas pedem com `needs`, das funções delas e das linhas do topo que elas usam.

@@ -68,6 +68,23 @@ func TestHiddenOutputAppearsOnlyAfterAFailure(t *testing.T) {
 	}
 }
 
+func TestTheReasonOfASkippedStepStaysInOneRow(t *testing.T) {
+	for cols, want := range map[int]string{
+		100: `✓ release done, 1 step skipped: GITHUB_REF is "refs/heads/main", not "main" 2.0s`,
+		60:  `✓ release done, 1 step skipped: GITHUB_REF is "ref… 2.0s`,
+		40:  `✓ release done, 1 step skipped 2.0s`,
+	} {
+		r := startLive(t, cols, "release")
+		release := ended("release", Done)
+		release.SkippedSteps.Add("GITHUB_REF", "refs/heads/main", "main")
+		r.Update(release)
+		r.Close()
+		if got := squeeze(r.term.text()); got != want {
+			t.Errorf("%d columns: there is %q, want %q", cols, got, want)
+		}
+	}
+}
+
 func TestTwentyThousandFastLinesStayWholeAndInOrder(t *testing.T) {
 	for _, cols := range []int{40, 80, 120} {
 		r := startLive(t, cols, "test")

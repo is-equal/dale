@@ -175,6 +175,42 @@ An action that has its own `else` or `where` needs a name first, because these w
 
 For the steps of the answer no, use [`else`](/reference/else/).
 
+## When a value skips the step
+
+<LineByLine>
+
+```dale
+task release {
+  env GITHUB_REF: text
+  run npm run build
+  if GITHUB_REF is "main" {
+    run npm publish
+  }
+}
+```
+
+- **1** Defines the task `release`.
+- **2** Needs the environment variable `GITHUB_REF`.
+- **3** Calls `npm` to build the package.
+- **4** If `GITHUB_REF` is `main`:
+- **5** Calls `npm` to publish the package.
+
+</LineByLine>
+
+On GitHub Actions, `GITHUB_REF` is `refs/heads/main`, so this task never publishes. The result line says so:
+
+```terminal
+$ dale release
+
+release   done, 1 step skipped: GITHUB_REF is "refs/heads/main", not "main"   3s
+```
+
+The exit code is still 0. With several skipped steps, the line gives the number and the first reason.
+
+The line speaks only of a block that runs a command or changes a file, when a value is not the one after `is`. It says nothing if you chose the answer with a `yes or no` or a choice, if the `if` has an `else`, or if the question is another one, such as `is not ""` or `exists`.
+
+In this example: [`task`](/reference/task/), [`env NAME: type`](/reference/env-input/), [`run`](/reference/run/), [`is, is not`](/reference/is/).
+
 ## A long condition
 
 If the line has more than 80 columns or more than two actions, `dale --check` gives a warning. The task still runs.

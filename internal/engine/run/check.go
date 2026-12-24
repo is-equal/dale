@@ -52,10 +52,10 @@ func (s *scope) check(step *syntax.Check) error {
 	keep := s.task.r.Plan.World.Project.UsesOutput(step)
 	var last *failure
 	var output value.Value
-	ignored, failed := len(s.task.ignored), 0
+	ignored, skipped, failed := len(s.task.ignored), s.task.skipped, 0
 	for {
 		// Only the last try counts.
-		s.task.ignored = s.task.ignored[:ignored]
+		s.task.ignored, s.task.skipped = s.task.ignored[:ignored], skipped
 		written, err := inside.start(invocation{command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin, keep: keep})
 		if err == nil {
 			tries.close(false)

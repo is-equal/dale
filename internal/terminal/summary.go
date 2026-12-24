@@ -1,12 +1,16 @@
 package terminal
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"time"
 
 	"charm.land/lipgloss/v2"
 	"charm.land/lipgloss/v2/table"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 // nothingToList is also true for a task that failed alone, because the error already says it.
@@ -54,6 +58,33 @@ func ignoredText(ignored []Failure) string {
 	return ", " + count + " ignored: " + strings.Join(names, ", ")
 }
 
+// maxReason is the most columns of a value in the reason of a skipped step.
+const maxReason = 40
+
+// cutReasons hides the secrets before it cuts, because mask does not find a part of one.
+func (c *common) cutReasons(l look) {
+	short := func(text string) string { return l.cut(c.secrets.mask(plainText(text)), maxReason) }
+	for i := range c.plan.tasks {
+		s := &c.plan.tasks[i].SkippedSteps
+		s.Value, s.Wanted = short(s.Value), short(s.Wanted)
+	}
+}
+
+// skippedText leaves the reason out if the room has no place for a part of it.
+func (l look) skippedText(s SkippedSteps, room int) string {
+	if s.Count == 0 {
+		return ""
+	}
+	count, label := ", 1 step skipped", ": "
+	if s.Count > 1 {
+		count, label = ", "+strconv.Itoa(s.Count)+" steps skipped", ", first: "
+	}
+	if room < len(count+label+s.Name) {
+		return count
+	}
+	return l.cut(count+label+s.Name+" is "+diagnostic.Quoted(s.Value)+", not "+diagnostic.Quoted(s.Wanted), room)
+}
+
 // tailText is the time and the wait of a task that ran, or the cause of one that did not.
 func tailText(t Task, end time.Time) string {
 	if t.State == Skipped || t.State == Waiting {
@@ -90,7 +121,7 @@ func (l look) plainSummary(p plan) []string {
 	}
 	var rows [][]string
 	for _, t := range p.tasks {
-		rows = append(rows, []string{t.title(), t.State.String() + ignoredText(t.Ignored), tailText(t, p.end)})
+		rows = append(rows, []string{t.title(), t.State.String() + ignoredText(t.Ignored) + l.skippedText(t.SkippedSteps, math.MaxInt), tailText(t, p.end)})
 	}
 	return trimmed(grid(rows, 3, 3, 0))
 }
@@ -100,9 +131,17 @@ func (l look) summary(p plan) []string {
 		return nil
 	}
 	var rows [][]string
+	titles, tails := 0, 0
+	for _, t := range p.tasks {
+		titles = max(titles, ansi.StringWidth(l.mark(t.State)+" "+t.title()))
+		tails = max(tails, ansi.StringWidth(tailText(t, p.end)))
+	}
+	room := l.cols - 1 - titles - 2 - 3 - tails
 	for _, t := range p.tasks {
 		title := l.mark(t.State) + " " + l.bold.Render(t.title())
-		rows = append(rows, []string{title, l.style(t.State).Render(t.State.String()) + ignoredText(t.Ignored), tailText(t, p.end)})
+		state := l.style(t.State).Render(t.State.String()) + ignoredText(t.Ignored)
+		state += l.skippedText(t.SkippedSteps, room-ansi.StringWidth(state))
+		rows = append(rows, []string{title, state, tailText(t, p.end)})
 	}
 	list := grid(rows, 2, 3, 0)
 	if !p.many() {

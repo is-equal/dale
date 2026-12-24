@@ -70,6 +70,7 @@ $ dale check
 
 lint | src/cart.js
 lint |   12:7  error  'total' is never used
+lint failed, the other tasks continue
 test | 1 test failed: adds an item
 
 Output of npx, from lint
@@ -97,7 +98,7 @@ check   skipped
 
 Una falla solo impide las tareas que necesitan la que falló. Las otras del bloque se ejecutan hasta el final, también las que todavía no empezaron, con todo lo que necesitan.
 
-Al final, dale muestra las fallas una después de la otra, en el orden del archivo. Cada una trae la salida del programa junto al error, porque más arriba las líneas de varias tareas se mezclan. Si la salida es larga, ahí quedan solo las últimas 50 líneas, y está entera más arriba. Una tarea sin salida trae solo su nombre, como en `From lint`.
+El texto simple, como el de una pipeline, dice enseguida qué tarea falló, si otras siguen en marcha. Al final, dale muestra las fallas una después de la otra, en el orden del archivo. Cada una trae la salida del programa junto al error, porque más arriba las líneas de varias tareas se mezclan. Si la salida es larga, ahí quedan solo las últimas 50 líneas, y está entera más arriba. Una tarea sin salida trae solo su nombre, como en `From lint`.
 
 El código de salida es el de la primera tarea que falló en el orden del archivo, y no el de la que falló antes. Así, las mismas fallas dan siempre el mismo código.
 

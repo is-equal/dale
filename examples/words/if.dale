@@ -22,6 +22,14 @@ task publish {
   run docker push registry.example/my-app:${target}
 }
 
+task release {
+  env GITHUB_REF: text
+  run npm run build
+  if GITHUB_REF is "main" {
+    run npm publish
+  }
+}
+
 task preview {
   if @system is macos {
     run open http://localhost:8080

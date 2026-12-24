@@ -54,6 +54,9 @@ func (p *plain) Update(t Task) {
 	defer p.mu.Unlock()
 	before := p.plan.update(t)
 	p.add(p.changes(before, t)...)
+	if t.failed() && !before.failed() && t.Parallel && p.plan.goesOn() {
+		p.add(p.notes(plainText(t.Name + " failed, the other tasks continue"))...)
+	}
 	if startsWait(before, t) {
 		p.say(t, waitText(t, p.now(), p.plan.many()))
 	}
@@ -175,6 +178,7 @@ func (p *plain) Close() {
 		}
 	}
 	p.addHeld()
+	p.cutReasons(p.look())
 	p.addSummary(p.look().plainSummary(p.plan))
 	p.flush()
 }

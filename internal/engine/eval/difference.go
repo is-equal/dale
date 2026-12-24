@@ -1,0 +1,63 @@
+package eval
+
+import (
+	"github.com/is-equal/dale/internal/language/syntax"
+	"github.com/is-equal/dale/internal/language/value"
+)
+
+// Difference is a name whose value is not the one that a question asks for.
+type Difference struct {
+	Name        string
+	Got, Wanted value.Value
+}
+
+// Difference explains the answer no of a question, if the cause can surprise a person: a value that is
+// not the text of an is. The person or the computer chose a yes or no and a choice, and an is not, or an
+// is with an empty text, mostly asks whether there is something to do.
+func (f *Frame) Difference(q syntax.Question) (Difference, bool) {
+	switch q := q.(type) {
+	case *syntax.Logic:
+		return f.differenceIn(q)
+	case *syntax.Comparison:
+		return f.differenceOf(q)
+	}
+	return Difference{}, false
+}
+
+// differenceIn looks only at the part that decided an and, and at all the parts of an or.
+func (f *Frame) differenceIn(q *syntax.Logic) (Difference, bool) {
+	for _, part := range q.Parts {
+		yes, err := f.Question(part)
+		if err != nil {
+			return Difference{}, false
+		}
+		if yes {
+			continue
+		}
+		found, ok := f.Difference(part)
+		if ok || q.Op == "and" {
+			return found, ok
+		}
+	}
+	return Difference{}, false
+}
+
+func (f *Frame) differenceOf(q *syntax.Comparison) (Difference, bool) {
+	name, isName := q.Left.(*syntax.Name)
+	if !isName || q.Op != "is" {
+		return Difference{}, false
+	}
+	typ := f.world.Project.MeaningOf(name).Type
+	if typ.List || typ.Kind == syntax.YesNoType || typ.Kind == syntax.ChoiceType {
+		return Difference{}, false
+	}
+	got, err := f.Expr(q.Left)
+	if err != nil {
+		return Difference{}, false
+	}
+	wanted, err := f.Expr(q.Right)
+	if err != nil || wanted.Reveal() == "" || value.Equal(got, wanted) {
+		return Difference{}, false
+	}
+	return Difference{name.Name, got, wanted}, true
+}

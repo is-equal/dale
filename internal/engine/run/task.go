@@ -31,6 +31,7 @@ type task struct {
 	cleaningBegan, cleaningCut bool
 	rest                       time.Duration
 	ignored                    []terminal.Failure
+	skipped                    terminal.SkippedSteps
 
 	// ran and chosen have the values and the sides of if that the question needed, so that no program
 	// runs again and no side changes.
@@ -156,7 +157,7 @@ func (k *task) finish(failed, stopped bool) {
 		case failed:
 			v.State = terminal.Failed
 		default:
-			v.State, v.Ignored = terminal.Done, k.ignored
+			v.State, v.Ignored, v.SkippedSteps = terminal.Done, k.ignored, k.skipped
 		}
 	})
 	k.mu.Lock()

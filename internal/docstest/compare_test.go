@@ -9,11 +9,13 @@ import (
 	"testing"
 )
 
+const othersContinue = " failed, the other tasks continue"
+
 // places are the folders of one run, which differ from the ones that a page shows.
 type places struct{ root, home, temp, bin string }
 
 var (
-	resultTime  = regexp.MustCompile(`\b(done(?:, \d+ failures? ignored: .*\))?|failed) {3,}[0-9][0-9.hms]*(, waited .*)?$`)
+	resultTime  = regexp.MustCompile(`\b(done(?:, \d+ failures? ignored: .*\))?(?:, \d+ steps? skipped.*")?|failed) {3,}[0-9][0-9.hms]*(, waited .*)?$`)
 	timeStamp   = regexp.MustCompile(`\d{4}-\d\d-\d\d(-\d{6}|T\d\d:\d\d:\d\dZ)`)
 	shownTemp   = regexp.MustCompile(`/tmp/dale-[\w-]+`)
 	shownHome   = regexp.MustCompile(`/home/ana\b|/Users/you\b`)
@@ -76,9 +78,13 @@ func normalRun(output string, at places) []string {
 }
 
 // normal drops the times and the blank lines around the text, and sorts the lines of programs
-// that run at the same time.
+// that run at the same time. It drops the line of a task that failed while others run, because the
+// fake programs end so fast that no other one may run.
 func normal(text string) []string {
 	lines := strings.Split(timeStamp.ReplaceAllString(text, "<stamp>"), "\n")
+	lines = slices.DeleteFunc(lines, func(line string) bool {
+		return strings.HasSuffix(strings.TrimRight(line, "\r"), othersContinue)
+	})
 	for i, line := range lines {
 		lines[i] = resultTime.ReplaceAllString(strings.TrimRight(line, " \t"), "$1")
 	}

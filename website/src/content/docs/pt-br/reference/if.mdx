@@ -167,6 +167,42 @@ Uma ação com um `else` ou um `where` próprio precisa antes de um nome, porque
 
 Para os passos da resposta não, use [`else`](/pt-br/reference/else/).
 
+## Quando um valor pula o passo
+
+<LineByLine>
+
+```dale
+task release {
+  env GITHUB_REF: text
+  run npm run build
+  if GITHUB_REF is "main" {
+    run npm publish
+  }
+}
+```
+
+- **1** Define a tarefa `release`.
+- **2** Precisa da variável de ambiente `GITHUB_REF`.
+- **3** Chama `npm` para fazer o build do pacote.
+- **4** Se `GITHUB_REF` for `main`:
+- **5** Chama `npm` para publicar o pacote.
+
+</LineByLine>
+
+No GitHub Actions, `GITHUB_REF` é `refs/heads/main`, então esta tarefa nunca publica. A linha de resultado avisa:
+
+```terminal
+$ dale release
+
+release   done, 1 step skipped: GITHUB_REF is "refs/heads/main", not "main"   3s
+```
+
+O código de saída continua 0. Com vários passos pulados, a linha dá o número e o primeiro motivo.
+
+A linha só fala de um bloco que roda um comando ou muda um arquivo, quando um valor não é o que vem depois do `is`. Ela não diz nada se você escolheu a resposta com um `yes or no` ou uma escolha, se o `if` tem um `else`, ou se a pergunta é outra, como `is not ""` ou `exists`.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`env NAME: type`](/pt-br/reference/env-input/), [`run`](/pt-br/reference/run/), [`is, is not`](/pt-br/reference/is/).
+
 ## Uma condição longa
 
 Se a linha tem mais de 80 colunas ou mais de duas ações, o `dale --check` dá um aviso. A tarefa roda mesmo assim.
