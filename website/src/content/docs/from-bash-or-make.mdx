@@ -1143,6 +1143,51 @@ It goes inside a task. At the top of the file, a command is an error. [`run`](/r
 
 <Equal from="Make">
 
+```make
+ifeq ($(GOOS),windows)
+  EXTENSION := .exe
+endif
+```
+
+```dale fragment
+extension = ".exe" if os is "windows" else ""
+```
+
+It goes inside a task and is a single value: one of the two texts. With several lines on each side, use [`if`](/reference/if/) and [`else`](/reference/else/). [`value if … else`](/reference/if-else/)
+
+</Equal>
+
+<Equal from="Make">
+
+```make
+ifdef CI
+```
+
+```dale fragment
+env CI: text = ""
+if CI is not "" {
+```
+
+An empty variable counts as not defined, as in `ifdef`. The `env` line goes before the steps. [`env NAME: type`](/reference/env-input/)
+
+</Equal>
+
+<Equal from="Make">
+
+```make
+SOURCES := $(wildcard src/*.c)
+```
+
+```dale fragment
+sources = folder "src" glob "*.c"
+```
+
+The result is a list, and a command takes it with `${sources...}`. If nothing matches, it is empty, as in Make. [`folder glob`](/reference/folder-glob/)
+
+</Equal>
+
+<Equal from="Make">
+
 ```bash
 make -j check
 ```

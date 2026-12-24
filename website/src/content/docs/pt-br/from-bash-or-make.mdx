@@ -1143,6 +1143,51 @@ Vai dentro de uma tarefa. No topo do arquivo, um comando é erro. [`run`](/pt-br
 
 <Equal from="Make">
 
+```make
+ifeq ($(GOOS),windows)
+  EXTENSION := .exe
+endif
+```
+
+```dale fragment
+extension = ".exe" if os is "windows" else ""
+```
+
+Vai dentro de uma tarefa e é um valor só: um dos dois textos. Com várias linhas em cada lado, use [`if`](/pt-br/reference/if/) e [`else`](/pt-br/reference/else/). [`value if … else`](/pt-br/reference/if-else/)
+
+</Equal>
+
+<Equal from="Make">
+
+```make
+ifdef CI
+```
+
+```dale fragment
+env CI: text = ""
+if CI is not "" {
+```
+
+Uma variável vazia conta como não definida, como no `ifdef`. A linha do `env` vem antes dos passos. [`env NAME: type`](/pt-br/reference/env-input/)
+
+</Equal>
+
+<Equal from="Make">
+
+```make
+SOURCES := $(wildcard src/*.c)
+```
+
+```dale fragment
+sources = folder "src" glob "*.c"
+```
+
+O resultado é uma lista, e um comando a recebe com `${sources...}`. Se nada combina, ela fica vazia, como no Make. [`folder glob`](/pt-br/reference/folder-glob/)
+
+</Equal>
+
+<Equal from="Make">
+
 ```bash
 make -j check
 ```
