@@ -29,7 +29,7 @@ export const texts = {
     outside: 'Waiting or done',
     screen: 'What dale writes on the screen',
     table: { free: 'Free memory', result: 'Result', noTime: 'no time' },
-    note: 'The project and the computer are invented, and dale already knows the tasks from three earlier runs. With `make`, you can choose another number by hand. Its option `-l` looks at the load of the system, not at the memory.',
+    note: 'The project and the computer are invented, and dale already knows the tasks from three earlier runs. Here a task takes the same time alone or beside others. In a real computer, tasks that run together can make each other slower. With `make`, you can choose another number by hand. Its option `-l` looks at the load of the system, not at the memory.',
   },
   'pt-br': {
     language: 'pt-BR',
@@ -59,7 +59,7 @@ export const texts = {
     outside: 'Na fila ou prontas',
     screen: 'O que a dale escreve na tela',
     table: { free: 'Memória livre', result: 'Resultado', noTime: 'sem tempo' },
-    note: 'O projeto e o computador são inventados, e a dale já conhece as tarefas de três rodadas anteriores. No `make`, você pode escolher outro número na mão. A opção `-l` dele olha a carga do sistema, e não a memória.',
+    note: 'O projeto e o computador são inventados, e a dale já conhece as tarefas de três rodadas anteriores. Aqui, uma tarefa leva o mesmo tempo sozinha ou ao lado de outras. Num computador de verdade, tarefas que rodam juntas podem deixar umas às outras mais lentas. No `make`, você pode escolher outro número na mão. A opção `-l` dele olha a carga do sistema, e não a memória.',
   },
   es: {
     // Latin America writes 0.3, and "es" alone gives 0,3.
@@ -90,6 +90,6 @@ export const texts = {
     outside: 'En espera o listas',
     screen: 'Lo que dale escribe en la pantalla',
     table: { free: 'Memoria libre', result: 'Resultado', noTime: 'sin tiempo' },
-    note: 'El proyecto y la computadora son inventados, y dale ya conoce las tareas de tres ejecuciones anteriores. Con `make`, puedes elegir otro número a mano. Su opción `-l` mira la carga del sistema, no la memoria.',
+    note: 'El proyecto y la computadora son inventados, y dale ya conoce las tareas de tres ejecuciones anteriores. Aquí, una tarea tarda lo mismo sola o al lado de otras. En una computadora real, las tareas que se ejecutan juntas pueden hacerse más lentas unas a otras. Con `make`, puedes elegir otro número a mano. Su opción `-l` mira la carga del sistema, no la memoria.',
   },
 }

@@ -34,7 +34,8 @@ O repositório do zx [foi arquivado em 2026-12-21](https://github.com/google/zx)
 ## Onde a dale perde
 
 - **Uma tarefa pequena:** make e Bash levam menos tempo. Antes do programa, a dale verifica a tarefa e abre um segundo processo, que encerra os programas se alguém matar a dale.
-- **As primeiras rodadas em paralelo:** a dale ainda não sabe quanta memória cada tarefa usa, então começa poucas por vez. Nesse caso, as 8 esperas levaram 2,0 segundos. Depois de três rodadas, levaram o 1,0 segundo da tabela.
+- **As primeiras rodadas em paralelo:** a dale ainda não sabe quanta memória cada tarefa usa, então pode não começar todas juntas. Nesse caso, as 8 esperas levaram 2,0 segundos. Depois de três rodadas, levaram o 1,0 segundo da tabela.
+- **A lista de tarefas:** o Bash leva menos tempo.
 - **Muita saída:** make e Bash levam menos tempo.
 - **Memória:** make, Bash e just usam menos.
 - **Tamanho do programa:** make, Bash e just são menores.
@@ -52,23 +53,23 @@ Enquanto espera, a dale usa cerca de 0,1% de um núcleo, e as outras não usam q
 
 ## Trabalho pesado ao mesmo tempo
 
-Seis passos do projeto da dale rodaram juntos: dois builds, uma verificação do código, os testes, os testes que procuram disputa por dados e o build deste website. O `make -j4` roda até quatro, o `make -j8` roda os seis, e quem escolhe esse número é você. A dale já tinha o histórico de três rodadas.
+Seis passos do projeto da dale rodaram juntos: dois builds, uma verificação do código, os testes, os testes que procuram condições de corrida e o build deste website. O `make -j4` roda até quatro, o `make -j8` roda os seis, e quem escolhe esse número é você. A dale já tinha o histórico de três rodadas.
 
 | Medida | dale | `make -j4` | `make -j8` |
 | --- | ---: | ---: | ---: |
 | Tempo | 71,2 s | 73,8 s | 74,1 s |
-| Volta mais rápida e mais lenta | 68,6 a 71,8 s | 73,2 a 74,2 s | 73,5 a 75,6 s |
+| Rodada mais rápida e mais lenta | 68,6 a 71,8 s | 73,2 a 74,2 s | 73,5 a 75,6 s |
 | Maior uso de memória | 2227 MB | 2113 MB | 2209 MB |
-| Voltas que gravaram no swap | 0 / 20 | 0 / 20 | 0 / 20 |
+| Rodadas que gravaram no swap | 0 / 20 | 0 / 20 | 0 / 20 |
 
-A dale terminou cerca de 3 segundos antes dos outros e usou 5% mais memória que o `make -j4`. O computador tinha mais de 9 GB livres, então tudo cabia. Swap é o disco que o sistema usa quando a memória acaba, e nenhuma volta gravou nele. Não medimos um computador com pouca memória livre. Com outro projeto ou outro computador, a diferença muda.
+A dale terminou cerca de 3 segundos antes dos outros e usou 5% mais memória que o `make -j4`. O computador tinha mais de 9 GB livres, então tudo cabia. Swap é o disco que o sistema usa quando a memória acaba, e nenhuma rodada gravou nele. Não medimos um computador com pouca memória livre. Com outro projeto ou outro computador, a diferença pode mudar, e o make pode ser o mais rápido.
 
 ## Como medimos
 
 - **Computador:** MacBook Pro 13 com Apple M1, 4 núcleos rápidos e 4 econômicos, 16 GB, macOS 27.2.1, em 2026-12-24. Estava na tomada e sem outro trabalho pesado, mas o sistema fazia o dele. A carga no começo era 2,8 nas tarefas pequenas e 0,9 no trabalho pesado.
 - **Versões:** dale 0.1, ainda em andamento, feita com Go 1.27.5, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 e zx 8.8.5 com Node 26.15.1. O make e o Bash são os que vêm no macOS.
 - **Mesmo trabalho:** cada ferramenta chama o mesmo programa, pelo caminho completo, na forma comum dela.
-- **Repetição:** 60 rodadas de cada tarefa pequena, ou 30 das 8 esperas. A ordem das ferramentas mudou a cada volta. O trabalho pesado rodou 20 vezes com cada ferramenta.
-- **Volta fora da conta:** em 1 das 60 voltas do trabalho pesado, com a dale, um teste do nosso projeto falhou. O tempo dela não conta. O teste não aceitava que um programa demorasse para começar em um computador ocupado.
+- **Repetição:** 60 execuções de cada tarefa pequena, ou 30 das 8 esperas. A ordem das ferramentas mudou a cada rodada. O trabalho pesado rodou 20 vezes com cada ferramenta.
+- **Rodada que ficou de fora:** em 1 das 60 rodadas do trabalho pesado, com a dale, um teste do nosso projeto falhou. Essa rodada levou 113,9 segundos e não conta nos tempos nem na memória. O teste não aceitava que um programa demorasse para começar em um computador ocupado.
 
 Estes são os números de um só computador. Não medimos no Linux nem no Windows. Os scripts ficam na pasta `bench/` deste projeto, e o `README.md` dela diz como rodar.

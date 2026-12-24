@@ -4,7 +4,7 @@ description: "El tiempo y la memoria de dale al lado de make, just, Task, Bash y
 aliases: ["benchmark", "rendimiento", "performance", "velocidad", "memoria"]
 ---
 
-dale empieza en cerca de 3 ms. Para ejecutar una tarea pequeña, make y Bash son cerca de 2 ms más rápidos. En el trabajo pesado, dale tardó casi lo mismo que `make -j4` y `make -j8`, y eligió por sí solo cuántas tareas se ejecutan al mismo tiempo.
+dale empieza en unos 3 ms. Para ejecutar una tarea pequeña, make y Bash son unos 2 ms más rápidos. En el trabajo pesado, dale tardó casi lo mismo que `make -j4` y `make -j8`, y eligió por sí solo cuántas tareas se ejecutan al mismo tiempo.
 
 | Situación | El más rápido | dale |
 | --- | --- | ---: |
@@ -34,7 +34,8 @@ El repositorio de zx [se archivó el 2026-12-21](https://github.com/google/zx) y
 ## Dónde pierde dale
 
 - **Una tarea pequeña:** make y Bash tardan menos. Antes del programa, dale revisa la tarea y abre un segundo proceso, que termina los programas si alguien mata a dale.
-- **Las primeras ejecuciones en paralelo:** dale todavía no sabe cuánta memoria usa cada tarea, así que empieza pocas a la vez. En ese caso, las 8 esperas tardaron 2.0 segundos. Después de tres ejecuciones, tardaron el 1.0 segundo de la tabla.
+- **Las primeras ejecuciones en paralelo:** dale todavía no sabe cuánta memoria usa cada tarea, así que puede no empezar todas juntas. En ese caso, las 8 esperas tardaron 2.0 segundos. Después de tres ejecuciones, tardaron el 1.0 segundo de la tabla.
+- **La lista de tareas:** Bash tarda menos.
 - **Mucha salida:** make y Bash tardan menos.
 - **Memoria:** make, Bash y just usan menos.
 - **Tamaño del programa:** make, Bash y just son más pequeños.
@@ -52,7 +53,7 @@ Mientras espera, dale usa cerca de 0.1% de un núcleo, y las otras no usan casi 
 
 ## Trabajo pesado al mismo tiempo
 
-Seis pasos del proyecto de dale se ejecutaron juntos: dos builds, una revisión del código, las pruebas, las pruebas que buscan conflictos por datos y el build de este sitio web. `make -j4` ejecuta hasta cuatro, `make -j8` ejecuta los seis, y ese número lo eliges tú. dale ya tenía el historial de tres ejecuciones.
+Seis pasos del proyecto de dale se ejecutaron juntos: dos builds, una revisión del código, las pruebas, las pruebas que buscan condiciones de carrera y el build de este sitio web. `make -j4` ejecuta hasta cuatro, `make -j8` ejecuta los seis, y ese número lo eliges tú. dale ya tenía el historial de tres ejecuciones.
 
 | Medida | dale | `make -j4` | `make -j8` |
 | --- | ---: | ---: | ---: |
@@ -61,7 +62,7 @@ Seis pasos del proyecto de dale se ejecutaron juntos: dos builds, una revisión 
 | Mayor uso de memoria | 2227 MB | 2113 MB | 2209 MB |
 | Rondas que escribieron en el swap | 0 / 20 | 0 / 20 | 0 / 20 |
 
-dale terminó cerca de 3 segundos antes que los otros y usó 5% más memoria que `make -j4`. La computadora tenía más de 9 GB libres, así que todo cabía. Swap es el disco que el sistema usa cuando la memoria se acaba, y ninguna ronda escribió en él. No medimos una computadora con poca memoria libre. Con otro proyecto u otra computadora, la diferencia cambia.
+dale terminó cerca de 3 segundos antes que los otros y usó 5% más memoria que `make -j4`. La computadora tenía más de 9 GB libres, así que todo cabía. Swap es el disco que el sistema usa cuando la memoria se acaba, y ninguna ronda escribió en él. No medimos una computadora con poca memoria libre. Con otro proyecto u otra computadora, la diferencia puede cambiar, y make puede ser el más rápido.
 
 ## Cómo medimos
 
@@ -69,6 +70,6 @@ dale terminó cerca de 3 segundos antes que los otros y usó 5% más memoria que
 - **Versiones:** dale 0.1, todavía en desarrollo, hecho con Go 1.27.5, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 y zx 8.8.5 con Node 26.15.1. make y Bash son los que vienen con macOS.
 - **Mismo trabajo:** cada herramienta llama al mismo programa, por su ruta completa, en su forma habitual.
 - **Repetición:** 60 ejecuciones de cada tarea pequeña, o 30 de las 8 esperas. El orden de las herramientas cambió en cada ronda. El trabajo pesado se ejecutó 20 veces con cada herramienta.
-- **Ronda fuera de la cuenta:** en 1 de las 60 rondas del trabajo pesado, con dale, una prueba de nuestro proyecto falló. Su tiempo no cuenta. La prueba no aceptaba que un programa tardara en empezar en una computadora ocupada.
+- **Ronda que no cuenta:** en 1 de las 60 rondas del trabajo pesado, con dale, una prueba de nuestro proyecto falló. Esa ronda tardó 113.9 segundos y no cuenta en los tiempos ni en la memoria. La prueba no aceptaba que un programa tardara en empezar en una computadora ocupada.
 
 Estos son los números de una sola computadora. No medimos en Linux ni en Windows. Los scripts están en la carpeta `bench/` de este proyecto, y su `README.md` dice cómo ejecutarlos.

@@ -51,7 +51,7 @@ dale starts the tasks that fit in the free memory, and the others wait. `make -j
 
 <Measured title="Measured, not simulated" bars={measured.times}>
 
-Six heavy steps of the project of dale, on one MacBook Pro M1 with 16 GB. The three took almost the same time, and with dale nobody chose a number. dale already knew them from three earlier runs, and its first run starts fewer together. dale used {measured.moreMemory}% more memory than `make -j4`.
+Six heavy steps of the project of dale, on one MacBook Pro M1 with 16 GB and more than 9 GB free. The three took almost the same time: `make -j8` ran all six together and was no faster than `make -j4`. With dale, nobody chose a number. dale already knew the steps from three earlier runs, and a first run can be slower. dale used {measured.moreMemory}% more memory than `make -j4`. We did not measure with little free memory.
 
 [How we measured, and where dale loses](/speed/)
 
