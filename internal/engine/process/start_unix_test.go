@@ -263,6 +263,10 @@ func init() {
 // The programs start at the same time, so dale has many pipes open. The shell opens 3, 4, 5
 // and 7.
 func TestProgramGetsTheFilesOfTheShellAndNoneOfDale(t *testing.T) {
+	// The program that runs the tests can leave its own files open, as make -j does.
+	for number := 3; number < 1000; number++ {
+		unix.CloseOnExec(number)
+	}
 	for name, closed := range map[string]string{
 		"all open": "", "no input": "<&-", "no output": ">&-", "no errors": "2>&-", "none of the three": "<&- >&- 2>&-",
 	} {
