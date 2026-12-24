@@ -7,12 +7,14 @@ import (
 	"github.com/is-equal/dale/internal/diagnostic"
 )
 
-// actionPlace says where an action is. In a question, it takes no where and no default.
+// actionPlace says where an action is. In a question, it takes no where and no default. An else can follow only the
+// question of a value, as in x = 1 if a else 2.
 type actionPlace int
 
 const (
 	asValue actionPlace = iota
-	asQuestion
+	asQuestionOfValue
+	asQuestionOfStep
 )
 
 // joints has the words that go between two values, so none of them is a value or a choice.
@@ -317,7 +319,7 @@ func (p *parser) readWhere(a *Action, place actionPlace) {
 	if !t.is("where") {
 		return
 	}
-	if place == asQuestion {
+	if place != asValue {
 		p.fail(diagnostic.New(diagnostic.NameFirst, p.placeOf(t), t.text))
 	}
 	p.next()
@@ -326,27 +328,31 @@ func (p *parser) readWhere(a *Action, place actionPlace) {
 
 func (p *parser) readActionDefault(a *Action, place actionPlace) {
 	t := p.peek()
-	if t.is("else") && place == asValue {
-		p.failElse(t)
+	if t.is("else") && place != asQuestionOfValue {
+		p.failElse(t, place)
 		return
 	}
 	if !t.is("default") {
 		return
 	}
-	if place == asQuestion {
+	if place != asValue {
 		p.fail(diagnostic.New(diagnostic.NameFirst, p.placeOf(t), t.text))
 	}
 	p.next()
 	a.Default = p.readAtom("default")
 }
 
-// failElse reports an else in the place of default, with the right line.
-func (p *parser) failElse(t token) {
-	start := p.lineStarts[p.lineOf(t.from)-1]
-	line := p.raw(start, t.from) + "default" + p.raw(t.to, p.lineEnd(t.to))
+// failElse reports an else in the place of default, with the right line. A question takes no default, so there the
+// action needs a line of its own.
+func (p *parser) failElse(t token, place actionPlace) {
+	suggestion := "give the action a name in the line before"
+	if place == asValue {
+		start := p.lineStarts[p.lineOf(t.from)-1]
+		suggestion = strings.TrimSpace(p.raw(start, t.from) + "default" + p.raw(t.to, p.lineEnd(t.to)))
+	}
 	p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(t), t.text).
 		Because("else goes with if. The value for when something is missing comes after default").
-		Suggest(strings.TrimSpace(line)))
+		Suggest(suggestion))
 }
 
 var versionParts = []string{"major", "minor", "patch", "prerelease", "release"}

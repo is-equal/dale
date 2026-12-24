@@ -30,7 +30,7 @@ Todo nombre que creas empieza con una letra. El resto depende de lo que nombra:
 
 | El nombre de | Cómo escribirlo | Ejemplo |
 |---|---|---|
-| un valor, un parámetro o el elemento de un `for` | letras minúsculas, números y `_`, pero nunca una palabra que empieza algo en dale | `web_port` |
+| un valor, un parámetro o el elemento de un `for` | letras minúsculas, números y `_`, pero nunca una palabra reservada | `web_port` |
 | un parámetro, en la terminal | el mismo nombre, con `-` en lugar de `_` | `--web-port` |
 | una variable de entorno | el nombre que lee el programa, casi siempre en mayúsculas | `PORT`, `http_proxy` |
 | un valor que da dale | `@` y el nombre. Tú solo lo usas | `@root` |
@@ -46,8 +46,9 @@ task build-image {
 ```
 
 - Una mayúscula o un `-` en el lugar equivocado es un error, y dale da el nombre correcto: `web_port` para `webPort`.
-- Una palabra que empieza algo en dale no puede ser el nombre de un valor, de un parámetro ni del elemento de un `for`. Algunos ejemplos son `env`, `version`, `file`, `text`, `list`, `json`, `run` y `check`, también cuando la palabra llega en una versión futura. dale da otro nombre: `app_version` para `version`. La [consulta rápida](/es/reference/cheat-sheet/#todas-las-palabras) tiene todas las palabras.
-- Una palabra que solo va después de otra, como `name` o `path`, es libre. Cualquier palabra también puede ser el nombre de una tarea, de una función o de un lock: `task check` está bien.
+- Una palabra reservada no puede ser el nombre de un valor, de un parámetro ni del elemento de un `for`. Una palabra es reservada si empieza algo en dale, como `env`, `version`, `file`, `text`, `list`, `json`, `run` y `check`. También son reservadas `is`, `not`, `and`, `or`, `else` y `default`. dale da otro nombre: `app_version` para `version`. La [consulta rápida](/es/reference/cheat-sheet/#todas-las-palabras) tiene todas las palabras de dale.
+- Las palabras de versiones futuras también son reservadas, así que una versión nueva nunca rompe tu archivo. Estas todavía no tienen página: `download`, `request`, `response`, `retry`, `header`, `body`, `method` y `executable`. `sha256` también es reservada.
+- Una palabra que solo va después de otra, como `path`, `size` o `lines`, es libre. `name` también es libre. Una tarea, una función o un lock puede tener cualquiera de estas palabras como nombre: `task check` está bien.
 - `port` y `PORT` son dos nombres, así que `env PORT = "${port}"` está bien. Un valor y una variable de entorno con exactamente el mismo nombre son un error.
 - Dos tareas o funciones que solo cambian en `-` y `_` son un error: `build-app` y `build_app`.
 - El mismo nombre en dos archivos que `include` junta es un error.

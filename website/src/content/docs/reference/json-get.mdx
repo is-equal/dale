@@ -80,8 +80,8 @@ Here, the JSON is in `data`. For a file, write `json file "config.json"` instead
 | [Change a field](/reference/json-set/) | `.port = 3000` | `json data set "port" to 3000` |
 | [Add an item to a list](/reference/json-set/) | `.tags += ["new"]` | `json data add "new" to "tags"` |
 | [Remove a field](/reference/json-set/) | `del(.proxy)` | `json data remove "proxy"` |
-| [Build a JSON](/reference/json-new/) | `{text: $message}` | `body = json { … }` |
-| [Send it to a program](/reference/stdin/) | `jq … \| curl --json @-` | `stdin body` |
+| [Build a JSON](/reference/json-new/) | `{text: $message}` | `payload = json { … }` |
+| [Send it to a program](/reference/stdin/) | `jq … \| curl --json @-` | `stdin payload` |
 
 ## The path
 

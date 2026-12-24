@@ -256,10 +256,11 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
    | variável de ambiente | qualquer uma que siga `ENV`, quase sempre em maiúsculas | o programa escolhe o nome, como `TF_VAR_region` e `http_proxy` |
 
    A regra não vale para uma opção de `choice`, um campo de `json { }` e o `name` de um `spawn`, porque eles são textos e não nomes de valores.
-2. **Reservados:** toda palavra que pode começar um passo, um valor, uma ação ou um tipo, de todas as versões, porque assim o começo de uma linha tem sempre uma leitura só. Um valor, um `param` ou um `for` com esse nome é erro [reserved], com um nome livre pronto: `version` sugere `app_version`. A tabela está em [names.go](../internal/language/syntax/names.go).
+2. **Reservados:** toda palavra que começa um passo, um valor, uma ação, um tipo ou uma linha de um bloco, e as que ligam valores e perguntas: `is`, `not`, `and`, `or`, `else` e `default`. Assim uma palavra da linguagem tem sempre uma leitura só. Um valor, um `param` ou um `for` com esse nome é erro [reserved], com um nome livre pronto: `version` sugere `app_version`. A tabela está em [names.go](../internal/language/syntax/names.go).
    - São, por exemplo, `run`, `check`, `lock`, `stdin`, `timeout`, `env`, `file`, `folder`, `text`, `list`, `json`, `version`, `program`, `number`, `secret`, `now` e `is`. `null`, `true` e `false` também, porque são o `nil`, o `yes` e o `no` de outras linguagens.
-   - Uma palavra que só vem depois de outra é livre, como `name`, `path`, `size`, `lines` e `default`, porque o lugar dela nunca se confunde.
-   - Uma tarefa, uma função, um `lock`, uma opção de `choice` e uma variável de ambiente também são livres: `task check` está certo. A exceção é uma tarefa chamada `parallel`.
+   - As palavras de todas as versões já são reservadas, porque assim uma versão nova nunca quebra um arquivo. `download`, `request`, `response`, `retry`, `header`, `body`, `method`, `sha256` e `executable` são dos passos `download` (0.2) e `request` (0.3), que o parser ainda não lê.
+   - Uma palavra que só vem depois de outra é livre, como `path`, `size` e `lines`, porque o lugar dela nunca se confunde. `name` também é livre: ele começa uma linha de um `spawn`, mas `name =` é sempre um valor.
+   - Uma tarefa, uma função, um `lock`, uma opção de `choice`, uma variável de ambiente e um campo de `json { }` podem ter qualquer um desses nomes: `task check` está certo. A exceção é uma tarefa chamada `parallel`.
 3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`. O que começa com `@` vem da dale. O `@` tem dois motivos:
    - quem lê sabe, sem cores, o que vem da dale e o que a pessoa criou;
    - um valor pronto novo de uma versão futura nunca quebra um arquivo.

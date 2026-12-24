@@ -395,8 +395,8 @@ function f {
 func TestSecretStaysSecretThroughAFunction(t *testing.T) {
 	project, _ := Check(parse(t, "tasks.dale", `task a {
   env PASS: secret
-  header = run basic pass=${PASS}
-  parts = text header split " "
+  login = run basic pass=${PASS}
+  parts = text login split " "
   for part in parts {
     run echo ${part}
   }

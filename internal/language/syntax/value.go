@@ -492,7 +492,7 @@ func (p *parser) missesFamily(name token) bool {
 
 func (p *parser) readConditional(name string, then Expr, from int) Expr {
 	at := p.next()
-	question := questions{parser: p}.read()
+	question := questions{parser: p, place: asQuestionOfValue}.read()
 	if !p.accept("else") {
 		if t := p.peek(); t.kind != end {
 			p.unexpected(t, "else and the other value come after the question")

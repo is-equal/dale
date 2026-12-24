@@ -167,7 +167,7 @@ dale envía el archivo tal como es, aunque sea grande. Si el archivo no existe, 
 
 ```dale fragment
 run curl --fail --json @- https://api.example.com/pulls {
-  stdin body
+  stdin payload
   on error {
     fail "The API refused the pull request"
   }
@@ -175,7 +175,7 @@ run curl --fail --json @- https://api.example.com/pulls {
 }
 ```
 
-`stdin` y [`@output`](/es/reference/output/) van en el mismo bloque: el primero es lo que curl lee, y el otro es lo que responde. Para armar un `body` como este, mira [`json { }`](/es/reference/json-new/).
+`stdin` y [`@output`](/es/reference/output/) van en el mismo bloque: el primero es lo que curl lee, y el otro es lo que responde. Para armar un `payload` como este, mira [`json { }`](/es/reference/json-new/).
 
 ## No confundas
 

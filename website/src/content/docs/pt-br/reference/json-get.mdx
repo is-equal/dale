@@ -73,8 +73,8 @@ Aqui, o JSON está em `data`. Para um arquivo, escreva `json file "config.json"`
 | [Mudar um campo](/pt-br/reference/json-set/) | `.port = 3000` | `json data set "port" to 3000` |
 | [Pôr um item numa lista](/pt-br/reference/json-set/) | `.tags += ["new"]` | `json data add "new" to "tags"` |
 | [Tirar um campo](/pt-br/reference/json-set/) | `del(.proxy)` | `json data remove "proxy"` |
-| [Montar um JSON](/pt-br/reference/json-new/) | `{text: $message}` | `body = json { … }` |
-| [Enviar a um programa](/pt-br/reference/stdin/) | `jq … \| curl --json @-` | `stdin body` |
+| [Montar um JSON](/pt-br/reference/json-new/) | `{text: $message}` | `payload = json { … }` |
+| [Enviar a um programa](/pt-br/reference/stdin/) | `jq … \| curl --json @-` | `stdin payload` |
 
 ## O caminho
 

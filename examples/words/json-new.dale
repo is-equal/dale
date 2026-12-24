@@ -2,23 +2,23 @@
 
 task notify {
   param message: text
-  body = json {
+  payload = json {
     text = message
     username = "deploy"
   }
   run curl --fail --json @- https://chat.example/hooks/deploy {
-    stdin body
+    stdin payload
   }
 }
 
 task open-ticket {
   env API_TOKEN: secret
-  body = json {
+  payload = json {
     token = API_TOKEN
     title = "The disk is full"
   }
   run curl --fail --json @- https://api.example/tickets {
-    stdin body
+    stdin payload
     on error {
       fail "The API refused the ticket"
     }
@@ -36,8 +36,8 @@ task report {
     }
     list services add service
   }
-  body = json {
+  payload = json {
     services = services
   }
-  print body
+  print payload
 }

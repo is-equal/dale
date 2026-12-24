@@ -18,17 +18,21 @@ var ready = map[string]LanguageVersion{
 	"@system_version": V03,
 }
 
-// starters has each word that can begin a step, a value, an action or a type, of all versions, with the verbs that
-// follow a family. None of them can be the name of a value. A word that only comes after one of them, such as name or
-// path, is not here, because its place is never confused.
+// starters has each word that begins a step, a value, an action, a type or a line of a block, of all versions, with the
+// verbs that follow a family. It also has the words that join values and questions, such as is and default. None of them
+// can be the name of a value. A word that only comes after one of them, such as path, is not here, because its place is
+// never confused. The name of a spawn is not here either, because name = is always a value.
 var starters = map[string][]string{
 	"include": nil, "task": nil, "function": nil, "lock": nil, "help": nil, "param": nil, "needs": nil,
 
 	"run": nil, "quiet": nil, "in": nil, "check": nil, "spawn": nil, "wait": nil, "if": nil, "else": nil, "for": nil,
 	"on": nil, "print": nil, "confirm": nil, "fail": nil, "skip": nil, "return": nil,
 	"stdin": nil, "stdout": nil, "timeout": nil, "interval": nil,
+	// These come in 0.2 and 0.3. They are reserved now, so that a new version never breaks a file.
+	"download": nil, "request": nil, "response": nil, "retry": nil, "header": nil, "body": nil, "method": nil,
+	"sha256": nil, "executable": nil,
 
-	"is": nil, "not": nil, "and": nil, "or": nil, "yes": nil, "no": nil, "nil": nil, "now": nil,
+	"is": nil, "not": nil, "and": nil, "or": nil, "default": nil, "yes": nil, "no": nil, "nil": nil, "now": nil,
 	"number": nil, "secret": nil,
 	// These are the yes, no and nil of other languages.
 	"true": nil, "false": nil, "null": nil,
@@ -44,16 +48,25 @@ var starters = map[string][]string{
 }
 
 var betterNames = map[string]string{
-	"env":     "target",
-	"file":    "path",
-	"folder":  "dir",
-	"json":    "data",
-	"list":    "items",
-	"number":  "count",
-	"program": "tool",
-	"secret":  "token",
-	"text":    "content",
-	"version": "app_version",
+	"body":       "payload",
+	"default":    "fallback",
+	"download":   "downloaded",
+	"env":        "target",
+	"executable": "binary",
+	"file":       "path",
+	"folder":     "dir",
+	"header":     "headers",
+	"json":       "data",
+	"list":       "items",
+	"method":     "http_method",
+	"number":     "count",
+	"program":    "tool",
+	"response":   "answer",
+	"retry":      "attempts",
+	"secret":     "token",
+	"sha256":     "checksum",
+	"text":       "content",
+	"version":    "app_version",
 }
 
 // ReadyValue gives the version of a value that dale gives, such as @root. ok is false for another name.

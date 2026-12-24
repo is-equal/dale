@@ -96,10 +96,10 @@ test('run after name: number = calls and offers a function', async () => {
 
 test('a value of any type goes to its line, and a field of a json block is not a value', async () => {
   const text =
-    'function last {\n}\ntask a {\n  content = "x"\n  tags: list of version = run last\n  body = json {\n    content = content\n    base {\n      tags = tags\n    }\n  }\n  hook = "y"\n  run push ${content} ${body} ${tags} ${hook}\n}\n'
+    'function last {\n}\ntask a {\n  content = "x"\n  tags: list of version = run last\n  payload = json {\n    content = content\n    base {\n      tags = tags\n    }\n  }\n  hook = "y"\n  run push ${content} ${payload} ${tags} ${hook}\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   assert.deepEqual(await editor.definition(file, '${con|tent}'), ['a.dale:4'])
-  assert.deepEqual(await editor.definition(file, '${bo|dy}'), ['a.dale:6'])
+  assert.deepEqual(await editor.definition(file, '${pay|load}'), ['a.dale:6'])
   assert.deepEqual(await editor.definition(file, '${ta|gs}'), ['a.dale:5'])
   assert.deepEqual(await editor.definition(file, '${ho|ok}'), ['a.dale:12'])
   assert.deepEqual(await editor.definition(file, '= run la|st'), ['a.dale:1'])

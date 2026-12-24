@@ -21,19 +21,19 @@ import LineByLine from '~/components/LineByLine.astro'
 ```dale
 task notify {
   param message: text
-  body = json {
+  payload = json {
     text = message
     username = "deploy"
   }
   run curl --fail --json @- https://chat.example/hooks/deploy {
-    stdin body
+    stdin payload
   }
 }
 ```
 
 - **1** Define a tarefa `notify`.
 - **2** Parâmetro `message`: um texto. É obrigatório.
-- **3** Cria um JSON e guarda em `body`.
+- **3** Cria um JSON e guarda em `payload`.
 - **4** O campo `text` tem a mensagem.
 - **5** O campo `username` tem este texto.
 - **7** Chama `curl` para enviar. `--json @-` faz ele ler a entrada.
@@ -51,7 +51,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 <Column title="Assim não funciona">
 
 ```dale fragment
-body = json {
+payload = json {
   text: message
 }
 ```
@@ -60,7 +60,7 @@ body = json {
 <Column title="Assim funciona">
 
 ```dale fragment
-body = json {
+payload = json {
   text = message
 }
 ```
@@ -81,7 +81,7 @@ Dentro do bloco, cada campo é escrito como qualquer outro valor: um nome, `=` e
 ## Um objeto dentro de outro
 
 ```dale fragment
-body = json {
+payload = json {
   title = title
   draft = yes
   labels = ["fix", "site"]
@@ -112,12 +112,12 @@ Para um número decimal ou negativo, use o tipo `json`: `rate: json = "1.5"`.
 ```dale
 task open-ticket {
   env API_TOKEN: secret
-  body = json {
+  payload = json {
     token = API_TOKEN
     title = "The disk is full"
   }
   run curl --fail --json @- https://api.example/tickets {
-    stdin body
+    stdin payload
     on error {
       fail "The API refused the ticket"
     }
@@ -129,7 +129,7 @@ task open-ticket {
 
 - **1** Define a tarefa `open-ticket`.
 - **2** Lê a variável de ambiente `API_TOKEN`: um segredo. É obrigatória.
-- **3** Cria um JSON e guarda em `body`.
+- **3** Cria um JSON e guarda em `payload`.
 - **4** O campo `token` tem o token real.
 - **5** O campo `title` tem este texto.
 - **7** Chama `curl` para enviar.
@@ -141,7 +141,7 @@ task open-ticket {
 
 </LineByLine>
 
-Nas mensagens da dale, `body` mostra `${API_TOKEN}` no lugar do token. Envie com `stdin`. Em `--json ${body}`, outros programas do computador podem ver o token enquanto o curl roda.
+Nas mensagens da dale, `payload` mostra `${API_TOKEN}` no lugar do token. Envie com `stdin`. Em `--json ${payload}`, outros programas do computador podem ver o token enquanto o curl roda.
 
 Neste exemplo: [`secret`](/pt-br/reference/secret/), [`stdin`](/pt-br/reference/stdin/), [`on error`](/pt-br/reference/on-error/), [`@output`](/pt-br/reference/output/), [`json … get`](/pt-br/reference/json-get/).
 
@@ -159,10 +159,10 @@ task report {
     }
     list services add service
   }
-  body = json {
+  payload = json {
     services = services
   }
-  print body
+  print payload
 }
 ```
 
@@ -177,7 +177,7 @@ report   done
 
 ```dale fragment
 config: json = file "config.json" read
-body = json {
+payload = json {
   config = config
 }
 ```
@@ -195,5 +195,5 @@ Se o próprio programa monta o JSON, como em `gh pr create --title`. E para um a
 ## Equivalente em Bash
 
 ```bash
-body="$(jq -n --arg text "$message" '{text: $text, username: "deploy"}')"
+payload="$(jq -n --arg text "$message" '{text: $text, username: "deploy"}')"
 ```

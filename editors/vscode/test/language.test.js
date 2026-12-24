@@ -313,7 +313,7 @@ test('a line that ends with \\ goes on in the next line, but a comment that ends
 })
 
 test('a long text goes on until its three quotes, and its lines have no words of dale', { skip: withoutEngine }, async () => {
-  const text = '  body = """\n  run "it" # ${name}\n  """\n  run ls'
+  const text = '  payload = """\n  run "it" # ${name}\n  """\n  run ls'
   const tokenize = await createTokenizer()
   const [, inside, , after] = tokenize(text)
   assert.ok(inside.every(({ scopes }) => scopes.includes('string.quoted.triple.dale')))
@@ -359,7 +359,7 @@ test('contains, sort, matches, stdout file and the to of a for find their explan
     ['  if text name contains "v" {', 'contains', 'contains', 'support.function.dale'],
     ['    stdout file "backup.sql"', 'stdout', 'stdout-file', 'keyword.control.dale'],
     ['  for i in 1 to 5 {', 'to', 'for', 'keyword.control.dale'],
-    ['  body = """', '"""', 'long-text', 'string.quoted.triple.dale'],
+    ['  payload = """', '"""', 'long-text', 'string.quoted.triple.dale'],
   ]
   for (const [text, word, page, scope] of lines) {
     assert.equal(wordAt(readLines(text)[0], text.lastIndexOf(word) + 1)?.page, page, text)
@@ -523,7 +523,7 @@ test('a new name in the wrong form has the color of an error, but the name of an
   for (const [line, names] of Object.entries(lines)) assert.deepEqual(wrong(line), names, line)
 })
 
-test('a word that begins something in dale has the color of an error as the name of a value, and a word that follows it does not', { skip: withoutEngine }, async () => {
+test('a reserved word has the color of an error as the name of a value, and a free word does not', { skip: withoutEngine }, async () => {
   const names = fs.readFileSync(path.join(__dirname, '../../../internal/language/syntax/names.go'), 'utf8')
   const starters = names.match(/var starters = .+?\n\}/s)[0].matchAll(/"(\w+)":/g)
   const tokenize = await createTokenizer()
@@ -534,7 +534,7 @@ test('a word that begins something in dale has the color of an error as the name
       assert.ok(scopes.includes('invalid.illegal.name.dale'), line)
     }
   }
-  for (const word of ['name', 'path', 'app_version', 'root', 'args', 'output']) {
+  for (const word of ['name', 'path', 'size', 'lines', 'app_version', 'root', 'args', 'output']) {
     assert.equal(scopeOf(`  param ${word}: html or css`, word), 'variable.parameter.dale')
     assert.equal(scopeOf(`  ${word} = 1`, word), 'variable.parameter.dale')
   }
@@ -631,7 +631,7 @@ test('each word of json, version, stdin and sha256 finds its own explanation', (
     '  json file "a.json" set "b" t|o c': 'json-set',
     '  json file "a.json" ad|d c to "b"': 'json-set',
     '  json data rem|ove "b"': 'json-set',
-    '  body = js|on {': 'json-new',
+    '  payload = js|on {': 'json-new',
     '  param options: js|on': 'json-new',
     '  data: js|on = run ./x': 'json-new',
     '  param format: html or js|on': undefined,
@@ -692,7 +692,7 @@ test('json, versions, stdin and nil have the colors of their role', { skip: with
 
 test('the fields of a json block are names, also when they are words of dale', { skip: withoutEngine }, async () => {
   const tokenize = await createTokenizer()
-  const lines = tokenize('  body = json {\n    help = message\n    "a.b" = 1\n    if {\n      run = yes\n    }\n  }\n  run ls')
+  const lines = tokenize('  payload = json {\n    help = message\n    "a.b" = 1\n    if {\n      run = yes\n    }\n  }\n  run ls')
   const scopeOf = (number, word) => lines[number].find(({ text }) => text === word)?.scopes.at(-1)
   assert.equal(scopeOf(0, 'json'), 'support.function.dale')
   const field = 'support.type.property-name.json.dale'

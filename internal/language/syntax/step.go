@@ -391,7 +391,7 @@ func (p *parser) readIf() Step {
 	t := p.next()
 	step := &If{Node: p.nodeOf(t)}
 	for {
-		question := questions{parser: p}.read()
+		question := questions{parser: p, place: asQuestionOfStep}.read()
 		step.Branches = append(step.Branches, Branch{p.nodeOf(t), question, p.readSteps(t.from, "if")})
 		if t = p.peek(); p.acceptElseIf() {
 			continue

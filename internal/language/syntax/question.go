@@ -10,6 +10,7 @@ import (
 // questions reads the questions of an if, or the ones of the where of json, which are about the path of a field.
 type questions struct {
 	*parser
+	place   actionPlace
 	inWhere bool
 	// before is the left side and the sign of the question before an or, such as "env is".
 	before string
@@ -140,7 +141,7 @@ func (q questions) readLeft() Expr {
 		return nil
 	}
 	if q.isAction() {
-		action := q.readAction(asQuestion)
+		action := q.readAction(q.place)
 		if !q.broken && Changes(action.Form) {
 			_, verb, _ := strings.Cut(string(action.Form), " ")
 			q.fail(diagnostic.New(diagnostic.ChangeInIf, action.Verb, verb))

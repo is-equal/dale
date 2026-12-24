@@ -167,7 +167,7 @@ A dale envia o arquivo como ele é, mesmo que seja grande. Se o arquivo não exi
 
 ```dale fragment
 run curl --fail --json @- https://api.example.com/pulls {
-  stdin body
+  stdin payload
   on error {
     fail "The API refused the pull request"
   }
@@ -175,7 +175,7 @@ run curl --fail --json @- https://api.example.com/pulls {
 }
 ```
 
-`stdin` e [`@output`](/pt-br/reference/output/) ficam no mesmo bloco: o primeiro é o que o curl lê, e o outro é o que ele responde. Para montar um `body` como este, veja [`json { }`](/pt-br/reference/json-new/).
+`stdin` e [`@output`](/pt-br/reference/output/) ficam no mesmo bloco: o primeiro é o que o curl lê, e o outro é o que ele responde. Para montar um `payload` como este, veja [`json { }`](/pt-br/reference/json-new/).
 
 ## Não confunda
 

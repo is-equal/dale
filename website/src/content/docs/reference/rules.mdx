@@ -30,7 +30,7 @@ Every name that you create starts with a letter. The rest depends on what it nam
 
 | The name of | How to write it | Example |
 |---|---|---|
-| a value, a parameter or the item of a `for` | lower-case letters, numbers and `_`, but never a word that begins something in dale | `web_port` |
+| a value, a parameter or the item of a `for` | lower-case letters, numbers and `_`, but never a reserved word | `web_port` |
 | a parameter, in the terminal | the same name, with `-` in place of `_` | `--web-port` |
 | an environment variable | the name that the program reads, usually in capitals | `PORT`, `http_proxy` |
 | a value that dale gives | `@` and the name. You only use it | `@root` |
@@ -46,8 +46,9 @@ task build-image {
 ```
 
 - A capital letter or a `-` in the wrong place is an error, and dale gives the right name: `web_port` for `webPort`.
-- A word that begins something in dale cannot be the name of a value, a parameter or the item of a `for`. Examples are `env`, `version`, `file`, `text`, `list`, `json`, `run` and `check`, also when the word comes in a later version. dale gives another name: `app_version` for `version`. The [cheat sheet](/reference/cheat-sheet/#every-word) has every word.
-- A word that only comes after another one, such as `name` or `path`, is free. So is any word as the name of a task, a function or a lock: `task check` is right.
+- A reserved word cannot be the name of a value, a parameter or the item of a `for`. A word is reserved if it begins something in dale, such as `env`, `version`, `file`, `text`, `list`, `json`, `run` and `check`. So are `is`, `not`, `and`, `or`, `else` and `default`. dale gives another name: `app_version` for `version`. The [cheat sheet](/reference/cheat-sheet/#every-word) has every word of dale.
+- The words of later versions are reserved too, so a new version never breaks your file. These have no page yet: `download`, `request`, `response`, `retry`, `header`, `body`, `method` and `executable`. `sha256` is also reserved.
+- A word that only comes after another one, such as `path`, `size` or `lines`, is free. `name` is free too. A task, a function or a lock can have any of these words as its name: `task check` is right.
 - `port` and `PORT` are two names, so `env PORT = "${port}"` is right. A value and an environment variable with exactly the same name are an error.
 - Two tasks or functions that differ only in `-` and `_` are an error: `build-app` and `build_app`.
 - The same name in two files that `include` brings together is an error.

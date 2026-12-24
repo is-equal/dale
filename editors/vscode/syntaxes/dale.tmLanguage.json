@@ -111,8 +111,8 @@
       ]
     },
     "reserved": {
-      "comment": "The words that begin something in dale, as in starters of internal/language/syntax/names.go. A test compares the two lists.",
-      "match": "(?:include|task|function|lock|help|param|needs|run|quiet|in|check|spawn|wait|if|else|for|on|print|confirm|fail|skip|return|stdin|stdout|timeout|interval|is|not|and|or|yes|no|nil|now|number|secret|true|false|null|file|folder|text|list|json|version|program|env)(?![\\w-])",
+      "comment": "The words that no value can have as its name, as in starters of internal/language/syntax/names.go. A test compares the two lists.",
+      "match": "(?:include|task|function|lock|help|param|needs|run|quiet|in|check|spawn|wait|if|else|for|on|print|confirm|fail|skip|return|stdin|stdout|timeout|interval|download|request|response|retry|header|body|method|sha256|executable|is|not|and|or|default|yes|no|nil|now|number|secret|true|false|null|file|folder|text|list|json|version|program|env)(?![\\w-])",
       "name": "invalid.illegal.name.dale"
     },
     "newValue": {

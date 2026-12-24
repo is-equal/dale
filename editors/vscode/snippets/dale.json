@@ -634,7 +634,7 @@
   "json new": {
     "prefix": "json new",
     "body": [
-      "${1:body} = json {",
+      "${1:payload} = json {",
       "  ${2:text} = ${3:message}",
       "}"
     ],
