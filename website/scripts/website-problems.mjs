@@ -5,8 +5,8 @@ import { attributesOf, decode } from '../src/markdown/html-tree.mjs'
 const minimumText = 80
 const errorPage = '404.html'
 
-/** Examines the built site in the folder "dist" and gives one line of text for each problem. */
-export function checkSite({ dist, site, base, locales, sidebar }) {
+/** Examines the built website in the folder "dist" and gives one line of text for each problem. */
+export function checkWebsite({ dist, site, base, locales, sidebar }) {
   const files = new Set(listFiles(dist))
   const pages = new Map([...files].filter((path) => path.endsWith('.html')).map((path) => [path, readPage(dist, path)]))
   const otherLocales = Object.keys(locales).filter((locale) => locale !== 'root')
@@ -158,7 +158,7 @@ function badPages({ pages }) {
   ])
 }
 
-/** On a phone, the menu is the only way to the other parts of the site, so the pages without a list need it too. */
+/** On a phone, the menu is the only way to the other parts of the website, so the pages without a list need it too. */
 function missingMenu({ pages }) {
   const hasMenu = ({ tags, ids }) => tags.some(({ name, popovertarget }) => name === 'button' && ids.has(popovertarget))
   return [...pages].filter(([, page]) => !hasMenu(page)).map(([path]) => `${path}: the page has no menu button for a phone`)

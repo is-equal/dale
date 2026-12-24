@@ -27,8 +27,8 @@ var partOfAPage = map[string]bool{
 	"env PATH remove": true, "env PATH contains": true,
 }
 
-func TestAWordArrivesInTheVersionThatTheSiteShows(t *testing.T) {
-	site := versionsOfTheSite(t)
+func TestAWordArrivesInTheVersionThatTheWebsiteShows(t *testing.T) {
+	website := versionsOfTheWebsite(t)
 	shown := map[string]bool{}
 	check := func(name string, got LanguageVersion) {
 		page := strings.NewReplacer(" ", "-", "_", "-", "@", "").Replace(name)
@@ -36,7 +36,7 @@ func TestAWordArrivesInTheVersionThatTheSiteShows(t *testing.T) {
 			page = special
 		}
 		shown[page] = true
-		if want := site[page]; got.String() != want {
+		if want := website[page]; got.String() != want {
 			t.Errorf("%s arrives in %s, and the page %s says %q", name, got, page, want)
 		}
 	}
@@ -51,7 +51,7 @@ func TestAWordArrivesInTheVersionThatTheSiteShows(t *testing.T) {
 		}
 	}
 	notAForm := map[string]bool{"number-value": true, "json-where": true}
-	for page, version := range site {
+	for page, version := range website {
 		if !shown[page] && !notAForm[page] {
 			t.Errorf("no form has the page %s, which arrives in %s", page, version)
 		}
@@ -84,8 +84,8 @@ func TestTheFirstWordOfEachFormIsReserved(t *testing.T) {
 	}
 }
 
-// versionsOfTheSite gives the version of each page that does not belong to the first one.
-func versionsOfTheSite(t *testing.T) map[string]string {
+// versionsOfTheWebsite gives the version of each page that does not belong to the first one.
+func versionsOfTheWebsite(t *testing.T) map[string]string {
 	t.Helper()
 	plan, err := os.ReadFile("../../../website/src/versions.mjs")
 	if err != nil {

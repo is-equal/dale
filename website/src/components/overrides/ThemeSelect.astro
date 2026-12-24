@@ -31,7 +31,7 @@ const { label, ...options } = texts[(Astro.locals.starlightRoute.locale ?? 'root
       try {
         select.value = localStorage.getItem(key) ?? ''
       } catch {
-        // Without storage, the site follows the system.
+        // Without storage, the website follows the system.
       }
       select.addEventListener('change', () => {
         localStorage.setItem(key, select.value)

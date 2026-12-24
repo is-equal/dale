@@ -2,7 +2,7 @@ import { base, locales } from '../address.mjs'
 
 const otherLocales = Object.keys(locales).filter((locale) => locale !== 'root')
 
-/** The id of a page is its address without the folder of the site: "", "reference/run", "es/ai". */
+/** The id of a page is its address without the folder of the website: "", "reference/run", "es/ai". */
 export function localeOf(id) {
   return otherLocales.find((locale) => id === locale || id.startsWith(`${locale}/`)) ?? 'root'
 }

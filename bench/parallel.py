@@ -18,7 +18,7 @@ import speed  # noqa: E402
 # Everything that the steps read. Secret files and local notes stay out of the copy.
 SOURCES = ["cmd", "internal", "docs", "editors", "examples", "website", "go.mod", "go.sum", ".editorconfig"]
 SECRETS = shutil.ignore_patterns(".env", ".env.*", "*.pem", "*.key", "*.p12", "credentials.json", "secrets")
-# The examples of the site fail while dale is not complete, and a failed step cuts the round short.
+# The test of the website examples stays out, because it spends most of its time waiting for a time limit.
 PACKAGES = "$(go list ./... | grep -v /internal/docstest)"
 STEPS = {
     "build": "go build -trimpath -ldflags '-s -w' -o .cache/dale-built ./cmd/dale",
@@ -26,7 +26,7 @@ STEPS = {
     "vet": "go vet ./...",
     "test": f"go test -count=1 {PACKAGES}",
     "test-race": f"go test -race -count=1 {PACKAGES}",
-    "site": "cd website\nnpm run check",
+    "website": "cd website\nnpm run check",
 }
 RUNNERS = {"dale": "dale", "fixed": "make -j4"}
 

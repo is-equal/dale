@@ -23,7 +23,7 @@ const { sidebar } = Astro.locals.starlightRoute
     const showCurrentPage = () => {
       // The menu of a phone is closed, or the reader closed the group of the page.
       if (!current?.offsetHeight) return
-      // On a phone, the parts of the site and the settings stay over the list.
+      // On a phone, the parts of the website and the settings stay over the list.
       const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(menu)
       const first = parseFloat(scrollPaddingTop) || 0
       const last = menu.clientHeight - (parseFloat(scrollPaddingBottom) || 0)

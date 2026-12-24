@@ -8,7 +8,7 @@ export function localeOfPath(path, locales) {
 }
 
 /**
- * The address that the person asked for, without the folder of the site: "es/lern/1". It comes from
+ * The address that the person asked for, without the folder of the website: "es/lern/1". It comes from
  * outside, so it loses the signs that do not show or that turn the text around.
  */
 export function askedPath(pathname, base) {

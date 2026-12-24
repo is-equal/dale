@@ -8,14 +8,14 @@ const { words, wordAt } = require('../src/words')
 const snippets = require('../snippets/dale.json')
 const configuration = require('../language-configuration.json')
 
-const SITE = path.join(__dirname, '../../../website')
-// The engine of the colors comes from the packages of the site. This folder has no package.
-const ENGINE = path.join(SITE, 'node_modules/@shikijs')
+const WEBSITE = path.join(__dirname, '../../../website')
+// The engine of the colors comes from the packages of the website. This folder has no package.
+const ENGINE = path.join(WEBSITE, 'node_modules/@shikijs')
 const withoutEngine = fs.existsSync(ENGINE) ? false : 'install the packages of website/ to test the colors'
 
 test('each word has the explanation of its reference page', () => {
   for (const { page, says } of words.filter(({ isPart }) => !isPart)) {
-    const text = fs.readFileSync(path.join(SITE, `src/content/docs/reference/${page}.mdx`), 'utf8')
+    const text = fs.readFileSync(path.join(WEBSITE, `src/content/docs/reference/${page}.mdx`), 'utf8')
     assert.equal(says, JSON.parse(text.match(/^description: (.+)$/m)[1]), page)
   }
 })
@@ -133,7 +133,7 @@ test('secret has an explanation only as the type of a param or an env', () => {
 test('each word of the reference has an explanation', () => {
   const general = ['index', 'cheat-sheet', 'command', 'rules']
   const explained = [...general, ...words.map(({ page }) => page), ...Object.keys(builtIns).map((name) => name.slice(1).replace('_', '-'))]
-  const pages = fs.readdirSync(path.join(SITE, 'src/content/docs/reference')).map((file) => path.parse(file).name)
+  const pages = fs.readdirSync(path.join(WEBSITE, 'src/content/docs/reference')).map((file) => path.parse(file).name)
   assert.deepEqual(pages.filter((page) => !explained.includes(page)), [])
 })
 

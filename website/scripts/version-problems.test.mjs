@@ -11,7 +11,7 @@ const version = (id, changes = {}) => ({ id, status: 'planned', name: text, goal
 const problemsOf = (versions, notPlanned = []) =>
   versionProblems({ versions, notPlanned, statuses: { planned: { label: text, tag: text } }, words: ['reference/run'], locales: ['root', 'es'] })
 
-test('the plan of the site has no problem', () => {
+test('the plan of the website has no problem', () => {
   const words = wordGroups.flatMap(({ items }) => items)
   assert.deepEqual(versionProblems({ versions, notPlanned, statuses, words, locales: Object.keys(locales) }), [])
 })

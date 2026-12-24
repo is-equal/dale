@@ -32,7 +32,7 @@ const blockRules = {
 }
 
 /**
- * The Markdown of a page of the site, from its HTML: the page has all its texts there, whatever
+ * The Markdown of a page of the website, from its HTML: the page has all its texts there, whatever
  * component wrote them. addressOf gives the new address of each link, and index is the address of llms.txt.
  */
 export function toMarkdown(html, { path, addressOf, index }) {

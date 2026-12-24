@@ -25,7 +25,7 @@ test('the language comes from the first folder of the address', () => {
   assert.deepEqual(['es/a', 'es', 'pt-br/a', 'essay', 'a/es'].map((path) => localeOfPath(path, locales)), ['es', 'es', 'pt-br', 'root', 'root'])
 })
 
-test('the address shows without the folder of the site and with its letters', () => {
+test('the address shows without the folder of the website and with its letters', () => {
   assert.equal(askedPath('/dale/es/lecci%C3%B3n/', '/dale'), 'es/lección')
 })
 

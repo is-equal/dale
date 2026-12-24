@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { checkSite } from './site-problems.mjs'
+import { checkWebsite } from './website-problems.mjs'
 
 const root = 'https://example.org/docs/'
 const locales = { root: { lang: 'en' }, es: { lang: 'es' } }
@@ -33,13 +33,13 @@ function siteWith(changes = {}) {
 }
 
 function problemsOf(files, sidebar = [{ items: ['a'] }]) {
-  const dist = mkdtempSync(join(tmpdir(), 'site-problems-'))
+  const dist = mkdtempSync(join(tmpdir(), 'website-problems-'))
   try {
     for (const [path, text] of Object.entries(files).filter(([, text]) => text !== undefined)) {
       mkdirSync(dirname(join(dist, path)), { recursive: true })
       writeFileSync(join(dist, path), text)
     }
-    return checkSite({ dist, site: 'https://example.org', base: '/docs', locales, sidebar }).problems
+    return checkWebsite({ dist, site: 'https://example.org', base: '/docs', locales, sidebar }).problems
   } finally {
     rmSync(dist, { recursive: true })
   }
@@ -49,7 +49,7 @@ function problemsOfBody(body) {
   return problemsOf(siteWith({ 'index.html': page('', body) }))
 }
 
-test('a correct site has no problem', () => {
+test('a correct website has no problem', () => {
   const body = `<a href="/docs/a/#top">a</a><a href='https://other.org/x'>b</a><a href="mailto:a@example.org">c</a>
     <img src="/docs/logo.svg"><code>&lt;a href="/missing/"&gt;</code><!-- <a href="/missing/"> -->`
   assert.deepEqual(problemsOfBody(body), [])
@@ -58,9 +58,9 @@ test('a correct site has no problem', () => {
 for (const [rule, body, expected] of [
   ['a link to a page that does not exist', '<a class="x" href="/docs/b/">b</a>', /\/docs\/b\/: the page or file does not exist/],
   ['a broken link in single quotes', "<a title='a > b' href='/docs/b/'>b</a>", /does not exist/],
-  ['a broken link with the whole address of the site', `<a href="${root}b/">b</a>`, /does not exist/],
+  ['a broken link with the whole address of the website', `<a href="${root}b/">b</a>`, /does not exist/],
   ['a broken anchor', '<a href="/docs/a/#gone">a</a>', /the page has no #gone/],
-  ['a link without the folder of the site', '<a href="/a/">a</a>', /leaves \/docs\//],
+  ['a link without the folder of the website', '<a href="/a/">a</a>', /leaves \/docs\//],
   ['a link without the last slash', '<a href="/docs/a">a</a>', /ends with \//],
   ['a link to another language', '<a href="/docs/es/a/">a</a>', /another language/],
   ['an address with a bad escape', '<a href="/docs/%zz/">a</a>', /not valid/],

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { base, locales, site } from '../src/address.mjs'
 import { sidebar } from '../src/sidebar.mjs'
-import { checkSite } from './site-problems.mjs'
+import { checkWebsite } from './website-problems.mjs'
 import { readTexts, textProblems } from './text-problems.mjs'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
@@ -13,9 +13,9 @@ if (!existsSync(dist)) {
   process.exit(1)
 }
 
-const { pageCount, problems: siteProblems } = checkSite({ dist, site, base, locales, sidebar })
+const { pageCount, problems: websiteProblems } = checkWebsite({ dist, site, base, locales, sidebar })
 const texts = readTexts(dist, docs)
-const problems = [...siteProblems, ...textProblems(texts, { site, base, locales })]
+const problems = [...websiteProblems, ...textProblems(texts, { site, base, locales })]
 if (problems.length > 0) {
   console.error(`${problems.join('\n')}\n\ncheck-links: ${problems.length} problems in ${pageCount} pages`)
   process.exit(1)

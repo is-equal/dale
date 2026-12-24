@@ -1,4 +1,4 @@
-// Where the site lives on GitHub Pages, and its languages. The build and scripts/check-links.mjs use both.
+// Where the website lives on GitHub Pages, and its languages. The build and scripts/check-links.mjs use both.
 export const site = 'https://is-equal.github.io'
 export const base = '/dale'
 

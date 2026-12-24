@@ -23,7 +23,7 @@ export function markdownFiles({ sidebar }) {
       },
       'astro:server:setup': ({ server }) => {
         server.middlewares.use(async (request, response, next) => {
-          // Astro already took the folder of the site out of the address.
+          // Astro already took the folder of the website out of the address.
           const address = base + request.url.split('?')[0]
           if (!/\.(md|txt)$/.test(address)) return next()
           try {

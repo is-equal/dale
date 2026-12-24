@@ -215,7 +215,7 @@
     }
   }
 
-  /* The menu of a phone: the parts of the site stay at its top, and the settings at its bottom. */
+  /* The menu of a phone: the parts of the website stay at its top, and the settings at its bottom. */
   @media (width < 50rem) {
     .sidebar-pane {
       scroll-padding-block: --spacing(20);
@@ -259,7 +259,7 @@
       color: var(--sl-color-white);
       text-decoration: none;
     }
-    /* Without a list, the parts of the site are the menu. */
+    /* Without a list, the parts of the website are the menu. */
     :root:not([data-has-sidebar]) .sidebar-content nav.sections {
       flex-direction: column;
       gap: --spacing(3);

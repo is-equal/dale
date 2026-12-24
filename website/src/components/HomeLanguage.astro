@@ -16,9 +16,9 @@ const localeOfLanguage = Object.fromEntries(Object.entries(locales).map(([locale
   const browserLocale = () => navigator.languages.map((tag) => localeOfLanguage[tag.slice(0, 2).toLowerCase()]).find(Boolean)
 
   // A click on the logo of an English page stays in English.
-  const cameFromTheSite = document.referrer.startsWith(location.origin + home)
+  const cameFromTheWebsite = document.referrer.startsWith(location.origin + home)
   const locale = savedLocale() ?? browserLocale() ?? 'root'
-  if (!cameFromTheSite && Object.values(localeOfLanguage).includes(locale) && locale !== 'root') {
+  if (!cameFromTheWebsite && Object.values(localeOfLanguage).includes(locale) && locale !== 'root') {
     location.replace(`${home}${locale}/${location.search}${location.hash}`)
   }
 </script>

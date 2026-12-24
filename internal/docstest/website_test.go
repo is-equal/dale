@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -59,11 +58,8 @@ var (
 	outsidePaths = regexp.MustCompile(`(?m)^.*"(/|~)[^"]*".*\b(delete|write|append|move|copy|create)\b`)
 )
 
-func TestTheExamplesOfTheSiteRunAsThePagesShow(t *testing.T) {
+func TestTheExamplesOfTheWebsiteRunAsThePagesShow(t *testing.T) {
 	repository := filepath.Join("..", "..")
-	if _, err := os.Stat(filepath.Join(repository, "cmd", "dale")); errors.Is(err, fs.ErrNotExist) {
-		t.Skip("cmd/dale does not exist yet, so the examples of the site do not run")
-	}
 	// EvalSymlinks, because on macOS a program sees /private/var for /var.
 	temp, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -86,15 +82,12 @@ func TestTheExamplesOfTheSiteRunAsThePagesShow(t *testing.T) {
 }
 
 func (r *runner) collect(repository string) ([]example, error) {
-	site := filepath.Join(repository, "website")
-	if _, err := os.Stat(site); err != nil {
-		site = filepath.Join(repository, "site")
-	}
-	pages, err := readPages(filepath.Join(site, "src", "content", "docs"))
+	website := filepath.Join(repository, "website")
+	pages, err := readPages(filepath.Join(website, "src", "content", "docs"))
 	if err != nil {
 		return nil, err
 	}
-	versions, err := os.ReadFile(filepath.Join(site, "src", "versions.mjs"))
+	versions, err := os.ReadFile(filepath.Join(website, "src", "versions.mjs"))
 	if err != nil {
 		return nil, err
 	}
@@ -481,6 +474,6 @@ func report(t *testing.T, outcomes []outcome) {
 	}
 	t.Logf("%s\n%d pass, %d fail, %d not possible", list.String(), count[passed], count[failed], count[notPossible])
 	if count[failed] > 0 {
-		t.Errorf("%d examples of the site do not run as the pages show", count[failed])
+		t.Errorf("%d examples of the website do not run as the pages show", count[failed])
 	}
 }

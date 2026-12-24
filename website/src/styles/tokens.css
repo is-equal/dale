@@ -28,7 +28,7 @@
   --font-weight-black: 800;
 }
 
-/* The values of these colors change with the mode of the site, below. */
+/* The values of these colors change with the mode of the website, below. */
 @theme inline static {
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);

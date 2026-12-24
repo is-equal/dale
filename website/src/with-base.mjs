@@ -2,7 +2,7 @@
 const skippedOrTag = /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>|<(?:a|img)\s(?:"[^"]*"|'[^']*'|[^"'>])*>/gi
 const quotedAttribute = /([^\s"'=<>/]+)=(?:"([^"]*)"|'([^']*)')/g
 
-/** Adds the folder of the site to each root link of a page: "/ai/" becomes "/dale/ai/". */
+/** Adds the folder of the website to each root link of a page: "/ai/" becomes "/dale/ai/". */
 export function withBase(html, base) {
   return html.replace(skippedOrTag, (tag) => (/^<(?:a|img)\s/i.test(tag) ? tagWithBase(tag, base) : tag))
 }
