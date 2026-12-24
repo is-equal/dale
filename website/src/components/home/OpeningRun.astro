@@ -1,0 +1,97 @@
+---
+/**
+ * The terminal at the top of the home: what dale writes in the first case of src/simulator.json. The HTML has the
+ * end of the run. The script plays the run once, when a person sees it, and again with the button.
+ */
+import { Code } from '@astrojs/starlight/components'
+import data from '~/simulator.json'
+import { texts } from './simulator-texts.mjs'
+
+const { locale, lang } = Astro.locals.starlightRoute
+const text = texts[(locale ?? 'root') as keyof typeof texts]
+const end = data.cases[0].dale.frames.at(-1)!
+const codeOf = (screen: string[] = []) => ['$ dale check', ...screen].join('\n')
+---
+
+<dale-opening-run class="relative m-0 block border-t-(length:--dale-border-home) border-line">
+  {/* The HTML has both forms, and the page shows the one that fits. */}
+  <div class="m-0 [--ec-codeFontSize:var(--text-sm)] @max-[35rem]:hidden" data-form="opening"><Code code={codeOf(end.opening)} lang="terminal" locale={lang} /></div>
+  <div class="narrow m-0 [--ec-codeFontSize:0.8125rem] @min-[35rem]:hidden" data-form="narrow"><Code code={codeOf(end.narrow)} lang="terminal" locale={lang} /></div>
+  <button
+    type="button"
+    class="absolute right-3 bottom-3 m-0 min-h-8 cursor-pointer border-2 border-line bg-surface px-3 py-0.5 text-sm font-semibold text-ink hover:underline"
+    data-needs-script
+    data-pagefind-ignore>{text.play.over}</button>
+</dale-opening-run>
+
+<style is:global>
+  /* The end keeps its place while the line of the run stands over it, so the page does not move. */
+  dale-opening-run[data-running] .ec-line:not(:first-child, .live),
+  dale-opening-run[data-running] button,
+  dale-opening-run:not([data-running]) .live {
+    visibility: hidden;
+  }
+  dale-opening-run .live {
+    position: absolute;
+  }
+  /* Without this, the end shows for a moment before the run. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    dale-opening-run:not(:defined) .ec-line:not(:first-child) {
+      visibility: hidden;
+    }
+  }
+</style>
+
+<script>
+  import data from '~/simulator.json'
+  import { stepTime } from './simulator.mjs'
+
+  const { frames } = data.cases[0].dale
+
+  /** Adds the line that changes, with the look of the first line of the end. */
+  function liveLine(form: HTMLElement) {
+    const [command, first] = form.querySelectorAll('.ec-line')
+    const line = first.cloneNode(true) as HTMLElement
+    const words = line.querySelector<HTMLElement>('[style*="--0"]')!
+    line.classList.add('live')
+    line.ariaHidden = 'true'
+    line.querySelector('.code')!.replaceChildren(words)
+    command.after(line)
+    return { words, form: form.dataset.form as 'opening' | 'narrow' }
+  }
+
+  class OpeningRun extends HTMLElement {
+    timer = 0
+    step = 0
+    lines = [...this.querySelectorAll<HTMLElement>('[data-form]')].map(liveLine)
+    seen = new IntersectionObserver(([{ isIntersecting }]) => isIntersecting && this.start(), { threshold: 1 })
+
+    connectedCallback() {
+      this.querySelector('button')!.addEventListener('click', () => this.start())
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      this.show(0)
+      this.seen.observe(this)
+    }
+
+    disconnectedCallback() {
+      this.seen.disconnect()
+      clearInterval(this.timer)
+    }
+
+    start() {
+      this.seen.disconnect()
+      clearInterval(this.timer)
+      this.show(0)
+      this.timer = window.setInterval(() => this.show(this.step + 1), stepTime)
+    }
+
+    show(step: number) {
+      this.step = step
+      const isOver = step >= frames.length - 1
+      if (isOver) clearInterval(this.timer)
+      this.toggleAttribute('data-running', !isOver)
+      this.lines.forEach(({ words, form }) => (words.textContent = frames[step][form]?.join('\n') ?? ''))
+    }
+  }
+  customElements.define('dale-opening-run', OpeningRun)
+</script>

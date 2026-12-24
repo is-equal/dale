@@ -488,10 +488,8 @@ const placeOf = (task: (typeof tasks)[number]) => {
 
 <script>
   import data from '~/simulator.json'
-  import { fill, lastStep, placesAt, restSecond } from './simulator.mjs'
+  import { fill, lastStep, placesAt, restSecond, stepTime } from './simulator.mjs'
 
-  // A second of the simulator lasts 340 ms, so the longest case takes about 10 s.
-  const stepTime = 170
   const rest = restSecond / data.step
   const states = ['waiting', 'running', 'done'] as const
 

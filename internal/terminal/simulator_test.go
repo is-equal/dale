@@ -83,6 +83,8 @@ type simulatorFrame struct {
 	State  string   `json:"state"`            // one letter for each task: Waiting, Running or Done
 	Screen []string `json:"screen,omitempty"` // of dale, in 120 columns
 	Narrow []string `json:"narrow,omitempty"` // of dale, in 40 columns
+	// Opening is of dale, in 60 columns. Only the first case has it, for the terminal at the top of the home page.
+	Opening []string `json:"opening,omitempty"`
 }
 
 func TestSimulatorOfTheWebsiteShowsWhatDaleDoes(t *testing.T) {
@@ -94,6 +96,10 @@ func TestSimulatorOfTheWebsiteShowsWhatDaleDoes(t *testing.T) {
 		one := simulatorCase{Free: free, Dale: sideOfDale(t, inBytes(free)), Make: sideOfMake(inBytes(free))}
 		t.Logf("%v GB free: dale %s, make -j4 %s", free, one.Dale.result(), one.Make.result())
 		data.Cases = append(data.Cases, one)
+	}
+	first := data.Cases[0]
+	for i, frame := range runSimulated(t, inBytes(first.Free), 60).Frames {
+		first.Dale.Frames[i].Opening = frame.Screen
 	}
 	// Without an indent, but with one value in each line, the file stays small and a diff is easy to read.
 	text, err := json.MarshalIndent(data, "", "")

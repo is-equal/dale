@@ -3,6 +3,9 @@
 /** The second that a case shows before a person runs it. dale writes its first line after the second 0. */
 export const restSecond = 1
 
+/** The milliseconds between two frames. The first case then takes 4 s, and a motion that starts alone must end in 5 s (WCAG 2.2.2). */
+export const stepTime = 170
+
 /** Where each task of one side is in a frame. A side that ended, or that stopped, stays in its last frame. */
 export function placesAt(side, tasks, step) {
   const last = side.frames.length - 1

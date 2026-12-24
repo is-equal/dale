@@ -59,6 +59,9 @@
 ],
 "narrow": [
 "⠧ lint, types, test-api +3           0s"
+],
+"opening": [
+"⠧ lint, types, test-api, test-web, build, docs           0s"
 ]
 },
 {
@@ -69,6 +72,9 @@
 ],
 "narrow": [
 "⠸ lint, types, test-api +3           1s"
+],
+"opening": [
+"⠸ lint, types, test-api, test-web, build, docs           1s"
 ]
 },
 {
@@ -79,6 +85,9 @@
 ],
 "narrow": [
 "⠏ lint, types, test-api +3           1s"
+],
+"opening": [
+"⠏ lint, types, test-api, test-web, build, docs           1s"
 ]
 },
 {
@@ -89,6 +98,9 @@
 ],
 "narrow": [
 "⠴ lint, types, test-api +3           2s"
+],
+"opening": [
+"⠴ lint, types, test-api, test-web, build, docs           2s"
 ]
 },
 {
@@ -99,6 +111,9 @@
 ],
 "narrow": [
 "⠙ lint, types, test-api +3           2s"
+],
+"opening": [
+"⠙ lint, types, test-api, test-web, build, docs           2s"
 ]
 },
 {
@@ -109,6 +124,9 @@
 ],
 "narrow": [
 "⠧ lint, types, test-api +3           3s"
+],
+"opening": [
+"⠧ lint, types, test-api, test-web, build, docs           3s"
 ]
 },
 {
@@ -119,6 +137,9 @@
 ],
 "narrow": [
 "⠸ lint, types, test-api +3           3s"
+],
+"opening": [
+"⠸ lint, types, test-api, test-web, build, docs           3s"
 ]
 },
 {
@@ -129,6 +150,9 @@
 ],
 "narrow": [
 "⠏ types, test-api, test-web +2       4s"
+],
+"opening": [
+"⠏ types, test-api, test-web, build, docs    1 of 7 done  4s"
 ]
 },
 {
@@ -139,6 +163,9 @@
 ],
 "narrow": [
 "⠴ types, test-api, test-web +2       4s"
+],
+"opening": [
+"⠴ types, test-api, test-web, build, docs    1 of 7 done  4s"
 ]
 },
 {
@@ -149,6 +176,9 @@
 ],
 "narrow": [
 "⠙ types, test-api, test-web, build   5s"
+],
+"opening": [
+"⠙ types, test-api, test-web, build          2 of 7 done  5s"
 ]
 },
 {
@@ -159,6 +189,9 @@
 ],
 "narrow": [
 "⠧ types, test-api, test-web, build   5s"
+],
+"opening": [
+"⠧ types, test-api, test-web, build          2 of 7 done  5s"
 ]
 },
 {
@@ -169,6 +202,9 @@
 ],
 "narrow": [
 "⠸ test-api, test-web, build          6s"
+],
+"opening": [
+"⠸ test-api, test-web, build   3 of 7 done  ━━━━━───────  6s"
 ]
 },
 {
@@ -179,6 +215,9 @@
 ],
 "narrow": [
 "⠏ test-api, test-web, build          6s"
+],
+"opening": [
+"⠏ test-api, test-web, build   3 of 7 done  ━━━━━───────  6s"
 ]
 },
 {
@@ -189,6 +228,9 @@
 ],
 "narrow": [
 "⠴ test-api, test-web, build          7s"
+],
+"opening": [
+"⠴ test-api, test-web, build   3 of 7 done  ━━━━━───────  7s"
 ]
 },
 {
@@ -199,6 +241,9 @@
 ],
 "narrow": [
 "⠙ test-api, test-web, build          7s"
+],
+"opening": [
+"⠙ test-api, test-web, build   3 of 7 done  ━━━━━───────  7s"
 ]
 },
 {
@@ -209,6 +254,9 @@
 ],
 "narrow": [
 "⠧ test-api, build       4 of 7 done  8s"
+],
+"opening": [
+"⠧ test-api, build             4 of 7 done  ━━━━━━━─────  8s"
 ]
 },
 {
@@ -219,6 +267,9 @@
 ],
 "narrow": [
 "⠸ test-api, build       4 of 7 done  8s"
+],
+"opening": [
+"⠸ test-api, build             4 of 7 done  ━━━━━━━─────  8s"
 ]
 },
 {
@@ -229,6 +280,9 @@
 ],
 "narrow": [
 "⠏ test-api, build       4 of 7 done  9s"
+],
+"opening": [
+"⠏ test-api, build             4 of 7 done  ━━━━━━━─────  9s"
 ]
 },
 {
@@ -239,6 +293,9 @@
 ],
 "narrow": [
 "⠴ test-api, build       4 of 7 done  9s"
+],
+"opening": [
+"⠴ test-api, build             4 of 7 done  ━━━━━━━─────  9s"
 ]
 },
 {
@@ -249,6 +306,9 @@
 ],
 "narrow": [
 "⠙ build  5 of 7 done  ━━━━━━━━━───  10s"
+],
+"opening": [
+"⠙ build                      5 of 7 done  ━━━━━━━━━───  10s"
 ]
 },
 {
@@ -259,6 +319,9 @@
 ],
 "narrow": [
 "⠧ build  5 of 7 done  ━━━━━━━━━───  10s"
+],
+"opening": [
+"⠧ build                      5 of 7 done  ━━━━━━━━━───  10s"
 ]
 },
 {
@@ -269,6 +332,9 @@
 ],
 "narrow": [
 "⠸ build  5 of 7 done  ━━━━━━━━━───  11s"
+],
+"opening": [
+"⠸ build                      5 of 7 done  ━━━━━━━━━───  11s"
 ]
 },
 {
@@ -279,6 +345,9 @@
 ],
 "narrow": [
 "⠏ build  5 of 7 done  ━━━━━━━━━───  11s"
+],
+"opening": [
+"⠏ build                      5 of 7 done  ━━━━━━━━━───  11s"
 ]
 },
 {
@@ -301,6 +370,16 @@
 "✓ test-web  done   8.0s",
 "✓ build     done   12s",
 "✓ docs      done   5.0s",
+"✓ check     done",
+"Total 12s"
+],
+"opening": [
+"✓ lint      done   4.0s   ━━━━",
+"✓ types     done   6.0s   ━━━━━━",
+"✓ test-api  done   10s    ━━━━━━━━━━",
+"✓ test-web  done   8.0s   ━━━━━━━━",
+"✓ build     done   12s    ━━━━━━━━━━━━",
+"✓ docs      done   5.0s   ━━━━━",
 "✓ check     done",
 "Total 12s"
 ]
