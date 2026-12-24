@@ -195,6 +195,7 @@ Quando a memória falta e a tarefa começa assim mesmo, a dale avisa `low memory
 - **Outro tamanho de máquina:** com menos de 3 rodadas neste tamanho, a tarefa é desconhecida.
 - **Gravar:** um arquivo ao lado e a troca do nome. A dale ignora um arquivo estragado, segue e o grava de novo. Ela não grava por cima do histórico de uma dale mais nova.
 - **Reservas:** cada dale trava um arquivo próprio, com `flock` ou `LockFileEx`, e o sistema o solta se ela morre. **Os programas filhos não podem herdar esse arquivo,** porque a reserva ficaria presa.
+- **A trava curta** é uma para todas as dales do usuário. Com ela presa, a dale só usa o disco e nunca escreve na tela, porque uma tela parada, como em `dale | less`, pararia todas. Quem espera por ela desiste em 2 s, ou em 0,1 s depois de um Ctrl-C. A dale então avisa [warn-cache] uma vez, também com uma tarefa só, e segue como sem a pasta, pela memória livre e pelas tarefas dela. A cada decisão ela tenta de novo, sem esperar, até a trava abrir.
 - **Trava da linguagem, `lock` (0.2):** outro arquivo, separado das reservas. O guardião também o segura, para a trava não abrir enquanto um programa órfão ainda vive. `schedule` já tem o arquivo, e nada o usa ainda.
 
 ## 5. A tela

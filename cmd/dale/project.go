@@ -213,7 +213,6 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 		Machine: machine, Now: time.Now, Blind: func() { view.Note(diagnostic.New(diagnostic.WarnMeasure, diagnostic.Place{}).Text("")) },
 		Policy: schedule.Policy{Off: off, Nested: os.Getenv(run.ParentVar) != ""},
 	}
-	defer gate.Close()
 	o := run.Options{
 		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: signals.interrupted, StoppedBy: signals.stoppedBy, Pressed: signals.again, Settle: signals.settle, Now: time.Now,
 		Confirmed: c.confirm, Next: nextStep(runtime.GOOS, p.check.Task(c.task), c, planned.Pipe != nil), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
@@ -222,17 +221,23 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	sum := sha256.Sum256([]byte(p.sources[fileName]))
 	o.Key = schedule.TaskKey{Project: p.root, Source: hex.EncodeToString(sum[:])}
 
-	store, ledger, err := openStore()
+	gate.Alone = func(err error) {
+		// In the other calls nothing changes for the person, and on a read-only disk the line comes each time.
+		if !off && (planned.HasParallel() || errors.Is(err, schedule.ErrBusy)) {
+			view.Note(diagnostic.New(diagnostic.WarnCache, diagnostic.Place{}, cacheReason(err)).Text(""))
+		}
+	}
+	store, ledger, err := openStore(signals.interrupted)
 	if err == nil {
 		defer ledger.Close()
 		gate.Ledger = ledger
 		if size, err := machine.Read(); err == nil {
 			o.History = store.History(schedule.MachineSize{Cores: size.Cores, Memory: size.Total}, time.Now)
 		}
-	} else if !off && planned.HasParallel() {
-		// In the other calls nothing changes for the person, and on a read-only disk the line comes each time.
-		view.Note(diagnostic.New(diagnostic.WarnCache, diagnostic.Place{}, cacheReason(err)).Text(""))
+	} else if !errors.Is(err, schedule.ErrStopped) {
+		gate.Alone(err)
 	}
+	defer gate.Close() // before the ledger, which it uses
 	code := run.Run(o)
 	if err := programs.Close(); err != nil {
 		view.Error("error: " + err.Error())
@@ -242,12 +247,12 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 
 // openStore gives the memory of other runs and the claims of this one. The two need the same folder and the same
 // lock, so without one of them the other does not work.
-func openStore() (*schedule.Store, *schedule.Ledger, error) {
+func openStore(stop <-chan struct{}) (*schedule.Store, *schedule.Ledger, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return nil, nil, err
 	}
-	store, err := schedule.OpenStore(filepath.Join(cache, "dale"))
+	store, err := schedule.OpenStore(filepath.Join(cache, "dale"), stop)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -256,6 +261,9 @@ func openStore() (*schedule.Store, *schedule.Ledger, error) {
 }
 
 func cacheReason(err error) string {
+	if errors.Is(err, schedule.ErrBusy) {
+		return schedule.ErrBusy.Error()
+	}
 	if file, ok := errors.AsType[*fs.PathError](err); ok {
 		return shown(file.Path) + ": " + file.Err.Error()
 	}

@@ -8,15 +8,12 @@ import (
 	"syscall"
 )
 
-// lockFile takes the only lock of a file. The system frees it when the process dies. Go opens
-// files with close-on-exec, so the programs that dale starts do not keep it.
-func lockFile(f *os.File, wait bool) (bool, error) {
-	how := syscall.LOCK_EX
-	if !wait {
-		how |= syscall.LOCK_NB
-	}
+// lockFile takes the only lock of a file, and gives false at once if it is not free. The system frees it
+// when the process dies. Go opens files with close-on-exec, so the programs that dale starts do not keep
+// it.
+func lockFile(f *os.File) (bool, error) {
 	for {
-		err := syscall.Flock(int(f.Fd()), how)
+		err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 		switch {
 		case err == nil:
 			return true, nil

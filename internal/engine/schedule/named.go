@@ -38,7 +38,7 @@ func (s *Store) Lock(name string, holder LockHolder) (*NamedLock, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open lock %s: %w", name, err)
 	}
-	free, err := lockFile(f, false)
+	free, err := lockFile(f)
 	if err == nil && free {
 		if err = rewrite(f, holderFile{version, holder}); err == nil {
 			return &NamedLock{f}, nil

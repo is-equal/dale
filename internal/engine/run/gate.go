@@ -1,6 +1,7 @@
 package run
 
 import (
+	"errors"
 	"slices"
 	"sync"
 	"time"
@@ -24,6 +25,8 @@ type Gate struct {
 	Now     func() time.Time
 	// Blind runs once if the computer cannot be measured.
 	Blind func()
+	// Alone runs once if the ledger does not work. Until it works again, only the tasks of this dale count.
+	Alone func(error)
 
 	mu      sync.Mutex
 	queue   []*waiter
@@ -31,12 +34,13 @@ type Gate struct {
 	stop    chan struct{}
 	held    int  // the tasks that Hold waits for
 	warned  bool // of low memory: one warning for each call is enough
+	alone   bool // Alone ran
 }
 
 type waiter struct {
 	request schedule.Request
 	usage   func() process.Usage
-	tell    func(schedule.Reason)
+	why     chan schedule.Reason // the newest reason of the wait
 	started chan schedule.Reason
 }
 
@@ -64,10 +68,10 @@ func (g *Gate) Release() {
 }
 
 // Enter waits for room. It gives the reason of a start without enough memory, and false if stop
-// closed first. tell gets the newest reason of the wait. arrived runs when
-// the task is in the queue.
+// closed first. tell gets the newest reason of the wait. It runs here and not in decide, because it writes
+// to the screen, and a blocked screen must not hold a lock. arrived runs when the task is in the queue.
 func (g *Gate) Enter(r schedule.Request, usage func() process.Usage, tell func(schedule.Reason), arrived func(), stop <-chan struct{}) (schedule.Reason, bool) {
-	w := &waiter{request: r, usage: usage, tell: tell, started: make(chan schedule.Reason, 1)}
+	w := &waiter{request: r, usage: usage, why: make(chan schedule.Reason, 1), started: make(chan schedule.Reason, 1)}
 	g.mu.Lock()
 	g.queue = append(g.queue, w)
 	g.decide()
@@ -77,20 +81,28 @@ func (g *Gate) Enter(r schedule.Request, usage func() process.Usage, tell func(s
 	}
 	g.mu.Unlock()
 	arrived()
-	select {
-	case low := <-w.started:
-		return low, true
-	case <-stop:
+	for {
+		select {
+		case why := <-w.why:
+			tell(why)
+		case low := <-w.started:
+			return low, true
+		case <-stop:
+			g.giveUp(w)
+			return schedule.Reason{}, false
+		}
 	}
+}
+
+func (g *Gate) giveUp(w *waiter) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.queue = slices.DeleteFunc(g.queue, func(other *waiter) bool { return other == w })
 	select {
 	case <-w.started:
-		g.remove(r.ID)
+		g.remove(w.request.ID)
 	default:
 	}
-	return schedule.Reason{}, false
 }
 
 func (g *Gate) Leave(id schedule.RequestID) {
@@ -122,7 +134,9 @@ func (g *Gate) repeat(stop <-chan struct{}) {
 			return
 		case <-ticker.C:
 			g.mu.Lock()
-			g.decide()
+			if !isClosed(stop) { // the ledger can be closed after Close
+				g.decide()
+			}
 			g.mu.Unlock()
 		}
 	}
@@ -144,10 +158,16 @@ func (g *Gate) decide() {
 		}
 		return append(claims, g.start(now, claims)...)
 	}
-	if g.Ledger != nil && g.Ledger.Update(start) == nil {
-		return
+	if g.Ledger != nil {
+		err := g.Ledger.Update(start)
+		if err == nil || errors.Is(err, schedule.ErrStopped) {
+			return
+		}
+		if !g.alone {
+			g.alone = true
+			g.Alone(err)
+		}
 	}
-	g.Ledger = nil
 	start(nil)
 }
 
@@ -176,7 +196,11 @@ func (g *Gate) start(now schedule.Snapshot, claims []schedule.Claim) []schedule.
 		i := slices.IndexFunc(g.queue, func(w *waiter) bool { return w.request.ID == d.Request })
 		w := g.queue[i]
 		if !d.Start {
-			w.tell(d.Reason)
+			select { // the task did not read the last reason yet
+			case <-w.why:
+			default:
+			}
+			w.why <- d.Reason
 			continue
 		}
 		started = append(started, d.Claim)

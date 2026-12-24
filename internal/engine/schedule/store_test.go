@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/is-equal/dale/internal/engine/schedule"
 )
@@ -29,7 +30,7 @@ func TestMain(m *testing.M) {
 }
 
 func dale(job, dir string) error {
-	s, err := schedule.OpenStore(dir)
+	s, err := schedule.OpenStore(dir, nil)
 	if err != nil {
 		return err
 	}
@@ -222,6 +223,76 @@ func TestABrokenClaimFileOfALiveDaleIsIgnoredUntilItWritesAgain(t *testing.T) {
 	}
 	if got := claims(t, mine); len(got) != 1 || !got[0].Elsewhere {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+// hold takes the short lock of the user, as a dale that cannot go on, until the function that it gives runs.
+func hold(t *testing.T, dir string) (release func()) {
+	t.Helper()
+	l, err := open(t, dir).Ledger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	held, free, ended := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(ended)
+		l.Update(func(c []schedule.Claim) []schedule.Claim {
+			close(held)
+			<-free
+			return c
+		})
+		l.Close()
+	}()
+	<-held
+	release = sync.OnceFunc(func() {
+		close(free)
+		<-ended
+	})
+	t.Cleanup(release)
+	return release
+}
+
+func keep(c []schedule.Claim) []schedule.Claim { return c }
+
+func TestTheWaitForADaleThatCannotGoOnHasALimit(t *testing.T) {
+	dir := t.TempDir()
+	l, err := open(t, dir).Ledger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	release := hold(t, dir)
+	began := time.Now()
+	for range 10 {
+		if err := l.Update(keep); !errors.Is(err, schedule.ErrBusy) {
+			t.Fatalf("got %v", err)
+		}
+	}
+	if waited := time.Since(began); waited > 10*time.Second {
+		t.Errorf("10 tasks waited %v, so each one waits again", waited)
+	}
+	release()
+	if err := l.Update(keep); err != nil {
+		t.Errorf("the lock is free: %v", err)
+	}
+}
+
+func TestACtrlCEndsTheWaitForADaleThatCannotGoOn(t *testing.T) {
+	dir, stop := t.TempDir(), make(chan struct{})
+	s, err := schedule.OpenStore(dir, stop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := hold(t, dir)
+	close(stop)
+	if _, err := s.Ledger(); !errors.Is(err, schedule.ErrStopped) {
+		t.Fatalf("got %v", err)
+	}
+	release()
+	if l, err := s.Ledger(); err != nil {
+		t.Errorf("the last writes do not work after a Ctrl-C: %v", err)
+	} else {
+		l.Close()
 	}
 }
 

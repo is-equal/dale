@@ -19,7 +19,7 @@ var (
 
 func open(t *testing.T, dir string) *schedule.Store {
 	t.Helper()
-	s, err := schedule.OpenStore(dir)
+	s, err := schedule.OpenStore(dir, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -27,7 +27,7 @@ func (s *Store) Ledger() (*Ledger, error) {
 			return err
 		}
 		l.own = f
-		_, err = lockFile(f, false)
+		_, err = lockFile(f)
 		return err
 	})
 	if err != nil {
@@ -37,7 +37,8 @@ func (s *Store) Ledger() (*Ledger, error) {
 }
 
 // Update gives fn the claims of all live dales, under the short lock. It keeps the returned
-// claims that do not have Elsewhere.
+// claims that do not have Elsewhere. fn must not write to the screen, because a blocked screen would
+// stop all the dales.
 func (l *Ledger) Update(fn func([]Claim) []Claim) error {
 	return l.store.locked(func() error {
 		claims, err := l.read()
@@ -89,7 +90,7 @@ func readOther(path string) []Claim {
 	if err != nil {
 		return nil
 	}
-	dead, err := lockFile(f, false)
+	dead, err := lockFile(f)
 	var file claimsFile
 	if err != nil || dead || decode(f, &file) != nil {
 		file.Claims = nil

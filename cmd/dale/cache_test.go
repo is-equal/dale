@@ -1,10 +1,60 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/is-equal/dale/internal/engine/schedule"
 )
+
+// stopTheOthers holds the lock that all the dales of the stage share.
+func (s *stage) stopTheOthers() {
+	s.t.Helper()
+	for _, pair := range s.env {
+		if name, value, _ := strings.Cut(pair, "="); name == "HOME" || name == "XDG_CACHE_HOME" || name == "LOCALAPPDATA" {
+			s.t.Setenv(name, value)
+		}
+	}
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	store, err := schedule.OpenStore(filepath.Join(cache, "dale"), nil)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	ledger, err := store.Ledger()
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	held, free, ended := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(ended)
+		ledger.Update(func(c []schedule.Claim) []schedule.Claim {
+			close(held)
+			<-free
+			return c
+		})
+		ledger.Close()
+	}()
+	<-held
+	s.t.Cleanup(func() {
+		close(free)
+		<-ended
+	})
+}
+
+func TestACallBesideADaleThatCannotGoOnRunsAndSaysIt(t *testing.T) {
+	s := newStage(t, "task a {\n  run act a\n}\n", "DALE_RESOURCES=")
+	s.stopTheOthers()
+	output, order := s.perform(0, nil, "a")
+	expectOrder(t, order, "a")
+	if strings.Count(output, "another dale keeps the lock of the folder") != 1 {
+		t.Errorf("dale does not say it once:\n%s", output)
+	}
+}
 
 func TestACallWithoutACacheFolderWorksAndSaysItOnceOnlyIfItChangesTheRun(t *testing.T) {
 	const file = `
