@@ -306,6 +306,10 @@ task error {
 		if !utf8.ValidString(sign) {
 			broken = inUTF8.Replace(typed)
 		}
+		// An argument of Windows is UTF-16, so it cannot carry a lone byte.
+		if runtime.GOOS == "windows" {
+			typed = broken
+		}
 		expect := func(t *testing.T, output string) {
 			t.Helper()
 			if strings.Contains(output, token[4:]) {

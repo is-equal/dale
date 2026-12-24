@@ -1,8 +1,10 @@
 package main
 
 import (
+	"runtime"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // expectPlan compares the whole plan, because each rule is about what appears and what does not.
@@ -159,6 +161,10 @@ task a {
 		"prod\x9b31m-eu": `"prod\x9b31m-eu"`, "prod\u202e-eu": `"prod\u202e-eu"`, "prod\u200b": `"prod\u200b"`,
 		"ação-日本": "ação-日本", "👨\u200d👩": "👨\u200d👩",
 	} {
+		// An argument of Windows is UTF-16, so it cannot carry a lone byte.
+		if runtime.GOOS == "windows" && !utf8.ValidString(value) {
+			continue
+		}
 		s.expectPlan("\n  1  a target="+want+"\n       act "+want+"\n", "a", "--target="+value)
 	}
 }
