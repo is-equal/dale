@@ -585,12 +585,6 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 5. As mudanças da tarefa até aquela linha, e as da função em curso.
 
 - Uma variável vazia conta como ausente, porque numa CI um segredo sem cadastro chega vazio. Sem padrão, é erro antes de rodar.
-- **Um nome quase igual no ambiente é erro** [env-near], porque o padrão entraria no lugar do valor sem ninguém ver. Com `env REGION: text = "us-east-1"` e só `REGON` no ambiente, a chamada para com 2 antes da primeira tarefa.
-  - Quase igual: uma letra ou um `_` a mais, a menos ou trocado no meio de uma palavra, ou dois vizinhos invertidos. A palavra entre os `_` tem 6 caracteres ou mais, porque nas curtas há muitos pares reais, como `ID` e `IID` ou `APP` e `API`. Um número, o começo e o fim de uma palavra não contam, por causa de `NODE1` e `NODE2`, `ACTION` e `ACTIONS`.
-  - Não conta um nome que um arquivo do projeto também declara ou muda, nem um que o sistema, o shell ou a própria dale usa, como `LOGNAME`. A lista está em `internal/system/near.go`.
-  - Quem precisa dos dois nomes define também o declarado. Mesmo vazio, ele conta como escrito certo, e vale o padrão.
-  - Sem padrão, o erro é [env-missing], e o `Next` mostra o nome quase igual. A dale mostra só os nomes, nunca um valor.
-  - No `--check`, é um aviso da máquina, como uma variável que falta. Ele não muda o código de saída, porque o ambiente é outro em cada computador.
 - **Uma variável obrigatória do topo só para as tarefas que a usam,** porque ninguém precisa do banco para rodar o lint. Conta como uso o nome dela, com ou sem `${ }`, na tarefa, nas funções que ela chama, nas tarefas dos `needs` e num valor do topo que eles usam. Numa linha `env … =` do topo, conta para todas. Para as outras tarefas, a falta ou o valor de tipo errado não é erro, e o programa recebe a variável como ela está. Um script que lê a variável sem ela aparecer na tarefa pede o `env` dentro da tarefa.
 - Uma função recebe o ambiente da tarefa nos programas dela, mas não lê esses nomes.
 - Em `env PATH`, uma pasta relativa parte da raiz. O último `prepend` é procurado primeiro. Um valor vazio, ou com o separador do sistema, é erro. `remove` do que não está lá passa.
