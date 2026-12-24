@@ -88,6 +88,11 @@ task examples {
   in "website" run npm run examples
 }
 
+task simulator {
+  help "Writes the data of the simulator of the website again, from the rules of dale"
+  run go test -count=1 -v ./internal/terminal -run TestSimulatorOfTheWebsite -args -write-simulator
+}
+
 task dev {
   help "Opens the website while you write, for example: dale dev -- --port 4322"
   needs node-version

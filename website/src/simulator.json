@@ -1,0 +1,1866 @@
+{
+"memory": 16,
+"cores": 8,
+"kept": 1.6,
+"step": 0.5,
+"tasks": [
+{
+"name": "lint",
+"memory": 0.7,
+"cores": 1,
+"seconds": 4
+},
+{
+"name": "types",
+"memory": 1,
+"cores": 1,
+"seconds": 6
+},
+{
+"name": "test-api",
+"memory": 2,
+"cores": 2,
+"seconds": 10
+},
+{
+"name": "test-web",
+"memory": 1.6,
+"cores": 1,
+"seconds": 8
+},
+{
+"name": "build",
+"memory": 2.4,
+"cores": 2,
+"seconds": 12
+},
+{
+"name": "docs",
+"memory": 0.6,
+"cores": 1,
+"seconds": 5
+}
+],
+"cases": [
+{
+"free": 11,
+"dale": {
+"seconds": 12,
+"frames": [
+{
+"free": 2.7,
+"state": "RRRRRR"
+},
+{
+"free": 2.7,
+"state": "RRRRRR",
+"screen": [
+"⠧ lint, types, test-api, test-web, build, docs             0 of 7 done  0s"
+],
+"narrow": [
+"⠧ lint, types, test-api +3           0s"
+]
+},
+{
+"free": 2.7,
+"state": "RRRRRR",
+"screen": [
+"⠸ lint, types, test-api, test-web, build, docs             0 of 7 done  1s"
+],
+"narrow": [
+"⠸ lint, types, test-api +3           1s"
+]
+},
+{
+"free": 2.7,
+"state": "RRRRRR",
+"screen": [
+"⠏ lint, types, test-api, test-web, build, docs             0 of 7 done  1s"
+],
+"narrow": [
+"⠏ lint, types, test-api +3           1s"
+]
+},
+{
+"free": 2.7,
+"state": "RRRRRR",
+"screen": [
+"⠴ lint, types, test-api, test-web, build, docs             0 of 7 done  2s"
+],
+"narrow": [
+"⠴ lint, types, test-api +3           2s"
+]
+},
+{
+"free": 2.7,
+"state": "RRRRRR",
+"screen": [
+"⠙ lint, types, test-api, test-web, build, docs             0 of 7 done  2s"
+],
+"narrow": [
+"⠙ lint, types, test-api +3           2s"
+]
+},
+{
+"free": 2.7,
+"state": "RRRRRR",
+"screen": [
+"⠧ lint, types, test-api, test-web, build, docs             0 of 7 done  3s"
+],
+"narrow": [
+"⠧ lint, types, test-api +3           3s"
+]
+},
+{
+"free": 2.7,
+"state": "RRRRRR",
+"screen": [
+"⠸ lint, types, test-api, test-web, build, docs             0 of 7 done  3s"
+],
+"narrow": [
+"⠸ lint, types, test-api +3           3s"
+]
+},
+{
+"free": 3.4,
+"state": "DRRRRR",
+"screen": [
+"⠏ types, test-api, test-web, build, docs                   1 of 7 done  4s"
+],
+"narrow": [
+"⠏ types, test-api, test-web +2       4s"
+]
+},
+{
+"free": 3.4,
+"state": "DRRRRR",
+"screen": [
+"⠴ types, test-api, test-web, build, docs                   1 of 7 done  4s"
+],
+"narrow": [
+"⠴ types, test-api, test-web +2       4s"
+]
+},
+{
+"free": 4,
+"state": "DRRRRD",
+"screen": [
+"⠙ types, test-api, test-web, build   2 of 7 done  ━━━━━━──────────────  5s"
+],
+"narrow": [
+"⠙ types, test-api, test-web, build   5s"
+]
+},
+{
+"free": 4,
+"state": "DRRRRD",
+"screen": [
+"⠧ types, test-api, test-web, build   2 of 7 done  ━━━━━━──────────────  5s"
+],
+"narrow": [
+"⠧ types, test-api, test-web, build   5s"
+]
+},
+{
+"free": 5,
+"state": "DDRRRD",
+"screen": [
+"⠸ test-api, test-web, build          3 of 7 done  ━━━━━━━━━───────────  6s"
+],
+"narrow": [
+"⠸ test-api, test-web, build          6s"
+]
+},
+{
+"free": 5,
+"state": "DDRRRD",
+"screen": [
+"⠏ test-api, test-web, build          3 of 7 done  ━━━━━━━━━───────────  6s"
+],
+"narrow": [
+"⠏ test-api, test-web, build          6s"
+]
+},
+{
+"free": 5,
+"state": "DDRRRD",
+"screen": [
+"⠴ test-api, test-web, build          3 of 7 done  ━━━━━━━━━───────────  7s"
+],
+"narrow": [
+"⠴ test-api, test-web, build          7s"
+]
+},
+{
+"free": 5,
+"state": "DDRRRD",
+"screen": [
+"⠙ test-api, test-web, build          3 of 7 done  ━━━━━━━━━───────────  7s"
+],
+"narrow": [
+"⠙ test-api, test-web, build          7s"
+]
+},
+{
+"free": 6.6,
+"state": "DDRDRD",
+"screen": [
+"⠧ test-api, build                    4 of 7 done  ━━━━━━━━━━━─────────  8s"
+],
+"narrow": [
+"⠧ test-api, build       4 of 7 done  8s"
+]
+},
+{
+"free": 6.6,
+"state": "DDRDRD",
+"screen": [
+"⠸ test-api, build                    4 of 7 done  ━━━━━━━━━━━─────────  8s"
+],
+"narrow": [
+"⠸ test-api, build       4 of 7 done  8s"
+]
+},
+{
+"free": 6.6,
+"state": "DDRDRD",
+"screen": [
+"⠏ test-api, build                    4 of 7 done  ━━━━━━━━━━━─────────  9s"
+],
+"narrow": [
+"⠏ test-api, build       4 of 7 done  9s"
+]
+},
+{
+"free": 6.6,
+"state": "DDRDRD",
+"screen": [
+"⠴ test-api, build                    4 of 7 done  ━━━━━━━━━━━─────────  9s"
+],
+"narrow": [
+"⠴ test-api, build       4 of 7 done  9s"
+]
+},
+{
+"free": 8.6,
+"state": "DDDDRD",
+"screen": [
+"⠙ build                             5 of 7 done  ━━━━━━━━━━━━━━──────  10s"
+],
+"narrow": [
+"⠙ build  5 of 7 done  ━━━━━━━━━───  10s"
+]
+},
+{
+"free": 8.6,
+"state": "DDDDRD",
+"screen": [
+"⠧ build                             5 of 7 done  ━━━━━━━━━━━━━━──────  10s"
+],
+"narrow": [
+"⠧ build  5 of 7 done  ━━━━━━━━━───  10s"
+]
+},
+{
+"free": 8.6,
+"state": "DDDDRD",
+"screen": [
+"⠸ build                             5 of 7 done  ━━━━━━━━━━━━━━──────  11s"
+],
+"narrow": [
+"⠸ build  5 of 7 done  ━━━━━━━━━───  11s"
+]
+},
+{
+"free": 8.6,
+"state": "DDDDRD",
+"screen": [
+"⠏ build                             5 of 7 done  ━━━━━━━━━━━━━━──────  11s"
+],
+"narrow": [
+"⠏ build  5 of 7 done  ━━━━━━━━━───  11s"
+]
+},
+{
+"free": 11,
+"state": "DDDDDD",
+"screen": [
+"✓ lint      done   4.0s   ━━━━━━━━",
+"✓ types     done   6.0s   ━━━━━━━━━━━━",
+"✓ test-api  done   10s    ━━━━━━━━━━━━━━━━━━━━",
+"✓ test-web  done   8.0s   ━━━━━━━━━━━━━━━━",
+"✓ build     done   12s    ━━━━━━━━━━━━━━━━━━━━━━━━",
+"✓ docs      done   5.0s   ━━━━━━━━━━",
+"✓ check     done",
+"Total 12s"
+],
+"narrow": [
+"✓ lint      done   4.0s",
+"✓ types     done   6.0s",
+"✓ test-api  done   10s",
+"✓ test-web  done   8.0s",
+"✓ build     done   12s",
+"✓ docs      done   5.0s",
+"✓ check     done",
+"Total 12s"
+]
+}
+]
+},
+"make": {
+"seconds": 16,
+"frames": [
+{
+"free": 5.7,
+"state": "RRRRWW"
+},
+{
+"free": 5.7,
+"state": "RRRRWW"
+},
+{
+"free": 5.7,
+"state": "RRRRWW"
+},
+{
+"free": 5.7,
+"state": "RRRRWW"
+},
+{
+"free": 5.7,
+"state": "RRRRWW"
+},
+{
+"free": 5.7,
+"state": "RRRRWW"
+},
+{
+"free": 5.7,
+"state": "RRRRWW"
+},
+{
+"free": 5.7,
+"state": "RRRRWW"
+},
+{
+"free": 4,
+"state": "DRRRRW"
+},
+{
+"free": 4,
+"state": "DRRRRW"
+},
+{
+"free": 4,
+"state": "DRRRRW"
+},
+{
+"free": 4,
+"state": "DRRRRW"
+},
+{
+"free": 4.4,
+"state": "DDRRRR"
+},
+{
+"free": 4.4,
+"state": "DDRRRR"
+},
+{
+"free": 4.4,
+"state": "DDRRRR"
+},
+{
+"free": 4.4,
+"state": "DDRRRR"
+},
+{
+"free": 6,
+"state": "DDRDRR"
+},
+{
+"free": 6,
+"state": "DDRDRR"
+},
+{
+"free": 6,
+"state": "DDRDRR"
+},
+{
+"free": 6,
+"state": "DDRDRR"
+},
+{
+"free": 8,
+"state": "DDDDRR"
+},
+{
+"free": 8,
+"state": "DDDDRR"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 8.6,
+"state": "DDDDRD"
+},
+{
+"free": 11,
+"state": "DDDDDD"
+}
+]
+}
+},
+{
+"free": 8,
+"dale": {
+"seconds": 18,
+"frames": [
+{
+"free": 2,
+"state": "WRRWRR"
+},
+{
+"free": 2,
+"state": "WRRWRR",
+"screen": [
+"⠧ types, test-api, build, docs       0 of 7 done  ────────────────────  0s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)"
+],
+"narrow": [
+"⠧ types, test-api, build, docs       0s",
+"  lint waiting for memory: needs 789 M…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WRRWRR",
+"screen": [
+"⠸ types, test-api, build, docs       0 of 7 done  ────────────────────  1s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)"
+],
+"narrow": [
+"⠸ types, test-api, build, docs       1s",
+"  lint waiting for memory: needs 789 M…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WRRWRR",
+"screen": [
+"⠏ types, test-api, build, docs       0 of 7 done  ────────────────────  1s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)"
+],
+"narrow": [
+"⠏ types, test-api, build, docs       1s",
+"  lint waiting for memory: needs 789 M…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WRRWRR",
+"screen": [
+"⠴ types, test-api, build, docs       0 of 7 done  ────────────────────  2s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)"
+],
+"narrow": [
+"⠴ types, test-api, build, docs       2s",
+"  lint waiting for memory: needs 789 M…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WRRWRR",
+"screen": [
+"⠙ types, test-api, build, docs       0 of 7 done  ────────────────────  2s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)"
+],
+"narrow": [
+"⠙ types, test-api, build, docs       2s",
+"  lint waiting for memory: needs 789 M…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WRRWRR",
+"screen": [
+"⠧ types, test-api, build, docs       0 of 7 done  ────────────────────  3s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)"
+],
+"narrow": [
+"⠧ types, test-api, build, docs       3s",
+"  lint waiting for memory: needs 789 M…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WRRWRR",
+"screen": [
+"⠸ types, test-api, build, docs       0 of 7 done  ────────────────────  3s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)"
+],
+"narrow": [
+"⠸ types, test-api, build, docs       3s",
+"  lint waiting for memory: needs 789 M…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WRRWRR",
+"screen": [
+"⠏ types, test-api, build, docs       0 of 7 done  ────────────────────  4s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)"
+],
+"narrow": [
+"⠏ types, test-api, build, docs       4s",
+"  lint waiting for memory: needs 789 M…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WRRWRR",
+"screen": [
+"⠴ types, test-api, build, docs       0 of 7 done  ────────────────────  4s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 615 MB for running tasks)"
+],
+"narrow": [
+"⠴ types, test-api, build, docs       4s",
+"  lint waiting for memory: needs 789 M…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RRRWRD",
+"screen": [
+"⠙ lint, types, test-api, build       1 of 7 done  ━━━─────────────────  5s",
+"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 553 MB for running tasks)"
+],
+"narrow": [
+"⠙ lint, types, test-api, build       5s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RRRWRD",
+"screen": [
+"⠧ lint, types, test-api, build       1 of 7 done  ━━━─────────────────  5s",
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 625 MB for running tasks)"
+],
+"narrow": [
+"⠧ lint, types, test-api, build       5s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.9,
+"state": "RDRWRD",
+"screen": [
+"⠸ lint, test-api, build              2 of 7 done  ━━━━━━──────────────  6s",
+"  test-web waiting for memory: needs 1.8 GB, 2.9 GB free (1.6 GB for the system, 523 MB for running tasks)"
+],
+"narrow": [
+"⠸ lint, test-api, build              6s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.9,
+"state": "RDRWRD",
+"screen": [
+"⠏ lint, test-api, build              2 of 7 done  ━━━━━━──────────────  6s",
+"  test-web waiting for memory: needs 1.8 GB, 2.9 GB free (1.6 GB for the system, 523 MB for running tasks)"
+],
+"narrow": [
+"⠏ lint, test-api, build              6s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.9,
+"state": "RDRWRD",
+"screen": [
+"⠴ lint, test-api, build              2 of 7 done  ━━━━━━──────────────  7s",
+"  test-web waiting for memory: needs 1.8 GB, 2.9 GB free (1.6 GB for the system, 523 MB for running tasks)"
+],
+"narrow": [
+"⠴ lint, test-api, build              7s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.9,
+"state": "RDRWRD",
+"screen": [
+"⠙ lint, test-api, build              2 of 7 done  ━━━━━━──────────────  7s",
+"  test-web waiting for memory: needs 1.8 GB, 2.9 GB free (1.6 GB for the system, 523 MB for running tasks)"
+],
+"narrow": [
+"⠙ lint, test-api, build              7s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.9,
+"state": "RDRWRD",
+"screen": [
+"⠧ lint, test-api, build              2 of 7 done  ━━━━━━──────────────  8s",
+"  test-web waiting for memory: needs 1.8 GB, 2.9 GB free (1.6 GB for the system, 523 MB for running tasks)"
+],
+"narrow": [
+"⠧ lint, test-api, build              8s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.9,
+"state": "RDRWRD",
+"screen": [
+"⠸ lint, test-api, build              2 of 7 done  ━━━━━━──────────────  8s",
+"  test-web waiting for memory: needs 1.8 GB, 2.9 GB free (1.6 GB for the system, 523 MB for running tasks)"
+],
+"narrow": [
+"⠸ lint, test-api, build              8s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3.6,
+"state": "DDRWRD",
+"screen": [
+"⠏ test-api, build                    3 of 7 done  ━━━━━━━━━───────────  9s",
+"  test-web waiting for memory: needs 1.8 GB, 3.6 GB free (1.6 GB for the system, 451 MB for running tasks)"
+],
+"narrow": [
+"⠏ test-api, build       3 of 7 done  9s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3.6,
+"state": "DDRWRD",
+"screen": [
+"⠴ test-api, build                    3 of 7 done  ━━━━━━━━━───────────  9s",
+"  test-web waiting for memory: needs 1.8 GB, 3.6 GB free (1.6 GB for the system, 451 MB for running tasks)"
+],
+"narrow": [
+"⠴ test-api, build       3 of 7 done  9s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 4,
+"state": "DDDRRD",
+"screen": [
+"⠙ test-web, build                   4 of 7 done  ━━━━━━━━━━━─────────  10s"
+],
+"narrow": [
+"⠙ test-web, build      4 of 7 done  10s"
+]
+},
+{
+"free": 4,
+"state": "DDDRRD",
+"screen": [
+"⠧ test-web, build                   4 of 7 done  ━━━━━━━━━━━─────────  10s"
+],
+"narrow": [
+"⠧ test-web, build      4 of 7 done  10s"
+]
+},
+{
+"free": 4,
+"state": "DDDRRD",
+"screen": [
+"⠸ test-web, build                   4 of 7 done  ━━━━━━━━━━━─────────  11s"
+],
+"narrow": [
+"⠸ test-web, build      4 of 7 done  11s"
+]
+},
+{
+"free": 4,
+"state": "DDDRRD",
+"screen": [
+"⠏ test-web, build                   4 of 7 done  ━━━━━━━━━━━─────────  11s"
+],
+"narrow": [
+"⠏ test-web, build      4 of 7 done  11s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠴ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  2s"
+],
+"narrow": [
+"⠴ test-web              5 of 7 done  2s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠙ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  2s"
+],
+"narrow": [
+"⠙ test-web              5 of 7 done  2s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠧ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  3s"
+],
+"narrow": [
+"⠧ test-web              5 of 7 done  3s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠸ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  3s"
+],
+"narrow": [
+"⠸ test-web              5 of 7 done  3s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠏ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  4s"
+],
+"narrow": [
+"⠏ test-web              5 of 7 done  4s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠴ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  4s"
+],
+"narrow": [
+"⠴ test-web              5 of 7 done  4s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠙ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  5s"
+],
+"narrow": [
+"⠙ test-web              5 of 7 done  5s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠧ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  5s"
+],
+"narrow": [
+"⠧ test-web              5 of 7 done  5s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠸ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  6s"
+],
+"narrow": [
+"⠸ test-web              5 of 7 done  6s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠏ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  6s"
+],
+"narrow": [
+"⠏ test-web              5 of 7 done  6s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠴ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  7s"
+],
+"narrow": [
+"⠴ test-web              5 of 7 done  7s"
+]
+},
+{
+"free": 6.4,
+"state": "DDDRDD",
+"screen": [
+"⠙ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  7s"
+],
+"narrow": [
+"⠙ test-web              5 of 7 done  7s"
+]
+},
+{
+"free": 8,
+"state": "DDDDDD",
+"screen": [
+"✓ lint      done   4.0s, waited 5s for memory           ━━━━━",
+"✓ types     done   6.0s                          ━━━━━━━━",
+"✓ test-api  done   10s                           ━━━━━━━━━━━━━",
+"✓ test-web  done   8.0s, waited 10s for memory                ━━━━━━━━━━━",
+"✓ build     done   12s                           ━━━━━━━━━━━━━━━━",
+"✓ docs      done   5.0s                          ━━━━━━━",
+"✓ check     done",
+"Total 18s"
+],
+"narrow": [
+"✓ lint      done   4.0s, waited 5s for",
+"memory",
+"✓ types     done   6.0s",
+"✓ test-api  done   10s",
+"✓ test-web  done   8.0s, waited 10s for",
+"memory",
+"✓ build     done   12s",
+"✓ docs      done   5.0s",
+"✓ check     done",
+"Total 18s"
+]
+}
+]
+},
+"make": {
+"seconds": 16,
+"frames": [
+{
+"free": 2.7,
+"state": "RRRRWW"
+},
+{
+"free": 2.7,
+"state": "RRRRWW"
+},
+{
+"free": 2.7,
+"state": "RRRRWW"
+},
+{
+"free": 2.7,
+"state": "RRRRWW"
+},
+{
+"free": 2.7,
+"state": "RRRRWW"
+},
+{
+"free": 2.7,
+"state": "RRRRWW"
+},
+{
+"free": 2.7,
+"state": "RRRRWW"
+},
+{
+"free": 2.7,
+"state": "RRRRWW"
+},
+{
+"free": 1,
+"state": "DRRRRW"
+},
+{
+"free": 1,
+"state": "DRRRRW"
+},
+{
+"free": 1,
+"state": "DRRRRW"
+},
+{
+"free": 1,
+"state": "DRRRRW"
+},
+{
+"free": 1.4,
+"state": "DDRRRR"
+},
+{
+"free": 1.4,
+"state": "DDRRRR"
+},
+{
+"free": 1.4,
+"state": "DDRRRR"
+},
+{
+"free": 1.4,
+"state": "DDRRRR"
+},
+{
+"free": 3,
+"state": "DDRDRR"
+},
+{
+"free": 3,
+"state": "DDRDRR"
+},
+{
+"free": 3,
+"state": "DDRDRR"
+},
+{
+"free": 3,
+"state": "DDRDRR"
+},
+{
+"free": 5,
+"state": "DDDDRR"
+},
+{
+"free": 5,
+"state": "DDDDRR"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 5.6,
+"state": "DDDDRD"
+},
+{
+"free": 8,
+"state": "DDDDDD"
+}
+]
+}
+},
+{
+"free": 5,
+"dale": {
+"seconds": 30,
+"frames": [
+{
+"free": 2,
+"state": "WWWWRR"
+},
+{
+"free": 2,
+"state": "WWWWRR",
+"screen": [
+"⠧ build, docs                        0 of 7 done  ────────────────────  0s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  types waiting for memory: needs 1.1 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠧ build, docs           0 of 7 done  0s",
+"  lint waiting for memory: needs 789 M…",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WWWWRR",
+"screen": [
+"⠸ build, docs                        0 of 7 done  ────────────────────  1s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  types waiting for memory: needs 1.1 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠸ build, docs           0 of 7 done  1s",
+"  lint waiting for memory: needs 789 M…",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WWWWRR",
+"screen": [
+"⠏ build, docs                        0 of 7 done  ────────────────────  1s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  types waiting for memory: needs 1.1 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠏ build, docs           0 of 7 done  1s",
+"  lint waiting for memory: needs 789 M…",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WWWWRR",
+"screen": [
+"⠴ build, docs                        0 of 7 done  ────────────────────  2s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  types waiting for memory: needs 1.1 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠴ build, docs           0 of 7 done  2s",
+"  lint waiting for memory: needs 789 M…",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WWWWRR",
+"screen": [
+"⠙ build, docs                        0 of 7 done  ────────────────────  2s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  types waiting for memory: needs 1.1 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠙ build, docs           0 of 7 done  2s",
+"  lint waiting for memory: needs 789 M…",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WWWWRR",
+"screen": [
+"⠧ build, docs                        0 of 7 done  ────────────────────  3s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  types waiting for memory: needs 1.1 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠧ build, docs           0 of 7 done  3s",
+"  lint waiting for memory: needs 789 M…",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WWWWRR",
+"screen": [
+"⠸ build, docs                        0 of 7 done  ────────────────────  3s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  types waiting for memory: needs 1.1 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠸ build, docs           0 of 7 done  3s",
+"  lint waiting for memory: needs 789 M…",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WWWWRR",
+"screen": [
+"⠏ build, docs                        0 of 7 done  ────────────────────  4s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  types waiting for memory: needs 1.1 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠏ build, docs           0 of 7 done  4s",
+"  lint waiting for memory: needs 789 M…",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "WWWWRR",
+"screen": [
+"⠴ build, docs                        0 of 7 done  ────────────────────  4s",
+"  lint waiting for memory: needs 789 MB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  types waiting for memory: needs 1.1 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠴ build, docs           0 of 7 done  4s",
+"  lint waiting for memory: needs 789 M…",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RWWWRD",
+"screen": [
+"⠙ lint, build                        1 of 7 done  ━━━─────────────────  5s",
+"  types waiting for memory: needs 1.1 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)"
+],
+"narrow": [
+"⠙ lint, build           1 of 7 done  5s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RWWWRD",
+"screen": [
+"⠧ lint, build                        1 of 7 done  ━━━─────────────────  5s",
+"  types waiting for memory: needs 1.1 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)"
+],
+"narrow": [
+"⠧ lint, build           1 of 7 done  5s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RWWWRD",
+"screen": [
+"⠸ lint, build                        1 of 7 done  ━━━─────────────────  6s",
+"  types waiting for memory: needs 1.1 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)"
+],
+"narrow": [
+"⠸ lint, build           1 of 7 done  6s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RWWWRD",
+"screen": [
+"⠏ lint, build                        1 of 7 done  ━━━─────────────────  6s",
+"  types waiting for memory: needs 1.1 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)"
+],
+"narrow": [
+"⠏ lint, build           1 of 7 done  6s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RWWWRD",
+"screen": [
+"⠴ lint, build                        1 of 7 done  ━━━─────────────────  7s",
+"  types waiting for memory: needs 1.1 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)"
+],
+"narrow": [
+"⠴ lint, build           1 of 7 done  7s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RWWWRD",
+"screen": [
+"⠙ lint, build                        1 of 7 done  ━━━─────────────────  7s",
+"  types waiting for memory: needs 1.1 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)"
+],
+"narrow": [
+"⠙ lint, build           1 of 7 done  7s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RWWWRD",
+"screen": [
+"⠧ lint, build                        1 of 7 done  ━━━─────────────────  8s",
+"  types waiting for memory: needs 1.1 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)"
+],
+"narrow": [
+"⠧ lint, build           1 of 7 done  8s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 1.9,
+"state": "RWWWRD",
+"screen": [
+"⠸ lint, build                        1 of 7 done  ━━━─────────────────  8s",
+"  types waiting for memory: needs 1.1 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 1.9 GB free (1.6 GB for the system, 318 MB for running tasks)"
+],
+"narrow": [
+"⠸ lint, build           1 of 7 done  8s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.6,
+"state": "DWWWRD",
+"screen": [
+"⠏ build                              2 of 7 done  ━━━━━━──────────────  9s",
+"  types waiting for memory: needs 1.1 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)"
+],
+"narrow": [
+"⠏ build   2 of 7 done  ━━━─────────  9s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.6,
+"state": "DWWWRD",
+"screen": [
+"⠴ build                              2 of 7 done  ━━━━━━──────────────  9s",
+"  types waiting for memory: needs 1.1 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)"
+],
+"narrow": [
+"⠴ build   2 of 7 done  ━━━─────────  9s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.6,
+"state": "DWWWRD",
+"screen": [
+"⠙ build                             2 of 7 done  ━━━━━━──────────────  10s",
+"  types waiting for memory: needs 1.1 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)"
+],
+"narrow": [
+"⠙ build  2 of 7 done  ━━━─────────  10s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.6,
+"state": "DWWWRD",
+"screen": [
+"⠧ build                             2 of 7 done  ━━━━━━──────────────  10s",
+"  types waiting for memory: needs 1.1 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)"
+],
+"narrow": [
+"⠧ build  2 of 7 done  ━━━─────────  10s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.6,
+"state": "DWWWRD",
+"screen": [
+"⠸ build                             2 of 7 done  ━━━━━━──────────────  11s",
+"  types waiting for memory: needs 1.1 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)"
+],
+"narrow": [
+"⠸ build  2 of 7 done  ━━━─────────  11s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2.6,
+"state": "DWWWRD",
+"screen": [
+"⠏ build                             2 of 7 done  ━━━━━━──────────────  11s",
+"  types waiting for memory: needs 1.1 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-api waiting for memory: needs 2.2 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)",
+"  test-web waiting for memory: needs 1.8 GB, 2.6 GB free (1.6 GB for the system, 246 MB for running tasks)"
+],
+"narrow": [
+"⠏ build  2 of 7 done  ━━━─────────  11s",
+"  types waiting for memory: needs 1.1 …",
+"  test-api waiting for memory: needs 2…",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠴ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  0s",
+"  test-web waiting for memory: needs 1.8 GB, 5 GB free (1.6 GB for the system, 2.2 GB for running tasks)"
+],
+"narrow": [
+"⠴ types, test-api       3 of 7 done  0s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠙ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  0s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠙ types, test-api       3 of 7 done  0s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠧ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  1s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠧ types, test-api       3 of 7 done  1s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠸ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  1s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠸ types, test-api       3 of 7 done  1s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠏ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  2s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠏ types, test-api       3 of 7 done  2s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠴ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  2s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠴ types, test-api       3 of 7 done  2s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠙ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  3s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠙ types, test-api       3 of 7 done  3s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠧ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  3s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠧ types, test-api       3 of 7 done  3s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠸ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  4s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠸ types, test-api       3 of 7 done  4s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠏ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  4s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠏ types, test-api       3 of 7 done  4s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠴ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  5s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠴ types, test-api       3 of 7 done  5s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 2,
+"state": "DRRWDD",
+"screen": [
+"⠙ types, test-api                    3 of 7 done  ━━━━━━━━━───────────  5s",
+"  test-web waiting for memory: needs 1.8 GB, 2 GB free (1.6 GB for the system, 308 MB for running tasks)"
+],
+"narrow": [
+"⠙ types, test-api       3 of 7 done  5s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3,
+"state": "DDRWDD",
+"screen": [
+"⠧ test-api                           4 of 7 done  ━━━━━━━━━━━─────────  6s",
+"  test-web waiting for memory: needs 1.8 GB, 3 GB free (1.6 GB for the system, 205 MB for running tasks)"
+],
+"narrow": [
+"⠧ test-api              4 of 7 done  6s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3,
+"state": "DDRWDD",
+"screen": [
+"⠸ test-api                           4 of 7 done  ━━━━━━━━━━━─────────  6s",
+"  test-web waiting for memory: needs 1.8 GB, 3 GB free (1.6 GB for the system, 205 MB for running tasks)"
+],
+"narrow": [
+"⠸ test-api              4 of 7 done  6s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3,
+"state": "DDRWDD",
+"screen": [
+"⠏ test-api                           4 of 7 done  ━━━━━━━━━━━─────────  7s",
+"  test-web waiting for memory: needs 1.8 GB, 3 GB free (1.6 GB for the system, 205 MB for running tasks)"
+],
+"narrow": [
+"⠏ test-api              4 of 7 done  7s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3,
+"state": "DDRWDD",
+"screen": [
+"⠴ test-api                           4 of 7 done  ━━━━━━━━━━━─────────  7s",
+"  test-web waiting for memory: needs 1.8 GB, 3 GB free (1.6 GB for the system, 205 MB for running tasks)"
+],
+"narrow": [
+"⠴ test-api              4 of 7 done  7s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3,
+"state": "DDRWDD",
+"screen": [
+"⠙ test-api                           4 of 7 done  ━━━━━━━━━━━─────────  8s",
+"  test-web waiting for memory: needs 1.8 GB, 3 GB free (1.6 GB for the system, 205 MB for running tasks)"
+],
+"narrow": [
+"⠙ test-api              4 of 7 done  8s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3,
+"state": "DDRWDD",
+"screen": [
+"⠧ test-api                           4 of 7 done  ━━━━━━━━━━━─────────  8s",
+"  test-web waiting for memory: needs 1.8 GB, 3 GB free (1.6 GB for the system, 205 MB for running tasks)"
+],
+"narrow": [
+"⠧ test-api              4 of 7 done  8s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3,
+"state": "DDRWDD",
+"screen": [
+"⠸ test-api                           4 of 7 done  ━━━━━━━━━━━─────────  9s",
+"  test-web waiting for memory: needs 1.8 GB, 3 GB free (1.6 GB for the system, 205 MB for running tasks)"
+],
+"narrow": [
+"⠸ test-api              4 of 7 done  9s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3,
+"state": "DDRWDD",
+"screen": [
+"⠏ test-api                           4 of 7 done  ━━━━━━━━━━━─────────  9s",
+"  test-web waiting for memory: needs 1.8 GB, 3 GB free (1.6 GB for the system, 205 MB for running tasks)"
+],
+"narrow": [
+"⠏ test-api              4 of 7 done  9s",
+"  test-web waiting for memory: needs 1…"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠴ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  0s"
+],
+"narrow": [
+"⠴ test-web              5 of 7 done  0s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠙ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  0s"
+],
+"narrow": [
+"⠙ test-web              5 of 7 done  0s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠧ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  1s"
+],
+"narrow": [
+"⠧ test-web              5 of 7 done  1s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠸ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  1s"
+],
+"narrow": [
+"⠸ test-web              5 of 7 done  1s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠏ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  2s"
+],
+"narrow": [
+"⠏ test-web              5 of 7 done  2s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠴ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  2s"
+],
+"narrow": [
+"⠴ test-web              5 of 7 done  2s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠙ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  3s"
+],
+"narrow": [
+"⠙ test-web              5 of 7 done  3s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠧ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  3s"
+],
+"narrow": [
+"⠧ test-web              5 of 7 done  3s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠸ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  4s"
+],
+"narrow": [
+"⠸ test-web              5 of 7 done  4s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠏ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  4s"
+],
+"narrow": [
+"⠏ test-web              5 of 7 done  4s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠴ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  5s"
+],
+"narrow": [
+"⠴ test-web              5 of 7 done  5s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠙ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  5s"
+],
+"narrow": [
+"⠙ test-web              5 of 7 done  5s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠧ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  6s"
+],
+"narrow": [
+"⠧ test-web              5 of 7 done  6s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠸ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  6s"
+],
+"narrow": [
+"⠸ test-web              5 of 7 done  6s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠏ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  7s"
+],
+"narrow": [
+"⠏ test-web              5 of 7 done  7s"
+]
+},
+{
+"free": 3.4,
+"state": "DDDRDD",
+"screen": [
+"⠴ test-web                           5 of 7 done  ━━━━━━━━━━━━━━──────  7s"
+],
+"narrow": [
+"⠴ test-web              5 of 7 done  7s"
+]
+},
+{
+"free": 5,
+"state": "DDDDDD",
+"screen": [
+"✓ lint      done   4.0s, waited 5s for memory        ━━━",
+"✓ types     done   6.0s, waited 12s for memory             ━━━━━",
+"✓ test-api  done   10s, waited 12s for memory              ━━━━━━━━",
+"✓ test-web  done   8.0s, waited 22s for memory                     ━━━━━━",
+"✓ build     done   12s                           ━━━━━━━━━━",
+"✓ docs      done   5.0s                          ━━━━",
+"✓ check     done",
+"Total 30s"
+],
+"narrow": [
+"✓ lint      done   4.0s, waited 5s for",
+"memory",
+"✓ types     done   6.0s, waited 12s for",
+"memory",
+"✓ test-api  done   10s, waited 12s for",
+"memory",
+"✓ test-web  done   8.0s, waited 22s for",
+"memory",
+"✓ build     done   12s",
+"✓ docs      done   5.0s",
+"✓ check     done",
+"Total 30s"
+]
+}
+]
+},
+"make": {
+"stopped": true,
+"short": 0.3,
+"frames": [
+{
+"free": -0.3,
+"state": "RRRRWW"
+}
+]
+}
+}
+]
+}
