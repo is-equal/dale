@@ -25,7 +25,10 @@ this section.
 
 Decided parts:
 - `cmd/` and `internal/`: the tool, in Go. Version 0.1 is in progress. The approved libraries are
-  Lip Gloss, Bubbles (only to draw: `progress` and `spinner`) and `github.com/charmbracelet/x`. The
+  Lip Gloss, Bubbles (only to draw: `progress` and `spinner`) and `github.com/charmbracelet/x`. Draw
+  everything of the terminal with these libraries, because our own drawing code brings defects that
+  they already solved. Write our own only for what they cannot do, with the reason in
+  `docs/arquitetura.md`. The
   code can import `golang.org/x/sys`, which comes with them.
 - `tasks.dale`: the commands of this project, run by dale itself. Use only words of the version in progress.
 - `docs/`: the living docs for who builds dale. Start at `docs/README.md`.
