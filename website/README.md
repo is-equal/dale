@@ -1,6 +1,6 @@
-# Site da dale
+# Website da dale
 
-A documentação da dale, feita com Astro e Starlight. O site fica em
+A documentação da dale, feita com Astro e Starlight. O website fica em
 <https://is-equal.github.io/dale/>.
 
 ## Rodar
@@ -14,16 +14,16 @@ npm run dev
 ```
 
 Abra <http://localhost:4321/dale/>. A página muda quando você salva um arquivo. A busca só funciona no
-site montado: rode `npm run build` e depois `npm run preview`.
+website montado: rode `npm run build` e depois `npm run preview`.
 
 | Comando | O que faz |
 |---|---|
-| `npm run dev` | abre o site para escrever |
-| `npm run build` | monta o site em `dist/` |
-| `npm run preview` | abre o site montado, com a busca |
+| `npm run dev` | abre o website para escrever |
+| `npm run build` | monta o website em `dist/` |
+| `npm run preview` | abre o website montado, com a busca |
 | `npm run examples` | grava os exemplos das páginas em `../examples/` |
 | `npm test` | testa as conferências |
-| `npm run check` | roda os testes, monta o site e confere os links, os três idiomas, as versões em texto e os exemplos |
+| `npm run check` | roda os testes, monta o website e confere os links, os três idiomas, as versões em texto e os exemplos |
 
 O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 
@@ -39,7 +39,7 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 | `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas; cada grupo é um link do topo, e `src/plugins/section-menu.ts` mostra só o menu do grupo da página |
 | `src/comparison.mjs` | os fatos da tabela de comparação da página inicial, com o link de cada um, nos três idiomas |
 | `src/versions.mjs` | o plano das versões: o que chega em cada uma, nos três idiomas |
-| `src/address.mjs` | o endereço público do site e a pasta `/dale` |
+| `src/address.mjs` | o endereço público do website e a pasta `/dale` |
 | `src/components/` | as peças das páginas |
 | `src/styles/tokens.css` | o design system: cores dos três modos, tamanhos de letra, raio e sombra |
 | `src/styles/content.css` | o visual do que vem do Markdown e do Starlight |
@@ -49,7 +49,7 @@ O primeiro `build` precisa da internet, porque baixa as fontes do Google.
 
 ## Mudar o visual
 
-O site usa Tailwind com os nomes de `src/styles/tokens.css`.
+O website usa Tailwind com os nomes de `src/styles/tokens.css`.
 
 1. Num componente, use as classes: `bg-yellow`, `p-4`, `text-note`. Um espaço é sempre um passo da
    escala do Tailwind, de 4 em 4px.
@@ -139,7 +139,7 @@ próximo bloco. Use só quando mudar a página não resolve, porque um exemplo c
 
 ## Versões
 
-Nenhuma versão existe ainda, então o site tem uma cópia só das páginas, com tudo o que está planejado.
+Nenhuma versão existe ainda, então o website tem uma cópia só das páginas, com tudo o que está planejado.
 O plano fica em `src/versions.mjs`. O post `blog/roadmap` e as etiquetas da referência e das receitas
 saem dele:
 
@@ -159,7 +159,7 @@ saem dele:
 
 Quando uma versão sair, crie uma tag do git, como `v0.1`, e troque o `status` dela por um novo, que
 você cria em `statuses` com os textos dos três idiomas. Depois, escreva o post. Para congelar os
-docs dessa versão, monte o site a partir da tag, com a base `/dale/0.1`, e publique ao lado do atual.
+docs dessa versão, monte o website a partir da tag, com a base `/dale/0.1`, e publique ao lado do atual.
 Assim, nenhuma página é copiada no repositório.
 
 ## Escrever um post
@@ -197,7 +197,7 @@ inglês. Os links de uma página traduzida começam com `/pt-br/` ou
 ## Idioma de quem visita
 
 A página inicial em inglês abre no idioma escolhido no seletor ou, sem escolha, no idioma do navegador.
-Quem chega a ela por um link do próprio site continua em inglês. As outras páginas abrem no idioma do
+Quem chega a ela por um link do próprio website continua em inglês. As outras páginas abrem no idioma do
 endereço. O código está em `src/components/HomeLanguage.astro`.
 
 ## Página que não existe
@@ -208,13 +208,13 @@ letras. Em `npm run dev`, um endereço sem a barra final mostra uma página do A
 
 ## Publicar
 
-Um push na `main` publica o site no GitHub Pages, depois que todos os jobs de
-`../.github/workflows/ci.yml` passam. O job `deploy` usa o site que o job `website` já montou. Um pull
+Um push na `main` publica o website no GitHub Pages, depois que todos os jobs de
+`../.github/workflows/ci.yml` passam. O job `deploy` usa o website que o job `website` já montou. Um pull
 request nunca publica.
 
 - No GitHub, **Settings → Pages → Source** precisa ser "GitHub Actions".
 - O endereço público fica em `src/address.mjs`. Os links, o sitemap e o `llms.txt` saem dele.
-- O site não tem `robots.txt`, porque os buscadores só leem o da raiz do domínio, que não é deste
+- O website não tem `robots.txt`, porque os buscadores só leem o da raiz do domínio, que não é deste
   repositório. Sem ele, os buscadores podem ler tudo.
 - Os buscadores acham o sitemap pelo `<link rel="sitemap">` das páginas, ou pelo Search Console.
 

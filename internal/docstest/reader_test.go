@@ -1,4 +1,4 @@
-// Package docstest runs the examples of the docs site with the real dale binary and fake programs.
+// Package docstest runs the examples of the docs website with the real dale binary and fake programs.
 package docstest
 
 import (

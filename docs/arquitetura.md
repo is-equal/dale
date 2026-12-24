@@ -22,7 +22,7 @@ Como o código se divide, como a dale inicia e para programas, como decide quant
 | `internal/engine/process` | **o único lugar que inicia e para programas** | |
 | `internal/engine/schedule` | mede a máquina, em `machine_*.go`, e decide quem começa, em `Decide`; guarda no disco o histórico, as reservas e as travas | `Decide` não lê relógio nem arquivo |
 | `internal/terminal` | **o único lugar que escreve no terminal** | |
-| `internal/docstest` | os exemplos do site, como testes da dale | não entra no binário |
+| `internal/docstest` | os exemplos do website, como testes da dale | não entra no binário |
 
 O módulo fica na raiz do repositório, `github.com/is-equal/dale`. O binário é `dale`.
 
@@ -250,8 +250,8 @@ Os limites não mudam depois de ver o resultado. Entre "passa" e "falha", o dono
 | Uma IA corrige | os mesmos modelos recebem só a saída de 10 falhas | linha e causa certas em 27 de 30 | menos de 21 |
 | Uma pessoa entende | 5 pessoas que não viram a dale: "o que roda, e o que acontece se falhar?" | mais acertos que no original, sem demorar mais | menos acertos |
 
-- "Peso", "Máquina fraca" e "Velocidade" se medem no fim de cada versão do roadmap, com o computador sem mais nada rodando, porque outro programa muda o número. O site mostra o resultado com a máquina, as versões e o script, e também onde a dale perde.
-- Os testes que rodam tarefas em paralelo dão à dale um computador fixo (`schedule.Fixed`), porque `DALE_RESOURCES=off` ainda limita a uma tarefa por núcleo. O teste do site constrói a dale com a tag `docstest` para isso.
+- "Peso", "Máquina fraca" e "Velocidade" se medem no fim de cada versão do roadmap, com o computador sem mais nada rodando, porque outro programa muda o número. O website mostra o resultado com a máquina, as versões e o script, e também onde a dale perde.
+- Os testes que rodam tarefas em paralelo dão à dale um computador fixo (`schedule.Fixed`), porque `DALE_RESOURCES=off` ainda limita a uma tarefa por núcleo. O teste do website constrói a dale com a tag `docstest` para isso.
 - Se "Parar" falha num sistema, esse sistema não sai na 0.1.
 - Se "Paralelo" falha, volta um limite por núcleo.
 - Se "Erros calados" falha, o projeto para, porque é o motivo de ele existir.
