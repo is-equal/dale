@@ -212,7 +212,7 @@ var table = map[ID]entry{
 	CannotStart:      {when: inRun, message: "<program> cannot start", cause: "the file cannot run on this system"},
 
 	FileMissing:    {when: inRun, message: "<path> does not exist", suggestion: "<suggestion>"},
-	FolderMissing:  {when: inRun, message: "the folder <path> does not exist", cause: "<action> does not create folders", suggestion: "<suggestion>"},
+	FolderMissing:  {when: inRun, message: "the folder <path> does not exist", suggestion: "<suggestion>"},
 	IsFolder:       {when: inCheck | inRun, message: "<path> is a folder", cause: "file deletes one file, and folder deletes a folder", suggestion: "<suggestion>", variants: []string{`the path after to is the full path of the file`}},
 	IsFile:         {when: inRun, message: "<path> is a file", cause: "a folder cannot have the same name as a file"},
 	ExistsAlready:  {when: inRun, message: "<path> already exists", cause: "<action> never replaces a <kind>", variants: []string{`copy never mixes two folders`}},

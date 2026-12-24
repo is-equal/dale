@@ -7,7 +7,7 @@ forms:
   - 'file "PATH" append VALUE'
 rules:
   - 'If the file does not exist, dale creates it.'
-  - 'The folder must exist. If it may be missing, use `folder create` first.'
+  - 'If a folder of the path is missing, dale creates it and writes a line that says so.'
   - 'It does not add a line break. Put `\n` at the end of the text.'
   - 'There is no `>>`. Use `file append` in its place.'
 aliases: [">>", "tee -a", "echo >>", "appendFile", "add a line", "write to a log", "redirect"]
@@ -53,11 +53,11 @@ publish   done   3.2s
 ```terminal
 $ dale publish
 
-tasks.dale:4:3  error: the folder logs does not exist
-  Cause: file append does not create folders
+tasks.dale:4:3  error: logs is a file
+  Cause: a folder cannot have the same name as a file
 ```
 
-Here the task writes to `"logs/history.log"`, and there is no folder `logs`. Create it first: `folder "logs" create`.
+Here the task writes to `"logs/history.log"`, and there is already a file with the name `logs`. Delete the file or choose another folder.
 
 </Column>
 </Columns>

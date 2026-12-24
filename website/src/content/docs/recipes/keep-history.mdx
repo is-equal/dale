@@ -18,7 +18,6 @@ task publish {
   confirm "Updates the live site"
   run docker push registry.example/my-app:${app_version}
   time = now "utc"
-  folder "logs" create
   file "logs/history.txt" append "${time} ${app_version}\n"
 }
 ```
@@ -28,12 +27,11 @@ task publish {
 - **3** Shows the plan and asks a person to confirm before the first step.
 - **4** Calls `docker` to push the image to the image server.
 - **5** `time` gets the current date and time, in UTC.
-- **6** Creates the folder `"logs"`, if it does not exist.
-- **7** Adds to the end of `"logs/history.txt"`.
+- **6** Adds to the end of `"logs/history.txt"`. If the folder is missing, dale creates it.
 
 </LineByLine>
 
-Words used: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`confirm`](/reference/confirm/), [`file append`](/reference/file-append/), [`folder create`](/reference/folder-create/), [`now`](/reference/now/).
+Words used: [`task`](/reference/task/), [`param`](/reference/param/), [`text`](/reference/text/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`confirm`](/reference/confirm/), [`file append`](/reference/file-append/), [`now`](/reference/now/).
 
 The record comes after the push. If the push fails, nothing is written.
 

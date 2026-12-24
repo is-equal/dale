@@ -4,7 +4,7 @@ description: "Copia un archivo a una ruta nueva, y nunca reemplaza un archivo qu
 rules:
   - 'Si ya hay algo en la ruta nueva, es un error. Para reemplazarlo, usa antes `file delete`.'
   - 'La ruta nueva es completa, con el nombre del archivo.'
-  - 'La carpeta de destino tiene que existir.'
+  - 'Si falta una carpeta de la ruta nueva, dale la crea y escribe una línea que lo dice.'
   - 'Si el original no existe, la tarea se detiene.'
 aliases: ["duplicar", "clonar archivo", "cp", "cp -n", "copyFile", "shutil.copy"]
 ---
@@ -94,19 +94,17 @@ El `to` separa las dos rutas: de dónde y a dónde.
 ```dale
 task backup {
   day = now "file"
-  folder "backups" create
   file "app.db" copy to "backups/${day}.db"
 }
 ```
 
 - **1** Define la tarea `backup`.
 - **2** `day` recibe la fecha y la hora de ahora.
-- **3** Crea la carpeta `"backups"`, si no existe.
-- **4** Copia `"app.db"` a `"backups/${day}.db"`.
+- **3** Copia `"app.db"` a `"backups/${day}.db"`.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/), [`now`](/es/reference/now/), [`folder create`](/es/reference/folder-create/).
+En este ejemplo: [`task`](/es/reference/task/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/), [`now`](/es/reference/now/).
 
 ## Junto con otras palabras
 
@@ -124,8 +122,6 @@ task build {
 - **3** Copia `"LICENSE"` a `"dist/LICENSE"`.
 
 </LineByLine>
-
-La carpeta de destino tiene que existir.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 
@@ -154,7 +150,6 @@ file "LICENSE" copy to "dist/LICENSE"
 ```dale
 task copy-docs {
   folder "dist" delete
-  folder "dist" create
   pages = folder "docs" glob "*.md"
   for page in pages {
     name = text page extract /([^\/]+)$/
@@ -165,17 +160,16 @@ task copy-docs {
 
 - **1** Define la tarea `copy-docs`.
 - **2** Borra la carpeta `"dist"`, para quitar la copia anterior.
-- **3** Crea de nuevo la carpeta `"dist"`, ahora vacía.
-- **4** Guarda en `pages` los nombres de la carpeta `"docs"` que coinciden con `"*.md"`.
-- **5** Para cada `page` de `pages`:
-- **6** Saca solo el nombre del archivo: `install.md` de `docs/install.md`.
-- **7** Copia el archivo `page` a la carpeta `dist`, con el mismo nombre.
+- **3** Guarda en `pages` los nombres de la carpeta `"docs"` que coinciden con `"*.md"`.
+- **4** Para cada `page` de `pages`:
+- **5** Saca solo el nombre del archivo: `install.md` de `docs/install.md`.
+- **6** Copia el archivo `page` a la carpeta `dist`, con el mismo nombre. La primera copia crea la carpeta.
 
 </LineByLine>
 
-`file copy` copia un archivo a la vez, y la ruta nueva siempre lleva el nombre. Por eso, la línea 6 saca el nombre de la ruta.
+`file copy` copia un archivo a la vez, y la ruta nueva siempre lleva el nombre. Por eso, la línea 5 saca el nombre de la ruta.
 
-En este ejemplo: [`task`](/es/reference/task/), [`folder delete`](/es/reference/folder-delete/), [`folder create`](/es/reference/folder-create/), [`folder glob`](/es/reference/folder-glob/), [`for … in`](/es/reference/for/), [`text extract`](/es/reference/text-extract/), [`${name}`](/es/reference/value/).
+En este ejemplo: [`task`](/es/reference/task/), [`folder delete`](/es/reference/folder-delete/), [`folder glob`](/es/reference/folder-glob/), [`for … in`](/es/reference/for/), [`text extract`](/es/reference/text-extract/), [`${name}`](/es/reference/value/).
 
 ## No confundas
 

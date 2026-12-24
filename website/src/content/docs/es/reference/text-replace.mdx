@@ -101,7 +101,6 @@ tasks.dale:2:1  error: the result of text replace is not used
 task page {
   html = file "index.html" read
   updated = text html replace "http://localhost:8080" with "https://app.example"
-  folder "dist" create
   file "dist/index.html" write "${updated}\n"
 }
 ```
@@ -109,8 +108,7 @@ task page {
 - **1** Define la tarea `page`.
 - **2** Lee el archivo `"index.html"` y guarda el texto en `html`.
 - **3** Cambia la dirección en `html` y guarda el texto nuevo en `updated`.
-- **4** Crea la carpeta `"dist"`, si no existe.
-- **5** Escribe `updated` en el archivo `"dist/index.html"`.
+- **4** Escribe `updated` en el archivo `"dist/index.html"`.
 
 </LineByLine>
 
@@ -118,7 +116,7 @@ Entre comillas, `text replace` busca el texto exacto y reemplaza todos. Entre do
 
 El texto nuevo entra como está escrito, solo con los `${ }` cambiados. Un signo como `$1` no trae de vuelta una parte del texto anterior. Para conservar una parte, sácala antes con [`text extract`](/es/reference/text-extract/).
 
-En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`${name}`](/es/reference/value/), [`folder create`](/es/reference/folder-create/), [`file write`](/es/reference/file-write/).
+En este ejemplo: [`task`](/es/reference/task/), [`file read`](/es/reference/file-read/), [`=`](/es/reference/equals/), [`${name}`](/es/reference/value/), [`file write`](/es/reference/file-write/).
 
 ## Junto con otras palabras
 

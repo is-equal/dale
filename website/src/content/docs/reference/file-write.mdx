@@ -7,7 +7,7 @@ forms:
   - 'file "PATH" write VALUE'
 rules:
   - 'If the file does not exist, dale creates it.'
-  - 'The folder must exist. If it may be missing, use `folder create` first.'
+  - 'If a folder of the path is missing, dale creates it and writes a line that says so.'
   - 'To end the line, put `\n` at the end of the text.'
   - 'The path comes before `write`, and the text comes after it, with no comma.'
   - 'There is no `>`. Use `file write` in its place.'
@@ -53,11 +53,11 @@ stamp   done
 ```terminal
 $ dale stamp
 
-tasks.dale:3:3  error: the folder logs does not exist
-  Cause: file write does not create folders
+tasks.dale:3:3  error: logs is a file
+  Cause: a folder cannot have the same name as a file
 ```
 
-Here the task writes to `"logs/built.txt"`, and there is no folder `logs`. Create it first: `folder "logs" create`.
+Here the task writes to `"logs/built.txt"`, and there is already a file with the name `logs`. Delete the file or choose another folder.
 
 </Column>
 </Columns>
@@ -117,19 +117,31 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 ```dale
 task commit-file {
   id = run git rev-parse HEAD
-  folder "dist" create
   file "dist/commit.txt" write "${id}\n"
 }
 ```
 
 - **1** Defines the task `commit-file`.
 - **2** Runs `git` to find the ID of the current commit and keeps the output in `id`.
-- **3** Creates the folder `"dist"`, if it does not exist.
-- **4** Writes `"dist/commit.txt"`, replacing what was there.
+- **3** Writes `"dist/commit.txt"`, replacing what was there.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`folder create`](/reference/folder-create/).
+In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
+
+## If the folder is missing
+
+The task `commit-file` above, in a project without the folder `dist`:
+
+```terminal
+$ dale commit-file
+
+▸ created the folder dist
+
+commit-file   done
+```
+
+dale creates every folder of the path that is missing, and writes one line with the full path. If the line shows a folder that you did not expect, look for a typing mistake in the path. If the folder already exists, there is no line.
 
 ## Several lines
 

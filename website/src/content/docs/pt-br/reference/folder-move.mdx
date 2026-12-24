@@ -4,7 +4,7 @@ description: "Move uma pasta para outro lugar ou muda o nome dela."
 rules:
   - 'Se já existe algo no novo caminho, é erro. Para substituir, use `folder delete` antes.'
   - 'O novo caminho é completo, com o nome da pasta.'
-  - 'A pasta de destino precisa existir: em `"archive/today"`, é a `archive`.'
+  - 'Se falta uma pasta acima do novo caminho, como `archive` em `"archive/today"`, a dale cria e escreve uma linha que diz isso.'
   - 'Se a original não existe, a tarefa é interrompida.'
   - 'Se a pasta está fora do projeto, a dale pergunta antes, porque ela sai de lá.'
 aliases: ["renomear pasta", "mover diretório", "mv", "rename", "ren", "os.rename", "shutil.move"]
@@ -94,7 +94,6 @@ Mudar o nome e mudar de lugar são a mesma ação: `move`.
 ```dale
 task archive {
   day = now "file"
-  folder "archive" create
   folder "reports" move to "archive/${day}"
   folder "reports" create
 }
@@ -102,9 +101,8 @@ task archive {
 
 - **1** Define a tarefa `archive`.
 - **2** `day` recebe a data e a hora de agora.
-- **3** Cria a pasta `"archive"`, se não existir.
-- **4** Move `"reports"` para `"archive/${day}"`.
-- **5** Cria a pasta `"reports"`, agora vazia.
+- **3** Move `"reports"` para `"archive/${day}"`.
+- **4** Cria a pasta `"reports"`, agora vazia.
 
 </LineByLine>
 

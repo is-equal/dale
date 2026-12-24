@@ -8,7 +8,6 @@ task update-site {
 
 task archive {
   day = now "file"
-  folder "archive" create
   folder "reports" move to "archive/${day}"
   folder "reports" create
 }

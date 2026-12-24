@@ -4,7 +4,7 @@ description: "Move um arquivo para outra pasta ou muda o nome dele."
 rules:
   - 'Se já existe algo no novo caminho, é erro. Para substituir, use `file delete` antes.'
   - 'O novo caminho é completo, com o nome do arquivo.'
-  - 'A pasta de destino precisa existir.'
+  - 'Se falta uma pasta do novo caminho, a dale cria e escreve uma linha que diz isso.'
   - 'Se o original não existe, a tarefa é interrompida.'
   - 'Se o arquivo está fora do projeto, a dale pergunta antes, porque ele sai de lá.'
 aliases: ["renomear arquivo", "trocar o nome", "mv", "rename", "ren", "os.rename", "shutil.move"]
@@ -31,7 +31,7 @@ task rotate {
 
 </LineByLine>
 
-Mudar de lugar e mudar de nome são a mesma ação. Se já houver algo no destino, é erro, e nada muda. Aqui, a data deixa cada nome diferente. A pasta de destino precisa existir.
+Mudar de lugar e mudar de nome são a mesma ação. Se já houver algo no destino, é erro, e nada muda. Aqui, a data deixa cada nome diferente.
 
 <Columns>
 <Column title="Quando dá certo">

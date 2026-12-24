@@ -6,7 +6,8 @@ rules:
   - 'Acepta cualquier tamaño y cualquier contenido, como un respaldo, una imagen o un zip.'
   - 'Si el archivo existe, el nuevo ocupa su lugar. Si el programa falla, el archivo anterior queda como estaba.'
   - 'La salida de error del programa sigue en la pantalla.'
-  - 'La ruta parte de la carpeta del proyecto, y la carpeta de destino tiene que existir.'
+  - 'La ruta parte de la carpeta del proyecto.'
+  - 'Si falta una carpeta de la ruta, dale la crea antes de que empiece el programa y escribe una línea que lo dice. La carpeta queda si el programa falla.'
   - 'No se combina con `NAME =`, `@output` ni `quiet`, y no va en `check`, en `spawn` ni en el `run` de una función.'
 aliases: [">", "redirigir", "guardar salida", "salida a archivo", "redirect", "tee", "pg_dump", "binario"]
 ---
@@ -129,7 +130,6 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/).
 ```dale
 task save-database {
   day = now "file"
-  folder "backups" create
   run docker compose exec -T db pg_dump --username app my-app {
     stdout file "backups/${day}.sql"
     timeout 10m
@@ -142,16 +142,15 @@ task save-database {
 
 - **1** Define la tarea `save-database`.
 - **2** `day` recibe la fecha y la hora actuales.
-- **3** Crea la carpeta `"backups"`, si no existe.
-- **4** Llama a `pg_dump` en el contenedor `db`.
-- **5** Escribe la salida en un archivo con la fecha en el nombre.
-- **6** Termina el programa si pasa de 10 minutos.
-- **7** Si falla:
-- **8** Detiene la tarea con este mensaje.
+- **3** Llama a `pg_dump` en el contenedor `db`.
+- **4** Escribe la salida en un archivo con la fecha en el nombre.
+- **5** Termina el programa si pasa de 10 minutos.
+- **6** Si falla:
+- **7** Detiene la tarea con este mensaje.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`now`](/es/reference/now/), [`folder create`](/es/reference/folder-create/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/).
+En este ejemplo: [`task`](/es/reference/task/), [`now`](/es/reference/now/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`on error`](/es/reference/on-error/), [`fail`](/es/reference/fail/).
 
 ## No confundas
 

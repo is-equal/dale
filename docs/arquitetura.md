@@ -205,6 +205,7 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 | `run` numa chamada com várias tarefas | `▸ publish  4 of 4`, e depois o programa, sem nada por cima. Com uma tarefa só, nenhuma linha |
 | `for` com `run` | `▸ site  1 of 2` antes de cada item |
 | `for` sobre um `glob` que não achou nada | `▸ migrations/*.sql: no files` |
+| uma ação que criou as pastas do destino (0.2) | `▸ created the folder build/reports`, na hora. As regras estão em [Ações que mudam algo](linguagem.md#29-ações-que-mudam-algo) |
 | `quiet run` | a linha viva: indicador, nomes, contador, barra e tempo |
 | `nome = run` | nenhuma linha viva, porque o programa tem o teclado e pode perguntar no terminal |
 | `check` | o tempo e o limite: `6s of 1m` |

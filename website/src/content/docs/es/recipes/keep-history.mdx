@@ -17,7 +17,6 @@ task publish {
   confirm "Updates the live site"
   run docker push registry.example/my-app:${app_version}
   time = now "utc"
-  folder "logs" create
   file "logs/history.txt" append "${time} ${app_version}\n"
 }
 ```
@@ -27,12 +26,11 @@ task publish {
 - **3** Muestra el plan y pide la confirmación de una persona antes del primer paso.
 - **4** Llama a `docker` para enviar la imagen al servidor de imágenes.
 - **5** `time` recibe la fecha y la hora de ahora, en UTC.
-- **6** Crea la carpeta `"logs"`, si no existe.
-- **7** Agrega al final de `"logs/history.txt"`.
+- **6** Agrega al final de `"logs/history.txt"`. Si la carpeta no existe, dale la crea.
 
 </LineByLine>
 
-Palabras usadas: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/), [`confirm`](/es/reference/confirm/), [`file append`](/es/reference/file-append/), [`folder create`](/es/reference/folder-create/), [`now`](/es/reference/now/).
+Palabras usadas: [`task`](/es/reference/task/), [`param`](/es/reference/param/), [`text`](/es/reference/text/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/), [`confirm`](/es/reference/confirm/), [`file append`](/es/reference/file-append/), [`now`](/es/reference/now/).
 
 El registro viene después del push. Si el push falla, no se escribe nada.
 

@@ -7,7 +7,7 @@ forms:
 rules:
   - 'If something is already at the new path, it is an error. To replace it, use `file delete` first.'
   - 'The new path is complete, with the name of the file.'
-  - 'The destination folder must exist.'
+  - 'If a folder of the new path is missing, dale creates it and writes a line that says so.'
   - 'If the original does not exist, the task stops.'
 aliases: ["cp", "cp -n", "copyFile", "duplicate", "shutil.copy", "install"]
 ---
@@ -97,19 +97,17 @@ tasks.dale:1:21  error: to is missing
 ```dale
 task backup {
   day = now "file"
-  folder "backups" create
   file "app.db" copy to "backups/${day}.db"
 }
 ```
 
 - **1** Defines the task `backup`.
 - **2** `day` gets the current date and time.
-- **3** Creates the folder `"backups"`, if it does not exist.
-- **4** Copies `"app.db"` to `"backups/${day}.db"`.
+- **3** Copies `"app.db"` to `"backups/${day}.db"`.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`now`](/reference/now/), [`folder create`](/reference/folder-create/).
+In this example: [`task`](/reference/task/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`now`](/reference/now/).
 
 ## Together with other words
 
@@ -127,8 +125,6 @@ task build {
 - **3** Copies `"LICENSE"` to `"dist/LICENSE"`.
 
 </LineByLine>
-
-The destination folder must exist.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
@@ -157,7 +153,6 @@ file "LICENSE" copy to "dist/LICENSE"
 ```dale
 task copy-docs {
   folder "dist" delete
-  folder "dist" create
   pages = folder "docs" glob "*.md"
   for page in pages {
     name = text page extract /([^\/]+)$/
@@ -168,17 +163,16 @@ task copy-docs {
 
 - **1** Defines the task `copy-docs`.
 - **2** Deletes the folder `"dist"`, so that no old copy is in the way.
-- **3** Creates the folder `"dist"` again, now empty.
-- **4** Keeps the names in the folder `"docs"` that match `"*.md"` in `pages`.
-- **5** For each `page` in `pages`:
-- **6** Takes only the name of the file: `install.md` from `docs/install.md`.
-- **7** Copies the file `page` to the folder `dist`, with the same name.
+- **3** Keeps the names in the folder `"docs"` that match `"*.md"` in `pages`.
+- **4** For each `page` in `pages`:
+- **5** Takes only the name of the file: `install.md` from `docs/install.md`.
+- **6** Copies the file `page` to the folder `dist`, with the same name. The first copy creates the folder.
 
 </LineByLine>
 
-`file copy` takes one file at a time, and the new path always has the name. That is why line 6 takes the name out of the path.
+`file copy` takes one file at a time, and the new path always has the name. That is why line 5 takes the name out of the path.
 
-In this example: [`task`](/reference/task/), [`folder delete`](/reference/folder-delete/), [`folder create`](/reference/folder-create/), [`folder glob`](/reference/folder-glob/), [`for … in`](/reference/for/), [`text extract`](/reference/text-extract/), [`${name}`](/reference/value/).
+In this example: [`task`](/reference/task/), [`folder delete`](/reference/folder-delete/), [`folder glob`](/reference/folder-glob/), [`for … in`](/reference/for/), [`text extract`](/reference/text-extract/), [`${name}`](/reference/value/).
 
 ## Easily confused with
 

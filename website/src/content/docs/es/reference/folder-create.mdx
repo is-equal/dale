@@ -5,7 +5,7 @@ rules:
   - 'También crea las carpetas de la ruta: `folder "a/b/c" create` crea las tres.'
   - 'Si ya existe un archivo con ese nombre, es un error.'
   - 'No necesitas preguntar antes con `folder exists`.'
-  - 'Úsala antes de escribir, copiar o mover algo a una carpeta, porque esa carpeta tiene que existir.'
+  - 'Úsala para una carpeta vacía, o antes de un programa que necesita la carpeta. `file write`, `file append`, `copy to`, `move to` y `stdout file` ya crean las carpetas que faltan.'
   - 'La ruta parte de la carpeta del proyecto.'
 aliases: ["nueva carpeta", "crear directorio", "mkdir", "mkdir -p", "md", "makedirs", "mkdirSync"]
 ---
@@ -159,6 +159,5 @@ mkdir -p dist
 
 ## Recetas que usan esta palabra
 
-- [Guardar un historial](/es/recipes/keep-history/)
 - [Descargar un programa para cada sistema](/es/recipes/each-system/)
 - [Empaquetar una versión con suma de verificación](/es/recipes/package-release/)

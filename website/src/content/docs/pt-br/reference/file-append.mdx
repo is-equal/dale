@@ -3,7 +3,7 @@ title: "file append"
 description: "Acrescenta um texto no fim de um arquivo e mantém o que já havia."
 rules:
   - 'Se o arquivo não existe, a dale cria.'
-  - 'A pasta precisa existir. Se ela pode faltar, use `folder create` antes.'
+  - 'Se falta uma pasta do caminho, a dale cria e escreve uma linha que diz isso.'
   - 'Não põe quebra de linha. Ponha `\n` no fim do texto.'
   - 'Não existe `>>`. Use `file append` no lugar.'
 aliases: ["adicionar linha", "anexar", "gravar log", ">>", "echo >>", "tee -a", "appendFile"]
@@ -49,11 +49,11 @@ publish   done   3.2s
 ```terminal
 $ dale publish
 
-tasks.dale:4:3  error: the folder logs does not exist
-  Cause: file append does not create folders
+tasks.dale:4:3  error: logs is a file
+  Cause: a folder cannot have the same name as a file
 ```
 
-Aqui a tarefa grava em `"logs/history.log"`, e a pasta `logs` não existe. Crie a pasta antes: `folder "logs" create`.
+Aqui a tarefa grava em `"logs/history.log"`, e já existe um arquivo com o nome `logs`. Apague o arquivo ou escolha outra pasta.
 
 </Column>
 </Columns>

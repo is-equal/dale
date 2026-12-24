@@ -3,7 +3,7 @@ title: "file write"
 description: "Grava um texto num arquivo e substitui o que havia."
 rules:
   - 'Se o arquivo não existe, a dale cria.'
-  - 'A pasta precisa existir. Se ela pode faltar, use `folder create` antes.'
+  - 'Se falta uma pasta do caminho, a dale cria e escreve uma linha que diz isso.'
   - 'Para terminar a linha, ponha `\n` no fim do texto.'
   - 'O caminho vem antes de `write`, e o texto vem depois, sem vírgula.'
   - 'Não existe `>`. Use `file write` no lugar.'
@@ -49,11 +49,11 @@ stamp   done
 ```terminal
 $ dale stamp
 
-tasks.dale:3:3  error: the folder logs does not exist
-  Cause: file write does not create folders
+tasks.dale:3:3  error: logs is a file
+  Cause: a folder cannot have the same name as a file
 ```
 
-Aqui a tarefa grava em `"logs/built.txt"`, e a pasta `logs` não existe. Crie a pasta antes: `folder "logs" create`.
+Aqui a tarefa grava em `"logs/built.txt"`, e já existe um arquivo com o nome `logs`. Apague o arquivo ou escolha outra pasta.
 
 </Column>
 </Columns>
@@ -113,19 +113,31 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 ```dale
 task commit-file {
   id = run git rev-parse HEAD
-  folder "dist" create
   file "dist/commit.txt" write "${id}\n"
 }
 ```
 
 - **1** Define a tarefa `commit-file`.
 - **2** Roda `git` para obter o ID do commit atual e guarda a saída em `id`.
-- **3** Cria a pasta `"dist"`, se não existir.
-- **4** Grava `"dist/commit.txt"`, no lugar do que havia.
+- **3** Grava `"dist/commit.txt"`, no lugar do que havia.
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`folder create`](/pt-br/reference/folder-create/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/).
+
+## Se a pasta não existe
+
+A tarefa `commit-file` acima, num projeto sem a pasta `dist`:
+
+```terminal
+$ dale commit-file
+
+▸ created the folder dist
+
+commit-file   done
+```
+
+A dale cria todas as pastas do caminho que faltam e escreve uma linha, com o caminho completo. Se a linha mostra uma pasta que você não esperava, procure um erro de digitação no caminho. Se a pasta já existe, não aparece nenhuma linha.
 
 ## Várias linhas
 

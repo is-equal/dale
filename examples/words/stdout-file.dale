@@ -14,7 +14,6 @@ task screenshot {
 
 task save-database {
   day = now "file"
-  folder "backups" create
   run docker compose exec -T db pg_dump --username app my-app {
     stdout file "backups/${day}.sql"
     timeout 10m

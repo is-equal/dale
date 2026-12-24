@@ -4,7 +4,7 @@ description: "Copia um arquivo para outro caminho e nunca substitui um arquivo q
 rules:
   - 'Se já existe algo no novo caminho, é erro. Para substituir, use `file delete` antes.'
   - 'O novo caminho é completo, com o nome do arquivo.'
-  - 'A pasta de destino precisa existir.'
+  - 'Se falta uma pasta do novo caminho, a dale cria e escreve uma linha que diz isso.'
   - 'Se o original não existe, a tarefa é interrompida.'
 aliases: ["duplicar", "clonar arquivo", "cp", "cp -n", "copyFile", "shutil.copy"]
 ---
@@ -94,19 +94,17 @@ O `to` separa os dois caminhos: de onde e para onde.
 ```dale
 task backup {
   day = now "file"
-  folder "backups" create
   file "app.db" copy to "backups/${day}.db"
 }
 ```
 
 - **1** Define a tarefa `backup`.
 - **2** `day` recebe a data e a hora de agora.
-- **3** Cria a pasta `"backups"`, se não existir.
-- **4** Copia `"app.db"` para `"backups/${day}.db"`.
+- **3** Copia `"app.db"` para `"backups/${day}.db"`.
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`now`](/pt-br/reference/now/), [`folder create`](/pt-br/reference/folder-create/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`now`](/pt-br/reference/now/).
 
 ## Junto com outras palavras
 
@@ -124,8 +122,6 @@ task build {
 - **3** Copia `"LICENSE"` para `"dist/LICENSE"`.
 
 </LineByLine>
-
-A pasta de destino precisa existir.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
@@ -154,7 +150,6 @@ file "LICENSE" copy to "dist/LICENSE"
 ```dale
 task copy-docs {
   folder "dist" delete
-  folder "dist" create
   pages = folder "docs" glob "*.md"
   for page in pages {
     name = text page extract /([^\/]+)$/
@@ -165,17 +160,16 @@ task copy-docs {
 
 - **1** Define a tarefa `copy-docs`.
 - **2** Apaga a pasta `"dist"`, para nenhuma cópia antiga atrapalhar.
-- **3** Cria de novo a pasta `"dist"`, agora vazia.
-- **4** Guarda em `pages` os nomes da pasta `"docs"` que combinam com `"*.md"`.
-- **5** Para cada `page` de `pages`:
-- **6** Pega só o nome do arquivo: `install.md` de `docs/install.md`.
-- **7** Copia o arquivo `page` para a pasta `dist`, com o mesmo nome.
+- **3** Guarda em `pages` os nomes da pasta `"docs"` que combinam com `"*.md"`.
+- **4** Para cada `page` de `pages`:
+- **5** Pega só o nome do arquivo: `install.md` de `docs/install.md`.
+- **6** Copia o arquivo `page` para a pasta `dist`, com o mesmo nome. A primeira cópia cria a pasta.
 
 </LineByLine>
 
-`file copy` copia um arquivo por vez, e o novo caminho sempre leva o nome. Por isso, a linha 6 pega o nome no fim do caminho.
+`file copy` copia um arquivo por vez, e o novo caminho sempre leva o nome. Por isso, a linha 5 pega o nome no fim do caminho.
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`folder delete`](/pt-br/reference/folder-delete/), [`folder create`](/pt-br/reference/folder-create/), [`folder glob`](/pt-br/reference/folder-glob/), [`for … in`](/pt-br/reference/for/), [`text extract`](/pt-br/reference/text-extract/), [`${name}`](/pt-br/reference/value/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`folder delete`](/pt-br/reference/folder-delete/), [`folder glob`](/pt-br/reference/folder-glob/), [`for … in`](/pt-br/reference/for/), [`text extract`](/pt-br/reference/text-extract/), [`${name}`](/pt-br/reference/value/).
 
 ## Não confunda
 

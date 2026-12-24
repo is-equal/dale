@@ -4,7 +4,7 @@ description: "Mueve un archivo a otra carpeta o le cambia el nombre."
 rules:
   - 'Si ya hay algo en la ruta nueva, es un error. Para reemplazarlo, usa antes `file delete`.'
   - 'La ruta nueva es completa, con el nombre del archivo.'
-  - 'La carpeta de destino tiene que existir.'
+  - 'Si falta una carpeta de la ruta nueva, dale la crea y escribe una línea que lo dice.'
   - 'Si el original no existe, la tarea se detiene.'
   - 'Si el archivo está fuera del proyecto, dale pregunta antes, porque sale de ahí.'
 aliases: ["renombrar archivo", "cambiar nombre", "mv", "rename", "ren", "os.rename", "shutil.move"]
@@ -31,7 +31,7 @@ task rotate {
 
 </LineByLine>
 
-Cambiar de lugar y cambiar de nombre son la misma acción. Si ya hay algo en el destino, es un error, y nada cambia. Aquí, la fecha hace que cada nombre sea distinto. La carpeta de destino tiene que existir.
+Cambiar de lugar y cambiar de nombre son la misma acción. Si ya hay algo en el destino, es un error, y nada cambia. Aquí, la fecha hace que cada nombre sea distinto.
 
 <Columns>
 <Column title="Cuando sale bien">

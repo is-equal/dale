@@ -3,7 +3,7 @@ title: "file write"
 description: "Escribe texto en un archivo y reemplaza lo que había."
 rules:
   - 'Si el archivo no existe, dale lo crea.'
-  - 'La carpeta tiene que existir. Si puede faltar, usa antes `folder create`.'
+  - 'Si falta una carpeta de la ruta, dale la crea y escribe una línea que lo dice.'
   - 'Para terminar la línea, pon `\n` al final del texto.'
   - 'La ruta va antes de `write`, y el texto va después, sin coma.'
   - 'No existe `>`. Usa `file write` en su lugar.'
@@ -49,11 +49,11 @@ stamp   done
 ```terminal
 $ dale stamp
 
-tasks.dale:3:3  error: the folder logs does not exist
-  Cause: file write does not create folders
+tasks.dale:3:3  error: logs is a file
+  Cause: a folder cannot have the same name as a file
 ```
 
-Aquí la tarea escribe en `"logs/built.txt"`, y la carpeta `logs` no existe. Crea antes la carpeta: `folder "logs" create`.
+Aquí la tarea escribe en `"logs/built.txt"`, y ya existe un archivo con el nombre `logs`. Borra el archivo o elige otra carpeta.
 
 </Column>
 </Columns>
@@ -113,19 +113,31 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 ```dale
 task commit-file {
   id = run git rev-parse HEAD
-  folder "dist" create
   file "dist/commit.txt" write "${id}\n"
 }
 ```
 
 - **1** Define la tarea `commit-file`.
 - **2** Ejecuta `git` para obtener el ID del commit actual y guarda la salida en `id`.
-- **3** Crea la carpeta `"dist"`, si no existe.
-- **4** Escribe en `"dist/commit.txt"` y reemplaza lo que había.
+- **3** Escribe en `"dist/commit.txt"` y reemplaza lo que había.
 
 </LineByLine>
 
-En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/), [`folder create`](/es/reference/folder-create/).
+En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/).
+
+## Si la carpeta no existe
+
+La tarea `commit-file` de arriba, en un proyecto sin la carpeta `dist`:
+
+```terminal
+$ dale commit-file
+
+▸ created the folder dist
+
+commit-file   done
+```
+
+dale crea todas las carpetas de la ruta que faltan y escribe una línea, con la ruta completa. Si la línea muestra una carpeta que no esperabas, busca un error de escritura en la ruta. Si la carpeta ya existe, no aparece ninguna línea.
 
 ## Varias líneas
 

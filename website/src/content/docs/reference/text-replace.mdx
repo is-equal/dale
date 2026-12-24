@@ -106,7 +106,6 @@ tasks.dale:2:1  error: the result of text replace is not used
 task page {
   html = file "index.html" read
   updated = text html replace "http://localhost:8080" with "https://app.example"
-  folder "dist" create
   file "dist/index.html" write "${updated}\n"
 }
 ```
@@ -114,8 +113,7 @@ task page {
 - **1** Defines the task `page`.
 - **2** Reads the file `"index.html"` and keeps the text in `html`.
 - **3** Replaces the address in `html` and keeps the new text in `updated`.
-- **4** Creates the folder `"dist"`, if it does not exist.
-- **5** Writes `updated` to the file `"dist/index.html"`.
+- **4** Writes `updated` to the file `"dist/index.html"`.
 
 </LineByLine>
 
@@ -123,7 +121,7 @@ In quotes, `text replace` looks for the exact text and replaces every match. Bet
 
 The new text goes in as written, with only the `${ }` replaced. A sign such as `$1` does not bring back a piece of the old text. To keep a piece, take it out first with [`text extract`](/reference/text-extract/).
 
-In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`${name}`](/reference/value/), [`folder create`](/reference/folder-create/), [`file write`](/reference/file-write/).
+In this example: [`task`](/reference/task/), [`file read`](/reference/file-read/), [`=`](/reference/equals/), [`${name}`](/reference/value/), [`file write`](/reference/file-write/).
 
 ## Together with other words
 

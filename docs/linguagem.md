@@ -391,12 +391,21 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 | Ação | Regras |
 |---|---|
 | [`list … add X`](../website/src/content/docs/pt-br/reference/add.mdx) | muda a lista da tarefa. Um tipo diferente é erro |
-| [`file … write`](../website/src/content/docs/pt-br/reference/file-write.mdx), [`append`](../website/src/content/docs/pt-br/reference/file-append.mdx) | a pasta precisa existir. `append` cria o arquivo. Os dois gravam no próprio arquivo, e não num ao lado, para manter o dono, as permissões e os links dele. Uma lista é erro que sugere `join`. Para a saída de um programa existe `stdout file`, porque um texto fica na memória e precisa ser UTF-8 |
-| [`file … copy to`](../website/src/content/docs/pt-br/reference/file-copy.mdx), [`folder … copy to`](../website/src/content/docs/pt-br/reference/folder-copy.mdx), [`file … move to`](../website/src/content/docs/pt-br/reference/file-move.mdx), [`folder … move to`](../website/src/content/docs/pt-br/reference/folder-move.mdx) | a origem existe; a pasta do destino existe; o destino não existe. O destino é o caminho completo. `folder copy` leva ocultos e mantém os links de dentro da pasta. Se a origem é um link, copia o conteúdo dela. Uma cópia que falha não deixa nada no destino |
+| [`file … write`](../website/src/content/docs/pt-br/reference/file-write.mdx), [`append`](../website/src/content/docs/pt-br/reference/file-append.mdx) | `append` cria o arquivo. Os dois gravam no próprio arquivo, e não num ao lado, para manter o dono, as permissões e os links dele. Uma lista é erro que sugere `join`. Para a saída de um programa existe `stdout file`, porque um texto fica na memória e precisa ser UTF-8 |
+| [`file … copy to`](../website/src/content/docs/pt-br/reference/file-copy.mdx), [`folder … copy to`](../website/src/content/docs/pt-br/reference/folder-copy.mdx), [`file … move to`](../website/src/content/docs/pt-br/reference/file-move.mdx), [`folder … move to`](../website/src/content/docs/pt-br/reference/folder-move.mdx) | a origem existe; o destino não existe. O destino é o caminho completo. `folder copy` leva ocultos e mantém os links de dentro da pasta. Se a origem é um link, copia o conteúdo dela. Uma cópia que falha não deixa nada no destino |
 | [`folder … create`](../website/src/content/docs/pt-br/reference/folder-create.mdx) | cria as pastas do caminho. Se já existe, passa. Um arquivo com o nome é erro |
 | [`file … delete`](../website/src/content/docs/pt-br/reference/file-delete.mdx), [`folder … delete`](../website/src/content/docs/pt-br/reference/folder-delete.mdx) | o que já falta passa. Um link: apaga só o link. O tipo errado é erro |
 
 **Caminhos.** Usam `/` e partem da raiz do projeto, também dentro de `in`. `~/` no começo é erro.
+
+**Pastas que faltam.** `write`, `append`, `copy to`, `move to` e `stdout file` criam as pastas do caminho que faltam, como `folder … create`.
+
+1. A dale faz antes as outras conferências da ação, para um erro delas não deixar uma pasta nova.
+2. Se ela criou uma pasta, escreve na hora `▸ created the folder build/reports`, porque um erro de digitação no caminho precisa aparecer. É uma linha só, com o caminho inteiro e os segredos escondidos.
+3. Se a pasta já existia, não há linha. O resumo final não conta a pasta. `folder … create` não escreve a linha, porque o arquivo já diz que a pasta nasce ali.
+4. Uma parte do caminho que é um arquivo é erro [is-file]. A falta de permissão é erro [system-refused].
+5. Tarefas em paralelo podem criar a mesma pasta, e nenhuma falha por isso.
+6. A pasta fica se a ação ou o programa falha depois, porque outra tarefa já pode usar a pasta.
 
 **Apagar,** e a origem de um `move`, nesta ordem:
 
@@ -546,7 +555,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 - Uma saída guardada, em `@output` ou em `nome = run`, vai até 16 MB. Acima disso, é erro [too-big], e o erro indica `stdout file`.
 - `@output` é a saída padrão, sem a última quebra de linha. Vale no bloco e no `on error`, e é do comando do bloco mais próximo.
 - `stdin` manda o valor sem nada no fim; uma lista vai com um item por linha. Se o programa fecha a entrada antes, não é erro. Uma função, `spawn` e `nome = run` não aceitam `stdin`. `stdin @pipe` entrega o que chegou à dale, veja [3.12](#312-o-que-chega-por-um-cano).
-- `stdout file "x"` grava a saída padrão direto no arquivo, de qualquer tamanho e também se não é texto. A pasta precisa existir. A dale grava num arquivo ao lado e troca o nome no fim, só se o programa deu certo. Se ele falha, o arquivo novo some e o antigo fica. Não vai junto com `@output`, `quiet`, `nome = run`, `check`, `spawn` nem uma função.
+- `stdout file "x"` grava a saída padrão direto no arquivo, de qualquer tamanho e também se não é texto. As pastas que faltam são criadas antes de o programa começar, como em [2.9](#29-ações-que-mudam-algo). A dale grava num arquivo ao lado e troca o nome no fim, só se o programa deu certo. Se ele falha, o arquivo novo some e o antigo fica. Não vai junto com `@output`, `quiet`, `nome = run`, `check`, `spawn` nem uma função.
 - Fechar por um sinal dá `stopped by signal N`, e o código é 128 + N. No Windows, vale o código do programa.
 - **`check`:** repete o comando ou a função até dar certo, com `interval` entre as tentativas (`1s` se falta). `timeout` conta tudo. No fim dele, encerre a tentativa e rode o `on error`, com o `@exit_code` da última. Sem `on error`, a tarefa para com 1. O `timeout` é obrigatório, porque um programa travado segura uma CI por horas. Se dá certo depois de falhar, uma linha diz quantas tentativas falharam e o motivo da última: `Ready after 6s, 6 tries failed before: curl localhost (exit code 7)`. Uma tentativa que falha pode já ter feito parte do trabalho. A saída de cada uma não aparece, porque esperar um servidor falha muitas vezes.
 

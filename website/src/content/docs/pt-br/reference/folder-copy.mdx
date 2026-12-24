@@ -4,7 +4,7 @@ description: "Copia uma pasta, com tudo dentro, para outro caminho."
 rules:
   - 'Se já existe algo no novo caminho, é erro. Para substituir, use `folder delete` antes.'
   - 'O novo caminho é completo, com o nome da nova pasta.'
-  - 'A pasta de destino precisa existir: em `"backups/today"`, é a `backups`.'
+  - 'Se falta uma pasta acima da nova, como `backups` em `"backups/today"`, a dale cria e escreve uma linha que diz isso.'
   - 'Se a original não existe, a tarefa é interrompida.'
   - 'Os arquivos ocultos vão junto, e um link continua sendo um link.'
 aliases: ["copiar diretório", "duplicar pasta", "cp -r", "cp -R", "cp -a", "copytree", "cpSync"]
@@ -92,19 +92,17 @@ Para pastas, a linha começa com `folder`.
 ```dale
 task backup {
   day = now "file"
-  folder "backups" create
   folder "uploads" copy to "backups/${day}"
 }
 ```
 
 - **1** Define a tarefa `backup`.
 - **2** `day` recebe a data e a hora de agora.
-- **3** Cria a pasta `"backups"`, se não existir.
-- **4** Copia `"uploads"` para `"backups/${day}"`.
+- **3** Copia `"uploads"` para `"backups/${day}"`.
 
 </LineByLine>
 
-Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`now`](/pt-br/reference/now/), [`folder create`](/pt-br/reference/folder-create/).
+Neste exemplo: [`task`](/pt-br/reference/task/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`now`](/pt-br/reference/now/).
 
 ## Junto com outras palavras
 

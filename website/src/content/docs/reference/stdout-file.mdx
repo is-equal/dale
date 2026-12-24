@@ -13,7 +13,8 @@ rules:
   - 'It takes any size and any content, such as a backup, an image or a zip.'
   - 'If the file exists, the new one takes its place. If the program fails, the old file stays as it was.'
   - 'The error output of the program stays on the screen.'
-  - 'The path starts at the main folder of the project, and the folder has to exist.'
+  - 'The path starts at the main folder of the project.'
+  - 'If a folder of the path is missing, dale creates it before the program starts and writes a line that says so. The folder stays if the program fails.'
   - 'It does not go with `NAME =`, `@output` or `quiet`, nor in `check`, `spawn` or the `run` of a function.'
 aliases: [">", "redirect", "redirection", "save output", "output to file", "tee", "pg_dump", "binary"]
 ---
@@ -136,7 +137,6 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 ```dale
 task save-database {
   day = now "file"
-  folder "backups" create
   run docker compose exec -T db pg_dump --username app my-app {
     stdout file "backups/${day}.sql"
     timeout 10m
@@ -149,16 +149,15 @@ task save-database {
 
 - **1** Defines the task `save-database`.
 - **2** `day` gets the current date and time.
-- **3** Creates the folder `"backups"`, if it does not exist.
-- **4** Calls `pg_dump` in the container `db`.
-- **5** Writes the output to a file with the date in its name.
-- **6** Ends the program if it takes more than 10 minutes.
-- **7** If it fails:
-- **8** Stops the task with this message.
+- **3** Calls `pg_dump` in the container `db`.
+- **4** Writes the output to a file with the date in its name.
+- **5** Ends the program if it takes more than 10 minutes.
+- **6** If it fails:
+- **7** Stops the task with this message.
 
 </LineByLine>
 
-In this example: [`task`](/reference/task/), [`now`](/reference/now/), [`folder create`](/reference/folder-create/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/).
+In this example: [`task`](/reference/task/), [`now`](/reference/now/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`on error`](/reference/on-error/), [`fail`](/reference/fail/).
 
 ## Easily confused with
 

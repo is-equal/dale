@@ -4,7 +4,7 @@ description: "Mueve una carpeta a otro lugar o le cambia el nombre."
 rules:
   - 'Si ya hay algo en la ruta nueva, es un error. Para reemplazarlo, usa antes `folder delete`.'
   - 'La ruta nueva es completa, con el nombre de la carpeta.'
-  - 'La carpeta de destino tiene que existir: en `"archive/today"`, es `archive`.'
+  - 'Si falta una carpeta por encima de la ruta nueva, como `archive` en `"archive/today"`, dale la crea y escribe una línea que lo dice.'
   - 'Si la original no existe, la tarea se detiene.'
   - 'Si la carpeta está fuera del proyecto, dale pregunta antes, porque sale de ahí.'
 aliases: ["renombrar carpeta", "mover directorio", "mv", "rename", "ren", "os.rename", "shutil.move"]
@@ -94,7 +94,6 @@ Cambiar el nombre y cambiar de lugar son la misma acción: `move`.
 ```dale
 task archive {
   day = now "file"
-  folder "archive" create
   folder "reports" move to "archive/${day}"
   folder "reports" create
 }
@@ -102,9 +101,8 @@ task archive {
 
 - **1** Define la tarea `archive`.
 - **2** `day` recibe la fecha y la hora de ahora.
-- **3** Crea la carpeta `"archive"`, si no existe.
-- **4** Mueve `"reports"` a `"archive/${day}"`.
-- **5** Crea la carpeta `"reports"`, ahora vacía.
+- **3** Mueve `"reports"` a `"archive/${day}"`.
+- **4** Crea la carpeta `"reports"`, ahora vacía.
 
 </LineByLine>
 

@@ -7,7 +7,7 @@ forms:
 rules:
   - 'If something is already at the new path, it is an error. To replace it, use `file delete` first.'
   - 'The new path is complete, with the name of the file.'
-  - 'The destination folder must exist.'
+  - 'If a folder of the new path is missing, dale creates it and writes a line that says so.'
   - 'If the original does not exist, the task stops.'
   - 'If the file is outside the project, dale asks first, because it leaves that place.'
 aliases: ["mv", "rename", "rename file", "ren", "os.rename", "shutil.move"]
@@ -34,7 +34,7 @@ task rotate {
 
 </LineByLine>
 
-Moving and renaming are the same action. If something is already at the destination, it is an error, and nothing changes. Here, the date makes each name different. The destination folder must exist.
+Moving and renaming are the same action. If something is already at the destination, it is an error, and nothing changes. Here, the date makes each name different.
 
 <Columns>
 <Column title="When it works">

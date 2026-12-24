@@ -12,7 +12,6 @@ task version {
 
 task commit-file {
   id = run git rev-parse HEAD
-  folder "dist" create
   file "dist/commit.txt" write "${id}\n"
 }
 

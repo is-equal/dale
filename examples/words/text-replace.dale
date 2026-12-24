@@ -10,7 +10,6 @@ task bump {
 task page {
   html = file "index.html" read
   updated = text html replace "http://localhost:8080" with "https://app.example"
-  folder "dist" create
   file "dist/index.html" write "${updated}\n"
 }
 
