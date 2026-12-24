@@ -1,10 +1,7 @@
 package system
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -25,34 +22,26 @@ func FolderExists(path string) bool {
 }
 
 // regularFile refuses a folder, and also a pipe or a device, which would never end.
-func regularFile(path string) (fs.FileInfo, error) {
+func regularFile(path string) error {
 	info, err := os.Stat(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, failure(diagnostic.FileMissing, path)
+		return failure(diagnostic.FileMissing, path)
 	}
 	if err != nil {
-		return nil, refused(read, path, err)
+		return refused(read, path, err)
 	}
 	if info.IsDir() {
-		return nil, failure(diagnostic.IsFolder, path)
+		return failure(diagnostic.IsFolder, path)
 	}
 	if !info.Mode().IsRegular() {
-		return nil, refused(read, path, errors.New("not a regular file"))
+		return refused(read, path, errors.New("not a regular file"))
 	}
-	return info, nil
-}
-
-func FileSize(path string) (int64, error) {
-	info, err := regularFile(path)
-	if err != nil {
-		return 0, err
-	}
-	return info.Size(), nil
+	return nil
 }
 
 // ReadText reads a file in UTF-8, without the line break at its end.
 func ReadText(path string) (string, error) {
-	if _, err := regularFile(path); err != nil {
+	if err := regularFile(path); err != nil {
 		return "", err
 	}
 	data, err := os.ReadFile(path)
@@ -71,22 +60,6 @@ func textOf(data []byte, path string) (string, error) {
 		text = strings.TrimSuffix(text, "\r")
 	}
 	return text, nil
-}
-
-func SHA256(path string) (string, error) {
-	if _, err := regularFile(path); err != nil {
-		return "", err
-	}
-	file, err := os.Open(path)
-	if err != nil {
-		return "", refused(read, path, err)
-	}
-	defer file.Close()
-	hash := sha256.New()
-	if _, err := io.Copy(hash, file); err != nil {
-		return "", refused(read, path, err)
-	}
-	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
 // WriteText replaces the content of a file. With a secret in the text, only the user can read

@@ -61,7 +61,7 @@ func (d Deletion) move(to string, copy func(string, string) error, erase func(De
 }
 
 func canPlaceFile(from, to string) error {
-	if _, err := regularFile(from); err != nil {
+	if err := regularFile(from); err != nil {
 		return err
 	}
 	return canPlace(to)
