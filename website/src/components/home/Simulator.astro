@@ -1,0 +1,657 @@
+---
+/**
+ * dale and make -j4 in the same computer, from src/simulator.json. The HTML has the first case at rest, and the
+ * script moves the same blocks. Without JavaScript, a table gives the result of each case.
+ */
+import data from '~/simulator.json'
+import { withCode } from '~/with-code'
+import Button from '../Button.astro'
+import { texts } from './simulator-texts.mjs'
+import { fill, lastStep, mostRows, placesAt, restSecond, resultOf } from './simulator.mjs'
+
+const text = texts[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof texts]
+const say = (words: string, values = {}) => fill(words, values, text.language)
+
+const { tasks, kept } = data
+const [first] = data.cases
+const rest = restSecond / data.step
+// The box of the memory has what is free when nothing else is open.
+const tank = Math.max(...data.cases.map(({ free }) => free))
+const mostShort = Math.max(...data.cases.map(({ make }) => make.short ?? 0))
+
+const cases = data.cases.map((one, index) => {
+  const { kind, ...numbers } = resultOf(one)
+  const { title, text: reason } = text.results[kind as keyof typeof text.results]
+  const html = (words: string) => withCode(say(words, { ...numbers, kept }))
+  return { ...one, name: text.cases[index], title: html(title), reason: html(reason) }
+})
+const sides = [
+  { id: 'dale', name: 'dale', places: placesAt(first.dale, tasks, rest) },
+  { id: 'make', name: 'make -j4', places: placesAt(first.make, tasks, rest) },
+]
+const stateOf = (places: ReturnType<typeof placesAt>, task: string) =>
+  (['waiting', 'running', 'done'] as const).find((state) => places[state].includes(task))!
+const seconds = (value?: number) => (value === undefined ? text.table.noTime : `${say('{value}', { value })} s`)
+
+const scriptTexts = { language: text.language, play: text.play, time: text.time, phases: text.phases, states: text.states, other: text.other }
+const line = 'border-(length:--dale-border-home) border-line'
+const total = lastStep(first)
+const blockLook = ['task', line, 'data-[state=running]:stripes in-data-moving:data-[state=running]:stripes-move']
+// The row of a task outside the memory, in one column and in two.
+const placeOf = (task: (typeof tasks)[number]) => {
+  const index = tasks.indexOf(task)
+  const half = Math.ceil(tasks.length / 2)
+  return `--row: ${index + 1}; --half-row: ${(index % half) + 1}; --column: ${Math.floor(index / half) + 1}`
+}
+---
+
+<dale-simulator
+  class="not-content mt-8 block"
+  style={`--tank: ${tank}; --kept: ${kept}; --most-short: ${mostShort}; --rows: ${mostRows(data.cases, 'screen', 120)}; --narrow-rows: ${mostRows(data.cases, 'narrow', 40)}; --broken-rows: ${mostRows(data.cases, 'narrow', 30)}`}
+  data-tank={tank}
+  data-texts={JSON.stringify(scriptTexts)}
+>
+  <div class="grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]" data-pagefind-ignore>
+    <div class="grid content-start gap-6 md:max-xl:grid-cols-2">
+      <fieldset class="min-w-0 border-0 p-0" data-needs-script>
+        <legend class="mb-3 p-0 text-lg leading-tight font-extrabold">{say(text.memory, { memory: data.memory })}</legend>
+        {
+          cases.map(({ free, name }, index) => (
+            <label class:list={['choice', line, 'relative flex min-h-12 cursor-pointer items-center gap-2.5 bg-surface px-3.5 py-1.5 leading-tight']}>
+              <input type="radio" name="free-memory" value={index} checked={index === 0} autocomplete="off" />
+              <b class="min-w-13 whitespace-nowrap">{free} GB</b>
+              <span>{name}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+
+      {/* The three results are in one place, so the tallest one keeps the height of the others. */}
+      <div class:list={[line, 'grid content-start bg-code p-4 text-ink md:max-xl:col-start-2 md:max-xl:row-span-2 md:max-xl:row-start-1']}>
+        {
+          cases.map(({ title, reason }, index) => (
+            <div class:list={['col-start-1 row-start-1', { invisible: index > 0 }]} data-result>
+              <h3 class="text-xl leading-tight" set:html={title} />
+              <p class="mt-2 leading-normal" set:html={reason} />
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="grid content-start gap-3 *:justify-center" data-needs-script>
+        <Button tone="strong" data-play>{text.play.ready}</Button>
+        <div>
+          <label class="font-semibold tabular-nums" for="simulator-time" data-time>{say(text.time, { second: restSecond, total: total * data.step })}</label>
+          <input id="simulator-time" type="range" min="0" max={total} value={rest} autocomplete="off" />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-[clamp(--spacing(3),3vw,--spacing(10))]">
+      {
+        sides.map(({ id, name, places }) => {
+          const block = (task: (typeof tasks)[number]) => (
+            <li class:list={blockLook} style={`--size: ${task.memory}; ${placeOf(task)}`} data-task={task.name} data-state={stateOf(places, task.name)}>
+              <span class="name">{task.name}</span>{' '}
+              <small><span data-word>{text.states[stateOf(places, task.name)]}</span> <span class="size">{say('{value}', { value: task.memory })} GB</span></small>
+            </li>
+          )
+          return (
+          <section class="@container min-w-0" data-side={id}>
+            <h3 class:list={['text-xl leading-tight', id === 'make' && 'font-mono']}>{name}</h3>
+            <div class="air">
+              <p class="phase" data-phase={places.phase}>{say(text.phases.running, { count: places.running.length })}</p>
+            </div>
+            <div class:list={['tank bg-surface text-ink', line]}>
+              {id === 'dale' && <p class="kept">{say(text.kept, { kept })}</p>}
+              <div class="stack">
+                <div class:list={['other', line]} data-other hidden={first.free === tank}></div>
+                <ul class="flex list-none flex-col-reverse p-0" aria-label={`${name}: ${text.inMemory}`} data-in-memory>
+                  {tasks.filter((task) => places.running.includes(task.name)).map(block)}
+                </ul>
+              </div>
+              <div class="over" hidden></div>
+            </div>
+            <div class="relative mt-4">
+              {/* The name of a task stays in its row while its block is in the memory. */}
+              <div class="rows text-quiet" aria-hidden="true">
+                {tasks.map((task) => <span class="px-2 font-mono text-sm" style={placeOf(task)}>{task.name}</span>)}
+              </div>
+              <ul class="rows absolute inset-0 list-none p-0" aria-label={`${name}: ${text.outside}`} data-outside>
+                {tasks.filter((task) => !places.running.includes(task.name)).map(block)}
+              </ul>
+            </div>
+          </section>
+          )
+        })
+      }
+    </div>
+
+    <div class:list={['@container bg-code text-ink xl:col-span-2', line]}>
+      <p class="border-b-(length:--dale-border-home) border-line px-4 py-2 text-note font-semibold">{text.screen}</p>
+      <div class="screen"><span>$ dale check</span><pre class="wide">{sides[0].places.screen.join('\n')}</pre><pre class="narrow">{sides[0].places.narrow.join('\n')}</pre></div>
+    </div>
+  </div>
+  <p class="sr-only" role="status"></p>
+
+  <noscript>
+    <table class="results">
+      <thead>
+        <tr><th>{text.table.free}</th><th>dale</th><th><code>make -j4</code></th><th>{text.table.result}</th></tr>
+      </thead>
+      <tbody>
+        {
+          cases.map(({ free, dale, make, title, reason }) => (
+            <tr><td>{free} GB</td><td>{seconds(dale.seconds)}</td><td>{seconds(make.seconds)}</td><td><Fragment set:html={title} />. <Fragment set:html={reason} /></td></tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </noscript>
+  <p class="mt-6 max-w-[43.5em] text-note leading-normal text-quiet" data-note set:html={withCode(text.note)} />
+</dale-simulator>
+
+<style>
+  dale-simulator {
+    /* The height of 1 GB */
+    --gb: calc(var(--spacing) * 8.5);
+  }
+  dale-simulator :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.95em;
+    white-space: nowrap;
+  }
+
+  /* The choice of the free memory */
+  .choice + .choice {
+    margin-top: calc(-1 * var(--dale-border-home));
+  }
+  .choice input {
+    flex: none;
+    appearance: none;
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+    margin: 0;
+    border: var(--dale-border-home) solid currentColor;
+    color: inherit;
+    outline: none !important;
+  }
+  .choice:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .choice:has(:checked) {
+    background: var(--dale-yellow);
+    color: var(--dale-on-color);
+    text-decoration: none;
+  }
+  .choice :checked {
+    background: currentColor;
+  }
+  .choice:has(:focus-visible) {
+    z-index: 1;
+    outline: 3px solid var(--dale-focus);
+    outline-offset: 3px;
+  }
+
+  /* The table of a page without JavaScript. On a phone, the result goes below the times. */
+  .results {
+    width: 100%;
+    margin-top: calc(var(--spacing) * 8);
+    border-collapse: collapse;
+    line-height: 1.5;
+  }
+  .results tr {
+    border-bottom: var(--dale-border-home) solid var(--dale-line);
+  }
+  .results :is(th, td) {
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3) calc(var(--spacing) * 2) 0;
+    text-align: start;
+    vertical-align: top;
+  }
+  .results :is(th, td):not(:last-child) {
+    white-space: nowrap;
+  }
+  @media (width < 40rem) {
+    .results tr {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .results :last-child:is(th, td) {
+      grid-column: 1 / -1;
+      padding-top: 0;
+    }
+  }
+
+  /* The time */
+  input[type='range'] {
+    display: block;
+    appearance: none;
+    width: 100%;
+    height: calc(var(--spacing) * 11);
+    margin: 0;
+    background: none;
+    cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: calc(var(--spacing) * 2.5);
+    border: var(--dale-border-home) solid var(--dale-line);
+    background: var(--dale-surface);
+  }
+  input[type='range']::-moz-range-track {
+    box-sizing: border-box;
+    height: calc(var(--spacing) * 2.5);
+    border: var(--dale-border-home) solid var(--dale-line);
+    background: var(--dale-surface);
+  }
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: calc(var(--spacing) * 6);
+    height: calc(var(--spacing) * 8);
+    margin-top: calc(var(--spacing) * -2.75 - var(--dale-border-home));
+    border: var(--dale-border-home) solid var(--dale-line);
+    background: var(--dale-yellow);
+  }
+  input[type='range']::-moz-range-thumb {
+    box-sizing: border-box;
+    width: calc(var(--spacing) * 6);
+    height: calc(var(--spacing) * 8);
+    border: var(--dale-border-home) solid var(--dale-line);
+    border-radius: var(--dale-radius);
+    background: var(--dale-yellow);
+  }
+
+  /* The line above the box of the memory. It leaves room for the tasks that do not fit. */
+  .air {
+    display: flex;
+    align-items: end;
+    height: calc(var(--spacing) * 10 + var(--most-short) * var(--gb));
+    padding-bottom: calc(var(--most-short) * var(--gb));
+  }
+  .phase {
+    padding: calc(var(--spacing) * 1) 0;
+    border: var(--dale-border-home) solid transparent;
+    border-inline-width: 0;
+    font-size: var(--text-note);
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .phase:is([data-phase='ended'], [data-phase='stopped']) {
+    padding-inline: calc(var(--spacing) * 2);
+    border-color: var(--dale-line);
+    border-inline-width: var(--dale-border-home);
+  }
+  .phase[data-phase='ended'] {
+    background: var(--dale-done);
+    color: var(--dale-on-done);
+  }
+  .phase[data-phase='stopped'] {
+    margin-bottom: calc(-1 * var(--dale-border-home));
+    background: var(--dale-fail);
+    color: var(--dale-on-fail);
+  }
+
+  /* The memory. The borders of two blocks are one line, so a height is its memory plus one border. */
+  .tank {
+    position: relative;
+    height: calc(var(--tank) * var(--gb) + var(--dale-border-home));
+    box-shadow: var(--dale-shadow-small) var(--dale-shadow-small) 0 var(--dale-shadow);
+  }
+  .stack {
+    position: absolute;
+    inset: auto calc(-1 * var(--dale-border-home)) calc(-1 * var(--dale-border-home));
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .stack ul {
+    padding-top: var(--dale-border-home);
+  }
+  .stack :is(.task, .other) {
+    height: calc(var(--size) * var(--gb) + var(--dale-border-home));
+    margin-top: calc(-1 * var(--dale-border-home));
+  }
+  .other {
+    display: flex;
+    align-items: center;
+    padding-inline: calc(var(--spacing) * 2);
+    background: var(--sl-color-gray-6);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .other[hidden],
+  .over[hidden] {
+    display: none;
+  }
+  .kept {
+    position: absolute;
+    inset: 0 0 auto;
+    display: grid;
+    place-items: center;
+    height: calc(var(--kept) * var(--gb));
+    padding-inline: calc(var(--spacing) * 1);
+    border-bottom: var(--dale-border-home) dashed var(--dale-line);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+  }
+  /* What the tasks need above the end of the memory. Its lower border is that end. */
+  .over {
+    position: absolute;
+    inset: auto calc(-1 * var(--dale-border-home)) 100%;
+    height: calc(var(--short) * var(--gb) + var(--dale-border-home));
+    border: var(--dale-border-home) solid var(--dale-line);
+    background: var(--dale-fail);
+  }
+
+  /* A task */
+  .rows {
+    display: grid;
+    grid-auto-rows: calc(var(--spacing) * 8);
+    align-items: center;
+    gap: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
+    line-height: 1;
+  }
+  .task {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+    padding-inline: calc(var(--spacing) * 2);
+    background-color: var(--dale-surface);
+    color: var(--sl-color-white);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .rows > * {
+    grid-row: var(--row);
+  }
+  .rows .task {
+    height: 100%;
+  }
+  .task small {
+    font-size: var(--text-sm);
+    font-weight: 400;
+  }
+  .rows .size {
+    display: none;
+  }
+  /* The stripes and the place say that it runs, so only a screen reader needs the word. */
+  .stack [data-word] {
+    position: absolute;
+    inset-inline-start: 0;
+    clip-path: inset(50%);
+  }
+  .task[data-state='running'] {
+    color: var(--dale-on-running);
+  }
+  .task[data-state='running'] .name::before {
+    content: '▸ ' / '';
+  }
+  .task[data-state='waiting'] {
+    border-style: dashed;
+  }
+  .task[data-state='waiting'] .name::before {
+    content: '… ' / '';
+  }
+  .task[data-state='done'] {
+    background: var(--dale-done);
+    color: var(--dale-on-done);
+  }
+  .task[data-state='done'] .name::before {
+    content: '✓ ' / '';
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .task {
+      transition: translate var(--dale-move) ease-out;
+    }
+  }
+  @container (width >= 24rem) {
+    .rows {
+      grid-template-columns: 1fr 1fr;
+    }
+    .rows > * {
+      grid-area: var(--half-row) / var(--column);
+    }
+  }
+  /* The words and the sizes do not fit beside the name. The place and the sign say the same. */
+  @container (width < 10rem) {
+    .task small {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .phase:is([data-phase]) {
+      padding-inline: calc(var(--spacing) * 1);
+      font-size: var(--text-sm);
+    }
+  }
+
+  /* What dale writes. The two forms are in the HTML, and the one that fits shows. */
+  .screen {
+    padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+  .screen pre {
+    margin: 0;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .wide {
+    min-height: calc(var(--rows) * 1lh);
+  }
+  .narrow {
+    display: none;
+    min-height: calc(var(--narrow-rows) * 1lh);
+  }
+  @container (width < 60rem) {
+    .screen {
+      padding-inline: calc(var(--spacing) * 3);
+      font-size: 0.8125rem;
+    }
+    .wide {
+      display: none;
+    }
+    .narrow {
+      display: block;
+    }
+  }
+  @container (width < 21.25rem) {
+    .narrow {
+      min-height: calc(var(--broken-rows) * 1lh);
+    }
+  }
+
+  /* The system replaces the colors, so the stripes and the yellow do not show. */
+  @media (forced-colors: active) {
+    .task[data-state='running'] {
+      background-image: none;
+    }
+    .choice :checked {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+    }
+  }
+</style>
+
+<script>
+  import data from '~/simulator.json'
+  import { fill, lastStep, placesAt, restSecond } from './simulator.mjs'
+
+  // A second of the simulator lasts 340 ms, so the longest case takes about 10 s.
+  const stepTime = 170
+  const rest = restSecond / data.step
+  const states = ['waiting', 'running', 'done'] as const
+
+  class Side {
+    phase: HTMLElement
+    other: HTMLElement
+    over: HTMLElement
+    inMemory: Element
+    outside: Element
+    blocks: Map<string, HTMLElement>
+
+    constructor(
+      readonly root: HTMLElement,
+      readonly id: 'dale' | 'make',
+    ) {
+      this.phase = root.querySelector('.phase')!
+      this.other = root.querySelector('[data-other]')!
+      this.over = root.querySelector('.over')!
+      this.inMemory = root.querySelector('[data-in-memory]')!
+      this.outside = root.querySelector('[data-outside]')!
+      this.blocks = new Map(data.tasks.map(({ name }) => [name, root.querySelector<HTMLElement>(`[data-task="${name}"]`)!]))
+    }
+  }
+
+  class Simulator extends HTMLElement {
+    timer = 0
+    step = rest
+    texts = JSON.parse(this.dataset.texts!)
+    tank = Number(this.dataset.tank)
+    radios = [...this.querySelectorAll<HTMLInputElement>('[type=radio]')]
+    results = [...this.querySelectorAll<HTMLElement>('[data-result]')]
+    play = this.querySelector<HTMLButtonElement>('[data-play]')!
+    slider = this.querySelector<HTMLInputElement>('[type=range]')!
+    time = this.querySelector<HTMLElement>('[data-time]')!
+    status = this.querySelector<HTMLElement>('[role=status]')!
+    sides = [...this.querySelectorAll<HTMLElement>('[data-side]')].map((root) => new Side(root, root.dataset.side as 'dale' | 'make'))
+
+    connectedCallback() {
+      this.play.addEventListener('click', () => (this.timer ? this.pause() : this.start()))
+      this.slider.addEventListener('input', () => {
+        this.stopTimer()
+        this.status.textContent = ''
+        this.show(Number(this.slider.value))
+      })
+      this.radios.forEach((radio) => radio.addEventListener('change', () => this.choose()))
+      this.show(rest)
+    }
+
+    disconnectedCallback() {
+      this.stopTimer()
+    }
+
+    get index() {
+      return this.radios.findIndex((radio) => radio.checked)
+    }
+    get case() {
+      return data.cases[this.index]
+    }
+    get isOver() {
+      return this.step >= lastStep(this.case)
+    }
+
+    say(text: string, values: object) {
+      return fill(text, values, this.texts.language)
+    }
+
+    choose() {
+      this.stopTimer()
+      this.results.forEach((result, index) => result.classList.toggle('invisible', index !== this.index))
+      this.show(rest)
+      this.status.textContent = [...this.results[this.index].children].map((part) => part.textContent).join('. ')
+    }
+
+    start() {
+      const isNew = this.step === rest || this.isOver
+      this.timer = window.setInterval(() => this.next(), stepTime)
+      this.status.textContent = ''
+      this.show(isNew ? 0 : this.step)
+    }
+    next() {
+      if (this.step + 1 >= lastStep(this.case)) this.stopTimer()
+      this.show(this.step + 1)
+      if (this.isOver) this.announce()
+    }
+    pause() {
+      this.stopTimer()
+      this.show(this.step)
+      this.announce()
+    }
+    stopTimer() {
+      clearInterval(this.timer)
+      this.timer = 0
+    }
+    /** A screen reader hears where the run stopped, and not each frame. */
+    announce() {
+      this.status.textContent = this.slider.getAttribute('aria-valuetext')
+    }
+
+    show(step: number) {
+      this.step = step
+      const total = lastStep(this.case)
+      const phases = this.sides.map((side) => `${side.id === 'make' ? 'make -j4' : side.id}: ${this.showSide(side)}`)
+      const time = this.say(this.texts.time, { second: step * data.step, total: total * data.step })
+      this.slider.max = String(total)
+      this.slider.value = String(step)
+      this.slider.setAttribute('aria-valuetext', `${time}. ${phases.join('. ')}`)
+      this.time.textContent = time
+      this.play.textContent = this.texts.play[this.timer ? 'playing' : this.isOver ? 'over' : step === rest ? 'ready' : 'paused']
+    }
+
+    showSide(side: Side) {
+      const source = this.case[side.id]
+      const places = placesAt(source, data.tasks, this.step)
+      const phase = this.say(this.texts.phases[places.phase], { count: places.running.length, seconds: source.seconds ?? 0, short: places.short })
+      side.phase.textContent = phase
+      side.phase.dataset.phase = places.phase
+      side.root.toggleAttribute('data-moving', this.timer > 0 && places.phase === 'running')
+      side.over.hidden = places.short === 0
+      side.over.style.setProperty('--short', String(places.short))
+      const other = this.tank - this.case.free
+      side.other.hidden = other === 0
+      side.other.style.setProperty('--size', String(other))
+      side.other.textContent = this.say(this.texts.other, { other })
+      this.slide(side, () => states.forEach((state) => places[state].forEach((task) => this.put(side, task, state))))
+      if (side.id === 'dale') this.showScreen(places)
+      return phase
+    }
+
+    put(side: Side, task: string, state: (typeof states)[number]) {
+      const block = side.blocks.get(task)!
+      block.dataset.state = state
+      block.querySelector('[data-word]')!.textContent = this.texts.states[state]
+      const place = state === 'running' ? side.inMemory : side.outside
+      if (block.parentNode === place) return
+      // The order of the tasks is the order of the map.
+      const all = [...side.blocks.values()]
+      const next = all.slice(all.indexOf(block) + 1).find((other) => other.parentNode === place)
+      place.insertBefore(block, next ?? null)
+    }
+
+    /** Lets the CSS move each block from its old place to the new one. */
+    slide(side: Side, change: () => void) {
+      const blocks = [...side.blocks.values()]
+      const old = blocks.map((block) => block.getBoundingClientRect())
+      blocks.forEach((block) => Object.assign(block.style, { transition: 'none', translate: 'none' }))
+      change()
+      const places = blocks.map((block) => block.getBoundingClientRect())
+      blocks.forEach((block, index) => {
+        block.style.translate = `${old[index].left - places[index].left}px ${old[index].top - places[index].top}px`
+      })
+      // The browser has to see the old place before the transition starts.
+      side.root.getBoundingClientRect()
+      blocks.forEach((block) => Object.assign(block.style, { transition: '', translate: '' }))
+    }
+
+    showScreen({ screen, narrow }: { screen: string[]; narrow: string[] }) {
+      this.querySelector('.wide')!.textContent = screen.join('\n')
+      this.querySelector('.narrow')!.textContent = narrow.join('\n')
+    }
+  }
+  customElements.define('dale-simulator', Simulator)
+</script>

@@ -27,6 +27,7 @@ const blockRules = {
   ol: (node, page) => list(node, page, (item, index) => (item.attributes.value ? `- ${page.texts.line} ${item.attributes.value}: ` : `${index + 1}. `)),
   table,
   'task-line': (node, page) => descendants(node).filter(({ name }) => name === 'p').flatMap((text) => paragraph(text.children, page)),
+  'dale-simulator': simulator,
   'dale-exercise': exercise,
   ...Object.fromEntries([1, 2, 3, 4].map((level) => [`h${level}`, (node, page) => [heading(node, page, level)]])),
 }
@@ -205,6 +206,13 @@ function cellText(cell, page, isAnswer) {
   const [answer, text] = isAnswer && cell.name === 'td' ? visible(cell).filter((child) => typeof child !== 'string') : []
   const written = text ? `${inlineOf([answer], page)}. ${inline({ children: [text] }, page)}` : inline(cell, page)
   return written.replaceAll('|', '\\|')
+}
+
+/** The table with the result of each case, which the page shows only without JavaScript, and the note under it. */
+function simulator(node, page) {
+  const parts = descendants(node)
+  const note = parts.find(({ attributes }) => 'data-note' in attributes)
+  return [...table(parts.find(({ name }) => name === 'table'), page), ...paragraph(note.children, page)]
 }
 
 /** The exercise with one right answer, because a reader of the file cannot press a button. */

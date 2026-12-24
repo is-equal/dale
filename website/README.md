@@ -40,6 +40,8 @@ The first `build` needs the internet, because it downloads the fonts from Google
 | `src/comparison.mjs` | the facts of the comparison table of `compare.mdx`, with the link of each one, in the three languages. `shortRows` names the rows of `<Comparison short />` |
 | `src/versions.mjs` | the plan of the versions: what comes in each one, in the three languages |
 | `src/simulator.json` | what dale and `make -j4` do in the simulator of the home page, every 0.5 s. `dale simulator` writes it from the rules of dale, so do not write it by hand; `internal/terminal/simulator_test.go` describes its fields and fails if it is old |
+| `src/components/home/simulator-texts.mjs` | the texts of the simulator, in the three languages, with a name such as `{by}` in the place of each number |
+| `src/measured.mjs` | the measured times that the home page shows, one bar for each tool. Change the table of the page `speed` too, because a test compares the two |
 | `src/address.mjs` | the public address of the website and the folder `/dale` |
 | `src/components/` | the components of the pages |
 | `src/styles/tokens.css` | the design system: colors of the three modes, font sizes, lines, shadows and times |

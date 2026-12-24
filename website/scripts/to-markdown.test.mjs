@@ -53,6 +53,13 @@ test('the exercise shows the question and a right answer', () => {
   assert.equal(bodyOf(html), '## Your turn\n\nWrite it.\n\n**Answer**\n\n```dale\ntask a {\n  run npm test\n}\n```\n\nRight.')
 })
 
+test('the simulator becomes the table of its results and its note', () => {
+  const html = `<dale-simulator><div><label><input type="radio">11 GB</label><p>6 running</p></div>
+    <noscript><table><tr><th>Free memory</th><th>dale</th></tr><tr><td>11 GB</td><td>12 s</td></tr></table></noscript>
+    <p data-note>The project is invented.</p></dale-simulator>`
+  assert.equal(bodyOf(html), '| Free memory | dale |\n| --- | --- |\n| 11 GB | 12 s |\n\nThe project is invented.')
+})
+
 test('an answer of the comparison and its text stand apart, and a | does not break the table', () => {
   const html = `<table role="table"><thead><tr><td></td><th>Bash</th></tr></thead><tbody><tr><th>Asks</th><td><span aria-hidden="true">Bash</span><strong>No</strong><span>You write <code>a | b</code>.</span></td><td class="details">Again</td></tr></tbody></table>`
   assert.equal(bodyOf(html), '|  | Bash |\n| --- | --- |\n| Asks | **No**. You write `a \\| b`. |')

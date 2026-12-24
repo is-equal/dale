@@ -9,11 +9,14 @@ import Button from '~/components/Button.astro'
 import Comparison from '~/components/Comparison.astro'
 import FeatureVersion from '~/components/FeatureVersion.astro'
 import Band from '~/components/home/Band.astro'
+import Measured from '~/components/home/Measured.astro'
 import Opening from '~/components/home/Opening.astro'
 import Reason from '~/components/home/Reason.astro'
+import Simulator from '~/components/home/Simulator.astro'
 import TaskLine from '~/components/home/TaskLine.astro'
 import Versus from '~/components/home/Versus.astro'
 import PhoneDetails from '~/components/PhoneDetails.astro'
+import { measured } from '~/measured.mjs'
 
 <Opening
   title="Ejecuta tantas tareas como quepan"
@@ -58,6 +61,22 @@ $ dale check
     Solo pides `publish`, y `needs` pone las otras antes. Si una prueba falla, no se publica nada.
   </TaskLine>
 </Opening>
+
+<Band title="El mismo archivo, menos memoria libre">
+
+dale empieza las tareas que caben en la memoria libre, y las otras esperan. `make -j4` empieza hasta cuatro, sin mirar lo que está libre. Mira las mismas seis tareas con cada uno.
+
+<Simulator />
+
+<Measured title="Medido, no simulado" bars={measured.times}>
+
+Seis pasos pesados del proyecto de dale, en una MacBook Pro M1 con 16 GB. dale usó {measured.moreMemory}% más memoria que `make -j4`.
+
+[Cómo medimos, y dónde pierde dale](/es/speed/)
+
+</Measured>
+
+</Band>
 
 <Band title="Un error al escribir no debe publicar nada">
 

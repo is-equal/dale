@@ -1,0 +1,36 @@
+---
+/** A measurement: the text of the slot, with its condition and its link, and one bar for each tool. */
+import { texts } from './simulator-texts.mjs'
+
+interface Props {
+  title: string
+  bars: { tool: string; seconds: number }[]
+}
+
+const { title, bars } = Astro.props
+const { language } = texts[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typeof texts]
+const longest = Math.max(...bars.map(({ seconds }) => seconds))
+---
+
+<div class="not-content mt-12 grid border-(length:--dale-border-home) border-line bg-surface text-ink shadow-large md:grid-cols-[5fr_7fr]">
+  <div class="p-5 leading-normal [&_p]:mt-2">
+    <h3 class="text-xl leading-tight">{title}</h3>
+    <slot />
+  </div>
+  <ul class="grid list-none content-center gap-2 border-line p-5 max-md:border-t-(length:--dale-border-home) md:border-s-(length:--dale-border-home)">
+    {
+      bars.map(({ tool, seconds }) => (
+        <li class="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 font-semibold">
+          {tool === 'dale' ? <span>{tool}</span> : <code class="bg-transparent! p-0! font-mono whitespace-nowrap">{tool}</code>}{' '}
+          <span
+            class:list={[
+              'flex min-h-9 min-w-fit items-center border-(length:--dale-border-home) border-line px-2 tabular-nums',
+              tool === 'dale' && 'bg-yellow text-on-color',
+            ]}
+            style={`width: ${(100 * seconds) / longest}%`}
+          >{seconds.toLocaleString(language)} s</span>
+        </li>
+      ))
+    }
+  </ul>
+</div>
