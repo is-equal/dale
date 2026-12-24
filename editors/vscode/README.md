@@ -1,138 +1,138 @@
-# dale no VS Code
+# dale in VS Code
 
-Colore os arquivos `.dale`, dobra os blocos `{ }`, comenta com `#`, completa palavras e nomes,
-explica o que está sob o mouse, abre o arquivo de um `include` e vai até a definição de uma tarefa,
-função ou variável. Não tem dependências.
+It colors `.dale` files, folds the `{ }` blocks, comments with `#`, completes words and names,
+explains what is under the mouse, opens the file of an `include` and goes to the definition of a task,
+function or variable. It has no dependencies.
 
-## Testar sem instalar
+## Try it without installing
 
-Na raiz do projeto:
+At the root of the project:
 
 ```sh
 code --extensionDevelopmentPath="$PWD/editors/vscode" .
 ```
 
-Uma janela nova do VS Code abre com a extensão ligada. Abra um arquivo `.dale` nela.
+A new window of VS Code opens with the extension on. Open a `.dale` file in it.
 
-## Cores
+## Colors
 
-A extensão diz o papel de cada palavra, e o tema do VS Code escolhe a cor. Alguns temas usam a mesma
-cor para dois papéis.
+The extension tells the role of each word, and the theme of VS Code chooses the color. Some themes use the
+same color for two roles.
 
-| Papel | Exemplo |
+| Role | Example |
 |---|---|
-| Estrutura | `task`, `function`, `param`, `env`, `include`, `help` |
-| Fluxo e execução | `if`, `for`, `skip`, `needs`, `lock`, `run`, `check`, `spawn`, `wait`, `stdin`, `stdout`, `fail`, `on error`, `is`, `<`, `>=`, `download`, `request` e as linhas do bloco deles, como `header` e `retry` |
-| Ação pronta | `file … exists`, `text … find`, `list … add`, `json … get`, `version … bump`, `response … status`, `print` |
-| Nome de tarefa ou função | `publish` |
-| Tipo | `text`, `number`, `version`, `json`, `secret`, `list of` |
-| Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database`, `nil`, o método em `request GET` |
-| Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` ou numa comparação |
-| Texto e padrão | `"texto"`, `"""várias linhas"""`, `/^v[0-9]+/` depois de `find`, `extract`, `matches` ou `replace` |
-| Erro | `'texto'`, porque a dale não tem aspas simples, e um nome na forma errada, como `param webPort`, `task Build` ou `@x = 1`, e uma palavra da dale como nome de um valor, como `param env` ou `version = 1`, e um método que não existe, como `request get` |
-| Valor | `target`, `${target}` |
-| Campo de `json { }`, `form { }`, `query { }` e `header { }` | `port` em `port = 3000`, com a cor das chaves de um arquivo JSON |
-| Valor pronto | todo nome com `@`, como `@root`, `@args` e `${@output}` |
-| Comando de fora | `docker push --tag`, sem cor |
+| Structure | `task`, `function`, `param`, `env`, `include`, `help` |
+| Flow and execution | `if`, `for`, `skip`, `needs`, `lock`, `run`, `check`, `spawn`, `wait`, `stdin`, `stdout`, `fail`, `on error`, `is`, `<`, `>=`, `download`, `request` and the lines of their block, such as `header` and `retry` |
+| Built-in action | `file … exists`, `text … find`, `list … add`, `json … get`, `version … bump`, `response … status`, `print` |
+| Name of a task or function | `publish` |
+| Type | `text`, `number`, `version`, `json`, `secret`, `list of` |
+| Option and name of a lock | `staging or production`, `yes or no`, `lock database`, `nil`, the method in `request GET` |
+| Math | `+`, `-`, `*`, `/`, `%`, `^` after `name =` or in a comparison |
+| Text and pattern | `"text"`, `"""several lines"""`, `/^v[0-9]+/` after `find`, `extract`, `matches` or `replace` |
+| Error | `'text'`, because dale has no single quotes, and a name in the wrong form, such as `param webPort`, `task Build` or `@x = 1`, and a word of dale as the name of a value, such as `param env` or `version = 1`, and a method that does not exist, such as `request get` |
+| Value | `target`, `${target}` |
+| Field of `json { }`, `form { }`, `query { }` and `header { }` | `port` in `port = 3000`, with the color of the keys of a JSON file |
+| Built-in value | every name with `@`, such as `@root`, `@args` and `${@output}` |
+| External command | `docker push --tag`, without a color |
 
-A ação `delete` fica em negrito, porque apaga, e um erro fica sublinhado. Se você tem as suas próprias
-`textMateRules` nas configurações do VS Code, elas ficam no lugar destas.
+The action `delete` is in bold, because it deletes, and an error is underlined. If you have your own
+`textMateRules` in the settings of VS Code, they replace these.
 
-O nome depois de `run` ou de `check` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
-é de um programa ou está errado. Os valores da chamada, como `target=staging`, seguem a mesma regra.
+The name after `run` or `check` gets a color only if the project has a `function` with that name. Without the
+color, the name is of a program or it is wrong. The values of the call, such as `target=staging`, follow the same rule.
 
-As opções de uma entrada, como `staging or production`, têm cor própria. Numa pergunta, como em
-`env is production`, a palavra só ganha essa cor se está na lista da entrada. Em `@system is macos`, a
-lista é `macos`, `linux` e `windows`. Em `@system_arch is amd64`, é a lista das arquiteturas. Depois de
-`@system_name is`, qualquer nome ganha a cor, porque essa lista é aberta. Sem a cor, confira se o nome está certo.
+The options of an input, such as `staging or production`, have their own color. In a question, as in
+`env is production`, the word gets this color only if it is in the list of the input. In `@system is macos`,
+the list is `macos`, `linux` and `windows`. In `@system_arch is amd64`, it is the list of the architectures.
+After `@system_name is`, any name gets the color, because this list is open. Without the color, check that the name is right.
 
-## Valores prontos
+## Built-in values
 
-O que começa com `@` vem da dale, e um nome sem `@` é seu. Pare o mouse sobre um valor
-pronto para ler a explicação.
+What starts with `@` comes from dale, and a name without `@` is yours. Hold the mouse over a built-in
+value to read the explanation.
 
-| Nome | O que é | Onde existe |
+| Name | What it is | Where it exists |
 |---|---|---|
-| `@root` | o caminho da pasta principal do projeto | em todo lugar |
-| `@home` | o caminho da pasta do usuário | em todo lugar |
-| `@system_temp` | o caminho da pasta temporária do computador | em todo lugar |
-| `@system_cache` | o caminho da pasta em que os programas guardam o cache | em todo lugar |
-| `@system` | o sistema em que a tarefa roda: `macos`, `linux` ou `windows` | em todo lugar |
-| `@system_arch` | o tipo de processador, como `amd64` ou `arm64` | em todo lugar |
-| `@system_name` | o nome do sistema, como `ubuntu` ou `alpine` | em todo lugar |
-| `@system_version` | a versão do sistema, como `24.04` | em todo lugar |
-| `@args` | o que a pessoa escreve depois de `--` | numa tarefa ou função |
-| `@output` | a resposta do comando | no bloco desse comando |
-| `@pipe` | o que outro programa ou um arquivo entrega à dale | em `stdin` ou depois de `nome =`, numa tarefa ou função |
-| `@exit_code` | o código de saída da tarefa, ou do comando que falhou | em `on exit`, ou em `on error` |
-| `@status` | o código que o servidor respondeu | no `on error` de um `download` ou de um `request` |
+| `@root` | the path of the main folder of the project | everywhere |
+| `@home` | the path of the folder of the user | everywhere |
+| `@system_temp` | the path of the temporary folder of the computer | everywhere |
+| `@system_cache` | the path of the folder where programs keep their cache | everywhere |
+| `@system` | the system that the task runs on: `macos`, `linux` or `windows` | everywhere |
+| `@system_arch` | the type of processor, such as `amd64` or `arm64` | everywhere |
+| `@system_name` | the name of the system, such as `ubuntu` or `alpine` | everywhere |
+| `@system_version` | the version of the system, such as `24.04` | everywhere |
+| `@args` | what the person types after `--` | in a task or function |
+| `@output` | the answer of the command | in the block of that command |
+| `@pipe` | what another program or a file gives to dale | in `stdin` or after `name =`, in a task or function |
+| `@exit_code` | the exit code of the task, or of the command that failed | in `on exit`, or in `on error` |
+| `@status` | the code that the server answered | in the `on error` of a `download` or a `request` |
 
-## Completar palavras
+## Complete words
 
-Digite o começo de uma palavra, como `task` ou `file`, e escolha na lista. O texto entra com o
-formato pronto, e a tecla Tab passa de um campo para o outro. Se a lista não abrir, use
-Ctrl+Espaço.
+Type the start of a word, such as `task` or `file`, and choose in the list. The text comes in with the
+format ready, and the Tab key goes from one field to the next. If the list does not open, use
+Ctrl+Space.
 
-Depois de `needs`, a lista também mostra as tarefas do projeto, e depois de `run` ou de `check`, as
-funções. As do arquivo aberto vêm primeiro. Depois de `request` ou de `method`, ela mostra os métodos.
+After `needs`, the list also shows the tasks of the project, and after `run` or `check`, the
+functions. Those of the open file come first. After `request` or `method`, it shows the methods.
 
-Um valor pronto entra na forma que o lugar pede: `${@root}` num comando ou num texto, e `@root` no
-resto. Digite `@` para ver todos. Dentro de aspas, a lista só abre com `@`, `${` ou
-Ctrl+Espaço.
+A built-in value comes in with the form that the place needs: `${@root}` in a command or a text, and `@root`
+everywhere else. Type `@` to see them all. Inside quotes, the list opens only with `@`, `${` or
+Ctrl+Space.
 
-As palavras da linguagem aparecem em qualquer lugar do arquivo, mesmo onde não cabem. A lista não
-conhece os nomes das suas entradas e variáveis.
+The words of the language appear in any place of the file, even where they do not fit. The list does not
+know the names of your inputs and variables.
 
-## Ver as tarefas e as explicações
+## See the tasks and the explanations
 
-O painel Outline (Estrutura do Código) e o caminho no topo do editor mostram as tarefas e funções do
-arquivo, com a frase do `help`.
+The Outline panel and the path at the top of the editor show the tasks and functions of the
+file, with the sentence of the `help`.
 
-Pare o mouse sobre o nome de uma tarefa ou função para ver o `help` e as entradas dela. Sobre uma
-palavra da linguagem, sobre o `=` ou sobre `${name}`, aparece uma frase que diz o que ela faz.
+Hold the mouse over the name of a task or function to see its `help` and its inputs. Over a
+word of the language, over the `=` or over `${name}`, a sentence tells what it does.
 
-## Abrir o arquivo de um include
+## Open the file of an include
 
-Segure Cmd (Ctrl no Windows e no Linux) e clique no caminho. O caminho parte da raiz do projeto, e
-não da pasta do arquivo aberto. A raiz é a pasta mais próxima, daí para cima, que tem um
-`tasks.dale`. Se nenhuma tem, a raiz é a pasta aberta no VS Code. O caminho usa `/`, também no
-Windows. Um caminho sem link tem `\`, não existe ou está fora do projeto.
+Hold Cmd (Ctrl on Windows and Linux) and click on the path. The path starts at the root of the project, and
+not at the folder of the open file. The root is the nearest folder, from there up, that has a
+`tasks.dale`. If none has one, the root is the folder open in VS Code. The path uses `/`, also on
+Windows. A path without a link has a `\`, does not exist or is outside the project.
 
-## Ir até a definição
+## Go to the definition
 
-Segure Cmd (Ctrl no Windows e no Linux) e clique no nome depois de `run`, de `check` ou de `needs`, ou
-numa linha de `needs parallel`. A extensão procura primeiro no arquivo aberto e depois nos outros
-arquivos `.dale` do projeto. Depois de `run` ou de `check`, ela só procura funções: em `run test`, `test` é um programa,
-mesmo que exista uma tarefa com esse nome.
+Hold Cmd (Ctrl on Windows and Linux) and click on the name after `run`, `check` or `needs`, or
+on a line of `needs parallel`. The extension looks first in the open file and then in the other
+`.dale` files of the project. After `run` or `check`, it looks only for functions: in `run test`, `test` is a
+program, even if a task with that name exists.
 
-Uma variável também tem link: `${target}` num texto ou num comando, e o nome sozinho no resto, como em
-`if watch`. A extensão procura na mesma tarefa, depois no topo do arquivo e por último no topo dos
-outros arquivos. Se a tarefa muda o valor, o link vai para a última mudança antes daquele ponto.
+A variable also has a link: `${target}` in a text or a command, and the name alone everywhere else, as in
+`if watch`. The extension looks in the same task, then at the top of the file and last at the top of the
+other files. If the task changes the value, the link goes to the last change before that point.
 
-## Limites
+## Limits
 
-- A extensão lê até 2000 arquivos `.dale` por pasta aberta e pula os que passam de 1 MB, porque ela
-  procura nomes em todos eles.
-- Ela não acha todos os usos de um nome nem muda um nome em todos os lugares. Sem ler a linguagem
-  inteira, ela não sabe quais arquivos formam um projeto, e a troca poderia mudar o arquivo errado.
+- The extension reads up to 2000 `.dale` files for each open folder and skips those over 1 MB, because it
+  looks for names in all of them.
+- It does not find all the uses of a name, and does not change a name in all the places. Because it does not read
+  the whole language, it does not know which files form a project, and the rename could change the wrong file.
 
-## Testar o código
+## Test the code
 
-Na pasta `editors/vscode`, com o Node de `website/.nvmrc`:
+In the folder `editors/vscode`, with the Node of `website/.nvmrc`:
 
 ```sh
 node --test
 ```
 
-Não precisa instalar nada. Os testes das cores usam os pacotes de `website/` e são pulados sem eles.
+You do not need to install anything. The color tests use the packages of `website/` and are skipped without them.
 
-## Quando a linguagem mudar
+## When the language changes
 
-Mude estes arquivos junto com a documentação:
+Change these files together with the documentation:
 
-| Arquivo | O que tem |
+| File | What it has |
 |---|---|
-| `syntaxes/dale.tmLanguage.json` | as cores |
-| `snippets/dale.json` | as palavras para completar |
-| `src/words.js` | a frase de cada palavra, tirada da `description` da página em inglês |
-| `src/built-ins.js` | a explicação dos valores prontos |
+| `syntaxes/dale.tmLanguage.json` | the colors |
+| `snippets/dale.json` | the words to complete |
+| `src/words.js` | the sentence of each word, taken from the `description` of the page in English |
+| `src/built-ins.js` | the explanation of the built-in values |

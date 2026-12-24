@@ -1,37 +1,37 @@
-# O trabalho de cada versão
+# The work of each version
 
-O que falta para lançar cada versão. A meta e o que chega em cada uma estão em [versions.mjs](../../website/src/versions.mjs).
+What is left before the release of each version. The goal and what comes in each one are in [versions.mjs](../../website/src/versions.mjs).
 
-| Versão | O que falta |
+| Version | What is left |
 |---|---|
 | 0.1 | [0.1.md](0.1.md) |
 | 0.2 | [0.2.md](0.2.md) |
 | 0.3 | [0.3.md](0.3.md) |
 | 0.4 | [0.4.md](0.4.md) |
 
-O que foi feito sai do arquivo, no mesmo commit do código. O arquivo sai no commit que lança a versão, porque um plano sem fim envelhece.
+Remove finished work from the file, in the same commit as the code. Remove the file in the commit that releases the version, because a plan without an end gets old.
 
-Quem faz um pedaço lê três coisas: o pedaço, as regras que ele cita em [linguagem.md](../linguagem.md) e a parte do código em [arquitetura.md](../arquitetura.md).
+Who does a piece of work reads three things: the piece, the rules that it names in [linguagem.md](../linguagem.md) and the part of the code in [arquitetura.md](../arquitetura.md).
 
-## Regras para todos os pedaços
+## Rules for every piece
 
-1. Código, nomes, testes e mensagens em inglês. Siga `.claude/rules/`.
-2. Escreva o teste antes, pela interface pública. O nome do teste é a regra, numa frase. Nenhum teste usa `sleep`, porque o relógio vem de fora.
-3. As dependências aprovadas estão nas partes do projeto, em [CLAUDE.md](../../CLAUDE.md#project). Qualquer outra pede o dono.
-4. Os programas dos testes são de mentira: o próprio binário de teste, com outro nome e um argumento interno.
-5. **Pronto** quer dizer: os comandos de verificação do [CLAUDE.md](../../CLAUDE.md#checks) passam, e a página do website continua certa.
-6. Uma palavra de outra versão dá o erro [too-early], e nunca um comportamento pela metade.
+1. Code, names, tests and messages are in English. Follow `.claude/rules/`.
+2. Write the test first, through the public interface. The name of the test is the rule, in a sentence. No test uses `sleep`, because the clock comes from outside.
+3. The approved dependencies are in the parts of the project, in [CLAUDE.md](../../CLAUDE.md#project). Any other one needs the owner.
+4. The programs of the tests are fake: the test binary itself, with another name and an internal argument.
+5. **Done** means: the check commands of [CLAUDE.md](../../CLAUDE.md#checks) pass, and the page of the website is still correct.
+6. A word of another version gives the error [too-early], and never half of a behavior.
 
-## Quando uma versão fecha
+## When a version closes
 
-O [tasks.dale](../../tasks.dale) da raiz roda os comandos deste projeto, porque quem constrói a dale precisa sentir o que falta nela.
+The [tasks.dale](../../tasks.dale) of the root runs the commands of this project, because who builds dale needs to feel what it lacks.
 
-1. Uma versão só fecha depois que o `tasks.dale` usa as palavras novas dela onde elas deixam o arquivo melhor.
-2. Uma palavra que falta no `tasks.dale` é candidata ao roadmap.
+1. A version closes only after `tasks.dale` uses its new words where they make the file better.
+2. A word that `tasks.dale` lacks is a candidate for the roadmap.
 
-## Os três sistemas
+## The three systems
 
-Prove no macOS, no Linux e no Windows cada pedaço que toca processos, arquivos ou terminal. Enquanto falta um sistema:
+Prove on macOS, Linux and Windows each piece that touches processes, files or the terminal. While one system is missing:
 
-1. O pedaço compila para os três: `GOOS=linux go vet ./...` e `GOOS=windows go vet ./...`.
-2. Ele fica em "Falta provar", no arquivo da versão. A versão não sai com essa marca.
+1. The piece compiles for all three: `GOOS=linux go vet ./...` and `GOOS=windows go vet ./...`.
+2. It stays in "Still to prove", in the file of the version. The version is not released with this mark.

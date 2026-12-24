@@ -1,25 +1,25 @@
-# Docs da dale
+# Docs of dale
 
-Para quem constrói a dale: pessoas e agentes de IA. Para usar a dale, abra o website, em [website/](../website/README.md).
+For those who build dale: people and AI agents. To use dale, open the website, in [website/](../website/README.md).
 
-| Pergunta | Página |
+| Question | Page |
 |---|---|
-| Qual é a regra exata, e por quê? | [linguagem.md](linguagem.md) |
-| Como o código se divide e funciona? | [arquitetura.md](arquitetura.md) |
-| O que falta para lançar cada versão? | [roadmap/](roadmap/README.md) |
+| What is the exact rule, and why? | [linguagem.md](linguagem.md) |
+| How is the code divided, and how does it work? | [arquitetura.md](arquitetura.md) |
+| What is left before the release of each version? | [roadmap/](roadmap/README.md) |
 
-Cada fato tem um lugar só. A tabela completa, com o website e o código, está em [CLAUDE.md](../CLAUDE.md#where-each-fact-lives).
+Each fact has only one place. The full table, with the website and the code, is in [CLAUDE.md](../CLAUDE.md#where-each-fact-lives).
 
-## Por onde começar
+## Where to start
 
-1. Leia [As partes](arquitetura.md#1-as-partes), para saber que pacote faz o quê.
-2. Escolha um pedaço em [roadmap/](roadmap/README.md). Leia lá as regras para todos os pedaços.
-3. Rode os comandos de verificação do [CLAUDE.md](../CLAUDE.md#checks).
+1. Read [The parts](arquitetura.md#1-as-partes), to know which package does what.
+2. Choose a piece of work in [roadmap/](roadmap/README.md). Read there the rules for every piece.
+3. Run the check commands of [CLAUDE.md](../CLAUDE.md#checks).
 
-## Como manter
+## How to maintain
 
-- Uma página diz como as coisas são hoje. O git guarda o que mudou.
-- O motivo de uma regra é uma frase ao lado dela. Mude os dois juntos.
-- Mude a página no mesmo commit do código.
-- Não explique uma palavra da linguagem aqui: aponte para a página dela no website.
-- Um diagrama é um SVG escrito à mão, em `diagrams/`. Confira como diz o [CLAUDE.md](../CLAUDE.md#checks).
+- A page says how things are today. Git keeps what changed.
+- The reason of a rule is a sentence beside it. Change the two together.
+- Change the page in the same commit as the code.
+- Do not explain a word of the language here: link to its page on the website.
+- A diagram is an SVG written by hand, in `diagrams/`. Check it as [CLAUDE.md](../CLAUDE.md#checks) says.

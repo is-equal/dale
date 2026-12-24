@@ -1,11 +1,11 @@
-# Website da dale
+# Website of dale
 
-A documentação da dale, feita com Astro e Starlight. O website fica em
+The documentation of dale, made with Astro and Starlight. The website is at
 <https://is-equal.github.io/dale/>.
 
-## Rodar
+## Run
 
-Na pasta `website/`:
+In the folder `website/`:
 
 ```sh
 nvm use
@@ -13,61 +13,61 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Abra <http://localhost:4321/dale/>. A página muda quando você salva um arquivo. A busca só funciona no
-website montado: rode `npm run build` e depois `npm run preview`.
+Open <http://localhost:4321/dale/>. The page changes when you save a file. The search works only on the
+built website: run `npm run build` and then `npm run preview`.
 
-| Comando | O que faz |
+| Command | What it does |
 |---|---|
-| `npm run dev` | abre o website para escrever |
-| `npm run build` | monta o website em `dist/` |
-| `npm run preview` | abre o website montado, com a busca |
-| `npm run examples` | grava os exemplos das páginas em `../examples/` |
-| `npm test` | testa as conferências |
-| `npm run check` | roda os testes, monta o website e confere os links, os três idiomas, as versões em texto e os exemplos |
+| `npm run dev` | opens the website for writing |
+| `npm run build` | builds the website in `dist/` |
+| `npm run preview` | opens the built website, with the search |
+| `npm run examples` | writes the examples of the pages to `../examples/` |
+| `npm test` | tests the checks |
+| `npm run check` | runs the tests, builds the website and checks the links, the three languages, the text versions and the examples |
 
-O primeiro `build` precisa da internet, porque baixa as fontes do Google.
+The first `build` needs the internet, because it downloads the fonts from Google.
 
-## Onde fica cada coisa
+## Where each thing is
 
-| Pasta ou arquivo | O que tem |
+| Folder or file | What it has |
 |---|---|
-| `src/content/docs/` | as páginas em inglês, o idioma padrão; `pt-br/` e `es/` têm as traduções |
-| `src/content/docs/learn/` | o passo a passo, com um exercício por página. Ele, `from-bash-or-make` e `recipes/` formam a parte "Aprender" |
-| `src/content/docs/reference/` | uma página por palavra da linguagem, mais o comando `dale`, as regras e a consulta rápida |
-| `src/content/docs/recipes/` | uma página por objetivo |
-| `src/content/docs/blog/` | os posts: o plano das versões e, depois, os lançamentos |
-| `src/sidebar.mjs` | a ordem das páginas no menu, com os nomes nos três idiomas; cada grupo é um link do topo, e `src/plugins/section-menu.ts` mostra só o menu do grupo da página |
-| `src/comparison.mjs` | os fatos da tabela de comparação da página inicial, com o link de cada um, nos três idiomas |
-| `src/versions.mjs` | o plano das versões: o que chega em cada uma, nos três idiomas |
-| `src/address.mjs` | o endereço público do website e a pasta `/dale` |
-| `src/components/` | as peças das páginas |
-| `src/styles/tokens.css` | o design system: cores dos três modos, tamanhos de letra, raio e sombra |
-| `src/styles/content.css` | o visual do que vem do Markdown e do Starlight |
-| `ec.config.mjs` | os blocos de código |
-| `src/markdown/` | as versões em texto para os modelos de IA |
-| `scripts/` | as conferências |
+| `src/content/docs/` | the pages in English, the default language; `pt-br/` and `es/` have the translations |
+| `src/content/docs/learn/` | the tutorial, with one exercise for each page. The tutorial, `from-bash-or-make` and `recipes/` form the part "Learn" |
+| `src/content/docs/reference/` | one page for each word of the language, plus the command `dale`, the rules and the cheat sheet |
+| `src/content/docs/recipes/` | one page for each goal |
+| `src/content/docs/blog/` | the posts: the plan of the versions and, later, the releases |
+| `src/sidebar.mjs` | the order of the pages in the menu, with the names in the three languages; each group is a link of the top bar, and `src/plugins/section-menu.ts` shows only the menu of the group of the page |
+| `src/comparison.mjs` | the facts of the comparison table of the home page, with the link of each one, in the three languages |
+| `src/versions.mjs` | the plan of the versions: what comes in each one, in the three languages |
+| `src/address.mjs` | the public address of the website and the folder `/dale` |
+| `src/components/` | the components of the pages |
+| `src/styles/tokens.css` | the design system: colors of the three modes, font sizes, radius and shadow |
+| `src/styles/content.css` | the look of what comes from Markdown and from Starlight |
+| `ec.config.mjs` | the code blocks |
+| `src/markdown/` | the text versions for AI models |
+| `scripts/` | the checks |
 
-## Mudar o visual
+## Change the look
 
-O website usa Tailwind com os nomes de `src/styles/tokens.css`.
+The website uses Tailwind with the names of `src/styles/tokens.css`.
 
-1. Num componente, use as classes: `bg-yellow`, `p-4`, `text-note`. Um espaço é sempre um passo da
-   escala do Tailwind, de 4 em 4px.
-2. Use `content.css` só para o que não aceita classe: texto do Markdown e partes do Starlight.
-3. Se faltar uma cor ou um tamanho, crie o nome em `tokens.css`. Não escreva o valor no componente.
-4. Para um botão ou um link com cara de botão, use `src/components/Button.astro`.
-5. O foco do teclado tem uma cor só, `--dale-focus`. Numa caixa, o anel cobre a borda. Se criar uma
-   caixa nova que recebe foco, ponha o seletor dela na regra do anel, no começo de `content.css`.
-6. Abaixo de 50rem, vale a forma do celular: o topo tem só o logo, a busca e o botão do menu, e
-   `src/components/overrides/Sidebar.astro` põe o resto no menu, em todas as páginas.
+1. In a component, use the classes: `bg-yellow`, `p-4`, `text-note`. A space is always a step of the
+   Tailwind scale, in steps of 4px.
+2. Use `content.css` only for what does not accept a class: text from Markdown and parts of Starlight.
+3. If a color or a size is missing, create the name in `tokens.css`. Do not write the value in the component.
+4. For a button or a link that looks like a button, use `src/components/Button.astro`.
+5. The keyboard focus has only one color, `--dale-focus`. On a box, the ring covers the border. If you create a
+   new box that receives focus, put its selector in the rule of the ring, at the start of `content.css`.
+6. Below 50rem, the phone form applies: the top bar has only the logo, the search and the menu button, and
+   `src/components/overrides/Sidebar.astro` puts the rest in the menu, on all the pages.
 
-## Escrever uma página
+## Write a page
 
-1. Crie o arquivo `.mdx` com o mesmo nome em inglês nas três pastas: a principal, `pt-br/` e `es/`.
-2. Ponha a página em `src/sidebar.mjs`.
-3. Rode `npm run check`.
+1. Create the `.mdx` file with the same English name in the three folders: the main one, `pt-br/` and `es/`.
+2. Put the page in `src/sidebar.mjs`.
+3. Run `npm run check`.
 
-O começo do arquivo diz o título e a frase de abertura:
+The start of the file gives the title and the opening sentence:
 
 ```mdx
 ---
@@ -77,11 +77,11 @@ example: "words/folder-glob.dale"
 ---
 ```
 
-`example` só existe na página em inglês. Ele dá o nome do arquivo em `../examples/`.
+`example` exists only in the English page. It gives the name of the file in `../examples/`.
 
-### Código explicado linha a linha
+### Code explained line by line
 
-O número de cada item é o número da linha do código:
+The number of each item is the number of the line of the code:
 
 ````mdx
 <LineByLine>
@@ -92,33 +92,34 @@ task test {
 }
 ```
 
-- **1** Define a tarefa `test`.
-- **2** Chama `npm` para rodar os testes.
+- **1** Defines the task `test`.
+- **2** Calls `npm` to run the tests.
 
 </LineByLine>
 ````
 
-### Blocos de código
+### Code blocks
 
-| Bloco | Quando usar |
+| Block | When to use it |
 |---|---|
-| `dale` | um exemplo completo, que vai para `../examples/` |
-| `dale fragment` | um pedaço, ou um exemplo errado, que não vai para `../examples/` |
-| `terminal` | o que aparece no terminal; o botão copia só as linhas que começam com `$ `, e sem elas não há botão |
-| `bash`, `make`, `json` | código de outra linguagem |
+| `dale` | a complete example, which goes to `../examples/` |
+| `dale fragment` | a part, or a wrong example, which does not go to `../examples/` |
+| `terminal` | what appears in the terminal; the button copies only the lines that start with `$ `, and without them there is no button |
+| `bash`, `make`, `json` | code of another language |
 
-O código dale usa dois espaços por nível, nunca tab, e no máximo 80 colunas. `npm run check` recusa o
-que passar disso.
+dale code uses two spaces for each level, never a tab, and 80 columns at most. `npm run check` refuses
+what goes over this.
 
-Dentro do texto, escreva a palavra da linguagem entre crases. Nas regras (`rules`), o nome de
-exemplo fica em inglês nas três páginas, como na forma da palavra: `NAME =`, `--name=value`. O mesmo
-vale para os títulos e para o texto: `env NAME: type`, `${name}`.
+Inside the text, write the word of the language between backticks. In the rules (`rules`), the example
+name stays in English on the three pages, as in the form of the word: `NAME =`, `--name=value`. The same
+is true for the titles and for the text: `env NAME: type`, `${name}`.
 
-### Os exemplos são testes
+### The examples are tests
 
-`go test -v ./internal/docstest/`, na raiz do projeto, roda os comandos das páginas em inglês na `dale` de
-verdade, com programas falsos, e compara a saída inteira. Se o teste não acha na página o que o exemplo
-usa, ponha um destes comentários antes do bloco `terminal`, só na página em inglês. Quem lê não os vê:
+`go test -v ./internal/docstest/`, at the root of the project, runs the commands of the English pages in the
+real `dale`, with fake programs, and compares the whole output. If the test does not find on the page what the
+example uses, put one of these comments before the `terminal` block, only on the English page. The reader does
+not see them:
 
 ````mdx
 {/* dale
@@ -130,38 +131,38 @@ task test {
 {/* answer: git describe --tags -> v1.2.0 */}
 ````
 
-O primeiro é o arquivo por trás das saídas que vêm depois dele. O segundo é o que um programa responde no
-próximo bloco. Use só quando mudar a página não resolve, porque um exemplo completo também ajuda quem lê.
+The first one is the file behind the outputs that come after it. The second one is what a program answers in the
+next block. Use them only when a change of the page does not solve it, because a complete example also helps the reader.
 
-### Duas colunas
+### Two columns
 
-`<Columns>` põe lado a lado cada `<Column title="…">`. No celular, uma coluna fica embaixo da outra.
+`<Columns>` puts each `<Column title="…">` side by side. On a phone, one column goes below the other.
 
-## Versões
+## Versions
 
-Nenhuma versão foi lançada ainda, então o website tem uma cópia só das páginas, com tudo o que está planejado.
-O plano fica em `src/versions.mjs`. O post `blog/roadmap` e as etiquetas da referência e das receitas
-saem dele:
+No version is released yet, so the website has only one copy of the pages, with everything that is planned.
+The plan is in `src/versions.mjs`. The post `blog/roadmap` and the tags of the reference and of the recipes
+come from it:
 
-- Uma palavra que nenhuma versão lista chega na primeira.
-- Para levar uma palavra a outra versão, mova o endereço dela para o `words` dessa versão.
-- Uma receita ganha a etiqueta da versão mais nova entre as palavras da linha "Words used:" da página
-  em inglês. Essa linha é obrigatória.
-- Um link para uma palavra que chega depois da página ganha o número da versão, pelo
-  `src/later-words.mjs`. Então, ponha o link da palavra perto do exemplo que a usa.
-- O exemplo principal de uma página da 0.1 só usa palavras da 0.1.
-- Para dizer numa frase a versão de algo que não é uma palavra, use `<FeatureVersion of="/ai/" />`. O
-  número vem da última versão que tem um item com um link para esse endereço em inglês.
-- `npm test` falha se um endereço não existe ou se falta um texto num dos idiomas.
+- A word that no version lists comes in the first one.
+- To move a word to another version, move its address to the `words` of that version.
+- A recipe gets the tag of the newest version among the words of the line "Words used:" of the English
+  page. This line is required.
+- A link to a word that comes after the page gets the number of the version, through
+  `src/later-words.mjs`. So put the link of the word near the example that uses it.
+- The main example of a page of 0.1 uses only words of 0.1.
+- To tell in a sentence the version of something that is not a word, use `<FeatureVersion of="/ai/" />`. The
+  number comes from the last version that has an item with a link to this address in English.
+- `npm test` fails if an address does not exist or if a text is missing in one of the languages.
 
-Quando uma versão sair, crie uma tag do git, como `v0.1`, e troque o `status` dela por um novo, que
-você cria em `statuses` com os textos dos três idiomas. Depois, escreva o post. Para congelar os
-docs dessa versão, monte o website a partir da tag, com a base `/dale/0.1`, e publique ao lado do atual.
-Assim, nenhuma página é copiada no repositório.
+When a version is released, create a git tag, such as `v0.1`, and change its `status` to a new one, which
+you create in `statuses` with the texts of the three languages. Then write the post. To freeze the
+docs of that version, build the website from the tag, with the base `/dale/0.1`, and publish it beside the current one.
+This way, no page is copied in the repository.
 
-## Escrever um post
+## Write a post
 
-1. Crie o arquivo em `blog/`, nas três pastas, com `title`, `description` e `date`:
+1. Create the file in `blog/`, in the three folders, with `title`, `description` and `date`:
 
    ```mdx
    ---
@@ -171,76 +172,76 @@ Assim, nenhuma página é copiada no repositório.
    ---
    ```
 
-2. Ponha o endereço no fim de `src/sidebar.mjs`, como `'blog/roadmap'`.
-3. Rode `npm run check`.
+2. Put the address at the end of `src/sidebar.mjs`, as `'blog/roadmap'`.
+3. Run `npm run check`.
 
-A lista em `/blog/` se monta sozinha, do mais novo para o mais antigo.
+The list in `/blog/` builds itself, from the newest to the oldest.
 
-O post de um lançamento tem estas partes, nesta ordem. Se uma parte não tem nada, tire-a:
+The post of a release has these parts, in this order. If a part has nothing, remove it:
 
-| Parte | O que tem |
+| Part | What it has |
 |---|---|
-| O que quebra | cada mudança que faz um arquivo parar de funcionar, com o código antes e depois |
-| Novo | as palavras e as opções que chegaram, com o link da página de cada uma |
-| Mudou | o que funciona de outro jeito |
-| Corrigido | os erros que não acontecem mais |
+| What breaks | each change that makes a file stop working, with the code before and after |
+| New | the words and the options that arrived, with the link to the page of each one |
+| Changed | what works in another way |
+| Fixed | the errors that do not happen anymore |
 
-## Traduzir
+## Translate
 
-O texto das três páginas diz a mesma coisa. O código e as saídas de terminal são iguais nas três, em
-inglês. Os links de uma página traduzida começam com `/pt-br/` ou
-`/es/`. O espanhol é o da América Latina, com palavras neutras.
+The text of the three pages says the same thing. The code and the terminal outputs are the same in the three, in
+English. The links of a translated page start with `/pt-br/` or
+`/es/`. The Spanish is that of Latin America, with neutral words.
 
-## Idioma de quem visita
+## Language of the visitor
 
-A página inicial em inglês abre no idioma escolhido no seletor ou, sem escolha, no idioma do navegador.
-Quem chega a ela por um link do próprio website continua em inglês. As outras páginas abrem no idioma do
-endereço. O código está em `src/components/HomeLanguage.astro`.
+The English home page opens in the language chosen in the selector or, without a choice, in the language of the
+browser. Who comes to it through a link of the website itself stays in English. The other pages open in the language
+of the address. The code is in `src/components/HomeLanguage.astro`.
 
-## Página que não existe
+## Page that does not exist
 
-`src/pages/404.astro` é uma página só para os três idiomas. O endereço diz o idioma, e sem JavaScript os
-três textos aparecem. `src/missing-page.mjs` procura o endereço certo quando ele difere em até duas
-letras. Em `npm run dev`, um endereço sem a barra final mostra uma página do Astro, e não esta.
+`src/pages/404.astro` is one page for the three languages. The address tells the language, and without JavaScript
+the three texts appear. `src/missing-page.mjs` looks for the right address when it differs in up to two
+letters. In `npm run dev`, an address without the final slash shows a page of Astro, and not this one.
 
-## Publicar
+## Publish
 
-Um push na `main` publica o website no GitHub Pages, depois que todos os jobs de
-`../.github/workflows/ci.yml` passam. O job `deploy` usa o website que o job `website` já montou. Um pull
-request nunca publica.
+A push to `main` publishes the website on GitHub Pages, after all the jobs of
+`../.github/workflows/ci.yml` pass. The job `deploy` uses the website that the job `website` already built. A pull
+request never publishes.
 
-- No GitHub, **Settings → Pages → Source** precisa ser "GitHub Actions".
-- O endereço público fica em `src/address.mjs`. Os links, o sitemap e o `llms.txt` saem dele.
-- O website não tem `robots.txt`, porque os buscadores só leem o da raiz do domínio, que não é deste
-  repositório. Sem ele, os buscadores podem ler tudo.
-- Os buscadores acham o sitemap pelo `<link rel="sitemap">` das páginas, ou pelo Search Console.
+- On GitHub, **Settings → Pages → Source** must be "GitHub Actions".
+- The public address is in `src/address.mjs`. The links, the sitemap and `llms.txt` come from it.
+- The website has no `robots.txt`, because search engines read only the one at the root of the domain, which does
+  not belong to this repository. Without it, search engines can read everything.
+- Search engines find the sitemap through the `<link rel="sitemap">` of the pages, or through Search Console.
 
-## Versões em texto, para IA
+## Text versions, for AI
 
-O `build` lê o HTML de cada página e escreve estes arquivos. Não escreva nenhum deles à mão:
+The `build` reads the HTML of each page and writes these files. Do not write any of them by hand:
 
-| Endereço | O que tem |
+| Address | What it has |
 |---|---|
-| `/dale/llms.txt`, `/dale/pt-br/llms.txt` e `/dale/es/llms.txt` | o índice das páginas de cada idioma, na forma de <https://llmstxt.org> |
-| `/dale/reference/run/index.md` | a página `/dale/reference/run/` em Markdown |
-| `/dale/llms-full.txt` | todas as páginas em inglês, na ordem do menu, sem as que só juntam textos das outras |
+| `/dale/llms.txt`, `/dale/pt-br/llms.txt` and `/dale/es/llms.txt` | the index of the pages of each language, in the form of <https://llmstxt.org> |
+| `/dale/reference/run/index.md` | the page `/dale/reference/run/` in Markdown |
+| `/dale/llms-full.txt` | all the English pages, in the order of the menu, without those that only join texts of the others |
 
-- O texto vem do HTML pronto, então um componente novo entra sozinho se usa as tags de sempre. Uma tag
-  sem regra para o `build` com o nome dela. Diga em `src/markdown/to-markdown.mjs` o que ela vira.
-- O que só o visual diz, como uma coluna ao lado da outra, se perde no texto. Leia o `index.md` da página
-  depois de criar um componente.
-- Os arquivos também abrem com `npm run dev`. `llms-full.txt` demora alguns segundos, porque o servidor
-  monta todas as páginas. Depois de uma mudança em `src/markdown/`, abra o servidor de novo.
-- Eles ficam fora do sitemap, porque repetem as páginas. Cada página aponta para o seu com
-  `<link rel="alternate">`, e para o `llms.txt` do idioma dela com `<link rel="describedby">`.
-- A linha `Base URL:` de cada `llms.txt` dá o endereço público da pasta dele, também em `npm run dev`.
+- The text comes from the final HTML, so a new component comes in by itself if it uses the usual tags. A tag
+  without a rule stops the `build` with its name. Say in `src/markdown/to-markdown.mjs` what it becomes.
+- What only the look tells, such as a column beside another, is lost in the text. Read the `index.md` of the page
+  after you create a component.
+- The files also open with `npm run dev`. `llms-full.txt` takes some seconds, because the server
+  builds all the pages. After a change in `src/markdown/`, start the server again.
+- They stay out of the sitemap, because they repeat the pages. Each page points to its own file with
+  `<link rel="alternate">`, and to the `llms.txt` of its language with `<link rel="describedby">`.
+- The line `Base URL:` of each `llms.txt` gives the public address of its folder, also in `npm run dev`.
 
-## Cores do código
+## Colors of the code
 
-As cores vêm de `../editors/vscode/syntaxes/dale.tmLanguage.json`, o mesmo arquivo da extensão do VS
-Code. Por isso, uma palavra nova ganha cor nos dois lugares. O tema é o Catppuccin. `ec.config.mjs` escurece
-ou clareia uma cor do tema que não tem contraste para ler.
+The colors come from `../editors/vscode/syntaxes/dale.tmLanguage.json`, the same file as the VS
+Code extension. So a new word gets a color in both places. The theme is Catppuccin. `ec.config.mjs` darkens
+or lightens a color of the theme that does not have enough contrast to read.
 
-`src/plugins/dale-meaning.mjs` cobre os casos que a extensão resolve lendo o projeto: o nome de uma
-função depois de `run` ou de `check`, os valores que a chamada dá a ela, como `target=staging`, e a opção
-de um `param` ou `env` depois de `is`.
+`src/plugins/dale-meaning.mjs` covers the cases that the extension solves by reading the project: the name of a
+function after `run` or `check`, the values that the call gives to it, such as `target=staging`, and the option
+of a `param` or `env` after `is`.

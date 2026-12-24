@@ -1,39 +1,39 @@
-# Exemplos
+# Examples
 
-Arquivos `.dale` com os exemplos da documentação. Eles servem para ler a linguagem e testar a extensão
-do VS Code.
+`.dale` files with the examples of the documentation. Use them to read the language and to test the
+VS Code extension.
 
-A dale 0.1 está em construção neste repositório. `go test ./internal/docstest`, na raiz do projeto,
-roda os exemplos do website na `dale` de verdade, com programas falsos. Ele também confere os arquivos
-`.dale` desta pasta com `dale --check`. Um arquivo com uma palavra de uma versão posterior fica sem
-essa conferência.
+dale 0.1 is in progress in this repository. `go test ./internal/docstest`, at the root of the project,
+runs the examples of the website in the real `dale`, with fake programs. It also checks the `.dale` files
+of this folder with `dale --check`. A file with a word of a later version does not get
+this check.
 
-| Pasta | O que tem |
+| Folder | What it has |
 |---|---|
-| `tutorial.dale` | o arquivo que o passo a passo monta |
-| `recipes/` | as receitas |
-| `words/` | um arquivo por palavra da linguagem, com os exemplos da página dela |
+| `tutorial.dale` | the file that the tutorial builds |
+| `recipes/` | the recipes |
+| `words/` | one file for each word of the language, with the examples of its page |
 
-Num arquivo de `words/`, um nome com `-2`, como `publish-2`, evita repetir o nome de outro exemplo.
+In a file of `words/`, a name with `-2`, such as `publish-2`, avoids the same name as another example.
 
-## Testar a extensão
+## Test the extension
 
-Na raiz do projeto:
+At the root of the project:
 
 ```sh
 code --extensionDevelopmentPath="$PWD/editors/vscode" examples
 ```
 
-| Teste | Arquivo | O que acontece |
+| Test | File | What happens |
 |---|---|---|
-| Cores | `tutorial.dale` | toda palavra da linguagem tem cor |
-| Cor das opções | `words/and-or.dale` | `production` tem a mesma cor no `param` e no `if` |
-| Cor do nome depois de `run` | `recipes/helper-function.dale` | `compose` tem cor em `run compose`, e `docker` não tem |
-| Valores prontos | `words/exit-code.dale` | `@exit_code` tem cor própria e mostra uma explicação com o mouse em cima |
-| Clicar no `include` | `recipes/split-file/tasks.dale` | abre `tasks/api.dale` |
-| Clicar numa tarefa de outro arquivo | `recipes/split-file/tasks.dale` | `check-api` abre `tasks/api.dale` |
-| Clicar numa função | `recipes/helper-function.dale` | `compose` vai para `function compose` |
-| Clicar numa variável | `recipes/build-arguments.dale` | `pieces` vai para onde a lista é criada |
-| Completar | qualquer um | `task`, `param` e `file` aparecem na lista |
+| Colors | `tutorial.dale` | every word of the language has a color |
+| Color of the options | `words/and-or.dale` | `production` has the same color in the `param` and in the `if` |
+| Color of the name after `run` | `recipes/helper-function.dale` | `compose` has a color in `run compose`, and `docker` does not |
+| Built-in values | `words/exit-code.dale` | `@exit_code` has its own color and shows an explanation under the mouse |
+| Click on the `include` | `recipes/split-file/tasks.dale` | opens `tasks/api.dale` |
+| Click on a task of another file | `recipes/split-file/tasks.dale` | `check-api` opens `tasks/api.dale` |
+| Click on a function | `recipes/helper-function.dale` | `compose` goes to `function compose` |
+| Click on a variable | `recipes/build-arguments.dale` | `pieces` goes to where the list is created |
+| Complete | any file | `task`, `param` and `file` appear in the list |
 
-Para clicar, segure Cmd (Ctrl no Windows e no Linux).
+To click, hold Cmd (Ctrl on Windows and Linux).
