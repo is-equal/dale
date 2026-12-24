@@ -637,6 +637,7 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 6. Três Ctrl-C rápidos encerram tudo na hora, também a limpeza. O resultado diz `On exit: not run`, ou `On exit: stopped` se ela já tinha começado.
 7. O código é 130.
 8. `SIGTERM` e `SIGHUP` param a dale do mesmo jeito, com os códigos 143 e 129, porque um shell também dá 128 + o número do sinal. No Windows, o código é sempre 130, porque lá não há sinais. O resultado diz o que a parou: `by Ctrl-C`, `by SIGTERM` ou `by SIGHUP`, e no Windows `by Windows`, para uma janela fechada ou o fim da sessão.
+9. Depois do primeiro sinal, cada escrita da dale tem 1 s. Se ninguém lê a saída, como em `dale | less` parado, a dale desiste dela, faz a limpeza e termina.
 
 ### 3.11 Código de saída
 

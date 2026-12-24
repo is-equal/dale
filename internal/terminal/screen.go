@@ -51,6 +51,8 @@ type Screen interface {
 	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a
 	// terminal, which the program must have itself.
 	Raw() func([]byte) error
+	// Hurry says that dale is ending, so an output that nobody reads does not hold it any more.
+	Hurry()
 	// Suspend gives the terminal to a program, or to the shell after Ctrl-Z.
 	Suspend()
 	// Resume takes the terminal back and repairs what the program left.

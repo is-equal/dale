@@ -140,6 +140,7 @@ func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 				continue
 			}
 			interrupt()
+			view.Hurry()
 			programs.Interrupt(one)
 			select {
 			case s.again <- struct{}{}:

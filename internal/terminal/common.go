@@ -107,6 +107,9 @@ func (c *common) Start(tasks []string) {
 	c.plan = newPlan(tasks, c.now())
 }
 
+// Hurry takes no lock, because a write that does not end holds it.
+func (c *common) Hurry() { c.dev.hurry() }
+
 func (c *common) Hide(values ...string) { c.secrets.add(values) }
 
 func (c *common) Program(p Program) *Output {

@@ -5,6 +5,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/charmbracelet/x/term"
 )
@@ -13,6 +14,7 @@ import (
 type device struct {
 	in          io.Reader
 	out, err    io.Writer
+	hurry       func() // from now on, a write that does not end is given up
 	size        func() (cols, rows int)
 	hideKeys    func() (restore func()) // no echo, because an Enter would move the live line
 	keepKeys    func() (restore func())
@@ -53,8 +55,10 @@ func detect(o Options) (device, kind) {
 	if chosen == liveKind && !enableCodes(o.Err) {
 		chosen = plainKind
 	}
+	hurry := make(chan struct{})
 	return device{
-		in: keyboard, out: o.Out, err: o.Err,
+		in: keyboard, out: newOutlet(o.Out, hurry), err: newOutlet(o.Err, hurry),
+		hurry:       sync.OnceFunc(func() { close(hurry) }),
 		size:        func() (int, int) { return sizeOf(o.Err) },
 		hideKeys:    func() func() { return hideKeys(o.In) },
 		keepKeys:    func() func() { return keepKeys(o.In) },

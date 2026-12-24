@@ -123,6 +123,37 @@ func TestTheResultNamesTheSignalThatStoppedDale(t *testing.T) {
 	}
 }
 
+func TestASignalEndsDaleWhenNobodyReadsItsOutput(t *testing.T) {
+	s := newStage(t, "task t {\n  on exit {\n    run act cleanup\n  }\n  run act\n}\n")
+	for sent, code := range map[syscall.Signal]int{syscall.SIGINT: 130, syscall.SIGTERM: 143} {
+		ours, theirs, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { ours.Close() })
+		c := &startedDale{cmd: exec.CommandContext(t.Context(), s.program, "t"), ended: make(chan struct{})}
+		c.cmd.Dir, c.cmd.Env, c.cmd.Stdout, c.cmd.Stderr = s.folder, s.env, theirs, theirs
+		if err := c.cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		theirs.Close()
+		go func() {
+			c.result = c.cmd.Wait()
+			close(c.ended)
+		}()
+		s.next().end(0, strings.Repeat("a line that fills the pipe\n", 40_000))
+		// The pipe is full only a moment later. A signal before it gives the same result.
+		time.Sleep(200 * time.Millisecond)
+		if err := c.cmd.Process.Signal(sent); err != nil {
+			t.Fatal(err)
+		}
+		cleanup := s.next()
+		expectOrder(t, []string{cleanup.words}, "cleanup")
+		cleanup.end(0, "")
+		s.expect(c, code)
+	}
+}
+
 func TestACtrlCDuringOnExitDoesNotCutTheCleaning(t *testing.T) {
 	s := newStage(t, `
 task t {
