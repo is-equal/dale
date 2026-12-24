@@ -328,7 +328,7 @@ La barra aparece solo cuando dale sabe el total. Sin un total, solo se mueve el 
 | `run` | El propio programa. En una llamada con varias tareas, una línea antes de él tiene el contador, como `▸ publish 4 of 4`. En un [`for`](/es/reference/for/), hay una antes de cada elemento, como `▸ site 1 of 2`. |
 | `quiet run`, `value = run …` | El tiempo. |
 | [`check`](/es/reference/check/) | El tiempo y el límite, como `6s of 1m`. |
-| [`needs parallel`](/es/reference/needs-parallel/) | Cada línea de los programas enseguida, con el nombre de la tarea delante. Debajo, las tareas que se ejecutan ahora. |
+| [`needs parallel`](/es/reference/needs-parallel/) | Cada línea de los programas enseguida, con el nombre de la tarea delante. Debajo, las tareas que se ejecutan ahora. Las fallas vienen juntas [al final](/es/reference/needs-parallel/#cuando-fallan-tareas). |
 | [`spawn`](/es/reference/spawn/) | Cada línea con el nombre del programa delante, también durante los próximos pasos. Mientras la tarea espera, el tiempo y Ctrl-C aparecen debajo. |
 | [`lock`](/es/reference/lock/) en uso | Qué tarea usa el candado, y el tiempo. |
 | Poca [memoria o CPU libre](/es/reference/needs-parallel/#cuántas-se-ejecutan-al-mismo-tiempo) | Qué tarea espera, y qué espera. Si una tarea grande empieza y puede no caber, una línea `low memory` avisa una vez. |

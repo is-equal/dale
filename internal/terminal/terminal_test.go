@@ -280,6 +280,11 @@ func ended(name string, state State) Task {
 	return Task{Name: name, State: state, Start: noon, End: noon.Add(2 * time.Second)}
 }
 
+func parallel(t Task) Task {
+	t.Parallel = true
+	return t
+}
+
 // squeeze makes the spaces between two words one, because the columns are not a rule.
 func squeeze(text string) string { return strings.Join(strings.Fields(text), " ") }
 

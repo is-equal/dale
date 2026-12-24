@@ -11,18 +11,14 @@ func (g *groups) hold(task string, lines []chunk) {
 	}
 }
 
-// take folds only the output of a task that worked, because a folded group hides the reason of a
-// failure.
-func (g *groups) take(notes func(string) []chunk, t Task) []chunk {
-	held := g.held[t.Name]
-	if len(held) == 0 {
-		return nil
-	}
-	delete(g.held, t.Name)
-	title := "Output of " + t.Name
-	if t.failed() {
-		return append(append([]chunk{gapLine}, notes(title)...), held...)
-	}
-	lines := append(notes("::group::"+title), held...)
-	return append(lines, notes("::endgroup::")...)
+func (g *groups) take(task string) []chunk {
+	lines := g.held[task]
+	delete(g.held, task)
+	return lines
+}
+
+// folded makes a closed group. The reason of a failure is never only in one, because nobody sees it there.
+func folded(notes func(string) []chunk, t Task, lines []chunk) []chunk {
+	group := append(notes("::group::Output of "+t.Name), lines...)
+	return append(group, notes("::endgroup::")...)
 }

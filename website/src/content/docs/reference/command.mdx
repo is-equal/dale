@@ -353,7 +353,7 @@ The bar appears only when dale knows the total. Without a total, only the first 
 | `run` | The program itself. In a call with several tasks, a line before it has the counter, such as `▸ publish 4 of 4`. In a [`for`](/reference/for/), there is one before each item, such as `▸ site 1 of 2`. |
 | `quiet run`, `value = run …` | The time. |
 | [`check`](/reference/check/) | The time and the limit, such as `6s of 1m`. |
-| [`needs parallel`](/reference/needs-parallel/) | Each line of the programs at once, with the name of the task in front. Below them, the tasks that run now. |
+| [`needs parallel`](/reference/needs-parallel/) | Each line of the programs at once, with the name of the task in front. Below them, the tasks that run now. The failures come together [at the end](/reference/needs-parallel/#when-tasks-fail). |
 | [`spawn`](/reference/spawn/) | Each line with the name of the program in front, also during the next steps. While the task waits, the time and Ctrl-C appear below them. |
 | [`lock`](/reference/lock/) in use | Which task uses it, and the time. |
 | Little [free memory or CPU](/reference/needs-parallel/#how-many-run-at-the-same-time) | Which task waits, and what it waits for. If a large task starts and may not fit, a `low memory` line says so once. |

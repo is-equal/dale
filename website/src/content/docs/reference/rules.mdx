@@ -251,7 +251,7 @@ dale does not bring the programs that you call. `run grep` and `run ./deploy.sh`
 ## The order of a run
 
 1. **The plan and the question.** If the task has a [`confirm`](/reference/confirm/), or needs a task that has one, dale shows the plan and asks. Only the lines above the question that keep a value have run, such as `app_version = run git describe --tags`.
-2. **The tasks that it needs.** Each [`needs`](/reference/needs/) runs one task, from top to bottom, and [`needs parallel`](/reference/needs-parallel/) runs several at the same time. If one fails, the next ones do not start.
+2. **The tasks that it needs.** Each [`needs`](/reference/needs/) runs one task, from top to bottom, and [`needs parallel`](/reference/needs-parallel/) runs several at the same time. If one fails, the next lines do not start, but the other tasks of the same `needs parallel` run to their end.
 3. **The steps,** from top to bottom. A task with a [`lock`](/reference/lock/) first waits until no other task uses it.
 4. **The cleanup.** dale stops the programs of [`spawn`](/reference/spawn/), and then runs [`on exit`](/reference/on-exit/).
 

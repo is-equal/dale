@@ -4,7 +4,7 @@ description: "Ejecuta varias tareas al mismo tiempo, antes de que empiece esta."
 rules:
   - "Escribe una tarea por línea, sin comas."
   - "Esta tarea solo empieza cuando todas las otras salen bien."
-  - "Si una falla, las que ya se están ejecutando terminan, y ninguna otra empieza."
+  - "Si una falla, las otras igual se ejecutan hasta el final, y todas las fallas aparecen juntas."
   - "dale decide cuántas se ejecutan al mismo tiempo, según la memoria y la CPU libres."
   - "Las tareas con el mismo `lock` se ejecutan una después de la otra."
   - "Ningún programa de esas tareas recibe lo que escribes."
@@ -70,6 +70,7 @@ $ dale check
 
 lint | src/cart.js
 lint |   12:7  error  'total' is never used
+test | 1 test failed: adds an item
 
 Output of npx, from lint
   src/cart.js
@@ -77,15 +78,30 @@ Output of npx, from lint
 
 tasks.dale:9:3  error: npx failed with exit code 1
 
+Output of npm, from test
+  1 test failed: adds an item
+
+tasks.dale:13:3  error: npm failed with exit code 1
+
 lint    failed
-test    done
+test    failed
 check   skipped
 ```
 
-`lint` falló, así que `check` ni siquiera empezó. `test` ya se estaba ejecutando, así que terminó. dale repite la salida de `lint` junto al error, porque las líneas de `test` pueden quedar en el medio.
+`lint` falló, y `test` igual se ejecutó hasta el final, así que una llamada muestra las dos fallas. `check` ni siquiera empezó.
 
 </Column>
 </Columns>
+
+## Cuando fallan tareas
+
+Una falla solo impide las tareas que necesitan la que falló. Las otras del bloque se ejecutan hasta el final, también las que todavía no empezaron, con todo lo que necesitan.
+
+Al final, dale muestra las fallas una después de la otra, en el orden del archivo. Cada una trae la salida del programa junto al error, porque más arriba las líneas de varias tareas se mezclan. Si la salida es larga, ahí quedan solo las últimas 50 líneas, y está entera más arriba. Una tarea sin salida trae solo su nombre, como en `From lint`.
+
+El código de salida es el de la primera tarea que falló en el orden del archivo, y no el de la que falló antes. Así, las mismas fallas dan siempre el mismo código.
+
+Ctrl-C sigue deteniendo todo.
 
 ## El error más común
 

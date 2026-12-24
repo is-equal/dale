@@ -44,7 +44,7 @@ task test {
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`needs parallel`](/reference/needs-parallel/), [`run`](/reference/run/).
 
-`lint` and `test` do not depend on each other, so they run together. If one fails, `check` fails.
+`lint` and `test` do not depend on each other, so they run together. If one fails, the other still runs to its end, and `check` fails.
 
 <Columns>
 <Column title="When it works">
@@ -65,6 +65,7 @@ The dependencies finished first, and then the task.
 ```terminal
 $ dale check
 
+From lint
 tasks.dale:10:3  error: npx failed with exit code 1
 
 lint    failed

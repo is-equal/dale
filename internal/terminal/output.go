@@ -39,8 +39,7 @@ func (o *Output) Write(s Stream, b []byte) {
 	}
 }
 
-// Close writes the end of the output. After a failure it shows what was hidden, and repeats what
-// was between the lines of the other tasks.
+// Close writes the end of the output. After a failure it shows what was hidden.
 func (o *Output) Close(failed bool) {
 	o.mu.Lock()
 	defer o.mu.Unlock()

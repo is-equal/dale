@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"io"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -15,6 +16,7 @@ const maxKept = 1 << 20
 type kept struct {
 	lines []chunk
 	size  int
+	total int // lines, also the ones that are gone
 	file  *os.File
 	cut   bool // the file could not be written, so the first lines are gone
 }
@@ -22,6 +24,7 @@ type kept struct {
 func (k *kept) add(c chunk) {
 	k.lines = append(k.lines, c)
 	k.size += len(c.text) + 1
+	k.total++
 	if k.size > maxKept {
 		k.spill()
 	}
@@ -67,6 +70,14 @@ func (k *kept) each(show func([]chunk)) {
 	}
 	show(k.lines)
 }
+
+func (k *kept) last(n int) []chunk {
+	var end []chunk
+	k.each(func(lines []chunk) { end = lastOf(append(end, lines...), n) })
+	return end
+}
+
+func lastOf(lines []chunk, n int) []chunk { return slices.Clone(lines[max(0, len(lines)-n):]) }
 
 func (k *kept) read(show func([]chunk)) {
 	from := bufio.NewReader(k.file)

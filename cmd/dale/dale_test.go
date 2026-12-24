@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -41,49 +42,114 @@ task install {
 	expectOrder(t, order, "install", "test", "build", "publish")
 }
 
-const parallelFile = `
+func TestAParallelBlockRunsToItsEndAndThenShowsEveryFailureInTheOrderOfTheFile(t *testing.T) {
+	s := newStage(t, `
 task check {
   needs parallel {
+    slow
     lint
-    test
+    web
   }
   needs last
   run act check
 }
 
+task slow {
+  run act slow
+}
+
 task lint {
+  on exit {
+    run act cleanup
+  }
   run act lint
 }
 
-task test {
-  run act test
-  run act test-more
+task web {
+  needs build
+  run act web
+}
+
+task build {
+  run act build
 }
 
 task last {
   run act last
 }
-`
-
-func TestAFailureInParallelLetsTheOtherTaskEndAndStartsNoNewOne(t *testing.T) {
-	s := newStage(t, parallelFile)
+`)
+	s.joined = true
 	c := s.start("check")
-	first, second := s.next(), s.next()
-	if first.words == "test" {
-		first, second = second, first
+	began := map[string]*running{}
+	for range 3 {
+		r := s.next()
+		began[r.words] = r
 	}
-	first.end(3, "")
-	second.end(0, "")
-	more := s.next()
-	if more.words != "test-more" {
-		t.Errorf("%s began, want test-more", more.words)
-	}
-	more.end(0, "")
+	began["lint"].end(4, "a bad line\n")
+	cleanup := s.next()
+	expectOrder(t, []string{cleanup.words}, "cleanup")
+	cleanup.end(0, "")
+	began["build"].end(0, "")
+	web := s.next()
+	expectOrder(t, []string{web.words}, "web")
+	web.end(0, "web works\n")
+	began["slow"].end(3, "")
+
 	output := s.expect(c, 3)
 	if len(s.began) > 0 {
-		t.Errorf("%s began after the failure", s.next().words)
+		t.Errorf("%s began after the block failed", s.next().words)
 	}
-	expectText(t, output, "skipped")
+	rest := output
+	for _, part := range []string{
+		"| web works", "From slow", "act failed with exit code 3",
+		"Output of act, from lint\n  a bad line\n", "act failed with exit code 4", "On exit: done", "slow    failed", "check   skipped",
+	} {
+		_, after, found := strings.Cut(rest, part)
+		if !found {
+			t.Fatalf("no %q at its place in:\n%s", part, output)
+		}
+		rest = after
+	}
+}
+
+func TestAFailureStopsOnlyTheTasksThatNeedTheOneThatFailed(t *testing.T) {
+	s := newStage(t, `
+task all {
+  needs parallel {
+    a
+    b
+  }
+}
+
+task a {
+  needs shared
+  needs after
+  run act a
+}
+
+task b {
+  needs parallel {
+    shared
+    c
+  }
+  run act b
+}
+
+task shared {
+  run act shared
+}
+
+task after {
+  run act after
+}
+
+task c {
+  run act c
+}
+`)
+	_, order := s.perform(1, []string{"shared"}, "all")
+	slices.Sort(order)
+	expectOrder(t, order, "c", "shared")
 }
 
 func TestOnExitRunsFromTheLastToTheFirstAfterAFailure(t *testing.T) {

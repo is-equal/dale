@@ -208,7 +208,7 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 | `quiet run` | a linha viva: indicador, nomes, contador, barra e tempo |
 | `nome = run` | nenhuma linha viva, porque o programa tem o teclado e pode perguntar no terminal |
 | `check` | o tempo e o limite: `6s of 1m` |
-| paralelo | cada linha com o nome da tarefa na frente, e a linha viva embaixo |
+| paralelo | cada linha com o nome da tarefa na frente, e a linha viva embaixo. As falhas esperam o fim, como diz [A tela](linguagem.md#44-a-tela) |
 | tarefa que falhou | `✗ test-api failed` na linha viva, também durante o `on exit` dela |
 | `spawn` na espera | `⠋ dev  2 running, Ctrl-C stops them` |
 | espera de `lock` | `waiting for lock database: migrate is using it, 40s, in another terminal` |
@@ -223,7 +223,7 @@ Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mes
 3. A linha viva espera 0,5 s para aparecer, porque uma tarefa curta piscaria.
 4. A linha tem no máximo 74 colunas. Num terminal estreito saem a barra, o contador e os nomes, nessa ordem: `lint, test-api +1  7s`. Abaixo de 60 colunas, o resumo não tem barras.
 5. **Texto simples** tem as mesmas linhas, sem código de controle. A lista final não tem símbolo, barra nem `Total`, para um programa a ler. Uma tarefa que falha sozinha não tem linha final, porque o erro já diz. Uma espera escreve uma linha no começo e uma a cada 30 s. Um passo escondido escreve uma a cada 30 s e, com várias tarefas, uma no começo. Sem UTF-8, os símbolos viram ASCII. Quando ele liga está em [A tela](linguagem.md#44-a-tela), na linguagem.
-6. **GitHub Actions:** a saída de cada tarefa em paralelo sai junta, num `::group::`. A de uma tarefa que falhou fica fora do grupo, porque um grupo fechado a esconderia.
+6. **GitHub Actions:** a saída de cada tarefa em paralelo sai junta, num `::group::`. A de uma tarefa que falhou vem no fim, fora de um grupo, porque um grupo fechado a esconderia. Se passa de 50 linhas, ela sai inteira num grupo, e o fim tem as últimas 50.
 7. A língua da saída é o inglês.
 
 ### 5.1 Como desenhar

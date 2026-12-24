@@ -302,6 +302,10 @@ func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) 
 	if err := s.steps(block.Steps); err != nil {
 		return err
 	}
+	// An on error inside another one, or in an on exit, runs while the first failure is still open.
+	if before == "" && !s.cleanup {
+		s.task.r.Screen.Handled(s.task.view.Name)
+	}
 	if check.IgnoresFailure(block) {
 		s.task.ignored = append(s.task.ignored, s.shown(command, f))
 	}

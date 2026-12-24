@@ -44,8 +44,9 @@ type common struct {
 
 	mu       sync.Mutex
 	plan     plan
-	headed   map[string]Item // the last item with a header, for each task that has one
-	labels   []string        // in the order in which they appeared, for the width and the color
+	held     map[string][]part // of each parallel task, until Close
+	headed   map[string]Item   // the last item with a header, for each task that has one
+	labels   []string          // in the order in which they appeared, for the width and the color
 	queue    []chunk
 	queued   int
 	open     bool // the last line has text
@@ -65,6 +66,7 @@ func (c *common) init(dev device, now func() time.Time, w writer) {
 	c.dev, c.now, c.writer = dev, now, w
 	c.secrets = &secrets{}
 	c.headed = map[string]Item{}
+	c.held = map[string][]part{}
 	c.answered = sync.NewCond(&c.mu)
 	c.stop = make(chan struct{})
 }
@@ -167,14 +169,22 @@ func (c *common) Note(text string) {
 func (c *common) Error(text string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.addError(text)
+}
+
+func (c *common) addError(text string) {
 	if c.problem {
 		c.add(gapLine)
 	} else {
 		c.separate()
 	}
-	c.add(c.notes(newLook(c.dev.ascii, c.dev.color, 0).problem(plainText(text)))...)
+	c.add(c.errorLines(text)...)
 	c.problem = true
 	c.writer.flush()
+}
+
+func (c *common) errorLines(text string) []chunk {
+	return c.notes(newLook(c.dev.ascii, c.dev.color, 0).problem(plainText(text)))
 }
 
 // notes makes the lines of a message of dale. The colors are of dale, so the values in the text
@@ -261,7 +271,7 @@ func (c *common) showFailure(p Program, k *kept) {
 	if k.empty() || p.Kind == Serving || p.Kind == Named && c.grouped {
 		return
 	}
-	title := append([]chunk{gapLine}, c.notes(plainText("Output of "+p.Name+", from "+p.Task))...)
+	title := c.notes(plainText("Output of " + p.Name + ", from " + p.Task))
 	// The lock stays for all the parts, so that no other line comes between them. A question ends
 	// first, because the lines that wait for it fill the memory.
 	c.mu.Lock()
@@ -269,26 +279,23 @@ func (c *common) showFailure(p Program, k *kept) {
 	for c.asking && !c.closed {
 		c.answered.Wait()
 	}
-	alone := !c.plan.many()
+	if !c.grouped && (p.Kind == Named || c.plan.isParallel(p.Task)) {
+		isShown := p.Kind == Named || k.total > shownAgain
+		c.holdOutput(p.Task, title, k, isShown)
+		if p.Kind == Named || !isShown {
+			return
+		}
+	}
+	title = append([]chunk{gapLine}, title...)
 	// In a group, the task already has a title.
-	if p.Kind != Named && (alone || c.grouped) {
+	if !c.plan.many() || c.grouped {
 		title = nil
 	}
 	if k.cut {
 		title = append(title, c.notes("(only the last part, because the output is long)")...)
 	}
-	task := p.Task
-	if p.Kind == Named {
-		task = ""
-	}
 	k.each(func(lines []chunk) {
-		if p.Kind == Named {
-			// The lines are already in the output, so this copy is a message of dale.
-			for i, line := range lines {
-				lines[i] = chunk{stream: Stderr, text: "  " + line.text}
-			}
-		}
-		c.writer.put(task, append(title, lines...))
+		c.writer.put(p.Task, append(title, lines...))
 		title = nil
 	})
 }

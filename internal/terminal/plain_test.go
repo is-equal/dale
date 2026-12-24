@@ -177,6 +177,45 @@ func TestLongOutputOfAFailureComesOutWhole(t *testing.T) {
 	}
 }
 
+func TestTheEndHasTheLastLinesOfALongFailureAndTheWholeIsAbove(t *testing.T) {
+	for name, c := range map[string]struct {
+		kind   StepKind
+		gitHub bool
+	}{"named": {Named, false}, "hidden": {Hidden, false}, "GitHub": {Named, true}} {
+		r := startPlain(c.gitHub, "lint", "test")
+		r.dev.out = r.err
+		r.Update(parallel(running("lint", c.kind)))
+		o := r.Program(Program{Task: "lint", Name: "npx", Kind: c.kind})
+		o.Write(Stdout, []byte("first\n"+strings.Repeat("middle\n", shownAgain)+"last\n"))
+		o.Close(true)
+		r.Update(parallel(ended("lint", Failed)))
+		r.TaskError("lint", "error: npx failed")
+		above := r.err.String()
+		expectInOrder(t, above, "first", "last")
+		r.Close()
+		end := strings.TrimPrefix(r.err.String(), above)
+		expectInOrder(t, end, "Output of", "lint", onlyLastText, "middle", "last", "error: npx failed")
+		if strings.Contains(end, "first") {
+			t.Errorf("%s: the end has the whole output", name)
+		}
+	}
+}
+
+func TestAFailureThatTheFileHandlesIsNotAtTheEnd(t *testing.T) {
+	r := startPlain(false, "lint", "test")
+	r.dev.out = r.err
+	r.Update(parallel(running("lint", Hidden)))
+	o := r.Program(Program{Task: "lint", Name: "npx", Kind: Hidden})
+	o.Write(Stdout, []byte("1 problem\n"))
+	o.Close(true)
+	r.Handled("lint")
+	expectInOrder(t, r.err.String(), "Output of npx, from lint", "1 problem")
+	r.Close()
+	if strings.Count(r.err.String(), "1 problem") != 1 {
+		t.Errorf("the output is there twice:\n%s", r.err)
+	}
+}
+
 func TestQuestionWithoutAPersonIsAnError(t *testing.T) {
 	r := startPlain(false)
 	if _, err := r.Ask(t.Context(), "Continue?"); !errors.Is(err, ErrNoTerminal) {
@@ -188,19 +227,19 @@ func TestGitHubKeepsEachTaskTogetherAndFoldsOnlyTheOnesThatWorked(t *testing.T) 
 	r := startPlain(true, "lint", "test")
 	// The log joins the two streams.
 	r.dev.out = r.err
-	r.Update(running("lint", Named))
-	r.Update(running("test", Named))
+	r.Update(parallel(running("lint", Named)))
+	r.Update(parallel(running("test", Named)))
 	lint := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
 	test := r.Program(Program{Task: "test", Name: "npm", Kind: Named})
 	lint.Write(Stdout, []byte("src/cart.js\n"))
 	test.Write(Stdout, []byte("suite 1\n"))
 	lint.Write(Stderr, []byte("1 problem\n"))
 	test.Write(Stdout, []byte("suite 2\n"))
-	test.Close(false)
-	r.Update(ended("test", Done))
 	lint.Close(true)
-	r.Update(ended("lint", Failed))
-	r.Error("error: npx failed")
+	r.Update(parallel(ended("lint", Failed)))
+	r.TaskError("lint", "error: npx failed")
+	test.Close(false)
+	r.Update(parallel(ended("test", Done)))
 	r.Close()
 	expectInOrder(t, r.err.String(),
 		"::group::Output of test suite 1 suite 2 ::endgroup::", "Output of lint src/cart.js 1 problem error: npx failed")

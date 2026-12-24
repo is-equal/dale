@@ -18,6 +18,7 @@ func TestSecretIsHiddenWhereverTheProgramCutsIt(t *testing.T) {
 		o.Write(Stdout, []byte(text[:cut]))
 		o.Write(Stdout, []byte(text[cut:]))
 		o.Close(true)
+		r.Close()
 		expectInOrder(t, r.out.String(), "url https://***@git, s3cret, ***")
 		expectInOrder(t, r.err.String(), "url https://***@git, s3cret, ***")
 	}
@@ -32,6 +33,7 @@ func TestSecretWithCodesInsideIsHiddenWhereverTheProgramCutsIt(t *testing.T) {
 		o.Write(Stdout, []byte(text[:cut]))
 		o.Write(Stdout, []byte(text[cut:]))
 		o.Close(true)
+		r.Close()
 		expectInOrder(t, ansi.Strip(r.out.String()), "a *** b *** c")
 		expectNone(t, r.out.String()+r.err.String(), "SEC", "VALUE")
 	}
@@ -45,6 +47,7 @@ func TestEachLineOfASecretIsHidden(t *testing.T) {
 	o.Close(true)
 	r.Print(Stdout, "", "key MIIEvQ==")
 	r.Error(`error: key is "BEGIN KEY\nMIIEvQ==\nEND KEY"`)
+	r.Close()
 	expectNone(t, r.out.String()+r.err.String(), "KEY", "MII")
 }
 

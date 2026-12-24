@@ -122,7 +122,7 @@ func (s *scope) body(steps []syntax.Step) (value.Value, error) {
 		return value.Value{}, cleaning
 	}
 	if cleaning != nil {
-		s.task.r.Screen.Error(cleaning.text())
+		s.task.say(cleaning.text())
 	}
 	if back != nil {
 		return back.value, nil

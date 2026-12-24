@@ -204,6 +204,7 @@ func (l *live) Close() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.plan.end = l.now()
+	l.addHeld()
 	l.addSummary(l.look().summary(l.plan))
 	l.release()
 }

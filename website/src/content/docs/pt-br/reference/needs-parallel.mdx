@@ -4,7 +4,7 @@ description: "Roda várias tarefas ao mesmo tempo, antes de esta começar."
 rules:
   - "Escreva uma tarefa por linha, sem vírgula."
   - "Esta tarefa só começa quando todas as outras dão certo."
-  - "Se uma falha, as que já estão rodando terminam, e nenhuma outra começa."
+  - "Se uma falha, as outras ainda rodam até o fim, e todas as falhas aparecem juntas."
   - "A dale decide quantas rodam ao mesmo tempo, conforme a memória e a CPU livres."
   - "Tarefas com o mesmo `lock` rodam uma depois da outra."
   - "Nenhum programa dessas tarefas recebe o que você digita."
@@ -70,6 +70,7 @@ $ dale check
 
 lint | src/cart.js
 lint |   12:7  error  'total' is never used
+test | 1 test failed: adds an item
 
 Output of npx, from lint
   src/cart.js
@@ -77,15 +78,30 @@ Output of npx, from lint
 
 tasks.dale:9:3  error: npx failed with exit code 1
 
+Output of npm, from test
+  1 test failed: adds an item
+
+tasks.dale:13:3  error: npm failed with exit code 1
+
 lint    failed
-test    done
+test    failed
 check   skipped
 ```
 
-`lint` falhou, então `check` nem começou. `test` já estava rodando, então terminou. A dale repete a saída de `lint` junto do erro, porque as linhas de `test` podem ficar no meio.
+`lint` falhou, e `test` ainda rodou até o fim, então uma chamada mostra as duas falhas. `check` nem começou.
 
 </Column>
 </Columns>
+
+## Quando tarefas falham
+
+Uma falha só impede as tarefas que precisam da que falhou. As outras do bloco rodam até o fim, também as que ainda não começaram, com tudo de que elas precisam.
+
+No fim, a dale mostra as falhas uma depois da outra, na ordem do arquivo. Cada uma traz a saída do programa junto do erro, porque lá em cima as linhas de várias tarefas se misturam. Se a saída é longa, ali ficam só as últimas 50 linhas, e ela está inteira mais acima. Uma tarefa sem saída traz só o nome, como em `From lint`.
+
+O código de saída é o da primeira tarefa que falhou na ordem do arquivo, e não o da que falhou antes. Assim, as mesmas falhas dão sempre o mesmo código.
+
+O Ctrl-C continua parando tudo.
 
 ## O erro mais comum
 

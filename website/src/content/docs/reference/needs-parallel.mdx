@@ -11,7 +11,7 @@ forms:
 rules:
   - "Write one task per line, without commas."
   - "This task starts only when all the others succeed."
-  - "If one fails, those already running finish, and no other one starts."
+  - "If one fails, the others still run to their end, and all the failures appear together."
   - "dale decides how many run at the same time, by the free memory and CPU."
   - "Tasks with the same `lock` run one after the other."
   - "No program in these tasks receives what you type."
@@ -77,6 +77,7 @@ $ dale check
 
 lint | src/cart.js
 lint |   12:7  error  'total' is never used
+test | 1 test failed: adds an item
 
 Output of npx, from lint
   src/cart.js
@@ -84,15 +85,30 @@ Output of npx, from lint
 
 tasks.dale:9:3  error: npx failed with exit code 1
 
+Output of npm, from test
+  1 test failed: adds an item
+
+tasks.dale:13:3  error: npm failed with exit code 1
+
 lint    failed
-test    done
+test    failed
 check   skipped
 ```
 
-`lint` failed, so `check` did not even start. `test` was already running, so it finished. dale repeats the output of `lint` beside the error, because the lines of `test` can be between them.
+`lint` failed, and `test` still ran to its end, so one call shows both failures. `check` did not even start.
 
 </Column>
 </Columns>
+
+## When tasks fail
+
+A failure stops only the tasks that need the one that failed. The other tasks of the block run to their end, also the ones that did not start yet, with everything that they need.
+
+At the end, dale shows the failures one after the other, in the order of the file. Each one has the output of the program beside the error, because above it the lines of several tasks mix. If the output is long, only its last 50 lines are there, and all of it is above. A task without output has only its name, as in `From lint`.
+
+The exit code is the one of the first task that failed in the order of the file, and not the one that failed first. So the same failures always give the same code.
+
+Ctrl-C still stops everything.
 
 ## The most common mistake
 

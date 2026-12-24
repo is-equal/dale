@@ -1,7 +1,6 @@
 package docstest
 
 import (
-	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -24,6 +23,7 @@ type world struct {
 // call is one `run` or `check` line of the code.
 type call struct {
 	line    int
+	task    string // or the function around it
 	name    string // the value that keeps the output, or ""
 	folder  string // of the `in` around it
 	program string
@@ -60,19 +60,24 @@ var (
 	programAsk   = regexp.MustCompile(`\bprogram ([\w.-]+) (?:exists|path)`)
 	noFolder     = regexp.MustCompile(`the folder \S+ does not exist$`)
 	rightFolder  = regexp.MustCompile(`the folder \S+ does not exist\n(?:.*\n)*?  did you mean: (\S+)`)
+	openTask     = regexp.MustCompile(`^(?:task|function) ([\w-]+)`)
 	itemLine     = regexp.MustCompile(`^▸ (\S+) `)
-	daleLine     = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(, \d+ failures? ignored: .*|\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
+	daleLine     = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(, \d+ failures? ignored: .*|\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|From [\w-]+|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
 )
 
 func calls(code string) []call {
 	var all []call
 	lines := strings.Split(code, "\n")
 	var folders []string // of the open blocks
+	task := ""
 	for i := 0; i < len(lines); i++ {
 		first, line := i+1, lines[i]
 		for strings.HasSuffix(line, `\`) && i+1 < len(lines) {
 			i++
 			line = strings.TrimSuffix(line, `\`) + lines[i]
+		}
+		if opened := openTask.FindStringSubmatch(line); opened != nil {
+			task = opened[1]
 		}
 		if strings.HasPrefix(strings.TrimSpace(line), "}") && len(folders) > 0 {
 			folders = folders[:len(folders)-1]
@@ -103,7 +108,7 @@ func calls(code string) []call {
 			words[0] = name
 		}
 		usesOutput := strings.HasSuffix(line, "{") && outputName.MatchString(blockAfter(lines, i))
-		all = append(all, call{usesOutput: usesOutput, line: first, folder: folder, name: found[1], quiet: found[2] != "", program: words[0], args: words[1:]})
+		all = append(all, call{usesOutput: usesOutput, line: first, task: task, folder: folder, name: found[1], quiet: found[2] != "", program: words[0], args: words[1:]})
 	}
 	return all
 }
@@ -192,6 +197,7 @@ func buildWorld(code string, output []string, answers []rule, guess string) worl
 	w.rules = append(w.rules, answers...)
 	w.addValues(all, values, guess)
 	w.addProgramLines(code, all, programLines(code, output, claimed, hasFailing), hasFailing)
+	w.addOtherFailures(all, output)
 	for _, c := range all {
 		w.rules = append(w.rules, rule{Program: path.Base(c.program), Args: c.args})
 	}
@@ -279,6 +285,41 @@ func (w *world) readErrors(code string, all []call, output []string) (rule, bool
 	return rule{Program: path.Base(program), Args: []string{"**"}, Exit: exit}, true
 }
 
+// addOtherFailures makes the programs of the errors after the first one fail, with the lines of their task.
+func (w *world) addOtherFailures(all []call, output []string) {
+	isFirst := true
+	for _, shownLine := range output {
+		place := headline.FindStringSubmatch(shownLine)
+		if place == nil || place[3] != "error" {
+			continue
+		}
+		found := failedWith.FindStringSubmatch(place[4])
+		if isFirst || found == nil {
+			isFirst = false
+			continue
+		}
+		line, _ := strconv.Atoi(place[2])
+		exit, _ := strconv.Atoi(found[2])
+		for _, c := range all {
+			if c.line == line {
+				text := byTask(output)[c.task]
+				w.rules = slices.Insert(w.rules, 0, rule{Program: path.Base(c.program), Args: c.args, Stderr: text, Exit: exit})
+			}
+		}
+	}
+}
+
+// byTask gives the text of the lines "name | text" of each name.
+func byTask(lines []string) map[string]string {
+	texts := map[string]string{}
+	for _, line := range lines {
+		if at := prefixed.FindString(line); at != "" {
+			texts[strings.TrimRight(at, " |")] += line[len(at):] + "\n"
+		}
+	}
+	return texts
+}
+
 // shownValues finds what each ${name} holds, from the texts that the output shows with it.
 // claimed has the lines that dale prints.
 func shownValues(code string, output []string) (values map[string]string, claimed map[int]bool) {
@@ -352,24 +393,19 @@ func (w *world) addValues(all []call, values map[string]string, guess string) {
 // that writes to the screen. A line "name | text" goes to the program of that name, which stays up.
 func (w *world) addProgramLines(code string, all []call, lines []string, hasFailing bool) {
 	stays := strings.Contains(code, "spawn {")
-	byName := map[string]string{}
-	var plain []string
-	for _, line := range lines {
-		if at := prefixed.FindString(line); at != "" {
-			name := strings.TrimRight(at, " |")
-			byName[name] += line[len(at):] + "\n"
-			continue
-		}
-		plain = append(plain, line)
-	}
+	byName := byTask(lines)
+	plain := slices.DeleteFunc(slices.Clone(lines), prefixed.MatchString)
 	text := ""
 	if len(plain) > 0 {
 		text = strings.Join(plain, "\n") + "\n"
 	}
 	if hasFailing {
 		// In parallel, the page shows the lines twice: with the name of the task, and near the error.
-		if len(byName) == 1 && !stays {
-			text = slices.Collect(maps.Values(byName))[0]
+		for _, c := range all {
+			isFailing := w.rules[0].Program == path.Base(c.program) && slices.Equal(w.rules[0].Args, c.args)
+			if isFailing && byName[c.task] != "" && !stays {
+				text = byName[c.task]
+			}
 		}
 		w.rules[0].Stderr = text
 		text = ""

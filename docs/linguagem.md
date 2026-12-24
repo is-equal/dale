@@ -490,7 +490,13 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 
 1. Uma tarefa pode ter várias linhas `needs`, com ou sem `parallel`. Elas rodam de cima para baixo: uma linha só começa quando a de cima terminou bem. A tarefa começa depois da última. A ordem vale para quem pediu: se outra tarefa do plano pede a mesma, ela roda uma vez, no primeiro pedido que chega. A ordem é a do arquivo, porque é a ordem em que uma pessoa lê.
 2. Uma tarefa pronta primeiro pega o `lock`, depois espera memória e CPU, e então começa. Quem espera o `lock` não reserva recursos.
-3. Se uma tarefa falha, as que rodam terminam, nenhuma nova começa e quem dependia dela não roda. O código é o da primeira que falhou. As outras não são encerradas, porque a pessoa vê os erros de uma vez e nada para no meio.
+3. **Uma falha só impede quem precisa da tarefa que falhou.** Vale também num bloco dentro de outro e numa tarefa que dois blocos pedem.
+   - Num `needs parallel`, as outras tarefas rodam até o fim, também as que ainda não começaram e os `needs` delas. O motivo: a pessoa vê todas as falhas de uma vez, e a memória livre não muda o resultado.
+   - Um `needs` sem `parallel` para na primeira falha, porque a linha de baixo conta com a de cima.
+   - A tarefa que pediu não roda e aparece como `skipped`.
+   - O código é o da primeira tarefa que falhou na ordem do arquivo, e não na do tempo, porque as mesmas falhas dão sempre o mesmo código.
+   - Um erro da dale no meio de uma tarefa, como um arquivo que não existe, é uma falha dessa tarefa. Um `fail` e um `timeout` também.
+   - Só um Ctrl-C, um sinal e um "não" a uma pergunta param tudo.
 4. O plano numera as tarefas na ordem do arquivo.
 5. Uma tarefa pedida não recebe o `@args` de quem a pediu.
 6. Um `needs` não repassa um `param` sozinho. Se as duas tarefas têm um `param` com o mesmo nome, o da tarefa pedida tem um padrão e a chamada não o passa, o `--check` dá um aviso [warn-default], porque a pessoa pode achar que o valor passou. Passar qualquer valor, também o próprio padrão, tira o aviso.
@@ -603,7 +609,7 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 | Código | Quando |
 |---|---|
 | 0 | tudo deu certo |
-| o do programa | um comando falhou e parou a tarefa |
+| o do programa | um comando falhou e parou a tarefa. Com várias falhas, vale a regra de [3.4](#34-dependências-e-paralelo) |
 | 1 | `fail`; resposta que não é sim; `timeout` de `run` ou `check`; programa do `spawn` que terminou com 0 na espera; `--fmt --check` com arquivo fora do formato |
 | 2 | erro da dale: arquivo inválido, chamada errada, chamada sem tarefa e sem terminal, ambiente, programa que falta antes de começar, arquivo que não existe, valor que não serve |
 | 127 | um programa que falta, descoberto no meio da tarefa. É o número que o Bash usa |
@@ -677,7 +683,10 @@ O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela
 
 1. **Texto simples,** sem cor nem animação: com `--plain`, com `CI`, com `TERM=dumb`, com `TERM` vazio (menos no Windows) ou quando a saída de erro não é um terminal.
 2. **Linha de resultado:** tarefa, parâmetros com o nome do arquivo, `done` ou `failed`, tempo, como `deploy env=production   done   12s`. Um texto com espaço vai entre aspas, uma lista repete o nome, e um `secret` mostra `${nome}`. Uma falha cujo `on error` só tem `print` aparece depois do `done`: `deploy   done, 1 failure ignored: npm test (exit code 1)   12s`. Com várias, a linha dá o número e as duas primeiras. É a mesma regra do aviso [warn-only-prints] do `--check`, porque outro passo no bloco cuida da falha. O código continua 0, e não há aviso na hora, porque o programa já mostrou o erro.
-3. Depois de uma falha em paralelo, a dale repete a saída do programa que falhou.
+3. **As falhas em paralelo vêm no fim,** antes da lista de tarefas, uma depois da outra e na ordem do arquivo.
+   - Cada uma tem o título `Output of npx, from lint`, a saída do programa que falhou e o erro. Sem saída, o título é `From lint`.
+   - De uma saída longa, só vêm as últimas 50 linhas, porque ela já apareceu inteira na hora. A de um `quiet` aparece inteira quando ele falha, se passa de 50 linhas.
+   - Uma falha que um `on error` trata não vem no fim.
 4. **Avisos do arquivo:** se as tarefas da chamada têm avisos, a dale diz quantos em uma linha, uma vez: `1 warning in the tasks of this call. To see it, run "dale --check"`. O texto de cada aviso só aparece no `--check`.
    - A linha vem antes da pergunta do `confirm`, porque é ali que a pessoa decide. O `--dry-run` também a mostra. Ela não para a chamada nem muda o código.
    - Contam os avisos das tarefas da chamada, das que elas pedem com `needs`, das funções delas e das linhas do topo que elas usam.

@@ -35,6 +35,11 @@ type Screen interface {
 	Note(text string)
 	// Error writes the text of an error, with an empty line before it.
 	Error(text string)
+	// TaskError is an Error about one task. The one of a parallel task comes at Close, with the end of
+	// the output of its programs that failed.
+	TaskError(task, text string)
+	// Handled says that the task goes on after its failure, so the end does not show it.
+	Handled(task string)
 	// Partial shows a line that is not complete yet. An empty text removes it.
 	Partial(task, text string)
 	// CanAsk tells whether a person can see a question and type. If not, Ask gives ErrNoTerminal.

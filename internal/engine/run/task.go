@@ -25,6 +25,7 @@ type task struct {
 	begun    bool // the lock of the runner guards it
 	ended    chan struct{}
 	worked   bool
+	code     int // of its failure
 	forecast schedule.Forecast
 	// cleaningBegan tells whether an on exit started a program, and cleaningCut whether one did not end.
 	cleaningBegan, cleaningCut bool
@@ -75,7 +76,7 @@ func (k *task) skip() {
 }
 
 func (k *task) perform(arrived func()) bool {
-	if !k.r.requireAll(k.plan.Needs, arrived) || k.r.isHalted() {
+	if !k.r.requireAll(k.plan.Needs, arrived) || k.r.interrupted() {
 		return false
 	}
 	steps := k.plan.Check.Decl.Body.Steps
@@ -100,7 +101,7 @@ func (k *task) enter(arrived func()) bool {
 		}
 		k.update(func(v *terminal.Task) { v.Wait = terminal.Wait{Since: began, Reason: why} })
 	}
-	low, ok := k.r.Gate.Enter(k.request(), k.usage, tell, arrived, k.r.halted)
+	low, ok := k.r.Gate.Enter(k.request(), k.usage, tell, arrived, k.r.Interrupted)
 	if !ok {
 		return false
 	}
@@ -115,33 +116,35 @@ func (k *task) run(steps []syntax.Step) bool {
 	err := k.scope.steps(steps)
 	f := asFailure(err)
 	if f != nil {
-		k.r.halt(f.problem.Code)
+		k.code = f.problem.Code
 		k.update(func(v *terminal.Task) { v.State, v.Failing = terminal.Running, true })
-		k.r.Screen.Error(f.text())
+		k.say(f.text())
 	}
 	stopped := errors.Is(err, errInterrupted)
 	cleaning := k.scope.cleanUp()
 	if cleaning != nil {
-		k.r.Screen.Error(cleaning.text())
+		k.say(cleaning.text())
 		if f == nil && !stopped {
 			f = cleaning
-			k.r.halt(f.problem.Code)
+			k.code = f.problem.Code
 		}
 	}
 	switch {
 	case k.cleaningCut && k.cleaningBegan:
-		k.r.Screen.Error("On exit: stopped")
+		k.say("On exit: stopped")
 	case k.cleaningCut:
-		k.r.Screen.Error("On exit: not run")
+		k.say("On exit: not run")
 	case cleaning == nil && (f != nil || stopped) && len(k.scope.exits) > 0:
-		k.r.Screen.Error("On exit: done")
+		k.say("On exit: done")
 	}
 	if left := k.r.Programs.End(process.UnitID(k.plan.Number), endGrace); left != nil {
-		k.r.Screen.Error("error: " + left.Error())
+		k.say("error: " + left.Error())
 	}
 	k.finish(f != nil, stopped)
 	return f == nil && !stopped
 }
+
+func (k *task) say(text string) { k.r.Screen.TaskError(k.view.Name, text) }
 
 func (k *task) finish(failed, stopped bool) {
 	end := k.r.Now()

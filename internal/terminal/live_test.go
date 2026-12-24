@@ -31,24 +31,24 @@ func TestLinesOfParallelTasksStayWholeAboveTheLiveLine(t *testing.T) {
 	expectInOrder(t, r.after(0), "test-api | first", "lint | warning", "test-api | second", "lint, test-api", "0 of 3", "3s")
 }
 
-func TestFailureInParallelRepeatsItsOutputBeforeTheError(t *testing.T) {
+func TestFailureInParallelComesAtTheEndWithItsOutput(t *testing.T) {
 	r := startLive(t, 80, "lint", "test", "check")
-	r.Update(running("lint", Named))
-	r.Update(running("test", Named))
+	r.Update(parallel(running("lint", Named)))
+	r.Update(parallel(running("test", Named)))
 	lint := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
 	test := r.Program(Program{Task: "test", Name: "npm", Kind: Named})
 	lint.Write(Stdout, []byte("src/cart.js\n"))
-	test.Write(Stdout, []byte("42 passed\n"))
 	lint.Write(Stdout, []byte("12:7 no line end"))
 	lint.Close(true)
-	r.Update(ended("lint", Failed))
-	r.Error("error: npx failed")
+	r.TaskError("lint", "error: npx failed")
+	r.Update(parallel(ended("lint", Failed)))
+	test.Write(Stdout, []byte("42 passed\n"))
 	test.Close(false)
-	r.Update(ended("test", Done))
+	r.Update(parallel(ended("test", Done)))
 	r.Update(Task{Name: "check", State: Skipped})
 	r.Close()
 	expectInOrder(t, r.term.text(),
-		"lint | src/cart.js", "test | 42 passed", "lint | 12:7 no line end",
+		"lint | src/cart.js", "lint | 12:7 no line end", "test | 42 passed",
 		"Output of npx, from lint", "src/cart.js", "12:7 no line end", "error: npx failed",
 		"✗ lint failed", "✓ test done", "check skipped", "Total")
 	r.term.checkRestored()

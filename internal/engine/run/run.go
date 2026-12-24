@@ -74,13 +74,11 @@ type runner struct {
 
 	mu     sync.Mutex
 	hidden map[string]bool
-	code   int
-	halted chan struct{} // closed at the first failure and at Ctrl-C: no task starts after it
 }
 
 // Run does the whole plan and gives the exit code.
 func Run(o Options) int {
-	r := &runner{Options: o, tasks: map[*plan.Task]*task{}, hidden: map[string]bool{}, halted: make(chan struct{}), oneOutput: sameFile(o.Out, o.Err)}
+	r := &runner{Options: o, tasks: map[*plan.Task]*task{}, hidden: map[string]bool{}, oneOutput: sameFile(o.Out, o.Err)}
 	for _, t := range o.Plan.Tasks {
 		r.tasks[t] = newTask(r, t)
 	}
@@ -89,8 +87,6 @@ func Run(o Options) int {
 	}
 	r.schedule()
 
-	stop := context.AfterFunc(untilClosed(o.Interrupted), func() { r.halt(o.StoppedBy().Code) })
-	defer stop()
 	ended := make(chan struct{})
 	defer close(ended)
 	go r.answerPresses(ended)
@@ -102,9 +98,18 @@ func Run(o Options) int {
 	if r.interrupted() {
 		return r.StoppedBy().Code
 	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.code
+	return r.code()
+}
+
+// code is the one of the first task that failed in the order of the file, so that the same failures
+// always give the same code.
+func (r *runner) code() int {
+	for _, t := range r.Plan.Tasks {
+		if code := r.tasks[t].code; code != 0 {
+			return code
+		}
+	}
+	return 0
 }
 
 // answerPresses says how to stop an on exit, because a Ctrl-C does not reach its programs.
@@ -159,20 +164,6 @@ func (r *runner) hide(secrets []string) {
 }
 
 func (r *runner) interrupted() bool { return isClosed(r.Interrupted) }
-
-// halt keeps the code of the first failure.
-func (r *runner) halt(code int) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	select {
-	case <-r.halted:
-	default:
-		r.code = code
-		close(r.halted)
-	}
-}
-
-func (r *runner) isHalted() bool { return isClosed(r.halted) }
 
 // prepare asks the person. ready is false if the call ends here, with the code.
 func (r *runner) prepare() (code int, ready bool) {
@@ -266,6 +257,11 @@ func (r *runner) schedule() {
 		names[i] = k.view.Name
 	}
 	r.Screen.Start(names)
+	for _, t := range r.Plan.Tasks {
+		if t.Parallel {
+			r.tasks[t].update(func(v *terminal.Task) { v.Parallel = true })
+		}
+	}
 
 	if r.History == nil {
 		return
@@ -316,6 +312,8 @@ func (r *runner) requireAll(groups []plan.Group, arrived func()) bool {
 	return true
 }
 
+// requireGroup waits for every task of a parallel group, also after a failure, so that the person sees
+// all the failures and the free memory does not choose which ones.
 func (r *runner) requireGroup(group plan.Group, arrived func()) bool {
 	if !group.Parallel {
 		for _, t := range group.Tasks {

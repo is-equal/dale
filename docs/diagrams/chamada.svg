@@ -44,7 +44,7 @@
 <text x="310" y="264" text-anchor="middle" font-size="12" fill="#55534D">aprovada</text>
 <text x="140" y="418" text-anchor="middle" font-weight="700">13. Lista final</text>
 <text x="140" y="436" text-anchor="middle" font-size="12" fill="#55534D">código da seção 3.11</text>
-<text x="148" y="350" text-anchor="start" font-size="12" fill="#55534D">fim ou primeira falha</text>
+<text x="148" y="350" text-anchor="start" font-size="12" fill="#55534D">fim ou falha</text>
 <text x="480" y="418" text-anchor="middle" font-weight="700">Nada rodou</text>
 <text x="480" y="436" text-anchor="middle" font-size="12" fill="#55534D">código 1</text>
 <text x="488" y="350" text-anchor="start" font-size="12" fill="#55534D">resposta não</text>

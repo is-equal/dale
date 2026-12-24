@@ -33,7 +33,7 @@ const (
 	Hidden StepKind = iota
 	// Direct gives the terminal to the program. Call Suspend after the Update.
 	Direct
-	// Named shows each line at once with a name in front, and repeats the output after a failure.
+	// Named shows each line at once with a name in front, and Close repeats the end after a failure.
 	Named
 	// Check repeats a hidden command until Limit.
 	Check
@@ -86,6 +86,7 @@ type Task struct {
 	Name       string
 	Params     []Param
 	State      State
+	Parallel   bool // other tasks can run at the same time
 	Failing    bool // it failed, and its on exit still runs
 	Start, End time.Time
 	Step       Step
@@ -119,6 +120,11 @@ func (p *plan) many() bool { return len(p.tasks) > 1 }
 
 func (p *plan) find(name string) int {
 	return slices.IndexFunc(p.tasks, func(t Task) bool { return t.Name == name })
+}
+
+func (p *plan) isParallel(name string) bool {
+	i := p.find(name)
+	return i >= 0 && p.tasks[i].Parallel
 }
 
 // update gives back the state that it replaces.

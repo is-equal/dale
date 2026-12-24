@@ -64,9 +64,33 @@ func (p *plain) Update(t Task) {
 		p.spoke[t.Name] = p.now()
 	}
 	if p.groups != nil && (t.failed() || t.State > Running) {
-		p.add(p.groups.take(p.notes, t)...)
+		p.endGroup(t)
 	}
 	p.flush()
+}
+
+// endGroup shows what a task wrote. The output of a parallel task that failed waits for Close, and a
+// long one is also in a group here, so that the end has only its last lines.
+func (p *plain) endGroup(t Task) {
+	lines := p.groups.take(t.Name)
+	if len(lines) == 0 {
+		return
+	}
+	title := p.notes(plainText("Output of " + t.Name))
+	if !t.failed() {
+		p.add(folded(p.notes, t, lines)...)
+		return
+	}
+	if !t.Parallel {
+		p.add(gapLine)
+		p.add(append(title, lines...)...)
+		return
+	}
+	if len(lines) > shownAgain {
+		p.add(folded(p.notes, t, lines)...)
+		title, lines = append(title, p.notes(onlyLastText)...), lastOf(lines, shownAgain)
+	}
+	p.held[t.Name] = append(p.held[t.Name], part{lines: append(title, lines...)})
 }
 
 // startsWait ignores the new numbers of a wait that goes on.
@@ -147,9 +171,10 @@ func (p *plain) Close() {
 	p.plan.end = p.now()
 	if p.groups != nil {
 		for _, t := range p.plan.tasks {
-			p.add(p.groups.take(p.notes, t)...)
+			p.endGroup(t)
 		}
 	}
+	p.addHeld()
 	p.addSummary(p.look().plainSummary(p.plan))
 	p.flush()
 }

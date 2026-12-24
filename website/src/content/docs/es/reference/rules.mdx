@@ -251,7 +251,7 @@ dale no trae los programas que llamas. `run grep` y `run ./deploy.sh` dependen d
 ## El orden de una ejecución
 
 1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Solo se ejecutaron las líneas de arriba de la pregunta que guardan un valor, como `app_version = run git describe --tags`.
-2. **Las tareas que necesita.** Cada [`needs`](/es/reference/needs/) ejecuta una tarea, de arriba hacia abajo, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo. Si una falla, las siguientes no empiezan.
+2. **Las tareas que necesita.** Cada [`needs`](/es/reference/needs/) ejecuta una tarea, de arriba hacia abajo, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo. Si una falla, las líneas siguientes no empiezan, pero las otras tareas del mismo `needs parallel` se ejecutan hasta el final.
 3. **Los pasos,** de arriba hacia abajo. Una tarea con un [`lock`](/es/reference/lock/) primero espera a que ninguna otra tarea use el candado.
 4. **La limpieza.** dale detiene los programas de [`spawn`](/es/reference/spawn/) y después ejecuta [`on exit`](/es/reference/on-exit/).
 
