@@ -45,7 +45,7 @@ func (b *body) assign(s *syntax.Assign, st state) {
 			role = TopValue
 		}
 		guessed := secretWord(name, typ) != ""
-		if comesFromOutside(s.Value) {
+		if ComesFromOutside(s.Value) {
 			b.warnSecret(s.Name, typ, name+": secret = …")
 		}
 		typ.Secret = typ.Secret || guessed
@@ -192,7 +192,7 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	now := holding{known: b.known(s.Value)}
 	if !exists {
 		guessed := secretWord(name, typ) != ""
-		if comesFromOutside(s.Value) {
+		if ComesFromOutside(s.Value) {
 			holder := b.holderOf(name, st)
 			b.warnSecret(s.Name, typ, holder+": secret = …, and then env "+name+" = "+holder)
 		}
@@ -213,8 +213,8 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	b.mean(&s.Name, EnvValue, st[name].value.typ, now.known)
 }
 
-// comesFromOutside tells whether a program or the pipe gives the value, so the file does not show what it is.
-func comesFromOutside(e syntax.Expr) bool {
+// ComesFromOutside tells whether a program or the pipe gives the value, so the file does not show what it is.
+func ComesFromOutside(e syntax.Expr) bool {
 	_, isOutput := e.(*syntax.Capture)
 	return isOutput || IsPipe(e)
 }
