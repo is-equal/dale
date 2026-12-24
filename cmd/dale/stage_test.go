@@ -18,6 +18,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/is-equal/dale/internal/engine/process"
 	"github.com/is-equal/dale/internal/engine/schedule"
 )
@@ -75,6 +77,9 @@ func act(words []string) int {
 		code, text, _ := strings.Cut(strings.TrimSpace(line), " ")
 		text, _ = strconv.Unquote(text)
 		fmt.Print(text)
+		if slices.Contains(words, "waits") {
+			_, _ = io.Copy(io.Discard, conn)
+		}
 		n, _ := strconv.Atoi(code)
 		return n
 	}
@@ -89,6 +94,8 @@ type stage struct {
 	began    chan *running
 	listener net.Listener
 	joined   bool // the two outputs of dale go to the same place
+	// showsToken is why the output can have the secret of the tests. expect fails without it.
+	showsToken string
 }
 
 type running struct {
@@ -184,6 +191,7 @@ type startedDale struct {
 	errs   bytes.Buffer
 	ended  chan struct{}
 	result error
+	heard  chan string // what dale writes in a terminal, for await
 }
 
 func (s *stage) start(args ...string) *startedDale {
@@ -226,7 +234,18 @@ func (s *stage) expect(c *startedDale, code int) string {
 	if got := c.cmd.ProcessState.ExitCode(); got != code {
 		s.t.Errorf("the exit code is %d, want %d\n%s", got, code, output)
 	}
+	if s.showsToken == "" && hasToken(output) {
+		s.t.Errorf("the secret is in the output:\n%s", output)
+	}
 	return output
+}
+
+// token is the secret of the tests. No output of dale can have it, or a half of it.
+const token = "s3cr3t-t0ken"
+
+func hasToken(output string) bool {
+	output += ansi.Strip(output)
+	return strings.Contains(output, token[:6]) || strings.Contains(output, token[6:])
 }
 
 // perform runs dale to its end. Each act ends at once, with code 1 if failing has its words.

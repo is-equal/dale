@@ -261,15 +261,16 @@ func (c *common) register(label string) int {
 	return len(c.labels) - 1
 }
 
+// prefix hides the secrets, because the name of a task that runs twice has the values of its params.
 func (c *common) prefix(names look, line chunk) string {
 	if line.label == "" {
 		return ""
 	}
 	i, width := c.register(line.label), 0
 	for _, label := range c.labels {
-		width = max(width, ansi.StringWidth(label))
+		width = max(width, ansi.StringWidth(c.secrets.mask(label)))
 	}
-	text := lipgloss.PlaceHorizontal(width, lipgloss.Left, line.label) + " | "
+	text := lipgloss.PlaceHorizontal(width, lipgloss.Left, c.secrets.mask(line.label)) + " | "
 	if line.stream == Stdout && !c.dev.outTerminal {
 		return text
 	}

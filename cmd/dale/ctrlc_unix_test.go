@@ -16,28 +16,48 @@ import (
 // startInTerminal runs dale in a session with a terminal of its own, as a shell does.
 func (s *stage) startInTerminal(args ...string) (c *startedDale, keyboard *os.File) {
 	s.t.Helper()
+	return s.startInTerminalWith(nil, args...)
+}
+
+// startInTerminalWith gives dale an input that is not the keyboard. A nil input is the keyboard.
+func (s *stage) startInTerminalWith(input io.Reader, args ...string) (c *startedDale, keyboard *os.File) {
+	s.t.Helper()
 	ours, theirs := openTerminal(s.t)
-	c = &startedDale{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
+	c = &startedDale{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{}), heard: make(chan string, 1000)}
 	c.cmd.Dir, c.cmd.Env = s.folder, append(s.env, "TERM=xterm")
 	c.cmd.Stdin, c.cmd.Stdout, c.cmd.Stderr = theirs, theirs, theirs
-	c.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+	if input != nil {
+		c.cmd.Stdin = input
+	}
+	c.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 1}
 	if err := c.cmd.Start(); err != nil {
 		s.t.Fatal(err)
 	}
-	theirs.Close()
 	read := make(chan struct{})
 	go func() {
 		defer close(read)
-		_, _ = io.Copy(&c.out, ours) // Linux gives an error at the end
+		_, _ = io.Copy(io.MultiWriter(&c.out, listener(c.heard)), ours) // Linux gives an error at the end
 	}()
 	go func() {
 		c.result = c.cmd.Wait()
+		// macOS can lose the last lines if dale is the last one to close the terminal.
+		theirs.Close()
 		<-read
 		ours.Close()
 		c.out = *bytes.NewBufferString(strings.ReplaceAll(c.out.String(), "\r\n", "\n"))
 		close(c.ended)
 	}()
 	return c, ours
+}
+
+type listener chan string
+
+func (l listener) Write(b []byte) (int, error) {
+	select {
+	case l <- string(b):
+	default: // nobody waits for the output
+	}
+	return len(b), nil
 }
 
 func press(t *testing.T, keyboard *os.File) {

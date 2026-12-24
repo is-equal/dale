@@ -1,0 +1,268 @@
+package main
+
+import (
+	"io"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/charmbracelet/x/ansi"
+)
+
+// secretSource is a way to get a secret. The secret is always the token.
+type secretSource struct {
+	name              string
+	top, header, line string // what the file has: at the top, at the start of the task, and before its steps
+	value             string // the name that holds the secret
+	shown             string // how dale writes the secret, ${value} if it is empty
+	word, env, pipe   string // what the call gives, without the token
+	// late tells that dale knows the secret only after a step, so it cannot hide the token before that.
+	late bool
+	// everyView is for a few sources, because a view gets the token and does not know its source.
+	everyView bool
+	// afterConfirm tells that dale refuses the line before a question.
+	afterConfirm bool
+}
+
+var secretSources = []secretSource{
+	{name: "a param", header: "param made: secret", value: "made", word: "--made=", everyView: true},
+	{name: "a param with the name of a secret", header: "param api_key: text", value: "api_key", word: "--api-key="},
+	{name: "a variable", header: "env MADE: secret", value: "MADE", env: "MADE="},
+	{name: "a variable of the top", top: "env MADE: secret", value: "MADE", env: "MADE="},
+	{name: "a variable with the name of a secret", header: "env API_KEY: text", value: "API_KEY", env: "API_KEY="},
+	{name: "a text with a secret", header: "env MADE: secret", line: `url = "x${MADE}"`, value: "url", shown: "x${MADE}", env: "MADE="},
+	{name: "a program", line: "made: secret = run act mint", value: "made", late: true, everyView: true},
+	{name: "a program, for the name of a secret", line: "api_key = run act mint", value: "api_key", late: true},
+	{name: "a program, for a variable", line: "env API_KEY = run act mint", value: "API_KEY", late: true, afterConfirm: true},
+	{name: "the pipe", line: "made: secret = @pipe", value: "made", pipe: "\n", late: true, everyView: true},
+	{name: "the pipe, for the name of a secret", line: "api_key = @pipe", value: "api_key", pipe: "\n", late: true},
+	{name: "a part of a secret", header: "env MADE: secret", line: "part = text MADE extract /^Bearer (.+)$/", value: "part", shown: "${MADE}",
+		env: "MADE=Bearer ", late: true},
+	{name: "a function", top: "function part {\n  env MADE: secret\n  found = text MADE extract /^Bearer (.+)$/\n  return found\n}",
+		line: "part = run part", value: "part", shown: "${MADE}", env: "MADE=Bearer ", late: true},
+}
+
+// secretExit is a way for a text to leave dale. VALUE is the name that holds the secret, and SHOWN is how dale writes
+// it. The program tell writes the token, so a value that it gives is not a secret for the file, and dale writes ***.
+type secretExit struct {
+	name  string
+	needs string
+	steps string
+	tasks string // the other tasks
+	args  string
+	code  int
+	want  string
+	early bool // the text appears before dale knows a late secret
+	// live is what the live view shows while a program or a question waits, if that is another exit.
+	live     string
+	liveCode int
+}
+
+const (
+	inParallel = "needs parallel {\n    b\n    c\n  }"
+	// A question runs the line of the secret before the needs, so that dale knows a late secret.
+	knownFirst = "confirm \"Go?\"\n  run act ${VALUE}"
+	taskC      = "task c {\n  run act\n}\n"
+)
+
+func taskB(steps string) string { return "task b {\n  " + steps + "\n}\n\n" + taskC }
+
+var secretExits = []secretExit{
+	{name: "print", steps: `print "value: ${VALUE}"`, want: "value: SHOWN"},
+	{name: "print of an output", steps: "got = run act tell\n  print got\n  run act ${VALUE}", want: "it is ***"},
+	{name: "a header of an item", steps: "for one in [VALUE, \"b\"] {\n    print one\n  }", want: "SHOWN  1 of 2"},
+
+	{name: "a quiet program that fails", steps: "quiet run act break ${VALUE}", code: 1, want: "it is ***\n"},
+	{name: "a quiet program that fails without an end of line", steps: "quiet run act break-open ${VALUE}", code: 1, want: "it is ***\n"},
+	{name: "a program that gives a value and fails", steps: "got = run act break ${VALUE}\n  print got", code: 1, want: "it is ***\n"},
+	{name: "a parallel task", needs: inParallel, steps: knownFirst, tasks: taskB("run act tell"), args: "--confirm", want: "it is ***\n"},
+	{name: "a parallel task without an end of line", needs: inParallel, steps: knownFirst, tasks: taskB("run act tell-open waits"),
+		args: "--confirm", want: "it is ***\n", live: "b | it is ***"},
+	{name: "a parallel task that fails", needs: inParallel, steps: knownFirst, tasks: taskB("run act break"), args: "--confirm", code: 1,
+		want: "it is ***\n"},
+	{name: "a parallel print", needs: inParallel, steps: knownFirst, tasks: taskB("got = run act tell\n  print got"), args: "--confirm",
+		want: "it is ***\n"},
+
+	{name: "fail", steps: `fail "no ${VALUE}"`, code: 1, want: "error: no SHOWN"},
+	{name: "fail with @output", steps: "quiet run act break ${VALUE} {\n    on error {\n      fail \"no, ${@output}\"\n    }\n  }", code: 1,
+		want: "error: no, it is ***"},
+	{name: "the error of a program", steps: "for one in [VALUE] {\n    run act fail ${one}\n  }", code: 1, want: `Cause: one is "SHOWN"`},
+	{name: "the error of a missing folder", steps: "in \"${VALUE}\" run act", code: 2, want: "the folder SHOWN does not exist"},
+	{name: "the error of a missing file", steps: "got = file VALUE read\n  print got", code: 2, want: "SHOWN does not exist"},
+	{name: "the error of a wrong value", steps: "kind: yes or no = VALUE\n  if kind {\n    run act\n  }", code: 2, want: `kind is "SHOWN"`},
+
+	{name: "a question", steps: "got = run act tell\n  confirm \"Sends ${got}\"\n  run act ${VALUE}", code: 2, want: "Question: Sends it is ***",
+		live: "Sends it is ***", liveCode: 1},
+	{name: "an approval", steps: "got = run act tell\n  confirm \"Sends ${got}\"\n  run act ${VALUE}", args: "--confirm",
+		want: `confirmed by --confirm: a, "Sends it is ***"`},
+	{name: "the next call", steps: "confirm \"Go?\"\n  run act ${VALUE} ${word}", args: "--word=TOKEN", code: 2, want: "--dry-run", early: true,
+		live: "Go?", liveCode: 1},
+	{name: "a dry run", steps: "run act ${VALUE} ${word}", args: "--word=TOKEN --dry-run", want: " ***\n", early: true},
+
+	{name: "the params in the summary", steps: "print word\n  run act ${VALUE}", args: "--word=TOKEN", want: "word=***", early: true},
+	{name: "the name of a task that runs twice", needs: "needs parallel {\n    b word=${word}\n    b word=\"x\"\n  }", steps: "run act ${VALUE}",
+		tasks: "task b {\n  param word: text\n  run act text ${word}\n  print \"fine\"\n}\n", args: "--word=TOKEN", want: "b word=***", early: true},
+	{name: "an ignored failure", steps: "run act fail ${VALUE} {\n    on error {\n      print \"goes on\"\n    }\n  }",
+		want: "1 failure ignored: act fail SHOWN"},
+	{name: "a skipped step", steps: "got = run act tell\n  run act ${VALUE}\n  if got is \"x\" {\n    run act\n  }", want: `got is "it is ***", not "x"`},
+	{name: "the tries of a check", steps: "check act flaky ${VALUE} {\n    interval 1ms\n    timeout 1m\n  }", want: "1 try failed before: act flaky SHOWN"},
+	{name: "the live line", steps: "got = run act tell\n  for one in [got] {\n    quiet run act hold ${VALUE} ${one}\n  }", want: "a", live: "it is ***"},
+}
+
+// secretView is how dale writes: as plain text, for GitHub Actions or in a terminal.
+type secretView struct {
+	name string
+	env  []string
+	live bool
+}
+
+var secretViews = []secretView{{name: "plain"}, {name: "github", env: []string{"GITHUB_ACTIONS=true"}}, {name: "live", live: true}}
+
+func TestNoExitOfTextShowsASecret(t *testing.T) {
+	for _, source := range secretSources {
+		for _, exit := range secretExits {
+			if exit.early && source.late || source.afterConfirm && strings.Contains(exit.steps, "confirm") {
+				continue
+			}
+			views := secretViews
+			if !source.everyView {
+				views = views[:1]
+			}
+			for _, view := range views {
+				t.Run(source.name+"/"+exit.name+"/"+view.name, func(t *testing.T) {
+					t.Parallel()
+					expectNoSecret(t, source, exit, view)
+				})
+			}
+		}
+	}
+}
+
+func expectNoSecret(t *testing.T, source secretSource, exit secretExit, view secretView) {
+	env := view.env
+	if source.env != "" {
+		env = append(env, source.env+token)
+	}
+	s := newStage(t, fileOf(source, exit), env...)
+	args := append([]string{"a"}, strings.Fields(strings.ReplaceAll(exit.args, "TOKEN", token))...)
+	if source.word != "" {
+		args = append(args, source.word+token)
+	}
+	var pipe io.Reader
+	if source.pipe != "" {
+		pipe = strings.NewReader(token + source.pipe)
+	}
+
+	want, code := exit.want, exit.code
+	var c *startedDale
+	var keyboard *os.File
+	if !view.live {
+		c = s.startWith(pipe, args...)
+	} else if c, keyboard = s.startInTerminalWith(pipe, args...); exit.liveCode != 0 {
+		want, code = exit.live, exit.liveCode
+	}
+	if keyboard != nil && exit.liveCode != 0 {
+		go s.answerQuestion(c, keyboard)
+	}
+	tries := 0
+	for done := false; !done; {
+		select {
+		case r := <-s.began:
+			switch words := strings.Fields(r.words + " ."); words[0] {
+			case "mint":
+				r.end(0, token+"\n")
+			case "tell":
+				r.end(0, "it is "+token+"\n")
+			case "text":
+				r.end(0, "text\n")
+			case "break":
+				r.end(1, "it is "+token+"\n")
+			case "break-open":
+				r.end(1, "it is "+token)
+			case "fail":
+				r.end(1, "")
+			case "flaky":
+				tries++
+				r.end(max(0, 2-tries), "")
+			case "tell-open":
+				r.end(0, "it is "+token)
+				if view.live {
+					s.await(c, exit.live)
+				}
+				r.conn.Close()
+			case "hold":
+				if view.live {
+					s.await(c, exit.live)
+				}
+				r.end(0, "")
+			default:
+				r.end(0, "")
+			}
+		case <-c.ended:
+			done = true
+		case <-time.After(30 * time.Second):
+			t.Fatal("dale did not end")
+		}
+	}
+	shown := source.shown
+	if shown == "" {
+		shown = "${" + source.value + "}"
+	}
+	expectText(t, ansi.Strip(s.expect(c, code)), strings.ReplaceAll(want, "SHOWN", shown))
+}
+
+func fileOf(source secretSource, exit secretExit) string {
+	lines := []string{source.header, exit.needs, source.line, exit.steps}
+	if strings.Contains(exit.args, "--word") {
+		lines = append([]string{"param word: text"}, lines...)
+	}
+	var task strings.Builder
+	for _, line := range lines {
+		if line != "" {
+			task.WriteString("  " + line + "\n")
+		}
+	}
+	return source.top + "\n\ntask a {\n" + strings.ReplaceAll(task.String(), "VALUE", source.value) + "}\n\n" + exit.tasks
+}
+
+func (s *stage) answerQuestion(c *startedDale, keyboard *os.File) {
+	s.await(c, "Continue?")
+	_, _ = keyboard.WriteString("n\n")
+}
+
+// await waits until dale writes the text in its terminal.
+func (s *stage) await(c *startedDale, text string) {
+	var heard strings.Builder
+	limit := time.After(20 * time.Second)
+	for !strings.Contains(ansi.Strip(heard.String()), text) {
+		select {
+		case more := <-c.heard:
+			heard.WriteString(more)
+		case <-c.ended:
+			return
+		case <-limit:
+			s.t.Errorf("dale did not write %q:\n%s", text, heard.String())
+			return
+		}
+	}
+}
+
+// TestOnlyTheExceptionsOfTheDocsShowASecret has the exceptions of section 2.5 of docs/linguagem.md. If one of them hides
+// the secret now, take it out here and in the docs.
+func TestOnlyTheExceptionsOfTheDocsShowASecret(t *testing.T) {
+	t.Run("a program writes straight to the output", func(t *testing.T) {
+		s := newStage(t, "task a {\n  env TOKEN: secret\n  run act tell ${TOKEN}\n}\n", "TOKEN="+token)
+		s.showsToken = "rule 4: dale does not see the output of a plain run"
+		c := s.start("a")
+		s.next().end(0, token+"\n")
+		expectText(t, s.expect(c, 0), token)
+	})
+	t.Run("a secret of 3 letters", func(t *testing.T) {
+		// Rule 3: hiding such a short text would break the words of the output.
+		s := newStage(t, "task a {\n  env TOKEN: secret\n  quiet run act tell ${TOKEN}\n}\n", "TOKEN=abc")
+		c := s.start("a")
+		s.next().end(1, "it is abc\n")
+		expectText(t, s.expect(c, 1), "it is abc")
+	})
+}

@@ -46,8 +46,6 @@ task closed {
 	expectText(t, output, "staging is closed")
 }
 
-const token = "s3cr3t-t0ken"
-
 // expectHidden runs a task whose programs write the token. The first one ends with this code.
 func expectHidden(t *testing.T, file string, code, want int) {
 	t.Helper()
