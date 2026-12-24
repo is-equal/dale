@@ -9,29 +9,31 @@ import LineByLine from '~/components/LineByLine.astro'
 <LineByLine>
 
 ```dale
+# Sends the image to the server
 task publish {
   param target: staging or production = staging
-  param build: text
-  has_env = file ".env" exists
-  if not has_env {
+  env TOKEN: secret
+  if not file ".env" exists {
     fail "There is no .env file"
   }
-  on exit {
-    print @root
+  print @root
+  run docker push registry.example/my-app:${target} {
+    timeout 5m
   }
-  run docker push registry.example/my-app:${target}-${build}
 }
 ```
 
-- **1** Structure: `task`, `param`, `include`. Name of a task or function: `publish`.
-- **2** Value: `target`. Choice: `staging`, `yes`, `nil`.
-- **3** Type: `text`, `number`, `version`, `json`.
-- **4** Built-in action: `file … exists`, `json … get`.
-- **5** Flow and commands: `if`, `needs`, `run`, `fail`.
+- **1** Comment: `# Sends the image`.
+- **2** Structure, flow and commands: `task`, `param`, `if`, `needs`, `run`, `fail`.
+- **3** Value: `target`. Choice: `staging`, `yes`, `nil`.
+- **4** Type: `text`, `number`, `json`, `secret`.
+- **5** Name of a task or function, and built-in action: `publish`, `file … exists`, `print`. Here, `delete` is in bold.
 - **6** Text: `"Hello"`.
-- **9** Built-in value: `@root`.
-- **11** Outside command, no color: `docker push`.
+- **8** Built-in value, number and version: `@root`, `5m`, `1.2.0`.
+- **9** Outside command, no color: `docker push`.
 
 </LineByLine>
+
+Here, an error is red: single quotes, or a new name in the wrong form, such as `param webPort`. In VS Code, your theme can give different colors to roles that share one here.
 
 The extension is in the folder `editors/vscode` of this project. It also completes the words and opens the definition of a name.

@@ -9,29 +9,31 @@ import LineByLine from '~/components/LineByLine.astro'
 <LineByLine>
 
 ```dale
+# Sends the image to the server
 task publish {
   param target: staging or production = staging
-  param build: text
-  has_env = file ".env" exists
-  if not has_env {
+  env TOKEN: secret
+  if not file ".env" exists {
     fail "There is no .env file"
   }
-  on exit {
-    print @root
+  print @root
+  run docker push registry.example/my-app:${target} {
+    timeout 5m
   }
-  run docker push registry.example/my-app:${target}-${build}
 }
 ```
 
-- **1** Estructura: `task`, `param`, `include`. Nombre de tarea o función: `publish`.
-- **2** Valor: `target`. Opción: `staging`, `yes`, `nil`.
-- **3** Tipo: `text`, `number`, `version`, `json`.
-- **4** Acción predefinida: `file … exists`, `json … get`.
-- **5** Flujo y ejecución: `if`, `needs`, `run`, `fail`.
+- **1** Comentario: `# Sends the image`.
+- **2** Estructura, flujo y ejecución: `task`, `param`, `if`, `needs`, `run`, `fail`.
+- **3** Valor: `target`. Opción: `staging`, `yes`, `nil`.
+- **4** Tipo: `text`, `number`, `json`, `secret`.
+- **5** Nombre de tarea o función y acción predefinida: `publish`, `file … exists`, `print`. Aquí, `delete` va en negrita.
 - **6** Texto: `"Hello"`.
-- **9** Valor predefinido: `@root`.
-- **11** Comando externo, sin color: `docker push`.
+- **8** Valor predefinido, número y versión: `@root`, `5m`, `1.2.0`.
+- **9** Comando externo, sin color: `docker push`.
 
 </LineByLine>
+
+Aquí, un error va en rojo: comillas simples, o un nombre nuevo en la forma incorrecta, como `param webPort`. En VS Code, tu tema puede dar colores diferentes a papeles que aquí comparten el mismo color.
 
 La extensión está en la carpeta `editors/vscode` de este proyecto. También completa las palabras y abre la definición de un nombre.
