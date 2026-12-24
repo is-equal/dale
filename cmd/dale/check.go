@@ -188,13 +188,7 @@ func variableWarnings(project *check.Project, env system.Env) []diagnostic.Probl
 		if plan.IsMissing(env, variable) {
 			d := diagnostic.New(diagnostic.WarnEnv, variable.Place)
 			d.Message = "the environment variable " + variable.Name + " is missing or empty"
-			d.Next = plan.NextForMissing(project, env, variable)
 			warnings = append(warnings, d.Because(together(users[variable.Place], "needs it", "need it")+", and it has no default"))
-			continue
-		}
-		if d := plan.WrongName(project, env, variable, users[variable.Place][0]); d != nil {
-			d.Severity, d.Place = diagnostic.Warning, variable.Place
-			warnings = append(warnings, *d)
 			continue
 		}
 		if d, ok := errors.AsType[diagnostic.Problem](eval.CheckVariable(env, variable)); ok {

@@ -172,7 +172,6 @@ const (
 // Before a task runs.
 const (
 	EnvMissing     ID = "env-missing"
-	EnvNear        ID = "env-near"
 	EnvFileMissing ID = "env-file-missing"
 	EnvFileLine    ID = "env-file-line"
 	NotInstalled   ID = "not-installed"

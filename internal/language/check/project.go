@@ -110,17 +110,6 @@ func (p *Project) Function(name string) *Function {
 // patterns and of words.
 func (p *Project) MeaningOf(name *syntax.Name) Meaning { return p.names[name] }
 
-// Variables gives the name of each variable of the environment that the files declare or change.
-func (p *Project) Variables() []string {
-	var found []string
-	for name, meaning := range p.names {
-		if meaning.Role == EnvValue {
-			found = append(found, name.Name)
-		}
-	}
-	return found
-}
-
 // Known tells whether an expression or a question has its value before the first program starts, so that the
 // plan can calculate it. In a function, a param counts as known: the call says whether it really is.
 func (p *Project) Known(piece Piece) bool { return p.known[piece] }
