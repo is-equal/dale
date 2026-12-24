@@ -39,6 +39,45 @@ func TestSecretWithCodesInsideIsHiddenWhereverTheProgramCutsIt(t *testing.T) {
 	}
 }
 
+func TestSecretWithASignInsideIsHiddenInTheOutputOfAProgram(t *testing.T) {
+	for _, sign := range []string{"\x9b", "\u009b", "\x1b", "\u202e", "\u200b", "\a", "\x00"} {
+		text := "é \x1b[1mbold\x1b[m Zq7x" + sign + "Kp2wVn9mRt4y end"
+		for cut := range len(text) {
+			r := startPlain(false, "push")
+			r.Hide("Zq7xKp2wVn9mRt4y")
+			o := r.Program(Program{Task: "push", Name: "git", Kind: Named})
+			o.Write(Stdout, []byte(text[:cut]))
+			o.Write(Stdout, []byte(text[cut:]+"\n"+text))
+			o.Close(true)
+			r.Close()
+			expectInOrder(t, r.out.String(), "é \x1b[1mbold\x1b[m *** end", "*** end")
+			expectNone(t, r.out.String()+r.err.String(), "Zq7x", "p2wVn")
+		}
+	}
+}
+
+func TestSecretWithASignInALineWithoutAnEndIsHidden(t *testing.T) {
+	for _, start := range []string{"Zq7x\x9b", "Zq7x\x9bK", "Zq7x\x9bKp2w"} {
+		r := startPlain(false, "push")
+		r.Hide("Zq7xKp2wVn9mRt4y")
+		o := r.Program(Program{Task: "push", Name: "cat", Kind: Named})
+		o.Write(Stdout, []byte(strings.Repeat("x", maxPartial-5)+start))
+		o.Write(Stdout, []byte(strings.TrimPrefix("Zq7x\x9bKp2wVn9mRt4y\n", start)))
+		o.Close(false)
+		expectNone(t, r.out.String(), "Zq7x", "Vn9m")
+	}
+}
+
+func TestUnfinishedSecretWithASignNeverShowsInTheLiveArea(t *testing.T) {
+	r := startLive(t, 80, "push")
+	r.Hide("Zq7xKp2wVn9mRt4y")
+	r.Update(running("push", Named))
+	o := r.Program(Program{Task: "push", Name: "git", Kind: Named})
+	o.Write(Stdout, []byte("token Zq7x\x9bKp2wVn9m"))
+	expectInOrder(t, r.after(time.Second), "push | token")
+	expectNone(t, r.term.bytes(), "Zq7x", "p2wVn")
+}
+
 func TestEachLineOfASecretIsHidden(t *testing.T) {
 	r := startPlain(false, "push")
 	r.Hide("BEGIN KEY\nMIIEvQ==\nEND KEY\n")

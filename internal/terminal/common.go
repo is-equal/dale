@@ -121,7 +121,7 @@ func (c *common) Program(p Program) *Output {
 }
 
 func (c *common) Print(s Stream, task, line string) {
-	c.lockedPut(task, []chunk{{stream: s, label: task, text: c.secrets.mask(cleanLine(c.secrets.seal(line)))}})
+	c.lockedPut(task, []chunk{{stream: s, label: task, text: c.secrets.mask(c.secrets.clean(line))}})
 }
 
 func (c *common) NoFiles(task, search string) {
@@ -158,7 +158,7 @@ func (c *common) Raw() func([]byte) error {
 }
 
 func (c *common) Partial(task, text string) {
-	c.writer.partial(task, c.secrets.mask(cleanLine(text)))
+	c.writer.partial(task, c.secrets.mask(c.secrets.clean(text)))
 }
 
 func (c *common) Note(text string) {

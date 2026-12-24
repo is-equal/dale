@@ -32,7 +32,7 @@ func (l *lines) write(b []byte) {
 		if !found {
 			break
 		}
-		l.emit(l.secrets.mask(cleanLine(string(line))))
+		l.emit(l.secrets.mask(l.secrets.clean(string(line))))
 		rest = after
 	}
 	l.buf = append(l.buf[:0], rest...)
@@ -43,27 +43,32 @@ func (l *lines) write(b []byte) {
 
 // divide shows a long line that did not end. It keeps a code or a secret that can go on.
 func (l *lines) divide() {
-	code := bytes.LastIndexByte(l.buf, '\x1b')
+	code := bytes.LastIndexFunc(l.buf, isSign)
 	if code <= 0 || len(l.buf)-code > maxCode {
 		code = len(l.buf)
 	}
-	shown, rest := l.secrets.maskOpen(cleanLine(string(l.buf[:code])))
+	shown, rest := l.secrets.maskOpen(l.secrets.clean(string(l.buf[:code])))
 	l.emit(shown)
 	l.buf = append([]byte(rest), l.buf[code:]...)
 }
 
-// partial reads only the start of the line, because a program can write a long line in small pieces.
+// partial reads only the start of the line, because a program can write a long line in small pieces. It stops at a
+// sign, because the start of a secret can lose a letter there.
 func (l *lines) partial() string {
 	line := bytes.TrimRight(l.buf, "\r")
 	line = line[bytes.LastIndexByte(line, '\r')+1:]
-	shown, _ := l.secrets.maskOpen(cleanLine(string(line[:min(len(line), maxCode)])))
+	text := string(line[:min(len(line), maxCode)])
+	if !l.secrets.none() {
+		text = text[:signAt(text)]
+	}
+	shown, _ := l.secrets.maskOpen(cleanLine(text))
 	return shown
 }
 
 // flush gives the last line when the program ends without a line end.
 func (l *lines) flush() {
 	if len(l.buf) > 0 {
-		l.emit(l.secrets.mask(cleanLine(string(l.buf))))
+		l.emit(l.secrets.mask(l.secrets.clean(string(l.buf))))
 		l.buf = nil
 	}
 }
@@ -171,14 +176,15 @@ func cleanLine(s string) string {
 		seq, _, n, next := ansi.DecodeSequence(s, state, nil)
 		s, state = s[n:], next
 		switch {
+		// The text comes first, because the patterns are slow and most of a line is text.
+		case seq == "\t" || !hasControl(seq):
+			out.WriteString(strings.ToValidUTF8(seq, "\uFFFD"))
 		case colorCode.MatchString(seq):
 			colored = true
 			out.WriteString(seq)
 		case linkCode.MatchString(seq):
 			linked = true
 			out.WriteString(seq)
-		case seq == "\t" || !hasControl(seq):
-			out.WriteString(strings.ToValidUTF8(seq, "\uFFFD"))
 		}
 	}
 	if linked {

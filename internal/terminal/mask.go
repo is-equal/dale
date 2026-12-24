@@ -77,6 +77,46 @@ func (s *secrets) seal(line string) string {
 	return line
 }
 
+// clean is cleanLine for a line that can have a secret. Only a line with a sign pays for seal.
+func (s *secrets) clean(line string) string {
+	if s.none() {
+		return cleanLine(line)
+	}
+	line = strings.TrimRight(line, "\r")
+	if signAt(line) < len(line) {
+		return cleanLine(s.seal(line))
+	}
+	// Without a sign and a code, cleanLine has nothing to take out, and it would read the line again.
+	if strings.IndexByte(line, '\x1b') < 0 {
+		return line
+	}
+	return cleanLine(line)
+}
+
+func (s *secrets) none() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return len(s.values) == 0
+}
+
+// signAt is the place of the first sign that can break a secret, or the end of the line. It skips the start of a
+// color and of a link, because cleanLine and mask know them.
+func signAt(line string) int {
+	for i, r := range line {
+		if ' ' <= r && r <= '~' {
+			continue
+		}
+		isCode := r == '\x1b' && i+1 < len(line) && strings.IndexByte(`[]\`, line[i+1]) >= 0
+		if isSign(r) && !isCode {
+			return i
+		}
+	}
+	return len(line)
+}
+
+// isSign tells whether nobody sees the character. A byte that is not UTF-8 comes as RuneError.
+func isSign(r rune) bool { return r != '\t' && !strconv.IsPrint(r) || r == utf8.RuneError }
+
 // plain is plainText for a text that can have a secret.
 func (s *secrets) plain(text string) string {
 	lines := strings.Split(text, "\n")
