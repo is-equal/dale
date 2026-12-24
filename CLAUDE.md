@@ -79,6 +79,7 @@ the same files, for the tools that read it.
 |---|---|
 | All code | [principles.md](.claude/rules/principles.md) |
 | Code comments, commit messages, developer logs, docs | [writing.md](.claude/rules/writing.md) |
+| Go code: `**/*.go` | [go.md](.claude/rules/go.md) |
 | Tests | [testing.md](.claude/rules/testing.md) |
 | All work: code, secrets, agent actions | [security.md](.claude/rules/security.md) |
 | Dependencies: manifests, lock files, CI files | [dependencies.md](.claude/rules/dependencies.md) |
