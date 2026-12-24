@@ -30,7 +30,7 @@ func (p *parser) readStep() Step {
 	case p.isTemporaryFolder():
 		step = p.readTemporaryFolder()
 	case p.isAction():
-		step = p.readAction(elseOfAction)
+		step = p.readAction(asValue)
 		p.endStep()
 		return step
 	case t.is("run", "quiet", "in"):
@@ -126,7 +126,7 @@ func (p *parser) trimmed(from, to int) int {
 func (p *parser) readPrinted() Expr {
 	t := p.peek()
 	if t.is("list") && p.isAction() && p.look(2).is("join") {
-		return p.readAction(elseOfAction)
+		return p.readAction(asValue)
 	}
 	if t.kind == end {
 		p.fail(diagnostic.New(diagnostic.NoText, p.place(p.pos-len("print"), p.pos), "print", "a text or the name of a value comes after print"))
@@ -280,7 +280,7 @@ func (p *parser) readEnv() Step {
 		step = p.readEnvPath(node, t.text)
 	case isAction:
 		p.pos = env.from
-		step = p.readAction(elseOfAction)
+		step = p.readAction(asValue)
 	default:
 		p.unexpectedOrMissing(": or =", "env NAME: text reads a variable, and env NAME = value changes it")
 	}
@@ -315,7 +315,7 @@ func (p *parser) readDefault() Expr {
 		word = p.look(1)
 	}
 	if word.is("default") {
-		p.fail(diagnostic.New(diagnostic.NotInLanguage, p.placeOf(word), word.text).Because("a default value comes after ="))
+		p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(word), word.text).Because("here, a default value comes after ="))
 	}
 	if !p.accept("=") {
 		return nil
@@ -391,7 +391,7 @@ func (p *parser) readIf() Step {
 	t := p.next()
 	step := &If{Node: p.nodeOf(t)}
 	for {
-		question := questions{parser: p, rule: elseOfNobody}.read()
+		question := questions{parser: p}.read()
 		step.Branches = append(step.Branches, Branch{p.nodeOf(t), question, p.readSteps(t.from, "if")})
 		if t = p.peek(); p.acceptElseIf() {
 			continue
@@ -478,7 +478,7 @@ func (p *parser) readItems() Expr {
 			Because("the output of a program is one text. Give it a name first, and then use text name lines"))
 	}
 	if p.isAction() {
-		return p.onlyAnswer(p.readAction(elseOfAction))
+		return p.onlyAnswer(p.readAction(asValue))
 	}
 	items := p.readAtom("for")
 	if to := p.peek(); to.is("to") {

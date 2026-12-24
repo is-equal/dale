@@ -177,8 +177,8 @@ func (b *body) items(e syntax.Expr, st state) Type {
 		return b.record(e, numberType, b.known(numbers.From) && b.known(numbers.To))
 	}
 	typ := b.value(e, st, unknownType)
-	if action, ok := e.(*syntax.Action); ok && typ.CanBeNil && action.Else != nil {
-		b.report(diagnostic.New(diagnostic.NilValue, action.Else.Place(), "the list").Because("with else [], the for does not run"))
+	if action, ok := e.(*syntax.Action); ok && typ.CanBeNil && action.Default != nil {
+		b.report(diagnostic.New(diagnostic.NilValue, action.Default.Place(), "the list").Because("with default [], the for does not run"))
 	}
 	if typ.unknown() {
 		return typ

@@ -603,7 +603,7 @@
   },
   "json get nil": {
     "prefix": "json get nil",
-    "body": "${1:port} = json ${2:data} get \"${3:port}\" else nil",
+    "body": "${1:port} = json ${2:data} get \"${3:port}\" default nil",
     "description": "Reads a field that may be missing"
   },
   "json where": {
@@ -657,7 +657,7 @@
   },
   "version latest": {
     "prefix": "version latest",
-    "body": "${1:last} = version ${2:tags} latest else ${3:0.0.0}",
+    "body": "${1:last} = version ${2:tags} latest default ${3:0.0.0}",
     "description": "The largest version of a list"
   },
   "math": {

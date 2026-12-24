@@ -4,7 +4,7 @@ description: "Lista los nombres de los campos de un objeto JSON."
 rules:
   - 'Los nombres vienen como una lista, en el orden del archivo.'
   - 'Sin una ruta, lista los nombres del objeto completo.'
-  - 'Una ruta que no existe, o que no es un objeto, detiene la tarea.'
+  - 'Una ruta que no existe detiene la tarea, salvo que haya un `default`. Una que no es un objeto siempre la detiene.'
 aliases: ["jq keys", "Object.keys", "nombres de los campos", "dependencias", "claves"]
 ---
 
@@ -119,7 +119,7 @@ En este ejemplo: [`task`](/es/reference/task/), [`for … in`](/es/reference/for
 
 ## Cuándo no usarla
 
-Para leer un campo que conoces. Usa [`json … get`](/es/reference/json-get/). Para saber si un campo existe, léelo con [`else nil`](/es/reference/nil/).
+Para leer un campo que conoces. Usa [`json … get`](/es/reference/json-get/). Para saber si un campo existe, léelo con [`default nil`](/es/reference/nil/).
 
 ## Equivalente en Bash
 

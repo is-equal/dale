@@ -314,7 +314,7 @@ func (b *body) latest(a *syntax.Action, st state) Type {
 		at := a.Subject.Place()
 		b.report(diagnostic.New(diagnostic.WrongType, at, b.raw(at), list.String(), "latest needs a list of version"))
 	}
-	return b.otherwise(a.Else, versionType.hiddenLike(list), st)
+	return b.withDefault(a.Default, versionType.hiddenLike(list), st)
 }
 
 func (b *body) bump(a *syntax.Action, st state) {
@@ -349,8 +349,8 @@ func (b *body) programAction(a *syntax.Action, st state) Type {
 		return yesNoType
 	}
 	typ := textType
-	if a.Else != nil {
-		typ.CanBeNil = b.valueOrNil(a.Else, st, textType).CanBeNil
+	if a.Default != nil {
+		typ.CanBeNil = b.valueOrNil(a.Default, st, textType).CanBeNil
 	}
 	return typ
 }

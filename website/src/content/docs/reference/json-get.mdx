@@ -6,15 +6,15 @@ forms:
   - 'NAME = json VALUE get "PATH"'
   - 'NAME = json file "PATH" get "PATH"'
   - 'NAMES = json VALUE get "LIST[].FIELD"'
-  - 'NAME: number = json VALUE get "PATH" else 8080'
-  - 'NAME = json VALUE get "PATH" else nil'
+  - 'NAME: number = json VALUE get "PATH" default 8080'
+  - 'NAME = json VALUE get "PATH" default nil'
 rules:
-  - 'A field that is missing or `null` stops the task, unless there is an `else`.'
+  - 'A field that is missing or `null` stops the task, unless there is a `default`.'
   - 'It gives a text. For another type, write it: `number`, `version`, `yes or no`, `secret` or `json`.'
   - 'With `[]` in the path, it gives a list. Without it, one value.'
   - 'The path goes in quotes and is written right there, so that dale can check it.'
   - 'A JSON file can have comments. An answer that is not JSON stops the task, with the line and the column.'
-aliases: ["jq", "JSON", "parse", "field", "key", "JSONPath", "JSON.parse", "fromJSON", "package.json"]
+aliases: ["jq", "JSON", "parse", "field", "key", "JSONPath", "JSON.parse", "fromJSON", "package.json", "default value", "fallback", "??"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -71,8 +71,8 @@ Here, the JSON is in `data`. For a file, write `json file "config.json"` instead
 | What you want | In jq | In dale |
 |---|---|---|
 | A field | `.port` | `json data get "port"` |
-| A field, or a default | `.port // 8080` | `json data get "port" else 8080` |
-| [A field, or nothing](/reference/nil/) | `.port // empty` | `json data get "port" else nil` |
+| A field, or a default | `.port // 8080` | `json data get "port" default 8080` |
+| [A field, or nothing](/reference/nil/) | `.port // empty` | `json data get "port" default nil` |
 | One field of every item | `.items[].name` | `json data get "items[].name"` |
 | [Only some of the items](/reference/json-where/) | `.items[] \| select(.kind == "Pod") \| .name` | `json data get "items[].name" where "kind" is "Pod"` |
 | [How many items](/reference/list-size/) | `.items \| length` | `list items size` |
@@ -129,20 +129,20 @@ The dot at the start belongs to `jq`. Here, the path starts with the name.
 ## A field that may be missing
 
 ```dale fragment
-port: number = json file "config.json" get "port" else 8080
+port: number = json file "config.json" get "port" default 8080
 ```
 
-`else` gives the value for when the field is missing or is `null`. A `0`, a `false` or an empty text stay as they are. In jq, `//` replaces a `false` too.
+`default` gives the value for when the field is missing or is `null`. A `0`, a `false` or an empty text stay as they are. In jq, `//` replaces a `false` too.
 
 | At the end of the line | If the field is missing |
 |---|---|
 | nothing | The task stops. |
-| `else 8080` | The value is `8080`. |
-| `else ""` | The value is an empty text. |
-| [`else nil`](/reference/nil/) | There is no value, and you ask with `if port is nil`. |
-| `else []` | The list is empty. It goes with a path that has `[]`. |
+| `default 8080` | The value is `8080`. |
+| `default ""` | The value is an empty text. |
+| [`default nil`](/reference/nil/) | There is no value, and you ask with `if port is nil`. |
+| `default []` | The list is empty. It goes with a path that has `[]`. |
 
-`else` does not hide the other errors. An answer that is not JSON, a value of the wrong type and a field that is missing in only one item of the list still stop the task.
+`default` does not hide the other errors. An answer that is not JSON, a value of the wrong type and a field that is missing in only one item of the list still stop the task.
 
 ## A number, a version, yes or no
 
@@ -227,13 +227,13 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`for …
 | Error | Why |
 |---|---|
 | `package.json has no "verison"` | The field does not exist. If another one has a similar name, dale shows it: `did you mean: version`. |
-| `"author.email" is null in release` | The field is there, but empty. An `else` covers this too. |
+| `"author.email" is null in release` | The field is there, but empty. A `default` covers this too. |
 | `"results[5]" does not exist in data` | The list is shorter. The cause says `results has 3 items, from [0] to [2]`. |
 | `release is not JSON` | The cause gives the line and the column. If it says `it starts with <`, the answer is usually a page in HTML with an error. |
 
 An object with the same name twice stops the task too, because each program would read a different one.
 
-`dale --check` finds a badly written path, a `[]` in the wrong place and an `else` of another type. It does not find a missing field, because it does not run the programs or read the JSON.
+`dale --check` finds a badly written path, a `[]` in the wrong place and a `default` of another type. It does not find a missing field, because it does not run the programs or read the JSON.
 
 ## Easily confused with
 

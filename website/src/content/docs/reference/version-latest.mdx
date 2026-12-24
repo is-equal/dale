@@ -4,12 +4,12 @@ description: "Finds the largest version in a list, such as the tags of git."
 example: "words/version-latest.dale"
 forms:
   - 'NAME = version LIST latest'
-  - 'NAME = version LIST latest else 0.0.0'
+  - 'NAME = version LIST latest default 0.0.0'
   - 'NAME = version LIST latest with prerelease'
 rules:
   - 'The list has the type `list of version`.'
   - 'A test version, such as `2.0.0-rc.1`, does not count, unless you write `with prerelease`.'
-  - 'If there is no version to choose, the task stops, unless there is an `else`.'
+  - 'If there is no version to choose, the task stops, unless there is a `default`.'
 aliases: ["sort -V", "max", "newest", "last tag", "highest version", "git tag"]
 ---
 
@@ -88,13 +88,13 @@ The task stops and says which one. The first item is 0. To leave such tags out, 
 ## Test versions and an empty list
 
 ```dale fragment
-last = version tags latest else v0.0.0
+last = version tags latest default v0.0.0
 newest = version tags latest with prerelease
 ```
 
-`latest` skips test versions, such as `v2.0.0-rc.1`, so that you do not publish one by accident. `with prerelease` includes them. `else` is for a project that has no version yet.
+`latest` skips test versions, such as `v2.0.0-rc.1`, so that you do not publish one by accident. `with prerelease` includes them. `default` is for a project that has no version yet.
 
-Without `else`, a list that is empty or has only test versions stops the task:
+Without `default`, a list that is empty or has only test versions stops the task:
 
 ```terminal
 tasks.dale:4:10  error: version tags latest found no version
@@ -102,7 +102,7 @@ tasks.dale:4:10  error: version tags latest found no version
   did you mean: version tags latest with prerelease
 ```
 
-If your tags start with `v`, write the `v` in the `else` too. The next version keeps it, as in `v0.1.0`. With `else 0.0.0`, it comes out as `0.1.0`, and `--list "v*"` does not find that tag later.
+If your tags start with `v`, write the `v` in the `default` too. The next version keeps it, as in `v0.1.0`. With `default 0.0.0`, it comes out as `0.1.0`, and `--list "v*"` does not find that tag later.
 
 ## Easily confused with
 

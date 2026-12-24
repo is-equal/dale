@@ -5,7 +5,7 @@ rules:
   - "É opcional no `if { }`, e obrigatório quando o `if` escolhe um valor numa linha."
   - "`else if` faz outra pergunta, só quando todas as respostas anteriores são não."
   - "Depois do bloco, um nome novo só pode ser usado se todos os lados o criam, e um deles é o `else`."
-aliases: ["caso contrário", "elif", "elseif", "otherwise", "ternário", "fallback"]
+aliases: ["caso contrário", "elif", "elseif", "otherwise", "ternário"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -181,6 +181,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`print`](/pt-br/reference/prin
 ## Não confunda
 
 [`value if … else`](/pt-br/reference/if-else/) escolhe um de dois valores numa linha só. Ele não aceita `else if`.
+
+O `else` sempre acompanha um `if`. Para um valor que pode faltar, como um campo de um JSON, a palavra é [`default`](/pt-br/reference/json-get/#um-campo-que-pode-faltar).
 
 ## Quando não usar
 

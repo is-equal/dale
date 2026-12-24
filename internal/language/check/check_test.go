@@ -163,9 +163,9 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		`env PATH prepend <<path-separator>>"bin:b"`,
 
 		// nil.
-		"a = program node path else nil\nrun echo <<can-be-nil>>${a} ${a}",
-		"a = program node path else nil\nif a is nil {\n  fail \"no\"\n}\nrun echo ${a}",
-		"a = program node path else nil\nif a is not nil and a is \"b\" {\n  run echo ${a}\n}",
+		"a = program node path default nil\nrun echo <<can-be-nil>>${a} ${a}",
+		"a = program node path default nil\nif a is nil {\n  fail \"no\"\n}\nrun echo ${a}",
+		"a = program node path default nil\nif a is not nil and a is \"b\" {\n  run echo ${a}\n}",
 		"a = \"b\"\nif <<never-nil>>a is nil {\n  run ls\n}",
 		"a = <<nil-value>>nil\nprint a",
 

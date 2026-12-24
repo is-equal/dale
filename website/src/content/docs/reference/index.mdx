@@ -29,7 +29,7 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 - [`wc -l`, `length`, `count`](/reference/list-size/): To count the items of a list, use `list … size`.
 - [`jq`, `JSON.parse`](/reference/json-get/): To read a field of a JSON, use `json … get`. To filter, as `select` does, use [`json … where`](/reference/json-where/).
 - [`yq`, YAML, TOML](/reference/json-get/#when-not-to-use-it): dale does not read them. Ask the program for JSON, as in `kubectl get pods --output json`.
-- [`null`, `undefined`](/reference/nil/): A field that is missing is an error. To accept that, write `else nil`, and ask with `is nil`.
+- [`null`, `undefined`](/reference/nil/): A field that is missing is an error. To accept that, write `default nil`, and ask with `is nil`.
 - [`semver`](/reference/version/): To compare versions, give the value the type `version`.
 - [`sort -V`](/reference/version-latest/): To find the largest version of a list, use `version … latest`.
 - [`-lt`, `-gt`, `-le`, `-ge`](/reference/compare/): To compare two numbers, use `<`, `>`, `<=` and `>=`.
@@ -55,4 +55,4 @@ These pages are not about one word: [the `dale` command](/reference/command/), [
 - [`secret`](/reference/secret/): A password or a token comes from the environment: `env TOKEN: secret`.
 - [list tasks](/reference/help/): `dale --help` shows the list of tasks, and `help` describes each one.
 - [`$(command)`](/reference/run/): In Bash, it gives you the output of a program. Here, write `value = run command`.
-- [`default`, `optional`](/reference/default/): The default value of a parameter comes after `=`, as in `param copies: number = 2`.
+- [`default`, `optional`](/reference/default/): The default value of a parameter comes after `=`, as in `param copies: number = 2`. For a field of a JSON that may be missing, write [`default`](/reference/json-get/#a-field-that-may-be-missing) at the end of the line.

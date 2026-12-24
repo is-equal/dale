@@ -6,7 +6,7 @@ forms:
   - if program NAME exists {
   - NAME = program NAME exists
   - 'NAME = program NAME path # version 0.2'
-  - 'NAME = program NAME path else nil # version 0.3'
+  - 'NAME = program NAME path default nil # version 0.3'
 rules:
   - 'Write the name without quotes, as after `run`. For a value, write `${name}`.'
   - '`exists` can go inside an `if`, and gives yes or no.'
@@ -170,7 +170,7 @@ versions   done
 If the program is missing, the task stops at that line, with `node is not installed`. To go on, accept [`nil`](/reference/nil/) and ask about it. `nil` arrives in version 0.3; before that, ask with `exists`:
 
 ```dale fragment
-where = program node path else nil
+where = program node path default nil
 if where is nil {
   print "Node is not installed"
 }

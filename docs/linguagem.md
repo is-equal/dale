@@ -163,8 +163,8 @@ asked      = ref | plain_act ;
 comparison = left ( "is" [ "not" ] ( WILD | "nil" | atom ) | ( "<" | "<=" | ">" | ">=" ) atom ) ;
 left       = ref | NUMBER | math | plain_act ;
 
-action     = plain_act | json_read | "version" ref "latest" [ "with" "prerelease" ] "else" ( atom | "nil" )
-           | "program" program "path" "else" "nil" ;
+action     = plain_act | json_read | "version" ref "latest" [ "with" "prerelease" ] "default" ( atom | "nil" )
+           | "program" program "path" "default" "nil" ;
 plain_act  = "file" operand ( "exists" | "size" | "sha256" | "read" )
            | "folder" operand ( "exists" | "list" | "glob" operand )
            | "text" ref text_act
@@ -183,7 +183,7 @@ version_act = "bump" ( "major" | "minor" | "patch" | "prerelease" | "release" ) 
            | "major" | "minor" | "patch" | "prerelease" ;
 program    = value | plain { plain } ;
 json_from  = "file" operand | ref ;
-json_read  = "json" json_from ( "get" TEXT | "keys" [ TEXT ] ) [ "where" where ] [ "else" ( atom | "nil" ) ] ;
+json_read  = "json" json_from ( "get" TEXT | "keys" [ TEXT ] ) [ "where" where ] [ "default" ( atom | "nil" ) ] ;
 where      = where_part { "and" where_part } | where_part { "or" where_part } ;
 where_part = [ "not" ] "(" where ")" | TEXT ( "is" [ "not" ] | "<" | "<=" | ">" | ">=" ) ( WILD | "nil" | atom ) ;
 
@@ -229,8 +229,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 | `if env is a or b` | opção `b`, ou outra pergunta | `or` sempre separa perguntas. O erro sugere `env is b` |
 | `if env is prod` | opção `prod`, ou valor `prod` | decide o lado esquerdo. Se ele tem opções, `prod` é opção |
 | `if not env is prod` | `not (env is prod)`, ou `(not env) is prod` | erro que sugere `is not`. Com parênteses, vale |
-| `if json d get "a" else 1 is 1` | `else` do `get`, ou do `if` | erro. Uma ação com `else` ou `where` pede um nome antes |
-| `x = version t latest else y` | `else` da ação, ou de `valor if` | é da ação. Os lados de `valor if … else` nunca são ações |
+| `if json d get "a" default 1 is 1` | o valor `1`, ou a pergunta `1 is 1`, depois do `default` | erro. Uma ação com `default` ou `where` pede um nome antes |
 | `run a {` | argumento `{`, ou bloco | só um `{` sozinho no fim da linha abre o bloco |
 | `run a # b` | comentário, ou argumentos | comentário. `run a#b` é um argumento só |
 | `text x find /a/`, `y = a / b`, `run /usr/bin/a` | padrão, conta ou caminho | só é padrão depois de `text NOME VERBO` |
@@ -259,7 +258,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
    A regra não vale para uma opção de `choice`, um campo de `json { }` e o `name` de um `spawn`, porque eles são textos e não nomes de valores.
 2. **Reservados:** toda palavra que pode começar um passo, um valor, uma ação ou um tipo, de todas as versões, porque assim o começo de uma linha tem sempre uma leitura só. Um valor, um `param` ou um `for` com esse nome é erro [reserved], com um nome livre pronto: `version` sugere `app_version`. A tabela está em [names.go](../internal/language/syntax/names.go).
    - São, por exemplo, `run`, `check`, `lock`, `stdin`, `timeout`, `env`, `file`, `folder`, `text`, `list`, `json`, `version`, `program`, `number`, `secret`, `now` e `is`. `null`, `true` e `false` também, porque são o `nil`, o `yes` e o `no` de outras linguagens.
-   - Uma palavra que só vem depois de outra é livre, como `name`, `path`, `size` e `lines`, porque o lugar dela nunca se confunde.
+   - Uma palavra que só vem depois de outra é livre, como `name`, `path`, `size`, `lines` e `default`, porque o lugar dela nunca se confunde.
    - Uma tarefa, uma função, um `lock`, uma opção de `choice` e uma variável de ambiente também são livres: `task check` está certo. A exceção é uma tarefa chamada `parallel`.
 3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`. O que começa com `@` vem da dale. O `@` tem dois motivos:
    - quem lê sabe, sem cores, o que vem da dale e o que a pessoa criou;
@@ -314,8 +313,8 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
 ### 2.4 `nil`
 
-1. `nil` nasce de `else nil`, porque assim só quem pede um valor que pode faltar precisa lidar com ele. Há duas outras origens: `@system_version` e `version … prerelease`.
-2. Um nome que veio de `else nil` precisa da pergunta `is nil` antes de ser usado. Sem ela, é erro antes de rodar.
+1. `nil` nasce de `default nil`, porque assim só quem pede um valor que pode faltar precisa lidar com ele. Há duas outras origens: `@system_version` e `version … prerelease`.
+2. Um nome que veio de `default nil` precisa da pergunta `is nil` antes de ser usado. Sem ela, é erro antes de rodar.
 3. A pergunta vale: depois de um `if x is nil` que termina em `fail`, `skip` ou `return`, ou que dá valor a `x`; dentro de `if x is not nil`; no `else` de `if x is nil`; e à direita de `x is not nil and`.
 4. `x is VALOR` vale sem a pergunta, e é "não" para `nil`.
 5. Perguntar por `nil` num nome que nunca é `nil` é erro.
@@ -414,8 +413,10 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 1. **Origem:** um valor ou `json file "x"`. Comentários e vírgula no fim valem só em `json file`. Uma chave repetida é erro.
 2. **Caminho:** `"a.b[0].c"`, com `[-1]` para o último, `['nome.com.ponto']` e `[]` para todos. Não começa com ponto. `${nome}` é sempre um nome só; em `[${i}]`, precisa ser `number`.
 3. **`get`** dá o texto sem aspas. Um número sai como está escrito. Um objeto ou uma lista sem `[]` dá o texto JSON. Com `[]`, dá uma lista.
-4. **Falta ou `null`** é erro, a não ser com `else`. O `else` não cobre JSON inválido nem tipo errado. Com `[]`, ele cobre a lista inteira, e não um campo de um item.
-5. **`where`** pede exatamente um `[]`. Um item sem o campo não combina com `is`, `<` ou `>`, e combina com `is not`. Vem antes do `else`.
+4. **Falta ou `null`** é erro, a não ser com `default`. Um texto vazio, `0` e `false` não faltam. O `default` não cobre JSON inválido nem tipo errado. Com `[]`, ele cobre a lista inteira, e não um campo de um item.
+   - A palavra é `default`, e vale também em `version … latest` e `program … path`. `else` faz esperar um `if`, e `or` se confunde com o do `where`.
+   - Um `else` no lugar dela é erro [not-expected], com a linha certa pronta.
+5. **`where`** pede exatamente um `[]`. Um item sem o campo não combina com `is`, `<` ou `>`, e combina com `is not`. Vem antes do `default`.
 6. **`keys`** dá os nomes na ordem do arquivo.
 7. **`set`** cria uma chave nova no fim do objeto, que precisa existir. Recusa mudar o tipo; `null` não conta como tipo. **`add`** pede uma lista que existe. **`remove`** do que falta passa. Nenhum dos três aceita `[]`.
 8. Em `json file`, só os bytes do trecho mudam. Um objeto ou uma lista nova segue o recuo do arquivo, e fica numa linha só se o vizinho também fica. A dale grava num arquivo ao lado e troca o nome.
@@ -427,7 +428,7 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 2. `bump` pede três números, sem zero à esquerda. O `v` fica e o `+build` sai. O resultado é sempre maior.
 3. `bump minor` de `1.3.0-rc.2` dá `1.3.0`. Com `with "rc"`, dá `1.4.0-rc.1`. O primeiro número de teste é 1.
 4. `bump prerelease` e `bump release` de uma versão final são erro. `with` só vale em `major`, `minor`, `patch` e `prerelease`.
-5. `latest` pede `list of version` e ignora as de teste, a não ser com `with prerelease`. Sem nenhuma, vale o `else` ou é erro.
+5. `latest` pede `list of version` e ignora as de teste, a não ser com `with prerelease`. Sem nenhuma, vale o `default` ou é erro.
 6. O nome em `with` é o nome de uma versão de teste, como `rc`. Ele tem só letras ASCII, algarismos e hífens ([SemVer 2.0.0](https://semver.org/#spec-item-9), item 9). Ele não é vazio nem só de algarismos, porque a dale acrescenta o número. O `--check` recusa outro nome escrito no arquivo. Um nome que vem de um valor é recusado quando o passo roda.
 
 | De | `bump` | Para |
@@ -779,7 +780,7 @@ O texto, a causa, a sugestão e o código de cada erro e aviso estão em [table.
 1. O parser lê a linguagem inteira desde a 0.1. Uma tabela única no código diz a versão de cada forma, com os mesmos dados de [versions.mjs](../website/src/versions.mjs).
 2. Uma forma de uma versão que ainda não chegou é erro [too-early], com linha e coluna. É a **forma** que conta, como `x = json …`. A palavra já é reservada desde a 0.1, porque assim uma versão nova nunca quebra um arquivo.
 3. Um valor pronto que ainda não chegou também é erro [too-early]. `home` sem `@` é [no-value], e a causa diz a versão de `@home`. Nenhum nome precisa ficar reservado para ele, porque só a dale cria nomes com `@`.
-4. `else nil` em `program … path` chega com o `nil`.
+4. `default nil` em `program … path` chega com o `nil`.
 
 ## 7. O que a linguagem não tem
 

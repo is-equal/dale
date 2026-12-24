@@ -29,7 +29,7 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [contar, `wc -l`, `length`, `count`](/pt-br/reference/list-size/): Para contar os itens de uma lista, use `list … size`.
 - [`jq`, `JSON.parse`](/pt-br/reference/json-get/): Para ler um campo de um JSON, use `json … get`. Para filtrar, como o `select`, use [`json … where`](/pt-br/reference/json-where/).
 - [`yq`, YAML, TOML](/pt-br/reference/json-get/): A dale não lê esses formatos. Peça JSON ao programa, como em `kubectl get pods --output json`.
-- [`null`, `undefined`](/pt-br/reference/nil/): Um campo que falta é erro. Para aceitar isso, escreva `else nil` e pergunte com `is nil`.
+- [`null`, `undefined`](/pt-br/reference/nil/): Um campo que falta é erro. Para aceitar isso, escreva `default nil` e pergunte com `is nil`.
 - [`semver`](/pt-br/reference/version/): Para comparar versões, dê ao valor o tipo `version`.
 - [`sort -V`](/pt-br/reference/version-latest/): Para achar a maior versão de uma lista, use `version … latest`.
 - [`-lt`, `-gt`, `-le`, `-ge`](/pt-br/reference/compare/): Para comparar dois números, use `<`, `>`, `<=` e `>=`.
@@ -55,4 +55,4 @@ Estas páginas não são sobre uma palavra só: [o comando `dale`](/pt-br/refere
 - [segredo, `secret`](/pt-br/reference/secret/): Uma senha ou um token vem do ambiente: `env TOKEN: secret`.
 - [listar tarefas](/pt-br/reference/help/): `dale --help` mostra a lista de tarefas, e `help` descreve cada uma.
 - [`$(command)`](/pt-br/reference/run/): No Bash, guarda a saída de um programa. Aqui, escreva `value = run command`.
-- [opcional, `default`, `optional`](/pt-br/reference/default/): O valor padrão de um parâmetro vem depois de `=`, como em `param copies: number = 2`.
+- [opcional, `default`, `optional`](/pt-br/reference/default/): O valor padrão de um parâmetro vem depois de `=`, como em `param copies: number = 2`. Para um campo de um JSON que pode faltar, escreva [`default`](/pt-br/reference/json-get/#um-campo-que-pode-faltar) no fim da linha.

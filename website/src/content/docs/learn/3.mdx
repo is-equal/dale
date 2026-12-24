@@ -19,8 +19,8 @@ exercise:
       explain: "The choices are separated by `or`, and there can be three or more. The = is for the default value."
     - match: "param target: .*, default .*"
       output: |-
-        tasks.dale:2:40  error: default is not part of the language
-          Cause: a default value comes after =
+        tasks.dale:2:40  error: default is not expected here
+          Cause: here, a default value comes after =
       explain: "The default value comes after an =."
     - match: "param target: staging, production"
       output: |-

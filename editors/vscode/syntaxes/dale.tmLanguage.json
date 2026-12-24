@@ -654,7 +654,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(program)\\s+(\\$\\{@?[A-Za-z_][\\w-]*\\}|[\\w./+-]+)\\s+(exists|path)(?![\\w-])",
+          "match": "(?<![\\w-])(program)\\s+(\\$\\{@?[A-Za-z_][\\w-]*\\}|[\\w./+-]+)\\s+(?:(exists)|(path)(?:\\s+(default))?)(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -668,6 +668,12 @@
             },
             "3": {
               "name": "support.function.dale"
+            },
+            "4": {
+              "name": "support.function.dale"
+            },
+            "5": {
+              "name": "keyword.control.dale"
             }
           }
         },
@@ -872,6 +878,11 @@
               "name": "support.function.dale"
             },
             {
+              "comment": "A value can have the name default, and then nothing comes after it.",
+              "match": "(?<![\\w-])default(?=\\s+[^\\s#])",
+              "name": "keyword.control.dale"
+            },
+            {
               "include": "#expression"
             }
           ]
@@ -901,7 +912,7 @@
           }
         },
         {
-          "match": "(?<![\\w-])(version)\\s+(@?[A-Za-z_][\\w-]*)\\s+(latest)(?:\\s+(with)\\s+(prerelease))?(?![\\w-])",
+          "match": "(?<![\\w-])(version)\\s+(@?[A-Za-z_][\\w-]*)\\s+(latest)(?:\\s+(with)\\s+(prerelease))?(?:\\s+(default))?(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -921,6 +932,9 @@
             },
             "5": {
               "name": "support.function.dale"
+            },
+            "6": {
+              "name": "keyword.control.dale"
             }
           }
         },

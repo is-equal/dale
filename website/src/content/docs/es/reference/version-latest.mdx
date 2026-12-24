@@ -4,7 +4,7 @@ description: "Encuentra la mayor versión de una lista, como las etiquetas de gi
 rules:
   - 'La lista tiene el tipo `list of version`.'
   - 'Una versión de prueba, como `2.0.0-rc.1`, no cuenta, salvo que escribas `with prerelease`.'
-  - 'Si no hay una versión que elegir, la tarea se detiene, salvo que haya un `else`.'
+  - 'Si no hay una versión que elegir, la tarea se detiene, salvo que haya un `default`.'
 aliases: ["sort -V", "mayor versión", "más nueva", "última etiqueta", "git tag"]
 ---
 
@@ -83,13 +83,13 @@ La tarea se detiene y dice cuál es. El primer elemento es el 0. Para dejar fuer
 ## Versiones de prueba y lista vacía
 
 ```dale fragment
-last = version tags latest else v0.0.0
+last = version tags latest default v0.0.0
 newest = version tags latest with prerelease
 ```
 
-`latest` omite las versiones de prueba, como `v2.0.0-rc.1`, para que no publiques una sin querer. `with prerelease` las incluye. `else` es para un proyecto que todavía no tiene versión.
+`latest` omite las versiones de prueba, como `v2.0.0-rc.1`, para que no publiques una sin querer. `with prerelease` las incluye. `default` es para un proyecto que todavía no tiene versión.
 
-Sin `else`, una lista vacía o que solo tiene versiones de prueba detiene la tarea:
+Sin `default`, una lista vacía o que solo tiene versiones de prueba detiene la tarea:
 
 ```terminal
 tasks.dale:4:10  error: version tags latest found no version
@@ -97,7 +97,7 @@ tasks.dale:4:10  error: version tags latest found no version
   did you mean: version tags latest with prerelease
 ```
 
-Si tus etiquetas empiezan con `v`, escribe la `v` también en el `else`. La siguiente versión sale con ella, como `v0.1.0`. Con `else 0.0.0`, sale como `0.1.0`, y después `--list "v*"` no encuentra esa etiqueta.
+Si tus etiquetas empiezan con `v`, escribe la `v` también en el `default`. La siguiente versión sale con ella, como `v0.1.0`. Con `default 0.0.0`, sale como `0.1.0`, y después `--list "v*"` no encuentra esa etiqueta.
 
 ## No confundas
 

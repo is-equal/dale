@@ -29,7 +29,7 @@ Estas páginas no tratan de una sola palabra: [el comando `dale`](/es/reference/
 - [contar, `wc -l`, `length`, `count`](/es/reference/list-size/): Para contar los elementos de una lista, usa `list … size`.
 - [`jq`, `JSON.parse`](/es/reference/json-get/): Para leer un campo de un JSON, usa `json … get`. Para filtrar, como `select`, usa [`json … where`](/es/reference/json-where/).
 - [`yq`, YAML, TOML](/es/reference/json-get/): dale no lee esos formatos. Pídele JSON al programa, como en `kubectl get pods --output json`.
-- [`null`, `undefined`](/es/reference/nil/): Un campo que falta es un error. Para aceptarlo, escribe `else nil` y pregunta con `is nil`.
+- [`null`, `undefined`](/es/reference/nil/): Un campo que falta es un error. Para aceptarlo, escribe `default nil` y pregunta con `is nil`.
 - [`semver`](/es/reference/version/): Para comparar versiones, declara el valor con el tipo `version`.
 - [`sort -V`](/es/reference/version-latest/): Para encontrar la mayor versión de una lista, usa `version … latest`.
 - [`-lt`, `-gt`, `-le`, `-ge`](/es/reference/compare/): Para comparar dos números, usa `<`, `>`, `<=` y `>=`.
@@ -55,4 +55,4 @@ Estas páginas no tratan de una sola palabra: [el comando `dale`](/es/reference/
 - [secreto, `secret`](/es/reference/secret/): Una contraseña o un token viene del entorno: `env TOKEN: secret`.
 - [listar tareas](/es/reference/help/): `dale --help` muestra la lista de tareas, y `help` describe cada una.
 - [`$(command)`](/es/reference/run/): En Bash, guarda la salida de un programa. Aquí, escribe `value = run command`.
-- [opcional, `default`, `optional`](/es/reference/default/): El valor por defecto de un parámetro va después de `=`, como en `param copies: number = 2`.
+- [opcional, `default`, `optional`](/es/reference/default/): El valor por defecto de un parámetro va después de `=`, como en `param copies: number = 2`. Para un campo de un JSON que puede faltar, escribe [`default`](/es/reference/json-get/#un-campo-que-puede-faltar) al final de la línea.

@@ -7,15 +7,12 @@ import (
 	"github.com/is-equal/dale/internal/diagnostic"
 )
 
-// elseRule says who takes an else after an action.
-type elseRule int
+// actionPlace says where an action is. In a question, it takes no where and no default.
+type actionPlace int
 
 const (
-	elseOfAction elseRule = iota
-	// elseOfValue is for the question of "value if question else value".
-	elseOfValue
-	// elseOfNobody is for an if, where an else has no place.
-	elseOfNobody
+	asValue actionPlace = iota
+	asQuestion
 )
 
 // joints has the words that go between two values, so none of them is a value or a choice.
@@ -42,7 +39,7 @@ func (p *parser) isAction() bool {
 }
 
 // readAction reads an action. isAction must be true.
-func (p *parser) readAction(rule elseRule) *Action {
+func (p *parser) readAction(place actionPlace) *Action {
 	first, a := p.next(), &Action{}
 	family := first.text
 	switch family {
@@ -53,7 +50,7 @@ func (p *parser) readAction(rule elseRule) *Action {
 	default:
 		p.readSubject(a, family)
 		verb := p.readVerb(a, family)
-		p.readRest(a, verb, rule)
+		p.readRest(a, verb, place)
 	}
 	if a.FromFile || first.is("now", "program", "file", "folder") {
 		p.refuseAtTop(first)
@@ -186,7 +183,7 @@ func (p *parser) failVerb(t token, family, has string) {
 }
 
 // readRest reads what comes after the verb.
-func (p *parser) readRest(a *Action, verb string, rule elseRule) {
+func (p *parser) readRest(a *Action, verb string, place actionPlace) {
 	switch a.Form {
 	case FormTemporaryFolder:
 		p.unexpected(p.peek(), "folder temporary has no path, because dale chooses one")
@@ -221,8 +218,8 @@ func (p *parser) readRest(a *Action, verb string, rule elseRule) {
 		if a.Form == JSONGet || p.peek().kind == quoted {
 			a.Path = p.readPath(verb)
 		}
-		p.readWhere(a, rule)
-		p.readElse(a, rule)
+		p.readWhere(a, place)
+		p.readActionDefault(a, place)
 	case JSONSet:
 		a.Path = p.readPath(verb)
 		p.readJoint("to", "the new value comes after to")
@@ -242,9 +239,9 @@ func (p *parser) readRest(a *Action, verb string, rule elseRule) {
 			p.readJoint("prerelease", "the only form is with prerelease")
 			a.Prerelease = true
 		}
-		p.readElse(a, rule)
+		p.readActionDefault(a, place)
 	case ProgramPath:
-		p.readElse(a, rule)
+		p.readActionDefault(a, place)
 	}
 }
 
@@ -315,28 +312,41 @@ func (p *parser) readPad(a *Action) {
 	a.With = p.readOnlyText("with", "")
 }
 
-func (p *parser) readWhere(a *Action, rule elseRule) {
+func (p *parser) readWhere(a *Action, place actionPlace) {
 	t := p.peek()
 	if !t.is("where") {
 		return
 	}
-	if rule != elseOfAction {
+	if place == asQuestion {
 		p.fail(diagnostic.New(diagnostic.NameFirst, p.placeOf(t), t.text))
 	}
 	p.next()
 	a.Where = questions{parser: p, inWhere: true}.read()
 }
 
-func (p *parser) readElse(a *Action, rule elseRule) {
+func (p *parser) readActionDefault(a *Action, place actionPlace) {
 	t := p.peek()
-	if !t.is("else") || rule == elseOfValue {
+	if t.is("else") && place == asValue {
+		p.failElse(t)
 		return
 	}
-	if rule == elseOfNobody {
+	if !t.is("default") {
+		return
+	}
+	if place == asQuestion {
 		p.fail(diagnostic.New(diagnostic.NameFirst, p.placeOf(t), t.text))
 	}
 	p.next()
-	a.Else = p.readAtom("else")
+	a.Default = p.readAtom("default")
+}
+
+// failElse reports an else in the place of default, with the right line.
+func (p *parser) failElse(t token) {
+	start := p.lineStarts[p.lineOf(t.from)-1]
+	line := p.raw(start, t.from) + "default" + p.raw(t.to, p.lineEnd(t.to))
+	p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(t), t.text).
+		Because("else goes with if. The value for when something is missing comes after default").
+		Suggest(strings.TrimSpace(line)))
 }
 
 var versionParts = []string{"major", "minor", "patch", "prerelease", "release"}

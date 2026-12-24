@@ -2,7 +2,7 @@
 title: "nil"
 description: "Diz que um campo de um JSON não existe, para você perguntar antes de usar."
 rules:
-  - 'Só vem de um `else nil` que você escreve, ou de `@system_version` e `version … prerelease`. `NAME = nil` é erro.'
+  - 'Só vem de um `default nil` que você escreve, ou de `@system_version` e `version … prerelease`. `NAME = nil` é erro.'
   - 'Para usar um valor que pode ser `nil`, pergunte antes com `is nil` ou `is not nil`.'
   - 'Perguntar sobre um valor que nunca é `nil` também é erro.'
   - 'Em `set` e em `json { }`, `nil` grava um `null`.'
@@ -20,7 +20,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task serve {
-  port: number = json file "config.json" get "port" else nil
+  port: number = json file "config.json" get "port" default nil
   if port is nil {
     fail "Set a port in config.json"
   }
@@ -44,7 +44,7 @@ task serve {
 <Column title="Assim não funciona">
 
 ```dale fragment
-port = json data get "port" else nil
+port = json data get "port" default nil
 run ./serve --port ${port}
 ```
 
@@ -52,7 +52,7 @@ run ./serve --port ${port}
 <Column title="Assim funciona">
 
 ```dale fragment
-port = json data get "port" else nil
+port = json data get "port" default nil
 if port is not nil {
   run ./serve --port ${port}
 }
@@ -66,7 +66,7 @@ tasks.dale:2:20  error: port can be nil here
 
   run ./serve --port ${port}
                      ^^^^^^^
-  Cause: line 1 has else nil. Ask first with if port is nil
+  Cause: line 1 has default nil. Ask first with if port is nil
 ```
 
 A dale acha isso antes de rodar qualquer coisa. Pergunte primeiro e depois use o valor. O mesmo vale para `print`, `text`, uma conta, `<`, `return` e o parâmetro de uma função.
@@ -87,10 +87,10 @@ Com `yes or no`, há três respostas: sim, não e `nil`. Por isso, `if draft` ta
 ## Numa lista
 
 ```dale fragment
-names = json release get "assets[].name" else []
+names = json release get "assets[].name" default []
 ```
 
-Se a lista inteira pode faltar, `else []` é melhor que `else nil`: o `for` não roda, e não há pergunta. Um `null` no meio da lista interrompe a tarefa, com a posição: `tags[2] is null`.
+Se a lista inteira pode faltar, `default []` é melhor que `default nil`: o `for` não roda, e não há pergunta. Um `null` no meio da lista interrompe a tarefa, com a posição: `tags[2] is null`.
 
 Para procurar os itens sem um campo, use [`where "FIELD" is nil`](/pt-br/reference/json-where/).
 
@@ -110,7 +110,7 @@ Para tirar o campo do arquivo, use [`remove`](/pt-br/reference/json-set/).
 
 ## Quando não usar
 
-Quando há um bom valor padrão. `else 8080` é mais curto e não pede uma pergunta. Para um parâmetro ou uma variável de ambiente que pode faltar, use um [valor padrão](/pt-br/reference/default/), como `= ""`.
+Quando há um bom valor padrão. `default 8080` é mais curto e não pede uma pergunta. Para um parâmetro ou uma variável de ambiente que pode faltar, use um [valor padrão](/pt-br/reference/default/), como `= ""`.
 
 ## Equivalente em Bash
 

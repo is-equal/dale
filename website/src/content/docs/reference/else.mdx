@@ -14,7 +14,7 @@ rules:
   - "It is optional in `if { }`, and required when `if` chooses a value on one line."
   - "`else if` asks another question, only when every answer before it is no."
   - "After the block, you can use a new name only if every side creates it, and one of them is the `else`."
-aliases: ["elif", "elseif", "default case", "fallback", "ternary"]
+aliases: ["elif", "elseif", "default case", "ternary"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -190,6 +190,8 @@ In this example: [`task`](/reference/task/), [`print`](/reference/print/), [`if`
 ## Easily confused with
 
 [`value if … else`](/reference/if-else/) chooses one of two values on a single line. It takes no `else if`.
+
+`else` always goes with an `if`. For a value that may be missing, such as a field of a JSON, the word is [`default`](/reference/json-get/#a-field-that-may-be-missing).
 
 ## When not to use it
 

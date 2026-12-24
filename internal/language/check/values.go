@@ -266,8 +266,8 @@ func nilReason(e syntax.Expr) string {
 	if action.Form == syntax.VersionPart && action.Part == "prerelease" {
 		return "a final version has no pre-release"
 	}
-	if _, ok := action.Else.(*syntax.Nil); ok {
-		return fmt.Sprintf("line %d has else nil", action.Else.Place().Line)
+	if _, ok := action.Default.(*syntax.Nil); ok {
+		return fmt.Sprintf("line %d has default nil", action.Default.Place().Line)
 	}
 	return ""
 }

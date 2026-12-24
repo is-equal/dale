@@ -32,7 +32,7 @@ func (b *body) jsonAction(a *syntax.Action, st state, want Type) Type {
 		typ = want
 		typ.CanBeNil = false
 	}
-	return b.otherwise(a.Else, typ.hiddenLike(source), st)
+	return b.withDefault(a.Default, typ.hiddenLike(source), st)
 }
 
 func (b *body) jsonSource(a *syntax.Action, st state) Type {
@@ -50,16 +50,16 @@ func (b *body) expectJSON(e syntax.Expr, typ Type) {
 	b.expect(e, typ, "the action needs a json", syntax.JSONType, syntax.TextType)
 }
 
-// otherwise checks the value after else, which takes the place of a value that is not there. Without an else, e
-// is nil.
-func (b *body) otherwise(e syntax.Expr, typ Type, st state) Type {
+// withDefault checks the value after default, which takes the place of a value that is not there. Without a default,
+// e is nil.
+func (b *body) withDefault(e syntax.Expr, typ Type, st state) Type {
 	if e == nil {
 		return typ
 	}
 	got := b.valueOrNil(e, st, typ)
 	joined, same := unify(typ, got)
 	if !same {
-		b.reportTwoTypes("the value", typ, e, got, "the value after else has the same type")
+		b.reportTwoTypes("the value", typ, e, got, "the value after default has the same type")
 		return typ
 	}
 	if got.unknown() {

@@ -57,7 +57,7 @@ func (p *parser) arrivesInText(form Form, t token) {
 	known := len(p.diagnostics)
 	p.arrives(form, p.placeOf(t))
 	next := p.peek()
-	if len(p.diagnostics) == known || !(next.kind == end || next.is("{", "if", "else", "and", "or")) {
+	if len(p.diagnostics) == known || !(next.kind == end || next.is("{", "if", "else", "default", "and", "or")) {
 		return
 	}
 	p.diagnostics[known] = p.diagnostics[known].Suggest(`"` + t.text + `"`)
@@ -385,7 +385,7 @@ func (p *parser) readValueOf(name string) Expr {
 		return p.readTemporaryFolder()
 	}
 	if p.isAction() {
-		return p.onlyAnswer(p.readAction(elseOfAction))
+		return p.onlyAnswer(p.readAction(asValue))
 	}
 	value := p.readAtom("=")
 	if p.peek().is("if") {
@@ -492,7 +492,7 @@ func (p *parser) missesFamily(name token) bool {
 
 func (p *parser) readConditional(name string, then Expr, from int) Expr {
 	at := p.next()
-	question := questions{parser: p, rule: elseOfValue}.read()
+	question := questions{parser: p}.read()
 	if !p.accept("else") {
 		if t := p.peek(); t.kind != end {
 			p.unexpected(t, "else and the other value come after the question")

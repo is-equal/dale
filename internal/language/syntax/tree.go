@@ -433,11 +433,11 @@ type Field struct {
 //	text NAME …              *Name      Argument or Pattern: what to look for; Argument: the size of pad
 //	                                    With: the text after with
 //	list NAME …              *Name      Argument: item, join, contains, add
-//	json NAME …              *Name      Path; Argument: the value of set and add; Where; Else
+//	json NAME …              *Name      Path; Argument: the value of set and add; Where; Default
 //	json file "x" …          the path   the same, and FromFile
 //	version NAME …           *Name      Part: major, minor, patch, prerelease, release
-//	                                    With: the text after bump … with; Prerelease and Else: latest
-//	program x, program ${x}  *Text or *Name    Else: *Nil, in path
+//	                                    With: the text after bump … with; Prerelease and Default: latest
+//	program x, program ${x}  *Text or *Name    Default: *Nil, in path
 //	env NAME exists          *Name
 //	env PATH contains        nil        Argument
 //	now "utc"                nil        Argument: a *Text
@@ -455,7 +455,7 @@ type Action struct {
 	Part       string
 	Prerelease bool
 	Where      Question
-	Else       Expr
+	Default    Expr
 }
 
 // Logic joins two or more questions. A Logic inside another one had parentheses in the file.

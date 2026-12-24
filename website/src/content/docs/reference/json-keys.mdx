@@ -9,7 +9,7 @@ forms:
 rules:
   - 'The names come as a list, in the order of the file.'
   - 'Without a path, it lists the names of the whole object.'
-  - 'A path that does not exist, or that is not an object, stops the task.'
+  - 'A path that does not exist stops the task, unless there is a `default`. One that is not an object always stops it.'
 aliases: ["jq keys", "Object.keys", "field names", "dependencies", "properties"]
 ---
 
@@ -124,7 +124,7 @@ In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`
 
 ## When not to use it
 
-To read one field that you know. Use [`json … get`](/reference/json-get/). To know whether a field exists, read it with [`else nil`](/reference/nil/).
+To read one field that you know. Use [`json … get`](/reference/json-get/). To know whether a field exists, read it with [`default nil`](/reference/nil/).
 
 ## The Bash equivalent
 

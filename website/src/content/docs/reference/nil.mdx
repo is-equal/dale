@@ -3,11 +3,11 @@ title: "nil"
 description: "Says that a field of a JSON does not exist, so that you can ask before using it."
 example: "words/nil.dale"
 forms:
-  - 'NAME = json VALUE get "PATH" else nil'
+  - 'NAME = json VALUE get "PATH" default nil'
   - 'if NAME is nil { … }'
   - 'if NAME is not nil { … }'
 rules:
-  - 'It comes only from an `else nil` that you write, or from `@system_version` and `version … prerelease`. `NAME = nil` is an error.'
+  - 'It comes only from a `default nil` that you write, or from `@system_version` and `version … prerelease`. `NAME = nil` is an error.'
   - 'To use a value that can be `nil`, ask first with `is nil` or `is not nil`.'
   - 'Asking about a value that is never `nil` is an error too.'
   - 'In `set` and in `json { }`, `nil` writes a `null`.'
@@ -25,7 +25,7 @@ import LineByLine from '~/components/LineByLine.astro'
 
 ```dale
 task serve {
-  port: number = json file "config.json" get "port" else nil
+  port: number = json file "config.json" get "port" default nil
   if port is nil {
     fail "Set a port in config.json"
   }
@@ -49,7 +49,7 @@ task serve {
 <Column title="This does not work">
 
 ```dale fragment
-port = json data get "port" else nil
+port = json data get "port" default nil
 run ./serve --port ${port}
 ```
 
@@ -57,7 +57,7 @@ run ./serve --port ${port}
 <Column title="This works">
 
 ```dale fragment
-port = json data get "port" else nil
+port = json data get "port" default nil
 if port is not nil {
   run ./serve --port ${port}
 }
@@ -71,7 +71,7 @@ tasks.dale:2:20  error: port can be nil here
 
   run ./serve --port ${port}
                      ^^^^^^^
-  Cause: line 1 has else nil. Ask first with if port is nil
+  Cause: line 1 has default nil. Ask first with if port is nil
 ```
 
 dale finds this before anything runs. Ask first, and then use the value. The same goes for `print`, `text`, math, `<`, `return` and the parameter of a function.
@@ -92,10 +92,10 @@ With `yes or no`, there are three answers: yes, no and `nil`. So `if draft` also
 ## In a list
 
 ```dale fragment
-names = json release get "assets[].name" else []
+names = json release get "assets[].name" default []
 ```
 
-If the whole list may be missing, `else []` is better than `else nil`: the `for` does not run, and there is no question. A `null` in the middle of the list stops the task, with its position: `tags[2] is null`.
+If the whole list may be missing, `default []` is better than `default nil`: the `for` does not run, and there is no question. A `null` in the middle of the list stops the task, with its position: `tags[2] is null`.
 
 To look for the items without a field, use [`where "FIELD" is nil`](/reference/json-where/).
 
@@ -115,7 +115,7 @@ To take the field out of the file, use [`remove`](/reference/json-set/).
 
 ## When not to use it
 
-When there is a good default. `else 8080` is shorter and needs no question. For a parameter or an environment variable that may be missing, use a [default](/reference/default/), such as `= ""`.
+When there is a good default. `default 8080` is shorter and needs no question. For a parameter or an environment variable that may be missing, use a [default](/reference/default/), such as `= ""`.
 
 ## The Bash equivalent
 

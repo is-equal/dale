@@ -2,7 +2,7 @@
 # it.
 
 task serve {
-  port: number = json file "config.json" get "port" else nil
+  port: number = json file "config.json" get "port" default nil
   if port is nil {
     fail "Set a port in config.json"
   }

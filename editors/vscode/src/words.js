@@ -19,7 +19,7 @@ const words = [
   { page: 'env-path', title: 'env PATH', at: /^\s*(env)\s+PATH\s+(prepend|append|remove)(?![\w-])/, says: 'Changes the list of folders where the computer looks for programs.' },
   { page: 'env-path', title: 'env PATH', at: /(?<![\w-])(env)\s+PATH\s+(contains)(?![\w-])/, says: 'Changes the list of folders where the computer looks for programs.' },
   { page: 'env-exists', title: 'env NAME exists', at: new RegExp(`(?<![\\w-])(env)\\s+${NAME}\\s+(exists)(?![\\w-])`), says: 'Checks whether an environment variable is defined, even when it is empty.' },
-  { page: 'program', title: 'program … path', at: /(?<![\w-])(program)\s+\S+\s+(path)(?:\s+(else))?(?![\w-])/, says: 'Checks whether a program is installed, or gives its full path.' },
+  { page: 'program', title: 'program … path', at: /(?<![\w-])(program)\s+\S+\s+(path)(?:\s+(default))?(?![\w-])/, says: 'Checks whether a program is installed, or gives its full path.' },
   { page: 'program', title: 'program … exists', at: /(?<![\w-])(program)\s+\S+\s+(exists)(?![\w-])/, says: 'Checks whether a program is installed, or gives its full path.' },
   { page: 'default', title: 'param … = value', at: /^\s*param\s[^:=]*:[^=]*(=)/, says: 'Sets the default value of a parameter, used when the person does not give one.' },
   { page: 'yes-no', title: 'yes or no', at: new RegExp(`^\\s*(?:(?:param|env)\\s+)?${NAME}\\s*:\\s*(yes\\s+or\\s+no)(?![\\w-])`), says: 'Creates a parameter that accepts only two answers: yes or no.' },
@@ -90,13 +90,13 @@ const words = [
   { page: 'text-pad', title: 'text pad', at: dataAction('text', '(pad(?:\\s+(?:left|right))?)(?:\\s+[\\w-]+\\s+(with))?'), says: 'Fills a text up to a size, on the left or on the right, for example with leading zeros.' },
 
   { page: 'json-where', title: 'json … where', at: jsonAction('get\\s.*?\\s(where)'), says: 'Keeps only the items of a JSON list that match a question.' },
-  { page: 'json-get', title: 'json … get', at: jsonAction('(get)(?:\\s.*?\\s(else))?'), says: 'Reads a field from a JSON, in a file or in the answer of a program.' },
-  { page: 'json-keys', title: 'json … keys', at: jsonAction('(keys)'), says: 'Lists the names of the fields of a JSON object.' },
+  { page: 'json-get', title: 'json … get', at: jsonAction('(get)(?:\\s.*?\\s(default))?'), says: 'Reads a field from a JSON, in a file or in the answer of a program.' },
+  { page: 'json-keys', title: 'json … keys', at: jsonAction('(keys)(?:(?:\\s.*?)?\\s(default))?'), says: 'Lists the names of the fields of a JSON object.' },
   { page: 'json-set', title: 'json … set', at: jsonAction('(set|add|remove)(?:\\s.*?\\s(to))?'), says: 'Changes one field of a JSON file and leaves the rest of the file as it was.' },
   { page: 'json-new', title: 'json { }', at: /(?<![\w-])(json)(?=\s*\{)/, says: 'Builds a JSON from values, with the quotes in the right places.' },
   { page: 'version', title: 'version … major', at: dataAction('version', '(major|minor|patch|prerelease)'), says: 'Reads a text as a version, so that you can compare it and calculate the next one.' },
   { page: 'version-bump', title: 'version … bump', at: dataAction('version', '(bump(?:\\s+(?:major|minor|patch|prerelease|release))?)(?:\\s+(with))?'), says: 'Calculates the next version, by the rules of semver.' },
-  { page: 'version-latest', title: 'version … latest', at: dataAction('version', '(latest(?:\\s+with\\s+prerelease)?)(?:\\s+(else))?'), says: 'Finds the largest version in a list, such as the tags of git.' },
+  { page: 'version-latest', title: 'version … latest', at: dataAction('version', '(latest(?:\\s+with\\s+prerelease)?)(?:\\s+(default))?'), says: 'Finds the largest version in a list, such as the tags of git.' },
 
   { page: 'now', title: 'now', at: /(?:^|\s)(now)\s/, says: 'Gives the current date and time, as a full date, in seconds or for a file name.' },
 

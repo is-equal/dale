@@ -2,12 +2,12 @@
 title: "json … get"
 description: "Lê um campo de um JSON, num arquivo ou na resposta de um programa."
 rules:
-  - 'Um campo que falta ou é `null` interrompe a tarefa, a não ser que haja um `else`.'
+  - 'Um campo que falta ou é `null` interrompe a tarefa, a não ser que haja um `default`.'
   - 'Ele dá um texto. Para outro tipo, escreva: `number`, `version`, `yes or no`, `secret` ou `json`.'
   - 'Com `[]` no caminho, ele dá uma lista. Sem isso, um valor só.'
   - 'O caminho vai entre aspas e escrito ali mesmo, para a dale poder conferir.'
   - 'Um arquivo JSON pode ter comentários. Uma resposta que não é JSON interrompe a tarefa, com a linha e a coluna.'
-aliases: ["jq", "JSON", "ler JSON", "campo", "chave", "JSONPath", "JSON.parse", "fromJSON", "package.json"]
+aliases: ["jq", "JSON", "ler JSON", "campo", "chave", "JSONPath", "JSON.parse", "fromJSON", "package.json", "valor padrão", "fallback", "??"]
 ---
 
 import Column from '~/components/Column.astro'
@@ -64,8 +64,8 @@ Aqui, o JSON está em `data`. Para um arquivo, escreva `json file "config.json"`
 | O que você quer | No jq | Na dale |
 |---|---|---|
 | Um campo | `.port` | `json data get "port"` |
-| Um campo, ou um valor padrão | `.port // 8080` | `json data get "port" else 8080` |
-| [Um campo, ou nada](/pt-br/reference/nil/) | `.port // empty` | `json data get "port" else nil` |
+| Um campo, ou um valor padrão | `.port // 8080` | `json data get "port" default 8080` |
+| [Um campo, ou nada](/pt-br/reference/nil/) | `.port // empty` | `json data get "port" default nil` |
 | Um campo de todos os itens | `.items[].name` | `json data get "items[].name"` |
 | [Só alguns itens](/pt-br/reference/json-where/) | `.items[] \| select(.kind == "Pod") \| .name` | `json data get "items[].name" where "kind" is "Pod"` |
 | [Quantos itens são](/pt-br/reference/list-size/) | `.items \| length` | `list items size` |
@@ -122,20 +122,20 @@ O ponto no começo é do `jq`. Aqui, o caminho começa pelo nome.
 ## Um campo que pode faltar
 
 ```dale fragment
-port: number = json file "config.json" get "port" else 8080
+port: number = json file "config.json" get "port" default 8080
 ```
 
-O `else` dá o valor para quando o campo falta ou é `null`. Um `0`, um `false` ou um texto vazio ficam como estão. No jq, o `//` troca também um `false`.
+O `default` dá o valor para quando o campo falta ou é `null`. Um `0`, um `false` ou um texto vazio ficam como estão. No jq, o `//` troca também um `false`.
 
 | No fim da linha | Se o campo falta |
 |---|---|
 | nada | A tarefa para. |
-| `else 8080` | O valor é `8080`. |
-| `else ""` | O valor é um texto vazio. |
-| [`else nil`](/pt-br/reference/nil/) | Não há valor, e você pergunta com `if port is nil`. |
-| `else []` | A lista fica vazia. Vale para um caminho com `[]`. |
+| `default 8080` | O valor é `8080`. |
+| `default ""` | O valor é um texto vazio. |
+| [`default nil`](/pt-br/reference/nil/) | Não há valor, e você pergunta com `if port is nil`. |
+| `default []` | A lista fica vazia. Vale para um caminho com `[]`. |
 
-O `else` não esconde os outros erros. Uma resposta que não é JSON, um valor do tipo errado e um campo que falta em só um item da lista ainda interrompem a tarefa.
+O `default` não esconde os outros erros. Uma resposta que não é JSON, um valor do tipo errado e um campo que falta em só um item da lista ainda interrompem a tarefa.
 
 ## Um número, uma versão, sim ou não
 
@@ -220,13 +220,13 @@ O `tsconfig.json` e outros arquivos de configuração têm comentários e uma v�
 | Erro | Por quê |
 |---|---|
 | `package.json has no "verison"` | O campo não existe. Se outro tem um nome parecido, a dale mostra: `did you mean: version`. |
-| `"author.email" is null in release` | O campo está lá, mas sem valor. Um `else` cobre este caso também. |
+| `"author.email" is null in release` | O campo está lá, mas sem valor. Um `default` cobre este caso também. |
 | `"results[5]" does not exist in data` | A lista é mais curta. A causa diz `results has 3 items, from [0] to [2]`. |
 | `release is not JSON` | A causa dá a linha e a coluna. Se ela diz `it starts with <`, a resposta costuma ser uma página de erro em HTML. |
 
 Um objeto com o mesmo nome duas vezes também interrompe a tarefa, porque cada programa leria um valor diferente.
 
-O `dale --check` acha um caminho mal escrito, um `[]` no lugar errado e um `else` de outro tipo. Ele não acha um campo que falta, porque não roda os programas nem lê o JSON.
+O `dale --check` acha um caminho mal escrito, um `[]` no lugar errado e um `default` de outro tipo. Ele não acha um campo que falta, porque não roda os programas nem lê o JSON.
 
 ## Não confunda
 

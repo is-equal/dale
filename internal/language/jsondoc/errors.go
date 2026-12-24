@@ -52,7 +52,7 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("jsondoc: code %d at %d:%d path %q name %q %s", e.Code, e.Line, e.Column, e.Path, e.Name, e.Reason)
 }
 
-// Missing says whether an else covers the failure: the value that the path asks for is not there.
+// Missing says whether a default covers the failure: the value that the path asks for is not there.
 func (e *Error) Missing() bool {
 	return !e.InItem && (e.Code == NoField || e.Code == Null || e.Code == NoPosition)
 }

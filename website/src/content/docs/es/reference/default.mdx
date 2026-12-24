@@ -154,6 +154,8 @@ En una variable de entorno, el valor por defecto también se usa [cuando la vari
 
 En un paso, como `image = "my-app"`, el `=` le da nombre a un valor. En un parámetro, solo dice qué valor usar cuando la persona no elige uno.
 
+La palabra `default` no va en un parámetro. Da el valor para algo que dale busca y puede no encontrar, como [un campo de un JSON](/es/reference/json-get/#un-campo-que-puede-faltar).
+
 ## Cuándo no usarla
 
 Para un parámetro en el que un error causa un daño grave. En el destino de la publicación, el valor por defecto puede ser el que no hace daño, como `staging`, pero nunca `production`: ese lo tiene que escribir la persona.

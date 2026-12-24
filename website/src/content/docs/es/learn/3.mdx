@@ -19,8 +19,8 @@ exercise:
       explain: "Las opciones se separan con `or`, y pueden ser tres o más. El = queda para el valor por defecto."
     - match: "param target: .*, default .*"
       output: |-
-        tasks.dale:2:40  error: default is not part of the language
-          Cause: a default value comes after =
+        tasks.dale:2:40  error: default is not expected here
+          Cause: here, a default value comes after =
       explain: "El valor por defecto viene después de un =."
     - match: "param target: staging, production"
       output: |-

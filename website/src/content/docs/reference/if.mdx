@@ -171,7 +171,7 @@ To ask the person only for `production`, put a `confirm` inside the `if`. See [a
 
 Any action that gives a value works in the same way. dale asks from left to right and stops when it knows the answer. So `if file "a.log" exists and file "a.log" size > 0 {` is safe, even when the file is missing.
 
-An action that has its own `else` or `where` needs a name first, because these words would have two meanings: `port = json data get "port" else 8080`, and then `if port is 8080 {`.
+An action with a `default` or a `where` needs a name first, because the question would have two readings: `port = json data get "port" default 8080`, and then `if port is 8080 {`.
 
 For the steps of the answer no, use [`else`](/reference/else/).
 

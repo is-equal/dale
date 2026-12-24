@@ -163,7 +163,7 @@ Para pedir confirmación solo en `production`, pon un `confirm` dentro del `if`.
 
 Cualquier acción que da un valor funciona igual. dale pregunta de izquierda a derecha y se detiene cuando ya sabe la respuesta. Por eso, `if file "a.log" exists and file "a.log" size > 0 {` es seguro, incluso cuando el archivo no existe.
 
-Una acción con su propio `else` o `where` necesita antes un nombre, porque esas palabras tendrían dos sentidos: `port = json data get "port" else 8080`, y después `if port is 8080 {`.
+Una acción con un `default` o un `where` necesita antes un nombre, porque la pregunta tendría dos lecturas: `port = json data get "port" default 8080`, y después `if port is 8080 {`.
 
 Para los pasos de la respuesta no, usa [`else`](/es/reference/else/).
 

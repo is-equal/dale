@@ -281,7 +281,9 @@ test('a version, a call of a task, a program, stdin file and a choice named run 
   const choice = 'variable.other.enummember.dale'
   const number = 'constant.numeric.dale'
   const lines = [
-    ['  last = version tags latest else v0.0.0', { 'v0.0.0': number }],
+    ['  last = version tags latest default v0.0.0', { default: 'keyword.control.dale', 'v0.0.0': number }],
+    ['  where = program node path default nil', { path: action, default: 'keyword.control.dale', nil: choice }],
+    ['  json data set "b" to default', { default: 'variable.parameter.dale' }],
     ['  param last: version = 1.2.3-rc.1+build.5', { '1.2.3-rc.1+build.5': number }],
     ['  x = v1', { v1: 'variable.parameter.dale' }],
     ['  needs build port=3 tag=v1.2.0 to=dist/app', { build: 'entity.name.function.dale', 3: number, 'v1.2.0': number, 'dist/app': choice }],
@@ -387,7 +389,7 @@ test('a question about a variable or a program has an explanation, but not in a 
     '  if pro|gram docker exists {': 'program',
     '  if program ${tool} exi|sts {': 'program',
     '  where = program docker pa|th': 'program',
-    '  where = program docker path el|se nil': 'program',
+    '  where = program docker path def|ault nil': 'program',
     '  run echo program docker exi|sts': undefined,
   }
   for (const [marked, page] of Object.entries(lines)) {
@@ -617,9 +619,11 @@ test('secret has the color of a type only after env NAME: and param name:', { sk
 test('each word of json, version, stdin and sha256 finds its own explanation', () => {
   const lines = {
     '  x = js|on file "a.json" get "b"': 'json-get',
-    '  x = json data g|et "b" else nil': 'json-get',
-    '  x = json data get "b" el|se nil': 'json-get',
-    '  x = json data get "b" else n|il': 'nil',
+    '  x = json data g|et "b" default nil': 'json-get',
+    '  x = json data get "b" def|ault nil': 'json-get',
+    '  x = json data keys "b" def|ault []': 'json-keys',
+    '  x = program node path def|ault nil': 'program',
+    '  x = json data get "b" default n|il': 'nil',
     '  if port is n|il {': 'nil',
     '  x = json runs get "[].a" wh|ere "b" is "c"': 'json-where',
     '  x = json data ke|ys': 'json-keys',
@@ -643,7 +647,8 @@ test('each word of json, version, stdin and sha256 finds its own explanation', (
     '  major = version node ma|jor': 'version',
     '  next = version last bu|mp minor': 'version-bump',
     '  next = version last bump mi|nor with "rc"': 'version-bump',
-    '  last = version tags la|test else 0.0.0': 'version-latest',
+    '  last = version tags la|test default 0.0.0': 'version-latest',
+    '  last = version tags latest def|ault 0.0.0': 'version-latest',
     '  version |= run git describe': 'equals',
     '  if total |>= 10 {': 'compare',
     '  if node is 22|.x {': 'compare',
@@ -664,7 +669,7 @@ test('json, versions, stdin and nil have the colors of their role', { skip: with
   const type = 'support.type.dale'
   const keyword = 'keyword.control.dale'
   const lines = [
-    ['  x = json file "a.json" get "b" else nil', { json: action, file: action, get: action, else: keyword, nil: 'variable.other.enummember.dale' }],
+    ['  x = json file "a.json" get "b" default nil', { json: action, file: action, get: action, default: keyword, nil: 'variable.other.enummember.dale' }],
     ['  x = json runs get "[].a" where "b" is "c"', { runs: 'variable.parameter.dale', where: action, is: keyword }],
     ['  json file "a.json" set "b" to 3', { set: action, to: action, 3: 'constant.numeric.dale' }],
     ['  json file "a.json" remove "b"', { remove: action }],
@@ -676,7 +681,7 @@ test('json, versions, stdin and nil have the colors of their role', { skip: with
     ['  param options: json', { json: type }],
     ['  param format: html or json = html', { json: 'variable.other.enummember.dale' }],
     ['  next = version last bump minor with "rc"', { version: action, last: 'variable.parameter.dale', bump: action, minor: action, with: action }],
-    ['  last = version tags latest else 0.0.0', { latest: action, '0.0.0': 'constant.numeric.dale' }],
+    ['  last = version tags latest default 0.0.0', { latest: action, '0.0.0': 'constant.numeric.dale' }],
     ['  major = version @system_version major', { '@system_version': 'variable.other.constant.dale' }],
     ['  if node < 22.4 or node is 24.x {', { '<': keyword, 22.4: 'constant.numeric.dale', '24.x': 'constant.numeric.dale' }],
   ]

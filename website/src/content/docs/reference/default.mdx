@@ -159,6 +159,8 @@ In an environment variable, the default also applies [when the variable is empty
 
 In a step, like `image = "my-app"`, the `=` gives a name to a value. In a parameter, it only sets the value to use when the person does not choose one.
 
+The word `default` does not go in a parameter. It gives the value for something that dale looks for and may not find, such as [a field of a JSON](/reference/json-get/#a-field-that-may-be-missing).
+
 ## When not to use it
 
 For a choice where a mistake is costly. In the place to publish, the default can be the harmless one, like `staging`, but never `production`: the person has to write it.

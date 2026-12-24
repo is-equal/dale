@@ -11,38 +11,40 @@ import (
 
 func TestAPieceWithTwoReadingsHasOne(t *testing.T) {
 	tests := map[string]string{
-		`name: text = "a"`:                  `name = "a"`,
-		`x = file`:                          `x = file`,
-		`x = file "a" read`:                 `x = <file read "a">`,
-		`x = file exists read`:              `x = <file read exists>`,
-		`x = text to lower`:                 `x = <text lower to>`,
-		`x = json file path get "a"`:        `x = <json get from file path at "a">`,
-		`x = folder temporary`:              `x = temporary`,
-		`x = folder temporary exists`:       `x = <folder exists temporary>`,
-		`if env is a or b {`:                `if ((env is a) or b)`,
-		`if not (env is prod) {`:            `if not (env is prod)`,
-		`x = version t latest else y`:       `x = <version latest t else y>`,
-		`x = "a" if b else "c"`:             `x = ("a" if b else "c")`,
-		`x = "a" if file "b" exists else c`: `x = ("a" if <file exists "b"> else c)`,
-		`run a {`:                           `run a then 1`,
-		`run a "{"`:                         `run a "{"`,
-		`run a # b`:                         `run a`,
-		`run a#b`:                           `run a#b`,
-		`run /usr/bin/a`:                    `run /usr/bin/a`,
-		`run a \` + "\n    b":               `run a b`,
-		`y = a / b`:                         `y = (a / b)`,
-		`y = text x find /a "b" # c/g # d`:  `y = <text find x /a "b" # c/g>`,
-		`for x in a to b {`:                 `for x in (a to b)`,
-		`for x in to {`:                     `for x in to`,
-		`x = port-1`:                        `x = port-1`,
-		`x = v1`:                            `x = v1`,
-		`x = v1.0`:                          `x = version v1.0`,
-		`in web run x`:                      `in web run x`,
-		`in "web" {`:                        `in "web" 1`,
-		`x = in "web" run y`:                `x = in "web" run y`,
-		"run a {\n stdin file \"x\"\n }":    `run a stdin file "x" then 0`,
-		`print list apps join ", "`:         `print <list join apps ", ">`,
-		`env PATH contains "a"`:             `<env PATH contains "a">`,
+		`name: text = "a"`:                           `name = "a"`,
+		`x = file`:                                   `x = file`,
+		`x = file "a" read`:                          `x = <file read "a">`,
+		`x = file exists read`:                       `x = <file read exists>`,
+		`x = text to lower`:                          `x = <text lower to>`,
+		`x = json file path get "a"`:                 `x = <json get from file path at "a">`,
+		`x = folder temporary`:                       `x = temporary`,
+		`x = folder temporary exists`:                `x = <folder exists temporary>`,
+		`if env is a or b {`:                         `if ((env is a) or b)`,
+		`if not (env is prod) {`:                     `if not (env is prod)`,
+		`x = version t latest default y`:             `x = <version latest t default y>`,
+		`x = version default latest default default`: `x = <version latest default default default>`,
+		`x = "a" if json d get "b" else "c"`:         `x = ("a" if <json get d at "b"> else "c")`,
+		`x = "a" if b else "c"`:                      `x = ("a" if b else "c")`,
+		`x = "a" if file "b" exists else c`:          `x = ("a" if <file exists "b"> else c)`,
+		`run a {`:                                    `run a then 1`,
+		`run a "{"`:                                  `run a "{"`,
+		`run a # b`:                                  `run a`,
+		`run a#b`:                                    `run a#b`,
+		`run /usr/bin/a`:                             `run /usr/bin/a`,
+		`run a \` + "\n    b":                        `run a b`,
+		`y = a / b`:                                  `y = (a / b)`,
+		`y = text x find /a "b" # c/g # d`:           `y = <text find x /a "b" # c/g>`,
+		`for x in a to b {`:                          `for x in (a to b)`,
+		`for x in to {`:                              `for x in to`,
+		`x = port-1`:                                 `x = port-1`,
+		`x = v1`:                                     `x = v1`,
+		`x = v1.0`:                                   `x = version v1.0`,
+		`in web run x`:                               `in web run x`,
+		`in "web" {`:                                 `in "web" 1`,
+		`x = in "web" run y`:                         `x = in "web" run y`,
+		"run a {\n stdin file \"x\"\n }":             `run a stdin file "x" then 0`,
+		`print list apps join ", "`:                  `print <list join apps ", ">`,
+		`env PATH contains "a"`:                      `<env PATH contains "a">`,
 	}
 	for source, want := range tests {
 		t.Run(source, func(t *testing.T) {
@@ -297,8 +299,8 @@ func showAction(a *Action) string {
 	if a.Path != nil {
 		text += " at " + a.Path.Raw
 	}
-	if a.Else != nil {
-		text += " else " + show(a.Else)
+	if a.Default != nil {
+		text += " default " + show(a.Default)
 	}
 	return text
 }

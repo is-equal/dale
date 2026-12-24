@@ -164,7 +164,7 @@ versions   done
 Se o programa falta, a tarefa para nessa linha, com `node is not installed`. Para seguir, aceite [`nil`](/pt-br/reference/nil/) e pergunte por ele. O `nil` chega na versão 0.3; antes disso, pergunte com `exists`:
 
 ```dale fragment
-where = program node path else nil
+where = program node path default nil
 if where is nil {
   print "Node is not installed"
 }

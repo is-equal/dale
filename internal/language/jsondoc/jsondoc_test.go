@@ -99,7 +99,7 @@ func TestAPathWithListGivesEveryItem(t *testing.T) {
 	}
 }
 
-func TestElseCoversOnlyWhatIsMissingOrNull(t *testing.T) {
+func TestDefaultCoversOnlyWhatIsMissingOrNull(t *testing.T) {
 	for _, c := range []struct {
 		path    string
 		code    jsondoc.Code
@@ -120,7 +120,7 @@ func TestElseCoversOnlyWhatIsMissingOrNull(t *testing.T) {
 	}
 }
 
-func TestElseCoversTheWholeListAndNotOneItem(t *testing.T) {
+func TestDefaultCoversTheWholeListAndNotOneItem(t *testing.T) {
 	for _, c := range []struct {
 		path    string
 		code    jsondoc.Code

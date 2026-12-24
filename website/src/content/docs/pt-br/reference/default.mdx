@@ -154,6 +154,8 @@ Numa variável de ambiente, o valor padrão também vale [quando a variável est
 
 Num passo, como `image = "my-app"`, o sinal dá nome a um valor. Num parâmetro, ele só define o valor usado quando a pessoa não escolhe.
 
+A palavra `default` não vai num parâmetro. Ela dá o valor para algo que a dale procura e pode não achar, como [um campo de um JSON](/pt-br/reference/json-get/#um-campo-que-pode-faltar).
+
 ## Quando não usar
 
 Para uma escolha em que errar custa caro. No destino da publicação, o valor padrão pode ser o que não faz estrago, como `staging`, mas nunca `production`: esse a pessoa precisa escrever.
