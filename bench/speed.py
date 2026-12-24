@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Speed, weight and size of dale against make, just, Task, Bash and zx. macOS only."""
+"""Speed, weight and size of dale against make, just, Task, Bash and zx, on macOS and Linux."""
 
 import argparse
-import ctypes
 import json
 import os
-import platform
 import shlex
 import shutil
 import signal
@@ -15,53 +13,33 @@ import sys
 import tempfile
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+from machine import HERE, output  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 TOOLS = ["dale", "make", "just", "task", "bash", "zx"]
 TITLES = {
-    "start": "Início (--help)",
-    "empty": "Tarefa vazia",
-    "list100": "Listar 100 tarefas",
-    "run100": "Rodar 1 de 100 tarefas",
-    "parallel": "8 x sleep 1 em paralelo",
-    "parallel_new": "8 x sleep 1, dale sem histórico",
-    "lines": "100 mil linhas de saída",
+    "start": "Start (--help)",
+    "empty": "Empty task",
+    "list100": "List 100 tasks",
+    "run100": "Run 1 of 100 tasks",
+    "parallel": "8 x sleep 1 in parallel",
+    "parallel_new": "8 x sleep 1, dale without history",
+    "lines": "100,000 lines of output",
 }
 EIGHT = [f"p{i}" for i in range(1, 9)]
 HUNDRED = [f"t{i}" for i in range(1, 101)]
 
 
-def processes():
-    listing = subprocess.run(["/bin/ps", "-axo", "pid=,ppid=,comm="], capture_output=True, text=True).stdout
-    rows = [line.split(None, 2) for line in listing.splitlines()]
-    return {int(pid): (int(parent), os.path.basename(name)) for pid, parent, name in rows}
-
-
 def tree(root):
-    table = processes()
+    table = HERE.processes()
     found = [root] if root in table else []
     for parent in found:
         found += [pid for pid, (above, _) in table.items() if above == parent]
     return {pid: table[pid][1] for pid in found}
-
-
-class Timebase(ctypes.Structure):
-    _fields_ = [("numer", ctypes.c_uint32), ("denom", ctypes.c_uint32)]
-
-
-def usage(pid):
-    """Physical footprint in bytes and CPU time in seconds, from proc_pid_rusage."""
-    lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
-    info = (ctypes.c_uint64 * 64)()
-    if lib.proc_pid_rusage(pid, 2, info) != 0:
-        return None
-    base = Timebase()
-    lib.mach_timebase_info(ctypes.byref(base))
-    # The first two fields of rusage_info_v2 are a 16-byte UUID. Times are in mach units.
-    cpu = (info[2] + info[3]) * base.numer / base.denom / 1e9
-    return info[9], cpu
 
 
 def kill_children():
@@ -120,20 +98,19 @@ def find_zx():
 def build_dale(folder):
     binary = folder / "dale"
     flags = ["-trimpath", "-buildvcs=true", "-ldflags", "-s -w"]
-    subprocess.run(["go", "build", *flags, "-o", str(binary), "./cmd/dale"], cwd=REPO, check=True)
+    env = {**os.environ, **HERE.build_settings}
+    subprocess.run(["go", "build", *flags, "-o", str(binary), "./cmd/dale"], cwd=REPO, env=env, check=True)
     return binary
 
 
 def find_commands(folder):
     node, zx = find_node(), find_zx()
-    xcrun = subprocess.run(["/usr/bin/xcrun", "-f", "make"], capture_output=True, text=True).stdout.strip()
     paths = {
         "dale": build_dale(folder),
-        # /usr/bin/make is only a shim of Xcode that looks for the real program.
-        "make": Path(xcrun) if xcrun else None,
+        "make": HERE.find_make(),
         "just": find_tool("just"),
         "task": find_tool("task"),
-        "bash": Path("/bin/bash"),
+        "bash": HERE.find_bash(),
         "zx": zx if node else None,
     }
     commands = {name: [str(path)] for name, path in paths.items() if path}
@@ -150,17 +127,25 @@ def environment(folder):
     home.mkdir()
     temporary.mkdir()
     path = ":".join(([str(node.parent)] if node else []) + ["/usr/bin", "/bin"])
-    return {"HOME": str(home), "TMPDIR": str(temporary), "PATH": path, "LANG": "en_US.UTF-8"}
+    return {"HOME": str(home), "TMPDIR": str(temporary), "PATH": path, "LANG": HERE.language}
+
+
+def system_program(name):
+    found = shutil.which(name, path="/usr/bin:/bin")
+    if not found:
+        raise SystemExit(f"{name} was not found in /usr/bin or /bin.")
+    return found
 
 
 def write_small_project(folder, hold):
-    bodies = {"empty": "/usr/bin/true", "lines": "/usr/bin/seq 1 100000", "hold": f"/bin/sleep {hold}"}
-    bodies.update({name: "/bin/sleep 1" for name in EIGHT})
+    sleep = system_program("sleep")
+    bodies = {"empty": system_program("true"), "lines": system_program("seq") + " 1 100000", "hold": f"{sleep} {hold}"}
+    bodies.update({name: f"{sleep} 1" for name in EIGHT})
     write_project(folder, bodies, parallel=EIGHT)
 
 
 def write_hundred_project(folder):
-    write_project(folder, {name: "/usr/bin/true" for name in HUNDRED}, parallel=[])
+    write_project(folder, {name: system_program("true") for name in HUNDRED}, parallel=[])
 
 
 def write_project(folder, bodies, parallel):
@@ -204,7 +189,7 @@ def scenarios(commands, small, hundred, cache):
 
     listing = {"dale": ["--help"], "just": ["--list"], "task": ["--list"], "bash": ["list"], "zx": ["list"]}
     all_tasks = {**same("all"), "make": ["-j8", "all"]}
-    forget = f"/bin/rm -rf {shlex.quote(str(cache))}"
+    forget = f"{system_program('rm')} -rf {shlex.quote(str(cache))}"
     slow = {"runs": 5}
     return [
         ("start", small, same("--help", ["dale", "make", "just", "task"]), {}),
@@ -247,9 +232,9 @@ def time_scenario(hyperfine, commands, scenario, args, env, export):
         if "prepare" in options:
             call += ["--prepare", options["prepare"]]
         call += [shlex.join(commands[tool] + arguments[tool]) for tool in order]
-        print(f"{key}: volta {turn + 1}/{args.rounds}", file=sys.stderr)
+        print(f"{key}: round {turn + 1}/{args.rounds}", file=sys.stderr)
         if subprocess.Popen(call, cwd=folder, env=env).wait() != 0:
-            raise SystemExit(f"{key}: hyperfine falhou")
+            raise SystemExit(f"{key}: hyperfine failed")
         for tool, result in zip(order, json.loads(export.read_text())["results"]):
             samples[tool] += [run["time_wall_clock"]["value"] * 1000 for run in result["measurements"]]
     return {tool: spread(values) for tool, values in samples.items()}
@@ -270,7 +255,7 @@ def weigh_once(command, folder, env, hold):
             continue
         total = 0
         for pid, name in members.items():
-            found = None if name == "sleep" else usage(pid)
+            found = None if name == "sleep" else HERE.usage(pid)
             if found:
                 total += found[0]
                 names.add(name)
@@ -278,7 +263,7 @@ def weigh_once(command, folder, env, hold):
                 cpu[pid] = (cpu.get(pid, (now, now))[0], now)
         memory.append(total)
     if child.wait() != 0 or not memory:
-        raise SystemExit(f"peso: {command} falhou ou não foi medido")
+        raise SystemExit(f"weight: {command} failed or was not measured")
     used = sum(last[0] - first[0] for first, last in cpu.values())
     window = max(last[1] - first[1] for first, last in cpu.values())
     return statistics.median(memory), max(memory), 100 * used / window if window else 0, names
@@ -288,7 +273,7 @@ def weigh(commands, folder, env, args):
     samples = {tool: [] for tool in commands}
     for turn in range(args.weight_rounds):
         for tool in rotated(list(commands), turn):
-            print(f"peso: {tool}, volta {turn + 1}/{args.weight_rounds}", file=sys.stderr)
+            print(f"weight: {tool}, round {turn + 1}/{args.weight_rounds}", file=sys.stderr)
             samples[tool].append(weigh_once(commands[tool] + ["hold"], folder, env, args.hold))
     return {
         tool: {
@@ -316,21 +301,16 @@ def sizes(commands):
 
 
 def first_line(command):
-    done = subprocess.run(command, capture_output=True, text=True)
-    return (done.stdout or done.stderr).strip().splitlines()[0]
+    return output(command).splitlines()[0]
 
 
 def computer():
-    def sysctl(name):
-        return first_line(["/usr/sbin/sysctl", "-n", name])
+    return {**HERE.computer(), "load_at_start": os.getloadavg()}
 
-    return {
-        "chip": sysctl("machdep.cpu.brand_string"),
-        "cores": int(sysctl("hw.ncpu")),
-        "memory_gb": int(sysctl("hw.memsize")) / 2**30,
-        "system": f"macOS {platform.mac_ver()[0]} {platform.machine()}",
-        "load_at_start": os.getloadavg(),
-    }
+
+def now():
+    # In UTC, because the time zone tells where the person is.
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def versions(commands, hyperfine):
@@ -355,67 +335,69 @@ def table(header, rows):
 def losses(report):
     measures = [(TITLES[k], {t: v["median"] for t, v in r.items()}) for k, r in report["time_ms"].items()]
     weight = report["weight"]
-    measures.append(("Memória", {t: v["memory_mb"]["median"] for t, v in weight.items()}))
-    measures.append(("CPU na espera", {t: v["cpu_percent_of_core"]["median"] for t, v in weight.items()}))
-    measures.append(("Tamanho", report["size_mb"]))
+    measures.append(("Memory", {t: v["memory_mb"]["median"] for t, v in weight.items()}))
+    measures.append(("CPU during the sleep", {t: v["cpu_percent_of_core"]["median"] for t, v in weight.items()}))
+    measures.append(("Installed size", report["size_mb"]))
     for title, values in measures:
         mine = values.get("dale")
         better = [(t, v) for t, v in values.items() if mine is not None and v < mine]
         if better:
             yield f"- {title}: " + ", ".join(
-                f"{t} ({mine / v:.1f} vezes menos)" if v else f"{t} (zero)" for t, v in sorted(better, key=lambda x: x[1])
+                f"{t} ({mine / v:.1f} times less)" if v else f"{t} (zero)" for t, v in sorted(better, key=lambda x: x[1])
             )
 
 
 def markdown(report):
     tools = [tool for tool in TOOLS if tool in report["size_mb"]]
-    header = ["Medida", *tools]
+    header = ["Measure", *tools]
 
     def cell(values, tool, form):
-        return form(values[tool]) if tool in values else "não tem"
+        return form(values[tool]) if tool in values else "none"
 
     def with_spread(unit, digits):
-        return lambda v: f"{v['median']:.{digits}f} {unit} ({v['min']:.{digits}f} a {v['max']:.{digits}f})"
+        return lambda v: f"{v['median']:.{digits}f} {unit} ({v['min']:.{digits}f} to {v['max']:.{digits}f})"
 
     rows = [
         [TITLES[key], *[cell(found, t, with_spread("ms", 1)) for t in tools]] for key, found in report["time_ms"].items()
     ]
-    rows = [[c if not (r[0] == TITLES["parallel_new"] and c == "não tem") else "-" for c in r] for r in rows]
+    rows = [[c if not (r[0] == TITLES["parallel_new"] and c == "none") else "-" for c in r] for r in rows]
     weight = report["weight"]
     if weight:
         memory = {t: v["memory_mb"] for t, v in weight.items()}
         cpu = {t: v["cpu_percent_of_core"] for t, v in weight.items()}
-        rows.append(["Memória durante o sleep", *[cell(memory, t, with_spread("MB", 1)) for t in tools]])
-        rows.append(["CPU durante o sleep, % de um núcleo", *[cell(cpu, t, with_spread("%", 2)) for t in tools]])
-    rows.append(["Tamanho instalado", *[f"{report['size_mb'][t]:.1f} MB" for t in tools]])
+        rows.append(["Memory during the sleep", *[cell(memory, t, with_spread("MB", 1)) for t in tools]])
+        rows.append(["CPU during the sleep, % of one core", *[cell(cpu, t, with_spread("%", 2)) for t in tools]])
+    rows.append(["Installed size", *[f"{report['size_mb'][t]:.1f} MB" for t in tools]])
     computer_found = report["computer"]
     text = [
-        f"# Velocidade e peso, {report['date']}",
+        f"# Speed and weight, {report['date']}",
         "",
-        f"{computer_found['chip']}, {computer_found['cores']} núcleos, {computer_found['memory_gb']:.0f} GB, "
-        f"{computer_found['system']}. Carga no começo: {computer_found['load_at_start'][0]:.2f}.",
+        *(["**Quick run: it only proves that the script works. Do not use the numbers.**", ""] if report["quick"] else []),
+        f"{computer_found['chip']}, {computer_found['cores']} cores, {computer_found['memory_gb']:.0f} GB, "
+        f"{computer_found['system']}. Load at the start: {computer_found['load_at_start'][0]:.2f}.",
         "",
-        "Mediana (mínimo a máximo). Cache quente: cada medida de tempo tem rodadas de aquecimento, "
-        "e a ordem das ferramentas gira a cada volta.",
+        "Median (minimum to maximum). Warm cache: each measure of time has warm-up runs, "
+        "and the order of the tools changes in each round.",
+        f"Memory is {report['memory_measure']}. Do not compare it with the memory of another system.",
         "",
         table(header, rows),
         "",
-        "## Onde a dale perde",
+        "## Where dale loses",
         "",
-        *(list(losses(report)) or ["- Em nenhuma medida."]),
+        *(list(losses(report)) or ["- In no measure."]),
         "",
-        "## Versões",
+        "## Versions",
         "",
         *[f"- {name}: {version}" for name, version in report["versions"].items()],
     ]
     if report["missing"]:
-        text += ["", "Fora desta medida, porque não foram achadas: " + ", ".join(report["missing"]) + "."]
+        text += ["", "Left out, because they were not found: " + ", ".join(report["missing"]) + "."]
     return "\n".join(text) + "\n"
 
 
 def save(out, name, report, text):
     out.mkdir(parents=True, exist_ok=True)
-    stem = f"{name}-{datetime.now():%Y%m%d-%H%M}"
+    stem = f"{name}-{datetime.now(timezone.utc):%Y%m%d-%H%M}"
     (out / f"{stem}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     (out / f"{stem}.md").write_text(text)
     print(out / f"{stem}.json")
@@ -441,20 +423,21 @@ def main():
         hyperfine = find_tool("hyperfine")
         missing = [tool for tool in TOOLS if tool not in commands] + ([] if hyperfine else ["hyperfine"])
         for name in missing:
-            print(f"fora: {name} (não achado)", file=sys.stderr)
+            print(f"left out: {name} (not found)", file=sys.stderr)
         small, hundred = folder / "small", folder / "hundred"
         write_small_project(small, args.hold)
         write_hundred_project(hundred)
         report = {
-            "date": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "date": now(),
             "quick": args.quick,
             "computer": computer(),
+            "memory_measure": HERE.memory_measure,
             "versions": versions(commands, hyperfine),
             "missing": missing,
             "time_ms": {},
             "size_mb": sizes(commands),
         }
-        cache = Path(env["HOME"]) / "Library" / "Caches" / "dale"
+        cache = Path(env["HOME"]) / HERE.cache_folder / "dale"
         if hyperfine:
             for scenario in scenarios(commands, small, hundred, cache):
                 key = scenario[0]

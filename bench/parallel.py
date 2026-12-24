@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The measure "Paralelo": six heavy steps of this repository, with dale and with `make -j4`. macOS only."""
+"""Heavy work in parallel: six heavy steps of this repository, with dale and with `make -j4`. macOS only."""
 
 import argparse
 import os
@@ -9,11 +9,11 @@ import statistics
 import subprocess
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 import speed  # noqa: E402
+from machine import HERE, output  # noqa: E402
 
 # Everything that the steps read. Secret files and local notes stay out of the copy.
 SOURCES = ["cmd", "internal", "docs", "editors", "examples", "website", "go.mod", "go.sum", ".editorconfig"]
@@ -92,10 +92,6 @@ def reset(repo):
     (repo / "logs").mkdir()
 
 
-def output(command):
-    return subprocess.run(command, capture_output=True, text=True).stdout
-
-
 def swap():
     """Of the whole computer: bytes written to swap since boot, bytes in swap now, and the pressure level."""
     statistics_text = output(["/usr/bin/vm_stat"])
@@ -127,7 +123,7 @@ def run_round(command, repo, env):
     quiet = subprocess.DEVNULL
     child = subprocess.Popen(command, cwd=repo, env=env, stdin=quiet, stdout=quiet, stderr=quiet)
     while child.poll() is None:
-        found = [speed.usage(pid) for pid in speed.tree(child.pid)]
+        found = [HERE.usage(pid) for pid in speed.tree(child.pid)]
         peak = max(peak, sum(footprint for footprint, _ in filter(None, found)))
         _, used, pressure = swap()
         used_most, pressure_most = max(used_most, used), max(pressure_most, pressure)
@@ -162,13 +158,13 @@ def verdict(found):
     """The limits of docs/arquitetura.md, section 6."""
     dale, fixed = found["dale"], found["fixed"]
     if not dale["seconds"] or not fixed["seconds"]:
-        return None, "sem tempo para comparar, porque as rodadas falharam"
+        return None, "no time to compare, because the rounds failed"
     ratio = dale["seconds"]["median"] / fixed["seconds"]["median"]
     if dale["rounds_with_swap"] > fixed["rounds_with_swap"] or ratio > 2:
-        return ratio, "falha"
+        return ratio, "fail"
     if dale["rounds_with_swap"] == 0 and ratio <= 1.3:
-        return ratio, "passa"
-    return ratio, "entre passa e falha: o dono decide"
+        return ratio, "pass"
+    return ratio, "between pass and fail: the owner decides"
 
 
 def markdown(report):
@@ -178,45 +174,45 @@ def markdown(report):
         rows.append(
             [
                 RUNNERS[name],
-                f"{seconds['median']:.1f} s ({seconds['min']:.1f} a {seconds['max']:.1f})" if seconds else "-",
-                f"{peak['median']:.0f} MB ({peak['min']:.0f} a {peak['max']:.0f})" if peak else "-",
-                f"{found['rounds_with_swap']} de {report['rounds']}",
+                f"{seconds['median']:.1f} s ({seconds['min']:.1f} to {seconds['max']:.1f})" if seconds else "-",
+                f"{peak['median']:.0f} MB ({peak['min']:.0f} to {peak['max']:.0f})" if peak else "-",
+                f"{found['rounds_with_swap']} of {report['rounds']}",
                 f"{found['swap_written_mb']:.0f} MB",
                 str(found["failed_rounds"]),
             ]
         )
-    header = ["Quem roda", "Tempo", "Pico de memória", "Rodadas com swap", "Swap gravado", "Rodadas com falha"]
+    header = ["Runner", "Time", "Most memory", "Rounds with swap", "Written to swap", "Failed rounds"]
     ratio, word = verdict(report["summary"])
     dale, fixed = report["summary"]["dale"], report["summary"]["fixed"]
     lost = []
     if ratio and ratio > 1:
-        lost.append(f"- Tempo: {ratio:.2f} vezes o do `make -j4`.")
+        lost.append(f"- Time: {ratio:.2f} times that of `make -j4`.")
     if dale["peak_memory_mb"] and fixed["peak_memory_mb"]:
         if dale["peak_memory_mb"]["median"] > fixed["peak_memory_mb"]["median"]:
-            lost.append("- Pico de memória maior que o do `make -j4`.")
+            lost.append("- It uses more memory than `make -j4`.")
     if dale["rounds_with_swap"] > fixed["rounds_with_swap"]:
-        lost.append("- Usa swap em mais rodadas.")
+        lost.append("- It uses swap in more rounds.")
     computer = report["computer"]
     text = [
-        f"# Paralelo, {report['date']}",
+        f"# Heavy work in parallel, {report['date']}",
         "",
-        f"{computer['chip']}, {computer['cores']} núcleos, {computer['memory_gb']:.0f} GB, {computer['system']}. "
-        f"Carga no começo: {computer['load_at_start'][0]:.2f}.",
+        f"{computer['chip']}, {computer['cores']} cores, {computer['memory_gb']:.0f} GB, {computer['system']}. "
+        f"Load at the start: {computer['load_at_start'][0]:.2f}.",
         "",
-        f"Passos: {', '.join(STEPS)}. Cache de build do Go frio; módulos, pacotes npm e disco quentes. "
-        f"A dale fez {report['warmup']} rodadas antes, para ter histórico, e a ordem alterna.",
+        f"Steps: {', '.join(STEPS)}. Cold build cache of Go; warm modules, npm packages and disk. "
+        f"dale did {report['warmup']} rounds before, to have a history, and the order alternates.",
         "",
         speed.table(header, rows),
         "",
-        f"Tempo da dale sobre o do limite fixo: {f'{ratio:.2f}' if ratio else '-'}. Resultado: {word}.",
+        f"Time of dale divided by that of the fixed limit: {f'{ratio:.2f}' if ratio else '-'}. Result: {word}.",
         "",
-        "## Onde a dale perde",
+        "## Where dale loses",
         "",
-        *(lost or ["- Em nenhuma medida."]),
+        *(lost or ["- In no measure."]),
         "",
-        "O swap é o do computador inteiro, e por isso outro programa aberto muda o número.",
+        "Swap is that of the whole computer, so another open program changes the number.",
         "",
-        "## Versões",
+        "## Versions",
         "",
         *[f"- {name}: {version}" for name, version in report["versions"].items()],
     ]
@@ -234,31 +230,34 @@ def options():
 
 def main():
     args = options()
+    if HERE.name != "macos":
+        raise SystemExit("parallel.py runs only on macOS, because it reads the swap and the memory pressure of macOS.")
     if os.getloadavg()[0] > 2:
-        print(f"aviso: a carga é {os.getloadavg()[0]:.1f}, e o computador não está quieto", file=sys.stderr)
+        print(f"warning: the load is {os.getloadavg()[0]:.1f}, so other work is running", file=sys.stderr)
     with speed.workspace() as folder:
         env = environment(folder)
         repo = folder / "repo"
         copy_repository(repo)
         write_tasks(repo)
         dale = speed.build_dale(folder)
-        make = subprocess.run(["/usr/bin/xcrun", "-f", "make"], capture_output=True, text=True).stdout.strip()
+        make = str(HERE.find_make())
         commands = {"dale": [str(dale), "all"], "fixed": [make, "-j4", "all"]}
         computer = speed.computer()
         node = str(speed.find_node())
         for turn in range(args.warmup):
-            print(f"aquecimento {turn + 1}/{args.warmup}", file=sys.stderr)
+            print(f"warm-up {turn + 1}/{args.warmup}", file=sys.stderr)
             run_round(commands["dale"], repo, env)
         rounds = {name: [] for name in commands}
         for turn in range(args.rounds):
             for name in speed.rotated(list(commands), turn):
                 time.sleep(args.pause)
                 found = run_round(commands[name], repo, env)
-                print(f"volta {turn + 1}/{args.rounds}, {RUNNERS[name]}: {found['seconds']:.0f} s", file=sys.stderr)
+                print(f"round {turn + 1}/{args.rounds}, {RUNNERS[name]}: {found['seconds']:.0f} s", file=sys.stderr)
                 rounds[name].append(found)
         report = {
-            "date": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "date": speed.now(),
             "computer": computer,
+            "memory_measure": HERE.memory_measure,
             "versions": {
                 "dale": speed.first_line([str(dale), "--version"]),
                 "make": speed.first_line([make, "--version"]),
