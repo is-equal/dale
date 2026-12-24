@@ -42,9 +42,9 @@ const (
 	uniqueNumbers = 17 // PROC_PIDUNIQIDENTIFIERINFO
 )
 
-// parentOf gives the number of the process that started this one, or 0. The system never gives this number
-// again, and it stays after the parent ends, but the pid of the parent becomes 1.
-func parentOf(pid int) uint64 {
+// numbersOf gives the number of a process and that of the process that started it, or 0. The system counts up
+// and never gives a number again. The number of the parent stays after the parent ends, but its pid becomes 1.
+func numbersOf(pid int) (own, parent uint64) {
 	// struct proc_uniqidentifierinfo
 	var u struct {
 		uuid        [16]byte
@@ -53,9 +53,9 @@ func parentOf(pid int) uint64 {
 	}
 	_, _, errno := syscall.Syscall6(syscall.SYS_PROC_INFO, callPIDInfo, uintptr(pid), uniqueNumbers, 0, uintptr(unsafe.Pointer(&u)), unsafe.Sizeof(u))
 	if errno != 0 {
-		return 0
+		return 0, 0
 	}
-	return u.parent
+	return u.own, u.parent
 }
 
 // resourceUsage is struct rusage_info_v1, from bsd/sys/resource.h. The times are in ticks.

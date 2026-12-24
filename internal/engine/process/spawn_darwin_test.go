@@ -29,28 +29,44 @@ func init() {
 		time.Sleep(time.Minute)
 		return 0
 	}
+	// As a script that starts a program and ends with "exec dale".
+	terminalDales["in the gap, after another program"] = func(folder string) int {
+		other, err := startStopped(folder)
+		if err != nil {
+			return 1
+		}
+		_ = os.WriteFile(filepath.Join(folder, "other"), []byte(strconv.Itoa(other.Pid)), 0o600)
+		_ = syscall.Exec(os.Args[0], []string{os.Args[0], daleArg, "in the gap", folder}, os.Environ())
+		return 1
+	}
 }
 
-// The program exists and waits, and the guardian did not get its group yet. The other program looks the same,
-// but dale did not start it.
+// startStopped starts a program that looks like one of dale that still waits.
+func startStopped(folder string) (*os.Process, error) {
+	c := exec.Command(os.Args[0], childArg, "sleep", folder)
+	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := c.Start(); err != nil {
+		return nil, err
+	}
+	return c.Process, c.Process.Signal(unix.SIGSTOP)
+}
+
+func pidIn(file string) int {
+	text, _ := os.ReadFile(file)
+	pid, _ := strconv.Atoi(string(text))
+	return pid
+}
+
+// The program exists and waits, and the guardian did not get its group yet.
 func TestProgramThatWaitsEndsWhenDaleIsKilledBeforeItTellsTheGuardian(t *testing.T) {
 	folder := t.TempDir()
-	other := exec.Command(os.Args[0], childArg, "sleep", t.TempDir())
-	other.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if err := other.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = other.Process.Kill(); _ = other.Wait() })
-	_ = other.Process.Signal(unix.SIGSTOP)
-
 	dale := exec.Command(os.Args[0], daleArg, "in the gap", folder)
 	if err := dale.Start(); err != nil {
 		t.Fatal(err)
 	}
 	pid := 0
 	waitFor(t, "the program that waits", func() bool {
-		text, _ := os.ReadFile(filepath.Join(folder, "paused"))
-		pid, _ = strconv.Atoi(string(text))
+		pid = pidIn(filepath.Join(folder, "paused"))
 		return pid > 0
 	})
 	if len(alive([]int{pid})) != 1 {
@@ -62,7 +78,30 @@ func TestProgramThatWaitsEndsWhenDaleIsKilledBeforeItTellsTheGuardian(t *testing
 	if ran := pidsIn(folder); len(ran) != 0 {
 		t.Errorf("the program ran")
 	}
-	if len(alive([]int{other.Process.Pid})) != 1 {
-		t.Error("the guardian killed a program that is not of dale")
+}
+
+func TestGuardianDoesNotKillAStoppedProgramThatDaleDidNotStart(t *testing.T) {
+	folder := t.TempDir()
+	stranger, err := startStopped(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = stranger.Kill(); _, _ = stranger.Wait() })
+
+	dale := exec.Command(os.Args[0], daleArg, "in the gap, after another program", folder)
+	if err := dale.Start(); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the program that waits", func() bool { return pidIn(filepath.Join(folder, "paused")) > 0 })
+	older := pidIn(filepath.Join(folder, "other"))
+	t.Cleanup(func() { _ = unix.Kill(older, unix.SIGKILL) })
+	_ = dale.Process.Kill()
+	_ = dale.Wait()
+	// The guardian kills this one, so after that its search is at the end or near it.
+	waitFor(t, "the end of the program that waits", func() bool {
+		return len(alive([]int{pidIn(filepath.Join(folder, "paused"))})) == 0
+	})
+	if got := len(alive([]int{stranger.Pid, older})); got != 2 {
+		t.Errorf("%d of the 2 programs that dale did not start are alive", got)
 	}
 }

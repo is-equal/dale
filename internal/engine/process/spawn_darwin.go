@@ -44,9 +44,10 @@ func GuardianMain() int {
 }
 
 // killPaused is for the programs that dale started and did not tell to the guardian yet. Each one still waits
-// for the signal of startAlone. The guardian is a child of dale too, so both have the same parent.
+// for the signal of startAlone. The guardian is a child of dale too, so both have the same parent. An older
+// child is not of dale: a script started it and then became dale with exec, which keeps the number.
 func killPaused() {
-	dale := parentOf(os.Getpid())
+	guardian, dale := numbersOf(os.Getpid())
 	// By the real user, because the effective one of a program like sudo is root.
 	infos, err := unix.SysctlKinfoProcSlice("kern.proc.ruid", os.Getuid())
 	if err != nil || dale == 0 {
@@ -54,7 +55,10 @@ func killPaused() {
 	}
 	for i := range infos {
 		p, group := &infos[i].Proc, &infos[i].Eproc
-		if p.P_stat == stoppedState && group.Flag&leadsSession != 0 && parentOf(int(p.P_pid)) == dale {
+		if p.P_stat != stoppedState || group.Flag&leadsSession == 0 {
+			continue
+		}
+		if own, parent := numbersOf(int(p.P_pid)); parent == dale && own > guardian {
 			_ = unix.Kill(int(p.P_pid), unix.SIGKILL)
 		}
 	}
