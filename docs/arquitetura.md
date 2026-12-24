@@ -212,9 +212,11 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 | tarefa que falhou | `✗ test-api failed` na linha viva, também durante o `on exit` dela |
 | `spawn` na espera | `⠋ dev  2 running, Ctrl-C stops them` |
 | espera de `lock` | `waiting for lock database: migrate is using it, 40s, in another terminal` |
-| espera de recurso | `test-api waiting for memory: needs about 3.1 GB, 1.9 GB free, build is using 4.2 GB`; `waiting for memory: the system has little left`; `waiting for cpu: …`; `waiting: first run of test-api, starting a few at a time`; `waiting: build goes first, because it waits longer` |
+| espera de recurso | `test-api waiting for memory: needs 1.5 GB, 3.9 GB free (1.6 GB for the system, 1 GB for running tasks)`; `waiting for memory: the system has little left`; `waiting for cpu: needs 1.1 of 8 cores, 7.1 are taken`; `waiting: first run of test-api, starting a few at a time`; `waiting: build goes first, because it waits longer` |
 | começou, mas pode não caber | `low memory: test-api starts anyway, needs about 9 GB, 4 GB free; if it gets slow, close other programs` |
 | fim | `✓` ou `✗`, tarefa, parâmetros, `done` ou `failed`, falhas ignoradas, tempo e espera: `41s, waited 18s for memory`. Com várias, a lista e a linha `Total` |
+
+Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mesmo tempo](#4-quantas-tarefas-ao-mesmo-tempo): a margem, `missing`, 0,6 da CPU prevista e `busy`. O que a tarefa pede sobe até o próximo décimo, e o que está livre desce. Assim, a conta que a pessoa faz nunca diz que a tarefa cabe. Se quem ocupa mais está em outra dale, a linha termina com `build is using 4.2 GB, in another terminal`.
 
 1. Os símbolos são `✓ ✗ ·`, com o verde e o vermelho das 16 cores do terminal. O indicador é `⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏`, e a barra, `━━━───`. O comando não aparece ao lado da tarefa.
 2. A barra só aparece com um total conhecido: tarefas, itens de `for` e o limite de um `check`.

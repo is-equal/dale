@@ -124,8 +124,12 @@ func TestEachWaitSaysItsReason(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			d := schedule.Decide(tt.machine, tt.claims, []schedule.Request{tt.request}, schedule.Policy{})
-			if d[0].Reason.Kind != tt.want || d[0].Start != (tt.want == schedule.NoReason) {
-				t.Fatalf("start = %v, reason %+v", d[0].Start, d[0].Reason)
+			why := d[0].Reason
+			if why.Kind != tt.want || d[0].Start != (tt.want == schedule.NoReason) {
+				t.Fatalf("start = %v, reason %+v", d[0].Start, why)
+			}
+			if why.Kind == schedule.WaitCPU && why.CPU+why.Busy <= why.Cores {
+				t.Fatalf("the numbers say that it fits: %+v", why)
 			}
 		})
 	}
@@ -205,6 +209,8 @@ func TestTheFirstTaskOfADaleBesideAnotherDale(t *testing.T) {
 	machine := schedule.Snapshot{Now: now, Total: 16 * gb, Free: 1900 * mb, Cores: 8}
 	short := machine
 	short.Free = gb
+	pressed := machine
+	pressed.Free, pressed.Pressure = 8*gb, true
 	other := func(memory int64, usual, age time.Duration) schedule.Claim {
 		return schedule.Claim{Task: "other", Memory: memory, MemoryNow: memory, CPU: 8, CPUNow: 8, Known: true,
 			Usual: usual, Started: now.Add(-age), Elsewhere: true}
@@ -227,6 +233,7 @@ func TestTheFirstTaskOfADaleBesideAnotherDale(t *testing.T) {
 		{"an unknown task does not wait while the machine has memory", machine, build, unknown(1), 0, schedule.NoReason},
 		{"an unknown task waits when memory is really short", short, build, unknown(1), 0, schedule.WaitMemory},
 		{"a heavy task waits for a heavy one", machine, build, known(1, 4*gb), 0, schedule.WaitMemory},
+		{"it waits for the end of the pressure, although the numbers fit", pressed, build, known(1, 4*gb), 0, schedule.WaitPressure},
 		{"it waits also before the other took its memory", schedule.Snapshot{Now: now, Total: 16 * gb, Free: 8 * gb, Cores: 8}, young, known(1, 4*gb), 0, schedule.WaitMemory},
 		{"the end of a light one gives no room", machine, other(10*mb, time.Hour, time.Minute), known(1, 4*gb), 0, schedule.LowMemory},
 		{"a spawn does not end", machine, spawn, known(1, 4*gb), 0, schedule.LowMemory},
@@ -238,8 +245,12 @@ func TestTheFirstTaskOfADaleBesideAnotherDale(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.request.Since = now.Add(-tt.waited)
 			d := schedule.Decide(tt.machine, []schedule.Claim{tt.other}, []schedule.Request{tt.request}, schedule.Policy{})
-			if d[0].Reason.Kind != tt.want || d[0].Start == (tt.want == schedule.WaitMemory) {
-				t.Fatalf("start = %v, reason %+v", d[0].Start, d[0].Reason)
+			why := d[0].Reason
+			if why.Kind != tt.want || d[0].Start != (tt.want == schedule.NoReason || tt.want == schedule.LowMemory) {
+				t.Fatalf("start = %v, reason %+v", d[0].Start, why)
+			}
+			if why.Kind == schedule.WaitMemory && why.Needed+why.Missing+why.Kept <= why.Free {
+				t.Fatalf("the numbers say that it fits: %+v", why)
 			}
 		})
 	}

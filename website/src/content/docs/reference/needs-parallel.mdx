@@ -134,8 +134,10 @@ You do not write a number. Before a task starts, dale looks at the memory and CP
 
 ```terminal
 ⠋ lint, build  1 of 4 done  12s
-  test-api waiting for memory: needs about 3.1 GB, 1.9 GB free
+  test-api waiting for memory: needs 3.1 GB, 3.9 GB free (1.6 GB for the system)
 ```
+
+The numbers in parentheses are the part of the free memory that dale does not give to this task. It keeps some for the system, and some for what the running tasks will still take.
 
 - **Other programs count.** Docker or a browser leaves less free memory. So does a dale in another terminal.
 - **The first time is slower.** dale does not know the task yet, so it starts new tasks a few at a time. A pipeline has no history, so it always starts this way.

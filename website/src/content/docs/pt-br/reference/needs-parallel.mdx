@@ -127,8 +127,10 @@ Você não escreve um número. Antes de uma tarefa começar, a dale olha a memó
 
 ```terminal
 ⠋ lint, build  1 of 4 done  12s
-  test-api waiting for memory: needs about 3.1 GB, 1.9 GB free
+  test-api waiting for memory: needs 3.1 GB, 3.9 GB free (1.6 GB for the system)
 ```
+
+Os números entre parênteses são a parte da memória livre que a dale não dá para essa tarefa. Ela guarda um pouco para o sistema, e um pouco para o que as tarefas que rodam ainda vão pedir.
 
 - **Os outros programas contam.** O Docker ou um navegador deixa menos memória livre. Uma dale em outro terminal também.
 - **A primeira vez é mais lenta.** A dale ainda não conhece a tarefa, então começa as novas aos poucos. Um pipeline não tem histórico, então sempre começa assim.

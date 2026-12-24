@@ -93,10 +93,11 @@ type Reason struct {
 	Kind    Kind
 	Needed  int64
 	Free    int64
-	Missing int64 // what the running tasks did not take yet
-	CPU     float64
+	Missing int64   // what the running tasks did not take yet
+	Kept    int64   // what dale leaves for the system
+	CPU     float64 // the share of the forecast that counts
 	Busy    float64
-	Cores   float64
+	Cores   float64 // 0 if only the number of tasks decides
 	Holder  Holder
 }
 
@@ -241,8 +242,8 @@ func (l *load) add(c Claim, m Snapshot) {
 
 func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 	why := Reason{
-		Needed: r.Memory, Free: m.Free, Missing: l.missing,
-		CPU: r.CPU, Busy: l.busy, Cores: m.Cores,
+		Needed: r.Memory, Free: m.Free, Missing: l.missing, Kept: margin(m),
+		CPU: cpuShare * r.CPU, Busy: l.busy, Cores: m.Cores,
 	}
 	wait := func(k Kind, h Holder) (bool, Reason) {
 		why.Kind, why.Holder = k, h
@@ -252,13 +253,13 @@ func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 		if l.own < max(1, int(m.Cores)) {
 			return true, Reason{}
 		}
-		return wait(WaitCPU, Holder{})
+		return false, Reason{Kind: WaitCPU}
 	}
 	kind, holder := l.memory(m, r, p)
 	if kind == WaitMemory || kind == WaitPressure {
 		return wait(kind, holder)
 	}
-	if l.own > 0 && !claimOf(r, m.Now).small(m) && l.busy+cpuShare*r.CPU > m.Cores {
+	if l.own > 0 && !claimOf(r, m.Now).small(m) && why.CPU+why.Busy > m.Cores {
 		return wait(WaitCPU, l.topCPU)
 	}
 	if l.own > 0 && !r.Known && l.unknown >= 2 && l.unsettled {
@@ -271,15 +272,17 @@ func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 	return true, Reason{}
 }
 
+// margin is what stays free for the system.
+func margin(m Snapshot) int64 { return min(max(m.Total/10, 512*mib), 4*gib) }
+
 // memory lets at most one large task start without room, beside light ones that together hold 5% of the
 // memory. This is almost the same as one task after the other, so a longer wait protects nothing.
 func (l *load) memory(m Snapshot, r Request, p Policy) (Kind, Holder) {
 	if r.Known && l.ownLight+r.Memory <= lightShare(m) {
 		return NoReason, Holder{}
 	}
-	margin := min(max(m.Total/10, 512*mib), 4*gib)
 	room := m.Free - l.missing - r.Memory
-	noRoom := room < margin
+	noRoom := room < margin(m)
 	// The use of an unknown task is a guess, so it does not count as light.
 	onlyLight := l.unknown == 0 && l.ownMemory <= lightShare(m)
 	if l.own > 0 && !onlyLight {
@@ -294,17 +297,21 @@ func (l *load) memory(m Snapshot, r Request, p Policy) (Kind, Holder) {
 	// The forecast of an unknown task is a guess, so only the state of the machine counts.
 	short := m.Pressure || noRoom
 	if !r.Known {
-		short = m.Pressure || m.Free < margin
+		short = m.Pressure || m.Free < margin(m)
 	}
 	if p.Nested || !short {
 		return NoReason, Holder{}
 	}
-	helps := l.awaited.holds() > lightShare(m) && room+l.awaited.holds() >= margin
+	helps := l.awaited.holds() > lightShare(m) && room+l.awaited.holds() >= margin(m)
 	if helps && m.Now.Sub(r.Since) < longestWait {
-		if l.awaited.MemoryNow == 0 { // not measured yet
-			return WaitMemory, Holder{}
+		kind := WaitMemory
+		if !noRoom {
+			kind = WaitPressure
 		}
-		return WaitMemory, l.awaited.holder()
+		if l.awaited.MemoryNow == 0 { // not measured yet
+			return kind, Holder{}
+		}
+		return kind, l.awaited.holder()
 	}
 	if r.Memory > m.Free {
 		return LowMemory, Holder{}

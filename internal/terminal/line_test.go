@@ -51,16 +51,23 @@ func TestFailedTaskStaysInTheLineDuringItsOnExit(t *testing.T) {
 
 func TestTaskThatWaitsSaysWhatItWaitsFor(t *testing.T) {
 	const gb = 1 << 30
-	memory := schedule.Reason{Kind: schedule.WaitMemory, Needed: gb * 31 / 10, Free: gb * 19 / 10,
+	memory := schedule.Reason{Kind: schedule.WaitMemory, Needed: gb * 15 / 10, Free: gb * 39 / 10, Missing: gb, Kept: gb * 16 / 10,
 		Holder: schedule.Holder{Task: "build", Memory: gb * 42 / 10}}
-	cpu := schedule.Reason{Kind: schedule.WaitCPU, Cores: 8, Holder: schedule.Holder{Task: "test-web", CPU: 7, Elsewhere: true}}
+	elsewhere := memory
+	elsewhere.Missing, elsewhere.Free, elsewhere.Holder.Elsewhere = 0, gb*19/10, true
+	// To the nearest digit, 1.4 and 1.6 fit in 3.1.
+	close := schedule.Reason{Kind: schedule.WaitMemory, Needed: gb * 144 / 100, Free: gb * 306 / 100, Kept: gb * 164 / 100}
+	cpu := schedule.Reason{Kind: schedule.WaitCPU, CPU: 1.02, Busy: 7.04, Cores: 8, Holder: schedule.Holder{Task: "test-web", CPU: 2.5}}
 	for want, wait := range map[string]Wait{
-		"test-api waiting for memory: needs about 3.1 GB, 1.9 GB free, build is using 4.2 GB": {Reason: memory},
-		"test-api waiting for cpu: test-web is using 7 of 8 cores, in another terminal":       {Reason: cpu},
-		"waiting: first run of test-api, starting a few at a time":                            {Reason: schedule.Reason{Kind: schedule.WaitFirstRun}},
+		"test-api waiting for memory: needs 1.5 GB, 3.9 GB free (1.6 GB for the system, 1 GB for running tasks)":                     {Reason: memory},
+		"test-api waiting for memory: needs 1.5 GB, 1.9 GB free (1.6 GB for the system), build is using 4.2 GB, in another terminal": {Reason: elsewhere},
+		"test-api waiting for memory: needs 1.5 GB, 3 GB free (1.7 GB for the system)":                                               {Reason: close},
+		"test-api waiting for cpu: needs 1.1 of 8 cores, 7.1 are taken":                                                              {Reason: cpu},
+		"test-api waiting for cpu: dale runs one task for each core":                                                                 {Reason: schedule.Reason{Kind: schedule.WaitCPU}},
+		"waiting: first run of test-api, starting a few at a time":                                                                   {Reason: schedule.Reason{Kind: schedule.WaitFirstRun}},
 	} {
 		wait.Since = noon
-		expectInOrder(t, lineText(120, running("lint", Named), Task{Name: "test-api", Wait: wait}), "lint", want)
+		expectInOrder(t, lineText(140, running("lint", Named), Task{Name: "test-api", Wait: wait}), "lint", want)
 	}
 }
 
