@@ -119,7 +119,7 @@ export const rows = [
     version('4.4.1', 'https://ftp.gnu.org/gnu/make/'),
     version('1.60.0', 'https://github.com/casey/just/releases/tag/1.60.0'),
     version('3.55.0', 'https://github.com/go-task/task/releases/tag/v3.55.0'),
-    cell('yes', 'https://github.com/google/zx', 'Version 8.8.5. The repository has been read-only since 2026-12-21.', 'Versão 8.8.5. O repositório está em modo somente leitura desde 2026-12-21.', 'Versión 8.8.5. El repositorio es de solo lectura desde el 2026-12-21.'),
+    cell('yes', 'https://github.com/google/zx', 'Version 8.8.5. Its repository was archived on 2026-12-21 and is read-only.', 'Versão 8.8.5. O repositório foi arquivado em 2026-12-21 e é somente leitura.', 'Versión 8.8.5. El repositorio se archivó el 2026-12-21 y es de solo lectura.'),
     cell('no', undefined, 'Version 0.1 is in progress and works, but nothing is released yet.', 'A versão 0.1 está em andamento e funciona, mas nada foi lançado ainda.', 'La versión 0.1 está en desarrollo y funciona, pero todavía no se publicó nada.'),
   ]),
 ]
