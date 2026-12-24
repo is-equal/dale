@@ -191,6 +191,7 @@ const (
 	SpawnStopped     ID = "spawn-stopped"
 	NoProgramRunning ID = "no-program-running"
 	CannotStart      ID = "cannot-start"
+	UnknownStep      ID = "unknown-step"
 )
 
 // The files.

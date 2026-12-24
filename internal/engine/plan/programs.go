@@ -269,10 +269,34 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 	case *syntax.Return:
 		w.value(frame, s.Value, now)
 	case *syntax.Action:
-		if s.Form == syntax.ListAdd && project.Known(s.Argument) {
-			_ = frame.Add(s) // a list without a value stays without one
-		}
+		w.action(frame, s)
+	case *syntax.Print, *syntax.Confirm, *syntax.Fail:
+	default:
+		w.meetUnknown(step)
 	}
+}
+
+func (w *walker) action(frame *eval.Frame, a *syntax.Action) {
+	if a.Form != syntax.ListAdd {
+		w.meetUnknown(a)
+		return
+	}
+	if w.world.Project.Known(a.Argument) {
+		_ = frame.Add(a) // a list without a value stays without one
+	}
+}
+
+// meetUnknown refuses the plan also if the step is in an if or after a return, unlike refuse.
+func (w *walker) meetUnknown(step syntax.Step) {
+	if w.wrongValue == nil {
+		w.wrongValue = UnknownStep(step)
+	}
+}
+
+// UnknownStep is the error of a step that a part of dale forgot. The person approves the plan, so a step
+// never stays out of it in silence.
+func UnknownStep(step syntax.Step) diagnostic.Problem {
+	return diagnostic.New(diagnostic.UnknownStep, step.Place())
 }
 
 // attempt looks at a command and at what runs if it fails.

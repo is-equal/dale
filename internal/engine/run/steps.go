@@ -9,6 +9,7 @@ import (
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/eval"
+	"github.com/is-equal/dale/internal/engine/plan"
 	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/language/syntax"
 	"github.com/is-equal/dale/internal/language/value"
@@ -123,7 +124,7 @@ func (s *scope) step(step syntax.Step) error {
 			return s.frame.Add(step)
 		}
 	}
-	return &failure{problem: diagnostic.New(diagnostic.TooEarly, step.Place(), "this step", "a later version")}
+	return &failure{problem: plan.UnknownStep(step)}
 }
 
 // hideValue tells the screen the secrets of a new value before a program can write them.

@@ -30,7 +30,7 @@ O módulo fica na raiz do repositório, `github.com/is-equal/dale`. O binário �
 
 1. **Um lugar só inicia programas.** O grupo, o Job Object e a lista do guardião valem para todo programa.
 2. **A árvore guarda arquivo, linha, coluna e comentários.** O arquivo faz parte do lugar, por causa do `include`. Sem os comentários, o `--fmt` pediria outro parser.
-3. **O plano vem antes da execução.** Ele guarda as tarefas, os valores, os programas e as perguntas. `--dry-run`, a busca dos programas, a pergunta e a execução leem o mesmo plano. Por isso, o que a pessoa aprova é o que roda.
+3. **O plano vem antes da execução.** Ele guarda as tarefas, os valores, os programas e as perguntas. `--dry-run`, a busca dos programas, a pergunta e a execução leem o mesmo plano. Por isso, o que a pessoa aprova é o que roda. Um passo que o plano não conhece é erro [unknown-step], e nada roda.
 4. **Um lugar só escreve na tela.** Os segredos somem ali, e uma pergunta no meio da tarefa não se mistura com nada.
 5. **A decisão de começar é só conta.** Trocar um número não mexe em quem roda, e o teste não espera.
 6. **O tipo de um valor diz se ele pode faltar,** porque `nil`, `number` e `version` entram na mesma conferência.

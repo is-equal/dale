@@ -32,8 +32,8 @@ func (p *Plan) title(task *Task) string {
 }
 
 // TextWithSteps is the plan that --dry-run shows: also the steps of each task, the questions and the tasks
-// that can run at the same time.
-func (p *Plan) TextWithSteps() string {
+// that can run at the same time. Its error is a step that it cannot show.
+func (p *Plan) TextWithSteps() (string, error) {
 	var lines []string
 	s := &shower{world: p.World, brief: map[*check.Function]bool{}}
 	for _, block := range p.blocks() {
@@ -58,16 +58,17 @@ func (p *Plan) TextWithSteps() string {
 			}
 		}
 	}
-	return strings.Join(lines, "\n")
+	return strings.Join(lines, "\n"), s.unknown
 }
 
 // shower writes the steps that will run. It leaves out what only shows a text or keeps a value that the plan
 // knows, because that value is already in the lines that use it.
 type shower struct {
-	world *eval.World
-	lines []string // of the task
-	asks  []string // of the task
-	depth int
+	world   *eval.World
+	lines   []string // of the task
+	asks    []string // of the task
+	depth   int
+	unknown error // the first step that it cannot show
 	// visits and brief stop functions that call others twice, as in walker.
 	visits int
 	brief  map[*check.Function]bool
@@ -130,9 +131,12 @@ func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bo
 			frame.Forget(step.Name.Name)
 		}
 	case *syntax.Action:
-		if step.Form == syntax.ListAdd {
-			s.listAdd(frame, step)
+		if step.Form != syntax.ListAdd {
+			s.meetUnknown(step)
+			return false
 		}
+		s.listAdd(frame, step)
+	case *syntax.Print: // it changes nothing
 	case *syntax.Confirm:
 		verb := "asks "
 		if unsure {
@@ -156,8 +160,16 @@ func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bo
 			s.add("return")
 		}
 		return true
+	default:
+		s.meetUnknown(step)
 	}
 	return false
+}
+
+func (s *shower) meetUnknown(step syntax.Step) {
+	if s.unknown == nil {
+		s.unknown = UnknownStep(step)
+	}
 }
 
 func (s *shower) run(frame *eval.Frame, step *syntax.Run, unsure bool) (ends bool) {

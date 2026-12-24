@@ -103,6 +103,7 @@ var table = map[ID]entry{
 	XOnlyIs:          {when: inRead, message: "<version> works only with is", suggestion: "<comparison>"},
 	NotANumberHere:   {when: inRead, message: "<piece> is not a number", cause: "size counts bytes", suggestion: "<number>"},
 	TooEarly:         {when: inCheck, message: "<word> comes in version <version>"},
+	UnknownStep:      {when: beforeRun | inRun | inReport, message: "dale does not know what this step does", cause: "this is a defect of dale, and not of your file"},
 
 	IncludeLate:    {when: inCheck, message: "include comes after <piece>", cause: "include goes at the top of the file"},
 	ValueLate:      {when: inCheck, message: "<name> comes after a task", cause: "values for the whole file go at the top, after include"},

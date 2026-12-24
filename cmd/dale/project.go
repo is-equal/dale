@@ -168,8 +168,12 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 		view.Hide(task.Frame.Secrets()...)
 	}
 	if c.dryRun {
+		text, err := planned.TextWithSteps()
+		if err != nil {
+			return show(view, err, p.sources)
+		}
 		p.noteWarnings(view, planned)
-		view.Note(planned.TextWithSteps() + "\n\nNothing was run.")
+		view.Note(text + "\n\nNothing was run.")
 		return 0
 	}
 	if missing := plan.Require(p.check, planned.Uses); missing != nil {
