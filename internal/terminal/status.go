@@ -122,7 +122,7 @@ func (t Task) failed() bool { return t.State == Failed || t.State == Running && 
 type plan struct {
 	start, end time.Time
 	tasks      []Task
-	begun      int
+	begun      int // also the tasks that ended and started no program
 }
 
 func newPlan(names []string, now time.Time) plan {
@@ -152,7 +152,7 @@ func (p *plan) update(t Task) Task {
 		i = len(p.tasks) - 1
 	}
 	before := p.tasks[i]
-	if before.State == Waiting && t.State == Running {
+	if before.State == Waiting && t.State != Waiting && t.State != Skipped {
 		p.begun++
 	}
 	p.tasks[i] = t

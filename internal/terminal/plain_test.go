@@ -31,6 +31,17 @@ func TestPlainTextHasNoControlCodeAndKeepsTheStreamsApart(t *testing.T) {
 	expectNone(t, r.err.String(), "\x1b", "\r")
 }
 
+func TestCounterHasTheTasksThatBeganAndNotTheOnesThatWereSkipped(t *testing.T) {
+	r := startPlain(false, "setup", "migrate", "build", "publish")
+	r.Update(ended("setup", Done))
+	r.Update(ended("migrate", Skipped))
+	r.Update(running("build", Hidden))
+	r.Update(running("publish", Hidden))
+	if text := r.err.String(); text != "▸ build  2 of 4\n▸ publish  3 of 4\n" {
+		t.Errorf("there is:\n%s", text)
+	}
+}
+
 func TestSilentStepSaysEvery30SecondsThatItRuns(t *testing.T) {
 	r := startPlain(false, "images")
 	r.Update(running("images", Hidden))
