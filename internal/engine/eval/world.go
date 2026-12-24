@@ -231,7 +231,13 @@ func (f *Frame) Set(name string, v value.Value) { f.locals[name] = v }
 func (f *Frame) Local(name string) value.Value { return f.locals[name] }
 
 // Forget takes the value of a name out, because the plan cannot know it.
-func (f *Frame) Forget(name string) { delete(f.locals, name) }
+func (f *Frame) Forget(name string) {
+	delete(f.locals, name)
+	delete(f.vars, name)
+}
+
+// SetArgs gives the list of @args. The zero Value says that the plan cannot know it.
+func (f *Frame) SetArgs(args value.Value) { f.args = args }
 
 // WithOutput gives the frame a value for @output until restore.
 func (f *Frame) WithOutput(v value.Value) (restore func()) {

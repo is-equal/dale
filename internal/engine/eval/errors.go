@@ -13,6 +13,21 @@ import (
 	"github.com/is-equal/dale/internal/system"
 )
 
+// Shown gives a value as a file writes it, and a secret as ${name}.
+func Shown(v value.Value) string {
+	switch v.Kind() {
+	case value.Text:
+		return diagnostic.Quoted(v.String())
+	case value.List:
+		items := make([]string, len(v.Items()))
+		for i, item := range v.Items() {
+			items[i] = Shown(item)
+		}
+		return "[" + strings.Join(items, ", ") + "]"
+	}
+	return v.String()
+}
+
 // shownSubject says what an action is about: a path by its value, and a text by its name.
 func shownSubject(a *syntax.Action, subject value.Value) string {
 	family, _, _ := strings.Cut(string(a.Form), " ")

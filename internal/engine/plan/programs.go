@@ -250,7 +250,10 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		w.refuse(preview(project, frame, s), now)
 	case *syntax.EnvSet:
 		w.value(frame, s.Value, now)
-		if v, err := frame.Expr(s.Value); project.Known(s.Value) && err == nil {
+		if !project.Known(s.Value) {
+			return
+		}
+		if v, err := frame.Expr(s.Value); err == nil {
 			frame.SetEnv(s, v)
 		}
 	case *syntax.Run:

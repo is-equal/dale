@@ -218,17 +218,83 @@ En un pipeline, usa `dale --fmt --check`. No cambia nada. Si un archivo no está
 
 ### `--dry-run`
 
-Muestra las tareas que se ejecutarían, en orden y con sus valores. No inicia programas, no cambia archivos y no pregunta nada. Un [`secret`](/es/reference/secret/) muestra solo su nombre. Una tarea con [`confirm`](/es/reference/confirm/) muestra su pregunta. Si la pregunta tiene un valor que la tarea todavía va a descubrir, aparece el nombre, como `${app_version}`.
+Muestra las tareas que se ejecutarían, en orden y con sus valores, y los comandos de cada una. No inicia programas, no cambia archivos y no pregunta nada.
 
 ```terminal
 $ dale publish --dry-run
 
   1  test
+       npm ci
+       docker compose run --rm app npm test
   2  build target=staging
+       docker build --tag my-app:staging .
   3  publish target=staging   asks "Updates the live site"
+       git push origin staging
+       docker push my-app:staging
 
 Nothing was run.
 ```
+
+Un valor que dale ya conoce aparece listo, como `staging`. Un valor que solo da la ejecución conserva su nombre, como `${app_version}`:
+
+```dale fragment
+task ship {
+  param target: staging or production
+  env API_TOKEN: secret
+  needs parallel {
+    test
+    lint
+  }
+  app_version = run git describe --tags
+  run push tag=${app_version}
+  if target is production {
+    run ./announce.sh --token ${API_TOKEN}
+  }
+  if app_version is not "" {
+    run git tag ${target}-${app_version}
+  }
+}
+
+task test {
+  run npm test
+}
+
+task lint {
+  run npm run lint
+}
+
+function push {
+  param tag: text
+  run docker push my-app:${tag}
+}
+```
+
+```terminal
+$ dale ship --target=production --dry-run
+
+  At the same time
+    1  test
+         npm test
+    2  lint
+         npm run lint
+  3  ship target=production
+       app_version = run git describe --tags
+       function push tag=${app_version}
+         docker push my-app:${tag}
+       ./announce.sh --token ${API_TOKEN}
+       if app_version is not ""
+         git tag production-${app_version}
+
+Nothing was run.
+```
+
+- Las tareas debajo de `At the same time` (al mismo tiempo) vienen de [`needs parallel`](/es/reference/needs-parallel/). Una que espera a otra lo dice, como en `website, after 3`. Con poca memoria libre, dale todavía puede empezar una más tarde.
+- Un [`secret`](/es/reference/secret/) muestra solo su nombre, también dentro de un texto más largo.
+- Una tarea con [`confirm`](/es/reference/confirm/) muestra su pregunta. `may ask` quiere decir que solo la ejecución sabe si la pregunta llega.
+- Un [`if`](/es/reference/if/) con la respuesta conocida muestra solo los pasos que se van a ejecutar. Si la respuesta depende de la ejecución, muestra la pregunta.
+- Un [`for`](/es/reference/for/) muestra su lista, y sus pasos una vez.
+- `continues if it fails` marca un comando cuyo [`on error`](/es/reference/on-error/) solo tiene `print`.
+- Lo que no cambia nada, como [`print`](/es/reference/print/), no aparece.
 
 ### `--confirm`
 

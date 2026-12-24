@@ -78,7 +78,9 @@ func (f *Frame) ready(name string) (value.Value, error) {
 	case "@system":
 		return value.NewOption(f.world.System.Name), nil
 	case "@args":
-		return f.args, nil
+		if f.args.Kind() == value.List {
+			return f.args, nil
+		}
 	case "@output":
 		if f.output != nil {
 			return *f.output, nil

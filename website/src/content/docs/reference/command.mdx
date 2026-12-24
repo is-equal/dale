@@ -243,17 +243,83 @@ In a pipeline, use `dale --fmt --check`. It changes nothing. If a file is not in
 
 ### `--dry-run`
 
-Shows the tasks that would run, in order and with their values. It starts no program, changes no file and asks nothing. A [`secret`](/reference/secret/) shows only its name. A task with a [`confirm`](/reference/confirm/) shows its question. If the question has a value that the task still has to find, it shows the name, such as `${app_version}`.
+Shows the tasks that would run, in order and with their values, and the commands of each one. It starts no program, changes no file and asks nothing.
 
 ```terminal
 $ dale publish --dry-run
 
   1  test
+       npm ci
+       docker compose run --rm app npm test
   2  build target=staging
+       docker build --tag my-app:staging .
   3  publish target=staging   asks "Updates the live site"
+       git push origin staging
+       docker push my-app:staging
 
 Nothing was run.
 ```
+
+A value that dale already knows appears ready, such as `staging`. A value that only the run gives keeps its name, such as `${app_version}`:
+
+```dale fragment
+task ship {
+  param target: staging or production
+  env API_TOKEN: secret
+  needs parallel {
+    test
+    lint
+  }
+  app_version = run git describe --tags
+  run push tag=${app_version}
+  if target is production {
+    run ./announce.sh --token ${API_TOKEN}
+  }
+  if app_version is not "" {
+    run git tag ${target}-${app_version}
+  }
+}
+
+task test {
+  run npm test
+}
+
+task lint {
+  run npm run lint
+}
+
+function push {
+  param tag: text
+  run docker push my-app:${tag}
+}
+```
+
+```terminal
+$ dale ship --target=production --dry-run
+
+  At the same time
+    1  test
+         npm test
+    2  lint
+         npm run lint
+  3  ship target=production
+       app_version = run git describe --tags
+       function push tag=${app_version}
+         docker push my-app:${tag}
+       ./announce.sh --token ${API_TOKEN}
+       if app_version is not ""
+         git tag production-${app_version}
+
+Nothing was run.
+```
+
+- The tasks below `At the same time` come from [`needs parallel`](/reference/needs-parallel/). One that waits for another says so, as in `website, after 3`. With little free memory, dale can still start one later.
+- A [`secret`](/reference/secret/) shows only its name, also inside a longer text.
+- A task with a [`confirm`](/reference/confirm/) shows its question. `may ask` means that only the run knows whether the question comes.
+- An [`if`](/reference/if/) with a known answer shows only the steps that will run. With an answer that depends on the run, it shows the question.
+- A [`for`](/reference/for/) shows its list, and its steps once.
+- `continues if it fails` marks a command whose [`on error`](/reference/on-error/) only prints.
+- What changes nothing, such as [`print`](/reference/print/), does not appear.
 
 ### `--confirm`
 

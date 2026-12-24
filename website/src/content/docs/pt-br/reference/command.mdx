@@ -218,17 +218,83 @@ Num pipeline, use `dale --fmt --check`. Ele não muda nada. Se um arquivo está 
 
 ### `--dry-run`
 
-Mostra as tarefas que rodariam, em ordem e com os valores. Não inicia programas, não muda arquivos e não pergunta nada. Um [`secret`](/pt-br/reference/secret/) mostra só o nome. Uma tarefa com [`confirm`](/pt-br/reference/confirm/) mostra a pergunta dela. Se a pergunta tem um valor que a tarefa ainda vai descobrir, aparece o nome, como `${app_version}`.
+Mostra as tarefas que rodariam, em ordem e com os valores, e os comandos de cada uma. Não inicia programas, não muda arquivos e não pergunta nada.
 
 ```terminal
 $ dale publish --dry-run
 
   1  test
+       npm ci
+       docker compose run --rm app npm test
   2  build target=staging
+       docker build --tag my-app:staging .
   3  publish target=staging   asks "Updates the live site"
+       git push origin staging
+       docker push my-app:staging
 
 Nothing was run.
 ```
+
+Um valor que a dale já conhece aparece pronto, como `staging`. Um valor que só a execução dá fica com o nome, como `${app_version}`:
+
+```dale fragment
+task ship {
+  param target: staging or production
+  env API_TOKEN: secret
+  needs parallel {
+    test
+    lint
+  }
+  app_version = run git describe --tags
+  run push tag=${app_version}
+  if target is production {
+    run ./announce.sh --token ${API_TOKEN}
+  }
+  if app_version is not "" {
+    run git tag ${target}-${app_version}
+  }
+}
+
+task test {
+  run npm test
+}
+
+task lint {
+  run npm run lint
+}
+
+function push {
+  param tag: text
+  run docker push my-app:${tag}
+}
+```
+
+```terminal
+$ dale ship --target=production --dry-run
+
+  At the same time
+    1  test
+         npm test
+    2  lint
+         npm run lint
+  3  ship target=production
+       app_version = run git describe --tags
+       function push tag=${app_version}
+         docker push my-app:${tag}
+       ./announce.sh --token ${API_TOKEN}
+       if app_version is not ""
+         git tag production-${app_version}
+
+Nothing was run.
+```
+
+- As tarefas abaixo de `At the same time` (ao mesmo tempo) vêm do [`needs parallel`](/pt-br/reference/needs-parallel/). Uma que espera outra diz isso, como em `website, after 3`. Com pouca memória livre, a dale ainda pode começar uma mais tarde.
+- Um [`secret`](/pt-br/reference/secret/) mostra só o nome, também dentro de um texto maior.
+- Uma tarefa com [`confirm`](/pt-br/reference/confirm/) mostra a pergunta dela. `may ask` quer dizer que só a execução sabe se a pergunta vem.
+- Um [`if`](/pt-br/reference/if/) com a resposta conhecida mostra só os passos que vão rodar. Se a resposta depende da execução, ele mostra a pergunta.
+- Um [`for`](/pt-br/reference/for/) mostra a lista, e os passos uma vez.
+- `continues if it fails` marca um comando cujo [`on error`](/pt-br/reference/on-error/) só tem `print`.
+- O que não muda nada, como [`print`](/pt-br/reference/print/), não aparece.
 
 ### `--confirm`
 

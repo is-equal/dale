@@ -493,7 +493,7 @@ Os números do diagrama são os desta lista.
 6. Ache a tarefa. Leia os parâmetros e o que vem depois de `--`.
 7. Leia o ambiente e cada `--env-file`. Confira as variáveis das tarefas e funções alcançadas, e, das declaradas no topo, **só as que o plano usa** ([3.9](#39-ambiente-e-path)).
 8. Monte o plano: a tarefa e os `needs` dela, com os valores. A mesma tarefa com os mesmos valores entra uma vez. O plano vai até 1000 tarefas.
-9. Com `--dry-run`, mostre o plano e saia com 0. Um programa que falta não impede. Nenhuma linha roda: numa pergunta com valor calculado, aparece o nome, `${version}`.
+9. Com `--dry-run`, mostre o plano com os passos ([4.2](#42-opções)) e saia com 0. Um programa que falta não impede. Nenhuma linha roda.
 10. Procure os programas do plano ([3.3](#33-programas)), os arquivos conhecidos de `stdin file` e `body file` que nenhum passo anterior pode criar, e confira os caminhos conhecidos de `delete`. Se uma tarefa lê `@pipe` e nada vem, pare ([3.12](#312-o-que-chega-por-um-cano)).
 11. Faça a pergunta ([3.2](#32-a-pergunta)).
 12. Rode o plano ([3.4](#34-dependências-e-paralelo)) e as tarefas ([3.5](#35-uma-tarefa)).
@@ -818,7 +818,7 @@ answer = request GET "https://api.example.com/search" {
 2. O corpo de uma falha aparece também com `on error`, porque o bloco não consegue ler o corpo. Só os primeiros 4 KB aparecem, sem códigos de controle. Se ele não é texto, aparece só o tamanho.
 3. Uma falha cujo `on error` só tem `print` entra na linha de resultado ([4.4](#44-a-tela)): `1 failure ignored: POST ${SLACK_WEBHOOK} (answered 500)`, ou `(no answer)`. O aviso [warn-only-prints] também vale.
 
-**Antes de rodar.** O `--dry-run` não envia nada e não escreve uma linha para o pedido, como num `run`. Ele mostra as tarefas e os valores. O `--check` também não envia nada, e não confere se o servidor existe.
+**Antes de rodar.** O `--dry-run` não envia nada. Ele mostra o pedido entre os passos da tarefa, como num `run` ([4.2](#42-opções)), e o endereço esconde o mesmo que na tela. O `--check` também não envia nada, e não confere se o servidor existe.
 
 **Ctrl-C.** O pedido para na hora, e o arquivo pela metade some. O servidor pode já ter recebido um envio. Um pedido num `on exit` roda até o fim, como os programas dele ([3.10](#310-ctrl-c)).
 
@@ -911,7 +911,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 | `--check` | confere o arquivo inteiro e procura todos os programas. Um erro sai com 2, e só avisos, com 0 |
 | `--fmt` | grava o formato padrão nos arquivos do projeto e mostra os que mudaram |
 | `--fmt --check` | não muda nada, mostra os que mudariam e sai com 1 |
-| `--dry-run` | mostra o plano com os valores e as perguntas. Não inicia, muda nem pergunta nada |
+| `--dry-run` | mostra o plano com os valores, as perguntas e os passos de cada tarefa. Não inicia, muda nem pergunta nada. As regras estão abaixo |
 | `--confirm` | aprova a chamada inteira. Não leva valor |
 | `--env-file=PATH` | lê variáveis. Só entram os nomes declarados |
 | `--plain` | desliga cor e animação |
@@ -924,6 +924,17 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 4. Depois de `--`, o `--help` vai para o programa.
 5. O padrão aparece como o arquivo escreve, porque a ajuda não lê o ambiente. O padrão de um `secret` nunca aparece.
 6. Só aparecem as tarefas que ela mesma pede com `needs`. O `--dry-run` mostra todas, em ordem.
+
+**Os passos no `--dry-run`:**
+
+1. Um valor conhecido antes de rodar aparece pronto: um `param`, uma constante, uma variável do ambiente e uma conta com eles. Um valor que só a execução dá fica com o nome, `${app_version}`. A linha que dá esse valor aparece, para explicar o nome. Um `env NOME = …` de uma tarefa ou função aparece sempre, porque muda os programas. As duas ficam fora se o nome é um `secret`. A dale não lê um arquivo para saber um valor.
+2. Um `secret` aparece como `${nome}`, também dentro de um texto maior.
+3. Um `if` com a resposta conhecida mostra só os passos que rodam. Num `and` ou `or`, basta a parte que decide. Sem a resposta, aparecem a pergunta como o arquivo a escreve, os passos e o `else`.
+4. Um `for` mostra a lista e os passos uma vez, com o nome do item, porque a lista pode ser longa. Uma lista conhecida e vazia não mostra nada.
+5. Uma função mostra a chamada e os passos dela. Depois de 20 mil passos, cada função só aparece mais uma vez, porque funções que chamam outras duas vezes dobram o texto.
+6. `check` mostra o `timeout`, e um comando, o `stdin`. `in`, `on error` e `on exit` mostram os passos deles. Um `on error` que só tem `print` vira `continues if it fails` no comando.
+7. `print`, `quiet` e o `timeout` de um `run` não aparecem, porque não dizem o que muda. Um passo depois de um `fail` ou `return` certo também não.
+8. **`At the same time`** junta as tarefas que o plano deixa rodar ao mesmo tempo. Ele vem da ordem dos `needs`, e não da memória livre. Dentro dele, `after 3` diz que a tarefa espera a 3. Uma tarefa que dois lugares pedem começa no primeiro pedido, então só conta a espera que vale para todos.
 
 **Formato do `--fmt`:** UTF-8, LF, uma quebra no fim, nenhum espaço no fim da linha, dois espaços por nível e 80 colunas. Um comando longo ganha uma opção por linha, com `\`. Um texto e uma condição não se quebram. Nenhum nome novo aparece.
 

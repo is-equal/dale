@@ -23,6 +23,7 @@ type Project struct {
 	known   map[Piece]bool
 	calls   map[*syntax.Command]*Call
 	outputs map[syntax.Step]bool
+	written func(diagnostic.Place) string
 }
 
 // Piece is an expression or a question of the tree.
@@ -113,6 +114,9 @@ func (p *Project) MeaningOf(name *syntax.Name) Meaning { return p.names[name] }
 // Known tells whether an expression or a question has its value before the first program starts, so that the
 // plan can calculate it. In a function, a param counts as known: the call says whether it really is.
 func (p *Project) Known(piece Piece) bool { return p.known[piece] }
+
+// Written gives the text of a piece as the file has it. A piece of several lines gives its first line.
+func (p *Project) Written(piece Piece) string { return p.written(piece.Place()) }
 
 // KnownWord is Known for a word of a command.
 func (p *Project) KnownWord(word syntax.Word) bool {

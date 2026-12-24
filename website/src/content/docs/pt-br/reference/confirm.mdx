@@ -271,7 +271,9 @@ Isso tem um risco: se alguém puser um `confirm` numa tarefa de que `release` pr
 $ dale release --dry-run
 
   1  publish   asks "Updates the live site"
+       docker push registry.example/my-app:latest
   2  release
+       ./announce.sh
 
 Nothing was run.
 ```

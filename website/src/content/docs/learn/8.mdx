@@ -26,10 +26,25 @@ exercise:
       output: |-
         $ dale publish --dry-run
 
-          1  lint
-          2  test
+          At the same time
+            1  lint
+                 npm run lint
+            2  test
+                 on exit
+                   docker compose down
+                 docker compose up --detach
+                 check docker compose exec db pg_isready --host localhost   up to 1m
+                   on error
+                     fail "The database did not start"
+                 npm test
           3  build target=staging
+               docker build --tag my-app:staging .
           4  publish target=staging
+               app_version = run git describe --tags
+               docker login --username ci --password-stdin registry.example   stdin REGISTRY_TOKEN
+               for tag in ["staging", "staging-${app_version}"]
+                 docker tag my-app:staging registry.example/my-app:${tag}
+                 docker push registry.example/my-app:${tag}
 
         Nothing was run.
       explain: "This does not run anything either, but it answers another question: what would this task do?"
@@ -164,18 +179,35 @@ Some missing things give only a warning, because your computer may not need them
 
 ## See the plan of one task
 
-`--check` looks at the whole file. To see what one task would do, put `--dry-run` after its name. It shows the tasks, their values and the questions, and runs nothing:
+`--check` looks at the whole file. To see what one task would do, put `--dry-run` after its name. It shows the tasks, their commands and the questions, and runs nothing:
 
 ```terminal
 $ dale publish --target=production --dry-run
 
-  1  lint
-  2  test
+  At the same time
+    1  lint
+         npm run lint
+    2  test
+         on exit
+           docker compose down
+         docker compose up --detach
+         check docker compose exec db pg_isready --host localhost   up to 1m
+           on error
+             fail "The database did not start"
+         npm test
   3  build target=production
+       docker build --tag my-app:production .
   4  publish target=production   asks "Updates the live site"
+       app_version = run git describe --tags
+       docker login --username ci --password-stdin registry.example   stdin REGISTRY_TOKEN
+       for tag in ["production", "production-${app_version}"]
+         docker tag my-app:production registry.example/my-app:${tag}
+         docker push registry.example/my-app:${tag}
 
 Nothing was run.
 ```
+
+`${app_version}` keeps its name, because only `git` knows that value. The [`--dry-run`](/reference/command/#--dry-run) section says how to read each line.
 
 <Exercise {...frontmatter.exercise} />
 

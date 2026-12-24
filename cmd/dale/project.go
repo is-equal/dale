@@ -166,7 +166,7 @@ func (p *project) runTask(view terminal.Screen, c call) int {
 	}
 	if c.dryRun {
 		p.noteWarnings(view, planned)
-		view.Note(planned.Text(true) + "\n\nNothing was run.")
+		view.Note(planned.TextWithSteps() + "\n\nNothing was run.")
 		return 0
 	}
 	if missing := plan.Require(p.check, planned.Uses); missing != nil {

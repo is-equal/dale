@@ -341,7 +341,7 @@ func (s *scope) commandFailure(i invocation, d diagnostic.Problem) *failure {
 	}
 	for _, name := range names {
 		if v, err := s.frame.Name(name); err == nil {
-			lines = append(lines, name.Name+" is "+shown(v))
+			lines = append(lines, name.Name+" is "+eval.Shown(v))
 		}
 	}
 	if s.folder.shown != "" {
@@ -386,20 +386,6 @@ func namesOf(folder syntax.Expr, words []syntax.Word) []*syntax.Name {
 		add(word.Spread)
 	}
 	return names
-}
-
-func shown(v value.Value) string {
-	switch v.Kind() {
-	case value.Text:
-		return diagnostic.Quoted(v.String())
-	case value.List:
-		items := make([]string, len(v.Items()))
-		for i, item := range v.Items() {
-			items[i] = shown(item)
-		}
-		return "[" + strings.Join(items, ", ") + "]"
-	}
-	return v.String()
 }
 
 // wires is where the output of one program goes.

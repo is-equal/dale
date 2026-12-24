@@ -12,7 +12,7 @@ Como o código se divide, como a dale inicia e para programas, como decide quant
 | `internal/diagnostic` | a tabela de erros e avisos, e o desenho deles com linha, coluna e `^^^` | não decide quando há erro |
 | `internal/language/syntax` | a tabela das palavras, dos valores prontos e da versão de cada forma; lê o texto e dá a árvore, com lugar e comentários | não conhece tipos |
 | `internal/language/check` | nomes, tipos, usos, lugares, ciclos, `nil` | não lê o ambiente nem procura programas |
-| `internal/engine/plan` | o que vai rodar, com valores, programas e perguntas | não inicia nada |
+| `internal/engine/plan` | o que vai rodar, com valores, programas, perguntas e os passos que o `--dry-run` mostra | não inicia nada |
 | `internal/engine/eval` | o valor de cada expressão, para `plan` e `run` | não inicia programas |
 | `internal/language/value` | os valores e as ações de texto, lista, número e hora | não toca no disco |
 | `internal/language/jsondoc` | lê um JSON por caminho e muda só um trecho | não conhece a linguagem |

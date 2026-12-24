@@ -37,7 +37,6 @@ type Task struct {
 	Needs []Group
 	// Parallel tells whether other tasks can run at the same time.
 	Parallel bool
-	asks     []string
 }
 
 type Param struct {
@@ -153,7 +152,6 @@ func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 		}
 		task.Needs = append(task.Needs, group)
 	}
-	task.asks = questions(b.plan.World.Project, frame.Clone(), goal.Task.Decl.Body.Steps, "asks")
 	b.seen[task.key()] = task
 	b.plan.Tasks = append(b.plan.Tasks, task)
 	task.Number = len(b.plan.Tasks)
@@ -226,21 +224,6 @@ func quoted(text string) string {
 	return text
 }
 
-// Text is the list that --dry-run and the question show.
-func (p *Plan) Text(withQuestions bool) string {
-	width := len(strconv.Itoa(len(p.Tasks)))
-	var lines []string
-	for _, task := range p.Tasks {
-		number := strconv.Itoa(task.Number)
-		line := "  " + strings.Repeat(" ", width-len(number)) + number + "  " + task.Label()
-		if withQuestions && len(task.asks) > 0 {
-			line += "   " + strings.Join(task.asks, ", ")
-		}
-		lines = append(lines, line)
-	}
-	return strings.Join(lines, "\n")
-}
-
 // HasConfirm tells whether one of the steps asks the person, also inside an if.
 func HasConfirm(steps []syntax.Step) bool {
 	return slices.ContainsFunc(steps, func(step syntax.Step) bool {
@@ -253,33 +236,6 @@ func HasConfirm(steps []syntax.Step) bool {
 		}
 		return false
 	})
-}
-
-// questions says what a task asks, without running a line. The verb is "may ask" if only a program
-// knows whether the question comes.
-func questions(project *check.Project, frame *eval.Frame, steps []syntax.Step, verb string) []string {
-	var found []string
-	for i, step := range steps {
-		if !HasConfirm(steps[i:]) {
-			return found
-		}
-		switch s := step.(type) {
-		case *syntax.Assign:
-			_ = preview(project, frame, s) // walk gives the error
-		case *syntax.Confirm:
-			found = append(found, verb+" "+diagnostic.Quoted(frame.Preview(s.Text)))
-		case *syntax.If:
-			body, known := chosen(project, frame, s)
-			if known {
-				found = append(found, questions(project, frame, body, verb)...)
-				continue
-			}
-			for _, body := range bodies(s) {
-				found = append(found, questions(project, frame.Clone(), body, "may ask")...)
-			}
-		}
-	}
-	return found
 }
 
 // preview gives the name its value, or none if the plan cannot know it.

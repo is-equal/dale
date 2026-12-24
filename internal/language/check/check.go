@@ -73,6 +73,7 @@ func (c *checker) pass(files []*syntax.File) {
 		known:   map[Piece]bool{},
 		calls:   map[*syntax.Command]*Call{},
 		outputs: map[syntax.Step]bool{},
+		written: c.raw,
 	}
 	c.collect(files)
 	order := c.functionOrder()

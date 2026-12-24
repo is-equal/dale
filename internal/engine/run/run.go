@@ -196,7 +196,7 @@ type question struct{ task, text, raw string }
 
 func (r *runner) ask(asked []question) (code int, ready bool) {
 	ctx := untilClosed(r.Interrupted)
-	answer, err := r.Screen.Ask(ctx, "Plan\n"+r.Plan.Text(false)+"\n\n"+questionText(asked)+"\nContinue? [y/N] ")
+	answer, err := r.Screen.Ask(ctx, "Plan\n"+r.Plan.Text()+"\n\n"+questionText(asked)+"\nContinue? [y/N] ")
 	if errors.Is(err, terminal.ErrNoTerminal) {
 		d := r.needsPerson(asked)
 		r.Screen.Error(d.Text(""))
