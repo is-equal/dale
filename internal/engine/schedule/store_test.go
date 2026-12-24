@@ -30,6 +30,11 @@ func TestMain(m *testing.M) {
 }
 
 func dale(job, dir string) error {
+	if job == "wait" {
+		// OpenStore here can make the folder again after the test deleted it.
+		_, err := io.Copy(io.Discard, os.Stdin)
+		return err
+	}
 	s, err := schedule.OpenStore(dir, nil)
 	if err != nil {
 		return err
