@@ -247,7 +247,7 @@ Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mes
   - A soma das saídas não tem limite próprio, porque cada uma é de um programa que roda, e ele ocupa mais memória que isso. Um limite da soma mandaria ao disco também a saída curta de uma tarefa, por causa das outras.
   - De um programa que já aparece na tela, a dale guarda só as últimas 50 linhas, sem arquivo.
   - O arquivo é só do usuário, e recebe o texto já sem os segredos. No macOS e no Linux ele perde o nome logo depois de abrir, e some também com `kill -9`. **Limite conhecido, no Windows:** depois de uma morte forçada da dale, o arquivo `dale-output-…` fica na pasta temporária.
-  - Se o disco está cheio ou só aceita leitura, a tarefa continua. A dale guarda o começo e o fim, apaga o arquivo, porque o programa pode precisar do espaço, e diz no lugar do corte que faltam linhas e por quê.
+  - Se o disco está cheio ou só aceita leitura, a tarefa continua. A dale guarda o começo e o fim, apaga o arquivo, porque o programa pode precisar do espaço, e diz no lugar do corte que faltam linhas e por quê. No GitHub Actions nada se perde: a dale mostra na hora o que guardou e abre outro grupo para o resto, porque o log é o único registro de uma tarefa.
 - O eco do teclado fica desligado durante a linha viva, e o Ctrl-C continua.
 - Depois de cada programa, a dale volta a cor, o cursor e a coluna, porque um programa pode deixar os três errados.
 - O indicador e a barra vêm do Bubbles, e as cores, o alinhamento e a tabela, do Lip Gloss. A dale escolhe o quadro do indicador com o relógio dela, porque o do Bubbles só anda com mensagens do Bubble Tea.

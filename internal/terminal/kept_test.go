@@ -96,24 +96,56 @@ func TestWithoutATemporaryFolderTheBeginningAndTheEndStayAndDaleSaysIt(t *testin
 func TestDiskThatFailsLaterLeavesTheBeginningAndTheEndAndDaleSaysIt(t *testing.T) {
 	r, o := startHidden("build")
 	all := numbered(o, 3*maxKept/2)
-	// A file that dale can only read refuses the next write, as a full disk does.
+	o.kept.file = refusesWrites(t, &o.kept)
+	all += numbered(o, 5*maxKept)
+	o.Close(true)
+	expectBeginningAndEnd(t, r.err.String(), all)
+}
+
+func TestGitHubLosesNoLineWhenTheTemporaryFileFails(t *testing.T) {
+	for _, late := range []bool{false, true} {
+		if !late {
+			temporary(t, filepath.Join(t.TempDir(), "missing"))
+		} else {
+			temporary(t, t.TempDir())
+		}
+		r := startPlain(true, "lint", "test")
+		r.dev.out = r.err
+		r.Update(parallel(running("lint", Named)))
+		o := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
+		all := numbered(o, 3*maxKept/2)
+		if late {
+			r.groups.held["lint"].file = refusesWrites(t, r.groups.held["lint"])
+		}
+		all += numbered(o, 5*maxKept)
+		o.Close(false)
+		r.Update(parallel(ended("lint", Done)))
+		r.Close()
+		shown := strings.NewReplacer("::group::Output of lint\n", "", "::endgroup::\n", "").Replace(r.err.String())
+		if !strings.Contains(shown, all) {
+			t.Errorf("late %v: a line is missing, or is out of its order", late)
+		}
+	}
+}
+
+// refusesWrites gives a file with the same content that dale can only read, so the next write fails as on a
+// full disk.
+func refusesWrites(t *testing.T, k *kept) *os.File {
+	t.Helper()
 	copied := filepath.Join(t.TempDir(), "copy")
-	begin := make([]byte, o.kept.begin)
-	if _, err := o.kept.file.ReadAt(begin, 0); err != nil {
+	content := make([]byte, k.saved)
+	if _, err := k.file.ReadAt(content, 0); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(copied, begin, 0o600); err != nil {
+	if err := os.WriteFile(copied, content, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	o.kept.close()
+	k.close()
 	readOnly, err := os.Open(copied)
 	if err != nil {
 		t.Fatal(err)
 	}
-	o.kept.file = readOnly
-	all += numbered(o, 5*maxKept)
-	o.Close(true)
-	expectBeginningAndEnd(t, r.err.String(), all)
+	return readOnly
 }
 
 func expectBeginningAndEnd(t *testing.T, shown, all string) {

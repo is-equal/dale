@@ -22,6 +22,8 @@ const gapBit = 2
 // kept is the output of a program or of a task, without labels and with its secrets already hidden.
 type kept struct {
 	onlyEnd bool // only last reads it, so most lines can go away
+	whole   bool // no line can go away. If the file fails, stuck is true and the owner shows the lines
+	stuck   bool
 
 	// text has one byte for the kind, the text and a line end for each line, also in the file. A value
 	// for each line takes many times the size of a short one.
@@ -29,6 +31,7 @@ type kept struct {
 	total int // lines, also the ones that are gone
 	file  *os.File
 	begin int // bytes of the first write to the file
+	saved int64
 
 	failed error  // of the file. The lines between head and text are gone
 	head   []byte // the beginning, after the file failed
@@ -60,7 +63,12 @@ func (k *kept) shrink() {
 		k.drop(bytes.LastIndexByte(k.text[:len(k.text)/2], '\n') + 1)
 		return
 	}
-	if err := k.spill(); err != nil {
+	err := k.spill()
+	if err != nil && k.whole {
+		k.stuck = true
+		return
+	}
+	if err != nil {
 		k.giveUp(err)
 	}
 }
@@ -87,8 +95,11 @@ func (k *kept) spill() error {
 		_ = os.Remove(file.Name()) // Windows deletes it only after close
 	}
 	if _, err := k.file.Write(k.text); err != nil {
+		// A full disk can take a part of the text, which is also still in memory.
+		_ = k.file.Truncate(k.saved)
 		return err
 	}
+	k.saved += int64(len(k.text))
 	if k.begin == 0 {
 		k.begin = len(k.text)
 	}

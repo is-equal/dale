@@ -39,7 +39,12 @@ func (p *plain) flush() {
 
 func (p *plain) put(task string, lines []chunk) {
 	if p.groups != nil && p.plan.many() && p.plan.find(task) >= 0 {
-		p.groups.hold(task, lines)
+		// Without a temporary file, the output comes now in many groups, because no line can be missing.
+		for _, output := range p.groups.hold(task, lines) {
+			p.addFolded(task, output)
+			output.close()
+		}
+		p.flush()
 		return
 	}
 	p.waitAnswer()
@@ -84,7 +89,7 @@ func (p *plain) endGroup(t Task) {
 	defer output.close()
 	title := p.notes(plainText("Output of " + t.Name))
 	if !t.failed() {
-		p.addFolded(t, output)
+		p.addFolded(t.Name, output)
 		return
 	}
 	if !t.Parallel {
@@ -94,7 +99,7 @@ func (p *plain) endGroup(t Task) {
 		return
 	}
 	if output.total > shownAgain {
-		p.addFolded(t, output)
+		p.addFolded(t.Name, output)
 		title = append(title, p.notes(onlyLastText)...)
 	}
 	p.held[t.Name] = append(p.held[t.Name], part{lines: append(title, output.last(shownAgain)...)})

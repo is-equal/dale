@@ -4,13 +4,18 @@ package terminal
 // cannot be inside another one, and the lines of two tasks would mix.
 type groups struct{ held map[string]*kept }
 
-func (g *groups) hold(task string, lines []chunk) {
+// hold gives back the outputs that it cannot keep any more. The caller shows and closes them.
+func (g *groups) hold(task string, lines []chunk) (stuck []*kept) {
 	for _, line := range lines {
 		if g.held[task] == nil {
-			g.held[task] = &kept{}
+			g.held[task] = &kept{whole: true}
 		}
 		g.held[task].add(line)
+		if g.held[task].stuck {
+			stuck = append(stuck, g.take(task))
+		}
 	}
+	return stuck
 }
 
 // take gives nil if the task wrote nothing. The caller closes the output.
@@ -21,8 +26,8 @@ func (g *groups) take(task string) *kept {
 }
 
 // addFolded makes a closed group. The reason of a failure is never only in one, because nobody sees it there.
-func (p *plain) addFolded(t Task, output *kept) {
-	p.add(p.notes("::group::Output of " + t.Name)...)
+func (p *plain) addFolded(task string, output *kept) {
+	p.add(p.notes("::group::Output of " + task)...)
 	p.addWhole(output)
 	p.add(p.notes("::endgroup::")...)
 }
