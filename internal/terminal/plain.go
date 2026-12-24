@@ -21,7 +21,7 @@ type plain struct {
 func newPlain(dev device, now func() time.Time, gitHub bool) *plain {
 	p := &plain{spoke: map[string]time.Time{}}
 	if gitHub {
-		p.groups = &groups{held: map[string][]chunk{}}
+		p.groups = &groups{held: map[string]*kept{}}
 	}
 	p.init(dev, now, p)
 	p.grouped = gitHub
@@ -77,25 +77,27 @@ func (p *plain) Update(t Task) {
 // endGroup shows what a task wrote. The output of a parallel task that failed waits for Close, and a
 // long one is also in a group here, so that the end has only its last lines.
 func (p *plain) endGroup(t Task) {
-	lines := p.groups.take(t.Name)
-	if len(lines) == 0 {
+	output := p.groups.take(t.Name)
+	if output == nil {
 		return
 	}
+	defer output.close()
 	title := p.notes(plainText("Output of " + t.Name))
 	if !t.failed() {
-		p.add(folded(p.notes, t, lines)...)
+		p.addFolded(t, output)
 		return
 	}
 	if !t.Parallel {
 		p.add(gapLine)
-		p.add(append(title, lines...)...)
+		p.add(title...)
+		p.addWhole(output)
 		return
 	}
-	if len(lines) > shownAgain {
-		p.add(folded(p.notes, t, lines)...)
-		title, lines = append(title, p.notes(onlyLastText)...), lastOf(lines, shownAgain)
+	if output.total > shownAgain {
+		p.addFolded(t, output)
+		title = append(title, p.notes(onlyLastText)...)
 	}
-	p.held[t.Name] = append(p.held[t.Name], part{lines: append(title, lines...)})
+	p.held[t.Name] = append(p.held[t.Name], part{lines: append(title, output.last(shownAgain)...)})
 }
 
 // startsWait ignores the new numbers of a wait that goes on.

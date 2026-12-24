@@ -10,18 +10,21 @@ import (
 	"slices"
 )
 
-// maxKept is what stays in memory of an output that dale shows only after a failure. The rest goes
-// to a temporary file, because the first error of a build is often at the start. The sum of all the
-// outputs has no limit of its own, because each one belongs to a program that runs, and a program takes
-// more memory than this.
+// maxKept is what stays in memory of an output that dale shows later. The rest goes to a temporary
+// file, because the first error of a build is often at the start. The sum of all the outputs has no
+// limit of its own, because each one belongs to a task that runs, and its program takes more memory
+// than this.
 const maxKept = 256 << 10
 
-// kept is the output of a program, with its secrets already hidden.
+// gapBit marks a gapLine. It is next to the bit of the stream.
+const gapBit = 2
+
+// kept is the output of a program or of a task, without labels and with its secrets already hidden.
 type kept struct {
 	onlyEnd bool // only last reads it, so most lines can go away
 
-	// text has the stream, the text and a line end for each line, also in the file. A value for each
-	// line takes many times the size of a short one.
+	// text has one byte for the kind, the text and a line end for each line, also in the file. A value
+	// for each line takes many times the size of a short one.
 	text  []byte
 	total int // lines, also the ones that are gone
 	file  *os.File
@@ -32,7 +35,11 @@ type kept struct {
 }
 
 func (k *kept) add(c chunk) {
-	k.text = append(k.text, byte(c.stream))
+	kind := byte(c.stream)
+	if c.gap {
+		kind |= gapBit
+	}
+	k.text = append(k.text, kind)
 	k.text = append(k.text, c.text...)
 	k.text = append(k.text, '\n')
 	k.total++
@@ -152,7 +159,7 @@ func readLines(from io.Reader, show func([]chunk)) error {
 			}
 			return err
 		}
-		part = append(part, chunk{stream: Stream(line[0]), text: line[1 : len(line)-1]})
+		part = append(part, chunk{stream: Stream(line[0] &^ gapBit), gap: line[0]&gapBit != 0, text: line[1 : len(line)-1]})
 		if size += len(line); size > maxQueue {
 			show(part)
 			part, size = part[:0], 0

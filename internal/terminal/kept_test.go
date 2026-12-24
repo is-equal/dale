@@ -168,17 +168,55 @@ func heapOf(do func() any) int {
 	return int(after.HeapAlloc) - int(before.HeapAlloc)
 }
 
-func TestHiddenOutputTakesAboutItsSizeInMemory(t *testing.T) {
-	for _, size := range []int{maxKept / 2, 10 * maxKept} {
-		used := heapOf(func() any {
-			p := newPlain(pipes(io.Discard, io.Discard), time.Now, false)
-			o := p.Program(Program{Task: "build", Name: "npm", Kind: Hidden})
-			t.Cleanup(func() { o.Close(false) })
-			numbered(o, size)
-			return o
-		})
-		if used > 2*maxKept {
-			t.Errorf("an output of %d bytes takes %d", size, used)
+func TestKeptOutputTakesAboutItsSizeInMemory(t *testing.T) {
+	for name, c := range map[string]struct {
+		kind   StepKind
+		gitHub bool
+		most   int
+	}{"hidden": {Hidden, false, 2 * maxKept}, "GitHub": {Named, true, 4 * maxKept}} {
+		for _, size := range []int{maxKept / 2, 10 * maxKept} {
+			used := heapOf(func() any {
+				p := newPlain(pipes(io.Discard, io.Discard), time.Now, c.gitHub)
+				t.Cleanup(p.Close)
+				p.Start([]string{"build", "test"})
+				o := p.Program(Program{Task: "build", Name: "npm", Kind: c.kind})
+				t.Cleanup(func() { o.Close(false) })
+				numbered(o, size)
+				return []any{p, o}
+			})
+			if used > c.most {
+				t.Errorf("%s: an output of %d bytes takes %d", name, size, used)
+			}
 		}
+	}
+}
+
+func TestGitHubShowsALongOutputWholeAndLeavesNoFileHoweverTheTaskEnds(t *testing.T) {
+	for _, state := range []State{Done, Failed, Stopped, Running} {
+		t.Run(state.String(), func(t *testing.T) {
+			folder := t.TempDir()
+			temporary(t, folder)
+			r := startPlain(true, "lint", "test")
+			r.dev.out = r.err
+			r.Update(parallel(running("lint", Named)))
+			o := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
+			all := numbered(o, 5*maxKept/2)
+			r.Print(Stderr, "test", "other")
+			if r.groups.held["lint"].file == nil {
+				t.Error("the output is not in a file")
+			}
+			o.Close(state == Failed)
+			r.Update(parallel(ended("lint", state)))
+			r.Close()
+			if !strings.Contains(r.err.String(), "::group::Output of lint\n"+all+"::endgroup::\n") {
+				t.Error("the output is not whole in its group")
+			}
+			lines := strings.SplitAfter(all, "\n")
+			end := "Output of lint\n" + onlyLastText + "\n" + strings.Join(lines[len(lines)-1-shownAgain:], "")
+			if strings.Contains(r.err.String(), end) != (state == Failed) {
+				t.Error("only a failure repeats its last lines at the end")
+			}
+			expectEmpty(t, folder)
+		})
 	}
 }
