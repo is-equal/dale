@@ -35,7 +35,7 @@ cor para dois papéis.
 | Comando de fora | `docker push --tag`, sem cor |
 
 O nome depois de `run` ou de `check` só ganha cor se o projeto tem uma `function` com esse nome. Sem a cor, o nome
-é de um programa ou está errado.
+é de um programa ou está errado. Os valores da chamada, como `target=staging`, seguem a mesma regra.
 
 As opções de uma entrada, como `staging or production`, têm cor própria. Numa pergunta, como em
 `env is production`, a palavra só ganha essa cor se está na lista da entrada. Em `@system is macos`, a

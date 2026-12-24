@@ -218,6 +218,15 @@ test('a word has the color of a choice only when the param lists it', async () =
   assert.deepEqual(await editor.colors(file), ['enumMember production'])
 })
 
+test('the values that a call gives to a function have the colors of needs, and those of a program have none', async () => {
+  const text =
+    'function push {\n}\ntask a {\n  run push target=staging to=${dir}/app port=3 name="a b=c" # x=y\n  run make target=staging\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  const colors = await editor.colors(file)
+  assert.deepEqual(colors.filter((each) => !/^(parameter|operator) /.test(each)), ['function push', 'enumMember staging', 'enumMember /app', 'number 3'])
+  assert.deepEqual(colors.filter((each) => each.startsWith('parameter')), ['parameter target', 'parameter to', 'parameter port', 'parameter name'])
+})
+
 test('a choice has its color in an else if and inside parentheses', async () => {
   const text =
     'task a {\n  param target: staging or production\n  param fast: yes or no\n  if (target is production and fast) or target is local {\n  } else if target is staging {\n  }\n}\n'

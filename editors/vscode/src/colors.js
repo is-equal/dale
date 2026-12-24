@@ -2,9 +2,12 @@ const vscode = require('vscode')
 const { NAME, callAt, withoutCommand } = require('./line')
 const { functionNames } = require('./outline')
 
-const tokenTypes = new vscode.SemanticTokensLegend(['enumMember', 'function'])
+const tokenTypes = new vscode.SemanticTokensLegend(['enumMember', 'function', 'parameter', 'operator', 'number'])
 const INPUT = new RegExp(`^\\s*(?:param|env)\\s+(${NAME})\\s*:([^=]*)`)
 const COMPARISON = new RegExp(`(${NAME})\\s+is\\s+(?:not\\s+)?(${NAME})`, 'g')
+const GIVEN = /(?<=\s)([A-Za-z_][\w-]*)=(\S*)/g
+const PLAIN = /\$\{[^}]*\}|[^\s$]+/g
+const NUMBER = /^(?:\d+|v?\d+(?:\.\d+)+(?:[-+].*)?)$/
 
 function colorProvider(project) {
   return {
@@ -15,8 +18,11 @@ function colorProvider(project) {
       if (token.isCancellationRequested) return undefined
       const tokens = new vscode.SemanticTokensBuilder(tokenTypes)
       for (const range of comparedChoices(lines)) tokens.push(range, 'enumMember')
-      for (const range of calledFunctions(lines, [outline, ...files.map((file) => file.outline)])) {
-        tokens.push(range, 'function')
+      for (const { number, call } of calledFunctions(lines, [outline, ...files.map((file) => file.outline)])) {
+        tokens.push(new vscode.Range(number, call.start, number, call.start + call.name.length), 'function')
+        for (const { start, end, type } of givenValues(lines[number].code, call)) {
+          tokens.push(new vscode.Range(number, start, number, end), type)
+        }
       }
       return tokens.build()
     },
@@ -26,13 +32,27 @@ function colorProvider(project) {
 // The grammar cannot tell "run compose", a function of the project, from "run docker", a program.
 function calledFunctions(lines, outlines) {
   const names = new Set(outlines.flatMap(functionNames))
-  const ranges = []
-  lines.forEach((line, number) => {
-    const call = callAt(line)
-    if (call?.kind !== 'function' || !names.has(call.name)) return
-    ranges.push(new vscode.Range(number, call.start, number, call.start + call.name.length))
-  })
-  return ranges
+  return lines
+    .map((line, number) => ({ number, call: callAt(line) }))
+    .filter(({ call }) => call?.kind === 'function' && names.has(call.name))
+}
+
+// "run push target=staging" gives a value to a function, but in "run make target=staging" the words
+// belong to the program. The grammar already colors a text and ${name}.
+function givenValues(code, call) {
+  const parts = []
+  const add = (start, text, type) => parts.push({ start, end: start + text.length, type })
+  const afterName = call.start + call.name.length
+  for (const { index, 1: name, 2: value } of code.slice(afterName).matchAll(GIVEN)) {
+    const start = afterName + index
+    const valueStart = start + name.length + 1
+    add(start, name, 'parameter')
+    add(start + name.length, '=', 'operator')
+    for (const { index: place, 0: text } of value.matchAll(PLAIN)) {
+      if (!text.startsWith('${')) add(valueStart + place, text, NUMBER.test(value) ? 'number' : 'enumMember')
+    }
+  }
+  return parts
 }
 
 // The grammar cannot tell "env is production" from "hash is expected", where expected is a

@@ -270,6 +270,44 @@ test('single quotes have the color of an error', { skip: withoutEngine }, async 
   assert.ok(wrong("  run docker ps --format '{{.Names}}'"))
   assert.ok(!wrong('  print "it\'s ready"'))
   assert.ok(!wrong("  # it's ready"))
+  const [, next] = tokenize("  run echo it's\n  print name")
+  assert.ok(next.some(({ text, scopes }) => text === 'print' && scopes.includes('support.function.dale')))
+})
+
+test('a version, a call of a task, a program, stdin file and a choice named run have the colors of their role', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line, word) => tokenize(line)[0].find(({ text }) => text === word)?.scopes.at(-1)
+  const action = 'support.function.dale'
+  const choice = 'variable.other.enummember.dale'
+  const number = 'constant.numeric.dale'
+  const lines = [
+    ['  last = version tags latest else v0.0.0', { 'v0.0.0': number }],
+    ['  param last: version = 1.2.3-rc.1+build.5', { '1.2.3-rc.1+build.5': number }],
+    ['  x = v1', { v1: 'variable.parameter.dale' }],
+    ['  needs build port=3 tag=v1.2.0 to=dist/app', { build: 'entity.name.function.dale', 3: number, 'v1.2.0': number, 'dist/app': choice }],
+    ['  needs build to=${dir}/app env=staging', { '/app': choice, staging: choice }],
+    ['  if program ./tools/x exists {', { program: action, exists: action }],
+    ['    stdin file dump', { file: action, dump: 'variable.parameter.dale' }],
+    ['  if mode is run {', { run: 'variable.parameter.dale' }],
+    ['  if mode is not run {', { run: 'variable.parameter.dale' }],
+    ['  folder "dist" delete', { delete: 'support.function.delete.dale' }],
+    ['  file path delete', { delete: 'support.function.delete.dale' }],
+  ]
+  for (const [line, expected] of lines) {
+    for (const [word, scope] of Object.entries(expected)) assert.equal(scopeOf(line, word), scope, `${word} in ${line}`)
+  }
+})
+
+test('a line that ends with \\ goes on in the next line, but a comment that ends with \\ does not', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const nextScope = (text, word) => tokenize(text)[1].find((token) => token.text === word)?.scopes.at(-1)
+  assert.equal(nextScope('  x = json a get "b" \\\n    where "c" is 1', 'where'), 'support.function.dale')
+  assert.equal(nextScope('  x = text a replace "b" \\\n    with "c"', 'with'), 'support.function.dale')
+  assert.equal(nextScope('  needs build \\\n    env=staging', 'staging'), 'variable.other.enummember.dale')
+  assert.equal(nextScope('  param env_name: staging or \\\n    production', 'production'), 'variable.other.enummember.dale')
+  for (const line of ['  needs build # a \\', '  needs ', '  needs', '  x = text a find "b" # a \\']) {
+    assert.equal(nextScope(`${line}\n  print name`, 'print'), 'support.function.dale', line)
+  }
 })
 
 test('a long text goes on until its three quotes, and its lines have no words of dale', { skip: withoutEngine }, async () => {
