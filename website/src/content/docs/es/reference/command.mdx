@@ -64,6 +64,7 @@ error: test has no argument build
 | Opción | Qué hace |
 |---|---|
 | `--help` | Muestra la lista de tareas. |
+| `--version` | Muestra la versión de dale. |
 | `--check` | Revisa el archivo y la computadora, sin ejecutar nada. |
 | `--fmt` | Deja los archivos en el formato estándar. Planeada para la versión <FeatureVersion of="/reference/command/#--fmt" />. |
 | `--dry-run` | Muestra qué haría la tarea, sin ejecutar nada. |
@@ -72,7 +73,7 @@ error: test has no argument build
 | `--plain` | Escribe solo texto simple, sin color ni animación. |
 | `-- WORDS` | Pasa lo que sigue a `--` a un programa. |
 
-Las tres primeras van solas, como en `dale --help`. Hay dos excepciones: `dale --fmt --check` y `dale --check --env-file=.env`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry_run`, `confirm`, `env_file` o `plain`.
+Las cuatro primeras van solas, como en `dale --help`. Hay dos excepciones: `dale --fmt --check` y `dale --check --env-file=.env`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry_run`, `confirm`, `env_file` o `plain`.
 
 ### `--help`
 
