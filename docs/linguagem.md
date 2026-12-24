@@ -56,6 +56,9 @@ escape   = '\"' | '\\' | '\$' | '\n' | '\t' ;
 value    = "${" ( ref | ENV ) "}" ;
 spread   = "${" ref "...}" ;
 ref      = NAME | READY ;
+METHOD   = "GET" | "HEAD" | "OPTIONS" | "TRACE" | "QUERY" | "POST" | "PUT" | "PATCH" | "DELETE" ;
+HEADER   = headchar { headchar } ;   (* only in the block of "header" *)
+headchar = letter | digit | "!" | "$" | "%" | "&" | "*" | "+" | "-" | "." | "^" | "_" | "`" | "|" | "~" ;
 ```
 
 - A leitura pega sempre o sinal mais longo. Um número, uma versão ou uma duração termina antes de uma letra: `10MB` é erro.
@@ -124,9 +127,9 @@ env_type   = "text" | "number" | "version" | "secret" | "yes" "or" "no" | choice
 step       = assign | env_set | env_path | command | in_block | check | spawn | "wait"
            | if | for | on_exit | "print" ( atom | "list" ref "join" operand )
            | "confirm" text | "fail" text
-           | "skip" | "return" [ atom ] | change ;
+           | "skip" | "return" [ atom ] | change | download | request ;
 
-assign     = NAME "=" ( value_expr | math )
+assign     = NAME "=" ( value_expr | math | answer )
            | NAME ":" value_type "=" value_expr ;
 env_set    = "env" ENV "=" value_expr ;
 env_path   = "env" "PATH" ( "prepend" | "append" | "remove" ) operand ;
@@ -144,7 +147,8 @@ list       = "[" [ atom { "," atom } ] "]" ;
 command    = [ "in" operand ] [ "quiet" ] "run" words [ run_block ] ;
 run_block  = "{" [ stdin ] [ stdout ] [ timeout ] [ on_error ] { step } "}" ;
 in_block   = "in" operand "{" step { step } "}" ;
-check      = "check" words "{" [ stdin ] [ "interval" DURATION ] timeout [ on_error ] "}" ;
+check      = "check" words "{" [ stdin ] [ "interval" DURATION ] timeout [ on_error ] "}"
+           | "check" ask "{" [ header ] [ body ] [ "interval" DURATION ] timeout [ on_error ] "}" ;
 spawn      = "spawn" "{" spawned { spawned } "}" ;
 spawned    = [ "in" operand ] "run" words [ "{" "name" text "}" ] ;
 stdin      = "stdin" ( "file" operand | atom ) ;
@@ -152,6 +156,17 @@ stdout     = "stdout" "file" operand ;
 timeout    = "timeout" DURATION ;
 on_error   = "on" "error" "{" step { step } "}" ;
 on_exit    = "on" "exit" "{" step { step } "}" ;
+
+download   = "download" operand "to" operand [ "{" [ "method" METHOD ] [ header ] [ body ]
+             [ "sha256" operand ] [ "executable" ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
+request    = ask [ "{" [ header ] [ body ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
+answer     = ask [ "{" [ header ] [ body ] [ retry ] [ timeout ] "}" ] ;
+ask        = "request" METHOD operand ;
+header     = "header" "{" HEADER "=" atom { HEADER "=" atom } "}" ;
+body       = "body" ( json_new | form | "file" operand | atom ) ;
+form       = "form" "{" form_field { form_field } "}" ;
+form_field = ( NAME | TEXT ) "=" atom ;
+retry      = "retry" NUMBER ;
 
 if         = "if" question block { "}" "else" "if" question block } [ "}" "else" block ] "}" ;
 block      = "{" step { step } ;
@@ -163,7 +178,8 @@ asked      = ref | plain_act ;
 comparison = left ( "is" [ "not" ] ( WILD | "nil" | atom ) | ( "<" | "<=" | ">" | ">=" ) atom ) ;
 left       = ref | NUMBER | math | plain_act ;
 
-action     = plain_act | json_read | "version" ref "latest" [ "with" "prerelease" ] "default" ( atom | "nil" )
+action     = plain_act | json_read | "response" ref "header" TEXT "default" ( atom | "nil" )
+           | "version" ref "latest" [ "with" "prerelease" ] "default" ( atom | "nil" )
            | "program" program "path" "default" "nil" ;
 plain_act  = "file" operand ( "exists" | "size" | "sha256" | "read" )
            | "folder" operand ( "exists" | "list" | "glob" operand )
@@ -173,6 +189,7 @@ plain_act  = "file" operand ( "exists" | "size" | "sha256" | "read" )
            | "version" ref version_act
            | "program" program ( "exists" | "path" )
            | "env" ENV "exists" | "env" "PATH" "contains" operand
+           | "response" ref ( "status" | "json" | "text" | "header" TEXT )
            | "now" TEXT ;
 text_act   = "contains" operand | "lines" | "split" operand | "find" ( operand | PATTERN )
            | "extract" PATTERN | "matches" PATTERN
@@ -202,18 +219,18 @@ A gramática aceita um `step` em todo bloco. Estas regras dizem onde ele vale. T
 
 | Passo | Vale em | Não pode |
 |---|---|---|
-| `confirm` | corpo da tarefa, ou qualquer lado de um `if` dela | vir depois de um passo, também em outro lado do mesmo `if`. **Uma linha que guarda um valor não conta como passo:** `nome = …`, com `run`, uma ação ou uma função. Contam: `env NOME = …`, `env PATH …`, `folder temporary`, `list … add` e um `run` solto. Ficar em `for`, função ou bloco de comando |
+| `confirm` | corpo da tarefa, ou qualquer lado de um `if` dela | vir depois de um passo, também em outro lado do mesmo `if`. **Uma linha que guarda um valor não conta como passo:** `nome = …`, com `run`, `request`, uma ação ou uma função. Contam: `env NOME = …`, `env PATH …`, `folder temporary`, `list … add`, `download` e um `run` ou `request` solto. Ficar em `for`, função ou bloco de comando |
 | `on exit` | corpo da tarefa ou da função | ser o último passo; ficar em `if` ou `for` |
 | `spawn` | corpo da tarefa | ficar em `if`, `for`, função ou bloco de comando |
 | `wait` | corpo da tarefa, como último passo, com um `spawn` antes | ficar em outro bloco |
 | `skip` | dentro de um `for`, em qualquer profundidade | ter um passo depois no mesmo bloco |
 | `return` | função, em qualquer bloco dela | ter um passo depois no mesmo bloco |
 | `fail` | qualquer bloco | ter um passo depois no mesmo bloco |
-| `run`, `file`, `folder`, `now`, `program`, `json file` | tarefa ou função | ficar no topo do arquivo. |
+| `run`, `file`, `folder`, `now`, `program`, `json file`, `download`, `request`, `response` | tarefa ou função | ficar no topo do arquivo. |
 
 No topo valem: valores escritos, listas, contas, valores prontos, `env`, `valor if … else`, `env NOME exists`, `json { }` e as ações de `text`, `list`, `json` e `version` sobre um valor. 
 
-Só linhas que guardam um valor vêm antes do `confirm`, porque a pergunta mostra o que vai acontecer, e nada acontece antes dela. Se um programa dá um valor e também muda algo, esse cuidado é de quem escreve.
+Só linhas que guardam um valor vêm antes do `confirm`, porque a pergunta mostra o que vai acontecer, e nada acontece antes dela. Se um programa ou um `request` dá um valor e também muda algo, esse cuidado é de quem escreve.
 
 Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
@@ -242,6 +259,9 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 | `v1`, `v1.0` | nome, ou versão | `v1` é nome; `v1.0` é versão |
 | `in web run x` | pasta `web`, ou valor `web` | sempre um valor. Uma pasta vai entre aspas |
 | `x = run f` antes de um `confirm` | passo, ou linha que guarda um valor | linha que guarda um valor, também se `f` é uma função que muda algo. A dale não sabe o que um programa faz |
+| `check request GET x {` | programa ou função `request`, ou um pedido | sempre o pedido. Um programa com esse nome vai entre aspas: `check "request"` (0.3) |
+| `body form {`, `body form` | formulário, ou valor chamado `form` | com o `{` é o formulário. Sem ele, é o valor |
+| `body json {`, `body data` | JSON novo, ou valor | `json` pede o `{`. Um valor nunca se chama `json`, porque a palavra é reservada |
 
 ## 2. Nomes, valores e tipos
 
@@ -258,10 +278,10 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
    A regra não vale para uma opção de `choice`, um campo de `json { }` e o `name` de um `spawn`, porque eles são textos e não nomes de valores.
 2. **Reservados:** toda palavra que começa um passo, um valor, uma ação, um tipo ou uma linha de um bloco, e as que ligam valores e perguntas: `is`, `not`, `and`, `or`, `else` e `default`. Assim uma palavra da linguagem tem sempre uma leitura só. Um valor, um `param` ou um `for` com esse nome é erro [reserved], com um nome livre pronto: `version` sugere `app_version`. A tabela está em [names.go](../internal/language/syntax/names.go).
    - São, por exemplo, `run`, `check`, `lock`, `stdin`, `timeout`, `env`, `file`, `folder`, `text`, `list`, `json`, `version`, `program`, `number`, `secret`, `now` e `is`. `null`, `true` e `false` também, porque são o `nil`, o `yes` e o `no` de outras linguagens.
-   - As palavras de todas as versões já são reservadas, porque assim uma versão nova nunca quebra um arquivo. `download`, `request`, `response`, `retry`, `header`, `body`, `method`, `sha256` e `executable` são dos passos `download` (0.2) e `request` (0.3), que o parser ainda não lê.
+   - As palavras de todas as versões já são reservadas, porque assim uma versão nova nunca quebra um arquivo. `download`, `request`, `response`, `retry`, `header`, `body`, `method`, `sha256` e `executable` são dos passos `download` (0.2) e `request` (0.3), que o parser ainda não lê. As regras deles estão em [3.13](#313-pedidos-pela-rede).
    - Uma palavra que só vem depois de outra é livre, como `path`, `size` e `lines`, porque o lugar dela nunca se confunde. `name` também é livre: ele começa uma linha de um `spawn`, mas `name =` é sempre um valor.
    - Uma tarefa, uma função, um `lock`, uma opção de `choice`, uma variável de ambiente e um campo de `json { }` podem ter qualquer um desses nomes: `task check` está certo. A exceção é uma tarefa chamada `parallel`.
-3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`. O que começa com `@` vem da dale. O `@` tem dois motivos:
+3. **Valores prontos:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`, `@status`. O que começa com `@` vem da dale. O `@` tem dois motivos:
    - quem lê sabe, sem cores, o que vem da dale e o que a pessoa criou;
    - um valor pronto novo de uma versão futura nunca quebra um arquivo.
 
@@ -304,7 +324,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 | `list of T` | itens do mesmo tipo | `["a", "b"]` |
 
 1. O tipo de `nome = …` vem do lado direito. `run`, `file … read` e `json … get` dão texto.
-2. O nome de um `for … in 1 to 5` é um `number`. `[]` recebe o tipo do primeiro `add`. Sem nenhum, é lista de texto.
+2. O nome de um `for … in 1 to 5` é um `number`. `[]` recebe o tipo do primeiro `add`. Sem nenhum, é lista de texto. `nome = request` não dá nenhum desses tipos, e sim uma resposta, que só `response` lê ([3.15](#315-request-e-response)).
 3. Uma lista não contém lista. Uma lista escrita não aceita `nil`.
 4. `nome: tipo = …` lê um texto naquele tipo. Espaços e quebras de linha em volta não contam. Com `list of`, converte cada item.
 5. Leitura de cada tipo: `number` aceita só algarismos, com zeros à esquerda. `version` recusa qualquer sobra. `yes or no` aceita `yes` e `no`, e também `true` e `false` se vem de JSON. `json` confere o texto inteiro.
@@ -329,12 +349,12 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 3. **Na saída que passa pela dale,** o valor de um segredo vira `***`: `quiet`, tarefa em paralelo, `spawn`, a saída repetida depois de uma falha e a saída guardada que aparece num erro. Um segredo com menos de 4 letras não é trocado, porque estragaria o texto. A troca vale também quando o segredo cai entre dois pedaços da leitura. O que a tarefa guarda em `nome =` e em `@output` não muda.
 4. Num `run` comum, o programa escreve direto no terminal, e a dale não consegue esconder nada. Um argumento de `run` é visível para outros processos; `stdin` não é.
 5. Um arquivo que `file … write` ou `append` cria com um segredo só pode ser lido pelo usuário: modo `0600` no macOS e no Linux, e no Windows só o usuário na lista de acesso. Num arquivo que já existe, a dale tira a leitura dos outros.
-6. Um nome com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira parece um segredo. A dale esconde o valor dele, e o `--check` dá um aviso. A regra vale para um `text` em `env` ou `param`, para `nome = run …`, `env NOME = run …` e `nome = @pipe`. As palavras se separam em `_`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo.
+6. Um nome com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira parece um segredo. A dale esconde o valor dele, e o `--check` dá um aviso. A regra vale para um `text` em `env` ou `param`, para `nome = run …`, `env NOME = run …`, `nome = @pipe` e o texto de um `response`. As palavras se separam em `_`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo.
 7. `confirm` não aceita um `secret` no texto.
 
 ### 2.6 O que é conhecido antes do início
 
-São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores prontos (menos `@output`, `@pipe` e `@exit_code`) e textos, contas e ações de `text` e `list` só sobre eles. Usam só isso: os valores de um `needs`, o padrão de um `param` e o topo do arquivo. O texto de um `confirm`, e o `if` em volta dele, usam também os valores das linhas que vêm antes dele na tarefa.
+São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores prontos (menos `@output`, `@pipe`, `@exit_code` e `@status`) e textos, contas e ações de `text` e `list` só sobre eles. Usam só isso: os valores de um `needs`, o padrão de um `param` e o topo do arquivo. O texto de um `confirm`, e o `if` em volta dele, usam também os valores das linhas que vêm antes dele na tarefa.
 
 ### 2.7 Condições
 
@@ -374,6 +394,7 @@ São conhecidos: parâmetros, variáveis de ambiente, valores do topo, valores p
 | [`now F`](../website/src/content/docs/pt-br/reference/now.mdx) | texto; `number` com `"seconds"` | sempre em UTC: `"utc"` dá `2026-12-22T17:53:55Z`, `"file"` dá `2026-12-22-175355`, e `"seconds"`, os segundos desde 1970. Na 0.1 só valem `"utc"` e `"file"`, porque `number` chega na 0.2 |
 | [`program P exists`, `path`](../website/src/content/docs/pt-br/reference/program.mdx) | sim ou não, texto | usa o `PATH` da tarefa. Nunca acha uma função. Não inicia nada |
 | [`env X exists`](../website/src/content/docs/pt-br/reference/env-exists.mdx) | sim ou não | sim também se está vazia. Não pede declaração |
+| `response … status`, `json`, `text`, `header "X"` | `number`, `json`, texto, texto | lê a resposta de `nome = request`. Seção [3.15](#315-request-e-response) |
 | [`env PATH contains D`](../website/src/content/docs/pt-br/reference/env-path.mdx) | sim ou não | compara pastas inteiras |
 
 **Padrões** usam o RE2, o motor do Go. As letras do fim são as do JavaScript:
@@ -396,10 +417,11 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 | [`file … copy to`](../website/src/content/docs/pt-br/reference/file-copy.mdx), [`folder … copy to`](../website/src/content/docs/pt-br/reference/folder-copy.mdx), [`file … move to`](../website/src/content/docs/pt-br/reference/file-move.mdx), [`folder … move to`](../website/src/content/docs/pt-br/reference/folder-move.mdx) | a origem existe; o destino não existe. O destino é o caminho completo. `folder copy` leva ocultos e mantém os links de dentro da pasta. Se a origem é um link, copia o conteúdo dela. Uma cópia que falha não deixa nada no destino |
 | [`folder … create`](../website/src/content/docs/pt-br/reference/folder-create.mdx) | cria as pastas do caminho. Se já existe, passa. Um arquivo com o nome é erro |
 | [`file … delete`](../website/src/content/docs/pt-br/reference/file-delete.mdx), [`folder … delete`](../website/src/content/docs/pt-br/reference/folder-delete.mdx) | o que já falta passa. Um link: apaga só o link. O tipo errado é erro |
+| `download … to` | grava um arquivo da internet, e troca o que já existe. Seção [3.14](#314-download) |
 
 **Caminhos.** Usam `/` e partem da raiz do projeto, também dentro de `in`. `~/` no começo é erro.
 
-**Pastas que faltam.** `write`, `append`, `copy to`, `move to` e `stdout file` criam as pastas do caminho que faltam, como `folder … create`.
+**Pastas que faltam.** `write`, `append`, `copy to`, `move to`, `stdout file` e `download` criam as pastas do caminho que faltam, como `folder … create`.
 
 1. A dale faz antes as outras conferências da ação, para um erro delas não deixar uma pasta nova.
 2. Se ela criou uma pasta, escreve na hora `▸ created the folder build/reports`, porque um erro de digitação no caminho precisa aparecer. É uma linha só, com o caminho inteiro e os segredos escondidos.
@@ -415,7 +437,7 @@ Com `m` e em `find`, `$` para antes de `\r\n`, e `.` não pega o `\r` do fim.
 3. Se o texto tem uma parte fixa antes do primeiro `${ }`, o resultado precisa ficar dentro dela. Um valor pronto conta como parte fixa. Se ela termina no meio de um nome, como `dist/app-`, o nome seguinte a `dist/` precisa começar com `app-`. Isso protege contra uma entrada errada.
 4. Dentro do projeto, apague. Dentro de uma `folder temporary` da mesma chamada, apague.
 5. Fora do projeto, pergunte com o caminho resolvido, ou exija `--confirm`. É permitido com uma pergunta, porque a dale não limita a pessoa.
-6. Um caminho que começa com um valor, como `"${dir}/cache"`, é erro se o valor está vazio, também com `--confirm`, porque ele vira `/cache`. A regra vale também para `write`, `append`, `copy` e `move`.
+6. Um caminho que começa com um valor, como `"${dir}/cache"`, é erro se o valor está vazio, também com `--confirm`, porque ele vira `/cache`. A regra vale também para `write`, `append`, `copy`, `move` e `download`.
 7. Na hora de apagar, abra cada pasta do caminho e apague a partir da última. Se uma delas virou um link, é erro, porque a pessoa aprovou outro lugar. `write`, `append`, `copy` e `read` seguem os links, porque um link do projeto pode levar para fora de propósito.
 
 ### 2.10 JSON
@@ -471,7 +493,7 @@ Os números do diagrama são os desta lista.
 7. Leia o ambiente e cada `--env-file`. Confira as variáveis das tarefas e funções alcançadas, e, das declaradas no topo, **só as que o plano usa** ([3.9](#39-ambiente-e-path)).
 8. Monte o plano: a tarefa e os `needs` dela, com os valores. A mesma tarefa com os mesmos valores entra uma vez. O plano vai até 1000 tarefas.
 9. Com `--dry-run`, mostre o plano e saia com 0. Um programa que falta não impede. Nenhuma linha roda: numa pergunta com valor calculado, aparece o nome, `${version}`.
-10. Procure os programas do plano ([3.3](#33-programas)), os arquivos conhecidos de `stdin file` que nenhum passo anterior pode criar, e confira os caminhos conhecidos de `delete`. Se uma tarefa lê `@pipe` e nada vem, pare ([3.12](#312-o-que-chega-por-um-cano)).
+10. Procure os programas do plano ([3.3](#33-programas)), os arquivos conhecidos de `stdin file` e `body file` que nenhum passo anterior pode criar, e confira os caminhos conhecidos de `delete`. Se uma tarefa lê `@pipe` e nada vem, pare ([3.12](#312-o-que-chega-por-um-cano)).
 11. Faça a pergunta ([3.2](#32-a-pergunta)).
 12. Rode o plano ([3.4](#34-dependências-e-paralelo)) e as tarefas ([3.5](#35-uma-tarefa)).
 13. Mostre a lista final e devolva o código ([3.11](#311-código-de-saída)).
@@ -558,7 +580,7 @@ Um caminho que só um passo conhece gera uma pergunta naquela linha, uma por ite
 - `stdin` manda o valor sem nada no fim; uma lista vai com um item por linha. Se o programa fecha a entrada antes, não é erro. Uma função, `spawn` e `nome = run` não aceitam `stdin`. `stdin @pipe` entrega o que chegou à dale, veja [3.12](#312-o-que-chega-por-um-cano).
 - `stdout file "x"` grava a saída padrão direto no arquivo, de qualquer tamanho e também se não é texto. As pastas que faltam são criadas antes de o programa começar, como em [2.9](#29-ações-que-mudam-algo). A dale grava num arquivo ao lado e troca o nome no fim, só se o programa deu certo. Se ele falha, o arquivo novo some e o antigo fica. Não vai junto com `@output`, `quiet`, `nome = run`, `check`, `spawn` nem uma função.
 - Fechar por um sinal dá `stopped by signal N`, e o código é 128 + N. No Windows, vale o código do programa.
-- **`check`:** repete o comando ou a função até dar certo, com `interval` entre as tentativas (`1s` se falta). `timeout` conta tudo. No fim dele, encerre a tentativa e rode o `on error`, com o `@exit_code` da última. Sem `on error`, a tarefa para com 1. O `timeout` é obrigatório, porque um programa travado segura uma CI por horas. Se dá certo depois de falhar, uma linha diz quantas tentativas falharam e o motivo da última: `Ready after 6s, 6 tries failed before: curl localhost (exit code 7)`. Uma tentativa que falha pode já ter feito parte do trabalho. A saída de cada uma não aparece, porque esperar um servidor falha muitas vezes.
+- **`check`:** repete o comando, a função ou o `request` ([3.15](#315-request-e-response)) até dar certo, com `interval` entre as tentativas (`1s` se falta). `timeout` conta tudo. No fim dele, encerre a tentativa e rode o `on error`, com o `@exit_code` da última. Sem `on error`, a tarefa para com 1. O `timeout` é obrigatório, porque um programa travado segura uma CI por horas. Se dá certo depois de falhar, uma linha diz quantas tentativas falharam e o motivo da última: `Ready after 6s, 6 tries failed before: curl localhost (exit code 7)`. Uma tentativa que falha pode já ter feito parte do trabalho. A saída de cada uma não aparece, porque esperar um servidor falha muitas vezes.
 
 ### 3.7 Uma função
 
@@ -621,13 +643,13 @@ O ambiente de um programa é montado nesta ordem. O último ganha.
 |---|---|
 | 0 | tudo deu certo |
 | o do programa | um comando falhou e parou a tarefa. Com várias falhas, vale a regra de [3.4](#34-dependências-e-paralelo) |
-| 1 | `fail`; resposta que não é sim; `timeout` de `run` ou `check`; programa do `spawn` que terminou com 0 na espera; `--fmt --check` com arquivo fora do formato |
+| 1 | `fail`; resposta que não é sim; `timeout` de `run` ou `check`; `download` ou `request` que falhou; programa do `spawn` que terminou com 0 na espera; `--fmt --check` com arquivo fora do formato |
 | 2 | erro da dale: arquivo inválido, chamada errada, chamada sem tarefa e sem terminal, ambiente, programa que falta antes de começar, arquivo que não existe, valor que não serve |
 | 127 | um programa que falta, descoberto no meio da tarefa. É o número que o Bash usa |
 | 128 + N | um sinal encerrou o programa, ou a dale: 143 é `SIGTERM` e 129 é `SIGHUP` |
 | 130 | Ctrl-C |
 
-Em `on exit`, `@exit_code` é este número. Em `on error`, é o do comando.
+Em `on exit`, `@exit_code` é este número. Em `on error`, é o do comando. No de um `download` ou `request` existe `@status` ([3.13](#313-pedidos-pela-rede)).
 
 ### 3.12 O que chega por um cano
 
@@ -643,6 +665,199 @@ Em `on exit`, `@exit_code` é este número. Em `on error`, é o do comando.
    - o git chamou a dale (existe `GIT_PREFIX` ou `GIT_DIR`), porque ele sempre escreve na entrada de alguns hooks, como `pre-push`;
    - um arquivo já foi lido em parte, como num laço `while read … done < lista`, porque ele é de outro programa. Num laço com um cano, quem escreve usa `dale lint < /dev/null`.
 6. `--dry-run` e `--check` nunca leem o cano.
+
+### 3.13 Pedidos pela rede
+
+`download` (0.2) guarda um arquivo. `request` (0.3) fala com uma API, e `response` (0.3) lê a resposta. A dale faz o pedido sem outro programa, porque nem todo sistema tem `curl` ou `wget`. O `debian:stable-slim` não tem nenhum dos dois.
+
+```dale
+answer = request GET "https://registry.npmjs.org/my-app/${release}" {
+  header {
+    Accept = "application/json"
+  }
+  retry 3
+}
+code = response answer status
+```
+
+O que só vale para um deles está em [3.14](#314-download) e [3.15](#315-request-e-response).
+
+**Quando uma falha para a tarefa.** Uma falha de rede é não ter a resposta inteira: servidor não achado, certificado recusado, conexão caída, também no meio da resposta, ou `timeout`.
+
+| Forma | Falha de rede | Código fora de 200 a 299 |
+|---|---|---|
+| `request` | para | para, porque ninguém lê o código |
+| `request` com `on error` | roda o bloco, e a tarefa segue | roda o bloco, e a tarefa segue |
+| `nome = request` | para, porque o nome fica sem valor. Não aceita `on error`, como `nome = run` | não para. Um 404 ou um 500 é uma resposta, e a pessoa decide com `response nome status` |
+| `check request` | tenta de novo até o `timeout` | tenta de novo até o `timeout` |
+| `download` | para, e não grava nada | para, e não grava nada, porque uma página de erro não é o arquivo |
+| `download` com `on error` | roda o bloco, e a tarefa segue. Não grava nada | igual |
+
+1. Depois do `on error`, a tarefa segue na linha depois do bloco, como em [3.6](#36-um-comando). Um `fail` no bloco a para.
+2. O `on error` cuida também de um `sha256` errado. Ele não cuida de um erro da dale: um endereço ou um cabeçalho inválido, um arquivo de `body file` que falta, um destino que não aceita o arquivo. Nesses casos, a tarefa para.
+3. **`@status`** (0.2) é um `number`: o código da última resposta. É 0 se não houve a resposta inteira. Só existe dentro do `on error` de um `download` ou de um `request`, também com `check`, e é do bloco mais próximo. Em outro lugar é erro [not-here]. Com um `sha256` errado, ele é o código que veio, como 200.
+4. Nesse `on error` não existem `@output` nem `@exit_code`, porque nenhum programa rodou. O `@exit_code` do `on error` de uma função é 1, se foi um pedido que falhou nela.
+5. Um pedido que para a tarefa sai com 1. Um erro da dale sai com 2.
+
+**O bloco.** As linhas vêm nesta ordem, e cada uma aparece no máximo uma vez. Nenhum passo cabe no bloco fora do `on error`, porque os passos seguintes ficam depois dele.
+
+| Linha | `download` | `request` | `nome = request` | `check request` |
+|---|---|---|---|---|
+| `method` | sim | não, porque o método vem depois da palavra | não | não |
+| `header`, `body` | sim | sim | sim | sim |
+| `sha256`, `executable` | sim | não, porque nenhum arquivo é gravado | não | não |
+| `retry` | sim | sim | sim | não, porque o `check` já repete toda falha |
+| `interval` | não | não | não | sim. `1s` se falta |
+| `timeout` | sim | sim | sim | obrigatório |
+| `on error` | sim | sim | não | sim |
+
+**Métodos.** A lista é fechada, e vem do [registro da IANA](https://www.iana.org/assignments/http-methods/methods.csv). `GET`, `HEAD`, `OPTIONS`, `TRACE` e `QUERY` leem. `POST`, `PUT`, `PATCH` e `DELETE` enviam.
+
+1. Outro método, ou um em minúsculas, é erro antes de rodar, com o certo no `Next`. `CONNECT` e os do WebDAV ficam fora, porque servem a proxies e a pastas remotas.
+2. `body` com `GET`, `HEAD` ou `TRACE` é erro antes de rodar, porque o HTTP não dá sentido a ele. Com os outros métodos, `body` é opcional.
+3. `TRACE` com um segredo num cabeçalho é erro antes de rodar, porque o servidor devolve no corpo tudo o que recebeu.
+
+**Endereço.**
+
+1. Ele começa com `http://` ou `https://` e tem um servidor. Um endereço errado é erro, antes de rodar se já é conhecido.
+2. Um valor entra no endereço como está. A dale não codifica nada, porque não sabe se uma `/` ou um `?` do valor é de propósito. Um espaço ou um sinal de controle é erro, e um espaço se escreve `%20`.
+3. Um `usuário:senha@` antes do servidor vai no cabeçalho `Authorization`, na forma Basic, e nunca aparece na tela. Junto com um `Authorization` no bloco, é erro.
+4. O que vem depois de `#` não é enviado.
+5. O certificado de `https://` é sempre conferido, e nada desliga isso.
+
+**Cabeçalhos.**
+
+1. O nome vai sem aspas, com os sinais que o HTTP aceita. `#` e `'` ficam fora, porque já têm um sentido na dale. Outro sinal é erro antes de rodar.
+2. O valor vira texto, como em `${ }`. Uma lista e `nil` são erro. Uma quebra de linha ou outro sinal de controle no valor é erro, porque criaria outro cabeçalho.
+3. O mesmo nome duas vezes é erro antes de rodar, também com outras maiúsculas, porque para o HTTP é o mesmo cabeçalho.
+4. Maiúsculas não são erro. O `--fmt` escreve em maiúscula a primeira letra de cada parte e não muda as outras: `content-type` vira `Content-Type`, e `DD-API-KEY` fica igual.
+5. `Content-Length`, `Transfer-Encoding` e `Connection` são erro, porque a dale os calcula. Num `download`, `Range` e `If-Range` também são.
+6. A dale envia `User-Agent: dale/VERSÃO`, porque algumas APIs recusam um pedido sem ele. O do bloco ganha.
+7. Os mesmos cabeçalhos em vários pedidos ficam numa função que faz o pedido. Não há uma palavra para os dividir.
+
+**Corpo.** A dale escreve o `Content-Type`. Se `header` tem um, vale o dele.
+
+| Forma | O que envia | `Content-Type` |
+|---|---|---|
+| `body json { }` | o JSON, com as regras de `json { }` em [2.10](#210-json) | `application/json` |
+| `body form { }` | os campos de um formulário, na ordem do arquivo. Os sinais de cada nome e valor são codificados | `application/x-www-form-urlencoded` |
+| `body file "x"` | os bytes do arquivo, de qualquer tamanho, sem passar pela memória | `application/octet-stream`. A dale não adivinha pelo nome do arquivo |
+| `body VALOR` | um valor que já existe. Uma lista e `nil` são erro | `application/json` se o tipo é `json`. Senão, `text/plain; charset=utf-8` |
+
+1. Um formulário não tem campo dentro de campo, nem lista, nem `nil`. O mesmo campo pode se repetir, porque é assim que um formulário envia vários valores. Um nome com outros sinais vai entre aspas: `"items[0][price]" = price`.
+2. Num formulário, `yes` vai como `yes`. Se a API espera `true`, escreva `"true"`.
+3. O caminho de `body file` parte da raiz. O arquivo é lido de novo em cada tentativa.
+4. `body json { }` e um valor do tipo `json` chegam na 0.3, também em `download`, porque o JSON chega nela. As outras formas chegam com o `download`, na 0.2.
+
+**`retry`.** Nada tenta de novo sozinho. A pessoa escreve `retry 3`, que são mais 3 tentativas depois da primeira. Vale para qualquer método. O número é escrito no arquivo, e `retry 0` é erro.
+
+| O que aconteceu | Tenta de novo |
+|---|---|
+| servidor não achado, conexão recusada ou caída, 30 s sem receber nada | sim |
+| 429, 502, 503, 504 | sim |
+| outro código, como 401, 403, 404 e 500 | não, porque quase nunca passa sozinho. `check request` repete |
+| certificado recusado, `sha256` errado | não, porque pode ser um ataque ou o arquivo errado |
+
+1. A espera é de 1 s, e dobra a cada tentativa até 30 s. Se a resposta tem `Retry-After`, vale ele. Cada nova tentativa aparece na tela.
+2. Um `Retry-After` com mais de 5 min encerra as tentativas, se não há `timeout`, porque um servidor não pode prender a tarefa. O erro diz quanto ele pediu.
+3. Quando as tentativas acabam, vale o último resultado. Em `nome = request`, um 503 na última tentativa é a resposta.
+4. Sem `retry`, o erro de uma conexão caída sugere `retry 3`. Num método que envia, ele não sugere. Ele diz que o servidor pode ter recebido o pedido, porque repetir pode cobrar duas vezes.
+
+**`timeout`.** Conta tudo junto: as tentativas, as esperas e os redirecionamentos.
+
+1. Sem ele, 30 s sem receber nada contam como conexão caída.
+2. Com ele, só ele conta, porque uma API pode demorar para fazer um relatório.
+3. Se a próxima espera não cabe no tempo que falta, a dale não espera, e vale o último resultado.
+4. Num `check request`, os 30 s valem em cada tentativa, para uma conexão parada não gastar o tempo todo.
+
+**Redirecionamento.** A dale segue 301, 302, 303, 307 e 308, até 10 vezes. O código que conta é o da última resposta.
+
+1. Um 303 vira `GET`, sem o corpo, a não ser num `HEAD`. Um 301 ou 302 de um `POST` também vira `GET`. Nos outros casos, o método e o corpo ficam, como num navegador.
+2. **Numa troca de servidor,** a dale não envia um cabeçalho com um segredo no valor. Também nunca envia `Authorization`, `Cookie` nem o `usuário:senha@`, com segredo ou não. Trocar de servidor é mudar o nome, a porta, ou entre `http` e `https`. O que saiu não volta nos redirecionamentos seguintes.
+3. A dale não segue de `https://` para `http://`, nem leva um corpo com um segredo a outro servidor. Também não segue depois de 10 vezes. Nesses casos, a resposta é a do próprio redirecionamento, como 302, e a causa do erro diz o motivo.
+
+**Segredos.** Valem as regras de [2.5](#25-secret).
+
+1. Um endereço que é um segredo aparece como `${SLACK_WEBHOOK}`. Num corpo que aparece na tela, o valor de um segredo vira `***`.
+2. A resposta não é um segredo por causa do que foi enviado, como a saída de um programa. Se ela traz um, guarde num nome que é `secret`: `token: secret = response answer text`.
+3. A dale nunca mostra os cabeçalhos, nem os enviados nem os recebidos.
+
+**Na tela.** As linhas vão para a saída de erro.
+
+| Momento | O que aparece |
+|---|---|
+| `request` que deu certo | uma linha com o método, o endereço, o código e o tempo: `POST api.github.com/repos/acme/app/deployments/42/statuses   201, 0.4s`. Nunca o corpo, porque ele pode ser grande ou ter um token |
+| `nome = request` que teve resposta | nenhuma linha, porque a tarefa lê a resposta |
+| nova tentativa | `GET api.example.com/status answered 503, trying again in 1s (try 2 of 4)` |
+| `check request` | o mesmo de um `check`: `Ready after 6s, 6 tries failed before: GET localhost:3000/health (no answer)`. Se o tempo acaba, a última resposta |
+| `download` em andamento | o nome do arquivo e o tamanho: `kubectl   32 MB of 58 MB`. Sem o total, só o que já veio |
+| `download` com a conexão caída | `dataset.zip   48 MB of 120 MB, connection lost, trying again in 1s (try 2 of 6)`, e depois `continuing from 48 MB` ou `the server cannot continue, starting again` |
+| `download` pronto | `dataset.zip   120 MB, done`, ou `node.tar.gz   already here, sha256 is right` |
+| falha | o método, o endereço e o código, e também o corpo, porque é nele que a API diz o motivo |
+
+1. O endereço aparece sem `https://` numa linha e inteiro num erro. O que vem depois de `?` aparece como `?…`, porque muitas APIs põem ali uma chave. De um redirecionamento, só aparece o nome do servidor.
+2. O corpo de uma falha aparece também com `on error`, porque o bloco não consegue ler o corpo. Só os primeiros 4 KB aparecem, sem códigos de controle. Se ele não é texto, aparece só o tamanho.
+3. Uma falha cujo `on error` só tem `print` entra na linha de resultado ([4.4](#44-a-tela)): `1 failure ignored: POST ${SLACK_WEBHOOK} (answered 500)`, ou `(no answer)`. O aviso [warn-only-prints] também vale.
+
+**Antes de rodar.** O `--dry-run` não envia nada e não escreve uma linha para o pedido, como num `run`. Ele mostra as tarefas e os valores. O `--check` também não envia nada, e não confere se o servidor existe.
+
+**Ctrl-C.** O pedido para na hora, e o arquivo pela metade some. O servidor pode já ter recebido um envio. Um pedido num `on exit` roda até o fim, como os programas dele ([3.10](#310-ctrl-c)).
+
+### 3.14 `download`
+
+`download "URL" to "CAMINHO"` grava os bytes da resposta num arquivo, de qualquer tamanho e sem passar pela memória. As regras comuns estão em [3.13](#313-pedidos-pela-rede).
+
+```dale
+download "https://dl.k8s.io/release/${latest}/bin/linux/amd64/kubectl" to "bin/kubectl" {
+  sha256 sum
+  executable
+  retry 3
+  timeout 5m
+}
+```
+
+1. **Método.** Sem `method`, é `GET`. Um arquivo que só um envio devolve pede `method POST` e, se preciso, `body`. `method HEAD` é erro antes de rodar, porque a resposta dele nunca tem um arquivo.
+2. **Destino.** É o caminho completo, com o nome do arquivo, como em `copy to`. Um caminho que termina em `/` é erro antes de rodar. Uma pasta com esse nome é erro [is-folder]. Valem as regras de caminho de [2.9](#29-ações-que-mudam-algo).
+3. **O arquivo antigo.** Um arquivo que já existe é trocado, ao contrário de `copy to`, porque baixar de novo é atualizar. A dale grava num arquivo ao lado e troca o nome só no fim, se tudo chegou e o `sha256` está certo. Numa falha, o arquivo ao lado some e o antigo fica. Um link e as permissões do antigo ficam, como em `stdout file`.
+4. **Pastas que faltam.** São criadas, com a linha de [2.9](#29-ações-que-mudam-algo). A dale as cria só depois de um código de 200 a 299, para um 404 não deixar uma pasta nova.
+5. **`sha256`** recebe um texto com 64 algarismos hexadecimais. Maiúsculas e espaços em volta não contam. Outro texto é erro, antes de rodar se já é conhecido. Senão, antes do pedido.
+6. **Já está aqui.** Se o arquivo existe e o `sha256` dele é o do bloco, a dale não faz o pedido, com qualquer método. Sem `sha256`, ela baixa sempre, porque não sabe se o arquivo mudou.
+7. **`executable`** dá a permissão de rodar no macOS e no Linux a quem pode ler o arquivo. Vale também quando ele já estava aqui. No Windows não faz nada, porque lá vale o `.exe` do nome.
+8. **Continuar de onde parou.** Com `retry`, a tentativa seguinte pede só o que falta, com `Range` e `If-Range`.
+   - Só vale com `GET` e dentro do mesmo `download`. Cada tentativa parte do endereço escrito, porque o de um redirecionamento pode ter vencido.
+   - A dale recomeça do zero se o servidor não sabe continuar, se o arquivo mudou lá, ou se a resposta não tem uma marca para comparar (`ETag` forte ou `Last-Modified`). Juntar duas versões estraga o arquivo.
+   - Uma resposta com menos bytes do que o servidor anunciou é uma conexão caída.
+9. **`http://`** sem `sha256` dá um aviso, e não um erro, porque muitas empresas têm um servidor interno só com `http`. O aviso diz que alguém na rede pode trocar o arquivo, e o `Next` sugere `https` ou `sha256`.
+   - Não há aviso para `localhost`, `127.0.0.1` e `[::1]`.
+   - O `--check` dá o aviso se o texto do endereço começa com `http://`. Se só um valor da tarefa diz isso, o aviso sai na hora, antes do pedido.
+10. `check download` não existe. Para esperar um arquivo, use `check request HEAD` antes do `download`.
+
+### 3.15 `request` e `response`
+
+O método é sempre escrito: `request POST "URL"`. Um `request` aceita `http://` sem aviso. Ele não grava um arquivo: para isso existe `download`. As regras comuns estão em [3.13](#313-pedidos-pela-rede).
+
+**`check request`** repete o pedido até um código de 200 a 299, também um envio, porque a pessoa escreveu `check`. Ele repete toda falha de rede e todo outro código, também um 404. A espera é sempre o `interval`, também se a resposta tem `Retry-After`. Um erro da dale para na hora. As outras regras são as do `check` em [3.6](#36-um-comando). No `on error`, `@status` é o da última tentativa.
+
+**A resposta.** `nome = request` guarda uma resposta, e só `response` a lê.
+
+1. Uma resposta não é um texto e não tem um tipo que se escreve. `${answer}` é erro, com `response answer text` no `Next`. `json answer get` também é, com `response answer json`.
+2. Ela não vai a um `print`, um `param`, uma lista, um `json { }`, um `return`, um `env` nem uma comparação. Uma função devolve o que leu dela.
+3. `answer: text = request …` e `env NOME = request …` são erro, pelo mesmo motivo.
+4. Uma resposta que nenhum `response` lê é erro [never-used], como todo valor ([2.2](#22-escopo)). Para não ler nada, escreva `request` sem nome.
+5. O corpo fica na memória, até 16 MB depois de descomprimido. Acima disso, é erro [too-big], e o erro indica `download`.
+
+| Forma | Tipo | Regras |
+|---|---|---|
+| `response NOME status` | `number` | o código da resposta, como 200 |
+| `response NOME json` | `json` | o corpo, conferido como em [2.10](#210-json). Um corpo vazio ou que não é JSON é erro [not-json] |
+| `response NOME text` | `text` | o corpo, sem a última quebra de linha, como em `file … read`. Um corpo vazio dá `""`. Um que não é UTF-8 é erro [not-utf8] |
+| `response NOME header "X"` | `text` | maiúsculas no nome não contam. Se veio mais de uma vez, os valores se juntam com vírgula e espaço. Um que falta é erro, a não ser com `default`. Um vazio não falta |
+
+1. `response` lê o corpo de qualquer código, também de um 404. Quem precisa de um 200 pergunta o `status` antes.
+2. `default` só vale em `header`, porque o resto existe em toda resposta. Ele aceita um valor ou `nil`, como em `json … get`.
+3. O nome é só o de uma resposta. Outro valor é erro antes de rodar.
+4. O que um `response` dá precisa de uso, como em toda ação: uma linha só com `response answer status` é erro [result-unused].
+5. Numa pergunta, `response` vale à esquerda, como as outras ações: `if response answer status is 404`. Com `default`, ele pede um nome antes.
 
 ## 4. O comando `dale`
 
@@ -695,7 +910,7 @@ O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela
 1. **Texto simples,** sem cor nem animação: com `--plain`, com `CI`, com `TERM=dumb`, com `TERM` vazio (menos no Windows) ou quando a saída de erro não é um terminal.
 2. **Linha de resultado:** tarefa, parâmetros com o nome do arquivo, `done` ou `failed`, tempo, como `deploy env=production   done   12s`. Um texto com espaço vai entre aspas, uma lista repete o nome, e um `secret` mostra `${nome}`. Uma falha cujo `on error` só tem `print` aparece depois do `done`: `deploy   done, 1 failure ignored: npm test (exit code 1)   12s`. Com várias, a linha dá o número e as duas primeiras. É a mesma regra do aviso [warn-only-prints] do `--check`, porque outro passo no bloco cuida da falha. O código continua 0, e não há aviso na hora, porque o programa já mostrou o erro.
    - **Um passo pulado também aparece,** porque um deploy que não saiu parece um que deu certo: `release   done, 1 step skipped: GITHUB_REF is "refs/heads/main", not "main"   3s`. Com vários, a linha dá o número e o primeiro motivo: `2 steps skipped, first: …`.
-   - Conta cada vez que um `if` sem `else` dá "não", com um `run`, `check`, `spawn` ou uma mudança de arquivo no bloco. Um bloco que termina em `fail`, `skip` ou `return` não conta.
+   - Conta cada vez que um `if` sem `else` dá "não", com um `run`, `check`, `spawn`, `download`, `request` ou uma mudança de arquivo no bloco. Um bloco que termina em `fail`, `skip` ou `return` não conta.
    - Só conta se o "não" vem de um `nome is valor`, em que o valor não é um texto vazio. Num `and`, vale a parte que decidiu; num `or`, a primeira desse tipo. As outras perguntas, como `is not ""`, `exists` e `contains`, quase sempre perguntam se há trabalho a fazer.
    - Não conta um nome do tipo `yes or no` ou de escolha, como `@system`, porque a pessoa ou o computador já escolheu. Também não conta um `if` dentro de `on error` ou `on exit`, que pergunta o que aconteceu.
    - Um valor longo aparece cortado, sempre depois de esconder os segredos, porque um pedaço de um segredo não seria reconhecido.
@@ -721,6 +936,7 @@ O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela
 | `DALE_RESOURCES=off` | não espera memória nem CPU, com uma tarefa por núcleo no máximo. O `lock` continua. Outro valor é erro |
 | `HOME`, `USERPROFILE`, `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME`, `LOCALAPPDATA` | `@home`, `@system_temp` e `@system_cache` |
 | `PATH`, `PATHEXT` | procurar programas |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, também em minúsculas | o proxy de `download` e `request`, porque numa empresa a rede muitas vezes só passa por ele. Vale o ambiente da tarefa ([3.9](#39-ambiente-e-path)) |
 
 ### 4.6 Valores prontos do sistema
 
@@ -743,12 +959,13 @@ Os efeitos saem da árvore do arquivo, sem rodar nada. Eles somam os dois lados 
     "reads": [], "writes": [], "reads_env": [],
     "deletes": [{"path": "dist", "task": "clean", "line": 13}],
     "runs": [{"command": "docker image prune --force", "task": "clean", "line": 14}],
-    "unknown": ["docker"]
+    "requests": [], "unknown": ["docker"]
   }
 }
 ```
 
 - `confirm` é `true` se a tarefa pode perguntar. Um caminho fora do projeto leva `"outside_project": true`. Um caminho calculado aparece como modelo: `backups/${m}.dump`.
+- `requests` lista cada `download` e `request`, com método, endereço, tarefa e linha: `{"method": "POST", "address": "https://api.example.com/reports", "task": "report", "line": 9}`. O endereço esconde o mesmo que na tela ([3.13](#313-pedidos-pela-rede)). O destino de um `download` entra em `writes`, e um `body file`, em `reads`.
 - `unknown` lista os programas de `runs`, porque a dale não sabe o que eles fazem.
 - O MCP só consulta: tarefas, efeitos, `--dry-run` e `--check`. Ele nunca executa.
 
@@ -807,6 +1024,9 @@ Três recusas ficam junto da regra delas: as aspas simples em [1.2](#12-sinais),
 | pular sozinho o que não mudou, e cache | pede conhecer todas as entradas de um programa. Uma tarefa com git resolve |
 | ler o `.env` sem pedir, ou por uma linha no arquivo | um `.env` esquecido muda a tarefa sem ninguém ver, e o arquivo certo muda com o ambiente |
 | `check` sobre um valor, e valores divididos entre tarefas em paralelo | o valor não muda entre duas tentativas, e dividir traz erros que só aparecem às vezes |
+| `retry` num `run`, e uma nova tentativa sem ninguém pedir | a dale não sabe se a falha de um programa passa sozinha, nem se repetir muda algo duas vezes. `check` repete um comando |
+| cookies, certificados próprios e login em etapas num `request` | pedem guardar estado entre pedidos ou muitas opções. `run curl` cobre esses casos |
+| gravar a resposta de um `request`, ou ler os bytes dela | um valor da dale é texto. `download` grava o arquivo, também com `method POST` |
 | `private` | a dale já fecha um arquivo que tem um segredo |
 | a distribuição dentro de `@system` | `if @system is linux` deixaria de valer num Ubuntu. Para ela existe `@system_name` |
 | intervalos como `^1.2` e `~1.2` | são difíceis de ler. `>= 1.2` e `< 2` dizem o mesmo |
