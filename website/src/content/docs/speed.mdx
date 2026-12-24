@@ -4,7 +4,17 @@ description: "The time and the memory of dale next to make, just, Task, Bash and
 aliases: ["benchmark", "performance", "speed", "memory"]
 ---
 
-dale starts in about 3 ms. To run a small task, make and Bash are about 7 ms faster. In heavy work, dale chooses how many tasks run at the same time, and here it took half the time of `make -j4`.
+dale starts in about 3 ms. To run a small task, make and Bash are about 2 ms faster. In heavy work, dale took almost the same time as `make -j4` and `make -j8`, and it chose by itself how many tasks run at the same time.
+
+| Situation | The fastest | dale |
+| --- | --- | ---: |
+| Start | dale and make, 3.3 ms | 3.3 ms |
+| A small task | Bash, 4.3 ms | 6.7 ms |
+| List 100 tasks | Bash, 2.9 ms | 4.2 ms |
+| 100,000 lines of output | Bash, 18.7 ms | 21.3 ms |
+| 8 waits at the same time | make, 1030 ms | 1038 ms |
+| 8 waits, the first time | make, 1030 ms | 2049 ms |
+| Six heavy steps at the same time | dale, 71.2 s | 71.2 s |
 
 ## Small tasks
 
@@ -12,21 +22,22 @@ The time is in milliseconds, and less is better. Each number is the median: half
 
 | Measure | dale | make | just | Task | Bash | zx |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Start, with `--help` | 3.2 | 3.3 | 4.7 | 21.3 | - | - |
-| A task that does nothing | 11.3 | 4.6 | 10.2 | 23.8 | 4.3 | 73.7 |
-| List 100 tasks | 4.1 | - | 5.4 | 23.5 | 2.9 | 66.3 |
-| Run 1 of 100 tasks | 11.9 | 4.8 | 10.6 | 24.3 | 4.5 | 74.0 |
-| 8 waits of 1 second at the same time | 1080 | 1030 | 1045 | 1070 | 1031 | 1129 |
-| 100,000 lines of output | 25.6 | 18.8 | 24.6 | 38.3 | 18.7 | 87.6 |
+| Start, with `--help` | 3.3 | 3.3 | 4.7 | 21.9 | - | - |
+| A task that does nothing | 6.7 | 4.7 | 10.2 | 24.5 | 4.3 | 74.1 |
+| List 100 tasks | 4.2 | - | 5.4 | 24.2 | 2.9 | 66.6 |
+| Run 1 of 100 tasks | 7.3 | 4.8 | 10.4 | 24.8 | 4.4 | 74.1 |
+| 8 waits of 1 second at the same time | 1038 | 1030 | 1045 | 1072 | 1032 | 1131 |
+| 100,000 lines of output | 21.3 | 18.9 | 24.6 | 38.6 | 18.7 | 88.1 |
 
 The repository of zx [was archived on 2026-12-21](https://github.com/google/zx) and is read-only.
 
 ## Where dale loses
 
-- **A small task:** make, Bash and just take less time. Before the program, dale checks the task and starts a second process, which ends the programs if someone kills dale.
-- **The first runs in parallel:** dale does not know yet how much memory each task uses, so it starts few at a time. The 8 waits took 4.1 seconds then. After three runs, they took the 1.1 seconds of the table.
-- **A lot of output:** make, Bash and just take less time.
+- **A small task:** make and Bash take less time. Before the program, dale checks the task and starts a second process, which ends the programs if someone kills dale.
+- **The first runs in parallel:** dale does not know yet how much memory each task uses, so it starts few at a time. The 8 waits took 2.0 seconds then. After three runs, they took the 1.0 second of the table.
+- **A lot of output:** make and Bash take less time.
 - **Memory:** make, Bash and just use less.
+- **Size of the program:** make, Bash and just are smaller.
 
 ## Weight
 
@@ -34,29 +45,30 @@ The memory is that of the tool while a program runs, without the program.
 
 | Measure | dale | make | just | Task | Bash | zx |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Memory | 8.9 MB | 1.4 MB | 2.8 MB | 18.9 MB | 1.5 MB | 31.2 MB |
-| Size of the program | 6.4 MB | 0.1 MB | 5.7 MB | 55.1 MB | 2.0 MB | 148.6 MB |
+| Memory | 9.0 MB | 1.5 MB | 2.9 MB | 18.7 MB | 1.5 MB | 31.2 MB |
+| Size of the program | 6.5 MB | 0.1 MB | 5.7 MB | 55.1 MB | 2.0 MB | 148.6 MB |
 
-While it waits, dale uses about 0.3% of one core. The size of zx includes Node.
+While it waits, dale uses about 0.1% of one core, and the others use almost nothing. The size of zx includes Node.
 
 ## Heavy work at the same time
 
-Six steps of the project of dale ran together: two builds, a check of the code, the tests, the tests that look for data races, and the build of this website. `make -j4` runs up to four, and you choose that number. dale already had the history of three runs.
+Six steps of the project of dale ran together: two builds, a check of the code, the tests, the tests that look for data races, and the build of this website. `make -j4` runs up to four, `make -j8` runs all six, and you choose that number. dale already had the history of three runs.
 
-| Measure | dale | `make -j4` |
-| --- | ---: | ---: |
-| Time | 63.5 s | 126.5 s |
-| Most memory in use | 2451 MB | 2283 MB |
-| Rounds that wrote to swap | 0 / 20 | 0 / 20 |
+| Measure | dale | `make -j4` | `make -j8` |
+| --- | ---: | ---: | ---: |
+| Time | 71.2 s | 73.8 s | 74.1 s |
+| Fastest and slowest round | 68.6 to 71.8 s | 73.2 to 74.2 s | 73.5 to 75.6 s |
+| Most memory in use | 2227 MB | 2113 MB | 2209 MB |
+| Rounds that wrote to swap | 0 / 20 | 0 / 20 | 0 / 20 |
 
-With more tasks at the same time, dale finished sooner and used 7% more memory. Swap is the disk that the system uses when the memory ends, and no round wrote to it. With another project or another computer, the difference changes.
+dale ended about 3 seconds before the others and used 5% more memory than `make -j4`. The computer had more than 9 GB free, so everything fit. Swap is the disk that the system uses when the memory ends, and no round wrote to it. We did not measure a computer with little free memory. With another project or another computer, the difference changes.
 
 ## How we measured
 
-- **Computer:** Apple M1 with 8 cores, 16 GB, macOS 27.2.1, on 2026-12-24. It was plugged in and had no other heavy work, but the system did some of its own: the load was 2.9 at the start.
-- **Versions:** dale 0.1, still in progress, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 and zx 8.8.5 with Node 26.15.1. make and Bash are the ones that come with macOS.
+- **Computer:** MacBook Pro 13 with Apple M1, 4 fast cores and 4 efficient ones, 16 GB, macOS 27.2.1, on 2026-12-24. It was plugged in and had no other heavy work, but the system did some of its own. The load at the start was 2.8 for the small tasks and 0.9 for the heavy work.
+- **Versions:** dale 0.1, still in progress, built with Go 1.27.5, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 and zx 8.8.5 with Node 26.15.1. make and Bash are the ones that come with macOS.
 - **Same work:** each tool calls the same program, by its full path, in its usual form.
 - **Repetition:** 60 runs of each small task, or 30 of the 8 waits. The order of the tools changed in each round. The heavy work ran 20 times with each tool.
-- **Rounds left out:** in 4 of the 40 rounds of the heavy work, 1 with dale and 3 with make, a test of our project failed at random. Their time does not count. The defect was in the test.
+- **Round left out:** in 1 of the 60 rounds of the heavy work, with dale, a test of our project failed. Its time does not count. The test did not accept that a program starts slowly on a busy computer.
 
-We did not measure on Linux or on Windows. The scripts are in the folder `bench/` of this project, and its `README.md` tells how to run them.
+These are the numbers of one computer. We did not measure on Linux or on Windows. The scripts are in the folder `bench/` of this project, and its `README.md` tells how to run them.
