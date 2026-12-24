@@ -13,18 +13,7 @@ import (
 
 const maxrssUnit = 1
 
-// The file of dale, read when dale starts, because an upgrade can delete or replace it later.
-var (
-	ownPath, _ = os.Executable()
-	ownFile, _ = os.Stat(ownPath)
-)
-
-// ownProgram says if the file at the path is still the one of this dale.
-func ownProgram() (path string, same bool) {
-	now, err := os.Stat(ownPath)
-	same = err == nil && os.SameFile(ownFile, now) && ownFile.ModTime().Equal(now.ModTime())
-	return ownPath, same
-}
+var ownPath, _ = os.Executable()
 
 func processesOf(group int) ([]process, error) {
 	infos, err := unix.SysctlKinfoProcSlice("kern.proc.pgrp", group)
@@ -43,9 +32,31 @@ func processesOf(group int) ([]process, error) {
 }
 
 const (
-	zombieState  = 5 // SZOMB, bsd/sys/proc.h
-	callPIDUsage = 9 // PROC_INFO_CALL_PIDRUSAGE, bsd/sys/proc_info.h of XNU
+	stoppedState = 4 // SSTOP, bsd/sys/proc.h
+	zombieState  = 5 // SZOMB
+	leadsSession = 2 // EPROC_SLEADER, bsd/sys/sysctl.h
+
+	// From bsd/sys/proc_info.h of XNU.
+	callPIDInfo   = 2  // PROC_INFO_CALL_PIDINFO
+	callPIDUsage  = 9  // PROC_INFO_CALL_PIDRUSAGE
+	uniqueNumbers = 17 // PROC_PIDUNIQIDENTIFIERINFO
 )
+
+// parentOf gives the number of the process that started this one, or 0. The system never gives this number
+// again, and it stays after the parent ends, but the pid of the parent becomes 1.
+func parentOf(pid int) uint64 {
+	// struct proc_uniqidentifierinfo
+	var u struct {
+		uuid        [16]byte
+		own, parent uint64
+		others      [3]uint64
+	}
+	_, _, errno := syscall.Syscall6(syscall.SYS_PROC_INFO, callPIDInfo, uintptr(pid), uniqueNumbers, 0, uintptr(unsafe.Pointer(&u)), unsafe.Sizeof(u))
+	if errno != 0 {
+		return 0
+	}
+	return u.parent
+}
 
 // resourceUsage is struct rusage_info_v1, from bsd/sys/resource.h. The times are in ticks.
 type resourceUsage struct {

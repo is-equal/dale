@@ -4,6 +4,7 @@ package process
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -137,13 +138,87 @@ func TestProgramThatCannotStartGivesTheReasonOfTheSystem(t *testing.T) {
 	}
 }
 
+func init() {
+	terminalDales["limited"] = func(folder string) int {
+		p := New(Options{})
+		r, err := p.Start(tool(folder, "sh", "-c", "ulimit -n > limit"), 0)
+		if err != nil {
+			return 1
+		}
+		r.Wait()
+		return 0
+	}
+	terminalDales["many"] = func(folder string) int {
+		p := New(Options{})
+		for unit := range 100 {
+			c := tool(folder, "sleep", "60")
+			c.Stdout = Collect(func([]byte) {})
+			if _, err := p.Start(c, UnitID(unit)); err != nil {
+				fmt.Println(err)
+				return 1
+			}
+		}
+		if err := p.Close(); err != nil {
+			fmt.Println(err)
+			return 1
+		}
+		return 0
+	}
+	terminalDales["swapped"] = func(folder string) int {
+		p := New(Options{})
+		c := tool(folder, "sh", "-c", "echo out; echo err >&2")
+		c.Stdout, c.Stderr = Direct(os.Stderr), Direct(os.Stdout)
+		r, err := p.Start(c, 0)
+		if err != nil {
+			return 1
+		}
+		r.Wait()
+		return 0
+	}
+}
+
+func TestLowLimitOfOpenFilesDoesNotStopManyProgramsAtOnce(t *testing.T) {
+	dale := exec.Command("sh", "-c", `ulimit -Sn 64 && exec "$0" "$@"`, os.Args[0], daleArg, "many", t.TempDir())
+	if out, err := dale.CombinedOutput(); err != nil {
+		t.Errorf("%v: %s", err, out)
+	}
+}
+
+// The two files of dale have the numbers 1 and 2, and the program gets them the other way around.
+func TestProgramGetsTheOutputsOfDaleInTheOtherOrder(t *testing.T) {
+	for _, input := range []string{"", "<&-"} {
+		var out, errors strings.Builder
+		dale := exec.Command("sh", "-c", `exec "$0" "$@" `+input, os.Args[0], daleArg, "swapped", t.TempDir())
+		dale.Stdout, dale.Stderr = &out, &errors
+		if err := dale.Run(); err != nil {
+			t.Fatal(err)
+		}
+		if out.String() != "err\n" || errors.String() != "out\n" {
+			t.Errorf("input %q: got %q in the output and %q in the errors", input, out.String(), errors.String())
+		}
+	}
+}
+
+// Go raises the limit for dale. A program that closes each possible file takes minutes with a high one.
+func TestProgramGetsTheLimitOfOpenFilesThatDaleGot(t *testing.T) {
+	folder := t.TempDir()
+	dale := exec.Command("sh", "-c", `ulimit -Sn 200 && exec "$0" "$@"`, os.Args[0], daleArg, "limited", folder)
+	if err := dale.Run(); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(filepath.Join(folder, "limit"))
+	if string(got) != "200\n" {
+		t.Errorf("got %q, want 200", got)
+	}
+}
+
 // Go obeys GODEBUG at the start of a program, and inittrace writes to the errors.
 func TestProgramGetsItsExactEnvironmentAndNothingOfDale(t *testing.T) {
 	path, err := exec.LookPath("env")
 	if err != nil {
 		t.Skip("not installed")
 	}
-	env := []string{"EMPTY=", "GODEBUG=inittrace=1", "TEXT=a:b=c\nd"}
+	env := []string{"EMPTY=", "GODEBUG=inittrace=1", "TEXT=a:b=c\nd", "TWICE=1", "TWICE=2"}
 	_, out := run(t, Command{Path: path, Env: env})
 	if want := strings.Join(env, "\n") + "\n"; out != want {
 		t.Errorf("got %q, want %q", out, want)

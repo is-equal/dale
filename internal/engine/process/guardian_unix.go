@@ -13,8 +13,8 @@ import (
 	"syscall"
 )
 
-// GuardianArg is the first argument of the guardian and of a copy of dale that becomes a program. The
-// main function calls GuardianMain for it, before anything else.
+// GuardianArg is the first argument of the guardian and, on Linux, of a copy of dale that becomes a
+// program. The main function calls GuardianMain for it, before anything else.
 const GuardianArg = "__dale-guardian"
 
 // guardian is a second process of dale. It holds one end of a pipe and a list of groups. If somebody
@@ -27,7 +27,6 @@ type guardian struct {
 }
 
 func startGuardian() (*guardian, error) {
-	self, _ := ownProgram()
 	read, write, err := os.Pipe()
 	if err != nil {
 		return nil, err
@@ -35,7 +34,7 @@ func startGuardian() (*guardian, error) {
 	defer read.Close()
 	// With the root as its folder, it holds no folder of the project. In a session of its own, no
 	// signal to the group of dale ends it.
-	p, err := os.StartProcess(self, []string{self, GuardianArg}, &os.ProcAttr{
+	p, err := os.StartProcess(ownPath, []string{ownPath, GuardianArg}, &os.ProcAttr{
 		Dir: "/", Env: []string{}, Files: []*os.File{read}, Sys: &syscall.SysProcAttr{Setsid: true},
 	})
 	if err != nil {
@@ -45,8 +44,11 @@ func startGuardian() (*guardian, error) {
 	return &guardian{pipe: write}, p.Release()
 }
 
-// close lets the guardian end, because its list is empty.
-func (g *guardian) close() { g.pipe.Close() }
+// close lets the guardian end, because its list is empty and no program is starting.
+func (g *guardian) close() {
+	_, _ = fmt.Fprintln(g.pipe, "closed")
+	g.pipe.Close()
+}
 
 // next gives the number that a tree has in began and ended.
 func (g *guardian) next() int {
@@ -78,25 +80,23 @@ func (g *guardian) ended(number int) {
 	_, _ = fmt.Fprintln(g.pipe, "ended", number)
 }
 
-// GuardianMain waits for the end of dale and gives back the exit code of the guardian. With a number
-// and a program as arguments, it becomes that program.
-func GuardianMain() int {
-	if len(os.Args) > 3 {
-		return becomeProgram(os.Args[2], os.Args[3], os.Args[4:])
-	}
+// guard waits for the end of dale and kills the groups of the list. It says if dale closed the list itself.
+func guard() (closed bool) {
+	groups, closed := readGroups(os.Stdin)
 	var all sync.WaitGroup
-	for _, t := range readGroups(os.Stdin) {
+	for _, t := range groups {
 		all.Go(func() { t.kill() })
 	}
 	all.Wait()
-	return 0
+	return closed
 }
 
 // readGroups gives the groups that began and did not end, by the number of their tree.
-func readGroups(from io.Reader) map[string]*tree {
-	groups := map[string]*tree{}
+func readGroups(from io.Reader) (groups map[string]*tree, closed bool) {
+	groups = map[string]*tree{}
 	for lines := bufio.NewScanner(from); lines.Scan(); {
 		words := strings.Fields(lines.Text())
+		closed = len(words) == 1 && words[0] == "closed"
 		if len(words) == 2 && words[0] == "ended" {
 			delete(groups, words[1])
 		}
@@ -109,7 +109,7 @@ func readGroups(from io.Reader) map[string]*tree {
 		}
 		groups[words[1]] = readTree(group, words[3:])
 	}
-	return groups
+	return groups, closed
 }
 
 // readTree gets dale and the others of a shared group. For a group of its own there is none.
