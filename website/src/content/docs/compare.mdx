@@ -1,0 +1,34 @@
+---
+title: "dale next to other tools"
+description: "What Bash, Make, just, Task, zx and dale do, the source of each answer, and when another tool serves you better."
+tableOfContents: false
+aliases: ["comparison", "alternatives", "Makefile", "justfile", "Taskfile", "versus"]
+---
+
+import Comparison from '~/components/Comparison.astro'
+
+The other five work today. Version 0.1 of dale works but is not released, and the column of dale also has what is planned for later versions. It wins some rows and loses others: see [when another tool serves you better](#when-another-tool-serves-you-better).
+
+<Comparison label="Comparison of Bash, Make, just, Task, zx and dale" details="Explanations and sources" />
+
+## How we checked the answers
+
+- **In the docs:** on 2026-12-23 and 2026-12-24, for Bash 5.3, GNU Make 4.4.1, just 1.60.0, Task 3.55.0 and zx 8.8.5. The text of an answer links to its source.
+- **In our own runs:** we started a program with each of the other five and ended the tool with `kill -9`. Those answers have no link. We ran this only on macOS.
+- **"No"** means that the tool has nothing of its own for it. You can often write it yourself.
+- **"Partly"** means that the tool does a part of it, or that you write the rest.
+
+Two groups of rows need more detail:
+
+- **Programs that stay on:** with Ctrl-C, all six stop a common program that the task waits for. The two rows are about other cases: a program in the background, and a tool that somebody kills. dale does not stop a program that leaves its group, or a service such as the one of Docker. For a service, use [`on exit`](/reference/on-exit/), which does not run after a `kill -9`.
+- **Secrets:** in a plain `run`, the program writes straight to the terminal, and dale cannot hide anything there. See [what dale does not hide](/reference/secret/#what-dale-does-not-hide).
+
+The time and the memory of each tool are in [How fast dale is](/speed/).
+
+## When another tool serves you better
+
+- **Slow builds repeat for no reason: Make or Task.** Both skip what did not change. Make compares the dates of the files, and Task compares their content. dale runs everything again.
+- **You want a list of commands today: just.** The recipes are lines of shell, or whole scripts in another language. just also checks the names in the file before it runs.
+- **The script is short, or you cannot install anything: Bash.** It comes with most Linux systems. In dale, a script usually ends up the same size or longer: you gain checks, not fewer lines.
+- **The work is mostly logic: JavaScript or Python.** Decimals, data structures and packages need a programming language. zx helps to call commands from JavaScript, but its repository has been read-only since 2026-12-21.
+- **The tasks are very short, or you already know the right number: Make.** It [starts a small task faster](/speed/#where-dale-loses). In parallel, dale can start only a few new tasks at a time, until it knows how much memory each one uses. A pipeline has no history, so there dale always starts like the first time.

@@ -1,5 +1,6 @@
-// The facts of the comparison table, in the three languages. Each fact has the page that proves it.
-// When you change a fact, open its page again and change the date and the versions in each index.mdx.
+// The facts of the comparison table, in the three languages. Each fact has the page that proves it. A fact
+// about another tool without a page comes from our own runs, and compare.mdx says how we did them.
+// When you change a fact, open its page again and change the date and the versions in each compare.mdx.
 const bash = (page) => `https://www.gnu.org/software/bash/manual/html_node/${page}.html`
 const make = (page) => `https://www.gnu.org/software/make/manual/html_node/${page}.html`
 const just = (page) => `https://just.systems/man/en/${page}.html`
@@ -27,7 +28,17 @@ export const tools = [
   { id: 'dale', name: { root: 'dale (in progress)', 'pt-br': 'dale (em andamento)', es: 'dale (en desarrollo)' } },
 ]
 
+const goesOn = cell('no', undefined, 'In our run, the program went on.', 'No nosso teste, o programa continuou.', 'En nuestra prueba, el programa siguió.')
+
 export const rows = [
+  row('parallel', 'Decides by itself how many tasks run together, by the free memory and CPU', 'Decide sozinha quantas tarefas rodam juntas, pela memória e pela CPU livres', 'Decide sola cuántas tareas se ejecutan juntas, por la memoria y la CPU libres', [
+    cell('no', bash('Job-Control-Builtins'), 'You write the limit in the script, with `wait -n`.', 'Você escreve o limite no script, com `wait -n`.', 'Tú escribes el límite en el script, con `wait -n`.'),
+    cell('partly', make('Parallel'), 'You set a number with `-j`. With `-l`, it also looks at the load of the system.', 'Você define um número com `-j`. Com `-l`, também olha a carga do sistema.', 'Tú defines un número con `-j`. Con `-l`, también mira la carga del sistema.'),
+    cell('no', just('parallelism'), '`[parallel]` runs them together, and you set a number with `--jobs`.', '`[parallel]` roda tudo junto, e você define um número com `--jobs`.', '`[parallel]` ejecuta todo junto, y tú defines un número con `--jobs`.'),
+    cell('no', task('reference/cli'), 'You set a number with `--concurrency`.', 'Você define um número com `--concurrency`.', 'Tú defines un número con `--concurrency`.'),
+    cell('no', zx('getting-started'), '`Promise.all` starts all of them at once.', '`Promise.all` começa tudo de uma vez.', '`Promise.all` empieza todo a la vez.'),
+    cell('yes', '/reference/needs-parallel/', 'With `needs parallel`. It also looks at what each task used the last times.', 'Com `needs parallel`. Também olha o que cada tarefa usou nas últimas vezes.', 'Con `needs parallel`. También mira lo que cada tarea usó las últimas veces.'),
+  ]),
   row('check', 'Checks the whole file before the first command', 'Verifica o arquivo inteiro antes do primeiro comando', 'Revisa el archivo entero antes del primer comando', [
     cell('partly', bash('The-Set-Builtin'), 'With `bash -n`, a separate command, and only the syntax.', 'Com `bash -n`, um comando à parte, e só a sintaxe.', 'Con `bash -n`, un comando aparte, y solo la sintaxis.'),
     cell('partly', make('Reading-Makefiles'), 'Reads the whole file first. A missing target can show up halfway.', 'Lê o arquivo inteiro antes. O erro de um alvo que falta pode aparecer só no meio.', 'Lee el archivo entero antes. Un objetivo que falta puede aparecer a mitad de camino.'),
@@ -67,6 +78,38 @@ export const rows = [
     cell('yes', task('guide/errors-and-cleanup#cleanup-with-defer'), 'With `defer`, once the task reaches that line.', 'Com `defer`, depois que a tarefa chega a essa linha.', 'Con `defer`, cuando la tarea ya llegó a esa línea.'),
     cell('partly', 'https://nodejs.org/api/process.html#signal-events', '`finally` runs after an error. For Ctrl-C you write a handler.', 'O `finally` roda depois de um erro. Para Ctrl-C, você escreve o tratamento.', '`finally` se ejecuta después de un error. Para Ctrl-C, tú escribes el manejo.'),
     cell('yes', '/reference/on-exit/', 'With `on exit`.', 'Com `on exit`.', 'Con `on exit`.'),
+  ]),
+  row('background', 'Stops the programs that a task left in the background', 'Encerra os programas que uma tarefa deixou em segundo plano', 'Detiene los programas que una tarea dejó en segundo plano', [
+    cell('partly', bash('Signals'), 'With a `trap` that you write.', 'Com um `trap` que você escreve.', 'Con un `trap` que tú escribes.'),
+    cell('no', make('Recipes'), 'It waits for the line of the recipe, and not for what the line left.', 'Espera a linha da receita, e não o que ela deixou.', 'Espera la línea de la receta, y no lo que ella dejó.'),
+    cell('no', just('signal-handling'), 'It passes on a `SIGTERM`, but only to a recipe that still runs.', 'Repassa um `SIGTERM`, mas só a uma receita que ainda roda.', 'Pasa un `SIGTERM`, pero solo a una receta que todavía se ejecuta.'),
+    cell('no', 'https://github.com/go-task/task/blob/v3.55.0/signals.go', 'On Ctrl-C, it waits for the programs. It does not stop what a task left.', 'No Ctrl-C, espera os programas. Não encerra o que uma tarefa deixou.', 'Con Ctrl-C, espera a los programas. No detiene lo que una tarea dejó.'),
+    cell('partly', zx('process-promise#kill'), '`kill()` stops a program and its children, when you call it.', '`kill()` encerra um programa e os filhos dele, quando você chama.', '`kill()` detiene un programa y sus hijos, cuando tú lo llamas.'),
+    cell('yes', '/reference/spawn/', 'When the task ends, in any way. A program that leaves its group stays.', 'Quando a tarefa termina, de qualquer jeito. Um programa que sai do grupo fica.', 'Cuando la tarea termina, de cualquier modo. Un programa que sale de su grupo se queda.'),
+  ]),
+  row('killed', 'Stops the programs even if the tool itself is killed, with `kill -9`', 'Encerra os programas mesmo se alguém matar a própria ferramenta, com `kill -9`', 'Detiene los programas aunque alguien mate a la propia herramienta, con `kill -9`', [
+    goesOn,
+    goesOn,
+    goesOn,
+    goesOn,
+    goesOn,
+    cell('yes', '/speed/', 'But `on exit` does not run, and a program that leaves its group stays.', 'Mas o `on exit` não roda, e um programa que sai do grupo fica.', 'Pero `on exit` no se ejecuta, y un programa que sale de su grupo se queda.'),
+  ]),
+  row('secret', 'Hides a secret in the commands and errors that the tool shows', 'Esconde um segredo nos comandos e erros que a ferramenta mostra', 'Oculta un secreto en los comandos y errores que la herramienta muestra', [
+    cell('no', bash('The-Set-Builtin'), '`set -x` shows the value.', '`set -x` mostra o valor.', '`set -x` muestra el valor.'),
+    cell('partly', make('Echoing'), 'An `@` hides the whole line, and not only the secret.', 'Um `@` esconde a linha inteira, e não só o segredo.', 'Un `@` oculta la línea entera, y no solo el secreto.'),
+    cell('partly', just('quiet-recipes'), 'An `@` hides the whole line, and not only the secret.', 'Um `@` esconde a linha inteira, e não só o segredo.', 'Un `@` oculta la línea entera, y no solo el secreto.'),
+    cell('yes', task('guide/secret-variables#limits-of-masking'), 'With `secret: true`, in the commands that it shows.', 'Com `secret: true`, nos comandos que mostra.', 'Con `secret: true`, en los comandos que muestra.'),
+    cell('partly', zx('configuration#log'), 'You write the function that hides it, in `$.log`.', 'Você escreve a função que o esconde, em `$.log`.', 'Tú escribes la función que lo oculta, en `$.log`.'),
+    cell('yes', '/reference/secret/', 'With the type `secret`, it shows the name in place of the value.', 'Com o tipo `secret`, mostra o nome no lugar do valor.', 'Con el tipo `secret`, muestra el nombre en lugar del valor.'),
+  ]),
+  row('secret-output', 'Hides a secret that a program prints', 'Esconde um segredo que um programa escreve na tela', 'Oculta un secreto que un programa escribe en la pantalla', [
+    cell('no', bash('Redirections'), 'You filter the output yourself.', 'Você mesmo filtra a saída.', 'Tú mismo filtras la salida.'),
+    cell('no', make('Echoing'), 'An `@` hides the command, and not its output.', 'Um `@` esconde o comando, e não a saída dele.', 'Un `@` oculta el comando, y no su salida.'),
+    cell('no', just('quiet-recipes'), 'An `@` hides the command, and not its output.', 'Um `@` esconde o comando, e não a saída dele.', 'Un `@` oculta el comando, y no su salida.'),
+    cell('no', task('guide/secret-variables#limits-of-masking'), '`secret: true` does not change the output of a command.', '`secret: true` não muda a saída de um comando.', '`secret: true` no cambia la salida de un comando.'),
+    cell('partly', zx('configuration#log'), 'You write the function that hides it, in `$.log`.', 'Você escreve a função que o esconde, em `$.log`.', 'Tú escribes la función que lo oculta, en `$.log`.'),
+    cell('partly', '/reference/secret/', 'Not in a plain `run`, and only a secret of 4 letters or more.', 'Não num `run` comum, e só um segredo de 4 letras ou mais.', 'No en un `run` común, y solo un secreto de 4 letras o más.'),
   ]),
   row('service', 'Waits for a service to be ready', 'Espera um serviço ficar pronto', 'Espera a que un servicio esté listo', [
     cell('no', bash('Looping-Constructs'), 'You write the loop with `until`.', 'Você escreve o laço com `until`.', 'Tú escribes el bucle con `until`.'),
@@ -123,3 +166,6 @@ export const rows = [
     cell('no', undefined, 'Version 0.1 is in progress and works, but nothing is released yet.', 'A versão 0.1 está em andamento e funciona, mas nada foi lançado ainda.', 'La versión 0.1 está en desarrollo y funciona, pero todavía no se publicó nada.'),
   ]),
 ]
+
+/** The rows of the short table, in its order. */
+export const shortRows = ['parallel', 'check', 'confirm', 'cache', 'today'].map((id) => rows.find((row) => row.id === id))

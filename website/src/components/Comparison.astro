@@ -1,12 +1,14 @@
 ---
 /** The comparison with other tools. */
-import { answers, rows, tools } from '~/comparison.mjs'
+import { answers, rows, shortRows, tools } from '~/comparison.mjs'
 import ComparisonTable from './ComparisonTable.astro'
 
 interface Props {
   label: string
   /** The text that opens the explanations of a row on a phone. */
   details: string
+  /** Shows only the rows of shortRows. The page /compare/ has them all. */
+  short?: boolean
 }
 
 const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof (typeof tools)[0]['name']
@@ -16,7 +18,7 @@ const locale = (Astro.locals.starlightRoute.locale ?? 'root') as keyof (typeof t
   label={Astro.props.label}
   details={Astro.props.details}
   columns={tools.map(({ id, name }) => ({ name: name[locale], class: id === 'dale' && 'main' }))}
-  rows={rows.map((row) => ({
+  rows={(Astro.props.short ? shortRows : rows).map((row) => ({
     label: row.label[locale],
     cells: row.cells.map(({ answer, href, text }) => ({
       tone: answer,

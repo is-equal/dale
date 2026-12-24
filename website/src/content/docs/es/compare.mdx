@@ -1,0 +1,34 @@
+---
+title: "dale al lado de otras herramientas"
+description: "Qué hacen Bash, Make, just, Task, zx y dale, la fuente de cada respuesta y cuándo te sirve más otra herramienta."
+tableOfContents: false
+aliases: ["comparación", "alternativas", "Makefile", "justfile", "Taskfile", "versus"]
+---
+
+import Comparison from '~/components/Comparison.astro'
+
+Las otras cinco ya funcionan hoy. La versión 0.1 de dale funciona, pero no está publicada, y la columna de dale también tiene lo que está planeado para las próximas versiones. Gana en algunas filas y pierde en otras: mira [cuándo te sirve más otra herramienta](#cuándo-te-sirve-más-otra-herramienta).
+
+<Comparison label="Comparación entre Bash, Make, just, Task, zx y dale" details="Explicaciones y fuentes" />
+
+## Cómo revisamos las respuestas
+
+- **En la documentación:** el 2026-12-23 y el 2026-12-24, para Bash 5.3, GNU Make 4.4.1, just 1.60.0, Task 3.55.0 y zx 8.8.5. El texto de una respuesta lleva a su fuente.
+- **En pruebas nuestras:** iniciamos un programa con cada una de las otras cinco y terminamos la herramienta con `kill -9`. Esas respuestas no tienen enlace. Hicimos esto solo en macOS.
+- **"No"** quiere decir que la herramienta no tiene nada propio para eso. Muchas veces puedes escribirlo tú.
+- **"En parte"** quiere decir que la herramienta hace una parte, o que tú escribes el resto.
+
+Dos grupos de filas piden más detalle:
+
+- **Programas que siguen:** con Ctrl-C, las seis detienen un programa común que la tarea espera. Las dos filas tratan de otros casos: un programa en segundo plano, y una herramienta que alguien mata. dale no detiene un programa que sale de su grupo, ni un servicio como el de Docker. Para un servicio, usa [`on exit`](/es/reference/on-exit/), que no se ejecuta después de un `kill -9`.
+- **Secretos:** en un `run` común, el programa escribe directo en la terminal, y ahí dale no puede ocultar nada. Mira [lo que dale no oculta](/es/reference/secret/#lo-que-dale-no-oculta).
+
+El tiempo y la memoria de cada herramienta están en [La velocidad de dale](/es/speed/).
+
+## Cuándo te sirve más otra herramienta
+
+- **Las compilaciones lentas se repiten sin necesidad: Make o Task.** Los dos omiten lo que no cambió. Make compara las fechas de los archivos, y Task compara el contenido. dale ejecuta todo de nuevo.
+- **Quieres una lista de comandos hoy: just.** Las recetas son líneas de shell, o scripts enteros en otro lenguaje. just también revisa los nombres del archivo antes de ejecutar.
+- **El script es corto, o no puedes instalar nada: Bash.** Ya viene en la mayoría de los Linux. En dale, un script suele quedar del mismo tamaño o más largo: ganas revisión, no menos líneas.
+- **El trabajo es casi todo lógica: JavaScript o Python.** Los decimales, las estructuras de datos y los paquetes piden un lenguaje de programación. zx ayuda a llamar comandos desde JavaScript, pero su repositorio es de solo lectura desde el 2026-12-21.
+- **Las tareas son muy cortas, o ya sabes el número correcto: Make.** [Empieza una tarea pequeña más rápido](/es/speed/#dónde-pierde-dale). En paralelo, dale puede empezar solo unas pocas tareas nuevas a la vez, hasta saber cuánta memoria usa cada una. Un pipeline no tiene historial, así que ahí dale siempre empieza como la primera vez.

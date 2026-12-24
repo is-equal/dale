@@ -32,12 +32,12 @@ The first `build` needs the internet, because it downloads the fonts from Google
 | Folder or file | What it has |
 |---|---|
 | `src/content/docs/` | the pages in English, the default language; `pt-br/` and `es/` have the translations |
-| `src/content/docs/learn/` | the tutorial, with one exercise for each page. The tutorial, `from-bash-or-make` and `recipes/` form the part "Learn" |
+| `src/content/docs/learn/` | the tutorial, with one exercise for each page. The tutorial, `from-bash-or-make`, `compare` and `recipes/` form the part "Learn" |
 | `src/content/docs/reference/` | one page for each word of the language, plus the command `dale`, the rules and the cheat sheet |
 | `src/content/docs/recipes/` | one page for each goal |
 | `src/content/docs/blog/` | the posts: the plan of the versions and, later, the releases |
 | `src/sidebar.mjs` | the order of the pages in the menu, with the names in the three languages; each group is a link of the top bar, and `src/plugins/section-menu.ts` shows only the menu of the group of the page |
-| `src/comparison.mjs` | the facts of the comparison table of the home page, with the link of each one, in the three languages |
+| `src/comparison.mjs` | the facts of the comparison table of `compare.mdx`, with the link of each one, in the three languages. `shortRows` names the rows of `<Comparison short />` |
 | `src/versions.mjs` | the plan of the versions: what comes in each one, in the three languages |
 | `src/simulator.json` | what dale and `make -j4` do in the simulator of the home page, every 0.5 s. `dale simulator` writes it from the rules of dale, so do not write it by hand; `internal/terminal/simulator_test.go` describes its fields and fails if it is old |
 | `src/address.mjs` | the public address of the website and the folder `/dale` |

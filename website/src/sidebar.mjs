@@ -209,6 +209,7 @@ export const sidebar = [
   group('Learn', 'Aprender', 'Aprender', [
     openGroup('Tutorial', 'Passo a passo', 'Paso a paso', steps),
     'from-bash-or-make',
+    'compare',
     openGroup('Recipes', 'Receitas', 'Recetas', [allRecipes, ...recipeGroups]),
   ]),
   group('Reference', 'Referência', 'Referencia', ['reference', guides, ...wordGroups]),
