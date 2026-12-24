@@ -14,6 +14,9 @@ function completionProvider(project) {
       const range = new vscode.Range(position.line, before.text.length - typed.length, position.line, before.text.length)
       if (withoutRawTexts(before).endsWith('${' + typed)) return builtInItems(insertedAlone, typed, range)
 
+      const methods = methodsAfter(withoutCommand(before).slice(0, before.text.length - typed.length))
+      if (methods) return methodItems(methods, range)
+
       const place = callPlace(before)
       if (place && !typed.startsWith('@') && place.start === before.text.length - typed.length) {
         const items = await callItems(project, document, place.kind)
@@ -23,6 +26,37 @@ function completionProvider(project) {
       return builtInItems(isInCode(before, typed) ? insertedInCode : insertedInText, typed, range)
     },
   }
+}
+
+const METHODS = {
+  GET: 'Reads.',
+  POST: 'Sends or creates.',
+  PUT: 'Writes in the place of what is there.',
+  PATCH: 'Changes a part.',
+  DELETE: 'Deletes.',
+  HEAD: 'Reads only the code and the headers.',
+  QUERY: 'Reads, with a query in the body.',
+  OPTIONS: 'Asks what the server accepts.',
+  TRACE: 'Gives back what the server received, to find a problem on the way.',
+}
+
+// The answer of HEAD never has a file, so a download does not take it.
+function methodsAfter(code) {
+  const names = Object.keys(METHODS)
+  if (/(?:^|=|^\s*check\s)\s*request\s+$/.test(code)) return names
+  if (/^\s*method\s+$/.test(code)) return names.filter((name) => name !== 'HEAD')
+  return undefined
+}
+
+function methodItems(names, range) {
+  return names.map((name, position) => {
+    const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.EnumMember)
+    item.detail = 'method'
+    item.documentation = METHODS[name]
+    item.sortText = String(position)
+    item.range = range
+    return item
+  })
 }
 
 async function callItems(project, document, kind) {

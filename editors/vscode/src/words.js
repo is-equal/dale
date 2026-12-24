@@ -65,6 +65,27 @@ const words = [
   { page: 'stdout-file', title: 'stdout file', at: /^\s*(stdout\s+file)(?=\s)/, says: 'Writes the output of a program directly to a file, of any size.' },
   { page: 'run', title: 'run', at: /(?:^|\s)(run)(?=\s|$)/, says: 'Calls a program installed on the computer and, with a name and `=` in front, keeps its output.' },
 
+  { page: 'download', title: 'download … to', at: new RegExp(`^\\s*(download)\\s(?:\\s*(?:${VALUE}\\s+)??(to)(?![\\w-]))?`), says: 'Saves a file from the internet, and keeps the old one if something fails.' },
+  { page: 'request', title: 'check request', isPart: true, at: /^\s*check\s+(request)\s/, says: 'Repeats the request until the code is from 200 to 299, or until the `timeout` runs out.' },
+  { page: 'request', title: 'request', at: /(?:^|\s=)\s*(request)\s/, says: 'Calls an API, without `curl` or another program.' },
+  { page: 'request', title: 'GET, HEAD, OPTIONS, TRACE, QUERY', isPart: true, at: methodOf('GET|HEAD|OPTIONS|TRACE|QUERY'), says: 'The methods that read.' },
+  { page: 'request', title: 'POST, PUT, PATCH, DELETE', isPart: true, at: methodOf('POST|PUT|PATCH|DELETE'), says: 'The methods that send or change something.' },
+  { page: 'request', title: 'query', isPart: true, at: /^\s*(query)(?=\s*\{)/, says: 'Puts fields after the `?` of the address, and encodes their values.' },
+  { page: 'request', title: 'header', isPart: true, at: /^\s*(header)(?=\s*\{)/, says: 'The headers to send, one in each line.' },
+  { page: 'request', title: 'body json', isPart: true, at: /^\s*(body\s+json)(?=\s*\{)/, says: 'Sends a new JSON, with one field in each line.' },
+  { page: 'request', title: 'body form', isPart: true, at: /^\s*(body\s+form)(?=\s*\{)/, says: 'Sends the fields of a form, as a web page does.' },
+  { page: 'request', title: 'body file', isPart: true, at: /^\s*(body\s+file)\s/, says: 'Sends the content of a file of any size.' },
+  { page: 'request', title: 'body', isPart: true, at: /^\s*(body)\s(?!\s*[={])/, says: 'Sends a value that already exists.' },
+  { page: 'request', title: 'retry', isPart: true, at: /^\s*(retry)\s+\d/, says: 'How many more times to try, if the connection is lost or if the code is 429, 502, 503 or 504.' },
+  { page: 'download', title: 'method', isPart: true, at: /^\s*(method)\s(?!\s*[={])/, says: 'The method of the download. Without it, dale uses `GET`.' },
+  { page: 'download', title: 'sha256', isPart: true, at: /^\s*(sha256)\s(?!\s*[={])/, says: 'The checksum that the file must have. If the file is already there and is right, dale does not download it again.' },
+  { page: 'download', title: 'executable', isPart: true, at: /^\s*(executable)\s*$/, says: 'Lets the file run on macOS and Linux. On Windows it does nothing, because there the `.exe` of the name counts.' },
+  { page: 'response', title: 'response', at: new RegExp(`(?<![\\w-])(response)\\s+${VALUE}\\s`), says: 'Reads the answer of a `request`: the code, the body or a header.' },
+  { page: 'response', title: 'response … status', isPart: true, at: partOfAnswer('(status)'), says: 'The code of the answer, such as 200 or 404.' },
+  { page: 'response', title: 'response … json', isPart: true, at: partOfAnswer('(json)'), says: 'The body of the answer as JSON. Another kind of body stops the task.' },
+  { page: 'response', title: 'response … text', isPart: true, at: partOfAnswer('(text)'), says: 'The body of the answer as text.' },
+  { page: 'response', title: 'response … header', isPart: true, at: partOfAnswer('(header)(?:\\s+(default))?'), says: 'One header of the answer. If it is missing, the task stops, unless the line has `default`.' },
+
   { page: 'math', title: '+ - * / % ^', at: new RegExp(`^\\s*${NAME}\\s*=\\s+(?:${VALUE}|\\d+)\\s+([-+*/%^])\\s`), says: 'Calculates with two whole numbers, for example the next build number.' },
   { page: 'math', title: '+ - * / % ^', at: new RegExp(`(?:${VALUE}|(?<![\\w.-])\\d+)\\s+([-+*/%^])\\s+(?:${VALUE}|\\d+)(?=\\s+(?:<=|>=|<|>|is)\\s)`), says: 'Calculates with two whole numbers, for example the next build number.' },
   { page: 'number-value', title: 'name: number =', at: new RegExp(`^\\s*${NAME}\\s*:\\s*(number)\\s*(=)`), says: 'Reads a text as a whole number, so that you can calculate with it.' },
@@ -118,10 +139,6 @@ const words = [
   { page: 'folder-move', title: 'folder move', at: dataAction('folder', '(move\\s+to)'), says: 'Moves a folder to another place, or gives it a new name.' },
   { page: 'folder-delete', title: 'folder delete', at: dataAction('folder', '(delete)'), says: 'Deletes a folder and everything in it, but never an empty path.' },
 
-  { page: 'download', title: 'download', at: /^\s*(download)\s/, says: 'Saves a file from the internet, and keeps the old one if something fails.' },
-  { page: 'request', title: 'request', at: /(?:^|\s=)\s*(request)\s/, says: 'Calls an API, without `curl` or another program.' },
-  { page: 'response', title: 'response', at: /(?:^|\s=)\s*(response)\s/, says: 'Reads the answer of a `request`: the code, the body or a header.' },
-
   { page: 'long-text', title: '"""text"""', isInserted: true, at: /(""")/, says: 'Writes a text with several lines, or with many quotes inside.' },
   { page: 'list-value', title: '${list...}', isInserted: true, at: new RegExp(`(\\$\\{${VALUE}\\.\\.\\.\\})`), says: 'Passes each item of a list to a command as a separate argument.' },
   { page: 'value', title: '${name}', isInserted: true, at: new RegExp(`(\\$\\{${VALUE}\\})`), says: 'Puts a value inside a command or inside quoted text.' },
@@ -134,6 +151,14 @@ function dataAction(family, action) {
 
 function jsonAction(action) {
   return new RegExp(`(?<![\\w-])(json)\\s+(?:(file)\\s+|${VALUE}\\s+)?${action}(?![\\w-])`)
+}
+
+function methodOf(names) {
+  return new RegExp(`(?:(?:^|\\s=|^\\s*check\\s)\\s*request|^\\s*method)\\s+(${names})(?![\\w-])`)
+}
+
+function partOfAnswer(part) {
+  return new RegExp(`(?<![\\w-])response\\s+${VALUE}\\s+${part}(?![\\w-])`)
 }
 
 function wordAt(line, character) {

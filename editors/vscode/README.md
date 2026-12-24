@@ -22,16 +22,16 @@ cor para dois papéis.
 | Papel | Exemplo |
 |---|---|
 | Estrutura | `task`, `function`, `param`, `env`, `include`, `help` |
-| Fluxo e execução | `if`, `for`, `skip`, `needs`, `lock`, `run`, `check`, `spawn`, `wait`, `stdin`, `stdout`, `fail`, `on error`, `is`, `<`, `>=` |
-| Ação pronta | `file … exists`, `text … find`, `list … add`, `json … get`, `version … bump`, `print` |
+| Fluxo e execução | `if`, `for`, `skip`, `needs`, `lock`, `run`, `check`, `spawn`, `wait`, `stdin`, `stdout`, `fail`, `on error`, `is`, `<`, `>=`, `download`, `request` e as linhas do bloco deles, como `header` e `retry` |
+| Ação pronta | `file … exists`, `text … find`, `list … add`, `json … get`, `version … bump`, `response … status`, `print` |
 | Nome de tarefa ou função | `publish` |
 | Tipo | `text`, `number`, `version`, `json`, `secret`, `list of` |
-| Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database`, `nil` |
+| Opção e nome de uma trava | `staging or production`, `yes or no`, `lock database`, `nil`, o método em `request GET` |
 | Conta | `+`, `-`, `*`, `/`, `%`, `^` depois de `name =` ou numa comparação |
 | Texto e padrão | `"texto"`, `"""várias linhas"""`, `/^v[0-9]+/` depois de `find`, `extract`, `matches` ou `replace` |
-| Erro | `'texto'`, porque a dale não tem aspas simples, e um nome na forma errada, como `param webPort`, `task Build` ou `@x = 1`, e uma palavra da dale como nome de um valor, como `param env` ou `version = 1` |
+| Erro | `'texto'`, porque a dale não tem aspas simples, e um nome na forma errada, como `param webPort`, `task Build` ou `@x = 1`, e uma palavra da dale como nome de um valor, como `param env` ou `version = 1`, e um método que não existe, como `request get` |
 | Valor | `target`, `${target}` |
-| Campo de `json { }` | `port` em `port = 3000`, com a cor das chaves de um arquivo JSON |
+| Campo de `json { }`, `form { }`, `query { }` e `header { }` | `port` em `port = 3000`, com a cor das chaves de um arquivo JSON |
 | Valor pronto | todo nome com `@`, como `@root`, `@args` e `${@output}` |
 | Comando de fora | `docker push --tag`, sem cor |
 
@@ -65,6 +65,7 @@ pronto para ler a explicação.
 | `@output` | a resposta do comando | no bloco desse comando |
 | `@pipe` | o que outro programa ou um arquivo entrega à dale | em `stdin` ou depois de `nome =`, numa tarefa ou função |
 | `@exit_code` | o código de saída da tarefa, ou do comando que falhou | em `on exit`, ou em `on error` |
+| `@status` | o código que o servidor respondeu | no `on error` de um `download` ou de um `request` |
 
 ## Completar palavras
 
@@ -73,7 +74,7 @@ formato pronto, e a tecla Tab passa de um campo para o outro. Se a lista não ab
 Ctrl+Espaço.
 
 Depois de `needs`, a lista também mostra as tarefas do projeto, e depois de `run` ou de `check`, as
-funções. As do arquivo aberto vêm primeiro.
+funções. As do arquivo aberto vêm primeiro. Depois de `request` ou de `method`, ela mostra os métodos.
 
 Um valor pronto entra na forma que o lugar pede: `${@root}` num comando ou num texto, e `@root` no
 resto. Digite `@` para ver todos. Dentro de aspas, a lista só abre com `@`, `${` ou

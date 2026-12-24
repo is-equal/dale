@@ -411,6 +411,27 @@ test('needs offers the tasks and run offers the functions, first those of this f
   assert.ok(!(await editor.complete(file, 'docker b|')).some(({ label }) => label === 'z'))
 })
 
+test('the methods are offered after request and method, and HEAD does not go in a download', async () => {
+  const text = 'task a {\n  request \n  x = request P\n  check request \n    method \n  run ./x request \n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  const labels = async (marked) => ((await editor.complete(file, marked)) ?? []).map(({ label }) => label)
+  for (const marked of ['{\n  request |', 'x = request P|', 'check request |']) {
+    assert.deepEqual((await labels(marked)).toSorted(), ['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PATCH', 'POST', 'PUT', 'QUERY', 'TRACE'], marked)
+  }
+  assert.ok((await labels('method |')).includes('POST'))
+  assert.ok(!(await labels('method |')).includes('HEAD'))
+  assert.deepEqual(await labels('./x request |'), [])
+})
+
+test('a value in a request is a link, also in check request, and a field of its block is not a value', async () => {
+  const text =
+    'task a {\n  url = "x"\n  name = "y"\n  check request GET url {\n    query {\n      name = name\n    }\n    header {\n      url = "z"\n    }\n    timeout 1m\n  }\n  run ./x ${url} ${name}\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, 'GET u|rl'), ['a.dale:2'])
+  assert.deepEqual(await editor.definition(file, '${u|rl}'), ['a.dale:2'])
+  assert.deepEqual(await editor.definition(file, '${na|me}'), ['a.dale:3'])
+})
+
 test('a built-in value enters in the form that its place needs', async () => {
   const text = 'task a {\n  print "${}"\n  run cp ro\n  if ar is not [] {\n  }\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')

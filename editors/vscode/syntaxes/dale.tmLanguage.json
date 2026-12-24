@@ -25,6 +25,9 @@
       "include": "#statement"
     },
     {
+      "include": "#network"
+    },
+    {
       "include": "#command"
     },
     {
@@ -533,6 +536,163 @@
             },
             "2": {
               "name": "keyword.operator.assignment.dale"
+            }
+          }
+        }
+      ]
+    },
+    "network": {
+      "patterns": [
+        {
+          "match": "^\\s*(download)(?=\\s)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            }
+          }
+        },
+        {
+          "match": "(?:^\\s*(?:(check)\\s+)?|(?<==\\s))(request)(?:\\s+(?:(GET|HEAD|OPTIONS|TRACE|QUERY|POST|PUT|PATCH|DELETE)(?![\\w-])|([A-Za-z][\\w-]*)(?=[ \\t]+\\S)))?(?=\\s|$)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "keyword.control.dale"
+            },
+            "3": {
+              "name": "variable.other.enummember.dale"
+            },
+            "4": {
+              "name": "invalid.illegal.name.dale"
+            }
+          }
+        },
+        {
+          "match": "(?<![\\w-])(response)\\s+(@?[A-Za-z_][\\w-]*)\\s+(?:(status|json|text)|(header)(?:\\s+(\"(?:[^\"\\\\]|\\\\.)*\")(?:\\s+(default))?)?)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "support.function.dale"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#name"
+                }
+              ]
+            },
+            "3": {
+              "name": "support.function.dale"
+            },
+            "4": {
+              "name": "support.function.dale"
+            },
+            "5": {
+              "patterns": [
+                {
+                  "include": "#string"
+                }
+              ]
+            },
+            "6": {
+              "name": "keyword.control.dale"
+            }
+          }
+        },
+        {
+          "comment": "The method HEAD is an error here, because its answer never has a file.",
+          "match": "^\\s*(method)\\s+(?:(GET|OPTIONS|TRACE|QUERY|POST|PUT|PATCH|DELETE)(?![\\w-])|([A-Za-z][\\w-]*))",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "variable.other.enummember.dale"
+            },
+            "3": {
+              "name": "invalid.illegal.name.dale"
+            }
+          }
+        },
+        {
+          "begin": "^\\s*(header)\\s*\\{",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.dale"
+            }
+          },
+          "end": "\\}|^(?=(?:task|function)\\s)",
+          "patterns": [
+            {
+              "comment": "The name of a header has more signs than the field of a JSON, as in HEADER of docs/linguagem.md.",
+              "match": "^\\s*([\\w!$%&*+.^`|~-]+)\\s*(=)(?=\\s)",
+              "captures": {
+                "1": {
+                  "name": "support.type.property-name.json.dale"
+                },
+                "2": {
+                  "name": "keyword.operator.assignment.dale"
+                }
+              }
+            },
+            {
+              "include": "#comment"
+            },
+            {
+              "include": "#expression"
+            }
+          ]
+        },
+        {
+          "begin": "^\\s*(?:(query)|(body)\\s+(json|form))\\s*\\{",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "keyword.control.dale"
+            },
+            "3": {
+              "name": "support.function.dale"
+            }
+          },
+          "end": "\\}|^(?=(?:task|function)\\s)",
+          "patterns": [
+            {
+              "include": "#json-fields"
+            }
+          ]
+        },
+        {
+          "match": "^\\s*(?:(body)(?:\\s+(file)(?=\\s))?|(sha256))(?=\\s+[^=\\s{])",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "support.function.dale"
+            },
+            "3": {
+              "name": "keyword.control.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(executable)(?=\\s*(?:\\s#.*)?$)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(retry)\\s+(\\d+)(?![\\w.-])",
+          "captures": {
+            "1": {
+              "name": "keyword.control.dale"
+            },
+            "2": {
+              "name": "constant.numeric.dale"
             }
           }
         }

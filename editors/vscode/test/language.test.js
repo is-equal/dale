@@ -704,6 +704,119 @@ test('the fields of a json block are names, also when they are words of dale', {
   assert.equal(scopeOf(7, 'run'), 'keyword.control.dale')
 })
 
+test('download, request, response and the lines of their blocks have the colors of their role', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const scopeOf = (line, word) => tokenize(line)[0].find(({ text }) => text === word)?.scopes.at(-1)
+  const action = 'support.function.dale'
+  const keyword = 'keyword.control.dale'
+  const choice = 'variable.other.enummember.dale'
+  const number = 'constant.numeric.dale'
+  const value = 'variable.parameter.dale'
+  const wrong = 'invalid.illegal.name.dale'
+  const lines = [
+    ['  download "https://a.b/c#d" to "bin/c" {', { download: keyword, to: keyword }],
+    ['  download url to path', { download: keyword, url: value, to: keyword, path: value }],
+    ['  request POST SLACK_WEBHOOK {', { request: keyword, POST: choice, SLACK_WEBHOOK: value }],
+    ['  answer = request GET "https://a.b"', { answer: value, request: keyword, GET: choice }],
+    ['  check request HEAD url {', { check: keyword, request: keyword, HEAD: choice, url: value }],
+    ['  request get url', { get: wrong, url: value }],
+    ['  request CONNECT url', { CONNECT: wrong }],
+    ['    method POST', { method: keyword, POST: choice }],
+    ['    method HEAD', { HEAD: wrong }],
+    ['  if response answer status is 404 {', { response: action, answer: value, status: action, 404: number }],
+    ['  data = response answer json', { response: action, json: action }],
+    ['  page = response answer text', { text: action }],
+    ['  left = response answer header "X-Left" default nil', { header: action, default: keyword, nil: choice }],
+    ['    body file "a.zip"', { body: keyword, file: action }],
+    ['    body payload', { body: keyword, payload: value }],
+    ['    body form', { body: keyword, form: value }],
+    ['    sha256 "abc"', { sha256: keyword }],
+    ['    sha256 sum', { sha256: keyword, sum: value }],
+    ['    executable # for macOS', { executable: keyword }],
+    ['    retry 3', { retry: keyword, 3: number }],
+  ]
+  for (const [line, expected] of lines) {
+    for (const [word, scope] of Object.entries(expected)) assert.equal(scopeOf(line, word), scope, `${word} in ${line}`)
+  }
+})
+
+test('a field of query, header, body json and body form is a name, also when it is a word of a request', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const field = 'support.type.property-name.json.dale'
+  for (const open of ['query', 'header', 'body json', 'body form']) {
+    const lines = tokenize(`    ${open} {\n      method = method\n      retry = 3\n      header = "x"\n    }\n    retry 3`)
+    const scopeOf = (number, word) => lines[number].find(({ text }) => text === word)?.scopes.at(-1)
+    assert.equal(scopeOf(0, open.split(' ')[0]), 'keyword.control.dale', open)
+    assert.deepEqual([scopeOf(1, 'method'), scopeOf(2, 'retry'), scopeOf(3, 'header')], [field, field, field], open)
+    assert.equal(scopeOf(5, 'retry'), 'keyword.control.dale', open)
+  }
+  const [, header] = tokenize('header {\n  X-GitHub-Api.Version = "1"\n}')
+  assert.equal(header.find(({ text }) => text === 'X-GitHub-Api.Version')?.scopes.at(-1), field)
+})
+
+test('the words of a request have no color in a text or in the arguments of a program', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const colored = (line) =>
+    tokenize(line)[0]
+      .filter(({ scopes }) => /^(keyword|support|variable|invalid)/.test(scopes.at(-1)))
+      .map(({ text }) => text)
+  assert.deepEqual(colored('  run ./api request GET x response a status retry 3'), ['run'])
+  assert.deepEqual(colored('  run download a to b'), ['run'])
+  assert.deepEqual(colored('  check "request" GET x {'), ['check'])
+  assert.deepEqual(colored('  check request-ready GET {'), ['check'])
+  assert.deepEqual(colored('  print "request GET x, response a status"'), ['print'])
+})
+
+test('each word of a download, a request and a response finds its own explanation', () => {
+  const lines = {
+    '  down|load "https://a.b" to "c"': 'download … to',
+    '  download "https://a.b" t|o "c"': 'download … to',
+    '  download url t|o path {': 'download … to',
+    '  requ|est POST url {': 'request',
+    '  request PO|ST url {': 'POST, PUT, PATCH, DELETE',
+    '  answer = requ|est GET url': 'request',
+    '  answer = request G|ET url': 'GET, HEAD, OPTIONS, TRACE, QUERY',
+    '  ch|eck request GET url {': 'check',
+    '  check requ|est GET url {': 'check request',
+    '    meth|od POST': 'method',
+    '    que|ry {': 'query',
+    '    head|er {': 'header',
+    '    body js|on {': 'body json',
+    '    body fo|rm {': 'body form',
+    '    body fi|le "a.zip"': 'body file',
+    '    bo|dy payload': 'body',
+    '    sha2|56 "abc"': 'sha256',
+    '    execu|table # for macOS': 'executable',
+    '    ret|ry 3': 'retry',
+    '  if resp|onse answer status is 404 {': 'response',
+    '  code = response answer sta|tus': 'response … status',
+    '  data = response answer js|on': 'response … json',
+    '  page = response answer te|xt': 'response … text',
+    '  left = response answer hea|der "X" default nil': 'response … header',
+    '  left = response answer header "X" def|ault nil': 'response … header',
+    '      meth|od = "x"': undefined,
+    '      sha2|56 = "x"': undefined,
+    '  run curl requ|est GET x': undefined,
+    '  check "x" requ|est GET x {': undefined,
+  }
+  for (const [marked, title] of Object.entries(lines)) {
+    const [line] = readLines(marked.replace('|', ''))
+    assert.equal(wordAt(line, marked.indexOf('|'))?.title, title, marked)
+  }
+})
+
+test('the lines of a block of a snippet are in the order that dale asks for', () => {
+  const order = ['method', 'query', 'header', 'body', 'sha256', 'executable', 'retry', 'interval', 'timeout', 'on error']
+  for (const [name, snippet] of Object.entries(snippets)) {
+    for (const text of writtenForms(snippet)) {
+      if (!/^(?:\w+ = |check )?(?:request|download) /.test(text)) continue
+      const places = [...text.matchAll(/^  (on error|\w+)/gm)].map(([, word]) => order.indexOf(word))
+      assert.ok(!places.includes(-1), name)
+      assert.deepEqual(places, places.toSorted((a, b) => a - b), name)
+    }
+  }
+})
+
 // Gives each text that a snippet can write: one for each option of its choice.
 function writtenForms({ body }) {
   const text = [body].flat().join('\n')

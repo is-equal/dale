@@ -14,9 +14,11 @@ const TYPE = '(?:(?:list\\s+of\\s+)?(?:text|number|version|json|secret)|yes\\s+o
 const LONG_QUOTES = '"""'
 // The start of a long text, a text, a pattern such as /^v[0-9]+/m or a comment.
 const PART = /"""|"(?:[^"\\]|\\.)*(?:"|\\?$)|(?<=\s(?:find|extract|matches|replace)\s+)\/(?:[^/\\]|\\.)*(?:\/[a-z]*|\\?$)|(?<=^|\s)#.*/g
-const COMMAND = /(?<=^\s*check\s(?!\s*=\s)|(?:^|\s)run\s).*/
+// "check request" calls an address, and not a program. Only one space goes between the two words, because
+// in 'check "x" request' the text is blank here, and request is an argument.
+const COMMAND = /(?<=^\s*check\s(?!\s*=\s|request\s)|(?:^|\s)run\s).*/
 const BEFORE_FUNCTION = new RegExp(
-  `^\\s*(?:check\\s+(?!=\\s)|(?:(?:env\\s+)?${NAME}\\s*(?::\\s*${TYPE}\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${VALUE}\\s+)?)?(?:quiet\\s+)?run\\s+)`,
+  `^\\s*(?:check(?!\\s+=\\s|\\srequest\\s)\\s+|(?:(?:env\\s+)?${NAME}\\s*(?::\\s*${TYPE}\\s*)?=\\s*|return\\s+)?(?:in\\s+(?:${VALUE}\\s+)?)?(?:quiet\\s+)?run\\s+)`,
 )
 const BEFORE_TASK = /^\s*needs\s+/
 const BEFORE_PARALLEL_TASK = /^\s*/
