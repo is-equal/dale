@@ -77,18 +77,9 @@ func (b *body) start(params []*syntax.Param, env []*syntax.EnvDecl) state {
 	for _, decl := range env {
 		b.declared[decl.Name.Name] = decl.Name.At
 	}
-	st := b.top.copy()
-	for name, h := range st {
-		if h.value.role != EnvValue {
-			continue
-		}
-		// A task changes its own copy of a variable of the environment.
-		own := *h.value
-		own.typ.Secret = own.typ.Secret || b.facts[fact{isSecret, b.scope, name}]
-		h.value = &own
-		st[name] = h
-	}
-	return st
+	return state{own: map[string]holding{}, top: &topNames{holds: b.top.own, variables: map[string]*named{}, isSecret: func(name string) bool {
+		return b.facts[fact{isSecret, b.scope, name}]
+	}}}
 }
 
 func (c *checker) checkTop() {
@@ -113,7 +104,7 @@ func (c *checker) checkTop() {
 }
 
 func (c *checker) checkTopUse() {
-	for name, h := range c.top {
+	for name, h := range c.top.own {
 		if _, ready := readyValues[name]; !ready && h.value.role == TopValue && !c.topUsed[name] {
 			c.report(diagnostic.New(diagnostic.NeverUsed, h.value.at, name, ""))
 		}
@@ -325,7 +316,7 @@ func (b *body) canBeOption(e syntax.Expr, typ Type, st state) bool {
 		b.mean(name, Option, typ, true)
 		return true
 	}
-	if _, exists := st[name.Name]; !exists {
+	if _, exists := st.get(name.Name); !exists {
 		return false
 	}
 	got := b.read(name, st, reading{})

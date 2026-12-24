@@ -38,7 +38,65 @@ type holding struct {
 	own bool
 }
 
-type state map[string]holding
+// state is what each name holds at one point of the steps.
+type state struct {
+	// own has the names of the task, and the ones of the top that its steps changed.
+	own map[string]holding
+	// top has the other names. All the copies share it, because each block takes a copy, and the names of a
+	// large file times its blocks would take the memory of the computer. It is nil in the top of the files.
+	top *topNames
+}
+
+// topNames is the top of the files for one task or one function.
+type topNames struct {
+	holds map[string]holding
+	// variables has the own copy of each variable of the environment that the task looked at, because the
+	// task can change its type.
+	variables map[string]*named
+	isSecret  func(name string) bool
+}
+
+func (t *topNames) get(name string) (h holding, exists bool) {
+	h, exists = t.holds[name]
+	if !exists || h.value.role != EnvValue {
+		return h, exists
+	}
+	if t.variables[name] == nil {
+		own := *h.value
+		own.typ.Secret = own.typ.Secret || t.isSecret(name)
+		t.variables[name] = &own
+	}
+	h.value = t.variables[name]
+	return h, true
+}
+
+func (s state) get(name string) (h holding, exists bool) {
+	if h, exists = s.own[name]; exists || s.top == nil {
+		return h, exists
+	}
+	return s.top.get(name)
+}
+
+// value is for a name that exists.
+func (s state) value(name string) *named {
+	h, _ := s.get(name)
+	return h.value
+}
+
+func (s state) set(name string, h holding) { s.own[name] = h }
+
+func (s state) names() []string {
+	all := map[string]bool{}
+	for name := range s.own {
+		all[name] = true
+	}
+	if s.top != nil {
+		for name := range s.top.holds {
+			all[name] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(all))
+}
 
 // path is one way that the steps can take.
 type path struct {
@@ -54,11 +112,11 @@ func merge(known bool, paths ...path) (after state, ends bool) {
 	if len(live) == 0 {
 		return paths[0].state, true
 	}
-	after = state{}
+	after = state{own: map[string]holding{}, top: live[0].state.top}
 	for _, p := range live {
-		for name := range p.state {
-			if _, done := after[name]; !done {
-				after[name] = mergeName(name, live, known)
+		for name := range p.state.own {
+			if _, done := after.own[name]; !done {
+				after.set(name, mergeName(name, live, known))
 			}
 		}
 	}
@@ -68,16 +126,16 @@ func merge(known bool, paths ...path) (after state, ends bool) {
 func mergeName(name string, paths []path, known bool) holding {
 	var with, without []path
 	for _, p := range paths {
-		if _, ok := p.state[name]; ok {
+		if _, ok := p.state.get(name); ok {
 			with = append(with, p)
 			continue
 		}
 		without = append(without, p)
 	}
-	result := with[0].state[name]
+	result, _ := with[0].state.get(name)
 	differs := len(without) > 0
 	for _, p := range with[1:] {
-		other := p.state[name]
+		other, _ := p.state.get(name)
 		differs = differs || other.change != result.change
 		result = join(result, other)
 	}
@@ -123,14 +181,16 @@ func whenMissing(name string, with, without []path) string {
 
 // only keeps the names that existed before a block.
 func (s state) only(before state) state {
-	kept := state{}
-	for name := range before {
-		kept[name] = s[name]
+	kept := state{own: map[string]holding{}, top: s.top}
+	for name, h := range s.own {
+		if _, existed := before.get(name); existed {
+			kept.set(name, h)
+		}
 	}
 	return kept
 }
 
-func (s state) copy() state { return maps.Clone(s) }
+func (s state) copy() state { return state{own: maps.Clone(s.own), top: s.top} }
 
 // assigned gives the place where each name first gets a value in the steps, and why it can be nil.
 func assigned(steps []syntax.Step) (first map[string]diagnostic.Place, nils map[string]string) {

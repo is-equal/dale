@@ -3,8 +3,6 @@ package check
 import (
 	"cmp"
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -123,7 +121,7 @@ func (b *body) rightName(name string, st state) string {
 }
 
 func (b *body) isTaken(name string, st state) bool {
-	_, exists := st[name]
+	_, exists := st.get(name)
 	_, isBelow := b.first[name]
 	_, isDeclared := b.declared[name]
 	return exists || isBelow || isDeclared
@@ -149,7 +147,7 @@ func (b *body) reportReady(v *named, st state) {
 
 // isFree reports a name that already exists where a param, a variable or the name of a for needs a new one.
 func (b *body) isFree(st state, name syntax.Name, kind string) bool {
-	h, taken := st[name.Name]
+	h, taken := st.get(name.Name)
 	if !taken {
 		return true
 	}
@@ -182,7 +180,7 @@ type reading struct {
 
 // read gives the type of a name that a step uses, and reports a name that has no value here.
 func (b *body) read(name *syntax.Name, st state, how reading) Type {
-	h, exists := st[name.Name]
+	h, exists := st.get(name.Name)
 	if !exists {
 		if _, ready := syntax.ReadyValue(name.Name); ready {
 			return b.readReady(name)
@@ -194,14 +192,14 @@ func (b *body) read(name *syntax.Name, st state, how reading) Type {
 	if h.missing != "" {
 		b.report(diagnostic.New(diagnostic.MaybeNoValue, name.At, name.Name).Because(h.missing))
 		h.missing = ""
-		st[name.Name] = h
+		st.set(name.Name, h)
 	}
 	typ := h.value.typ
 	typ.CanBeNil = h.nilBecause != ""
 	if typ.CanBeNil && !how.nilIsFine {
 		b.report(diagnostic.New(diagnostic.CanBeNil, name.At, name.Name).Because(h.nilBecause + ". Ask first with if " + name.Name + " is nil"))
 		h.nilBecause = ""
-		st[name.Name] = h
+		st.set(name.Name, h)
 	}
 	return b.mean(name, h.value.role, typ, h.known)
 }
@@ -294,7 +292,7 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 		b.report(diagnostic.New(diagnostic.TextNeedsQuotes, name.At, name.Name, `""`).Because("a text with nothing is \"\""))
 		return
 	}
-	nearest := diagnostic.Nearest(name.Name, append(slices.Sorted(maps.Keys(st)), syntax.ReadyValues(syntax.CurrentVersion)...))
+	nearest := diagnostic.Nearest(name.Name, append(st.names(), syntax.ReadyValues(syntax.CurrentVersion)...))
 	if nearest == "" && bare {
 		d := diagnostic.New(diagnostic.TextNeedsQuotes, name.At, name.Name, `"`+name.Name+`"`)
 		if syntax.IsReserved(name.Name) {
@@ -303,7 +301,7 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 		b.report(d)
 		return
 	}
-	if h, ok := st[nearest]; ok {
+	if h, ok := st.get(nearest); ok {
 		b.use(h)
 	}
 	b.report(diagnostic.New(diagnostic.NoValue, name.At, name.Name, nearest))
@@ -354,7 +352,7 @@ func calculationIn(name string, st state) string {
 		if name[i] != '-' {
 			continue
 		}
-		if h, ok := st[name[:i]]; ok && h.value.typ.Kind == syntax.NumberType {
+		if h, ok := st.get(name[:i]); ok && h.value.typ.Kind == syntax.NumberType {
 			return name[:i] + " - " + name[i+1:]
 		}
 	}

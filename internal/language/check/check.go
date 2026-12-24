@@ -64,7 +64,7 @@ func Check(files ...*syntax.File) (*Project, []diagnostic.Problem) {
 
 func (c *checker) pass(files []*syntax.File) {
 	c.found, c.topVariables = nil, nil
-	c.top = state{}
+	c.top = state{own: map[string]holding{}}
 	c.topUsed, c.topEnv = map[string]bool{}, map[string]bool{}
 	c.topReads = map[string]map[string]bool{}
 	c.project = &Project{

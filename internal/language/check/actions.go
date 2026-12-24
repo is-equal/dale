@@ -252,7 +252,7 @@ func (b *body) changing(e syntax.Expr, st state) (*syntax.Name, holding, bool) {
 	// To change a value is not a use of it.
 	used := b.used[name.Name]
 	b.read(name, st, reading{})
-	h, exists := st[name.Name]
+	h, exists := st.get(name.Name)
 	if !exists {
 		if ready, exists := readyValues[name.Name]; exists {
 			b.report(diagnostic.New(diagnostic.CannotChange, name.At, name.Name).Because("dale gives " + name.Name + " " + ready.holds))
@@ -328,7 +328,8 @@ func (b *body) bump(a *syntax.Action, st state) {
 	if !ok {
 		return
 	}
-	constant := st[name.Name].constant
+	h, _ := st.get(name.Name)
+	constant := h.constant
 	parsed, err := version.Parse(constant)
 	if err != nil {
 		return

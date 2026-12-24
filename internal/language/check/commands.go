@@ -98,7 +98,7 @@ func (b *body) stdin(s *syntax.Stdin, call *Call, st state) {
 func (b *body) check(s *syntax.Check, st state) state {
 	name := plainWord(s.Words[0])
 	var call *Call
-	if h, isValue := st[name]; isValue && b.project.Function(name) == nil {
+	if h, isValue := st.get(name); isValue && b.project.Function(name) == nil {
 		b.use(h)
 		b.report(diagnostic.New(diagnostic.CheckValue, s.Words[0].At, name))
 	} else {

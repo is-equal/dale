@@ -142,7 +142,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 	inside := st.copy()
 	if b.isFree(st, s.Name, "value") {
 		b.create(inside, &named{name: s.Name.Name, role: LocalValue, typ: item, at: s.Name.At, fixed: "it is the name of a for"}, holding{known: known})
-		item = inside[s.Name.Name].value.typ
+		item = inside.value(s.Name.Name).typ
 	}
 	b.mean(&s.Name, LocalValue, item, known)
 	after, ends := b.block(&s.Body, inside, surroundings{noConfirm: "for", loop: true, output: b.here.output})
@@ -157,7 +157,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 // known value, and can be nil.
 func forget(st state, first map[string]diagnostic.Place, nils map[string]string) {
 	for name := range first {
-		h, exists := st[name]
+		h, exists := st.get(name)
 		if !exists {
 			continue
 		}
@@ -165,7 +165,7 @@ func forget(st state, first map[string]diagnostic.Place, nils map[string]string)
 		if h.nilBecause == "" {
 			h.nilBecause = nils[name]
 		}
-		st[name] = h
+		st.set(name, h)
 	}
 }
 
@@ -245,7 +245,7 @@ func (b *body) confirm(s *syntax.Confirm, st state) {
 		if part.Name == nil {
 			continue
 		}
-		if h, ok := st[part.Name.Name]; ok && h.value.typ.Secret && !h.value.guessed {
+		if h, ok := st.get(part.Name.Name); ok && h.value.typ.Secret && !h.value.guessed {
 			b.report(diagnostic.New(diagnostic.WrongType, part.Name.At, part.Name.Name, "secret", "confirm shows its text to a person, and nobody can see a secret"))
 		}
 	}

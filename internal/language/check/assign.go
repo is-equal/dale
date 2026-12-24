@@ -12,7 +12,7 @@ import (
 // assign checks "name = value".
 func (b *body) assign(s *syntax.Assign, st state) {
 	name := s.Name.Name
-	old, exists := st[name]
+	old, exists := st.get(name)
 	want := unknownType
 	if exists {
 		want = old.value.typ
@@ -50,13 +50,13 @@ func (b *body) assign(s *syntax.Assign, st state) {
 		}
 		typ.Secret = typ.Secret || guessed
 		b.create(st, &named{name: name, role: role, typ: typ, at: s.Name.At, guessed: guessed}, now)
-		b.mean(&s.Name, role, st[name].value.typ, now.known)
+		b.mean(&s.Name, role, st.value(name).typ, now.known)
 		return
 	}
 	if b.canAssign(s, old.value, st) {
 		b.store(name, typ, s.Value, st, now)
 	}
-	b.mean(&s.Name, old.value.role, st[name].value.typ, now.known)
+	b.mean(&s.Name, old.value.role, st.value(name).typ, now.known)
 }
 
 // convert gives the type of "name: type = value", and reports a value that dale can never read in the type.
@@ -141,7 +141,7 @@ func (b *body) canChange(name *syntax.Name, old *named) bool {
 
 // store gives a value to a name that already has a type.
 func (b *body) store(name string, typ Type, e syntax.Expr, st state, now holding) {
-	v := st[name].value
+	v := st.value(name)
 	joined, same := unify(v.typ, typ)
 	if !same || v.typ.Kind == syntax.ChoiceType && typ.Kind == syntax.TextType {
 		b.report(diagnostic.New(diagnostic.TwoTypes, e.Place(), name, v.typ.String(), b.raw(e.Place()), typ.String()))
@@ -164,7 +164,7 @@ func (b *body) put(st state, name string, h holding) {
 	}
 	b.changes++
 	h.change = b.changes
-	st[name] = h
+	st.set(name, h)
 }
 
 func (b *body) envSet(s *syntax.EnvSet, st state) {
@@ -180,7 +180,7 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	if typ.CanBeNil {
 		b.report(diagnostic.New(diagnostic.NilValue, s.Value.Place(), name).Because("a program has no nil"))
 	}
-	old, exists := st[name]
+	old, exists := st.get(name)
 	if exists && old.value.scope == "" && b.scope != "" {
 		d := diagnostic.New(diagnostic.AtTop, through(s.At, s.Name.At), name)
 		if old.value.role == EnvValue && old.value.fixed == "" {
@@ -210,7 +210,7 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	if exists {
 		b.store(name, old.value.typ.hiddenLike(typ), s.Value, st, now)
 	}
-	b.mean(&s.Name, EnvValue, st[name].value.typ, now.known)
+	b.mean(&s.Name, EnvValue, st.value(name).typ, now.known)
 }
 
 // ComesFromOutside tells whether a program or the pipe gives the value, so the file does not show what it is.

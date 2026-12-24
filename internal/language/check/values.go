@@ -109,7 +109,7 @@ func (b *body) name(e *syntax.Name, st state, want Type) Type {
 		want.Secret, want.CanBeNil = false, false
 		return b.mean(e, Option, want, true)
 	}
-	_, exists := st[e.Name]
+	_, exists := st.get(e.Name)
 	_, ready := syntax.ReadyValue(e.Name)
 	if exists || ready {
 		return b.read(e, st, reading{bare: true})

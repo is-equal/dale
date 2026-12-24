@@ -64,7 +64,7 @@ func (b *body) reportHalfQuestion(q *syntax.Logic, i int, st state) bool {
 	if !ok {
 		return false
 	}
-	if _, exists := st[name.Name]; exists {
+	if _, exists := st.get(name.Name); exists {
 		return false
 	}
 	before, ok := q.Parts[i-1].(*syntax.Comparison)
@@ -103,9 +103,9 @@ func (b *body) compare(q *syntax.Comparison, st state) (yes, no state) {
 }
 
 func notNil(st state, name string) {
-	if h, ok := st[name]; ok {
+	if h, ok := st.get(name); ok {
 		h.nilBecause = ""
-		st[name] = h
+		st.set(name, h)
 	}
 }
 
@@ -157,7 +157,7 @@ func (b *body) valueOfUnknown(e syntax.Expr, st state) {
 		b.value(e, st, unknownType)
 		return
 	}
-	if _, exists := st[name.Name]; exists {
+	if _, exists := st.get(name.Name); exists {
 		b.read(name, st, reading{bare: true})
 		return
 	}
@@ -205,7 +205,7 @@ func (b *body) compareChoice(q *syntax.Comparison, left Type, st state) bool {
 	if !ok {
 		return false
 	}
-	_, exists := st[name.Name]
+	_, exists := st.get(name.Name)
 	if slices.Contains(options, name.Name) {
 		b.mean(name, Option, option, true)
 		if exists {
