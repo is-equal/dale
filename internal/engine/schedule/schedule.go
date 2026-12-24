@@ -32,7 +32,7 @@ type Snapshot struct {
 	Free     int64
 	Cores    float64
 	BusyCPU  float64 // of all programs; 0 at the first read
-	Pressure bool
+	Pressure bool    // programs already suffer from the lack of memory
 }
 
 // Claim is what a started task holds, in this dale or in another one of the same user.
@@ -117,11 +117,11 @@ func Decide(m Snapshot, claims []Claim, queue []Request, p Policy) []Decision {
 		r = withDefaults(r, m)
 		d := Decision{Request: r.ID, Claim: claimOf(r, m.Now)}
 		d.Start, d.Reason = load.judge(m, r, p)
-		if d.Start && starved != "" && !small(r, m) && !p.Off {
+		if d.Start && starved != "" && !d.Claim.small(m) && !p.Off {
 			d.Start, d.Reason = false, Reason{Kind: WaitTurn, Holder: Holder{Task: starved}}
 		}
 		if d.Start {
-			load.add(d.Claim, m.Now)
+			load.add(d.Claim, m)
 		} else if starved == "" && isStarved(r, m.Now) {
 			starved = r.Task
 		}
@@ -165,15 +165,12 @@ func claimOf(r Request, now time.Time) Claim {
 	return Claim{ID: r.ID, Task: r.Task, Memory: r.Memory, CPU: r.CPU, Known: r.Known, Spawn: r.Spawn, Usual: r.Usual, Started: now}
 }
 
-func small(r Request, m Snapshot) bool {
-	return r.Known && r.Memory <= m.Total/20 && r.CPU <= 1
-}
+// small tells that a task is light in memory and in CPU.
+func (c Claim) small(m Snapshot) bool { return c.light(m) && c.CPU <= 1 }
 
-// mayNotFit tells that a warning helps the person. The state of the machine alone is no reason,
-// because macOS can report memory pressure for hours.
-func mayNotFit(r Request, m Snapshot) bool {
-	return r.Memory > m.Free/2 || isStarved(r, m.Now) && r.Memory > m.Total/20
-}
+func (c Claim) light(m Snapshot) bool { return c.Known && c.holds() <= lightShare(m) }
+
+func lightShare(m Snapshot) int64 { return m.Total / 20 }
 
 // lasts tells that a task does not end soon, as a server. A server that the person stops leaves no
 // history, so without history 1 minute is enough.
@@ -185,9 +182,9 @@ func (c Claim) lasts(now time.Time) bool {
 type load struct {
 	missing   int64
 	busy      float64
-	own       int // tasks that end, in this dale
-	ownMemory int64
-	others    int64 // memory of the other dales
+	own       int   // tasks that end, in this dale
+	ownMemory int64 // all tasks of this dale
+	ownLight  int64 // the light tasks of this dale
 	awaited   Claim // the largest of another dale that ends soon
 	unknown   int
 	unsettled bool
@@ -200,7 +197,7 @@ func measure(m Snapshot, claims []Claim) load {
 	var usedCPU float64
 	for _, c := range claims {
 		usedCPU += c.CPUNow
-		l.add(c, m.Now)
+		l.add(c, m)
 	}
 	l.busy += max(0, m.BusyCPU-usedCPU)
 	return l
@@ -213,23 +210,25 @@ func (c Claim) holder() Holder {
 	return Holder{Task: c.Task, Memory: c.MemoryNow, CPU: c.CPUNow, Elsewhere: c.Elsewhere}
 }
 
-func (l *load) add(c Claim, now time.Time) {
+func (l *load) add(c Claim, m Snapshot) {
 	l.missing += max(0, c.Memory-c.MemoryNow)
 	l.busy += max(c.CPU, c.CPUNow)
 	if c.Elsewhere {
-		l.others += c.holds()
-		if !c.lasts(now) && c.holds() > l.awaited.holds() {
+		if !c.lasts(m.Now) && c.holds() > l.awaited.holds() {
 			l.awaited = c
 		}
 	} else {
-		l.ownMemory += c.holds()
 		if !c.Spawn {
 			l.own++
+		}
+		l.ownMemory += c.holds()
+		if c.light(m) {
+			l.ownLight += c.holds()
 		}
 	}
 	if !c.Known {
 		l.unknown++
-		l.unsettled = l.unsettled || now.Sub(c.Started) < settledAge || c.Growth >= settledGrowth
+		l.unsettled = l.unsettled || m.Now.Sub(c.Started) < settledAge || c.Growth >= settledGrowth
 	}
 	holder := c.holder()
 	if holder.Memory > l.topMemory.Memory {
@@ -255,46 +254,60 @@ func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 		}
 		return wait(WaitCPU, Holder{})
 	}
+	kind, holder := l.memory(m, r, p)
+	if kind == WaitMemory || kind == WaitPressure {
+		return wait(kind, holder)
+	}
+	if l.own > 0 && !claimOf(r, m.Now).small(m) && l.busy+cpuShare*r.CPU > m.Cores {
+		return wait(WaitCPU, l.topCPU)
+	}
+	if l.own > 0 && !r.Known && l.unknown >= 2 && l.unsettled {
+		return wait(WaitFirstRun, Holder{})
+	}
+	if kind == LowMemory {
+		why.Kind = kind
+		return true, why
+	}
+	return true, Reason{}
+}
+
+// memory lets at most one large task start without room, beside light ones that together hold 5% of the
+// memory. This is almost the same as one task after the other, so a longer wait protects nothing.
+func (l *load) memory(m Snapshot, r Request, p Policy) (Kind, Holder) {
+	if r.Known && l.ownLight+r.Memory <= lightShare(m) {
+		return NoReason, Holder{}
+	}
 	margin := min(max(m.Total/10, 512*mib), 4*gib)
 	room := m.Free - l.missing - r.Memory
 	noRoom := room < margin
-	if l.own == 0 {
-		// The forecast of an unknown task is a guess, so only the state of the machine counts.
-		short := m.Pressure || noRoom
-		if !r.Known {
-			short = m.Pressure || m.Free < margin
+	// The use of an unknown task is a guess, so it does not count as light.
+	onlyLight := l.unknown == 0 && l.ownMemory <= lightShare(m)
+	if l.own > 0 && !onlyLight {
+		if m.Pressure {
+			return WaitPressure, l.topMemory
 		}
-		if p.Nested || small(r, m) || !short {
-			return true, Reason{}
+		if noRoom {
+			return WaitMemory, l.topMemory
 		}
-		helps := l.awaited.holds() > m.Total/20 && room+l.awaited.holds() >= margin
-		if helps && m.Now.Sub(r.Since) < longestWait {
-			if l.awaited.MemoryNow == 0 { // not measured yet
-				return wait(WaitMemory, Holder{})
-			}
-			return wait(WaitMemory, l.awaited.holder())
+		return NoReason, Holder{}
+	}
+	// The forecast of an unknown task is a guess, so only the state of the machine counts.
+	short := m.Pressure || noRoom
+	if !r.Known {
+		short = m.Pressure || m.Free < margin
+	}
+	if p.Nested || !short {
+		return NoReason, Holder{}
+	}
+	helps := l.awaited.holds() > lightShare(m) && room+l.awaited.holds() >= margin
+	if helps && m.Now.Sub(r.Since) < longestWait {
+		if l.awaited.MemoryNow == 0 { // not measured yet
+			return WaitMemory, Holder{}
 		}
-		if !mayNotFit(r, m) {
-			return true, Reason{}
-		}
-		why.Kind = LowMemory
-		return true, why
+		return WaitMemory, l.awaited.holder()
 	}
-	// A small task waits for its own dale, and never for another one.
-	if small(r, m) && l.others > l.ownMemory {
-		return true, Reason{}
+	if r.Memory > m.Free {
+		return LowMemory, Holder{}
 	}
-	if m.Pressure {
-		return wait(WaitPressure, l.topMemory)
-	}
-	if noRoom {
-		return wait(WaitMemory, l.topMemory)
-	}
-	if !small(r, m) && l.busy+cpuShare*r.CPU > m.Cores {
-		return wait(WaitCPU, l.topCPU)
-	}
-	if !r.Known && l.unknown >= 2 && l.unsettled {
-		return wait(WaitFirstRun, Holder{})
-	}
-	return true, Reason{}
+	return NoReason, Holder{}
 }

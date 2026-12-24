@@ -25,6 +25,10 @@ var hostSelfAddress, hostStatisticsAddress uintptr
 // cpuTicks is struct host_cpu_load_info. The counters start again at 0 after some weeks.
 type cpuTicks struct{ user, system, idle, nice uint32 }
 
+// criticalLevel is DISPATCH_MEMORYPRESSURE_CRITICAL, dispatch/source.h. The level below it, a warning, can
+// last for hours on a computer that works well.
+const criticalLevel = 4
+
 type darwinMachine struct {
 	now      func() time.Time
 	pressure recent
@@ -65,7 +69,7 @@ func (d *darwinMachine) Read() (Snapshot, error) {
 	}
 	m.Total, m.Free = int64(total), int64(min(pages*pageSize, total))
 	m.BusyCPU = d.busyCPU()
-	m.Pressure = d.pressure.seen(m.Now, level != 1) // 1 is normal
+	m.Pressure = d.pressure.seen(m.Now, level == criticalLevel)
 	return m, nil
 }
 

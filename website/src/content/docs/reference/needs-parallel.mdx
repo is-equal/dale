@@ -140,6 +140,7 @@ You do not write a number. Before a task starts, dale looks at the memory and CP
 - **Other programs count.** Docker or a browser leaves less free memory. So does a dale in another terminal.
 - **The first time is slower.** dale does not know the task yet, so it starts new tasks a few at a time. A pipeline has no history, so it always starts this way.
 - **One task always runs,** even with little free memory.
+- **A light task does not wait for memory.** dale lets a few of them run beside a heavy one, after it knows them from the last times.
 - **dale only waits before the start.** It never stops or pauses a task that is running, because it can be a deploy. If a task uses much more than the last times, the computer can still get slow.
 
 The history stays on your computer, in the cache folder. It has the time, the memory and the CPU of each task. It never has the output, or what you wrote in a `text`, `number` or `secret` parameter.

@@ -133,6 +133,7 @@ Você não escreve um número. Antes de uma tarefa começar, a dale olha a memó
 - **Os outros programas contam.** O Docker ou um navegador deixa menos memória livre. Uma dale em outro terminal também.
 - **A primeira vez é mais lenta.** A dale ainda não conhece a tarefa, então começa as novas aos poucos. Um pipeline não tem histórico, então sempre começa assim.
 - **Uma tarefa sempre roda,** mesmo com pouca memória livre.
+- **Uma tarefa leve não espera memória.** A dale deixa algumas rodarem ao lado de uma pesada, depois que as conhece das últimas vezes.
 - **A dale só espera antes de começar.** Ela nunca para nem pausa uma tarefa que está rodando, porque pode ser um deploy. Se uma tarefa usar muito mais do que nas últimas vezes, o computador ainda pode ficar lento.
 
 O histórico fica no seu computador, na pasta de cache. Ele guarda o tempo, a memória e a CPU de cada tarefa. Nunca guarda a saída, nem o que você escreveu num parâmetro `text`, `number` ou `secret`.

@@ -101,13 +101,13 @@ A dale abre um arquivo ao lado, com um nome único, e dá o descritor ao program
 
 Uma tarefa começa se sobra memória e CPU depois de contar o que as outras ainda vão pedir. A dale decide a cada 0,5 s e quando uma tarefa acaba, com uma trava curta que vale na máquina inteira. Ela começa pela tarefa com o maior tempo até o fim do plano.
 
-![Cinco perguntas em ordem: se esta dale não roda nada, começa; com aperto, sem memória, sem CPU ou na primeira rodada, espera; senão, começa](diagrams/decidir.svg)
+![Cinco perguntas em ordem: se esta dale não roda nada, começa; entre tarefas grandes, com aperto ou sem memória, espera; sem CPU ou na primeira rodada, espera; senão, começa](diagrams/decidir.svg)
 
 | Pergunta | Conta exata |
 |---|---|
 | 1 | nenhuma tarefa que acaba está rodando nesta dale, e ela não precisa esperar [outra dale](#41-duas-dales-ao-mesmo-tempo) |
-| 2 | o sinal de aperto de [Medir](#43-medir) |
-| 3 | `free - missing - forecast < margin` |
+| 2 | o sinal de aperto de [Medir](#43-medir), entre tarefas grandes |
+| 3 | `free - missing - forecast < margin`, entre tarefas grandes |
 | 4 | a tarefa não é pequena, e `busy + 0.6 * cpu forecast > cores` |
 | 5 | é desconhecida, duas desconhecidas rodam, e uma delas tem menos de 2 s ou cresceu 5% no último segundo |
 
@@ -116,8 +116,16 @@ margin  = clamp(10% of memory, 512 MB, 4 GB)
 cores   = min(cores of the machine, limit of the container)
 missing = sum(max(0, forecast - used now)) of the running tasks
 busy    = sum(max(cpu forecast, cpu now)) of the running tasks + cpu of other programs
-small   = known, memory <= 5% of memory and cpu <= 1
+light   = known, memory <= 5% of memory
+small   = light and cpu <= 1
 ```
+
+**As perguntas 2 e 3 só valem entre tarefas grandes.** Elas não seguram uma tarefa em dois casos:
+
+- Ela é leve e, somada às leves que rodam nesta dale, fica em até 5% da memória.
+- Todas as que rodam nesta dale são conhecidas e, somadas, ficam em até 5% da memória. O fim delas não abriria espaço, então esperar não protege nada. Ao lado de outra dale, vale a regra de [Duas dales ao mesmo tempo](#41-duas-dales-ao-mesmo-tempo).
+
+Por isso, quando a memória falta, a dale começa no máximo uma tarefa grande por vez, com até 5% da memória em tarefas leves ao lado. É quase o mesmo que rodar uma depois da outra.
 
 `missing` evita contar duas vezes: o que uma tarefa já usa já saiu do que a máquina diz que está livre. `free` é um sinal vivo, então inclui o docker, o navegador e o resto.
 
@@ -133,25 +141,21 @@ A memória usa o maior pico, porque a mediana erra para menos em 19% a 46% das v
 
 ### 4.1 Duas dales ao mesmo tempo
 
-Uma dale que não roda nada começa a primeira tarefa na hora, porque esperar outro terminal parece um programa travado. Ela só espera se tudo isto vale:
+Uma dale que não roda nada, ou só tarefas leves, começa a primeira tarefa grande na hora, porque esperar outro terminal parece um programa travado. Ela só espera se tudo isto vale:
 
 1. **A memória falta de verdade.** Para uma tarefa conhecida, é a pergunta 2 ou a 3. Para uma desconhecida, é o aperto ou `free < margin`, porque a previsão dela é um palpite.
-2. **A tarefa não é pequena.** Uma pequena nunca espera outra dale, nem depois da primeira.
+2. **A tarefa não é leve.** Até os 5% da memória, uma leve nunca espera outra dale.
 3. **O fim de uma tarefa da outra dale abre espaço.** Ela segura mais de 5% da memória, e com o que ela devolve a conta da pergunta 3 fecha.
 4. **Essa tarefa acaba logo.** Não conta um `spawn`, nem uma que já roda há mais de 1 minuto e de 3 vezes o tempo de costume. Um servidor como o `npm run dev` não tem histórico, porque a pessoa o para com Ctrl-C, e o minuto basta.
 
 A espera acaba em 60 s e a tarefa começa, porque uma espera sem fim é pior que um computador lento.
 
-Quando a memória falta e a tarefa começa assim mesmo, a dale avisa `low memory` só num destes casos:
-
-- A previsão passa da metade da memória livre.
-- A tarefa esperou 60 s, e a previsão passa de 5% da memória.
-
-O aperto sozinho não gera o aviso, porque um Mac pode ficar horas assim, e uma tarefa leve cabe. O aviso sai uma vez por chamada, porque num contêiner de 512 MB cada tarefa grande o repetiria.
+Quando a memória falta e a tarefa começa assim mesmo, a dale avisa `low memory` só se a previsão passa da memória livre. Um aviso que mostra mais memória livre do que a tarefa pede parece um erro. O aviso sai uma vez por chamada, porque num contêiner de 512 MB cada tarefa grande o repetiria.
 
 ### 4.2 Regras em volta
 
 - Quem espera há 60 s só é passada por uma tarefa pequena. As outras esperam a vez dela, e o motivo da espera diz o nome dela. Isso vale dentro de uma dale, e não entre duas, porque cada uma só conhece a própria fila.
+- Dentro de uma dale, a espera por memória não tem o fim de 60 s. Ela já acaba com as tarefas que rodam, e duas grandes juntas podem deixar o computador sem memória.
 - Sem histórico, a ordem é a do arquivo.
 - `on exit` nunca espera. O Ctrl-C sai da espera.
 - Numa dale aberta por uma tarefa, a primeira tarefa nunca espera nem avisa que falta memória, porque a de fora já reservou. Sem isso, uma esperaria a outra para sempre.
@@ -166,10 +170,11 @@ O aperto sozinho não gera o aviso, porque um Mac pode ficar horas assim, e uma 
 | Memória do grupo | soma do `Pss` de `smaps_rollup` | soma de `phys_footprint` | soma da memória privada; o pico é `PeakJobMemoryUsed` |
 | CPU | `wait4`, ou a soma do grupo se é maior | igual | tempo de usuário e de núcleo do Job |
 | Livre | `MemAvailable`, ou o limite do cgroup se for menor | páginas livres + de arquivo + descartáveis | `ullAvailPhys` |
-| Aperto | PSI: liga com a média de 5 s acima de 10, desliga com 5 s e 30 s abaixo de 5 | nível de pressão diferente de 1; desliga após 10 s normais | aviso de pouca memória; desliga após 10 s normais |
+| Aperto | PSI: liga com a média de 5 s acima de 10, desliga com 5 s e 30 s abaixo de 5 | nível de pressão 4, o crítico; desliga após 10 s abaixo dele | aviso de pouca memória; desliga após 10 s normais |
 
 - RSS não serve, porque conta a memória dividida uma vez por processo. Quatro processos com o mesmo arquivo de 300 MB somam 1.218 MB em RSS e 12 MB em `phys_footprint`.
 - No macOS, `kern.memorystatus_level` não muda com 3 GB ocupados, e o nível de pressão avisa tarde. As "páginas livres" sozinhas parecem um computador cheio. Por isso a dale soma os três tipos de página.
+- O nível de pressão 2 do macOS, o de aviso, não conta como aperto, porque um Mac que funciona bem pode ficar horas nele. Nesse nível, a pergunta 3 decide pela memória livre.
 - O pico de memória do `wait4` é o do maior processo, e não a soma, então a memória vem das amostras. O tempo de CPU vem do `wait4`, porque o das amostras perde programas curtos.
 - A média de 5 s do PSI sai do campo `total`, porque o Linux só dá as de 10, 60 e 300 s. São dois limites para o sinal não ligar e desligar sem parar.
 - A medição não pede `sudo` nem cgo. No macOS, a CPU da máquina vem de `host_statistics`, uma função da biblioteca do sistema, chamada como o `golang.org/x/sys` chama as outras.

@@ -111,8 +111,8 @@ func TestEachWaitSaysItsReason(t *testing.T) {
 		request schedule.Request
 		want    schedule.Kind
 	}{
-		{"the system reports memory pressure", pressed, []schedule.Claim{running(mb, mb)}, known(1, mb), schedule.WaitPressure},
-		{"the free memory is too small", machine(gb), []schedule.Claim{running(mb, mb)}, known(1, gb), schedule.WaitMemory},
+		{"the system reports memory pressure", pressed, []schedule.Claim{running(gb, gb)}, known(1, gb), schedule.WaitPressure},
+		{"the free memory is too small", machine(gb), []schedule.Claim{running(gb, gb)}, known(1, gb), schedule.WaitMemory},
 		{"the cores are taken", machine(3 * gb), []schedule.Claim{cpuFull}, heavy, schedule.WaitCPU},
 		{"a program outside dale takes the cores", busyOutside, []schedule.Claim{running(mb, mb)}, heavy, schedule.WaitCPU},
 		{"a small task does not wait for CPU", machine(3 * gb), []schedule.Claim{cpuFull, cpuFull}, known(1, mb), schedule.NoReason},
@@ -141,7 +141,7 @@ func TestTasksWithoutHistoryStartStepByStep(t *testing.T) {
 	}
 }
 
-func TestAStartWarnsOnlyWhenTheTaskMayNotFit(t *testing.T) {
+func TestAStartWarnsOnlyWhenTheTaskNeedsMoreThanWhatIsFree(t *testing.T) {
 	pressed := schedule.Snapshot{Now: now, Total: 16 * gb, Free: 2400 * mb, Cores: 8, Pressure: true}
 	container := schedule.Snapshot{Now: now, Total: 512 * mb, Free: 400 * mb, Cores: 2}
 	ranOnce := func(memory int64) schedule.Request {
@@ -162,12 +162,12 @@ func TestAStartWarnsOnlyWhenTheTaskMayNotFit(t *testing.T) {
 		{"a tiny known task, under pressure", pressed, known(1, 3*mb), 0, false},
 		{"a task without history, under pressure", pressed, unknown(1), 0, false},
 		{"a medium task, under pressure", pressed, known(1, gb), 0, false},
-		{"a medium task that waited", pressed, known(1, gb), time.Minute, true},
-		{"a task that takes most of the free memory", pressed, known(1, 2*gb), 0, true},
+		{"a medium task that waited", pressed, known(1, gb), time.Minute, false},
+		{"a task that takes most of the free memory", pressed, known(1, 2*gb), 0, false},
 		{"a task larger than the free memory", machine(4 * gb), known(1, 9*gb), 0, true},
 		{"a small task in a container", container, ranOnce(30 * mb), 0, false},
 		{"a task without history in a container", container, unknown(1), 0, false},
-		{"a large task in a container", container, known(1, 300*mb), 0, true},
+		{"a large task in a container", container, known(1, 450*mb), 0, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -193,7 +193,7 @@ func TestANestedDaleStartsItsFirstTaskInTheRoomThatTheOuterTaskHolds(t *testing.
 	outer := running(gb, 0)
 	outer.Elsewhere = true
 	for _, nested := range []bool{true, false} {
-		d := schedule.Decide(machine(gb), []schedule.Claim{outer}, []schedule.Request{known(1, gb)}, schedule.Policy{Nested: nested})
+		d := schedule.Decide(machine(gb), []schedule.Claim{outer}, []schedule.Request{known(1, 2*gb)}, schedule.Policy{Nested: nested})
 		if warned := d[0].Reason.Kind == schedule.LowMemory; !d[0].Start || warned == nested {
 			t.Fatalf("nested = %v: got %+v", nested, d[0])
 		}
@@ -261,16 +261,57 @@ func TestTheSecondOfTwoHeavyTasksInTwoDalesRunsWhenTheFirstEnds(t *testing.T) {
 	}
 }
 
-func TestALightTaskWaitsForItsOwnDaleAndNotForAnother(t *testing.T) {
+func TestSmallTasksDoNotWaitForMemoryUntilTogetherTheyPass5Percent(t *testing.T) {
 	pressed := machine(3 * gb)
 	pressed.Pressure = true
-	own, other := running(100*mb, 100*mb), running(gb, gb)
-	for _, elsewhere := range []bool{true, false} {
-		other.Elsewhere = elsewhere
-		d := schedule.Decide(pressed, []schedule.Claim{own, other}, []schedule.Request{known(1, mb)}, schedule.Policy{})
-		if d[0].Start != elsewhere {
-			t.Fatalf("the heavy task is elsewhere = %v: got %+v", elsewhere, d[0])
-		}
+	container := schedule.Snapshot{Now: now, Total: 512 * mb, Free: 300 * mb, Cores: 2}
+	tests := []struct {
+		name    string
+		machine schedule.Snapshot
+		small   int64
+		want    int
+	}{
+		{"the system reports memory pressure", pressed, 60 * mb, 3},
+		{"nothing more fits", machine(100 * mb), 60 * mb, 3},
+		{"a container of 512 MB", container, 10 * mb, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			queue := queueOf(8, func(id int) schedule.Request { return known(id, tt.small) })
+			large := known(9, 250*mb)
+			large.CPU, large.Rest = 2, time.Hour
+			got := started(schedule.Decide(tt.machine, []schedule.Claim{running(210*mb, 210*mb)}, append(queue, large), schedule.Policy{}))
+			if len(got) != tt.want || slices.Contains(got, large.ID) {
+				t.Fatalf("started %v, want %d small tasks", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestOneLargeTaskStartsBesideSmallOnesBecauseTheirEndGivesNoRoom(t *testing.T) {
+	pressed := machine(gb)
+	pressed.Pressure = true
+	guess := running(100*mb, 100*mb)
+	guess.Known = false
+	tests := []struct {
+		name    string
+		machine schedule.Snapshot
+		running schedule.Claim
+		want    int
+	}{
+		{"a small task runs", machine(gb), running(100*mb, 50*mb), 1},
+		{"a small task runs, under pressure", pressed, running(100*mb, 50*mb), 1},
+		{"a task runs that dale does not know", machine(gb), guess, 0},
+		{"a large task runs", machine(gb), running(gb, gb), 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			large := queueOf(3, func(id int) schedule.Request { return known(id, 700*mb) })
+			got := started(schedule.Decide(tt.machine, []schedule.Claim{tt.running}, large, schedule.Policy{}))
+			if len(got) != tt.want {
+				t.Fatalf("started %v, want %d", got, tt.want)
+			}
+		})
 	}
 }
 
@@ -289,7 +330,7 @@ func TestATaskThatWaitsOneMinuteIsPassedOnlyBySmallTasks(t *testing.T) {
 	old.Since = now.Add(-time.Minute)
 	long := known(2, gb)
 	long.Rest = time.Hour
-	d := schedule.Decide(machine(2*gb), []schedule.Claim{running(mb, mb)}, []schedule.Request{long, old, known(3, mb)}, schedule.Policy{})
+	d := schedule.Decide(machine(2*gb), []schedule.Claim{running(gb, gb)}, []schedule.Request{long, old, known(3, mb)}, schedule.Policy{})
 	if got := started(d); !slices.Equal(got, []schedule.RequestID{3}) {
 		t.Fatalf("started %v, want only the small task", got)
 	}

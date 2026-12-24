@@ -133,6 +133,7 @@ No escribes un número. Antes de que empiece una tarea, dale mira la memoria y l
 - **Los otros programas cuentan.** Docker o un navegador deja menos memoria libre. Un dale en otra terminal también.
 - **La primera vez es más lenta.** dale todavía no conoce la tarea, así que empieza las nuevas poco a poco. Un pipeline no tiene historial, así que siempre empieza así.
 - **Siempre se ejecuta una tarea,** aunque haya poca memoria libre.
+- **Una tarea ligera no espera memoria.** dale deja que algunas se ejecuten al lado de una pesada, cuando ya las conoce de las últimas veces.
 - **dale solo espera antes de empezar.** Nunca detiene ni pausa una tarea en ejecución, porque puede ser un deploy. Si una tarea usa mucho más que las últimas veces, la computadora igual puede ponerse lenta.
 
 El historial se queda en tu computadora, en la carpeta de caché. Guarda el tiempo, la memoria y la CPU de cada tarea. Nunca guarda la salida, ni lo que escribiste en un parámetro `text`, `number` o `secret`.

@@ -30,13 +30,13 @@
 <text x="589" y="50" text-anchor="middle" font-size="12" fill="#55534D">sim</text>
 <text x="280" y="106" text-anchor="start" font-size="12" fill="#55534D">não</text>
 <text x="270" y="142" text-anchor="middle" font-weight="700">2. O sistema avisa de aperto de memória?</text>
-<text x="270" y="160" text-anchor="middle" font-size="12" fill="#55534D">o sinal do próprio sistema</text>
+<text x="270" y="160" text-anchor="middle" font-size="12" fill="#55534D">o sinal do próprio sistema; só entre tarefas grandes</text>
 <text x="800" y="142" text-anchor="middle" font-weight="700">Espera</text>
 <text x="800" y="160" text-anchor="middle" font-size="12" fill="#55534D">memory pressure</text>
 <text x="589" y="138" text-anchor="middle" font-size="12" fill="#55534D">sim</text>
 <text x="280" y="194" text-anchor="start" font-size="12" fill="#55534D">não</text>
 <text x="270" y="230" text-anchor="middle" font-weight="700">3. Falta memória?</text>
-<text x="270" y="248" text-anchor="middle" font-size="12" fill="#55534D">livre, menos o que as outras vão pedir, menos a dela</text>
+<text x="270" y="248" text-anchor="middle" font-size="12" fill="#55534D">livre, menos o que as outras vão pedir, menos a dela; só entre grandes</text>
 <text x="800" y="230" text-anchor="middle" font-weight="700">Espera</text>
 <text x="800" y="248" text-anchor="middle" font-size="12" fill="#55534D">memory</text>
 <text x="589" y="226" text-anchor="middle" font-size="12" fill="#55534D">sim</text>
