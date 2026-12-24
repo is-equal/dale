@@ -57,6 +57,39 @@ func pidIn(file string) int {
 	return pid
 }
 
+// A test cannot stop the system in the middle of a birth, so the list of who got the signal is made by hand.
+func TestOnlyAProgramThatWasBeingBornGetsTheSignalOfTheGroupLater(t *testing.T) {
+	for name, step := range map[string]struct {
+		asked        time.Duration // from the start of the program
+		listed, gets bool
+	}{
+		"missed":               {time.Millisecond, false, true},
+		"got it already":       {time.Millisecond, true, false},
+		"started for cleaning": {-time.Millisecond, false, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			program := exec.Command(os.Args[0], childArg, "sleep", t.TempDir())
+			program.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+			if err := program.Start(); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = program.Process.Kill(); _ = program.Wait() })
+			late := &tree{group: program.Process.Pid}
+			self := late.members()[0]
+			late.asked = request{unix.SIGSTOP, self.started.Add(step.asked), map[identity]bool{self.id: step.listed}}
+			late.askMissed()
+			if !step.gets {
+				time.Sleep(50 * time.Millisecond)
+				if isStopped(self.pid) {
+					t.Error("the program got the signal")
+				}
+				return
+			}
+			waitFor(t, "the signal", func() bool { return isStopped(self.pid) })
+		})
+	}
+}
+
 // The program exists and waits, and the guardian did not get its group yet.
 func TestProgramThatWaitsEndsWhenDaleIsKilledBeforeItTellsTheGuardian(t *testing.T) {
 	folder := t.TempDir()

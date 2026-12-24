@@ -58,6 +58,8 @@ func startCopy(g *guardian, number int, c Command, files [3]*os.File) (*os.Proce
 		return nil, startError(c, err)
 	}
 	p, _ := os.FindProcess(pid) // it never fails on Unix
+	// The copy waits if the pipe of the guardian is full.
+	defer g.watch()()
 	// The pipe closes without a text when the copy becomes the program.
 	failure, _ := io.ReadAll(read)
 	if len(failure) == 0 {
@@ -94,7 +96,7 @@ func becomeProgram(number string, guardian, failure int, path string, args []str
 	// A program that holds the pipe of the guardian hides the end of dale from it.
 	syscall.CloseOnExec(guardian)
 	syscall.CloseOnExec(failure)
-	// This fails only if somebody killed the guardian. dale still stops the programs itself.
+	// This fails only if the guardian is dead. dale still stops the programs itself.
 	_, _ = syscall.Write(guardian, fmt.Appendf(nil, "began %s %d\n", number, os.Getpid()))
 	err := syscall.Exec(path, append([]string{path}, args...), show(os.Environ()))
 	var errno syscall.Errno

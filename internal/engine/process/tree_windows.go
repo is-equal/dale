@@ -196,6 +196,9 @@ func (t *tree) ask(syscall.Signal) bool {
 	return t.ownGroup && !t.hasEnded() && windows.GenerateConsoleCtrlEvent(windows.CTRL_BREAK_EVENT, t.pid) == nil
 }
 
+// askMissed is for macOS.
+func (t *tree) askMissed() {}
+
 func (t *tree) hasEnded() bool {
 	event, err := windows.WaitForSingleObject(t.process, 0)
 	return err != nil || event == windows.WAIT_OBJECT_0

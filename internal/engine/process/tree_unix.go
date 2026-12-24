@@ -16,6 +16,7 @@ type process struct {
 	pid, ppid int
 	id        identity
 	zombie    bool
+	started   time.Time // only on macOS, for askMissed
 }
 
 // identity is a pid and the time of its start, because the system gives the pid of a dead process
@@ -37,6 +38,14 @@ type tree struct {
 	ended bool
 	empty bool
 	usage Usage
+	asked request
+}
+
+// request is the last signal of ask.
+type request struct {
+	signal syscall.Signal
+	at     time.Time
+	got    map[identity]bool
 }
 
 func startTree(g *guardian, c Command, files [3]*os.File, keyboard bool) (*tree, error) {
@@ -139,7 +148,7 @@ func (t *tree) hasEnded() bool {
 func (t *tree) alive() bool { return !t.hasEnded() || len(t.members()) > 0 }
 
 // members does not count a zombie, because in a container nobody clears the orphans.
-func (t *tree) members() []int {
+func (t *tree) members() []process {
 	if t.isEmpty() {
 		return nil
 	}
@@ -151,13 +160,13 @@ func (t *tree) members() []int {
 	for _, p := range table {
 		group[p.pid] = p
 	}
-	var pids []int
+	var members []process
 	for _, p := range table {
 		if !p.zombie && (!t.shared || t.has(p, group)) {
-			pids = append(pids, p.pid)
+			members = append(members, p)
 		}
 	}
-	return pids
+	return members
 }
 
 // has tells whether a member of the shared group comes from this program, and not for example from
@@ -185,10 +194,33 @@ func (t *tree) has(p process, group map[int]process) bool {
 }
 
 func (t *tree) ask(sig syscall.Signal) bool {
+	got := map[identity]bool{}
+	for _, p := range t.members() {
+		got[p.id] = true
+	}
 	t.signal(sig)
+	t.mu.Lock()
+	t.asked = request{signal: sig, at: time.Now(), got: got}
+	t.mu.Unlock()
 	// A stopped program gets the signal only after it goes on.
 	t.signal(unix.SIGCONT)
 	return true
+}
+
+// askMissed gives the signal of ask to a program that was being born at that moment. On macOS the signal to a
+// group misses it, and the list of the group too. A program that started after the signal does not get it,
+// because it can be the cleaning of another one. Linux starts the birth again after the signal.
+func (t *tree) askMissed() {
+	members := t.members()
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, p := range members {
+		if t.asked.got[p.id] || p.started.IsZero() || p.started.After(t.asked.at) {
+			continue
+		}
+		t.asked.got[p.id] = true
+		_ = unix.Kill(p.pid, t.asked.signal)
+	}
 }
 
 func (t *tree) signal(sig syscall.Signal) {
@@ -204,9 +236,9 @@ func (t *tree) signal(sig syscall.Signal) {
 		leader = t.process.Pid
 		_ = t.process.Signal(sig)
 	}
-	for _, pid := range t.members() {
-		if pid != leader {
-			_ = unix.Kill(pid, sig)
+	for _, p := range t.members() {
+		if p.pid != leader {
+			_ = unix.Kill(p.pid, sig)
 		}
 	}
 }
@@ -230,8 +262,8 @@ func (t *tree) kill() bool {
 func (t *tree) sample() Usage {
 	var memory uint64
 	var cpu time.Duration
-	for _, pid := range t.members() {
-		used, spent := usageOf(pid)
+	for _, p := range t.members() {
+		used, spent := usageOf(p.pid)
 		memory += used
 		cpu += spent
 	}

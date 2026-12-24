@@ -25,10 +25,16 @@ func processesOf(group int) ([]process, error) {
 		p := &infos[i].Proc
 		table = append(table, process{
 			pid: int(p.P_pid), ppid: int(infos[i].Eproc.Ppid), zombie: p.P_stat == zombieState,
-			id: identity(fmt.Sprintf("%d:%d.%d", p.P_pid, p.P_starttime.Sec, p.P_starttime.Usec)),
+			id:      identity(fmt.Sprintf("%d:%d.%d", p.P_pid, p.P_starttime.Sec, p.P_starttime.Usec)),
+			started: time.Unix(p.P_starttime.Sec, int64(p.P_starttime.Usec)*1000),
 		})
 	}
 	return table, nil
+}
+
+func isStopped(pid int) bool {
+	info, err := unix.SysctlKinfoProc("kern.proc.pid", pid)
+	return err == nil && info.Proc.P_stat == stoppedState
 }
 
 const (

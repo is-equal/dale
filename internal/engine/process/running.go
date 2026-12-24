@@ -166,7 +166,7 @@ func (r *running) end(grace time.Duration) error {
 }
 
 // waitGone asks once more after a part of the time, if only what the program left behind is alive. A shell
-// makes its background programs ignore SIGINT, and a signal to a group misses a program that is being born.
+// makes its background programs ignore SIGINT.
 func (r *running) waitGone(grace time.Duration) {
 	begin := time.Now()
 	asked := false
@@ -175,6 +175,7 @@ func (r *running) waitGone(grace time.Duration) {
 		if passed >= grace {
 			return
 		}
+		r.tree.askMissed()
 		if !asked && passed >= grace/5 && r.tree.hasEnded() {
 			asked = r.tree.ask(syscall.SIGTERM)
 		}

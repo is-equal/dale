@@ -39,6 +39,12 @@ func readStat(pid int) []string {
 	return fields
 }
 
+// isStopped does not count the stop of a debugger, which is "t", because strace makes one at each call.
+func isStopped(pid int) bool {
+	fields := readStat(pid)
+	return fields != nil && fields[stateField] == "T"
+}
+
 func processesOf(group int) ([]process, error) {
 	folder, err := os.Open("/proc")
 	if err != nil {

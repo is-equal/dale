@@ -11,6 +11,9 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 // GuardianArg is the first argument of the guardian and, on Linux, of a copy of dale that becomes a
@@ -20,7 +23,8 @@ const GuardianArg = "__dale-guardian"
 // guardian is a second process of dale. It holds one end of a pipe and a list of groups. If somebody
 // kills dale, the pipe closes, and the guardian kills these groups.
 type guardian struct {
-	pipe *os.File
+	pipe    *os.File
+	process *os.Process
 
 	mu   sync.Mutex
 	last int
@@ -41,12 +45,55 @@ func startGuardian() (*guardian, error) {
 		write.Close()
 		return nil, fmt.Errorf("cannot start the guardian: %w", err)
 	}
-	return &guardian{pipe: write}, p.Release()
+	return &guardian{pipe: write, process: p}, nil
+}
+
+const stoppedCheck = 100 * time.Millisecond
+
+// watch is for work that waits for room in the pipe. If somebody stopped the guardian, nobody reads the pipe,
+// so watch kills the guardian, and each write then fails at once. A guardian that only skips lines could go on
+// later with an old list and kill a group of somebody else. One that is only slow is not touched.
+func (g *guardian) watch() (stop func()) {
+	done := make(chan struct{})
+	go func() {
+		ticker := time.NewTicker(stoppedCheck)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				if isStopped(g.process.Pid) && g.isFull() {
+					_ = g.process.Kill()
+				}
+			}
+		}
+	}()
+	return func() { close(done) }
+}
+
+// isFull does not use Fd, which changes how the writes wait.
+func (g *guardian) isFull() (full bool) {
+	pipe, err := g.pipe.SyscallConn()
+	if err != nil {
+		return false
+	}
+	_ = pipe.Control(func(number uintptr) {
+		ready, err := unix.Poll([]unix.PollFd{{Fd: int32(number), Events: unix.POLLOUT}}, 0)
+		full = err == nil && ready == 0
+	})
+	return full
+}
+
+// send fails only if the guardian is dead. dale still stops the programs itself.
+func (g *guardian) send(line string) {
+	defer g.watch()()
+	_, _ = fmt.Fprintln(g.pipe, line)
 }
 
 // close lets the guardian end, because its list is empty and no program is starting.
 func (g *guardian) close() {
-	_, _ = fmt.Fprintln(g.pipe, "closed")
+	g.send("closed")
 	g.pipe.Close()
 }
 
@@ -70,14 +117,13 @@ func (g *guardian) began(t *tree) {
 	for other := range t.others {
 		line += " " + string(other)
 	}
-	// This fails only if somebody killed the guardian. dale still stops the programs itself.
-	_, _ = fmt.Fprintln(g.pipe, line)
+	g.send(line)
 }
 
 func (g *guardian) ended(number int) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	_, _ = fmt.Fprintln(g.pipe, "ended", number)
+	g.send(fmt.Sprintf("ended %d", number))
 }
 
 // guard waits for the end of dale and kills the groups of the list. It says if dale closed the list itself.
