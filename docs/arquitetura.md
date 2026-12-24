@@ -276,6 +276,26 @@ Os limites não mudam depois de ver o resultado. Entre "passa" e "falha", o dono
 - "Erros calados" não conta um programa que diz que deu certo sem ter feito o trabalho, como um `curl` sem `--fail` que salva a página de erro. A dale não conhece as opções dos programas, porque essa lista não teria fim.
 - As três últimas pedem uma dale que roda, então valem depois da 0.1.
 
+## 7. Sintoma e onde olhar
+
+Comece pelo arquivo da linha, e rode o teste dela com `go test ./<pacote> -run <teste>`.
+
+| O que a pessoa vê | Onde olhar | O teste que prova a regra |
+|---|---|---|
+| um segredo na tela | `internal/terminal/mask.go`, que esconde, e `internal/terminal/lines.go`, que corta a saída em linhas | `TestSecretIsHiddenWhereverTheProgramCutsIt`, em `internal/terminal` |
+| um programa vivo depois do fim da tarefa | `internal/engine/process/tree_unix.go`; no Windows, `internal/engine/process/job_windows.go` | `TestNoServerIsLeft`, em `internal/engine/process`; no Windows, `TestNoServerIsLeftAtTheEndOfTheTask` |
+| um programa vivo depois de um `kill -9` na dale | `internal/engine/process/guardian_unix.go`; no Windows, `internal/engine/process/job_windows.go` | `TestDaleKilledByForceLeavesNothing`, em `internal/engine/process` |
+| uma tarefa paralela espera demais, ou começa sem caber | `Decide`, em `internal/engine/schedule/schedule.go` | `TestEachWaitSaysItsReason`, em `internal/engine/schedule` |
+| `first run` em toda chamada, ou o aviso [warn-cache] | `openStore`, em `cmd/dale/project.go`, e `internal/engine/schedule/history.go` | `TestACallWithoutACacheFolderWorksAndSaysItOnceOnlyIfItChangesTheRun`, em `cmd/dale` |
+| o `--dry-run` não mostra um passo, ou o erro [unknown-step] | `internal/engine/plan/show.go` e `internal/engine/plan/programs.go` | `TestEachStepThatAPersonApprovesInADryRunIsAStepThatRuns`, em `cmd/dale` |
+| `is not installed` para um programa que existe | `LookPath`, em `internal/system/path_list.go`, e `Require`, em `internal/engine/plan/programs.go` | `TestAProgramIsFoundInPathAndNeverInTheCurrentFolder`, em `internal/system` |
+| um erro da conferência que falta, sobra ou aponta o lugar errado | `internal/language/check`; o texto fica em `internal/diagnostic/table.go` | `TestEachMistakeHasItsErrorInItsPlace`, em `internal/language/check` |
+| `did you mean` com a palavra errada | `internal/diagnostic/nearest.go` | `TestNearestFindsATypingMistakeAndNothingElse`, em `internal/diagnostic` |
+| resto da linha viva na tela, ou uma linha cortada | `internal/terminal/live.go` | `TestNarrowerWindowLeavesNothingOfTheLiveLine` e `TestTwentyThousandFastLinesStayWholeAndInOrder`, em `internal/terminal` |
+| o código de saída errado | `code`, em `internal/engine/run/run.go`; depois de um sinal, `stoppedBy`, em `cmd/dale/main.go` | `TestACleanupThatFailsGivesItsCodeOnlyWhenTheTaskWorked` e `TestTheResultNamesTheSignalThatStoppedDale`, em `cmd/dale` |
+| o `on exit` não rodou, ou parou no meio | `cleanUp`, em `internal/engine/run/steps.go` | `TestACtrlCDuringOnExitDoesNotCutTheCleaning`, em `cmd/dale` |
+| o `--check` lento num arquivo grande | `internal/language/check/state.go` | `TestAFileWithTwiceTheTasksCostsAboutTwiceTheMemory`, em `internal/language/check` |
+
 ## Fontes
 
 - [ResourceManager.java](https://github.com/bazelbuild/bazel/blob/master/src/main/java/com/google/devtools/build/lib/actions/ResourceManager.java) da Bazel e [scheduler.rs](https://github.com/facebook/buck2/blob/main/app/buck2_resource_control/src/scheduler.rs) do Buck2, para os números da seção 4.
