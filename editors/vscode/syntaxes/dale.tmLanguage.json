@@ -624,7 +624,7 @@
           "end": "\\}|^(?=(?:task|function)\\s)",
           "patterns": [
             {
-              "comment": "The name of a header has more signs than the field of a JSON, as in HEADER of docs/linguagem.md.",
+              "comment": "The name of a header has more signs than the field of a JSON, as in HEADER of docs/language.md.",
               "match": "^\\s*([\\w!$%&*+.^`|~-]+)\\s*(=)(?=\\s)",
               "captures": {
                 "1": {

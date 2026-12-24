@@ -51,7 +51,7 @@ When a word of the language changes, change these in the same change:
 2. `website/src/sidebar.mjs`, if the word is new or has a new name.
 3. The grammar and the snippets in `editors/vscode/`.
 4. The examples, with the task `examples`.
-5. `docs/linguagem.md`, if the grammar, a type, the order of execution or an error changes.
+5. `docs/language.md`, if the grammar, a type, the order of execution or an error changes.
 
 ### Where each fact lives
 
@@ -61,7 +61,7 @@ Write each fact in one place, and link to it from the others.
 |---|---|
 | What a word does, examples, recipes | the pages of `website/src/content/docs/` |
 | What each version brings | `website/src/versions.mjs` |
-| The exact rule of the language, and its reason | `docs/linguagem.md` |
+| The exact rule of the language, and its reason | `docs/language.md` |
 | The parts of the code, processes, memory and screen | `docs/arquitetura.md` |
 | The work that a version still needs | `docs/roadmap/` |
 | The text of each error and warning | `internal/diagnostic/table.go` |

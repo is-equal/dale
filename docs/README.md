@@ -4,7 +4,7 @@ For those who build dale: people and AI agents. To use dale, open the website, i
 
 | Question | Page |
 |---|---|
-| What is the exact rule, and why? | [linguagem.md](linguagem.md) |
+| What is the exact rule, and why? | [language.md](language.md) |
 | How is the code divided, and how does it work? | [arquitetura.md](arquitetura.md) |
 | What is left before the release of each version? | [roadmap/](roadmap/README.md) |
 

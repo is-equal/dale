@@ -248,7 +248,7 @@ func (s *stage) await(c *startedDale, text string) {
 	}
 }
 
-// TestOnlyTheExceptionsOfTheDocsShowASecret has the exceptions of section 2.5 of docs/linguagem.md. If one of them hides
+// TestOnlyTheExceptionsOfTheDocsShowASecret has the exceptions of section 2.5 of docs/language.md. If one of them hides
 // the secret now, take it out here and in the docs.
 func TestOnlyTheExceptionsOfTheDocsShowASecret(t *testing.T) {
 	t.Run("a program writes straight to the output", func(t *testing.T) {

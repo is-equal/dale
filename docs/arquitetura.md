@@ -1,6 +1,6 @@
 # Arquitetura da dale
 
-Como o código se divide, como a dale inicia e para programas, como decide quantas tarefas rodam e como escreve na tela. As regras da linguagem estão em [linguagem.md](linguagem.md). A dale é um programa só, em Go, sem serviço de fundo.
+Como o código se divide, como a dale inicia e para programas, como decide quantas tarefas rodam e como escreve na tela. As regras da linguagem estão em [language.md](language.md). A dale é um programa só, em Go, sem serviço de fundo.
 
 ## 1. As partes
 
@@ -102,7 +102,7 @@ A regra: **a dale encerra o programa que ela abriu e o grupo dele, como o termin
 
 ### 3.3 O arquivo de `stdout file`
 
-A dale abre um arquivo ao lado, com um nome único, e dá o descritor ao programa. Os bytes não passam por ela, então o tamanho não importa. Quando ela troca o nome e quando apaga o arquivo está em [Um comando](linguagem.md#36-um-comando).
+A dale abre um arquivo ao lado, com um nome único, e dá o descritor ao programa. Os bytes não passam por ela, então o tamanho não importa. Quando ela troca o nome e quando apaga o arquivo está em [Um comando](language.md#36-a-command).
 
 ## 4. Quantas tarefas ao mesmo tempo
 
@@ -219,12 +219,12 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 | o primeiro `run` ou `print` de uma tarefa, numa chamada com várias | `▸ publish  4 of 4`, e depois a saída, sem nada por cima. O número é a posição na ordem em que as tarefas começaram. Uma tarefa que não inicia programa também conta, e uma pulada não. Com uma tarefa só, nenhuma linha |
 | o primeiro `run` ou `print` de um item de `for` | `▸ site  1 of 2`, e depois a saída. O número é a posição do item na lista. Um item sem `run` nem `print` não tem linha, porque um `for` que só calcula encheria a tela |
 | `for` sobre um `glob` que não achou nada | `▸ migrations/*.sql: no files` |
-| uma ação que criou as pastas do destino (0.2) | `▸ created the folder build/reports`, na hora. As regras estão em [Ações que mudam algo](linguagem.md#29-ações-que-mudam-algo) |
+| uma ação que criou as pastas do destino (0.2) | `▸ created the folder build/reports`, na hora. As regras estão em [Ações que mudam algo](language.md#29-actions-that-change-something) |
 | `quiet run` | a linha viva: indicador, nomes, contador, barra e tempo |
 | `nome = run` | nenhuma linha viva, porque o programa tem o teclado e pode perguntar no terminal |
 | `check` | o tempo e o limite: `6s of 1m` |
-| `download` (0.2) e `request` (0.3) | as linhas de [Pedidos pela rede](linguagem.md#313-pedidos-pela-rede) |
-| paralelo | cada linha com o nome da tarefa na frente, e a linha viva embaixo. As falhas esperam o fim, como diz [A tela](linguagem.md#44-a-tela) |
+| `download` (0.2) e `request` (0.3) | as linhas de [Pedidos pela rede](language.md#313-network-requests) |
+| paralelo | cada linha com o nome da tarefa na frente, e a linha viva embaixo. As falhas esperam o fim, como diz [A tela](language.md#44-the-screen) |
 | tarefa que falhou | `✗ test-api failed` na linha viva, também durante o `on exit` dela |
 | `spawn` na espera | `⠋ dev  2 running, Ctrl-C stops them` |
 | espera de `lock` | `waiting for lock database: migrate is using it, 40s, in another terminal` |
@@ -238,7 +238,7 @@ Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mes
 2. A barra só aparece com um total conhecido: tarefas, itens de `for` e o limite de um `check`.
 3. A linha viva espera 0,5 s para aparecer, porque uma tarefa curta piscaria.
 4. A linha tem no máximo 74 colunas. Num terminal estreito saem a barra, o contador e os nomes, nessa ordem: `lint, test-api +1  7s`. Abaixo de 60 colunas, o resumo não tem barras. O motivo de um passo pulado é cortado para a linha caber na janela, e uma linha do resumo que ainda passa dela quebra num espaço.
-5. **Texto simples** tem as mesmas linhas, sem código de controle. A lista final não tem símbolo, barra nem `Total`, para um programa a ler. Uma tarefa que falha sozinha não tem linha final, porque o erro já diz. Uma espera escreve uma linha no começo e uma a cada 30 s. Um passo escondido escreve uma a cada 30 s e, com várias tarefas, uma no começo. Sem UTF-8, os símbolos viram ASCII. Quando ele liga está em [A tela](linguagem.md#44-a-tela), na linguagem.
+5. **Texto simples** tem as mesmas linhas, sem código de controle. A lista final não tem símbolo, barra nem `Total`, para um programa a ler. Uma tarefa que falha sozinha não tem linha final, porque o erro já diz. Uma espera escreve uma linha no começo e uma a cada 30 s. Um passo escondido escreve uma a cada 30 s e, com várias tarefas, uma no começo. Sem UTF-8, os símbolos viram ASCII. Quando ele liga está em [A tela](language.md#44-the-screen), na linguagem.
 6. **GitHub Actions:** a saída de cada tarefa em paralelo sai junta, num `::group::`. A de uma tarefa que falhou vem no fim, fora de um grupo, porque um grupo fechado a esconderia. Se passa de 50 linhas, ela sai inteira num grupo, e o fim tem as últimas 50.
 7. A língua da saída é o inglês.
 
@@ -249,7 +249,7 @@ Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mes
 - Os códigos de controle saem antes de esconder os segredos, porque um código no meio parte o segredo. Num texto da dale, ela também procura o segredo sem os sinais invisíveis, como o U+202E, e o mostra como `***`. Só um valor sem segredo mostra esses sinais como `\u202e`. Cada linha de um segredo some sozinha, porque uma saída pode mostrar só uma linha de uma chave.
 - Um valor dentro de uma mensagem da dale perde todos os códigos, porque um programa pode escrever por cima do texto. Antes de uma pergunta, a dale arruma o terminal e joga fora as teclas que a pessoa já digitou, porque elas responderiam sem ler.
 - A fila tem 64 KB, e um programa rápido espera por ela.
-- Uma goroutine por saída faz as escritas (`internal/terminal/outlet.go`), porque uma escrita num pipe que ninguém lê não acaba, e o Go não tem prazo para uma saída que a dale não abriu. Depois de um sinal, a dale larga uma escrita presa ([Ctrl-C](linguagem.md#310-ctrl-c), item 9).
+- Uma goroutine por saída faz as escritas (`internal/terminal/outlet.go`), porque uma escrita num pipe que ninguém lê não acaba, e o Go não tem prazo para uma saída que a dale não abriu. Depois de um sinal, a dale larga uma escrita presa ([Ctrl-C](language.md#310-ctrl-c), item 9).
 - A saída escondida de cada programa fica na memória até 256 KB, e o resto vai para um arquivo temporário. A de cada tarefa no GitHub Actions, que espera pelo grupo dela, também. O começo não se perde, porque o primeiro erro de um build costuma estar nele.
   - A soma das saídas não tem limite próprio, porque cada uma é de um programa que roda, e ele ocupa mais memória que isso. Um limite da soma mandaria ao disco também a saída curta de uma tarefa, por causa das outras.
   - De um programa que já aparece na tela, a dale guarda só as últimas 50 linhas, sem arquivo.

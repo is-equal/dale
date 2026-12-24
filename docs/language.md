@@ -2,7 +2,7 @@
 
 The exact rule of the language: the grammar, the types, the order of execution and the `dale` command. This page is for who builds dale. If the website or the code disagrees with it, this page is right.
 
-It does not teach the words. For that, open the [page of each word](../website/src/content/docs/pt-br/reference/index.mdx) on the website.
+It does not teach the words. For that, open the [page of each word](../website/src/content/docs/reference/index.mdx) on the website.
 
 | Question | Section |
 |---|---|
@@ -372,31 +372,31 @@ These are known: parameters, environment variables, values of the top, built-in 
 
 | Action | Answer | Rules |
 |---|---|---|
-| [calculation](../website/src/content/docs/pt-br/reference/math.mdx) | `number` | `/` gives the whole part. To divide by zero, to go below zero and to pass the limit stop the task. One calculation per line |
-| [`text … contains X`](../website/src/content/docs/pt-br/reference/contains.mdx) | yes or no | exact part. An empty `X` is an error. A pattern is an error that points to `matches`, or to `extract` in 0.1 |
-| [`text … matches P`](../website/src/content/docs/pt-br/reference/text-matches.mdx) | yes or no | the pattern finds a part of the text. For the whole text, `^` and `$` |
-| [`text … lines`](../website/src/content/docs/pt-br/reference/text-lines.mdx) | list | splits at `\n` and `\r\n`. The line break at the end does not create an item. An empty text gives an empty list |
-| [`text … split X`](../website/src/content/docs/pt-br/reference/text-split.mdx) | list | `X` cannot be empty. An empty piece stays. An empty text gives an empty list |
-| [`text … find X`](../website/src/content/docs/pt-br/reference/text-find.mdx) | list of the lines | a text is an exact part. The pattern looks at each line alone, so `^` and `$` do not need `m`. Nothing found gives an empty list |
-| [`text … extract P`](../website/src/content/docs/pt-br/reference/text-extract.mdx) | text; list with `g` | without `( )`, the part found; with one `( )`, only its piece. Two are an error: `(?: )` groups without counting. Without `g`, to find nothing stops the task. With `g`, it gives `[]` |
-| [`text … replace X with Y`](../website/src/content/docs/pt-br/reference/text-replace.mdx) | text | a text replaces every time. A pattern replaces the first and, with `g`, all. `Y` is plain text: `$1` is not valid. To find nothing is an error |
-| [`text … upper`](../website/src/content/docs/pt-br/reference/text-upper.mdx), [`lower`](../website/src/content/docs/pt-br/reference/text-lower.mdx), [`trim`](../website/src/content/docs/pt-br/reference/text-trim.mdx) | text | `trim` removes spaces, tabs and line breaks from the two ends |
-| [`text … floor`](../website/src/content/docs/pt-br/reference/text-floor.mdx) | `number` | drops the decimals. The separator is `.` |
-| [`text … pad left N with "0"`](../website/src/content/docs/pt-br/reference/text-pad.mdx) | text | accepts `number`. The filler has one character. A longer text stays the same. `N` goes up to 1048576, because a longer text only fills the memory |
-| [`list … size`](../website/src/content/docs/pt-br/reference/list-size.mdx), [`item N`](../website/src/content/docs/pt-br/reference/list-item.mdx), [`join X`](../website/src/content/docs/pt-br/reference/list-join.mdx) | `number`, item, text | the position starts at 0, as in JSON and in most languages. One that does not exist stops the task. `join` always needs the separator |
-| [`list … contains X`](../website/src/content/docs/pt-br/reference/list-contains.mdx) | yes or no | compares whole items, of the same type |
-| [`list … sort`](../website/src/content/docs/pt-br/reference/list-sort.mdx) | list | from the smallest to the largest: text by the code of each letter, with the capital letters first; number by size; version by semver. Equal items stay. A list of yes or no is an error |
-| [`1 to 5`, in the `for`](../website/src/content/docs/pt-br/reference/for.mdx) | numbers | both ends are included. It accepts `number` values. If the first is larger, none |
-| [`file … exists`](../website/src/content/docs/pt-br/reference/file-exists.mdx), [`folder … exists`](../website/src/content/docs/pt-br/reference/folder-exists.mdx) | yes or no | each one sees only its own kind |
-| [`file … read`](../website/src/content/docs/pt-br/reference/file-read.mdx) | text | removes one line break from the end, `\n` or `\r\n`. A file that is not UTF-8 is an error |
-| [`file … size`](../website/src/content/docs/pt-br/reference/file-size.mdx), [`sha256`](../website/src/content/docs/pt-br/reference/file-sha256.mdx) | `number`, text | bytes; 64 lower-case signs. A missing file is an error |
-| [`folder … list`](../website/src/content/docs/pt-br/reference/folder-list.mdx), [`glob P`](../website/src/content/docs/pt-br/reference/folder-glob.mdx) | list | alphabetical order, with paths from the root. Hidden ones stay out, unless the pattern starts with a dot. `glob` accepts `*` and `**`. A missing folder is an error; nothing found is not. A `for` over an empty `glob`, directly or through a name, does not run and writes `▸ migrations/*.sql: no files`, because a wrong pattern would pass in silence |
-| [`folder temporary`](../website/src/content/docs/pt-br/reference/folder-temporary.mdx) | text | section [3.8](#38-lock-spawn-and-temporary-folder) |
-| [`now F`](../website/src/content/docs/pt-br/reference/now.mdx) | text; `number` with `"seconds"` | always in UTC: `"utc"` gives `2026-12-22T17:53:55Z`, `"file"` gives `2026-12-22-175355`, and `"seconds"`, the seconds since 1970. In 0.1 only `"utc"` and `"file"` are valid, because `number` comes in 0.2 |
-| [`program P exists`, `path`](../website/src/content/docs/pt-br/reference/program.mdx) | yes or no, text | uses the `PATH` of the task. It never finds a function. It starts nothing |
-| [`env X exists`](../website/src/content/docs/pt-br/reference/env-exists.mdx) | yes or no | yes also if it is empty. It does not need a declaration |
+| [calculation](../website/src/content/docs/reference/math.mdx) | `number` | `/` gives the whole part. To divide by zero, to go below zero and to pass the limit stop the task. One calculation per line |
+| [`text … contains X`](../website/src/content/docs/reference/contains.mdx) | yes or no | exact part. An empty `X` is an error. A pattern is an error that points to `matches`, or to `extract` in 0.1 |
+| [`text … matches P`](../website/src/content/docs/reference/text-matches.mdx) | yes or no | the pattern finds a part of the text. For the whole text, `^` and `$` |
+| [`text … lines`](../website/src/content/docs/reference/text-lines.mdx) | list | splits at `\n` and `\r\n`. The line break at the end does not create an item. An empty text gives an empty list |
+| [`text … split X`](../website/src/content/docs/reference/text-split.mdx) | list | `X` cannot be empty. An empty piece stays. An empty text gives an empty list |
+| [`text … find X`](../website/src/content/docs/reference/text-find.mdx) | list of the lines | a text is an exact part. The pattern looks at each line alone, so `^` and `$` do not need `m`. Nothing found gives an empty list |
+| [`text … extract P`](../website/src/content/docs/reference/text-extract.mdx) | text; list with `g` | without `( )`, the part found; with one `( )`, only its piece. Two are an error: `(?: )` groups without counting. Without `g`, to find nothing stops the task. With `g`, it gives `[]` |
+| [`text … replace X with Y`](../website/src/content/docs/reference/text-replace.mdx) | text | a text replaces every time. A pattern replaces the first and, with `g`, all. `Y` is plain text: `$1` is not valid. To find nothing is an error |
+| [`text … upper`](../website/src/content/docs/reference/text-upper.mdx), [`lower`](../website/src/content/docs/reference/text-lower.mdx), [`trim`](../website/src/content/docs/reference/text-trim.mdx) | text | `trim` removes spaces, tabs and line breaks from the two ends |
+| [`text … floor`](../website/src/content/docs/reference/text-floor.mdx) | `number` | drops the decimals. The separator is `.` |
+| [`text … pad left N with "0"`](../website/src/content/docs/reference/text-pad.mdx) | text | accepts `number`. The filler has one character. A longer text stays the same. `N` goes up to 1048576, because a longer text only fills the memory |
+| [`list … size`](../website/src/content/docs/reference/list-size.mdx), [`item N`](../website/src/content/docs/reference/list-item.mdx), [`join X`](../website/src/content/docs/reference/list-join.mdx) | `number`, item, text | the position starts at 0, as in JSON and in most languages. One that does not exist stops the task. `join` always needs the separator |
+| [`list … contains X`](../website/src/content/docs/reference/list-contains.mdx) | yes or no | compares whole items, of the same type |
+| [`list … sort`](../website/src/content/docs/reference/list-sort.mdx) | list | from the smallest to the largest: text by the code of each letter, with the capital letters first; number by size; version by semver. Equal items stay. A list of yes or no is an error |
+| [`1 to 5`, in the `for`](../website/src/content/docs/reference/for.mdx) | numbers | both ends are included. It accepts `number` values. If the first is larger, none |
+| [`file … exists`](../website/src/content/docs/reference/file-exists.mdx), [`folder … exists`](../website/src/content/docs/reference/folder-exists.mdx) | yes or no | each one sees only its own kind |
+| [`file … read`](../website/src/content/docs/reference/file-read.mdx) | text | removes one line break from the end, `\n` or `\r\n`. A file that is not UTF-8 is an error |
+| [`file … size`](../website/src/content/docs/reference/file-size.mdx), [`sha256`](../website/src/content/docs/reference/file-sha256.mdx) | `number`, text | bytes; 64 lower-case signs. A missing file is an error |
+| [`folder … list`](../website/src/content/docs/reference/folder-list.mdx), [`glob P`](../website/src/content/docs/reference/folder-glob.mdx) | list | alphabetical order, with paths from the root. Hidden ones stay out, unless the pattern starts with a dot. `glob` accepts `*` and `**`. A missing folder is an error; nothing found is not. A `for` over an empty `glob`, directly or through a name, does not run and writes `▸ migrations/*.sql: no files`, because a wrong pattern would pass in silence |
+| [`folder temporary`](../website/src/content/docs/reference/folder-temporary.mdx) | text | section [3.8](#38-lock-spawn-and-temporary-folder) |
+| [`now F`](../website/src/content/docs/reference/now.mdx) | text; `number` with `"seconds"` | always in UTC: `"utc"` gives `2026-12-22T17:53:55Z`, `"file"` gives `2026-12-22-175355`, and `"seconds"`, the seconds since 1970. In 0.1 only `"utc"` and `"file"` are valid, because `number` comes in 0.2 |
+| [`program P exists`, `path`](../website/src/content/docs/reference/program.mdx) | yes or no, text | uses the `PATH` of the task. It never finds a function. It starts nothing |
+| [`env X exists`](../website/src/content/docs/reference/env-exists.mdx) | yes or no | yes also if it is empty. It does not need a declaration |
 | `response … status`, `json`, `text`, `header "X"` | `number`, `json`, text, text | reads the response of `name = request`. Section [3.15](#315-request-and-response) |
-| [`env PATH contains D`](../website/src/content/docs/pt-br/reference/env-path.mdx) | yes or no | compares whole folders |
+| [`env PATH contains D`](../website/src/content/docs/reference/env-path.mdx) | yes or no | compares whole folders |
 
 **Patterns** use RE2, the engine of Go. The letters at the end are the ones of JavaScript:
 
@@ -413,11 +413,11 @@ With `m` and in `find`, `$` stops before `\r\n`, and `.` does not take the `\r` 
 
 | Action | Rules |
 |---|---|
-| [`list … add X`](../website/src/content/docs/pt-br/reference/add.mdx) | changes the list of the task. A different type is an error |
-| [`file … write`](../website/src/content/docs/pt-br/reference/file-write.mdx), [`append`](../website/src/content/docs/pt-br/reference/file-append.mdx) | `append` creates the file. Both write in the file itself, and not in one beside it, to keep its owner, permissions and links. A list is an error that suggests `join`. For the output of a program there is `stdout file`, because a text stays in memory and must be UTF-8 |
-| [`file … copy to`](../website/src/content/docs/pt-br/reference/file-copy.mdx), [`folder … copy to`](../website/src/content/docs/pt-br/reference/folder-copy.mdx), [`file … move to`](../website/src/content/docs/pt-br/reference/file-move.mdx), [`folder … move to`](../website/src/content/docs/pt-br/reference/folder-move.mdx) | the source exists; the destination does not exist. The destination is the full path. `folder copy` takes the hidden ones and keeps the links inside the folder. If the source is a link, it copies the content of the source. A copy that fails leaves nothing in the destination |
-| [`folder … create`](../website/src/content/docs/pt-br/reference/folder-create.mdx) | creates the folders of the path. If it already exists, it passes. A file with that name is an error |
-| [`file … delete`](../website/src/content/docs/pt-br/reference/file-delete.mdx), [`folder … delete`](../website/src/content/docs/pt-br/reference/folder-delete.mdx) | what is already missing passes. A link: deletes only the link. The wrong kind is an error |
+| [`list … add X`](../website/src/content/docs/reference/add.mdx) | changes the list of the task. A different type is an error |
+| [`file … write`](../website/src/content/docs/reference/file-write.mdx), [`append`](../website/src/content/docs/reference/file-append.mdx) | `append` creates the file. Both write in the file itself, and not in one beside it, to keep its owner, permissions and links. A list is an error that suggests `join`. For the output of a program there is `stdout file`, because a text stays in memory and must be UTF-8 |
+| [`file … copy to`](../website/src/content/docs/reference/file-copy.mdx), [`folder … copy to`](../website/src/content/docs/reference/folder-copy.mdx), [`file … move to`](../website/src/content/docs/reference/file-move.mdx), [`folder … move to`](../website/src/content/docs/reference/folder-move.mdx) | the source exists; the destination does not exist. The destination is the full path. `folder copy` takes the hidden ones and keeps the links inside the folder. If the source is a link, it copies the content of the source. A copy that fails leaves nothing in the destination |
+| [`folder … create`](../website/src/content/docs/reference/folder-create.mdx) | creates the folders of the path. If it already exists, it passes. A file with that name is an error |
+| [`file … delete`](../website/src/content/docs/reference/file-delete.mdx), [`folder … delete`](../website/src/content/docs/reference/folder-delete.mdx) | what is already missing passes. A link: deletes only the link. The wrong kind is an error |
 | `download … to` | writes a file from the internet, and replaces what already exists. Section [3.14](#314-download) |
 
 **Paths.** They use `/` and start from the root of the project, also inside `in`. `~/` at the start is an error.
@@ -908,7 +908,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 | `--help` | shows the tasks and the sentence of each `help`, and exits with 0. Without a `tasks.dale`, it shows the options and how to start, and also exits with 0, because the person asked for help and got it. A file with an error shows the errors and exits with 2 |
 | `TASK --help` | shows only the task: the sentence of the `help`, each `param` with what it accepts and the default, the tasks of the `needs` and how to run it. It runs nothing and exits with 0. The rules are below |
 | nothing | shows the same as `--help`. Without a `tasks.dale`, it also stops with [no-file] and exits with 2. Without a terminal, by the same rule as the question ([3.2](#32-the-question)), it shows the list, stops with [nothing-ran] and exits with 2, because nothing ran and a pipeline must not pass |
-| `--version` | shows the version of dale. It is valid only alone |
+| `--version` | shows the version of dale. In a terminal with colors and UTF-8 it stands beside the logo. Any other output gets only `dale` and the number, because scripts read it. It is valid only alone |
 | `--check` | checks the whole file and looks for all the programs. An error exits with 2, and only warnings, with 0 |
 | `--fmt` | writes the standard format in the files of the project and shows the ones that changed |
 | `--fmt --check` | changes nothing, shows the ones that would change and exits with 1 |
@@ -947,7 +947,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 
 ### 4.4 The screen
 
-What appears at each moment, and how, is in [The screen](arquitetura.md#5-a-tela). **The exact text of each output** is the one of the pages [`command`](../website/src/content/docs/pt-br/reference/command.mdx) and [`confirm`](../website/src/content/docs/pt-br/reference/confirm.mdx) of the website, because the examples of the website are tests of the tool. Examples are the list of `--help`, the plan of `--dry-run`, the question and the line of each approval of `--confirm`. Four rules apply to who reads the output with a program:
+What appears at each moment, and how, is in [The screen](arquitetura.md#5-a-tela). **The exact text of each output** is the one of the pages [`command`](../website/src/content/docs/reference/command.mdx) and [`confirm`](../website/src/content/docs/reference/confirm.mdx) of the website, because the examples of the website are tests of the tool. Examples are the list of `--help`, the plan of `--dry-run`, the question and the line of each approval of `--confirm`. Four rules apply to who reads the output with a program:
 
 1. **Plain text,** without color or animation: with `--plain`, with `CI`, with `TERM=dumb`, with an empty `TERM` (except on Windows) or when the error output is not a terminal.
 2. **Result line:** task, parameters with the name of the file, `done` or `failed`, time, such as `deploy env=production   done   12s`. A text with a space goes in quotes, a list repeats the name, and a `secret` shows `${name}`. A failure whose `on error` has only `print` appears after the `done`: `deploy   done, 1 failure ignored: npm test (exit code 1)   12s`. With several, the line gives the number and the first two. It is the same rule as the warning [warn-only-prints] of `--check`, because another step in the block handles the failure. The code is still 0, and there is no warning at that moment, because the program already showed the error.
