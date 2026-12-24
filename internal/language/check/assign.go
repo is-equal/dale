@@ -2,6 +2,7 @@ package check
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -62,6 +63,12 @@ func (b *body) assign(s *syntax.Assign, st state) {
 func (b *body) convert(s *syntax.Assign, got, want Type) Type {
 	result := want.hiddenLike(got)
 	result.CanBeNil = got.CanBeNil
+	if want.Secret && isWritten(s.Value) {
+		d := diagnostic.New(diagnostic.BadDefault, s.Value.Place())
+		d.Message = "a secret has no written value"
+		b.report(d)
+		return result
+	}
 	if got.unknown() || want.unknown() {
 		return result
 	}
@@ -83,6 +90,18 @@ func (b *body) convert(s *syntax.Assign, got, want Type) Type {
 		b.reportTwoTypes(s.Name.Name, want, s.Value, got, "a type before = reads a text")
 	}
 	return result
+}
+
+// isWritten tells whether the file has the value itself, and it is not empty. One item of a list is enough.
+func isWritten(e syntax.Expr) bool {
+	switch e := e.(type) {
+	case *syntax.List:
+		return slices.ContainsFunc(e.Items, isWritten)
+	case *syntax.Number, *syntax.Version:
+		return true
+	}
+	text, constant := constantText(e)
+	return constant && text != ""
 }
 
 // cannotRead is the error of a written text that is not of the type. raw is the text as the file has it.

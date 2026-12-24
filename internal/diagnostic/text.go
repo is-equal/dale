@@ -2,6 +2,7 @@ package diagnostic
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -16,22 +17,50 @@ const (
 	// The columns that stay before the place when the start of the line is cut.
 	columnsBefore = 30
 	cut           = "…"
+	hiddenValue   = "***"
 )
 
 // Text gives the lines of the diagnostic, with no color and no line break at the end. source is the text of
 // the file of the place, and shows the line with ^^^ under the piece. An empty source leaves these lines out,
 // as for the failure of a command.
 func (d Problem) Text(source string) string {
-	if source == "" {
-		return d.TextIn(nil)
+	var file []string
+	if source != "" {
+		file = strings.Split(source, "\n")
 	}
-	return d.TextIn(strings.Split(source, "\n"))
+	return d.text(file, writtenSecrets([]Problem{d}))
 }
 
-// TextIn is Text for a file that is already in lines, because a file can have thousands of errors.
-func (d Problem) TextIn(file []string) string {
+// Texts is Text for all the problems of a check. files has the lines of each file, because a file can have
+// thousands of errors.
+func Texts(problems []Problem, files map[string][]string) []string {
+	secrets := writtenSecrets(problems)
+	texts := make([]string, len(problems))
+	for i, d := range problems {
+		texts[i] = d.text(files[d.Place.File], secrets)
+	}
+	return texts
+}
+
+type row struct {
+	file string
+	line int
+}
+
+// writtenSecrets gives the place of each secret that a file has, because another error can show the same line.
+func writtenSecrets(problems []Problem) map[row]Place {
+	secrets := map[row]Place{}
+	for _, d := range problems {
+		if d.ID == BadDefault {
+			secrets[row{d.Place.File, d.Place.Line}] = d.Place
+		}
+	}
+	return secrets
+}
+
+func (d Problem) text(file []string, secrets map[row]Place) string {
 	lines := []string{d.headline()}
-	if excerpt := excerptOf(file, d.Place); excerpt != nil {
+	if excerpt := excerptOf(file, d.Place, secrets); excerpt != nil {
 		lines = append(lines, "")
 		lines = append(lines, excerpt...)
 	}
@@ -82,11 +111,14 @@ func LastLine(lines []string, line int) int {
 	return line
 }
 
-func excerptOf(lines []string, at Place) []string {
+func excerptOf(lines []string, at Place, secrets map[row]Place) []string {
 	if at.Line < 1 || at.Line > len(lines) || at.Column < 1 {
 		return nil
 	}
 	line := []rune(printable(strings.TrimSuffix(lines[at.Line-1], "\r")))
+	if secret, found := secrets[row{at.File, at.Line}]; found {
+		line, at = withoutSecret(line, at, secret)
+	}
 	start := min(at.Column-1, len(line))
 	end := min(start+max(at.Width, 1), len(line))
 	before, piece, rest := string(line[:start]), string(line[start:end]), string(line[start:])
@@ -104,6 +136,18 @@ func excerptOf(lines []string, at Place) []string {
 		}
 	}
 	return excerpt
+}
+
+// withoutSecret hides the value, and moves a place that is in it or after it.
+func withoutSecret(line []rune, at, secret Place) ([]rune, Place) {
+	start := min(secret.Column-1, len(line))
+	end := min(start+secret.Width, len(line))
+	if at.Column > end {
+		at.Column += len(hiddenValue) - (end - start)
+	} else if at.Column > start {
+		at.Column, at.Width = secret.Column, len(hiddenValue)
+	}
+	return slices.Concat(line[:start], []rune(hiddenValue), line[end:]), at
 }
 
 // printable puts a space in the place of each tab and control character, because a terminal gives a tab a

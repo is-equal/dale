@@ -69,7 +69,7 @@ func expectHidden(t *testing.T, file string, code, want int) {
 func TestANameThatIsASecretHidesItsNewValue(t *testing.T) {
 	for name, lines := range map[string][3]string{
 		"variable of the top": {"env NAME: secret = \"\"", "", "NAME = run act mint"},
-		"value of the task":   {"", "NAME: secret = \"first\"\n  print NAME", "NAME = run act mint"},
+		"value of the task":   {"", "NAME: secret = \"\"\n  print NAME", "NAME = run act mint"},
 		"env with TOKEN":      {"", "", "env API_TOKEN = run act mint"},
 		"value with key":      {"", "", "api_key = run act mint"},
 	} {
@@ -81,6 +81,24 @@ func TestANameThatIsASecretHidesItsNewValue(t *testing.T) {
 			file = lines[0] + "\n\ntask a {\n  " + lines[1] + "\n  " + lines[2] +
 				"\n  print \"x ${NAME}\"\n  quiet run act show ${NAME}\n}\n"
 			expectHidden(t, strings.ReplaceAll(file, "NAME", used), 0, 1)
+		})
+	}
+}
+
+func TestASecretWrittenInTheFileIsInNoError(t *testing.T) {
+	for name, file := range map[string]string{
+		"variable":    "env API: secret = \"TOKEN\" # note\ntask a {\n  run act\n}\n",
+		"param":       "task a {\n  param keys: list of secret = [\"TOKEN\", \"TOKEN\"]\n  run act\n}\n",
+		"value":       "task a {\n  ks: secret = \"TOKEN\"\n  run act\n}\n",
+		"other error": "task a {\n  ks: list of secret = [\"TOKEN\", wrong]\n  run act\n}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			output, _ := newStage(t, strings.ReplaceAll(file, "TOKEN", token)).perform(2, nil, "--check")
+			expectText(t, output, "secret = ***")
+			expectText(t, output, " ^^^\n  Cause: it would keep the secret in the file")
+			if strings.Contains(output, token) {
+				t.Errorf("the secret is in the output:\n%s", output)
+			}
 		})
 	}
 }

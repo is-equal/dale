@@ -320,7 +320,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 | `version` | 1 a 4 números, com `v`, `-pre` e `+build` opcionais | `22.4`, `1.3.0-rc.1` |
 | `yes or no` | dois valores | `yes`, `no` |
 | escolha | uma das opções | a opção, sem aspas |
-| `secret` | um texto que a dale não mostra | não se escreve no arquivo. O único padrão aceito é `""`, ou `[]` numa `list of secret` |
+| `secret` | um texto que a dale não mostra | não se escreve no arquivo, nem como item de uma lista. O único padrão aceito é `""`, ou `[]` numa `list of secret`. Em `nome: secret = …`, o valor vem de um programa ou de outro nome, como `"Bearer ${TOKEN}"` |
 | `json` | um valor JSON já conferido | `json { }`, ou `nome: json = …` |
 | `list of T` | itens do mesmo tipo | `["a", "b"]` |
 
@@ -347,7 +347,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 
 1. A dale mostra `${NOME}` no lugar do valor em tudo o que ela escreve: erros, plano, `print`, `fail`, `confirm`, resultado, efeitos e MCP. Dentro de outro texto, só o segredo some.
 2. **Um segredo nunca deixa de ser segredo.** O que vem dele também é: as ações de `text`, `list`, `json` e `version`, as contas, `${ }`, um `param`, uma variável e o que uma função devolve, também um número ou um `yes`. Numa lista, só o item secreto some. Um valor novo num nome que é `secret` é segredo. A saída de um programa só é segredo se o nome é `secret` ou parece um (regra 6).
-3. **Na saída que passa pela dale,** o valor de um segredo vira `***`: `quiet`, tarefa em paralelo, `spawn`, a saída repetida depois de uma falha e a saída guardada que aparece num erro. Um segredo com menos de 4 letras não é trocado, porque estragaria o texto. A troca vale também quando o segredo cai entre dois pedaços da leitura. O que a tarefa guarda em `nome =` e em `@output` não muda.
+3. **Na saída que passa pela dale,** o valor de um segredo vira `***`: `quiet`, tarefa em paralelo, `spawn`, a saída repetida depois de uma falha e a saída guardada que aparece num erro. Um segredo com menos de 4 letras não é trocado, porque estragaria o texto. A troca vale também quando o segredo cai entre dois pedaços da leitura, ou tem um sinal invisível dentro. O que a tarefa guarda em `nome =` e em `@output` não muda.
 4. Num `run` comum, o programa escreve direto no terminal, e a dale não consegue esconder nada. Um argumento de `run` é visível para outros processos; `stdin` não é.
 5. Um arquivo que `file … write` ou `append` cria com um segredo só pode ser lido pelo usuário: modo `0600` no macOS e no Linux, e no Windows só o usuário na lista de acesso. Num arquivo que já existe, a dale tira a leitura dos outros.
 6. Um nome com `TOKEN`, `SECRET`, `PASSWORD` ou `KEY` como palavra inteira parece um segredo. A dale esconde o valor dele, e o `--check` dá um aviso. A regra vale para um `text` em `env` ou `param`, para `nome = run …`, `env NOME = run …`, `nome = @pipe` e o texto de um `response`. As palavras se separam em `_`. A maiúscula não conta. O aviso olha a palavra inteira, porque `MONKEY` tem `KEY` e não é segredo. A dale não consegue adivinhar um segredo pelo valor, por isso existe o tipo. Com um nome desses e outro tipo, como `env API_KEY: staging or production`, o erro de um valor errado mostra `${API_KEY}` no lugar do valor, porque ele pode ser a chave.

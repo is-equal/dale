@@ -125,8 +125,8 @@ func (p *project) showProblems(view terminal.Screen) int {
 	for path, source := range p.sources {
 		lines[path] = strings.Split(source, "\n")
 	}
-	for _, d := range p.problems {
-		view.Error(d.TextIn(lines[d.Place.File]))
+	for _, text := range diagnostic.Texts(p.problems, lines) {
+		view.Error(text)
 	}
 	return 2
 }
