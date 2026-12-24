@@ -90,7 +90,10 @@ func TestNoServerIsLeft(t *testing.T) {
 			}
 			p := programs(t, Options{})
 			r := mustStart(t, p, c)
-			waitChildren(t, folder, servers)
+			// On a busy computer the timeout can come before the server starts.
+			if how != "timeout" {
+				waitChildren(t, folder, servers)
+			}
 			if err := end(p, r); err != nil {
 				t.Errorf("%s: %v", how, err)
 			}
@@ -122,11 +125,10 @@ func TestNoServerIsLeftWithTheKeyboard(t *testing.T) {
 	}
 	eachStart(t, func(t *testing.T, name string, servers int) {
 		for how, end := range map[string]func(*session){
-			"":                func(s *session) { s.press("\x03") },
-			" with a timeout": func(*session) {},
+			"":                func(s *session) { waitChildren(t, s.folder, servers); s.press("\x03") },
+			" with a timeout": func(*session) {}, // on a busy computer it can come before the server starts
 		} {
 			s := inTerminal(t, name+how)
-			waitChildren(t, s.folder, servers)
 			end(s)
 			s.sees("normal true")
 			checkNoneLives(t, s.folder)
