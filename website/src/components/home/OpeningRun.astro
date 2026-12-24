@@ -20,6 +20,7 @@ const codeOf = (screen: string[] = []) => ['$ dale check', ...screen].join('\n')
   <button
     type="button"
     class="absolute right-3 bottom-3 m-0 min-h-8 cursor-pointer border-2 border-line bg-surface px-3 py-0.5 text-sm font-semibold text-ink hover:underline"
+    data-play
     data-needs-script
     data-pagefind-ignore>{text.play.over}</button>
 </dale-opening-run>
@@ -27,7 +28,7 @@ const codeOf = (screen: string[] = []) => ['$ dale check', ...screen].join('\n')
 <style is:global>
   /* The end keeps its place while the line of the run stands over it, so the page does not move. */
   dale-opening-run[data-running] .ec-line:not(:first-child, .live),
-  dale-opening-run[data-running] button,
+  dale-opening-run[data-running] [data-play],
   dale-opening-run:not([data-running]) .live {
     visibility: hidden;
   }
@@ -67,7 +68,8 @@ const codeOf = (screen: string[] = []) => ['$ dale check', ...screen].join('\n')
     seen = new IntersectionObserver(([{ isIntersecting }]) => isIntersecting && this.start(), { threshold: 1 })
 
     connectedCallback() {
-      this.querySelector('button')!.addEventListener('click', () => this.start())
+      // Each code block has a button to copy, so the name of the tag is not enough.
+      this.querySelector('[data-play]')!.addEventListener('click', () => this.start())
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
       this.show(0)
       this.seen.observe(this)
