@@ -1,0 +1,1075 @@
+# The dale language
+
+The exact rule of the language: the grammar, the types, the order of execution and the `dale` command. This page is for who builds dale. If the website or the code disagrees with it, this page is right.
+
+It does not teach the words. For that, open the [page of each word](../website/src/content/docs/pt-br/reference/index.mdx) on the website.
+
+| Question | Section |
+|---|---|
+| What is a valid text? | [1](#1-the-text-of-the-file) |
+| Which values exist, and what does each action answer? | [2](#2-names-values-and-types) |
+| What runs, in which order, and with which code does it end? | [3](#3-execution) |
+| Which options, outputs and variables does the command have? | [4](#4-the-dale-command) |
+| Which error appears, and when? | [5](#5-errors-and-warnings) |
+| What happens with a word of another version? | [6](#6-a-word-used-before-its-version) |
+| What does not exist, and why? | [7](#7-what-the-language-does-not-have) |
+
+- "Error" means: dale stops. The name in square brackets, such as [no-timeout], is the `id` of the error in [5.2](#52-table).
+- "Before running" means: no program started and no file changed.
+
+## 1. The text of the file
+
+### 1.1 Lines
+
+1. The file is UTF-8. dale accepts `\r\n` when it reads, and treats it as `\n`. A BOM at the start and a tab outside quotes are errors.
+2. Each step takes one line. The indentation does not change the meaning. The task reads like a script, because each line does one thing.
+3. An empty line does not count. A `#` at the start of the line, or after a space and outside quotes and a pattern, starts a comment. The comment goes to the end of the line. This is also true in a command. A `#` with no space before it is text: `https://a.com/#b`. To pass a `#` alone, use quotes.
+4. A `\` at the end of the line joins the next line, with one space in the place of the two indentations. It works in any line. `--fmt` writes this form only in commands and lists.
+5. The line after the `\` cannot be empty or a comment. A `\` inside a text does not join lines. Nothing comes after the `\`, not even a comment.
+6. `{` opens a block only as the last sign of the line, without counting the comment. `}` closes the block and is the first sign of its line. After `}`, only `else` can come.
+7. An empty block is an error. The exception is `json { }`, which gives `{}`, still on two lines.
+
+### 1.2 Signs
+
+```ebnf
+letter   = "A"…"Z" | "a"…"z" ;
+digit    = "0"…"9" ;
+NAME     = letter { letter | digit | "-" | "_" } ;   (* section 2.1 says which names are valid *)
+READY    = "@" NAME ;   (* only a value that dale gives, section 2.1 *)
+ENV      = ( letter | "_" ) { letter | digit | "_" } ;
+NUMBER   = digit { digit } ;
+VERSION  = [ "v" ] NUMBER "." NUMBER [ "." NUMBER [ "." NUMBER ] ] [ PRE ] [ BUILD ]
+         | [ "v" ] NUMBER ( PRE [ BUILD ] | BUILD ) ;
+PRE      = "-" ident { "." ident } ;
+BUILD    = "+" ident { "." ident } ;
+ident    = ( letter | digit | "-" ) { letter | digit | "-" } ;
+WILD     = NUMBER [ "." NUMBER [ "." NUMBER ] ] ".x" ;
+DURATION = NUMBER ( "ms" | "s" | "m" | "h" ) ;
+TEXT     = SHORT | LONG ;
+SHORT    = '"' { char | escape | value } '"' ;
+LONG     = '"""' { char | '"' | line_break | escape | value } '"""' ;
+PATTERN  = "/" { patchar | "\" patchar | "\/" | "\\" | value } "/" { "g" | "i" | "m" | "s" } ;
+char     = any character except '"', "\" and line break ;   (* "$" follows the rule below *)
+patchar  = any character except "/", "\" and line break ;
+line_break = any character that ends a line ;
+escape   = '\"' | '\\' | '\$' | '\n' | '\t' ;
+value    = "${" ( ref | ENV ) "}" ;
+spread   = "${" ref "...}" ;
+ref      = NAME | READY ;
+METHOD   = "GET" | "HEAD" | "OPTIONS" | "TRACE" | "QUERY" | "POST" | "PUT" | "PATCH" | "DELETE" ;
+HEADER   = headchar { headchar } ;   (* only in the block of "header" *)
+headchar = letter | digit | "!" | "$" | "%" | "&" | "*" | "+" | "-" | "." | "^" | "_" | "`" | "|" | "~" ;
+```
+
+- dale always reads the longest sign. A number, a version or a duration ends before a letter: `10MB` is an error.
+- A `\` followed by a sign that is not in `escape` is an error [bad-escape].
+- **Only double quotes exist.** A `'` outside a text, a pattern and a comment is an error [single-quote], also inside a word of a command. The reason: two kinds of quotes with different meanings are a classic mistake of Bash.
+- **`SHORT`** stays on one line. **`LONG`** can have several lines, and accepts `"` without an escape. Both replace `${ }` and have the same escapes.
+- **End of `LONG`:** if there are more than three quotes in a row, the last three close the text, and the others are text: `"""say "hi""""` gives `say "hi"`.
+- **Spaces of `LONG`**, in this order, before dale replaces the values: the line break right after the opening quotes does not count; the line break before the closing quotes does not count, if they are alone on the line; dale removes the common indentation of the lines that are not empty, and the line of the closing quotes counts for it.
+- **`PATTERN`** exists only after `text NAME` and `find`, `extract`, `replace` or `matches`. In another place, `/` is the calculation or part of a word. A `/` inside it is always `\/`, also in `[ ]`. Each letter appears once. An empty pattern is an error. It goes between slashes, as in JavaScript, because then nobody confuses a pattern with a text.
+- **`$` in double quotes or in a command:** followed by a letter, a number, `_`, `(`, `{` or one of the signs `? @ $ ! # *`, it is an error, except in `value` and `spread`. In the other cases it is text: `"^a$"`. Inside the quotes, `\$` writes the sign.
+- Inside `${ }` only a name fits, without a space. The `@` of a built-in value goes inside: `${@root}`.
+- In a `PATTERN`, `$` is the end of the text or of the line. dale replaces only `${name}`, and the value goes in as plain text, with the signs of a pattern protected.
+- A version without a type beside it, such as `min = 22.4`, is an error. With a dot, the number can only be a version.
+
+### 1.3 Words of a command
+
+After `run`, `check` and `needs`, dale reads words, and not signs.
+
+```ebnf
+words  = word { " " word } ;
+word   = part { part } | [ NAME "=" ] spread ;
+part   = TEXT | value | plain ;
+plain  = any character except space, '"', "'", "$", "\" and  | & ; < > * ? ` { }  ;
+```
+
+1. The words end at the end of the line or at a `{` alone at the end of it. This `{` opens the block.
+2. Parts with no space between them form one argument: `--name="Ana Lima"`, `${registry}/app:"x y"`.
+3. `value` never splits. The argument stays whole, even with a space, quotes or `;` in the value.
+4. `${list...}` takes the whole argument and becomes one argument for each item. An empty list becomes no argument. `name=${list...}` is valid only in the call of a function or of a `needs`. In a program, it is an error [whole-argument].
+5. `| & ; < > * ?`, a backtick, `{` and `}` without quotes are an error [shell-sign]. `?` is an error in a URL too: use quotes.
+6. `\` in the middle of a word is an error.
+7. `--` is a common word. In the call of a function, it separates the parameters from its `@args`. In a program, dale passes it on.
+8. The first word cannot have the form `NAME=value` [assign-in-run].
+9. An `@` without `${ }` is plain text, because it appears in many commands: `npm install @scope/pkg`, `user@host`, `curl --data @-`. Only a whole word equal to a built-in value, as in `run echo @root`, gives a warning [warn-ready] that suggests `"${@root}"`.
+10. A shell with a command inside is an error [shell-command] in `run`, `check`, `spawn` and `name = run`:
+    - **The shells:** `sh`, `bash`, `dash`, `zsh`, `ksh` and `fish` with `-c`, also in `-lc` and `-ec`; `pwsh` and `powershell` with `-Command`, `-c` or `-EncodedCommand`; and `cmd /c` or `cmd /k` with `|`, `&`, `>` or `<`. A path in front, `.exe`, capital letters and `/usr/bin/env` do not change the rule.
+    - **The reasons:** A shell hides failures, such as the one of the first program of a pipe. A value inside the text becomes code. The same text does not work on the three systems.
+    - **What is allowed:** a script file (`run ./deploy.sh`, `run bash ./deploy.sh`), a shell inside another program (`docker compose exec db sh -c "…"`, `ssh host …`) and `cmd /c start URL`, because `start` exists only in `cmd`.
+    - **The limit:** the rule helps the person who writes, and does not protect the computer. A shell outside the list passes, because no list has all of them.
+    - **The caution:** dale gives each value as text, and it never becomes a command. This is not true inside the text that another shell reads: in `docker exec web sh -c "echo ${name}"`, the value becomes code.
+    - **When:** before running, also if the program comes from a known value. If only a program gives the value, the task stops at that line, even with `on error`.
+
+### 1.4 Grammar
+
+Each production in capital letters is one line. `{` and `}` in quotes are the signs of the block.
+
+```ebnf
+file       = { INCLUDE } { TOP } { TASK | FUNCTION } ;
+INCLUDE    = "include" TEXT ;
+TOP        = env_decl | env_set | env_path | assign ;
+
+TASK       = "task" NAME [ "lock" NAME ] "{" [ HELP ] { param | env_decl } { needs } { step } "}" ;
+FUNCTION   = "function" NAME "{" { param | env_decl } { step } "}" ;
+HELP       = "help" text ;
+param      = "param" NAME ":" param_type [ "=" atom ] ;
+env_decl   = "env" ENV ":" env_type [ "=" atom ] ;
+needs      = "needs" call | "needs" "parallel" "{" call { call } "}" ;
+call       = NAME { NAME "=" word } ;
+
+base       = "text" | "number" | "version" | "secret" | "json" | "yes" "or" "no" ;
+choice     = NAME "or" NAME { "or" NAME } ;
+value_type = base | "list" "of" base ;
+param_type = value_type | choice ;
+env_type   = "text" | "number" | "version" | "secret" | "yes" "or" "no" | choice ;
+
+step       = assign | env_set | env_path | command | in_block | check | spawn | "wait"
+           | if | for | on_exit | "print" ( atom | "list" ref "join" operand )
+           | "confirm" text | "fail" text
+           | "skip" | "return" [ atom ] | change | download | request ;
+
+assign     = NAME "=" ( value_expr | math | answer )
+           | NAME ":" value_type "=" value_expr ;
+env_set    = "env" ENV "=" value_expr ;
+env_path   = "env" "PATH" ( "prepend" | "append" | "remove" ) operand ;
+value_expr = capture | action | "folder" "temporary" | json_new
+           | atom [ "if" question "else" atom ] ;
+capture    = [ "in" operand ] "run" words [ "{" timeout "}" ] ;
+math       = term ( "+" | "-" | "*" | "/" | "%" | "^" ) term ;
+term       = NUMBER | ref ;
+
+text       = TEXT ;
+operand    = text | ref ;
+atom       = text | NUMBER | VERSION | "yes" | "no" | list | ref ;
+list       = "[" [ atom { "," atom } ] "]" ;
+
+command    = [ "in" operand ] [ "quiet" ] "run" words [ run_block ] ;
+run_block  = "{" [ stdin ] [ stdout ] [ timeout ] [ on_error ] { step } "}" ;
+in_block   = "in" operand "{" step { step } "}" ;
+check      = "check" words "{" [ stdin ] [ "interval" DURATION ] timeout [ on_error ] "}"
+           | "check" ask "{" [ query ] [ header ] [ body ] [ "interval" DURATION ] timeout [ on_error ] "}" ;
+spawn      = "spawn" "{" spawned { spawned } "}" ;
+spawned    = [ "in" operand ] "run" words [ "{" "name" text "}" ] ;
+stdin      = "stdin" ( "file" operand | atom ) ;
+stdout     = "stdout" "file" operand ;
+timeout    = "timeout" DURATION ;
+on_error   = "on" "error" "{" step { step } "}" ;
+on_exit    = "on" "exit" "{" step { step } "}" ;
+
+download   = "download" operand "to" operand [ "{" [ "method" METHOD ] [ query ] [ header ] [ body ]
+             [ "sha256" operand ] [ "executable" ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
+request    = ask [ "{" [ query ] [ header ] [ body ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
+answer     = ask [ "{" [ query ] [ header ] [ body ] [ retry ] [ timeout ] "}" ] ;
+ask        = "request" METHOD operand ;
+query      = "query" "{" form_field { form_field } "}" ;
+header     = "header" "{" HEADER "=" atom { HEADER "=" atom } "}" ;
+body       = "body" ( json_new | form | "file" operand | atom ) ;
+form       = "form" "{" form_field { form_field } "}" ;
+form_field = ( NAME | TEXT ) "=" atom ;
+retry      = "retry" NUMBER ;
+
+if         = "if" question block { "}" "else" "if" question block } [ "}" "else" block ] "}" ;
+block      = "{" step { step } ;
+for        = "for" NAME "in" ( list | action | ref | term "to" term ) "{" step { step } "}" ;
+
+question   = part_q { "and" part_q } | part_q { "or" part_q } ;
+part_q     = [ "not" ] ( "(" question ")" | asked ) | comparison ;
+asked      = ref | plain_act ;
+comparison = left ( "is" [ "not" ] ( WILD | "nil" | atom ) | ( "<" | "<=" | ">" | ">=" ) atom ) ;
+left       = ref | NUMBER | math | plain_act ;
+
+action     = plain_act | json_read | "response" ref "header" TEXT "default" ( atom | "nil" )
+           | "version" ref "latest" [ "with" "prerelease" ] "default" ( atom | "nil" )
+           | "program" program "path" "default" "nil" ;
+plain_act  = "file" operand ( "exists" | "size" | "sha256" | "read" )
+           | "folder" operand ( "exists" | "list" | "glob" operand )
+           | "text" ref text_act
+           | "list" ref ( "size" | "item" term | "join" operand | "contains" atom | "sort" )
+           | "json" json_from ( "get" TEXT | "keys" [ TEXT ] )
+           | "version" ref version_act
+           | "program" program ( "exists" | "path" )
+           | "env" ENV "exists" | "env" "PATH" "contains" operand
+           | "response" ref ( "status" | "json" | "text" | "header" TEXT )
+           | "now" TEXT ;
+text_act   = "contains" operand | "lines" | "split" operand | "find" ( operand | PATTERN )
+           | "extract" PATTERN | "matches" PATTERN
+           | "replace" ( operand | PATTERN ) "with" operand | "upper" | "lower" | "trim" | "floor"
+           | "pad" ( "left" | "right" ) term "with" TEXT ;
+version_act = "bump" ( "major" | "minor" | "patch" | "prerelease" | "release" ) [ "with" TEXT ]
+           | "latest" [ "with" "prerelease" ]
+           | "major" | "minor" | "patch" | "prerelease" ;
+program    = value | plain { plain } ;
+json_from  = "file" operand | ref ;
+json_read  = "json" json_from ( "get" TEXT | "keys" [ TEXT ] ) [ "where" where ] [ "default" ( atom | "nil" ) ] ;
+where      = where_part { "and" where_part } | where_part { "or" where_part } ;
+where_part = [ "not" ] "(" where ")" | TEXT ( "is" [ "not" ] | "<" | "<=" | ">" | ">=" ) ( WILD | "nil" | atom ) ;
+
+json_new   = "json" "{" { field } "}" ;
+field      = ( NAME | TEXT ) ( "=" ( atom | "nil" ) | "{" { field } "}" ) ;
+
+change     = "file" operand ( ( "write" | "append" ) atom | "delete" | ( "copy" | "move" ) "to" operand )
+           | "folder" operand ( "create" | "delete" | ( "copy" | "move" ) "to" operand )
+           | "list" NAME "add" atom
+           | "json" json_from ( "set" TEXT "to" ( atom | "nil" ) | "add" ( atom | "nil" ) "to" TEXT | "remove" TEXT ) ;
+```
+
+### 1.5 Place of each step
+
+The grammar accepts a `step` in every block. These rules say where it is valid. dale checks all of them before running.
+
+| Step | Valid in | Cannot |
+|---|---|---|
+| `confirm` | the body of the task, or any side of an `if` of it | come after a step, also in another side of the same `if`. **A line that keeps a value does not count as a step:** `name = …`, with `run`, `request`, an action or a function. These count: `env NAME = …`, `env PATH …`, `folder temporary`, `list … add`, `download` and a `run` or `request` on its own. Be in a `for`, a function or the block of a command |
+| `on exit` | the body of the task or of the function | be the last step; be in an `if` or `for` |
+| `spawn` | the body of the task | be in an `if`, a `for`, a function or the block of a command |
+| `wait` | the body of the task, as the last step, with a `spawn` before it | be in another block |
+| `skip` | inside a `for`, at any depth | have a step after it in the same block |
+| `return` | a function, in any block of it | have a step after it in the same block |
+| `fail` | any block | have a step after it in the same block |
+| `run`, `file`, `folder`, `now`, `program`, `json file`, `download`, `request`, `response` | a task or a function | be at the top of the file. |
+
+At the top, these are valid: written values, lists, calculations, built-in values, `env`, `value if … else`, `env NAME exists`, `json { }` and the actions of `text`, `list`, `json` and `version` on a value.
+
+Only lines that keep a value come before the `confirm`, because the question shows what will happen, and nothing happens before it. If a program or a `request` gives a value and also changes something, this caution belongs to the person who writes.
+
+No command goes at the top, because `--help` and `--check` never run anything.
+
+### 1.6 Points with two readings
+
+| Text | Possible readings | Rule |
+|---|---|---|
+| `file = …`, `check = …` | start of a step, or name of a value | always the start of a step. As a name it is an error [reserved]: see [2.1](#21-names) |
+| `if format is text {`, `if format is text x lower {` | an option called `text`, or an action | it is the option if no operand comes after it |
+| `x = folder temporary` | the value `temporary` without a verb, or a new folder | at the end of the line it is the new folder. With a verb after it, it is the value |
+| `param x: text or html` | the type `text`, or an option | a type word followed by `or` is an option. `yes or no` is always the type |
+| `param x: production` | an unknown type, or only one option | error. A choice has two options or more |
+| `if env is a or b` | the option `b`, or another question | `or` always separates questions. The error suggests `env is b` |
+| `if env is prod` | the option `prod`, or the value `prod` | the left side decides. If it has options, `prod` is an option |
+| `if not env is prod` | `not (env is prod)`, or `(not env) is prod` | an error that suggests `is not`. With parentheses, it is valid |
+| `if json d get "a" default 1 is 1` | the value `1`, or the question `1 is 1`, after the `default` | error. An action with `default` or `where` needs a name before |
+| `run a {` | the argument `{`, or a block | only a `{` alone at the end of the line opens the block |
+| `run a # b` | a comment, or arguments | a comment. `run a#b` is one argument |
+| `text x find /a/`, `y = a / b`, `run /usr/bin/a` | a pattern, a calculation or a path | it is a pattern only after `text NAME VERB` |
+| `text x find /a "b" # c/` | quotes and a comment, or a pattern | everything between the slashes is the pattern |
+| `"""a""""` | extra quotes, or a text that ends in `"` | the last three close the text |
+| `for x in a to b` | the list `a`, or a count | with a `to` after the first value, it is the count |
+| `for x in to` | a value called `to`, or a count | with nothing after it, it is the value |
+| `needs parallel` | the task `parallel`, or a block | always the block. A task cannot be called `parallel` |
+| `port-1` | a name, or a calculation | never a calculation, because a calculation has a space on both sides. It is an error, and suggests `port - 1` if `port` is a number (0.2) |
+| `v1`, `v1.0` | a name, or a version | `v1` is a name; `v1.0` is a version |
+| `in web run x` | the folder `web`, or the value `web` | always a value. A folder goes in quotes |
+| `x = run f` before a `confirm` | a step, or a line that keeps a value | a line that keeps a value, also if `f` is a function that changes something. dale does not know what a program does |
+| `check request GET x {` | the program or function `request`, or a request | always the request. A program with this name goes in quotes: `check "request"` (0.3) |
+| `body form {`, `body form` | a form, or a value called `form` | with the `{` it is the form. Without it, it is the value |
+| `body json {`, `body data` | a new JSON, or a value | `json` needs the `{`. A value is never called `json`, because the word is reserved |
+
+## 2. Names, values and types
+
+### 2.1 Names
+
+1. The form of the name says what it is. Every name that the person creates starts with a letter. The exception is an environment variable, which follows `ENV`. A capital letter or a `-` in the wrong place is an error [bad-name], with the right name ready: `webPort` suggests `web_port`.
+
+   | Name of | Form | Reason |
+   |---|---|---|
+   | value, parameter, `for` | lower-case letters, numbers and `_`: `web_port` | it never looks like an environment variable, and `web-port` looks like a calculation |
+   | task, function, `lock` | lower-case letters, numbers, `-` and `_`: `build-android` | the person calls them like a command |
+   | environment variable | any that follows `ENV`, almost always in capital letters | the program chooses the name, such as `TF_VAR_region` and `http_proxy` |
+
+   The rule does not apply to an option of `choice`, a field of `json { }` and the `name` of a `spawn`, because they are texts and not names of values.
+2. **Reserved:** every word that starts a step, a value, an action, a type or a line of a block, and the words that join values and questions: `is`, `not`, `and`, `or`, `else` and `default`. This way a word of the language always has only one reading. A value, a `param` or a `for` with this name is an error [reserved], with a free name ready: `version` suggests `app_version`. The table is in [names.go](../internal/language/syntax/names.go).
+   - Examples are `run`, `check`, `lock`, `stdin`, `timeout`, `env`, `file`, `folder`, `text`, `list`, `json`, `version`, `program`, `number`, `secret`, `now` and `is`. `null`, `true` and `false` are reserved too, because they are the `nil`, the `yes` and the `no` of other languages.
+   - The words of all versions are already reserved, because then a new version never breaks a file. `download`, `request`, `response`, `retry`, `query`, `header`, `body`, `method`, `sha256` and `executable` belong to the steps `download` (0.2) and `request` (0.3). Their rules are in [3.13](#313-network-requests).
+   - A word that only comes after another one is free, such as `path`, `size` and `lines`, because its place is always clear. `name` is free too: it starts a line of a `spawn`, but `name =` is always a value.
+   - A task, a function, a `lock`, an option of `choice`, an environment variable and a field of `json { }` can have any of these names: `task check` is right. The exception is a task called `parallel`.
+3. **Built-in values:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`, `@status`. What starts with `@` comes from dale. The `@` has two reasons:
+   - the reader knows, without colors, what comes from dale and what the person created;
+   - a new built-in value of a future version never breaks a file.
+
+   To create a name with `@`, as in `@x = 1` or `param @x: text`, is an error [ready-value]. The same name without `@` is free: `root = "x"` and `output = run …` are right. An unknown name with `@` is an error [no-value], with the closest name. One that comes later is [too-early], with the version. `root` without a value with this name suggests `@root`.
+
+   These do not have an `@`: the words of a step, such as `run` and `stdin`; `yes`, `no` and `nil`; the options, such as `macos` and `amd64`; and `now`.
+4. No `param` can be called `fmt`, `dry_run`, `env_file` or `plain`, because its option would be one of dale. The other options of dale are already reserved words.
+5. Two tasks or functions that differ only in `-` and `_` are an error, and two `lock` names too. Almost always one of them is a typing mistake. An environment variable and a value give an error only with exactly the same name, so `param port` with `env PORT = "${port}"` is right.
+6. A name repeated between files is an error, for a task, a function and a value of the top.
+7. A task and a function cannot have the same name. Both can have the name of a program.
+
+### 2.2 Scope
+
+| Where the name is created | Where it is valid | Can change |
+|---|---|---|
+| top of the file, also of an included one | all the files, from that line on | no. The exception is `env NAME: type`, which a task or function changes with `NAME = value` |
+| `param` | the task or function | no |
+| `NAME = …` in a task or function | that task or function, from that line on | yes, with the same type |
+| `for NAME in` | the block | no |
+| `if`, `on error` or block of a command | the block. It is valid after it if all the sides that go on create it with the same type | yes |
+
+- A task or function cannot create a name that already exists at the top.
+- A side that ends in `fail`, `skip` or `return` does not count in the last row of the table.
+- A function sees its own parameters and values and the ones of the top. It does not see the names of who called it.
+- A name created inside a `for` does not exist after it. A change to a name from outside stays.
+- **Without use is an error:** every value, `param` and name of a `for` must appear somewhere. A variable of `env` counts as used, because the programs receive it. A value without use is almost always a wrong name.
+- **An answer without use is an error:** an action that gives a value, or a function that returns a value, needs `name =`.
+
+### 2.3 Types
+
+| Type | Value | How to write it |
+|---|---|---|
+| `text` | any UTF-8 text | `"…"`, `"""…"""` |
+| `number` | whole number from 0 to 9223372036854775807 | `42` |
+| `version` | 1 to 4 numbers, with optional `v`, `-pre` and `+build` | `22.4`, `1.3.0-rc.1` |
+| `yes or no` | two values | `yes`, `no` |
+| choice | one of the options | the option, without quotes |
+| `secret` | a text that dale does not show | nobody writes it in the file, not even as an item of a list. The only default that dale accepts is `""`, or `[]` in a `list of secret`. In `name: secret = …`, the value comes from a program or from another name, such as `"Bearer ${TOKEN}"` |
+| `json` | a JSON value that dale already checked | `json { }`, or `name: json = …` |
+| `list of T` | items of the same type | `["a", "b"]` |
+
+1. The type of `name = …` comes from the right side. `run`, `file … read` and `json … get` give text.
+2. The name of a `for … in 1 to 5` is a `number`. `[]` gets the type of the first `add`. Without any `add`, it is a list of text. `name = request` does not give any of these types, but a response, which only `response` reads ([3.15](#315-request-and-response)).
+3. A list does not contain a list. A written list does not accept `nil`.
+4. `name: type = …` reads a text in that type. Spaces and line breaks around it do not count. With `list of`, it converts each item.
+5. How each type is read: `number` accepts only digits, with zeros on the left. `version` refuses anything left over. `yes or no` accepts `yes` and `no`, and also `true` and `false` if it comes from JSON. `json` checks the whole text.
+6. `env NAME: yes or no` also accepts `true`, `false`, `1` and `0`.
+7. A text that goes to a `param` through `run` or `needs` is read in the type of the `param`. A text that does not fit is an error, before running if it is already known.
+8. `${name}` becomes text: a version comes out as it was written, `yes` comes out as `yes`, and a list is an error.
+
+### 2.4 `nil`
+
+1. `nil` comes from `default nil`, because then only who asks for a value that can be missing has to deal with it. There are two other origins: `@system_version` and `version … prerelease`.
+2. A name that came from `default nil` needs the question `is nil` before its use. Without it, it is an error before running.
+3. The question is valid: after an `if x is nil` that ends in `fail`, `skip` or `return`, or that gives a value to `x`; inside `if x is not nil`; in the `else` of `if x is nil`; and on the right of `x is not nil and`.
+4. `x is VALUE` is valid without the question, and is "no" for `nil`.
+5. To ask for `nil` in a name that is never `nil` is an error.
+6. `nil` writes `null` in `json { }`, `set` and `add`. `null` in the file is an error that suggests `nil`.
+7. `@system_version` does not require the question. To use its `nil` is an error at that moment.
+
+### 2.5 `secret`
+
+1. dale shows `${NAME}` in the place of the value in everything that it writes: errors, plan, `print`, `fail`, `confirm`, result, effects and MCP. Inside another text, only the secret disappears.
+2. **A secret never stops being a secret.** What comes from it is a secret too: the actions of `text`, `list`, `json` and `version`, the calculations, `${ }`, a `param`, a variable and what a function returns, also a number or a `yes`. In a list, only the secret item disappears. A new value in a name that is `secret` is a secret. The output of a program is a secret only if the name is `secret` or looks like one (rule 6).
+3. **In the output that passes through dale,** the value of a secret becomes `***`: `quiet`, a parallel task, `spawn`, the output repeated after a failure and the kept output that appears in an error. dale does not replace a secret with fewer than 4 letters, because that would damage the text. It also replaces the secret when it falls between two pieces of the reading, or has an invisible sign inside. What the task keeps in `name =` and in `@output` does not change.
+4. In a common `run`, the program writes directly to the terminal, and dale cannot hide anything. Other processes can see an argument of `run`; they cannot see `stdin`.
+5. Only the user can read a file that `file … write` or `append` creates with a secret: mode `0600` on macOS and Linux, and on Windows only the user in the access list. In a file that already exists, dale removes the read permission of the others.
+6. A name with `TOKEN`, `SECRET`, `PASSWORD` or `KEY` as a whole word looks like a secret. dale hides its value, and `--check` gives a warning. The rule applies to a `text` in `env` or `param`, to `name = run …`, `env NAME = run …`, `name = @pipe` and the text of a `response`. `_` separates the words. Capital letters do not matter. The warning looks at the whole word, because `MONKEY` has `KEY` and is not a secret. dale cannot guess a secret from the value, and that is why the type exists. With such a name and another type, as in `env API_KEY: staging or production`, the error of a wrong value shows `${API_KEY}` in the place of the value, because it can be the key.
+7. `confirm` does not accept a `secret` in the text.
+
+### 2.6 What is known before the start
+
+These are known: parameters, environment variables, values of the top, built-in values (except `@output`, `@pipe`, `@exit_code` and `@status`) and texts, calculations and actions of `text` and `list` that use only these. The following use only known values: the values of a `needs`, the default of a `param` and the top of the file. The text of a `confirm`, and the `if` around it, also use the values of the lines that come before it in the task.
+
+### 2.7 Conditions
+
+1. `and` and `or` at the same level need parentheses. dale evaluates from left to right and stops when it knows the answer. With parentheses, nobody has to remember which one comes first.
+2. `<`, `<=`, `>` and `>=` compare two numbers or two versions. Another type is an error before running.
+3. `is` compares values of the same type. `22` is a number or a version, as the other side says. `22.x` is valid only with `is` and `is not`, against a version.
+4. With a value that has a choice, `@system` or `@system_arch` on the left, a word on the right is an option. An option wins over a value with the same name, with a warning. With quotes it is an error. The quotes do not fit, because the left side already says which options exist.
+5. `@system_name` accepts any name. An unknown one is only a warning.
+6. An action or a calculation goes only on the left. `run` and an action that changes something are errors. `run` does not go in an `if`, because a program that fails and an answer "no" would look the same.
+7. A condition with more than 80 columns or more than two actions gives a warning.
+8. `value if question else value`: both sides have the same type.
+
+### 2.8 Actions that give a value
+
+| Action | Answer | Rules |
+|---|---|---|
+| [calculation](../website/src/content/docs/pt-br/reference/math.mdx) | `number` | `/` gives the whole part. To divide by zero, to go below zero and to pass the limit stop the task. One calculation per line |
+| [`text … contains X`](../website/src/content/docs/pt-br/reference/contains.mdx) | yes or no | exact part. An empty `X` is an error. A pattern is an error that points to `matches`, or to `extract` in 0.1 |
+| [`text … matches P`](../website/src/content/docs/pt-br/reference/text-matches.mdx) | yes or no | the pattern finds a part of the text. For the whole text, `^` and `$` |
+| [`text … lines`](../website/src/content/docs/pt-br/reference/text-lines.mdx) | list | splits at `\n` and `\r\n`. The line break at the end does not create an item. An empty text gives an empty list |
+| [`text … split X`](../website/src/content/docs/pt-br/reference/text-split.mdx) | list | `X` cannot be empty. An empty piece stays. An empty text gives an empty list |
+| [`text … find X`](../website/src/content/docs/pt-br/reference/text-find.mdx) | list of the lines | a text is an exact part. The pattern looks at each line alone, so `^` and `$` do not need `m`. Nothing found gives an empty list |
+| [`text … extract P`](../website/src/content/docs/pt-br/reference/text-extract.mdx) | text; list with `g` | without `( )`, the part found; with one `( )`, only its piece. Two are an error: `(?: )` groups without counting. Without `g`, to find nothing stops the task. With `g`, it gives `[]` |
+| [`text … replace X with Y`](../website/src/content/docs/pt-br/reference/text-replace.mdx) | text | a text replaces every time. A pattern replaces the first and, with `g`, all. `Y` is plain text: `$1` is not valid. To find nothing is an error |
+| [`text … upper`](../website/src/content/docs/pt-br/reference/text-upper.mdx), [`lower`](../website/src/content/docs/pt-br/reference/text-lower.mdx), [`trim`](../website/src/content/docs/pt-br/reference/text-trim.mdx) | text | `trim` removes spaces, tabs and line breaks from the two ends |
+| [`text … floor`](../website/src/content/docs/pt-br/reference/text-floor.mdx) | `number` | drops the decimals. The separator is `.` |
+| [`text … pad left N with "0"`](../website/src/content/docs/pt-br/reference/text-pad.mdx) | text | accepts `number`. The filler has one character. A longer text stays the same. `N` goes up to 1048576, because a longer text only fills the memory |
+| [`list … size`](../website/src/content/docs/pt-br/reference/list-size.mdx), [`item N`](../website/src/content/docs/pt-br/reference/list-item.mdx), [`join X`](../website/src/content/docs/pt-br/reference/list-join.mdx) | `number`, item, text | the position starts at 0, as in JSON and in most languages. One that does not exist stops the task. `join` always needs the separator |
+| [`list … contains X`](../website/src/content/docs/pt-br/reference/list-contains.mdx) | yes or no | compares whole items, of the same type |
+| [`list … sort`](../website/src/content/docs/pt-br/reference/list-sort.mdx) | list | from the smallest to the largest: text by the code of each letter, with the capital letters first; number by size; version by semver. Equal items stay. A list of yes or no is an error |
+| [`1 to 5`, in the `for`](../website/src/content/docs/pt-br/reference/for.mdx) | numbers | both ends are included. It accepts `number` values. If the first is larger, none |
+| [`file … exists`](../website/src/content/docs/pt-br/reference/file-exists.mdx), [`folder … exists`](../website/src/content/docs/pt-br/reference/folder-exists.mdx) | yes or no | each one sees only its own kind |
+| [`file … read`](../website/src/content/docs/pt-br/reference/file-read.mdx) | text | removes one line break from the end, `\n` or `\r\n`. A file that is not UTF-8 is an error |
+| [`file … size`](../website/src/content/docs/pt-br/reference/file-size.mdx), [`sha256`](../website/src/content/docs/pt-br/reference/file-sha256.mdx) | `number`, text | bytes; 64 lower-case signs. A missing file is an error |
+| [`folder … list`](../website/src/content/docs/pt-br/reference/folder-list.mdx), [`glob P`](../website/src/content/docs/pt-br/reference/folder-glob.mdx) | list | alphabetical order, with paths from the root. Hidden ones stay out, unless the pattern starts with a dot. `glob` accepts `*` and `**`. A missing folder is an error; nothing found is not. A `for` over an empty `glob`, directly or through a name, does not run and writes `▸ migrations/*.sql: no files`, because a wrong pattern would pass in silence |
+| [`folder temporary`](../website/src/content/docs/pt-br/reference/folder-temporary.mdx) | text | section [3.8](#38-lock-spawn-and-temporary-folder) |
+| [`now F`](../website/src/content/docs/pt-br/reference/now.mdx) | text; `number` with `"seconds"` | always in UTC: `"utc"` gives `2026-12-22T17:53:55Z`, `"file"` gives `2026-12-22-175355`, and `"seconds"`, the seconds since 1970. In 0.1 only `"utc"` and `"file"` are valid, because `number` comes in 0.2 |
+| [`program P exists`, `path`](../website/src/content/docs/pt-br/reference/program.mdx) | yes or no, text | uses the `PATH` of the task. It never finds a function. It starts nothing |
+| [`env X exists`](../website/src/content/docs/pt-br/reference/env-exists.mdx) | yes or no | yes also if it is empty. It does not need a declaration |
+| `response … status`, `json`, `text`, `header "X"` | `number`, `json`, text, text | reads the response of `name = request`. Section [3.15](#315-request-and-response) |
+| [`env PATH contains D`](../website/src/content/docs/pt-br/reference/env-path.mdx) | yes or no | compares whole folders |
+
+**Patterns** use RE2, the engine of Go. The letters at the end are the ones of JavaScript:
+
+| Letter | What it does |
+|---|---|
+| `i` | ignores the difference between capital and lower-case letters |
+| `g` | takes all, and not only the first. In `find` and `matches` it changes nothing, and gives a warning |
+| `m` | `^` and `$` apply to each line. Without it, only to the start and the end of the text |
+| `s` | the `.` also takes the line break |
+
+With `m` and in `find`, `$` stops before `\r\n`, and `.` does not take the `\r` at the end.
+
+### 2.9 Actions that change something
+
+| Action | Rules |
+|---|---|
+| [`list … add X`](../website/src/content/docs/pt-br/reference/add.mdx) | changes the list of the task. A different type is an error |
+| [`file … write`](../website/src/content/docs/pt-br/reference/file-write.mdx), [`append`](../website/src/content/docs/pt-br/reference/file-append.mdx) | `append` creates the file. Both write in the file itself, and not in one beside it, to keep its owner, permissions and links. A list is an error that suggests `join`. For the output of a program there is `stdout file`, because a text stays in memory and must be UTF-8 |
+| [`file … copy to`](../website/src/content/docs/pt-br/reference/file-copy.mdx), [`folder … copy to`](../website/src/content/docs/pt-br/reference/folder-copy.mdx), [`file … move to`](../website/src/content/docs/pt-br/reference/file-move.mdx), [`folder … move to`](../website/src/content/docs/pt-br/reference/folder-move.mdx) | the source exists; the destination does not exist. The destination is the full path. `folder copy` takes the hidden ones and keeps the links inside the folder. If the source is a link, it copies the content of the source. A copy that fails leaves nothing in the destination |
+| [`folder … create`](../website/src/content/docs/pt-br/reference/folder-create.mdx) | creates the folders of the path. If it already exists, it passes. A file with that name is an error |
+| [`file … delete`](../website/src/content/docs/pt-br/reference/file-delete.mdx), [`folder … delete`](../website/src/content/docs/pt-br/reference/folder-delete.mdx) | what is already missing passes. A link: deletes only the link. The wrong kind is an error |
+| `download … to` | writes a file from the internet, and replaces what already exists. Section [3.14](#314-download) |
+
+**Paths.** They use `/` and start from the root of the project, also inside `in`. `~/` at the start is an error.
+
+**Missing folders.** `write`, `append`, `copy to`, `move to`, `stdout file` and `download` create the missing folders of the path, like `folder … create`.
+
+1. dale makes the other checks of the action first, so that an error of them does not leave a new folder.
+2. If it created a folder, it writes `▸ created the folder build/reports` at that moment, because a typing mistake in the path must appear. It is only one line, with the whole path and the secrets hidden.
+3. If the folder already existed, there is no line. The final summary does not count the folder. `folder … create` does not write the line, because the file already says that the folder is created there.
+4. A part of the path that is a file is an error [is-file]. A missing permission is an error [system-refused].
+5. Parallel tasks can create the same folder, and none fails because of that.
+6. The folder stays if the action or the program fails later, because another task may already use the folder.
+
+**Delete,** and the source of a `move`, in this order:
+
+1. Build the path with the values and resolve `..` and links.
+2. An empty path, the root of the disk and the whole folders `@home`, `@system_temp` and `@system_cache` are an error. The root of the project is an error too. A folder that contains one of these is an error too, because it would take them along. dale follows the links of the path, except the last name.
+3. If the text has a fixed part before the first `${ }`, the result must stay inside it. A built-in value counts as a fixed part. If the fixed part ends in the middle of a name, such as `dist/app-`, the name after `dist/` must start with `app-`. This protects against a wrong input.
+4. Inside the project, delete. Inside a `folder temporary` of the same call, delete.
+5. Outside the project, ask with the resolved path, or require `--confirm`. It is allowed with a question, because dale does not limit the person.
+6. A path that starts with a value, such as `"${dir}/cache"`, is an error if the value is empty, also with `--confirm`, because it becomes `/cache`. The rule also applies to `write`, `append`, `copy`, `move` and `download`.
+7. At the moment of the deletion, open each folder of the path and delete from the last one. If one of them became a link, it is an error, because the person approved another place. `write`, `append`, `copy` and `read` follow the links, because a link of the project can lead outside on purpose.
+
+### 2.10 JSON
+
+1. **Origin:** a value or `json file "x"`. Comments and a comma at the end are valid only in `json file`. A repeated key is an error.
+2. **Path:** `"a.b[0].c"`, with `[-1]` for the last one, `['name.with.dot']` and `[]` for all. It does not start with a dot. `${name}` is always only one name; in `[${i}]`, it must be a `number`.
+3. **`get`** gives the text without quotes. A number comes out as it is written. An object or a list without `[]` gives the JSON text. With `[]`, it gives a list.
+4. **Missing or `null`** is an error, except with `default`. An empty text, `0` and `false` are not missing. The `default` does not cover invalid JSON or a wrong type. With `[]`, it covers the whole list, and not a field of an item.
+   - The word is `default`, and it is valid also in `version … latest` and `program … path`. `else` makes the reader expect an `if`, and `or` is easy to confuse with the one of `where`.
+   - An `else` in its place is an error [not-expected], with the right line ready.
+5. **`where`** needs exactly one `[]`. An item without the field does not match `is`, `<` or `>`, and matches `is not`. It comes before the `default`.
+6. **`keys`** gives the names in the order of the file.
+7. **`set`** creates a new key at the end of the object, which must exist. It refuses to change the type; `null` does not count as a type. **`add`** needs a list that exists. **`remove`** of what is missing passes. None of the three accepts `[]`.
+8. In `json file`, only the bytes of that part change. A new object or list follows the indentation of the file, and stays on one line only if its neighbor does too. dale writes in a file beside it and changes the name.
+9. **`json { }`** gives one line. `number` becomes a number, `yes` becomes `true`, a list becomes a list and `json` goes in as it is. A version and a `secret` become text.
+
+### 2.11 Versions
+
+1. The order is the one of semver. A missing part is 0. `+build` does not count, not even in `is`.
+2. `bump` needs three numbers, without a zero on the left. The `v` stays and the `+build` goes away. The result is always larger.
+3. `bump minor` of `1.3.0-rc.2` gives `1.3.0`. With `with "rc"`, it gives `1.4.0-rc.1`. The first test number is 1.
+4. `bump prerelease` and `bump release` of a final version are an error. `with` is valid only in `major`, `minor`, `patch` and `prerelease`.
+5. `latest` needs a `list of version` and ignores the test versions, except with `with prerelease`. Without any version, the `default` applies, or it is an error.
+6. The name in `with` is the name of a test version, such as `rc`. It has only ASCII letters, digits and hyphens ([SemVer 2.0.0](https://semver.org/#spec-item-9), item 9). It is not empty and does not have only digits, because dale adds the number. `--check` refuses another name written in the file. dale refuses a name that comes from a value when the step runs.
+
+| From | `bump` | To |
+|---|---|---|
+| `v1.2.3` | `major` | `v2.0.0` |
+| `1.2.3` | `minor`; `patch` | `1.3.0`; `1.2.4` |
+| `1.2.3` | `minor with "rc"` | `1.3.0-rc.1` |
+| `1.3.0-rc.9` | `prerelease` | `1.3.0-rc.10` |
+| `1.3.0-beta.4` | `prerelease with "rc"` | `1.3.0-rc.1` |
+| `1.3.0-rc.2` | `release`, `minor` or `patch` | `1.3.0` |
+| `1.3.0-rc.2` | `major`; `minor with "rc"` | `2.0.0`; `1.4.0-rc.1` |
+| `1.2.3` | `prerelease`, `release` | error [not-prerelease] |
+| `1.3.0-rc.1` | `prerelease with "beta"` | error [bump-back] |
+| `22.4`, `24.04.1`, `1.2.3.4` | any | error [bump-three] |
+
+## 3. Execution
+
+### 3.1 From the command line to the exit code
+
+![The path of a call: read, check, build the plan, look for the programs, ask and run, with the code of each exit](diagrams/chamada.svg)
+
+The numbers of the diagram are the ones of this list.
+
+1. Read the options. One that does not exist is an error.
+2. Find the `tasks.dale` in the current folder or in the closest one above. Its folder is `@root`.
+3. Read the file and the included ones. Only `tasks.dale` has `include`. A file goes up to 1 MB, and a text built with `${ }`, up to 16 MB. The reason: a file from a stranger must not take over the computer.
+4. Check the grammar. If there is an error, show one per block and stop.
+5. Check names, types, options, places, `nil`, use, cycles and recursion of the whole file. Show all the errors in the order of the file.
+6. Find the task. Read the parameters and what comes after `--`.
+7. Read the environment and each `--env-file`. Check the variables of the tasks and functions that the call reaches. Of the ones declared at the top, check **only the ones that the plan uses** ([3.9](#39-environment-and-path)).
+8. Build the plan: the task and its `needs`, with the values. The same task with the same values goes in once. The plan goes up to 1000 tasks.
+9. With `--dry-run`, show the plan with the steps ([4.2](#42-options)) and exit with 0. A missing program does not prevent it. No line runs.
+10. Look for the programs of the plan ([3.3](#33-programs)) and the known files of `stdin file` and `body file` that no earlier step can create, and check the known paths of `delete`. If a task reads `@pipe` and nothing comes, stop ([3.12](#312-what-comes-through-a-pipe)).
+11. Ask the question ([3.2](#32-the-question)).
+12. Run the plan ([3.4](#34-dependencies-and-parallel-tasks)) and the tasks ([3.5](#35-a-task)).
+13. Show the final list and give back the code ([3.11](#311-exit-code)).
+
+Until the answer to the question, only the lines that keep a value before a `confirm` run. Steps 1 to 10 do not start any program. An error in them exits with 2, and the answer "no", with 1.
+
+### 3.2 The question
+
+1. In each task of the plan with a `confirm`, in the order of the plan, run the lines that keep a value and come before it. They run **before all the tasks of the call, also the ones of `needs`**, and before the `lock` and the wait for resources. They run also with `--confirm` or without a terminal. The task keeps the values and does not run these lines again. If one fails, the call stops with its code, and nothing else ran. These lines come first, because all the questions of the call appear together.
+2. Collect every `confirm` that applies with these values and the known paths outside the project. If there is none, go on, and ignore `--confirm`.
+3. With `--confirm`, write one line per approval and go on. The option approves the whole call, because who writes it wants to go to the end. `--dry-run` shows the questions before.
+4. The answer comes from the terminal, never from a pipe. If a pipe takes the input, dale opens the terminal (`/dev/tty`, or `CONIN$` on Windows). An input from `/dev/null` counts as no terminal.
+5. Without a terminal, stop [needs-person]. The error has each question and the next step, which goes through the person. An AI that knows what to show asks the person, and does not invent a way.
+6. Show the plan and ask **one** question. `y`, `Y` and `yes` approve. Any other answer exits with 1 and says that nothing ran.
+
+A path that only a step knows causes a question at that line, one per item of a `for`. In parallel, dale asks one at a time, and the output of the other tasks waits. `quiet` does not hide the question.
+
+### 3.3 Programs
+
+- Before the first step, dale looks for each program of the tasks of the plan and of their functions.
+- **It does not look before for these:** a program inside an `if`; one called with `on error`; one that the task asks about with `program … exists` or `path`; a `run ${name}` with a value that is still unknown; and all of them, if an `env PATH` uses a folder that is still unknown. dale looks for these at their line.
+- A name with `/` starts from the folder where the command runs. Without `/`, the `PATH` of the task applies. On Windows, dale tries the extensions of `PATHEXT`. dale ignores a relative folder that came in the `PATH` of the system, because it would run a program of the current folder.
+- In a `run ${name}`, the value is always a program, never a function.
+- With the name written, a function of the project wins over a program.
+
+### 3.4 Dependencies and parallel tasks
+
+1. A task can have several `needs` lines, with or without `parallel`. They run from top to bottom: a line starts only when the one above ended well. The task starts after the last one. The order applies to the task that asked: if another task of the plan asks for the same one, it runs once, at the first request that comes. The order is the one of the file, because it is the order in which a person reads.
+2. A ready task first takes the `lock`, then waits for memory and CPU, and then starts. A task that waits for the `lock` does not reserve resources.
+3. **A failure stops only the tasks that need the task that failed.** This is also true in a block inside another one and in a task that two blocks ask for.
+   - In a `needs parallel`, the other tasks run to their end, also the ones that did not start yet and their `needs`. The reason: the person sees all the failures at once, and the free memory does not change the result.
+   - A `needs` without `parallel` stops at the first failure, because the line below counts on the one above.
+   - The task that asked does not run and appears as `skipped`.
+   - The code is the one of the first task that failed in the order of the file, and not in time. This way the same failures always give the same code.
+   - An error of dale in the middle of a task, such as a file that does not exist, is a failure of that task. A `fail` and a `timeout` are too.
+   - Only a Ctrl-C, a signal and a "no" to a question stop everything.
+4. The plan numbers the tasks in the order of the file.
+5. A task that another one asks for does not receive the `@args` of the task that asked.
+6. A `needs` does not pass on a `param` by itself. `--check` gives a warning [warn-default] if both tasks have a `param` with the same name, the one of the needed task has a default and the call does not pass it. The reason: the person can think that the value passed. To pass any value, also the default itself, removes the warning.
+
+**Resources.** dale decides by itself how many tasks run, from the memory and the CPU, and the file has no limit to write. It only waits **before** it starts a task. It never kills or pauses one because of a lack of resources, because it can be a deploy that is half done. There is always at least one running. The algorithm is in [How many tasks at the same time](arquitetura.md#4-quantas-tarefas-ao-mesmo-tempo).
+
+### 3.5 A task
+
+1. Wait for the `needs`.
+2. Take the `lock`.
+3. Wait for the resources. The time of the task starts here.
+4. Run the steps in order. At an `on exit`, keep it. At a `spawn`, start the programs and go on.
+5. If the last step is `spawn` or `wait`, stay until Ctrl-C or until a program ends.
+6. The task ends at the end of the steps, at the first error without `on error`, at a `fail`, at a `timeout` or at a Ctrl-C.
+7. End the programs of the `spawn`. None stays alive after the task, because a port in use breaks the next run.
+8. Run the kept `on exit` blocks, from the last to the first.
+9. Delete the folders of `folder temporary`.
+10. Release the reservation and the `lock`, write the history and write the result line.
+
+`on exit` does not change the code of the task. If the task worked and the cleanup fails, the code of the cleanup applies. If a step of the cleanup fails, the other `on exit` blocks still run.
+
+### 3.6 A command
+
+1. Replace the values. dale already refused a `nil` value or a name without a value before.
+2. If the first word is a function, go to [3.7](#37-a-function).
+3. Check the folder of the `in`. If it is missing, the task stops, even with `on error`.
+4. Look for the program. If it is missing, `@exit_code` is 127 and the `on error` applies. Without `on error`, the task stops [not-installed].
+5. Start the program with the environment of [3.9](#39-environment-and-path). A program without a keyboard stays in its own session; one with a keyboard stays in the group of dale, so that both receive the Ctrl-C. How to start and stop on each system is in [Start and stop programs](arquitetura.md#3-iniciar-e-parar-programas).
+6. Connect the input and the outputs:
+
+| Form | Input | Standard output | Error output |
+|---|---|---|---|
+| `run` | keyboard; empty without a terminal | direct | direct |
+| `run` with `stdin` | the text, the bytes or the pipe | direct | direct |
+| `run` with `stdout file` | keyboard, or `stdin` | the file, in bytes | direct |
+| `run` whose block uses `@output` | keyboard | kept | direct |
+| `name = run` | keyboard | kept | direct |
+| `quiet run` | empty | hidden; all of it, if it fails | same |
+| `check` | empty, or `stdin` | the one of the last try, if the time runs out | same |
+| `spawn`, parallel task | empty | at once, with the name in front | same |
+
+7. A program without a keyboard runs without a terminal, so a hidden `sudo` fails and does not wait.
+8. If the `timeout` runs out, end the program and its group. The `@exit_code` of the `on error` is 124. It is the number that the `timeout` of Linux uses.
+9. Code 0: run the other steps of the block. Another code: run the `on error`, and then the task **goes on** at the line after the block. Without `on error`, the task stops. The default is to stop, because the default must be the safe one. To go on after an error is a written choice. If the `on error` has only `print`, the result line counts the failure ([4.4](#44-the-screen)).
+
+- A kept output, in `@output` or in `name = run`, goes up to 16 MB. Above that, it is an error [too-big], and the error points to `stdout file`.
+- `@output` is the standard output, without the last line break. It is valid in the block and in the `on error`, and belongs to the command of the closest block.
+- `stdin` sends the value with nothing at the end; a list goes with one item per line. If the program closes the input before, it is not an error. A function, `spawn` and `name = run` do not accept `stdin`. `stdin @pipe` gives what came to dale, see [3.12](#312-what-comes-through-a-pipe).
+- `stdout file "x"` writes the standard output directly to the file, of any size and also if it is not text. dale creates the missing folders before the program starts, as in [2.9](#29-actions-that-change-something). dale writes in a file beside it and changes the name at the end, only if the program worked. If it fails, the new file disappears and the old one stays. It does not go together with `@output`, `quiet`, `name = run`, `check`, `spawn` or a function.
+- An end by a signal gives `stopped by signal N`, and the code is 128 + N. On Windows, the code of the program applies.
+- **`check`:** repeats the command, the function or the `request` ([3.15](#315-request-and-response)) until it works, with `interval` between the tries (`1s` if it is missing). `timeout` counts everything. When it runs out, end the try and run the `on error`, with the `@exit_code` of the last one. Without `on error`, the task stops with 1. The `timeout` is required, because a stuck program holds a CI for hours. If it works after it failed, a line says how many tries failed and the reason of the last one: `Ready after 6s, 6 tries failed before: curl localhost (exit code 7)`. A try that fails may already have done part of the work. The output of each try does not appear, because to wait for a server fails many times.
+
+### 3.7 A function
+
+1. The call is `run name param=value`. The same rule applies in `check`. A parameter that is missing, extra or repeated is an error before running.
+2. Its paths start from the root, and not from the `in` of who called. `in "web" run f` is an error if `f` is a function.
+3. The first error ends the function. An `on error` in the call covers all its steps.
+4. If one path returns a value, all of them end in `return` or `fail`, with the same type.
+5. Its `on exit` runs when it ends. An `env` created in it ends with it.
+6. A function does not call itself, not even through another one. It has no `needs`, `confirm`, `help`, `lock`, `spawn` or `wait`.
+
+### 3.8 `lock`, `spawn` and temporary folder
+
+**`lock`.** It applies to all the terminals and projects of the same user. If dale dies, it releases itself, after the guardian ends the programs of that dale. A dale that a task with a `lock` started does not wait: if the lock is in use, it is an error. `--dry-run` and `--check` do not take it. It goes in the first line of the task, because it changes when the task starts.
+
+**`spawn`.**
+
+| What happens | During the steps | In the final wait |
+|---|---|---|
+| a program ends with an error | the task stops at once | the others stop, and the task fails |
+| a program ends with 0 | the task goes on | the others stop, and the task fails |
+| Ctrl-C | the task ends | the task ends |
+
+If all of them already ended with 0 before the wait, it is an error [no-program-running]. After a Ctrl-C in the wait, the code is 130.
+
+**`folder temporary`.** It creates an empty and unique folder, only for the user. Inside a function, it lives until the end of the task that called. In a `for`, each item creates one. `--dry-run` creates nothing.
+
+### 3.9 Environment and `PATH`
+
+dale builds the environment of a program in this order. The last one wins.
+
+1. The environment of dale.
+2. The declared names that are in an `--env-file`. With two files, the last one applies.
+3. The default of each `env NAME: type` that is missing or empty. A default `""` does not create the variable: it leaves the environment.
+4. `env NAME = …` and `env PATH …` of the top.
+5. The changes of the task up to that line, and the ones of the function that runs now.
+
+- An empty variable counts as missing, because in a CI a secret that nobody registered comes empty. Without a default, it is an error before running.
+- **A required variable of the top stops only the tasks that use it,** because nobody needs the database to run the lint. A use is its name, with or without `${ }`. It can be in the task, in the functions that it calls, in the tasks of the `needs` or in a value of the top that they use. In a line `env … =` of the top, it counts for all. For the other tasks, a missing variable or a value of the wrong type is not an error, and the program receives the variable as it is. A script that reads the variable when the task does not name it needs the `env` inside the task.
+- A function receives the environment of the task in its programs, but does not read these names.
+- In `env PATH`, a relative folder starts from the root. dale searches the last `prepend` first. An empty value, or one with the separator of the system, is an error. `remove` of what is not there passes.
+- `env NAME = …` accepts a text, a name, `run` and `file … read`. The other actions that give a value are valid too. A calculation is not valid.
+- dale adds the internal variable `DALE_TASK`, with the name of the task that started the program. From it, a dale inside another one knows that it must not wait for resources. From 0.2 on, a variable also says which `lock` the task has.
+
+**File of `--env-file`**: a line is `NAME=value`, empty or `#`. It accepts `export` in front and quotes. `${ }` stays as text, and a `#` after the value is part of it. The file goes up to 1 MB. Another form is an error, without showing the content.
+
+### 3.10 Ctrl-C
+
+1. The programs receive the Ctrl-C too. After it, nothing new starts: not a task, not a step, not an `on error`. Only the steps of the `on exit` run.
+2. In a `run` connected to the keyboard, dale waits for the program to end. If it ends with 0, the task still stops.
+3. In the others, it waits 5 s and ends the program and its group, as the terminal does. A program that left the group does not belong to dale. A service, such as the one of docker, is for the `on exit`.
+4. Then it goes on from [3.5](#35-a-task), step 7. In this cleanup, dale does not ask and deletes nothing outside the project.
+5. The programs of the `on exit` run without a keyboard and do not receive the Ctrl-C, because a cleanup that is cut leaves things behind. A Ctrl-C during it only shows how to force the end: `On exit: running, press Ctrl-C three times quickly to stop it`.
+6. Three quick Ctrl-C end everything at once, also the cleanup. The result says `On exit: not run`, or `On exit: stopped` if it had already started.
+7. The code is 130.
+8. `SIGTERM` and `SIGHUP` stop dale in the same way, with the codes 143 and 129, because a shell also gives 128 + the number of the signal. On Windows, the code is always 130, because there are no signals there. The result says what stopped it: `by Ctrl-C`, `by SIGTERM` or `by SIGHUP`, and on Windows `by Windows`, for a closed window or the end of the session.
+9. After the first signal, each write of dale has 1 s. If nobody reads the output, as in a stopped `dale | less`, dale gives up on it, does the cleanup and ends.
+
+### 3.11 Exit code
+
+| Code | When |
+|---|---|
+| 0 | everything worked |
+| the one of the program | a command failed and stopped the task. With several failures, the rule of [3.4](#34-dependencies-and-parallel-tasks) applies |
+| 1 | `fail`; an answer that is not yes; `timeout` of `run` or `check`; `download` or `request` that failed; program of the `spawn` that ended with 0 in the wait; `--fmt --check` with a file out of the format |
+| 2 | error of dale: invalid file, wrong call, call without a task and without a terminal, environment, program that is missing before the start, file that does not exist, value that does not fit |
+| 127 | a missing program, found out in the middle of the task. It is the number that Bash uses |
+| 128 + N | a signal ended the program, or dale: 143 is `SIGTERM` and 129 is `SIGHUP` |
+| 130 | Ctrl-C |
+
+In `on exit`, `@exit_code` is this number. In `on error`, it is the one of the command. In the one of a `download` or `request` there is `@status` ([3.13](#313-network-requests)).
+
+### 3.12 What comes through a pipe
+
+`@pipe` is what comes to dale through a pipe or through a file of the shell: `helm template my-app | dale apply` and `dale restore < backup.sql`. The file says which task expects an input, so nothing gets lost and nothing is read by accident.
+
+1. It is valid in two places, inside a task or function. In another place it is an error [pipe-needs-name].
+   - `stdin @pipe`: the program receives the input of dale itself, of any size and also if it is not text. Nothing passes through the memory.
+   - `name = @pipe` or `name: type = @pipe`: a text in UTF-8, up to 16 MB, without the last line break. The name is valid everywhere, like another value.
+2. The content passes only once. Two reads in the same path of a task are an error in `--check` [pipe-twice], and inside `for` or `check` too [pipe-repeats]. Two tasks of the same call that read are an error before running, also in `needs parallel`. Both sides of an `if` can read, because only one runs.
+3. If the task reads and nothing comes (a terminal or `/dev/null`), the call stops before the first program, with 2 [pipe-missing]. If only a program decides whether the line runs, the error comes at the line. An empty pipe is an empty text, and not an error.
+4. dale never gives the pipe to a program by itself. Without `@pipe`, a `run` without a terminal has an empty input.
+5. If no task of the call reads and content is left, dale gives a warning at the end [warn-pipe]. The code does not change. It looks once, without waiting and without reading. There is no warning when:
+   - git called dale (`GIT_PREFIX` or `GIT_DIR` exists), because it always writes to the input of some hooks, such as `pre-push`;
+   - a file was already read in part, as in a loop `while read … done < list`, because it belongs to another program. In a loop with a pipe, the person who writes uses `dale lint < /dev/null`.
+6. `--dry-run` and `--check` never read the pipe.
+
+### 3.13 Network requests
+
+`download` (0.2) keeps a file. `request` (0.3) talks to an API, and `response` (0.3) reads the response. dale makes the request without another program, because not every system has `curl` or `wget`. `debian:stable-slim` has neither of them.
+
+```dale
+answer = request GET "https://registry.npmjs.org/my-app/${release}" {
+  header {
+    Accept = "application/json"
+  }
+  retry 3
+}
+code = response answer status
+```
+
+What is valid for only one of them is in [3.14](#314-download) and [3.15](#315-request-and-response).
+
+**When a failure stops the task.** A network failure is not to have the whole response: server not found, certificate refused, connection lost, also in the middle of the response, or `timeout`.
+
+| Form | Network failure | Code outside 200 to 299 |
+|---|---|---|
+| `request` | stops | stops, because nobody reads the code |
+| `request` with `on error` | runs the block, and the task goes on | runs the block, and the task goes on |
+| `name = request` | stops, because the name has no value. It does not accept `on error`, like `name = run` | does not stop. A 404 or a 500 is a response, and the person decides with `response name status` |
+| `check request` | tries again until the `timeout` | tries again until the `timeout` |
+| `download` | stops, and writes nothing | stops, and writes nothing, because an error page is not the file |
+| `download` with `on error` | runs the block, and the task goes on. It writes nothing | same |
+
+1. After the `on error`, the task goes on at the line after the block, as in [3.6](#36-a-command). A `fail` in the block stops it.
+2. The `on error` also covers a wrong `sha256`. It does not cover an error of dale: an invalid address or header, a missing file of `body file`, a destination that does not accept the file. In these cases, the task stops.
+3. **`@status`** (0.2) is a `number`: the code of the last response. It is 0 if there was no whole response. It exists only inside the `on error` of a `download` or of a `request`, also with `check`, and belongs to the closest block. In another place it is an error [not-here]. With a wrong `sha256`, it is the code that came, such as 200.
+4. In this `on error` there is no `@output` and no `@exit_code`, because no program ran. The `@exit_code` of the `on error` of a function is 1, if it was a request that failed in it.
+5. A request that stops the task exits with 1. An error of dale exits with 2.
+
+**The block.** The lines come in this order, and each one appears at most once. No step fits in the block outside the `on error`, because the next steps go after it.
+
+| Line | `download` | `request` | `name = request` | `check request` |
+|---|---|---|---|---|
+| `method` | yes | no, because the method comes after the word | no | no |
+| `query`, `header`, `body` | yes | yes | yes | yes |
+| `sha256`, `executable` | yes | no, because it writes no file | no | no |
+| `retry` | yes | yes | yes | no, because the `check` already repeats every failure |
+| `interval` | no | no | no | yes. `1s` if it is missing |
+| `timeout` | yes | yes | yes | required |
+| `on error` | yes | yes | no | yes |
+
+**Methods.** The list is closed, and comes from the [IANA registry](https://www.iana.org/assignments/http-methods/methods.csv). `GET`, `HEAD`, `OPTIONS`, `TRACE` and `QUERY` read. `POST`, `PUT`, `PATCH` and `DELETE` send.
+
+1. Another method, or one in lower case, is an error before running, with the right one in `Next`. `CONNECT` and the ones of WebDAV stay out, because they are for proxies and remote folders.
+2. `body` with `GET`, `HEAD` or `TRACE` is an error before running, because HTTP gives it no meaning. With the other methods, `body` is optional.
+3. `TRACE` with a secret in a header is an error before running, because the server gives back in the body everything that it received.
+
+**Address.**
+
+1. It starts with `http://` or `https://` and has a server. A wrong address is an error, before running if it is already known.
+2. The text of the address goes as it is, also a value inside it. dale encodes nothing there, because it does not know if a `/` or a `?` of the value is on purpose. A space or a control sign is an error, and a space is written `%20`.
+   - For a value after the `?`, use `query { }`, which encodes.
+   - For a value in the path, there is no form that encodes. A `/`, a `?` or a `#` in it changes the address.
+3. A `user:password@` before the server goes in the `Authorization` header, in the Basic form, and never appears on the screen. Together with an `Authorization` in the block, it is an error.
+4. dale does not send what comes after `#`.
+5. dale always checks the certificate of `https://`, and nothing turns this off.
+
+**Fields of the address.** `query { }` puts fields after the `?`, in the order of the file, with any method.
+
+```dale
+answer = request GET "https://api.example.com/search" {
+  query {
+    name = name
+    page = 2
+  }
+}
+```
+
+1. dale encodes each name and each value, in UTF-8. Only letters without an accent, numbers, `-`, `.`, `_` and `~` stay as they are. A space becomes `%20`, and not `+`, because `+` is a space only in a form. dale encodes a `%` too, so write the value without encoding it.
+2. If the address already has a `?`, the fields come after what it has, and nothing in it changes, also with an equal name. The fields go before the `#`.
+3. The fields follow the rules of `body form { }`: a list, a `nil` and a field inside a field are an error, the same name can repeat, a name with other signs goes in quotes, and `yes` goes as `yes`.
+4. A redirect uses the address that the server gave. dale does not put the fields in it.
+
+**Headers.**
+
+1. The name goes without quotes, with the signs that HTTP accepts. `#` and `'` stay out, because they already have a meaning in dale. Another sign is an error before running.
+2. The value becomes text, as in `${ }`. A list and `nil` are an error. A line break or another control sign in the value is an error, because it would create another header.
+3. The same name twice is an error before running, also with other capital letters, because for HTTP it is the same header.
+4. Capital letters are not an error. `--fmt` writes the first letter of each part as a capital and does not change the others: `content-type` becomes `Content-Type`, and `DD-API-KEY` stays the same.
+5. `Content-Length`, `Transfer-Encoding` and `Connection` are an error, because dale calculates them. In a `download`, `Range` and `If-Range` are too.
+6. dale sends `User-Agent: dale/VERSION`, because some APIs refuse a request without it. The one of the block wins.
+7. The same headers in several requests go in a function that makes the request. There is no word to share them.
+
+**Body.** dale writes the `Content-Type`. If `header` has one, that one applies.
+
+| Form | What it sends | `Content-Type` |
+|---|---|---|
+| `body json { }` | the JSON, with the rules of `json { }` in [2.10](#210-json) | `application/json` |
+| `body form { }` | the fields of a form, in the order of the file. dale encodes the signs of each name and value | `application/x-www-form-urlencoded` |
+| `body file "x"` | the bytes of the file, of any size, without passing through the memory | `application/octet-stream`. dale does not guess from the name of the file |
+| `body VALUE` | a value that already exists. A list and `nil` are an error | `application/json` if the type is `json`. If not, `text/plain; charset=utf-8` |
+
+1. A form has no field inside a field, no list and no `nil`. The same field can repeat, because that is how a form sends several values. A name with other signs goes in quotes: `"items[0][price]" = price`.
+2. In a form, `yes` goes as `yes`. If the API expects `true`, write `"true"`.
+3. The path of `body file` starts from the root. dale reads the file again in each try.
+4. `body json { }` and a value of the type `json` come in 0.3, also in `download`, because JSON comes in that version. The other forms come with `download`, in 0.2.
+
+**`retry`.** Nothing tries again by itself. The person writes `retry 3`, which is 3 more tries after the first one. It is valid for any method. The number is written in the file, and `retry 0` is an error.
+
+| What happened | Tries again |
+|---|---|
+| server not found, connection refused or lost, 30 s without receiving anything | yes |
+| 429, 502, 503, 504 | yes |
+| another code, such as 401, 403, 404 and 500 | no, because it almost never goes away by itself. `check request` repeats |
+| certificate refused, wrong `sha256` | no, because it can be an attack or the wrong file |
+
+1. The wait is 1 s, and doubles at each try up to 30 s. If the response has a `Retry-After`, that one applies. Each new try appears on the screen.
+2. A `Retry-After` of more than 5 min ends the tries, if there is no `timeout`, because a server must not hold the task. The error says how long it asked for.
+3. When the tries run out, the last result applies. In `name = request`, a 503 in the last try is the response.
+4. Without `retry`, the error of a lost connection suggests `retry 3`. In a method that sends, it does not suggest it. It says that the server may have received the request, because to repeat can charge twice.
+
+**`timeout`.** It counts everything together: the tries, the waits and the redirects.
+
+1. Without it, 30 s without receiving anything count as a lost connection.
+2. With it, only it counts until the first byte of the response, because an API can take long to make a report. After the first byte, the 30 s count too, because `retry 5` with `timeout 30m` must not spend the 30 min on a dead connection.
+3. If the next wait does not fit in the time that is left, dale does not wait, and the last result applies.
+4. In a `check request`, the 30 s always apply, also before the first byte, so that a stopped connection does not spend all the time.
+
+**Redirect.** dale follows 301, 302, 303, 307 and 308, up to 10 times. The code that counts is the one of the last response.
+
+1. A 303 becomes a `GET`, without the body, except in a `HEAD`. A 301 or 302 of a `POST` also becomes a `GET`. In the other cases, the method and the body stay, as in a browser.
+2. **When the server changes,** dale does not send a header with a secret in the value. It also never sends `Authorization`, `Cookie` or the `user:password@`, with a secret or not. A change of server is a change of the name, of the port, or between `http` and `https`. What dale took out does not come back in the next redirects.
+3. dale does not follow from `https://` to `http://`, and does not take a body with a secret to another server. It also does not follow after 10 times. In these cases, the response is the one of the redirect itself, such as 302, and the cause of the error says the reason.
+
+**Secrets.** The rules of [2.5](#25-secret) apply.
+
+1. An address that is a secret appears as `${SLACK_WEBHOOK}`. In a body that appears on the screen, the value of a secret becomes `***`.
+2. The response is not a secret because of what dale sent, like the output of a program. If it has one, keep it in a name that is `secret`: `token: secret = response answer text`.
+3. dale never shows the headers, neither the ones that it sends nor the ones that it receives.
+
+**On the screen.** The lines go to the error output.
+
+| Moment | What appears |
+|---|---|
+| `request` that worked | one line with the method, the address, the code and the time: `POST api.github.com/repos/acme/app/deployments/42/statuses   201, 0.4s`. Never the body, because it can be large or have a token |
+| `name = request` that had a response | no line, because the task reads the response |
+| new try | `GET api.example.com/status answered 503, trying again in 1s (try 2 of 4)` |
+| `check request` | the same as a `check`: `Ready after 6s, 6 tries failed before: GET localhost:3000/health (no answer)`. If the time runs out, the last response |
+| `download` in progress | the name of the file and the size: `kubectl   32 MB of 58 MB`. Without the total, only what already came |
+| `download` with the connection lost | `dataset.zip   48 MB of 120 MB, connection lost, trying again in 1s (try 2 of 6)`, and then `continuing from 48 MB` or `the server cannot continue, starting again` |
+| `download` done | `dataset.zip   120 MB, done`, or `node.tar.gz   already here, sha256 is right` |
+| failure | the method, the address and the code, and also the body, because that is where the API says the reason |
+
+1. The address appears without `https://` in a line and whole in an error. What comes after `?`, also the fields of `query { }`, appears as `?…`, because many APIs put a key there. Of a redirect, only the name of the server appears.
+2. The body of a failure appears also with `on error`, because the block cannot read the body. Only the first 4 KB appear, without control codes. If it is not text, only the size appears.
+3. A failure whose `on error` has only `print` goes in the result line ([4.4](#44-the-screen)): `1 failure ignored: POST ${SLACK_WEBHOOK} (answered 500)`, or `(no answer)`. The warning [warn-only-prints] applies too.
+
+**Before running.** `--dry-run` sends nothing. It shows the request among the steps of the task, as in a `run` ([4.2](#42-options)), and the address hides the same as on the screen. `--check` also sends nothing, and does not check if the server exists.
+
+**Ctrl-C.** The request stops at once, and the half-written file disappears. The server may already have received a send. A request in an `on exit` runs to its end, like its programs ([3.10](#310-ctrl-c)).
+
+### 3.14 `download`
+
+`download "URL" to "PATH"` writes the bytes of the response to a file, of any size and without passing through the memory. The common rules are in [3.13](#313-network-requests).
+
+```dale
+download "https://dl.k8s.io/release/${latest}/bin/linux/amd64/kubectl" to "bin/kubectl" {
+  sha256 sum
+  executable
+  retry 3
+  timeout 5m
+}
+```
+
+1. **Method.** Without `method`, it is `GET`. A file that only a send returns needs `method POST` and, if necessary, `body`. `method HEAD` is an error before running, because its response never has a file.
+2. **Destination.** It is the full path, with the name of the file, as in `copy to`. A path that ends in `/` is an error before running. A folder with this name is an error [is-folder]. The path rules of [2.9](#29-actions-that-change-something) apply.
+3. **The old file.** dale replaces a file that already exists, unlike `copy to`, because to download again is to update. dale writes in a file beside it and changes the name only at the end, if everything came and the `sha256` is right. In a failure, the file beside it disappears and the old one stays. A link and the permissions of the old one stay, as in `stdout file`.
+4. **Missing folders.** dale creates them, with the line of [2.9](#29-actions-that-change-something). dale creates them only after a code from 200 to 299, so that a 404 does not leave a new folder.
+5. **`sha256`** takes a text with 64 hexadecimal digits. Capital letters and spaces around it do not count. Another text is an error, before running if it is already known. If not, before the request.
+6. **Already here.** If the file exists and its `sha256` is the one of the block, dale does not make the request, with any method. Without `sha256`, it always downloads, because it does not know if the file changed.
+7. **`executable`** gives the permission to run on macOS and Linux to who can read the file. It applies also when the file was already here. On Windows it does nothing, because there the `.exe` of the name counts.
+8. **Continue from where it stopped.** With `retry`, the next try asks only for what is missing, with `Range` and `If-Range`.
+   - It is valid only with `GET` and inside the same `download`. Each try starts from the written address, because the one of a redirect may have expired.
+   - dale starts from zero again if the server cannot continue, if the file changed there, or if the response has no mark to compare (a strong `ETag` or `Last-Modified`). To join two versions damages the file.
+   - A response with fewer bytes than the server announced is a lost connection.
+9. **`http://`** without `sha256` gives a warning, and not an error, because many companies have an internal server with only `http`. The warning says that someone on the network can replace the file, and the `Next` suggests `https` or `sha256`.
+   - There is no warning for `localhost`, `127.0.0.1` and `[::1]`.
+   - `--check` gives the warning if the text of the address starts with `http://`. If only a value of the task says this, the warning comes at that moment, before the request.
+10. `check download` does not exist. To wait for a file, use `check request HEAD` before the `download`.
+
+### 3.15 `request` and `response`
+
+The method is always written: `request POST "URL"`. A `request` accepts `http://` without a warning. It does not write a file: `download` exists for that. The common rules are in [3.13](#313-network-requests).
+
+**`check request`** repeats the request until a code from 200 to 299, also a send, because the person wrote `check`. It repeats every network failure and every other code, also a 404. The wait is always the `interval`, also if the response has a `Retry-After`. An error of dale stops at once. The other rules are the ones of `check` in [3.6](#36-a-command). In the `on error`, `@status` is the one of the last try.
+
+**The response.** `name = request` keeps a response, and only `response` reads it.
+
+1. A response is not a text and has no type that you can write. `${answer}` is an error, with `response answer text` in the `Next`. `json answer get` is too, with `response answer json`.
+2. It does not go to a `print`, a `param`, a list, a `json { }`, a `return`, an `env` or a comparison. A function returns what it read from it.
+3. `answer: text = request …` and `env NAME = request …` are errors, for the same reason.
+4. A response that no `response` reads is an error [never-used], like every value ([2.2](#22-scope)). To read nothing, write `request` without a name.
+5. The body stays in memory, up to 16 MB after dale decompresses it. Above that, it is an error [too-big], and the error points to `download`.
+
+| Form | Type | Rules |
+|---|---|---|
+| `response NAME status` | `number` | the code of the response, such as 200 |
+| `response NAME json` | `json` | the body, checked as in [2.10](#210-json). A body that is empty or is not JSON is an error [not-json] |
+| `response NAME text` | `text` | the body, without the last line break, as in `file … read`. An empty body gives `""`. One that is not UTF-8 is an error [not-utf8] |
+| `response NAME header "X"` | `text` | capital letters in the name do not count. If it came more than once, the values are joined with a comma and a space. A missing one is an error, except with `default`. An empty one is not missing |
+
+1. `response` reads the body of any code, also of a 404. Who needs a 200 asks for the `status` first.
+2. `default` is valid only in `header`, because the rest exists in every response. It accepts a value or `nil`, as in `json … get`.
+3. The name is only the one of a response. Another value is an error before running.
+4. What a `response` gives needs a use, as in every action: a line with only `response answer status` is an error [result-unused].
+5. In a question, `response` is valid on the left, like the other actions: `if response answer status is 404`. With `default`, it needs a name before.
+
+## 4. The `dale` command
+
+### 4.1 Form
+
+```text
+dale [--help] [--version]
+dale TASK --help
+dale --check [--env-file=PATH]...
+dale --fmt [--check]
+dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH]... [-- WORDS]
+```
+
+1. The task comes first. After it the order is free, up to `--`.
+2. The value starts after the first `=`. `--name value` is an error. `param web_port` in the file is only `--web-port` in the call. The reason: `-` is the common form of an option, and `_`, the one of a name in a file. `--web_port` is an error that suggests `--web-port`.
+3. A list repeats the option. To repeat another `param` is an error. A list without a default needs one item or more.
+4. `--name=` is valid only in `text`.
+5. `--` in a task that does not use `@args` is an error.
+6. The path of `--env-file` starts from the folder where the person is.
+7. If the task has a `param` of the type `secret`, an error of the call never shows a typed value, because any word can be the secret. It says the option or the place of the word.
+8. The `Next` that repeats the call gives exactly the same values, on Windows also in `cmd` and in PowerShell. If a value does not fit safely on one line, or is a secret, the `Next` has no command: it says to repeat the same call and which value to give again. A command without the value would use the default of the `param`, and would be another run without any error.
+9. dale follows a `tasks.dale` that is a link. If it leaves the project and the first line of the file is not dale, the error says which file it is. It does not show the content, because it can be private.
+
+### 4.2 Options
+
+| Option | What it does |
+|---|---|
+| `--help` | shows the tasks and the sentence of each `help`, and exits with 0. Without a `tasks.dale`, it shows the options and how to start, and also exits with 0, because the person asked for help and got it. A file with an error shows the errors and exits with 2 |
+| `TASK --help` | shows only the task: the sentence of the `help`, each `param` with what it accepts and the default, the tasks of the `needs` and how to run it. It runs nothing and exits with 0. The rules are below |
+| nothing | shows the same as `--help`. Without a `tasks.dale`, it also stops with [no-file] and exits with 2. Without a terminal, by the same rule as the question ([3.2](#32-the-question)), it shows the list, stops with [nothing-ran] and exits with 2, because nothing ran and a pipeline must not pass |
+| `--version` | shows the version of dale. It is valid only alone |
+| `--check` | checks the whole file and looks for all the programs. An error exits with 2, and only warnings, with 0 |
+| `--fmt` | writes the standard format in the files of the project and shows the ones that changed |
+| `--fmt --check` | changes nothing, shows the ones that would change and exits with 1 |
+| `--dry-run` | shows the plan with the values, the questions and the steps of each task. It does not start, change or ask anything. The rules are below |
+| `--confirm` | approves the whole call. It takes no value |
+| `--env-file=PATH` | reads variables. Only the declared names go in |
+| `--plain` | turns off color and animation |
+
+**The help of a task:**
+
+1. `dale --help TASK` is the same as `dale TASK --help`.
+2. `--help` wins over the other parameters and options of the call, and dale does not check them. The reason: the person who asks for help may have a mistake in the call. The name of a second task is still an error.
+3. A task that does not exist, a function and a file with an error give the same error as in a call. Without a `tasks.dale`, the error is [no-file].
+4. After `--`, the `--help` goes to the program.
+5. The default appears as the file writes it, because the help does not read the environment. The default of a `secret` never appears.
+6. Only the tasks that it asks for itself with `needs` appear. `--dry-run` shows all of them, in order.
+
+**The steps in `--dry-run`:**
+
+1. A value that is known before running appears ready: a `param`, a constant, a variable of the environment and a calculation with them. A value that only the run gives keeps its name, `${app_version}`. The line that gives this value appears, to explain the name. An `env NAME = …` of a task or function always appears, because it changes the programs. Both stay out if the name is a `secret`. dale does not read a file to know a value.
+2. A `secret` appears as `${name}`, also inside a longer text. A text or number that the file compares with a secret becomes `***`, as in `if pw is ***`, because it can be the secret.
+3. An `if` with a known answer shows only the steps that run. In an `and` or `or`, the part that decides is enough. Without the answer, the question as the file writes it, the steps and the `else` appear.
+4. A `for` shows the list and the steps once, with the name of the item, because the list can be long. A known and empty list shows nothing.
+5. A function shows the call and its steps. After 20 thousand steps, each function appears only once more, because functions that call others twice double the text.
+6. `check` shows the `timeout`, and a command, the `stdin`. `in`, `on error` and `on exit` show their steps. An `on error` with nothing to show, such as one that has only `print`, becomes `continues if it fails` in the command.
+7. `print`, `quiet` and the `timeout` of a `run` do not appear, because they do not say what changes. A step after a certain `fail` or `return` does not appear either.
+8. **`At the same time`** joins the tasks that the plan lets run at the same time. It comes from the order of the `needs`, and not from the free memory. Inside it, `after 3` says that the task waits for task 3. A task that two places ask for starts at the first request, so only the wait that applies to all of them counts.
+
+**Format of `--fmt`:** UTF-8, LF, one line break at the end, no space at the end of the line, two spaces per level and 80 columns. A long command gets one option per line, with `\`. A text and a condition do not break. No new name appears.
+
+### 4.3 Outputs
+
+- Standard output: `print` and the standard output of the programs.
+- Error output: everything that dale writes and the error output of the programs.
+- `print` of a list writes one item per line. Nothing comes in front of the item, because another program can read the output.
+
+### 4.4 The screen
+
+What appears at each moment, and how, is in [The screen](arquitetura.md#5-a-tela). **The exact text of each output** is the one of the pages [`command`](../website/src/content/docs/pt-br/reference/command.mdx) and [`confirm`](../website/src/content/docs/pt-br/reference/confirm.mdx) of the website, because the examples of the website are tests of the tool. Examples are the list of `--help`, the plan of `--dry-run`, the question and the line of each approval of `--confirm`. Four rules apply to who reads the output with a program:
+
+1. **Plain text,** without color or animation: with `--plain`, with `CI`, with `TERM=dumb`, with an empty `TERM` (except on Windows) or when the error output is not a terminal.
+2. **Result line:** task, parameters with the name of the file, `done` or `failed`, time, such as `deploy env=production   done   12s`. A text with a space goes in quotes, a list repeats the name, and a `secret` shows `${name}`. A failure whose `on error` has only `print` appears after the `done`: `deploy   done, 1 failure ignored: npm test (exit code 1)   12s`. With several, the line gives the number and the first two. It is the same rule as the warning [warn-only-prints] of `--check`, because another step in the block handles the failure. The code is still 0, and there is no warning at that moment, because the program already showed the error.
+   - **A skipped step appears too,** because a deploy that did not happen looks like one that worked: `release   done, 1 step skipped: GITHUB_REF is "refs/heads/main", not "main"   3s`. With several, the line gives the number and the first reason: `2 steps skipped, first: …`.
+   - It counts each time that an `if` without `else` gives "no", with a `run`, `check`, `spawn`, `download`, `request` or a file change in the block. A block that ends in `fail`, `skip` or `return` does not count.
+   - It counts only if the "no" comes from a `name is value`, where the value is not an empty text. In an `and`, the part that decided applies; in an `or`, the first one of this kind. The other questions, such as `is not ""`, `exists` and `contains`, almost always ask if there is work to do.
+   - A name of the type `yes or no` or of a choice, such as `@system`, does not count, because the person or the computer already chose. An `if` inside `on error` or `on exit`, which asks what happened, does not count either.
+   - A long value appears cut, always after dale hides the secrets, because dale would not recognize a piece of a secret.
+3. **The failures in parallel come at the end,** before the list of tasks, one after the other and in the order of the file.
+   - Each one has the title `Output of npx, from lint`, the output of the program that failed and the error. Without output, the title is `From lint`.
+   - Of a long output, only the last 50 lines come, because it already appeared whole when it ran. The one of a `quiet` appears whole when it fails, if it has more than 50 lines.
+   - A failure that an `on error` handles does not come at the end.
+   - In plain text, also on GitHub Actions, a line says the failure at once, if other tasks still run or will start: `lint failed, the other tasks continue`. Without it, a CI stays silent until the end. The live line already shows the failure.
+4. **Warnings of the file:** if the tasks of the call have warnings, dale says how many in one line, once: `1 warning in the tasks of this call. To see it, run "dale --check"`. The text of each warning appears only in `--check`.
+   - The line comes before the question of the `confirm`, because that is where the person decides. `--dry-run` shows it too. It does not stop the call or change the code.
+   - These count: the warnings of the tasks of the call, of the ones that they ask for with `needs`, of their functions and of the lines of the top that they use.
+   - The warnings that depend on the computer, such as [warn-program], do not count. The reason: to look for programs makes a small call slow, and the person cannot always fix what is missing.
+
+### 4.5 Variables that dale reads
+
+| Variable | Effect |
+|---|---|
+| `NO_COLOR` | no color |
+| `CI`, `TERM` | plain text, as in [4.4](#44-the-screen) |
+| `LC_ALL`, `LC_CTYPE`, `LANG` | the first one that is not empty says if the terminal uses UTF-8. If it does not, or if all are empty, the symbols become ASCII. Windows reads none of them |
+| `GITHUB_ACTIONS=true` | groups in the parallel output |
+| `GIT_PREFIX`, `GIT_DIR` | no warning about the pipe ([3.12](#312-what-comes-through-a-pipe)) |
+| `DALE_RESOURCES=off` | does not wait for memory or CPU, with at most one task per core. The `lock` still works. Another value is an error |
+| `HOME`, `USERPROFILE`, `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME`, `LOCALAPPDATA` | `@home`, `@system_temp` and `@system_cache` |
+| `PATH`, `PATHEXT` | to look for programs |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, also in lower case | the proxy of `download` and `request`, because in a company the network often works only through it. The environment of the task applies ([3.9](#39-environment-and-path)) |
+
+### 4.6 Built-in values of the system
+
+| Value | Content |
+|---|---|
+| `@root`, `@home`, `@system_temp`, `@system_cache` | full path, with `/` and without a `/` at the end |
+| `@system` | `macos`, `linux`, `windows` |
+| `@system_arch` | `amd64`, `arm64`, `x86`, `armv5`, `armv6`, `armv7`, `riscv64`, `loong64`, `ppc64`, `ppc64le`, `s390x`, `mips`, `mipsle`, `mips64`, `mips64le`. It is the one of the machine, and the 32-bit one on a 32-bit system |
+| `@system_name` | the `ID` of Linux, or `linux`; `macos`; `windows` |
+| `@system_version` | `version`: the `VERSION_ID`, the one of macOS or the one of Windows. `nil` if it does not exist |
+
+### 4.7 Effects and MCP
+
+The effects come from the tree of the file, without running anything. They add up both sides of each `if` and everything that the task reaches through `needs`, functions and `on exit`.
+
+```json
+{
+  "task": "clean", "line": 12, "needs": [], "params": {}, "confirm": false,
+  "effects": {
+    "reads": [], "writes": [], "reads_env": [],
+    "deletes": [{"path": "dist", "task": "clean", "line": 13}],
+    "runs": [{"command": "docker image prune --force", "task": "clean", "line": 14}],
+    "requests": [], "unknown": ["docker"]
+  }
+}
+```
+
+- `confirm` is `true` if the task can ask. A path outside the project has `"outside_project": true`. A calculated path appears as a template: `backups/${m}.dump`.
+- `requests` lists each `download` and `request`, with method, address, task and line: `{"method": "POST", "address": "https://api.example.com/reports", "task": "report", "line": 9}`. The address hides the same as on the screen ([3.13](#313-network-requests)). The destination of a `download` goes in `writes`, and a `body file`, in `reads`.
+- `unknown` lists the programs of `runs`, because dale does not know what they do.
+- The MCP only consults: tasks, effects, `--dry-run` and `--check`. It never executes.
+
+## 5. Errors and warnings
+
+### 5.1 Form
+
+```text
+tasks.dale:4:17  error: imge does not exist
+
+  run docker push ${imge}
+                  ^^^^^^^
+  Cause: …
+  did you mean: image
+```
+
+1. An error of the call has no place: `error: …`.
+2. `Cause:`, `Next:` and `did you mean:` appear only if they add something. `Next:` says the next step when there is no name to suggest. The suggestion by similarity uses the closest name. A suggestion uses only what the version in use has, because the person will write what they read. **Every error helps a person and an AI to take the right next step.**
+3. The column is the one of the wrong piece. In `name = …`, it is the one of the value. In an error of JSON, it is the one of the word `json`.
+4. **Command that fails:** only one line. In a function, with `${ }` in the command or in the `in`, the long form: the line of the command, one line per call (the closest first), the values used and the folder.
+5. In the long form, a text goes in quotes, an option and a number go without, and a list goes as `["a", "b"]`.
+6. The `id` does not appear on the screen. It is for the code and the tests.
+7. **A missing person** has its own line, `Question`, and its `Next` goes through the person. With several questions, there is one `Question` for each: `Question of migrate: Changes the database`.
+
+```text
+error: publish needs a person to confirm it
+  Cause: there is no terminal to ask
+  Question: Updates the live site
+  Next: show the person "dale publish --dry-run".
+        If they agree, run "dale publish --confirm"
+```
+
+### 5.2 Table
+
+The text, the cause, the suggestion and the code of each error and warning are in [table.go](../internal/diagnostic/table.go). The `id` of each one is in [id.go](../internal/diagnostic/id.go), in groups by subject. If the cause depends on the case, the code that gives the error chooses it.
+
+## 6. A word used before its version
+
+1. The parser reads the whole language since 0.1, except `download`, `request` and `response`. For them, it only says the version, and skips the line with its block, to give only one error. A single table in the code says the version of each form, with the same data as [versions.mjs](../website/src/versions.mjs).
+2. A form of a version that did not come yet is an error [too-early], with line and column. The **form** is what counts, such as `x = json …`. The word is already reserved since 0.1, because then a new version never breaks a file.
+3. A built-in value that did not come yet is an error [too-early] too. `home` without `@` is [no-value], and the cause says the version of `@home`. No name has to stay reserved for it, because only dale creates names with `@`.
+4. `default nil` in `program … path` comes with `nil`.
+
+## 7. What the language does not have
+
+Three refusals are next to their rule: the single quotes in [1.2](#12-signs), a command at the top of the file in [1.5](#15-place-of-each-step) and to stop a task because of a lack of memory in [3.4](#34-dependencies-and-parallel-tasks).
+
+| Does not exist | Why |
+|---|---|
+| `\|`, `&&`, `>` and a shell underneath | a pipe hides the failure of the first program. `stdin`, `stdout file` and the actions of `text` cover the cases. The pipe into dale exists: `@pipe` |
+| `max parallel`, or another limit of tasks | the right number changes from machine to machine, and dale measures |
+| `try`, `optional`, `continue`, `on success` | `on error`, `fail` and `skip` already say everything |
+| `while` | a loop without a limit may never end. `check` waits, and `for` counts |
+| YAML and TOML | almost every program gives JSON with an option, such as `-o json` |
+| errors in JSON | the text of the error already has a place, a cause and a suggestion, for a person and for an AI |
+| to skip by itself what did not change, and a cache | it needs to know all the inputs of a program. A task with git solves it |
+| to read the `.env` without a request, or through a line in the file | a forgotten `.env` changes the task and nobody sees it, and the right file changes with the environment |
+| `check` on a value, and values shared between parallel tasks | the value does not change between two tries, and to share brings errors that appear only sometimes |
+| `retry` in a `run`, and a new try that nobody asked for | dale does not know if the failure of a program goes away by itself, or if to repeat changes something twice. `check` repeats a command |
+| cookies, custom certificates and a login in steps in a `request` | they need to keep state between requests or many options. `run curl` covers these cases |
+| to write the response of a `request` to a file, or to read its bytes | a value of dale is text. `download` writes the file, also with `method POST` |
+| `private` | dale already closes a file that has a secret |
+| the distribution inside `@system` | `if @system is linux` would stop being true on an Ubuntu. For the distribution there is `@system_name` |
+| ranges such as `^1.2` and `~1.2` | they are hard to read. `>= 1.2` and `< 2` say the same |
+| options in `--fmt` | only one format ends the discussion about style |
