@@ -1,3 +1,5 @@
+//go:build darwin || linux
+
 package docstest
 
 import (
@@ -104,9 +106,6 @@ func runSession(one session) (result, error) {
 }
 
 func TestAQuestionInATerminalGetsItsAnswer(t *testing.T) {
-	if !hasTerminal {
-		t.Skip("the runner has no terminal on this system")
-	}
 	ask := `printf 'Continue? [y/N] '; read answer; echo "got $answer"; exit 3`
 	done, err := runSession(session{program: "/bin/sh", args: []string{"-c", ask}, terminal: true, answer: "y"})
 	if err != nil || done.exit != 3 || done.output != "Continue? [y/N] y\r\ngot y\r\n" {

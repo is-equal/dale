@@ -1,3 +1,5 @@
+//go:build darwin || linux
+
 package docstest
 
 import (
@@ -66,9 +68,6 @@ func TestTheExamplesOfTheWebsiteRunAsThePagesShow(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := &runner{dale: filepath.Join(temp, "dale"), examples: filepath.Join(repository, "examples"), temp: temp}
-	if runtime.GOOS == "windows" {
-		r.dale += ".exe"
-	}
 	build := exec.Command("go", "build", "-tags", "docstest", "-o", r.dale, "./cmd/dale")
 	build.Dir = repository
 	if output, err := build.CombinedOutput(); err != nil {
@@ -241,8 +240,6 @@ func cannotRun(one shown) string {
 		return "the page has no dale code above this output"
 	case command == "" && !slices.ContainsFunc(one.output, headline.MatchString):
 		return "an output without its command and without a place in a file"
-	case strings.Contains(text, "[y/N]") && !hasTerminal:
-		return "the runner has no terminal on this system"
 	}
 	return ""
 }

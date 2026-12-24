@@ -264,6 +264,7 @@ Os limites não mudam depois de ver o resultado. Entre "passa" e "falha", o dono
 
 - "Peso", "Máquina fraca" e "Velocidade" se medem no fim de cada versão do roadmap, com o computador sem mais nada rodando, porque outro programa muda o número. O website mostra o resultado com a máquina, as versões e o script, e também onde a dale perde.
 - Os testes que rodam tarefas em paralelo dão à dale um computador fixo (`schedule.Fixed`), porque `DALE_RESOURCES=off` ainda limita a uma tarefa por núcleo. O teste do website constrói a dale com a tag `docstest` para isso.
+- O teste do website (`internal/docstest`) roda só no macOS e no Linux. Ele copia a si mesmo com o nome de outros programas, como `kubectl.exe`, e por isso o Windows Defender põe o programa do teste em quarentena.
 - Se "Parar" falha num sistema, esse sistema não sai na 0.1.
 - Se "Paralelo" falha, volta um limite por núcleo.
 - Se "Erros calados" falha, a versão não sai, porque não esconder uma falha é o motivo de a dale existir.

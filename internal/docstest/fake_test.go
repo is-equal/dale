@@ -1,3 +1,5 @@
+//go:build darwin || linux
+
 package docstest
 
 import (
@@ -7,9 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 )
@@ -49,7 +49,7 @@ func actAsProgram(script string, command []string, stdout, stderr io.Writer) int
 		fmt.Fprintln(stderr, err)
 		return noSuchCall
 	}
-	name := strings.TrimSuffix(filepath.Base(command[0]), ".exe")
+	name := filepath.Base(command[0])
 	for i, r := range rules {
 		if r.Program != name || !argsMatch(r.Args, command[1:]) {
 			continue
@@ -97,17 +97,7 @@ func installProgram(path string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	if runtime.GOOS != "windows" {
-		return os.Symlink(self, path)
-	}
-	if err := os.Link(self, path+".exe"); err == nil {
-		return nil
-	}
-	bytes, err := os.ReadFile(self)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(path+".exe", bytes, 0o700)
+	return os.Symlink(self, path)
 }
 
 func TestAFakeProgramAnswersByItsNameAndItsWords(t *testing.T) {
