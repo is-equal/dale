@@ -21,6 +21,7 @@ const (
 	listOnly      // no task in the call
 	showVersion
 	checkAll
+	showTaskHelp
 	runTask
 )
 
@@ -39,7 +40,7 @@ type call struct {
 
 var (
 	aloneOptions = []string{"help", "version", "check"}
-	taskOptions  = []string{"dry-run", "confirm", "plain"}
+	taskOptions  = []string{"dry-run", "confirm", "plain", "help"}
 )
 
 func readCall(args []string) (call, error) {
@@ -48,6 +49,9 @@ func readCall(args []string) (call, error) {
 	}
 	if !strings.HasPrefix(args[0], "-") {
 		return readTaskCall(args[0], args[1:])
+	}
+	if args[0] == "--help" && len(args) > 1 && !strings.HasPrefix(args[1], "-") {
+		return helpCall(args[1], args[2:]), nil
 	}
 	alone := map[string]mode{"--help": showHelp, "--version": showVersion, "--check": checkAll}
 	if slices.Contains(args, "--fmt") {
@@ -79,6 +83,10 @@ func tooEarly(word string, since syntax.LanguageVersion) error {
 
 func goesAlone(option string) error {
 	d := diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{})
+	if option == "--help" {
+		d.Message = "--help goes alone or with a task"
+		return d.Because("it is about the whole file or one task, as in dale --help or dale TASK --help")
+	}
 	d.Message = option + " goes alone"
 	return d.Because("it is about the whole file, as in dale " + option)
 }
@@ -110,7 +118,41 @@ func wrongFirstOption(args []string) error {
 	return d.Because("the name of the task comes first, as in dale TASK --" + shown(name))
 }
 
+// helpCall leaves the rest of the call out of the way, because who asks for help can have it wrong.
+func helpCall(task string, words []string) call {
+	c := call{mode: showTaskHelp, task: task}
+	for i, word := range beforeArgs(words) {
+		if word != "--help" {
+			c.words, c.places = append(c.words, word), append(c.places, i+1)
+		}
+	}
+	return c
+}
+
+func beforeArgs(words []string) []string {
+	if i := slices.Index(words, "--"); i >= 0 {
+		return words[:i]
+	}
+	return words
+}
+
+// helpedTask gives the task of a call with --help. Only a second task is an error of the other words.
+func helpedTask(project *check.Project, c call) (*check.Task, error) {
+	task := project.Task(c.task)
+	if task == nil {
+		return nil, noTask(project, c.task)
+	}
+	i := slices.IndexFunc(c.words, func(word string) bool { return project.Task(word) != nil })
+	if i >= 0 {
+		return nil, noArgument(project, task, c, i)
+	}
+	return task, nil
+}
+
 func readTaskCall(task string, words []string) (call, error) {
+	if slices.Contains(beforeArgs(words), "--help") {
+		return helpCall(task, words), nil
+	}
 	c := call{mode: runTask, task: task}
 	for i, word := range words {
 		if word == "--" {
@@ -124,7 +166,7 @@ func readTaskCall(task string, words []string) (call, error) {
 			c.confirm = true
 		case word == "--plain":
 			c.plain = true
-		case word == "--help" || word == "--check" || word == "--fmt":
+		case word == "--check" || word == "--fmt":
 			return c, goesAlone(word)
 		case isEnvFile(word):
 			return c, tooEarly("--env-file", syntax.V02)

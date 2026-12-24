@@ -884,6 +884,7 @@ O método é sempre escrito: `request POST "URL"`. Um `request` aceita `http://`
 
 ```text
 dale [--help] [--version]
+dale TASK --help
 dale --check [--env-file=PATH]...
 dale --fmt [--check]
 dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH]... [-- WORDS]
@@ -904,6 +905,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 | Opção | O que faz |
 |---|---|
 | `--help` | mostra as tarefas e a frase de cada `help`, e sai com 0. Sem um `tasks.dale`, mostra as opções e como começar, e também sai com 0, porque a pessoa pediu ajuda e a recebeu. Um arquivo com erro mostra os erros e sai com 2 |
+| `TASK --help` | mostra só a tarefa: a frase do `help`, cada `param` com o que aceita e o padrão, as tarefas do `needs` e como rodar. Não roda nada e sai com 0. As regras estão abaixo |
 | nada | mostra o mesmo que `--help`. Sem um `tasks.dale`, também para com [no-file] e sai com 2. Sem terminal, com a mesma regra da pergunta ([3.2](#32-a-pergunta)), ele mostra a lista, para com [nothing-ran] e sai com 2, porque nada rodou e um pipeline não pode passar |
 | `--version` | mostra a versão da dale. Só vale sozinha |
 | `--check` | confere o arquivo inteiro e procura todos os programas. Um erro sai com 2, e só avisos, com 0 |
@@ -913,6 +915,15 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 | `--confirm` | aprova a chamada inteira. Não leva valor |
 | `--env-file=PATH` | lê variáveis. Só entram os nomes declarados |
 | `--plain` | desliga cor e animação |
+
+**A ajuda de uma tarefa:**
+
+1. `dale --help TASK` é o mesmo que `dale TASK --help`.
+2. O `--help` ganha dos outros parâmetros e opções da chamada, e a dale não os confere, porque quem pede ajuda pode ter errado a chamada. O nome de uma segunda tarefa continua sendo erro.
+3. Uma tarefa que não existe, uma função e um arquivo com erro dão o mesmo erro que numa chamada. Sem um `tasks.dale`, o erro é [no-file].
+4. Depois de `--`, o `--help` vai para o programa.
+5. O padrão aparece como o arquivo escreve, porque a ajuda não lê o ambiente. O padrão de um `secret` nunca aparece.
+6. Só aparecem as tarefas que ela mesma pede com `needs`. O `--dry-run` mostra todas, em ordem.
 
 **Formato do `--fmt`:** UTF-8, LF, uma quebra no fim, nenhum espaço no fim da linha, dois espaços por nível e 80 colunas. Um comando longo ganha uma opção por linha, com `\`. Um texto e uma condição não se quebram. Nenhum nome novo aparece.
 

@@ -63,7 +63,7 @@ error: test has no argument build
 
 | Opción | Qué hace |
 |---|---|
-| `--help` | Muestra la lista de tareas. |
+| `--help` | Muestra la lista de tareas. Después de una tarea, muestra solo esa tarea y sus parámetros. |
 | `--version` | Muestra la versión de dale. |
 | `--check` | Revisa el archivo y la computadora, sin ejecutar nada. |
 | `--fmt` | Deja los archivos en el formato estándar. Planeada para la versión <FeatureVersion of="/reference/command/#--fmt" />. |
@@ -73,7 +73,7 @@ error: test has no argument build
 | `--plain` | Escribe solo texto simple, sin color ni animación. |
 | `-- WORDS` | Pasa lo que sigue a `--` a un programa. |
 
-Las cuatro primeras van solas, como en `dale --help`. Hay dos excepciones: `dale --fmt --check` y `dale --check --env-file=.env`. Las otras van después de una tarea, como en `dale publish --dry-run`. Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry_run`, `confirm`, `env_file` o `plain`.
+Las cuatro primeras van solas, como en `dale --help`. Hay dos excepciones: `dale --fmt --check` y `dale --check --env-file=.env`. Las otras van después de una tarea, como en `dale publish --dry-run`. `--help` también va después de una tarea, como en [`dale publish --help`](#la-ayuda-de-una-tarea). Ningún `param` puede llamarse `help`, `check`, `fmt`, `dry_run`, `confirm`, `env_file` o `plain`.
 
 ### `--help`
 
@@ -87,11 +87,12 @@ Tasks
   build     Builds the image
   publish   Updates the live site
 
+To see the params of a task: dale TASK --help
 To see what a task does without running it: dale TASK --dry-run
 To check the file and the computer: dale --check
 ```
 
-En una carpeta sin `tasks.dale`, muestra las opciones y cómo empezar, y el código de salida también es 0. Ahí, `dale` sin nada después muestra el mismo texto, pero falla con 2.
+En una carpeta sin `tasks.dale`, `dale --help` muestra las opciones y cómo empezar, y el código de salida también es 0. Ahí, `dale` sin nada después muestra el mismo texto, pero falla con 2.
 
 ```terminal
 $ dale --help
@@ -103,6 +104,7 @@ Options after a task
   --dry-run   Shows what the task would do, and runs nothing
   --confirm   Approves every question of the call when there is no person
   --plain     Writes only plain text, without color or animation
+  --help      Shows the params of the task, and runs nothing
   -- WORDS    Passes the words after -- on to a program
 
 Options that go alone
@@ -118,6 +120,32 @@ To start, create the file tasks.dale with this task, and run "dale hello":
     print "Hello"
   }
 ```
+
+#### La ayuda de una tarea
+
+Después de una tarea, `--help` muestra su frase, sus parámetros, las tareas que pide con [`needs`](/es/reference/needs/) y cómo ejecutarla:
+
+```terminal
+$ dale publish --help
+
+publish   Updates the live site
+
+Params
+  --target   staging, production (default: staging)
+
+Needs
+  test    Runs the tests
+  build   Builds the image
+
+To run it: dale publish
+To see what it does without running it, add --dry-run
+```
+
+- `dale --help publish` hace lo mismo.
+- No se ejecuta nada, aunque la llamada tenga otros parámetros u opciones, y dale no los revisa. Solo el nombre de una segunda tarea es un error.
+- Un parámetro sin valor por defecto muestra `(required)`, y la línea `To run it` lo incluye.
+- Un valor por defecto aparece como lo escribe el archivo. Si es el nombre de un valor, solo aparece el nombre. El de un [`secret`](/es/reference/secret/) nunca aparece.
+- Después de `--`, `--help` va al programa.
 
 ### `--check`
 

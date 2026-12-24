@@ -47,6 +47,7 @@ $ dale --help
 Tasks
   test   Checks the code
 
+To see the params of a task: dale TASK --help
 To see what a task does without running it: dale TASK --dry-run
 To check the file and the computer: dale --check
 ```
@@ -138,7 +139,7 @@ task publish {
 
 </LineByLine>
 
-There is no `dale publish --help`. If a parameter needs an explanation, put it in this sentence.
+[`dale publish --help`](/reference/command/#the-help-of-one-task) shows this sentence and the values that each parameter accepts. If a parameter needs an explanation, put it in the sentence.
 
 In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`a or b`](/reference/choice/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 

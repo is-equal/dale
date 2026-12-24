@@ -222,6 +222,83 @@ func TestACallWithoutATaskAndWithoutATerminalShowsTheListAndFails(t *testing.T) 
 	expectText(t, empty, failure)
 }
 
+const helpedTasks = `
+env PASSWORD: secret = ""
+region = "eu"
+
+task deploy {
+  help "Sends the app"
+  param target: staging or production
+  param dry_wait: yes or no = no
+  param tags: list of text = ["a", region]
+  param note: text = "to ${region}"
+  param login: text = PASSWORD
+  param keys: list of secret = ["hunter2"]
+  needs test
+  run act ${target} ${dry_wait} ${tags...} ${note} ${login} ${keys...} ${@args...}
+}
+
+task test {
+  help "Runs the tests"
+  run act
+}
+
+function ship {
+  run act
+}
+`
+
+func TestHelpAfterATaskShowsOnlyThatTaskAndRunsNothing(t *testing.T) {
+	s := newStage(t, helpedTasks, "PASSWORD=hunter3")
+	help, order := s.perform(0, nil, "deploy", "--help")
+	expectOrder(t, order)
+	for _, want := range []string{
+		"deploy   Sends the app\n",
+		"--target     staging, production (required)\n",
+		"--dry-wait   yes, no (default: no)\n",
+		"--tags       a text, can repeat (default: [\"a\", region])\n",
+		"--note       a text (default: \"to ${region}\")\n",
+		"--keys       a secret, can repeat (has a default)\n",
+		"Needs\n  test   Runs the tests\n",
+		"dale deploy --target=value [-- args]\n",
+	} {
+		expectText(t, help, want)
+	}
+	if strings.Contains(help, "hunter") {
+		t.Errorf("the help shows a secret:\n%s", help)
+	}
+	for _, words := range []string{"--help deploy", "deploy --target=wrong --confirm --help", "deploy --help -- test"} {
+		output, order := s.perform(0, nil, strings.Fields(words)...)
+		expectOrder(t, order)
+		if output != help {
+			t.Errorf("dale %s shows another help:\n%s", words, output)
+		}
+	}
+
+	_, order = s.perform(0, nil, "deploy", "--target=staging", "--keys=k", "--", "--help")
+	if len(order) != 2 || !strings.HasSuffix(order[1], "--help") {
+		t.Errorf("the program did not get --help: %q", order)
+	}
+}
+
+func TestHelpOfAWrongTaskIsTheErrorOfTheCall(t *testing.T) {
+	s := newStage(t, helpedTasks)
+	for _, one := range []struct{ words, want string }{
+		{"tset --help", "did you mean: test"},
+		{"--help tset", "did you mean: test"},
+		{"ship --help", "ship is a function"},
+		{"test deploy --help", "deploy is a task, and a call runs one task"},
+		{"--help --plain", "--help goes alone or with a task"},
+	} {
+		output, order := s.perform(2, nil, strings.Fields(one.words)...)
+		expectOrder(t, order)
+		expectText(t, output, one.want)
+	}
+
+	output, _ := newStage(t, "task test {\n  rum act\n}\n").perform(2, nil, "test", "--help")
+	expectText(t, output, "tasks.dale:2:3  error:")
+}
+
 func TestHelpWithoutAFileSaysHowToStart(t *testing.T) {
 	s := newStage(t, "")
 	file := filepath.Join(s.folder, "tasks.dale")

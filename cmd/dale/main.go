@@ -65,7 +65,21 @@ func dale(args []string) int {
 	if len(p.problems) > 0 {
 		return p.showProblems(view)
 	}
+	if call.mode == showTaskHelp {
+		return p.showTaskHelp(view, call)
+	}
 	return p.runTask(view, call)
+}
+
+func (p *project) showTaskHelp(view terminal.Screen, c call) int {
+	task, err := helpedTask(p.check, c)
+	if err != nil {
+		return show(view, err, nil)
+	}
+	for _, line := range taskHelp(task) {
+		view.Print(terminal.Stdout, "", line)
+	}
+	return 0
 }
 
 func withoutFile(view terminal.Screen, chosen mode, d diagnostic.Problem) int {
