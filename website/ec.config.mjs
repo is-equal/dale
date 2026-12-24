@@ -8,8 +8,8 @@ import { unbrokenWords } from './src/plugins/unbroken-words.mjs'
 function customizeTheme(theme) {
   withoutItalics(theme)
   theme.settings.push(
-    // The theme gives no color to an error.
-    { scope: ['invalid'], settings: { foreground: theme.colors['terminal.ansiRed'] } },
+    // The theme gives no color to an error, and its red is close to the color of a value.
+    { scope: ['invalid'], settings: { foreground: theme.colors['terminal.ansiRed'], fontStyle: 'underline' } },
     // The color stays the one of the other actions.
     { scope: ['support.function.delete'], settings: { fontStyle: 'bold' } },
   )
