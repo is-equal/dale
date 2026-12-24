@@ -136,24 +136,22 @@ const address = (href: string) => (href.startsWith('/') && locale ? `/${locale}$
     padding: 0 calc(var(--spacing) * 2);
     border: 2px solid var(--dale-line);
     border-radius: var(--dale-radius);
-    color: var(--dale-on-color);
     font-weight: 600;
   }
   .yes {
-    background: var(--dale-mint);
+    background: var(--dale-done);
+    color: var(--dale-on-done);
   }
   .partly {
-    background: var(--dale-sky);
+    border-style: dashed;
   }
   .no {
-    background: var(--dale-coral);
+    background: var(--dale-fail);
+    color: var(--dale-on-fail);
   }
   .arrives {
     background: var(--dale-yellow);
-  }
-  .later-on {
-    background: none;
-    color: inherit;
+    color: var(--dale-on-color);
   }
   a {
     text-decoration-thickness: 1px !important;

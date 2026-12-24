@@ -154,10 +154,6 @@
   --dale-fail: #d92d20;
   --dale-on-fail: #ffffff;
   --dale-on-color: #1a1a1a;
-  /* Only ComparisonTable.astro uses these three. */
-  --dale-coral: #ff6b4a;
-  --dale-mint: #a7e0c4;
-  --dale-sky: #b9d3ff;
   /* The line and the shadow of a block */
   --dale-line: #1a1a1a;
   --dale-shadow: #1a1a1a;
@@ -243,9 +239,6 @@
     --dale-on-done: #f2e9d6;
     --dale-fail: #b3261c;
     --dale-on-fail: #f2e9d6;
-    --dale-coral: #d36346;
-    --dale-mint: #588f73;
-    --dale-sky: #6587bf;
     --dale-on-color: #1c1915;
     /* A black shadow does not show on a dark page, and one as light as the line looks like a second border. */
     --dale-shadow: #7a6f5c;

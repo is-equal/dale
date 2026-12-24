@@ -12,10 +12,9 @@ import Band from '~/components/home/Band.astro'
 import Measured from '~/components/home/Measured.astro'
 import Opening from '~/components/home/Opening.astro'
 import Reason from '~/components/home/Reason.astro'
+import Reasons from '~/components/home/Reasons.astro'
+import Sides from '~/components/home/Sides.astro'
 import Simulator from '~/components/home/Simulator.astro'
-import TaskLine from '~/components/home/TaskLine.astro'
-import Versus from '~/components/home/Versus.astro'
-import PhoneDetails from '~/components/PhoneDetails.astro'
 import { measured } from '~/measured.mjs'
 
 <Opening
@@ -52,14 +51,6 @@ $ dale check
 
 </Fragment>
 
-  <TaskLine
-    slot="line"
-    run="Run publish"
-    runBroken="Run with a broken test"
-    states={{ waiting: "waiting", running: "running", done: "done", failed: "failed", notRun: "not run" }}
-  >
-    You only ask for `publish`, and `needs` puts the others first. If a test fails, nothing is published.
-  </TaskLine>
 </Opening>
 
 <Band title="Same file, less free memory">
@@ -78,56 +69,29 @@ Six heavy steps of the project of dale, on one MacBook Pro M1 with 16 GB. dale u
 
 </Band>
 
-<Band title="A typo should not publish anything">
+<Band title="A typo stops before the first command">
 
-Someone types `productoin` instead of `production`. A careful Bash script stops it, and so does dale. The difference is who writes the check.
+Someone types `productoin`, or uses a computer without docker. dale says it before the first command of the task runs.
 
-<Versus>
+<Sides>
 <div>
-
-### Bash
-
-<PhoneDetails summary="See the Bash script">
-
-```bash frame="none"
-#!/usr/bin/env bash
-set -euo pipefail
-
-env="${1:-}"
-case "$env" in
-  staging | production) ;;
-  *)
-    echo "error: use staging or production" >&2
-    exit 1
-    ;;
-esac
-
-docker build --tag "registry.example/my-app:$env" .
-docker push "registry.example/my-app:$env"
-```
-
-```terminal
-$ ./publish.sh productoin
-
-error: use staging or production
-```
-
-</PhoneDetails>
-
-The `case` does the work, and each script needs its own. Without it, this one pushes an image called `productoin` and reports success.
-
-</div>
-<div>
-
-### dale
 
 ```dale
+task test {
+  run npm test
+}
+
 task publish {
   param target: staging or production
-  run docker build --tag registry.example/my-app:${target} .
+  needs test
   run docker push registry.example/my-app:${target}
 }
 ```
+
+The list of values in `param` is the check. `dale --check` also looks for every program of the file, and runs no task. For a program that is only inside an `if`, it gives just a warning. [How to check](/learn/8/)
+
+</div>
+<div>
 
 ```terminal
 $ dale publish --target=productoin
@@ -137,18 +101,145 @@ error: "productoin" is not a value of param --target
   did you mean: production
 ```
 
-The list of values is the check. dale refuses the wrong one before the first step and shows the right ones.
+```terminal
+$ dale --check
+
+File      ok, 2 tasks
+Machine   1 problem
+
+  error: docker is not installed
+    Cause: publish uses it
+
+  ok: npm
+```
 
 </div>
-</Versus>
+</Sides>
 
 </Band>
 
-<Band title="What gets better">
+<Band title="When something fails">
 
-<Reason title="A missing program shows up first" href="/learn/8/" link="How to check">
+<Reasons>
 
-On a new computer, a script can run every test and only then find out that docker is missing. dale looks for the programs of a task before the first step. `dale --check` does it for the whole file and runs nothing.
+<Reason title="Programs end with the task" summary="See the example">
+
+dale stops the programs that a task left in the background, also if somebody kills dale itself with `kill -9`. A program that leaves its group, or that runs as another user, stays. A service, such as the one of docker, stays too: stop it with `on exit`, which does not run after a `kill -9`. [How to stop a service](/reference/on-exit/)
+
+<Fragment slot="example">
+
+```dale
+task dev {
+  run sleep 600
+}
+```
+
+```terminal
+$ dale dev &
+[1] 57996
+$ pgrep -fl "sleep 600"
+57998 /bin/sleep 600
+$ kill -9 $!
+$ pgrep -fl "sleep 600" || echo "nothing is left"
+[1]+  Killed: 9               dale dev
+nothing is left
+```
+
+</Fragment>
+</Reason>
+
+<Reason title="A secret shows as ***" summary="See the example">
+
+dale writes only the name of a `secret` in its own messages. In what a program prints, it writes `***`, in parallel tasks, `quiet run` and `check`. In a plain `run`, the program writes straight to the terminal, and dale cannot hide the secret there. A secret in the output also needs 4 letters or more. [What dale does not hide](/reference/secret/#what-dale-does-not-hide)
+
+<Fragment slot="example">
+
+{/* dale
+task release {
+  needs parallel {
+    upload
+    docs
+  }
+}
+
+task upload {
+  env API_TOKEN: secret
+  run ./upload.sh
+}
+
+task docs {
+  run ./docs.sh
+}
+*/}
+
+{/* answer: docs.sh -> 12 pages built */}
+{/* answer: upload.sh -> POST /upload  token=value-of-api_token */}
+
+```terminal
+$ dale release
+
+docs   | 12 pages built
+upload | POST /upload  token=***
+
+upload    done   1.2s
+docs      done   0.9s
+release   done
+```
+
+</Fragment>
+</Reason>
+
+<Reason title="All the failures in one call" summary="See the example">
+
+If one task of a `needs parallel` fails, the others run to their end. The end shows each failure with the last lines of its output. A task that needs the failed one does not run. [How to run tasks together](/reference/needs-parallel/)
+
+<Fragment slot="example">
+
+{/* dale
+task check {
+  needs parallel {
+    lint
+    test
+  }
+}
+
+task lint {
+  run npx eslint src
+}
+
+task test {
+  run npm test
+}
+*/}
+
+```terminal
+$ dale check
+
+lint | 12:7  error  'total' is never used
+lint failed, the other tasks continue
+test | 1 test failed: adds an item
+
+Output of npx, from lint
+  12:7  error  'total' is never used
+
+tasks.dale:9:3  error: npx failed with exit code 1
+
+Output of npm, from test
+  1 test failed: adds an item
+
+tasks.dale:13:3  error: npm failed with exit code 1
+
+lint    failed
+test    failed
+check   skipped
+```
+
+</Fragment>
+</Reason>
+
+<Reason title="Publishing waits for your yes" summary="See the example">
+
+A task with `confirm` shows the plan and asks before the first step. A pipeline approves it with `--confirm`, and so can any person who calls the task. It prevents an accident, and it does not protect production. [How to ask for confirmation](/reference/confirm/)
 
 <Fragment slot="example">
 
@@ -170,51 +261,6 @@ task publish {
 */}
 
 ```terminal
-$ dale --check
-
-File      ok, 3 tasks
-Machine   1 problem
-
-  error: docker is not installed
-    Cause: build and publish use it
-
-  ok: npm
-```
-
-</Fragment>
-</Reason>
-
-<Reason title="Fewer extra programs" href="/reference/json-get/" link="How to read JSON" summary="See the example">
-
-Scripts often call `jq` for JSON and `sort -V` for versions. The plan is for dale to read both itself, on macOS, Linux and Windows, from version <FeatureVersion of="/reference/json-get/" />. It also decides how many tasks run at the same time, by the free memory and CPU.
-
-<Fragment slot="example">
-
-```dale
-task next-version {
-  last: version = json file "package.json" get "version"
-  next = version last bump minor
-  print "After ${last} comes ${next}"
-}
-```
-
-```terminal
-$ dale next-version
-
-After 1.9.3 comes 1.10.0
-next-version   done
-```
-
-</Fragment>
-</Reason>
-
-<Reason title="Publishing waits for your yes" href="/reference/confirm/" link="How to ask for confirmation" summary="See the example">
-
-One wrong line from the terminal history can publish by accident. A task with `confirm` shows the plan and asks first. A pipeline has to approve it with `--confirm`.
-
-<Fragment slot="example">
-
-```terminal
 $ dale publish
 
 Plan
@@ -229,85 +275,81 @@ Continue? [y/N]
 </Fragment>
 </Reason>
 
-<Reason title="You know what a task touches" href="/ai/" link="What an AI agent gets" summary="See the example">
-
-Nobody wants to change a script without knowing what it deletes. dale reads the file and lists what a task deletes, reads and calls. An AI agent gets the same list. `docker` is in `unknown`, because dale cannot see what a program does inside. This list is planned for version <FeatureVersion of="/ai/" />.
-
-<Fragment slot="example">
-
-```json frame="none"
-"effects": {
-  "deletes": [
-    { "path": "dist", "task": "publish", "line": 2 }
-  ],
-  "runs": [
-    {
-      "command": "docker push registry.example/my-app",
-      "task": "publish",
-      "line": 3
-    }
-  ],
-  "unknown": ["docker"]
-}
-```
-
-</Fragment>
-</Reason>
+</Reasons>
 
 </Band>
 
 <Band id="compare" title="Next to other tools">
 
-The other five work today. Version 0.1 of dale works but is not released, and the column of dale also has what is planned for later versions. It wins some rows and loses others, and each fact links to its source.
+The other five work today. dale wins some rows and loses others.
 
-<Comparison label="Comparison of Bash, Make, just, Task, zx and dale" details="Explanations and sources" />
+<Comparison short label="Short comparison of Bash, Make, just, Task, zx and dale" details="Explanations and sources" />
 
-Checked on 2026-12-23, in the docs of Bash 5.3, GNU Make 4.4.1, just 1.60.0, Task 3.55.0 and zx 8.8.5. "No" means that the tool has nothing of its own for it. You can often write it yourself.
-
-The time and the memory of each one, and where dale loses, are in [How fast dale is](/speed/).
+<Button href="/compare/">See all the rows and how we checked them</Button>
 
 </Band>
 
 <Band id="other-tools" title="When another tool serves you better" tone="soft">
 <dl>
 <div>
-<dt>Slow builds repeat for no reason: Make or Task</dt>
+<dt>Slow builds repeat for no reason</dt>
 <dd>
 
-Both skip what did not change. Make compares the dates of the files, and Task compares their content. dale runs everything again.
+**Make or Task.** Both skip what did not change. dale runs everything again.
 
 </dd>
 </div>
 <div>
-<dt>You want a list of commands today: just</dt>
+<dt>The tasks are very short</dt>
 <dd>
 
-The recipes are lines of shell, or whole scripts in another language. just also checks the names in the file before it runs.
+**Make or Bash.** Both [start a small task faster](/speed/#where-dale-loses).
 
 </dd>
 </div>
 <div>
-<dt>The script is short, or you cannot install anything: Bash</dt>
+<dt>You already know the right number</dt>
 <dd>
 
-It comes with most Linux systems. In dale, a script usually ends up the same size or longer: you gain checks, not fewer lines.
+**Make, with `-j`.** dale can start new tasks a few at a time, and in a pipeline every task is new.
 
 </dd>
 </div>
 <div>
-<dt>The work is mostly logic: JavaScript or Python</dt>
+<dt>You want a list of commands today</dt>
 <dd>
 
-Decimals, data structures and packages need a programming language. zx helps to call commands from JavaScript, but its repository has been read-only since 2026-12-21.
+**just.** It is released, and it also checks the names before it runs.
+
+</dd>
+</div>
+<div>
+<dt>The script is short, or you cannot install anything</dt>
+<dd>
+
+**Bash.** Most Linux systems already have it.
+
+</dd>
+</div>
+<div>
+<dt>The work is mostly logic</dt>
+<dd>
+
+**JavaScript or Python.** Decimals and data structures need a programming language.
 
 </dd>
 </div>
 </dl>
+
+[The reasons, with more detail](/compare/#when-another-tool-serves-you-better)
+
 </Band>
 
 <Band title="Eight screens, one complete file" tone="loud">
 
 You start with one task and end with a project that is tested, built and published with confirmation. You answer the exercises on the page. Version 0.1 works, but nothing is released yet, so there is nothing to install.
+
+Later versions are only planned: work with files and text in <FeatureVersion of="/reference/file-write/" />, JSON in <FeatureVersion of="/reference/json-get/" />, and a list of what a task deletes, reads and calls in <FeatureVersion of="/ai/" />.
 
 <Button href="/learn/1/" tone="strong">Write your first task</Button>
 

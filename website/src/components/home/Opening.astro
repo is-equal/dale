@@ -1,5 +1,5 @@
 ---
-/** The top of the home: the title, the actions, a file with what dale writes for it, and the line of tasks. */
+/** The top of the home: the title, the actions, and a file with what dale writes for it. */
 import { Code } from '@astrojs/starlight/components'
 import { withCode } from '~/with-code'
 
@@ -44,5 +44,4 @@ const screen = 'm-0 border-t-(length:--dale-border-home) border-line'
       <div class:list={[screen, 'narrow [--ec-codeFontSize:0.8125rem] @min-[35rem]:hidden']}><Code code={narrowScreen} lang="terminal" /></div>
     </div>
   </div>
-  <slot name="line" />
 </section>

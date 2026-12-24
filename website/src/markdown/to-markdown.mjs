@@ -26,7 +26,6 @@ const blockRules = {
   ul: (node, page) => list(node, page, () => '- '),
   ol: (node, page) => list(node, page, (item, index) => (item.attributes.value ? `- ${page.texts.line} ${item.attributes.value}: ` : `${index + 1}. `)),
   table,
-  'task-line': (node, page) => descendants(node).filter(({ name }) => name === 'p').flatMap((text) => paragraph(text.children, page)),
   'dale-simulator': simulator,
   'dale-exercise': exercise,
   ...Object.fromEntries([1, 2, 3, 4].map((level) => [`h${level}`, (node, page) => [heading(node, page, level)]])),

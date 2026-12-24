@@ -1,28 +1,20 @@
 ---
-/** One reason to use dale: the text and its link on the left, an example on the right. */
+/** One fact about dale, inside Reasons.astro: the text, and an example below. */
 import PhoneDetails from '~/components/PhoneDetails.astro'
 
 interface Props {
   title: string
-  href: string
-  link: string
-  /**
-   * The text that opens the example on a phone. Without it, the example is always open. MDX drops a prop
-   * with the name of a slot, so the name is not "example".
-   */
-  summary?: string
+  /** The text that opens the example on a phone. MDX drops a prop with the name of a slot, so the name is not "example". */
+  summary: string
 }
 
-const { title, href, link, summary } = Astro.props
+const { title, summary } = Astro.props
 ---
 
-<div class="m-0 grid items-start gap-x-12 gap-y-4 border-t-(length:--dale-border-home) border-line py-8 *:m-0 md:grid-cols-[5fr_7fr] [h2+&]:mt-6">
-  <div class="min-w-0 [&_p]:mt-2 [&_p]:mb-3">
-    <h3 class="m-0 text-xl">{title}</h3>
-    <slot />
-    <a class="inline-block" href={href}>{link}</a>
-  </div>
-  <div class="min-w-0 [&_.expressive-code]:m-0 [&_.expressive-code+.expressive-code]:mt-4">
-    {summary ? <PhoneDetails summary={summary} about={title}><slot name="example" /></PhoneDetails> : <slot name="example" />}
+<div class="m-0 break-inside-avoid border-t-(length:--dale-border-home) border-line py-6 *:m-0 [&_p]:mt-2 [&_p]:mb-4">
+  <h3 class="text-xl">{title}</h3>
+  <slot />
+  <div class="[--ec-codeFontSize:var(--text-sm)] [&_.expressive-code]:m-0 [&_.expressive-code+.expressive-code]:mt-4">
+    <PhoneDetails summary={summary} about={title}><slot name="example" /></PhoneDetails>
   </div>
 </div>

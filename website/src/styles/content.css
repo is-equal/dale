@@ -140,7 +140,13 @@
     background: none;
   }
 
-  /* Tables: rows ruled by thin lines, with no boxes and no stripes. */
+  /* Tables: rows ruled by thin lines, with no boxes and no stripes. src/table-box.mjs adds the box that
+     scrolls. Its padding leaves room for the ring of a link, and the margin puts the text back in line. */
+  .table-box {
+    margin-inline: --spacing(-1.5);
+    padding-inline: --spacing(1.5);
+    overflow-x: auto;
+  }
   .sl-markdown-content table:not(:where(.not-content *)) {
     display: table;
     width: 100%;
@@ -558,9 +564,9 @@
   /* A list of terms in a band of the home */
   .band dl {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-    gap: --spacing(8) --spacing(12);
-    margin: --spacing(8) 0 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: --spacing(6) --spacing(12);
+    margin: --spacing(6) 0 0;
   }
   .band dl > div {
     margin: 0;
@@ -577,6 +583,9 @@
   }
   .band dd p {
     margin: 0;
+  }
+  .band dl + p {
+    margin-top: --spacing(6);
   }
 }
 

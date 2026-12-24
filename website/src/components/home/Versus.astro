@@ -1,8 +1,0 @@
----
-/**
- * Two columns that a person compares. Each child is one column. On a phone, the second one comes first,
- * and "reading-flow" gives that order to the keyboard and to a screen reader.
- */
----
-
-<div class="mt-6 grid gap-8 *:m-0 *:min-w-0 max-md:[reading-flow:grid-order] max-md:[&>:first-child]:order-1 md:grid-cols-2 [&_.expressive-code]:my-4"><slot /></div>
