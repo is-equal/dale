@@ -27,24 +27,25 @@ Decided parts:
 - `cmd/` and `internal/`: the tool, in Go. Version 0.1 is in progress. The approved libraries are
   Lip Gloss, Bubbles (only to draw: `progress` and `spinner`) and `github.com/charmbracelet/x`. The
   code can import `golang.org/x/sys`, which comes with them.
+- `tasks.dale`: the commands of this project, run by dale itself. Use only words of the version in progress.
 - `docs/`: the living docs for who builds dale. Start at `docs/README.md`.
 - `editors/vscode/`: the VS Code extension for `.dale` files. It highlights and completes the
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
   JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
   language.
-- `website/`: the docs site, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind. The
+- `website/`: the docs website, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind. The
   pipeline publishes it on GitHub Pages from `main`. `website/README.md` tells how to write a page and change the look.
 - `.github/`: the pipeline of GitHub Actions and the settings of Dependabot. The pipeline runs only on
   Ubuntu, so test macOS and Windows by hand.
-- `examples/`: the `.dale` examples of the docs site, to test the extension. Nothing runs them yet.
-  `npm run examples` in `website/` writes them from the pages, so change the page, not the file. Only
-  `examples/README.md` is written by hand.
+- `examples/`: the `.dale` examples of the docs website, to test the extension. `internal/docstest`
+  checks them with `dale --check`. The task `examples` writes them from the pages, so change the page,
+  not the file. Only `examples/README.md` is written by hand.
 
 When a word of the language changes, change these in the same change:
 1. Its page in `website/src/content/docs/reference/`, `pt-br/reference/` and `es/reference/`.
 2. `website/src/sidebar.mjs`, if the word is new or has a new name.
 3. The grammar and the snippets in `editors/vscode/`.
-4. The examples, with `npm run examples`.
+4. The examples, with the task `examples`.
 5. `docs/linguagem.md`, if the grammar, a type, the order of execution or an error changes.
 
 ### Where each fact lives
@@ -59,6 +60,7 @@ Write each fact in one place, and link to it from the others.
 | The parts of the code, processes, memory and screen | `docs/arquitetura.md` |
 | The work that a version still needs | `docs/roadmap/` |
 | The text of each error and warning | `internal/diagnostic/table.go` |
+| The command of each check | `tasks.dale` |
 | Where the work stopped | `HANDOFF.md` |
 
 `docs/` says how things are now: no decision log, no history and no dates.
@@ -81,21 +83,27 @@ the same files, for the tools that read it.
 
 ## Checks
 
-When a part gets a format, lint, test or build command, add it here in the same change.
+The checks are the tasks of `tasks.dale`. Run them with `go run ./cmd/dale check`, or with `dale check`
+if you have a binary. `go run ./cmd/dale --help` lists the tasks.
 
-- Check the Go code with `go test ./...`, `go vet ./...` and `gofmt -l .` from the repository root.
-  `gofmt` must list no file.
-- Look for known vulnerabilities in the Go code with `go tool govulncheck ./...` from the
-  repository root. It fails only for code that dale calls. A tool of the checks is a `tool` line of
-  `go.mod`, so that everybody uses the same version. Ask the owner before you add one.
-- `.github/workflows/ci.yml` runs the checks of the Go code, `website/` and `editors/vscode/` at each
-  push. If you change one of these commands here, change it there too.
-- Check `docs/` with `nudge explain check-links` and `nudge explain check-svg` from the repository
-  root.
-- Check `website/` with `npm run check` in that folder. It builds the site and checks the links, the
-  three languages and the examples. Use the Node version of `website/.nvmrc`. Run it too after a change
-  to the grammar in `editors/vscode/`, because the site reads that file.
-- Check `editors/vscode/` with `node --test` in that folder, with the Node version of `website/.nvmrc`.
+When a part gets a format, lint, test or build command, add it to `tasks.dale` in the same change.
+
+| Changed part | Task |
+|---|---|
+| Go code | `test` and `lint` |
+| `website/` | `website` |
+| `editors/vscode/` | `extension`, and `website` after a change to the grammar, because the website reads that file |
+| `docs/` | `docs`, and `nudge explain check-links` |
+| more than one part | `check` |
+
+- `nudge explain check-links` is not a task, because it also reports paths of examples and tests that
+  do not exist on purpose. Run it before and after your change, and add no new line to its report.
+- `govulncheck` fails only for code that dale calls. A tool of the checks is a `tool` line of `go.mod`,
+  so that everybody uses the same version. Ask the owner before you add one.
+- `.github/workflows/ci.yml` checks the Go code, `website/` and `editors/vscode/` at each push, with the
+  commands and not with the tasks. If you change a command in `tasks.dale`, change it there too.
+- The pipeline calls `go test` directly, because a defect of dale could say that a test passed when it
+  did not run. Before you trust a change to how dale runs programs, run `go test ./...` directly too.
 - Check the agent files with the skill `nudge:doctor`, or with `nudge doctor ai` from the
   repository root. It must report 0 errors.
 

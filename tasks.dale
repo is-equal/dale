@@ -1,0 +1,64 @@
+task check {
+  help "Checks everything, before a commit"
+  needs parallel {
+    test
+    lint
+    website
+    extension
+    docs
+  }
+}
+
+task test {
+  help "Tests the Go code"
+  run go test ./...
+}
+
+task lint {
+  help "Looks for mistakes, wrong format and known vulnerabilities in the Go code"
+  run go vet ./...
+  unformatted = run gofmt -l .
+  if unformatted is not "" {
+    print unformatted
+    fail "Run gofmt -w . to format these files"
+  }
+  run go tool govulncheck ./...
+}
+
+task website {
+  help "Builds the website and checks its links, languages and examples"
+  needs node-version
+  in "website" run npm run check
+}
+
+task extension {
+  help "Tests the VS Code extension"
+  needs node-version
+  in "editors/vscode" run node --test
+}
+
+task docs {
+  help "Checks the diagrams of docs/"
+  run nudge explain check-svg
+}
+
+task examples {
+  help "Writes examples/ again from the pages of the website"
+  needs node-version
+  in "website" run npm run examples
+}
+
+task dev {
+  help "Opens the website while you write, for example: dale dev -- --port 4322"
+  needs node-version
+  in "website" run npm run dev -- ${@args...}
+}
+
+task node-version {
+  help "Checks that the active Node is the version of the project"
+  wanted = file "website/.nvmrc" read
+  active = run node --version
+  if active is not "v${wanted}" {
+    fail "The project uses Node ${wanted}, and ${active} is active. Run: nvm install ${wanted}"
+  }
+}

@@ -1,6 +1,6 @@
 # Docs da dale
 
-Para quem constrói a dale: pessoas e agentes de IA. Para usar a dale, abra o site, em [website/](../website/README.md).
+Para quem constrói a dale: pessoas e agentes de IA. Para usar a dale, abra o website, em [website/](../website/README.md).
 
 | Pergunta | Página |
 |---|---|
@@ -8,7 +8,7 @@ Para quem constrói a dale: pessoas e agentes de IA. Para usar a dale, abra o si
 | Como o código se divide e funciona? | [arquitetura.md](arquitetura.md) |
 | O que falta para lançar cada versão? | [roadmap/](roadmap/README.md) |
 
-Cada fato tem um lugar só. A tabela completa, com o site e o código, está em [CLAUDE.md](../CLAUDE.md#where-each-fact-lives).
+Cada fato tem um lugar só. A tabela completa, com o website e o código, está em [CLAUDE.md](../CLAUDE.md#where-each-fact-lives).
 
 ## Por onde começar
 
@@ -21,5 +21,5 @@ Cada fato tem um lugar só. A tabela completa, com o site e o código, está em 
 - Uma página diz como as coisas são hoje. O git guarda o que mudou.
 - O motivo de uma regra é uma frase ao lado dela. Mude os dois juntos.
 - Mude a página no mesmo commit do código.
-- Não explique uma palavra da linguagem aqui: aponte para a página dela no site.
-- Um diagrama é um SVG escrito à mão, em `diagrams/`. Confira com `nudge explain check-svg`, e os links com `nudge explain check-links`.
+- Não explique uma palavra da linguagem aqui: aponte para a página dela no website.
+- Um diagrama é um SVG escrito à mão, em `diagrams/`. Confira como diz o [CLAUDE.md](../CLAUDE.md#checks).
