@@ -288,8 +288,7 @@ func nearestType(name string) (string, syntax.Form) {
 
 // canBeDefault tells whether a type takes the default. It is true too for a default that has another error.
 func (b *body) canBeDefault(e syntax.Expr, typ Type, st state) bool {
-	text, isText := constantText(e)
-	if typ.Secret && !typ.List && (!isText || text != "") {
+	if typ.Secret && !isEmptyDefault(e) {
 		b.report(diagnostic.New(diagnostic.BadDefault, e.Place()))
 		return true
 	}
@@ -303,6 +302,14 @@ func (b *body) canBeDefault(e syntax.Expr, typ Type, st state) bool {
 	}
 	_, same := unify(typ, got)
 	return same
+}
+
+func isEmptyDefault(e syntax.Expr) bool {
+	if list, ok := e.(*syntax.List); ok {
+		return len(list.Items) == 0
+	}
+	text, isText := constantText(e)
+	return isText && text == ""
 }
 
 func (b *body) canBeOption(e syntax.Expr, typ Type, st state) bool {

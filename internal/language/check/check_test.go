@@ -158,6 +158,8 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"env <<warn-secret>>X_SECRET = run cat\nrun act",
 		"env A: number = <<env-value>>\"a\"\nrun echo ${A}",
 		"env A: secret = <<bad-default>>\"a\"\nrun echo ${A}",
+		"param a: list of secret = <<bad-default>>[\"a\"]\nrun act ${a...}",
+		"param a: list of secret = []\nrun act ${a...}",
 		"env A: <<env-list>>list of text\nrun echo ${A...}",
 		`env PATH <<path-equals>>= "bin"`,
 		`env PATH prepend <<path-separator>>"bin:b"`,

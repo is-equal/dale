@@ -233,7 +233,7 @@ task deploy {
   param tags: list of text = ["a", region]
   param note: text = "to ${region}"
   param login: text = PASSWORD
-  param keys: list of secret = ["hunter2"]
+  param keys: list of secret = []
   needs test
   run act ${target} ${dry_wait} ${tags...} ${note} ${login} ${keys...} ${@args...}
 }

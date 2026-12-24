@@ -320,7 +320,7 @@ Nenhum comando fica no topo, porque `--help` e `--check` nunca rodam nada.
 | `version` | 1 a 4 números, com `v`, `-pre` e `+build` opcionais | `22.4`, `1.3.0-rc.1` |
 | `yes or no` | dois valores | `yes`, `no` |
 | escolha | uma das opções | a opção, sem aspas |
-| `secret` | um texto que a dale não mostra | não se escreve no arquivo. O único padrão aceito é `""` |
+| `secret` | um texto que a dale não mostra | não se escreve no arquivo. O único padrão aceito é `""`, ou `[]` numa `list of secret` |
 | `json` | um valor JSON já conferido | `json { }`, ou `nome: json = …` |
 | `list of T` | itens do mesmo tipo | `["a", "b"]` |
 
