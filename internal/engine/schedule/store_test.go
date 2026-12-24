@@ -79,7 +79,8 @@ func dale(job, dir string) error {
 			defer l.Release()
 		}
 	case "record":
-		if err := s.History(size, clock).Record(build, schedule.PastRun{Memory: mb}); err != nil {
+		h := s.History(app, size, clock)
+		if err := errors.Join(h.Record(build, schedule.PastRun{Memory: mb}), h.Write()); err != nil {
 			return err
 		}
 	}
@@ -338,7 +339,7 @@ func TestANamedLockHasOneHolderAndIsFreeWhenTheHolderDies(t *testing.T) {
 func TestRunsRecordedAtTheSameTimeAreAllKept(t *testing.T) {
 	dir := t.TempDir()
 	withAnswer(t, startAll(t, 3, "record", dir), "took")
-	if f := open(t, dir).History(size, clock).Forecast(build); !f.Known {
+	if f := forecast(open(t, dir).History(app, size, clock), build); !f.Known {
 		t.Fatalf("a run was lost: %+v", f)
 	}
 }

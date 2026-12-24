@@ -218,9 +218,6 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 		Confirmed: c.confirm, Next: nextStep(runtime.GOOS, p.check.Task(c.task), c, planned.Pipe != nil), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
 		Pipe: system.Pipe{File: os.Stdin},
 	}
-	sum := sha256.Sum256([]byte(p.sources[fileName]))
-	o.Key = schedule.TaskKey{Project: p.root, Source: hex.EncodeToString(sum[:])}
-
 	gate.Alone = func(err error) {
 		// In the other calls nothing changes for the person, and on a read-only disk the line comes each time.
 		if !off && (planned.HasParallel() || errors.Is(err, schedule.ErrBusy)) {
@@ -232,7 +229,13 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 		defer ledger.Close()
 		gate.Ledger = ledger
 		if size, err := machine.Read(); err == nil {
-			o.History = store.History(schedule.MachineSize{Cores: size.Cores, Memory: size.Total}, time.Now)
+			sum := sha256.Sum256([]byte(p.sources[fileName]))
+			history := store.History(
+				schedule.Project{Folder: p.root, Source: hex.EncodeToString(sum[:])},
+				schedule.MachineSize{Cores: size.Cores, Memory: size.Total}, time.Now,
+			)
+			defer history.Write()
+			o.History = history
 		}
 	} else if !errors.Is(err, schedule.ErrStopped) {
 		gate.Alone(err)

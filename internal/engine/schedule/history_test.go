@@ -14,7 +14,8 @@ import (
 var (
 	start = time.Now()
 	size  = schedule.MachineSize{Cores: 8, Memory: 16 << 30}
-	build = schedule.TaskKey{Project: "/work/app", Source: "abc", Task: "build"}
+	app   = schedule.Project{Folder: "/work/app", Source: "abc"}
+	build = schedule.TaskKey{Task: "build"}
 )
 
 func open(t *testing.T, dir string) *schedule.Store {
@@ -35,61 +36,109 @@ func record(t *testing.T, h *schedule.History, k schedule.TaskKey, memories ...i
 			t.Fatal(err)
 		}
 	}
+	write(t, h)
+}
+
+func recordFailures(t *testing.T, h *schedule.History, duration time.Duration, memories ...int64) {
+	t.Helper()
+	for _, m := range memories {
+		if err := h.Record(build, schedule.PastRun{Memory: m, Duration: duration, Failed: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(t, h)
+}
+
+func write(t *testing.T, h *schedule.History) {
+	t.Helper()
+	if err := h.Write(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func forecast(h *schedule.History, k schedule.TaskKey) schedule.Forecast {
+	return h.Forecasts([]schedule.TaskKey{k})[0]
+}
+
+func TestADaleKilledByForceLosesOnlyTheRunsOfTheLastSeconds(t *testing.T) {
+	now := start
+	s := open(t, t.TempDir())
+	h := s.History(app, size, func() time.Time { return now })
+	ran := schedule.PastRun{Memory: 100 * mb, Duration: time.Second}
+	for _, step := range []struct {
+		later time.Duration
+		kept  bool
+	}{{time.Second, false}, {5 * time.Second, true}} {
+		now = now.Add(step.later)
+		if err := h.Record(build, ran); err != nil {
+			t.Fatal(err)
+		}
+		if f := forecast(s.History(app, size, clock), build); (f.Memory > 0) != step.kept {
+			t.Errorf("%v after the last write: %+v", step.later, f)
+		}
+	}
+}
+
+func TestTheForecastsComeInTheOrderOfTheTasks(t *testing.T) {
+	s := open(t, t.TempDir())
+	test, gone := schedule.TaskKey{Task: "test"}, schedule.TaskKey{Task: "new"}
+	h := s.History(app, size, clock)
+	record(t, h, build, 100*mb)
+	record(t, h, test, 200*mb)
+	clone := s.History(schedule.Project{Folder: "/work/app-copy", Source: "abc"}, size, clock)
+	for _, one := range []*schedule.History{h, clone} {
+		f := one.Forecasts([]schedule.TaskKey{gone, test, build, test})
+		if f[0].Memory != 0 || f[1].Memory != 300*mb || f[2].Memory != 150*mb || f[3] != f[1] {
+			t.Errorf("got %+v", f)
+		}
+	}
 }
 
 func TestForecastTakesThePeakAndTrustsItAfter3Runs(t *testing.T) {
-	h := open(t, t.TempDir()).History(size, clock)
-	if f := h.Forecast(build); f != (schedule.Forecast{}) {
+	h := open(t, t.TempDir()).History(app, size, clock)
+	if f := forecast(h, build); f != (schedule.Forecast{}) {
 		t.Fatalf("without history: %+v", f)
 	}
 	record(t, h, build, 100*mb, 200*mb)
-	if f := h.Forecast(build); f.Known || f.Memory != 300*mb {
+	if f := forecast(h, build); f.Known || f.Memory != 300*mb {
 		t.Fatalf("after 2 runs: %+v, want 1.5 times the peak, unknown", f)
 	}
 	record(t, h, build, 100*mb)
 	want := schedule.Forecast{Memory: 220 * mb, CPU: 2, Duration: 2 * time.Second, Known: true}
-	if f := h.Forecast(build); f != want {
+	if f := forecast(h, build); f != want {
 		t.Fatalf("after 3 runs: %+v, want %+v", f, want)
 	}
 }
 
 func TestOnlyTheLast20RunsOfTheLast90DaysCount(t *testing.T) {
 	now := start
-	h := open(t, t.TempDir()).History(size, func() time.Time { return now })
+	h := open(t, t.TempDir()).History(app, size, func() time.Time { return now })
 	record(t, h, build, 900*mb)
 	for range 20 {
 		record(t, h, build, 100*mb)
 	}
-	if f := h.Forecast(build); f.Memory != 110*mb {
+	if f := forecast(h, build); f.Memory != 110*mb {
 		t.Fatalf("the run 21 still counts: %+v", f)
 	}
 	now = start.Add(91 * 24 * time.Hour)
-	if f := h.Forecast(build); f != (schedule.Forecast{}) {
+	if f := forecast(h, build); f != (schedule.Forecast{}) {
 		t.Fatalf("old runs still count: %+v", f)
 	}
 }
 
 func TestAFailedRunCountsOnlyWhenItNeededMoreMemory(t *testing.T) {
-	h := open(t, t.TempDir()).History(size, clock)
+	h := open(t, t.TempDir()).History(app, size, clock)
 	record(t, h, build, 100*mb, 100*mb, 100*mb)
-	for _, memory := range []int64{50 * mb, 200 * mb} {
-		if err := h.Record(build, schedule.PastRun{Memory: memory, Duration: time.Hour, Failed: true}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if f := h.Forecast(build); f.Memory != 220*mb || f.Duration != 2*time.Second {
+	recordFailures(t, h, time.Hour, 50*mb, 200*mb)
+	if f := forecast(h, build); f.Memory != 220*mb || f.Duration != 2*time.Second {
 		t.Fatalf("got %+v", f)
 	}
 }
 
 func TestRunsThatOnlyFailDoNotMakeATaskKnown(t *testing.T) {
-	h := open(t, t.TempDir()).History(size, clock)
-	for _, memory := range []int64{10 * mb, 11 * mb, 12 * mb} {
-		if err := h.Record(build, schedule.PastRun{Memory: memory, Duration: time.Second, Failed: true}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if f := h.Forecast(build); f.Known {
+	h := open(t, t.TempDir()).History(app, size, clock)
+	recordFailures(t, h, time.Second, 10*mb, 11*mb, 12*mb)
+	if f := forecast(h, build); f.Known {
 		t.Fatalf("got %+v", f)
 	}
 }
@@ -97,7 +146,7 @@ func TestRunsThatOnlyFailDoNotMakeATaskKnown(t *testing.T) {
 func TestTheRunsOfATaskThatIsGoneLeaveTheDiskAfter90Days(t *testing.T) {
 	now := start
 	dir := t.TempDir()
-	h := open(t, dir).History(size, func() time.Time { return now })
+	h := open(t, dir).History(app, size, func() time.Time { return now })
 	record(t, h, build, mb)
 	now = start.Add(91 * 24 * time.Hour)
 	other := build
@@ -110,27 +159,27 @@ func TestTheRunsOfATaskThatIsGoneLeaveTheDiskAfter90Days(t *testing.T) {
 }
 
 func TestOtherChoicesAndOtherFoldersServeAsAGuess(t *testing.T) {
-	h := open(t, t.TempDir()).History(size, clock)
+	s := open(t, t.TempDir())
+	h := s.History(app, size, clock)
 	prod := build
 	prod.Choices = map[string]string{"env": "prod"}
 	test := build
 	test.Choices = map[string]string{"env": "test"}
 	record(t, h, prod, 100*mb, 100*mb, 100*mb)
-	if f := h.Forecast(test); !f.Known || f.Memory != 110*mb {
+	if f := forecast(h, test); !f.Known || f.Memory != 110*mb {
 		t.Fatalf("other choices: %+v", f)
 	}
-	clone := build
-	clone.Project = "/work/app-copy"
-	if f := h.Forecast(clone); f.Known || f.Memory != 150*mb {
+	clone := s.History(schedule.Project{Folder: "/work/app-copy", Source: "abc"}, size, clock)
+	if f := forecast(clone, build); f.Known || f.Memory != 150*mb {
 		t.Fatalf("another folder with the same file must be unknown: %+v", f)
 	}
 }
 
 func TestARunOnAnotherMachineSizeDoesNotMakeATaskKnown(t *testing.T) {
 	s := open(t, t.TempDir())
-	record(t, s.History(size, clock), build, 100*mb, 100*mb, 100*mb)
+	record(t, s.History(app, size, clock), build, 100*mb, 100*mb, 100*mb)
 	smaller := schedule.MachineSize{Cores: 2, Memory: 8 << 30}
-	if f := s.History(smaller, clock).Forecast(build); f.Known || f.Memory != 150*mb {
+	if f := forecast(s.History(app, smaller, clock), build); f.Known || f.Memory != 150*mb {
 		t.Fatalf("got %+v", f)
 	}
 }
@@ -148,17 +197,17 @@ func TestABrokenOrOldFileIsIgnoredAndWrittenAgain(t *testing.T) {
 	for name, content := range map[string]string{"broken": `{"Version":1,"Runs":`, "old": `{"Version":0}`, "empty": ""} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			h := open(t, dir).History(size, clock)
+			h := open(t, dir).History(app, size, clock)
 			record(t, h, build, 100*mb)
 			path := historyFiles(t, dir)[0]
 			if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			if f := h.Forecast(build); f != (schedule.Forecast{}) {
+			if f := forecast(h, build); f != (schedule.Forecast{}) {
 				t.Fatalf("got %+v", f)
 			}
 			record(t, h, build, 100*mb)
-			if f := h.Forecast(build); f.Memory != 150*mb {
+			if f := forecast(h, build); f.Memory != 150*mb {
 				t.Fatalf("not written again: %+v", f)
 			}
 		})
@@ -167,7 +216,7 @@ func TestABrokenOrOldFileIsIgnoredAndWrittenAgain(t *testing.T) {
 
 func TestAFileOfANewerDaleIsKept(t *testing.T) {
 	dir := t.TempDir()
-	h := open(t, dir).History(size, clock)
+	h := open(t, dir).History(app, size, clock)
 	record(t, h, build, 100*mb)
 	path := historyFiles(t, dir)[0]
 	newer := `{"Version":2,"Runs":"other form"}`
@@ -182,7 +231,7 @@ func TestAFileOfANewerDaleIsKept(t *testing.T) {
 
 func TestTheFilesAreOnlyForTheUserAndDoNotNameTheProject(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "dale")
-	record(t, open(t, dir).History(size, clock), build, mb)
+	record(t, open(t, dir).History(app, size, clock), build, mb)
 	path := historyFiles(t, dir)[0]
 	data, err := os.ReadFile(path)
 	if err != nil {

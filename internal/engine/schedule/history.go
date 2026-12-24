@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -19,13 +20,19 @@ const (
 	// trusted is the number of runs that make a task known. A failed run does not count,
 	// because it can stop long before the peak.
 	trusted = 3
+	// writeEvery is what a dale killed by force loses: the runs that ended in this time after a write.
+	writeEvery = 5 * time.Second
 )
+
+// Project names a tasks.dale.
+type Project struct {
+	Folder string // only its hash is stored
+	Source string // a hash of the file, to find the same one in another folder
+}
 
 // TaskKey names what was run. Nothing else of a task goes to disk.
 type TaskKey struct {
-	Project string // the folder of tasks.dale; only its hash is stored
-	Source  string // a hash of tasks.dale, to find the same file in another folder
-	Task    string
+	Task string
 	// Choices holds only params with a closed type, `a or b` and `yes or no`. Never a text,
 	// a number or a secret.
 	Choices map[string]string
@@ -51,14 +58,25 @@ type MachineSize struct {
 	Memory int64
 }
 
+// History has the runs of one project. It keeps the new ones in memory, and writes them together.
 type History struct {
-	store *Store
-	size  MachineSize
-	now   func() time.Time
+	store   *Store
+	project Project
+	size    MachineSize
+	now     func() time.Time
+
+	mu      sync.Mutex
+	pending []newRun
+	written time.Time // the last write, or the start
 }
 
-func (s *Store) History(size MachineSize, now func() time.Time) *History {
-	return &History{s, size, now}
+type newRun struct {
+	key string
+	entry
+}
+
+func (s *Store) History(project Project, size MachineSize, now func() time.Time) *History {
+	return &History{store: s, project: project, size: size, now: now, written: now()}
 }
 
 type entry struct {
@@ -85,40 +103,69 @@ func runsKey(k TaskKey) string {
 	return strings.Join(words, " ")
 }
 
-func (h *History) path(k TaskKey) string {
-	sum := sha256.Sum256([]byte(k.Project))
+func (h *History) path() string {
+	sum := sha256.Sum256([]byte(h.project.Folder))
 	return filepath.Join(h.store.dir, "history", hex.EncodeToString(sum[:16])+".json")
 }
 
-// Record adds a run. A failed run counts only when it needed more memory than the others.
+// Record adds a run. It goes to disk now if the last write is old, or else with the next one or with Write.
 func (h *History) Record(k TaskKey, r PastRun) error {
+	now := h.now()
+	h.mu.Lock()
+	h.pending = append(h.pending, newRun{
+		runsKey(k), entry{now, r.Memory, r.CPUTime, r.Duration, r.Failed, h.size.Cores, h.size.Memory},
+	})
+	early := now.Sub(h.written) < writeEvery
+	h.mu.Unlock()
+	if early {
+		return nil
+	}
+	return h.Write()
+}
+
+// Write adds the runs that are only in memory to the file. It reads the file again, because another dale
+// can have written to it.
+func (h *History) Write() error {
+	h.mu.Lock()
+	added := h.pending
+	h.pending, h.written = nil, h.now()
+	h.mu.Unlock()
+	if len(added) == 0 {
+		return nil
+	}
 	err := h.store.locked(func() error {
 		var file historyFile
-		if err := decodeFile(h.path(k), &file); errors.Is(err, errNewer) {
+		if err := decodeFile(h.path(), &file); errors.Is(err, errNewer) {
 			return nil
 		} else if err != nil || file.Runs == nil {
 			file = historyFile{Runs: map[string][]entry{}}
 		}
-		file.Version, file.Source = version, k.Source
+		file.Version, file.Source = version, h.project.Source
 		for key, runs := range file.Runs {
 			if file.Runs[key] = h.recent(runs); len(file.Runs[key]) == 0 {
 				delete(file.Runs, key)
 			}
 		}
-		key := runsKey(k)
-		runs := file.Runs[key]
-		if r.Failed && len(runs) > 0 && r.Memory <= peak(runs) {
-			return nil
+		for _, one := range added {
+			file.add(one)
 		}
-		runs = append(runs, entry{h.now(), r.Memory, r.CPUTime, r.Duration, r.Failed, h.size.Cores, h.size.Memory})
-		file.Runs[key] = runs[max(0, len(runs)-keptRuns):]
 		h.removeOld()
-		return replace(h.path(k), file)
+		return replace(h.path(), file)
 	})
 	if err != nil {
-		return fmt.Errorf("record the run of %s: %w", k.Task, err)
+		return fmt.Errorf("write the history: %w", err)
 	}
 	return nil
+}
+
+// add leaves out a failed run that did not need more memory than the others.
+func (f *historyFile) add(one newRun) {
+	runs := f.Runs[one.key]
+	if one.Failed && len(runs) > 0 && one.Memory <= peak(runs) {
+		return
+	}
+	runs = append(runs, one.entry)
+	f.Runs[one.key] = runs[max(0, len(runs)-keptRuns):]
 }
 
 func (h *History) removeOld() {
@@ -135,31 +182,33 @@ func (h *History) recent(runs []entry) []entry {
 	return slices.DeleteFunc(runs, func(e entry) bool { return h.now().Sub(e.At) > keptFor })
 }
 
-// Forecast looks for the runs of these choices, then of the task, then of the same file in
-// another folder. A history that cannot be read counts as none.
-func (h *History) Forecast(k TaskKey) Forecast {
-	var f Forecast
+// Forecasts gives one forecast for each task, in the same order. It looks for the runs of these choices,
+// then of the task, then of the same file in another folder. It takes all the tasks of a call together,
+// because each call reads the files. A history that cannot be read counts as none.
+func (h *History) Forecasts(tasks []TaskKey) []Forecast {
+	found := make([]Forecast, len(tasks))
 	// The lock keeps readers away from the rename of a writer, which Windows refuses.
 	h.store.locked(func() error {
 		var file historyFile
-		if decodeFile(h.path(k), &file) != nil {
+		if decodeFile(h.path(), &file) != nil {
 			file = historyFile{}
 		}
-		runs := h.recent(file.Runs[runsKey(k)])
-		if len(runs) == 0 {
-			runs = h.ofTask(file, k.Task)
+		var without []int
+		for i, k := range tasks {
+			runs := h.recent(slices.Clone(file.Runs[runsKey(k)]))
+			if len(runs) == 0 {
+				runs = h.ofTask(file, k.Task)
+			}
+			if len(runs) == 0 {
+				without = append(without, i)
+				continue
+			}
+			found[i] = h.forecast(runs)
 		}
-		if len(runs) > 0 {
-			f = h.forecast(runs)
-			return nil
-		}
-		if runs = h.elsewhere(k); len(runs) > 0 {
-			f = h.forecast(runs)
-			f.Known, f.Memory = false, peak(runs)*3/2
-		}
+		h.guess(tasks, without, found)
 		return nil
 	})
-	return f
+	return found
 }
 
 func (h *History) ofTask(file historyFile, task string) []entry {
@@ -174,18 +223,30 @@ func (h *History) ofTask(file historyFile, task string) []entry {
 	return runs[max(0, len(runs)-keptRuns):]
 }
 
-func (h *History) elsewhere(k TaskKey) []entry {
+// guess gives the tasks in without a forecast from the same file in another folder.
+func (h *History) guess(tasks []TaskKey, without []int, found []Forecast) {
+	if h.project.Source == "" {
+		return
+	}
 	paths, _ := filepath.Glob(filepath.Join(h.store.dir, "history", "*.json"))
 	for _, path := range paths {
+		if len(without) == 0 {
+			return
+		}
 		var file historyFile
-		if k.Source == "" || decodeFile(path, &file) != nil || file.Source != k.Source {
+		if decodeFile(path, &file) != nil || file.Source != h.project.Source {
 			continue
 		}
-		if runs := h.ofTask(file, k.Task); len(runs) > 0 {
-			return runs
-		}
+		without = slices.DeleteFunc(without, func(i int) bool {
+			runs := h.ofTask(file, tasks[i].Task)
+			if len(runs) == 0 {
+				return false
+			}
+			found[i] = h.forecast(runs)
+			found[i].Known, found[i].Memory = false, peak(runs)*3/2
+			return true
+		})
 	}
-	return nil
 }
 
 // forecast takes the peak for memory, because a median is below the real use in many runs,

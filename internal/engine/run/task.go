@@ -184,20 +184,18 @@ func (k *task) finish(failed, stopped bool) {
 		}
 	})
 	k.mu.Lock()
-	defer k.mu.Unlock()
-	if k.r.History == nil || k.peak == 0 || stopped {
+	ran := schedule.PastRun{Memory: int64(k.peak), CPUTime: k.cpu, Duration: end.Sub(k.view.Start), Failed: failed}
+	k.mu.Unlock()
+	if k.r.History == nil || ran.Memory == 0 || stopped {
 		return
 	}
 	// A history that cannot be written only makes the next forecast worse.
-	_ = k.r.History.Record(k.key(), schedule.PastRun{
-		Memory: int64(k.peak), CPUTime: k.cpu, Duration: end.Sub(k.view.Start), Failed: failed,
-	})
+	_ = k.r.History.Record(k.key(), ran)
 }
 
 // key has only the choices of the params, because a text can be private.
 func (k *task) key() schedule.TaskKey {
-	key := k.r.Key
-	key.Task, key.Choices = k.plan.Name(), map[string]string{}
+	key := schedule.TaskKey{Task: k.plan.Name(), Choices: map[string]string{}}
 	for _, p := range k.plan.Params {
 		closed := p.Type.Kind == syntax.ChoiceType || p.Type.Kind == syntax.YesNoType
 		if closed && !p.Type.List && !p.Type.Secret {

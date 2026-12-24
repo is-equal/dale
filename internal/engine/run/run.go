@@ -29,7 +29,7 @@ const (
 
 // History has what the tasks used in other runs.
 type History interface {
-	Forecast(schedule.TaskKey) schedule.Forecast
+	Forecasts([]schedule.TaskKey) []schedule.Forecast
 	Record(schedule.TaskKey, schedule.PastRun) error
 }
 
@@ -60,7 +60,6 @@ type Options struct {
 	Next string
 	// Sources has the text of each file, by the path that the errors show.
 	Sources  map[string]string
-	Key      schedule.TaskKey // of the project, without the task
 	Out, Err *os.File
 	Pipe     system.Pipe // what comes to dale
 }
@@ -266,10 +265,13 @@ func (r *runner) schedule() {
 	if r.History == nil {
 		return
 	}
-	for _, t := range r.Plan.Tasks {
-		k := r.tasks[t]
-		k.forecast = r.History.Forecast(k.key())
-		k.rest = k.forecast.Duration
+	keys := make([]schedule.TaskKey, len(r.Plan.Tasks))
+	for i, t := range r.Plan.Tasks {
+		keys[i] = r.tasks[t].key()
+	}
+	for i, forecast := range r.History.Forecasts(keys) {
+		k := r.tasks[r.Plan.Tasks[i]]
+		k.forecast, k.rest = forecast, forecast.Duration
 	}
 	// The plan has each task after its needs, so a walk from the end sees who asks first.
 	for _, task := range slices.Backward(r.Plan.Tasks) {
