@@ -49,6 +49,8 @@ type runner struct {
 	count    int
 }
 
+const checkTooLong = "the check waits longer than the runner"
+
 var (
 	longLimit    = regexp.MustCompile(`ran out of time after \d+[mh]`)
 	tooEarly     = regexp.MustCompile(`comes in version ([0-9.]+)`)
@@ -201,6 +203,10 @@ func (r *runner) runShown(one shown, pool []block) (status, string) {
 				if status == passed {
 					return passed, ""
 				}
+				// Each other try would also wait until the limit of the runner.
+				if detail == checkTooLong {
+					return notPossible, detail
+				}
 				if status == notPossible && !from.added {
 					impossible = detail
 				}
@@ -273,7 +279,7 @@ func (r *runner) compare(one shown, from source, guess string) (result status, d
 		return notPossible, "a word of version " + version[1], 0
 	}
 	if done.timedOut && strings.Contains(code, "check ") {
-		return notPossible, "the check waits longer than the runner", 0
+		return notPossible, checkTooLong, 0
 	}
 	got := withoutCounters(normalRun(done.output, at), code)
 	if from.wrapped {
