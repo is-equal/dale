@@ -5,7 +5,17 @@ import terminal from './src/plugins/terminal.tmLanguage.json' with { type: 'json
 import { terminalCopy } from './src/plugins/terminal-copy.mjs'
 import { unbrokenWords } from './src/plugins/unbroken-words.mjs'
 
-// The site does not load the italic of the code font, and a slanted copy looks broken.
+function customizeTheme(theme) {
+  withoutItalics(theme)
+  theme.settings.push(
+    // The theme gives no color to an error.
+    { scope: ['invalid'], settings: { foreground: theme.colors['terminal.ansiRed'] } },
+    // The color stays the one of the other actions.
+    { scope: ['support.function.delete'], settings: { fontStyle: 'bold' } },
+  )
+}
+
+// The website does not load the italic of the code font, and a slanted copy looks broken.
 function withoutItalics(theme) {
   for (const { settings } of theme.settings) {
     if (settings.fontStyle?.includes('italic')) settings.fontStyle = ''
@@ -16,8 +26,8 @@ const plain = { frame: 'none' }
 
 export default defineEcConfig({
   themes: ['catppuccin-macchiato', 'catppuccin-latte'],
-  customizeTheme: withoutItalics,
-  // WCAG asks for 4.5. Thin colored letters read badly there, and the pages of the site differ a little from the background of the theme.
+  customizeTheme,
+  // WCAG asks for 4.5. Thin colored letters read badly there, and the pages of the website differ a little from the background of the theme.
   minSyntaxHighlightingColorContrast: 5.5,
   // Keeps the tabs, because a Makefile with spaces in their place does not run. content.css gives them their width.
   tabWidth: 0,
