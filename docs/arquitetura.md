@@ -214,14 +214,14 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 | espera de `lock` | `waiting for lock database: migrate is using it, 40s, in another terminal` |
 | espera de recurso | `test-api waiting for memory: needs 1.5 GB, 3.9 GB free (1.6 GB for the system, 1 GB for running tasks)`; `waiting for memory: the system has little left`; `waiting for cpu: needs 1.1 of 8 cores, 7.1 are taken`; `waiting: first run of test-api, starting a few at a time`; `waiting: build goes first, because it waits longer` |
 | começou, mas pode não caber | `low memory: test-api starts anyway, needs about 9 GB, 4 GB free; if it gets slow, close other programs` |
-| fim | `✓` ou `✗`, tarefa, parâmetros, `done` ou `failed`, falhas ignoradas, tempo e espera: `41s, waited 18s for memory`. Com várias, a lista e a linha `Total` |
+| fim | `✓` ou `✗`, tarefa, parâmetros, `done` ou `failed`, falhas ignoradas, passos pulados, tempo e espera: `41s, waited 18s for memory`. Com várias, a lista e a linha `Total` |
 
 Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mesmo tempo](#4-quantas-tarefas-ao-mesmo-tempo): a margem, `missing`, 0,6 da CPU prevista e `busy`. O que a tarefa pede sobe até o próximo décimo, e o que está livre desce. Assim, a conta que a pessoa faz nunca diz que a tarefa cabe. Se quem ocupa mais está em outra dale, a linha termina com `build is using 4.2 GB, in another terminal`.
 
 1. Os símbolos são `✓ ✗ ·`, com o verde e o vermelho das 16 cores do terminal. O indicador é `⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏`, e a barra, `━━━───`. O comando não aparece ao lado da tarefa.
 2. A barra só aparece com um total conhecido: tarefas, itens de `for` e o limite de um `check`.
 3. A linha viva espera 0,5 s para aparecer, porque uma tarefa curta piscaria.
-4. A linha tem no máximo 74 colunas. Num terminal estreito saem a barra, o contador e os nomes, nessa ordem: `lint, test-api +1  7s`. Abaixo de 60 colunas, o resumo não tem barras.
+4. A linha tem no máximo 74 colunas. Num terminal estreito saem a barra, o contador e os nomes, nessa ordem: `lint, test-api +1  7s`. Abaixo de 60 colunas, o resumo não tem barras. O motivo de um passo pulado é cortado para a linha caber na janela.
 5. **Texto simples** tem as mesmas linhas, sem código de controle. A lista final não tem símbolo, barra nem `Total`, para um programa a ler. Uma tarefa que falha sozinha não tem linha final, porque o erro já diz. Uma espera escreve uma linha no começo e uma a cada 30 s. Um passo escondido escreve uma a cada 30 s e, com várias tarefas, uma no começo. Sem UTF-8, os símbolos viram ASCII. Quando ele liga está em [A tela](linguagem.md#44-a-tela), na linguagem.
 6. **GitHub Actions:** a saída de cada tarefa em paralelo sai junta, num `::group::`. A de uma tarefa que falhou vem no fim, fora de um grupo, porque um grupo fechado a esconderia. Se passa de 50 linhas, ela sai inteira num grupo, e o fim tem as últimas 50.
 7. A língua da saída é o inglês.
@@ -246,7 +246,7 @@ Os limites não mudam depois de ver o resultado. Entre "passa" e "falha", o dono
 | Medida | Como | Passa | Falha |
 |---|---|---|---|
 | Parar | 50 cancelamentos por sistema, em momentos diferentes, e 20 mortes forçadas da dale | nenhum programa vivo | 1 vivo |
-| Erros calados | 20 erros plantados, os mesmos em make com Bash e na dale. Conta os que terminam com sucesso | até 2, e no máximo metade do outro | mais que 4 |
+| Erros calados | falhas plantadas que a dale tem como saber: um programa que termina com erro, também no meio de um `\|`, um valor inválido ou que falta, uma tarefa que não rodou. Conta as que terminam com sucesso | nenhuma | 1 |
 | Paralelo | 20 rodadas de tarefas reais contra um limite fixo de 4, já com histórico | nunca usa swap, e leva até 1,3 vez quando tudo cabe | usa swap mais vezes, ou passa de 2 vezes |
 | Início | `dale --help` num Mac com Apple Silicon | até 50 ms | mais que 200 ms |
 | Peso | memória da dale e do guardião enquanto um programa roda, CPU dela nesse tempo, e tamanho do binário | até 20 MB, menos de 1% de um núcleo, até 10 MB | o dobro de um deles |
@@ -261,7 +261,8 @@ Os limites não mudam depois de ver o resultado. Entre "passa" e "falha", o dono
 - Os testes que rodam tarefas em paralelo dão à dale um computador fixo (`schedule.Fixed`), porque `DALE_RESOURCES=off` ainda limita a uma tarefa por núcleo. O teste do website constrói a dale com a tag `docstest` para isso.
 - Se "Parar" falha num sistema, esse sistema não sai na 0.1.
 - Se "Paralelo" falha, volta um limite por núcleo.
-- Se "Erros calados" falha, o projeto para, porque é o motivo de ele existir.
+- Se "Erros calados" falha, a versão não sai, porque não esconder uma falha é o motivo de a dale existir.
+- "Erros calados" não conta um programa que diz que deu certo sem ter feito o trabalho, como um `curl` sem `--fail` que salva a página de erro. A dale não conhece as opções dos programas, porque essa lista não teria fim.
 - As três últimas pedem uma dale que roda, então valem depois da 0.1.
 
 ## Fontes
