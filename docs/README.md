@@ -5,14 +5,14 @@ For those who build dale: people and AI agents. To use dale, open the website, i
 | Question | Page |
 |---|---|
 | What is the exact rule, and why? | [language.md](language.md) |
-| How is the code divided, and how does it work? | [arquitetura.md](arquitetura.md) |
+| How is the code divided, and how does it work? | [architecture.md](architecture.md) |
 | What is left before the release of each version? | [roadmap/](roadmap/README.md) |
 
 Each fact has only one place. The full table, with the website and the code, is in [CLAUDE.md](../CLAUDE.md#where-each-fact-lives).
 
 ## Where to start
 
-1. Read [The parts](arquitetura.md#1-as-partes), to know which package does what.
+1. Read [The parts](architecture.md#1-the-parts), to know which package does what.
 2. Choose a piece of work in [roadmap/](roadmap/README.md). Read there the rules for every piece.
 3. Run the check commands of [CLAUDE.md](../CLAUDE.md#checks).
 

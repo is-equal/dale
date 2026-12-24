@@ -28,7 +28,7 @@ STEPS = {
     "test-race": f"go test -race -count=1 {PACKAGES}",
     "website": "cd website\nnpm run check",
 }
-# The runner that the limits of docs/arquitetura.md, section 6, compare dale with.
+# The runner that the limits of docs/architecture.md, section 6, compare dale with.
 REFERENCE = "make -j4"
 
 
@@ -166,7 +166,7 @@ def summary(rounds):
 
 
 def verdict(found):
-    """The limits of docs/arquitetura.md, section 6."""
+    """The limits of docs/architecture.md, section 6."""
     dale, fixed = found["dale"], found[REFERENCE]
     if not dale["seconds"] or not fixed["seconds"]:
         return None, "no time to compare, because the rounds failed"

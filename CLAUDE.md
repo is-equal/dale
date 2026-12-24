@@ -28,7 +28,7 @@ Decided parts:
   Lip Gloss, Bubbles (only to draw: `progress` and `spinner`) and `github.com/charmbracelet/x`. Draw
   everything of the terminal with these libraries, because our own drawing code brings defects that
   they already solved. Write our own only for what they cannot do, with the reason in
-  `docs/arquitetura.md`. The
+  `docs/architecture.md`. The
   code can import `golang.org/x/sys`, which comes with them. Only tests can import `golang.org/x/mod`.
 - `tasks.dale`: the commands of this project, run by dale itself. Use only words of the version in progress.
 - `docs/`: the living docs for who builds dale. Start at `docs/README.md`.
@@ -62,7 +62,7 @@ Write each fact in one place, and link to it from the others.
 | What a word does, examples, recipes | the pages of `website/src/content/docs/` |
 | What each version brings | `website/src/versions.mjs` |
 | The exact rule of the language, and its reason | `docs/language.md` |
-| The parts of the code, processes, memory and screen | `docs/arquitetura.md` |
+| The parts of the code, processes, memory and screen | `docs/architecture.md` |
 | The work that a version still needs | `docs/roadmap/` |
 | The text of each error and warning | `internal/diagnostic/table.go` |
 | The command of each check | `tasks.dale` |

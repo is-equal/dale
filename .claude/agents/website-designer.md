@@ -56,7 +56,7 @@ Answer the objections on the page: "I already have make", "another language to l
 
 ## Truth
 
-1. Compare each claim with what dale does. Use `docs/arquitetura.md`, `docs/language.md`, the code, or a run.
+1. Compare each claim with what dale does. Use `docs/architecture.md`, `docs/language.md`, the code, or a run.
 2. Keep the limit beside the claim. For example, dale cannot hide a secret that a program prints in a plain `run`.
    A program that leaves its group also continues after `kill -9`. So never write "leaves nothing running".
 3. Show real output of dale. Data that moves comes from the real rules, as `website/src/simulator.json` does.

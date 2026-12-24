@@ -1,0 +1,323 @@
+# Architecture of dale
+
+How the code is divided, how dale starts and stops programs, how it decides how many tasks run and how it writes on the screen. The rules of the language are in [language.md](language.md). dale is only one program, in Go, with no background service.
+
+## 1. The parts
+
+![The parts of the code: the file goes through syntax, check and plan to run, which asks schedule and uses process; terminal writes on the screen](diagrams/parts.svg)
+
+| Package | What it does | What it does not do |
+|---|---|---|
+| `cmd/dale` | reads the command line, finds and reads the file, does the `--check` and gives back the exit code | no rule of the language |
+| `internal/diagnostic` | the table of errors and warnings, and how they are drawn, with line, column and `^^^` | does not decide when there is an error |
+| `internal/language/syntax` | the table of the words, of the built-in values and of the version of each form; reads the text and gives the tree, with place and comments | does not know types |
+| `internal/language/check` | names, types, uses, places, cycles, `nil` | does not read the environment or look for programs |
+| `internal/engine/plan` | what will run, with values, programs, questions and the steps that `--dry-run` shows | starts nothing |
+| `internal/engine/eval` | the value of each expression, for `plan` and `run` | does not start programs |
+| `internal/language/value` | the values and the actions of text, list, number and time | does not touch the disk |
+| `internal/language/jsondoc` | reads a JSON by path and changes only one part | does not know the language |
+| `internal/language/version` | reads, orders and increases versions | does not know the language |
+| `internal/system` | the computer: files, environment, `PATH`, folders of the user, system | |
+| `internal/engine/run` | the order of the tasks, the steps, `on error`, `on exit`, `lock` | does not call `os/exec` |
+| `internal/engine/process` | **the only place that starts and stops programs** | |
+| `internal/engine/schedule` | measures the machine, in `machine_*.go`, and decides who starts, in `Decide`; keeps on disk the history, the claims and the locks | `Decide` does not read a clock or a file |
+| `internal/terminal` | **the only place that writes to the terminal** | |
+| `internal/docstest` | the examples of the website, as tests of dale | does not go into the binary |
+
+The module is at the root of the repository, `github.com/is-equal/dale`. The binary is `dale`.
+
+## 2. The limits between the parts
+
+1. **Only one place starts programs.** The group, the Job Object and the list of the guardian apply to every program.
+2. **The tree keeps file, line, column and comments.** The file is part of the place, because of `include`. Without the comments, `--fmt` would need another parser.
+3. **The plan comes before the run.** It keeps the tasks, the values, the programs and the questions. `--dry-run`, the search for the programs, the question and the run read the same plan. So what the person approves is what runs. A step that the plan does not know is an error [unknown-step], and nothing runs.
+4. **Only one place writes on the screen.** The secrets disappear there, and a question in the middle of the task does not mix with anything.
+5. **The decision to start is only a calculation.** To change a number does not touch who runs, and the test does not wait.
+6. **The type of a value says if it can be missing,** because `nil`, `number` and `version` go through the same check.
+7. **The reason of a wait is data,** and not a text. The screen writes the sentence.
+8. **The clock comes from outside in all the parts,** to test without `sleep`.
+9. **`process` receives everything ready:** the path of the program, the arguments, the folder and the whole environment. It looks for nothing.
+10. **Everything that goes to the disk has a version number,** because two versions of dale can run together.
+
+## 3. Start and stop programs
+
+The rule: **dale ends the program that it opened and its group, as the terminal does with Ctrl-C.** This applies to success, failure, `timeout`, Ctrl-C and also if somebody kills dale with `kill -9`. A program that leaves the group does not belong to dale, because it left on purpose. A service, such as the one of docker, is for the `on exit`.
+
+**dale never needs an administrator,** on any system. A feature that works only with `sudo` does not go in.
+
+![While the task runs, dale measures the group and holds the pipe of the guardian. To end it, dale asks the group, waits 5 s and forces it. If somebody kills dale, the pipe closes and the guardian ends the groups of the list](diagrams/stop.svg)
+
+### 3.1 With and without a keyboard
+
+| | With a keyboard | Without a keyboard |
+|---|---|---|
+| Used in | `run`, `name = run`, `run` with `@output` or `stdout file` | `quiet`, `check`, parallel, `spawn`, and with `stdin` |
+| Input | the one of dale | empty, or what `stdin` says: a text, a file or the pipe of dale, with `@pipe` |
+| Terminal | the same as dale | none: its own session |
+| Ctrl-C | the terminal sends it to both | only dale receives it, and passes it on |
+| Who waits | dale waits without a limit; three presses in 2 s force the end | 5 s, and then dale ends it |
+
+- A `run` with `stdin` in a task that runs alone writes directly to the terminal, but has no keyboard.
+- Without a keyboard, the program has its own session, and not only its own group. So a program that opens `/dev/tty` fails at once. With only its own group, the system freezes it, and dale waits forever.
+- **When the two outputs go to the same place, the program receives only one pipe,** because with two pipes the lines change their order. With different destinations, they stay separate.
+- After the program ends, dale reads what is left for at most 1 s, because a forgotten child can hold the output open.
+- dale does not use a pseudoterminal, because it joins the standard output with the error output, and the Ctrl-C does not reach dale.
+- A goroutine writes the `stdin` while dale reads the output, because a large text would block both sides. A file and the pipe of `@pipe` do not go through it: the program receives the input itself and reads it directly.
+
+### 3.2 On each system
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Session without a keyboard | `Setsid` | `Setsid` | `CREATE_NEW_PROCESS_GROUP` and no input console |
+| The group | the group of the session; with a keyboard, the one of dale | same | Job Object, one for each program |
+| Ask to stop | `SIGINT` at the Ctrl-C; `SIGTERM` at the `timeout`, at the end of the task and at the `SIGTERM` to dale | same | `CTRL_BREAK_EVENT` to the group; with a keyboard or without a console, there is no way to ask |
+| Force, after 5 s | `SIGKILL` to the group | same | `TerminateJobObject` |
+| If somebody kills dale by force | the guardian | the guardian | `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` |
+
+- **What a program left running in the group,** such as `server &` in a script, lives until the end of the task. At a Ctrl-C, a program in the background ignores the `SIGINT`, because the shell sets it so. So, if only the rest of the group is left after 1 s, dale asks once more, with `SIGTERM`.
+- **On macOS, a signal to the group does not reach a program that is being born at that instant,** and the list of the group does not show it either. dale sends it the same signal as soon as it appears, if it started before the signal. A program that started later does not receive it, because it can be the cleanup of another one. **Known limit:** a script can still open a program up to a few milliseconds after the signal. That one stops only with the request after 1 s.
+- **With a keyboard, the program stays in the group of dale,** because then the terminal sends the Ctrl-C to both. In its own group in the foreground, dale does not see the Ctrl-C, and the next step starts. The group of dale also has programs of others, such as the `tee` of `dale test | tee log`. dale notes who is already there before it opens the program, and ends only what came from it.
+- **The guardian** is dale itself, in its own session. dale opens it while it prepares the run, if it already knows that a program will run, or else with the first program. The guardian only holds the end of a pipe and a list of groups: dale writes when one starts and when one ends. If dale dies, the pipe closes, and the guardian sends `SIGKILL` to the groups of the list. At a normal end, the list is empty, and it just ends.
+- **A dead or stopped guardian does not hang dale.** If somebody stops it with `SIGSTOP`, nobody reads the pipe. When the pipe fills, dale kills the guardian in about 0.1 s and goes on without it. It does not skip lines, because a guardian that comes back with an old list can kill the group of another program. A guardian that is only slow loses no lines: dale waits for it. **Known limit:** without the guardian, a `kill -9` of dale leaves the programs alive.
+- **A group leaves the list when it becomes empty,** because the system can give its number to another program.
+- **The guardian knows the group before the program runs.** With a keyboard, dale writes the line before it opens the program, because the group is its own. Without a keyboard, the number of the group is the pid, which exists only after the program opens. So the program opens and waits, and each system does this in its own way.
+- **On macOS, the program opens paused,** with the `posix_spawn` of the system library (`internal/engine/process/spawn_darwin.go`), because Go does not have this option. dale writes the pid in the pipe of the guardian and only then sends `SIGCONT`. A short program takes about 1 ms, from start to end.
+- **If dale dies before it writes the pid,** the paused program is not in the list. The guardian then looks for the paused programs that lead their own session and that this dale opened. macOS keeps in each process a number of the parent that does not change or repeat. The guardian is also a child of dale, so it compares this number with its own. A program older than the guardian stays out, because a script opened it and then became dale with `exec`. At a normal end, dale writes `closed`, and the guardian does not look.
+- **A program that opens paused receives the limit of open files of dale,** and Go raises this limit. So dale goes back to the limit that it received, before the first program without a keyboard. **Known limit, on macOS:** when the open files of dale pass half of this limit, dale raises it, and the next programs receive the higher limit. With the 256 of macOS, this takes about 60 programs at the same time, if the output and the error go through separate pipes. Without this, they would not open.
+- **The program receives the files that the shell gave to dale,** such as the one of `dale build 3>log`, and none of dale. The ones of dale close when a program opens. On macOS, Go marks a new pipe for this only just after it creates it. So dale opens one program at a time, with the lock `syscall.ForkLock`, which Go uses when it creates the pipe. **Known limit:** if a program is on a network disk that does not answer, the others wait for its start. On Linux, the two pipes of the copy use numbers that the shell did not use.
+- **On Linux, dale opens a copy of itself,** already in its own session. The copy writes the pid in the pipe of the guardian and becomes the program with `exec`.
+- **The program does not see the copy.** The pipes of the guardian and of the error close at the `exec`. If the program held the one of the guardian, the guardian would not see the end of dale. The variables reach the copy with a number in front, because one such as `GODEBUG` would change the copy itself. If the `exec` fails, the copy sends the error of the system through the other pipe.
+- **The copy costs about 1 ms for each program.** Its CPU counts as CPU of the program.
+- **dale prepares several programs at the same time,** at most one for each core, and does not hold the lock of the Ctrl-C while the system opens one. A program that finishes opening after the Ctrl-C stops at once.
+- **The guardian does not open the programs.** That would avoid the copy and the paused start. But a dead or stopped guardian would leave programs alive, take away the `on exit` and block the Ctrl-C.
+- **An update of dale does not stop the run,** even if it deletes or replaces the file of dale. On macOS, only the guardian comes from this file, and it opens at the start. On Linux, the copy comes from `/proc/self/exe`, which is always the same version.
+- **Known limit, on a Linux without `/proc`:** dale opens no program, because the guardian and the copy come from `/proc/self/exe`.
+- **Known limit, on macOS and Linux:** dale cannot stop a program of another user, such as the one that `sudo` opens. It waits 2 s and says `cannot stop`.
+- **On Windows**, the program enters the Job before its first line. dale creates it with `CreateProcess` and the attribute list `PROC_THREAD_ATTRIBUTE_JOB_LIST`, because `os/exec` does not have this option. A Job inside another one is valid since Windows 8.
+- **A `.cmd` or `.bat` on Windows** goes through `cmd.exe`, which reads the arguments in another way. dale builds the quotes for it. If a sign cannot be protected, such as a line break, it is an error [cannot-start].
+- **`cmd.exe` looks for a program in the current folder before the `PATH`,** and a `node.exe` of the project would run in the place of the `node` that `npm.cmd` calls. dale gives `NoDefaultCurrentDirectoryInExePath` to the `.cmd`, and this turns the search off. A `.cmd` that calls a program of the current folder writes `.\name`.
+- **Known limit, in a `.cmd`:** dale writes a quote as `""`, which Node, Python and the programs in C and Rust read right. A program in Go closes the quotes there: if the argument has a quote and then a space, it receives two.
+- **Windows can hold a program that already ended.** It has the exit code and runs nothing more, but its files stay open. dale waits 2 s for it and goes on.
+- `SIGTERM` and `SIGHUP` to dale stop all the programs, also one with a keyboard that ignored the Ctrl-C.
+- **A program of the `on exit`** never has the keyboard, because the Ctrl-C of the terminal would kill it.
+- A Ctrl-Z clears the live line before it stops, and dale draws it again after the `fg`.
+
+### 3.3 The file of `stdout file`
+
+dale opens a file beside it, with a unique name, and gives the descriptor to the program. The bytes do not go through dale, so the size does not matter. When it changes the name and when it deletes the file is in [A command](language.md#36-a-command).
+
+## 4. How many tasks at the same time
+
+A task starts if memory and CPU are left after dale counts what the others will still ask for. dale decides every 0.5 s and when a task ends, with a short lock that applies to the whole machine. It begins with the task that has the longest time until the end of the plan.
+
+![Five questions in order: if this dale runs nothing, it starts; between large tasks, with pressure or without memory, it waits; without CPU, or in the first run without memory to spare, it waits; otherwise, it starts](diagrams/decide.svg)
+
+| Question | Exact calculation |
+|---|---|
+| 1 | no task that ends is running in this dale, and it does not have to wait for [another dale](#41-two-dales-at-the-same-time) |
+| 2 | the pressure signal of [Measure](#43-measure), between large tasks |
+| 3 | `free - missing - forecast < margin`, between large tasks |
+| 4 | the task is not small, and `busy + 0.6 * cpu forecast > cores` |
+| 5 | it is unknown, two unknown ones run, and `free - missing - forecast - doubt < margin` |
+
+```text
+margin  = min(clamp(10% of memory, 512 MB, 4 GB), 25% of memory)
+cores   = min(cores of the machine, limit of the container)
+missing = sum(max(0, forecast - used now)) of the running tasks
+busy    = sum(max(cpu forecast, cpu now)) of the running tasks + cpu of other programs
+doubt   = max(forecast, used now) of the largest running unknown task that started under 2 s ago
+          or grew 5% in the last second; 0 without one
+light   = known, memory <= 5% of memory
+small   = light and cpu <= 1
+```
+
+**Questions 2 and 3 apply only between large tasks.** They do not hold a task in two cases:
+
+- It is light and, added to the light ones that run in this dale, stays within 5% of the memory.
+- All the ones that run in this dale are known and, added up, stay within 5% of the memory. Their end would not free room, so to wait protects nothing. Beside another dale, the rule of [Two dales at the same time](#41-two-dales-at-the-same-time) applies.
+
+So, when memory is missing, dale starts at most one large task at a time, with up to 5% of the memory in light tasks beside it. This is almost the same as to run one after the other.
+
+**Question 5 covers a wrong guess.** The forecast of an unknown task is a guess, so `doubt` keeps room for one of them to use the double. With memory to spare, the unknown ones start together: with 20 GB free of 32 GB, 8 start at once, if there is CPU. With 8 GB free of 16 GB, 5 start, and with 4 GB, 2. The others start when the ones that run stop growing or end. **Known limit:** several unknown tasks that grow late, beyond the guess, can still make the machine slow the first time.
+
+`missing` avoids counting twice: what a task already uses already left what the machine says is free. `free` is a live signal, so it includes docker, the browser and the rest.
+
+The forecast comes from the last 20 runs:
+
+| Runs | Memory | CPU and time |
+|---|---|---|
+| 3 or more | highest peak × 1.1 | median |
+| 1 or 2 | highest peak × 1.5, and it counts as unknown | median |
+| none | the smaller of 1 GB and a fifth of the free memory; unknown | 1 core |
+
+The memory uses the highest peak, because the median is too low in 19% to 46% of the cases. The 0.6 is the number of Bazel. The 1 GB or a fifth comes from Buck2.
+
+The × 1.1 covers the difference between two equal runs: in 116, none passed the forecast, and without it 7 would pass. It does not cover a cache that disappeared, because the same build can then use 20 times more.
+
+An unknown task that only waits, such as a `sleep`, does not give back the guess before it ends. In a container of 1 GB, 8 tasks waited 2 s and then compiled: when they gave it back, 6 ran together and the system killed part of them. The price is a slower first run for who only waits.
+
+### 4.1 Two dales at the same time
+
+A dale that runs nothing, or only light tasks, starts the first large task at once, because to wait for another terminal looks like a stuck program. It waits only if all of this is true:
+
+1. **The memory is really missing.** For a known task, it is question 2 or 3. For an unknown one, it is the pressure or `free < margin`, because its forecast is a guess.
+2. **The task is not light.** Within the 5% of the memory, a light one never waits for another dale.
+3. **The end of a task of the other dale frees room.** That task holds more than 5% of the memory, and with what it gives back the calculation of question 3 passes.
+4. **That task ends soon.** A `spawn` does not count, nor one that already runs for more than 1 minute and more than 3 times its usual time. A server such as `npm run dev` has no history, because the person stops it with Ctrl-C, and the minute is enough.
+
+The wait ends at 60 s and the task starts, because a wait without an end is worse than a slow computer.
+
+When the memory is missing and the task starts anyway, dale warns `low memory` only if the forecast passes the free memory. A warning that shows more free memory than the task asks for looks like an error. The warning comes once for each call, because in a container of 512 MB each large task would repeat it.
+
+### 4.2 Rules around it
+
+- Only a small task passes one that waits for 60 s, which is a starved task. The others wait for its turn, and the reason of the wait says its name. This applies inside one dale, and not between two, because each one knows only its own queue.
+- Inside one dale, the wait for memory does not have the end of 60 s. It already ends with the tasks that run, and two large ones together can leave the computer without memory.
+- Without history, not even the one of the same `tasks.dale` in another folder, the turn follows the lines of the `needs`, but the system can open the program of the next one first.
+- `on exit` never waits. The Ctrl-C leaves the wait.
+- In a dale that a task opened, the first task never waits and never warns that memory is missing, because the outer one already has the claim. Without this, one would wait for the other forever.
+- A `spawn` is only one request, with the sum of the programs, and stays in the claims until the end. It does not count as a "task that ends".
+- If the measurement fails, dale warns once and runs at most one task for each core, as with `DALE_RESOURCES=off`. The limit counts the tasks that end of this dale.
+- **Known limit:** dale does not undo what it started. A task that grows far beyond the other times can still make the machine slow.
+
+### 4.3 Measure
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| Memory of the group | sum of the `Pss` of `smaps_rollup` | sum of `phys_footprint` | sum of the private memory; the peak is `PeakJobMemoryUsed` |
+| CPU | `wait4`, or the sum of the group if it is larger | same | user and kernel time of the Job |
+| Free | `MemAvailable`, or the limit of the cgroup if it is smaller | free pages + file pages + purgeable pages | `ullAvailPhys` |
+| Pressure | PSI: on with the average of 5 s above 10, off with 5 s and 30 s below 5 | pressure level 4, the critical one; off after 10 s below it | low memory notification; off after 10 normal seconds |
+
+- RSS does not work, because it counts shared memory once for each process. Four processes with the same file of 300 MB add up to 1,218 MB in RSS and 12 MB in `phys_footprint`.
+- On macOS, `kern.memorystatus_level` does not change with 3 GB in use, and the pressure level warns late. The "free pages" alone look like a full computer. So dale adds the three types of page.
+- The pressure level 2 of macOS, the warning one, does not count as pressure, because a Mac that works well can stay in it for hours. At this level, question 3 decides by the free memory.
+- The memory peak of `wait4` is the one of the largest process, and not the sum, so the memory comes from the samples. The CPU time comes from `wait4`, because the one of the samples misses short programs.
+- The average of 5 s of PSI comes from the field `total`, because Linux gives only the ones of 10, 60 and 300 s. There are two limits, so that the signal does not turn on and off all the time.
+- The measurement does not ask for `sudo` or cgo. On macOS, the CPU of the machine comes from `host_statistics`, a function of the system library, called as `golang.org/x/sys` calls the others.
+- **Known limit:** on Linux, dale reads only the limits of cgroup v2. With v1, it sees the memory and the CPU of the whole machine, and not the ones of the container.
+- **Docker on Mac and on Windows** runs in a virtual machine, and the client is light. **Known limit:** dale does not measure this virtual machine, so the forecast of a `docker build` is low. The free memory and the pressure signal still include it.
+- Go reads the CPU limit of a container by itself, but not the memory limit. The smallest limit applies, going up through the parent cgroups.
+
+### 4.4 On disk
+
+- **Place:** `os.UserCacheDir()`, in `dale/`. Only the user can read it. It is safe to delete the folder.
+- **Without the folder,** as on a read-only disk, dale runs in the same way. Each run counts as the first, and one dale does not see the other. The warning [warn-cache] comes once for each call, and only if two of its tasks can run together, without `DALE_RESOURCES=off`. In the other calls nothing changes for the person, and in a container with a read-only disk the line would always come.
+- **History:** one file for each project, with the hash of the folder in the name. The key is the task and the choices of its parameters that have a closed list of options. It keeps peak, CPU, time, if it failed, date and the size of the machine. **It never keeps a text, a number, a `secret` or a command.** A run that failed counts only if its peak was higher, and does not help to make the task known, because it can stop long before the peak. What is 90 days old leaves.
+- **Without a run with these choices,** the forecast uses the ones of the task. Without any, it uses the ones of the same `tasks.dale` in another folder, as unknown, because agents work in copies of the project.
+- **Another size of machine:** with fewer than 3 runs on this size, the task is unknown.
+- **Read and write in groups:** each call reads the history once, at the start. It writes it at the end, and when a task ends 5 s or more after the last write. The reason: one write for each task is heavy on a slow disk, and only one at the end would lose everything at a `kill -9`. To write, it reads the file again with the short lock, so two dales do not lose runs of each other.
+- **Write:** a file beside it and the change of the name. dale ignores a damaged file, goes on and writes it again. It does not write over the history of a newer dale.
+- **Claims:** each dale locks its own file, with `flock` or `LockFileEx`, and the system releases it if dale dies. dale writes this file only at these moments, because less than that does not change the decision of another dale: when a task starts or ends, at the first measure, when an unknown task starts or stops growing, or when the use changes by 1/16 of the `margin` or of the cores. Without a task in the queue or a change, it does not even open the folder. **The child programs cannot inherit this file,** because the claim would stay held.
+- **The short lock** is one for all the dales of the user. While dale holds it, dale only uses the disk and never writes on the screen, because a stopped screen, as in `dale | less`, would stop all of them. Who waits for it gives up in 2 s, or in 0.1 s after a Ctrl-C. dale then warns [warn-cache] once, also with only one task, and goes on as without the folder, by the free memory and by its own tasks. At each decision it tries again, without waiting, until the lock opens.
+- **Lock of the language, `lock` (0.2):** another file, separate from the claims. The guardian also holds it, so that the lock does not open while an orphan program still lives. `schedule` already has the file, and nothing uses it yet.
+
+## 5. The screen
+
+dale shows **one live line** below the output, and only while no program owns the terminal.
+
+```text
+⠋ lint, test           1 of 4 done  ━━━━━───────────────  3s
+```
+
+| Moment | What appears |
+|---|---|
+| the first `run` or `print` of a task, in a call with several | `▸ publish  4 of 4`, and then the output, with nothing over it. The number is the position in the order in which the tasks started. A task that starts no program counts too, and a skipped one does not. With only one task, no line |
+| the first `run` or `print` of an item of a `for` | `▸ site  1 of 2`, and then the output. The number is the position of the item in the list. An item without `run` or `print` has no line, because a `for` that only calculates would fill the screen |
+| `for` over a `glob` that found nothing | `▸ migrations/*.sql: no files` |
+| an action that created the folders of the destination (0.2) | `▸ created the folder build/reports`, at once. The rules are in [Actions that change something](language.md#29-actions-that-change-something) |
+| `quiet run` | the live line: spinner, names, counter, bar and time |
+| `name = run` | no live line, because the program has the keyboard and can ask in the terminal |
+| `check` | the time and the limit: `6s of 1m` |
+| `download` (0.2) and `request` (0.3) | the lines of [Network requests](language.md#313-network-requests) |
+| parallel | each line with the name of the task in front, and the live line below. The failures wait for the end, as [The screen](language.md#44-the-screen) says |
+| task that failed | `✗ test-api failed` in the live line, also during its `on exit` |
+| `spawn` in the wait | `⠋ dev  2 running, Ctrl-C stops them` |
+| wait for a `lock` | `waiting for lock database: migrate is using it, 40s, in another terminal` |
+| wait for a resource | `test-api waiting for memory: needs 1.5 GB, 3.9 GB free (1.6 GB for the system, 1 GB for running tasks)`; `waiting for memory: the system has little left`; `waiting for cpu: needs 1.1 of 8 cores, 7.1 are taken`; `waiting: first run of test-api, starting a few at a time`; `waiting: build goes first, because it waits longer` |
+| it started, but may not fit | `low memory: test-api starts anyway, needs about 9 GB, 4 GB free; if it gets slow, close other programs` |
+| end | `✓` or `✗`, task, parameters, `done` or `failed`, ignored failures, skipped steps, time and wait: `41s, waited 18s for memory`. The reason appears only if it is `memory`, `cpu` or `lock`; in the other cases, it is `waited 2s`. With several, the list and the line `Total` |
+
+The numbers of a wait are the ones of questions 3 and 4 of [How many tasks at the same time](#4-how-many-tasks-at-the-same-time): the margin, `missing`, 0.6 of the CPU forecast and `busy`. What the task asks for goes up to the next tenth, and what is free goes down. So the calculation that the person does never says that the task fits. If who takes the most is in another dale, the line ends with `build is using 4.2 GB, in another terminal`.
+
+1. The symbols are `✓ ✗ ·`, with the green and the red of the 16 colors of the terminal. The spinner is `⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏`, and the bar, `━━━───`. The command does not appear beside the task.
+2. The bar appears only with a known total: tasks, items of a `for` and the limit of a `check`.
+3. The live line waits 0.5 s to appear, because a short task would make it blink.
+4. The line has at most 74 columns. In a narrow terminal the bar, the counter and the names leave, in this order: `lint, test-api +1  7s`. Below 60 columns, the summary has no bars. The reason of a skipped step is cut so that the line fits in the window, and a line of the summary that is still wider breaks at a space.
+5. **Plain text** has the same lines, without control codes. The final list has no symbol, bar or `Total`, so that a program can read it. A task that fails alone has no final line, because the error already says it. A wait writes one line at the start and one every 30 s. A hidden step writes one every 30 s and, with several tasks, one at the start. Without UTF-8, the symbols become ASCII. When it turns on is in [The screen](language.md#44-the-screen), in the language.
+6. **GitHub Actions:** the output of each parallel task comes together, in a `::group::`. The one of a task that failed comes at the end, outside a group, because a closed group would hide it. If it has more than 50 lines, it comes whole in a group, and the end has the last 50.
+7. The language of the output is English.
+
+### 5.1 How to draw
+
+- Every 50 ms, if something changed, dale clears the live line, writes the new lines of the programs and draws the live line again. Everything goes out between the codes of synchronized output.
+- A line without an end, such as a question, appears inside the live area.
+- The control codes leave before dale hides the secrets, because a code in the middle splits the secret. In a text of dale, it also looks for the secret without the invisible signs, such as U+202E, and shows it as `***`. Only a value without a secret shows these signs as `\u202e`. Each line of a secret disappears by itself, because an output can show only one line of a key.
+- A value inside a message of dale loses all the codes, because a program can write over the text. Before a question, dale restores the terminal and throws away the keys that the person already typed, because they would answer without reading.
+- The queue has 64 KB, and a fast program waits for it.
+- One goroutine for each output does the writes (`internal/terminal/outlet.go`). The reason: a write to a pipe that nobody reads does not end, and Go has no deadline for an output that dale did not open. After a signal, dale gives up on a stuck write ([Ctrl-C](language.md#310-ctrl-c), item 9).
+- The hidden output of each program stays in memory up to 256 KB, and the rest goes to a temporary file. So does the one of each task on GitHub Actions, which waits for its group. The beginning is not lost, because the first error of a build is usually in it.
+  - The sum of the outputs has no limit of its own, because each one belongs to a program that runs, and it takes more memory than that. A limit of the sum would also send the short output of a task to the disk, because of the others.
+  - Of a program that already appears on the screen, dale keeps only the last 50 lines, without a file.
+  - The file belongs only to the user, and receives the text already without the secrets. On macOS and Linux it loses its name just after it opens, and also disappears with `kill -9`. **Known limit, on Windows:** after somebody kills dale by force, the file `dale-output-…` stays in the temporary folder.
+  - If the disk is full or read-only, the task goes on. dale keeps the beginning and the end and deletes the file, because the program may need the space. In the place of the cut, it says that lines are missing and why. On GitHub Actions nothing is lost: dale shows at once what it kept and opens another group for the rest, because the log is the only record of a task.
+- The echo of the keyboard stays off during the live line, and the Ctrl-C still works.
+- After each program, dale restores the color, the cursor and the column, because a program can leave the three wrong.
+- The spinner and the bar come from Bubbles, and the colors, the alignment and the table, from Lip Gloss. dale chooses the frame of the spinner with its own clock, because the one of Bubbles moves only with messages of Bubble Tea.
+- The live area is our own code, because the Charm libraries lose output of the programs:
+  - Bubble Tea 2 drops the empty line of `Println("")` and writes to only one output: with the stdout in a file, the file receives nothing. When it gives the terminal back to a program with `ReleaseTerminal` and `RestoreTerminal`, it can erase the last line of the program.
+  - `ultraviolet` has no stable version, and its `InsertAbove` loses the last character of a line with the exact width of the window.
+- In a window that gets smaller, dale counts again how many lines the live area takes, because the terminal breaks it. In a terminal that cuts and does not break, such as xterm, it can erase a line of a program.
+
+## 6. The measures
+
+The limits do not change after we see the result. Between "passes" and "fails", the owner decides.
+
+| Measure | How | Passes | Fails |
+|---|---|---|---|
+| Stop | 50 cancellations for each system, at different moments, and 20 forced kills of dale | no program alive | 1 alive |
+| Silent errors | planted failures that dale is able to know: a program that ends with an error, also in the middle of a `\|`, a value that is invalid or missing, a task that did not run. Counts the ones that end with success | none | 1 |
+| Parallel | 20 rounds of real tasks against a fixed limit of 4, already with history | never uses swap, and takes up to 1.3 times when everything fits | uses swap more times, or passes 2 times |
+| Start | `dale --help` on a Mac with Apple Silicon | up to 50 ms | more than 200 ms |
+| Weight | memory of dale and of the guardian while a program runs, CPU of dale in that time, and size of the binary | up to 20 MB, less than 1% of a core, up to 10 MB | the double of one of them |
+| Weak machine | all the tests on a Linux with 256 MB and half a core, and the binary of armv7 | they pass | one fails |
+| Speed | empty task, list of 100 tasks, 8 tasks in parallel and output of 100 thousand lines, against make, just, Taskfile, Bash and zx | does not get 20% slower than in the previous version | gets slower |
+| Secret | search for the value in all the output of dale, in all the tests | never | 1 time |
+| An AI writes | one Claude model and two of other companies, 10 tasks, only with the documentation, one try | 8 of 10 in each one | fewer than 6 in one |
+| An AI fixes | the same models receive only the output of 10 failures | right line and cause in 27 of 30 | fewer than 21 |
+| A person understands | 5 people who never saw dale: "what runs, and what happens if it fails?" | more right answers than with the original, without taking longer | fewer right answers |
+
+- "Weight", "Weak machine" and "Speed" are measured at the end of each version of the roadmap, with nothing else running on the computer, because another program changes the number. The website shows the result with the machine, the versions and the script, and also where dale loses.
+- The tests that run tasks in parallel give dale a fixed computer (`schedule.Fixed`), because `DALE_RESOURCES=off` still limits to one task for each core. The website test builds dale with the tag `docstest` for this.
+- The website test (`internal/docstest`) runs only on macOS and Linux. It copies itself with the name of other programs, such as `kubectl.exe`, and so Windows Defender puts the program of the test in quarantine.
+- If "Stop" fails on a system, that system does not go out in 0.1.
+- If "Parallel" fails, a limit for each core comes back.
+- If "Silent errors" fails, the version does not go out, because dale exists to never hide a failure.
+- "Silent errors" does not count a program that says that it worked and did not do the work, such as a `curl` without `--fail` that saves the error page. dale does not know the options of the programs, because that list would have no end.
+- The last three need a dale that runs, so they apply after 0.1.
+
+## 7. Symptom and where to look
+
+Start with the file of the row, and run its test with `go test ./<package> -run <test>`.
+
+| What the person sees | Where to look | The test that proves the rule |
+|---|---|---|
+| a secret on the screen | `internal/terminal/mask.go`, which hides, and `internal/terminal/lines.go`, which cuts the output into lines | `TestSecretIsHiddenWhereverTheProgramCutsIt`, in `internal/terminal` |
+| a program alive after the end of the task | `internal/engine/process/tree_unix.go`; on Windows, `internal/engine/process/job_windows.go` | `TestNoServerIsLeft`, in `internal/engine/process`; on Windows, `TestNoServerIsLeftAtTheEndOfTheTask` |
+| a program alive after a `kill -9` of dale | `internal/engine/process/guardian_unix.go`; for a program that did not even run, `killPaused`, in `internal/engine/process/spawn_darwin.go`; on Windows, `internal/engine/process/job_windows.go` | `TestDaleKilledByForceLeavesNothing`, in `internal/engine/process` |
+| a parallel task waits too long, or starts when it does not fit | `Decide`, in `internal/engine/schedule/schedule.go` | `TestEachWaitSaysItsReason`, in `internal/engine/schedule` |
+| `first run` in every call, or the warning [warn-cache] | `openStore`, in `cmd/dale/project.go`, and `internal/engine/schedule/history.go` | `TestACallWithoutACacheFolderWorksAndSaysItOnceOnlyIfItChangesTheRun`, in `cmd/dale` |
+| `--dry-run` does not show a step, or the error [unknown-step] | `internal/engine/plan/show.go` and `internal/engine/plan/programs.go` | `TestEachStepThatAPersonApprovesInADryRunIsAStepThatRuns`, in `cmd/dale` |
+| `is not installed` for a program that exists | `LookPath`, in `internal/system/path_list.go`, and `Require`, in `internal/engine/plan/programs.go` | `TestAProgramIsFoundInPathAndNeverInTheCurrentFolder`, in `internal/system` |
+| an error of the check that is missing, is extra or points to the wrong place | `internal/language/check`; the text is in `internal/diagnostic/table.go` | `TestEachMistakeHasItsErrorInItsPlace`, in `internal/language/check` |
+| `did you mean` with the wrong word | `internal/diagnostic/nearest.go` | `TestNearestFindsATypingMistakeAndNothingElse`, in `internal/diagnostic` |
+| a rest of the live line on the screen, or a cut line | `internal/terminal/live.go` | `TestNarrowerWindowLeavesNothingOfTheLiveLine` and `TestTwentyThousandFastLinesStayWholeAndInOrder`, in `internal/terminal` |
+| the wrong exit code | `code`, in `internal/engine/run/run.go`; after a signal, `stoppedBy`, in `cmd/dale/main.go` | `TestACleanupThatFailsGivesItsCodeOnlyWhenTheTaskWorked` and `TestTheResultNamesTheSignalThatStoppedDale`, in `cmd/dale` |
+| the `on exit` did not run, or stopped in the middle | `cleanUp`, in `internal/engine/run/steps.go` | `TestACtrlCDuringOnExitDoesNotCutTheCleaning`, in `cmd/dale` |
+| a slow `--check` in a large file | `internal/language/check/state.go` | `TestAFileWithTwiceTheTasksCostsAboutTwiceTheMemory`, in `internal/language/check` |
+
+## Sources
+
+- [ResourceManager.java](https://github.com/bazelbuild/bazel/blob/master/src/main/java/com/google/devtools/build/lib/actions/ResourceManager.java) of Bazel and [scheduler.rs](https://github.com/facebook/buck2/blob/main/app/buck2_resource_control/src/scheduler.rs) of Buck2, for the numbers of section 4.
+- [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects), for Windows.
+- [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) and [PSI](https://docs.kernel.org/accounting/psi.html), for Linux.

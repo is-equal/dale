@@ -11,7 +11,7 @@ What is left before the release of each version. The goal and what comes in each
 
 Remove finished work from the file, in the same commit as the code. Remove the file in the commit that releases the version, because a plan without an end gets old.
 
-Who does a piece of work reads three things: the piece, the rules that it names in [language.md](../language.md) and the part of the code in [arquitetura.md](../arquitetura.md).
+Who does a piece of work reads three things: the piece, the rules that it names in [language.md](../language.md) and the part of the code in [architecture.md](../architecture.md).
 
 ## Rules for every piece
 

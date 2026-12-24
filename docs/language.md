@@ -481,7 +481,7 @@ With `m` and in `find`, `$` stops before `\r\n`, and `.` does not take the `\r` 
 
 ### 3.1 From the command line to the exit code
 
-![The path of a call: read, check, build the plan, look for the programs, ask and run, with the code of each exit](diagrams/chamada.svg)
+![The path of a call: read, check, build the plan, look for the programs, ask and run, with the code of each exit](diagrams/call.svg)
 
 The numbers of the diagram are the ones of this list.
 
@@ -535,7 +535,7 @@ A path that only a step knows causes a question at that line, one per item of a 
 5. A task that another one asks for does not receive the `@args` of the task that asked.
 6. A `needs` does not pass on a `param` by itself. `--check` gives a warning [warn-default] if both tasks have a `param` with the same name, the one of the needed task has a default and the call does not pass it. The reason: the person can think that the value passed. To pass any value, also the default itself, removes the warning.
 
-**Resources.** dale decides by itself how many tasks run, from the memory and the CPU, and the file has no limit to write. It only waits **before** it starts a task. It never kills or pauses one because of a lack of resources, because it can be a deploy that is half done. There is always at least one running. The algorithm is in [How many tasks at the same time](arquitetura.md#4-quantas-tarefas-ao-mesmo-tempo).
+**Resources.** dale decides by itself how many tasks run, from the memory and the CPU, and the file has no limit to write. It only waits **before** it starts a task. It never kills or pauses one because of a lack of resources, because it can be a deploy that is half done. There is always at least one running. The algorithm is in [How many tasks at the same time](architecture.md#4-how-many-tasks-at-the-same-time).
 
 ### 3.5 A task
 
@@ -548,7 +548,7 @@ A path that only a step knows causes a question at that line, one per item of a 
 7. End the programs of the `spawn`. None stays alive after the task, because a port in use breaks the next run.
 8. Run the kept `on exit` blocks, from the last to the first.
 9. Delete the folders of `folder temporary`.
-10. Release the reservation and the `lock`, write the history and write the result line.
+10. Release the claim and the `lock`, write the history and write the result line.
 
 `on exit` does not change the code of the task. If the task worked and the cleanup fails, the code of the cleanup applies. If a step of the cleanup fails, the other `on exit` blocks still run.
 
@@ -558,7 +558,7 @@ A path that only a step knows causes a question at that line, one per item of a 
 2. If the first word is a function, go to [3.7](#37-a-function).
 3. Check the folder of the `in`. If it is missing, the task stops, even with `on error`.
 4. Look for the program. If it is missing, `@exit_code` is 127 and the `on error` applies. Without `on error`, the task stops [not-installed].
-5. Start the program with the environment of [3.9](#39-environment-and-path). A program without a keyboard stays in its own session; one with a keyboard stays in the group of dale, so that both receive the Ctrl-C. How to start and stop on each system is in [Start and stop programs](arquitetura.md#3-iniciar-e-parar-programas).
+5. Start the program with the environment of [3.9](#39-environment-and-path). A program without a keyboard stays in its own session; one with a keyboard stays in the group of dale, so that both receive the Ctrl-C. How to start and stop on each system is in [Start and stop programs](architecture.md#3-start-and-stop-programs).
 6. Connect the input and the outputs:
 
 | Form | Input | Standard output | Error output |
@@ -947,7 +947,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 
 ### 4.4 The screen
 
-What appears at each moment, and how, is in [The screen](arquitetura.md#5-a-tela). **The exact text of each output** is the one of the pages [`command`](../website/src/content/docs/reference/command.mdx) and [`confirm`](../website/src/content/docs/reference/confirm.mdx) of the website, because the examples of the website are tests of the tool. Examples are the list of `--help`, the plan of `--dry-run`, the question and the line of each approval of `--confirm`. Four rules apply to who reads the output with a program:
+What appears at each moment, and how, is in [The screen](architecture.md#5-the-screen). **The exact text of each output** is the one of the pages [`command`](../website/src/content/docs/reference/command.mdx) and [`confirm`](../website/src/content/docs/reference/confirm.mdx) of the website, because the examples of the website are tests of the tool. Examples are the list of `--help`, the plan of `--dry-run`, the question and the line of each approval of `--confirm`. Four rules apply to who reads the output with a program:
 
 1. **Plain text,** without color or animation: with `--plain`, with `CI`, with `TERM=dumb`, with an empty `TERM` (except on Windows) or when the error output is not a terminal.
 2. **Result line:** task, parameters with the name of the file, `done` or `failed`, time, such as `deploy env=production   done   12s`. A text with a space goes in quotes, a list repeats the name, and a `secret` shows `${name}`. A failure whose `on error` has only `print` appears after the `done`: `deploy   done, 1 failure ignored: npm test (exit code 1)   12s`. With several, the line gives the number and the first two. It is the same rule as the warning [warn-only-prints] of `--check`, because another step in the block handles the failure. The code is still 0, and there is no warning at that moment, because the program already showed the error.

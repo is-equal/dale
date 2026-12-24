@@ -8,7 +8,7 @@ These scripts measure dale beside other tools, on macOS and Linux. Run them to c
 | `speed.py` | measures dale, make, just, Task, Bash and zx | macOS, Linux | about 20 minutes |
 | `parallel.py` | runs six heavy steps of this repository, with dale, with `make -j4` and with make and one job per core, such as `make -j8` | macOS | 20 rounds, some minutes each |
 
-`machine.py` holds what differs between the systems. The limits that dale must meet are in [arquitetura.md, section 6](../docs/arquitetura.md#6-as-medidas).
+`machine.py` holds what differs between the systems. The limits that dale must meet are in [architecture.md, section 6](../docs/architecture.md#6-the-measures).
 
 ## What we measure
 
