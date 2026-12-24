@@ -244,5 +244,6 @@ As cores vêm de `../editors/vscode/syntaxes/dale.tmLanguage.json`, o mesmo arqu
 Code. Por isso, uma palavra nova ganha cor nos dois lugares. O tema é o Catppuccin. `ec.config.mjs` escurece
 ou clareia uma cor do tema que não tem contraste para ler.
 
-`src/plugins/dale-meaning.mjs` cobre dois casos que a extensão resolve lendo o projeto: o nome de uma
-função depois de `run` ou de `check`, e a opção de um parâmetro depois de `is`.
+`src/plugins/dale-meaning.mjs` cobre os casos que a extensão resolve lendo o projeto: o nome de uma
+função depois de `run` ou de `check`, os valores que a chamada dá a ela, como `target=staging`, e a opção
+de um `param` ou `env` depois de `is`.
