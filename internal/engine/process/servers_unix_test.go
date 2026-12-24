@@ -99,6 +99,23 @@ func TestNoServerIsLeft(t *testing.T) {
 	})
 }
 
+// A signal to a group misses a program that the script is starting at that moment. The one here does as if
+// it did not get the first signal.
+func TestAProgramThatMissesTheFirstSignalDoesNotTakeAllTheTime(t *testing.T) {
+	p := programs(t, Options{Grace: 5 * time.Second})
+	out := &text{}
+	c := tool(t.TempDir(), "sh", "-c", `sh -c 'trap "trap - TERM" TERM; echo ready; while :; do sleep 0.05; done' & wait`)
+	c.Stdout = out.sink()
+	r := mustStart(t, p, c)
+	out.waitFor(t, "ready")
+	begin := time.Now()
+	p.Interrupt(syscall.SIGTERM)
+	r.Wait()
+	if took := time.Since(begin); took > 3*time.Second {
+		t.Errorf("it took %v", took)
+	}
+}
+
 func TestNoServerIsLeftWithTheKeyboard(t *testing.T) {
 	if signal.Ignored(os.Interrupt) {
 		t.Skip("the shell that started the test in the background made it ignore Ctrl-C")

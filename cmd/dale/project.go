@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -206,6 +207,9 @@ func isGitHook() bool {
 
 func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bool, machine schedule.Machine) int {
 	programs := process.New(process.Options{})
+	if startsProgram(planned) {
+		programs.Prepare()
+	}
 	signals := watchSignals(programs, view)
 	defer signals.stop()
 
@@ -246,6 +250,12 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 		view.Error("error: " + err.Error())
 	}
 	return code
+}
+
+// startsProgram is false if only an answer of the person or an if can tell it.
+func startsProgram(planned *plan.Plan) bool {
+	asks := slices.ContainsFunc(planned.Tasks, func(t *plan.Task) bool { return plan.HasConfirm(t.Check.Decl.Body.Steps) })
+	return !asks && slices.ContainsFunc(planned.Uses, func(u plan.Use) bool { return u.Need == plan.Always })
 }
 
 // openStore gives the memory of other runs and the claims of this one. The two need the same folder and the same

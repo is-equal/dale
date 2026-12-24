@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"sync"
 	"syscall"
 	"time"
@@ -78,11 +79,16 @@ type Programs struct {
 	options Options
 	force   sync.Once
 	forced  chan struct{}
+	starts  chan struct{} // a place for each start that can run now
+
+	guardian func() (*guardian, error) // starts it at the first call
 
 	mu          sync.Mutex
-	guardian    *guardian
+	starting    sync.WaitGroup // to add only with the lock and before closed
+	started     bool           // the guardian
 	running     map[*running]bool
 	interrupted bool
+	asked       syscall.Signal // of the last interrupt
 	closed      bool
 	presses     int
 	pressed     time.Time
@@ -100,31 +106,67 @@ func New(o Options) *Programs {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	return &Programs{options: o, forced: make(chan struct{}), running: map[*running]bool{}}
+	return &Programs{
+		options: o, forced: make(chan struct{}), running: map[*running]bool{},
+		// Each start needs a processor, so more at once only use more memory.
+		starts: make(chan struct{}, runtime.GOMAXPROCS(0)), guardian: sync.OnceValues(startGuardian),
+	}
 }
 
 func (p *Programs) Forced() <-chan struct{} { return p.forced }
 
-// Start holds the lock until the program is known, so that an interrupt never misses one.
-func (p *Programs) Start(c Command, unit UnitID) (Running, error) {
+// Prepare starts the guardian while dale does other work. Call it only if a program will start.
+func (p *Programs) Prepare() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.closed || p.interrupted && !c.Cleanup {
+	p.started = true
+	go p.guardian()
+}
+
+// Start does not hold the lock while the system starts the program, because Interrupt needs it.
+func (p *Programs) Start(c Command, unit UnitID) (Running, error) {
+	p.starts <- struct{}{}
+	defer func() { <-p.starts }()
+	if !p.beginStart(c.Cleanup) {
 		return nil, ErrInterrupted
 	}
-	if p.guardian == nil {
-		g, err := startGuardian()
-		if err != nil {
-			return nil, err
-		}
-		p.guardian = g
+	defer p.starting.Done()
+	g, err := p.guardian()
+	if err != nil {
+		return nil, err
 	}
-	r, err := start(p.guardian, p.options, c, unit)
+	r, err := start(g, p.options, c, unit)
 	if err != nil {
 		return nil, fmt.Errorf("cannot start %s: %w", c.Path, err)
 	}
-	p.running[r] = true
+	p.know(r)
 	return r, nil
+}
+
+func (p *Programs) beginStart(cleanup bool) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.closed || p.interrupted && !cleanup {
+		return false
+	}
+	p.started = true
+	p.starting.Add(1)
+	return true
+}
+
+// know puts a new program in the list. An interrupt that came during its start did not find it there,
+// and the Ctrl-C of the terminal can come before the program exists, so it is stopped here.
+func (p *Programs) know(r *running) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.running[r] = true
+	if p.closed {
+		go r.Stop(0)
+		return
+	}
+	if p.interrupted && !r.cleanup && r.interrupt(true) {
+		go r.stop(p.asked, p.options.Grace)
+	}
 }
 
 // Interrupt does what Ctrl-C asks for. A program with the keyboard already got the Ctrl-C from the
@@ -148,14 +190,14 @@ func (p *Programs) Interrupt(sig os.Signal) {
 		}
 		return
 	}
-	ask := syscall.SIGTERM
+	p.asked = syscall.SIGTERM
 	if sig == os.Interrupt {
-		ask = syscall.SIGINT
+		p.asked = syscall.SIGINT
 	}
 	for r := range p.running {
 		waits := r.keyboard && sig == os.Interrupt
 		if !r.cleanup && r.interrupt(!waits) {
-			go r.stop(ask, p.options.Grace)
+			go r.stop(p.asked, p.options.Grace)
 		}
 	}
 }
@@ -168,12 +210,15 @@ func (p *Programs) End(unit UnitID, grace time.Duration) error {
 func (p *Programs) Close() error {
 	p.mu.Lock()
 	p.closed = true
-	guardian := p.guardian
+	started := p.started
 	p.mu.Unlock()
-	if guardian == nil {
+	if !started {
 		return nil
 	}
-	defer guardian.close()
+	p.starting.Wait()
+	if g, err := p.guardian(); err == nil {
+		defer g.close()
+	}
 	return p.end(0, func(*running) bool { return true })
 }
 

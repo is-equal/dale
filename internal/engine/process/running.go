@@ -143,7 +143,7 @@ func (r *running) beginStop(timedOut bool) bool {
 
 func (r *running) askAndKill(sig syscall.Signal, grace time.Duration) error {
 	if grace > 0 && r.tree.alive() && r.tree.ask(sig) {
-		r.waitGone(sig, grace)
+		r.waitGone(grace)
 	}
 	if r.tree.kill() {
 		return nil
@@ -165,9 +165,9 @@ func (r *running) end(grace time.Duration) error {
 	return err
 }
 
-// waitGone asks with SIGTERM too after a part of the time, if only what the program left behind is
-// alive, because a shell makes its background programs ignore SIGINT.
-func (r *running) waitGone(sig syscall.Signal, grace time.Duration) {
+// waitGone asks once more after a part of the time, if only what the program left behind is alive. A shell
+// makes its background programs ignore SIGINT, and a signal to a group misses a program that is being born.
+func (r *running) waitGone(grace time.Duration) {
 	begin := time.Now()
 	asked := false
 	for pause := 5 * time.Millisecond; r.tree.alive(); pause = min(2*pause, 100*time.Millisecond) {
@@ -175,7 +175,7 @@ func (r *running) waitGone(sig syscall.Signal, grace time.Duration) {
 		if passed >= grace {
 			return
 		}
-		if sig == syscall.SIGINT && !asked && passed >= grace/5 && r.tree.hasEnded() {
+		if !asked && passed >= grace/5 && r.tree.hasEnded() {
 			asked = r.tree.ask(syscall.SIGTERM)
 		}
 		time.Sleep(min(pause, grace-passed))
