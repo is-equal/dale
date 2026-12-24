@@ -87,5 +87,6 @@ func (o *Output) showReady() {
 		task = ""
 	}
 	o.screen.lockedPut(task, o.ready)
-	o.ready = nil
+	clear(o.ready)
+	o.ready = o.ready[:0]
 }

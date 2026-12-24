@@ -260,7 +260,8 @@ func (c *common) write(before, after string) {
 	turnTo(Stderr)
 	text.WriteString(after)
 	send()
-	c.queue, c.queued = nil, 0
+	clear(c.queue) // the texts can go away, and the next lines use the same room
+	c.queue, c.queued = c.queue[:0], 0
 }
 
 func (c *common) register(label string) int {

@@ -141,8 +141,32 @@ func (now situation) maybe() situation {
 	return now
 }
 
+// place is where dale searches a program. Most tasks call the same few ones, so the walker searches each once.
+type place struct{ folder, name, path, extensions string }
+
+type located struct {
+	file  string
+	found bool
+}
+
+func (w *walker) lookPath(env system.Env, folder, name string) (string, bool) {
+	at := place{folder: folder, name: name}
+	at.path, _ = env.Lookup("PATH")
+	at.extensions, _ = env.Lookup("PATHEXT")
+	known, ok := w.programs[at]
+	if !ok {
+		known.file, known.found = env.LookPath(folder, name)
+		if w.programs == nil {
+			w.programs = map[place]located{}
+		}
+		w.programs[at] = known
+	}
+	return known.file, known.found
+}
+
 type walker struct {
 	world       *eval.World
+	programs    map[place]located
 	task        string
 	uses        []Use
 	asked       []string
@@ -429,7 +453,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	if !known && strings.Contains(words[0].Reveal(), "/") {
 		return
 	}
-	file, found := frame.Env.LookPath(folder, words[0].Reveal())
+	file, found := w.lookPath(frame.Env, folder, words[0].Reveal())
 	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
 	w.add(Use{
 		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
@@ -491,7 +515,7 @@ func (w *walker) choices(frame *eval.Frame, word syntax.Word) {
 	}
 	name := word.Parts[0].Name
 	for _, option := range w.world.Project.MeaningOf(name).Type.Options {
-		_, found := frame.Env.LookPath(w.world.Root, option)
+		_, found := w.lookPath(frame.Env, w.world.Root, option)
 		w.add(Use{
 			Program: option, Need: Choice, Task: w.task, Place: word.At, Choice: name.Name, Found: found,
 		})

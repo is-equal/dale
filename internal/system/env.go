@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync/atomic"
 )
 
 // Env is the environment that dale builds for the programs. It has the rules of one system: on
@@ -13,9 +14,20 @@ import (
 // The values are behind two pointers so that fmt never prints them, because they have secrets.
 type Env struct{ ref **environment }
 
+// environment shares its map with its clones until one of them changes it, because most tasks change nothing.
 type environment struct {
-	goos string
-	vars map[string]Variable
+	goos   string
+	vars   map[string]Variable
+	shared atomic.Bool // parallel tasks clone the same one
+}
+
+// own gives a map that no clone reads.
+func (s *environment) own() map[string]Variable {
+	if s.shared.Load() {
+		s.vars = maps.Clone(s.vars)
+		s.shared.Store(false)
+	}
+	return s.vars
 }
 
 type Variable struct{ Name, Value string }
@@ -56,13 +68,15 @@ func (e Env) Set(name, value string) {
 	if before, ok := e.state().vars[e.key(name)]; ok {
 		name = before.Name
 	}
-	e.state().vars[e.key(name)] = Variable{name, value}
+	e.state().own()[e.key(name)] = Variable{name, value}
 }
 
-func (e Env) Unset(name string) { delete(e.state().vars, e.key(name)) }
+func (e Env) Unset(name string) { delete(e.state().own(), e.key(name)) }
 
 func (e Env) Clone() Env {
-	state := &environment{goos: e.state().goos, vars: maps.Clone(e.state().vars)}
+	e.state().shared.Store(true)
+	state := &environment{goos: e.state().goos, vars: e.state().vars}
+	state.shared.Store(true)
 	return Env{ref: &state}
 }
 

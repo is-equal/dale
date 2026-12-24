@@ -29,6 +29,25 @@ func TestNamesCountTheCaseExceptOnWindows(t *testing.T) {
 	}
 }
 
+func TestAChangeNeverReachesAnotherClone(t *testing.T) {
+	first := NewEnv("linux", []string{"A=1", "B=1"})
+	second := first.Clone()
+	third := second.Clone()
+	first.Set("A", "first")
+	second.Unset("B")
+	third.Set("C", "third")
+	for name, c := range map[string]struct {
+		env  Env
+		want []string
+	}{
+		"first": {first, []string{"A=first", "B=1"}}, "second": {second, []string{"A=1"}}, "third": {third, []string{"A=1", "B=1", "C=third"}},
+	} {
+		if got := c.env.Environ(); !slices.Equal(got, c.want) {
+			t.Errorf("%s = %q, want %q", name, got, c.want)
+		}
+	}
+}
+
 func TestAnEnvironmentNeverPrintsItsValues(t *testing.T) {
 	e := NewEnv("linux", []string{"TOKEN=s3cr3t"})
 	type holder struct{ e Env }
