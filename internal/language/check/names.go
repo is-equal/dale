@@ -3,6 +3,7 @@ package check
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -74,6 +75,12 @@ func (c *checker) collect(files []*syntax.File) {
 		}
 		includedFirst := files[(i+1)%len(files)]
 		c.project.Top = append(c.project.Top, includedFirst.Top...)
+	}
+	for _, task := range slices.Backward(c.project.Tasks) {
+		c.project.taskNamed[task.Decl.Name.Name] = task
+	}
+	for _, function := range slices.Backward(c.project.Functions) {
+		c.project.functionNamed[function.Decl.Name.Name] = function
 	}
 }
 

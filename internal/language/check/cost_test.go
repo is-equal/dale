@@ -9,20 +9,54 @@ import (
 	"github.com/is-equal/dale/internal/language/syntax"
 )
 
-// maxGrowth is how many times more a file with twice the tasks can cost. A straight line gives 2.
+// maxGrowth is how many times more a file of twice the size can cost. A straight line gives 2.
 const maxGrowth = 2.3
 
 func TestAFileWithTwiceTheTasksCostsAboutTwiceTheMemory(t *testing.T) {
-	half, whole := costOf(t, projectWith(50)), costOf(t, projectWith(100))
+	expectStraightLine(t, projectWith(50), projectWith(100))
+}
+
+func TestATaskWithTwiceTheNamesAndBlocksCostsAboutTwiceTheMemory(t *testing.T) {
+	expectStraightLine(t, taskWith(100), taskWith(200))
+}
+
+func expectStraightLine(t *testing.T, small, twice string) {
+	t.Helper()
+	half, whole := costOf(t, small), costOf(t, twice)
 	for name, pair := range map[string][2]uint64{
 		"allocations": {half.allocations, whole.allocations}, "bytes": {half.bytes, whole.bytes},
 	} {
 		growth := float64(pair[1]) / float64(pair[0])
 		t.Logf("%s: %d and %d, %.2f times", name, pair[0], pair[1], growth)
 		if growth > maxGrowth {
-			t.Errorf("twice the tasks take %.2f times the %s, and the limit is %.1f", growth, name, maxGrowth)
+			t.Errorf("twice the size takes %.2f times the %s, and the limit is %.1f", growth, name, maxGrowth)
 		}
 	}
+}
+
+// taskWith gives a file with one task, where the names and each kind of block grow together.
+func taskWith(names int) string {
+	var file strings.Builder
+	file.WriteString("task build {\n")
+	for i := range names {
+		file.WriteString(strings.ReplaceAll(`  name_N = "a"
+  if name_N is "b" {
+    name_N = "c"
+  } else if name_N is "d" {
+    print name_N
+  }
+  for item_N in ["a", name_N] {
+    print item_N
+  }
+  run echo ${name_N} {
+    on error {
+      fail "No echo of ${name_N}"
+    }
+  }
+`, "N", strconv.Itoa(i)))
+	}
+	file.WriteString("}\n")
+	return file.String()
 }
 
 // projectWith gives a file where all grows with the tasks: the names of the top, the functions, the calls

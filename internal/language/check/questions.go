@@ -103,7 +103,7 @@ func (b *body) compare(q *syntax.Comparison, st state) (yes, no state) {
 }
 
 func notNil(st state, name string) {
-	if h, ok := st.get(name); ok {
+	if h, ok := st.get(name); ok && h.nilBecause != "" {
 		h.nilBecause = ""
 		st.set(name, h)
 	}

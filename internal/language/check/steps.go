@@ -131,7 +131,7 @@ func (b *body) ifStep(s *syntax.If, st state) (after state, ends bool) {
 		otherwise.when = "in the else"
 		otherwise.state, otherwise.ends = b.block(s.Else, rest, surroundings{output: b.here.output})
 	}
-	return merge(known, append(paths, otherwise)...)
+	return st.merge(known, append(paths, otherwise)...)
 }
 
 func (b *body) forStep(s *syntax.For, st state) state {
@@ -149,7 +149,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 	if ends {
 		return st
 	}
-	merged, _ := merge(false, path{state: st}, path{state: after.only(st)})
+	merged, _ := st.merge(false, path{state: st}, path{state: after.only(st)})
 	return merged
 }
 

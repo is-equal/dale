@@ -331,7 +331,9 @@ func (w *walker) attempt(frame *eval.Frame, c *syntax.Command, in *syntax.Stdin,
 	}
 	w.stdin(frame, in, inside)
 	w.command(frame, c, inside)
-	w.block(frame.Clone(), onError, now.maybe())
+	if onError != nil {
+		w.steps(frame.Clone(), onError.Steps, now.maybe())
+	}
 }
 
 func (w *walker) block(frame *eval.Frame, block *syntax.Block, now situation) {

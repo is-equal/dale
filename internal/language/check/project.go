@@ -18,6 +18,10 @@ type Project struct {
 	Tasks     []*Task
 	Functions []*Function
 
+	// taskNamed and functionNamed have the first one of each name.
+	taskNamed     map[string]*Task
+	functionNamed map[string]*Function
+
 	types   map[syntax.Expr]Type
 	names   map[*syntax.Name]Meaning
 	known   map[Piece]bool
@@ -88,24 +92,10 @@ type Call struct {
 }
 
 // Task gives nil if there is no task with this name.
-func (p *Project) Task(name string) *Task {
-	for _, task := range p.Tasks {
-		if task.Decl.Name.Name == name {
-			return task
-		}
-	}
-	return nil
-}
+func (p *Project) Task(name string) *Task { return p.taskNamed[name] }
 
 // Function gives nil if there is no function with this name.
-func (p *Project) Function(name string) *Function {
-	for _, function := range p.Functions {
-		if function.Decl.Name.Name == name {
-			return function
-		}
-	}
-	return nil
-}
+func (p *Project) Function(name string) *Function { return p.functionNamed[name] }
 
 // MeaningOf tells what a name stands for in its place. It works for the names of expressions, of texts, of
 // patterns and of words.

@@ -74,6 +74,9 @@ func (c *checker) pass(files []*syntax.File) {
 		calls:   map[*syntax.Command]*Call{},
 		outputs: map[syntax.Step]bool{},
 		written: c.raw,
+
+		taskNamed:     map[string]*Task{},
+		functionNamed: map[string]*Function{},
 	}
 	c.collect(files)
 	order := c.functionOrder()

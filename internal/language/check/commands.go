@@ -21,9 +21,9 @@ func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 		works.state, works.ends = b.block(s.Then, works.state, surroundings{noConfirm: "run", output: s})
 	}
 	if s.OnError == nil {
-		return merge(false, works)
+		return st.merge(false, works)
 	}
-	return merge(false, works, b.onError(s.OnError, st, command, s))
+	return st.merge(false, works, b.onError(s.OnError, st, command, s))
 }
 
 func (b *body) onError(block *syntax.Block, st state, command string, output syntax.Step) path {
@@ -110,7 +110,7 @@ func (b *body) check(s *syntax.Check, st state) state {
 	}
 	command := s.Command.Written()
 	works := path{state: st, when: "if " + command + " works"}
-	after, _ := merge(false, works, b.onError(s.OnError, st, command, s))
+	after, _ := st.merge(false, works, b.onError(s.OnError, st, command, s))
 	return after
 }
 

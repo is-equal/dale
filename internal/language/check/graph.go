@@ -144,6 +144,11 @@ func (c *checker) connect(functions, tasks []*body) {
 	for _, b := range functions {
 		of[b.function] = b
 	}
+	topLines := map[string][]lines{}
+	for _, step := range c.project.Top {
+		name, at := topName(step), step.Place()
+		topLines[name] = append(topLines[name], lines{at.File, at.Line, at.Line})
+	}
 	for i, task := range c.project.Tasks {
 		reads, changes := map[string]bool{}, maps.Clone(tasks[i].changesTop)
 		c.addReads(reads, c.topEnv)
@@ -155,16 +160,15 @@ func (c *checker) connect(functions, tasks []*body) {
 			task.addEnv(function.Env...)
 			task.parts = append(task.parts, lines{function.Decl.At.File, function.Decl.At.Line, function.Decl.Body.End.Line})
 		}
-		for _, step := range c.project.Top {
-			if name := topName(step); name == "" || reads[name] || changes[name] {
-				at := step.Place()
-				task.parts = append(task.parts, lines{at.File, at.Line, at.Line})
-			}
-		}
 		for _, variable := range c.topVariables {
 			if reads[variable.Name] {
 				task.addEnv(variable)
 			}
+		}
+		maps.Copy(changes, reads)
+		task.parts = append(task.parts, topLines[""]...)
+		for name := range changes {
+			task.parts = append(task.parts, topLines[name]...)
 		}
 	}
 	c.warnEnvPlace(functions, tasks)
@@ -224,20 +228,22 @@ func (c *checker) warnEnvPlace(functions, tasks []*body) {
 	for _, reads := range c.topReads {
 		c.addReads(forAll, reads)
 	}
-	uses := func(b *body, name string) bool { return b.reads[name] || b.changesTop[name] }
+	for _, b := range functions {
+		maps.Copy(forAll, b.reads)
+		maps.Copy(forAll, b.changesTop)
+	}
+	users := map[string][]string{}
+	for i, b := range tasks {
+		uses := maps.Clone(b.reads)
+		maps.Copy(uses, b.changesTop)
+		for name := range uses {
+			users[name] = append(users[name], c.project.Tasks[i].Decl.Name.Name)
+		}
+	}
 	for _, variable := range c.topVariables {
 		name := variable.Name
-		if forAll[name] || slices.ContainsFunc(functions, func(b *body) bool { return uses(b, name) }) {
-			continue
-		}
-		var users []string
-		for i, b := range tasks {
-			if uses(b, name) {
-				users = append(users, c.project.Tasks[i].Decl.Name.Name)
-			}
-		}
-		if len(users) == 1 {
-			c.report(diagnostic.New(diagnostic.WarnEnvPlace, variable.Place, users[0], name))
+		if !forAll[name] && len(users[name]) == 1 {
+			c.report(diagnostic.New(diagnostic.WarnEnvPlace, variable.Place, users[name][0], name))
 		}
 	}
 }
