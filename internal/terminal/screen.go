@@ -29,6 +29,8 @@ type Screen interface {
 	Program(p Program) *Output
 	// Print writes one line of a task. An empty task puts no name in front.
 	Print(s Stream, task, line string)
+	// Version writes the version, beside the logo if a person sees it. A script gets only the text.
+	Version(text string)
 	// NoFiles says that a for of this task has no item, because its search found nothing.
 	NoFiles(task, search string)
 	// Note writes a message of dale, of one or more lines.

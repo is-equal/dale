@@ -394,6 +394,35 @@ func TestOutputOfAProgramInAFileHasNoCodeOfDale(t *testing.T) {
 	expectNone(t, r.term.text(), "42 passed")
 }
 
+func TestVersionHasTheLogoOnlyForAPersonWhoCanSeeIt(t *testing.T) {
+	for name, c := range map[string]struct {
+		cols   int
+		change func(*device)
+		logo   bool
+	}{
+		"a terminal":      {80, func(*device) {}, true},
+		"a script":        {80, func(d *device) { d.outTerminal = false }, false},
+		"without color":   {80, func(d *device) { d.color = false }, false},
+		"without UTF-8":   {80, func(d *device) { d.ascii = true }, false},
+		"a narrow window": {40, func(*device) {}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var out strings.Builder
+			r := startLive(t, c.cols)
+			r.dev.out = &out
+			c.change(&r.dev)
+			r.Version("dale 0.1.0")
+			r.Close()
+			if c.logo && (!strings.Contains(out.String(), "█") || !strings.Contains(out.String(), "dale 0.1.0")) {
+				t.Errorf("got %q, want the logo and the version", out.String())
+			}
+			if !c.logo && out.String() != "dale 0.1.0\n" {
+				t.Errorf("got %q, want only the version", out.String())
+			}
+		})
+	}
+}
+
 func TestNoColorRemovesOnlyTheColor(t *testing.T) {
 	color := regexp.MustCompile(`\x1b\[[0-9;:]*m`)
 	for _, colored := range []bool{true, false} {

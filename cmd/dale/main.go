@@ -37,7 +37,7 @@ func dale(args []string, newMachine machineMaker) int {
 		return show(view, err, nil)
 	}
 	if call.mode == showVersion {
-		view.Print(terminal.Stdout, "", "dale "+version)
+		view.Version("dale " + version)
 		return 0
 	}
 	p, err := load()
