@@ -225,6 +225,7 @@ func (s *scope) repeat(step *syntax.For) error {
 	defer func() { k.setItem(before) }()
 	items := list.Items()
 	if search := list.Search(); search != "" && len(items) == 0 && !s.quiet {
+		s.showPrinting()
 		k.r.Screen.NoFiles(s.label(), search)
 	}
 	for i, item := range items {
@@ -237,7 +238,8 @@ func (s *scope) repeat(step *syntax.For) error {
 	return nil
 }
 
-// setItem waits for the next program to appear, because an item without one needs no line.
+// setItem waits for the first output or program of the item to appear, because an item without them
+// needs no line.
 func (k *task) setItem(item terminal.Item) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -277,12 +279,21 @@ func (s *scope) print(step *syntax.Print) error {
 	if v.Kind() == value.List {
 		items = v.Items()
 	}
+	if len(items) == 0 {
+		return nil
+	}
+	s.showPrinting()
 	for _, item := range items {
 		for line := range strings.SplitSeq(item.String(), "\n") {
 			s.task.r.Screen.Print(terminal.Stdout, s.label(), line)
 		}
 	}
 	return nil
+}
+
+// showPrinting puts the lines of the task and of its item before what the task writes itself.
+func (s *scope) showPrinting() {
+	s.task.show(terminal.Step{Kind: terminal.Printing, Start: s.task.r.Now()}, s.tries)
 }
 
 // label is the name in front of a line, because the lines of parallel tasks mix.

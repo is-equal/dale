@@ -322,6 +322,23 @@ func TestEachItemOfADirectRunIsAnnouncedOnce(t *testing.T) {
 	}
 }
 
+func TestLineOfAnItemComesBeforeAPrintAndNotInAParallelTask(t *testing.T) {
+	for _, isParallel := range []bool{false, true} {
+		r := startLive(t, 80, "build", "publish")
+		task := running("publish", Printing)
+		task.Item, task.Parallel = Item{Text: "site", Number: 1, Total: 2}, isParallel
+		r.Update(task)
+		r.Print(Stdout, "", "before site")
+		text := r.after(0)
+		if isParallel {
+			expectNone(t, text, "▸")
+		} else {
+			expectInOrder(t, text, "▸ publish 1 of 2", "▸ site 1 of 2", "before site")
+		}
+		r.Close()
+	}
+}
+
 func TestOutputOfAProgramInAFileHasNoCodeOfDale(t *testing.T) {
 	var file strings.Builder
 	r := startLive(t, 80, "test")

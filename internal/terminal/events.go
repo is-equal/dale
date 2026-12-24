@@ -27,7 +27,7 @@ func readyText(s Step, now time.Time) string {
 	return "Ready after " + elapsed(now.Sub(s.Start)) + ", " + tries + " failed before: " + s.LastTry.String()
 }
 
-// header gives the lines before the output of a program: one for the task and one for each item.
+// header gives the lines before the first output: one for the task and one for each item.
 // A task alone in the call has no line of its own.
 func (c *common) header(l look, t Task) []chunk {
 	var lines []chunk

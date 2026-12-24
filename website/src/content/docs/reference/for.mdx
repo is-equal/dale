@@ -46,7 +46,7 @@ task test-all {
 
 This is a loop. The steps run twice: once with `app` as `site`, and once as `admin`.
 
-Before each item, dale writes a line with the counter, such as `▸ site 1 of 2`, and the program writes below it. If the command has [`quiet`](/reference/quiet/), one line shows the current item, the counter and a bar. See [what the terminal shows](/reference/command/#what-the-terminal-shows).
+Before the first program or [`print`](/reference/print/) of each item, dale writes a line with the counter, such as `▸ site 1 of 2`, and the output comes below it. An item with neither has no line, but it still counts, so `3 of 3` can come right after `1 of 3`. If the command has [`quiet`](/reference/quiet/), one line shows the current item, the counter and a bar. See [what the terminal shows](/reference/command/#what-the-terminal-shows).
 
 <Columns>
 <Column title="When it works">

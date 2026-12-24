@@ -38,6 +38,8 @@ const (
 	Check
 	// Serving is a spawn: as Named, but it stays until Ctrl-C and repeats nothing.
 	Serving
+	// Printing is a line of the task itself, and not of a program. Call Print after the Update.
+	Printing
 )
 
 type Step struct {

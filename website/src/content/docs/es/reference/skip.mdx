@@ -40,7 +40,7 @@ task test-all {
 
 </LineByLine>
 
-Una carpeta sin `package.json`, como `web/assets`, no tiene pruebas que ejecutar. `skip` la deja fuera, y el bucle sigue con la siguiente.
+Una carpeta sin `package.json`, como `web/assets`, no tiene pruebas que ejecutar. `skip` la deja fuera, y el bucle sigue con la siguiente. No ejecuta nada, así que no tiene la línea con el contador, y `web/site` sigue siendo `3 of 3`.
 
 <Columns>
 <Column title="Cuando sale bien">
@@ -49,7 +49,6 @@ Una carpeta sin `package.json`, como `web/assets`, no tiene pruebas que ejecutar
 $ dale test-all
 
 ▸ web/admin  1 of 3
-▸ web/assets  2 of 3
 ▸ web/site  3 of 3
 
 test-all   done   4.3s

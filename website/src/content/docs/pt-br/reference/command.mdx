@@ -419,7 +419,7 @@ A barra só aparece quando a dale sabe o total. Sem um total, só o primeiro sí
 
 | Passo | O que o terminal mostra |
 |---|---|
-| `run` | O próprio programa. Numa chamada com várias tarefas, uma linha antes dele traz o contador, como `▸ publish 4 of 4`. Num [`for`](/pt-br/reference/for/), há uma antes de cada item, como `▸ site 1 of 2`. |
+| `run`, [`print`](/pt-br/reference/print/) | A própria saída. Numa chamada com várias tarefas, uma linha antes da primeira saída de cada uma traz o contador, como `▸ publish 4 of 4`. Num [`for`](/pt-br/reference/for/), cada item que roda ou mostra algo também tem uma, como `▸ site 1 of 2`. |
 | `quiet run`, `value = run …` | O tempo. |
 | [`check`](/pt-br/reference/check/) | O tempo e o limite, como `6s of 1m`. |
 | [`needs parallel`](/pt-br/reference/needs-parallel/) | Cada linha dos programas na hora, com o nome da tarefa na frente. Embaixo, as tarefas que estão rodando. As falhas vêm juntas [no fim](/pt-br/reference/needs-parallel/#quando-tarefas-falham). |

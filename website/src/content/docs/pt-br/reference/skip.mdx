@@ -40,7 +40,7 @@ task test-all {
 
 </LineByLine>
 
-Uma pasta sem `package.json`, como `web/assets`, não tem testes para rodar. O `skip` a deixa de fora, e o laço segue com a próxima.
+Uma pasta sem `package.json`, como `web/assets`, não tem testes para rodar. O `skip` a deixa de fora, e o laço segue com a próxima. Ela não roda nada, então não tem a linha com o contador, e `web/site` continua `3 of 3`.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -49,7 +49,6 @@ Uma pasta sem `package.json`, como `web/assets`, não tem testes para rodar. O `
 $ dale test-all
 
 ▸ web/admin  1 of 3
-▸ web/assets  2 of 3
 ▸ web/site  3 of 3
 
 test-all   done   4.3s

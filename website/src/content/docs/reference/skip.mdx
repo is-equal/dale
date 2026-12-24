@@ -43,7 +43,7 @@ task test-all {
 
 </LineByLine>
 
-A folder without `package.json`, such as `web/assets`, has no tests to run. `skip` leaves it out, and the loop goes on with the next one.
+A folder without `package.json`, such as `web/assets`, has no tests to run. `skip` leaves it out, and the loop goes on with the next one. It runs nothing, so it has no line with the counter, and `web/site` is still `3 of 3`.
 
 <Columns>
 <Column title="When it works">
@@ -52,7 +52,6 @@ A folder without `package.json`, such as `web/assets`, has no tests to run. `ski
 $ dale test-all
 
 ▸ web/admin  1 of 3
-▸ web/assets  2 of 3
 ▸ web/site  3 of 3
 
 test-all   done   4.3s

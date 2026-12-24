@@ -206,8 +206,8 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 
 | Momento | O que aparece |
 |---|---|
-| `run` numa chamada com várias tarefas | `▸ publish  4 of 4`, e depois o programa, sem nada por cima. O número é a posição na ordem em que as tarefas começaram. Uma tarefa que não inicia programa também conta, e uma pulada não. Com uma tarefa só, nenhuma linha |
-| `for` com `run` | `▸ site  1 of 2` antes de cada item |
+| o primeiro `run` ou `print` de uma tarefa, numa chamada com várias | `▸ publish  4 of 4`, e depois a saída, sem nada por cima. O número é a posição na ordem em que as tarefas começaram. Uma tarefa que não inicia programa também conta, e uma pulada não. Com uma tarefa só, nenhuma linha |
+| o primeiro `run` ou `print` de um item de `for` | `▸ site  1 of 2`, e depois a saída. O número é a posição do item na lista. Um item sem `run` nem `print` não tem linha, porque um `for` que só calcula encheria a tela |
 | `for` sobre um `glob` que não achou nada | `▸ migrations/*.sql: no files` |
 | uma ação que criou as pastas do destino (0.2) | `▸ created the folder build/reports`, na hora. As regras estão em [Ações que mudam algo](linguagem.md#29-ações-que-mudam-algo) |
 | `quiet run` | a linha viva: indicador, nomes, contador, barra e tempo |
