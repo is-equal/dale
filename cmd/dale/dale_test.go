@@ -168,6 +168,10 @@ func TestHelpWithoutAFileSaysHowToStart(t *testing.T) {
 	alone, _ := s.perform(2, nil)
 	expectText(t, alone, help)
 	expectText(t, alone, "error: there is no tasks.dale here")
+	for _, word := range []string{"test", "--check"} {
+		output, _ := s.perform(2, nil, word)
+		expectText(t, output, `Next: to see how to start, run "dale --help"`)
+	}
 
 	_, after, _ := strings.Cut(help, "\n  task hello {\n")
 	body, _, _ := strings.Cut(after, "\n  }\n")

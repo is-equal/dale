@@ -3,7 +3,6 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -155,11 +154,6 @@ To start, create the file tasks.dale with this task, and run "dale hello":
     help "Says hello"
     print "Hello"
   }`
-
-func isNoFile(err error) bool {
-	var d diagnostic.Problem
-	return errors.As(err, &d) && d.ID == diagnostic.NoFile
-}
 
 func (p *project) help() []string {
 	names, width := []string{}, 0

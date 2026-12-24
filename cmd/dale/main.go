@@ -41,15 +41,10 @@ func dale(args []string) int {
 		return 0
 	}
 	p, err := load()
+	if d, ok := errors.AsType[diagnostic.Problem](err); ok && d.ID == diagnostic.NoFile {
+		return withoutFile(view, call.mode, d)
+	}
 	if err != nil {
-		if isNoFile(err) && (call.mode == showHelp || call.mode == listOnly) {
-			for line := range strings.SplitSeq(firstHelp, "\n") {
-				view.Print(terminal.Stdout, "", line)
-			}
-		}
-		if isNoFile(err) && call.mode == showHelp {
-			return 0
-		}
 		return show(view, err, nil)
 	}
 	switch call.mode {
@@ -71,6 +66,20 @@ func dale(args []string) int {
 		return p.showProblems(view)
 	}
 	return p.runTask(view, call)
+}
+
+func withoutFile(view terminal.Screen, chosen mode, d diagnostic.Problem) int {
+	if chosen != showHelp && chosen != listOnly {
+		d.Next = `to see how to start, run "dale --help"`
+		return show(view, d, nil)
+	}
+	for line := range strings.SplitSeq(firstHelp, "\n") {
+		view.Print(terminal.Stdout, "", line)
+	}
+	if chosen == showHelp {
+		return 0
+	}
+	return show(view, d, nil)
 }
 
 // show writes an error and gives its exit code.
