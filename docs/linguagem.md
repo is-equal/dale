@@ -94,6 +94,8 @@ plain  = any character except space, '"', "'", "$", "\" and  | & ; < > * ? ` { }
     - **Os shells:** `sh`, `bash`, `dash`, `zsh`, `ksh` e `fish` com `-c`, também em `-lc` e `-ec`; `pwsh` e `powershell` com `-Command`, `-c` ou `-EncodedCommand`; e `cmd /c` ou `cmd /k` com `|`, `&`, `>` ou `<`. Um caminho na frente, `.exe`, maiúsculas e `/usr/bin/env` não mudam a regra.
     - **Os motivos:** Um shell esconde falhas, como a do primeiro programa de um cano. Um valor dentro do texto vira código. O mesmo texto não funciona nos três sistemas.
     - **O que pode:** um arquivo de script (`run ./deploy.sh`, `run bash ./deploy.sh`), um shell dentro de outro programa (`docker compose exec db sh -c "…"`, `ssh host …`) e `cmd /c start URL`, porque `start` só existe no `cmd`.
+    - **O limite:** a regra ajuda quem escreve, e não protege o computador. Um shell fora da lista passa, porque nenhuma lista tem todos.
+    - **O cuidado:** a dale entrega cada valor como texto, e ele nunca vira comando. Isso não vale dentro do texto que outro shell lê: em `docker exec web sh -c "echo ${name}"`, o valor vira código.
     - **Quando:** antes de rodar, também se o programa vem de um valor conhecido. Se só um programa dá o valor, a tarefa para naquela linha, mesmo com `on error`.
 
 ### 1.4 Gramática
