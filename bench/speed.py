@@ -202,7 +202,7 @@ def scenarios(commands, small, hundred, cache):
     def same(word, tools=TOOLS):
         return {tool: [word] for tool in tools}
 
-    listing = {"dale": [], "just": ["--list"], "task": ["--list"], "bash": ["list"], "zx": ["list"]}
+    listing = {"dale": ["--help"], "just": ["--list"], "task": ["--list"], "bash": ["list"], "zx": ["list"]}
     all_tasks = {**same("all"), "make": ["-j8", "all"]}
     forget = f"/bin/rm -rf {shlex.quote(str(cache))}"
     slow = {"runs": 5}
