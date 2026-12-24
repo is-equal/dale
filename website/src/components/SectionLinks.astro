@@ -5,9 +5,9 @@ interface Props {
 }
 
 const texts = {
-  root: { nav: 'Parts of the site', learn: 'Learn', reference: 'Reference', blog: 'Blog' },
-  'pt-br': { nav: 'Partes do site', learn: 'Aprender', reference: 'Referência', blog: 'Blog' },
-  es: { nav: 'Partes del sitio', learn: 'Aprender', reference: 'Referencia', blog: 'Blog' },
+  root: { nav: 'Parts of the website', learn: 'Learn', reference: 'Reference', blog: 'Blog' },
+  'pt-br': { nav: 'Partes do website', learn: 'Aprender', reference: 'Referência', blog: 'Blog' },
+  es: { nav: 'Partes del sitio web', learn: 'Aprender', reference: 'Referencia', blog: 'Blog' },
 }
 
 const { locale } = Astro.locals.starlightRoute
@@ -17,7 +17,7 @@ const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, ''
 const folder = path.slice(base.length).split('/')[0]
 const sections = [
   { name: text.learn, href: 'learn/1/', folders: ['learn', 'recipes', 'from-bash-or-make'] },
-  { name: text.reference, href: 'reference/', folders: ['reference', 'ai', 'built-in-values', 'colors'] },
+  { name: text.reference, href: 'reference/', folders: ['reference', 'ai', 'built-in-values', 'colors', 'speed'] },
   { name: text.blog, href: 'blog/', folders: ['blog'] },
 ]
 ---

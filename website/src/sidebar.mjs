@@ -198,6 +198,7 @@ const guides = openGroup('Using dale', 'Usar a dale', 'Usar dale', [
   'reference/rules',
   'built-in-values',
   'colors',
+  'speed',
 ])
 
 // The title of the page is the name of its group.

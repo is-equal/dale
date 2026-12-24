@@ -1,0 +1,60 @@
+---
+title: "A velocidade da dale"
+description: "O tempo e a memória da dale ao lado de make, just, Task, Bash e zx, também onde a dale perde."
+aliases: ["benchmark", "desempenho", "performance", "velocidade", "memória"]
+---
+
+A dale começa em cerca de 3 ms. Para rodar uma tarefa pequena, o make e o Bash são cerca de 7 ms mais rápidos. No trabalho pesado, a dale escolhe quantas tarefas rodam ao mesmo tempo, e aqui levou metade do tempo do `make -j4`.
+
+## Tarefas pequenas
+
+O tempo está em milissegundos, e menos é melhor. Cada número é a mediana: metade das rodadas foi mais rápida, e metade, mais lenta. Um traço quer dizer que a ferramenta não tem um comando para isso, ou que não medimos.
+
+| Medida | dale | make | just | Task | Bash | zx |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Início, com `--help` | 3,2 | 3,3 | 4,7 | 21,3 | - | - |
+| Uma tarefa que não faz nada | 11,3 | 4,6 | 10,2 | 23,8 | 4,3 | 73,7 |
+| Listar 100 tarefas | 4,1 | - | 5,4 | 23,5 | 2,9 | 66,3 |
+| Rodar 1 de 100 tarefas | 11,9 | 4,8 | 10,6 | 24,3 | 4,5 | 74,0 |
+| 8 esperas de 1 segundo ao mesmo tempo | 1080 | 1030 | 1045 | 1070 | 1031 | 1129 |
+| 100 mil linhas de saída | 25,6 | 18,8 | 24,6 | 38,3 | 18,7 | 87,6 |
+
+## Onde a dale perde
+
+- **Uma tarefa pequena:** make, Bash e just levam menos tempo. Antes do programa, a dale verifica a tarefa e abre um segundo processo, que encerra os programas se alguém matar a dale.
+- **As primeiras rodadas em paralelo:** a dale ainda não sabe quanta memória cada tarefa usa, então começa poucas por vez. Nesse caso, as 8 esperas levaram 4,1 segundos. Depois de três rodadas, levaram o 1,1 segundo da tabela.
+- **Muita saída:** make, Bash e just levam menos tempo.
+- **Memória:** make, Bash e just usam menos.
+
+## Peso
+
+A memória é a da ferramenta enquanto um programa roda, sem contar o programa.
+
+| Medida | dale | make | just | Task | Bash | zx |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Memória | 8,9 MB | 1,4 MB | 2,8 MB | 18,9 MB | 1,5 MB | 31,2 MB |
+| Tamanho do programa | 6,4 MB | 0,1 MB | 5,7 MB | 55,1 MB | 2,0 MB | 148,6 MB |
+
+Enquanto espera, a dale usa cerca de 0,3% de um núcleo. O tamanho do zx inclui o Node.
+
+## Trabalho pesado ao mesmo tempo
+
+Seis passos do projeto da dale rodaram juntos: dois builds, uma verificação do código, os testes, os testes que procuram disputa por dados e o build deste website. O `make -j4` roda até quatro, e quem escolhe esse número é você. A dale já tinha o histórico de três rodadas.
+
+| Medida | dale | `make -j4` |
+| --- | ---: | ---: |
+| Tempo | 63,5 s | 126,5 s |
+| Maior uso de memória | 2451 MB | 2283 MB |
+| Rodadas que gravaram no swap | 0 / 20 | 0 / 20 |
+
+Com mais tarefas ao mesmo tempo, a dale terminou antes e usou 7% mais memória. Swap é o disco que o sistema usa quando a memória acaba, e nenhuma rodada gravou nele. Com outro projeto ou outro computador, a diferença muda.
+
+## Como medimos
+
+- **Computador:** Apple M1 com 8 núcleos, 16 GB, macOS 27.2.1, em 2026-12-24. Estava na tomada e sem outro trabalho pesado, mas o sistema fazia o dele: a carga no começo era 2,9.
+- **Versões:** dale 0.1, ainda em andamento, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 e zx 8.8.5 com Node 26.15.1. O make e o Bash são os que vêm no macOS.
+- **Mesmo trabalho:** cada ferramenta chama o mesmo programa, pelo caminho completo, na forma comum dela.
+- **Repetição:** 60 rodadas de cada tarefa pequena, ou 30 das 8 esperas. A ordem das ferramentas mudou a cada volta. O trabalho pesado rodou 20 vezes com cada ferramenta.
+- **Rodadas fora da conta:** em 4 das 40 rodadas do trabalho pesado, 1 com a dale e 3 com o make, um teste do nosso projeto falhou ao acaso. O tempo delas não conta. O defeito era do teste.
+
+Não medimos no Linux nem no Windows. Os scripts ficam na pasta `bench/` deste projeto, e o `README.md` dela diz como rodar.
