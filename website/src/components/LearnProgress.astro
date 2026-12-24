@@ -85,13 +85,15 @@ const steps = (await getCollection('docs'))
   a span {
     position: relative;
   }
-  .done a,
+  .done a {
+    color: var(--dale-on-done);
+  }
   a:hover,
   a[aria-current] {
     color: var(--dale-on-color);
   }
   .done a::before {
-    background: var(--dale-mint);
+    background: var(--dale-done);
   }
   a:hover::before,
   a[aria-current]::before {

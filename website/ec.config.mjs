@@ -40,7 +40,7 @@ export default defineEcConfig({
   },
   styleOverrides: {
     borderRadius: 'var(--dale-radius)',
-    borderWidth: '2px',
+    borderWidth: 'var(--dale-border)',
     borderColor: 'var(--dale-line)',
     codeFontFamily: 'var(--sl-font-mono)',
     codeFontSize: '0.9375rem',

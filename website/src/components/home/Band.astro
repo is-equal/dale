@@ -10,14 +10,14 @@ interface Props {
 const { title, id, tone = 'plain' } = Astro.props
 const tones = {
   plain: '[.band+&]:pt-0',
-  soft: 'border-y-2 border-line bg-soft text-on-soft',
-  loud: 'dots border-y-2 border-line bg-field text-on-field [[data-tone=soft]+&]:border-t-0',
+  soft: 'border-y-(length:--dale-border-home) border-line bg-code text-ink',
+  loud: 'border-y-(length:--dale-border-home) border-line bg-field text-on-field [[data-tone=soft]+&]:border-t-0',
 }
 ---
 
 <section class:list={['band m-0 py-12 md:py-16', tones[tone]]} data-tone={tone}>
   <div class="page-width [&>.press]:mt-6">
-    <h2 id={id} class="m-0 text-title text-inherit">{title}</h2>
+    <h2 id={id} class="m-0 text-title leading-[1.05] tracking-[-0.025em] text-inherit">{title}</h2>
     <slot />
   </div>
 </section>

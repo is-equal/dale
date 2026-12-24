@@ -6,7 +6,7 @@
   gap: --spacing(3);
   min-height: --spacing(11);
   padding: --spacing(2) --spacing(3);
-  border: 2px solid var(--dale-line);
+  border: var(--dale-border) solid var(--dale-line);
   border-radius: var(--dale-radius);
   background: var(--dale-surface);
   color: var(--sl-color-white);

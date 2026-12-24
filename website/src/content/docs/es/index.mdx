@@ -1,6 +1,6 @@
 ---
-title: "Tareas revisadas antes de ejecutarse"
-description: "dale es un lenguaje pequeño para los comandos que hoy están en el Makefile y en scripts. La versión 0.1 está en desarrollo y funciona, pero todavía no se publicó nada."
+title: "Ejecuta tantas tareas como quepan"
+description: "dale es un lenguaje pequeño y un ejecutor de tareas, para los comandos de tu Makefile y tus scripts de shell. La versión 0.1 está en desarrollo y funciona, pero todavía no se publicó nada."
 template: splash
 hero: {}
 ---
@@ -15,27 +15,39 @@ import TaskLine from '~/components/home/TaskLine.astro'
 import Versus from '~/components/home/Versus.astro'
 import PhoneDetails from '~/components/PhoneDetails.astro'
 
-<Opening title="Tareas revisadas antes de ejecutarse" mark="antes de ejecutarse" lead="dale es un lenguaje pequeño para los comandos que hoy están en tu Makefile y en scripts. Busca nombres equivocados, valores equivocados y programas que faltan antes de ejecutar el primer comando.">
+<Opening
+  title="Ejecuta tantas tareas como quepan"
+  mark="como quepan"
+  lead="dale es un lenguaje pequeño y un ejecutor de tareas, para los comandos de tu Makefile y tus scripts de shell. Empieza las tareas que caben en la memoria y la CPU libres ahora. Antes, revisa nombres, valores y programas que faltan."
+  note="sin número en `-j`"
+  narrowScreen={"$ dale check\n⠹ test-api, test-web, build  6s"}
+>
   <Fragment slot="actions">
-    <Button href="/es/learn/1/" tone="strong">Escribir la primera tarea</Button>
-    <Button href="/es/reference/">Ver todas las palabras</Button>
+    <Button href="/es/learn/1/" tone="strong">Escribe tu primera tarea</Button>
+    <Button href="#other-tools">Ve cuándo no usarlo</Button>
   </Fragment>
 
-```dale
-task test {
-  run npm test
-}
-
-task build {
-  needs test
-  run docker build --tag registry.example/my-app .
-}
-
-task publish {
-  needs build
-  run docker push registry.example/my-app
+```dale fragment
+task check {
+  needs parallel {
+    lint
+    types
+    test-api
+    test-web
+    build
+    docs
+  }
 }
 ```
+
+<Fragment slot="screen">
+
+```terminal
+$ dale check
+⠹ test-api, test-web, build     3 of 7 done  ━━━━━───────  6s
+```
+
+</Fragment>
 
   <TaskLine
     slot="line"
@@ -220,7 +232,7 @@ El tiempo y la memoria de cada una, y dónde pierde dale, están en [La velocida
 
 </Band>
 
-<Band title="Cuándo te sirve más otra herramienta" tone="soft">
+<Band id="other-tools" title="Cuándo te sirve más otra herramienta" tone="soft">
 <dl>
 <div>
 <dt>Las compilaciones lentas se repiten sin necesidad: Make o Task</dt>
@@ -261,6 +273,6 @@ Los decimales, las estructuras de datos y los paquetes piden un lenguaje de prog
 
 Empiezas con una tarea y terminas con un proyecto que se prueba, se construye y se publica con confirmación. Los ejercicios están en la misma página. La versión 0.1 funciona, pero todavía no se publicó nada, así que no hay nada que instalar.
 
-<Button href="/es/learn/1/" tone="strong">Escribir la primera tarea</Button>
+<Button href="/es/learn/1/" tone="strong">Escribe tu primera tarea</Button>
 
 </Band>

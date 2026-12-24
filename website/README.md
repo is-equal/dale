@@ -42,7 +42,7 @@ The first `build` needs the internet, because it downloads the fonts from Google
 | `src/simulator.json` | what dale and `make -j4` do in the simulator of the home page, every 0.5 s. `dale simulator` writes it from the rules of dale, so do not write it by hand; `internal/terminal/simulator_test.go` describes its fields and fails if it is old |
 | `src/address.mjs` | the public address of the website and the folder `/dale` |
 | `src/components/` | the components of the pages |
-| `src/styles/tokens.css` | the design system: colors of the three modes, font sizes, radius and shadow |
+| `src/styles/tokens.css` | the design system: colors of the three modes, font sizes, lines, shadows and times |
 | `src/styles/content.css` | the look of what comes from Markdown and from Starlight |
 | `ec.config.mjs` | the code blocks |
 | `src/markdown/` | the text versions for AI models |
@@ -57,8 +57,8 @@ The website uses Tailwind with the names of `src/styles/tokens.css`.
 2. Use `content.css` only for what does not accept a class: text from Markdown and parts of Starlight.
 3. If a color or a size is missing, create the name in `tokens.css`. Do not write the value in the component.
 4. For a button or a link that looks like a button, use `src/components/Button.astro`.
-5. The keyboard focus has only one color, `--dale-focus`. On a box, the ring covers the border. If you create a
-   new box that receives focus, put its selector in the rule of the ring, at the start of `content.css`.
+5. The keyboard focus has only one color, `--dale-focus`, and its ring stays outside a control. If the box around
+   a new control cuts the ring, put the selector of the control in the rule for this, at the start of `content.css`.
 6. Below 50rem, the phone form applies: the top bar has only the logo, the search and the menu button, and
    `src/components/overrides/Sidebar.astro` puts the rest in the menu, on all the pages.
 

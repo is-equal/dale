@@ -22,8 +22,9 @@
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
-  --text-title: clamp(1.5rem, 1.25rem + 1vw, 2rem);
-  --text-hero: clamp(2.125rem, 1.6rem + 2.2vw, 3.25rem);
+  --text-lead: 1.1875rem;
+  --text-title: clamp(1.875rem, 1.35rem + 2.3vw, 3.25rem);
+  --text-hero: clamp(2.75rem, 1.55rem + 5.4vw, 5.75rem);
 
   --font-weight-black: 800;
 }
@@ -38,36 +39,48 @@
   --color-quiet: var(--sl-color-gray-3);
   --color-line: var(--dale-line);
   --color-surface: var(--dale-surface);
-  --color-soft: var(--dale-soft);
-  --color-on-soft: var(--dale-on-soft);
+  --color-code: var(--dale-code);
   --color-field: var(--dale-field);
   --color-on-field: var(--dale-on-field);
   --color-yellow: var(--dale-yellow);
-  --color-coral: var(--dale-coral);
-  --color-mint: var(--dale-mint);
-  --color-sky: var(--dale-sky);
+  --color-orange: var(--dale-orange);
+  --color-running: var(--dale-running);
+  --color-running-soft: var(--dale-running-soft);
+  --color-on-running: var(--dale-on-running);
+  --color-done: var(--dale-done);
+  --color-on-done: var(--dale-on-done);
+  --color-fail: var(--dale-fail);
+  --color-on-fail: var(--dale-on-fail);
   --color-on-color: var(--dale-on-color);
 
   --radius-base: var(--dale-radius);
-  --shadow-hard: 4px 4px 0 var(--dale-shadow);
+  --shadow-large: var(--dale-shadow-large) var(--dale-shadow-large) 0 var(--dale-shadow);
 }
 
 /*
- * A block that a person can press. The press moves it by the size of its shadow, so it looks pushed
- * into the page.
+ * A block that a person can press. The pointer lifts it, and the press moves it by the size of its
+ * shadow, so it looks pushed into the page.
  */
 @utility press {
-  border: 2px solid var(--dale-line);
+  --lift: 2px;
+  --lifted: calc(var(--dale-shadow-small) + var(--lift));
+  border: var(--dale-border) solid var(--dale-line);
   border-radius: var(--dale-radius);
-  box-shadow: 4px 4px 0 var(--dale-shadow);
+  box-shadow: var(--dale-shadow-small) var(--dale-shadow-small) 0 var(--dale-shadow);
+  @media (hover: hover) {
+    &:hover {
+      translate: calc(-1 * var(--lift)) calc(-1 * var(--lift));
+      box-shadow: var(--lifted) var(--lifted) 0 var(--dale-shadow);
+    }
+  }
   &:active {
-    translate: 4px 4px;
+    translate: var(--dale-shadow-small) var(--dale-shadow-small);
     box-shadow: none;
   }
   @media (prefers-reduced-motion: no-preference) {
     transition:
-      translate 0.12s ease-out,
-      box-shadow 0.12s ease-out;
+      translate var(--dale-press) ease-out,
+      box-shadow var(--dale-press) ease-out;
   }
 }
 
@@ -82,20 +95,12 @@
   padding-inline: var(--page-pad);
 }
 
-/* A grid of dots over the color of a large area */
-@utility dots {
-  background-image: radial-gradient(var(--dale-dots) 1.5px, transparent 1.6px);
-  background-size: 18px 18px;
-}
-
-/* Diagonal stripes that move: something is running. */
+/* Diagonal stripes: something is running. */
 @utility stripes {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    var(--dale-sky) 0 8px,
-    color-mix(in srgb, var(--dale-sky) 60%, #fff) 8px 16px
-  );
+  background-image: repeating-linear-gradient(-45deg, var(--dale-running) 0 8px, var(--dale-running-soft) 8px 16px);
   background-size: 22.63px 22.63px;
+}
+@utility stripes-move {
   @media (prefers-reduced-motion: no-preference) {
     animation: stripes 0.8s linear infinite;
   }
@@ -114,15 +119,15 @@
   --sl-color-white: #1a1a1a;
   --sl-color-gray-1: #1a1a1a;
   --sl-color-gray-2: #2b2b2b;
-  --sl-color-gray-3: #3f3f3f;
+  --sl-color-gray-3: #4d4d4d;
   --sl-color-gray-4: #767676;
   --sl-color-gray-5: #c6c6c6;
   --sl-color-gray-6: #eeeeee;
   --sl-color-gray-7: #ffffff;
   --sl-color-black: #ffffff;
   --sl-color-accent-low: #ffe3d3;
-  --sl-color-accent: #b3331a;
-  --sl-color-accent-high: #b3331a;
+  --sl-color-accent: #a83f00;
+  --sl-color-accent-high: #a83f00;
   --sl-color-text-invert: #ffffff;
   --sl-color-orange-high: #b84600;
   --sl-color-bg-nav: var(--sl-color-black);
@@ -131,12 +136,28 @@
   --sl-color-hairline: var(--sl-color-gray-5);
   --sl-color-hairline-shade: var(--sl-color-gray-5);
 
-  /* Flat colors for blocks. The text on them is always --dale-on-color. */
+  /*
+   * Flat colors for blocks, from the logo. Each one has one job. A state has its own text color,
+   * and the text on the others is --dale-on-color.
+   */
+  /* dale, and what is chosen */
   --dale-yellow: #ffd84d;
+  /* The one thing to press */
+  --dale-orange: #ff6412;
+  /* A task that runs, and its second stripe */
+  --dale-running: #8fb8ff;
+  --dale-running-soft: #b5d0ff;
+  --dale-on-running: #1a1a1a;
+  --dale-done: #8fcf6a;
+  --dale-on-done: #1a1a1a;
+  /* Failed, or too much */
+  --dale-fail: #d92d20;
+  --dale-on-fail: #ffffff;
+  --dale-on-color: #1a1a1a;
+  /* Only ComparisonTable.astro uses these three. */
   --dale-coral: #ff6b4a;
   --dale-mint: #a7e0c4;
   --dale-sky: #b9d3ff;
-  --dale-on-color: #1a1a1a;
   /* The line and the shadow of a block */
   --dale-line: #1a1a1a;
   --dale-shadow: #1a1a1a;
@@ -144,12 +165,18 @@
   --dale-code: #f7f7f5;
   --dale-field: #ffd84d;
   --dale-on-field: #1a1a1a;
-  --dale-dots: #e0b72a;
-  --dale-soft: #b9d3ff;
-  --dale-on-soft: #1a1a1a;
-  /* The ring of the keyboard: 3:1 or more against the page, the flat colors and the line that it covers */
-  --dale-focus: #1d63ed;
-  --dale-radius: 3px;
+  /* The ring of the keyboard. It has 4.8:1 or more on the page and on the field, and 2.3:1 on orange, so it stays outside a control. */
+  --dale-focus: #1d4ed8;
+
+  /* Measures. Each shadow is the distance to both sides, and none has a blur. */
+  --dale-radius: 0px;
+  --dale-border-home: 3px;
+  --dale-border: 2px;
+  --dale-shadow-small: 4px;
+  --dale-shadow-large: 8px;
+  /* The time of a block that changes place, and of a press */
+  --dale-move: 220ms;
+  --dale-press: 100ms;
 
   /* The content starts and ends on the same lines as the top bar. */
   --page-pad: var(--sl-nav-pad-x);
@@ -163,14 +190,19 @@
   --sl-line-height: 1.6;
   --sl-line-height-headings: 1.12;
 
-  /* The top bar of a phone. The 2px are its border, and a finger needs 44px. */
-  --sl-nav-height: calc(--spacing(14) + 2px);
+  /* The top bar of a phone, with its border. A finger needs 44px. */
+  --sl-nav-height: calc(--spacing(14) + var(--dale-border));
   --sl-nav-pad-y: --spacing(1.5);
   --sl-menu-button-size: --spacing(11);
   --sl-sidebar-width: 16rem;
   --sl-content-width: 67.5rem;
   --sl-shadow-sm: none;
   --sl-shadow-md: none;
+}
+
+/* The top bar and the other shared parts take the thick line on the home. */
+:root[data-has-hero] {
+  --dale-border: var(--dale-border-home);
 }
 
 /* A row that takes the focus at the end of the window shows whole. */
@@ -190,34 +222,39 @@
     --sl-color-white: #f2e9d6;
     --sl-color-gray-1: #e6dcc8;
     --sl-color-gray-2: #dbd0ba;
-    --sl-color-gray-3: #b3a891;
+    --sl-color-gray-3: #c4b9a2;
     --sl-color-gray-4: #8f8571;
     --sl-color-gray-5: #4a4337;
     --sl-color-gray-6: #38332a;
     --sl-color-black: #1c1915;
     --sl-color-accent-low: #4a2a1f;
-    --sl-color-accent: #e3907a;
-    --sl-color-accent-high: #efa28e;
+    --sl-color-accent: #ff9a56;
+    --sl-color-accent-high: #ff9a56;
     --sl-color-text-invert: #1c1915;
     --sl-color-orange-high: #ff9a56;
 
-    --dale-yellow: #e3c462;
-    --dale-coral: #e3907a;
-    --dale-mint: #9ccbb3;
-    --dale-sky: #a8c0e6;
+    /* The line is light here, so these fills are deep enough to give it 3:1 or more. */
+    --dale-line: #f2e9d6;
+    --dale-orange: #dd5a18;
+    --dale-running: #2f4f8a;
+    --dale-running-soft: #3f65a8;
+    --dale-on-running: #f2e9d6;
+    --dale-done: #2f6b2a;
+    --dale-on-done: #f2e9d6;
+    --dale-fail: #b3261c;
+    --dale-on-fail: #f2e9d6;
+    --dale-coral: #d36346;
+    --dale-mint: #588f73;
+    --dale-sky: #6587bf;
     --dale-on-color: #1c1915;
-    /* A black shadow does not show on a dark page. */
-    --dale-line: #7a6f5c;
+    /* A black shadow does not show on a dark page, and one as light as the line looks like a second border. */
     --dale-shadow: #7a6f5c;
     --dale-surface: #2a261f;
     --dale-code: #2a261f;
     /* The large areas of the home are dark at night, because a bright field dazzles. */
     --dale-field: #1c1915;
     --dale-on-field: #f2e9d6;
-    --dale-dots: #4a4337;
-    --dale-soft: #2a261f;
-    --dale-on-soft: #dbd0ba;
-    --dale-focus: #b9d3ff;
+    --dale-focus: #8fc1ff;
   }
 
   /* Warm is the light theme on a cream page, so data-theme stays "light". */
@@ -233,6 +270,7 @@
 
 @media (width < 50rem) {
   :root {
+    --dale-shadow-large: 5px;
     --sl-content-gap-y: --spacing(5);
   }
   /* As specific as the rule of the code blocks. A line of code needs the width more than its box does. */

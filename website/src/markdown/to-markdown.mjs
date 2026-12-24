@@ -9,7 +9,7 @@ const texts = {
 
 // What only a browser uses.
 const skippedTags = new Set(['script', 'style', 'link', 'noscript', 'svg', 'button', 'nav', 'footer', 'i', 'dale-copy-markdown'])
-const skippedClasses = ['sl-anchor-link', 'copy', 'legend', 'details', 'fold', 'head']
+const skippedClasses = ['sl-anchor-link', 'copy', 'legend', 'details', 'fold', 'head', 'narrow']
 const inlineTags = new Set(['a', 'code', 'strong', 'b', 'em', 'mark', 'span', 'time', 'br'])
 
 const blockRules = {

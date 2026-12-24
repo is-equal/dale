@@ -101,7 +101,7 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
 <style is:global>
   .line-by-line {
     --station: 16px;
-    --rail: var(--dale-coral);
+    --rail: var(--dale-line);
     /* So light that each code color keeps 4.5:1 or more on it. */
     --new-row: color-mix(in srgb, var(--dale-yellow) 5%, transparent);
     container-type: inline-size;
@@ -205,7 +205,6 @@ const label = labels[(Astro.locals.starlightRoute.locale ?? 'root') as keyof typ
       padding-block: calc(var(--spacing) * 3);
       border: 2px solid var(--dale-line);
       border-radius: var(--dale-radius);
-      box-shadow: 4px 4px 0 var(--dale-shadow);
       background: var(--dale-code);
       color: var(--ec-codeFg);
     }

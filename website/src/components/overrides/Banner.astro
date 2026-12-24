@@ -14,7 +14,7 @@ const { text, plan } = texts[(locale ?? 'root') as keyof typeof texts]
   p {
     padding: calc(var(--spacing) * 2) var(--sl-content-pad-x);
     background: var(--sl-color-gray-6);
-    border-bottom: 2px solid var(--dale-line);
+    border-bottom: var(--dale-border) solid var(--dale-line);
     color: var(--sl-color-gray-2);
     font-size: var(--sl-text-sm);
     line-height: 1.25;

@@ -9,16 +9,24 @@
     font-variant-ligatures: none;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--dale-focus);
-    outline-offset: 2px;
-  }
-  /* The ring of a box covers its border, so there is one frame, and a scroll area does not cut it.
+  /* The ring stays outside a control, because its color does not show on orange.
      A browser shows the focus of a select after a click too, so SiteSettings.astro sets data-by-pointer. */
-  :is(button, input, textarea, summary, .press, .sl-skip-link, .version-tag, .tools a, nav.sections a, .sidebar-content a, .dropdown a, .pagination-links a):focus-visible,
+  :focus-visible,
   :is(.tools, .settings) label:has(:focus-visible:not([data-by-pointer])),
-  :is(li.press, .page-list li, .pagefind-ui__result-inner > .pagefind-ui__result-title, .pagefind-ui__result-nested):has(:focus-visible),
+  li.press:has(:focus-visible) {
+    outline: 3px solid var(--dale-focus) !important;
+    outline-offset: 3px;
+  }
+  /* The rows of a list touch each other, so their ring has no space around it. */
+  .sidebar-content li > :is(details > summary, a):focus-visible,
+  .page-list li:has(:focus-visible),
   .learn-progress a:focus-visible::before {
+    outline: 3px solid var(--dale-focus) !important;
+    outline-offset: 0;
+  }
+  /* The box around these cuts what is outside them. */
+  :is(textarea, site-search input, .dropdown a):focus-visible,
+  :is(.pagefind-ui__result-inner > .pagefind-ui__result-title, .pagefind-ui__result-nested):has(:focus-visible) {
     outline: 3px solid var(--dale-focus) !important;
     outline-offset: -3px;
   }
@@ -50,11 +58,10 @@
     width: fit-content;
     max-width: 100%;
     padding: --spacing(2) --spacing(4);
-    border: 2px solid var(--dale-line);
+    border: var(--dale-border) solid var(--dale-line);
     border-radius: var(--dale-radius);
     background: var(--dale-yellow);
     color: var(--dale-on-color);
-    box-shadow: 4px 4px 0 var(--dale-shadow);
     font-family: var(--__sl-font-mono);
     font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
     font-weight: 600;
@@ -162,7 +169,7 @@
     place-items: center;
     width: var(--sl-menu-button-size);
     height: var(--sl-menu-button-size);
-    border: 2px solid var(--dale-line);
+    border: var(--dale-border) solid var(--dale-line);
     border-radius: var(--dale-radius);
     background: var(--dale-surface);
     color: var(--sl-color-white);
@@ -186,7 +193,7 @@
     color: transparent;
   }
   .page > .header {
-    border-bottom: 2px solid var(--dale-line);
+    border-bottom: var(--dale-border) solid var(--dale-line);
   }
   /* The menu button is not in the header, so the header leaves room for it on every page. */
   @media (width < 50rem) {
@@ -200,13 +207,13 @@
     justify-content: center;
     min-width: var(--sl-menu-button-size);
     height: var(--sl-menu-button-size);
-    border: 2px solid var(--dale-line);
+    border: var(--dale-border) solid var(--dale-line);
     border-radius: var(--dale-radius);
     background: var(--dale-surface);
     color: var(--sl-color-white);
   }
   button[popovertarget='starlight__sidebar'] {
-    top: calc(var(--sl-nav-height) - 2px - var(--sl-nav-pad-y) - var(--sl-menu-button-size));
+    top: calc(var(--sl-nav-height) - var(--dale-border) - var(--sl-nav-pad-y) - var(--sl-menu-button-size));
     align-items: center;
   }
   @media (width >= 50rem) {
@@ -235,7 +242,7 @@
     }
     .sidebar-content nav.sections {
       top: 0;
-      border-bottom: 2px solid var(--dale-line);
+      border-bottom: var(--dale-border) solid var(--dale-line);
     }
     .sidebar-content nav.sections a {
       flex: 1 1 auto;
@@ -243,7 +250,7 @@
     }
     .sidebar-content .settings {
       bottom: 0;
-      border-top: 2px solid var(--dale-line);
+      border-top: var(--dale-border) solid var(--dale-line);
     }
     .sidebar-content .about {
       margin-top: auto;
@@ -298,13 +305,13 @@
     }
   }
   site-search dialog {
-    border: 2px solid var(--dale-line) !important;
+    border: var(--dale-border) solid var(--dale-line) !important;
     border-radius: var(--dale-radius) !important;
-    box-shadow: 8px 8px 0 var(--dale-shadow) !important;
+    box-shadow: var(--dale-shadow-large) var(--dale-shadow-large) 0 var(--dale-shadow) !important;
   }
   site-search #starlight__search {
     --pagefind-ui-border: var(--dale-line);
-    --pagefind-ui-border-width: 2px;
+    --pagefind-ui-border-width: var(--dale-border);
     --pagefind-ui-border-radius: var(--dale-radius);
   }
   site-search dialog::backdrop {
@@ -345,7 +352,7 @@
     mobile-starlight-toc summary .toggle {
       padding-block: --spacing(1.5);
       padding-inline-start: --spacing(4);
-      border: 2px solid var(--dale-line);
+      border: var(--dale-border) solid var(--dale-line);
       border-radius: var(--dale-radius);
     }
     mobile-starlight-toc summary:focus-visible {
@@ -353,16 +360,16 @@
     }
     mobile-starlight-toc summary:focus-visible .toggle {
       outline: 3px solid var(--dale-focus);
-      outline-offset: -3px;
+      outline-offset: 0;
     }
     /* Out of the row, because the row would grow over the page. */
     mobile-starlight-toc .dropdown {
       position: absolute;
       width: --spacing(96);
       margin: --spacing(-1) var(--sl-content-pad-x) 0;
-      border: 2px solid var(--dale-line);
+      border: var(--dale-border) solid var(--dale-line);
       border-radius: var(--dale-radius);
-      box-shadow: 4px 4px 0 var(--dale-shadow);
+      box-shadow: var(--dale-shadow-small) var(--dale-shadow-small) 0 var(--dale-shadow);
     }
   }
 
@@ -428,7 +435,7 @@
 
   @media (min-width: 50rem) {
     .sidebar-pane {
-      border-inline-end: 2px solid var(--dale-line);
+      border-inline-end: var(--dale-border) solid var(--dale-line);
     }
   }
 
@@ -437,10 +444,10 @@
     display: inline-block;
     flex: none;
     padding: 0 --spacing(1);
-    border: 2px solid var(--dale-line);
+    border: var(--dale-border) solid var(--dale-line);
     border-radius: var(--dale-radius);
-    background: var(--dale-sky);
-    color: var(--dale-on-color);
+    background: var(--dale-surface);
+    color: var(--sl-color-white);
     font-family: var(--__sl-font);
     font-size: var(--text-sm);
     font-weight: 600;
@@ -465,20 +472,17 @@
   .sidebar-content a > .version-tag {
     margin-inline-start: auto;
     padding: 0 --spacing(1);
-    background: var(--dale-sky);
-    color: var(--dale-on-color);
+    background: var(--dale-surface);
+    color: var(--sl-color-white);
     font-size: var(--text-sm);
     line-height: 1;
   }
 
   /* Previous and next */
   .pagination-links a {
-    --offset: 4px;
+    @apply press;
     padding: --spacing(4);
-    border: 2px solid var(--dale-line);
-    border-radius: var(--dale-radius);
     background: var(--dale-surface);
-    box-shadow: var(--offset) var(--offset) 0 var(--dale-shadow);
     font-size: var(--text-sm);
     line-height: 1.5;
   }
@@ -493,10 +497,6 @@
   .pagination-links a:hover,
   .pagination-links a:hover .link-title {
     color: var(--dale-on-color);
-  }
-  .pagination-links a:active {
-    translate: var(--offset) var(--offset);
-    box-shadow: none;
   }
 
   /* The home is a splash page: each band goes from side to side. */
@@ -593,10 +593,10 @@
   margin-top: --spacing(6);
 }
 
-/* Code to write has a hard shadow. */
 .expressive-code .frame:not(.is-terminal) pre {
+  /* Expressive Code adds the width of the border to its own radius. */
+  border-radius: var(--dale-radius);
   background: var(--dale-code) !important;
-  box-shadow: var(--code-shadow, 4px 4px 0 var(--dale-shadow));
 }
 
 /*
@@ -655,6 +655,7 @@
     border-color: Canvas !important;
   }
   mark {
+    background-color: Canvas;
     color: CanvasText;
   }
   :is(nav.sections a, .sidebar-content :is(summary, a)):not(:hover, [aria-current]) {
@@ -668,19 +669,18 @@
   .sidebar-content a[aria-current='page'] {
     forced-color-adjust: none;
     border-color: Highlight;
-    --dale-focus: HighlightText;
-    outline-offset: -5px !important;
+    --dale-focus: CanvasText;
     background: Highlight;
     color: HighlightText;
   }
 }
 
-/* What a terminal shows has a dashed border and no shadow, so that nobody takes it for code to write. */
+/* What a terminal shows has a dashed border, so that nobody takes it for code to write. */
 .expressive-code .frame.is-terminal .header {
   display: none;
 }
 .expressive-code .frame.is-terminal pre {
-  border: 2px dashed var(--dale-line) !important;
+  border: var(--dale-border) dashed var(--dale-line) !important;
   border-radius: var(--dale-radius) !important;
   background: var(--dale-surface) !important;
 }

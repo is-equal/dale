@@ -28,7 +28,7 @@ const plans = await Promise.all(
 <ol class="not-content mt-6 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2">
   {
     plans.map(({ version, words, items }) => (
-      <li id={`v${version.id}`} class="rounded-base border-2 border-line bg-surface p-4 text-ink shadow-hard">
+      <li id={`v${version.id}`} class="rounded-base border-2 border-line bg-surface p-4 text-ink">
         <p class="flex flex-wrap items-center gap-2">
           <strong class="me-1 font-mono text-2xl leading-tight">{version.id}</strong>
           <span class="version-tag">{statuses[version.status as keyof typeof statuses].label[locale]}</span>

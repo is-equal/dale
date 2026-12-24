@@ -11,11 +11,11 @@ interface Props {
 const { run, runBroken, states } = Astro.props
 const tasks = ['test', 'build', 'publish']
 const block = [
-  'm-0 grid min-w-0 gap-1 rounded-base border-2 border-line bg-surface px-2 py-3 leading-tight sm:px-3 text-ink shadow-hard md:px-4',
-  'data-[state=running]:stripes data-[state=running]:text-on-color',
-  'data-[state=done]:bg-mint data-[state=done]:text-on-color',
-  'data-[state=failed]:bg-coral data-[state=failed]:text-on-color',
-  'data-[state=notRun]:border-dashed data-[state=notRun]:shadow-none',
+  'm-0 grid min-w-0 gap-1 rounded-base border-(length:--dale-border-home) border-line bg-surface px-2 py-3 leading-tight sm:px-3 text-ink md:px-4',
+  'data-[state=running]:stripes data-[state=running]:stripes-move data-[state=running]:text-on-running',
+  'data-[state=done]:bg-done data-[state=done]:text-on-done',
+  'data-[state=failed]:bg-fail data-[state=failed]:text-on-fail',
+  'data-[state=notRun]:border-dashed',
 ]
 ---
 

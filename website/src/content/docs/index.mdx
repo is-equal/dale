@@ -1,6 +1,6 @@
 ---
-title: "Tasks checked before they run"
-description: "dale is a small language for the commands that now live in a Makefile and in shell scripts. Version 0.1 is in progress and works, but nothing is released yet."
+title: "Run as many tasks as fit"
+description: "dale is a small language and a task runner, for the commands of your Makefile and shell scripts. Version 0.1 is in progress and works, but nothing is released yet."
 template: splash
 hero: {}
 ---
@@ -15,27 +15,39 @@ import TaskLine from '~/components/home/TaskLine.astro'
 import Versus from '~/components/home/Versus.astro'
 import PhoneDetails from '~/components/PhoneDetails.astro'
 
-<Opening title="Tasks checked before they run" mark="before they run" lead="dale is a small language for the commands that now live in your Makefile and shell scripts. It looks for wrong names, wrong values and missing programs before it runs the first command.">
+<Opening
+  title="Run as many tasks as fit"
+  mark="as fit"
+  lead="dale is a small language and a task runner, for the commands of your Makefile and shell scripts. It starts the tasks that fit in the memory and CPU that are free now. First, it checks names, values and missing programs."
+  note="no `-j` number"
+  narrowScreen={"$ dale check\n⠹ test-api, test-web, build  6s"}
+>
   <Fragment slot="actions">
     <Button href="/learn/1/" tone="strong">Write your first task</Button>
-    <Button href="/reference/">See every word</Button>
+    <Button href="#other-tools">See when not to use it</Button>
   </Fragment>
 
-```dale
-task test {
-  run npm test
-}
-
-task build {
-  needs test
-  run docker build --tag registry.example/my-app .
-}
-
-task publish {
-  needs build
-  run docker push registry.example/my-app
+```dale fragment
+task check {
+  needs parallel {
+    lint
+    types
+    test-api
+    test-web
+    build
+    docs
+  }
 }
 ```
+
+<Fragment slot="screen">
+
+```terminal
+$ dale check
+⠹ test-api, test-web, build     3 of 7 done  ━━━━━───────  6s
+```
+
+</Fragment>
 
   <TaskLine
     slot="line"
@@ -237,7 +249,7 @@ The time and the memory of each one, and where dale loses, are in [How fast dale
 
 </Band>
 
-<Band title="When another tool serves you better" tone="soft">
+<Band id="other-tools" title="When another tool serves you better" tone="soft">
 <dl>
 <div>
 <dt>Slow builds repeat for no reason: Make or Task</dt>

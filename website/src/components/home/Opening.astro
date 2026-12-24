@@ -1,29 +1,48 @@
 ---
-/** The top of the home: the title, the actions, an example and the line of tasks. */
+/** The top of the home: the title, the actions, a file with what dale writes for it, and the line of tasks. */
+import { Code } from '@astrojs/starlight/components'
+import { withCode } from '~/with-code'
+
 interface Props {
   title: string
-  /** The last words of the title, which get the marker. */
+  /** The last words of the title, which look like a running task. */
   mark: string
   lead: string
+  /** What the box says beside the name of the file. */
+  note: string
+  /** The same screen as the slot "screen", in the shorter form that dale writes in a narrow window. */
+  narrowScreen: string
 }
 
-const { title, mark, lead } = Astro.props
-const marker = [
-  'relative isolate inline-block bg-transparent px-[0.15em] text-on-color',
-  "before:absolute before:inset-0 before:-z-1 before:-rotate-[1.5deg] before:bg-coral before:content-['']",
+const { title, mark, lead, note, narrowScreen } = Astro.props
+const box = [
+  '@container m-0 min-w-0 border-(length:--dale-border-home) border-line bg-code text-ink shadow-large',
+  '[&_.expressive-code]:m-0 [&_pre]:border-0! [&_.is-terminal_pre]:bg-page!',
 ]
+const screen = 'm-0 border-t-(length:--dale-border-home) border-line'
 ---
 
-<section class="dots m-0 overflow-hidden border-b-2 border-line bg-field py-12 text-on-field md:pt-16">
-  <div class="page-width grid items-center gap-x-12 gap-y-8 md:grid-cols-2">
+<section class="m-0 border-b-(length:--dale-border-home) border-line bg-field py-10 text-on-field md:py-16">
+  <div class="page-width grid items-center gap-x-14 gap-y-10 xl:grid-cols-[minmax(auto,1fr)_minmax(0,1fr)]">
     <div class="m-0">
-      <h1 id="_top" class="m-0 text-hero leading-[1.05] text-inherit" data-page-title>
-        {title.slice(0, -mark.length)}<mark class:list={marker}>{mark}</mark>
+      <h1 id="_top" class="m-0 text-hero leading-[1.06] tracking-[-0.035em] text-inherit" data-page-title>
+        {title.slice(0, -mark.length)}<mark
+          class="stripes inline-block border-(length:--dale-border-home) border-line px-[0.14em] pt-[0.02em] pb-[0.08em] leading-[0.92] xl:whitespace-nowrap text-on-running shadow-large"
+          >{mark}</mark>
       </h1>
-      <p class="mx-0 my-6 max-w-136 text-lg leading-normal text-inherit">{lead}</p>
-      <div class="m-0 flex flex-wrap gap-3 *:m-0"><slot name="actions" /></div>
+      <p class="mx-0 mt-6 mb-7 max-w-144 text-lead leading-normal text-inherit">{lead}</p>
+      <div class="m-0 flex flex-wrap gap-4 *:m-0 max-sm:*:w-full max-sm:*:justify-center"><slot name="actions" /></div>
     </div>
-    <div class="m-0 [--code-shadow:8px_8px_0_var(--dale-shadow)] [&_.expressive-code]:m-0"><slot /></div>
+    <div class:list={box}>
+      <p class="m-0 flex flex-wrap justify-between gap-x-4 border-b-(length:--dale-border-home) border-line px-4 py-2 text-note font-semibold">
+        <span class="font-mono">tasks.dale</span>{' '}
+        <span class="[&_code]:bg-transparent [&_code]:p-0" set:html={withCode(note)} />
+      </p>
+      <slot />
+      {/* The HTML has both screens, and the page shows the one that fits. */}
+      <div class:list={[screen, '[--ec-codeFontSize:var(--text-sm)] @max-[35rem]:hidden']}><slot name="screen" /></div>
+      <div class:list={[screen, 'narrow [--ec-codeFontSize:0.8125rem] @min-[35rem]:hidden']}><Code code={narrowScreen} lang="terminal" /></div>
+    </div>
   </div>
   <slot name="line" />
 </section>
