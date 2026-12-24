@@ -4,7 +4,7 @@ import { markdownLink } from '../src/markdown/address.mjs'
 import { toMarkdown } from '../src/markdown/to-markdown.mjs'
 
 function markdownOf(body, lang = 'en') {
-  const html = `<main lang="${lang}"><p data-pagefind-ignore>Still a design.</p><h1 class="word">run</h1>${body}</main>`
+  const html = `<main lang="${lang}"><p data-pagefind-ignore>Not released yet.</p><h1 class="word">run</h1>${body}</main>`
   return toMarkdown(html, { path: 'a', addressOf: markdownLink, index: '/dale/llms.txt' })
 }
 
@@ -17,8 +17,8 @@ const line = (code) => `<div class="ec-line"><div class="code">${code}</div></di
 const block = (language, lines, classes = '') =>
   `<div class="expressive-code"><figure class="frame ${classes}"><figcaption>Terminal window</figcaption><pre data-language="${language}"><code>${lines.map(line).join('')}</code></pre><div class="copy"><button>Copy</button></div></figure></div>`
 
-test('the file starts with the title and says that dale is a design', () => {
-  assert.equal(markdownOf(''), '# `run`\n\n> Still a design.\n>\n> All pages: [llms.txt](/dale/llms.txt)\n')
+test('the file starts with the title and has the notice of the banner', () => {
+  assert.equal(markdownOf(''), '# `run`\n\n> Not released yet.\n>\n> All pages: [llms.txt](/dale/llms.txt)\n')
 })
 
 test('a block of code keeps its language, its spaces, its tabs and its empty lines', () => {

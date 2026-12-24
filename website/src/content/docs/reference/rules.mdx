@@ -333,7 +333,7 @@ tasks.dale:3:3  error: docker failed with exit code 1
 - **A program of [`spawn`](/reference/spawn/) that fails** while the task still runs.
 - **Ctrl-C.**
 - **An answer that is not yes** to a [`confirm`](/reference/confirm/). No step runs.
-- **A task that it needs and that failed.** The ones already running finish, no other one starts, and the steps of this task do not run.
+- **A task that it needs and that failed.** The steps of this task do not run. The other tasks of a [`needs parallel`](/reference/needs-parallel/) still run to their end.
 
 ```dale fragment
 run ./notify.sh {

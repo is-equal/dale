@@ -5,6 +5,10 @@ const feature = (label, href) => ({ label, href: typeof href === 'string' ? inEa
 
 // The text of a tag comes before the number of the version.
 export const statuses = {
+  inProgress: {
+    label: inEach('In progress', 'Em andamento', 'En desarrollo'),
+    tag: inEach('Works in version', 'Funciona na versão', 'Funciona en la versión'),
+  },
   planned: {
     label: inEach('Planned', 'Planejada', 'Planeada'),
     tag: inEach('Planned for version', 'Planejada para a versão', 'Planeada para la versión'),
@@ -19,7 +23,7 @@ const systems = inEach('/reference/rules/#macos-linux-and-windows', '/reference/
 export const versions = [
   {
     id: '0.1',
-    status: 'planned',
+    status: 'inProgress',
     name: inEach('Replace the Makefile', 'Trocar o Makefile', 'Reemplazar el Makefile'),
     goal: inEach(
       'The tasks of a project in one file, on macOS, Linux and Windows.',

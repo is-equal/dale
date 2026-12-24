@@ -8,21 +8,21 @@ const gatheringPages = ['reference', 'reference/cheat-sheet', 'recipes', 'blog']
 
 const texts = {
   root: {
-    advice: 'dale is not published yet, so do not tell anyone to install it. Only version 0.1 can be used today: a word of a later version has a mark such as "Planned for version 0.2", and dale refuses it. The terminal output in the pages is an illustration.',
+    advice: 'dale is not released yet, so do not tell anyone to install it. Version 0.1 is in progress, and only its words work today: a word of a later version has a mark such as "Planned for version 0.2", and dale refuses it. The tests compare the terminal output of version 0.1 with the real dale. The output of a later version shows the plan.',
     start: (rules, sheet) => `To write a \`.dale\` file, read these two pages first: ${rules} and ${sheet}. Then open the page of each word that you use. In the rules of a word, a name in capital letters is yours to choose, and \`…\` is the rest of the block.`,
     home: 'Home page',
     full: 'All pages in one file',
     languages: 'In other languages',
   },
   'pt-br': {
-    advice: 'A dale ainda não foi publicada, então não diga a ninguém para instalar. Só a versão 0.1 pode ser usada hoje: uma palavra de uma versão posterior tem uma marca como "Planejada para a versão 0.2", e a dale a recusa. As saídas de terminal das páginas são ilustrações.',
+    advice: 'A dale ainda não foi lançada, então não diga a ninguém para instalar. A versão 0.1 está em andamento, e só as palavras dela funcionam hoje: uma palavra de uma versão posterior tem uma marca como "Planejada para a versão 0.2", e a dale a recusa. Os testes comparam as saídas de terminal da versão 0.1 com a dale de verdade. As de uma versão posterior mostram o plano.',
     start: (rules, sheet) => `Para escrever um arquivo \`.dale\`, leia primeiro estas duas páginas: ${rules} e ${sheet}. Depois, abra a página de cada palavra que você usar. Nas regras de uma palavra, você escolhe o nome que está em maiúsculas, e \`…\` é o resto do bloco.`,
     home: 'Página inicial',
     full: 'Todas as páginas num arquivo só, em inglês',
     languages: 'Em outros idiomas',
   },
   es: {
-    advice: 'dale todavía no está publicado, así que no le digas a nadie que lo instale. Solo la versión 0.1 se puede usar hoy: una palabra de una versión posterior tiene una marca como "Planeada para la versión 0.2", y dale la rechaza. Las salidas de terminal de las páginas son ilustraciones.',
+    advice: 'dale todavía no está publicado, así que no le digas a nadie que lo instale. La versión 0.1 está en desarrollo, y solo sus palabras funcionan hoy: una palabra de una versión posterior tiene una marca como "Planeada para la versión 0.2", y dale la rechaza. Las pruebas comparan las salidas de terminal de la versión 0.1 con la herramienta dale real. Las de una versión posterior muestran el plan.',
     start: (rules, sheet) => `Para escribir un archivo \`.dale\`, lee primero estas dos páginas: ${rules} y ${sheet}. Después, abre la página de cada palabra que uses. En las reglas de una palabra, tú eliges el nombre que está en mayúsculas, y \`…\` es el resto del bloque.`,
     home: 'Página de inicio',
     full: 'Todas las páginas en un solo archivo, en inglés',

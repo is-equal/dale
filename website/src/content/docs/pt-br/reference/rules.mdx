@@ -333,7 +333,7 @@ tasks.dale:3:3  error: docker failed with exit code 1
 - **Um programa do [`spawn`](/pt-br/reference/spawn/) que falha** enquanto a tarefa ainda roda.
 - **Ctrl-C.**
 - **Uma resposta que não é sim** a um [`confirm`](/pt-br/reference/confirm/). Nenhum passo roda.
-- **Uma tarefa de que ela precisa e que falhou.** As que já estão rodando terminam, nenhuma outra começa, e os passos desta tarefa não rodam.
+- **Uma tarefa de que ela precisa e que falhou.** Os passos desta tarefa não rodam. As outras tarefas de um [`needs parallel`](/pt-br/reference/needs-parallel/) ainda rodam até o fim.
 
 ```dale fragment
 run ./notify.sh {

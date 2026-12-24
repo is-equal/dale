@@ -3,9 +3,9 @@ import Default from '@astrojs/starlight/components/Footer.astro'
 import CopyMarkdown from '~/components/CopyMarkdown.astro'
 
 const texts = {
-  root: 'The terminal output on this site is an illustration. There is nothing to install yet.',
-  'pt-br': 'As saídas de terminal deste site são ilustrações. Não há nada para instalar ainda.',
-  es: 'Las salidas de terminal de este sitio son ilustraciones. Todavía no hay nada que instalar.',
+  root: 'The tests compare the terminal output of version 0.1 with the real dale. The output of a later version shows the plan.',
+  'pt-br': 'Os testes comparam as saídas de terminal da versão 0.1 com a dale de verdade. As de uma versão posterior mostram o plano.',
+  es: 'Las pruebas comparan las salidas de terminal de la versión 0.1 con la herramienta dale real. Las de una versión posterior muestran el plan.',
 }
 const { entry, locale } = Astro.locals.starlightRoute
 const text = texts[(locale ?? 'root') as keyof typeof texts]

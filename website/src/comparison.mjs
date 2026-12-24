@@ -24,7 +24,7 @@ export const tools = [
   { id: 'just', name: same('just') },
   { id: 'task', name: same('Task') },
   { id: 'zx', name: same('zx') },
-  { id: 'dale', name: { root: 'dale (planned)', 'pt-br': 'dale (planejada)', es: 'dale (planeado)' } },
+  { id: 'dale', name: { root: 'dale (in progress)', 'pt-br': 'dale (em andamento)', es: 'dale (en desarrollo)' } },
 ]
 
 export const rows = [
@@ -120,6 +120,6 @@ export const rows = [
     version('1.60.0', 'https://github.com/casey/just/releases/tag/1.60.0'),
     version('3.55.0', 'https://github.com/go-task/task/releases/tag/v3.55.0'),
     cell('yes', 'https://github.com/google/zx', 'Version 8.8.5. The repository has been read-only since 2026-12-21.', 'Versão 8.8.5. O repositório está em modo somente leitura desde 2026-12-21.', 'Versión 8.8.5. El repositorio es de solo lectura desde el 2026-12-21.'),
-    cell('no', undefined, 'It is a design, with nothing to install and no users.', 'Ainda está no papel, sem nada para instalar e sem usuários.', 'Es un diseño, sin nada que instalar y sin usuarios.'),
+    cell('no', undefined, 'Version 0.1 is in progress and works, but nothing is released yet.', 'A versão 0.1 está em andamento e funciona, mas nada foi lançado ainda.', 'La versión 0.1 está en desarrollo y funciona, pero todavía no se publicó nada.'),
   ]),
 ]

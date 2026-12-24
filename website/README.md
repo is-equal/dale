@@ -139,7 +139,7 @@ próximo bloco. Use só quando mudar a página não resolve, porque um exemplo c
 
 ## Versões
 
-Nenhuma versão existe ainda, então o website tem uma cópia só das páginas, com tudo o que está planejado.
+Nenhuma versão foi lançada ainda, então o website tem uma cópia só das páginas, com tudo o que está planejado.
 O plano fica em `src/versions.mjs`. O post `blog/roadmap` e as etiquetas da referência e das receitas
 saem dele:
 
