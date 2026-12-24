@@ -40,6 +40,8 @@ Decided parts:
   pipeline publishes it on GitHub Pages from `main`. `website/README.md` tells how to write a page and change the look.
 - `.github/`: the pipeline of GitHub Actions and the settings of Dependabot. The pipeline runs only on
   Ubuntu, so test macOS and Windows by hand.
+- `bench/`: the scripts that measure dale beside other tools, their method and the raw results, so that
+  other people can repeat the numbers of the website.
 - `examples/`: the `.dale` examples of the docs website, to test the extension. `internal/docstest`
   checks them with `dale --check`. The task `examples` writes them from the pages, so change the page,
   not the file. Only `examples/README.md` is written by hand.
@@ -114,7 +116,8 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 
 ## Conventions
 
-- Docs are in pt-BR, except the pages of `website/`, which have three languages. Code, comments, commits and the agent rules are in plain English.
+- Docs, code, comments, commits and the agent rules are in plain English, so that people of other countries can read them. The pages of `website/` have three languages.
+- Do not mix two languages in one file. A doc that is still in pt-BR stays in pt-BR until the change that translates all of it.
 - Use Conventional Commits with the subject line only: no body and no trailers.
 - Commit finished work without asking when it passes its checks.
 - Never push; the owner pushes.
