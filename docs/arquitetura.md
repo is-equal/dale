@@ -112,7 +112,7 @@ Uma tarefa começa se sobra memória e CPU depois de contar o que as outras aind
 | 5 | é desconhecida, duas desconhecidas rodam, e `free - missing - forecast - doubt < margin` |
 
 ```text
-margin  = clamp(10% of memory, 512 MB, 4 GB)
+margin  = min(clamp(10% of memory, 512 MB, 4 GB), 25% of memory)
 cores   = min(cores of the machine, limit of the container)
 missing = sum(max(0, forecast - used now)) of the running tasks
 busy    = sum(max(cpu forecast, cpu now)) of the running tasks + cpu of other programs

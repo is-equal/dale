@@ -290,8 +290,9 @@ func (l *load) judge(m Snapshot, r Request, p Policy) (bool, Reason) {
 	return true, Reason{}
 }
 
-// margin is what stays free for the system.
-func margin(m Snapshot) int64 { return min(max(m.Total/10, 512*mib), 4*gib) }
+// margin is what stays free for the system. It is at most a quarter of the memory, because with 512 MB kept, no
+// two tasks run together in a container of 256 MB.
+func margin(m Snapshot) int64 { return min(max(m.Total/10, 512*mib), 4*gib, m.Total/4) }
 
 // room is the memory that stays free after this task and the running ones take their forecasts.
 func (l *load) room(m Snapshot, r Request) int64 { return m.Free - l.missing - r.Memory }

@@ -72,6 +72,14 @@ func TestTasksStartOnlyWhileTheForecastsFit(t *testing.T) {
 	}
 }
 
+func TestASmallContainerAlsoRunsTasksTogether(t *testing.T) {
+	container := schedule.Snapshot{Now: now, Total: 256 * mb, Free: 230 * mb, Cores: 8}
+	got := started(schedule.Decide(container, nil, queueOf(8, func(id int) schedule.Request { return known(id, 30*mb) }), schedule.Policy{}))
+	if len(got) != 5 {
+		t.Fatalf("started %v, want the 5 tasks that leave 64 MB free", got)
+	}
+}
+
 func TestMemoryThatATaskAlreadyUsesIsNotCountedTwice(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -301,7 +309,7 @@ func TestTheSecondOfTwoHeavyTasksInTwoDalesRunsWhenTheFirstEnds(t *testing.T) {
 func TestSmallTasksDoNotWaitForMemoryUntilTogetherTheyPass5Percent(t *testing.T) {
 	pressed := machine(3 * gb)
 	pressed.Pressure = true
-	container := schedule.Snapshot{Now: now, Total: 512 * mb, Free: 300 * mb, Cores: 2}
+	container := schedule.Snapshot{Now: now, Total: 512 * mb, Free: 120 * mb, Cores: 2}
 	tests := []struct {
 		name    string
 		machine schedule.Snapshot
