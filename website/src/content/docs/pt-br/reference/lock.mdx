@@ -158,7 +158,7 @@ Para rodar outra tarefa antes, use [`needs`](/pt-br/reference/needs/). Ela termi
 ## O que ela não garante
 
 - **Duas tarefas não são um bloco só.** Se uma tarefa e a que ela pede têm a mesma trava, a trava fica livre por um instante entre as duas. Outro terminal pode pegá-la ali.
-- **Um programa pode continuar sem a dale.** Se alguém mata a dale, a trava abre sozinha, então nada fica travado para sempre. Mas um programa que a tarefa iniciou ainda pode estar usando o banco.
+- **Um programa pode continuar sem a dale.** Se alguém mata a dale, a trava abre sozinha, então nada fica travado para sempre. Os programas da tarefa também terminam. Mas um programa que saiu do grupo dela ainda pode estar usando o banco.
 
 ## Não confunda
 

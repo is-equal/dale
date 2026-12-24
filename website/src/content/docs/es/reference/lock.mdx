@@ -158,7 +158,7 @@ Para ejecutar otra tarea antes, usa [`needs`](/es/reference/needs/). Ella termin
 ## Qué no garantiza
 
 - **Dos tareas no son un solo bloque.** Si una tarea y la que ella necesita tienen el mismo candado, este queda libre por un instante entre las dos. Otra terminal puede tomarlo ahí.
-- **Un programa puede seguir sin dale.** Si alguien cierra dale a la fuerza, el candado se abre solo, así que nada queda bloqueado para siempre. Pero un programa que inició la tarea todavía puede estar usando la base de datos.
+- **Un programa puede seguir sin dale.** Si alguien cierra dale a la fuerza, el candado se abre solo, así que nada queda bloqueado para siempre. Los programas de la tarea también terminan. Pero un programa que salió de su grupo todavía puede estar usando la base de datos.
 
 ## No confundas
 

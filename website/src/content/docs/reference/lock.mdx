@@ -164,7 +164,7 @@ To run another task first, use [`needs`](/reference/needs/). It ends before the 
 ## What it does not guarantee
 
 - **Two tasks are not one block.** If a task and the one that it needs have the same lock, the lock is free for a moment between the two. Another terminal can take it there.
-- **A program can stay on without dale.** If somebody kills dale, the lock opens by itself, so nothing stays locked forever. But a program that the task started can still be using the database.
+- **A program can stay on without dale.** If somebody kills dale, the lock opens by itself, so nothing stays locked forever. The programs of the task end too. But a program that left the group of the task can still be using the database.
 
 ## Easily confused with
 
