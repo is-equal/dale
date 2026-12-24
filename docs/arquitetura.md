@@ -150,6 +150,10 @@ A previsão vem das últimas 20 rodadas:
 
 A memória usa o maior pico, porque a mediana erra para menos em 19% a 46% das vezes. O 0,6 é o número da Bazel. O 1 GB ou um quinto vem do Buck2.
 
+O × 1,1 cobre a diferença entre duas execuções iguais: em 116, nenhuma passou da previsão, e sem ele 7 passariam. Ele não cobre um cache que sumiu, porque a mesma compilação pode então usar 20 vezes mais.
+
+Uma desconhecida que só espera, como um `sleep`, não devolve o palpite antes de acabar. Num container de 1 GB, 8 tarefas esperaram 2 s e depois compilaram: com a devolução, 6 rodaram juntas e o sistema matou parte delas. O preço é uma primeira execução mais lenta para quem só espera.
+
 ### 4.1 Duas dales ao mesmo tempo
 
 Uma dale que não roda nada, ou só tarefas leves, começa a primeira tarefa grande na hora, porque esperar outro terminal parece um programa travado. Ela só espera se tudo isto vale:
