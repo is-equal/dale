@@ -126,6 +126,13 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 
 ## Tools
 
+- These rules hold in every mode and for every agent. If the general instructions of your agent tool allow
+  `cat`, `grep` or `sed` for files, follow this section, because it is the rule of this project.
+- Load the filesystem-mcp and git-mcp tools before your first action on a file, if your agent tool loads
+  them on demand.
+- When you brief a subagent, tell it to use filesystem-mcp for files and git-mcp for git.
+- The shell is the fallback for a file: use it when the MCP tool fails or cannot do the work, and say why in
+  your report.
 - Read, search and change the project's files with the filesystem-mcp tools, not with shell
   commands (`cat`, `grep`, `find`, `sed`) or your own file tools: search with
   `filesystem_search`, read with `filesystem_read_files` and change with
@@ -140,7 +147,9 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 - Use the shell to run programs (tests, builds, `go doc`) and to filter their output, for example
   `go test ./... | grep FAIL`.
 - Run git with the git-mcp tools, not with `git` in the shell: they preview a change, keep the
-  person's signing and hooks, and return stable error codes.
+  person's signing and hooks, and return stable error codes. git-mcp is the approved way to use
+  git in this project, commits included. A rule that denies `git` in the shell, such as
+  `Bash(git *)`, points to git-mcp and does not forbid it.
 
 <!-- nudge:begin handoff v1 -->
 ## Handoff
