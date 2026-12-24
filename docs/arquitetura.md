@@ -156,7 +156,7 @@ Quando a memória falta e a tarefa começa assim mesmo, a dale avisa `low memory
 
 - Quem espera há 60 s só é passada por uma tarefa pequena. As outras esperam a vez dela, e o motivo da espera diz o nome dela. Isso vale dentro de uma dale, e não entre duas, porque cada uma só conhece a própria fila.
 - Dentro de uma dale, a espera por memória não tem o fim de 60 s. Ela já acaba com as tarefas que rodam, e duas grandes juntas podem deixar o computador sem memória.
-- Sem histórico, a ordem é a do arquivo.
+- Sem histórico, nem o do mesmo `tasks.dale` em outra pasta, a vez segue as linhas dos `needs`, mas o sistema pode abrir antes o programa da seguinte.
 - `on exit` nunca espera. O Ctrl-C sai da espera.
 - Numa dale aberta por uma tarefa, a primeira tarefa nunca espera nem avisa que falta memória, porque a de fora já reservou. Sem isso, uma esperaria a outra para sempre.
 - Um `spawn` é um pedido só, com a soma dos programas, e fica nas reservas até o fim. Ele não conta como "tarefa que acaba".
@@ -215,7 +215,7 @@ A dale mostra **uma linha viva** embaixo da saída, e só enquanto nenhum progra
 | espera de `lock` | `waiting for lock database: migrate is using it, 40s, in another terminal` |
 | espera de recurso | `test-api waiting for memory: needs 1.5 GB, 3.9 GB free (1.6 GB for the system, 1 GB for running tasks)`; `waiting for memory: the system has little left`; `waiting for cpu: needs 1.1 of 8 cores, 7.1 are taken`; `waiting: first run of test-api, starting a few at a time`; `waiting: build goes first, because it waits longer` |
 | começou, mas pode não caber | `low memory: test-api starts anyway, needs about 9 GB, 4 GB free; if it gets slow, close other programs` |
-| fim | `✓` ou `✗`, tarefa, parâmetros, `done` ou `failed`, falhas ignoradas, passos pulados, tempo e espera: `41s, waited 18s for memory`. Com várias, a lista e a linha `Total` |
+| fim | `✓` ou `✗`, tarefa, parâmetros, `done` ou `failed`, falhas ignoradas, passos pulados, tempo e espera: `41s, waited 18s for memory`. O motivo só aparece se é `memory`, `cpu` ou `lock`; nos outros casos, fica `waited 2s`. Com várias, a lista e a linha `Total` |
 
 Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mesmo tempo](#4-quantas-tarefas-ao-mesmo-tempo): a margem, `missing`, 0,6 da CPU prevista e `busy`. O que a tarefa pede sobe até o próximo décimo, e o que está livre desce. Assim, a conta que a pessoa faz nunca diz que a tarefa cabe. Se quem ocupa mais está em outra dale, a linha termina com `build is using 4.2 GB, in another terminal`.
 

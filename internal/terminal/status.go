@@ -95,7 +95,7 @@ type Task struct {
 	Item           Item
 	Wait           Wait
 	Waited         time.Duration   // before Start, for the result line
-	WaitedFor      string          // memory, cpu or lock
+	WaitedFor      string          // memory, cpu or lock; empty for another reason
 	Low            schedule.Reason // set if the task started without room for it
 	Cause          string          // why it was skipped or stopped
 	Ignored        []Failure       // that the file does not handle, of a task that is Done

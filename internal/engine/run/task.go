@@ -106,9 +106,13 @@ func (k *task) enter(arrived func()) bool {
 	began := k.r.Now()
 	waitedFor := ""
 	tell := func(why schedule.Reason) {
-		waitedFor = "memory"
-		if why.Kind == schedule.WaitCPU {
+		switch why.Kind {
+		case schedule.WaitMemory, schedule.WaitPressure:
+			waitedFor = "memory"
+		case schedule.WaitCPU:
 			waitedFor = "cpu"
+		default:
+			waitedFor = ""
 		}
 		k.update(func(v *terminal.Task) { v.Wait = terminal.Wait{Since: began, Reason: why} })
 	}

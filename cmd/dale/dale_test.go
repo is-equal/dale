@@ -669,6 +669,24 @@ func TestParallelTasksWithoutHistoryStartInTheOrderOfTheFile(t *testing.T) {
 	}
 }
 
+func TestTheSummaryBlamesMemoryOnlyWhenATaskWaitedForIt(t *testing.T) {
+	s := newStage(t, "task all {\n  needs parallel {\n    a\n    b\n    c\n  }\n}\n\ntask a {\n  run act a\n}\n\ntask b {\n  run act b\n}\n\ntask c {\n  run act c\n}\n", "DALE_RESOURCES=")
+	c := s.start("all")
+	var began []*running
+	for range 3 {
+		began = append(began, s.next()) // the third one begins when the first two are settled
+	}
+	for _, r := range began {
+		r.end(0, "")
+	}
+	output := s.expect(c, 0)
+	expectText(t, output, "waiting: first run of c")
+	expectText(t, output, "waited ")
+	if strings.Contains(output, "for memory") {
+		t.Errorf("no task waited for memory:\n%s", output)
+	}
+}
+
 func TestACheckInsideAFunctionShowsNoTryOfAnOuterCheckThatWorks(t *testing.T) {
 	s := newStage(t, `
 task t {
