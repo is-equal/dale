@@ -174,7 +174,7 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	if !exists {
 		guessed := secretWord(name, typ) != ""
 		if comesFromOutside(s.Value) {
-			holder := syntax.FreeName(strings.ToLower(name), func(string) bool { return false })
+			holder := b.holderOf(name, st)
 			b.warnSecret(s.Name, typ, holder+": secret = …, and then env "+name+" = "+holder)
 		}
 		typ.Secret = typ.Secret || guessed

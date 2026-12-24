@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -57,6 +58,24 @@ func TestACallSaysOnceHowManyWarningsItsTasksHaveBeforeItAsksOrRuns(t *testing.T
 		at, next := strings.Index(output, line), strings.Index(output, one.before)
 		if at < 0 || next < at || strings.Count(output, "To see it") != 1 {
 			t.Errorf("%v does not say it once before %q:\n%s", one.args, one.before, output)
+		}
+	}
+}
+
+func TestTheLinesForANameOfASecretWorkWhenAPersonCopiesThem(t *testing.T) {
+	advice := regexp.MustCompile(`Write (.+) = …, and then (env .+)`)
+	for name, other := range map[string]string{"db_password": "tag", "API_TOKEN": "tag", "DB_KEY": "db_key", "token": "my_token"} {
+		before := "task t {\n  " + other + " = \"a\"\n"
+		after := "  run act ${" + other + "} ${" + name + "}\n}\n"
+		output, _ := newStage(t, before+"  env "+name+" = run act vault\n"+after).perform(0, nil, "--check")
+		found := advice.FindStringSubmatch(output)
+		if found == nil {
+			t.Fatalf("%s has no advice:\n%s", name, output)
+		}
+		fixed := before + "  " + found[1] + " = run act vault\n  " + found[2] + "\n" + after
+		output, _ = newStage(t, fixed).perform(0, nil, "--check")
+		if strings.Contains(output, "warning") {
+			t.Errorf("%s:\n%s", fixed, output)
 		}
 	}
 }

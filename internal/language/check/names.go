@@ -1,6 +1,7 @@
 package check
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -117,12 +118,23 @@ func (b *body) create(st state, v *named, h holding) {
 
 // rightName gives a name that a value can have, such as web_port for webPort and app_version for Version.
 func (b *body) rightName(name string, st state) string {
-	return syntax.FreeName(syntax.ValueName(name), func(free string) bool {
-		_, exists := st[free]
-		_, isBelow := b.first[free]
-		_, isDeclared := b.declared[free]
-		return exists || isBelow || isDeclared
-	})
+	return syntax.FreeName(syntax.ValueName(name), func(free string) bool { return b.isTaken(free, st) })
+}
+
+func (b *body) isTaken(name string, st state) bool {
+	_, exists := st[name]
+	_, isBelow := b.first[name]
+	_, isDeclared := b.declared[name]
+	return exists || isBelow || isDeclared
+}
+
+// holderOf gives a new name for the value that a variable gets, such as api_token for API_TOKEN.
+func (b *body) holderOf(variable string, st state) string {
+	name := cmp.Or(b.rightName(variable, st), "my_"+strings.ToLower(variable))
+	for b.isTaken(name, st) {
+		name = "my_" + name
+	}
+	return name
 }
 
 // reportReady refuses the name of a ready value, also of one that dale does not have.
