@@ -692,7 +692,7 @@ O que aparece em cada momento, e como, está em [A tela](arquitetura.md#5-a-tela
    - Cada uma tem o título `Output of npx, from lint`, a saída do programa que falhou e o erro. Sem saída, o título é `From lint`.
    - De uma saída longa, só vêm as últimas 50 linhas, porque ela já apareceu inteira na hora. A de um `quiet` aparece inteira quando ele falha, se passa de 50 linhas.
    - Uma falha que um `on error` trata não vem no fim.
-   - No texto simples, também no GitHub Actions, uma linha diz a falha na hora, se outras tarefas ainda rodam: `lint failed, the other tasks continue`. Sem ela, uma CI fica em silêncio até o fim. A linha viva já mostra a falha.
+   - No texto simples, também no GitHub Actions, uma linha diz a falha na hora, se outras tarefas ainda rodam ou vão começar: `lint failed, the other tasks continue`. Sem ela, uma CI fica em silêncio até o fim. A linha viva já mostra a falha.
 4. **Avisos do arquivo:** se as tarefas da chamada têm avisos, a dale diz quantos em uma linha, uma vez: `1 warning in the tasks of this call. To see it, run "dale --check"`. O texto de cada aviso só aparece no `--check`.
    - A linha vem antes da pergunta do `confirm`, porque é ali que a pessoa decide. O `--dry-run` também a mostra. Ela não para a chamada nem muda o código.
    - Contam os avisos das tarefas da chamada, das que elas pedem com `needs`, das funções delas e das linhas do topo que elas usam.

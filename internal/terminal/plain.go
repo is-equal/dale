@@ -54,7 +54,7 @@ func (p *plain) Update(t Task) {
 	defer p.mu.Unlock()
 	before := p.plan.update(t)
 	p.add(p.changes(before, t)...)
-	if t.failed() && !before.failed() && t.Parallel && p.plan.goesOn() {
+	if t.failed() && !before.failed() && t.OthersContinue {
 		p.add(p.notes(plainText(t.Name + " failed, the other tasks continue"))...)
 	}
 	if startsWait(before, t) {

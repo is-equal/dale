@@ -64,6 +64,16 @@ func (k *task) update(change func(*terminal.Task)) {
 	k.r.Screen.Update(k.view)
 }
 
+// state gives Failed also while the on exit of a task that failed runs.
+func (k *task) state() terminal.State {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.view.Failing {
+		return terminal.Failed
+	}
+	return k.view.State
+}
+
 func (k *task) isOnScreen() bool { return k.view.Name != "" }
 
 // isParallel is false before the question, because those lines run one at a time.
@@ -117,18 +127,17 @@ func (k *task) run(steps []syntax.Step) bool {
 	err := k.scope.steps(steps)
 	f := asFailure(err)
 	if f != nil {
-		k.code = f.problem.Code
-		k.update(func(v *terminal.Task) { v.State, v.Failing = terminal.Running, true })
+		k.fail(f)
 		k.say(f.text())
 	}
 	stopped := errors.Is(err, errInterrupted)
 	cleaning := k.scope.cleanUp()
 	if cleaning != nil {
-		k.say(cleaning.text())
 		if f == nil && !stopped {
 			f = cleaning
-			k.code = f.problem.Code
+			k.fail(f)
 		}
+		k.say(cleaning.text())
 	}
 	switch {
 	case k.cleaningCut && k.cleaningBegan:
@@ -143,6 +152,16 @@ func (k *task) run(steps []syntax.Step) bool {
 	}
 	k.finish(f != nil, stopped)
 	return f == nil && !stopped
+}
+
+// fail holds the lock of the runner, so that of two tasks that fail together only the first one can say
+// that the other continues.
+func (k *task) fail(f *failure) {
+	k.code = f.problem.Code
+	k.r.mu.Lock()
+	defer k.r.mu.Unlock()
+	continues := k.r.othersContinue(k)
+	k.update(func(v *terminal.Task) { v.State, v.Failing, v.OthersContinue = terminal.Running, true, continues })
 }
 
 func (k *task) say(text string) { k.r.Screen.TaskError(k.view.Name, text) }

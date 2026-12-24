@@ -83,20 +83,22 @@ type Failure struct {
 }
 
 type Task struct {
-	Name       string
-	Params     []Param
-	State      State
-	Parallel   bool // other tasks can run at the same time
-	Failing    bool // it failed, and its on exit still runs
-	Start, End time.Time
-	Step       Step
-	Item       Item
-	Wait       Wait
-	Waited     time.Duration   // before Start, for the result line
-	WaitedFor  string          // memory, cpu or lock
-	Low        schedule.Reason // set if the task started without room for it
-	Cause      string          // why it was skipped or stopped
-	Ignored    []Failure       // that the file does not handle, of a task that is Done
+	Name     string
+	Params   []Param
+	State    State
+	Parallel bool // other tasks can run at the same time
+	Failing  bool // it failed, and its on exit still runs
+	// OthersContinue tells whether other tasks run after this one failed.
+	OthersContinue bool
+	Start, End     time.Time
+	Step           Step
+	Item           Item
+	Wait           Wait
+	Waited         time.Duration   // before Start, for the result line
+	WaitedFor      string          // memory, cpu or lock
+	Low            schedule.Reason // set if the task started without room for it
+	Cause          string          // why it was skipped or stopped
+	Ignored        []Failure       // that the file does not handle, of a task that is Done
 	// SkippedSteps is of a task that is Done.
 	SkippedSteps SkippedSteps
 }
@@ -166,14 +168,6 @@ func (p *plan) count(states ...State) int {
 		}
 	}
 	return n
-}
-
-// goesOn tells whether a task that did not fail runs or waits for its turn. One that waits for other
-// tasks does not count, because it can need the one that failed.
-func (p *plan) goesOn() bool {
-	return slices.ContainsFunc(p.tasks, func(t Task) bool {
-		return t.State == Running && !t.Failing || t.State == Waiting && t.Wait.active()
-	})
 }
 
 // elapsed writes a time that still counts: 7s, 1m 4s, 1h 2m.

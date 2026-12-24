@@ -339,6 +339,42 @@ func (r *runner) requireGroup(group plan.Group, arrived func()) bool {
 	return true
 }
 
+// othersContinue tells whether a task still runs, or starts later, after this one failed. It follows the
+// needs in the order of requireAll, because a task that is ready can have nothing on the screen yet.
+func (r *runner) othersContinue(failed *task) bool {
+	if r.interrupted() {
+		return false
+	}
+	continues := false
+	works := map[*plan.Task]bool{failed.plan: false}
+	var visit func(*plan.Task) bool
+	visitGroup := func(group plan.Group) bool {
+		all := true
+		for _, t := range group.Tasks {
+			all = visit(t) && all
+			if !all && !group.Parallel {
+				return false
+			}
+		}
+		return all
+	}
+	visit = func(t *plan.Task) bool {
+		if ok, seen := works[t]; seen {
+			return ok
+		}
+		state := r.tasks[t].state()
+		if state > terminal.Running {
+			works[t] = state == terminal.Done
+			return works[t]
+		}
+		works[t] = !slices.ContainsFunc(t.Needs, func(g plan.Group) bool { return !visitGroup(g) })
+		continues = continues || works[t] && len(t.Check.Decl.Body.Steps) > 0
+		return works[t]
+	}
+	visit(r.Plan.Tasks[len(r.Plan.Tasks)-1])
+	return continues
+}
+
 func (k *task) request() schedule.Request {
 	return schedule.Request{
 		ID: schedule.RequestID(k.plan.Number), Task: k.plan.Name(), Memory: k.forecast.Memory, CPU: k.forecast.CPU,

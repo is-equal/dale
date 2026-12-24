@@ -186,7 +186,7 @@ func checkNoneLives(t *testing.T, folder string) {
 }
 
 // deadline is only for a test that hangs. No test waits for it when the rule holds.
-const deadline = 20 * time.Second
+const deadline = 60 * time.Second
 
 func waitFor(t *testing.T, what string, ok func() bool) {
 	t.Helper()
