@@ -52,6 +52,7 @@ func (p *plain) partial(string, string) {}
 func (p *plain) Update(t Task) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	t.Item.Text = p.secrets.show(t.Item.Text)
 	before := p.plan.update(t)
 	p.add(p.changes(before, t)...)
 	if t.failed() && !before.failed() && t.OthersContinue {

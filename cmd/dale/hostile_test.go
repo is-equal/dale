@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/is-equal/dale/internal/system"
 )
@@ -244,6 +245,82 @@ func TestAControlCodeInsideASecretDoesNotShowIt(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// signs has what a program or a person can put inside a secret and a reader does not see.
+var signs = map[string]string{
+	"direction": "\u202e", "8-bit code": "\x9b31m", "8-bit start": "\x9b", "bell": "\a", "8-bit title": "\x9d0;t\a", "zero width": "\u200b",
+}
+
+func TestAnInvisibleSignInsideASecretDoesNotShowIt(t *testing.T) {
+	file := `
+env TK: secret
+
+task items {
+  param word: text
+  FIRST
+  confirm "Sends ${word}"
+  print SECRET
+  got = run act list
+  for one in [got] {
+    run act step ${one} {
+      on error {
+        print "goes on"
+      }
+    }
+  }
+}
+
+task error {
+  FIRST
+  print SECRET
+  got = run act list
+  print got
+  fail "got ${got}"
+}
+`
+	// The output of a program that dale keeps is UTF-8.
+	inUTF8 := strings.NewReplacer("\x9b", "\u009b", "\x9d", "\u009d")
+	for name, sign := range signs {
+		typed := token[:4] + sign + token[4:]
+		broken := typed
+		if !utf8.ValidString(sign) {
+			broken = inUTF8.Replace(typed)
+		}
+		expect := func(t *testing.T, output string) {
+			t.Helper()
+			if strings.Contains(output, token[4:]) {
+				t.Errorf("the secret is in the output:\n%s", output)
+			}
+		}
+		t.Run(name+" env", func(t *testing.T) {
+			s := newStage(t, strings.NewReplacer("  FIRST\n", "", "SECRET", "TK").Replace(file), "TK="+token)
+			c := s.start("items", "--word="+typed, "--confirm")
+			s.next().end(0, broken)
+			s.next().end(1, "")
+			expect(t, s.expect(c, 0))
+			c = s.start("error")
+			s.next().end(0, broken)
+			expect(t, s.expect(c, 1))
+			plan, _ := s.perform(0, nil, "items", "--word="+typed, "--dry-run")
+			expect(t, plan)
+			question, _ := s.perform(2, nil, "items", "--word="+typed)
+			expect(t, question)
+		})
+		t.Run(name+" program", func(t *testing.T) {
+			text := strings.NewReplacer("env TK: secret\n", "", "FIRST", "made: secret = run act mint", "SECRET", "made").Replace(file)
+			s := newStage(t, text)
+			c := s.start("items", "--word="+typed, "--confirm")
+			s.next().end(0, token)
+			s.next().end(0, broken)
+			s.next().end(1, "")
+			expect(t, s.expect(c, 0))
+			c = s.start("error")
+			s.next().end(0, token)
+			s.next().end(0, broken)
+			expect(t, s.expect(c, 1))
+		})
 	}
 }
 

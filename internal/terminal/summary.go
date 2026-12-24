@@ -63,7 +63,7 @@ const maxReason = 40
 
 // cutReasons hides the secrets before it cuts, because mask does not find a part of one.
 func (c *common) cutReasons(l look) {
-	short := func(text string) string { return l.cut(c.secrets.mask(plainText(text)), maxReason) }
+	short := func(text string) string { return l.cut(c.secrets.mask(c.secrets.plain(text)), maxReason) }
 	for i := range c.plan.tasks {
 		s := &c.plan.tasks[i].SkippedSteps
 		s.Value, s.Wanted = short(s.Value), short(s.Wanted)

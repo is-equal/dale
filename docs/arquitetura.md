@@ -232,7 +232,7 @@ Os números de uma espera são os das perguntas 3 e 4 de [Quantas tarefas ao mes
 
 - A cada 50 ms, se algo mudou, a dale apaga a linha viva, escreve as linhas novas dos programas e desenha a linha viva de novo. Tudo sai entre os códigos de saída sincronizada.
 - Uma linha sem fim, como uma pergunta, aparece dentro da área viva.
-- Os códigos de controle saem antes de esconder os segredos, porque um código no meio parte o segredo. Cada linha de um segredo some sozinha, porque uma saída pode mostrar só uma linha de uma chave.
+- Os códigos de controle saem antes de esconder os segredos, porque um código no meio parte o segredo. Num texto da dale, ela também procura o segredo sem os sinais invisíveis, como o U+202E, e o mostra como `***`. Só um valor sem segredo mostra esses sinais como `\u202e`. Cada linha de um segredo some sozinha, porque uma saída pode mostrar só uma linha de uma chave.
 - Um valor dentro de uma mensagem da dale perde todos os códigos, porque um programa pode escrever por cima do texto. Antes de uma pergunta, a dale arruma o terminal e joga fora as teclas que a pessoa já digitou, porque elas responderiam sem ler.
 - A fila tem 64 KB, e um programa rápido espera por ela.
 - A saída escondida fica na memória até 1 MB, e o resto vai para um arquivo temporário. O começo não se perde, porque o primeiro erro de um build costuma estar nele.

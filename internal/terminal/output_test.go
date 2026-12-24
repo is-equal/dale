@@ -95,6 +95,20 @@ func TestMessagesOfDaleHideSecrets(t *testing.T) {
 	expectNone(t, r.out.String()+r.err.String(), "tok3n")
 }
 
+func TestAValueWithASecretAndASignInsideIsMaskedAndOnlyAnotherOneShowsItsSigns(t *testing.T) {
+	s := &secrets{}
+	s.add([]string{"s3cret-tok3n", "own\u202esign"})
+	for value, want := range map[string]string{
+		"s3cret\u202e-tok3n": `"***"`, "s3cret-\x9btok3n": `"***"`, "s3cret\x9b31m-tok3n": `"***"`, "s3cret\a-tok3n": `"***"`,
+		"s3cret\x1b[31m-tok3n": `"***"`, "own\u202esign": `"***"`, "o\awn\u202esign": `"***"`,
+		"prod\u202e\x9b31m\a": `"prod\u202e\x9b31m\a"`, `C:\build\app`: `C:\build\app`,
+	} {
+		if got := s.show(value); got != want {
+			t.Errorf("%q gives %s, want %s", value, got, want)
+		}
+	}
+}
+
 func TestLineKeepsColorsAndDropsCodesThatMoveTheCursor(t *testing.T) {
 	for text, want := range map[string]string{
 		"10%\r50%\r100%\r":                "100%",

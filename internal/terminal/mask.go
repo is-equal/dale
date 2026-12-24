@@ -1,7 +1,9 @@
 package terminal
 
 import (
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -29,8 +31,10 @@ func (s *secrets) add(values []string) {
 			inQuotes := diagnostic.Quoted(line)
 			s.addLine(line)
 			s.addLine(plainText(line))
-			s.addLine(visible(cleanLine(line)).text)
-			s.addLine(inQuotes[1 : len(inQuotes)-1])
+			s.addLine(visible(cleanLine(line), keptCode).text)
+			for _, codes := range readings {
+				s.addLine(visible(inQuotes[1:len(inQuotes)-1], codes).text)
+			}
 		}
 	}
 }
@@ -42,36 +46,69 @@ func (s *secrets) addLine(line string) {
 	}
 }
 
-// mask hides the secrets of a line that cleanLine gave, also one with colors inside.
+// readings are the ways to take the codes out of a line. A program or a person can put one inside a secret, and
+// a character such as \x9b can be a code alone or with the letters after it.
+var readings = []*regexp.Regexp{keptCode, quotedCode, signCode}
+
+// mask hides the secrets of a line that cleanLine or diagnostic.Quoted gave, also one with codes inside. Every
+// text of dale goes through it.
 func (s *secrets) mask(line string) string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if len(s.values) == 0 {
 		return line
 	}
-	shown, _ := s.hide(line, func(text string) int { return len(text) })
-	return shown
+	for _, codes := range readings {
+		line, _ = s.hide(visible(line, codes), func(text string) int { return len(text) })
+		if !strings.Contains(line, `\`) {
+			break
+		}
+	}
+	return line
 }
+
+// seal hides the secrets of a line that still has its codes. Without a code, a secret can lose a letter, and then
+// mask does not find it: a terminal reads \x9bt as one code.
+func (s *secrets) seal(line string) string {
+	quoted := strconv.Quote(line)
+	if sealed, err := strconv.Unquote(s.mask(quoted)); err == nil {
+		return sealed
+	}
+	return line
+}
+
+// plain is plainText for a text that can have a secret.
+func (s *secrets) plain(text string) string {
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		lines[i] = s.seal(line)
+	}
+	return plainText(strings.Join(lines, "\n"))
+}
+
+// show gives a value for a message, and masks it before a narrow line can cut a secret.
+func (s *secrets) show(value string) string { return s.mask(diagnostic.Clear(value)) }
 
 // maskOpen is mask for a line that goes on. The rest can be the start of a secret.
 func (s *secrets) maskOpen(line string) (shown, rest string) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.hide(line, s.safe)
+	return s.hide(visible(line, keptCode), s.safe)
 }
 
-func (s *secrets) hide(line string, endOf func(text string) int) (shown, rest string) {
-	seen := visible(line)
+func (s *secrets) hide(seen seen, endOf func(text string) int) (shown, rest string) {
 	end := endOf(seen.text)
 	var out strings.Builder
 	pos, codes := 0, seen.codes
-	// The codes inside a secret stay, because a color can go on after it.
+	// The real codes inside a secret stay, because a color can go on after it.
 	advance := func(to int, show bool) {
 		for len(codes) > 0 && codes[0].at <= to {
 			if show {
 				out.WriteString(seen.text[pos:codes[0].at])
 			}
-			out.WriteString(s.replace(codes[0].text))
+			if show || codes[0].text[0] == '\x1b' {
+				out.WriteString(s.replace(codes[0].text))
+			}
 			pos, codes = codes[0].at, codes[1:]
 		}
 		if show {

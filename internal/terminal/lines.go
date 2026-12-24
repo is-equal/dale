@@ -72,9 +72,14 @@ var (
 	colorCode = regexp.MustCompile(`^\x1b\[[0-9;:]*m$`)
 	linkCode  = regexp.MustCompile(`^\x1b\]8;[^\x00-\x1f\x7f-\x{9f}]*(\x07|\x1b\\)$`)
 	keptCode  = regexp.MustCompile(`\x1b\[[0-9;:]*m|\x1b\]8;[^\x00-\x1f\x7f-\x{9f}]*(\x07|\x1b\\)`)
-	// quotedCode has also the codes that diagnostic.Quoted makes visible.
-	quotedCode = regexp.MustCompile(keptCode.String() + `|\\x1b(\[[0-?]*[ -/]*[@-~]|[\]PX^_]…|[ -/]*[0-~])`)
+	// signCode has also what diagnostic.Quoted writes for a character that nobody sees, and quotedCode has the
+	// whole code that such a character begins: a color, a title and the short ones.
+	signCode   = regexp.MustCompile(keptCode.String() + `|` + quotedSign)
+	quotedCode = regexp.MustCompile(keptCode.String() + `|\\(x1b\[|x9b|u009b)[0-?]*[ -/]*[@-~]|` +
+		`\\(x1b[\]PX^_]|(x9|u009)[08def])(…|.*?\\(a|x9c|u009c|x1b\\\\))|\\x1b[ -/]*[0-~]|` + quotedSign)
 )
+
+const quotedSign = `\\([abfrv]|x[0-9a-f]{2}|u[0-9a-f]{4}|U[0-9a-f]{8})`
 
 // seen is a clean line, divided into its text and its codes.
 type seen struct {
@@ -87,15 +92,11 @@ type code struct {
 	text string
 }
 
-func visible(line string) seen {
+func visible(line string, codesOf *regexp.Regexp) seen {
 	var text strings.Builder
 	var codes []code
-	pattern := keptCode
-	if strings.Contains(line, `\x1b`) {
-		pattern = quotedCode
-	}
 	pos := 0
-	for _, place := range pattern.FindAllStringIndex(line, -1) {
+	for _, place := range codesOf.FindAllStringIndex(line, -1) {
 		text.WriteString(line[pos:place[0]])
 		codes = append(codes, code{text.Len(), line[place[0]:place[1]]})
 		pos = place[1]

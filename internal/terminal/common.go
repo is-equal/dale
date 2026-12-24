@@ -121,7 +121,7 @@ func (c *common) Program(p Program) *Output {
 }
 
 func (c *common) Print(s Stream, task, line string) {
-	c.lockedPut(task, []chunk{{stream: s, label: task, text: c.secrets.mask(cleanLine(line))}})
+	c.lockedPut(task, []chunk{{stream: s, label: task, text: c.secrets.mask(cleanLine(c.secrets.seal(line)))}})
 }
 
 func (c *common) NoFiles(task, search string) {
@@ -164,7 +164,7 @@ func (c *common) Partial(task, text string) {
 func (c *common) Note(text string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.add(c.notes(plainText(text))...)
+	c.add(c.notes(c.secrets.plain(text))...)
 	c.writer.flush()
 }
 
@@ -186,7 +186,7 @@ func (c *common) addError(text string) {
 }
 
 func (c *common) errorLines(text string) []chunk {
-	return c.notes(newLook(c.dev.ascii, c.dev.color, 0).problem(plainText(text)))
+	return c.notes(newLook(c.dev.ascii, c.dev.color, 0).problem(c.secrets.plain(text)))
 }
 
 // notes makes the lines of a message of dale. The colors are of dale, so the values in the text
@@ -316,7 +316,7 @@ func (c *common) ask(ctx context.Context, question string, before, after func())
 	c.mu.Lock()
 	before()
 	c.asking = true
-	asked := strings.Split(plainText(question), "\n")
+	asked := strings.Split(c.secrets.plain(question), "\n")
 	for i, line := range asked {
 		asked[i] = c.secrets.mask(line)
 	}

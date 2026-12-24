@@ -49,8 +49,7 @@ func (l *live) look() look {
 func (l *live) Update(t Task) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	// A narrow line can cut a secret, and then mask does not find it.
-	t.Item.Text = l.secrets.mask(plainText(t.Item.Text))
+	t.Item.Text = l.secrets.show(t.Item.Text)
 	l.add(l.changes(l.plan.update(t), t)...)
 	if t.State == Running && t.Step.Kind == Direct {
 		l.add(l.header(l.look(), t)...)
