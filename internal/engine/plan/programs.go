@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"runtime"
 	"slices"
 	"strings"
 
@@ -32,7 +33,14 @@ type Use struct {
 	Choice  string // the value of a Choice
 	Found   bool
 	literal bool
-	File    string // of a program that dale cannot run
+	File    ProgramFile
+}
+
+// ProgramFile is the file of a program that dale cannot run. Its path is empty if dale found none.
+type ProgramFile struct {
+	Path string
+	// HasSecret tells whether a secret is in the path, so that no message shows it.
+	HasSecret bool
 }
 
 // walk finds the programs of the plan and the known files of stdin that are missing. Its error is a
@@ -82,11 +90,16 @@ func Require(project *check.Project, uses []Use) error {
 // NotInstalled names the tasks that need a program.
 func NotInstalled(project *check.Project, program string, uses []Use) diagnostic.Problem {
 	var tasks []string
-	file := ""
+	var file ProgramFile
 	for _, use := range uses {
-		if use.Program == program && use.Need == Always && !slices.Contains(tasks, use.Task) {
-			tasks = append(tasks, use.Task)
+		if use.Program != program || use.Need != Always {
+			continue
+		}
+		if !use.Found && file.Path == "" {
 			file = use.File
+		}
+		if !slices.Contains(tasks, use.Task) {
+			tasks = append(tasks, use.Task)
 		}
 	}
 	d := CannotRun(project, program, file, diagnostic.Place{})
@@ -102,16 +115,20 @@ func NotInstalled(project *check.Project, program string, uses []Use) diagnostic
 
 // CannotRun is the error of a program that LookPath did not find. LookPath still gives the file of a
 // name with /, so a file that exists there only lacks the permission.
-func CannotRun(project *check.Project, program, file string, at diagnostic.Place) diagnostic.Problem {
+func CannotRun(project *check.Project, program string, file ProgramFile, at diagnostic.Place) diagnostic.Problem {
 	d := diagnostic.New(diagnostic.NotInstalled, at, program).Because("")
 	if project.Function(program) != nil {
 		return d.Because(program + " is a function, and a name in quotes or in ${ } is always a program").Suggest("run " + program)
 	}
-	if !system.FileExists(file) {
+	if !system.FileExists(file.Path) {
 		return d
 	}
 	d.Message = program + " has no permission to run"
-	return d.Suggest("chmod +x " + program)
+	word, ok := system.ShellWord(runtime.GOOS, system.FromHere(file.Path))
+	if file.HasSecret || !ok {
+		return d
+	}
+	return d.Suggest("chmod +x " + word)
 }
 
 // situation is what is around a step.
@@ -386,14 +403,15 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	if w.wrongValue == nil && now.chance != neverRuns && check.ShellHides(w.texts(frame, c.Words)) {
 		w.wrongValue = diagnostic.New(diagnostic.ShellCommand, first.At)
 	}
-	folder, known := w.folder(frame, c, now)
+	folder, hasSecret, known := w.folder(frame, c, now)
 	if !known && strings.Contains(words[0].Reveal(), "/") {
 		return
 	}
 	file, found := frame.Env.LookPath(folder, words[0].Reveal())
 	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
 	w.add(Use{
-		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal, File: file,
+		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
+		File: ProgramFile{Path: file, HasSecret: hasSecret || len(words[0].Secrets()) > 0},
 	})
 }
 
@@ -458,22 +476,22 @@ func (w *walker) choices(frame *eval.Frame, word syntax.Word) {
 	}
 }
 
-func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (path string, known bool) {
+func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (path string, hasSecret, known bool) {
 	folder := c.Folder
 	if folder == nil {
 		folder, frame = now.folder, now.frame
 	}
 	if folder == nil {
-		return w.world.Root, true
+		return w.world.Root, false, true
 	}
 	if !w.world.Project.Known(folder) {
-		return w.world.Root, false
+		return w.world.Root, false, false
 	}
 	v, err := frame.Expr(folder)
 	if err != nil {
-		return w.world.Root, false
+		return w.world.Root, false, false
 	}
-	return frame.Path(v), true
+	return frame.Path(v), len(v.Secrets()) > 0, true
 }
 
 func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {

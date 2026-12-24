@@ -1,6 +1,7 @@
 package system
 
 import (
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -16,6 +17,32 @@ func Resolve(root, path string) string {
 		return filepath.ToSlash(filepath.VolumeName(root) + path)
 	}
 	return strings.TrimSuffix(filepath.ToSlash(root), "/") + "/" + filepath.ToSlash(path)
+}
+
+// FromHere gives a path of an existing file for a command that the person writes where they are. It is
+// the whole path if that is shorter, or if a link on the way makes ".." go to another place.
+func FromHere(file string) string {
+	here, err := os.Getwd()
+	if err != nil {
+		return file
+	}
+	near, err := filepath.Rel(here, file)
+	if err != nil || !isSameFile(near, file) {
+		return file
+	}
+	if near = filepath.ToSlash(near); !strings.HasPrefix(near, "../") {
+		return "./" + near
+	}
+	if len(near) > len(file) {
+		return file
+	}
+	return near
+}
+
+func isSameFile(a, b string) bool {
+	first, errA := os.Stat(a)
+	second, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(first, second)
 }
 
 // FindRoot gives the folder of the nearest tasks.dale, in dir or above it.

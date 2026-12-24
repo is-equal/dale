@@ -1,23 +1,21 @@
 package main
 
 import (
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/is-equal/dale/internal/language/check"
+	"github.com/is-equal/dale/internal/system"
 )
 
 // nextStep tells how to repeat the call of the person, with a question before it. A secret is not in it.
-func nextStep(system string, task *check.Task, c call, usesPipe bool) string {
+func nextStep(goos string, task *check.Task, c call, usesPipe bool) string {
 	called := []string{"dale", c.task}
 	var secret, unsafe, misplaced []string
 	for _, word := range c.words {
 		option, _, _ := strings.Cut(word, "=")
-		safe, ok := shellWord(system, word)
+		safe, ok := system.ShellWord(goos, word)
 		switch {
 		case hidesValue(task, option):
 			secret = append(secret, option)
@@ -36,7 +34,7 @@ func nextStep(system string, task *check.Task, c call, usesPipe bool) string {
 		after = append(after, "--")
 	}
 	for i, word := range c.args {
-		safe, ok := shellWord(system, word)
+		safe, ok := system.ShellWord(goos, word)
 		if !ok {
 			misplaced = append(misplaced, "word "+strconv.Itoa(i+1))
 			continue
@@ -72,39 +70,4 @@ func hasSecret(task *check.Task) bool {
 func hidesValue(task *check.Task, option string) bool {
 	param := paramOf(task, strings.TrimPrefix(option, "--"))
 	return param != nil && param.Type.Secret
-}
-
-var (
-	plainWord = regexp.MustCompile(`^[A-Za-z0-9_@%+:,./-][A-Za-z0-9_@%+:,./=-]*$`)
-	// windowsWord has no sign that PowerShell reads in a word without quotes, such as a comma or a dot
-	// after an option.
-	windowsWord = regexp.MustCompile(`^[A-Za-z0-9_/-][A-Za-z0-9_/=-]*$`)
-)
-
-// shellWord writes a word so that the shell gives the same one to dale. ok is false if no form is safe.
-func shellWord(system, text string) (word string, ok bool) {
-	hidden := func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) }
-	if !utf8.ValidString(text) || strings.ContainsFunc(text, hidden) {
-		return "", false
-	}
-	if system == "windows" {
-		return windowsShellWord(text)
-	}
-	if plainWord.MatchString(text) {
-		return text, true
-	}
-	return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'", true
-}
-
-// windowsShellWord gives a word that cmd and PowerShell read in the same way, because dale does not know
-// which one the person uses. Inside double quotes, cmd reads % and !, and PowerShell reads $, ` and the
-// curved quotes. A \ at the end takes the closing quote, and PowerShell 5 drops an empty word.
-func windowsShellWord(text string) (word string, ok bool) {
-	if windowsWord.MatchString(text) {
-		return text, true
-	}
-	if text == "" || strings.HasSuffix(text, `\`) || strings.ContainsAny(text, "\"%!$`“”„") {
-		return "", false
-	}
-	return `"` + text + `"`, true
 }

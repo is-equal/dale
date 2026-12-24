@@ -44,6 +44,7 @@ type caller struct {
 // folder is where programs run. The zero folder is the root.
 type folder struct {
 	path, shown string
+	hasSecret   bool
 	from        syntax.Expr
 }
 
@@ -239,7 +240,7 @@ func (s *scope) open(e syntax.Expr) (folder, error) {
 	if err != nil {
 		return folder{}, err
 	}
-	where := folder{path: s.frame.Path(v), shown: v.String(), from: e}
+	where := folder{path: s.frame.Path(v), shown: v.String(), hasSecret: len(v.Secrets()) > 0, from: e}
 	if system.FolderExists(where.path) {
 		return where, nil
 	}

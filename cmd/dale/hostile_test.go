@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/is-equal/dale/internal/system"
 )
 
 func TestAnIfWithAConfirmRunsTheOtherStepsOfItsSide(t *testing.T) {
@@ -198,9 +200,27 @@ func TestAWordForWindowsIsTheSameInCmdAndInPowerShell(t *testing.T) {
 		"--port=80": "--port=80", "--v=1.2,3": `"--v=1.2,3"`, "it's & <b>": `"it's & <b>"`, `C:\a b\c`: `"C:\a b\c"`,
 		"50%": "", "$HOME": "", "a`b": "", `a"b`: "", "a”b": "", `C:\a\`: "", "hi!": "", "a\nb": "", "": "",
 	} {
-		if word, ok := shellWord("windows", text); word != want || ok != (want != "") {
+		if word, ok := system.ShellWord("windows", text); word != want || ok != (want != "") {
 			t.Errorf("%q gives %q, want %q", text, word, want)
 		}
+	}
+}
+
+func TestTheCommandThatGivesPermissionNeverShowsASecret(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no permission to run")
+	}
+	s := newStage(t, "task a {\n  env FOLDER: secret\n  in \"${FOLDER}\" run ./g.sh\n}\n", "FOLDER="+token)
+	if err := os.Mkdir(filepath.Join(s.folder, token), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.folder, token, "g.sh"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	output, _ := s.perform(2, nil, "a")
+	expectText(t, output, "./g.sh has no permission to run")
+	if strings.Contains(output, token) || strings.Contains(output, "chmod") {
+		t.Errorf("the command has the folder:\n%s", output)
 	}
 }
 

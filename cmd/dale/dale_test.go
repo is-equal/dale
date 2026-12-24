@@ -440,6 +440,43 @@ task maybe {
 	}
 }
 
+func TestTheCommandThatGivesPermissionWorksWhereThePersonIs(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no permission to run")
+	}
+	s := newStage(t, `
+task always {
+  in "my tools" run ./g.sh
+}
+
+task maybe {
+  if file "my tools/g.sh" exists {
+    in "my tools" run ./g.sh
+  }
+}
+`)
+	root, file := s.folder, filepath.Join(s.folder, "my tools", "g.sh")
+	if err := os.MkdirAll(filepath.Join(root, "web"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Dir(file), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for folder, want := range map[string]string{"": "'./my tools/g.sh'", "web": "'../my tools/g.sh'", "my tools": "./g.sh"} {
+		s.folder = filepath.Join(root, folder)
+		for word, code := range map[string]int{"always": 2, "maybe": 127, "--check": 2} {
+			output, _ := s.perform(code, nil, word)
+			expectText(t, output, "did you mean: chmod +x "+want+"\n")
+		}
+		if _, err := os.Stat(filepath.Join(s.folder, strings.Trim(want, "'"))); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
 func TestAKnownWrongValueIsRefusedBeforeTheFirstStep(t *testing.T) {
 	s := newStage(t, `
 task call {
