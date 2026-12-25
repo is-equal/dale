@@ -140,7 +140,7 @@ func programWarnings(project *check.Project, uses []plan.Use) []diagnostic.Probl
 		seen = append(seen, use.Program)
 		d := diagnostic.New(diagnostic.WarnProgram, use.Place, use.Program, whyOnlyAWarning(use, uses))
 		cannot := plan.CannotRun(project, use.Program, use.File, use.Place)
-		d.Message, d.Suggestion = cannot.Message, cannot.Suggestion
+		d.Message, d.Suggestion, d.Next = cannot.Message, cannot.Suggestion, cannot.Next
 		warnings = append(warnings, d)
 	}
 	return warnings

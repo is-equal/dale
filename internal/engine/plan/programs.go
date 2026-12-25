@@ -38,7 +38,8 @@ type Use struct {
 
 // ProgramFile is the file of a program that dale cannot run. Its path is empty if dale found none.
 type ProgramFile struct {
-	Path string
+	Path   string
+	System string // the value of @system
 	// HasSecret tells whether a secret is in the path, so that no message shows it.
 	HasSecret bool
 }
@@ -110,13 +111,18 @@ func NotInstalled(project *check.Project, program string, uses []Use) diagnostic
 }
 
 // CannotRun is the error of a program that LookPath did not find. LookPath still gives the file of a
-// name with /, so a file that exists there only lacks the permission.
+// name with /. If it exists, Windows does not start its extension, and another system needs the permission.
 func CannotRun(project *check.Project, program string, file ProgramFile, at diagnostic.Place) diagnostic.Problem {
 	d := diagnostic.New(diagnostic.NotInstalled, at, program).Because("")
 	if project.Function(program) != nil {
 		return d.Because(program + " is a function, and a name in quotes or in ${ } is always a program").Suggest("run " + program)
 	}
 	if !system.FileExists(file.Path) {
+		return d
+	}
+	if file.System == "windows" {
+		d.Message = program + " exists, but Windows cannot start this type of file"
+		d.Next = "write the program that reads the file before its path, as in run PROGRAM FILE"
 		return d
 	}
 	d.Message = program + " has no permission to run"
@@ -459,7 +465,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
 	w.add(Use{
 		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
-		File: ProgramFile{Path: file, HasSecret: hasSecret || len(words[0].Secrets()) > 0},
+		File: ProgramFile{Path: file, System: w.world.System.Name, HasSecret: hasSecret || len(words[0].Secrets()) > 0},
 	})
 }
 

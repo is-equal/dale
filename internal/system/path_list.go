@@ -93,7 +93,8 @@ func (e Env) PathContains(dir string) (bool, error) {
 }
 
 // LookPath finds a program, as a command that runs in dir would. A name with / starts at dir.
-// Other names are searched in PATH, and never in the current folder.
+// Other names are searched in PATH, and never in the current folder. If it finds none, it still gives
+// the file of a name with /, which may exist.
 func (e Env) LookPath(dir, name string) (string, bool) {
 	if name == "" {
 		return "", false
@@ -135,7 +136,7 @@ func (e Env) runnable(file string) (string, bool) {
 			return file + extension, true
 		}
 	}
-	return "", false
+	return file, false
 }
 
 func executable(mode fs.FileMode) bool { return mode.Perm()&0o111 != 0 }
