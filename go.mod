@@ -33,3 +33,6 @@ require (
 	golang.org/x/tools v0.54.0 // indirect
 	golang.org/x/vuln v1.11.0 // indirect
 )
+
+// It has no Go code, and its build changes the files while go looks for packages.
+ignore ./website
