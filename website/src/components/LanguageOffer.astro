@@ -60,7 +60,7 @@ const localeOfLanguage = Object.fromEntries(Object.entries(locales).map(([locale
     border-bottom: 1px solid var(--dale-line);
     color: var(--dale-on-color);
     font-size: var(--sl-text-sm);
-    line-height: 1.25;
+    line-height: calc(var(--spacing) * 8.75);
   }
   /* On a phone, the sentence would take a second line, and the link already says it. */
   @media (width < 50rem) {
@@ -69,7 +69,6 @@ const localeOfLanguage = Object.fromEntries(Object.entries(locales).map(([locale
     }
   }
   a {
-    padding-block: calc(var(--spacing) * 3.5);
     color: inherit;
     font-weight: 600;
     text-underline-offset: 3px;
