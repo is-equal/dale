@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -79,27 +80,61 @@ func TestNoServerIsLeft(t *testing.T) {
 	ends := map[string]func(p *Programs, r Running) error{
 		"Ctrl-C":          func(p *Programs, r Running) error { p.Interrupt(os.Interrupt); r.Wait(); return nil },
 		"end of the task": func(p *Programs, r Running) error { return p.End(1, defaultGrace) },
-		"timeout":         func(p *Programs, r Running) error { r.Wait(); return nil },
 	}
 	eachStart(t, func(t *testing.T, name string, servers int) {
 		for how, end := range ends {
 			folder := t.TempDir()
-			c := serverStart(folder, name)
-			if how == "timeout" {
-				c.Timeout = time.Second
-			}
 			p := programs(t, Options{})
-			r := mustStart(t, p, c)
-			// On a busy computer the timeout can come before the server starts.
-			if how != "timeout" {
-				waitChildren(t, folder, servers)
-			}
+			r := mustStart(t, p, serverStart(folder, name))
+			waitChildren(t, folder, servers)
 			if err := end(p, r); err != nil {
 				t.Errorf("%s: %v", how, err)
 			}
 			checkNoneLives(t, folder)
 		}
 	})
+}
+
+// On a busy computer the timeout can come before the server starts, and that proves nothing.
+func TestNoServerIsLeftAfterATimeout(t *testing.T) {
+	eachStart(t, func(t *testing.T, name string, servers int) {
+		for timeout := time.Second; timeout < deadline; timeout *= 2 {
+			folder := t.TempDir()
+			c := serverStart(folder, name)
+			c.Timeout = timeout
+			mustStart(t, programs(t, Options{}), c).Wait()
+			checkNoneLives(t, folder)
+			if len(pidsIn(folder)) >= servers {
+				return
+			}
+		}
+		t.Fatal("the server never started before the timeout")
+	})
+}
+
+// The parent of the server can end while dale lists the programs.
+func TestServerWithoutAParentEndsWithTheTask(t *testing.T) {
+	folder := t.TempDir()
+	c := script("sh", folder, "(%[1]s &) &\n")
+	var all sync.WaitGroup
+	for range 4 {
+		all.Go(func() {
+			for range 100 {
+				p := New(Options{})
+				r, err := p.Start(c, 1)
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				r.Wait()
+				if err := p.Close(); err != nil {
+					t.Error(err)
+				}
+			}
+		})
+	}
+	all.Wait()
+	checkNoneLives(t, folder)
 }
 
 // A signal to a group misses a program that the script is starting at that moment. The one here does as if

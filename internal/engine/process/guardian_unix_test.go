@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -139,6 +140,14 @@ func TestSlowGuardianLosesNoLine(t *testing.T) {
 	groups, closed := readGroups(read)
 	if len(groups) != 1 || groups["8"] == nil || !closed {
 		t.Errorf("got the groups %v and closed %t, want only the group 8 and true", groups, closed)
+	}
+}
+
+// The missing part can name a program that dale did not start.
+func TestGuardianDoesNotUseALineThatDaleDidNotFinish(t *testing.T) {
+	groups, _ := readGroups(strings.NewReader("began 1 4242\nbegan 2 4343 10:1 11:"))
+	if len(groups) != 1 || groups["1"] == nil {
+		t.Errorf("got the groups %v, want only the group 1", groups)
 	}
 }
 

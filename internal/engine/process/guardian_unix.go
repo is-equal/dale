@@ -137,11 +137,16 @@ func guard() (closed bool) {
 	return closed
 }
 
-// readGroups gives the groups that began and did not end, by the number of their tree.
+// readGroups gives the groups that began and did not end, by the number of their tree. A last line without its end
+// is not read: dale died while it wrote it, before it opened the program, and a part of the others is missing.
 func readGroups(from io.Reader) (groups map[string]*tree, closed bool) {
 	groups = map[string]*tree{}
-	for lines := bufio.NewScanner(from); lines.Scan(); {
-		words := strings.Fields(lines.Text())
+	for lines := bufio.NewReader(from); ; {
+		line, err := lines.ReadString('\n')
+		if err != nil {
+			return groups, closed
+		}
+		words := strings.Fields(line)
 		closed = len(words) == 1 && words[0] == "closed"
 		if len(words) == 2 && words[0] == "ended" {
 			delete(groups, words[1])
@@ -155,7 +160,6 @@ func readGroups(from io.Reader) (groups map[string]*tree, closed bool) {
 		}
 		groups[words[1]] = readTree(group, words[3:])
 	}
-	return groups, closed
 }
 
 // readTree gets dale and the others of a shared group. For a group of its own there is none.

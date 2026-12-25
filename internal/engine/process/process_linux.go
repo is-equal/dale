@@ -45,32 +45,58 @@ func isStopped(pid int) bool {
 	return fields != nil && fields[stateField] == "T"
 }
 
+// listLimit is for a computer that starts programs all the time, where each list has a new name.
+const listLimit = 10
+
+// processesOf lists again until no name is new. A program that starts another one and ends between the list and
+// its own stat is not there, and the other one is not in that list either.
 func processesOf(group int) ([]process, error) {
+	var table []process
+	seen := map[string]bool{}
+	for range listLimit {
+		names, err := namesInProc()
+		if err != nil {
+			return nil, err
+		}
+		before := len(seen)
+		for _, name := range names {
+			if seen[name] {
+				continue
+			}
+			seen[name] = true
+			if p, ok := memberOf(group, name); ok {
+				table = append(table, p)
+			}
+		}
+		if len(seen) == before {
+			break
+		}
+	}
+	return table, nil
+}
+
+func namesInProc() ([]string, error) {
 	folder, err := os.Open("/proc")
 	if err != nil {
 		return nil, err
 	}
 	defer folder.Close()
-	names, err := folder.Readdirnames(-1)
+	return folder.Readdirnames(-1)
+}
+
+func memberOf(group int, name string) (p process, ok bool) {
+	pid, err := strconv.Atoi(name)
 	if err != nil {
-		return nil, err
+		return process{}, false
 	}
-	var table []process
-	for _, name := range names {
-		pid, err := strconv.Atoi(name)
-		if err != nil {
-			continue
-		}
-		fields := readStat(pid)
-		if fields == nil || fields[groupField] != strconv.Itoa(group) {
-			continue
-		}
-		parent, _ := strconv.Atoi(fields[parentField])
-		// If only the first thread ended, the process looks like a zombie, but its other threads run.
-		zombie := fields[stateField] == "X" || fields[stateField] == "Z" && fields[threadsField] <= "1"
-		table = append(table, process{pid: pid, ppid: parent, id: identity(name + ":" + fields[startedField]), zombie: zombie})
+	fields := readStat(pid)
+	if fields == nil || fields[groupField] != strconv.Itoa(group) {
+		return process{}, false
 	}
-	return table, nil
+	parent, _ := strconv.Atoi(fields[parentField])
+	// If only the first thread ended, the process looks like a zombie, but its other threads run.
+	zombie := fields[stateField] == "X" || fields[stateField] == "Z" && fields[threadsField] <= "1"
+	return process{pid: pid, ppid: parent, id: identity(name + ":" + fields[startedField]), zombie: zombie}, true
 }
 
 func usageOf(pid int) (memory uint64, cpu time.Duration) {
