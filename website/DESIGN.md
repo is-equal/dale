@@ -53,7 +53,8 @@ Keep the flat letters, the orange `#FF6412`, the green `#8FCF6A`, the black outl
   place yet, or the output of a terminal. A hard shadow is something to press, or a box that
   carries the message of its part, such as the two boxes of the simulator.
 - **Each color has one job:** yellow is dale and the choice, orange is the action, blue is running, green is done, and
-  red is failed. A state always has a sign and a word too.
+  red is failed. A state always has a sign and a word too. The one exception is the line that offers another language: it
+  is blue, because yellow disappears beside the yellow top of the home.
 - The palette comes from the logo. Do not use fluorescent colors, gradients, pink, tilted cards, loose stars or an
   icon above each text.
 - In dark mode, each border stays visible: a light line everywhere, and deep fills with light text.
