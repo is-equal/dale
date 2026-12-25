@@ -53,6 +53,7 @@ The first `build` needs the internet, because it downloads the fonts from Google
 
 ## Change the look
 
+The message of the website and the job of each color and shape are in [DESIGN.md](DESIGN.md).
 The website uses Tailwind with the names of `src/styles/tokens.css`.
 
 1. In a component, use the classes: `bg-yellow`, `p-4`, `text-note`. A space is always a step of the
@@ -219,6 +220,14 @@ request never publishes.
 - The website has no `robots.txt`, because search engines read only the one at the root of the domain, which does
   not belong to this repository. Without it, search engines can read everything.
 - Search engines find the sitemap through the `<link rel="sitemap">` of the pages, or through Search Console.
+
+### What search engines and link previews read
+
+- The title and the description of a page come from the start of its file. `src/plugins/page-head.ts` writes the
+  locale, the type and the image text of the link preview, and `astro.config.mjs` names the images.
+- `scripts/head-problems.mjs` refuses a missing, repeated or wrong tag, and two pages of a language with the same title
+  or description.
+- `public/preview.png` is the image of a shared link, and `public/apple-touch-icon.png` is the icon on a phone.
 
 ## Text versions, for AI
 
