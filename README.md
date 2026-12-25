@@ -63,7 +63,7 @@ This lists the tasks of dale itself, from [tasks.dale](tasks.dale). Then [write 
 | You want to | Open |
 |---|---|
 | learn and use dale | [the website](https://is-equal.github.io/dale/), in English, Portuguese and Spanish |
-| change the code of dale | [docs/](docs/README.md) |
+| change dale | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | repeat the measures | [bench/](bench/README.md) |
 | color `.dale` files in VS Code | [editors/vscode/](editors/vscode/README.md) |
 
