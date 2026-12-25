@@ -49,7 +49,6 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:image', content: preview } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'dale' } },
         { tag: 'meta', attrs: { name: 'twitter:image', content: preview } },
       ],
       components: {
