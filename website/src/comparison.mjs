@@ -25,7 +25,7 @@ export const tools = [
   { id: 'just', name: same('just') },
   { id: 'task', name: same('Task') },
   { id: 'zx', name: same('zx') },
-  { id: 'dale', name: { root: 'dale (in progress)', 'pt-br': 'dale (em andamento)', es: 'dale (en desarrollo)' } },
+  { id: 'dale', name: same('dale') },
 ]
 
 const goesOn = cell('no', undefined, 'In our run, the program went on.', 'No nosso teste, o programa continuou.', 'En nuestra prueba, el programa siguió.')
@@ -53,7 +53,7 @@ export const rows = [
     cell('partly', just('functions'), '`if` and functions for text and files. Loops are shell.', '`if` e funções para texto e arquivos. Os laços são shell.', '`if` y funciones para texto y archivos. Los bucles son shell.'),
     cell('partly', task('guide/conditional-execution#conditional-execution-with-if'), '`for` and text functions. An `if` holds a shell command.', '`for` e funções de texto. O `if` leva um comando de shell.', '`for` y funciones de texto. El `if` lleva un comando de shell.'),
     cell('yes', zx('shell#shell'), 'It is JavaScript, with functions for files and commands.', 'É JavaScript, com funções para arquivos e comandos.', 'Es JavaScript, con funciones para archivos y comandos.'),
-    cell('yes', '/reference/', '`if`, `for`, `file`, `folder`, `text`, `json` and `version`.', '`if`, `for`, `file`, `folder`, `text`, `json` e `version`.', '`if`, `for`, `file`, `folder`, `text`, `json` y `version`.'),
+    cell('partly', '/reference/', '`if`, `for` and text, and it reads files. It writes, copies and deletes them only in a later version.', '`if`, `for` e texto, e lê arquivos. Gravar, copiar e apagar arquivos chega em uma versão posterior.', '`if`, `for` y texto, y lee archivos. Escribir, copiar y borrar archivos llega en una versión posterior.'),
   ]),
   row('params', 'Typed parameters and fixed choices', 'Parâmetros com tipo e opções fixas', 'Parámetros con tipo y opciones fijas', [
     cell('no', bash('Bourne-Shell-Builtins'), '`getopts` reads the options. You check the values, with a `case`.', '`getopts` lê as opções. Você verifica os valores, com um `case`.', '`getopts` lee las opciones. Tú revisas los valores, con un `case`.'),
@@ -61,7 +61,7 @@ export const rows = [
     cell('partly', just('recipe-parameters'), 'Has `--name` options, and a `pattern` limits the values. There are no types.', 'Tem opções `--name`, e um `pattern` limita os valores. Não há tipos.', 'Tiene opciones `--name`, y un `pattern` limita los valores. No hay tipos.'),
     cell('partly', task('guide/required-variables#ensuring-required-variables-have-allowed-values'), 'An `enum` limits the values. It does not check types.', 'Um `enum` limita os valores. Não verifica tipos.', 'Un `enum` limita los valores. No revisa tipos.'),
     cell('partly', zx('api#argv'), '`argv` reads the options, and `minimist` can mark one as yes or no. You check the values.', '`argv` lê as opções, e o `minimist` marca uma como sim ou não. Você verifica os valores.', '`argv` lee las opciones, y `minimist` marca una como sí o no. Tú revisas los valores.'),
-    cell('yes', '/reference/param/', 'Text, number, yes or no, list and fixed choices.', 'Texto, número, sim ou não, lista e opções fixas.', 'Texto, número, sí o no, lista y opciones fijas.'),
+    cell('yes', '/reference/param/', 'Text, yes or no, list and fixed choices. The type `number` comes in a later version.', 'Texto, sim ou não, lista e opções fixas. O tipo `number` chega em uma versão posterior.', 'Texto, sí o no, lista y opciones fijas. El tipo `number` llega en una versión posterior.'),
   ]),
   row('confirm', 'Asks before a dangerous step', 'Pergunta antes de um passo perigoso', 'Pregunta antes de un paso peligroso', [
     cell('partly', bash('Bash-Builtins'), '`read -p` asks. You write what each answer does.', '`read -p` pergunta. Você escreve o que cada resposta faz.', '`read -p` pregunta. Tú escribes qué hace cada respuesta.'),
@@ -69,7 +69,7 @@ export const rows = [
     cell('yes', just('requiring-confirmation-for-recipes'), 'With `[confirm]` on the recipe.', 'Com `[confirm]` na receita.', 'Con `[confirm]` en la receta.'),
     cell('yes', task('guide/conditional-execution#confirmation-prompts'), 'With `prompt`, after the dependencies run.', 'Com `prompt`, depois que as dependências rodam.', 'Con `prompt`, después de ejecutar las dependencias.'),
     cell('partly', zx('api#question'), '`question()` asks. You write what each answer does.', '`question()` pergunta. Você escreve o que cada resposta faz.', '`question()` pregunta. Tú escribes qué hace cada respuesta.'),
-    cell('yes', '/reference/confirm/', 'With `confirm`, before anything runs.', 'Com `confirm`, antes de qualquer passo.', 'Con `confirm`, antes de cualquier paso.'),
+    cell('yes', '/reference/confirm/', 'With `confirm`, before the first step.', 'Com `confirm`, antes de qualquer passo.', 'Con `confirm`, antes de cualquier paso.'),
   ]),
   row('cleanup', 'Cleans up at the end, also after an error or Ctrl-C', 'Limpa no fim, mesmo depois de um erro ou de Ctrl-C', 'Limpia al final, también después de un error o de Ctrl-C', [
     cell('yes', bash('Bourne-Shell-Builtins'), 'With `trap … EXIT`, one line in the script.', 'Com `trap … EXIT`, uma linha no script.', 'Con `trap … EXIT`, una línea en el script.'),
@@ -85,7 +85,7 @@ export const rows = [
     cell('no', just('signal-handling'), 'It passes on a `SIGTERM`, but only to a recipe that still runs.', 'Repassa um `SIGTERM`, mas só a uma receita que ainda roda.', 'Pasa un `SIGTERM`, pero solo a una receta que todavía se ejecuta.'),
     cell('no', 'https://github.com/go-task/task/blob/v3.55.0/signals.go', 'On Ctrl-C, it waits for the programs. It does not stop what a task left.', 'No Ctrl-C, espera os programas. Não encerra o que uma tarefa deixou.', 'Con Ctrl-C, espera a los programas. No detiene lo que una tarea dejó.'),
     cell('partly', zx('process-promise#kill'), '`kill()` stops a program and its children, when you call it.', '`kill()` encerra um programa e os filhos dele, quando você chama.', '`kill()` detiene un programa y sus hijos, cuando tú lo llamas.'),
-    cell('yes', '/reference/spawn/', 'When the task ends, in any way. A program that leaves its group stays.', 'Quando a tarefa termina, de qualquer jeito. Um programa que sai do grupo fica.', 'Cuando la tarea termina, de cualquier modo. Un programa que sale de su grupo se queda.'),
+    cell('yes', '/reference/command/', 'When the task ends, in any way. A program that leaves its group stays.', 'Quando a tarefa termina, de qualquer jeito. Um programa que sai do grupo fica.', 'Cuando la tarea termina, de cualquier modo. Un programa que sale de su grupo se queda.'),
   ]),
   row('killed', 'Stops the programs even if the tool itself is killed, with `kill -9`', 'Encerra os programas mesmo se alguém matar a própria ferramenta, com `kill -9`', 'Detiene los programas aunque alguien mate a la propia herramienta, con `kill -9`', [
     goesOn,
@@ -155,7 +155,7 @@ export const rows = [
     cell('no', just('packages'), 'You install one program.', 'Você instala um programa.', 'Instalas un programa.'),
     cell('no', task('installation'), 'You install one program.', 'Você instala um programa.', 'Instalas un programa.'),
     cell('no', zx('setup#requirements'), 'It needs Node.js, Bun or Deno, and the package.', 'Precisa do Node.js, do Bun ou do Deno, e do pacote.', 'Necesita Node.js, Bun o Deno, y el paquete.'),
-    cell('no', undefined, 'You will have to install it on each machine.', 'Você vai precisar instalar em cada máquina.', 'Tendrás que instalarlo en cada máquina.'),
+    cell('no', '/install/', 'You install one program.', 'Você instala um programa.', 'Instalas un programa.'),
   ]),
   row('today', 'You can use it today', 'Dá para usar hoje', 'Se puede usar hoy', [
     version('5.3', 'https://ftp.gnu.org/gnu/bash/'),
@@ -163,7 +163,7 @@ export const rows = [
     version('1.60.0', 'https://github.com/casey/just/releases/tag/1.60.0'),
     version('3.55.0', 'https://github.com/go-task/task/releases/tag/v3.55.0'),
     cell('yes', 'https://github.com/google/zx', 'Version 8.8.5. Its repository was archived on 2026-12-21 and is read-only.', 'Versão 8.8.5. O repositório foi arquivado em 2026-12-21 e é somente leitura.', 'Versión 8.8.5. El repositorio se archivó el 2026-12-21 y es de solo lectura.'),
-    cell('no', undefined, 'Version 0.1 is in progress and works, but nothing is released yet.', 'A versão 0.1 está em andamento e funciona, mas nada foi lançado ainda.', 'La versión 0.1 está en desarrollo y funciona, pero todavía no se publicó nada.'),
+    cell('partly', 'https://github.com/is-equal/dale/releases/tag/v0.1.0', 'Version 0.1.0, the first one. The language can still change before 1.0.', 'Versão 0.1.0, a primeira. A linguagem ainda pode mudar antes da 1.0.', 'Versión 0.1.0, la primera. El lenguaje todavía puede cambiar antes de la 1.0.'),
   ]),
 ]
 

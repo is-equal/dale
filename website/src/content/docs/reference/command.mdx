@@ -483,6 +483,8 @@ The programs receive Ctrl-C too. What dale does next depends on the program:
 
 dale also ends the programs that these started. Nothing new starts after Ctrl-C, not even an `on error`. Then [`on exit`](/reference/on-exit/#ctrl-c-during-the-cleanup) still runs, unless you pressed Ctrl-C three times quickly: that ends everything at once. The programs of a [`spawn`](/reference/spawn/) stop in the same way when the task ends without a Ctrl-C.
 
+When a task ends in any other way, dale also ends the programs that it left in the background. A program that leaves its group stays.
+
 ## Without a terminal
 
 In a pipeline, or when an AI calls dale, there is no person to answer. Four things change:

@@ -8,49 +8,52 @@ const group = (label, pt, es, items) => ({
 
 const openGroup = (...parts) => ({ ...group(...parts), collapsed: false })
 
+// The groups of the words have names of things, and the recipes have names of actions, because who opens
+// the reference already saw a word, and who opens a recipe has a goal.
 export const wordGroups = [
-  group('Create tasks', 'Criar tarefas', 'Crear tareas', [
+  group('Tasks and functions', 'Tarefas e funções', 'Tareas y funciones', [
     'reference/task',
     'reference/help',
     'reference/needs',
     'reference/needs-parallel',
     'reference/needs-value',
+    'reference/confirm',
+    'reference/lock',
     'reference/function',
     'reference/return',
+    'reference/include',
   ]),
-  group('Receive values', 'Receber valores', 'Recibir valores', [
+  group('Parameters and environment', 'Parâmetros e ambiente', 'Parámetros y entorno', [
     'reference/param',
     'reference/default',
-    'reference/args',
     'reference/choice',
     'reference/yes-no',
     'reference/number',
     'reference/text',
     'reference/list-of',
+    'reference/args',
     'reference/env-input',
-    'reference/env-exists',
     'reference/secret',
-  ]),
-  group('Run programs', 'Rodar programas', 'Ejecutar programas', [
-    'reference/run',
-    'reference/stdin',
-    'reference/pipe',
-    'reference/stdout-file',
-    'reference/output',
-    'reference/value',
-    'reference/long-text',
-    'reference/list-value',
-    'reference/in',
-    'reference/in-run',
+    'reference/env-exists',
     'reference/env-define',
     'reference/env-path',
-    'reference/program',
+  ]),
+  group('Programs and output', 'Programas e saída', 'Programas y salida', [
+    'reference/run',
+    'reference/in',
+    'reference/in-run',
+    'reference/stdin',
+    'reference/pipe',
+    'reference/output',
+    'reference/stdout-file',
     'reference/quiet',
+    'reference/check',
     'reference/spawn',
     'reference/wait',
+    'reference/program',
     'reference/print',
   ]),
-  group('Decide and repeat', 'Decidir e repetir', 'Decidir y repetir', [
+  group('Conditions and loops', 'Condições e laços', 'Condiciones y bucles', [
     'reference/if',
     'reference/else',
     'reference/if-else',
@@ -61,24 +64,21 @@ export const wordGroups = [
     'reference/for',
     'reference/skip',
   ]),
-  group('Keep results', 'Guardar resultados', 'Guardar resultados', [
+  group('Errors and cleanup', 'Erros e limpeza', 'Errores y limpieza', [
+    'reference/on-error',
+    'reference/fail',
+    'reference/on-exit',
+    'reference/exit-code',
+  ]),
+  group('Values', 'Valores', 'Valores', [
     'reference/equals',
-    'reference/math',
+    'reference/value',
     'reference/number-value',
-    'reference/add',
-    'reference/list-item',
-    'reference/list-size',
-    'reference/list-join',
-    'reference/list-contains',
-    'reference/list-sort',
-    'reference/root',
-    'reference/home',
-    'reference/system-temp',
-    'reference/system-cache',
-    'reference/system',
-    'reference/system-arch',
-    'reference/system-name',
-    'reference/system-version',
+    'reference/math',
+    'reference/now',
+  ]),
+  group('Text', 'Texto', 'Texto', [
+    'reference/long-text',
     'reference/contains',
     'reference/text-lines',
     'reference/text-split',
@@ -91,40 +91,17 @@ export const wordGroups = [
     'reference/text-trim',
     'reference/text-pad',
     'reference/text-floor',
-    'reference/now',
   ]),
-  group('Use the network', 'Usar a rede', 'Usar la red', [
-    'reference/download',
-    'reference/request',
-    'reference/response',
-    'reference/status',
+  group('Lists', 'Listas', 'Listas', [
+    'reference/list-value',
+    'reference/add',
+    'reference/list-item',
+    'reference/list-size',
+    'reference/list-join',
+    'reference/list-contains',
+    'reference/list-sort',
   ]),
-  group('JSON', 'JSON', 'JSON', [
-    'reference/json-get',
-    'reference/json-where',
-    'reference/json-keys',
-    'reference/json-set',
-    'reference/json-new',
-    'reference/nil',
-  ]),
-  group('Versions', 'Versões', 'Versiones', [
-    'reference/version',
-    'reference/version-bump',
-    'reference/version-latest',
-  ]),
-  group('Handle failures', 'Lidar com falhas', 'Manejar fallas', [
-    'reference/on-error',
-    'reference/fail',
-    'reference/on-exit',
-    'reference/exit-code',
-    'reference/check',
-  ]),
-  group('Protect', 'Proteger', 'Proteger', [
-    'reference/confirm',
-    'reference/lock',
-  ]),
-  group('Organize files', 'Organizar arquivos', 'Organizar archivos', [
-    'reference/include',
+  group('Files and folders', 'Arquivos e pastas', 'Archivos y carpetas', [
     'reference/file-exists',
     'reference/file-size',
     'reference/file-sha256',
@@ -142,6 +119,35 @@ export const wordGroups = [
     'reference/folder-copy',
     'reference/folder-move',
     'reference/folder-delete',
+  ]),
+  group('Paths and system', 'Caminhos e sistema', 'Rutas y sistema', [
+    'reference/root',
+    'reference/home',
+    'reference/system-temp',
+    'reference/system-cache',
+    'reference/system',
+    'reference/system-arch',
+    'reference/system-name',
+    'reference/system-version',
+  ]),
+  group('Network', 'Rede', 'Red', [
+    'reference/download',
+    'reference/request',
+    'reference/response',
+    'reference/status',
+  ]),
+  group('JSON', 'JSON', 'JSON', [
+    'reference/json-get',
+    'reference/json-where',
+    'reference/json-keys',
+    'reference/json-set',
+    'reference/json-new',
+    'reference/nil',
+  ]),
+  group('Version numbers', 'Números de versão', 'Números de versión', [
+    'reference/version',
+    'reference/version-bump',
+    'reference/version-latest',
   ]),
 ]
 
@@ -193,10 +199,10 @@ const steps = Array.from({ length: 8 }, (_, index) => `learn/${index + 1}`)
 
 const guides = openGroup('Using dale', 'Usar a dale', 'Usar dale', [
   'reference/command',
-  'ai',
-  'reference/cheat-sheet',
   'reference/rules',
+  'reference/cheat-sheet',
   'built-in-values',
+  'ai',
   'colors',
   'speed',
 ])
@@ -207,6 +213,7 @@ const allRecipes = { slug: 'recipes', label: 'All recipes', translations: { 'pt-
 /** A group is a link of the top bar and has its own menu. A page outside the groups has no menu. */
 export const sidebar = [
   group('Learn', 'Aprender', 'Aprender', [
+    'install',
     openGroup('Tutorial', 'Passo a passo', 'Paso a paso', steps),
     'from-bash-or-make',
     'compare',
@@ -215,4 +222,5 @@ export const sidebar = [
   group('Reference', 'Referência', 'Referencia', ['reference', guides, ...wordGroups]),
   'blog',
   'blog/roadmap',
+  'blog/dale-0-1',
 ]

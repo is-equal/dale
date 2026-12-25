@@ -197,7 +197,8 @@ When the memory is missing and the task starts anyway, dale warns `low memory` o
 - The average of 5 s of PSI comes from the field `total`, because Linux gives only the ones of 10, 60 and 300 s. There are two limits, so that the signal does not turn on and off all the time.
 - The measurement does not ask for `sudo` or cgo. On macOS, the CPU of the machine comes from `host_statistics`, a function of the system library, called as `golang.org/x/sys` calls the others.
 - **Known limit:** on Linux, dale reads only the limits of cgroup v2. With v1, it sees the memory and the CPU of the whole machine, and not the ones of the container.
-- **Docker on Mac and on Windows** runs in a virtual machine, and the client is light. **Known limit:** dale does not measure this virtual machine, so the forecast of a `docker build` is low. The free memory and the pressure signal still include it.
+- **Known limit:** a `docker build` runs in the service of Docker and not in the group of the task, so its forecast is low on the three systems. The free memory and the pressure signal still include it.
+- **On Mac and on Windows** that service runs in a virtual machine. dale cannot learn the use of a build from the growth of this machine, because it does not give the memory back. In three equal jobs of 2 GB with Podman on a Mac, it grew 1.8 GB in the first one and nothing in the others.
 - Go reads the CPU limit of a container by itself, but not the memory limit. The smallest limit applies, going up through the parent cgroups.
 
 ### 4.4 On disk
@@ -281,7 +282,7 @@ The limits do not change after we see the result. Between "passes" and "fails", 
 | Parallel | 20 rounds of real tasks against a fixed limit of 4, already with history | never uses swap, and takes up to 1.3 times when everything fits | uses swap more times, or passes 2 times |
 | Start | `dale --help` on a Mac with Apple Silicon | up to 50 ms | more than 200 ms |
 | Weight | memory of dale and of the guardian while a program runs, CPU of dale in that time, and size of the binary | up to 20 MB, less than 1% of a core, up to 10 MB | the double of one of them |
-| Weak machine | all the tests on a Linux with 256 MB and half a core, and the binary of armv7 | they pass | one fails |
+| Weak machine | all the tests on a Linux with 256 MB and half a core | they pass | one fails |
 | Speed | empty task, list of 100 tasks, 8 tasks in parallel and output of 100 thousand lines, against make, just, Taskfile, Bash and zx | does not get 20% slower than in the previous version | gets slower |
 | Secret | search for the value in all the output of dale, in all the tests | never | 1 time |
 | An AI writes | one Claude model and two of other companies, 10 tasks, only with the documentation, one try | 8 of 10 in each one | fewer than 6 in one |

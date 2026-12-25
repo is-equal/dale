@@ -150,6 +150,7 @@ Você não escreve um número. Antes de uma tarefa começar, a dale olha a memó
 Os números entre parênteses são a parte da memória livre que a dale não dá para essa tarefa. Ela guarda um pouco para o sistema, e um pouco para o que as tarefas que rodam ainda vão pedir.
 
 - **Os outros programas contam.** O Docker ou um navegador deixa menos memória livre. Uma dale em outro terminal também.
+- **A dale não sabe quanto um `docker build` vai usar.** O build roda no serviço do Docker, e a dale mede só o comando que o chama. Se dois builds pesados não cabem juntos, ponha-os em um [`needs`](/pt-br/reference/needs/) sem `parallel`.
 - **A primeira vez pode ser mais lenta.** A dale ainda não conhece a tarefa. Com memória livre de sobra, as novas começam juntas. Com menos, começam aos poucos. Um pipeline não tem histórico, então sempre começa assim.
 - **Uma tarefa sempre roda,** mesmo com pouca memória livre.
 - **Uma tarefa leve não espera memória.** A dale deixa algumas rodarem ao lado de uma pesada, depois que as conhece das últimas vezes.

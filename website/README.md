@@ -35,7 +35,7 @@ The first `build` needs the internet, because it downloads the fonts from Google
 | `src/content/docs/learn/` | the tutorial, with one exercise for each page. The tutorial, `from-bash-or-make`, `compare` and `recipes/` form the part "Learn" |
 | `src/content/docs/reference/` | one page for each word of the language, plus the command `dale`, the rules and the cheat sheet |
 | `src/content/docs/recipes/` | one page for each goal |
-| `src/content/docs/blog/` | the posts: the plan of the versions and, later, the releases |
+| `src/content/docs/blog/` | the posts: the plan of the versions and the releases |
 | `src/sidebar.mjs` | the order of the pages in the menu, with the names in the three languages; each group is a link of the top bar, and `src/plugins/section-menu.ts` shows only the menu of the group of the page |
 | `src/comparison.mjs` | the facts of the comparison table of `compare.mdx`, with the link of each one, in the three languages. `shortRows` names the rows of `<Comparison short />` |
 | `src/versions.mjs` | the plan of the versions: what comes in each one, in the three languages |
@@ -145,7 +145,7 @@ next block. Use them only when a change of the page does not solve it, because a
 
 ## Versions
 
-No version is released yet, so the website has only one copy of the pages, with everything that is planned.
+Version 0.1 is released. The website has only one copy of the pages, with everything that is planned too.
 The plan is in `src/versions.mjs`. The post `blog/roadmap` and the tags of the reference and of the recipes
 come from it:
 
@@ -162,10 +162,18 @@ come from it:
   the pages of the words. The notice goes away with the release, and then the test of the examples asks you to remove it.
 - `npm test` fails if an address does not exist or if a text is missing in one of the languages.
 
-When a version is released, create a git tag, such as `v0.1`, and change its `status` to a new one, which
-you create in `statuses` with the texts of the three languages. Then write the post. To freeze the
-docs of that version, build the website from the tag, with the base `/dale/0.1`, and publish it beside the current one.
-This way, no page is copied in the repository.
+To release a version:
+
+1. Change its `status` in `src/versions.mjs` to `released`, and write [its post](#write-a-post).
+2. Look for its number in the texts, because some name the version: `src/components/overrides/Banner.astro` and
+   `Footer.astro`, `src/comparison.mjs`, `src/markdown/text-files.mjs` and the cheat sheet.
+3. Put its number in `editors/vscode/package.json` and `editors/zed/extension.toml`, because the release has the extensions.
+4. Commit, and create the git tag with the three numbers, such as `v0.1.0`. The pipeline refuses a tag that is
+   not the version that `dale --version` shows.
+5. Push the tag alone, and push `main` after the release exists, because `main` publishes the pages that download it.
+
+To freeze the docs of a version, build the website from its tag, with the base `/dale/0.1`, and publish it beside
+the current one. This way, no page is copied in the repository.
 
 ## Write a post
 
@@ -192,6 +200,7 @@ The post of a release has these parts, in this order. If a part has nothing, rem
 | New | the words and the options that arrived, with the link to the page of each one |
 | Changed | what works in another way |
 | Fixed | the errors that do not happen anymore |
+| Known limits | what does not work yet, and what we did not test |
 
 ## Translate
 

@@ -84,11 +84,11 @@ Los tiempos están en milisegundos. La primera vez, las 8 esperas tardaron 3.0 s
 ## Cómo medimos
 
 - **Computadora:** MacBook Pro 13 con Apple M1, 4 núcleos rápidos y 4 eficientes, 16 GB, macOS 27.2.1, el 2026-12-24. Estaba conectada a la corriente y sin otro trabajo pesado, pero el sistema hacía el suyo. La carga al empezar era 2.8 en las tareas pequeñas y 0.9 en el trabajo pesado.
-- **Versiones:** dale 0.1, todavía en desarrollo, hecho con Go 1.27.5, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 y zx 8.8.5 con Node 26.15.1. make y Bash son los que vienen con macOS.
+- **Versiones:** dale 0.1.0, hecho con Go 1.27.5 desde el commit `e639a7c`, antes del lanzamiento, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 y zx 8.8.5 con Node 26.15.1. make y Bash son los que vienen con macOS.
 - **Mismo trabajo:** cada herramienta llama al mismo programa, por su ruta completa, en su forma habitual.
 - **Repetición:** 60 ejecuciones de cada tarea pequeña, o 30 de las 8 esperas. El orden de las herramientas cambió en cada ronda. El trabajo pesado se ejecutó 20 veces con cada herramienta.
 - **Ronda que no cuenta:** en 1 de las 60 rondas del trabajo pesado, con dale, una prueba de nuestro proyecto falló. Esa ronda tardó 113.9 segundos y no cuenta en los tiempos ni en la memoria. La prueba no aceptaba que un programa tardara en empezar en una computadora ocupada.
 
-- **Linux:** Debian 13 con kernel 7.2.7, 4 núcleos y 5.4 GB, el 2026-12-25. Tiene GNU Make 4.4.1 y Bash 5.2.37, y las mismas versiones de las otras herramientas. La Mac estaba conectada a la corriente y no tenía otro trabajo pesado.
+- **Linux:** Debian 13 con kernel 7.2.7, 4 núcleos y 5.4 GB, el 2026-12-25. Tiene GNU Make 4.4.1 y Bash 5.2.37, y las mismas versiones de las otras herramientas. Este dale 0.1.0 salió del commit `e2b5cdc`, también antes del lanzamiento. La Mac estaba conectada a la corriente y no tenía otro trabajo pesado.
 
 Estos son los números de una sola computadora, y no medimos en Windows. Los scripts están en la carpeta `bench/` de este proyecto, y su `README.md` dice cómo ejecutarlos.

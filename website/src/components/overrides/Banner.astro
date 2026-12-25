@@ -1,14 +1,14 @@
 ---
 const texts = {
-  root: { text: 'Version 0.1 of dale is in progress and works. Nothing is released yet, and the language may change.', plan: 'See the plan' },
-  'pt-br': { text: 'A versão 0.1 da dale está em andamento e funciona. Nada foi lançado ainda, e a linguagem pode mudar.', plan: 'Veja o plano' },
-  es: { text: 'La versión 0.1 de dale está en desarrollo y funciona. Todavía no se publicó nada, y el lenguaje puede cambiar.', plan: 'Mira el plan' },
+  root: { text: 'Version 0.1 of dale is released. The language can still change before 1.0.', install: 'How to install' },
+  'pt-br': { text: 'A versão 0.1 da dale foi lançada. A linguagem ainda pode mudar antes da 1.0.', install: 'Como instalar' },
+  es: { text: 'La versión 0.1 de dale ya se publicó. El lenguaje todavía puede cambiar antes de la 1.0.', install: 'Cómo instalar' },
 }
 const { locale } = Astro.locals.starlightRoute
-const { text, plan } = texts[(locale ?? 'root') as keyof typeof texts]
+const { text, install } = texts[(locale ?? 'root') as keyof typeof texts]
 ---
 
-<p data-pagefind-ignore>{text} <a class="whitespace-nowrap text-ink underline-offset-3 hover:decoration-2" href={`${locale ? `/${locale}` : ''}/blog/roadmap/`}>{plan}</a></p>
+<p data-pagefind-ignore>{text} <a class="whitespace-nowrap text-ink underline-offset-3 hover:decoration-2" href={`${locale ? `/${locale}` : ''}/install/`}>{install}</a></p>
 
 <style>
   p {

@@ -1,6 +1,6 @@
 ---
 title: "Run as many tasks as fit"
-description: "dale is a small language and a task runner, for the commands of your Makefile and shell scripts. Version 0.1 is in progress and works, but nothing is released yet."
+description: "dale is a small language and a task runner, for the commands of your Makefile and shell scripts. Version 0.1 runs on macOS, Linux and Windows."
 template: splash
 hero: {}
 ---
@@ -24,7 +24,8 @@ import { measured } from '~/measured.mjs'
   note="simulated, no `-j` number"
 >
   <Fragment slot="actions">
-    <Button href="/learn/1/" tone="strong">Write your first task</Button>
+    <Button href="/install/" tone="strong">Install dale</Button>
+    <Button href="/learn/1/">Write your first task</Button>
     <Button href="#other-tools">See when not to use it</Button>
   </Fragment>
 
@@ -271,7 +272,7 @@ Continue? [y/N]
 
 <Band id="compare" title="Next to other tools">
 
-The other five work today. dale wins some rows and loses others.
+dale wins some rows and loses others.
 
 <Comparison short label="Short comparison of Bash, Make, just, Task, zx and dale" details="Explanations and sources" />
 
@@ -306,10 +307,10 @@ The other five work today. dale wins some rows and loses others.
 </dd>
 </div>
 <div>
-<dt>You want a list of commands today</dt>
+<dt>You only want a list of commands</dt>
 <dd>
 
-**just.** It is released, and it also checks the names before it runs.
+**just.** Its recipes are lines of shell, and it also checks the names before it runs.
 
 </dd>
 </div>
@@ -339,7 +340,7 @@ If you give up on dale later, your tasks already call the usual programs. You co
 
 <Band title="Eight screens, one complete file" tone="loud">
 
-You start with one task and end with a project that is tested, built and published with confirmation. You answer the exercises on the page. Version 0.1 works, but nothing is released yet, so there is nothing to install.
+You start with one task and end with a project that is tested, built and published with confirmation. You answer the exercises on the page, without dale on your computer. To use it in your project, [install version 0.1](/install/).
 
 Later versions are only planned: work with files and text in <FeatureVersion of="/reference/file-write/" />, JSON in <FeatureVersion of="/reference/json-get/" />, and a list of what a task deletes, reads and calls in <FeatureVersion of="/ai/" />.
 

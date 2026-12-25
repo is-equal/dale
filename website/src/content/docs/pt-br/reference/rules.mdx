@@ -49,7 +49,7 @@ task build-image {
 
 - Uma maiúscula ou um `-` no lugar errado é erro, e a dale dá o nome certo: `web_port` para `webPort`.
 - Uma palavra reservada não pode ser o nome de um valor, de um parâmetro ou do item de um `for`. Uma palavra é reservada se começa algo na dale, como `env`, `version`, `file`, `text`, `list`, `json`, `run` e `check`. Também são reservadas `is`, `not`, `and`, `or`, `else` e `default`. A dale dá outro nome: `app_version` para `version`. A [consulta rápida](/pt-br/reference/cheat-sheet/#todas-as-palavras) tem todas as palavras da dale.
-- As palavras de versões futuras também são reservadas, então uma versão nova nunca quebra o seu arquivo. As linhas do bloco de um [`download`](/pt-br/reference/download/) ou de um [`request`](/pt-br/reference/request/) não têm página própria, e são reservadas: `retry`, `query`, `header`, `body`, `method`, `sha256` e `executable`.
+- As palavras de versões futuras também são reservadas, então uma palavra nova nunca toma um nome do seu arquivo. As linhas do bloco de um [`download`](/pt-br/reference/download/) ou de um [`request`](/pt-br/reference/request/) não têm página própria, e são reservadas: `retry`, `query`, `header`, `body`, `method`, `sha256` e `executable`.
 - Uma palavra que só vem depois de outra, como `path`, `size` ou `lines`, é livre. `name` também é livre. Uma tarefa, uma função ou um lock pode ter qualquer uma dessas palavras como nome: `task check` está certo.
 - `port` e `PORT` são dois nomes, então `env PORT = "${port}"` está certo. Um valor e uma variável de ambiente com exatamente o mesmo nome são erro.
 - Duas tarefas ou funções que só diferem em `-` e `_` são erro: `build-app` e `build_app`.

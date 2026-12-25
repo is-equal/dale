@@ -1,5 +1,5 @@
 ---
-title: "A dale ao lado de outras ferramentas"
+title: "dale comparada com Make, just, Task, Bash e zx"
 description: "O que Bash, Make, just, Task, zx e dale fazem, a fonte de cada resposta e quando outra ferramenta serve melhor."
 tableOfContents: false
 aliases: ["comparação", "alternativas", "Makefile", "justfile", "Taskfile", "versus"]
@@ -7,7 +7,7 @@ aliases: ["comparação", "alternativas", "Makefile", "justfile", "Taskfile", "v
 
 import Comparison from '~/components/Comparison.astro'
 
-As outras cinco já funcionam hoje. A versão 0.1 da dale funciona, mas não foi lançada, e a coluna da dale também tem o que está planejado para as próximas versões. Ela ganha em algumas linhas e perde em outras: veja [quando outra ferramenta serve melhor](#quando-outra-ferramenta-serve-melhor).
+A coluna da dale trata da versão 0.1, a primeira que foi lançada. Se algo chega depois, a resposta avisa. A dale ganha em algumas linhas e perde em outras: veja [quando outra ferramenta serve melhor](#quando-outra-ferramenta-serve-melhor).
 
 <Comparison label="Comparação entre Bash, Make, just, Task, zx e dale" details="Explicações e fontes" />
 
@@ -28,7 +28,8 @@ O tempo e a memória de cada ferramenta estão em [A velocidade da dale](/pt-br/
 ## Quando outra ferramenta serve melhor
 
 - **Builds demorados se repetem à toa: Make ou Task.** Os dois pulam o que não mudou. O Make compara as datas dos arquivos, e o Task compara o conteúdo. A dale roda tudo de novo.
-- **Você quer uma lista de comandos hoje: just.** As receitas são linhas de shell, ou scripts inteiros em outra linguagem. O just também verifica os nomes do arquivo antes de rodar.
+- **Você só quer uma lista de comandos: just.** As receitas são linhas de shell, ou scripts inteiros em outra linguagem. O just também verifica os nomes do arquivo antes de rodar.
+- **Você precisa de uma linguagem que não muda: uma que já é estável.** A linguagem da dale ainda pode mudar antes da 1.0, e aí você muda o seu arquivo.
 - **O script é curto, ou você não pode instalar nada: Bash.** Ele já vem na maioria dos Linux. Na dale, um script costuma ficar do mesmo tamanho ou maior: você ganha verificação, não linhas a menos.
 - **O trabalho é quase todo lógica: JavaScript ou Python.** Decimais, estruturas de dados e pacotes pedem uma linguagem de programação. O zx ajuda a chamar comandos no JavaScript, mas o repositório dele está em modo somente leitura desde 2026-12-21.
 - **As tarefas são muito curtas, ou você já sabe o número certo: Make.** Ele [começa uma tarefa pequena mais rápido](/pt-br/speed/#onde-a-dale-perde). Em paralelo, a dale pode começar só poucas tarefas novas por vez, até saber quanta memória cada uma usa. Um pipeline não tem histórico, então ali a dale sempre começa como na primeira vez.

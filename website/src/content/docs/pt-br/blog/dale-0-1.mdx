@@ -1,0 +1,35 @@
+---
+title: "A dale 0.1 foi lançada"
+description: "A primeira versão da dale roda as tarefas de um projeto a partir de um arquivo, no macOS, no Linux e no Windows. Aqui está o que ela tem, e os limites dela."
+date: 2026-12-25
+tableOfContents: false
+aliases: ["0.1.0", "notas da versão", "changelog"]
+---
+
+Para começar, [instale a dale](/pt-br/install/) e [escreva a sua primeira tarefa](/pt-br/learn/1/). Os programas de cada sistema também estão na [página do lançamento](https://github.com/is-equal/dale/releases/tag/v0.1.0).
+
+## Novo
+
+Esta é a primeira versão, então tudo é novo:
+
+- **Tarefas ao mesmo tempo.** [`needs parallel`](/pt-br/reference/needs-parallel/) começa as tarefas que cabem na memória e na CPU livres agora, e as outras esperam. Você não dá nenhum número. A primeira vez pode ser mais lenta, porque a dale ainda não conhece a memória das tarefas.
+- **Verificação antes do primeiro comando.** Se um nome ou um valor está errado, ou se falta um programa, a tarefa não começa. Um programa que só aparece dentro de um `if` ainda pode faltar no meio. [`dale --check`](/pt-br/reference/command/#--check) procura erros e não roda nada.
+- **Todas as falhas juntas.** Num `needs parallel`, uma falha só impede as tarefas que precisam da que falhou. O fim mostra cada falha com a saída dela.
+- **Programas que terminam com a tarefa.** A dale encerra os programas que uma tarefa deixou em segundo plano, mesmo depois de um `kill -9` na dale. Um programa que sai do grupo fica.
+- **Valores com regras.** Um [`param`](/pt-br/reference/param/) ou um [`env`](/pt-br/reference/env-input/) pode ser um texto, um sim ou não, ou uma opção fixa. Um `param` também pode ser uma lista.
+- **Uma pergunta antes de uma tarefa perigosa.** [`confirm`](/pt-br/reference/confirm/) pergunta antes do primeiro passo, e [`--dry-run`](/pt-br/reference/command/#--dry-run) mostra o plano sem rodar.
+- **Segredos.** A dale esconde um [`secret`](/pt-br/reference/secret/) nas mensagens dela, e na saída que passa por ela. Nessa saída, ela só esconde um segredo de 4 letras ou mais.
+- **Passos sem um shell.** A linguagem tem [`if`](/pt-br/reference/if/), [`for`](/pt-br/reference/for/), [funções](/pt-br/reference/function/), [`on error`](/pt-br/reference/on-error/), [`on exit`](/pt-br/reference/on-exit/) e [`check`](/pt-br/reference/check/), que espera um serviço.
+
+O [plano das versões](/pt-br/blog/roadmap/#v0.1) tem todas as palavras da 0.1.
+
+## Limites conhecidos
+
+- **A linguagem pode mudar antes da 1.0.** Se isso acontecer, o post daquela versão mostra o que mudar no seu arquivo.
+- **Uma palavra de uma versão posterior ainda não funciona.** A dale diz em que versão ela chega. Na 0.1, a dale lê arquivos, mas não grava, não copia e não apaga.
+- **Um `run` comum pode mostrar um segredo.** O programa escreve direto no terminal, e ali a dale não consegue esconder. Veja [o que a dale não esconde](/pt-br/reference/secret/#o-que-a-dale-não-esconde).
+- **A dale não pula o que não mudou.** O Make e o Task pulam. [Uma receita com git](/pt-br/recipes/build-changed/) faz uma parte.
+- **Não rodamos todos os programas.** No Windows, testamos a dale em arm64, e não em amd64. No macOS, testamos em um processador da Apple, e não em um da Intel. Também não testamos as teclas, as cores, a pergunta do `confirm` e o Ctrl-C num console de verdade do Windows.
+- **As extensões do VS Code e do Zed não se atualizam sozinhas.** Elas não estão nas lojas, então [instale cada versão nova à mão](/pt-br/install/#extensão-para-o-seu-editor).
+
+Se algo não funcionar, [relate o problema](https://github.com/is-equal/dale/issues).

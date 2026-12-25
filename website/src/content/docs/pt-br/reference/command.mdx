@@ -458,6 +458,8 @@ Os programas também recebem o Ctrl-C. O que a dale faz depois depende do progra
 
 A dale também encerra os programas que eles abriram. Depois do Ctrl-C, nada novo começa, nem um `on error`. O [`on exit`](/pt-br/reference/on-exit/#ctrl-c-durante-a-limpeza) ainda roda, a não ser que você tenha apertado Ctrl-C três vezes seguidas, rápido: isso encerra tudo na hora. Os programas de um [`spawn`](/pt-br/reference/spawn/) são encerrados do mesmo jeito quando a tarefa termina sem Ctrl-C.
 
+Quando uma tarefa termina de qualquer outro jeito, a dale também encerra os programas que ela deixou em segundo plano. Um programa que sai do grupo fica.
+
 ## Sem um terminal
 
 Num pipeline, ou quando uma IA chama a dale, não há uma pessoa para responder. Quatro coisas mudam:

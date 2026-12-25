@@ -1,6 +1,6 @@
 ---
 title: "Ejecuta tantas tareas como quepan"
-description: "dale es un lenguaje pequeño y un ejecutor de tareas, para los comandos de tu Makefile y tus scripts de shell. La versión 0.1 está en desarrollo y funciona, pero todavía no se publicó nada."
+description: "dale es un lenguaje pequeño y un ejecutor de tareas, para los comandos de tu Makefile y tus scripts de shell. La versión 0.1 funciona en macOS, Linux y Windows."
 template: splash
 hero: {}
 ---
@@ -24,7 +24,8 @@ import { measured } from '~/measured.mjs'
   note="simulado, sin número en `-j`"
 >
   <Fragment slot="actions">
-    <Button href="/es/learn/1/" tone="strong">Escribe tu primera tarea</Button>
+    <Button href="/es/install/" tone="strong">Instala dale</Button>
+    <Button href="/es/learn/1/">Escribe tu primera tarea</Button>
     <Button href="#other-tools">Ve cuándo no usarlo</Button>
   </Fragment>
 
@@ -216,7 +217,7 @@ Continue? [y/N]
 
 <Band id="compare" title="Al lado de otras herramientas">
 
-Las otras cinco ya funcionan hoy. dale gana en algunas filas y pierde en otras.
+dale gana en algunas filas y pierde en otras.
 
 <Comparison short label="Comparación corta entre Bash, Make, just, Task, zx y dale" details="Explicaciones y fuentes" />
 
@@ -251,10 +252,10 @@ Las otras cinco ya funcionan hoy. dale gana en algunas filas y pierde en otras.
 </dd>
 </div>
 <div>
-<dt>Quieres una lista de comandos hoy</dt>
+<dt>Solo quieres una lista de comandos</dt>
 <dd>
 
-**just.** Ya está publicado, y también revisa los nombres antes de ejecutar.
+**just.** Sus recetas son líneas de shell, y también revisa los nombres antes de ejecutar.
 
 </dd>
 </div>
@@ -284,7 +285,7 @@ Si dejas dale más adelante, tus tareas ya llaman a los programas de siempre. Co
 
 <Band title="Ocho pantallas, un archivo completo" tone="loud">
 
-Empiezas con una tarea y terminas con un proyecto que se prueba, se construye y se publica con confirmación. Los ejercicios están en la misma página. La versión 0.1 funciona, pero todavía no se publicó nada, así que no hay nada que instalar.
+Empiezas con una tarea y terminas con un proyecto que se prueba, se construye y se publica con confirmación. Los ejercicios están en la misma página, sin dale en tu computadora. Para usarlo en tu proyecto, [instala la versión 0.1](/es/install/).
 
 Las próximas versiones solo están planeadas: trabajo con archivos y texto en la <FeatureVersion of="/reference/file-write/" />, JSON en la <FeatureVersion of="/reference/json-get/" />, y una lista de lo que una tarea borra, lee y llama en la <FeatureVersion of="/ai/" />.
 

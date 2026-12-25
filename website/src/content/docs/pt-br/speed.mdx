@@ -84,11 +84,11 @@ Os tempos estão em milissegundos. Na primeira vez, as 8 esperas levaram 3,0 seg
 ## Como medimos
 
 - **Computador:** MacBook Pro 13 com Apple M1, 4 núcleos rápidos e 4 econômicos, 16 GB, macOS 27.2.1, em 2026-12-24. Estava na tomada e sem outro trabalho pesado, mas o sistema fazia o dele. A carga no começo era 2,8 nas tarefas pequenas e 0,9 no trabalho pesado.
-- **Versões:** dale 0.1, ainda em andamento, feita com Go 1.27.5, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 e zx 8.8.5 com Node 26.15.1. O make e o Bash são os que vêm no macOS.
+- **Versões:** dale 0.1.0, feita com Go 1.27.5 a partir do commit `e639a7c`, antes do lançamento, GNU Make 3.81, just 1.60.0, Task 3.55.0, Bash 3.2.57 e zx 8.8.5 com Node 26.15.1. O make e o Bash são os que vêm no macOS.
 - **Mesmo trabalho:** cada ferramenta chama o mesmo programa, pelo caminho completo, na forma comum dela.
 - **Repetição:** 60 execuções de cada tarefa pequena, ou 30 das 8 esperas. A ordem das ferramentas mudou a cada rodada. O trabalho pesado rodou 20 vezes com cada ferramenta.
 - **Rodada que ficou de fora:** em 1 das 60 rodadas do trabalho pesado, com a dale, um teste do nosso projeto falhou. Essa rodada levou 113,9 segundos e não conta nos tempos nem na memória. O teste não aceitava que um programa demorasse para começar em um computador ocupado.
 
-- **Linux:** Debian 13 com kernel 7.2.7, 4 núcleos e 5,4 GB, em 2026-12-25. Tem GNU Make 4.4.1 e Bash 5.2.37, e as mesmas versões das outras ferramentas. O Mac estava na tomada e sem outro trabalho pesado.
+- **Linux:** Debian 13 com kernel 7.2.7, 4 núcleos e 5,4 GB, em 2026-12-25. Tem GNU Make 4.4.1 e Bash 5.2.37, e as mesmas versões das outras ferramentas. Esta dale 0.1.0 veio do commit `e2b5cdc`, também antes do lançamento. O Mac estava na tomada e sem outro trabalho pesado.
 
 Estes são os números de um só computador, e não medimos no Windows. Os scripts ficam na pasta `bench/` deste projeto, e o `README.md` dela diz como rodar.

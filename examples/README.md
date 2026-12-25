@@ -3,7 +3,7 @@
 `.dale` files with the examples of the documentation. Use them to read the language and to test the
 VS Code extension.
 
-dale 0.1 is in progress in this repository. `go test ./internal/docstest`, at the root of the project,
+`go test ./internal/docstest`, at the root of the project,
 runs the examples of the website in the real `dale`, with fake programs. It also checks the `.dale` files
 of this folder with `dale --check`. A file with a word of a later version does not get
 this check.

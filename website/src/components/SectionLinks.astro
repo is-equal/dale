@@ -16,7 +16,7 @@ const base = locale ? `/${locale}/` : '/'
 const path = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length)
 const folder = path.slice(base.length).split('/')[0]
 const sections = [
-  { name: text.learn, href: 'learn/1/', folders: ['learn', 'recipes', 'from-bash-or-make', 'compare'] },
+  { name: text.learn, href: 'learn/1/', folders: ['install', 'learn', 'recipes', 'from-bash-or-make', 'compare'] },
   { name: text.reference, href: 'reference/', folders: ['reference', 'ai', 'built-in-values', 'colors', 'speed'] },
   { name: text.blog, href: 'blog/', folders: ['blog'] },
 ]

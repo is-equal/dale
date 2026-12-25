@@ -24,13 +24,13 @@ shell scripts. Ask the owner before you add a part or change the stack, then rec
 this section.
 
 Decided parts:
-- `cmd/` and `internal/`: the tool, in Go. Version 0.1 is in progress. The approved libraries are
+- `cmd/` and `internal/`: the tool, in Go. Version 0.1 is released. The approved libraries are
   Lip Gloss, Bubbles (only to draw: `progress` and `spinner`) and `github.com/charmbracelet/x`. Draw
   everything of the terminal with these libraries, because our own drawing code brings defects that
   they already solved. Write our own only for what they cannot do, with the reason in
   `docs/architecture.md`. The
   code can import `golang.org/x/sys`, which comes with them. Only tests can import `golang.org/x/mod`.
-- `tasks.dale`: the commands of this project, run by dale itself. Use only words of the version in progress.
+- `tasks.dale`: the commands of this project, run by dale itself. Use only words that this dale already runs.
 - `docs/`: the living docs for who builds dale. Start at `docs/README.md`.
 - `.nvmrc`: the version of Node of `website/`, `editors/` and `bench/`.
 - `editors/zed/` and `editors/tree-sitter-dale/`: the Zed extension, with colors, snippets and outline, and its grammar.

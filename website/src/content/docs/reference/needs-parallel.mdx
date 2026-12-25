@@ -157,6 +157,7 @@ You do not write a number. Before a task starts, dale looks at the memory and CP
 The numbers in parentheses are the part of the free memory that dale does not give to this task. It keeps some for the system, and some for what the running tasks will still take.
 
 - **Other programs count.** Docker or a browser leaves less free memory. So does a dale in another terminal.
+- **dale does not know how much a `docker build` will use.** The build runs in the service of Docker, and dale measures only the command that calls it. If two heavy builds do not fit together, put them in a [`needs`](/reference/needs/) without `parallel`.
 - **The first time can be slower.** dale does not know the task yet. With plenty of free memory, new tasks start together. With less, they start a few at a time. A pipeline has no history, so it always starts this way.
 - **One task always runs,** even with little free memory.
 - **A light task does not wait for memory.** dale lets a few of them run beside a heavy one, after it knows them from the last times.

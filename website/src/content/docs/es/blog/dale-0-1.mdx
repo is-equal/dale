@@ -1,0 +1,35 @@
+---
+title: "Ya se publicó dale 0.1"
+description: "La primera versión de dale ejecuta las tareas de un proyecto desde un archivo, en macOS, Linux y Windows. Aquí está lo que tiene, y sus límites."
+date: 2026-12-25
+tableOfContents: false
+aliases: ["0.1.0", "notas de la versión", "changelog"]
+---
+
+Para empezar, [instala dale](/es/install/) y [escribe tu primera tarea](/es/learn/1/). Los programas de cada sistema también están en la [página del lanzamiento](https://github.com/is-equal/dale/releases/tag/v0.1.0).
+
+## Nuevo
+
+Esta es la primera versión, así que todo es nuevo:
+
+- **Tareas al mismo tiempo.** [`needs parallel`](/es/reference/needs-parallel/) empieza las tareas que caben en la memoria y la CPU libres ahora, y las otras esperan. No das ningún número. La primera vez puede ser más lenta, porque dale todavía no conoce la memoria de las tareas.
+- **Una revisión antes del primer comando.** Si un nombre o un valor está mal, o si falta un programa, la tarea no empieza. Un programa que solo aparece dentro de un `if` todavía puede faltar a mitad de camino. [`dale --check`](/es/reference/command/#--check) busca errores y no ejecuta nada.
+- **Todas las fallas juntas.** En un `needs parallel`, una falla solo impide las tareas que necesitan la que falló. El final muestra cada falla con su salida.
+- **Programas que terminan con la tarea.** dale termina los programas que una tarea dejó en segundo plano, también después de un `kill -9` a dale. Un programa que sale de su grupo se queda.
+- **Valores con reglas.** Un [`param`](/es/reference/param/) o un [`env`](/es/reference/env-input/) puede ser un texto, un sí o no, o una opción fija. Un `param` también puede ser una lista.
+- **Una pregunta antes de una tarea peligrosa.** [`confirm`](/es/reference/confirm/) pregunta antes del primer paso, y [`--dry-run`](/es/reference/command/#--dry-run) muestra el plan sin ejecutarlo.
+- **Secretos.** dale oculta un [`secret`](/es/reference/secret/) en sus propios mensajes, y en la salida que pasa por él. En esa salida, solo oculta un secreto de 4 letras o más.
+- **Pasos sin un shell.** El lenguaje tiene [`if`](/es/reference/if/), [`for`](/es/reference/for/), [funciones](/es/reference/function/), [`on error`](/es/reference/on-error/), [`on exit`](/es/reference/on-exit/) y [`check`](/es/reference/check/), que espera a un servicio.
+
+El [plan de las versiones](/es/blog/roadmap/#v0.1) tiene todas las palabras de la 0.1.
+
+## Límites conocidos
+
+- **El lenguaje puede cambiar antes de la 1.0.** Si eso pasa, el artículo de esa versión muestra qué cambiar en tu archivo.
+- **Una palabra de una versión posterior todavía no funciona.** dale dice en qué versión llega. En la 0.1, dale lee archivos, pero no los escribe, no los copia ni los borra.
+- **Un `run` común puede mostrar un secreto.** El programa escribe directo en la terminal, y ahí dale no puede ocultarlo. Mira [lo que dale no oculta](/es/reference/secret/#lo-que-dale-no-oculta).
+- **dale no omite lo que no cambió.** Make y Task sí. [Una receta con git](/es/recipes/build-changed/) hace una parte.
+- **No ejecutamos todos los programas.** En Windows, probamos dale en arm64, y no en amd64. En macOS, lo probamos en un procesador de Apple, y no en uno de Intel. Tampoco probamos las teclas, los colores, la pregunta de `confirm` ni Ctrl-C en una consola real de Windows.
+- **Las extensiones de VS Code y Zed no se actualizan solas.** No están en las tiendas, así que [instala cada versión nueva a mano](/es/install/#extensión-para-tu-editor).
+
+Si algo no funciona, [informa del problema](https://github.com/is-equal/dale/issues).

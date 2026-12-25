@@ -1,13 +1,13 @@
-// The plan of the versions, in order, in the three languages. It is a draft, and no version is released.
+// The versions, in order, in the three languages: what a released one has, and the plan of the others.
 // A word that no version lists belongs to the first one, so a new word needs no line here.
 const inEach = (root, pt, es) => ({ root, 'pt-br': pt, es })
 const feature = (label, href) => ({ label, href: typeof href === 'string' ? inEach(href, href, href) : href })
 
 // The text of a tag comes before the number of the version.
 export const statuses = {
-  inProgress: {
-    label: inEach('In progress', 'Em andamento', 'En desarrollo'),
-    tag: inEach('Works in version', 'Funciona na versão', 'Funciona en la versión'),
+  released: {
+    label: inEach('Released', 'Lançada', 'Publicada'),
+    tag: inEach('Works since version', 'Funciona desde a versão', 'Funciona desde la versión'),
   },
   planned: {
     label: inEach('Planned', 'Planejada', 'Planeada'),
@@ -20,7 +20,7 @@ const systems = inEach('/reference/rules/#macos-linux-and-windows', '/reference/
 export const versions = [
   {
     id: '0.1',
-    status: 'inProgress',
+    status: 'released',
     name: inEach('Replace the Makefile', 'Trocar o Makefile', 'Reemplazar el Makefile'),
     goal: inEach(
       'The tasks of a project in one file, on macOS, Linux and Windows.',

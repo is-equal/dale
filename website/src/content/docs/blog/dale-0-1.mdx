@@ -1,0 +1,35 @@
+---
+title: "dale 0.1 is released"
+description: "The first version of dale runs the tasks of a project from one file, on macOS, Linux and Windows. This is what it has, and its limits."
+date: 2026-12-25
+tableOfContents: false
+aliases: ["0.1.0", "release notes", "changelog"]
+---
+
+To start, [install dale](/install/) and [write your first task](/learn/1/). The programs for each system are also on [the page of the release](https://github.com/is-equal/dale/releases/tag/v0.1.0).
+
+## New
+
+This is the first version, so everything is new:
+
+- **Tasks at the same time.** [`needs parallel`](/reference/needs-parallel/) starts the tasks that fit in the memory and CPU that are free now, and the others wait. You give no number. The first time can be slower, because dale does not know the memory of the tasks yet.
+- **A check before the first command.** If a name or a value is wrong, or a program is missing, the task does not start. A program that is only inside an `if` can still be missing halfway. [`dale --check`](/reference/command/#--check) looks for mistakes and runs nothing.
+- **All the failures together.** In a `needs parallel`, a failure stops only the tasks that need the one that failed. The end shows each failure with its output.
+- **Programs that end with the task.** dale ends the programs that a task left in the background, also after a `kill -9` of dale. A program that leaves its group stays.
+- **Values with rules.** A [`param`](/reference/param/) or an [`env`](/reference/env-input/) can be a text, a yes or no, or a fixed choice. A `param` can also be a list.
+- **A question before a dangerous task.** [`confirm`](/reference/confirm/) asks before the first step, and [`--dry-run`](/reference/command/#--dry-run) shows the plan without running it.
+- **Secrets.** dale hides a [`secret`](/reference/secret/) in its own messages, and in the output that goes through it. In that output, it hides only a secret of 4 letters or more.
+- **Steps without a shell.** The language has [`if`](/reference/if/), [`for`](/reference/for/), [functions](/reference/function/), [`on error`](/reference/on-error/), [`on exit`](/reference/on-exit/) and [`check`](/reference/check/), which waits for a service.
+
+The [plan of the versions](/blog/roadmap/#v0.1) has all the words of 0.1.
+
+## Known limits
+
+- **The language can change before 1.0.** If it does, the post of that version shows what to change in your file.
+- **A word of a later version does not work yet.** dale says in which version it comes. In 0.1, dale reads files, but does not write, copy or delete them.
+- **A plain `run` can show a secret.** The program writes straight to the terminal, and dale cannot hide it there. See [what dale does not hide](/reference/secret/#what-dale-does-not-hide).
+- **dale does not skip what did not change.** Make and Task do. [A recipe with git](/recipes/build-changed/) does part of it.
+- **We did not run every program.** On Windows, we tested dale on arm64, and not on amd64. On macOS, we tested it on an Apple processor, and not on an Intel one. We also did not test the keys, the colors, the question of `confirm` and Ctrl-C in a real Windows console.
+- **The extensions for VS Code and Zed do not update by themselves.** They are not in the stores, so [install each new version by hand](/install/#extension-for-your-editor).
+
+If something does not work, [report the problem](https://github.com/is-equal/dale/issues).

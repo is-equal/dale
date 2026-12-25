@@ -1,0 +1,153 @@
+---
+title: "Instalar a dale"
+description: "Um comando instala a versão 0.1 no macOS, no Linux e no Windows. Você também pode baixar o programa por conta própria."
+aliases: ["baixar", "download", "instalação", "atualizar", "desinstalar", "PATH", "curl", "PowerShell", "Gatekeeper", "SmartScreen"]
+---
+
+A dale é um programa só, sem mais nada para instalar. Ela não pede senha de administrador.
+
+## macOS e Linux
+
+```bash
+curl -fsSL https://is-equal.github.io/dale/install.sh | sh
+```
+
+Sem o curl, use o wget:
+
+```bash
+wget -qO- https://is-equal.github.io/dale/install.sh | sh
+```
+
+O script descobre o seu sistema e o seu processador, baixa o programa e confere o SHA-256 dele. Depois, põe o programa em `~/.local/bin/dale`.
+
+O script não muda os arquivos do seu shell. Se o seu `PATH` não tem `~/.local/bin`, ele mostra a linha para você pôr num arquivo como `~/.zshrc` ou `~/.bashrc`:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+## Windows
+
+No PowerShell:
+
+```powershell frame="none"
+irm https://is-equal.github.io/dale/install.ps1 | iex
+```
+
+O script faz as mesmas verificações. Ele põe o programa em `%LOCALAPPDATA%\Programs\dale\dale.exe` e acrescenta essa pasta ao `PATH` do seu usuário. Depois, abra um terminal novo.
+
+## Veja se funciona
+
+```terminal
+$ dale --version
+dale 0.1.0
+```
+
+Agora [escreva sua primeira tarefa](/pt-br/learn/1/).
+
+## Leia o script antes
+
+Baixe, leia e só então rode. No macOS e no Linux:
+
+```bash
+curl -fsSLO https://is-equal.github.io/dale/install.sh
+less install.sh
+sh install.sh
+```
+
+No PowerShell:
+
+```powershell frame="none"
+irm https://is-equal.github.io/dale/install.ps1 -OutFile install.ps1
+notepad install.ps1
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+O Windows pode recusar arquivos de script. `-ExecutionPolicy Bypass` permite este, só nesta chamada.
+
+## Baixe o programa por conta própria
+
+| Sistema | Processador | Arquivo |
+|---|---|---|
+| macOS | Apple, como o M1 | [dale_darwin_arm64.tar.gz](https://github.com/is-equal/dale/releases/latest/download/dale_darwin_arm64.tar.gz) |
+| macOS | Intel | [dale_darwin_amd64.tar.gz](https://github.com/is-equal/dale/releases/latest/download/dale_darwin_amd64.tar.gz) |
+| Linux | ARM, 64 bits | [dale_linux_arm64.tar.gz](https://github.com/is-equal/dale/releases/latest/download/dale_linux_arm64.tar.gz) |
+| Linux | Intel ou AMD, 64 bits | [dale_linux_amd64.tar.gz](https://github.com/is-equal/dale/releases/latest/download/dale_linux_amd64.tar.gz) |
+| Windows | ARM, 64 bits | [dale_windows_arm64.zip](https://github.com/is-equal/dale/releases/latest/download/dale_windows_arm64.zip) |
+| Windows | Intel ou AMD, 64 bits | [dale_windows_amd64.zip](https://github.com/is-equal/dale/releases/latest/download/dale_windows_amd64.zip) |
+
+Cada arquivo traz o programa, já com o nome `dale`, e as licenças. Baixe também o [SHA256SUMS](https://github.com/is-equal/dale/releases/latest/download/SHA256SUMS) na mesma pasta.
+
+Os comandos abaixo usam um nome de arquivo. Troque pelo nome do seu.
+
+### No macOS
+
+```bash
+shasum -a 256 --check --ignore-missing SHA256SUMS
+mkdir -p ~/.local/bin
+tar -xzf dale_darwin_arm64.tar.gz -C ~/.local/bin dale
+xattr -d com.apple.quarantine ~/.local/bin/dale
+```
+
+O primeiro comando precisa responder `OK`. Se não responder, apague o arquivo e baixe de novo. O Safari pode abrir o pacote sozinho e deixar um arquivo `.tar`. Nesse caso, use outro navegador ou `curl -fLO` com o endereço do arquivo.
+
+O programa não tem a assinatura paga da Apple. O navegador marca o que baixa, e aí o macOS pode se recusar a abrir o programa. O `xattr` tira essa marca. Se ele responder `No such xattr`, o arquivo não tinha a marca.
+
+### No Linux
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+mkdir -p ~/.local/bin
+tar -xzf dale_linux_amd64.tar.gz -C ~/.local/bin dale
+```
+
+O primeiro comando precisa responder `OK`.
+
+### No Windows
+
+```powershell frame="none"
+Get-FileHash dale_windows_amd64.zip
+Select-String dale_windows_amd64.zip SHA256SUMS
+Unblock-File dale_windows_amd64.zip
+tar -xf dale_windows_amd64.zip dale.exe
+```
+
+Os dois primeiros comandos precisam mostrar o mesmo SHA-256. Letras maiúsculas não fazem diferença. O último tira o `dale.exe` do pacote. Ponha-o numa pasta do seu `PATH`.
+
+O programa não tem a assinatura paga da Microsoft, então o Windows pode mostrar um aviso do SmartScreen para um arquivo que veio do navegador. O `Unblock-File` tira a marca do navegador.
+
+### Do código-fonte
+
+Com o Go, faça o build da dale num clone do [repositório](https://github.com/is-equal/dale):
+
+```bash
+go build ./cmd/dale
+```
+
+## Extensão para o seu editor
+
+As extensões não estão nas lojas dos editores. Baixe o arquivo e instale à mão.
+
+| Editor | Arquivo | O que tem |
+|---|---|---|
+| VS Code | [dale-vscode.vsix](https://github.com/is-equal/dale/releases/latest/download/dale-vscode.vsix) | cores, palavras completadas, explicações, estrutura e definições |
+| Zed | [dale-zed.zip](https://github.com/is-equal/dale/releases/latest/download/dale-zed.zip) | cores, as formas de cada palavra com uma explicação, e estrutura |
+
+- **VS Code:** abra a Paleta de Comandos, rode `Extensions: Install from VSIX...` e escolha o arquivo.
+- **Zed:** abra o zip e guarde a pasta, porque o Zed usa ela. Na paleta de comandos, rode `zed: install dev extension` e escolha a pasta `dale-zed`. A primeira vez demora mais, porque o Zed baixa um compilador.
+
+## Atualizar
+
+Rode de novo o comando que instala a dale. Ele põe a última versão no lugar da sua. Uma extensão que veio de um arquivo não se atualiza sozinha: baixe a nova e instale de novo.
+
+## Desinstalar
+
+Apague o programa. A dale também guarda uma pasta com o tempo e a memória das suas tarefas, e você pode apagá-la também.
+
+| Sistema | Programa | Pasta da dale |
+|---|---|---|
+| macOS | `~/.local/bin/dale` | `~/Library/Caches/dale` |
+| Linux | `~/.local/bin/dale` | `~/.cache/dale`, ou `dale` na pasta de `XDG_CACHE_HOME` |
+| Windows | a pasta `%LOCALAPPDATA%\Programs\dale` | `%LOCALAPPDATA%\dale` |
+
+No Windows, tire também `%LOCALAPPDATA%\Programs\dale` do `PATH` do seu usuário, nas variáveis de ambiente das configurações do sistema.

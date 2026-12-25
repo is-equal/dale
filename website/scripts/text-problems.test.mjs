@@ -10,6 +10,7 @@ const index = indexIn('')
 const spanishIndex = indexIn('es/')
 const home = '## Home\n\n- [Home](/docs/index.md): Text'
 const spanish = '## Inicio\n\nUn resumen.\n\n- [Inicio](index.md): Texto\n- [A](/docs/es/a/index.md): Texto'
+const planned = '[Planeada para la versión 0.2](/docs/es/index.md#v0.2)'
 const code = '```dale\nrun a\n```'
 
 function problemsOf({ texts = {}, pages = {}, sources = {} } = {}) {
@@ -42,7 +43,13 @@ test('correct files have no problem', () => {
   assert.deepEqual(problemsOf(), [])
 })
 
+test('a page that is only planned has its mark in the index', () => {
+  const texts = { 'es/a/index.md': `# A\n\n${planned}\n`, 'es/llms.txt': spanishIndex(spanish.replace('a/index.md)', 'a/index.md) (Planeada para la versión 0.2)')) }
+  assert.deepEqual(problemsOf({ texts }), [])
+})
+
 for (const [rule, files, expected] of [
+  ['an index that does not say that a page is only planned', { texts: { 'es/a/index.md': `# A\n\n${planned}\n` } }, 'es/llms.txt: es/a/index.md has the mark "", and its page says "Planeada para la versión 0.2"'],
   ['a page without its Markdown', { texts: { 'es/a/index.md': undefined, 'es/llms.txt': spanishIndex('## Inicio\n\n- [Inicio](index.md): Texto') } }, 'es/a/index.md: the page has no Markdown version'],
   ['a Markdown file without a page', { pages: { 'es/a/index.html': undefined } }, 'es/a/index.md: the Markdown version has no page'],
   ['a page that does not link to its Markdown', { pages: { 'a/index.html': page('index.md') } }, 'a/index.md: its page has no link to it'],
