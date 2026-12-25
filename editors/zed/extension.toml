@@ -1,6 +1,6 @@
 id = "dale"
 name = "dale"
-version = "0.0.1"
+version = "0.1.0"
 schema_version = 1
 authors = ["is-equal"]
 description = "Colors and outline for the .dale files of the dale task runner"

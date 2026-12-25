@@ -50,10 +50,17 @@ In `.dale` files, the extension changes these settings of VS Code:
 
 To change one of them, write it under `"[dale]"` in your settings, because your settings win.
 
+## Install and update
+
+The extension is not in the store. Download
+[dale-vscode.vsix](https://github.com/is-equal/dale/releases/latest/download/dale-vscode.vsix), run
+`Extensions: Install from VSIX...` in the Command Palette and choose the file. To update, do it again, because
+VS Code does not update an extension that came from a file.
+
 ## Limits
 
-- Version 0.1 of dale is in progress. The extension already completes words of later versions, without saying so. dale
-  tells you the version of a word that it does not have yet.
+- The extension also completes words of versions of dale that are not released yet, without saying so. dale tells you
+  the version of a word that it does not have yet.
 - The list shows the words of the language also where they do not fit, and it does not know your variables.
 - It does not find all the uses of a name and does not rename.
 - It reads up to 2000 `.dale` files in each open folder, and skips those over 1 MB.

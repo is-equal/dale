@@ -3,12 +3,16 @@
 Colors, outline, matching brackets and indentation for `.dale` files. It is not in the store of Zed.
 It has no completion and shows no errors: run `dale --check` for them.
 
-## Install it from this folder
+## Install and update
 
-1. In Zed, open the command palette with Cmd+Shift+P (Ctrl+Shift+P on Windows and Linux).
-2. Run `zed: install dev extension` and choose the folder `editors/zed`.
-3. Wait. The first time, Zed downloads a compiler for the grammar.
-4. Open a `.dale` file.
+1. Download [dale-zed.zip](https://github.com/is-equal/dale/releases/latest/download/dale-zed.zip) and open it, or use
+   this folder. Keep the folder, because Zed uses it and makes no copy.
+2. In Zed, open the command palette with Cmd+Shift+P (Ctrl+Shift+P on Windows and Linux).
+3. Run `zed: install dev extension` and choose the folder that has `extension.toml`.
+4. Wait. The first time, Zed downloads a compiler for the grammar.
+5. Open a `.dale` file.
+
+To update, do it again with the new file, because Zed updates only what came from its store.
 
 If it fails, run `zed: open log`. Zed gets the grammar from the repository on GitHub, at the commit of `rev` in
 `extension.toml`, so that commit must be there.

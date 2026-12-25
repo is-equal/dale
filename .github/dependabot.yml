@@ -26,6 +26,19 @@ updates:
       website:
         patterns: ['*']
 
+  - package-ecosystem: npm
+    directory: /editors/vscode
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 0
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      vscode:
+        patterns: ['*']
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

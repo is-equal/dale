@@ -2,7 +2,7 @@
   "name": "dale",
   "displayName": "dale",
   "description": "Colors, completion, explanations, outline and go to definition for the .dale files of the dale task runner",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "publisher": "is-equal",
   "license": "MIT",
@@ -35,6 +35,9 @@
     "automation"
   ],
   "main": "./extension.js",
+  "scripts": {
+    "package": "vsce package --no-dependencies --out dist/dale-vscode.vsix"
+  },
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": true
@@ -107,5 +110,8 @@
         "path": "./snippets/dale.json"
       }
     ]
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1"
   }
 }

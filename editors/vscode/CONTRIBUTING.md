@@ -1,6 +1,7 @@
 # Work on the VS Code extension
 
-The extension is plain JavaScript and JSON, without dependencies. `README.md` is the page that people see in
+The extension is plain JavaScript and JSON. Its only dependency is `vsce`, the tool of Microsoft that packs it.
+`README.md` is the page that people see in
 VS Code and in the store, so this file has what only a developer needs.
 
 ## Install it from this folder
@@ -26,6 +27,19 @@ node --test
 ```
 
 You do not need to install anything. The color tests use the packages of `website/` and are skipped without them.
+
+## Pack it
+
+The pipeline puts the package in each release, and the extension has the version of dale. To make the package here:
+
+```sh
+npm ci --ignore-scripts
+mkdir -p dist
+npm run package
+code --install-extension dist/dale-vscode.vsix
+```
+
+`.vscodeignore` names the files that stay out of the package.
 
 ## When the language changes
 

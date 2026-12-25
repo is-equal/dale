@@ -1,0 +1,9 @@
+dist/**
+node_modules/**
+test/**
+CONTRIBUTING.md
+package-lock.json
+# README.md loads these pictures from GitHub.
+images/completion.png
+images/hover.png
+images/overview.png
