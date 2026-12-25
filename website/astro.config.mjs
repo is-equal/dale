@@ -46,6 +46,8 @@ export default defineConfig({
       customCss: ['./src/styles/index.css'],
       favicon: '/favicon.svg',
       head: [
+        // The letter of favicon.svg on the yellow of preview.png, because an iPhone paints a transparent background black.
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${base}/apple-touch-icon.png` } },
         { tag: 'meta', attrs: { property: 'og:image', content: preview } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
