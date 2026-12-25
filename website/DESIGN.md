@@ -30,6 +30,22 @@ The pages answer these objections: "I already have make", "another language to l
 | a number | `../bench/`, with its condition |
 | another tool | `src/comparison.mjs`, with the link of the source |
 
+## The logo
+
+The logo is chosen: the word DALE as a carrot, with three green leaves. It comes from the carrot that makes the donkey
+walk. Do not redraw it.
+
+| File | What it has |
+|---|---|
+| `public/logo.svg` | the whole logo |
+| `public/favicon.svg` | the letter D with two leaves, for small sizes |
+| `public/apple-touch-icon.png` | the same letter on yellow, for the home screen of a phone |
+| `public/preview.png` | the logo beside a `.dale` file, for a shared link |
+| `../internal/terminal/logo.go` | the logo in the terminal, for `dale --version` |
+| `../editors/vscode/images/` | the icons of the VS Code extension |
+
+Keep the flat letters, the orange `#FF6412`, the green `#8FCF6A`, the black outline and the white outer edge.
+
 ## The look: neobrutalism with a meaning
 
 - The structure shows: thick lines, hard shadows without blur, flat colors, large type and empty space.

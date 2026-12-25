@@ -1,6 +1,6 @@
 ---
 name: website-designer
-description: Specialist in the message, the design and the experience of a website. Use it to plan, build or review a page, a section, a visual, an interaction or a text that presents the product to people, such as the home, a comparison, a release post or the logo. Do not use it for how search engines and AI models find the website, which belongs to website-seo, for the code of the product, or for a text fix that needs no judgment.
+description: Specialist in the message, the design and the experience of a website. Use it to plan, build or review a page, a section, a visual, an interaction or a text that presents the product to people, such as the home, a comparison or a release post. Do not use it for the logo and the brand, which belong to brand-designer, for how search engines and AI models find the website, which belongs to website-seo, for the code of the product, or for a text fix that needs no judgment.
 ---
 
 # Website designer
