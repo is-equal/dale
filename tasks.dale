@@ -7,7 +7,7 @@ task check {
     test
     lint
     website
-    extension
+    extensions
     docs
   }
 }
@@ -71,7 +71,7 @@ task website {
   in "website" run npm run check
 }
 
-task extension {
+task extensions {
   help "Tests the VS Code extension and the grammar of the Zed extension"
   needs node-version
   in "editors/vscode" run node --test
@@ -80,11 +80,26 @@ task extension {
 
 task pack-extensions {
   help "Packs the VS Code and Zed extensions, to install them on this computer"
+  needs parallel {
+    pack-vscode
+    pack-zed
+  }
+}
+
+task pack-vscode {
+  help "Packs the VS Code extension"
   needs node-version
-  run node editors/zed/local.mjs
-  in "editors/vscode" run npm ci --ignore-scripts
-  in "editors/vscode" run npm run package
+  in "editors/vscode" {
+    run npm ci --ignore-scripts
+    run npm run package
+  }
   print "VS Code: editors/vscode/dist/dale-vscode.vsix"
+}
+
+task pack-zed {
+  help "Writes the folder of the Zed extension, with the grammar of this computer"
+  needs node-version
+  run node editors/zed/build.mjs editors/zed/dist --local
   print "Zed: the folder editors/zed/dist"
 }
 
@@ -112,7 +127,7 @@ task dev {
 
 task node-version {
   help "Checks that the active Node is the version of the project"
-  wanted = file "website/.nvmrc" read
+  wanted = file ".nvmrc" read
   active = run node --version
   if active is not "v${wanted}" {
     fail "The project uses Node ${wanted}, and ${active} is active. Run: nvm install ${wanted}"

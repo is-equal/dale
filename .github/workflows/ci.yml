@@ -104,7 +104,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: website/.nvmrc
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci --ignore-scripts
@@ -114,10 +114,10 @@ jobs:
         with:
           path: website/dist
 
-  extension:
+  extensions:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     concurrency:
-      group: extension-${{ github.ref }}
+      group: extensions-${{ github.ref }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -127,7 +127,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: website/.nvmrc
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: website/package-lock.json
       - name: Install the packages that the color tests read
@@ -139,10 +139,10 @@ jobs:
         working-directory: editors/tree-sitter-dale
       - name: Pack the extensions
         run: |
-          mkdir -p dist "$RUNNER_TEMP/dale-zed"
+          mkdir -p dist
           (cd editors/vscode && npm ci --ignore-scripts && npm run package)
           cp editors/vscode/dist/dale-vscode.vsix dist/
-          cp -R editors/zed/{LICENSE,README.md,extension.toml,languages,snippets} "$RUNNER_TEMP/dale-zed"
+          node editors/zed/build.mjs "$RUNNER_TEMP/dale-zed"
           (cd "$RUNNER_TEMP" && zip -r "$GITHUB_WORKSPACE/dist/dale-zed.zip" dale-zed)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -153,7 +153,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [go, website, extension]
+    needs: [go, website, extensions]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -184,7 +184,7 @@ jobs:
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [go, website, extension]
+    needs: [go, website, extensions]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

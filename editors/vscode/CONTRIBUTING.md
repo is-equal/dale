@@ -1,8 +1,7 @@
 # Work on the VS Code extension
 
 The extension is plain JavaScript and JSON. Its only dependency is `vsce`, the tool of Microsoft that packs it.
-`README.md` is the page that people see in
-VS Code and in the store, so this file has what only a developer needs.
+`README.md` is the page that people see in VS Code, so this file has what only a developer needs.
 
 ## Install it from this folder
 
@@ -20,7 +19,7 @@ code --extensionDevelopmentPath="$PWD/editors/vscode" .
 
 ## Test the code
 
-In the folder `editors/vscode`, with the Node of `website/.nvmrc`:
+In the folder `editors/vscode`, with the Node of `.nvmrc`:
 
 ```sh
 node --test
@@ -30,8 +29,8 @@ You do not need to install anything. The color tests use the packages of `websit
 
 ## Pack it
 
-The pipeline puts the package in each release, and the extension has the version of dale. To make the package here, at the root of the
-project:
+The pipeline puts the package in each release, and the extension has the version of dale. To make the package here,
+run this at the root of the project:
 
 ```sh
 dale pack-extensions
@@ -47,7 +46,7 @@ Change these files together with the documentation:
 | File | What it has |
 |---|---|
 | `syntaxes/dale.tmLanguage.json` | the colors |
-| `snippets/dale.json` | the words to complete. Copy it to `../zed/snippets/`, because Zed reads only its own folder |
+| `snippets/dale.json` | the words to complete, here and in Zed |
 | `src/words.js` | the sentence of each word, taken from the `description` of the page in English |
 | `src/built-ins.js` | the explanation of the built-in values |
 

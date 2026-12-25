@@ -26,4 +26,4 @@ You need the program `tree-sitter`, version 0.27.3, from its
    ```
 
 4. In this folder, run `node --test`.
-5. Follow [the steps of the Zed extension](../zed/README.md#when-the-grammar-changes).
+5. Follow [the steps of the Zed extension](../zed/CONTRIBUTING.md#when-the-grammar-changes).

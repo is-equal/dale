@@ -73,7 +73,7 @@ def workspace():
 
 
 def find_node():
-    version = (REPO / "website" / ".nvmrc").read_text().strip()
+    version = (REPO / ".nvmrc").read_text().strip()
     nvm = Path.home() / ".nvm" / "versions" / "node" / f"v{version}" / "bin" / "node"
     node = os.environ.get("BENCH_NODE") or shutil.which("node") or str(nvm)
     return Path(node).resolve() if os.path.exists(node) else None

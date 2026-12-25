@@ -31,7 +31,7 @@ You need:
 - A clone of this repository with git, because the result records the commit.
 - Go, in the version of `go.mod`, and `python3`, 3.9 or later.
 - make and Bash. On macOS, they come with Xcode and the system.
-- Node with npm, in the version of `website/.nvmrc`. The scripts look in `BENCH_NODE`, in `PATH` and in `~/.nvm`. Without Node, zx is left out.
+- Node with npm, in the version of `.nvmrc`. The scripts look in `BENCH_NODE`, in `PATH` and in `~/.nvm`. Without Node, zx is left out.
 - For `parallel.py`, `website/node_modules`, as `website/README.md` says.
 
 From the root of the repository, run:
