@@ -50,7 +50,10 @@ type runner struct {
 	count    int
 }
 
-const checkTooLong = "the check waits longer than the runner"
+const (
+	checkTooLong = "the check waits longer than the runner"
+	laterWord    = "a word of version "
+)
 
 var (
 	longLimit    = regexp.MustCompile(`ran out of time after \d+[mh]`)
@@ -105,12 +108,18 @@ func (r *runner) collect(repository string) ([]example, error) {
 		}
 		for _, b := range blocks {
 			if b.lang == "dale" && !b.hidden {
-				examples = append(examples, example{page, b.line, "dale code", func() (status, string) { return r.checkBlock(b, pool) }})
+				examples = append(examples, example{page, b.line, "dale code", func() (status, string) {
+					status, detail := r.checkBlock(b, pool)
+					if problem := noticeProblem(b, status, detail); problem != "" && strings.HasPrefix(page, "reference/") {
+						return failed, problem
+					}
+					return status, detail
+				}})
 			}
 		}
 		if version, isLater := later[page]; isLater {
 			for i := range examples {
-				examples[i].run = func() (status, string) { return notPossible, "a word of version " + version }
+				examples[i].run = func() (status, string) { return notPossible, laterWord + version }
 			}
 		}
 		all = append(all, examples...)
@@ -132,6 +141,19 @@ func (r *runner) collect(repository string) ([]example, error) {
 		return nil
 	})
 	return all, err
+}
+
+// noticeProblem compares the notice before an example with what the real dale does with it.
+func noticeProblem(b block, result status, detail string) string {
+	isLater := strings.HasPrefix(detail, laterWord)
+	hasNotice := strings.Contains(b.above, "<LaterWords ")
+	if isLater && !hasNotice && !strings.Contains(b.above, "<FeatureVersion ") {
+		return "the example uses " + detail + ", and no <LaterWords> or <FeatureVersion> before it says so"
+	}
+	if hasNotice && result == passed {
+		return "dale accepts the example, and the <LaterWords> before it says that it does not work"
+	}
+	return ""
 }
 
 // checkBlock proves that dale accepts the code of a page. A piece goes inside a task.
@@ -174,7 +196,7 @@ func (r *runner) check(code string) (status, string) {
 		return failed, err.Error()
 	}
 	if version := tooEarly.FindStringSubmatch(done.output); version != nil {
-		return notPossible, "a word of version " + version[1]
+		return notPossible, laterWord + version[1]
 	}
 	if done.exit != 0 {
 		return failed, fmt.Sprintf("dale --check: exit %d\n%s", done.exit, strings.Join(normalRun(done.output, at), "\n"))
@@ -266,7 +288,7 @@ func (r *runner) compare(one shown, from source, guess string) (result status, d
 		return failed, err.Error(), 0
 	}
 	if version := tooEarly.FindStringSubmatch(done.output); version != nil {
-		return notPossible, "a word of version " + version[1], 0
+		return notPossible, laterWord + version[1], 0
 	}
 	if done.timedOut && strings.Contains(code, "check ") {
 		return notPossible, checkTooLong, 0

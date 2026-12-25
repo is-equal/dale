@@ -20,6 +20,7 @@ type block struct {
 	section  int
 	line     int
 	note     string // the text after it, up to the next block
+	above    string // the text before it in the same section, from the last block that the reader sees
 	hidden   bool   // the file behind an example, in a comment that the reader of the page does not see
 	answers  []rule // what the programs of a terminal block write, when its output does not show it
 }
@@ -48,12 +49,13 @@ const hiddenStart, hiddenEnd = "{/* dale", "*/}"
 func readBlocks(page string) []block {
 	var blocks []block
 	var answers []rule
-	section, column := 0, ""
+	section, column, above := 0, "", ""
 	lines := strings.Split(page, "\n")
 	for i := 0; i < len(lines); i++ {
 		line := lines[i]
 		if strings.HasPrefix(line, "## ") {
 			section++
+			above = ""
 		}
 		if tag := columnTag.FindStringSubmatch(line); tag != nil {
 			column = tag[1]
@@ -72,6 +74,7 @@ func readBlocks(page string) []block {
 			fence, closing = []string{"", "", "dale", ""}, hiddenEnd
 		}
 		if fence == nil {
+			above += line + "\n"
 			if len(blocks) > 0 {
 				blocks[len(blocks)-1].note += line + "\n"
 			}
@@ -93,6 +96,10 @@ func readBlocks(page string) []block {
 			section:  section,
 			line:     start,
 			hidden:   hidden,
+			above:    above,
+		}
+		if !hidden {
+			above = ""
 		}
 		if next.lang == "terminal" {
 			next.answers, answers = answers, nil
