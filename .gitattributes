@@ -1,0 +1,2 @@
+# Git for Windows can change line ends to CRLF, and gofmt refuses such a file.
+* text=auto eol=lf
