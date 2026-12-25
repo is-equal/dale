@@ -58,6 +58,9 @@ Keep the flat letters, the orange `#FF6412`, the green `#8FCF6A`, the black outl
 - The palette comes from the logo. Do not use fluorescent colors, gradients, pink, tilted cards, loose stars or an
   icon above each text.
 - In dark mode, each border stays visible: a light line everywhere, and deep fills with light text.
+- A motion that starts alone plays once and ends in less than 5 seconds. After it, a button plays it again
+  ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)). The page does not change its height
+  while something moves.
 - The home is strong. The pages of the docs stay calm, because people read them for a long time.
 - The side menu of the docs stays visible.
 - The simulator opens with the most free memory, because with less, people understood that `make` was better.
