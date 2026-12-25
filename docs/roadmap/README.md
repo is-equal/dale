@@ -35,7 +35,6 @@ These are ideas for after 0.1. Each one adds a technology, so ask the owner befo
 
 | Idea | What it gives | Cost |
 |---|---|---|
-| A Tree-sitter grammar | colors and the outline in Zed. Neovim and Helix use the same type of grammar | each new word goes in two grammars, because VS Code uses another type |
 | A language server, such as `dale lsp` | the errors of dale while a person writes, completion, explanations and definitions, in each editor with LSP. The VS Code extension can use it in place of its own code | a new part of dale, and a small extension in Rust for Zed |
 
 ## The three systems

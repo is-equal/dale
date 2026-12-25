@@ -1,0 +1,12 @@
+id = "dale"
+name = "dale"
+version = "0.0.1"
+schema_version = 1
+authors = ["is-equal"]
+description = "Colors and outline for the .dale files of the dale task runner"
+repository = "https://github.com/is-equal/dale"
+
+[grammars.dale]
+repository = "https://github.com/is-equal/dale"
+rev = "7e8928cf6b191e7b772b136f7bf617ed168bcd73"
+path = "editors/tree-sitter-dale"

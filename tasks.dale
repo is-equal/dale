@@ -72,9 +72,10 @@ task website {
 }
 
 task extension {
-  help "Tests the VS Code extension"
+  help "Tests the VS Code extension and the grammar of the Zed extension"
   needs node-version
   in "editors/vscode" run node --test
+  in "editors/tree-sitter-dale" run node --test
 }
 
 task docs {

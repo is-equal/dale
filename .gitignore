@@ -4,6 +4,9 @@
 # Build output and packages of website/
 node_modules/
 dist/
+# Zed puts these files here when it installs the extension from the folder.
+editors/zed/grammars/
+editors/zed/extension.wasm
 .astro/
 
 # Secrets: never commit
