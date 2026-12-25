@@ -1,16 +1,13 @@
 ---
-import LanguageOffer from '../LanguageOffer.astro'
-
 const texts = {
   root: { text: 'Version 0.1 of dale is in progress and works. Nothing is released yet, and the language may change.', plan: 'See the plan' },
   'pt-br': { text: 'A versão 0.1 da dale está em andamento e funciona. Nada foi lançado ainda, e a linguagem pode mudar.', plan: 'Veja o plano' },
   es: { text: 'La versión 0.1 de dale está en desarrollo y funciona. Todavía no se publicó nada, y el lenguaje puede cambiar.', plan: 'Mira el plan' },
 }
-const { id, locale } = Astro.locals.starlightRoute
+const { locale } = Astro.locals.starlightRoute
 const { text, plan } = texts[(locale ?? 'root') as keyof typeof texts]
 ---
 
-{id === '' && <LanguageOffer />}
 <p data-pagefind-ignore>{text} <a class="whitespace-nowrap text-ink underline-offset-3 hover:decoration-2" href={`${locale ? `/${locale}` : ''}/blog/roadmap/`}>{plan}</a></p>
 
 <style>
