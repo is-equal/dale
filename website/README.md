@@ -201,9 +201,11 @@ English. The links of a translated page start with `/pt-br/` or
 
 ## Language of the visitor
 
-The English home page opens in the language chosen in the selector or, without a choice, in the language of the
-browser. Who comes to it through a link of the website itself stays in English. The other pages open in the language
-of the address. The code is in `src/components/HomeLanguage.astro`.
+Each page opens in the language of its address. If the browser asks for Portuguese or Spanish, the English home page
+shows a line that offers it (`src/components/LanguageOffer.astro`). It does not change the page by itself, because
+Google advises against a redirect by a guess. After a choice, in this line or in the selector, the line does not come
+back, and the home page opens in the chosen language (`src/components/HomeLanguage.astro`). Who comes to it through a
+link of the website itself stays in English.
 
 ## Page that does not exist
 
