@@ -1,6 +1,6 @@
 ---
 title: "Clean up on exit"
-description: "The test now needs a running database. If the test fails halfway, the database must not keep running forever."
+description: "Start a database for the tests, wait for it, and stop it when the task ends, even if a test fails."
 exercise:
   question: "The database must always be stopped, on success or on error. Fix the line."
   before: "task test {"
