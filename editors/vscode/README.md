@@ -4,6 +4,14 @@ It colors `.dale` files, folds the `{ }` blocks, comments with `#`, completes wo
 explains what is under the mouse, opens the file of an `include` and goes to the definition of a task,
 function or variable. It has no dependencies.
 
+## Install it from this folder
+
+1. Open the Command Palette with Cmd+Shift+P (Ctrl+Shift+P on Windows and Linux).
+2. Run `Developer: Install Extension from Location...` and choose the folder `editors/vscode`.
+
+VS Code uses the folder itself and makes no copy. After you change the extension, run `Developer: Reload Window`
+to see the change. If you move or delete the folder, the extension stops.
+
 ## Try it without installing
 
 At the root of the project:
