@@ -48,14 +48,16 @@ const localeOfLanguage = Object.fromEntries(Object.entries(locales).map(([locale
 
 <style>
   div:not([hidden]) {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     column-gap: calc(var(--spacing) * 3);
-    padding-inline: var(--sl-content-pad-x);
+    /* The same space on both sides keeps the text in the center, beside the button. */
+    padding-inline: calc(var(--sl-nav-pad-x) + var(--spacing) * 11);
     background: var(--dale-yellow);
-    border-bottom: var(--dale-border) solid var(--dale-line);
+    border-bottom: 1px solid var(--dale-line);
     color: var(--dale-on-color);
     font-size: var(--sl-text-sm);
     line-height: 1.25;
@@ -67,7 +69,7 @@ const localeOfLanguage = Object.fromEntries(Object.entries(locales).map(([locale
     }
   }
   a {
-    padding-block: calc(var(--spacing) * 3);
+    padding-block: calc(var(--spacing) * 3.5);
     color: inherit;
     font-weight: 600;
     text-underline-offset: 3px;
@@ -76,10 +78,12 @@ const localeOfLanguage = Object.fromEntries(Object.entries(locales).map(([locale
     text-decoration-thickness: 2px;
   }
   button {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--sl-nav-pad-x);
     display: grid;
     place-items: center;
-    min-width: calc(var(--spacing) * 11);
-    min-height: calc(var(--spacing) * 11);
+    width: var(--sl-menu-button-size);
     border: 0;
     background: transparent;
     color: inherit;
