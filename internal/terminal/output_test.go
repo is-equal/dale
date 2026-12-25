@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -187,8 +188,13 @@ func FuzzSecretNeverPasses(f *testing.F) {
 	f.Add("token abcabcd end", "abcd", uint8(3))
 	f.Add("aaaaaaa", "aaaa", uint8(1))
 	f.Add("ab\x1b[Kcd\x1b[1mab\x1b[mcd", "abcd", uint8(4))
+	f.Add("token= 000 end", " 000", uint8(4))
 	f.Fuzz(func(t *testing.T, text, secret string, size uint8) {
-		if utf8.RuneCountInString(secret) < minSecret || strings.Contains(secret, "*") {
+		// dale hides each line of a secret, from 4 letters on.
+		hidden := slices.DeleteFunc(strings.Split(secret, "\n"), func(line string) bool {
+			return utf8.RuneCountInString(line) < minSecret || strings.TrimSpace(line) == "" || strings.Contains(line, "*")
+		})
+		if len(hidden) == 0 {
 			return
 		}
 		r := startPlain(false)
@@ -201,7 +207,8 @@ func FuzzSecretNeverPasses(f *testing.F) {
 		}
 		o.Close(false)
 		for line := range strings.Lines(r.out.String()) {
-			if line = strings.TrimPrefix(line, "cat | "); strings.Contains(ansi.Strip(line), secret) {
+			line = ansi.Strip(strings.TrimSuffix(strings.TrimPrefix(line, "cat | "), "\n"))
+			if slices.ContainsFunc(hidden, func(part string) bool { return strings.Contains(line, part) }) {
 				t.Fatalf("%q with the secret %q gives %q", text, secret, line)
 			}
 		}

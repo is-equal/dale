@@ -40,7 +40,14 @@ func (s *secrets) add(values []string) {
 }
 
 func (s *secrets) addLine(line string) {
-	line = strings.TrimSpace(line)
+	text := strings.TrimSpace(line)
+	if text == "" {
+		return
+	}
+	// A short secret with a space at one end is long enough only with the space.
+	if utf8.RuneCountInString(text) >= minSecret {
+		line = text
+	}
 	if utf8.RuneCountInString(line) >= minSecret && !slices.Contains(s.values, line) {
 		s.values = append(s.values, line)
 	}
