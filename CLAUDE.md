@@ -32,9 +32,13 @@ Decided parts:
   code can import `golang.org/x/sys`, which comes with them. Only tests can import `golang.org/x/mod`.
 - `tasks.dale`: the commands of this project, run by dale itself. Use only words of the version in progress.
 - `docs/`: the living docs for who builds dale. Start at `docs/README.md`.
+- `.nvmrc`: the version of Node of `website/`, `editors/` and `bench/`.
+- `editors/zed/` and `editors/tree-sitter-dale/`: the Zed extension, with colors, snippets and outline, and its grammar.
+  The program `tree-sitter` writes `src/` from `grammar.js`. It is no dependency of the project: the readme of the
+  grammar names its version. Change the grammar in the same change as a word of the language.
 - `editors/vscode/`: the VS Code extension for `.dale` files. It highlights and completes the
   words, opens the file of an `include` and goes to a definition. Plain JavaScript and
-  JSON, no dependency. Change its grammar and its snippets in the same change as a word of the
+  JSON. The only dependency is `vsce`, which packs it for the release. No extension goes to a store. Change its grammar and its snippets in the same change as a word of the
   language.
 - `website/`: the docs website, in English (the default), pt-BR and Latin American Spanish. Astro with Starlight and Tailwind. The
   pipeline publishes it on GitHub Pages from `main`. `website/README.md` tells how to write a page and change the look.
@@ -49,7 +53,8 @@ Decided parts:
 When a word of the language changes, change these in the same change:
 1. Its page in `website/src/content/docs/reference/`, `pt-br/reference/` and `es/reference/`.
 2. `website/src/sidebar.mjs`, if the word is new or has a new name.
-3. The grammar and the snippets in `editors/vscode/`.
+3. The grammar and the snippets in `editors/vscode/`, and the grammar and the colors of Zed, with the steps of
+   `editors/tree-sitter-dale/README.md`. Zed uses the snippets of `editors/vscode/`.
 4. The examples, with the task `examples`.
 5. `docs/language.md`, if the grammar, a type, the order of execution or an error changes.
 
@@ -98,7 +103,8 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 |---|---|
 | Go code | `test` and `lint` |
 | `website/` | `website` |
-| `editors/vscode/` | `extension`, and `website` after a change to the grammar, because the website reads that file |
+| `editors/vscode/` | `extensions`, and `website` after a change to the grammar, because the website reads that file |
+| `editors/tree-sitter-dale/` and `editors/zed/` | `extensions`, and the steps of `editors/tree-sitter-dale/README.md` |
 | `docs/` | `docs`, and `nudge explain check-links` |
 | more than one part | `check` |
 
@@ -106,7 +112,7 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
   do not exist on purpose. Run it before and after your change, and add no new line to its report.
 - `govulncheck` fails only for code that dale calls. A tool of the checks is a `tool` line of `go.mod`,
   so that everybody uses the same version. Ask the owner before you add one.
-- `.github/workflows/ci.yml` checks the Go code, `website/` and `editors/vscode/` at each push, with the
+- `.github/workflows/ci.yml` checks the Go code, `website/` and `editors/` at each push, with the
   commands and not with the tasks. If you change a command in `tasks.dale`, change it there too.
 - The pipeline calls `go test` directly, because a defect of dale could say that a test passed when it
   did not run. Before you trust a change to how dale runs programs, run `go test -count=1 ./...` directly too.
