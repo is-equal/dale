@@ -485,18 +485,20 @@
     line-height: 1;
   }
 
-  /* Previous and next, each as wide as its text */
+  /* Previous and next. One alone keeps the place and the size that it has beside the other. */
   .pagination-links {
-    display: flex;
-    flex-wrap: wrap;
+    grid-template-columns: 1fr;
   }
-  .pagination-links [rel='next'] {
-    margin-inline-start: auto;
+  @media (width >= 40rem) {
+    .pagination-links {
+      grid-template-columns: 1fr 1fr;
+    }
+    .pagination-links [rel='next'] {
+      grid-column: 2;
+    }
   }
   .pagination-links a {
     @apply press;
-    flex: 0 1 auto;
-    width: auto;
     padding: --spacing(4);
     background: var(--dale-surface);
     font-size: var(--text-sm);
