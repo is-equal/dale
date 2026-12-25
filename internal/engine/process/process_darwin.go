@@ -15,7 +15,38 @@ const maxrssUnit = 1
 
 var ownPath, _ = os.Executable()
 
+// listLimit is for a group that starts programs all the time, where each list has a new one.
+const listLimit = 10
+
+// processesOf lists again until no program is new. macOS notes the pids first and reads each program after, so a
+// program that starts another one and ends in that time is not there, and the other one is not in that list either.
+// The signal 0 does not have this problem, so a list without a living program is right only if it finds none too.
 func processesOf(group int) ([]process, error) {
+	var table []process
+	seen := map[identity]bool{}
+	isAlive := false
+	for range listLimit {
+		listed, err := listOf(group)
+		if err != nil {
+			return nil, err
+		}
+		before := len(seen)
+		for _, p := range listed {
+			if seen[p.id] {
+				continue
+			}
+			seen[p.id] = true
+			table = append(table, p)
+			isAlive = isAlive || !p.zombie
+		}
+		if len(seen) == before && (isAlive || unix.Kill(-group, 0) != nil) {
+			break
+		}
+	}
+	return table, nil
+}
+
+func listOf(group int) ([]process, error) {
 	infos, err := unix.SysctlKinfoProcSlice("kern.proc.pgrp", group)
 	if err != nil {
 		return nil, err

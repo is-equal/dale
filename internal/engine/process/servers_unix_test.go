@@ -8,10 +8,14 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"sync"
 	"syscall"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 // serverStarts are the usual ways to start a server. None gives the pid of the server to dale.
@@ -118,16 +122,16 @@ func TestServerWithoutAParentEndsWithTheTask(t *testing.T) {
 	c := script("sh", folder, "(%[1]s &) &\n")
 	var all sync.WaitGroup
 	for range 4 {
+		p := programs(t, Options{})
 		all.Go(func() {
-			for range 100 {
-				p := New(Options{})
-				r, err := p.Start(c, 1)
+			for task := range 100 {
+				r, err := p.Start(c, UnitID(task))
 				if err != nil {
 					t.Error(err)
 					return
 				}
 				r.Wait()
-				if err := p.Close(); err != nil {
+				if err := p.End(UnitID(task), defaultGrace); err != nil {
 					t.Error(err)
 				}
 			}
@@ -135,6 +139,29 @@ func TestServerWithoutAParentEndsWithTheTask(t *testing.T) {
 	}
 	all.Wait()
 	checkNoneLives(t, folder)
+}
+
+// Each program of this group starts the next one and ends, so one reading of the system can find neither of them. dale
+// then takes the group for empty and never ends its server.
+func TestAGroupWithALivingProgramIsNeverEmpty(t *testing.T) {
+	p := programs(t, Options{})
+	c := tool(t.TempDir(), "sh", "-c", `next() { if [ $1 -gt 0 ]; then next $(($1 - 1)) & fi; }; next 500`)
+	var all sync.WaitGroup
+	// More than the cores, so that the system stops a reading in the middle.
+	for range 2 * runtime.GOMAXPROCS(0) {
+		group := mustStart(t, p, c).(*running).tree.group
+		all.Go(func() {
+			for lists := 1; unix.Kill(-group, 0) == nil; lists++ {
+				table, err := processesOf(group)
+				isAlive := slices.ContainsFunc(table, func(p process) bool { return !p.zombie })
+				if err != nil || !isAlive && unix.Kill(-group, 0) == nil {
+					t.Errorf("the list %d of a living group has no program: %v %v", lists, table, err)
+					return
+				}
+			}
+		})
+	}
+	all.Wait()
 }
 
 // A signal to a group misses a program that the script is starting at that moment. The one here does as if
