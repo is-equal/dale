@@ -1,0 +1,18 @@
+{
+  "grammars": [
+    {
+      "name": "dale",
+      "scope": "source.dale",
+      "file-types": ["dale"],
+      "highlights": "../zed/languages/dale/highlights.scm"
+    }
+  ],
+  "metadata": {
+    "version": "0.0.1",
+    "license": "MIT",
+    "description": "The Tree-sitter grammar of dale",
+    "links": {
+      "repository": "https://github.com/is-equal/dale"
+    }
+  }
+}
