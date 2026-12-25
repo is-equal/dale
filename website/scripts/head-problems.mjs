@@ -12,8 +12,10 @@ export function headProblems(pages, { site, base, locales }) {
   const heads = [...pages].map(([path, html]) => ({ path, ...readHead(html) }))
   const problems = heads.flatMap(({ path, lang, title, metas }) => {
     const isError = path === errorPage
+    const siteEnd = ` | ${metas.get('og:site_name')?.[0]}`
     const wanted = {
-      'og:title': title.replace(/ \| [^|]*$/, ''),
+      // A preview already shows the name of the website beside the title.
+      'og:title': title.endsWith(siteEnd) ? title.slice(0, -siteEnd.length) : title,
       'og:type': isHome(path) || isError ? 'website' : 'article',
       ...(isError ? { robots: 'noindex' } : {
         'og:url': `${site}${base}/${path.replace(/index\.html$/, '')}`,

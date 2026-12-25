@@ -4,7 +4,7 @@ import { headProblems } from './head-problems.mjs'
 
 const address = { site: 'https://example.org', base: '/docs', locales: { root: { lang: 'en' }, es: { lang: 'es' } } }
 
-function page(path, { lang = 'en', title = `Title of ${path}`, ...changes } = {}) {
+function page(path, { lang = 'en', title = `Title of ${path}`, end = ' | docs', ...changes } = {}) {
   const metas = {
     description: `What ${path} says`,
     'og:title': title,
@@ -19,7 +19,7 @@ function page(path, { lang = 'en', title = `Title of ${path}`, ...changes } = {}
     ...changes,
   }
   const tags = Object.entries(metas).filter(([, content]) => content !== undefined).map(([name, content]) => `<meta property="${name}" content='${content}'>`)
-  return [path, `<html lang="${lang}"><head><title>${title} | docs</title>${tags.join('')}</head>`]
+  return [path, `<html lang="${lang}"><head><title>${title}${end}</title>${tags.join('')}</head>`]
 }
 
 const problemsOf = (...pages) => headProblems(new Map(pages), address)
@@ -28,6 +28,7 @@ test('correct pages have no problem', () => {
   const pages = [
     page('index.html', { 'og:type': 'website' }),
     page('a/index.html', { title: 'Say "a"' }),
+    page('run/index.html', { title: 'run | Reference', end: '' }),
     page('es/index.html', { lang: 'es', 'og:type': 'website', 'og:locale': 'es_LA' }),
     page('404.html', { 'og:type': 'website', robots: 'noindex', description: undefined, 'og:description': undefined, 'og:url': undefined }),
   ]
