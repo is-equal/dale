@@ -46,7 +46,8 @@ Change these files together with the documentation:
 | `images/file.svg` | the icon of a `.dale` file, a copy of `website/public/favicon.svg` |
 | the other PNG files | real pictures of VS Code, with its default dark theme |
 
-The store refuses an SVG image in `README.md` and as its icon.
+The store refuses an SVG image in `README.md` and as its icon. In `README.md`, write the whole `https` address of an
+image, because the page of an installed extension does not load a relative path. A new image shows only after the push.
 
 ## The role of each color
 

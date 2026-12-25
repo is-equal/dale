@@ -6,7 +6,7 @@ Write the tasks of your project with colors, completion and explanations.
 and shell scripts. This extension helps you write its `.dale` files. It does not run tasks, and it works without
 dale installed.
 
-![A tasks.dale file with colors, and its four tasks in the Outline panel](images/overview.png)
+![A tasks.dale file with colors, and its four tasks in the Outline panel](https://raw.githubusercontent.com/is-equal/dale/main/editors/vscode/images/overview.png)
 
 ## What you get
 
@@ -16,14 +16,14 @@ Type the start of a word, such as `task` or `file`, and choose it in the list. T
 the next. After `needs`, the list shows the tasks of your project, and after `run`, its functions. Type `@` to see
 the built-in values.
 
-![After needs, the list shows the tasks check, lint, publish and test](images/completion.png)
+![After needs, the list shows the tasks check, lint, publish and test](https://raw.githubusercontent.com/is-equal/dale/main/editors/vscode/images/completion.png)
 
 ### Read what a word does
 
 Hold the mouse over a word of the language to read what it does. Over a task or a function, you see its `help` and its
 `param` lines.
 
-![Over the name check, its help says: Checks everything, before a commit](images/hover.png)
+![Over the name check, its help says: Checks everything, before a commit](https://raw.githubusercontent.com/is-equal/dale/main/editors/vscode/images/hover.png)
 
 ### Go to the definition
 
