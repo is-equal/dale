@@ -11,13 +11,13 @@ import ThemeSelect from 'virtual:starlight/components/ThemeSelect'
 <script>
   import { base, locales } from '../address.mjs'
 
-  // HomeLanguage.astro reads the choice.
+  // HomeLanguage.astro and LanguageOffer.astro read the choice.
   const saveLanguage = ({ target }: Event) => {
     const folder = (target as HTMLSelectElement).value.slice(base.length).split('/')[1]
     try {
       localStorage.setItem('dale-language', folder in locales ? folder : 'root')
     } catch {
-      // Without storage, the home page follows the browser.
+      // Without storage, the home page offers the language of the browser again.
     }
   }
   document.querySelectorAll('starlight-lang-select').forEach((picker) => picker.addEventListener('change', saveLanguage))
