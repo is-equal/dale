@@ -12,6 +12,7 @@ aliases: ["array", "arreglo", "múltiples valores", "parámetro repetido", "mult
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -138,6 +139,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`param`](/es/reference/param/),
 ## Un valor a la vez
 
 La coma no separa los elementos. `--names=Ana,Bo` da una lista con un solo elemento, `Ana,Bo`. Para recibir todo en un texto, usa `text` y córtalo con [`text … split`](/es/reference/text-split/):
+
+<LaterWords of="text-split" />
 
 ```dale fragment
 param names: text

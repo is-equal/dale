@@ -1,0 +1,45 @@
+---
+/** The notice before an example of a page that works, when the example uses words of a version that is not released. */
+import { getCollection } from 'astro:content'
+import { laterVersionOf } from '~/version-plan.mjs'
+
+interface Props {
+  /** The pages of the words, without the folder: "number math" */
+  of: string
+}
+
+const texts = {
+  root: ['This example does not work yet. It uses ', ', of version '],
+  'pt-br': ['Este exemplo ainda não funciona. Ele usa ', ', da versão '],
+  es: ['Este ejemplo todavía no funciona. Usa ', ', de la versión '],
+}
+
+const { locale, lang } = Astro.locals.starlightRoute
+const [start, end] = texts[(locale ?? 'root') as keyof typeof texts]
+const slugs = Astro.props.of.split(' ').map((name) => `reference/${name}`)
+const version = laterVersionOf(slugs)
+if (!version) throw new Error(`<LaterWords of="${Astro.props.of}" /> names no word of a later version`)
+
+const titles = new Map((await getCollection('docs')).map(({ id, data }) => [id, data.title]))
+const words = slugs.map((slug) => {
+  const id = locale ? `${locale}/${slug}` : slug
+  const title = titles.get(id)
+  if (!title) throw new Error(`<LaterWords of="${Astro.props.of}" />: the page ${id} does not exist`)
+  return { title, href: `/${id}/` }
+})
+const parts = new Intl.ListFormat(lang).formatToParts(words.map((_, index) => String(index)))
+---
+
+{
+  version.status === 'planned' && (
+    <p>
+      {start}
+      {parts.map(({ type, value }) => (
+        // The class keeps src/later-words.mjs from adding the version again.
+        type === 'element' ? <a class="later-word" href={words[Number(value)].href}><code>{words[Number(value)].title}</code></a> : value
+      ))}
+      {end}
+      <a href={`${locale ? `/${locale}` : ''}/blog/roadmap/#v${version.id}`}>{version.id}</a>.
+    </p>
+  )
+}

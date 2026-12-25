@@ -20,6 +20,7 @@ aliases: ["variable", "assign", "constant", "set", "let", "const", "var", "decla
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -135,6 +136,8 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}
 
 ## Change a value
 
+<LaterWords of="file-size math number" />
+
 <LineByLine>
 
 ```dale
@@ -160,6 +163,8 @@ task weight {
 If the name already has a value in the task, `=` changes it. A change inside a `for` or an `if` stays after the block. A value at the top of the file, a parameter and the name of a `for` never change. The exception is an environment variable that the top receives: a task can [change it](/reference/env-input/#change-it-in-one-task), only for itself.
 
 The new value must have the same type:
+
+<LaterWords of="number" />
 
 ```dale fragment
 total = 0

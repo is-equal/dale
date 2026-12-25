@@ -13,6 +13,7 @@ aliases: ["al salir", "limpiar al final", "trap", "finally", "defer", "cleanup",
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -102,6 +103,8 @@ tasks.dale:3:1  error: no step comes after on exit
 `on exit` vale desde su línea en adelante. Si lo pones al final, una falla anterior deja todo en ejecución.
 
 ## Saber cómo terminó
+
+<LaterWords of="exit-code" />
 
 <LineByLine>
 

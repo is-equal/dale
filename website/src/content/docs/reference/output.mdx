@@ -18,6 +18,7 @@ aliases: ["stdout", "capture output", "command substitution", "backticks", "$( )
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -127,6 +128,8 @@ Both commands in the block use the output of git. When the block uses `@output`,
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
 ## After a failure
+
+<LaterWords of="file-write" />
 
 <LineByLine>
 

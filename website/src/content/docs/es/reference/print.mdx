@@ -12,6 +12,7 @@ aliases: ["imprimir", "escribir en pantalla", "mostrar mensaje", "printf", "cons
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -134,6 +135,8 @@ sources   done
 Otro programa puede leer esas líneas, como en `dale sources | xargs wc -l`, porque la línea con `done` va a la salida de error. Un elemento de una `list of secret` sigue escondido.
 
 Para mostrar los elementos en una sola línea, únelos en el mismo `print`:
+
+<LaterWords of="list-join" />
 
 ```dale fragment
 print list files join ", "

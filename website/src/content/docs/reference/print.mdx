@@ -16,6 +16,7 @@ aliases: ["printf", "console.log", "puts", "log message", "stdout", "write to sc
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -138,6 +139,8 @@ sources   done
 Another program can read these lines, as in `dale sources | xargs wc -l`, because the `done` line goes to the error output. An item of a `list of secret` stays hidden.
 
 To show the items on one line, join them in the same line:
+
+<LaterWords of="list-join" />
 
 ```dale fragment
 print list files join ", "

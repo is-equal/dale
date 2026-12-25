@@ -14,6 +14,7 @@ aliases: ["which", "command -v", "programa instalado", "está instalado", "where
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import FeatureVersion from '~/components/FeatureVersion.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Exemplo básico
@@ -161,7 +162,9 @@ v24.4.0
 versions   done
 ```
 
-Se o programa falta, a tarefa para nessa linha, com `node is not installed`. Para seguir, aceite [`nil`](/pt-br/reference/nil/) e pergunte por ele. O `nil` chega na versão 0.3; antes disso, pergunte com `exists`:
+Se o programa falta, a tarefa para nessa linha, com `node is not installed`. Para seguir, aceite [`nil`](/pt-br/reference/nil/) e pergunte por ele. Enquanto o `nil` não chega, pergunte com `exists`.
+
+<LaterWords of="nil" />
 
 ```dale fragment
 where = program node path default nil

@@ -12,6 +12,7 @@ aliases: ["exportar variável", "criar variável de ambiente", "setenv", "set en
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Exemplo básico
@@ -127,6 +128,8 @@ A variável também pode receber a saída de um programa. Se ele falha, a tarefa
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
 
 ## Com um valor da tarefa
+
+<LaterWords of="number" />
 
 ```dale fragment
 param port: number = 3000

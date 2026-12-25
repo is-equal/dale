@@ -29,6 +29,7 @@ aliases: ["try", "try catch", "catch", "except", "rescue", "ignore error", "|| t
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -248,6 +249,8 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/re
 
 ## Keep what the command wrote
 
+<LaterWords of="file-write" />
+
 <LineByLine>
 
 ```dale
@@ -276,6 +279,8 @@ In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`file wr
 ## A program that may be missing
 
 The first way is to ask before you call it, with [`program … exists`](/reference/program/). `on error` also works, when the same block must handle a failure of the program:
+
+<LaterWords of="exit-code" />
 
 <LineByLine>
 

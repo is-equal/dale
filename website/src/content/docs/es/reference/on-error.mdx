@@ -17,6 +17,7 @@ aliases: ["manejo de errores", "ignorar error", "capturar error", "try", "try ca
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -236,6 +237,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`=
 
 ## Guardar lo que escribió el comando
 
+<LaterWords of="file-write" />
+
 <LineByLine>
 
 ```dale
@@ -264,6 +267,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`f
 ## Un programa que puede faltar
 
 La primera forma es preguntar antes de llamarlo, con [`program … exists`](/es/reference/program/). `on error` también sirve, cuando el mismo bloque debe manejar una falla del programa:
+
+<LaterWords of="exit-code" />
 
 <LineByLine>
 

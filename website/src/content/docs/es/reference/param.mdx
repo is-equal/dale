@@ -2,7 +2,7 @@
 title: "param"
 description: "Crea un parámetro: un valor que indica la persona al ejecutar la tarea."
 rules:
-  - 'El tipo es obligatorio: `text`, `number`, `version`, `yes or no`, una opción, `list of …`, `json` o `secret`.'
+  - 'El tipo es obligatorio, como `text`, `yes or no`, una opción, `list of …` o `secret`. La tabla de los tipos los muestra todos, con la versión de cada uno que llega después.'
   - "Sin `= value` al final, el parámetro es obligatorio."
   - "En la terminal, escribe `--name=value` después del nombre de la tarea, en cualquier orden."
   - "Los nombres `dry_run`, `confirm`, `check`, `fmt`, `env_file`, `plain` y `help` son de dale."
@@ -15,6 +15,7 @@ aliases: ["$1", "entrada", "opción de línea de comandos", "flag", "getopts", "
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -126,6 +127,8 @@ El formato es siempre `dale`, el nombre de la tarea y después los argumentos, c
 En este ejemplo: [`task`](/es/reference/task/), [`a or b`](/es/reference/choice/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/).
 
 ## Junto con otras palabras
+
+<LaterWords of="number" />
 
 <LineByLine>
 

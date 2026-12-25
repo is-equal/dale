@@ -20,6 +20,7 @@ aliases: ["which", "command -v", "type -P", "hash", "where.exe", "Get-Command", 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import FeatureVersion from '~/components/FeatureVersion.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -167,7 +168,9 @@ v24.4.0
 versions   done
 ```
 
-If the program is missing, the task stops at that line, with `node is not installed`. To go on, accept [`nil`](/reference/nil/) and ask about it. `nil` arrives in version 0.3; before that, ask with `exists`:
+If the program is missing, the task stops at that line, with `node is not installed`. To go on, accept [`nil`](/reference/nil/) and ask about it. Until `nil` arrives, ask with `exists`.
+
+<LaterWords of="nil" />
 
 ```dale fragment
 where = program node path default nil

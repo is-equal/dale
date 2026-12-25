@@ -19,6 +19,7 @@ aliases: ["trap", "finally", "defer", "atexit", "teardown", "cleanup", "ensure",
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -108,6 +109,8 @@ tasks.dale:3:1  error: no step comes after on exit
 `on exit` covers everything from its line down. If you put it at the end, a failure before it would leave everything running.
 
 ## Find out how the task ended
+
+<LaterWords of="exit-code" />
 
 <LineByLine>
 

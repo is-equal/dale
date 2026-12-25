@@ -15,6 +15,7 @@ aliases: ["variable", "asignar", "constante", "declarar", "let", "const", "var",
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -130,6 +131,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`$
 
 ## Cambiar un valor
 
+<LaterWords of="file-size math number" />
+
 <LineByLine>
 
 ```dale
@@ -155,6 +158,8 @@ task weight {
 Si el nombre ya tiene un valor en la tarea, `=` lo cambia. El cambio hecho dentro de un `for` o de un `if` se mantiene después del bloque. Un valor del principio del archivo, un parámetro y el nombre de un `for` nunca cambian. La excepción es una variable de entorno declarada al principio del archivo: una tarea puede [cambiarla](/es/reference/env-input/#cambiarla-en-una-sola-tarea), solo para ella.
 
 El valor nuevo tiene que ser del mismo tipo:
+
+<LaterWords of="number" />
 
 ```dale fragment
 total = 0

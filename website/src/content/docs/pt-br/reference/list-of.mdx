@@ -12,6 +12,7 @@ aliases: ["array", "vetor", "múltiplos valores", "parâmetro repetido", "multip
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Exemplo básico
@@ -138,6 +139,8 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 ## Um valor de cada vez
 
 A vírgula não separa os itens. `--names=Ana,Bo` dá uma lista com um item só, `Ana,Bo`. Para receber tudo num texto, use `text` e corte com [`text … split`](/pt-br/reference/text-split/):
+
+<LaterWords of="text-split" />
 
 ```dale fragment
 param names: text

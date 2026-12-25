@@ -13,6 +13,7 @@ aliases: ["extraer", "recortar", "expresión regular", "regex", "sed", "awk", "c
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -192,6 +193,8 @@ En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`is,
 ## Cuándo no usarla
 
 Cuando no encontrar nada es normal, porque aquí eso detiene la tarea. Pregunta antes con [`text find`](/es/reference/text-find/):
+
+<LaterWords of="text-find" />
 
 ```dale fragment
 found = text source find /code = [0-9]+/

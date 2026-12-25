@@ -17,6 +17,7 @@ aliases: ["setenv", "set environment variable", "process.env", "cross-env", "dot
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -132,6 +133,8 @@ The variable can also take the output of a program. If the program fails, the ta
 In this example: [`task`](/reference/task/), [`run`](/reference/run/).
 
 ## From a value of the task
+
+<LaterWords of="number" />
 
 ```dale fragment
 param port: number = 3000

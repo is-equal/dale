@@ -17,6 +17,7 @@ aliases: ["sed", "awk", "cut", "grep -o", "regex", "match", "capture group", "pa
 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Basic example
@@ -196,6 +197,8 @@ In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`is, is no
 ## When not to use it
 
 When finding nothing is normal, because here it stops the task. Ask first with [`text find`](/reference/text-find/):
+
+<LaterWords of="text-find" />
 
 ```dale fragment
 found = text source find /code = [0-9]+/

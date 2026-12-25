@@ -15,6 +15,7 @@ aliases: ["ciclo", "recorrer lista", "por cada", "foreach", "forEach", "while", 
 import Column from '~/components/Column.astro'
 import Columns from '~/components/Columns.astro'
 import FeatureVersion from '~/components/FeatureVersion.astro'
+import LaterWords from '~/components/LaterWords.astro'
 import LineByLine from '~/components/LineByLine.astro'
 
 ## Ejemplo básico
@@ -146,6 +147,8 @@ dale no tiene `while`. Para repetir un comando hasta que salga bien, usa [`check
 
 ## Repetir un número de veces
 
+<LaterWords of="number" />
+
 <LineByLine>
 
 ```dale
@@ -165,6 +168,8 @@ task load-test {
 Uno de los lados también puede ser el nombre de un [`number`](/es/reference/number/), como en `for i in 1 to copies {`. Esta forma está planeada para la versión <FeatureVersion of="/reference/for/#repeat-a-number-of-times" />.
 
 ## Contar las fallas
+
+<LaterWords of="number math" />
 
 <LineByLine>
 
