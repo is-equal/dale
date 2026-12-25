@@ -26,7 +26,7 @@ func processesOf(group int) ([]process, error) {
 	seen := map[identity]bool{}
 	isAlive := false
 	for range listLimit {
-		listed, err := listOf(group)
+		listed, err := glanceOf(group)
 		if err != nil {
 			return nil, err
 		}
@@ -46,7 +46,8 @@ func processesOf(group int) ([]process, error) {
 	return table, nil
 }
 
-func listOf(group int) ([]process, error) {
+// glanceOf lists once, for a measure that comes again soon. It costs half, and can miss a program.
+func glanceOf(group int) ([]process, error) {
 	infos, err := unix.SysctlKinfoProcSlice("kern.proc.pgrp", group)
 	if err != nil {
 		return nil, err

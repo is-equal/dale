@@ -148,11 +148,13 @@ func (t *tree) hasEnded() bool {
 func (t *tree) alive() bool { return !t.hasEnded() || len(t.members()) > 0 }
 
 // members does not count a zombie, because in a container nobody clears the orphans.
-func (t *tree) members() []process {
+func (t *tree) members() []process { return t.membersOf(processesOf) }
+
+func (t *tree) membersOf(list func(group int) ([]process, error)) []process {
 	if t.isEmpty() {
 		return nil
 	}
-	table, err := processesOf(t.group)
+	table, err := list(t.group)
 	if err != nil {
 		return nil
 	}
@@ -262,7 +264,7 @@ func (t *tree) kill() bool {
 func (t *tree) sample() Usage {
 	var memory uint64
 	var cpu time.Duration
-	for _, p := range t.members() {
+	for _, p := range t.membersOf(glanceOf) {
 		used, spent := usageOf(p.pid)
 		memory += used
 		cpu += spent

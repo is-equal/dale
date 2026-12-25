@@ -75,6 +75,9 @@ func processesOf(group int) ([]process, error) {
 	return table, nil
 }
 
+// glanceOf has nothing cheaper here: the second list of processesOf reads only names.
+func glanceOf(group int) ([]process, error) { return processesOf(group) }
+
 func namesInProc() ([]string, error) {
 	folder, err := os.Open("/proc")
 	if err != nil {
