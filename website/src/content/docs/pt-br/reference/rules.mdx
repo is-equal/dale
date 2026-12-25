@@ -4,6 +4,8 @@ description: "As regras que valem para todas as palavras, na ordem em que as coi
 aliases: ["sintaxe", "gramática", "aspas", "espaços", "comentário", "quebra de linha", "linha longa", "ordem", "pipe", "redirecionar", "escopo", "nomes", "contas", "matemática", "concatenar", "mutável"]
 ---
 
+import LaterWords from '~/components/LaterWords.astro'
+
 ## O que um arquivo tem
 
 O arquivo se chama `tasks.dale`, e a pasta dele é a raiz do projeto. A ordem é sempre a mesma: [`include`](/pt-br/reference/include/), depois os valores do arquivo inteiro, depois as tarefas e funções.
@@ -143,6 +145,8 @@ Mantenha as chaves ao passar um valor para uma tarefa ou função, como em `need
 ## Contas
 
 [Uma conta](/pt-br/reference/math/) vai depois de `name =`, ou à esquerda de uma comparação num `if`. Escreva uma operação de cada vez, com um espaço de cada lado do sinal:
+
+<LaterWords of="math" />
 
 ```dale fragment
 param port: number = 8080

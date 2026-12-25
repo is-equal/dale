@@ -4,6 +4,8 @@ description: "The rules that apply to every word, in the order that things happe
 aliases: ["syntax", "grammar", "quotes", "spaces", "escape", "comment", "line break", "long line", "multiline", "order", "pipe", "redirect", "scope", "names", "math", "arithmetic", "concat", "mutable"]
 ---
 
+import LaterWords from '~/components/LaterWords.astro'
+
 ## What is in a file
 
 The file is called `tasks.dale`, and its folder is the main folder of the project. The order is always the same: [`include`](/reference/include/), then the values for the whole file, then the tasks and functions.
@@ -143,6 +145,8 @@ This is also how you join texts: `"my-app:${target}-${app_version}"`. A `+` does
 ## Math
 
 [Math](/reference/math/) goes after `name =`, or on the left of a comparison in an `if`. Write one operation at a time, with a space on each side of the sign:
+
+<LaterWords of="math" />
 
 ```dale fragment
 param port: number = 8080

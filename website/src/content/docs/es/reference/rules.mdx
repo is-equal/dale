@@ -4,6 +4,8 @@ description: "Las reglas que valen para todas las palabras, en el orden en que p
 aliases: ["sintaxis", "gramática", "comillas", "espacios", "comentario", "salto de línea", "línea larga", "orden", "pipe", "redirigir", "alcance", "nombres", "cuentas", "matemáticas", "concatenar", "mutable"]
 ---
 
+import LaterWords from '~/components/LaterWords.astro'
+
 ## Qué tiene un archivo
 
 El archivo se llama `tasks.dale`, y la carpeta en la que está es la carpeta del proyecto. El orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
@@ -143,6 +145,8 @@ Así también se unen textos: `"my-app:${target}-${app_version}"`. El `+` no une
 ## Cuentas
 
 [Una cuenta](/es/reference/math/) va después de `name =`, o a la izquierda de una comparación en un `if`. Escribe una operación a la vez, con un espacio a cada lado del signo:
+
+<LaterWords of="math" />
 
 ```dale fragment
 param port: number = 8080

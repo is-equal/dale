@@ -158,6 +158,8 @@ come from it:
 - The main example of a page of 0.1 uses only words of 0.1.
 - To tell in a sentence the version of something that is not a word, use `<FeatureVersion of="/ai/" />`. The
   number comes from the last version that has an item with a link to this address in English.
+- If an example of a page that works uses later words, write `<LaterWords of="number math" />` before it. The names are
+  the pages of the words. The notice goes away with the release, and then the test of the examples asks you to remove it.
 - `npm test` fails if an address does not exist or if a text is missing in one of the languages.
 
 When a version is released, create a git tag, such as `v0.1`, and change its `status` to a new one, which
