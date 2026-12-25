@@ -1,7 +1,7 @@
 {
   "name": "dale",
   "displayName": "dale",
-  "description": "Colors, completion, outline, explanations and links for dale task files",
+  "description": "Colors, completion, explanations, outline and go to definition for the .dale files of the dale task runner",
   "version": "0.0.1",
   "private": true,
   "publisher": "is-equal",
@@ -14,9 +14,25 @@
   "engines": {
     "vscode": "^1.80.0"
   },
+  "homepage": "https://is-equal.github.io/dale/",
+  "bugs": {
+    "url": "https://github.com/is-equal/dale/issues"
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#FFD84D",
+    "theme": "light"
+  },
   "categories": [
     "Programming Languages",
     "Snippets"
+  ],
+  "keywords": [
+    "dale",
+    "task runner",
+    "makefile",
+    "build",
+    "automation"
   ],
   "main": "./extension.js",
   "capabilities": {
@@ -37,7 +53,11 @@
         "extensions": [
           ".dale"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./images/file.svg",
+          "dark": "./images/file.svg"
+        }
       }
     ],
     "grammars": [
