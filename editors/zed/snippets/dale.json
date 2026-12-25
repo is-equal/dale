@@ -1,0 +1,843 @@
+{
+  "task": {
+    "prefix": "task",
+    "description": "A task, called from the terminal",
+    "body": [
+      "task ${1:name} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "task lock": {
+    "prefix": "task lock",
+    "description": "A task that waits while another one uses the same lock",
+    "body": [
+      "task ${1:name} lock ${2:my-app-db} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "confirm if": {
+    "prefix": "confirm if",
+    "description": "Asks before starting, only for one value",
+    "body": [
+      "if ${1:target} is ${2:production} {",
+      "  confirm \"${3:What will change}\"",
+      "}"
+    ]
+  },
+  "function": {
+    "prefix": "function",
+    "description": "Steps that other tasks call with run",
+    "body": [
+      "function ${1:name} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "include": {
+    "prefix": "include",
+    "description": "Brings the tasks of another file; goes at the top",
+    "body": "include \"${1:tasks.dale}\""
+  },
+  "help": {
+    "prefix": "help",
+    "description": "The sentence shown in the list of tasks",
+    "body": "help \"${1:What this task does}\""
+  },
+  "param": {
+    "prefix": "param",
+    "description": "A value the task receives, as --name=value",
+    "body": "param ${1:name}: ${2|text,number,version,secret,json,yes or no,list of text,list of number,list of version,list of secret|}"
+  },
+  "param default": {
+    "prefix": "param default",
+    "description": "A param that is not required",
+    "body": "param ${1:name}: ${2|text,number,yes or no,list of text|} = ${3:value}"
+  },
+  "param choice": {
+    "prefix": "param choice",
+    "description": "A param that accepts only some words",
+    "body": "param ${1:target}: ${2:staging} or ${3:production}"
+  },
+  "env read": {
+    "prefix": "env read",
+    "description": "Reads a variable of the environment",
+    "body": "env ${1:NAME}: ${2|text,number,version,secret,json|}"
+  },
+  "env secret": {
+    "prefix": "env secret",
+    "description": "Reads a token or a password, and dale never shows it",
+    "body": "env ${1:TOKEN}: secret"
+  },
+  "env path": {
+    "prefix": "env path",
+    "description": "Changes the folders where programs are",
+    "body": "env PATH ${1|prepend,append,remove|} \"${2:node_modules/.bin}\""
+  },
+  "env exists": {
+    "prefix": "env exists",
+    "description": "Asks whether an environment variable is defined",
+    "body": [
+      "if env ${1:CI} exists {",
+      "  $0",
+      "}"
+    ]
+  },
+  "program exists": {
+    "prefix": "program exists",
+    "description": "Asks whether a program is installed",
+    "body": [
+      "if program ${1:docker} exists {",
+      "  $0",
+      "}"
+    ]
+  },
+  "program path": {
+    "prefix": "program path",
+    "description": "Gives the full path of a program",
+    "body": "${1:where} = program ${2:docker} path"
+  },
+  "env set": {
+    "prefix": "env set",
+    "description": "Sets a variable for the next commands",
+    "body": "env ${1:NAME} = \"${2:value}\""
+  },
+  "needs": {
+    "prefix": "needs",
+    "description": "Runs another task first",
+    "body": "needs ${1:task}"
+  },
+  "needs value": {
+    "prefix": "needs value",
+    "description": "Runs another task first, with a value",
+    "body": "needs ${1:task} ${2:target}=\\${${3:target}}"
+  },
+  "needs parallel": {
+    "prefix": "needs parallel",
+    "description": "Runs several tasks first, at the same time",
+    "body": [
+      "needs parallel {",
+      "  ${1:lint}",
+      "  ${2:test}",
+      "}"
+    ]
+  },
+  "run": {
+    "prefix": "run",
+    "description": "Calls a program or a function",
+    "body": "run ${0:program}"
+  },
+  "run value": {
+    "prefix": "run value",
+    "description": "Keeps the answer of a program",
+    "body": "${1:name} = run ${0:program}"
+  },
+  "run block": {
+    "prefix": "run block",
+    "description": "Handles the failure and uses the answer",
+    "body": [
+      "run ${1:program} {",
+      "  on error {",
+      "    fail \"${2:What went wrong}\"",
+      "  }",
+      "  $0",
+      "}"
+    ]
+  },
+  "stdin": {
+    "prefix": "stdin",
+    "body": [
+      "run ${1:docker login --password-stdin} {",
+      "  stdin ${2:TOKEN}",
+      "}"
+    ],
+    "description": "Gives a value to the input of a program"
+  },
+  "stdin @pipe": {
+    "prefix": "stdin @pipe",
+    "description": "Gives a program what came to dale through a pipe",
+    "body": [
+      "run ${1:kubectl apply --filename -} {",
+      "  stdin @pipe",
+      "}"
+    ]
+  },
+  "stdout file": {
+    "prefix": "stdout file",
+    "description": "Writes the output of a program to a file",
+    "body": [
+      "run ${1:pg_dump my-app} {",
+      "  stdout file \"${2:backup.sql}\"",
+      "}"
+    ]
+  },
+  "quiet run": {
+    "prefix": "quiet run",
+    "description": "Shows the output only if it fails",
+    "body": "quiet run ${0:program}"
+  },
+  "in run": {
+    "prefix": "in run",
+    "description": "Calls a program inside a folder",
+    "body": "in \"${1:folder}\" run ${0:program}"
+  },
+  "in": {
+    "prefix": "in",
+    "description": "Runs several steps inside a folder",
+    "body": [
+      "in \"${1:folder}\" {",
+      "  $0",
+      "}"
+    ]
+  },
+  "spawn": {
+    "prefix": "spawn",
+    "description": "Starts programs that stay on while the task runs",
+    "body": [
+      "spawn {",
+      "  run ${1:./web}",
+      "}"
+    ]
+  },
+  "wait": {
+    "prefix": "wait",
+    "description": "Stays until Ctrl-C, after a spawn and its steps",
+    "body": "wait"
+  },
+  "timeout": {
+    "prefix": "timeout",
+    "description": "Ends a command that takes too long",
+    "body": [
+      "run ${1:npm test} {",
+      "  timeout ${2:10m}",
+      "}"
+    ]
+  },
+  "name": {
+    "prefix": "name",
+    "description": "The name of a program, inside spawn",
+    "body": "name \"${1:web}\""
+  },
+  "check": {
+    "prefix": "check",
+    "description": "Tries a command again until it works",
+    "body": [
+      "check ${1:command} {",
+      "  interval ${2:1s}",
+      "  timeout ${3:1m}",
+      "  on error {",
+      "    fail \"${4:It did not start}\"",
+      "  }",
+      "}"
+    ]
+  },
+  "download": {
+    "prefix": "download",
+    "description": "Saves a file from the internet",
+    "body": [
+      "download \"${1:https://example.com/tool}\" to \"${2:bin/tool}\" {",
+      "  sha256 \"${3:checksum}\"",
+      "}"
+    ]
+  },
+  "download block": {
+    "prefix": "download block",
+    "description": "Checks the file, tries again and handles the failure",
+    "body": [
+      "download \"${1:https://example.com/tool}\" to \"${2:bin/tool}\" {",
+      "  sha256 \"${3:checksum}\"",
+      "  executable",
+      "  retry ${4:3}",
+      "  timeout ${5:5m}",
+      "  on error {",
+      "    fail \"${6:The server answered} \\${@status}\"",
+      "  }",
+      "}"
+    ]
+  },
+  "method": {
+    "prefix": "method",
+    "description": "The method of a download that is not GET",
+    "body": "method ${1|POST,PUT,PATCH,DELETE,QUERY,OPTIONS|}"
+  },
+  "sha256": {
+    "prefix": "sha256",
+    "description": "Saves the download only if its content is right",
+    "body": "sha256 \"${1:checksum}\""
+  },
+  "executable": {
+    "prefix": "executable",
+    "description": "Lets the downloaded file run",
+    "body": "executable"
+  },
+  "query": {
+    "prefix": "query",
+    "description": "Fields after the ? of the address",
+    "body": [
+      "query {",
+      "  ${1:name} = ${2:value}",
+      "}"
+    ]
+  },
+  "header": {
+    "prefix": "header",
+    "description": "The headers of a request or a download",
+    "body": [
+      "header {",
+      "  ${1:Authorization} = \"${2:Bearer} \\${${3:TOKEN}}\"",
+      "}"
+    ]
+  },
+  "body json": {
+    "prefix": "body json",
+    "description": "Sends a new JSON",
+    "body": [
+      "body json {",
+      "  ${1:name} = ${2:value}",
+      "}"
+    ]
+  },
+  "body form": {
+    "prefix": "body form",
+    "description": "Sends a form, as a web page does",
+    "body": [
+      "body form {",
+      "  ${1:name} = ${2:value}",
+      "}"
+    ]
+  },
+  "body file": {
+    "prefix": "body file",
+    "description": "Sends the content of a file",
+    "body": "body file \"${1:path}\""
+  },
+  "body": {
+    "prefix": "body",
+    "description": "Sends a value that already exists",
+    "body": "body ${1:value}"
+  },
+  "retry": {
+    "prefix": "retry",
+    "description": "More tries for a request or a download",
+    "body": "retry ${1:3}"
+  },
+  "request block": {
+    "prefix": "request block",
+    "description": "Calls an API with a token and handles the failure",
+    "body": [
+      "request ${1|POST,PUT,PATCH,DELETE|} \"${2:https://api.example.com}\" {",
+      "  header {",
+      "    Authorization = \"Bearer \\${${3:TOKEN}}\"",
+      "  }",
+      "  body json {",
+      "    ${4:text} = ${5:message}",
+      "  }",
+      "  timeout ${6:30s}",
+      "  on error {",
+      "    fail \"${7:The API answered} \\${@status}\"",
+      "  }",
+      "}"
+    ]
+  },
+  "request value": {
+    "prefix": "request value",
+    "description": "Keeps the answer of an API",
+    "body": "${1:answer} = request ${2|GET,HEAD,QUERY,POST,PUT,PATCH,DELETE|} \"${3:https://api.example.com}\""
+  },
+  "check request": {
+    "prefix": "check request",
+    "description": "Waits until a server answers",
+    "body": [
+      "check request GET \"${1:http://localhost:3000}\" {",
+      "  interval ${2:1s}",
+      "  timeout ${3:1m}",
+      "  on error {",
+      "    fail \"${4:It did not start}\"",
+      "  }",
+      "}"
+    ]
+  },
+  "request": {
+    "prefix": "request",
+    "description": "Calls an API",
+    "body": [
+      "request ${1|POST,PUT,PATCH,DELETE|} \"${2:https://api.example.com}\" {",
+      "  body json {",
+      "    ${3:text} = ${4:message}",
+      "  }",
+      "}"
+    ]
+  },
+  "response": {
+    "prefix": "response",
+    "description": "Reads the answer of a request",
+    "body": [
+      "${1:answer} = request GET \"${2:https://api.example.com}\"",
+      "${3:code} = response ${1:answer} status"
+    ]
+  },
+  "response status": {
+    "prefix": "response status",
+    "description": "The code of an answer",
+    "body": "${1:code} = response ${2:answer} status"
+  },
+  "response json": {
+    "prefix": "response json",
+    "description": "The body of an answer, as JSON",
+    "body": "${1:data} = response ${2:answer} json"
+  },
+  "response text": {
+    "prefix": "response text",
+    "description": "The body of an answer, as text",
+    "body": "${1:content} = response ${2:answer} text"
+  },
+  "response header": {
+    "prefix": "response header",
+    "description": "One header of an answer",
+    "body": "${1:address} = response ${2:answer} header \"${3:Location}\""
+  },
+  "response header default": {
+    "prefix": "response header default",
+    "description": "One header of an answer that may be missing",
+    "body": "${1:address} = response ${2:answer} header \"${3:Location}\" default ${4:nil}"
+  },
+  "on error": {
+    "prefix": "on error",
+    "description": "What to do when this command fails",
+    "body": [
+      "on error {",
+      "  fail \"${1:What went wrong}\"",
+      "}"
+    ]
+  },
+  "on exit": {
+    "prefix": "on exit",
+    "description": "What to do when the task ends, in any case",
+    "body": [
+      "on exit {",
+      "  $0",
+      "}"
+    ]
+  },
+  "confirm": {
+    "prefix": "confirm",
+    "description": "Asks before starting",
+    "body": "confirm \"${1:What will change}\""
+  },
+  "fail": {
+    "prefix": "fail",
+    "description": "Stops the task with a message",
+    "body": "fail \"${1:What went wrong}\""
+  },
+  "print": {
+    "prefix": "print",
+    "description": "Shows a sentence",
+    "body": "print \"${1:text}\""
+  },
+  "return": {
+    "prefix": "return",
+    "description": "Gives back the value of a function",
+    "body": "return ${1:value}"
+  },
+  "if": {
+    "prefix": "if",
+    "description": "Runs the steps only when the answer is yes",
+    "body": [
+      "if ${1:value} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "if else": {
+    "prefix": "if else",
+    "description": "Chooses between two groups of steps",
+    "body": [
+      "if ${1:value} {",
+      "  $2",
+      "} else {",
+      "  $0",
+      "}"
+    ]
+  },
+  "else if": {
+    "prefix": "else if",
+    "description": "Asks another question when the answer to the if is no",
+    "body": [
+      "else if ${1:value} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "else": {
+    "prefix": "else",
+    "description": "The steps when the answer to the if is no",
+    "body": [
+      "else {",
+      "  $0",
+      "}"
+    ]
+  },
+  "is": {
+    "prefix": "is",
+    "description": "Asks whether two values are equal",
+    "body": "is ${0:value}"
+  },
+  "is not": {
+    "prefix": "is not",
+    "description": "Asks whether two values are different",
+    "body": "is not ${0:value}"
+  },
+  "compare": {
+    "prefix": "compare",
+    "body": [
+      "if ${1:total} ${2|>,>=,<,<=|} ${3:10} {",
+      "  $0",
+      "}"
+    ],
+    "description": "Asks which of two numbers or versions is larger"
+  },
+  "is nil": {
+    "prefix": "is nil",
+    "body": [
+      "if ${1:port} is nil {",
+      "  $0",
+      "}"
+    ],
+    "description": "Asks whether a value does not exist"
+  },
+  "not": {
+    "prefix": "not",
+    "description": "Asks the opposite question",
+    "body": "not ${0:value}"
+  },
+  "and": {
+    "prefix": "and",
+    "description": "Joins two questions: both must be yes",
+    "body": "and ${0:value}"
+  },
+  "or": {
+    "prefix": "or",
+    "description": "Joins two questions: one yes is enough",
+    "body": "or ${0:value}"
+  },
+  "value if else": {
+    "prefix": "value if else",
+    "description": "Chooses between two values",
+    "body": "${1:name} = \"${2:yes}\" if ${3:value} else \"${4:no}\""
+  },
+  "if file exists": {
+    "prefix": "if file exists",
+    "description": "Asks whether a file exists",
+    "body": [
+      "if file \"${1:path}\" exists {",
+      "  $0",
+      "}"
+    ]
+  },
+  "for folder glob": {
+    "prefix": "for folder glob",
+    "description": "Repeats the steps for each item of a folder",
+    "body": [
+      "for ${1:item} in folder \"${2:path}\" glob \"${3:*}\" {",
+      "  $0",
+      "}"
+    ]
+  },
+  "for": {
+    "prefix": "for",
+    "description": "Repeats the steps for each item",
+    "body": [
+      "for ${1:item} in ${2:items} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "for numbers": {
+    "prefix": "for numbers",
+    "description": "Repeats the steps for each number from one to another",
+    "body": [
+      "for ${1:i} in ${2:1} to ${3:5} {",
+      "  $0",
+      "}"
+    ]
+  },
+  "skip": {
+    "prefix": "skip",
+    "description": "Goes to the next item of a for",
+    "body": "skip"
+  },
+  "list add": {
+    "prefix": "list add",
+    "description": "Puts one more item in a list",
+    "body": "list ${1:items} add \"${2:item}\""
+  },
+  "list item": {
+    "prefix": "list item",
+    "description": "One item of a list, counting from 0",
+    "body": "${1:first} = list ${2:items} item ${3:0}"
+  },
+  "list join": {
+    "prefix": "list join",
+    "description": "One text with the items of a list",
+    "body": "${1:names} = list ${2:items} join \"${3:, }\""
+  },
+  "list contains": {
+    "prefix": "list contains",
+    "description": "Says whether a list has an item",
+    "body": "${1:found} = list ${2:items} contains \"${3:item}\""
+  },
+  "list sort": {
+    "prefix": "list sort",
+    "description": "The same items, in order",
+    "body": "${1:sorted} = list ${2:items} sort"
+  },
+  "list size": {
+    "prefix": "list size",
+    "body": "${1:total} = list ${2:items} size",
+    "description": "How many items a list has"
+  },
+  "list value": {
+    "prefix": "list value",
+    "description": "Each item of a list as an argument of a program",
+    "body": "\\${${1:items}...}"
+  },
+  "file exists": {
+    "prefix": "file exists",
+    "description": "Says whether a file exists",
+    "body": "${1:has_file} = file \"${2:path}\" exists"
+  },
+  "file size": {
+    "prefix": "file size",
+    "description": "The size of a file, in bytes",
+    "body": "${1:size} = file \"${2:path}\" size"
+  },
+  "file sha256": {
+    "prefix": "file sha256",
+    "body": "${1:hash} = file \"${2:path}\" sha256",
+    "description": "The checksum of a file, to compare with the one of the author"
+  },
+  "file read": {
+    "prefix": "file read",
+    "description": "Reads a file as text",
+    "body": "${1:content} = file \"${2:path}\" read"
+  },
+  "file write": {
+    "prefix": "file write",
+    "description": "Writes a file, in place of what was there",
+    "body": "file \"${1:path}\" write ${2:content}"
+  },
+  "file append": {
+    "prefix": "file append",
+    "description": "Adds text to the end of a file",
+    "body": "file \"${1:path}\" append \"${2:text}\\\\n\""
+  },
+  "file copy": {
+    "prefix": "file copy",
+    "description": "Copies a file",
+    "body": "file \"${1:from}\" copy to \"${2:to}\""
+  },
+  "file move": {
+    "prefix": "file move",
+    "description": "Moves or renames a file",
+    "body": "file \"${1:from}\" move to \"${2:to}\""
+  },
+  "file delete": {
+    "prefix": "file delete",
+    "description": "Deletes a file",
+    "body": "file \"${1:path}\" delete"
+  },
+  "folder temporary": {
+    "prefix": "folder temporary",
+    "description": "Creates a folder that goes away at the end of the task",
+    "body": "${1:work} = folder temporary"
+  },
+  "folder exists": {
+    "prefix": "folder exists",
+    "description": "Says whether a folder exists",
+    "body": "${1:has_folder} = folder \"${2:path}\" exists"
+  },
+  "folder list": {
+    "prefix": "folder list",
+    "description": "Lists what is inside a folder",
+    "body": "${1:items} = folder \"${2:path}\" list"
+  },
+  "folder glob": {
+    "prefix": "folder glob",
+    "description": "Finds files by name",
+    "body": "${1:files} = folder \"${2:src}\" glob \"${3:*.ts}\""
+  },
+  "folder create": {
+    "prefix": "folder create",
+    "description": "Creates a folder",
+    "body": "folder \"${1:path}\" create"
+  },
+  "folder copy": {
+    "prefix": "folder copy",
+    "description": "Copies a folder",
+    "body": "folder \"${1:from}\" copy to \"${2:to}\""
+  },
+  "folder move": {
+    "prefix": "folder move",
+    "description": "Moves or renames a folder",
+    "body": "folder \"${1:from}\" move to \"${2:to}\""
+  },
+  "folder delete": {
+    "prefix": "folder delete",
+    "description": "Deletes a folder with everything in it",
+    "body": "folder \"${1:path}\" delete"
+  },
+  "text contains": {
+    "prefix": "text contains",
+    "description": "Says whether a text has a piece",
+    "body": "${1:found} = text ${2:content} contains \"${3:piece}\""
+  },
+  "text lines": {
+    "prefix": "text lines",
+    "description": "Splits a text into lines",
+    "body": "${1:lines} = text ${2:content} lines"
+  },
+  "text split": {
+    "prefix": "text split",
+    "description": "Splits a text at each separator",
+    "body": "${1:items} = text ${2:content} split \"${3:,}\""
+  },
+  "text find": {
+    "prefix": "text find",
+    "description": "The lines that have a piece",
+    "body": "${1:lines} = text ${2:content} find \"${3:piece}\""
+  },
+  "text extract": {
+    "prefix": "text extract",
+    "description": "The piece marked with ( )",
+    "body": "${1:piece} = text ${2:content} extract /${3:version = ([0-9]+)}/"
+  },
+  "text matches": {
+    "prefix": "text matches",
+    "description": "Says whether a text follows a pattern",
+    "body": "${1:is_version} = text ${2:tag} matches /${3:^v[0-9]+}/"
+  },
+  "text long": {
+    "prefix": "text long",
+    "description": "A text with several lines",
+    "body": [
+      "${1:message} = \"\"\"",
+      "${2:First line}",
+      "\"\"\""
+    ]
+  },
+  "text replace": {
+    "prefix": "text replace",
+    "description": "Changes every occurrence",
+    "body": "${1:updated} = text ${2:content} replace \"${3:old}\" with \"${4:new}\""
+  },
+  "text upper": {
+    "prefix": "text upper",
+    "description": "Capital letters",
+    "body": "${1:name} = text ${2:content} upper"
+  },
+  "text lower": {
+    "prefix": "text lower",
+    "description": "Small letters",
+    "body": "${1:name} = text ${2:content} lower"
+  },
+  "text trim": {
+    "prefix": "text trim",
+    "description": "Removes the spaces at both ends",
+    "body": "${1:clean} = text ${2:content} trim"
+  },
+  "text floor": {
+    "prefix": "text floor",
+    "description": "Drops the decimals and gives a number",
+    "body": "${1:whole} = text ${2:content} floor"
+  },
+  "text pad": {
+    "prefix": "text pad",
+    "description": "Fills one side up to a size",
+    "body": "${1:padded} = text ${2:content} pad ${3|left,right|} ${4:4} with \"${5:0}\""
+  },
+  "number value": {
+    "prefix": "number value",
+    "description": "Reads a text as a whole number",
+    "body": "${1:name}: number = ${0:content}"
+  },
+  "json get": {
+    "prefix": "json get",
+    "body": "${1:name} = json file \"${2:package.json}\" get \"${3:name}\"",
+    "description": "Reads a field of a JSON file"
+  },
+  "json value get": {
+    "prefix": "json value get",
+    "body": "${1:name} = json ${2:answer} get \"${3:name}\"",
+    "description": "Reads a field of a JSON that is in a value"
+  },
+  "json get nil": {
+    "prefix": "json get nil",
+    "body": "${1:port} = json ${2:data} get \"${3:port}\" default nil",
+    "description": "Reads a field that may be missing"
+  },
+  "json where": {
+    "prefix": "json where",
+    "body": "${1:names} = json ${2:runs} get \"[].${3:name}\" where \"${4:status}\" is \"${5:failure}\"",
+    "description": "Keeps only the items that match a question"
+  },
+  "json keys": {
+    "prefix": "json keys",
+    "body": "${1:names} = json ${2:data} keys",
+    "description": "The names of the fields of a JSON object"
+  },
+  "json set": {
+    "prefix": "json set",
+    "body": "json file \"${1:package.json}\" set \"${2:version}\" to ${3:value}",
+    "description": "Changes a field of a JSON file"
+  },
+  "json add": {
+    "prefix": "json add",
+    "body": "json file \"${1:config.json}\" add ${2:value} to \"${3:items}\"",
+    "description": "Adds an item to a list of a JSON file"
+  },
+  "json remove": {
+    "prefix": "json remove",
+    "body": "json file \"${1:config.json}\" remove \"${2:field}\"",
+    "description": "Takes a field out of a JSON file"
+  },
+  "json new": {
+    "prefix": "json new",
+    "body": [
+      "${1:payload} = json {",
+      "  ${2:text} = ${3:message}",
+      "}"
+    ],
+    "description": "Builds a JSON from values"
+  },
+  "version value": {
+    "prefix": "version value",
+    "body": "${1:node}: version = run ${0:node --version}",
+    "description": "Reads a text as a version"
+  },
+  "version part": {
+    "prefix": "version part",
+    "body": "${1:major} = version ${2:node} ${3|major,minor,patch,prerelease|}",
+    "description": "One number of a version"
+  },
+  "version bump": {
+    "prefix": "version bump",
+    "body": "${1:next} = version ${2:last} bump ${3|minor,major,patch,prerelease,release|}",
+    "description": "Calculates the next version"
+  },
+  "version latest": {
+    "prefix": "version latest",
+    "body": "${1:last} = version ${2:tags} latest default ${3:0.0.0}",
+    "description": "The largest version of a list"
+  },
+  "math": {
+    "prefix": "math",
+    "description": "A calculation with two whole numbers",
+    "body": "${1:next} = ${2:last} ${3|+,-,*,/,%,^|} ${4:1}"
+  },
+  "now": {
+    "prefix": "now",
+    "description": "The date and time",
+    "body": "${1:time} = now \"${2|utc,seconds,file|}\""
+  }
+}

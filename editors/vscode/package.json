@@ -36,6 +36,7 @@
   ],
   "main": "./extension.js",
   "scripts": {
+    "prepackage": "node -e \"fs.mkdirSync('dist', { recursive: true })\"",
     "package": "vsce package --no-dependencies --out dist/dale-vscode.vsix"
   },
   "capabilities": {

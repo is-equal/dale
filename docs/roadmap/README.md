@@ -29,14 +29,6 @@ The [tasks.dale](../../tasks.dale) of the root runs the commands of this project
 1. A version closes only after `tasks.dale` uses its new words where they make the file better.
 2. A word that `tasks.dale` lacks is a candidate for the roadmap.
 
-## Other editors, without a version
-
-These are ideas for after 0.1. Each one adds a technology, so ask the owner before you start.
-
-| Idea | What it gives | Cost |
-|---|---|---|
-| A language server, such as `dale lsp` | the errors of dale while a person writes, completion, explanations and definitions, in each editor with LSP. The VS Code extension can use it in place of its own code | a new part of dale, and a small extension in Rust for Zed |
-
 ## The three systems
 
 Prove on macOS, Linux and Windows each piece that touches processes, files or the terminal. While one system is missing:

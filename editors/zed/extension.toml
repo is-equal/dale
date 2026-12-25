@@ -3,8 +3,9 @@ name = "dale"
 version = "0.1.0"
 schema_version = 1
 authors = ["is-equal"]
-description = "Colors and outline for the .dale files of the dale task runner"
+description = "Colors, snippets and outline for the .dale files of the dale task runner"
 repository = "https://github.com/is-equal/dale"
+snippets = ["./snippets/dale.json"]
 
 [grammars.dale]
 repository = "https://github.com/is-equal/dale"

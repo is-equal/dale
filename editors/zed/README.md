@@ -1,7 +1,8 @@
 # dale for Zed
 
-Colors, outline, matching brackets and indentation for `.dale` files. It is not in the store of Zed.
-It has no completion and shows no errors: run `dale --check` for them.
+Colors, snippets with an explanation, outline, matching brackets and indentation for `.dale` files. It is not in the
+store of Zed. It does not complete the names of your file, does not go to a definition and shows no errors, because Zed
+takes these only from a language server. For the errors, run `dale --check`.
 
 ## Install and update
 
@@ -17,6 +18,12 @@ To update, do it again with the new file, because Zed updates only what came fro
 If it fails, run `zed: open log`. Zed gets the grammar from the repository on GitHub, at the commit of `rev` in
 `extension.toml`, so that commit must be there.
 
+## Try a change that is not pushed
+
+1. At the root of the project, run `dale pack-extensions`. It writes a copy in `dist/`, which takes the grammar from this
+   computer, at the same `rev`.
+2. Install the folder `editors/zed/dist`. If it is already installed, choose `Rebuild` on the extensions page.
+
 ## Files
 
 | File | What it has |
@@ -24,6 +31,7 @@ If it fails, run `zed: open log`. Zed gets the grammar from the repository on Gi
 | `extension.toml` | the name, the version and the commit of the grammar |
 | `languages/dale/highlights.scm` | the color of each part, with the roles of [the VS Code extension](../vscode/CONTRIBUTING.md#the-role-of-each-color) |
 | `languages/dale/outline.scm` | the tasks, functions and parameters of the outline |
+| `snippets/dale.json` | the forms to complete, a copy of the file of the VS Code extension |
 | `languages/dale/config.toml` | the file type, the comment and the brackets |
 
 ## When the grammar changes

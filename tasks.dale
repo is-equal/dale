@@ -78,6 +78,16 @@ task extension {
   in "editors/tree-sitter-dale" run node --test
 }
 
+task pack-extensions {
+  help "Packs the VS Code and Zed extensions, to install them on this computer"
+  needs node-version
+  run node editors/zed/local.mjs
+  in "editors/vscode" run npm ci --ignore-scripts
+  in "editors/vscode" run npm run package
+  print "VS Code: editors/vscode/dist/dale-vscode.vsix"
+  print "Zed: the folder editors/zed/dist"
+}
+
 task docs {
   help "Checks the diagrams of docs/"
   run nudge explain check-svg

@@ -30,13 +30,12 @@ You do not need to install anything. The color tests use the packages of `websit
 
 ## Pack it
 
-The pipeline puts the package in each release, and the extension has the version of dale. To make the package here:
+The pipeline puts the package in each release, and the extension has the version of dale. To make the package here, at the root of the
+project:
 
 ```sh
-npm ci --ignore-scripts
-mkdir -p dist
-npm run package
-code --install-extension dist/dale-vscode.vsix
+dale pack-extensions
+code --install-extension editors/vscode/dist/dale-vscode.vsix
 ```
 
 `.vscodeignore` names the files that stay out of the package.
@@ -48,7 +47,7 @@ Change these files together with the documentation:
 | File | What it has |
 |---|---|
 | `syntaxes/dale.tmLanguage.json` | the colors |
-| `snippets/dale.json` | the words to complete |
+| `snippets/dale.json` | the words to complete. Copy it to `../zed/snippets/`, because Zed reads only its own folder |
 | `src/words.js` | the sentence of each word, taken from the `description` of the page in English |
 | `src/built-ins.js` | the explanation of the built-in values |
 
