@@ -245,11 +245,20 @@ This table says when dale gives the error:
 | Where the step is | A program is missing | A file of [`stdin file`](/reference/stdin/#a-file) is missing, or a value is wrong |
 |---|---|---|
 | In the body of the task | Before the first step | Before the first step |
-| After a step that can end the task, such as an `if` with a `fail` | Before the first step | At its line |
+| After a step that can end the task, such as an `if` with a `fail` | By its name, such as `docker`: before the first step. With a path, such as `./my-app`: at its line | At its line |
 | In an `if`, in an `on error`, below an `on error` in the same block, or in a [`for`](/reference/for/) that can have no items | At its line | At its line |
 | After a program that can create it, such as a build | With a path, such as `./my-app`: at its line | A file: at its line |
 
-dale asks early for a program like docker because it is worse to stop in the middle of a deploy. When the error comes only at the line, [`dale --check`](/reference/command/#--check) can tell you before.
+dale asks early for a program like docker because it is worse to stop in the middle of a deploy. A program with a path is a file of the project, so the task can ask about it first and show your message:
+
+```dale fragment
+if not file "my-app" exists {
+  fail "Build the app first: dale build"
+}
+run ./my-app
+```
+
+When the error comes only at the line, [`dale --check`](/reference/command/#--check) can tell you before.
 
 If the program is missing at that point, the task stops there. The same happens with `run ${tool}` when the task finds the value of `tool` while it runs: see [a program that the person chooses](/reference/run/#a-program-that-the-person-chooses).
 

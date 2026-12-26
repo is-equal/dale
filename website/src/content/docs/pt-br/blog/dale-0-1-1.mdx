@@ -58,7 +58,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - Se a dale não conseguia parar um programa, ela ainda podia sair com 0.
 - O Ctrl-C e o `timeout` não terminavam uma busca longa de `folder … glob` ou de `text … extract`.
 - Quando o sistema não iniciava um programa, o erro dava o motivo errado, como para uma lista de argumentos longa demais.
-- A dale pedia o arquivo de um `stdin file` de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa.
+- A dale pedia o arquivo de um `stdin file`, ou um programa com caminho, de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa. Assim, um `if not file "app" exists { fail "Build first" }` acima de `run ./app` agora mostra a sua mensagem.
 - A dale recusava uma tarefa por causa de um programa que falta, um arquivo que falta ou um valor errado dentro de um `on error` ou de um `for` sem itens, ou por causa de um programa como `./app`, que um passo anterior cria. Agora o erro [só vem se a tarefa chega lá](/pt-br/reference/rules/#antes-do-primeiro-passo).
 - Um link que leva a ele mesmo parava um `folder … glob`. Agora a busca continua, e o `exists` responde que não para esse link.
 - Quando a primeira linha de um script pede um programa que falta, ou termina com uma quebra de linha do Windows, o erro agora diz isso.

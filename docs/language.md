@@ -555,11 +555,11 @@ A path that only a step knows causes a question at that line, one per item of a 
   | Where the step is | Missing program | Missing file of `stdin file`, or wrong value |
   |---|---|---|
   | in the body of the task | before the first step | before the first step |
-  | after a step that can end the task, such as an `if` with a `fail` or a `return`, also inside a function | before the first step | at its line |
+  | after a step that can end the task, such as an `if` with a `fail` or a `return`, also inside a function | by its name, such as `docker`: before the first step. With `/`, such as `./app`: at its line | at its line |
   | in an `if`, in an `on error`, below an `on error` in the same block, or in a `for` that can have no items | at its line | at its line |
   | after a program that can create it, such as a build | with `/` in its name, such as `./app`: at its line | a file: at its line |
 
-  The reason: a task must not stop because of something that it does not use. But to stop in the middle of a deploy costs more than to ask for a program that the task normally uses.
+  The reason: a task must not stop because of something that it does not use. But to stop in the middle of a deploy costs more than to ask for a program that the task normally uses. A program with `/` in its name is a file of the project, so it follows the rule of the files: the task can make it, or ask about it and end with its own message.
 - **It also does not look before for these:** a program called with `on error`; one that the task asks about with `program … exists` or `path`; a `run ${name}` with a value that is still unknown; and all of them, if an `env PATH` uses a folder that is still unknown. dale looks for these at their line.
 - `--check` gives a warning [warn-program], and not an error, for a missing program that dale does not look for before. There is no warning if the task asks about it. Two things are an error of `--check` in an `on error`, below it and in a `for` too, because they are wrong in the file itself: the name of a task in the place of a program, and a known wrong value.
 - `--check` gives a warning [warn-file] for each known file of `stdin file` that no program can read, also inside an `if`, a `for` or an `on error`. It is never an error, because another task, such as a build, can make the file. There is no warning if an earlier step or a needed task can make it, or if the task asks about it with `file … exists`.

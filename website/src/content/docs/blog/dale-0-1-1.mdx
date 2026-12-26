@@ -58,7 +58,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - If dale could not stop a program, it could still exit with 0.
 - Ctrl-C and the `timeout` did not end a long search of `folder … glob` or `text … extract`.
 - When the system did not start a program, the error gave the wrong reason, as for a list of arguments that is too long.
-- dale asked for the file of a `stdin file` that the task did not need, because an earlier step could end the task.
+- dale asked for the file of a `stdin file`, or for a program with a path, that the task did not need, because an earlier step could end the task. So `if not file "app" exists { fail "Build first" }` above `run ./app` now shows your message.
 - dale refused a task because of a missing program, a missing file or a wrong value inside an `on error` or a `for` without items, or because of a program such as `./app` that an earlier step builds. Now the error comes [only if the task gets there](/reference/rules/#before-the-first-step).
 - A link that leads to itself stopped a `folder … glob`. Now the search goes on, and `exists` answers no for this link.
 - When the first line of a script names a missing program, or ends with a line break of Windows, the error now says so.
