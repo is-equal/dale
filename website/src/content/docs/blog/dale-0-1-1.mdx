@@ -41,6 +41,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - **dale says which file it uses** when `tasks.dale` is in a folder above. The line goes to the error output, so `dale version > version.txt` does not change.
 - **`dale build | head -1` is not a failure.** When the program that reads the output ends, dale stops the task, runs its `on exit` and exits with 0. Before, a program that wrote at that moment made the task fail with 141.
 - **`stdin file` takes a device,** such as `/dev/null`. For a folder, the error says that it is a folder, and not that it does not exist.
+- **`dale --check` warns about a file of `stdin file` that does not exist.** It is only a warning, because [another task can create the file](/reference/command/#--check).
 - **Only Ctrl-C counts for the three quick presses.** If dale itself hangs after them, it ends by force 3 seconds later.
 - **`Ctrl-\` runs `on exit`,** and dale exits with 131.
 

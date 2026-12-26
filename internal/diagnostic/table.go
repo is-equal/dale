@@ -264,6 +264,7 @@ var table = map[ID]entry{
 	SystemVersionNil: {when: inRun, message: "@system_version is nil, because this Linux has no version"},
 
 	WarnProgram:    {when: inReport, severity: Warning, message: "<program> is not installed", cause: "<cause>", variants: []string{`only preview uses it, inside an if`, `only lint uses it, with on error`, `it is one of the choices of tool`}},
+	WarnFile:       {when: inReport, severity: Warning, message: "<path> does not exist", cause: "<cause>", suggestion: "<suggestion>", variants: []string{`restore uses it`, `backups is a folder`, `file reads one file, and restore uses it`}},
 	WarnEnv:        {when: inReport, severity: Warning, message: "<task> needs the environment variable <name>", cause: "<name> is missing or empty, and has no default"},
 	WarnEnvPlace:   {when: inReport, severity: Warning, message: "only <task> uses <name>", cause: "a variable at the top is for more than one task", suggestion: "move the line into task <task>"},
 	WarnG:          {when: inReport, severity: Warning, message: "g does nothing in <action>", variants: []string{`find already gives all the lines`}},

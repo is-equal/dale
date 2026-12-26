@@ -41,6 +41,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - **A dale diz qual arquivo usa** quando o `tasks.dale` está numa pasta de cima. A linha vai para a saída de erro, então `dale version > version.txt` não muda.
 - **`dale build | head -1` não é uma falha.** Quando o programa que lê a saída termina, a dale para a tarefa, roda o `on exit` dela e sai com 0. Antes, um programa que escrevia naquela hora fazia a tarefa falhar com 141.
 - **O `stdin file` aceita um dispositivo,** como `/dev/null`. Para uma pasta, o erro diz que é uma pasta, e não que ela não existe.
+- **O `dale --check` avisa de um arquivo do `stdin file` que não existe.** É só um aviso, porque [outra tarefa pode criar o arquivo](/pt-br/reference/command/#--check).
 - **Só o Ctrl-C conta para as três vezes seguidas.** Se a própria dale travar depois delas, ela termina à força 3 segundos depois.
 - **O `Ctrl-\` roda o `on exit`,** e a dale sai com 131.
 

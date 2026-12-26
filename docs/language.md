@@ -551,6 +551,7 @@ A path that only a step knows causes a question at that line, one per item of a 
 
 - Before the first step, dale looks for each program of the tasks of the plan and of their functions.
 - **It does not look before for these:** a program inside an `if`; one called with `on error`; one that the task asks about with `program … exists` or `path`; a `run ${name}` with a value that is still unknown; and all of them, if an `env PATH` uses a folder that is still unknown. dale looks for these at their line.
+- `--check` gives a warning [warn-file] for each known file of `stdin file` that no program can read, also in a step that may not run. It is never an error, because another task, such as a build, can make the file. There is no warning if an earlier step or a needed task can make it, or if the task asks about it with `file … exists`.
 - A name with `/` starts from the folder where the command runs. Without `/`, the `PATH` of the task applies. On Windows, dale tries the extensions of `PATHEXT`. dale ignores a relative folder that came in the `PATH` of the system, because it would run a program of the current folder.
 - In a `run ${name}`, the value is always a program, never a function.
 - With the name written, a function of the project wins over a program.
@@ -962,7 +963,7 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 | `TASK --help` | shows only the task: the sentence of the `help`, each `param` with what it accepts and the default, the tasks of the `needs` and how to run it. It runs nothing and exits with 0. The rules are below |
 | nothing | shows the same as `--help`. Without a `tasks.dale`, it also stops with [no-file] and exits with 2. Without a terminal, by the same rule as the question ([3.2](#32-the-question)), it shows the list, stops with [nothing-ran] and exits with 2, because nothing ran and a pipeline must not pass |
 | `--version` | shows the version of dale. In a terminal with colors and UTF-8 it stands beside the logo. Any other output gets only `dale` and the number, because scripts read it. It is valid only alone |
-| `--check` | checks the whole file and looks for all the programs. An error exits with 2, and only warnings, with 0 |
+| `--check` | checks the whole file and looks for all the programs and for the known files of `stdin file`. An error exits with 2, and only warnings, with 0 |
 | `--fmt` | writes the standard format in the files of the project and shows the ones that changed |
 | `--fmt --check` | changes nothing, shows the ones that would change and exits with 1 |
 | `--dry-run` | shows the plan with the values, the questions and the steps of each task. It does not start, change or ask anything. The rules are below |
@@ -1019,7 +1020,7 @@ What appears at each moment, and how, is in [The screen](architecture.md#5-the-s
 4. **Warnings of the file:** if the tasks of the call have warnings, dale says how many in one line, once: `1 warning in the tasks of this call. To see it, run "dale --check"`. The text of each warning appears only in `--check`.
    - The line comes before the question of the `confirm`, because that is where the person decides. `--dry-run` shows it too. It does not stop the call or change the code.
    - These count: the warnings of the tasks of the call, of the ones that they ask for with `needs`, of their functions and of the lines of the top that they use.
-   - The warnings that depend on the computer, such as [warn-program], do not count. The reason: to look for programs makes a small call slow, and the person cannot always fix what is missing.
+   - The warnings that depend on the computer, such as [warn-program] and [warn-file], do not count. The reason: to look for programs makes a small call slow, and the person cannot always fix what is missing.
 
 ### 4.5 Variables that dale reads
 

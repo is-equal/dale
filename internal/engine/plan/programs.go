@@ -38,6 +38,14 @@ type Use struct {
 	File    ProgramFile
 }
 
+// FileUse is one place that gives a program a known file of stdin that no program can read.
+type FileUse struct {
+	Path    string // the absolute one
+	Task    string
+	Problem diagnostic.Problem
+	written string
+}
+
 // ProgramFile is the file of a program that dale cannot run. Its path is empty if dale found none.
 type ProgramFile struct {
 	Path   string
@@ -57,24 +65,30 @@ func (p *Plan) walk() error {
 			w.wrongValue = err
 		}
 	}
-	p.Uses, p.MissingFile = w.settled(), w.missingFile
+	p.Uses = w.settled()
+	if len(w.files) > 0 {
+		p.MissingFile = w.files[0].Problem
+	}
 	return w.wrongValue
 }
 
-// AllPrograms finds the programs of all the tasks of the files, whatever the values are.
-func AllPrograms(world *eval.World, env system.Env) ([]Use, error) {
+// AllUses finds the programs of all the tasks of the files, whatever the values are, and the files of stdin that no
+// program can read. It leaves out a file that a task asks about or that an earlier step can make.
+func AllUses(world *eval.World, env system.Env) ([]Use, []FileUse, error) {
 	top, err := world.Top(env, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	w := newWalker(world)
 	w.onlyChecks = true
 	for _, task := range world.Project.Tasks {
 		frame := top.Enter(nil)
 		w.begin(task.Decl.Name.Name)
+		w.began = len(task.Needs) > 0
 		w.steps(frame, task.Decl.Body.Steps, situation{})
 	}
-	return w.settled(), w.wrongValue
+	files := slices.DeleteFunc(w.files, func(f FileUse) bool { return slices.Contains(w.askedFiles, f.Task+" "+f.written) })
+	return w.settled(), files, w.wrongValue
 }
 
 // Require gives the error of the first program that must exist and does not.
@@ -194,22 +208,23 @@ func (w *walker) lookPath(env system.Env, folder, name string) (string, bool) {
 }
 
 type walker struct {
-	world       *eval.World
-	programs    map[place]located
-	task        string
-	uses        []Use
-	asked       []string
-	missingFile error
-	began       bool  // a program runs before this step, and it can make a file
-	wrongValue  error // the first one
-	seen        map[Use]bool
+	world      *eval.World
+	programs   map[place]located
+	task       string
+	uses       []Use
+	asked      []string
+	files      []FileUse
+	askedFiles []string // each one as the file writes it
+	began      bool     // a program runs before this step, and it can make a file
+	wrongValue error    // the first one
+	seen       map[Use]bool
 	// visits counts the steps of the task. After maxVisits, the walker looks at each function and at
 	// each for only once more, without its values, because functions that call others twice double it.
 	visits int
 	brief  map[*check.Function]bool
 	fails  map[*check.Function]bool // the answers of functionCanFail
 	pipes  []PipeUse                // of the task
-	// onlyChecks is for --check. It runs nothing, so it refuses a wrong value also in a block that may not run.
+	// onlyChecks is for --check. It runs nothing, so it looks at each value and file also in a block that may not run.
 	onlyChecks bool
 }
 
@@ -474,6 +489,10 @@ func (w *walker) question(q syntax.Question) {
 }
 
 func (w *walker) ask(a *syntax.Action) {
+	if a.Form == syntax.FileExists {
+		w.askedFiles = append(w.askedFiles, w.task+" "+w.world.Project.Written(a.Subject))
+		return
+	}
 	name, ok := a.Subject.(*syntax.Text)
 	if !ok || a.Form != syntax.ProgramExists && a.Form != syntax.ProgramPath || len(name.Parts) != 1 {
 		return
@@ -599,16 +618,22 @@ func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (pa
 }
 
 func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
-	if in == nil || !in.File || now.need != Always || now.unsure || w.missingFile != nil || w.began || !w.world.Project.Known(in.Value) {
+	if in == nil || !in.File || w.began || !w.world.Project.Known(in.Value) {
+		return
+	}
+	if !w.onlyChecks && (now.need != Always || now.unsure) {
 		return
 	}
 	v, err := frame.Expr(in.Value, eval.NeverOver)
 	if err != nil {
 		return
 	}
-	file, err := system.OpenToRead(frame.Path(v))
+	path := frame.Path(v)
+	file, err := system.OpenToRead(path)
 	if err != nil {
-		w.missingFile = frame.ExplainPath(err, v.Text(), in.Value.Place())
+		w.files = append(w.files, FileUse{
+			Path: path, Task: w.task, Problem: frame.ExplainPath(err, v.Text(), in.Value.Place()), written: w.world.Project.Written(in.Value),
+		})
 		return
 	}
 	file.Close()
