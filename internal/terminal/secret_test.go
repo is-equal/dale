@@ -229,6 +229,29 @@ func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
 	}
 }
 
+func TestALongLineOfAnErrorIsCutAndSaysItsSize(t *testing.T) {
+	for name, write := range map[string]func(*plainRun, any){
+		"an error": func(r *plainRun, text any) { r.Error(text) },
+		"an error of a task": func(r *plainRun, text any) {
+			r.Update(parallel(running("push", Hidden)))
+			r.TaskError("push", text)
+		},
+	} {
+		r := startPlain(false, "push", "test")
+		r.Hide("s3cret-tok3n")
+		d := diagnostic.New(diagnostic.CommandFailed, diagnostic.Place{}, "act", "1").
+			Because("all is " + strings.Repeat("x", maxLine-12) + "s3cret-tok3n" + strings.Repeat("y", 500_000) + "\nfolder: here")
+		write(r, d.Shown(""))
+		r.Close()
+		text := r.err.String()
+		if len(text) > maxLine+500 {
+			t.Errorf("%s has %d bytes", name, len(text))
+		}
+		expectInOrder(t, text, "error: act failed with exit code 1", "Cause: all is xxx", "(cut, it has 502007 characters)", "folder: here")
+		expectNone(t, text, "s3c")
+	}
+}
+
 func TestTextBeforeACarriageReturnIsLostOnlyOnATerminal(t *testing.T) {
 	const bar = "10%\r\x1b[K\x1b[32m100%\x1b[m\r\r\n"
 	for _, isTerminal := range []bool{false, true} {

@@ -50,7 +50,7 @@ func (l look) failure(f Failure) shown {
 		// A secret can be in two words.
 		command = strings.Join(clear, " ")
 	}
-	return l.secrets.show(command) + " (" + l.secrets.show(f.Reason) + ")"
+	return l.short(l.secrets.show(command)) + " (" + l.secrets.show(f.Reason) + ")"
 }
 
 // ignoredText names the first two failures, because a loop can ignore many.

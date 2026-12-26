@@ -3,8 +3,10 @@ package terminal
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/spinner"
@@ -120,6 +122,24 @@ func (l look) cut(s shown, width int) shown {
 		end = "..."
 	}
 	return shown(ansi.Truncate(string(s), max(width, 0), end))
+}
+
+// maxLine is the most characters of a line of an error, about 25 rows of a narrow terminal. A list of a command can
+// have a megabyte, and the error would push everything else off the screen.
+const maxLine = 2000
+
+// short cuts each long line, and says how long it was. The secrets are already hidden, so no part of one is left.
+func (l look) short(text shown) shown {
+	if len(text) <= maxLine {
+		return text
+	}
+	lines := strings.Split(string(text), "\n")
+	for i, line := range lines {
+		if size := utf8.RuneCountInString(line); size > maxLine {
+			lines[i] = string(l.cut(shown(line), maxLine) + " (cut, it has " + shown(strconv.Itoa(size)) + " characters)")
+		}
+	}
+	return shown(strings.Join(lines, "\n"))
 }
 
 // row keeps the right part at the edge, and the left part gives way.

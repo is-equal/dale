@@ -204,7 +204,7 @@ func (c *common) addError(text any) {
 
 func (c *common) errorLines(text any) []chunk {
 	l := c.lookOf(0)
-	return c.notes(l.problem(c.secrets.show(text)))
+	return c.notes(l.problem(l.short(c.secrets.show(text))))
 }
 
 // notes makes the lines of a message of dale. The colors are of dale, because the values in the text lost theirs.
