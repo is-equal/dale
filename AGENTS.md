@@ -120,8 +120,8 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 - To add a tool, validate it first, as the section Quality says, and ask the owner. Then run
   `go -C tools get -tool PATH@VERSION` and `go -C tools mod tidy`.
 - `lint` runs `strict`, which refuses an ignored error, an error that becomes nil and a forgotten case. If an error does
-  not matter, write `_ =` and the reason. Write `//exhaustive:enforce` above a `switch` where a forgotten case gives no
-  error.
+  not matter, write `_ =` and the reason. Above a `switch` where a forgotten case gives no error, write the comment
+  `exhaustive:enforce`, with no space after the two slashes.
 - The pipeline builds the packages of a release on machines that run no check, because a tool or a test could change them.
   It refuses a program with a module that is not in `.github/shipped-modules.txt`. When dale gets or loses a library,
   change that list.
