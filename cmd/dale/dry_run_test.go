@@ -214,6 +214,29 @@ function push {
 `, "deploy", "--target=staging")
 }
 
+func TestADryRunShowsNoValueThatALaterStepOfAForChanges(t *testing.T) {
+	s := newStage(t, `
+task a {
+  names = ["x"]
+  mode = "first"
+  for item in ["1", "2"] {
+    run act ${names...} ${mode}
+    list names add item
+    mode = item
+  }
+  run act ${names...} ${mode}
+}
+`)
+	s.expectPlan(`
+  1  a
+       for item in ["1", "2"]
+         act ${names...} ${mode}
+         list names add item
+         mode = item
+       act ${names...} ${mode}
+`, "a")
+}
+
 func TestADryRunPutsTogetherOnlyTheTasksThatCanRunAtTheSameTime(t *testing.T) {
 	s := newStage(t, `
 task all {
