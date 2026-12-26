@@ -33,7 +33,7 @@ jobs:
             tools/go.sum
       - name: Check the format
         run: |
-          files=$(gofmt -l .)
+          files=$(gofmt -l cmd internal)
           echo "$files"
           test -z "$files"
       - name: Check the modules

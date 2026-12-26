@@ -76,10 +76,11 @@ task lint {
     vet system=windows
     strict
   }
-  unformatted = run gofmt -l .
+  # Only these folders, because the task website writes its files at the same time.
+  unformatted = run gofmt -l cmd internal
   if unformatted is not "" {
     print unformatted
-    fail "Run gofmt -w . to format these files"
+    fail "Run gofmt -w cmd internal to format these files"
   }
   run go mod verify
   run go mod tidy -diff
