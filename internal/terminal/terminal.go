@@ -18,6 +18,7 @@ type device struct {
 	size        func() (cols, rows int)
 	hideKeys    func() (restore func()) // no echo, because an Enter would move the live line
 	keepKeys    func() (restore func())
+	readerGone  func() bool
 	dropKeys    func() // forgets what the person typed and no program read
 	asks        bool   // a person sees the question and can type
 	outTerminal bool
@@ -67,6 +68,7 @@ func detect(o Options) (device, kind) {
 		hideKeys:    func() func() { return hideKeys(o.In) },
 		keepKeys:    func() func() { return keepKeys(o.In) },
 		dropKeys:    func() { dropKeys(keyboard) },
+		readerGone:  func() bool { return hasNoReader(o.Out) },
 		asks:        asks,
 		errTerminal: errTerminal,
 		padsRow:     o.Plain && errTerminal,

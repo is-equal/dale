@@ -34,7 +34,7 @@ type History interface {
 // Stop is what stops dale before its end.
 type Stop struct {
 	Name string // for the result, such as Ctrl-C
-	Code int    // the exit code of dale
+	Code int    // the exit code of dale. With 0, a task that failed still gives its own
 }
 
 // Options is what a run needs from outside.
@@ -44,7 +44,7 @@ type Options struct {
 	Programs process.Launcher
 	Gate     *Gate
 	History  History // nil: nothing is kept
-	// Interrupted closes at the first Ctrl-C, or at another signal that stops dale.
+	// Interrupted closes at the first Ctrl-C, at another signal that stops dale, or when the output is lost.
 	Interrupted <-chan struct{}
 	// StoppedBy tells what closed Interrupted.
 	StoppedBy func() Stop
@@ -91,7 +91,7 @@ func Run(o Options) int {
 	for _, t := range o.Plan.Tasks {
 		r.tasks[t].skip()
 	}
-	if r.interrupted() {
+	if r.interrupted() && r.StoppedBy().Code != 0 {
 		return r.StoppedBy().Code
 	}
 	return r.code()

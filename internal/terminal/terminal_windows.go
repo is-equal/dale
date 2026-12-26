@@ -24,6 +24,8 @@ func isReaderGone(err error) bool {
 	return errors.Is(err, windows.ERROR_BROKEN_PIPE) || errors.Is(err, windows.ERROR_NO_DATA)
 }
 
+func hasNoReader(*os.File) bool { return false }
+
 func inForeground(*os.File) bool { return true }
 
 func dropKeys(in *os.File) { _ = windows.FlushConsoleInputBuffer(windows.Handle(in.Fd())) }

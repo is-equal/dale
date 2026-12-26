@@ -3,6 +3,8 @@ package main
 
 import (
 	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"os/signal"
 	"runtime"
@@ -41,7 +43,31 @@ func dale(args []string, newMachine machineMaker) int {
 	view := terminal.Open(terminal.Options{
 		In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Env: os.Environ(), Plain: call.plain, Now: time.Now,
 	})
-	defer view.Close()
+	code := answer(view, call, err, newMachine)
+	view.Close()
+	return withOutput(code, view.OutputError())
+}
+
+// withOutput gives the code of a call whose output could not be written, or could. The end of its reader, as in
+// dale build | head, is not a failure. It does not use the screen, which is closed.
+func withOutput(code int, err error) int {
+	if err == nil || errors.Is(err, terminal.ErrReaderGone) {
+		return code
+	}
+	d := diagnostic.Make(diagnostic.SystemRefused, diagnostic.Place{}, diagnostic.Say("the standard output"), diagnostic.Say("written"), diagnostic.Reason(reasonOf(err)))
+	fmt.Fprintln(os.Stderr, d.Shown(""))
+	return max(code, 1)
+}
+
+// reasonOf leaves out the name that Go gives to the standard output.
+func reasonOf(err error) error {
+	if file, ok := errors.AsType[*fs.PathError](err); ok {
+		return file.Err
+	}
+	return err
+}
+
+func answer(view terminal.Screen, call call, err error, newMachine machineMaker) int {
 	if err != nil {
 		return show(view, err, nil)
 	}
@@ -118,8 +144,9 @@ func show(view terminal.Screen, err error, sources map[string]string) int {
 
 // signals is what the person asks for while dale runs.
 type signals struct {
-	interrupted chan struct{} // closed at the first signal
-	first       os.Signal     // to read only after interrupted closes
+	interrupted chan struct{} // closed at the first signal, or when the output is lost
+	once        sync.Once
+	first       run.Stop      // what closed interrupted, to read only after it
 	again       chan struct{} // gets a value at each Ctrl-C, if run is ready for it
 	settled     chan struct{}
 	arrived     chan os.Signal
@@ -137,11 +164,12 @@ func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 	signal.Notify(s.arrived, process.StopSignals()...)
 	go endByForce(programs.Forced())
 	go func() {
-		interrupt := sync.OnceFunc(func() { close(s.interrupted) })
+		<-view.OutputLost() // it waits until the end of dale if no write fails
+		s.interrupt(stopOfOutput(view.OutputError()))
+		programs.Interrupt(syscall.SIGTERM)
+	}()
+	go func() {
 		for one := range s.arrived {
-			if !isSettle(one) && s.first == nil {
-				s.first = one
-			}
 			if isSettle(one) {
 				select {
 				case s.settled <- struct{}{}:
@@ -149,7 +177,7 @@ func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 				}
 				continue
 			}
-			interrupt()
+			s.interrupt(stopOf(one))
 			view.Hurry()
 			programs.Interrupt(one)
 			select {
@@ -196,12 +224,31 @@ func (s *signals) stoppedBy() run.Stop {
 	default:
 		return ctrlC // a program with the keyboard got it, and dale did not
 	}
+	return s.first
+}
+
+func (s *signals) interrupt(why run.Stop) {
+	s.once.Do(func() {
+		s.first = why
+		close(s.interrupted)
+	})
+}
+
+// stopOfOutput has the code 0 for the end of the reader, because it is not a failure.
+func stopOfOutput(err error) run.Stop {
+	if errors.Is(err, terminal.ErrReaderGone) {
+		return run.Stop{Name: "a closed output"}
+	}
+	return run.Stop{Name: "a failed write", Code: 1}
+}
+
+func stopOf(signal os.Signal) run.Stop {
 	switch {
-	case s.first == os.Interrupt:
+	case signal == os.Interrupt:
 		return ctrlC
-	case s.first == syscall.SIGHUP:
+	case signal == syscall.SIGHUP:
 		return run.Stop{Name: "SIGHUP", Code: 128 + int(syscall.SIGHUP)}
-	case s.first == syscall.SIGQUIT:
+	case signal == syscall.SIGQUIT:
 		return run.Stop{Name: "SIGQUIT", Code: 128 + int(syscall.SIGQUIT)}
 	case runtime.GOOS == "windows":
 		// Go makes a SIGTERM of a closed window, a log off and a shutdown.

@@ -1,6 +1,7 @@
 package run
 
 import (
+	"cmp"
 	"errors"
 	"sync"
 	"time"
@@ -136,7 +137,11 @@ func (k *task) run(steps []syntax.Step) bool {
 	stopped := errors.Is(err, errInterrupted)
 	// Only the first failure of a task counts.
 	failLate := func(late *failure) {
-		if f == nil && !stopped {
+		switch {
+		case f != nil:
+		case stopped:
+			k.code = cmp.Or(k.code, late.problem.Code)
+		default:
 			f = late
 			k.fail(f)
 		}

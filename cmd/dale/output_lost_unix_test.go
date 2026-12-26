@@ -1,0 +1,147 @@
+//go:build unix
+
+package main
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+// startInto runs dale with a file as its standard output, and closes the file here.
+func (s *stage) startInto(out *os.File, args ...string) *startedDale {
+	s.t.Helper()
+	defer out.Close()
+	c := &startedDale{cmd: exec.CommandContext(s.t.Context(), s.program, args...), ended: make(chan struct{})}
+	c.cmd.Dir, c.cmd.Env, c.cmd.Stdout, c.cmd.Stderr = s.folder, s.env, out, &c.errs
+	if s.joined {
+		c.cmd.Stderr = out
+	}
+	if err := c.cmd.Start(); err != nil {
+		s.t.Fatal(err)
+	}
+	go func() {
+		c.result = c.cmd.Wait()
+		close(c.ended)
+	}()
+	return c
+}
+
+// withoutReader gives a pipe whose reader ended, as in dale t | head -1.
+func withoutReader(t *testing.T) *os.File {
+	t.Helper()
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader.Close()
+	return writer
+}
+
+// answer ends each program that begins with the answer of its words. One without an answer runs until dale stops it.
+func (s *stage) answer(c *startedDale, answers map[string]func(*running)) (order []string) {
+	for {
+		select {
+		case r := <-s.began:
+			order = append(order, r.words)
+			if answer := answers[r.words]; answer != nil {
+				answer(r)
+			}
+		case <-c.ended:
+			return order
+		}
+	}
+}
+
+func gives(code int, output string) func(*running) {
+	return func(r *running) { r.end(code, output) }
+}
+
+const cleans = "  on exit {\n    run act cleans\n    run act cleans more\n  }\n"
+
+func TestACallEndsWithoutAnErrorWhenItsReaderWentAway(t *testing.T) {
+	answers := map[string]func(*running){
+		"writes": gives(0, "text\n"), "writes waits": gives(0, "text\n"), "cleans": gives(0, "text\n"), "cleans more": gives(0, ""),
+	}
+	for name, file := range map[string]string{
+		"the program writes itself": "task t {\n" + cleans + "  run act writes\n  run act never\n}\n",
+		"dale writes":               "task t {\n" + cleans + "  print \"text\"\n  run act endless\n}\n",
+		"dale writes for a program": "task t {\n  needs parallel {\n    a\n    b\n  }\n}\ntask a {\n" + cleans + "  run act writes waits\n}\ntask b {\n  run act endless\n}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, file)
+			c := s.startInto(withoutReader(t), "t")
+			order := s.answer(c, answers)
+			output := s.expect(c, 0)
+			expectText(t, output, ", by a closed output")
+			if strings.Contains(output, "error") {
+				t.Errorf("the call shows an error:\n%s", output)
+			}
+			if !slices.Contains(order, "cleans more") || slices.Contains(order, "never") {
+				t.Errorf("the programs ran as %q:\n%s", order, output)
+			}
+		})
+	}
+}
+
+func TestAnOnExitRunsToItsEndWhenNobodyReadsBothOutputs(t *testing.T) {
+	s := newStage(t, "task t {\n  on exit {\n    run act cleans waits\n    run act cleans more\n  }\n  run act writes\n}\n")
+	s.joined = true
+	c := s.startInto(withoutReader(t), "t")
+	order := s.answer(c, map[string]func(*running){
+		"writes": gives(0, "text\n"), "cleans more": gives(0, "text\n"),
+		"cleans waits": func(r *running) {
+			r.end(0, "text\n")
+			time.Sleep(200 * time.Millisecond) // a program that dale stops does not live so long
+			r.conn.Close()
+		},
+	})
+	s.expect(c, 0)
+	expectOrder(t, order, "writes", "cleans waits", "cleans more")
+}
+
+func TestARealFailureKeepsItsCodeWhenTheReaderWentAway(t *testing.T) {
+	for name, one := range map[string]struct {
+		file    string
+		answers map[string]func(*running)
+		want    int
+	}{
+		"the program": {"task t {\n  run act\n}\n", map[string]func(*running){"": gives(3, "")}, 3},
+		"on exit": {
+			"task t {\n  on exit {\n    run act cleans\n  }\n  run act writes\n}\n",
+			map[string]func(*running){"writes": gives(0, "text\n"), "cleans": gives(4, "")}, 4,
+		},
+		"a task before": {
+			"task t {\n  needs parallel {\n    a\n    b\n  }\n}\ntask a {\n  on exit {\n    print \"text\"\n  }\n  fail \"no\"\n}\ntask b {\n  run act endless\n}\n",
+			nil, 1,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, one.file)
+			c := s.startInto(withoutReader(t), "t")
+			s.answer(c, one.answers)
+			expectText(t, s.expect(c, one.want), "error")
+		})
+	}
+}
+
+// A file that is open only to read refuses each write, as a full disk does.
+func TestAnOutputThatCannotBeWrittenIsAnErrorAndStopsTheCall(t *testing.T) {
+	s := newStage(t, "task t {\n  print \"1.2.3\"\n  run act endless\n}\n\ntask short {\n  print \"1.2.3\"\n}\n")
+	for _, word := range []string{"t", "short", "--help", "--version"} {
+		out, err := os.Open(filepath.Join(s.folder, "tasks.dale"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := s.startInto(out, word)
+		s.answer(c, nil)
+		output := s.expect(c, 1)
+		if strings.Count(output, "error: the standard output cannot be written\n  Cause: bad file descriptor\n") != 1 {
+			t.Errorf("dale %s does not say it once:\n%s", word, output)
+		}
+	}
+}

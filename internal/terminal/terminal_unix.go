@@ -16,6 +16,13 @@ func enableCodes(*os.File) bool { return true }
 
 func isReaderGone(err error) bool { return errors.Is(err, unix.EPIPE) }
 
+// hasNoReader asks the system, and writes nothing. Linux answers with POLLERR, and macOS with POLLHUP.
+func hasNoReader(out *os.File) bool {
+	asked := []unix.PollFd{{Fd: int32(out.Fd()), Events: unix.POLLHUP}}
+	_, err := unix.Poll(asked, 0)
+	return err == nil && asked[0].Revents&(unix.POLLHUP|unix.POLLERR) != 0
+}
+
 // inForeground is false for "dale build &". The system stops a background program that changes the
 // mode of the terminal.
 func inForeground(in *os.File) bool {

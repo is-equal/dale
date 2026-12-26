@@ -101,7 +101,9 @@ func act(words []string) int {
 	case line := <-answer:
 		code, text, _ := strings.Cut(strings.TrimSpace(line), " ")
 		text, _ = strconv.Unquote(text)
-		fmt.Print(text)
+		if text != "" { // also an empty write ends a program whose output has no reader
+			fmt.Print(text)
+		}
 		if slices.Contains(words, "waits") {
 			_, _ = io.Copy(io.Discard, conn)
 		}

@@ -206,8 +206,9 @@ func (term *terminal) device() device {
 			term.setEcho(false)
 			return restore
 		},
-		keepKeys: func() func() { return restore },
-		dropKeys: func() {},
+		keepKeys:   func() func() { return restore },
+		readerGone: func() bool { return false },
+		dropKeys:   func() {},
 	}
 }
 
@@ -266,7 +267,7 @@ func startPlain(gitHub bool, tasks ...string) *plainRun {
 func pipes(out, err io.Writer) device {
 	nothing := func() func() { return func() {} }
 	return device{
-		in: strings.NewReader(""), out: out, err: err, hideKeys: nothing, keepKeys: nothing,
+		in: strings.NewReader(""), out: out, err: err, hideKeys: nothing, keepKeys: nothing, readerGone: func() bool { return true },
 		dropKeys: func() {},
 		size:     func() (int, int) { return 80, 24 },
 	}

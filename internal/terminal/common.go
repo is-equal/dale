@@ -287,6 +287,16 @@ func (c *common) keepFailure(err error) {
 
 func (c *common) OutputLost() <-chan struct{} { return c.lost }
 
+func (c *common) ReaderGone() bool {
+	if !c.dev.readerGone() {
+		return false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.keepFailure(ErrReaderGone)
+	return true
+}
+
 func (c *common) OutputError() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()

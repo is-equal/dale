@@ -61,6 +61,9 @@ type Screen interface {
 	Raw() func([]byte) error
 	// OutputLost closes when a write to the standard output fails, so that the work can stop.
 	OutputLost() <-chan struct{}
+	// ReaderGone looks whether the standard output is a pipe whose reader ended, because a program that writes there
+	// itself sees it before dale. If so, OutputLost closes. It is always false on Windows, which cannot tell it.
+	ReaderGone() bool
 	// OutputError is the first error of a write to the standard output, or nil. It is complete only after Close.
 	OutputError() error
 	// Hurry says that dale is ending, so an output that nobody reads does not hold it any more.

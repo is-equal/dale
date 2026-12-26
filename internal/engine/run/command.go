@@ -25,6 +25,7 @@ import (
 
 const (
 	notFoundCode    = 127
+	noReaderCode    = 141 // of a program that SIGPIPE ended, also from a shell
 	defaultInterval = time.Second
 	maxOutput       = 16 << 20 // of a value; stdout file has no limit
 )
@@ -290,7 +291,7 @@ func startProblem(err error, name diagnostic.Text, at diagnostic.Place) diagnost
 }
 
 // wasInterrupted waits for the Ctrl-C of the terminal, because a program can get it, and end, before
-// dale reads its own. An on error or the next step would then start after it.
+// dale reads its own. A program also sees the end of the reader of the output before dale. An on error or the next step would then start after it.
 func (s *scope) wasInterrupted(exit process.Exit, isDirect bool) bool {
 	if !isDirect || isClosed(s.stop()) {
 		return isClosed(s.stop())
@@ -298,7 +299,7 @@ func (s *scope) wasInterrupted(exit process.Exit, isDirect bool) bool {
 	s.task.r.Settle()
 	var late time.Duration
 	switch {
-	case exit.Interrupted || exit.Code == ctrlCCode:
+	case exit.Interrupted || exit.Code == ctrlCCode || exit.Code == noReaderCode && s.task.r.Screen.ReaderGone():
 		late = time.Second
 	case exit.Code != 0:
 		late = 50 * time.Millisecond
@@ -416,14 +417,19 @@ func (w *wires) keep(b []byte) {
 
 // direct gives the program the outputs of dale. Raw sees whether the last line has an end, so that
 // an error of dale does not join it.
-func (w *wires) direct(r *runner) {
+//
+// The end of the reader of these outputs stops a program, but not one of an on exit, whose output then goes nowhere.
+func (w *wires) direct(r *runner, cleanup bool) {
 	w.out, w.err = process.Direct(r.Out), process.Direct(r.Err)
+	if cleanup && r.Screen.ReaderGone() {
+		w.out = nil
+	}
 	raw := r.Screen.Raw()
 	if raw == nil {
 		return
 	}
 	w.err = process.Collect(func(b []byte) {
-		if raw(b) != nil {
+		if raw(b) != nil && !cleanup {
 			w.refuse()
 		}
 	})
@@ -440,7 +446,7 @@ func (s *scope) wires(i invocation, name diagnostic.Text) *wires {
 	hidden := i.quiet || s.quiet
 	if !hidden && !k.isParallel() {
 		w.isDirect = true
-		w.direct(r)
+		w.direct(r, s.cleanup)
 		if i.keep {
 			w.out = keep
 		}
