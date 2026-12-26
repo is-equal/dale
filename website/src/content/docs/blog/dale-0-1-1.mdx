@@ -28,18 +28,19 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
   }
   ```
 
-- **An output that dale cannot write is a failure.** On a full disk, `dale version > version.txt` gave an empty file and the exit code 0. Now the task stops, and dale [exits with 1](/reference/command/#when-the-output-cannot-be-written).
+- **An output that dale cannot write is a failure.** On a full disk, `dale version > version.txt` gave an empty file and the exit code 0. Now the task stops, no other step starts, and dale [exits with 1](/reference/command/#when-the-output-cannot-be-written).
 - **dale does not skip a `tasks.dale` that it cannot use.** With a broken link or a folder with this name, 0.1.0 ran the file of the folder above, which is of another project. Now it is an error.
 - **The search for `tasks.dale` ends before a folder of another user.** If a container created a folder of your project as root, dale does not find the file from inside that folder. See [where dale finds the project](/reference/root/#where-dale-finds-the-project).
+- **From a folder below, dale refuses a `tasks.dale` that belongs to another user than its folder,** as in `/tmp`, where each person can leave a file.
 - **`folder … glob` stops at a folder that it cannot enter.** In some cases, 0.1.0 gave a list without the files of that folder. See [`folder … glob`](/reference/folder-glob/#a-folder-that-dale-cannot-enter).
 - **`confirm` refuses an answer about a secret,** such as `has_dash = text TOKEN contains "-"`, because it says something about the secret.
 - **`dale --check` finds lines that 0.1.0 ignored.** In a file with some mistakes, such as a second `{` below the line that opens a block, 0.1.0 left lines out without an error.
 
 ## Changed
 
-- **dale hides more of a [`secret`](/reference/secret/#what-dale-hides).** In the output that passes through dale, 0.1.0 showed a secret, or a line of one, with fewer than 4 letters. Now it becomes `***` too. In a secret that is a JSON, each text and each number does. dale also recognizes the secret in base64, in hexadecimal, in a URL and with the escapes of JSON and XML. So a short secret can hide parts of the common output.
+- **dale hides more of a [`secret`](/reference/secret/#what-dale-hides).** In the output that passes through dale, 0.1.0 showed a secret, or a line of one, with fewer than 4 letters. Now it becomes `***` too. In a secret that is a JSON, each text and each number does. dale also recognizes the secret in a URL, JSON, XML, base64 or hexadecimal, whatever signs the program escapes and however wide its lines are. So a short secret can hide parts of the common output.
 - **dale says which file it uses** when `tasks.dale` is in a folder above. The line goes to the error output, so `dale version > version.txt` does not change.
-- **`dale build | head -1` is not a failure.** When the program that reads the output ends, dale stops the task, runs its `on exit` and exits with 0. Before, a program that wrote at that moment made the task fail with 141.
+- **`dale build | head -1` is not a failure.** When the program that reads the output ends, dale stops the task, runs its `on exit` and exits with 0. Before, a program that wrote at that moment made the task fail with 141. A `dale --help | head -1` ends with 0 too.
 - **`stdin file` takes a device,** such as `/dev/null`. For a folder, the error says that it is a folder, and not that it does not exist.
 - **`dale --check` warns about a file of `stdin file` that does not exist.** It is only a warning, because [another task can create the file](/reference/command/#--check).
 - **Only Ctrl-C counts for the three quick presses.** If dale itself hangs after them, it ends by force 3 seconds later.
@@ -47,6 +48,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 
 ## Fixed
 
+- `dale --help` could show the colors, the codes and the reversed text of the file.
 - An error before the first step could show a secret of the environment that the task uses.
 - An item of a secret list, in a `for` or after an [`add`](/reference/add/), could show. So could the paths that a `glob` finds with a secret in the folder or in the pattern.
 - A secret could change the words of an error, when the same letters were in them.
@@ -56,6 +58,9 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - When the system did not start a program, the error gave the wrong reason, as for a list of arguments that is too long.
 - dale asked for the file of a `stdin file` that the task did not need, because an earlier step could end the task.
 - dale refused a task because of a missing program, a missing file or a wrong value inside an `on error` or a `for` without items, or because of a program such as `./app` that an earlier step builds. Now the error comes [only if the task gets there](/reference/rules/#before-the-first-step).
+- A link that leads to itself stopped a `folder … glob`. Now the search goes on, and `exists` answers no for this link.
+- When the first line of a script names a missing program, or ends with a line break of Windows, the error now says so.
+- The errors now say what to write for a `*` in a `run`, an `env` after `needs`, a name of a `for` that nothing uses, `source` and `-h`.
 - In a file or in a pipe, the text before a carriage return disappeared from a line that dale writes.
 - A very long value filled the screen in an error. Now the line is cut, with its size.
 

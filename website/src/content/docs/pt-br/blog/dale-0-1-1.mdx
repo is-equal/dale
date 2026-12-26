@@ -28,18 +28,19 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
   }
   ```
 
-- **Uma saída que a dale não consegue gravar é uma falha.** Num disco cheio, `dale version > version.txt` dava um arquivo vazio e o código de saída 0. Agora a tarefa para, e a dale [sai com 1](/pt-br/reference/command/#quando-não-dá-para-gravar-a-saída).
+- **Uma saída que a dale não consegue gravar é uma falha.** Num disco cheio, `dale version > version.txt` dava um arquivo vazio e o código de saída 0. Agora a tarefa para, nenhum outro passo começa, e a dale [sai com 1](/pt-br/reference/command/#quando-não-dá-para-gravar-a-saída).
 - **A dale não pula um `tasks.dale` que não consegue usar.** Com um link quebrado ou uma pasta com esse nome, a 0.1.0 rodava o arquivo da pasta de cima, que é de outro projeto. Agora é um erro.
 - **A busca do `tasks.dale` termina antes de uma pasta de outro usuário.** Se um contêiner criou uma pasta do seu projeto como root, a dale não acha o arquivo de dentro dela. Veja [onde a dale acha o projeto](/pt-br/reference/root/#onde-a-dale-acha-o-projeto).
+- **De uma pasta de baixo, a dale recusa um `tasks.dale` que é de um usuário diferente do dono da pasta dele,** como em `/tmp`, onde qualquer pessoa pode deixar um arquivo.
 - **O `folder … glob` para numa pasta em que não pode entrar.** Em alguns casos, a 0.1.0 dava uma lista sem os arquivos dessa pasta. Veja [`folder … glob`](/pt-br/reference/folder-glob/#uma-pasta-em-que-a-dale-não-pode-entrar).
 - **O `confirm` recusa uma resposta sobre um segredo,** como `has_dash = text TOKEN contains "-"`, porque ela revela algo do segredo.
 - **O `dale --check` acha linhas que a 0.1.0 ignorava.** Num arquivo com alguns enganos, como um segundo `{` abaixo da linha que abre um bloco, a 0.1.0 deixava linhas de fora sem dar erro.
 
 ## Mudou
 
-- **A dale esconde mais de um [`secret`](/pt-br/reference/secret/#o-que-a-dale-esconde).** Na saída que passa pela dale, a 0.1.0 mostrava um segredo, ou uma linha dele, com menos de 4 letras. Agora ele também vira `***`. Num segredo que é um JSON, cada texto e cada número vira. A dale também reconhece o segredo em base64, em hexadecimal, numa URL e com os escapes de JSON e de XML. Por isso, um segredo curto pode esconder partes da saída comum.
+- **A dale esconde mais de um [`secret`](/pt-br/reference/secret/#o-que-a-dale-esconde).** Na saída que passa pela dale, a 0.1.0 mostrava um segredo, ou uma linha dele, com menos de 4 letras. Agora ele também vira `***`. Num segredo que é um JSON, cada texto e cada número vira. A dale também reconhece o segredo em URL, JSON, XML, base64 ou hexadecimal, com qualquer sinal que o programa escape e qualquer largura de linha. Por isso, um segredo curto pode esconder partes da saída comum.
 - **A dale diz qual arquivo usa** quando o `tasks.dale` está numa pasta de cima. A linha vai para a saída de erro, então `dale version > version.txt` não muda.
-- **`dale build | head -1` não é uma falha.** Quando o programa que lê a saída termina, a dale para a tarefa, roda o `on exit` dela e sai com 0. Antes, um programa que escrevia naquela hora fazia a tarefa falhar com 141.
+- **`dale build | head -1` não é uma falha.** Quando o programa que lê a saída termina, a dale para a tarefa, roda o `on exit` dela e sai com 0. Antes, um programa que escrevia naquela hora fazia a tarefa falhar com 141. Um `dale --help | head -1` também sai com 0.
 - **O `stdin file` aceita um dispositivo,** como `/dev/null`. Para uma pasta, o erro diz que é uma pasta, e não que ela não existe.
 - **O `dale --check` avisa de um arquivo do `stdin file` que não existe.** É só um aviso, porque [outra tarefa pode criar o arquivo](/pt-br/reference/command/#--check).
 - **Só o Ctrl-C conta para as três vezes seguidas.** Se a própria dale travar depois delas, ela termina à força 3 segundos depois.
@@ -47,6 +48,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 
 ## Corrigido
 
+- O `dale --help` podia mostrar as cores, os códigos e o texto invertido do arquivo.
 - Um erro antes do primeiro passo podia mostrar um segredo do ambiente que a tarefa usa.
 - Um item de uma lista secreta, num `for` ou depois de um [`add`](/pt-br/reference/add/), podia aparecer. Os caminhos que um `glob` acha com um segredo na pasta ou no padrão também.
 - Um segredo podia mudar as palavras de um erro, quando as mesmas letras estavam nelas.
@@ -56,6 +58,9 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - Quando o sistema não iniciava um programa, o erro dava o motivo errado, como para uma lista de argumentos longa demais.
 - A dale pedia o arquivo de um `stdin file` de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa.
 - A dale recusava uma tarefa por causa de um programa que falta, um arquivo que falta ou um valor errado dentro de um `on error` ou de um `for` sem itens, ou por causa de um programa como `./app`, que um passo anterior cria. Agora o erro [só vem se a tarefa chega lá](/pt-br/reference/rules/#antes-do-primeiro-passo).
+- Um link que leva a ele mesmo parava um `folder … glob`. Agora a busca continua, e o `exists` responde que não para esse link.
+- Quando a primeira linha de um script pede um programa que falta, ou termina com uma quebra de linha do Windows, o erro agora diz isso.
+- Os erros agora dizem o que escrever no lugar de um `*` num `run`, de um `env` depois do `needs`, de um nome de `for` que nada usa, de `source` e de `-h`.
 - Num arquivo ou num pipe, o texto antes de um retorno de carro sumia de uma linha que a dale escreve.
 - Um valor muito longo enchia a tela num erro. Agora a linha aparece cortada, com o tamanho dela.
 

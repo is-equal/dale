@@ -184,7 +184,7 @@ var table = map[ID]entry{
 	NoSort:            {when: inCheck, message: "a list of yes or no has no order"},
 	BadPattern:        {when: inCheck, message: "this pattern is not valid", cause: "<cause>"},
 	PatternInContains: {when: inRead, message: "<action> takes a text, and this is a pattern", suggestion: "text … matches"},
-	GlobSign:          {when: inCheck, message: "<sign> does not work in glob", cause: "glob accepts * and **"},
+	GlobSign:          {when: inCheck | inRun, message: "<sign> does not work in glob", cause: "glob accepts * and **"},
 	Tilde:             {when: inCheck, message: "~ is not your home folder in dale", suggestion: `"${@home}/<path>"`},
 	PathEquals:        {when: inCheck, message: "= would erase the other folders of PATH", suggestion: "env PATH prepend or env PATH append"},
 	OnlyPath:          {when: inRead, message: "<word> works only with PATH"},

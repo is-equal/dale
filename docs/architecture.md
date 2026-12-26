@@ -307,6 +307,7 @@ The numbers of a wait are the ones of questions 3 and 4 of [How many tasks at th
 - A line without an end, such as a question, appears inside the live area.
 - A control code or an invisible sign, such as U+202E, can split a secret in the middle. So dale also looks for the secrets in the line without them. After it takes out the codes, it looks once more. Only a value without a secret shows these signs as `\u202e`. Each line of a secret disappears by itself, because an output can show only one line of a key.
 - A carriage return stays in the line. A terminal gets only the text after the last one, and a file or a pipe gets all of it.
+- Before a program starts, the screen writes the lines that wait for a standard output that is not a terminal. So a failed write stops the task before the next program.
 - A value inside a message of dale loses all the codes, because a program can write over the text. Before a question, dale restores the terminal and throws away the keys that the person already typed, because they would answer without reading.
 - The queue has 64 KB, and a fast program waits for it.
 - One goroutine for each output does the writes (`internal/terminal/outlet.go`). The reason: a write to a pipe that nobody reads does not end, and Go has no deadline for an output that dale did not open. After a signal, dale gives up on a stuck write ([Ctrl-C](language.md#310-ctrl-c), item 10).
