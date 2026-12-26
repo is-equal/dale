@@ -17,6 +17,8 @@ var longWork = map[string]string{
 	"pattern": `found = text letters extract /a.*z|a/g`,
 }
 
+// The function reads the text itself, because an error shows the values of the call, and to cut 4 MB for the screen
+// takes many seconds with the race detector on a busy computer.
 func stageOfLongWork(t *testing.T, step string) *stage {
 	t.Helper()
 	s := newStage(t, `
@@ -35,15 +37,14 @@ task late {
   on exit {
     run act cleanup
   }
-  letters = file "letters" read
-  run search letters=${letters} {
+  run search {
     timeout 1s
   }
   run act never
 }
 
 function search {
-  param letters: text
+  letters = file "letters" read
   `+step+`
   print found
   print letters
