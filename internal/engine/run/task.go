@@ -134,12 +134,16 @@ func (k *task) run(steps []syntax.Step) bool {
 		k.say(f.text())
 	}
 	stopped := errors.Is(err, errInterrupted)
-	cleaning := k.scope.cleanUp()
-	if cleaning != nil {
+	// Only the first failure of a task counts.
+	failLate := func(late *failure) {
 		if f == nil && !stopped {
-			f = cleaning
+			f = late
 			k.fail(f)
 		}
+	}
+	cleaning := k.scope.cleanUp()
+	if cleaning != nil {
+		failLate(cleaning)
 		k.say(cleaning.text())
 	}
 	switch {
@@ -151,6 +155,7 @@ func (k *task) run(steps []syntax.Step) bool {
 		k.say(diagnostic.Say("On exit: done"))
 	}
 	if left := k.r.Programs.End(process.UnitID(k.plan.Number), endGrace); left != nil {
+		failLate(&failure{problem: diagnostic.Problem{Code: 1}})
 		k.say(diagnostic.Say("error: <cause>", diagnostic.Reason(left)))
 	}
 	k.finish(f != nil, stopped)

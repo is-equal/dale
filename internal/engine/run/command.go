@@ -255,6 +255,12 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 	if interrupted {
 		return value.Value{}, errInterrupted
 	}
+	output := w.output(s, i)
+	// Before the timeout and the code, which can be 0, because a part of the program can still be alive.
+	if exit.Err != nil {
+		d := diagnostic.Make(diagnostic.CannotStart, i.at, name).WithCause(diagnostic.Reason(exit.Err))
+		return output, s.commandFailure(i, d.WithMessage(diagnostic.Say("<program> did not end well", name)))
+	}
 	if exit.TimedOut {
 		return value.Value{}, &expired{s.limit}
 	}
@@ -263,13 +269,8 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 		d := diagnostic.Make(diagnostic.TooBig, i.at).WithMessage(diagnostic.Say("the output of <program> is too big", name))
 		return value.Value{}, s.commandFailure(i, d.WithCause(diagnostic.FromFile(advice)))
 	}
-	output := w.output(s, i)
 	if exit.Code != 0 {
 		return output, s.commandFailure(i, exitDiagnostic(i.at, name, exit))
-	}
-	if exit.Err != nil {
-		d := diagnostic.Make(diagnostic.CannotStart, i.at, name).WithCause(diagnostic.Reason(exit.Err))
-		return output, s.commandFailure(i, d.WithMessage(diagnostic.Say("<program> did not end well", name)))
 	}
 	if i.keep && !utf8.Valid(w.kept.Bytes()) {
 		return value.Value{}, notUTF8(diagnostic.Say("the output of <program>", name), i.at)

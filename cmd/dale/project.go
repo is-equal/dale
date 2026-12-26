@@ -295,10 +295,16 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	}
 	defer gate.Close() // before the ledger, which it uses
 	code := run.Run(o)
-	if err := programs.Close(); err != nil {
-		view.Error(diagnostic.Say("error: <cause>", diagnostic.Reason(err)))
+	return withLeft(view, code, programs.Close())
+}
+
+// withLeft gives the code of a call that left a program alive, or not. That is never a success.
+func withLeft(view terminal.Screen, code int, left error) int {
+	if left == nil {
+		return code
 	}
-	return code
+	view.Error(diagnostic.Say("error: <cause>", diagnostic.Reason(left)))
+	return max(code, 1)
 }
 
 // startsProgram is false if only an answer of the person or an if can tell it.
