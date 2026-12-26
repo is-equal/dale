@@ -3,8 +3,6 @@ package eval
 import (
 	"errors"
 	"fmt"
-	"path"
-	"strings"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/check"
@@ -102,7 +100,7 @@ func (f *Frame) join(parts []syntax.Part, change func(value.Value) value.Value) 
 	pieces, size := make([]value.Value, len(parts)), 0
 	for i, part := range parts {
 		if part.Name == nil {
-			pieces[i] = value.NewText(part.Text)
+			pieces[i] = value.NewWritten(part.Text)
 			continue
 		}
 		v, err := f.Name(part.Name)
@@ -111,46 +109,42 @@ func (f *Frame) join(parts []syntax.Part, change func(value.Value) value.Value) 
 		}
 		pieces[i] = change(v)
 		if size += len(v.Reveal()); size > maxText {
-			d := diagnostic.New(diagnostic.TooBig, part.Name.At)
-			d.Message = "the text is too big"
-			return value.Value{}, d.Because("a text with ${ } goes up to 16 MB")
+			return value.Value{}, diagnostic.Make(diagnostic.TooBig, part.Name.At).
+				WithMessage(diagnostic.Say("the text is too big")).WithCause(diagnostic.Say("a text with ${ } goes up to 16 MB"))
 		}
 	}
 	return value.Concat(pieces...), nil
 }
 
 // Preview gives a text where a name without a value stays as ${name}.
-func (f *Frame) Preview(t *syntax.Text) string {
-	var text strings.Builder
-	for _, part := range t.Parts {
+func (f *Frame) Preview(t *syntax.Text) diagnostic.Text {
+	texts := make([]diagnostic.Text, len(t.Parts))
+	for i, part := range t.Parts {
 		piece, err := f.Join([]syntax.Part{part})
 		if err != nil {
-			text.WriteString("${" + part.Name.Name + "}")
+			texts[i] = value.Mark(part.Name.Name)
 			continue
 		}
-		text.WriteString(piece.String())
+		texts[i] = piece.Text()
 	}
-	return text.String()
+	return diagnostic.Concat(texts...)
 }
-
-var lineBreaks = strings.NewReplacer("\r", `\r`, "\n", `\n`)
 
 // OneLine gives a text for a question. A line break inside a value stays visible, because a value
 // could add a line that looks like the text of the author or of dale.
-func (f *Frame) OneLine(t *syntax.Text) (string, error) {
-	var text strings.Builder
-	for _, part := range t.Parts {
+func (f *Frame) OneLine(t *syntax.Text) (diagnostic.Text, error) {
+	texts := make([]diagnostic.Text, len(t.Parts))
+	for i, part := range t.Parts {
 		piece, err := f.Join([]syntax.Part{part})
 		if err != nil {
-			return "", err
+			return diagnostic.Text{}, err
 		}
-		if part.Name == nil {
-			text.WriteString(piece.String())
-			continue
+		texts[i] = piece.Text()
+		if part.Name != nil {
+			texts[i] = texts[i].OneLine()
 		}
-		text.WriteString(lineBreaks.Replace(piece.String()))
 	}
-	return text.String(), nil
+	return diagnostic.Concat(texts...), nil
 }
 
 // Words gives the arguments of a command. ${list...} gives one for each item.
@@ -314,14 +308,17 @@ func (f *Frame) glob(a *syntax.Action, folder value.Value) (value.Value, error) 
 	if err != nil {
 		return value.Value{}, err
 	}
+	search := joinPath(folder.Text(), pattern.Text())
 	found, err := system.Glob(f.world.Root, folder.Reveal(), pattern.Reveal(), func() error { return nil })
 	if refused, ok := errors.AsType[*system.Error](err); ok && refused.Folder != "" && len(pattern.Secrets()) > 0 {
-		refused.Folder = pattern.String() // a name of the disk can be the secret
+		unnamed := *refused
+		unnamed.Folder = "" // a name of the disk can be the secret
+		return value.Value{}, f.ExplainPath(&unnamed, search, a.At)
 	}
 	if err != nil {
 		return value.Value{}, err
 	}
-	return value.NewFound(path.Join(folder.String(), pattern.String()), found, folder, pattern), nil
+	return value.NewFound(search, found, folder, pattern), nil
 }
 
 func (f *Frame) pattern(p *syntax.Pattern) (*value.Pattern, error) {

@@ -61,9 +61,7 @@ func dale(args []string, newMachine machineMaker) int {
 		if len(p.problems) > 0 {
 			return p.showProblems(view)
 		}
-		for _, line := range p.help() {
-			view.Print(terminal.Stdout, "", line)
-		}
+		printLines(view, p.help())
 		if call.mode == listOnly && !view.CanAsk() {
 			return show(view, p.nothingRan(), nil)
 		}
@@ -85,20 +83,22 @@ func (p *project) showTaskHelp(view terminal.Screen, c call) int {
 	if err != nil {
 		return show(view, err, nil)
 	}
-	for _, line := range taskHelp(task) {
-		view.Print(terminal.Stdout, "", line)
-	}
+	printLines(view, taskHelp(task))
 	return 0
+}
+
+// printLines writes a help. All of its words are of dale or of the file.
+func printLines(view terminal.Screen, lines []string) {
+	for _, line := range lines {
+		view.PrintText(terminal.Stdout, "", diagnostic.FromFile(line))
+	}
 }
 
 func withoutFile(view terminal.Screen, chosen mode, d diagnostic.Problem) int {
 	if chosen != showHelp && chosen != listOnly {
-		d.Next = `to see how to start, run "dale --help"`
-		return show(view, d, nil)
+		return show(view, d.WithNext(diagnostic.Say(`to see how to start, run "dale --help"`)), nil)
 	}
-	for line := range strings.SplitSeq(firstHelp, "\n") {
-		view.Print(terminal.Stdout, "", line)
-	}
+	printLines(view, strings.Split(firstHelp, "\n"))
 	if chosen == showHelp {
 		return 0
 	}
@@ -109,10 +109,10 @@ func withoutFile(view terminal.Screen, chosen mode, d diagnostic.Problem) int {
 func show(view terminal.Screen, err error, sources map[string]string) int {
 	var d diagnostic.Problem
 	if !errors.As(err, &d) {
-		view.Error("error: " + err.Error())
+		view.Error(diagnostic.Say("error: <cause>", diagnostic.Reason(err)))
 		return 2
 	}
-	view.Error(d.Text(sources[d.Place.File]))
+	view.Error(d.Shown(sources[d.Place.File]))
 	return d.Code
 }
 

@@ -5,8 +5,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"path"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -143,7 +141,7 @@ func (s *scope) program(i invocation) (value.Value, error) {
 		s = &inside
 	}
 	if len(words) == 0 || words[0].Reveal() == "" {
-		d := diagnostic.New(diagnostic.NotInstalled, i.at, "an empty name").Because("the list has no program")
+		d := diagnostic.Make(diagnostic.NotInstalled, i.at, diagnostic.Say("an empty name")).WithCause(diagnostic.Say("the list has no program"))
 		d.Code = notFoundCode
 		return value.Value{}, &failure{problem: d}
 	}
@@ -156,7 +154,7 @@ func (s *scope) program(i invocation) (value.Value, error) {
 		refused.firm = true
 		return value.Value{}, refused
 	}
-	name := words[0].String()
+	name := words[0].Text()
 	file, found := s.frame.Env.LookPath(s.where(), texts[0])
 	if !found {
 		world := s.task.r.Plan.World
@@ -172,7 +170,13 @@ func (s *scope) program(i invocation) (value.Value, error) {
 	if file, ok := input.(*os.File); ok && i.stdin.File {
 		defer file.Close()
 	}
-	return s.launch(i, path.Base(strings.ReplaceAll(name, `\`, "/")), input, process.Command{Path: file, Args: texts[1:]})
+	return s.launch(i, lastName(name), input, process.Command{Path: file, Args: texts[1:]})
+}
+
+// lastName gives the name of a program without its folders.
+func lastName(program diagnostic.Text) diagnostic.Text {
+	path := program.Raw()
+	return program.Slice(strings.LastIndexAny(path, `/\`)+1, len(path))
 }
 
 func (s *scope) where() string {
@@ -196,7 +200,7 @@ func (s *scope) input(in *syntax.Stdin) (io.Reader, error) {
 	if in.File {
 		file, err := system.OpenToRead(s.frame.Path(v))
 		if err != nil {
-			return nil, &failure{problem: s.frame.ExplainPath(err, v.String(), in.Value.Place())}
+			return nil, &failure{problem: s.frame.ExplainPath(err, v.Text(), in.Value.Place())}
 		}
 		return file, nil
 	}
@@ -208,7 +212,7 @@ func (s *scope) input(in *syntax.Stdin) (io.Reader, error) {
 }
 
 // launch starts the program and waits for it.
-func (s *scope) launch(i invocation, name string, input io.Reader, c process.Command) (value.Value, error) {
+func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c process.Command) (value.Value, error) {
 	k := s.task
 	w := s.wires(i, name)
 	c.Dir, c.Env, c.Cleanup = s.where(), s.frame.Env.Environ(), s.cleanup
@@ -235,7 +239,7 @@ func (s *scope) launch(i invocation, name string, input io.Reader, c process.Com
 	}
 	if err != nil {
 		w.close(false)
-		return value.Value{}, s.commandFailure(i, diagnostic.New(diagnostic.CannotStart, i.at, name))
+		return value.Value{}, s.commandFailure(i, diagnostic.Make(diagnostic.CannotStart, i.at, name))
 	}
 	k.begin(running)
 	k.cleaningBegan = k.cleaningBegan || s.cleanup
@@ -260,21 +264,20 @@ func (s *scope) launch(i invocation, name string, input io.Reader, c process.Com
 		return value.Value{}, &expired{s.limit}
 	}
 	if w.tooBig {
-		d := diagnostic.New(diagnostic.TooBig, i.at)
-		d.Message = "the output of " + name + " is too big"
-		return value.Value{}, s.commandFailure(i, d.Because(syntax.Advice("a name keeps up to 16 MB, and stdout file takes any size", syntax.FormStdoutFile)))
+		advice := syntax.Advice("a name keeps up to 16 MB, and stdout file takes any size", syntax.FormStdoutFile)
+		d := diagnostic.Make(diagnostic.TooBig, i.at).WithMessage(diagnostic.Say("the output of <program> is too big", name))
+		return value.Value{}, s.commandFailure(i, d.WithCause(diagnostic.FromFile(advice)))
 	}
 	output := w.output(s, i)
 	if exit.Code != 0 {
 		return output, s.commandFailure(i, exitDiagnostic(i.at, name, exit))
 	}
 	if exit.Err != nil {
-		d := diagnostic.New(diagnostic.CannotStart, i.at, name).Because(exit.Err.Error())
-		d.Message = name + " did not end well"
-		return output, s.commandFailure(i, d)
+		d := diagnostic.Make(diagnostic.CannotStart, i.at, name).WithCause(diagnostic.Reason(exit.Err))
+		return output, s.commandFailure(i, d.WithMessage(diagnostic.Say("<program> did not end well", name)))
 	}
 	if i.keep && !utf8.Valid(w.kept.Bytes()) {
-		return value.Value{}, notUTF8("the output of "+name, i.at)
+		return value.Value{}, notUTF8(diagnostic.Say("the output of <program>", name), i.at)
 	}
 	return output, nil
 }
@@ -301,10 +304,10 @@ func (s *scope) wasInterrupted(exit process.Exit, isDirect bool) bool {
 	}
 }
 
-func exitDiagnostic(at diagnostic.Place, name string, exit process.Exit) diagnostic.Problem {
-	d := diagnostic.New(diagnostic.CommandFailed, at, name, strconv.Itoa(exit.Code))
+func exitDiagnostic(at diagnostic.Place, name diagnostic.Text, exit process.Exit) diagnostic.Problem {
+	d := diagnostic.Make(diagnostic.CommandFailed, at, name, diagnostic.Count(exit.Code))
 	if exit.Signal != 0 {
-		d.Message = name + " stopped by signal " + strconv.Itoa(exit.Signal)
+		d = d.WithMessage(diagnostic.Say("<program> stopped by signal <signal>", name, diagnostic.Count(exit.Signal)))
 	}
 	d.Code = exit.Code
 	return d
@@ -319,12 +322,13 @@ func (k *task) show(step terminal.Step, tries *lastOutput) {
 
 // commandFailure adds what a person cannot see in the line: who called it, the values and the folder.
 func (s *scope) commandFailure(i invocation, d diagnostic.Problem) *failure {
-	var lines []string
+	var lines []diagnostic.Text
 	if d.Cause != "" {
-		lines = append(lines, d.Cause)
+		lines = append(lines, d.CauseText())
 	}
 	for _, c := range s.calls {
-		lines = append(lines, "called from "+c.name+", at "+c.at.File+":"+strconv.Itoa(c.at.Line)+":"+strconv.Itoa(c.at.Column))
+		lines = append(lines, diagnostic.Say("called from <name>, at <file>:<line>:<column>",
+			diagnostic.FromFile(c.name), diagnostic.FromFile(c.at.File), diagnostic.Count(c.at.Line), diagnostic.Count(c.at.Column)))
 	}
 	from := i.command.Folder
 	if from == nil {
@@ -336,13 +340,13 @@ func (s *scope) commandFailure(i invocation, d diagnostic.Problem) *failure {
 	}
 	for _, name := range names {
 		if v, err := s.frame.Name(name); err == nil {
-			lines = append(lines, name.Name+" is "+eval.Shown(v))
+			lines = append(lines, diagnostic.Say("<name> is <value>", diagnostic.FromFile(name.Name), eval.Shown(v)))
 		}
 	}
-	if s.folder.shown != "" {
-		lines = append(lines, "folder: "+s.folder.shown)
+	if s.folder.shown != (diagnostic.Text{}) {
+		lines = append(lines, diagnostic.Say("folder: <path>", s.folder.shown))
 	}
-	return &failure{problem: d.Because(strings.Join(lines, "\n")), source: withoutBlock(s.task.r.Sources[i.at.File], i.at.Line)}
+	return &failure{problem: d.WithCause(diagnostic.Join(lines, "\n")), source: withoutBlock(s.task.r.Sources[i.at.File], i.at.Line)}
 }
 
 // withoutBlock takes the { of the block of a command out of its last line.
@@ -425,7 +429,7 @@ func (w *wires) direct(r *runner) {
 	}
 }
 
-func (s *scope) wires(i invocation, name string) *wires {
+func (s *scope) wires(i invocation, name diagnostic.Text) *wires {
 	r, k := s.task.r, s.task
 	w := &wires{kept: &bytes.Buffer{}, kind: terminal.Direct, tries: s.tries, refused: make(chan struct{})}
 	w.refuse = sync.OnceFunc(func() { close(w.refused) })

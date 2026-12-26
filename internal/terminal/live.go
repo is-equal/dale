@@ -9,6 +9,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 // showDelay avoids a flash in a short task. cargo uses the same value.
@@ -138,7 +140,7 @@ func (l *live) release() {
 	l.showKeys()
 }
 
-func (l *live) Ask(ctx context.Context, question any) (string, error) {
+func (l *live) Ask(ctx context.Context, question diagnostic.Text) (string, error) {
 	unlessSuspended := func(do func()) func() {
 		return func() {
 			if l.suspended == 0 {

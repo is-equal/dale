@@ -257,6 +257,8 @@ task a {
   all: list of secret = []
   made = run act mint
   list all add made
+  got = run act tell
+  print got
   for one in all {
     print "value: ${one}"
   }
@@ -266,8 +268,10 @@ task a {
 `)
 	c := s.start("a")
 	s.next().end(0, token+"\n")
+	s.next().end(0, "before the for, "+token+"\n")
 	s.next().end(1, "it is "+token+"\n")
 	output := s.expect(c, 1)
+	expectText(t, output, "before the for, ***")
 	expectText(t, output, "value: ${all}")
 	expectText(t, output, "it is ***")
 }
@@ -299,6 +303,41 @@ func TestThePathsFoundInAFolderWithASecretAreSecret(t *testing.T) {
 		if output := s.expect(s.start("a"), 0); strings.Contains(output, "xyz") || !strings.Contains(output, "${NAME}") {
 			t.Errorf("%s gives:\n%s", action, output)
 		}
+	}
+}
+
+// The screen does not hide what the file writes, so a value from another place can never count as written in the file.
+func TestAValueFromAnyOtherPlaceHidesASecretInIt(t *testing.T) {
+	s := newStage(t, `
+task a {
+  env TOKEN: secret
+  env SAME: text
+  param word: text
+  print SAME
+  print word
+  print @args
+  content = file "kept/file" read
+  print content
+  for line in text content lines {
+    print line
+  }
+  piece = text content extract /.+/
+  print piece
+  for one in folder "kept" glob "s*" {
+    print one
+  }
+  got = run act mint
+  print got
+}
+`, "TOKEN="+token, "SAME="+token)
+	kept := filepath.Join(s.folder, "kept")
+	if err := errors.Join(os.Mkdir(kept, 0o700), os.WriteFile(filepath.Join(kept, "file"), []byte(token), 0o600), os.WriteFile(filepath.Join(kept, token), nil, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	c := s.start("a", "--word="+token, "--", token)
+	s.next().end(0, token+"\n")
+	if output := s.expect(c, 0); strings.Count(output, "***") < 9 {
+		t.Errorf("a value is missing:\n%s", output)
 	}
 }
 

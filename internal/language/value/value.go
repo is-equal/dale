@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 type Kind uint8
@@ -34,27 +36,32 @@ type Value struct {
 type body struct {
 	parts  []part
 	items  []Value
-	search string
+	search diagnostic.Text
 }
 
 // A part with a secret name is shown as ${name}.
 type part struct {
-	text   string
+	text   diagnostic.Text
 	secret string
 }
 
-func NewText(s string) Value { return scalar(Text, s) }
+// NewText is a text from outside: the screen hides a secret in it.
+func NewText(s string) Value { return scalar(Text, diagnostic.Outside(s)) }
 
-func NewOption(s string) Value { return scalar(Option, s) }
+// NewWritten is a text that tasks.dale has.
+func NewWritten(s string) Value { return scalar(Text, diagnostic.FromFile(s)) }
+
+// NewOption takes one of the choices of a type, and never a text that nobody compared with them.
+func NewOption(s string) Value { return scalar(Option, diagnostic.FromFile(s)) }
 
 // NewNumber takes a number that is zero or more.
-func NewNumber(n int64) Value { return scalar(Number, strconv.FormatInt(n, 10)) }
+func NewNumber(n int64) Value { return scalar(Number, diagnostic.Outside(strconv.FormatInt(n, 10))) }
 
 func NewBool(yes bool) Value {
 	if yes {
-		return scalar(YesNo, "yes")
+		return scalar(YesNo, diagnostic.Say("yes"))
 	}
-	return scalar(YesNo, "no")
+	return scalar(YesNo, diagnostic.Say("no"))
 }
 
 func NewSecret(name, s string) Value { return NewText(s).Conceal(name) }
@@ -65,15 +72,15 @@ func NewList(items ...Value) Value {
 
 // NewFound gives the paths of a search for files, such as src/*.ts, so that a message can name it. A secret in the
 // folder or in the pattern is in each path too.
-func NewFound(search string, paths []string, folderAndPattern ...Value) Value {
+func NewFound(search diagnostic.Text, paths []string, folderAndPattern ...Value) Value {
 	found := build(List, body{items: textList(paths).content().items, search: search})
-	return derive(found, folderAndPattern...)
+	return concealLike(found, folderAndPattern...)
 }
 
 // Search is empty for a list that does not come from NewFound.
-func (v Value) Search() string { return v.content().search }
+func (v Value) Search() diagnostic.Text { return v.content().search }
 
-func scalar(kind Kind, s string) Value {
+func scalar(kind Kind, s diagnostic.Text) Value {
 	return build(kind, body{parts: []part{{text: s}}})
 }
 
@@ -96,37 +103,41 @@ func (v Value) Kind() Kind { return v.kind }
 func (v Value) Reveal() string {
 	parts := v.content().parts
 	if len(parts) == 1 {
-		return parts[0].text
+		return parts[0].text.Raw()
 	}
 	var b strings.Builder
 	for _, p := range parts {
-		b.WriteString(p.text)
+		b.WriteString(p.text.Raw())
 	}
 	return b.String()
 }
 
-// String gives the form that a message can show.
-func (v Value) String() string {
+// Text gives the form that a message can show, with the origin of each part.
+func (v Value) Text() diagnostic.Text {
 	if v.kind == Nil {
-		return "nil"
+		return diagnostic.Say("nil")
 	}
 	if v.kind == List {
-		items := make([]string, len(v.content().items))
+		items := make([]diagnostic.Text, len(v.content().items))
 		for i, item := range v.content().items {
-			items[i] = item.String()
+			items[i] = item.Text()
 		}
-		return "[" + strings.Join(items, ", ") + "]"
+		return diagnostic.Say("[<items>]", diagnostic.Join(items, ", "))
 	}
-	var b strings.Builder
-	for _, p := range v.content().parts {
+	texts := make([]diagnostic.Text, len(v.content().parts))
+	for i, p := range v.content().parts {
+		texts[i] = p.text
 		if p.secret != "" {
-			b.WriteString("${" + p.secret + "}")
-			continue
+			texts[i] = Mark(p.secret)
 		}
-		b.WriteString(p.text)
 	}
-	return b.String()
+	return diagnostic.Concat(texts...)
 }
+
+// Mark is what a message shows in the place of a value that it cannot show.
+func Mark(name string) diagnostic.Text { return diagnostic.FromFile("${" + name + "}") }
+
+func (v Value) String() string { return v.Text().String() }
 
 // Format makes every verb of fmt show the same safe form.
 func (v Value) Format(f fmt.State, _ rune) { fmt.Fprint(f, v.String()) }
@@ -149,7 +160,7 @@ func (v Value) Secrets() []string {
 	var found []string
 	for _, p := range v.content().parts {
 		if p.secret != "" {
-			found = append(found, p.text)
+			found = append(found, p.text.Raw())
 		}
 	}
 	for _, item := range v.content().items {
@@ -170,7 +181,7 @@ func (v Value) Conceal(name string) Value {
 		}
 		return build(List, body{items: items, search: v.Search()})
 	}
-	return build(v.kind, body{parts: []part{{text: v.Reveal(), secret: name}}})
+	return build(v.kind, body{parts: []part{{text: diagnostic.Outside(v.Reveal()), secret: name}}})
 }
 
 func (v Value) secretName() string {
@@ -187,8 +198,17 @@ func (v Value) secretName() string {
 	return ""
 }
 
-// derive keeps secret what an action takes from a secret.
+// derive keeps secret what an action takes from a secret, and keeps written what it takes only from the file. sources
+// has each value that the result depends on.
 func derive(result Value, sources ...Value) Value {
+	if !slices.ContainsFunc(sources, func(source Value) bool { return !source.isWritten() }) {
+		return result.written()
+	}
+	return concealLike(result, sources...)
+}
+
+// concealLike is derive for a result that also depends on something else, such as the disk.
+func concealLike(result Value, sources ...Value) Value {
 	for _, source := range sources {
 		if name := source.secretName(); name != "" {
 			return result.Conceal(name)
@@ -197,13 +217,31 @@ func derive(result Value, sources ...Value) Value {
 	return result
 }
 
+// isWritten tells whether tasks.dale has all of the value.
+func (v Value) isWritten() bool {
+	content := v.content()
+	return !slices.ContainsFunc(content.parts, func(p part) bool { return p.secret != "" || !p.text.IsFromDale() }) &&
+		!slices.ContainsFunc(content.items, func(item Value) bool { return !item.isWritten() })
+}
+
+func (v Value) written() Value {
+	if v.kind != List {
+		return scalar(v.kind, diagnostic.FromFile(v.Reveal()))
+	}
+	items := v.Items()
+	for i := range items {
+		items[i] = items[i].written()
+	}
+	return NewList(items...)
+}
+
 // Concat joins the texts of a text with ${ } in it. Only the secret parts stay hidden.
 func Concat(values ...Value) Value {
 	var parts []part
-	var plain []string
+	var plain []diagnostic.Text
 	joinPlain := func() {
 		if len(plain) > 0 {
-			parts = append(parts, part{text: strings.Join(plain, "")})
+			parts = append(parts, part{text: diagnostic.Concat(plain...)})
 			plain = nil
 		}
 	}

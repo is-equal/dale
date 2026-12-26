@@ -16,7 +16,7 @@ type failure struct {
 
 func (f *failure) Error() string { return f.problem.Message }
 
-func (f *failure) text() string { return f.problem.Text(f.source) }
+func (f *failure) text() diagnostic.Text { return f.problem.Shown(f.source) }
 
 var errInterrupted = errors.New("interrupted by Ctrl-C")
 

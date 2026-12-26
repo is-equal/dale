@@ -7,6 +7,7 @@ import (
 	"maps"
 	"time"
 
+	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/language/syntax"
 	"github.com/is-equal/dale/internal/language/value"
@@ -112,7 +113,7 @@ func (f *Frame) Bind(params []check.Variable, given map[string]value.Value) erro
 	for _, p := range params {
 		f.secret[p.Name] = p.Type.Secret
 		if v, ok := given[p.Name]; ok {
-			f.locals[p.Name] = v
+			f.Set(p.Name, v)
 			continue
 		}
 		if p.Default == nil {
@@ -122,9 +123,10 @@ func (f *Frame) Bind(params []check.Variable, given map[string]value.Value) erro
 		if err != nil {
 			return err
 		}
-		if f.locals[p.Name], err = Convert(p.Name, p.Type, v); err != nil {
-			return f.explain(err, p.Name, p.Default.Place())
+		if v, err = Convert(p.Name, p.Type, v); err != nil {
+			return f.explain(err, diagnostic.FromFile(p.Name), p.Default.Place())
 		}
+		f.Set(p.Name, v)
 	}
 	return nil
 }
@@ -205,7 +207,7 @@ func (f *Frame) Assign(line *syntax.Assign, v value.Value) error {
 		f.setVariable(line.Name.Name, v)
 		return nil
 	}
-	f.locals[line.Name.Name] = v
+	f.Set(line.Name.Name, v)
 	return nil
 }
 
@@ -217,12 +219,12 @@ func (f *Frame) converted(line *syntax.Assign, v value.Value) (value.Value, erro
 	f.secret[name] = typ.Secret
 	read, err := Convert(name, typ, v)
 	if err != nil {
-		return value.Value{}, f.explain(err, name, line.Value.Place())
+		return value.Value{}, f.explain(err, diagnostic.FromFile(name), line.Value.Place())
 	}
 	return read, nil
 }
 
-// Set gives a value to a name that no line assigns, such as the name of a for.
+// Set gives a value to a name of the task or of the function.
 func (f *Frame) Set(name string, v value.Value) { f.locals[name] = v }
 
 // Local gives the value of a param or of another name of the task, and nil if it has none.
@@ -239,8 +241,8 @@ func (f *Frame) SetArgs(args value.Value) { f.args = args }
 
 // WithOutput gives the frame a value for @output until restore.
 func (f *Frame) WithOutput(v value.Value) (restore func()) {
-	before := f.output
-	f.output = &v
+	before, output := f.output, v
+	f.output = &output
 	return func() { f.output = before }
 }
 

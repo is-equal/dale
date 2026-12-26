@@ -27,8 +27,7 @@ var ErrReaderGone = errors.New("nobody reads the output any more")
 // Screen shows a run. The output of the programs keeps its own stream, and everything that dale
 // says goes to the error output. Every method can be called from any goroutine.
 //
-// The screen hides the secrets only in what is from outside dale. A string is all from outside. A diagnostic.Text says
-// which of its parts are, and a parameter of the type any takes both.
+// The screen hides the secrets only in what is from outside dale. A diagnostic.Text says which of its parts are.
 type Screen interface {
 	// Start gives the names of all the tasks of the plan. Each name is unique in it.
 	Start(tasks []string)
@@ -36,26 +35,25 @@ type Screen interface {
 	Update(task Task)
 	// Program receives the bytes of a program that does not own the terminal.
 	Program(p Program) *Output
-	// Print writes one line of a task. An empty task puts no name in front.
-	Print(s Stream, task, line string)
+	// PrintText writes one line of a task. An empty task puts no name in front.
 	PrintText(s Stream, task string, line diagnostic.Text)
 	// Version writes the version, beside the logo if a person sees it. A script gets only the text.
 	Version(text string)
 	// NoFiles says that a for of this task has no item, because its search found nothing.
-	NoFiles(task string, search any)
+	NoFiles(task string, search diagnostic.Text)
 	// Note writes a message of dale, of one or more lines.
-	Note(text any)
+	Note(text diagnostic.Text)
 	// Error writes the text of an error, with an empty line before it.
-	Error(text any)
+	Error(text diagnostic.Text)
 	// TaskError is an Error about one task. The one of a parallel task comes at Close, with the end of
 	// the output of its programs that failed.
-	TaskError(task string, text any)
+	TaskError(task string, text diagnostic.Text)
 	// Handled says that the task goes on after its failure, so the end does not show it.
 	Handled(task string)
 	// CanAsk tells whether a person can see a question and type. If not, Ask gives ErrNoTerminal.
 	CanAsk() bool
 	// Ask waits for the answer of the person. The lines of the programs wait too.
-	Ask(ctx context.Context, question any) (string, error)
+	Ask(ctx context.Context, question diagnostic.Text) (string, error)
 	// Hide makes each secret appear as *** from now on.
 	Hide(secrets ...string)
 	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a

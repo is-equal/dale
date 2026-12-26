@@ -12,6 +12,8 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 const (
@@ -53,10 +55,10 @@ func widthOf(text shown) int { return ansi.StringWidth(string(text)) }
 func (l look) labelStyle(i int) lipgloss.Style { return l.names[i%len(l.names)] }
 
 func (l look) name(t Task) shown {
-	if t.Title != nil {
+	if t.Title != (diagnostic.Text{}) {
 		return l.secrets.show(t.Title)
 	}
-	return l.secrets.show(t.Name)
+	return l.secrets.show(diagnostic.Outside(t.Name))
 }
 
 func (l look) width() int { return max(min(l.cols-1, maxWidth), 1) }

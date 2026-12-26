@@ -84,11 +84,12 @@ func tooEarly(word string, since syntax.LanguageVersion) error {
 func goesAlone(option string) error {
 	d := diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{})
 	if option == "--help" {
-		d.Message = "--help goes alone or with a task"
-		return d.Because("it is about the whole file or one task, as in dale --help or dale TASK --help")
+		return d.WithMessage(diagnostic.Say("--help goes alone or with a task")).
+			WithCause(diagnostic.Say("it is about the whole file or one task, as in dale --help or dale TASK --help"))
 	}
-	d.Message = option + " goes alone"
-	return d.Because("it is about the whole file, as in dale " + option)
+	name := diagnostic.FromFile(option)
+	return d.WithMessage(diagnostic.Say("<option> goes alone", name)).
+		WithCause(diagnostic.Say("it is about the whole file, as in dale <option>", name))
 }
 
 func wrongFirstOption(args []string) error {
@@ -99,15 +100,15 @@ func wrongFirstOption(args []string) error {
 		return goesAlone("--" + name)
 	}
 	if slices.Contains(taskOptions, name) {
-		d := diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{})
-		d.Message = "--" + name + " needs a task"
-		return d.Because("the name of the task comes first, as in dale TASK --" + name)
+		option := diagnostic.FromFile(name)
+		return diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{}).WithMessage(diagnostic.Say("--<option> needs a task", option)).
+			WithCause(diagnostic.Say("the name of the task comes first, as in dale TASK --<option>", option))
 	}
-	d := diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{}, name)
-	d.Message = "dale has no option " + shown(strings.SplitN(word, "=", 2)[0])
+	d := diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{}, name).
+		WithMessage(diagnostic.Say("dale has no option <word>", shown(strings.SplitN(word, "=", 2)[0])))
 	hasTask := slices.ContainsFunc(args[1:], func(w string) bool { return !strings.HasPrefix(w, "-") })
 	if near != "" && (!hasTask || slices.Contains(aloneOptions, near)) {
-		return d.Suggest("--" + near)
+		return d.WithSuggestion(optionText(near))
 	}
 	if !hasTask {
 		return d
@@ -115,8 +116,11 @@ func wrongFirstOption(args []string) error {
 	if slices.Contains(taskOptions, near) {
 		name = near
 	}
-	return d.Because("the name of the task comes first, as in dale TASK --" + shown(name))
+	return d.WithCause(diagnostic.Say("the name of the task comes first, as in dale TASK --<option>", shown(name)))
 }
+
+// optionText is an option of dale or of a param, and never a word that a person wrote.
+func optionText(name string) diagnostic.Text { return diagnostic.FromFile("--" + name) }
 
 // helpCall leaves the rest of the call out of the way, because who asks for help can have it wrong.
 func helpCall(task string, words []string) call {
@@ -174,9 +178,8 @@ func readTaskCall(task string, words []string) (call, error) {
 			return c, diagnostic.New(diagnostic.ConfirmName, diagnostic.Place{}, task)
 		case strings.HasPrefix(word, "--dry-run=") || strings.HasPrefix(word, "--plain="):
 			name, _, _ := strings.Cut(word, "=")
-			d := diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{})
-			d.Message = name + " takes no value"
-			return c, d
+			message := diagnostic.Say("<option> takes no value", diagnostic.FromFile(name))
+			return c, diagnostic.New(diagnostic.UnknownOption, diagnostic.Place{}).WithMessage(message)
 		default:
 			c.words, c.places = append(c.words, word), append(c.places, i+1)
 		}
@@ -227,7 +230,8 @@ func readParams(task *check.Task, given map[string][]value.Value) (map[string]va
 	for _, param := range task.Params {
 		items, ok := given[param.Name]
 		if !ok && param.Default == nil {
-			return nil, diagnostic.New(diagnostic.ParamMissing, diagnostic.Place{}, task.Decl.Name.Name, syntax.Option(param.Name), param.Name)
+			return nil, diagnostic.Make(diagnostic.ParamMissing, diagnostic.Place{}, taskText(task),
+				diagnostic.FromFile(syntax.Option(param.Name)), diagnostic.FromFile(param.Name))
 		}
 		if !ok {
 			continue
@@ -241,7 +245,7 @@ func readParams(task *check.Task, given map[string][]value.Value) (map[string]va
 			option := "--" + syntax.Option(param.Name)
 			d := eval.NotAValueOf(err, diagnostic.Place{}, param, option)
 			if hasSecret(task) {
-				d.Message, d.Suggestion = option+" does not take this value", ""
+				d = d.WithMessage(diagnostic.Say("<option> does not take this value", diagnostic.FromFile(option))).WithSuggestion(diagnostic.Text{})
 			}
 			return nil, d
 		}
@@ -254,27 +258,28 @@ func noTask(project *check.Project, name string) error {
 	if project.Function(name) != nil {
 		return diagnostic.New(diagnostic.FunctionCalled, diagnostic.Place{}, name)
 	}
-	d := diagnostic.New(diagnostic.NoTask, diagnostic.Place{}, shown(name))
+	d := diagnostic.Make(diagnostic.NoTask, diagnostic.Place{}, shown(name))
 	if slices.Contains(aloneOptions, name) {
-		return d.Suggest("dale --" + name)
+		return d.WithSuggestion(diagnostic.Say("dale <option>", optionText(name)))
 	}
 	var names []string
 	for _, task := range project.Tasks {
 		names = append(names, task.Decl.Name.Name)
 	}
 	if near := diagnostic.Nearest(name, names); near != "" {
-		return d.Suggest(near)
+		return d.WithSuggestion(diagnostic.FromFile(near))
 	}
-	d.Next = `to see the tasks, run "dale --help"`
-	return d
+	return d.WithNext(diagnostic.Say(`to see the tasks, run "dale --help"`))
 }
 
+func taskText(task *check.Task) diagnostic.Text { return diagnostic.FromFile(task.Decl.Name.Name) }
+
 // shown keeps a word of the person on one line, because a control code can hide the error.
-func shown(word string) string {
+func shown(word string) diagnostic.Text {
 	if strings.ContainsFunc(word, unicode.IsControl) {
-		return strconv.Quote(word)
+		word = strconv.Quote(word)
 	}
-	return word
+	return diagnostic.Outside(word)
 }
 
 func paramOf(task *check.Task, option string) *check.Variable {
@@ -286,69 +291,69 @@ func paramOf(task *check.Task, option string) *check.Variable {
 }
 
 func unknownParam(task *check.Task, option string, place int) error {
-	d := diagnostic.New(diagnostic.UnknownParam, diagnostic.Place{}, task.Decl.Name.Name, shown(option))
+	d := diagnostic.Make(diagnostic.UnknownParam, diagnostic.Place{}, taskText(task), shown(option))
 	known := slices.Clone(taskOptions)
 	for _, p := range task.Params {
 		known = append(known, syntax.Option(p.Name))
 	}
 	right := syntax.Option(option)
 	if slices.Contains(known, right) {
-		return d.Suggest("--" + right)
+		return d.WithSuggestion(optionText(right))
 	}
 	if near := diagnostic.Nearest(right, known); near != "" {
-		return d.Suggest("--" + near)
+		return d.WithSuggestion(optionText(near))
 	}
 	if hasSecret(task) {
-		d.Message = task.Decl.Name.Name + " has no param --***"
-		return d.Because(hiddenWord(task, place))
+		return d.WithMessage(diagnostic.Say("<task> has no param --***", taskText(task))).WithCause(hiddenWord(task, place))
 	}
 	if task.UsesArgs {
-		return d.Because("words for a program come after --")
+		return d.WithCause(diagnostic.Say("words for a program come after --"))
 	}
 	return d
 }
 
 // hiddenWord names a word by its place, because in a task with a secret any word can be the secret.
-func hiddenWord(task *check.Task, place int) string {
-	return "it is word " + strconv.Itoa(place) + " after " + task.Decl.Name.Name + ", and dale does not show it, because this task takes a secret"
+func hiddenWord(task *check.Task, place int) diagnostic.Text {
+	return diagnostic.Say("it is word <place> after <task>, and dale does not show it, because this task takes a secret",
+		diagnostic.Count(place), taskText(task))
 }
 
 func noArgument(project *check.Project, task *check.Task, c call, i int) error {
 	word := c.words[i]
-	problem := func(word string) diagnostic.Problem {
-		return diagnostic.New(diagnostic.NoArgument, diagnostic.Place{}, task.Decl.Name.Name, shown(word))
+	problem := func(word diagnostic.Text) diagnostic.Problem {
+		return diagnostic.Make(diagnostic.NoArgument, diagnostic.Place{}, taskText(task), word)
 	}
 	name, text, hasEquals := strings.Cut(word, "=")
 	if option := syntax.Option(strings.TrimPrefix(name, "-")); hasEquals && paramOf(task, option) != nil {
+		written, given := shown(word), shown(text)
 		if hasSecret(task) {
-			text = "***"
+			written, given = shown(name+"=***"), diagnostic.Say("***")
 		}
-		return problem(name + "=" + text).Suggest("--" + option + "=" + shown(text))
+		return problem(written).WithSuggestion(diagnostic.Say("<option>=<value>", optionText(option), given))
 	}
 	option := ""
 	if i > 0 {
 		option, _, _ = strings.Cut(c.words[i-1], "=")
 	}
 	if hidesValue(task, option) {
-		return problem("***").Because("the space ended the value of " + option)
+		return problem(diagnostic.Say("***")).WithCause(diagnostic.Say("the space ended the value of <option>", diagnostic.FromFile(option)))
 	}
 	if hasSecret(task) {
-		return problem("***").Because(hiddenWord(task, c.places[i]))
+		return problem(diagnostic.Say("***")).WithCause(hiddenWord(task, c.places[i]))
 	}
+	d := problem(shown(word))
 	if param := choiceWith(task, word); param != nil {
-		return problem(word).Suggest("--" + syntax.Option(param.Name) + "=" + word)
+		return d.WithSuggestion(diagnostic.Say("<option>=<value>", optionText(syntax.Option(param.Name)), diagnostic.FromFile(word)))
 	}
 	if project.Task(word) != nil {
-		d := problem(word).Because(word + " is a task, and a call runs one task")
-		d.Next = "to run several tasks, write a task with a needs for each one"
-		return d
+		return d.WithCause(diagnostic.Say("<task> is a task, and a call runs one task", diagnostic.FromFile(word))).
+			WithNext(diagnostic.Say("to run several tasks, write a task with a needs for each one"))
 	}
 	if option != "" {
-		return problem(word).Because("the space ended the value of " + option)
+		return d.WithCause(diagnostic.Say("the space ended the value of <option>", diagnostic.Outside(option)))
 	}
-	d := problem(word)
 	if task.UsesArgs {
-		return d.Because("words for a program come after --")
+		return d.WithCause(diagnostic.Say("words for a program come after --"))
 	}
 	return d
 }
@@ -364,12 +369,14 @@ func choiceWith(task *check.Task, word string) *check.Variable {
 
 func paramEmpty(task *check.Task, param *check.Variable, hasEquals bool, after []string) error {
 	option := syntax.Option(param.Name)
-	d := diagnostic.New(diagnostic.ParamEmpty, diagnostic.Place{}, option, param.Name, eval.Accepted(param.Type))
+	d := diagnostic.Make(diagnostic.ParamEmpty, diagnostic.Place{}, diagnostic.FromFile(option), diagnostic.FromFile(param.Name),
+		diagnostic.FromFile(eval.Accepted(param.Type)))
 	if hasEquals || len(after) == 0 || strings.HasPrefix(after[0], "-") {
 		return d
 	}
+	given := shown(after[0])
 	if hasSecret(task) {
-		return d.Suggest("--" + option + "=***")
+		given = diagnostic.Say("***")
 	}
-	return d.Suggest("--" + option + "=" + shown(after[0]))
+	return d.WithSuggestion(diagnostic.Say("<option>=<value>", optionText(option), given))
 }

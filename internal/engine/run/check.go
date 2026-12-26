@@ -89,7 +89,7 @@ func (s *scope) check(step *syntax.Check) error {
 		return s.handle(&failure{problem: d}, &step.Command, step.OnError)
 	}
 	if step.OnError == nil {
-		return &failure{problem: d.Because(last.problem.Message)}
+		return &failure{problem: d.WithCause(last.problem.MessageText())}
 	}
 	if keep {
 		defer s.frame.WithOutput(output)()

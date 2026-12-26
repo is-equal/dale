@@ -28,6 +28,7 @@ const (
 // Use is one place that calls a program.
 type Use struct {
 	Program string
+	Shown   diagnostic.Text // the program as a message writes it
 	Need    Need
 	Task    string
 	Place   diagnostic.Place
@@ -84,62 +85,72 @@ func Require(project *check.Project, uses []Use) error {
 		if use.literal && project.Task(use.Program) != nil {
 			return diagnostic.New(diagnostic.TaskAsProgram, use.Place, use.Program)
 		}
-		return NotInstalled(project, use.Program, uses)
+		return NotInstalled(project, use, uses)
 	}
 	return nil
 }
 
 // NotInstalled names the tasks that need a program.
-func NotInstalled(project *check.Project, program string, uses []Use) diagnostic.Problem {
-	var tasks []string
+func NotInstalled(project *check.Project, missing Use, uses []Use) diagnostic.Problem {
+	var tasks []diagnostic.Text
 	var file ProgramFile
 	for _, use := range uses {
-		if use.Program != program || use.Need != Always {
+		if use.Program != missing.Program || use.Need != Always {
 			continue
 		}
 		if !use.Found && file.Path == "" {
 			file = use.File
 		}
-		if !slices.Contains(tasks, use.Task) {
-			tasks = append(tasks, use.Task)
+		if task := diagnostic.FromFile(use.Task); !slices.Contains(tasks, task) {
+			tasks = append(tasks, task)
 		}
 	}
-	d := CannotRun(project, program, file, diagnostic.Place{})
-	if project.Function(program) != nil {
+	d := CannotRun(project, missing.Shown, file, diagnostic.Place{})
+	if project.Function(missing.Program) != nil {
 		return d
 	}
-	return d.Because(Together(tasks, "uses it", "use it"))
+	return d.WithCause(Together(tasks, diagnostic.Say("uses it"), diagnostic.Say("use it")))
 }
 
 // CannotRun is the error of a program that LookPath did not find. LookPath still gives the file of a
 // name with /. If it exists, Windows does not start its extension, and another system needs the permission.
-func CannotRun(project *check.Project, program string, file ProgramFile, at diagnostic.Place) diagnostic.Problem {
-	d := diagnostic.New(diagnostic.NotInstalled, at, program).Because("")
-	if project.Function(program) != nil {
-		return d.Because(program + " is a function, and a name in quotes or in ${ } is always a program").Suggest("run " + program)
+func CannotRun(project *check.Project, program diagnostic.Text, file ProgramFile, at diagnostic.Place) diagnostic.Problem {
+	d := diagnostic.Make(diagnostic.NotInstalled, at, program).WithCause(diagnostic.Text{})
+	if project.Function(program.String()) != nil {
+		return d.WithCause(diagnostic.Say("<name> is a function, and a name in quotes or in ${ } is always a program", program)).
+			WithSuggestion(diagnostic.Say("run <name>", program))
 	}
 	if file.Path == "" {
 		return d
 	}
 	found, err := system.FileExists(file.Path)
 	if err != nil {
-		d.Message = program + " cannot be read: " + errors.Unwrap(err).Error()
-		return d
+		return d.WithMessage(diagnostic.Say("<program> cannot be read: <cause>", program, diagnostic.Reason(errors.Unwrap(err))))
 	}
 	if !found {
 		return d
 	}
 	if file.System == "windows" {
-		d.Message = program + " exists, but Windows cannot start this type of file"
-		d.Next = "write the program that reads the file before its path, as in run PROGRAM FILE"
-		return d
+		return d.WithMessage(diagnostic.Say("<program> exists, but Windows cannot start this type of file", program)).
+			WithNext(diagnostic.Say("write the program that reads the file before its path, as in run PROGRAM FILE"))
 	}
-	d.Message = program + " has no permission to run"
+	d = d.WithMessage(diagnostic.Say("<program> has no permission to run", program))
 	word, ok := system.ShellWord(runtime.GOOS, system.FromHere(file.Path))
 	if file.HasSecret || !ok {
 		return d
 	}
-	return d.Suggest("chmod +x " + word)
+	return d.WithSuggestion(diagnostic.Say("chmod +x <file>", shownFile(word, program)))
+}
+
+// shownFile keeps the name that tasks.dale has in the path that dale found, because only the folder is from outside.
+func shownFile(path string, program diagnostic.Text) diagnostic.Text {
+	name := strings.TrimPrefix(program.Raw(), "./")
+	folder, found := strings.CutSuffix(path, name)
+	if !found {
+		return diagnostic.Outside(path)
+	}
+	end := len(program.Raw())
+	return diagnostic.Concat(diagnostic.Outside(folder), program.Slice(end-len(name), end))
 }
 
 // situation is what is around a step.
@@ -473,7 +484,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	file, found := w.lookPath(frame.Env, folder, words[0].Reveal())
 	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
 	w.add(Use{
-		Program: words[0].String(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
+		Program: words[0].String(), Shown: words[0].Text(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
 		File: ProgramFile{Path: file, System: w.world.System.Name, HasSecret: hasSecret || len(words[0].Secrets()) > 0},
 	})
 }
@@ -534,7 +545,7 @@ func (w *walker) choices(frame *eval.Frame, word syntax.Word) {
 	for _, option := range w.world.Project.MeaningOf(name).Type.Options {
 		_, found := w.lookPath(frame.Env, w.world.Root, option)
 		w.add(Use{
-			Program: option, Need: Choice, Task: w.task, Place: word.At, Choice: name.Name, Found: found,
+			Program: option, Shown: diagnostic.FromFile(option), Need: Choice, Task: w.task, Place: word.At, Choice: name.Name, Found: found,
 		})
 	}
 }
@@ -567,7 +578,7 @@ func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
 	}
 	file, err := system.OpenToRead(frame.Path(v))
 	if err != nil {
-		w.missingFile = frame.ExplainPath(err, v.String(), in.Value.Place())
+		w.missingFile = frame.ExplainPath(err, v.Text(), in.Value.Place())
 		return
 	}
 	file.Close()

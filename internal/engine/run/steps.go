@@ -3,8 +3,6 @@ package run
 import (
 	"errors"
 	"slices"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -33,7 +31,7 @@ type scope struct {
 	limit   *limit
 	cleanup bool
 	// cause is the failure that an on error handles.
-	cause string
+	cause diagnostic.Text
 	// handling tells whether an on error called this function.
 	handling bool
 	exits    []*syntax.OnExit
@@ -46,9 +44,10 @@ type caller struct {
 
 // folder is where programs run. The zero folder is the root.
 type folder struct {
-	path, shown string
-	hasSecret   bool
-	from        syntax.Expr
+	path      string
+	shown     diagnostic.Text
+	hasSecret bool
+	from      syntax.Expr
 }
 
 // limit is the timeout of one step.
@@ -81,7 +80,7 @@ func (s *scope) stop() <-chan struct{} {
 }
 
 // isHandling tells whether a failure is still open, here or in the lines that led here.
-func (s *scope) isHandling() bool { return s.handling || s.cause != "" }
+func (s *scope) isHandling() bool { return s.handling || s.cause != (diagnostic.Text{}) }
 
 func (s *scope) step(step syntax.Step) error {
 	switch step := step.(type) {
@@ -118,7 +117,7 @@ func (s *scope) step(step syntax.Step) error {
 		if err != nil {
 			return err
 		}
-		return &failure{problem: diagnostic.New(diagnostic.OwnMessage, step.At, text.String()).Because(s.cause)}
+		return &failure{problem: diagnostic.Make(diagnostic.OwnMessage, step.At, text.Text()).WithCause(s.cause)}
 	case *syntax.OnExit:
 		s.exits = append(s.exits, step)
 		return nil
@@ -217,7 +216,7 @@ func (s *scope) noteSkipped(step *syntax.If) {
 			continue
 		}
 		if why, found := s.frame.Difference(branch.Question); found {
-			s.task.skipped.Add(why.Name, why.Got.String(), why.Wanted.String())
+			s.task.skipped.Add(why.Name, why.Got.Text(), why.Wanted.Text())
 			return
 		}
 	}
@@ -232,14 +231,14 @@ func (s *scope) repeat(step *syntax.For) error {
 	before := k.view.Item
 	defer func() { k.setItem(before) }()
 	items := list.Items()
-	if search := list.Search(); search != "" && len(items) == 0 && !s.quiet {
+	if search := list.Search(); search != (diagnostic.Text{}) && len(items) == 0 && !s.quiet {
 		s.showPrinting()
-		k.r.Screen.NoFiles(s.label(), search)
+		k.r.Screen.NoFiles(s.label(), search.Clear())
 	}
 	for i, item := range items {
 		k.r.hide(item.Secrets())
 		s.frame.Set(step.Name.Name, item)
-		k.setItem(terminal.Item{Text: item.String(), Number: i + 1, Total: len(items)})
+		k.setItem(terminal.Item{Text: item.Text().Clear(), Number: i + 1, Total: len(items)})
 		if err := s.steps(step.Body.Steps); err != nil {
 			return err
 		}
@@ -271,7 +270,7 @@ func (s *scope) open(e syntax.Expr) (folder, error) {
 	if err != nil {
 		return folder{}, err
 	}
-	where := folder{path: s.frame.Path(v), shown: v.String(), hasSecret: len(v.Secrets()) > 0, from: e}
+	where := folder{path: s.frame.Path(v), shown: v.Text(), hasSecret: len(v.Secrets()) > 0, from: e}
 	found, err := system.FolderExists(where.path)
 	if err != nil {
 		return folder{}, &failure{problem: s.frame.ExplainPath(err, where.shown, e.Place()), firm: true}
@@ -279,7 +278,7 @@ func (s *scope) open(e syntax.Expr) (folder, error) {
 	if found {
 		return where, nil
 	}
-	d := diagnostic.New(diagnostic.FolderMissing, e.Place(), where.shown).Suggest(s.frame.Nearest(where.shown))
+	d := diagnostic.Make(diagnostic.FolderMissing, e.Place(), where.shown).Suggest(s.frame.Nearest(where.shown))
 	return folder{}, &failure{problem: d, firm: true}
 }
 
@@ -297,8 +296,8 @@ func (s *scope) print(step *syntax.Print) error {
 	}
 	s.showPrinting()
 	for _, item := range items {
-		for line := range strings.SplitSeq(item.String(), "\n") {
-			s.task.r.Screen.Print(terminal.Stdout, s.label(), line)
+		for _, line := range item.Text().Split('\n') {
+			s.task.r.Screen.PrintText(terminal.Stdout, s.label(), line)
 		}
 	}
 	return nil
@@ -341,7 +340,7 @@ func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) 
 		return err
 	}
 	before, isInside := s.cause, s.isHandling()
-	s.cause = f.problem.Message
+	s.cause = f.problem.MessageText()
 	defer func() { s.cause = before }()
 	err = s.steps(block.Steps)
 	_, isReturn := errors.AsType[*returned](err)
@@ -366,26 +365,26 @@ func (s *scope) shown(command *syntax.Command, f *failure) terminal.Failure {
 }
 
 // shownWords gives the words with their values, and a secret as ${name}.
-func (s *scope) shownWords(command *syntax.Command) []string {
+func (s *scope) shownWords(command *syntax.Command) diagnostic.Text {
 	words, err := s.frame.Words(command.Words)
 	if err != nil {
-		return []string{command.Written()}
+		return diagnostic.FromFile(diagnostic.Clear(command.Written()))
 	}
-	shown := make([]string, len(words))
+	shown := make([]diagnostic.Text, len(words))
 	for i, word := range words {
-		shown[i] = word.String()
+		shown[i] = word.Text().Clear()
 	}
-	return shown
+	return diagnostic.Join(shown, " ")
 }
 
-func reason(d diagnostic.Problem) string {
+func reason(d diagnostic.Problem) diagnostic.Text {
 	switch d.ID {
 	case diagnostic.NotInstalled:
-		return "not installed"
+		return diagnostic.Say("not installed")
 	case diagnostic.RunTimeout, diagnostic.CheckTimeout:
-		return "out of time"
+		return diagnostic.Say("out of time")
 	}
-	return "exit code " + strconv.Itoa(d.Code)
+	return diagnostic.Say("exit code <code>", diagnostic.Count(d.Code))
 }
 
 // cleanUp runs the on exit that the steps passed, the last one first, and gives the first failure.

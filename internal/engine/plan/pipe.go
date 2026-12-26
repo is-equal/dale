@@ -1,8 +1,6 @@
 package plan
 
 import (
-	"strings"
-
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/language/syntax"
@@ -46,9 +44,8 @@ func (p *Plan) readPipe(task *Task, uses []PipeUse) error {
 		return nil
 	}
 	if p.Pipe != nil {
-		names := []string{p.Pipe.Task.Label(), task.Label()}
-		return diagnostic.New(diagnostic.PipeTwice, uses[0].Place).
-			Because(strings.Join(names, " and ") + " read it, and its content comes only once")
+		return diagnostic.Make(diagnostic.PipeTwice, uses[0].Place).
+			WithCause(diagnostic.Say("<one> and <other> read it, and its content comes only once", p.Pipe.Task.Label(), task.Label()))
 	}
 	p.Pipe = &uses[0]
 	p.Pipe.Task = task

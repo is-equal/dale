@@ -21,7 +21,7 @@ var withoutCause = map[string]string{
 	"WarnSystem":   "no system that dale knows has a close name",
 }
 
-// newCall is a call of New in the code.
+// newCall is a call of New or of Make in the code.
 type newCall struct {
 	at   token.Position
 	id   string
@@ -55,6 +55,43 @@ func TestEachCallOfNewHasTheArgumentsOfItsText(t *testing.T) {
 	if calls == 0 {
 		t.Error("the code has no call of New")
 	}
+}
+
+// A name in < > that gets no value appears as it is, and a value too many disappears.
+func TestEachCallOfSayHasOneValueForEachNameOfItsText(t *testing.T) {
+	calls := 0
+	for _, folder := range []string{"../../cmd", "../../internal"} {
+		err := filepath.WalkDir(folder, func(path string, _ fs.DirEntry, err error) error {
+			if err != nil || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return err
+			}
+			set := token.NewFileSet()
+			file, err := parser.ParseFile(set, path, nil, 0)
+			ast.Inspect(file, func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok || !isSay(call.Fun) {
+					return true
+				}
+				calls++
+				if text, ok := call.Args[0].(*ast.BasicLit); ok && holesIn(text.Value) != len(call.Args)-1 {
+					t.Errorf("%s: %s has %d values", set.Position(call.Pos()), text.Value, len(call.Args)-1)
+				}
+				return true
+			})
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls == 0 {
+		t.Error("the code has no call of Say")
+	}
+}
+
+func isSay(e ast.Expr) bool {
+	method, ok := e.(*ast.SelectorExpr)
+	return nameIn(e) == "Say" || ok && nameIn(method.X) == "diagnostic" && method.Sel.Name == "Say"
 }
 
 func (c newCall) wrong(e entry) string {
@@ -109,11 +146,11 @@ func callsOfNew(t *testing.T, path string) []*newCall {
 				if text, ok := n.Lhs[0].(*ast.SelectorExpr); ok {
 					changed[nameIn(text.X)+"."+text.Sel.Name] = true
 				}
-				if made, _ := startOf(n.Rhs[0]); made != nil {
+				if made, _, _ := startOf(n.Rhs[0]); made != nil {
 					calls[made] = &newCall{value: nameIn(n.Lhs[0])}
 				}
 			case *ast.CallExpr:
-				made, hasCause := startOf(n)
+				made, hasMessage, hasCause := startOf(n)
 				if made == nil {
 					if method, ok := n.Fun.(*ast.SelectorExpr); ok {
 						changed[nameIn(method.X)+"."+method.Sel.Name] = true
@@ -124,7 +161,7 @@ func callsOfNew(t *testing.T, path string) []*newCall {
 					calls[made] = &newCall{}
 				}
 				call := calls[made]
-				call.ownCause = call.ownCause || hasCause
+				call.ownMessage, call.ownCause = call.ownMessage || hasMessage, call.ownCause || hasCause
 				if id, ok := made.Args[0].(*ast.SelectorExpr); ok && nameIn(id.X) == "diagnostic" {
 					call.id, call.at, call.args = id.Sel.Name, set.Position(made.Pos()), len(made.Args)-2
 				}
@@ -132,8 +169,8 @@ func callsOfNew(t *testing.T, path string) []*newCall {
 			return true
 		})
 		for _, call := range calls {
-			call.ownMessage = changed[call.value+".Message"]
-			call.ownCause = call.ownCause || changed[call.value+".Because"]
+			call.ownMessage = call.ownMessage || changed[call.value+".Message"] || changed[call.value+".WithMessage"]
+			call.ownCause = call.ownCause || changed[call.value+".Because"] || changed[call.value+".WithCause"]
 			if call.id != "" {
 				all = append(all, call)
 			}
@@ -142,21 +179,22 @@ func callsOfNew(t *testing.T, path string) []*newCall {
 	return all
 }
 
-// startOf gives the New at the start of a chain such as New(…).Because(…).Suggest(…), or nil.
-func startOf(e ast.Expr) (made *ast.CallExpr, hasCause bool) {
+// startOf gives the New or the Make at the start of a chain such as New(…).Because(…).Suggest(…), or nil.
+func startOf(e ast.Expr) (made *ast.CallExpr, hasMessage, hasCause bool) {
 	for {
 		call, ok := e.(*ast.CallExpr)
 		if !ok {
-			return nil, false
+			return nil, false, false
 		}
 		method, ok := call.Fun.(*ast.SelectorExpr)
 		if !ok {
-			return nil, false
+			return nil, false, false
 		}
-		if method.Sel.Name == "New" && nameIn(method.X) == "diagnostic" {
-			return call, hasCause
+		if (method.Sel.Name == "New" || method.Sel.Name == "Make") && nameIn(method.X) == "diagnostic" {
+			return call, hasMessage, hasCause
 		}
-		hasCause = hasCause || method.Sel.Name == "Because"
+		hasMessage = hasMessage || method.Sel.Name == "WithMessage"
+		hasCause = hasCause || method.Sel.Name == "Because" || method.Sel.Name == "WithCause"
 		e = method.X
 	}
 }

@@ -2,8 +2,8 @@ package plan
 
 import (
 	"math/big"
-	"strconv"
-	"strings"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 // tasksBefore gives, for each task of the plan, the ones that always end before it starts. A set has one bit
@@ -51,7 +51,7 @@ func addTasks(set *big.Int, group Group, needed []*big.Int) {
 type block struct {
 	tasks []*Task
 	// after has the numbers of the tasks of the block that each task waits for.
-	after [][]string
+	after [][]diagnostic.Text
 }
 
 func (p *Plan) blocks() []block {
@@ -78,12 +78,12 @@ func (p *Plan) blocks() []block {
 }
 
 // nearest leaves out the tasks that another task of the list already waits for.
-func nearest(before []*big.Int, first, task int) []string {
+func nearest(before []*big.Int, first, task int) []diagnostic.Text {
 	left := new(big.Int).Set(before[task])
-	var numbers []string
+	var numbers []diagnostic.Text
 	for i := task - 1; i >= first; i-- {
 		if left.Bit(i) == 1 {
-			numbers = append([]string{strconv.Itoa(i + 1)}, numbers...)
+			numbers = append([]diagnostic.Text{diagnostic.Count(i + 1)}, numbers...)
 			left.AndNot(left, before[i])
 		}
 	}
@@ -91,17 +91,17 @@ func nearest(before []*big.Int, first, task int) []string {
 }
 
 // Together writes "a uses it" or "a, b and c use it".
-func Together(names []string, one, many string) string {
+func Together(names []diagnostic.Text, one, many diagnostic.Text) diagnostic.Text {
 	if len(names) == 1 {
-		return names[0] + " " + one
+		many = one
 	}
-	return listed(names) + " " + many
+	return diagnostic.Say("<names> <verb>", listed(names), many)
 }
 
-func listed(items []string) string {
+func listed(items []diagnostic.Text) diagnostic.Text {
 	last := len(items) - 1
 	if last < 1 {
-		return strings.Join(items, "")
+		return diagnostic.Concat(items...)
 	}
-	return strings.Join(items[:last], ", ") + " and " + items[last]
+	return diagnostic.Say("<items> and <last>", diagnostic.Join(items[:last], ", "), items[last])
 }

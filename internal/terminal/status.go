@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/schedule"
 )
 
@@ -50,11 +51,9 @@ type Step struct {
 	LastTry     Failure
 }
 
-// A field of the type any takes a diagnostic.Text, or a string that is all from outside.
-
 // Item is the current item of a for. Number starts at 1, and Total 0 means no for.
 type Item struct {
-	Text          any
+	Text          diagnostic.Text
 	Number, Total int
 }
 
@@ -62,7 +61,7 @@ type Item struct {
 // its name, as in ${token}.
 type Param struct {
 	Name  string
-	Value any
+	Value diagnostic.Text
 }
 
 // LockWait names who holds the lock that a task waits for.
@@ -82,15 +81,15 @@ func (w Wait) active() bool { return !w.Since.IsZero() }
 
 // Failure is a command that failed while its task went on.
 type Failure struct {
-	Command any // also a []string, with one value for each word
-	Reason  any // exit code 1
+	Command diagnostic.Text
+	Reason  diagnostic.Text // exit code 1
 }
 
 type Task struct {
 	// Name is what the calls about this task use. It is unique in the plan, and can have values in it.
 	Name string
 	// Title is how the screen writes the name. Without one, all of Name is from outside.
-	Title    any
+	Title    diagnostic.Text
 	Params   []Param
 	State    State
 	Parallel bool // other tasks can run at the same time
@@ -102,9 +101,9 @@ type Task struct {
 	Item           Item
 	Wait           Wait
 	Waited         time.Duration   // before Start, for the result line
-	WaitedFor      any             // memory, cpu or lock; empty for another reason
+	WaitedFor      diagnostic.Text // memory, cpu or lock; empty for another reason
 	Low            schedule.Reason // set if the task started without room for it
-	Cause          any             // why it was skipped or stopped
+	Cause          diagnostic.Text // why it was skipped or stopped
 	Ignored        []Failure       // that the file does not handle, of a task that is Done
 	// SkippedSteps is of a task that is Done.
 	SkippedSteps SkippedSteps
@@ -114,11 +113,11 @@ type Task struct {
 type SkippedSteps struct {
 	Count         int
 	Name          string
-	Value, Wanted any
+	Value, Wanted diagnostic.Text
 }
 
 // Add counts one more, and keeps only the first reason, because a loop can skip many.
-func (s *SkippedSteps) Add(name string, value, wanted any) {
+func (s *SkippedSteps) Add(name string, value, wanted diagnostic.Text) {
 	if s.Count == 0 {
 		s.Name, s.Value, s.Wanted = name, value, wanted
 	}
@@ -216,7 +215,7 @@ func limitText(d time.Duration) shown {
 func (l look) title(t Task) shown {
 	parts := []shown{l.name(t)}
 	for _, p := range t.Params {
-		parts = append(parts, shown(p.Name)+"="+l.secrets.showValue(p.Value))
+		parts = append(parts, shown(p.Name)+"="+l.secrets.show(p.Value))
 	}
 	return joined(parts, " ")
 }

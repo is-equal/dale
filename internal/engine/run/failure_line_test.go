@@ -37,11 +37,11 @@ func (o *ordered) Update(t terminal.Task) {
 	}
 }
 
-func (o *ordered) Print(s terminal.Stream, task, line string) {
+func (o *ordered) PrintText(s terminal.Stream, task string, line diagnostic.Text) {
 	if task == o.held {
 		<-o.over
 	}
-	o.Screen.Print(s, task, line)
+	o.Screen.PrintText(s, task, line)
 }
 
 // runGoal runs the task goal, which fails, and gives what dale wrote.

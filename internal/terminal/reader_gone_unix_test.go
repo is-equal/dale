@@ -17,7 +17,7 @@ func TestAPipeWithoutAReaderIsNotAFailureOfTheDisk(t *testing.T) {
 	reader.Close()
 	r := startPlain(false, "a")
 	r.dev.out = newOutlet(writer, nil)
-	r.Print(Stdout, "", "1")
+	r.PrintText(Stdout, "", outside("1"))
 	if !errors.Is(r.OutputError(), ErrReaderGone) {
 		t.Errorf("the failure is %v", r.OutputError())
 	}

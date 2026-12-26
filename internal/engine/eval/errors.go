@@ -13,31 +13,36 @@ import (
 )
 
 // Shown gives a value as a file writes it, and a secret as ${name}.
-func Shown(v value.Value) string {
+func Shown(v value.Value) diagnostic.Text {
 	switch v.Kind() {
 	case value.Text:
-		return diagnostic.Quoted(v.String())
+		return v.Text().Quoted()
 	case value.List:
-		items := make([]string, len(v.Items()))
+		items := make([]diagnostic.Text, len(v.Items()))
 		for i, item := range v.Items() {
 			items[i] = Shown(item)
 		}
-		return "[" + strings.Join(items, ", ") + "]"
+		return ShownList(items)
 	}
-	return v.String()
+	return v.Text()
+}
+
+// ShownList puts the items of a list in [ ].
+func ShownList(items []diagnostic.Text) diagnostic.Text {
+	return diagnostic.Say("[<items>]", diagnostic.Join(items, ", "))
 }
 
 // shownSubject says what an action is about: a path by its value, and a text by its name.
-func shownSubject(a *syntax.Action, subject value.Value) string {
+func shownSubject(a *syntax.Action, subject value.Value) diagnostic.Text {
 	family, _, _ := strings.Cut(string(a.Form), " ")
 	if name, ok := a.Subject.(*syntax.Name); ok && family == "text" {
-		return name.Name
+		return diagnostic.FromFile(name.Name)
 	}
-	return subject.String()
+	return subject.Text()
 }
 
 // explain turns an error of a value or of the disk into a diagnostic. Another error stays as it is.
-func (f *Frame) explain(err error, name string, at diagnostic.Place) error {
+func (f *Frame) explain(err error, name diagnostic.Text, at diagnostic.Place) error {
 	if wrong, ok := errors.AsType[*value.Error](err); ok {
 		return explainValue(wrong, name, at)
 	}
@@ -47,68 +52,92 @@ func (f *Frame) explain(err error, name string, at diagnostic.Place) error {
 	return err
 }
 
-func explainValue(e *value.Error, name string, at diagnostic.Place) error {
+func explainValue(e *value.Error, name diagnostic.Text, at diagnostic.Place) error {
 	switch e.ID {
 	case diagnostic.EmptySearch:
-		d := diagnostic.New(e.ID, at)
-		d.Message = "the text to find is empty"
-		return d.Because("every text contains an empty text")
+		return diagnostic.Make(e.ID, at).WithMessage(diagnostic.Say("the text to find is empty")).
+			WithCause(diagnostic.Say("every text contains an empty text"))
 	case diagnostic.BadPattern:
 		return diagnostic.New(e.ID, at, e.Detail)
 	case diagnostic.NotAValueOf:
-		d := diagnostic.New(e.ID, at)
-		d.Message = name + " is " + got(e, name, check.Type{})
-		return d.Because(name + " accepts " + strings.Join(e.Options, ", "))
+		return diagnostic.Make(e.ID, at).WithMessage(diagnostic.Say("<name> is <value>", name, got(e, name.String(), check.Type{}))).
+			WithCause(diagnostic.Say("<name> accepts <options>", name, diagnostic.FromFile(strings.Join(e.Options, ", "))))
 	}
-	return diagnostic.New(e.ID, at, name)
+	return diagnostic.Make(e.ID, at, name)
 }
 
 // ExplainPath gives the diagnostic of an error of the disk. shown is the path without its secrets, so it does not use
 // the one of the error.
-func (f *Frame) ExplainPath(err error, shown string, at diagnostic.Place) diagnostic.Problem {
+func (f *Frame) ExplainPath(err error, shown diagnostic.Text, at diagnostic.Place) diagnostic.Problem {
 	e, ok := errors.AsType[*system.Error](err)
 	if !ok {
-		return diagnostic.New(diagnostic.SystemRefused, at, shown, "read", err.Error())
+		return diagnostic.Make(diagnostic.SystemRefused, at, shown, diagnostic.Say("read"), diagnostic.Reason(err))
 	}
 	switch e.ID {
 	case diagnostic.FileMissing, diagnostic.FolderMissing:
-		d := diagnostic.New(diagnostic.FileMissing, at, shown)
+		d := diagnostic.Make(diagnostic.FileMissing, at, shown)
 		if near := f.Nearest(shown); near != "" {
 			return d.Suggest(near)
 		}
 		return d
 	case diagnostic.IsFolder:
-		return diagnostic.New(e.ID, at, shown).Because("file reads one file")
+		return diagnostic.Make(e.ID, at, shown).WithCause(diagnostic.Say("file reads one file"))
 	case diagnostic.IsFile:
-		return diagnostic.New(e.ID, at, shown).Because("folder needs a folder")
+		return diagnostic.Make(e.ID, at, shown).WithCause(diagnostic.Say("folder needs a folder"))
 	case diagnostic.EmptyPath:
-		return diagnostic.New(e.ID, at).Because("a value in the path is empty")
+		return diagnostic.Make(e.ID, at).WithCause(diagnostic.Say("a value in the path is empty"))
 	case diagnostic.TooBig:
-		d := diagnostic.New(e.ID, at)
-		d.Message = shown + " is too big"
-		return d.Because("file reads up to 16 MB, and stdin file gives any size to a program")
+		return diagnostic.Make(e.ID, at).WithMessage(diagnostic.Say("<path> is too big", shown)).
+			WithCause(diagnostic.Say("file reads up to 16 MB, and stdin file gives any size to a program"))
 	case diagnostic.SystemRefused:
 		if e.Folder != "" {
-			shown = path.Join(shown, e.Folder)
+			shown = joinPath(shown, diagnostic.Outside(e.Folder))
 		}
-		return diagnostic.New(e.ID, at, shown, e.Verb, e.Err.Error())
+		return diagnostic.Make(e.ID, at, shown, diagnostic.FromFile(e.Verb), diagnostic.Reason(e.Err))
 	}
-	return diagnostic.New(e.ID, at, shown)
+	return diagnostic.Make(e.ID, at, shown)
 }
 
 // Nearest gives the file or the folder with the closest name, or nothing.
-func (f *Frame) Nearest(shown string) string {
-	siblings, err := system.List(f.world.Root, path.Dir(shown))
+func (f *Frame) Nearest(shown diagnostic.Text) string {
+	siblings, err := system.List(f.world.Root, path.Dir(shown.String()))
 	if err != nil {
 		return ""
 	}
-	return diagnostic.Nearest(shown, siblings)
+	return diagnostic.Nearest(shown.String(), siblings)
+}
+
+// joinPath is path.Join for two paths that a message shows.
+func joinPath(folder, name diagnostic.Text) diagnostic.Text {
+	var parts []diagnostic.Text
+	parent := diagnostic.Say("..")
+	whole := diagnostic.Say("<folder>/<name>", folder, name).Split('/')
+	isAbsolute := folder.Raw() != "" && whole[0].Raw() == ""
+	for _, part := range whole {
+		last := len(parts) - 1
+		switch {
+		case part.Raw() == "" || part.Raw() == ".":
+		case part.Raw() != parent.Raw() || last < 0 && !isAbsolute || last >= 0 && parts[last].Raw() == parent.Raw():
+			parts = append(parts, part)
+		case last >= 0:
+			parts = parts[:last]
+		}
+	}
+	joined := diagnostic.Join(parts, "/")
+	if isAbsolute {
+		return diagnostic.Say("/<path>", joined)
+	}
+	if len(parts) == 0 {
+		return diagnostic.Say(".")
+	}
+	return joined
 }
 
 // NotAValueOf is the error of a value that a param does not take. written is the param as the call writes it.
 func NotAValueOf(err error, at diagnostic.Place, p check.Variable, written string) diagnostic.Problem {
-	d := diagnostic.New(diagnostic.NotAValueOf, at, got(err, p.Name, p.Type), written, p.Name, Accepted(p.Type))
-	return d.Suggest(nearestOption(err, p.Name, p.Type))
+	d := diagnostic.Make(diagnostic.NotAValueOf, at, got(err, p.Name, p.Type), diagnostic.FromFile(written), diagnostic.FromFile(p.Name),
+		diagnostic.FromFile(Accepted(p.Type)))
+	return d.WithSuggestion(nearestOption(err, p.Name, p.Type))
 }
 
 func wrongVariable(err error, name string, t check.Type) error {
@@ -116,16 +145,17 @@ func wrongVariable(err error, name string, t check.Type) error {
 	if t.Kind == syntax.YesNoType {
 		accepted += ", true, false, 1, 0"
 	}
-	return diagnostic.New(diagnostic.EnvValue, diagnostic.Place{}, got(err, name, t), name, accepted).Suggest(nearestOption(err, name, t))
+	d := diagnostic.Make(diagnostic.EnvValue, diagnostic.Place{}, got(err, name, t), diagnostic.FromFile(name), diagnostic.FromFile(accepted))
+	return d.WithSuggestion(nearestOption(err, name, t))
 }
 
 // nearestOption gives nothing for a secret, because a near option tells what the value looks like.
-func nearestOption(err error, name string, t check.Type) string {
+func nearestOption(err error, name string, t check.Type) diagnostic.Text {
 	wrong, ok := errors.AsType[*value.Error](err)
 	if !ok || canHoldSecret(name, t) {
-		return ""
+		return diagnostic.Text{}
 	}
-	return diagnostic.Nearest(wrong.Got, t.Options)
+	return diagnostic.FromFile(diagnostic.Nearest(wrong.Got.String(), t.Options))
 }
 
 // canHoldSecret is also true for a name such as API_KEY with another type, because the wrong value can be the key.
@@ -133,15 +163,15 @@ func canHoldSecret(name string, t check.Type) bool {
 	return t.Secret || check.SecretWord(name) != ""
 }
 
-func got(err error, name string, t check.Type) string {
+func got(err error, name string, t check.Type) diagnostic.Text {
 	wrong, ok := errors.AsType[*value.Error](err)
 	if !ok {
-		return "this"
+		return diagnostic.Say("this")
 	}
 	if canHoldSecret(name, t) {
-		return "${" + name + "}"
+		return value.Mark(name)
 	}
-	return diagnostic.Quoted(wrong.Got)
+	return wrong.Got.Quoted()
 }
 
 // Accepted says what a type takes, as in "env accepts staging, production".

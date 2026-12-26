@@ -23,13 +23,13 @@ func calls(t *testing.T) map[string]func(Screen) {
 	return map[string]func(Screen){
 		"Start":       func(s Screen) { s.Start([]string{"a", "b"}) },
 		"Update":      func(s Screen) { s.Update(parallel(running("a", Named))) },
-		"Print":       func(s Screen) { s.Print(Stdout, "a", "line") },
+		"Print":       func(s Screen) { s.PrintText(Stdout, "a", outside("line")) },
 		"PrintText":   func(s Screen) { s.PrintText(Stdout, "a", diagnostic.Outside("line")) },
 		"Version":     func(s Screen) { s.Version("dale") },
-		"NoFiles":     func(s Screen) { s.NoFiles("a", "*.go") },
-		"Note":        func(s Screen) { s.Note("note") },
-		"Error":       func(s Screen) { s.Error("error: bad") },
-		"TaskError":   func(s Screen) { s.TaskError("a", "error: bad") },
+		"NoFiles":     func(s Screen) { s.NoFiles("a", outside("*.go")) },
+		"Note":        func(s Screen) { s.Note(outside("note")) },
+		"Error":       func(s Screen) { s.Error(outside("error: bad")) },
+		"TaskError":   func(s Screen) { s.TaskError("a", outside("error: bad")) },
 		"Handled":     func(s Screen) { s.Handled("a") },
 		"CanAsk":      func(s Screen) { s.CanAsk() },
 		"Hide":        func(s Screen) { s.Hide("s3cret") },
@@ -40,7 +40,7 @@ func calls(t *testing.T) map[string]func(Screen) {
 		"Resume":      func(s Screen) { s.Suspend(); s.Resume() },
 		"Close":       func(s Screen) { s.Close() },
 		"Program": func(s Screen) {
-			o := s.Program(Program{Task: "a", Name: "act", Kind: Named})
+			o := s.Program(Program{Task: "a", Name: outside("act"), Kind: Named})
 			o.Write(Stdout, []byte("one\ntwo"))
 			o.Write(Stderr, []byte("s3cret\n"))
 			o.Close(true)
@@ -51,7 +51,7 @@ func calls(t *testing.T) map[string]func(Screen) {
 			}
 		},
 		"Ask": func(s Screen) {
-			if answer, err := s.Ask(t.Context(), "Continue? "); err != nil || answer != "y" {
+			if answer, err := s.Ask(t.Context(), outside("Continue? ")); err != nil || answer != "y" {
 				t.Errorf("Ask gave %q, %v", answer, err)
 			}
 		},

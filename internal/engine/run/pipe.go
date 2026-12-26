@@ -58,11 +58,10 @@ func pipeFailure(err error, at diagnostic.Place) error {
 	}
 	switch refused.ID {
 	case diagnostic.NotUTF8:
-		return notUTF8(what, at)
+		return notUTF8(diagnostic.Say(what), at)
 	case diagnostic.TooBig:
-		d := diagnostic.New(diagnostic.TooBig, at)
-		d.Message = what + " is too big"
-		return &failure{problem: d.Because("a name keeps up to 16 MB, and stdin @pipe gives any size to a program")}
+		return &failure{problem: diagnostic.Make(diagnostic.TooBig, at).WithMessage(diagnostic.Say(what + " is too big")).
+			WithCause(diagnostic.Say("a name keeps up to 16 MB, and stdin @pipe gives any size to a program"))}
 	}
-	return &failure{problem: diagnostic.New(diagnostic.SystemRefused, at, what, refused.Verb, refused.Err.Error())}
+	return &failure{problem: diagnostic.Make(diagnostic.SystemRefused, at, diagnostic.Say(what), diagnostic.FromFile(refused.Verb), diagnostic.Reason(refused.Err))}
 }

@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 // The carrot of website/public/logo.svg, with half blocks.
@@ -33,6 +35,6 @@ func (c *common) Version(text string) {
 		text = withLogo(text)
 	}
 	for line := range strings.SplitSeq(text, "\n") {
-		c.Print(Stdout, "", line)
+		c.PrintText(Stdout, "", diagnostic.FromFile(line))
 	}
 }

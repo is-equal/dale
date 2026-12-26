@@ -41,7 +41,7 @@ func startHidden(tasks ...string) (*plainRun, *Output) {
 	r := startPlain(false, tasks...)
 	// The log joins the two streams.
 	r.dev.out = r.err
-	return r, r.Program(Program{Task: tasks[0], Name: "npm", Kind: Hidden})
+	return r, r.Program(Program{Task: tasks[0], Name: outside("npm"), Kind: Hidden})
 }
 
 func TestLongHiddenOutputKeepsTheOrderOfItsLinesAndStreams(t *testing.T) {
@@ -112,7 +112,7 @@ func TestGitHubLosesNoLineWhenTheTemporaryFileFails(t *testing.T) {
 		r := startPlain(true, "lint", "test")
 		r.dev.out = r.err
 		r.Update(parallel(running("lint", Named)))
-		o := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
+		o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
 		all := numbered(o, 3*maxKept/2)
 		if late {
 			r.groups.held["lint"].file = refusesWrites(t, r.groups.held["lint"])
@@ -167,7 +167,7 @@ func TestVisibleOutputNeedsNoFileAndRepeatsItsLast50Lines(t *testing.T) {
 	for name, line := range map[string]string{"short": "%d of the short lines\n", "long": "%d" + strings.Repeat("x", maxKept/20) + "\n"} {
 		r := startPlain(false, "lint", "test")
 		r.Update(parallel(running("lint", Named)))
-		o := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
+		o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
 		count := 2*maxKept/len(line) + 2*shownAgain
 		for i := range count {
 			o.Write(Stderr, fmt.Appendf(nil, line, i))
@@ -211,7 +211,7 @@ func TestKeptOutputTakesAboutItsSizeInMemory(t *testing.T) {
 				p := newPlain(pipes(io.Discard, io.Discard), time.Now, c.gitHub)
 				t.Cleanup(p.Close)
 				p.Start([]string{"build", "test"})
-				o := p.Program(Program{Task: "build", Name: "npm", Kind: c.kind})
+				o := p.Program(Program{Task: "build", Name: outside("npm"), Kind: c.kind})
 				t.Cleanup(func() { o.Close(false) })
 				numbered(o, size)
 				return []any{p, o}
@@ -231,9 +231,9 @@ func TestGitHubShowsALongOutputWholeAndLeavesNoFileHoweverTheTaskEnds(t *testing
 			r := startPlain(true, "lint", "test")
 			r.dev.out = r.err
 			r.Update(parallel(running("lint", Named)))
-			o := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
+			o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
 			all := numbered(o, 5*maxKept/2)
-			r.Print(Stderr, "test", "other")
+			r.PrintText(Stderr, "test", outside("other"))
 			if r.groups.held["lint"].file == nil {
 				t.Error("the output is not in a file")
 			}

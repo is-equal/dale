@@ -7,8 +7,6 @@ import (
 	"errors"
 	"os"
 	"slices"
-	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -58,7 +56,7 @@ type Options struct {
 	Now       func() time.Time
 	Confirmed bool // --confirm
 	// Next says how to run the call again when there is no person to ask.
-	Next string
+	Next diagnostic.Text
 	// Sources has the text of each file, by the path that the errors show.
 	Sources  map[string]string
 	Out, Err *os.File
@@ -120,7 +118,7 @@ func (r *runner) answerPresses(ended <-chan struct{}) {
 			return
 		case <-r.Pressed:
 			if r.cleaning.Load() > 0 && !isClosed(r.Programs.Forced()) {
-				r.Screen.Note("On exit: running, press Ctrl-C three times quickly to stop it")
+				r.Screen.Note(diagnostic.Say("On exit: running, press Ctrl-C three times quickly to stop it"))
 				return
 			}
 		}
@@ -184,7 +182,7 @@ func (r *runner) prepare() (code int, ready bool) {
 	}
 	if r.Confirmed {
 		for _, q := range asked {
-			r.Screen.Note("confirmed by --confirm: " + q.task + ", " + diagnostic.Quoted(q.raw))
+			r.Screen.Note(diagnostic.Say("confirmed by --confirm: <task>, <question>", diagnostic.FromFile(q.task), q.raw.Quoted()))
 		}
 		return 0, true
 	}
@@ -192,14 +190,17 @@ func (r *runner) prepare() (code int, ready bool) {
 }
 
 // question is a confirm. raw is its text without the escapes, for a line that puts it in quotes.
-type question struct{ task, text, raw string }
+type question struct {
+	task      string
+	text, raw diagnostic.Text
+}
 
 func (r *runner) ask(asked []question) (code int, ready bool) {
 	ctx := untilClosed(r.Interrupted)
-	answer, err := r.Screen.Ask(ctx, "Plan\n"+r.Plan.Text()+"\n\n"+questionText(asked)+"\nContinue? [y/N] ")
+	answer, err := r.Screen.Ask(ctx, diagnostic.Say("Plan\n<plan>\n\n<questions>\nContinue? [y/N] ", r.Plan.Text(), questionText(asked)))
 	if errors.Is(err, terminal.ErrNoTerminal) {
 		d := r.needsPerson(asked)
-		r.Screen.Error(d.Text(""))
+		r.Screen.Error(d.Shown(""))
 		return d.Code, false
 	}
 	if r.interrupted() {
@@ -209,32 +210,31 @@ func (r *runner) ask(asked []question) (code int, ready bool) {
 		return 0, true
 	}
 	d := diagnostic.New(diagnostic.SaidNo, diagnostic.Place{})
-	r.Screen.Error(d.Text(""))
+	r.Screen.Error(d.Shown(""))
 	return d.Code, false
 }
 
-func questionText(asked []question) string {
+func questionText(asked []question) diagnostic.Text {
 	if len(asked) == 1 {
 		return asked[0].text
 	}
-	lines := make([]string, len(asked))
+	lines := make([]diagnostic.Text, len(asked))
 	for i, q := range asked {
-		lines[i] = q.task + ": " + q.text
+		lines[i] = diagnostic.Say("<task>: <question>", diagnostic.FromFile(q.task), q.text)
 	}
-	return strings.Join(lines, "\n")
+	return diagnostic.Join(lines, "\n")
 }
 
 func (r *runner) needsPerson(asked []question) diagnostic.Problem {
 	d := diagnostic.New(diagnostic.NeedsPerson, diagnostic.Place{}, r.Plan.Tasks[len(r.Plan.Tasks)-1].Name())
 	for _, q := range asked {
-		label := "Question: "
+		line := diagnostic.Say("Question: <question>", q.text)
 		if len(asked) > 1 {
-			label = "Question of " + q.task + ": "
+			line = diagnostic.Say("Question of <task>: <question>", diagnostic.FromFile(q.task), q.text)
 		}
-		d.Questions = append(d.Questions, label+q.text)
+		d = d.WithQuestion(line)
 	}
-	d.Next = r.Next
-	return d
+	return d.WithNext(r.Next)
 }
 
 // schedule gives the screen the names, and each task its place in the queue.
@@ -242,24 +242,25 @@ func (r *runner) schedule() {
 	count, same, nth := map[string]int{}, map[string]int{}, map[string]int{}
 	for _, t := range r.Plan.Tasks {
 		count[t.Name()]++
-		same[t.Label()]++
+		same[t.Label().String()]++
 	}
 	names := make([]string, len(r.Plan.Tasks))
 	for i, t := range r.Plan.Tasks {
 		k := r.tasks[t]
-		k.view.Name = t.Name()
+		k.view.Title = diagnostic.FromFile(t.Name())
 		if count[t.Name()] > 1 {
-			k.view.Name = t.Label()
+			k.view.Title = t.Label()
 			// The screen knows a task by its name, and two secrets look the same.
-			if same[t.Label()] > 1 {
-				nth[t.Label()]++
-				k.view.Name += " (" + strconv.Itoa(nth[t.Label()]) + ")"
+			if label := t.Label().String(); same[label] > 1 {
+				nth[label]++
+				k.view.Title = diagnostic.Say("<label> (<number>)", t.Label(), diagnostic.Count(nth[label]))
 			}
 		} else {
 			for _, pair := range t.Values() {
-				k.view.Params = append(k.view.Params, terminal.Param{Name: pair[0], Value: pair[1]})
+				k.view.Params = append(k.view.Params, terminal.Param{Name: pair.Name, Value: pair.Value})
 			}
 		}
+		k.view.Name = k.view.Title.String()
 		names[i] = k.view.Name
 	}
 	r.Screen.Start(names)

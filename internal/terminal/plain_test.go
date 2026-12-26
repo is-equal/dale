@@ -20,10 +20,10 @@ func TestPlainTextHasNoControlCodeAndKeepsTheStreamsApart(t *testing.T) {
 	r.Update(running("publish", Direct))
 	r.Suspend()
 	r.Resume()
-	r.Print(Stdout, "", "Published")
-	r.Error("error: \x1b[1mbad\x1b[m")
+	r.PrintText(Stdout, "", outside("Published"))
+	r.Error(outside("error: \x1b[1mbad\x1b[m"))
 	publish := ended("publish", Failed)
-	publish.Params = []Param{{"tag", "a b"}, {"tag", "c"}, {"token", "${token}"}}
+	publish.Params = []Param{{"tag", valued("a b")}, {"tag", valued("c")}, {"token", valued("${token}")}}
 	r.Update(publish)
 	r.Close()
 	if r.out.String() != "Published\n" {
@@ -77,8 +77,8 @@ func TestWaitSaysItsReasonAtTheStartAndEvery30Seconds(t *testing.T) {
 func TestErrorsHaveAnEmptyLineBetweenThem(t *testing.T) {
 	r := startPlain(false, "test")
 	r.Update(ended("test", Failed))
-	r.Error("error: npm failed")
-	r.Error("On exit: done")
+	r.Error(outside("error: npm failed"))
+	r.Error(outside("On exit: done"))
 	r.Close()
 	if text := r.err.String(); text != "error: npm failed\n\nOn exit: done\n" {
 		t.Errorf("there is:\n%s", text)
@@ -89,7 +89,7 @@ func TestTaskThatFailedAloneShowsOnlyItsError(t *testing.T) {
 	r := startPlain(false, "test")
 	r.Update(running("test", Direct))
 	r.Update(ended("test", Failed))
-	r.Error("error: npm failed")
+	r.Error(outside("error: npm failed"))
 	r.Close()
 	if text := strings.TrimSpace(r.err.String()); text != "error: npm failed" {
 		t.Errorf("there is more than the error:\n%s", text)
@@ -104,7 +104,7 @@ func TestKeyTypedBeforeTheQuestionIsNoAnswer(t *testing.T) {
 		expectNone(t, r.err.String(), "Continue?")
 		keys.Reset("n\n")
 	}
-	if answer, err := r.Ask(t.Context(), "Continue? "); answer != "n" || err != nil {
+	if answer, err := r.Ask(t.Context(), outside("Continue? ")); answer != "n" || err != nil {
 		t.Errorf("Ask gave %q, %v", answer, err)
 	}
 }
@@ -114,13 +114,13 @@ const rewriter = "v1\x1b[2K\x1b[1A\x1b[8m\x1b]0;\u202e\rJust a check"
 func TestValueCannotRewriteTheTextOfDale(t *testing.T) {
 	r := startPlain(false, "a", rewriter)
 	r.dev.asks, r.dev.in = true, strings.NewReader("y\n")
-	if answer, err := r.Ask(t.Context(), "Deletes PRODUCTION "+rewriter+"\nContinue? "); answer != "y" || err != nil {
+	if answer, err := r.Ask(t.Context(), outside("Deletes PRODUCTION "+rewriter+"\nContinue? ")); answer != "y" || err != nil {
 		t.Errorf("Ask gave %q, %v", answer, err)
 	}
-	r.Error("error: Question: Deletes STAGING " + rewriter)
-	r.Note("Plan " + rewriter)
+	r.Error(outside("error: Question: Deletes STAGING " + rewriter))
+	r.Note(outside("Plan " + rewriter))
 	task := running("a", Direct)
-	task.Item, task.Params = Item{Text: rewriter, Number: 1, Total: 2}, []Param{{"v", rewriter}}
+	task.Item, task.Params = Item{Text: valued(rewriter), Number: 1, Total: 2}, []Param{{"v", valued(rewriter)}}
 	r.Update(task)
 	task.State = Done
 	r.Update(task)
@@ -140,7 +140,7 @@ func TestAfterADirectProgramTheErrorStartsItsOwnLine(t *testing.T) {
 		p.Suspend()
 		_, _ = io.WriteString(term, written)
 		p.Resume()
-		p.Error("error: bad")
+		p.Error(outside("error: bad"))
 		// What the person sees are the rows of the window.
 		var lines []string
 		for _, row := range term.lines {
@@ -160,7 +160,7 @@ func TestAfterADirectProgramTheErrorStartsItsOwnLine(t *testing.T) {
 func TestLongOutputOfAFailureComesOutWhole(t *testing.T) {
 	r := startPlain(false, "test", "lint")
 	r.dev.out = r.err
-	o := r.Program(Program{Task: "test", Name: "npm", Kind: Hidden})
+	o := r.Program(Program{Task: "test", Name: outside("npm"), Kind: Hidden})
 	line := strings.Repeat("x", 1023) + "\n"
 	for range 4 * maxKept / len(line) {
 		o.Write(Stdout, []byte(line))
@@ -168,14 +168,14 @@ func TestLongOutputOfAFailureComesOutWhole(t *testing.T) {
 	started, done := make(chan struct{}), make(chan struct{})
 	var other sync.WaitGroup
 	other.Go(func() {
-		r.Print(Stderr, "lint", "other")
+		r.PrintText(Stderr, "lint", outside("other"))
 		close(started)
 		for {
 			select {
 			case <-done:
 				return
 			default:
-				r.Print(Stderr, "lint", "other")
+				r.PrintText(Stderr, "lint", outside("other"))
 				runtime.Gosched()
 			}
 		}
@@ -202,7 +202,7 @@ func (w *writes) Write(b []byte) (int, error) {
 func TestTheLinesThatAProgramWroteTogetherAppearAtOnceInOneWrite(t *testing.T) {
 	r, log := startPlain(false, "lint", "test"), &writes{}
 	r.dev.out, r.dev.err = log, log
-	o := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
+	o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
 	for _, step := range []struct {
 		stream     Stream
 		text, want string
@@ -229,7 +229,7 @@ func TestLinesOfTasksThatWriteAtTheSameTimeStayWholeAndInOrder(t *testing.T) {
 			fmt.Fprintf(&text, "%s | %s line %d\n", name, name, i)
 		}
 		want[name] = text.String()
-		o := r.Program(Program{Task: name, Name: "cat", Kind: Named})
+		o := r.Program(Program{Task: name, Name: outside("cat"), Kind: Named})
 		programs.Go(func() {
 			for part := range slices.Chunk([]byte(strings.ReplaceAll(text.String(), name+" | ", "")), 1000) {
 				o.Write(Stdout, part)
@@ -251,7 +251,7 @@ func TestLinesOfTasksThatWriteAtTheSameTimeStayWholeAndInOrder(t *testing.T) {
 func TestTheMemoryDoesNotGrowWithTheOutput(t *testing.T) {
 	r := startPlain(false, "dev")
 	r.dev.out = io.Discard
-	o := r.Program(Program{Task: "dev", Name: "vite", Kind: Serving})
+	o := r.Program(Program{Task: "dev", Name: outside("vite"), Kind: Serving})
 	block := []byte(strings.Repeat(strings.Repeat("x", 63)+"\n", 512))
 	inUse := func() int64 {
 		runtime.GC()
@@ -288,11 +288,11 @@ func TestTheEndHasTheLastLinesOfALongFailureAndTheWholeIsAbove(t *testing.T) {
 		r := startPlain(c.gitHub, "lint", "test")
 		r.dev.out = r.err
 		r.Update(parallel(running("lint", c.kind)))
-		o := r.Program(Program{Task: "lint", Name: "npx", Kind: c.kind})
+		o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: c.kind})
 		o.Write(Stdout, []byte("first\n"+strings.Repeat("middle\n", shownAgain)+"last\n"))
 		o.Close(true)
 		r.Update(parallel(ended("lint", Failed)))
-		r.TaskError("lint", "error: npx failed")
+		r.TaskError("lint", outside("error: npx failed"))
 		above := r.err.String()
 		expectInOrder(t, above, "first", "last")
 		r.Close()
@@ -308,7 +308,7 @@ func TestAFailureThatTheFileHandlesIsNotAtTheEnd(t *testing.T) {
 	r := startPlain(false, "lint", "test")
 	r.dev.out = r.err
 	r.Update(parallel(running("lint", Hidden)))
-	o := r.Program(Program{Task: "lint", Name: "npx", Kind: Hidden})
+	o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Hidden})
 	o.Write(Stdout, []byte("1 problem\n"))
 	o.Close(true)
 	r.Handled("lint")
@@ -321,7 +321,7 @@ func TestAFailureThatTheFileHandlesIsNotAtTheEnd(t *testing.T) {
 
 func TestQuestionWithoutAPersonIsAnError(t *testing.T) {
 	r := startPlain(false)
-	if _, err := r.Ask(t.Context(), "Continue?"); !errors.Is(err, ErrNoTerminal) {
+	if _, err := r.Ask(t.Context(), outside("Continue?")); !errors.Is(err, ErrNoTerminal) {
 		t.Errorf("Ask gave %v", err)
 	}
 }
@@ -332,15 +332,15 @@ func TestGitHubKeepsEachTaskTogetherAndFoldsOnlyTheOnesThatWorked(t *testing.T) 
 	r.dev.out = r.err
 	r.Update(parallel(running("lint", Named)))
 	r.Update(parallel(running("test", Named)))
-	lint := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
-	test := r.Program(Program{Task: "test", Name: "npm", Kind: Named})
+	lint := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
+	test := r.Program(Program{Task: "test", Name: outside("npm"), Kind: Named})
 	lint.Write(Stdout, []byte("src/cart.js\n"))
 	test.Write(Stdout, []byte("suite 1\n"))
 	lint.Write(Stderr, []byte("1 problem\n"))
 	test.Write(Stdout, []byte("suite 2\n"))
 	lint.Close(true)
 	r.Update(parallel(ended("lint", Failed)))
-	r.TaskError("lint", "error: npx failed")
+	r.TaskError("lint", outside("error: npx failed"))
 	test.Close(false)
 	r.Update(parallel(ended("test", Done)))
 	r.Close()
@@ -352,7 +352,7 @@ func TestGitHubKeepsEachTaskTogetherAndFoldsOnlyTheOnesThatWorked(t *testing.T) 
 }
 
 func item(t Task, text string, number int) Task {
-	t.Item = Item{Text: text, Number: number, Total: 2}
+	t.Item = Item{Text: valued(text), Number: number, Total: 2}
 	return t
 }
 
@@ -364,11 +364,11 @@ func startLoops(gitHub bool) *plainRun {
 	for i, app := range []string{"site", "admin"} {
 		for _, name := range []string{"web", "api"} {
 			r.Update(item(parallel(running(name, Printing)), app, i+1))
-			r.Print(Stdout, name, "before "+app)
+			r.PrintText(Stdout, name, outside("before "+app))
 		}
 		for _, name := range []string{"web", "api"} {
 			r.Update(item(parallel(running(name, Named)), app, i+1))
-			o := r.Program(Program{Task: name, Name: "npm", Kind: Named})
+			o := r.Program(Program{Task: name, Name: outside("npm"), Kind: Named})
 			o.Write(Stdout, []byte("built "+app+"\n"))
 			o.Close(false)
 		}
@@ -415,7 +415,7 @@ func TestGitHubKeepsTheLineOfAnItemWithItsOutputAfterAFailure(t *testing.T) {
 	r.Update(failing)
 	for i, app := range []string{"site", "admin"} {
 		r.Update(item(failing, app, i+1))
-		r.Print(Stdout, "web", "clean "+app)
+		r.PrintText(Stdout, "web", outside("clean "+app))
 	}
 	r.Update(parallel(ended("web", Failed)))
 	r.Close()
@@ -431,7 +431,7 @@ func TestLineOfACheckThatWorkedHasTheNameOfItsParallelTask(t *testing.T) {
 		r := startPlain(gitHub, "web", "api")
 		r.Update(parallel(running("web", Check)))
 		ready := parallel(running("web", Named))
-		ready.Step.FailedTries, ready.Step.LastTry = 1, Failure{Command: []string{"curl"}, Reason: "exit code 7"}
+		ready.Step.FailedTries, ready.Step.LastTry = 1, Failure{Command: outside("curl"), Reason: outside("exit code 7")}
 		r.Update(ready)
 		r.Update(parallel(ended("web", Done)))
 		if gitHub {
@@ -445,7 +445,7 @@ func TestLineOfACheckThatWorkedHasTheNameOfItsParallelTask(t *testing.T) {
 func TestGitHubGivesTheHiddenOutputOfAFailureOneTitle(t *testing.T) {
 	r := startPlain(true, "lint", "test")
 	r.Update(running("lint", Hidden))
-	o := r.Program(Program{Task: "lint", Name: "npx", Kind: Hidden})
+	o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Hidden})
 	o.Write(Stderr, []byte("1 problem\n"))
 	o.Close(true)
 	r.Update(ended("lint", Failed))
@@ -455,7 +455,7 @@ func TestGitHubGivesTheHiddenOutputOfAFailureOneTitle(t *testing.T) {
 
 func TestAJoinedEmojiStaysWholeInTheResult(t *testing.T) {
 	r := startPlain(false, "greet")
-	r.Update(Task{Name: "greet", Params: []Param{{"who", "a 👩\u200d👧"}}, State: Done})
+	r.Update(Task{Name: "greet", Params: []Param{{"who", valued("a 👩\u200d👧")}}, State: Done})
 	r.Close()
 	expectInOrder(t, r.err.String(), "greet who=\"a 👩\u200d👧\" done")
 }

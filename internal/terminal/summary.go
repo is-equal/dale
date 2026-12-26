@@ -41,16 +41,7 @@ func trimmed(grid shown) []shown {
 
 // failure gives npm test (exit code 1).
 func (l look) failure(f Failure) shown {
-	command := f.Command
-	if words, ok := command.([]string); ok {
-		clear := make([]string, len(words))
-		for i, word := range words {
-			clear[i] = diagnostic.Clear(word)
-		}
-		// A secret can be in two words.
-		command = strings.Join(clear, " ")
-	}
-	return l.short(l.secrets.show(command)) + " (" + l.secrets.show(f.Reason) + ")"
+	return l.short(l.secrets.show(f.Command)) + " (" + l.secrets.show(f.Reason) + ")"
 }
 
 // ignoredText names the first two failures, because a loop can ignore many.
@@ -73,7 +64,7 @@ func (l look) ignoredText(ignored []Failure) shown {
 const maxReason = 40
 
 // reason cuts a value and puts it in quotes. The secrets are already hidden, so no part of one is left.
-func (l look) reason(value any) shown {
+func (l look) reason(value diagnostic.Text) shown {
 	return shown(diagnostic.Quoted(string(l.cut(l.secrets.show(value), maxReason))))
 }
 
