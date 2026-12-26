@@ -28,7 +28,7 @@ func newPlain(dev device, now func() time.Time, gitHub bool) *plain {
 	return p
 }
 
-func (p *plain) look() look { return newLook(p.dev.ascii, false, 0) }
+func (p *plain) look() look { return newLook(p.secrets, p.dev.ascii, false, 0) }
 
 // flush writes the queue now, or after the answer of a question.
 func (p *plain) flush() {
@@ -52,19 +52,18 @@ func (p *plain) put(task string, lines []chunk) {
 	p.flush()
 }
 
-func (p *plain) partial(string, string) {}
+func (p *plain) partial(string, shown) {}
 
 func (p *plain) Update(t Task) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	t.Item.Text = p.secrets.show(t.Item.Text)
 	before := p.plan.update(t)
 	p.addChanges(before, t)
 	if t.failed() && !before.failed() && t.OthersContinue {
-		p.add(p.notes(plainText(t.Name + " failed, the other tasks continue"))...)
+		p.add(p.notes(p.look().name(t) + " failed, the other tasks continue")...)
 	}
 	if startsWait(before, t) {
-		p.say(t, waitText(t, p.now(), p.plan.many()))
+		p.say(t, p.look().waitText(t, p.now(), p.plan.many()))
 	}
 	if before.State != t.State || before.Step.Kind != t.Step.Kind || before.Item != t.Item {
 		p.spoke[t.Name] = p.now()
@@ -87,7 +86,7 @@ func (p *plain) endGroup(t Task) {
 		return
 	}
 	defer output.close()
-	title := p.notes(plainText("Output of " + t.Name))
+	title := p.notes("Output of " + p.look().name(t))
 	if !t.failed() {
 		p.addFolded(t.Name, output)
 		return
@@ -113,7 +112,7 @@ func startsWait(before, t Task) bool {
 	return !before.Wait.active() || before.Wait.Lock != t.Wait.Lock || before.Wait.Reason.Kind != t.Wait.Reason.Kind
 }
 
-func (p *plain) say(t Task, text string) {
+func (p *plain) say(t Task, text shown) {
 	p.spoke[t.Name] = p.now()
 	p.add(p.notes(text)...)
 }
@@ -128,7 +127,7 @@ func (p *plain) turn() {
 			continue
 		}
 		if t.State == Waiting && t.Wait.active() {
-			p.say(t, waitText(t, now, p.plan.many()))
+			p.say(t, p.look().waitText(t, now, p.plan.many()))
 		}
 		if t.State == Running && p.silent(t.Step.Kind) {
 			p.say(t, p.look().pulse(t, now))
@@ -141,7 +140,7 @@ func (p *plain) silent(k StepKind) bool {
 	return k == Hidden || k == Check || k == Named && p.groups != nil
 }
 
-func (p *plain) Ask(ctx context.Context, question string) (string, error) {
+func (p *plain) Ask(ctx context.Context, question any) (string, error) {
 	before := func() {
 		p.add(gapLine)
 		p.flush()
@@ -187,7 +186,6 @@ func (p *plain) Close() {
 		}
 	}
 	p.addHeld()
-	p.cutReasons(p.look())
 	p.addSummary(p.look().plainSummary(p.plan))
 	p.flush()
 }

@@ -23,7 +23,10 @@ const (
 // Text gives the lines of the diagnostic, with no color and no line break at the end. source is the text of
 // the file of the place, and shows the line with ^^^ under the piece. An empty source leaves these lines out,
 // as for the failure of a command.
-func (d Problem) Text(source string) string {
+func (d Problem) Text(source string) string { return d.Shown(source).String() }
+
+// Shown is Text for the screen, which has to know what came from outside.
+func (d Problem) Shown(source string) Text {
 	var file []string
 	if source != "" {
 		file = strings.Split(source, "\n")
@@ -37,7 +40,7 @@ func Texts(problems []Problem, files map[string][]string) []string {
 	secrets := writtenSecrets(problems)
 	texts := make([]string, len(problems))
 	for i, d := range problems {
-		texts[i] = d.text(files[d.Place.File], secrets)
+		texts[i] = d.text(files[d.Place.File], secrets).String()
 	}
 	return texts
 }
@@ -58,49 +61,38 @@ func writtenSecrets(problems []Problem) map[row]Place {
 	return secrets
 }
 
-func (d Problem) text(file []string, secrets map[row]Place) string {
-	lines := []string{d.headline()}
+func (d Problem) text(file []string, secrets map[row]Place) Text {
+	lines := []Text{d.headline()}
 	if excerpt := excerptOf(file, d.Place, secrets); excerpt != nil {
-		lines = append(lines, "")
-		lines = append(lines, excerpt...)
+		lines = append(lines, FromFile("\n"+strings.Join(excerpt, "\n")))
 	}
-	lines = append(lines, labeled("Cause: ", d.Cause)...)
-	for _, question := range d.Questions {
-		lines = append(lines, "  "+question)
+	lines = append(lines, labeled("  Cause: ", d.CauseText())...)
+	for _, question := range d.questionTexts() {
+		lines = append(lines, Say("  <question>", question))
 	}
-	lines = append(lines, labeled("Next: ", d.Next)...)
-	lines = append(lines, labeled("did you mean: ", d.Suggestion)...)
-	return strings.Join(lines, "\n")
+	lines = append(lines, labeled("  Next: ", originOf(d.Next, d.origins.next))...)
+	lines = append(lines, labeled("  did you mean: ", originOf(d.Suggestion, d.origins.suggestion))...)
+	return Join(lines, "\n")
 }
 
-func (d Problem) headline() string {
-	kind := "error"
+func (d Problem) headline() Text {
+	start := "error: "
 	if d.Severity == Warning {
-		kind = "warning"
+		start = "warning: "
 	}
-	if d.Place == (Place{}) {
-		return kind + ": " + d.Message
+	if d.Place.Column != 0 {
+		start = fmt.Sprintf("%s:%d:%d  %s", d.Place.File, d.Place.Line, d.Place.Column, start)
+	} else if d.Place != (Place{}) {
+		start = fmt.Sprintf("%s:%d  %s", d.Place.File, d.Place.Line, start)
 	}
-	if d.Place.Column == 0 {
-		return fmt.Sprintf("%s:%d  %s: %s", d.Place.File, d.Place.Line, kind, d.Message)
-	}
-	return fmt.Sprintf("%s:%d:%d  %s: %s", d.Place.File, d.Place.Line, d.Place.Column, kind, d.Message)
+	return concat(FromFile(start), d.MessageText())
 }
 
-func labeled(label, text string) []string {
-	if text == "" {
+func labeled(label words, text Text) []Text {
+	if text == (Text{}) {
 		return nil
 	}
-	lines := strings.Split(text, "\n")
-	indent := strings.Repeat(" ", len(label))
-	for i, line := range lines {
-		if i == 0 {
-			lines[i] = "  " + label + line
-			continue
-		}
-		lines[i] = "  " + indent + line
-	}
-	return lines
+	return []Text{concat(from(FromDale, string(label)), text.indented(len(label)))}
 }
 
 // LastLine gives the last line of a command that starts in a line and goes on after each \ at the end of one.

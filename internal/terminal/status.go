@@ -3,10 +3,8 @@ package terminal
 import (
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
-	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/schedule"
 )
 
@@ -52,15 +50,20 @@ type Step struct {
 	LastTry     Failure
 }
 
+// A field of the type any takes a diagnostic.Text, or a string that is all from outside.
+
 // Item is the current item of a for. Number starts at 1, and Total 0 means no for.
 type Item struct {
-	Text          string
+	Text          any
 	Number, Total int
 }
 
 // Param is a parameter for the result line. A list repeats the name, and the value of a secret is
 // its name, as in ${token}.
-type Param struct{ Name, Value string }
+type Param struct {
+	Name  string
+	Value any
+}
 
 // LockWait names who holds the lock that a task waits for.
 type LockWait struct {
@@ -79,12 +82,15 @@ func (w Wait) active() bool { return !w.Since.IsZero() }
 
 // Failure is a command that failed while its task went on.
 type Failure struct {
-	Command []string
-	Reason  string // exit code 1
+	Command any // also a []string, with one value for each word
+	Reason  any // exit code 1
 }
 
 type Task struct {
-	Name     string
+	// Name is what the calls about this task use. It is unique in the plan, and can have values in it.
+	Name string
+	// Title is how the screen writes the name. Without one, all of Name is from outside.
+	Title    any
 	Params   []Param
 	State    State
 	Parallel bool // other tasks can run at the same time
@@ -96,9 +102,9 @@ type Task struct {
 	Item           Item
 	Wait           Wait
 	Waited         time.Duration   // before Start, for the result line
-	WaitedFor      string          // memory, cpu or lock; empty for another reason
+	WaitedFor      any             // memory, cpu or lock; empty for another reason
 	Low            schedule.Reason // set if the task started without room for it
-	Cause          string          // why it was skipped or stopped
+	Cause          any             // why it was skipped or stopped
 	Ignored        []Failure       // that the file does not handle, of a task that is Done
 	// SkippedSteps is of a task that is Done.
 	SkippedSteps SkippedSteps
@@ -106,12 +112,13 @@ type Task struct {
 
 // SkippedSteps has how many if did no work, and why the first one did not: Name is Value, and not Wanted.
 type SkippedSteps struct {
-	Count               int
-	Name, Value, Wanted string
+	Count         int
+	Name          string
+	Value, Wanted any
 }
 
 // Add counts one more, and keeps only the first reason, because a loop can skip many.
-func (s *SkippedSteps) Add(name, value, wanted string) {
+func (s *SkippedSteps) Add(name string, value, wanted any) {
 	if s.Count == 0 {
 		s.Name, s.Value, s.Wanted = name, value, wanted
 	}
@@ -180,36 +187,36 @@ func (p *plan) count(states ...State) int {
 }
 
 // elapsed writes a time that still counts: 7s, 1m 4s, 1h 2m.
-func elapsed(d time.Duration) string {
+func elapsed(d time.Duration) shown {
 	s := int(max(d, 0).Seconds())
 	if s >= 3600 {
-		return fmt.Sprintf("%dh %dm", s/3600, s%3600/60)
+		return shown(fmt.Sprintf("%dh %dm", s/3600, s%3600/60))
 	}
 	if s >= 60 {
-		return fmt.Sprintf("%dm %ds", s/60, s%60)
+		return shown(fmt.Sprintf("%dm %ds", s/60, s%60))
 	}
-	return fmt.Sprintf("%ds", s)
+	return shown(fmt.Sprintf("%ds", s))
 }
 
 // took writes the time of something that ended: 3.1s, 42s, 2m 5s.
-func took(d time.Duration) string {
+func took(d time.Duration) shown {
 	if d = d.Round(100 * time.Millisecond); d < 10*time.Second {
-		return fmt.Sprintf("%.1fs", d.Seconds())
+		return shown(fmt.Sprintf("%.1fs", d.Seconds()))
 	}
 	return elapsed(d.Round(time.Second))
 }
 
-func limitText(d time.Duration) string {
+func limitText(d time.Duration) shown {
 	if d >= time.Minute && d < time.Hour && d%time.Minute == 0 {
-		return fmt.Sprintf("%dm", d/time.Minute)
+		return shown(fmt.Sprintf("%dm", d/time.Minute))
 	}
 	return elapsed(d)
 }
 
-func (t Task) title() string {
-	parts := []string{t.Name}
+func (l look) title(t Task) shown {
+	parts := []shown{l.name(t)}
 	for _, p := range t.Params {
-		parts = append(parts, p.Name+"="+diagnostic.Clear(p.Value))
+		parts = append(parts, shown(p.Name)+"="+l.secrets.showValue(p.Value))
 	}
-	return strings.Join(parts, " ")
+	return joined(parts, " ")
 }

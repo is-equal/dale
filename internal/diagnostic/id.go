@@ -191,6 +191,8 @@ const (
 	SpawnStopped     ID = "spawn-stopped"
 	NoProgramRunning ID = "no-program-running"
 	CannotStart      ID = "cannot-start"
+	NullByte         ID = "null-byte"
+	TooManyArguments ID = "too-many-arguments"
 	UnknownStep      ID = "unknown-step"
 )
 

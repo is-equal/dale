@@ -3,8 +3,10 @@ package terminal
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/spinner"
@@ -20,17 +22,18 @@ const (
 	spanCols = 60
 )
 
-// look draws the state of a run as text. It has no side effect.
+// look draws the state of a run as text, without its secrets. It has no side effect.
 type look struct {
-	cols  int
-	ascii bool
+	secrets *secrets
+	cols    int
+	ascii   bool
 
 	ok, run, bad, dim, bold lipgloss.Style
 	names                   []lipgloss.Style
 }
 
-func newLook(ascii, color bool, cols int) look {
-	l := look{cols: cols, ascii: ascii, names: []lipgloss.Style{{}}}
+func newLook(secrets *secrets, ascii, color bool, cols int) look {
+	l := look{secrets: secrets, cols: cols, ascii: ascii, names: []lipgloss.Style{{}}}
 	if !color {
 		return l
 	}
@@ -43,7 +46,18 @@ func newLook(ascii, color bool, cols int) look {
 	return l
 }
 
-func (l look) name(i int) lipgloss.Style { return l.names[i%len(l.names)] }
+func paint(style lipgloss.Style, text shown) shown { return shown(style.Render(string(text))) }
+
+func widthOf(text shown) int { return ansi.StringWidth(string(text)) }
+
+func (l look) labelStyle(i int) lipgloss.Style { return l.names[i%len(l.names)] }
+
+func (l look) name(t Task) shown {
+	if t.Title != nil {
+		return l.secrets.show(t.Title)
+	}
+	return l.secrets.show(t.Name)
+}
 
 func (l look) width() int { return max(min(l.cols-1, maxWidth), 1) }
 
@@ -59,25 +73,25 @@ func (l look) style(s State) lipgloss.Style {
 	return l.dim
 }
 
-func (l look) mark(s State) string {
-	symbols := [...]string{Waiting: "·", Running: "▸", Done: "✓", Failed: "✗", Skipped: "·", Stopped: "✗"}
+func (l look) mark(s State) shown {
+	symbols := [...]shown{Waiting: "·", Running: "▸", Done: "✓", Failed: "✗", Skipped: "·", Stopped: "✗"}
 	if l.ascii {
-		symbols = [...]string{Waiting: "-", Running: ">", Done: "+", Failed: "x", Skipped: "-", Stopped: "x"}
+		symbols = [...]shown{Waiting: "-", Running: ">", Done: "+", Failed: "x", Skipped: "-", Stopped: "x"}
 	}
-	return l.style(s).Render(symbols[s])
+	return paint(l.style(s), symbols[s])
 }
 
 // spinner picks the frame with our clock, because the model of Bubbles moves only with messages of Bubble Tea.
-func (l look) spinner(d time.Duration) string {
+func (l look) spinner(d time.Duration) shown {
 	s := spinner.MiniDot
 	if l.ascii {
 		s = spinner.Line
 	}
 	// FPS is the time of one frame.
-	return l.run.Render(s.Frames[int(max(d, 0)/s.FPS)%len(s.Frames)])
+	return paint(l.run, shown(s.Frames[int(max(d, 0)/s.FPS)%len(s.Frames)]))
 }
 
-func (l look) bar(part, total float64) string {
+func (l look) bar(part, total float64) shown {
 	size, on, off := 12, '━', '─'
 	if l.cols >= wideCols {
 		size = 20
@@ -95,60 +109,88 @@ func (l look) bar(part, total float64) string {
 	bar.EmptyColor = lipgloss.NoColor{}
 	plain := bar.ViewAs(share)
 	full := strings.TrimRight(plain, string(off))
-	text := l.run.Render(full) + l.dim.Render(plain[len(full):])
+	text := shown(l.run.Render(full) + l.dim.Render(plain[len(full):]))
 	if l.ascii {
 		return "[" + text + "]"
 	}
 	return text
 }
 
-func (l look) cut(s string, width int) string {
+func (l look) cut(s shown, width int) shown {
 	end := "…"
 	if l.ascii {
 		end = "..."
 	}
-	return ansi.Truncate(s, max(width, 0), end)
+	return shown(ansi.Truncate(string(s), max(width, 0), end))
+}
+
+// maxLine is the most characters of a line of an error, about 25 rows of a narrow terminal. A list of a command can
+// have a megabyte, and the error would push everything else off the screen.
+const maxLine = 2000
+
+// short cuts each long line, and says how long it was. The secrets are already hidden, so no part of one is left.
+func (l look) short(text shown) shown {
+	if len(text) <= maxLine {
+		return text
+	}
+	lines := strings.Split(string(text), "\n")
+	for i, line := range lines {
+		if size := utf8.RuneCountInString(line); size > maxLine {
+			lines[i] = string(l.cut(shown(line), maxLine) + " (cut, it has " + shown(strconv.Itoa(size)) + " characters)")
+		}
+	}
+	return shown(strings.Join(lines, "\n"))
 }
 
 // row keeps the right part at the edge, and the left part gives way.
-func (l look) row(left, right string) string {
-	size := ansi.StringWidth(right)
+func (l look) row(left, right shown) shown {
+	size := widthOf(right)
 	if size+4 > l.width() {
 		return l.cut(left, l.width())
 	}
 	left = l.cut(left, l.width()-size-2)
-	return left + lipgloss.PlaceHorizontal(l.width()-ansi.StringWidth(left), lipgloss.Right, right)
+	return left + shown(lipgloss.PlaceHorizontal(l.width()-widthOf(left), lipgloss.Right, string(right)))
 }
 
-func (l look) fits(left, right string) bool {
-	return ansi.StringWidth(left)+2+ansi.StringWidth(right) <= l.width()
+func (l look) fits(left, right shown) bool { return widthOf(left)+2+widthOf(right) <= l.width() }
+
+// join leaves the empty parts out.
+func join(parts ...shown) shown {
+	return joined(slices.DeleteFunc(parts, func(s shown) bool { return s == "" }), "  ")
 }
 
-func join(parts ...string) string {
-	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), "  ")
-}
-
-func counted(n, total int) string { return fmt.Sprintf("%d of %d", n, total) }
-
-func (l look) header(name, counter string) string {
-	return join(l.mark(Running)+" "+l.bold.Render(name), counter)
-}
-
-func (l look) pulse(t Task, now time.Time) string {
-	if t.Step.Kind == Check {
-		return l.header(t.Name, checkTime(t.Step, now))
+func joined(parts []shown, separator shown) shown {
+	var all strings.Builder
+	for i, part := range parts {
+		if i > 0 {
+			all.WriteString(string(separator))
+		}
+		all.WriteString(string(part))
 	}
-	return l.header(t.Name, "still running, "+elapsed(now.Sub(t.Start)))
+	return shown(all.String())
+}
+
+func counted(n, total int) shown { return shown(fmt.Sprintf("%d of %d", n, total)) }
+
+func (l look) header(name, counter shown) shown {
+	return join(l.mark(Running)+" "+paint(l.bold, name), counter)
+}
+
+func (l look) pulse(t Task, now time.Time) shown {
+	if t.Step.Kind == Check {
+		return l.header(l.name(t), checkTime(t.Step, now))
+	}
+	return l.header(l.name(t), "still running, "+elapsed(now.Sub(t.Start)))
 }
 
 // problem colors the word error and the marks below the wrong part.
-func (l look) problem(text string) string {
-	rows := strings.Split(text, "\n")
+func (l look) problem(text shown) shown {
+	rows := strings.Split(string(text), "\n")
 	rows[0] = strings.Replace(rows[0], "error:", l.bad.Render("error:"), 1)
 	for i, row := range rows {
 		if marks := strings.TrimLeft(row, " "); marks != "" && strings.Trim(marks, "^") == "" {
 			rows[i] = row[:len(row)-len(marks)] + l.bad.Render(marks)
 		}
 	}
-	return strings.Join(rows, "\n")
+	return shown(strings.Join(rows, "\n"))
 }

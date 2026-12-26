@@ -19,89 +19,102 @@ func (p plan) nothingToList() bool {
 }
 
 // grid puts the cells in columns. gaps has the spaces after each column.
-func grid(rows [][]string, gaps ...int) string {
+func grid(rows [][]shown, gaps ...int) shown {
+	cells := make([][]string, len(rows))
+	for i, row := range rows {
+		for _, text := range row {
+			cells[i] = append(cells[i], string(text))
+		}
+	}
 	cell := func(_, col int) lipgloss.Style { return lipgloss.NewStyle().PaddingRight(gaps[col]) }
-	return table.New().Border(lipgloss.HiddenBorder()).BorderTop(false).BorderBottom(false).BorderLeft(false).
-		BorderRight(false).BorderColumn(false).StyleFunc(cell).Rows(rows...).String()
+	return shown(table.New().Border(lipgloss.HiddenBorder()).BorderTop(false).BorderBottom(false).BorderLeft(false).
+		BorderRight(false).BorderColumn(false).StyleFunc(cell).Rows(cells...).String())
 }
 
-func trimmed(grid string) []string {
-	lines := strings.Split(grid, "\n")
-	for i, line := range lines {
-		lines[i] = strings.TrimRight(line, " ")
+func trimmed(grid shown) []shown {
+	var lines []shown
+	for line := range strings.SplitSeq(string(grid), "\n") {
+		lines = append(lines, shown(strings.TrimRight(line, " ")))
 	}
 	return lines
 }
 
-// String gives npm test (exit code 1).
-func (f Failure) String() string {
-	words := make([]string, len(f.Command))
-	for i, word := range f.Command {
-		words[i] = diagnostic.Clear(word)
+// failure gives npm test (exit code 1).
+func (l look) failure(f Failure) shown {
+	command := f.Command
+	if words, ok := command.([]string); ok {
+		clear := make([]string, len(words))
+		for i, word := range words {
+			clear[i] = diagnostic.Clear(word)
+		}
+		// A secret can be in two words.
+		command = strings.Join(clear, " ")
 	}
-	return strings.Join(words, " ") + " (" + f.Reason + ")"
+	return l.short(l.secrets.show(command)) + " (" + l.secrets.show(f.Reason) + ")"
 }
 
 // ignoredText names the first two failures, because a loop can ignore many.
-func ignoredText(ignored []Failure) string {
+func (l look) ignoredText(ignored []Failure) shown {
 	if len(ignored) == 0 {
 		return ""
 	}
-	var names []string
+	var names []shown
 	for _, one := range ignored[:min(len(ignored), 2)] {
-		names = append(names, one.String())
+		names = append(names, l.failure(one))
 	}
-	count := "1 failure"
+	count := shown("1 failure")
 	if len(ignored) > 1 {
-		count = strconv.Itoa(len(ignored)) + " failures"
+		count = shown(strconv.Itoa(len(ignored))) + " failures"
 	}
-	return ", " + count + " ignored: " + strings.Join(names, ", ")
+	return ", " + count + " ignored: " + joined(names, ", ")
 }
 
 // maxReason is the most columns of a value in the reason of a skipped step.
 const maxReason = 40
 
-// cutReasons hides the secrets before it cuts, because mask does not find a part of one.
-func (c *common) cutReasons(l look) {
-	short := func(text string) string { return l.cut(c.secrets.mask(c.secrets.plain(text)), maxReason) }
-	for i := range c.plan.tasks {
-		s := &c.plan.tasks[i].SkippedSteps
-		s.Value, s.Wanted = short(s.Value), short(s.Wanted)
-	}
+// reason cuts a value and puts it in quotes. The secrets are already hidden, so no part of one is left.
+func (l look) reason(value any) shown {
+	return shown(diagnostic.Quoted(string(l.cut(l.secrets.show(value), maxReason))))
 }
 
 // skippedText leaves the reason out if the room has no place for a part of it.
-func (l look) skippedText(s SkippedSteps, room int) string {
+func (l look) skippedText(s SkippedSteps, room int) shown {
 	if s.Count == 0 {
 		return ""
 	}
-	count, label := ", 1 step skipped", ": "
+	count, label := shown(", 1 step skipped"), shown(": ")
 	if s.Count > 1 {
-		count, label = ", "+strconv.Itoa(s.Count)+" steps skipped", ", first: "
+		count, label = ", "+shown(strconv.Itoa(s.Count))+" steps skipped", ", first: "
 	}
-	if room < len(count+label+s.Name) {
+	label += shown(s.Name)
+	if room < len(count+label) {
 		return count
 	}
-	return l.cut(count+label+s.Name+" is "+diagnostic.Quoted(s.Value)+", not "+diagnostic.Quoted(s.Wanted), room)
+	return l.cut(count+label+" is "+l.reason(s.Value)+", not "+l.reason(s.Wanted), room)
 }
 
 // tailText is the time and the wait of a task that ran, or the cause of one that did not.
-func tailText(t Task, end time.Time) string {
+func (l look) tailText(t Task, end time.Time) shown {
+	cause := l.secrets.show(t.Cause)
 	if t.State == Skipped || t.State == Waiting {
-		return t.Cause
+		return cause
 	}
-	var parts []string
+	var parts []shown
 	// A task that only asks for other tasks takes 0.0s, which says nothing.
 	if text := took(spent(t, end)); text != "0.0s" || t.State != Done {
 		parts = append(parts, text)
 	}
 	if t.Waited >= time.Second {
-		parts = append(parts, strings.TrimSuffix("waited "+elapsed(t.Waited)+" for "+t.WaitedFor, " for "))
+		waited := "waited " + elapsed(t.Waited)
+		if reason := l.secrets.show(t.WaitedFor); reason != "" {
+			waited += " for " + reason
+		}
+		parts = append(parts, waited)
 	}
-	if t.Cause != "" {
-		parts = append(parts, t.Cause)
+	if cause != "" {
+		parts = append(parts, cause)
 	}
-	return strings.Join(parts, ", ")
+	return joined(parts, ", ")
 }
 
 func spent(t Task, end time.Time) time.Duration {
@@ -115,50 +128,51 @@ func spent(t Task, end time.Time) time.Duration {
 }
 
 // plainSummary is also for a program that reads it: task, parameters, state and time.
-func (l look) plainSummary(p plan) []string {
+func (l look) plainSummary(p plan) []shown {
 	if p.nothingToList() {
 		return nil
 	}
-	var rows [][]string
+	var rows [][]shown
 	for _, t := range p.tasks {
-		rows = append(rows, []string{t.title(), t.State.String() + ignoredText(t.Ignored) + l.skippedText(t.SkippedSteps, math.MaxInt), tailText(t, p.end)})
+		state := shown(t.State.String()) + l.ignoredText(t.Ignored) + l.skippedText(t.SkippedSteps, math.MaxInt)
+		rows = append(rows, []shown{l.title(t), state, l.tailText(t, p.end)})
 	}
 	return trimmed(grid(rows, 3, 3, 0))
 }
 
-func (l look) summary(p plan) []string {
+func (l look) summary(p plan) []shown {
 	if p.nothingToList() {
 		return nil
 	}
-	var rows [][]string
+	var rows [][]shown
 	titles, tails := 0, 0
 	for _, t := range p.tasks {
-		titles = max(titles, ansi.StringWidth(l.mark(t.State)+" "+t.title()))
-		tails = max(tails, ansi.StringWidth(tailText(t, p.end)))
+		titles = max(titles, widthOf(l.mark(t.State)+" "+l.title(t)))
+		tails = max(tails, widthOf(l.tailText(t, p.end)))
 	}
 	room := l.cols - 1 - titles - 2 - 3 - tails
 	for _, t := range p.tasks {
-		title := l.mark(t.State) + " " + l.bold.Render(t.title())
-		state := l.style(t.State).Render(t.State.String()) + ignoredText(t.Ignored)
-		state += l.skippedText(t.SkippedSteps, room-ansi.StringWidth(state))
-		rows = append(rows, []string{title, state, tailText(t, p.end)})
+		title := l.mark(t.State) + " " + paint(l.bold, l.title(t))
+		state := paint(l.style(t.State), shown(t.State.String())) + l.ignoredText(t.Ignored)
+		state += l.skippedText(t.SkippedSteps, room-widthOf(state))
+		rows = append(rows, []shown{title, state, l.tailText(t, p.end)})
 	}
 	list := grid(rows, 2, 3, 0)
 	if !p.many() {
 		return trimmed(list)
 	}
-	if size := l.spanSize(); size > 0 && lipgloss.Width(list)+3+size < l.cols {
+	if size := l.spanSize(); size > 0 && lipgloss.Width(string(list))+3+size < l.cols {
 		for i, t := range p.tasks {
 			rows[i] = append(rows[i], l.span(t, p, size))
 		}
 		list = grid(rows, 2, 3, 3, 0)
 	}
-	return append(trimmed(list), l.bold.Render("Total "+took(p.end.Sub(p.start))))
+	return append(trimmed(list), paint(l.bold, "Total "+took(p.end.Sub(p.start))))
 }
 
 // wrapped breaks a row at its spaces, because a narrow terminal breaks it inside a word.
-func (l look) wrapped(row string) string {
-	return strings.Join(trimmed(ansi.Wrap(row, l.cols-1, "")), "\n")
+func (l look) wrapped(row shown) shown {
+	return joined(trimmed(shown(ansi.Wrap(string(row), l.cols-1, ""))), "\n")
 }
 
 func (l look) spanSize() int {
@@ -172,7 +186,7 @@ func (l look) spanSize() int {
 }
 
 // span draws when a task ran inside the whole time.
-func (l look) span(t Task, p plan, size int) string {
+func (l look) span(t Task, p plan, size int) shown {
 	total := p.end.Sub(p.start)
 	if t.Start.IsZero() || total <= 0 {
 		return ""
@@ -184,5 +198,5 @@ func (l look) span(t Task, p plan, size int) string {
 	if l.ascii {
 		mark = "#"
 	}
-	return strings.Repeat(" ", from) + l.style(t.State).Render(strings.Repeat(mark, length))
+	return shown(strings.Repeat(" ", from) + l.style(t.State).Render(strings.Repeat(mark, length)))
 }

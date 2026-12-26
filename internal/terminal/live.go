@@ -19,7 +19,7 @@ const showDelay = 500 * time.Millisecond
 type live struct {
 	common
 	part      chunk // the line that a program did not end yet
-	drawn     []string
+	drawn     []shown
 	suspended int
 	showAt    time.Time
 	frames    *time.Ticker // runs only while dale has the terminal
@@ -44,13 +44,12 @@ func (l *live) turn() {
 
 func (l *live) look() look {
 	cols, _ := l.dev.size()
-	return newLook(l.dev.ascii, l.dev.color, cols)
+	return l.lookOf(cols)
 }
 
 func (l *live) Update(t Task) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	t.Item.Text = l.secrets.show(t.Item.Text)
 	l.addChanges(l.plan.update(t), t)
 	if t.State == Running && !t.Parallel && (t.Step.Kind == Direct || t.Step.Kind == Printing) {
 		l.addHeader(l.look(), t)
@@ -72,9 +71,7 @@ func (l *live) put(_ string, lines []chunk) {
 	l.flush()
 }
 
-func (l *live) partial(label, text string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+func (l *live) partial(label string, text shown) {
 	if text != "" || l.part.label == label {
 		l.part = chunk{stream: Stderr, label: label, text: text}
 	}
@@ -83,7 +80,7 @@ func (l *live) partial(label, text string) {
 // draw writes the queue and, if visible, the live rows. It writes nothing if nothing changed.
 func (l *live) draw(visible bool) {
 	cols, height := l.dev.size()
-	var rows []string
+	var rows []shown
 	if visible && !l.now().Before(l.showAt) {
 		rows = l.rows(cols, height)
 	}
@@ -102,7 +99,7 @@ func (l *live) draw(visible bool) {
 		before.WriteString(ansi.ShowCursor)
 	}
 	for _, row := range rows {
-		after.WriteString(row + "\n")
+		after.WriteString(string(row) + "\n")
 	}
 	l.write(before.String(), after.String()+ansi.ResetModeSynchronizedOutput)
 	l.drawn = rows
@@ -110,23 +107,21 @@ func (l *live) draw(visible bool) {
 
 // heightOf counts the lines of the terminal, because a window that got narrower wraps the rows
 // that are already on it.
-func heightOf(rows []string, cols int) int {
+func heightOf(rows []shown, cols int) int {
 	if len(rows) == 0 {
 		return 0
 	}
-	return lipgloss.Height(ansi.Hardwrap(strings.Join(rows, "\n"), cols, true))
+	return lipgloss.Height(ansi.Hardwrap(string(joined(rows, "\n")), cols, true))
 }
 
-func (l *live) rows(cols, height int) []string {
+func (l *live) rows(cols, height int) []shown {
 	look := l.look()
-	var rows []string
+	var rows []shown
 	if l.part.text != "" {
-		text := l.prefix(look, l.part) + strings.ReplaceAll(l.part.text, "\t", " ")
-		rows = append(rows, look.cut(text, cols-1))
+		text := l.prefix(look, l.part) + strings.ReplaceAll(string(l.part.text), "\t", " ")
+		rows = append(rows, look.cut(shown(text), cols-1))
 	}
-	for _, row := range look.rows(l.plan, l.now()) {
-		rows = append(rows, l.secrets.mask(row))
-	}
+	rows = append(rows, look.rows(l.plan, l.now())...)
 	return look.fewer(rows, max(height-2, 1))
 }
 
@@ -143,7 +138,7 @@ func (l *live) release() {
 	l.showKeys()
 }
 
-func (l *live) Ask(ctx context.Context, question string) (string, error) {
+func (l *live) Ask(ctx context.Context, question any) (string, error) {
 	unlessSuspended := func(do func()) func() {
 		return func() {
 			if l.suspended == 0 {
@@ -207,12 +202,10 @@ func (l *live) Close() {
 	defer l.mu.Unlock()
 	l.plan.end = l.now()
 	l.addHeld()
-	l.cutReasons(l.look())
 	look := l.look()
 	rows := look.summary(l.plan)
 	for i, row := range rows {
-		// mask does not find a secret that is in two rows.
-		rows[i] = look.wrapped(l.secrets.mask(row))
+		rows[i] = look.wrapped(row)
 	}
 	l.addSummary(rows)
 	l.release()

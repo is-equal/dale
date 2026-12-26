@@ -18,7 +18,7 @@ func (c *common) holdOutput(task string, title []chunk, k *kept, isShown bool) {
 	if isShown {
 		// A copy is a message of dale, and not the output of a program.
 		for i, line := range lines {
-			lines[i] = chunk{stream: Stderr, text: "  " + line.text}
+			lines[i] = chunk{stream: Stderr, text: "  " + c.onDevice(Stderr, line.text)}
 		}
 	}
 	if k.total > shownAgain {
@@ -27,9 +27,9 @@ func (c *common) holdOutput(task string, title []chunk, k *kept, isShown bool) {
 	c.held[task] = append(c.held[task], part{lines: append(title, lines...), isCopy: isShown})
 }
 
-var onlyLastText = "(the last " + strconv.Itoa(shownAgain) + " lines, because the whole output is above)"
+var onlyLastText = "(the last " + shown(strconv.Itoa(shownAgain)) + " lines, because the whole output is above)"
 
-func (c *common) TaskError(task, text string) {
+func (c *common) TaskError(task string, text any) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !c.plan.isParallel(task) {
@@ -38,7 +38,7 @@ func (c *common) TaskError(task, text string) {
 	}
 	lines := c.errorLines(text)
 	if len(c.held[task]) == 0 {
-		lines = append(c.notes(plainText("From "+task)), lines...)
+		lines = append(c.notes("From "+c.name(task)), lines...)
 	}
 	c.held[task] = append(c.held[task], part{lines: lines})
 }

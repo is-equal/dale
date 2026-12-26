@@ -2,7 +2,9 @@ package terminal
 
 import (
 	"context"
+	"errors"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -17,22 +19,24 @@ import (
 // maxQueue makes a fast program wait for the terminal, or for an answer, and not fill the memory.
 const maxQueue = 64 * 1024
 
-// chunk is one line. The label is the name that goes in front of it.
+// chunk is one line. The label is the task whose name goes in front of it.
 type chunk struct {
-	stream      Stream
-	label, text string
-	gap         bool // an empty line, only if the line before it has text
+	stream Stream
+	label  string
+	text   shown
+	gap    bool // an empty line, only if the line before it has text
 }
 
 var gapLine = chunk{stream: Stderr, gap: true}
 
+// writer is what the three writers do in their own way. The caller of each method holds the lock.
 type writer interface {
 	// put writes whole lines in this order, and nothing enters between them. GitHub Actions keeps
-	// the lines of a task together, and an empty task means a line that does not wait. The caller
-	// holds the lock.
+	// the lines of a task together, and an empty task means a line that does not wait.
 	put(task string, lines []chunk)
-	partial(label, text string)
-	// flush writes the queue if the writer does it now. The caller holds the lock.
+	// partial shows a line that is not complete yet. An empty text removes it.
+	partial(label string, text shown)
+	// flush writes the queue if the writer does it now.
 	flush()
 }
 
@@ -58,6 +62,8 @@ type common struct {
 	asking   bool
 	closed   bool
 	answered *sync.Cond
+	failed   error         // the first error of a write to the standard output
+	lost     chan struct{} // closed when failed has one
 
 	questions sync.Mutex // one question at a time
 	stop      chan struct{}
@@ -70,8 +76,10 @@ func (c *common) init(dev device, now func() time.Time, w writer) {
 	c.headed = map[string]Item{}
 	c.held = map[string][]part{}
 	c.answered = sync.NewCond(&c.mu)
-	c.stop = make(chan struct{})
+	c.stop, c.lost = make(chan struct{}), make(chan struct{})
 }
+
+func (c *common) lookOf(cols int) look { return newLook(c.secrets, c.dev.ascii, c.dev.color, cols) }
 
 func (c *common) repeat(ticker *time.Ticker, turn func()) {
 	c.loops.Go(func() {
@@ -125,14 +133,27 @@ func (c *common) Program(p Program) *Output {
 func (c *common) Print(s Stream, task, line string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.putNamed(task, []chunk{{stream: s, text: c.secrets.mask(c.secrets.clean(line))}})
+	c.putNamed(task, []chunk{{stream: s, text: c.secrets.output(line)}})
 }
 
-func (c *common) NoFiles(task, search string) {
-	l := newLook(c.dev.ascii, c.dev.color, 0)
-	lines := c.notes(l.mark(Running) + " " + l.bold.Render(diagnostic.Clear(search)) + ": no files")
+func (c *common) PrintText(s Stream, task string, line diagnostic.Text) {
+	var text strings.Builder
+	for origin, part := range line.Parts() {
+		if origin != diagnostic.FromDale {
+			part = string(c.secrets.output(part))
+		}
+		text.WriteString(origin.Written(part))
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.putNamed(task, []chunk{{stream: s, text: shown(text.String())}})
+}
+
+func (c *common) NoFiles(task string, search any) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	l := c.lookOf(0)
+	lines := c.notes(l.mark(Running) + " " + paint(l.bold, l.secrets.showValue(search)) + ": no files")
 	c.itemized = true
 	c.putNamed(task, lines)
 }
@@ -143,12 +164,6 @@ func (c *common) putNamed(task string, lines []chunk) {
 	for i := range lines {
 		lines[i].label = task
 	}
-	c.writer.put(task, lines)
-}
-
-func (c *common) lockedPut(task string, lines []chunk) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	c.writer.put(task, lines)
 }
 
@@ -167,24 +182,20 @@ func (c *common) Raw() func([]byte) error {
 	}
 }
 
-func (c *common) Partial(task, text string) {
-	c.writer.partial(task, c.secrets.mask(c.secrets.clean(text)))
-}
-
-func (c *common) Note(text string) {
+func (c *common) Note(text any) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.add(c.notes(c.secrets.plain(text))...)
+	c.add(c.notes(c.secrets.show(text))...)
 	c.writer.flush()
 }
 
-func (c *common) Error(text string) {
+func (c *common) Error(text any) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.addError(text)
 }
 
-func (c *common) addError(text string) {
+func (c *common) addError(text any) {
 	if c.problem {
 		c.add(gapLine)
 	} else {
@@ -195,19 +206,19 @@ func (c *common) addError(text string) {
 	c.writer.flush()
 }
 
-func (c *common) errorLines(text string) []chunk {
-	return c.notes(newLook(c.dev.ascii, c.dev.color, 0).problem(c.secrets.plain(text)))
+func (c *common) errorLines(text any) []chunk {
+	l := c.lookOf(0)
+	return c.notes(l.problem(l.short(c.secrets.show(text))))
 }
 
-// notes makes the lines of a message of dale. The colors are of dale, so the values in the text
-// went through plainText before.
-func (c *common) notes(text string) []chunk {
+// notes makes the lines of a message of dale. The colors are of dale, because the values in the text lost theirs.
+func (c *common) notes(text shown) []chunk {
 	if !c.dev.color {
-		text = ansi.Strip(text)
+		text = shown(ansi.Strip(string(text)))
 	}
 	var lines []chunk
-	for line := range strings.SplitSeq(text, "\n") {
-		lines = append(lines, chunk{stream: Stderr, text: c.secrets.mask(line)})
+	for line := range strings.SplitSeq(string(text), "\n") {
+		lines = append(lines, chunk{stream: Stderr, text: shown(line)})
 	}
 	return lines
 }
@@ -233,12 +244,15 @@ func (c *common) waitAnswer() {
 
 // write empties the queue into the two streams. before and after go to the error output.
 func (c *common) write(before, after string) {
-	names := newLook(c.dev.ascii, c.dev.color, 0)
+	names := c.lookOf(0)
 	var text strings.Builder
 	stream := Stderr
 	send := func() {
 		if text.Len() > 0 {
-			_, _ = io.WriteString(c.dev.stream(stream), text.String())
+			_, err := io.WriteString(c.dev.stream(stream), text.String())
+			if stream == Stdout {
+				c.keepFailure(err)
+			}
 			text.Reset()
 		}
 	}
@@ -255,13 +269,40 @@ func (c *common) write(before, after string) {
 		if i == 0 || line.label != c.queue[i-1].label || line.stream != c.queue[i-1].stream {
 			prefix = c.prefix(names, line)
 		}
-		text.WriteString(prefix + line.text + "\n")
+		text.WriteString(prefix + string(c.onDevice(line.stream, line.text)) + "\n")
 	}
 	turnTo(Stderr)
 	text.WriteString(after)
 	send()
 	clear(c.queue) // the texts can go away, and the next lines use the same room
 	c.queue, c.queued = c.queue[:0], 0
+}
+
+func (c *common) onDevice(s Stream, line shown) shown {
+	if c.dev.isTerminal(s) {
+		return lastWritten(line)
+	}
+	return line
+}
+
+// keepFailure leaves out a write that dale gave up after a signal, because the call already ends.
+func (c *common) keepFailure(err error) {
+	if err == nil || c.failed != nil || errors.Is(err, os.ErrDeadlineExceeded) {
+		return
+	}
+	if isReaderGone(err) {
+		err = ErrReaderGone
+	}
+	c.failed = err
+	close(c.lost)
+}
+
+func (c *common) OutputLost() <-chan struct{} { return c.lost }
+
+func (c *common) OutputError() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.failed
 }
 
 func (c *common) register(label string) int {
@@ -272,20 +313,27 @@ func (c *common) register(label string) int {
 	return len(c.labels) - 1
 }
 
-// prefix hides the secrets, because the name of a task that runs twice has the values of its params.
+// name is how the screen writes a task that a program or a line belongs to.
+func (c *common) name(task string) shown {
+	if i := c.plan.find(task); i >= 0 {
+		return c.lookOf(0).name(c.plan.tasks[i])
+	}
+	return c.secrets.show(task)
+}
+
 func (c *common) prefix(names look, line chunk) string {
 	if line.label == "" {
 		return ""
 	}
 	i, width := c.register(line.label), 0
 	for _, label := range c.labels {
-		width = max(width, ansi.StringWidth(c.secrets.mask(label)))
+		width = max(width, ansi.StringWidth(string(c.name(label))))
 	}
-	text := lipgloss.PlaceHorizontal(width, lipgloss.Left, c.secrets.mask(line.label)) + " | "
+	text := lipgloss.PlaceHorizontal(width, lipgloss.Left, string(c.name(line.label))) + " | "
 	if line.stream == Stdout && !c.dev.outTerminal {
 		return text
 	}
-	return names.name(i).Render(text)
+	return names.labelStyle(i).Render(text)
 }
 
 // showFailure writes the output of a program that failed, near its error.
@@ -293,11 +341,11 @@ func (c *common) showFailure(p Program, k *kept) {
 	if k.empty() || p.Kind == Serving || p.Kind == Named && c.grouped {
 		return
 	}
-	title := c.notes(plainText("Output of " + p.Name + ", from " + p.Task))
 	// The lock stays for all the parts, so that no other line comes between them. A question ends
 	// first, because the lines that wait for it fill the memory.
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	title := c.notes("Output of " + c.secrets.show(p.Name) + ", from " + c.name(p.Task))
 	for c.asking && !c.closed {
 		c.answered.Wait()
 	}
@@ -323,7 +371,7 @@ func (c *common) CanAsk() bool { return c.dev.asks }
 
 // ask holds the lines of the programs until the person answers. before and after run under the
 // lock.
-func (c *common) ask(ctx context.Context, question string, before, after func()) (string, error) {
+func (c *common) ask(ctx context.Context, question any, before, after func()) (string, error) {
 	if !c.CanAsk() {
 		return "", ErrNoTerminal
 	}
@@ -333,13 +381,9 @@ func (c *common) ask(ctx context.Context, question string, before, after func())
 	c.mu.Lock()
 	before()
 	c.asking = true
-	asked := strings.Split(c.secrets.plain(question), "\n")
-	for i, line := range asked {
-		asked[i] = c.secrets.mask(line)
-	}
 	// A key from before the question would answer it.
 	c.dev.dropKeys()
-	_, _ = io.WriteString(c.dev.err, strings.Join(asked, "\n"))
+	_, _ = io.WriteString(c.dev.err, string(c.secrets.show(question)))
 	c.mu.Unlock()
 
 	answer, err := readLine(ctx, c.dev.in)

@@ -10,19 +10,19 @@ import (
 // addChanges writes what every writer says when a task changes. The caller holds the lock.
 func (c *common) addChanges(before, t Task) {
 	if t.Low.Kind == schedule.LowMemory && before.State == Waiting && t.State == Running {
-		c.add(c.notes(lowMemoryText(t))...)
+		c.add(c.notes(c.lookOf(0).lowMemoryText(t))...)
 	}
 	if t.Step.FailedTries > 0 && before.Step.FailedTries == 0 {
-		c.putNamed(t.label(), c.notes(readyText(t.Step, c.now())))
+		c.putNamed(t.label(), c.notes(c.lookOf(0).readyText(t.Step, c.now())))
 	}
 }
 
-func readyText(s Step, now time.Time) string {
-	tries := "1 try"
+func (l look) readyText(s Step, now time.Time) shown {
+	tries := shown("1 try")
 	if s.FailedTries > 1 {
-		tries = strconv.Itoa(s.FailedTries) + " tries"
+		tries = shown(strconv.Itoa(s.FailedTries)) + " tries"
 	}
-	return "Ready after " + elapsed(now.Sub(s.Start)) + ", " + tries + " failed before: " + s.LastTry.String()
+	return "Ready after " + elapsed(now.Sub(s.Start)) + ", " + tries + " failed before: " + l.failure(s.LastTry)
 }
 
 // addHeader writes the lines before the first output: one for the task and one for each item.
@@ -32,11 +32,11 @@ func (c *common) addHeader(l look, t Task) {
 	last, seen := c.headed[t.Name]
 	c.headed[t.Name] = t.Item
 	if !seen && c.plan.many() {
-		c.add(c.notes(l.header(t.Name, counted(c.plan.begun, len(c.plan.tasks))))...)
+		c.add(c.notes(l.header(l.name(t), counted(c.plan.begun, len(c.plan.tasks))))...)
 	}
 	if t.Item.Total > 0 && last != t.Item {
 		c.itemized = true
-		c.putNamed(t.label(), c.notes(l.header(t.Item.Text, counted(t.Item.Number, t.Item.Total))))
+		c.putNamed(t.label(), c.notes(l.header(l.secrets.showValue(t.Item.Text), counted(t.Item.Number, t.Item.Total))))
 	}
 }
 
@@ -49,7 +49,7 @@ func (c *common) separate() {
 	c.add(gapLine)
 }
 
-func (c *common) addSummary(rows []string) {
+func (c *common) addSummary(rows []shown) {
 	if len(rows) == 0 {
 		return
 	}
