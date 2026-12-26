@@ -31,6 +31,7 @@ Decided parts:
   `docs/architecture.md`. The
   code can import `golang.org/x/sys`, which comes with them. Only tests can import `golang.org/x/mod`.
 - `tasks.dale`: the commands of this project, run by dale itself. Use only words that this dale already runs.
+- `tools/`: the module of the tools that check the Go code: `govulncheck`, `errcheck`, `exhaustive` and `nilerr`.
 - `docs/`: the living docs for who builds dale. Start at `docs/README.md`.
 - `.nvmrc`: the version of Node of `website/`, `editors/` and `bench/`.
 - `editors/zed/` and `editors/tree-sitter-dale/`: the Zed extension, with colors, snippets and outline, and its grammar.
@@ -102,6 +103,7 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 | Changed part | Task |
 |---|---|
 | Go code | `test` and `lint` |
+| `tools/` | `lint` and `strict` |
 | `website/` | `website` |
 | `editors/vscode/` | `extensions`, and `website` after a change to the grammar, because the website reads that file |
 | `editors/tree-sitter-dale/` and `editors/zed/` | `extensions`, and the steps of `editors/tree-sitter-dale/README.md` |
@@ -110,8 +112,18 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 
 - `nudge explain check-links` is not a task, because it also reports paths of examples and tests that
   do not exist on purpose. Run it before and after your change, and add no new line to its report.
-- `govulncheck` fails only for code that dale calls. A tool of the checks is a `tool` line of `go.mod`,
-  so that everybody uses the same version. Ask the owner before you add one.
+- `govulncheck` fails only for code that dale calls.
+- A tool of the checks is a `tool` line of `tools/go.mod`, so that everybody uses the same version. Never add one to the
+  `go.mod` of dale, because a tool there can change the version of a library that dale ships.
+- Run a tool from the root with `go tool -modfile=tools/go.mod NAME`. To check the code of another system, get the path
+  with `-n` before you set `GOOS`, because `go tool` builds the tool for `GOOS`. The task `strict-system` shows how.
+- To add a tool, validate it first, as the section Quality says, and ask the owner. Then run
+  `go -C tools get -tool PATH@VERSION` and `go -C tools mod tidy`.
+- The task `strict` is not in `lint` yet, because the code still has places to mark. When it passes, add it to the `needs`
+  of `lint` and remove `continue-on-error` from `ci.yml`.
+- The pipeline builds the packages of a release on machines that run no check, because a tool or a test could change them.
+  It refuses a program with a module that is not in `.github/shipped-modules.txt`. When dale gets or loses a library,
+  change that list.
 - `.github/workflows/ci.yml` checks the Go code, `website/` and `editors/` at each push, with the
   commands and not with the tasks. If you change a command in `tasks.dale`, change it there too.
 - The pipeline calls `go test` directly, because a defect of dale could say that a test passed when it
