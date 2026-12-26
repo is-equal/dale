@@ -217,6 +217,15 @@ func TestASecretIsHiddenInTheEscapesOfARealProgram(t *testing.T) {
 	}
 }
 
+// A dale inside a task writes a value in this form, and %q of Go does too. The escapes of a JSON have no \a and no \x1b.
+func TestASecretWithAQuoteAndASignIsHiddenInTheQuotesOfAProgram(t *testing.T) {
+	for _, secret := range []string{"s3\"cr\aet", "s3\\cr\x1b[31met", "s3\"cr\x9bet"} {
+		if got := through(secret, "v is "+strconv.Quote(secret)+"\n", 1000); got != "v is \"***\"\n" {
+			t.Errorf("the secret %q gives %q", secret, got)
+		}
+	}
+}
+
 func TestAnEscapeThatDidNotEndShowsNoStartOfASecretInTheLiveArea(t *testing.T) {
 	s := &secrets{}
 	s.add([]string{`s3cret/"é&x`})
