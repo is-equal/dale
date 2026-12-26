@@ -2,6 +2,7 @@ package system
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -71,19 +72,31 @@ func folderAbove(path string) error {
 	return err
 }
 
+// maxText is the limit of every text of dale.
+const maxText = 16 << 20
+
 // ReadText reads a file in UTF-8, without the line break at its end.
 func ReadText(path string) (string, error) {
 	if err := regularFile(path); err != nil {
 		return "", err
 	}
-	data, err := os.ReadFile(path)
+	file, err := os.Open(path)
 	if err != nil {
 		return "", refused(read, path, err)
 	}
-	return textOf(data, path)
+	defer file.Close()
+	return textOf(file, path)
 }
 
-func textOf(data []byte, path string) (string, error) {
+// textOf counts what comes and does not ask for the size, because it is 0 for a file of /proc and a file can grow.
+func textOf(from io.Reader, path string) (string, error) {
+	data, err := io.ReadAll(io.LimitReader(from, maxText+1))
+	if err != nil {
+		return "", refused(read, path, err)
+	}
+	if len(data) > maxText {
+		return "", failure(diagnostic.TooBig, path)
+	}
 	if !utf8.Valid(data) {
 		return "", failure(diagnostic.NotUTF8, path)
 	}

@@ -4,12 +4,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
-
-	"github.com/is-equal/dale/internal/diagnostic"
 )
-
-// maxPipeText is the limit of every text of dale.
-const maxPipeText = 16 << 20
 
 // Pipe is what the shell connects to the input of dale: a pipe, or a file after <.
 type Pipe struct{ File *os.File }
@@ -25,14 +20,7 @@ func (p Pipe) Exists() bool {
 
 // Text reads all that comes, without the line break at its end.
 func (p Pipe) Text() (string, error) {
-	data, err := io.ReadAll(io.LimitReader(p.File, maxPipeText+1))
-	if err != nil {
-		return "", refused(read, "", err)
-	}
-	if len(data) > maxPipeText {
-		return "", failure(diagnostic.TooBig, "")
-	}
-	return textOf(data, "")
+	return textOf(p.File, "")
 }
 
 // HasLeft tells if something waits that no program read. It does not wait and reads nothing.

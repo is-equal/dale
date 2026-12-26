@@ -813,6 +813,16 @@ func TestAnOutputThatIsTooBigForANameIsAnError(t *testing.T) {
 	expectText(t, output, "stdout file")
 }
 
+func TestAFileThatIsTooBigForATextLeadsToStdinFile(t *testing.T) {
+	s := newStage(t, "task t {\n  x = file \"big\" read\n  print x\n}\n")
+	if err := os.WriteFile(filepath.Join(s.folder, "big"), make([]byte, 16<<20+1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	output, _ := s.perform(2, nil, "t")
+	expectText(t, output, "big is too big\n")
+	expectText(t, output, "up to 16 MB, and stdin file gives any size")
+}
+
 func TestAFileOfStdinIsNotNecessaryIfAnEarlierStepCanEndTheTask(t *testing.T) {
 	const read = "  if file \"skip\" exists {\n    END\n  }\n  run act {\n    stdin file \"input.txt\"\n  }\n}\n"
 	for end, one := range map[string]struct {

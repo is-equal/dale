@@ -1,13 +1,16 @@
 package system
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 )
@@ -159,6 +162,25 @@ func TestReadDropsOneLineBreakAtTheEnd(t *testing.T) {
 		if got, err := ReadText(root + "/f"); err != nil || got != want {
 			t.Errorf("read %q = %q, %v", content, got, err)
 		}
+	}
+}
+
+func TestReadTakesAFileUpToTheLimitAndNotOneByteMore(t *testing.T) {
+	path := temporary(t) + "/f"
+	for size, want := range map[int]diagnostic.ID{maxText: "", maxText + 1: diagnostic.TooBig} {
+		if err := os.WriteFile(path, make([]byte, size), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := ReadText(path); errorID(err) != want || (err == nil && len(got) != size) {
+			t.Errorf("%d bytes = %d, %v", size, len(got), err)
+		}
+	}
+}
+
+func TestATextThatNeverEndsStopsAtTheLimit(t *testing.T) {
+	afterTheLimit := iotest.ErrReader(errors.New("read more than the limit"))
+	if _, err := textOf(io.MultiReader(bytes.NewReader(make([]byte, maxText+1)), afterTheLimit), ""); errorID(err) != diagnostic.TooBig {
+		t.Error(err)
 	}
 }
 

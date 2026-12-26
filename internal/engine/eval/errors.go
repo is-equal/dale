@@ -83,6 +83,10 @@ func (f *Frame) ExplainPath(err error, shown string, at diagnostic.Place) diagno
 		return diagnostic.New(e.ID, at, shown).Because("folder needs a folder")
 	case diagnostic.EmptyPath:
 		return diagnostic.New(e.ID, at).Because("a value in the path is empty")
+	case diagnostic.TooBig:
+		d := diagnostic.New(e.ID, at)
+		d.Message = shown + " is too big"
+		return d.Because("file reads up to 16 MB, and stdin file gives any size to a program")
 	case diagnostic.SystemRefused:
 		return diagnostic.New(e.ID, at, shown, e.Verb, e.Err.Error())
 	}
