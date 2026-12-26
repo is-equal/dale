@@ -27,6 +27,9 @@ const (
 	notPossible status = "not possible"
 )
 
+// minimumPassed is the number of examples that pass. Without it, a runner that runs nothing also says ok.
+const minimumPassed = 588
+
 type outcome struct {
 	page   string
 	line   int
@@ -494,5 +497,9 @@ func report(t *testing.T, outcomes []outcome) {
 	t.Logf("%s\n%d pass, %d fail, %d not possible", list.String(), count[passed], count[failed], count[notPossible])
 	if count[failed] > 0 {
 		t.Errorf("%d examples of the website do not run as the pages show", count[failed])
+	}
+	if count[passed] < minimumPassed {
+		t.Errorf("only %d examples of the website passed, and the minimum is %d. If examples left the pages on purpose, "+
+			"set minimumPassed in website_test.go to %d", count[passed], minimumPassed, count[passed])
 	}
 }
