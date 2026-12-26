@@ -232,6 +232,7 @@ func (s *scope) repeat(step *syntax.For) error {
 		k.r.Screen.NoFiles(s.label(), search)
 	}
 	for i, item := range items {
+		k.r.hide(item.Secrets())
 		s.frame.Set(step.Name.Name, item)
 		k.setItem(terminal.Item{Text: item.String(), Number: i + 1, Total: len(items)})
 		if err := s.steps(step.Body.Steps); err != nil {

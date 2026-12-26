@@ -63,9 +63,11 @@ func NewList(items ...Value) Value {
 	return build(List, body{items: slices.Clone(items)})
 }
 
-// NewFound gives the list of a search for files, such as src/*.ts, so that a message can name it.
-func NewFound(search string, items ...Value) Value {
-	return build(List, body{items: slices.Clone(items), search: search})
+// NewFound gives the paths of a search for files, such as src/*.ts, so that a message can name it. A secret in the
+// folder or in the pattern is in each path too.
+func NewFound(search string, paths []string, folderAndPattern ...Value) Value {
+	found := build(List, body{items: textList(paths).content().items, search: search})
+	return derive(found, folderAndPattern...)
 }
 
 // Search is empty for a list that does not come from NewFound.
@@ -166,7 +168,7 @@ func (v Value) Conceal(name string) Value {
 		for i := range items {
 			items[i] = items[i].Conceal(name)
 		}
-		return NewFound(v.Search(), items...)
+		return build(List, body{items: items, search: v.Search()})
 	}
 	return build(v.kind, body{parts: []part{{text: v.Reveal(), secret: name}}})
 }

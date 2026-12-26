@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -268,6 +270,36 @@ task a {
 	output := s.expect(c, 1)
 	expectText(t, output, "value: ${all}")
 	expectText(t, output, "it is ***")
+}
+
+// dale knows the whole secret, but a program writes only a piece of it.
+func TestAPieceOfASecretInAForIsASecret(t *testing.T) {
+	s := newStage(t, `
+task a {
+  env LOGIN: secret
+  for part in text LOGIN extract /[^:]+/g {
+    got = run act ${part}
+    print got
+  }
+}
+`, "LOGIN=admin:"+token)
+	c := s.start("a")
+	s.next().end(0, "it is admin\n")
+	s.next().end(0, "it is "+token+"\n")
+	expectText(t, s.expect(c, 0), "it is ***")
+}
+
+// A secret of 3 letters disappears only if the paths have its mark.
+func TestThePathsFoundInAFolderWithASecretAreSecret(t *testing.T) {
+	for _, action := range []string{`folder "${NAME}" glob "*"`, `folder "." glob "${NAME}/*"`} {
+		s := newStage(t, "task a {\n  env NAME: secret\n  for one in "+action+" {\n    print one\n  }\n}\n", "NAME=xyz")
+		if err := errors.Join(os.Mkdir(filepath.Join(s.folder, "xyz"), 0o755), os.WriteFile(filepath.Join(s.folder, "xyz", "f"), nil, 0o600)); err != nil {
+			t.Fatal(err)
+		}
+		if output := s.expect(s.start("a"), 0); strings.Contains(output, "xyz") || !strings.Contains(output, "${NAME}") {
+			t.Errorf("%s gives:\n%s", action, output)
+		}
+	}
 }
 
 // TestOnlyTheExceptionsOfTheDocsShowASecret has the exceptions of section 2.5 of docs/language.md. If one of them hides

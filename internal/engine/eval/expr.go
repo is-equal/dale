@@ -315,11 +315,7 @@ func (f *Frame) glob(a *syntax.Action, folder value.Value) (value.Value, error) 
 	if err != nil {
 		return value.Value{}, err
 	}
-	items := make([]value.Value, len(found))
-	for i, file := range found {
-		items[i] = value.NewText(file)
-	}
-	return value.NewFound(path.Join(folder.String(), pattern.String()), items...), nil
+	return value.NewFound(path.Join(folder.String(), pattern.String()), found, folder, pattern), nil
 }
 
 func (f *Frame) pattern(p *syntax.Pattern) (*value.Pattern, error) {
