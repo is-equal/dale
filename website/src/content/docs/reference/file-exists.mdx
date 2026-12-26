@@ -9,7 +9,8 @@ rules:
   - 'It goes directly in an `if`, or after `NAME =` if you need the answer again.'
   - 'A folder with that name does not count. For a folder, use `folder exists`.'
   - 'An empty file counts. To find out if it is empty, use `file size`.'
-  - 'The path starts from the project folder.'
+  - 'If the system does not let dale look, the task stops, because the answer "no" could be wrong.'
+  - 'The path starts from the project folder. An empty path is an error.'
 aliases: ["test -f", "[ -f ]", "-e", "existsSync", "isfile", "stat", "missing file", "wildcard"]
 ---
 
@@ -167,6 +168,17 @@ task start {
 </LineByLine>
 
 In this example: [`task`](/reference/task/), [`value if … else`](/reference/if-else/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/).
+
+## Without permission to look
+
+If your user cannot enter the folder, dale does not know whether the file exists. The task stops, and does not follow the wrong path:
+
+```text
+tasks.dale:2:6  error: private/notes.txt cannot be read
+  Cause: permission denied
+```
+
+In Bash, `[ -f private/notes.txt ]` answers no here.
 
 ## Easily confused with
 

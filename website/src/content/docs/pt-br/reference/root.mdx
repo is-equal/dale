@@ -146,6 +146,27 @@ task test {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`in … run`](/pt-br/reference/in-run/), [`env NAME = value`](/pt-br/reference/env-define/).
 
+## Onde a dale acha o projeto
+
+A dale procura o `tasks.dale` na pasta em que você está e, depois, nas pastas de cima. O mais próximo é o arquivo do projeto, então uma tarefa funciona de qualquer pasta dentro dele.
+
+Quando o arquivo está numa pasta de cima, a primeira linha diz qual a dale usa:
+
+```text
+tasks.dale: ../../tasks.dale
+```
+
+Essa linha vai para a saída de erro, então não se mistura com o que um [`print`](/pt-br/reference/print/) mostra.
+
+- **Se o mais próximo não pode ser usado, é um erro,** como um link quebrado ou um arquivo sem permissão. A dale não roda o de cima, porque ele é de outro projeto.
+- **A busca termina antes de uma pasta de outro usuário.** Assim, a dale nunca roda um `tasks.dale` que alguém deixou em `/tmp`. Isso também pode acontecer dentro do seu projeto, como num `dist` que um contêiner criou como root. Nesse caso, chame a dale de outra pasta do projeto.
+
+```text
+error: there is no tasks.dale here
+  Cause: dale looked only in this folder, because the folder above it belongs to another user
+  Next: to see how to start, run "dale --help"
+```
+
 ## Não confunda
 
 `in` muda a pasta. `${@root}` continua a mesma.

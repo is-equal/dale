@@ -8,6 +8,7 @@ forms:
 rules:
   - '`*` stands for any part of a name. `**` also goes into the folders inside.'
   - 'Finding nothing gives an empty list. A folder that does not exist is an error.'
+  - 'A folder that your user cannot enter is an error too, because the list would miss files.'
   - 'Names that start with a dot are left out, unless the pattern starts with a dot, like `".env*"`.'
   - 'Each path is ready to use, with its folder. For each `pkg` of `folder "packages" glob "*"`, write `in pkg`, and not `in "packages/${pkg}"`.'
   - '`.gitignore` has no effect.'
@@ -210,6 +211,19 @@ task test {
 Finding nothing is not an error, and an empty list passes nothing to the command. Some programs then do something else: without files, `node --test` looks for tests on its own. If that is a problem, ask first, as in line 3.
 
 In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`run`](/reference/run/), [`${list...}`](/reference/list-value/).
+
+## A folder that dale cannot enter
+
+The task stops, and the error names the folder:
+
+```text
+tasks.dale:2:11  error: src/private cannot be read
+  Cause: permission denied
+```
+
+This happens only if the pattern goes into that folder. `folder "src" glob "*.ts"` looks only in `src`, so it still works.
+
+A `**` in a very large folder can take long. Ctrl-C ends the search. In a function, the [`timeout`](/reference/run/#a-time-limit) of the call ends it too.
 
 ## Easily confused with
 

@@ -150,6 +150,27 @@ task test {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`in … run`](/reference/in-run/), [`env NAME = value`](/reference/env-define/).
 
+## Where dale finds the project
+
+dale looks for `tasks.dale` in the folder where you are, and then in the folders above it. The closest one is the file of the project, so a task works from any folder inside it.
+
+When the file is in a folder above, the first line says which one dale uses:
+
+```text
+tasks.dale: ../../tasks.dale
+```
+
+This line goes to the error output, so it does not mix with what a [`print`](/reference/print/) shows.
+
+- **A closest file that dale cannot use is an error,** such as a broken link or a file without permission. dale does not run the one above, because it belongs to another project.
+- **The search ends before a folder of another user.** So dale never runs a `tasks.dale` that somebody left in `/tmp`. This can also happen inside your project, as in a `dist` that a container created as root. Then call dale from another folder of the project.
+
+```text
+error: there is no tasks.dale here
+  Cause: dale looked only in this folder, because the folder above it belongs to another user
+  Next: to see how to start, run "dale --help"
+```
+
 ## Easily confused with
 
 `in` changes the folder. `${@root}` stays the same.

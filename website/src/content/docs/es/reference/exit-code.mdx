@@ -5,7 +5,7 @@ rules:
   - 'Solo existe dentro de `on exit` y de `on error`. Fuera de ellos, es un error.'
   - 'En `on error`, es el código de salida de ese comando. Un programa que falta da 127. En un `check`, es el código del último intento.'
   - 'Si se acabó el `timeout` de un `run`, es 124 en `on error`, y 1 en `on exit`.'
-  - 'En `on exit`, 0 es éxito, 1 es un `fail`, 2 es un error del propio dale, 127 es un programa que faltó en medio de la tarea, y 130 es Ctrl-C.'
+  - 'En `on exit`, 0 es éxito, 1 es un `fail`, 2 es un error del propio dale, 127 es un programa que faltó en medio de la tarea, y 130 es Ctrl-C. Las otras señales están en los códigos de salida del comando `dale`.'
   - 'Si un comando que falló detuvo la tarea, es el código de salida de ese comando.'
   - 'Si una señal terminó el programa, es 128 más el número de la señal, como 137 para la señal 9. En Windows, es el código que devolvió el programa.'
   - 'Solo dale crea los nombres con `@`, así que ningún parámetro o valor puede usarlo.'
@@ -43,7 +43,7 @@ task test {
 
 </LineByLine>
 
-Dentro de `on exit`, `@exit_code` es el número con el que termina la tarea. El 0 es éxito, y 130 es Ctrl-C. Si un comando falló, es el código de salida de ese comando. Si la tarea se detuvo en un `fail`, es 1. Si el error es de dale, es 2.
+Dentro de `on exit`, `@exit_code` es el número con el que termina la tarea. El 0 es éxito, y 130 es Ctrl-C. Si un comando falló, es el código de salida de ese comando. Si la tarea se detuvo en un `fail`, es 1. Si el error es de dale, es 2. La lista completa está en los [códigos de salida de `dale`](/es/reference/command/#códigos-de-salida).
 
 <Columns>
 <Column title="Cuando sale bien">

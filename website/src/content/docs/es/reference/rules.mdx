@@ -8,7 +8,7 @@ import LaterWords from '~/components/LaterWords.astro'
 
 ## Qué tiene un archivo
 
-El archivo se llama `tasks.dale`, y la carpeta en la que está es la carpeta del proyecto. El orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
+El archivo se llama `tasks.dale`, y la carpeta en la que está es la carpeta del proyecto. Una tarea funciona desde cualquier carpeta que esté dentro: mira [dónde encuentra dale el proyecto](/es/reference/root/#dónde-encuentra-dale-el-proyecto). El orden es siempre el mismo: [`include`](/es/reference/include/), después los valores de todo el archivo, después las tareas y funciones.
 
 ```dale fragment
 registry = "registry.example"
@@ -325,7 +325,7 @@ tasks.dale:3:3  error: docker failed with exit code 1
 
 - **El lugar** es el comando que falló, y no la línea que llamó a la función.
 - **Las llamadas** que llevaron hasta ahí tienen una línea cada una, la más cercana primero.
-- **Los valores** son los que usa el comando. Un valor del entorno también aparece. Solo un [`secret`](/es/reference/secret/) muestra el nombre en lugar del valor: `url is "https://${TOKEN}@git.example"`.
+- **Los valores** son los que usa el comando. Un valor del entorno también aparece. Solo un [`secret`](/es/reference/secret/) muestra el nombre en lugar del valor: `url is "https://${TOKEN}@git.example"`. Una línea de más de 2000 caracteres aparece cortada, con su tamaño.
 - **La carpeta** solo aparece si un `in` la cambió.
 - **Una señal,** como en `stopped by signal 9`, ocupa el lugar del código de salida cuando fue ella la que terminó el programa. Windows no tiene señales.
 

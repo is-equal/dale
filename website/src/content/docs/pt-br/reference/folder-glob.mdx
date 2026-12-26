@@ -4,6 +4,7 @@ description: "Acha arquivos e pastas pelo nome, com um padrão como `*.ts`."
 rules:
   - '`*` representa qualquer parte do nome. `**` entra também nas pastas de dentro.'
   - 'Não achar nada dá uma lista vazia. Uma pasta que não existe é erro.'
+  - 'Uma pasta em que o seu usuário não pode entrar também é erro, porque faltariam arquivos na lista.'
   - 'Nomes que começam com ponto ficam de fora, a não ser que o padrão comece com ponto, como `".env*"`.'
   - 'Cada caminho vem pronto para usar, com a pasta. Para cada `pkg` de `folder "packages" glob "*"`, escreva `in pkg`, e não `in "packages/${pkg}"`.'
   - 'O `.gitignore` não tem efeito.'
@@ -206,6 +207,19 @@ task test {
 Não achar nada não é erro, e uma lista vazia não passa nada ao comando. Alguns programas então fazem outra coisa: sem arquivos, `node --test` procura testes por conta própria. Se isso for um problema, pergunte antes, como na linha 3.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`run`](/pt-br/reference/run/), [`${list...}`](/pt-br/reference/list-value/).
+
+## Uma pasta em que a dale não pode entrar
+
+A tarefa para, e o erro diz qual é a pasta:
+
+```text
+tasks.dale:2:11  error: src/private cannot be read
+  Cause: permission denied
+```
+
+Isso só acontece se o padrão entra naquela pasta. `folder "src" glob "*.ts"` olha só em `src`, então continua funcionando.
+
+Um `**` numa pasta muito grande pode demorar. O Ctrl-C termina a busca. Numa função, o [`timeout`](/pt-br/reference/run/#um-limite-de-tempo) da chamada também termina.
 
 ## Não confunda
 

@@ -4,6 +4,7 @@ description: "Encuentra archivos y carpetas por el nombre, con un patrón como `
 rules:
   - '`*` vale por cualquier parte del nombre. `**` también entra en las carpetas de adentro.'
   - 'No encontrar nada da una lista vacía. Una carpeta que no existe es un error.'
+  - 'Una carpeta en la que tu usuario no puede entrar también es un error, porque faltarían archivos en la lista.'
   - 'Los nombres que empiezan con punto quedan fuera, a menos que el patrón empiece con punto, como `".env*"`.'
   - 'Cada ruta viene lista para usar, con la carpeta. Para cada `pkg` de `folder "packages" glob "*"`, escribe `in pkg`, y no `in "packages/${pkg}"`.'
   - '`.gitignore` no tiene efecto.'
@@ -206,6 +207,19 @@ task test {
 No encontrar nada no es un error, y una lista vacía no le pasa nada al comando. Algunos programas entonces hacen otra cosa: sin archivos, `node --test` busca pruebas por su cuenta. Si eso es un problema, pregunta antes, como en la línea 3.
 
 En este ejemplo: [`task`](/es/reference/task/), [`if`](/es/reference/if/), [`is, is not`](/es/reference/is/), [`fail`](/es/reference/fail/), [`run`](/es/reference/run/), [`${list...}`](/es/reference/list-value/).
+
+## Una carpeta en la que dale no puede entrar
+
+La tarea se detiene, y el error dice cuál es la carpeta:
+
+```text
+tasks.dale:2:11  error: src/private cannot be read
+  Cause: permission denied
+```
+
+Esto solo pasa si el patrón entra en esa carpeta. `folder "src" glob "*.ts"` mira solo en `src`, así que sigue funcionando.
+
+Un `**` en una carpeta muy grande puede tardar. Ctrl-C termina la búsqueda. En una función, el [`timeout`](/es/reference/run/#un-límite-de-tiempo) de la llamada también la termina.
 
 ## No confundas
 

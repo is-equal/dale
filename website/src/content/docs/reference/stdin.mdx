@@ -14,6 +14,7 @@ rules:
   - 'It is the first line in the block of a `run`, before `stdout`, `timeout` and `on error`, and only once.'
   - 'It takes a text, a number, a version or JSON, and adds nothing to the end. A list goes with one item per line. `nil` is an error.'
   - 'A `secret` does not appear in the command, in the plan or in an error.'
+  - '`stdin file` takes a file of any size, or a device such as `/dev/null`. A folder and a named pipe are an error.'
   - 'It also goes in a `check`, before `interval`. Each try gets the text from the start.'
   - 'It does not go in `spawn`, in the `run` of a function or in `NAME = run`.'
 aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "standard input", "input", "echo | ", "docker login"]
@@ -166,7 +167,7 @@ task restore {
 
 </LineByLine>
 
-dale sends the file as it is, also when it is large. If the file does not exist, the task stops with an error. When the path is known from the start, and no program before this step can create the file, dale looks for the file before the first step and before the question of a [`confirm`](/reference/confirm/).
+dale sends the file as it is, also when it is large. If the file does not exist, the task stops with an error. When the path is known from the start, dale looks for the file before the first step and before the question of a [`confirm`](/reference/confirm/). There are two exceptions: a program before this step can create the file, or an earlier step can end the task, also inside a function.
 
 ## What came to dale
 

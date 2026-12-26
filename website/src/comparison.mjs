@@ -109,7 +109,7 @@ export const rows = [
     cell('no', just('quiet-recipes'), 'An `@` hides the command, and not its output.', 'Um `@` esconde o comando, e não a saída dele.', 'Un `@` oculta el comando, y no su salida.'),
     cell('no', task('guide/secret-variables#limits-of-masking'), '`secret: true` does not change the output of a command.', '`secret: true` não muda a saída de um comando.', '`secret: true` no cambia la salida de un comando.'),
     cell('partly', zx('configuration#log'), 'You write the function that hides it, in `$.log`.', 'Você escreve a função que o esconde, em `$.log`.', 'Tú escribes la función que lo oculta, en `$.log`.'),
-    cell('partly', '/reference/secret/', 'Not in a plain `run`, and only a secret of 4 letters or more.', 'Não num `run` comum, e só um segredo de 4 letras ou mais.', 'No en un `run` común, y solo un secreto de 4 letras o más.'),
+    cell('partly', '/reference/secret/', 'Not in a plain `run`, where the program writes straight to the terminal.', 'Não num `run` comum, onde o programa escreve direto no terminal.', 'No en un `run` común, donde el programa escribe directamente en la terminal.'),
   ]),
   row('service', 'Waits for a service to be ready', 'Espera um serviço ficar pronto', 'Espera a que un servicio esté listo', [
     cell('no', bash('Looping-Constructs'), 'You write the loop with `until`.', 'Você escreve o laço com `until`.', 'Tú escribes el bucle con `until`.'),

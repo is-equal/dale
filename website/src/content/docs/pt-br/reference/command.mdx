@@ -77,7 +77,7 @@ As quatro primeiras vão sozinhas, como em `dale --help`. Há duas exceções: `
 
 ### `--help`
 
-Mostra as tarefas do arquivo, com a frase que cada uma tem em [`help`](/pt-br/reference/help/). Num terminal, só `dale`, sem nada depois, faz o mesmo. [Sem um terminal](#sem-um-terminal), ele mostra a lista e falha. O `dale --help` funciona em qualquer pasta do projeto, porque a dale procura o `tasks.dale` nas pastas de cima.
+Mostra as tarefas do arquivo, com a frase que cada uma tem em [`help`](/pt-br/reference/help/). Num terminal, só `dale`, sem nada depois, faz o mesmo. [Sem um terminal](#sem-um-terminal), ele mostra a lista e falha. O `dale --help` funciona em qualquer pasta do projeto, porque a dale também [procura o `tasks.dale` nas pastas de cima](/pt-br/reference/root/#onde-a-dale-acha-o-projeto).
 
 ```terminal
 $ dale --help
@@ -395,7 +395,7 @@ A dale não esconde nada: o que um programa escreve aparece na hora. Há cinco e
 - Com [`check`](/pt-br/reference/check/), só aparece a saída da última tentativa.
 - No GitHub Actions, a saída de cada tarefa de um [`needs parallel`](/pt-br/reference/needs-parallel/) vem junta, sem se misturar com a das outras.
 
-Quando a saída passa pela dale, um [`secret`](/pt-br/reference/secret/#na-saída-de-um-programa) nela vira `***`.
+Quando a saída passa pela dale, um [`secret`](/pt-br/reference/secret/#na-saída-de-um-programa) nela vira `***`. Um `run` comum escreve direto no terminal ou no log, e ali a dale não esconde nada.
 
 Assim, dá para guardar só o que a tarefa mostra. Aqui, a linha com `done` não entra no arquivo:
 
@@ -404,6 +404,19 @@ $ dale version > version.txt
 
 version   done   0.1s
 ```
+
+### Quando não dá para gravar a saída
+
+Se a dale não consegue escrever na saída padrão, como num disco cheio, a tarefa para, o [`on exit`](/pt-br/reference/on-exit/) dela roda, e a dale sai com 1. Assim, o próximo passo de um pipeline não usa um arquivo incompleto:
+
+```text
+error: the standard output cannot be written
+  Cause: no space left on device
+```
+
+Se o programa que lê a saída termina antes, como em `dale build | head -1`, a dale também para a tarefa e roda o `on exit` dela. Isso não é um erro, então a dale sai com 0, ou com o código de uma tarefa que já tinha falhado.
+
+A dale só sabe do que ela mesma escreve. Num `run` comum, é o programa que nota o disco cheio, e é ele que precisa falhar.
 
 ## O que o terminal mostra
 
@@ -456,6 +469,8 @@ Os programas também recebem o Ctrl-C. O que a dale faz depois depende do progra
 - **Ele pode usar o teclado,** como num `run` simples. A dale espera o programa terminar, porque em alguns programas o Ctrl-C só limpa a linha. Para forçar o fim, aperte Ctrl-C três vezes seguidas, rápido.
 - **Ele não pode,** como em `quiet`, `needs parallel` e `spawn`. A dale espera 5 segundos e depois encerra o programa.
 
+As três vezes contam se cada uma vem até 2 segundos depois da anterior. Se a própria dale ainda estiver rodando 3 segundos depois, ela termina à força, restaura o terminal e sai com 130.
+
 A dale também encerra os programas que eles abriram. Depois do Ctrl-C, nada novo começa, nem um `on error`. O [`on exit`](/pt-br/reference/on-exit/#ctrl-c-durante-a-limpeza) ainda roda, a não ser que você tenha apertado Ctrl-C três vezes seguidas, rápido: isso encerra tudo na hora. Os programas de um [`spawn`](/pt-br/reference/spawn/) são encerrados do mesmo jeito quando a tarefa termina sem Ctrl-C.
 
 Quando uma tarefa termina de qualquer outro jeito, a dale também encerra os programas que ela deixou em segundo plano. Um programa que sai do grupo fica.
@@ -487,13 +502,13 @@ O código de saída é o número que a `dale` devolve para quem a chamou.
 
 | Código | O que aconteceu |
 |---|---|
-| 0 | Deu tudo certo. |
+| 0 | Deu tudo certo. Ou o programa que lê a saída terminou antes, como faz o `head`, e nenhuma tarefa tinha falhado. |
 | o código do programa | Um programa falhou e parou a tarefa. Se o npm sai com 7, a dale também sai com 7. |
 | 127 | Faltou um programa no meio da tarefa, como dentro de um `if`. |
-| 1 | Um [`fail`](/pt-br/reference/fail/) parou a tarefa, mesmo dentro de `on error`. Ou uma pessoa não respondeu que sim a um [`confirm`](/pt-br/reference/confirm/), o `timeout` de um [`check`](/pt-br/reference/check/) ou de um [`run`](/pt-br/reference/run/#um-limite-de-tempo) acabou, ou o `dale --fmt --check` achou um arquivo fora do formato. |
+| 1 | Um [`fail`](/pt-br/reference/fail/) parou a tarefa, mesmo dentro de `on error`. Ou uma pessoa não respondeu que sim a um [`confirm`](/pt-br/reference/confirm/), o `timeout` de um [`check`](/pt-br/reference/check/) ou de um [`run`](/pt-br/reference/run/#um-limite-de-tempo) acabou, ou o `dale --fmt --check` achou um arquivo fora do formato. A dale também sai com ele se [não consegue gravar a saída](#quando-não-dá-para-gravar-a-saída), ou se não consegue parar um programa. |
 | 2 | O erro é da própria dale, como um parâmetro errado, um arquivo que falta, um engano no arquivo `.dale` ou um programa que falta antes do primeiro passo. Um [`confirm`](/pt-br/reference/confirm/) sem terminal e sem `--confirm` também sai com ele, porque não há uma pessoa para responder. O `dale --check` também sai com ele, e o `dale` sem tarefa e sem terminal também. |
 | 130 | Uma pessoa apertou Ctrl-C. |
-| 143 ou 129 | No macOS e no Linux, o sistema ou outro programa parou a dale. 143 é o sinal `SIGTERM`, como quando um pipeline é cancelado, e 129 é o `SIGHUP`, como quando o terminal fecha. |
+| 143, 129 ou 131 | No macOS e no Linux, um sinal parou a dale. 143 é o `SIGTERM`, como quando um pipeline é cancelado. 129 é o `SIGHUP`, como quando o terminal fecha. 131 é o `SIGQUIT`, que o terminal envia com Ctrl-\\. |
 
 Um programa também pode sair com 1 ou 2, então só o número não diz quem falhou. A mensagem de erro diz. Dentro de `on exit`, a tarefa lê esse número em [`@exit_code`](/pt-br/reference/exit-code/).
 
@@ -519,4 +534,4 @@ task release {
 }
 ```
 
-Se `GH_TOKEN` falta ou está vazia, a dale para antes do primeiro passo. Os programas da tarefa também recebem a variável, então o `gh` acha o token sozinho. Não escreva um segredo numa linha de `run`, porque outros programas do computador conseguem vê-lo.
+Se `GH_TOKEN` falta ou está vazia, a dale para antes do primeiro passo. Os programas da tarefa também recebem a variável, então o `gh` acha o token sozinho. Não escreva um segredo numa linha de `run`, porque outros programas do computador conseguem vê-lo. O log do pipeline guarda o que um `run` comum escreve, e [ali a dale não esconde nada](/pt-br/reference/secret/#na-saída-de-um-programa).

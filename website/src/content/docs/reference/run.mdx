@@ -48,6 +48,8 @@ dale calls npm with the word `ci`, and then with the word `test`. If one of them
 
 dale does not hide or keep the output, except with `NAME =`, [`@output`](/reference/output/), [`stdout file`](/reference/stdout-file/) or [`quiet`](/reference/quiet/). What a program writes appears at once, in the same output: the standard output or the error output. The messages of dale go to the error output. See [where the output goes](/reference/command/#where-the-output-goes).
 
+**A plain `run` also shows a secret that the program writes.** The program writes straight to the terminal, or to the log of a pipeline, and dale hides nothing there. Who writes the program is responsible for what it shows. See [what dale does not hide](/reference/secret/#what-dale-does-not-hide).
+
 Before the first step, dale looks for the programs of the task and of the tasks it needs, so a missing one does not stop the task halfway. It looks only for those: without docker, `dale test` still runs. There are two exceptions. dale looks for a program inside an `if` only when the task gets there: see [a program from another system](/reference/if/#a-program-from-another-system). And a program that is called only with `on error` does not have to be installed: see [a program that may be missing](/reference/on-error/#a-program-that-may-be-missing).
 
 <Columns>
@@ -84,7 +86,7 @@ error: npm is not installed
   Cause: test uses it
 ```
 
-Here dale exits with 2. If a program is missing in the middle of the task, dale exits with 127, as Bash does.
+Here dale exits with 2. If a program is missing in the middle of the task, dale exits with 127, as Bash does. If the program exists and the system does not start it, the error says `cannot start`, with the reason.
 
 ## The most common mistake
 
@@ -204,7 +206,7 @@ tasks.dale:2:3  error: npm test ran out of time after 10m
 
 An [`on error`](/reference/on-error/) in the same block handles it, and there `@exit_code` is 124. The time that a program spends on a question to the person counts too.
 
-It works in the same way with `quiet`, with `stdin` and with a `function`, where it counts the time of the whole function. After `NAME =`, it is the only line that the block takes:
+It works in the same way with `quiet`, with `stdin` and with a `function`, where it counts the time of the whole function. There, it also ends a long search of [`folder … glob`](/reference/folder-glob/) or of [`text … extract`](/reference/text-extract/). After `NAME =`, it is the only line that the block takes:
 
 ```dale fragment
 tags = run git ls-remote --tags origin {

@@ -129,6 +129,8 @@ tasks.dale:1:34  error: x is not a letter of a pattern
 
 Los patrones son los de [RE2](https://github.com/google/re2/wiki/Syntax), el motor de Go.
 
+Un patrón que repite mucho, como `/a.{900}z/`, puede tardar varios segundos en un texto grande. Ctrl-C termina la búsqueda. En una función, el [`timeout`](/es/reference/run/#un-límite-de-tiempo) de la llamada también la termina.
+
 ## En el uso diario
 
 <LineByLine>

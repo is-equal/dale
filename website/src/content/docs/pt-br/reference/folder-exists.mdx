@@ -5,7 +5,8 @@ rules:
   - 'Vai direto num `if`, ou depois de `NAME =`, se você precisa da resposta de novo.'
   - 'Um arquivo com esse nome não conta. Para um arquivo, use `file exists`.'
   - 'Use antes de `folder list` e `folder glob`, porque uma pasta que falta é erro para os dois.'
-  - 'O caminho parte da raiz do projeto.'
+  - 'Se o sistema não deixa a dale olhar, a tarefa para, porque a resposta "não" poderia estar errada.'
+  - 'O caminho parte da raiz do projeto. Um caminho vazio é erro.'
 aliases: ["diretório existe", "pasta não encontrada", "test -d", "[ -d ]", "isdir", "existsSync"]
 ---
 
@@ -135,6 +136,10 @@ task backups {
 Sem a pergunta, `folder list` daria erro quando a pasta não existe.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`print`](/pt-br/reference/print/), [`if`](/pt-br/reference/if/), [`else`](/pt-br/reference/else/), [`folder list`](/pt-br/reference/folder-list/), [`=`](/pt-br/reference/equals/).
+
+## Sem permissão para olhar
+
+Se o seu usuário não pode entrar na pasta de cima, a dale não sabe se esta existe. A tarefa para com um erro, como em [`file exists`](/pt-br/reference/file-exists/#sem-permissão-para-olhar).
 
 ## Não confunda
 

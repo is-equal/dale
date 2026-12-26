@@ -8,6 +8,7 @@ rules:
   - 'Não muda mais nada: as outras linhas de um arquivo salvo no Windows continuam terminando com `\r\n`.'
   - 'O caminho parte da raiz do projeto.'
   - 'Um arquivo que não é texto em UTF-8 é um erro.'
+  - 'Lê até 16 MB, porque o texto fica na memória. Um arquivo maior é um erro.'
 aliases: ["abrir arquivo", "carregar arquivo", "ler arquivo", "cat", "readFile", "readFileSync", "$(<file)"]
 ---
 
@@ -186,6 +187,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`text lines`](/pt-br/reference
 
 ## Quando não usar
 
+- Para um arquivo de mais de 16 MB. Entregue-o a um programa com [`stdin file`](/pt-br/reference/stdin/#um-arquivo), que aceita qualquer tamanho.
 - Para um campo de um arquivo JSON. [`json … get`](/pt-br/reference/json-get/) lê o campo direto.
 - Para um arquivo com senha. O texto poderia aparecer na tela. Receba a senha como um [`secret`](/pt-br/reference/secret/).
 

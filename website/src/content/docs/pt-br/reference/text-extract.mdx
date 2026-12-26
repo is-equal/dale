@@ -129,6 +129,8 @@ tasks.dale:1:34  error: x is not a letter of a pattern
 
 Os padrões são os do [RE2](https://github.com/google/re2/wiki/Syntax), o motor do Go.
 
+Um padrão que repete muito, como `/a.{900}z/`, pode levar vários segundos num texto grande. O Ctrl-C termina a busca. Numa função, o [`timeout`](/pt-br/reference/run/#um-limite-de-tempo) da chamada também termina.
+
 ## No dia a dia
 
 <LineByLine>

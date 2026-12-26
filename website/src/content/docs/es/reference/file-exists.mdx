@@ -5,7 +5,8 @@ rules:
   - 'Va directo en un `if`, o después de `NAME =`, si necesitas la respuesta otra vez.'
   - 'Una carpeta con ese nombre no cuenta. Para una carpeta, usa `folder exists`.'
   - 'Un archivo vacío cuenta. Para saber si está vacío, usa `file size`.'
-  - 'La ruta parte de la carpeta del proyecto.'
+  - 'Si el sistema no deja que dale mire, la tarea se detiene, porque la respuesta "no" podría ser falsa.'
+  - 'La ruta parte de la carpeta del proyecto. Una ruta vacía es un error.'
 aliases: ["archivo no encontrado", "falta un archivo", "test -f", "[ -f ]", "-e", "existsSync", "isfile", "stat"]
 ---
 
@@ -163,6 +164,17 @@ task start {
 </LineByLine>
 
 En este ejemplo: [`task`](/es/reference/task/), [`value if … else`](/es/reference/if-else/), [`run`](/es/reference/run/), [`${name}`](/es/reference/value/), [`=`](/es/reference/equals/).
+
+## Sin permiso para mirar
+
+Si tu usuario no puede entrar en la carpeta, dale no sabe si el archivo existe. La tarea se detiene, y no sigue por el camino equivocado:
+
+```text
+tasks.dale:2:6  error: private/notes.txt cannot be read
+  Cause: permission denied
+```
+
+En Bash, `[ -f private/notes.txt ]` responde que no en ese caso.
 
 ## No confundas
 

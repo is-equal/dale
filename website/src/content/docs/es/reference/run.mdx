@@ -39,6 +39,8 @@ dale llama a npm con la palabra `ci`, y después con la palabra `test`. Si uno t
 
 dale no esconde ni guarda la salida, salvo con `NAME =`, [`@output`](/es/reference/output/), [`stdout file`](/es/reference/stdout-file/) o [`quiet`](/es/reference/quiet/). Lo que escribe un programa aparece enseguida, en la misma salida: la salida estándar o la salida de error. Los mensajes de dale van a la salida de error. Mira [a dónde va la salida](/es/reference/command/#a-dónde-va-la-salida).
 
+**Un `run` común también muestra un secreto que escribe el programa.** El programa escribe directamente en la terminal, o en el log de un pipeline, y ahí dale no oculta nada. Quien escribe el programa es responsable de lo que muestra. Mira [lo que dale no oculta](/es/reference/secret/#lo-que-dale-no-oculta).
+
 Antes del primer paso, dale busca los programas de la tarea y de las tareas que necesita, así que la falta de uno no detiene la tarea a la mitad. Busca solo esos: sin docker, `dale test` se ejecuta. Hay dos excepciones. Un programa dentro de un `if` solo se busca cuando la tarea llega ahí: mira [un programa de otro sistema](/es/reference/if/#un-programa-de-otro-sistema). Y un programa que solo se llama con `on error` no tiene que estar instalado: mira [un programa que puede faltar](/es/reference/on-error/#un-programa-que-puede-faltar).
 
 <Columns>
@@ -75,7 +77,7 @@ error: npm is not installed
   Cause: test uses it
 ```
 
-Aquí dale termina con 2. Si falta un programa en medio de la tarea, termina con 127, como Bash.
+Aquí dale termina con 2. Si falta un programa en medio de la tarea, termina con 127, como Bash. Si el programa existe y el sistema no lo inicia, el error dice `cannot start`, con el motivo.
 
 ## El error más común
 
@@ -195,7 +197,7 @@ tasks.dale:2:3  error: npm test ran out of time after 10m
 
 Un [`on error`](/es/reference/on-error/) en el mismo bloque se ocupa de eso, y ahí `@exit_code` es 124. El tiempo que un programa pasa esperando la respuesta de la persona también cuenta.
 
-Funciona igual con `quiet`, con `stdin` y con una `function`, donde cuenta el tiempo de la función entera. Después de `NAME =`, es la única línea que acepta el bloque:
+Funciona igual con `quiet`, con `stdin` y con una `function`, donde cuenta el tiempo de la función entera. En ella, también termina una búsqueda larga de [`folder … glob`](/es/reference/folder-glob/) o de [`text … extract`](/es/reference/text-extract/). Después de `NAME =`, es la única línea que acepta el bloque:
 
 ```dale fragment
 tags = run git ls-remote --tags origin {

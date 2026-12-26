@@ -77,7 +77,7 @@ The first four go alone, as in `dale --help`. There are two exceptions: `dale --
 
 ### `--help`
 
-Lists the tasks of the file, with the sentence that each one has in [`help`](/reference/help/). `dale` alone does the same in a terminal. [Without a terminal](#without-a-terminal), it shows the list and fails. `dale --help` works from any folder of the project, because dale looks for `tasks.dale` in the folders above.
+Lists the tasks of the file, with the sentence that each one has in [`help`](/reference/help/). `dale` alone does the same in a terminal. [Without a terminal](#without-a-terminal), it shows the list and fails. `dale --help` works from any folder of the project, because dale also [looks for `tasks.dale` in the folders above](/reference/root/#where-dale-finds-the-project).
 
 {/* dale
 task test {
@@ -420,7 +420,7 @@ dale hides nothing: what a program writes appears at once. There are five except
 - With [`check`](/reference/check/), only the output of the last try appears.
 - On GitHub Actions, the output of each task of a [`needs parallel`](/reference/needs-parallel/) comes together, and not mixed with the others.
 
-When the output passes through dale, a [`secret`](/reference/secret/#in-the-output-of-a-program) in it becomes `***`.
+When the output passes through dale, a [`secret`](/reference/secret/#in-the-output-of-a-program) in it becomes `***`. A plain `run` writes straight to the terminal or to the log, and dale hides nothing there.
 
 So you can keep only what the task shows. Here, the file does not get the `done` line:
 
@@ -429,6 +429,19 @@ $ dale version > version.txt
 
 version   done   0.1s
 ```
+
+### When the output cannot be written
+
+If dale cannot write to the standard output, as on a full disk, the task stops, its [`on exit`](/reference/on-exit/) runs, and dale exits with 1. So the next step of a pipeline does not use an incomplete file:
+
+```text
+error: the standard output cannot be written
+  Cause: no space left on device
+```
+
+If the program that reads the output ends first, as in `dale build | head -1`, dale also stops the task and runs its `on exit`. This is not an error, so dale exits with 0, or with the code of a task that had already failed.
+
+dale knows only about what it writes itself. In a plain `run`, the program is the one that notices a full disk, and it has to fail.
 
 ## What the terminal shows
 
@@ -481,6 +494,8 @@ The programs receive Ctrl-C too. What dale does next depends on the program:
 - **It can use the keyboard,** as in a plain `run`. dale waits for it to end, because in some programs Ctrl-C only clears the line. To force the end, press Ctrl-C three times quickly.
 - **It cannot,** as in `quiet`, `needs parallel` and `spawn`. dale waits 5 seconds, and then ends the program.
 
+The three presses count if each one comes up to 2 seconds after the one before. If dale itself still runs 3 seconds later, it ends by force, restores the terminal and exits with 130.
+
 dale also ends the programs that these started. Nothing new starts after Ctrl-C, not even an `on error`. Then [`on exit`](/reference/on-exit/#ctrl-c-during-the-cleanup) still runs, unless you pressed Ctrl-C three times quickly: that ends everything at once. The programs of a [`spawn`](/reference/spawn/) stop in the same way when the task ends without a Ctrl-C.
 
 When a task ends in any other way, dale also ends the programs that it left in the background. A program that leaves its group stays.
@@ -512,13 +527,13 @@ The exit code is the number that `dale` gives back to whoever called it.
 
 | Code | What happened |
 |---|---|
-| 0 | Everything went well. |
+| 0 | Everything went well. Or the program that reads the output ended first, as `head` does, and no task had failed. |
 | the code of the program | A program failed and stopped the task. If npm exits with 7, so does dale. |
 | 127 | A program was missing in the middle of the task, as inside an `if`. |
-| 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), the `timeout` of a [`check`](/reference/check/) or of a [`run`](/reference/run/#a-time-limit) ran out, or `dale --fmt --check` found a file out of the format. |
+| 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), the `timeout` of a [`check`](/reference/check/) or of a [`run`](/reference/run/#a-time-limit) ran out, or `dale --fmt --check` found a file out of the format. dale also gives it if it [cannot write the output](#when-the-output-cannot-be-written), or cannot stop a program. |
 | 2 | The error comes from dale itself, such as a wrong parameter, a missing file, a mistake in the `.dale` file, or a program that is missing before the first step. A [`confirm`](/reference/confirm/) without a terminal and without `--confirm` gives it too, because there is no person to answer. `dale --check` gives it too, and so does `dale` without a task and without a terminal. |
 | 130 | A person pressed Ctrl-C. |
-| 143 or 129 | On macOS and Linux, the system or another program stopped dale. 143 is the signal `SIGTERM`, as when a pipeline is cancelled, and 129 is `SIGHUP`, as when the terminal closes. |
+| 143, 129 or 131 | On macOS and Linux, a signal stopped dale. 143 is `SIGTERM`, as when a pipeline is cancelled. 129 is `SIGHUP`, as when the terminal closes. 131 is `SIGQUIT`, which the terminal sends for Ctrl-\\. |
 
 A program can also exit with 1 or 2, so the number alone does not say who failed. The error message does. Inside `on exit`, the task reads this number in [`@exit_code`](/reference/exit-code/).
 
@@ -544,4 +559,4 @@ task release {
 }
 ```
 
-If `GH_TOKEN` is missing or empty, dale stops before the first step. The programs of the task also get the variable, so `gh` finds the token on its own. Do not write a secret in a `run` line, because other programs on the computer can see it.
+If `GH_TOKEN` is missing or empty, dale stops before the first step. The programs of the task also get the variable, so `gh` finds the token on its own. Do not write a secret in a `run` line, because other programs on the computer can see it. The log of the pipeline keeps what a plain `run` writes, and [dale hides nothing there](/reference/secret/#in-the-output-of-a-program).

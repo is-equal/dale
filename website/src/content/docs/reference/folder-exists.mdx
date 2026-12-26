@@ -9,7 +9,8 @@ rules:
   - 'It goes directly in an `if`, or after `NAME =` if you need the answer again.'
   - 'A file with that name does not count. For a file, use `file exists`.'
   - 'Use it before `folder list` and `folder glob`, because a missing folder is an error for both.'
-  - 'The path starts from the project folder.'
+  - 'If the system does not let dale look, the task stops, because the answer "no" could be wrong.'
+  - 'The path starts from the project folder. An empty path is an error.'
 aliases: ["test -d", "[ -d ]", "isdir", "existsSync", "directory exists", "missing folder"]
 ---
 
@@ -139,6 +140,10 @@ task backups {
 Without this check, `folder list` gives an error when the folder does not exist.
 
 In this example: [`task`](/reference/task/), [`print`](/reference/print/), [`if`](/reference/if/), [`else`](/reference/else/), [`folder list`](/reference/folder-list/), [`=`](/reference/equals/).
+
+## Without permission to look
+
+If your user cannot enter the folder above, dale does not know whether this one exists. The task stops with an error, as in [`file exists`](/reference/file-exists/#without-permission-to-look).
 
 ## Easily confused with
 

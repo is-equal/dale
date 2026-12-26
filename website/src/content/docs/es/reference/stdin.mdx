@@ -5,6 +5,7 @@ rules:
   - 'Es la primera línea del bloque de un `run`, antes de `stdout`, `timeout` y `on error`, y solo una vez.'
   - 'Acepta texto, número, versión o JSON, y no agrega nada al final. Una lista va con un elemento por línea. `nil` es un error.'
   - 'Un `secret` no aparece en el comando, en el plan ni en un error.'
+  - '`stdin file` acepta un archivo de cualquier tamaño, o un dispositivo como `/dev/null`. Una carpeta y un pipe con nombre son un error.'
   - 'También va en un `check`, antes de `interval`. Cada intento recibe el texto desde el principio.'
   - 'No va en `spawn`, en el `run` de una función ni en `NAME = run`.'
 aliases: ["pipe", "|", "<<<", "heredoc", "--password-stdin", "entrada estándar", "input", "echo | ", "docker login"]
@@ -157,7 +158,7 @@ task restore {
 
 </LineByLine>
 
-dale envía el archivo tal como es, aunque sea grande. Si el archivo no existe, la tarea se detiene con un error. Cuando la ruta se conoce desde el principio, y ningún programa antes de este paso puede crear el archivo, dale busca el archivo antes del primer paso y antes de la pregunta de un [`confirm`](/es/reference/confirm/).
+dale envía el archivo tal como es, aunque sea grande. Si el archivo no existe, la tarea se detiene con un error. Cuando la ruta se conoce desde el principio, dale busca el archivo antes del primer paso y antes de la pregunta de un [`confirm`](/es/reference/confirm/). Hay dos excepciones: un programa antes de este paso puede crear el archivo, o un paso anterior puede terminar la tarea, también dentro de una función.
 
 ## Lo que le llegó a dale
 

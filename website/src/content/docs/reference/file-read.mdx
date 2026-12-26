@@ -11,6 +11,7 @@ rules:
   - 'It changes nothing else: the other lines of a file saved on Windows still end with `\r\n`.'
   - 'The path starts from the project folder.'
   - 'A file that is not text in UTF-8 is an error.'
+  - 'It reads up to 16 MB, because the text stays in memory. A larger file is an error.'
 aliases: ["cat", "readFile", "readFileSync", "open file", "load file", "file content", "$(<file)"]
 ---
 
@@ -189,6 +190,7 @@ In this example: [`task`](/reference/task/), [`text lines`](/reference/text-line
 
 ## When not to use it
 
+- For a file of more than 16 MB. Give it to a program with [`stdin file`](/reference/stdin/#a-file), which takes any size.
 - For one field of a JSON file. [`json … get`](/reference/json-get/) reads it directly.
 - For a file that has a password in it. The text could appear on the screen. Receive the password as a [`secret`](/reference/secret/).
 

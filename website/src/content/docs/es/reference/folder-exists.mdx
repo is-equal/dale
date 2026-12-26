@@ -5,7 +5,8 @@ rules:
   - 'Va directo en un `if`, o después de `NAME =`, si necesitas la respuesta otra vez.'
   - 'Un archivo con ese nombre no cuenta. Para un archivo, usa `file exists`.'
   - 'Úsala antes de `folder list` y `folder glob`, porque una carpeta que falta es un error para las dos.'
-  - 'La ruta parte de la carpeta del proyecto.'
+  - 'Si el sistema no deja que dale mire, la tarea se detiene, porque la respuesta "no" podría ser falsa.'
+  - 'La ruta parte de la carpeta del proyecto. Una ruta vacía es un error.'
 aliases: ["directorio existe", "carpeta no encontrada", "test -d", "[ -d ]", "isdir", "existsSync"]
 ---
 
@@ -135,6 +136,10 @@ task backups {
 Sin la pregunta, `folder list` daría error cuando la carpeta no existe.
 
 En este ejemplo: [`task`](/es/reference/task/), [`print`](/es/reference/print/), [`if`](/es/reference/if/), [`else`](/es/reference/else/), [`folder list`](/es/reference/folder-list/), [`=`](/es/reference/equals/).
+
+## Sin permiso para mirar
+
+Si tu usuario no puede entrar en la carpeta de arriba, dale no sabe si esta existe. La tarea se detiene con un error, como en [`file exists`](/es/reference/file-exists/#sin-permiso-para-mirar).
 
 ## No confundas
 

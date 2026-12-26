@@ -8,7 +8,7 @@ import LaterWords from '~/components/LaterWords.astro'
 
 ## What is in a file
 
-The file is called `tasks.dale`, and its folder is the main folder of the project. The order is always the same: [`include`](/reference/include/), then the values for the whole file, then the tasks and functions.
+The file is called `tasks.dale`, and its folder is the main folder of the project. A task works from any folder inside it: see [where dale finds the project](/reference/root/#where-dale-finds-the-project). The order is always the same: [`include`](/reference/include/), then the values for the whole file, then the tasks and functions.
 
 ```dale fragment
 registry = "registry.example"
@@ -325,7 +325,7 @@ tasks.dale:3:3  error: docker failed with exit code 1
 
 - **The place** is the command that failed, and not the line that called the function.
 - **The calls** that led there have one line each, the nearest first.
-- **The values** are the ones that the command uses. A value from the environment appears too. Only a [`secret`](/reference/secret/) shows its name in place of the value: `url is "https://${TOKEN}@git.example"`.
+- **The values** are the ones that the command uses. A value from the environment appears too. Only a [`secret`](/reference/secret/) shows its name in place of the value: `url is "https://${TOKEN}@git.example"`. A line of more than 2000 characters appears cut, with its size.
 - **The folder** appears only if an `in` changed it.
 - **A signal,** as in `stopped by signal 9`, takes the place of the exit code when it ended the program. Windows has no signals.
 
