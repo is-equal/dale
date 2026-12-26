@@ -33,3 +33,15 @@ task integration {
   }
   run npm run integration
 }
+
+task test-2 {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  on exit {
+    run ./server.sh stop
+  }
+  run ./server.sh start
+  run npm test
+}

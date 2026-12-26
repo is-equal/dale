@@ -194,6 +194,45 @@ task integration {
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/), [`=`](/reference/equals/), [`check`](/reference/check/).
 
+## One for each thing to clean up
+
+A task can have several `on exit`. Write each one just before the step that it cleans up:
+
+<LineByLine>
+
+```dale
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  on exit {
+    run ./server.sh stop
+  }
+  run ./server.sh start
+  run npm test
+}
+```
+
+- **1** Defines the task `test`.
+- **2** From here on, when the task exits, on success, on error or on Ctrl-C:
+- **3** Calls `docker` to stop the programs and clean up.
+- **5** Calls `docker` to start the programs.
+- **6** From here on, when the task exits, it also does this, and does it first:
+- **7** Calls `server.sh` to stop the server.
+- **9** Calls `server.sh` to start the server.
+- **10** Calls `npm` to run the tests.
+
+</LineByLine>
+
+They are two, and not one with two steps, for three reasons:
+
+- **Each one counts only after the task gets to it.** If `docker compose up` fails, the server never started. Only `docker compose down` runs.
+- **The last one runs first.** The server stops while the database that it uses still runs.
+- **If one fails, the other still runs.** In a single block, a `./server.sh stop` that fails would leave the containers running.
+
+In this example: [`task`](/reference/task/), [`run`](/reference/run/).
+
 ## When it does not run
 
 - **The task stopped before this line.** A step above it failed, a program is missing, or the person did not [confirm](/reference/confirm/).

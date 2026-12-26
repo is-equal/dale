@@ -188,6 +188,45 @@ task integration {
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/), [`=`](/pt-br/reference/equals/), [`check`](/pt-br/reference/check/).
 
+## Um para cada coisa a limpar
+
+Uma tarefa pode ter vários `on exit`. Escreva cada um logo antes do passo que ele limpa:
+
+<LineByLine>
+
+```dale
+task test {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+  on exit {
+    run ./server.sh stop
+  }
+  run ./server.sh start
+  run npm test
+}
+```
+
+- **1** Define a tarefa `test`.
+- **2** Daqui em diante, quando a tarefa terminar, com sucesso, com erro ou por Ctrl-C:
+- **3** Chama `docker` para parar os programas e limpar.
+- **5** Chama `docker` para iniciar os programas.
+- **6** Daqui em diante, quando a tarefa terminar, também faz isto, e faz primeiro:
+- **7** Chama `server.sh` para parar o servidor.
+- **9** Chama `server.sh` para iniciar o servidor.
+- **10** Chama `npm` para rodar os testes.
+
+</LineByLine>
+
+São dois, e não um só com dois passos, por três motivos:
+
+- **Cada um só vale depois que a tarefa chega nele.** Se `docker compose up` falha, o servidor nem começou. Só o `docker compose down` roda.
+- **O último roda primeiro.** O servidor para enquanto o banco que ele usa ainda está rodando.
+- **Se um falha, o outro ainda roda.** Num bloco só, um `./server.sh stop` que falha deixaria os contêineres rodando.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
+
 ## Quando ele não roda
 
 - **A tarefa parou antes desta linha.** Um passo acima falhou, falta um programa, ou a pessoa não [confirmou](/pt-br/reference/confirm/).
