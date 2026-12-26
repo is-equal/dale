@@ -115,14 +115,15 @@ func isOpen(seq string) bool {
 	return !strings.HasSuffix(seq, "\a") && !strings.HasSuffix(seq, "\x1b\\")
 }
 
-// cleanLine keeps the text, the colors and the links of a line. It drops the codes that move the
-// cursor, because they would write over the live line, and keeps only what the last carriage
-// return left on the screen.
+// lastWritten keeps what the last carriage return leaves on a terminal, such as the end of a progress bar. A file and
+// a pipe get the whole line, because there nothing is written over and the text would be lost.
+func lastWritten(line shown) shown {
+	return line[strings.LastIndexByte(string(line), '\r')+1:]
+}
+
+// cleanLine keeps the text, the colors, the links and the carriage returns of a line. It drops the codes that move the
+// cursor, because they would write over the live line.
 func cleanLine(s string) string {
-	s = strings.TrimRight(s, "\r")
-	if i := strings.LastIndexByte(s, '\r'); i >= 0 {
-		s = s[i+1:]
-	}
 	if utf8.ValidString(s) && !strings.ContainsFunc(s, unicode.IsControl) {
 		return s
 	}
@@ -134,7 +135,7 @@ func cleanLine(s string) string {
 		s, state = s[n:], next
 		switch {
 		// The text comes first, because the patterns are slow and most of a line is text.
-		case seq == "\t" || !hasControl(seq):
+		case seq == "\t" || seq == "\r" || !hasControl(seq):
 			out.WriteString(strings.ToValidUTF8(seq, "\uFFFD"))
 		case colorCode.MatchString(seq):
 			colored = true

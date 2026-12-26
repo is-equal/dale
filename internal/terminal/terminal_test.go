@@ -201,7 +201,7 @@ func (term *terminal) device() device {
 	restore := func() { term.setEcho(true) }
 	return device{
 		in: strings.NewReader(""), out: term, err: term, size: term.size,
-		asks: true, outTerminal: true, color: true,
+		asks: true, outTerminal: true, errTerminal: true, color: true,
 		hideKeys: func() func() {
 			term.setEcho(false)
 			return restore

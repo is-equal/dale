@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -225,6 +226,43 @@ func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
 	}
 	if took := time.Since(began); took > 20*time.Second {
 		t.Errorf("a line takes %v", took)
+	}
+}
+
+func TestTextBeforeACarriageReturnIsLostOnlyOnATerminal(t *testing.T) {
+	const bar = "10%\r\x1b[K\x1b[32m100%\x1b[m\r\r\n"
+	for _, isTerminal := range []bool{false, true} {
+		for _, kind := range []StepKind{Hidden, Named, Serving} {
+			r := startPlain(false, "a", "b")
+			r.dev.outTerminal, r.dev.errTerminal = isTerminal, isTerminal
+			o := r.Program(Program{Task: "a", Name: "act", Kind: kind})
+			o.Write(Stdout, []byte("IMPORTANT\rx\n"+bar))
+			o.Close(true)
+			r.Print(Stdout, "", "value\rshort")
+			text := r.out.String()
+			if isTerminal {
+				expectInOrder(t, text, "x\n", "\x1b[32m100%\x1b[m\n", "short\n")
+				expectNone(t, text, "IMPORTANT", "10%", "value", "\r")
+			} else {
+				for _, want := range []string{"IMPORTANT\rx\n", "10%\r\x1b[32m100%\x1b[m", "value\rshort\n"} {
+					if !strings.Contains(text, want) {
+						t.Errorf("kind %d: no %q in %q", kind, want, text)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestTheRepeatedEndOfAProgressBarKeepsItsIndentation(t *testing.T) {
+	r := startLive(t, 80, "a", "b")
+	r.Update(parallel(running("a", Named)))
+	o := r.Program(Program{Task: "a", Name: "act", Kind: Named})
+	o.Write(Stdout, []byte("10%\r99%\n"))
+	o.Close(true)
+	r.Close()
+	if !slices.Contains(strings.Split(r.term.text(), "\n"), "  99%") {
+		t.Errorf("there is:\n%s", r.term.text())
 	}
 }
 

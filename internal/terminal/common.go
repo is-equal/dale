@@ -262,13 +262,20 @@ func (c *common) write(before, after string) {
 		if i == 0 || line.label != c.queue[i-1].label || line.stream != c.queue[i-1].stream {
 			prefix = c.prefix(names, line)
 		}
-		text.WriteString(prefix + string(line.text) + "\n")
+		text.WriteString(prefix + string(c.onDevice(line.stream, line.text)) + "\n")
 	}
 	turnTo(Stderr)
 	text.WriteString(after)
 	send()
 	clear(c.queue) // the texts can go away, and the next lines use the same room
 	c.queue, c.queued = c.queue[:0], 0
+}
+
+func (c *common) onDevice(s Stream, line shown) shown {
+	if c.dev.isTerminal(s) {
+		return lastWritten(line)
+	}
+	return line
 }
 
 func (c *common) register(label string) int {

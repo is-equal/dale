@@ -153,7 +153,7 @@ func TestAValueWithASecretAndASignInsideIsMaskedAndOnlyAnotherOneShowsItsSigns(t
 
 func TestLineKeepsColorsAndDropsCodesThatMoveTheCursor(t *testing.T) {
 	for text, want := range map[string]string{
-		"10%\r50%\r100%\r":                "100%",
+		"10%\r50%\r100%":                  "10%\r50%\r100%",
 		"\x1b[31mred":                     "\x1b[31mred\x1b[m",
 		"a\x1b[2J\x1b[3A\x1b[Kb\x07\x08":  "ab",
 		"title\x1b]0;x\x07 end":           "title end",
@@ -179,7 +179,7 @@ func FuzzLineHasNoCodeThatMovesTheCursor(f *testing.F) {
 		for rest := line; len(rest) > 0; {
 			seq, _, n, next := ansi.DecodeSequence(rest, state, nil)
 			rest, state = rest[n:], next
-			if seq != "\t" && hasControl(seq) && !colorCode.MatchString(seq) && !linkCode.MatchString(seq) {
+			if seq != "\t" && seq != "\r" && hasControl(seq) && !colorCode.MatchString(seq) && !linkCode.MatchString(seq) {
 				t.Fatalf("%q keeps the code %q", text, seq)
 			}
 		}

@@ -18,7 +18,7 @@ func (c *common) holdOutput(task string, title []chunk, k *kept, isShown bool) {
 	if isShown {
 		// A copy is a message of dale, and not the output of a program.
 		for i, line := range lines {
-			lines[i] = chunk{stream: Stderr, text: "  " + line.text}
+			lines[i] = chunk{stream: Stderr, text: "  " + c.onDevice(Stderr, line.text)}
 		}
 	}
 	if k.total > shownAgain {

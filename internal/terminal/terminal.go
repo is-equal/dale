@@ -36,6 +36,10 @@ func (d device) stream(s Stream) io.Writer {
 	return d.err
 }
 
+func (d device) isTerminal(s Stream) bool {
+	return s == Stdout && d.outTerminal || s == Stderr && d.errTerminal
+}
+
 type kind int
 
 const (
