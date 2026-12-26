@@ -271,6 +271,29 @@ func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
 	}
 }
 
+// A program can write codes that never end. If each one looks for its end in the rest of the line, the work is the
+// square of the size.
+func TestALineWithFourTimesTheCodesCostsAboutFourTimesTheWork(t *testing.T) {
+	s := &secrets{}
+	s.add([]string{"s3cret-tok3n"})
+	for _, code := range []string{`\x1b]`, `\x1bX`, `\x9d`, `\x1b[`, "\x1b]", "\x1b]8;", "\x1b[", "\u009d", "\x9d"} {
+		cost := func(size int) time.Duration {
+			line := strings.Repeat(code, size/len(code))
+			best := time.Hour
+			for range 5 {
+				began := time.Now()
+				s.output(line)
+				best = min(best, time.Since(began))
+			}
+			return best
+		}
+		small, large := cost(10_000), cost(40_000)
+		if large > 10*small {
+			t.Errorf("%q: a line of 10 KB takes %v, and one of 40 KB takes %v", code, small, large)
+		}
+	}
+}
+
 func TestALongLineOfAnErrorIsCutAndSaysItsSize(t *testing.T) {
 	for name, write := range map[string]func(*plainRun, diagnostic.Text){
 		"an error": func(r *plainRun, text diagnostic.Text) { r.Error(text) },

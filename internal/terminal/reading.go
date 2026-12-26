@@ -2,9 +2,11 @@ package terminal
 
 import (
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
@@ -17,12 +19,21 @@ var (
 	// quotedSign has what diagnostic.Quoted writes for a character that nobody sees, and quotedCode has the whole code
 	// that such a character begins: a color, a title and the short ones. The first part is a \ of the text.
 	quotedSign = regexp.MustCompile(quotedText + signInQuotes)
-	quotedCode = regexp.MustCompile(quotedText + `\\(x1b\[|x9b|u009b)[0-?]*[ -/]*[@-~]|` +
-		`\\(x1b[\]PX^_]|(x9|u009)[08def])(…|.*?\\(a|x9c|u009c|x1b\\\\))|\\x1b[ -/]*[0-~]|` + signInQuotes)
+	quotedCode = regexp.MustCompile(quotedText + quotedColor + `|` + quotedTitle + `(…|.*?\\(a|x9c|u009c|x1b\\\\))|` + quotedShort + `|` + signInQuotes)
+	// quotedOpen is quotedCode for the rest of a line that has no end of a title.
+	quotedOpen = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(quotedText + quotedColor + `|` + quotedTitle + `…|` + quotedShort + `|` + signInQuotes)
+	})
 	quotedText = `\\\\|` + keptCode.String() + `|`
+	quotedEnds = []string{`\a`, `\x9c`, `\u009c`, `\x1b\\`}
 )
 
-const signInQuotes = `\\([abfrv]|x[0-9a-f]{2}|u[0-9a-f]{4}|U[0-9a-f]{8})`
+const (
+	quotedColor  = `\\(x1b\[|x9b|u009b)[0-?]*[ -/]*[@-~]`
+	quotedTitle  = `\\(x1b[\]PX^_]|(x9|u009)[08def])`
+	quotedShort  = `\\x1b[ -/]*[0-~]`
+	signInQuotes = `\\([abfrv]|x[0-9a-f]{2}|u[0-9a-f]{4}|U[0-9a-f]{8})`
+)
 
 // reading is a line without its codes and its signs, and the way back to the places in the line.
 type reading struct {
@@ -73,7 +84,7 @@ func readings(line string) []reading {
 		all = append(all, without(line, signs(line, codes, false)), without(line, signs(line, codes, true)))
 	}
 	if strings.Contains(line, `\`) {
-		all = append(all, without(line, quoted(line, quotedSign)), without(line, quoted(line, quotedCode)))
+		all = append(all, without(line, withoutText(line, matches(line, quotedSign))), without(line, withoutText(line, quotedCodes(line))))
 	}
 	return all
 }
@@ -94,14 +105,30 @@ func matches(line string, pattern *regexp.Regexp) []span {
 	return places
 }
 
-func quoted(line string, pattern *regexp.Regexp) []span {
-	var places []span
-	for _, place := range matches(line, pattern) {
-		if line[place.from:place.to] != `\\` {
-			places = append(places, place)
-		}
+// quotedCodes changes the pattern after the last end of a title. Without it, each title that has no end reads the rest
+// of the line again, and the work is the square of the size.
+func quotedCodes(line string) []span {
+	lastEnd := -1
+	for _, end := range quotedEnds {
+		lastEnd = max(lastEnd, strings.LastIndex(line, end))
 	}
-	return places
+	var places []span
+	for at, pattern := 0, quotedCode; ; {
+		if at > lastEnd {
+			pattern = quotedOpen()
+		}
+		place := pattern.FindStringIndex(line[at:])
+		if place == nil {
+			return places
+		}
+		places = append(places, span{at + place[0], at + place[1]})
+		at += place[1]
+	}
+}
+
+// withoutText leaves out the places of a \ of the text.
+func withoutText(line string, places []span) []span {
+	return slices.DeleteFunc(places, func(place span) bool { return line[place.from:place.to] == `\\` })
 }
 
 // signs gives the places of the codes, and of each sign that is not in one: alone, or with the code that it begins.
