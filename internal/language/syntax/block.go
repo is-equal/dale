@@ -64,7 +64,11 @@ func (p *parser) openBlock(from int) opener {
 		o.isOpen = p.blockFollows(from)
 		p.fail(diagnostic.New(diagnostic.NoBlock, p.place(from, p.pos), p.piece(from, p.pos)).Because(cause))
 	default:
-		p.unexpected(t, "the line ends with { here")
+		cause := "the line ends with { here"
+		if p.scan(from).is("needs") {
+			cause = "write one name on each line, inside { }"
+		}
+		p.unexpected(t, cause)
 		o.isOpen = p.hasBlock()
 	}
 	p.endLine()

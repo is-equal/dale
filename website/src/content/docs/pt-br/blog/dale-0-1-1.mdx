@@ -64,7 +64,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - Um `for` que põe muitos itens numa lista com [`add`](/pt-br/reference/add/) era muito lento: 100 mil itens levavam mais de um minuto. Agora levam menos de um segundo.
 - Um link que leva a ele mesmo parava um `folder … glob`. Agora a busca continua, e o `exists` responde que não para esse link.
 - Quando a primeira linha de um script pede um programa que falta, ou termina com uma quebra de linha do Windows, o erro agora diz isso.
-- Os erros agora dizem o que escrever no lugar de um `*` num `run`, de um `env` depois do `needs`, de um nome de `for` que nada usa, de `source` e de `-h`.
+- Os erros agora dizem o que escrever no lugar de um `*` num `run`, de um `env` depois do `needs`, de vários nomes na linha de um `needs parallel`, de um nome de `for` que nada usa, de `source` e de `-h`.
 - Num arquivo ou num pipe, o texto antes de um retorno de carro sumia de uma linha que a dale escreve.
 - Um valor muito longo enchia a tela num erro. Agora a linha aparece cortada, com o tamanho dela.
 

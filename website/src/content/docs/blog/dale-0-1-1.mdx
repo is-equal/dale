@@ -64,7 +64,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - A `for` that puts many items in a list with [`add`](/reference/add/) was very slow: 100 thousand items took more than a minute. Now they take less than a second.
 - A link that leads to itself stopped a `folder … glob`. Now the search goes on, and `exists` answers no for this link.
 - When the first line of a script names a missing program, or ends with a line break of Windows, the error now says so.
-- The errors now say what to write for a `*` in a `run`, an `env` after `needs`, a name of a `for` that nothing uses, `source` and `-h`.
+- The errors now say what to write for a `*` in a `run`, an `env` after `needs`, several names in the line of a `needs parallel`, a name of a `for` that nothing uses, `source` and `-h`.
 - In a file or in a pipe, the text before a carriage return disappeared from a line that dale writes.
 - A very long value filled the screen in an error. Now the line is cut, with its size.
 

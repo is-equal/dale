@@ -64,7 +64,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 - Un `for` que pone muchos elementos en una lista con [`add`](/es/reference/add/) era muy lento: 100 mil elementos tardaban más de un minuto. Ahora tardan menos de un segundo.
 - Un enlace que lleva a sí mismo detenía un `folder … glob`. Ahora la búsqueda sigue, y `exists` responde que no para ese enlace.
 - Cuando la primera línea de un script pide un programa que falta, o termina con un salto de línea de Windows, el error ahora lo dice.
-- Los errores ahora dicen qué escribir en lugar de un `*` en un `run`, de un `env` después de `needs`, de un nombre de `for` que nada usa, de `source` y de `-h`.
+- Los errores ahora dicen qué escribir en lugar de un `*` en un `run`, de un `env` después de `needs`, de varios nombres en la línea de un `needs parallel`, de un nombre de `for` que nada usa, de `source` y de `-h`.
 - En un archivo o en un pipe, el texto antes de un retorno de carro desaparecía de una línea que escribe dale.
 - Un valor muy largo llenaba la pantalla en un error. Ahora la línea aparece cortada, con su tamaño.
 

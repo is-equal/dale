@@ -181,6 +181,16 @@ func TestEachMistakeHasItsErrorAtTheWrongPiece(t *testing.T) {
 	}
 }
 
+func TestNamesInTheLineOfNeedsParallelSayWhereToWriteThem(t *testing.T) {
+	for _, line := range []string{"needs parallel «a», b, c", "needs parallel «a» b c", "needs parallel «a», b {\n  }", "needs parallel «[»a, b]"} {
+		source, at := marked(t, "task t {\n  "+line+"\n}")
+		_, found := Parse("tasks.dale", source)
+		if len(found) != 1 || found[0].Place != at || found[0].Cause != "write one name on each line, inside { }" {
+			t.Errorf("%d errors\n%s", len(found), texts(found, source))
+		}
+	}
+}
+
 func TestALineWithAMistakeAndAWordOfALaterVersionHasOneError(t *testing.T) {
 	for _, step := range []string{"file ${x} delete", "if nil {\n    run a\n  }"} {
 		source := "task t {\n  " + step + "\n}\n"
