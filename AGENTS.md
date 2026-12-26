@@ -119,7 +119,7 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 - To add a tool, validate it first, as the section Quality says, and ask the owner. Then run
   `go -C tools get -tool PATH@VERSION` and `go -C tools mod tidy`.
 - `lint` runs `strict`, which refuses an ignored error, an error that becomes nil and a forgotten case. Above
-  a `switch` where a forgotten case gives no error, write `//exhaustive:enforce`, with no space.
+  a `switch` where a forgotten case is silent, write the comment `exhaustive:enforce`, with no space after the two slashes.
 - Before a release, run `dale fuzz` and `dale mistakes`, which are not part of `check`. Commit each input that `fuzz` writes.
 - Run `dale mistakes` also after a change to a rule of `internal/mistakes/table_test.go`. Add a row when you fix a secret,
   a false success, a lost line or a wait. Keep the table near 30 rows, and write a stale row again for the new code.
