@@ -37,6 +37,7 @@ A blog post or an answer in a forum is a clue, and not a proof. Give the source 
 
 - Solve the cause with the simplest thing that the language gives, before a library or code of your own.
 - For a defect, see a test fail for its reason first. For each new test, see it notice the mistake that it is about.
+- Never turn a check off, and never weaken a test to make it pass.
 - Stay in the files of your task, because other agents can work at the same time.
 - If the solution becomes hard, or a command is refused, stop and report it with the options.
 

@@ -36,6 +36,7 @@ A blog post or an answer in a forum is a clue, and not a proof. Give the source 
 
 - Solve the cause with the simplest thing that the platform gives, before a library or code of your own.
 - See it work in a browser. Code that compiles is not yet a page that works.
+- Never turn a check off, and never weaken a test to make it pass.
 - Stay in the files of your task, because other agents can work at the same time.
 - If the solution becomes hard, or a command is refused, stop and report it with the options.
 
