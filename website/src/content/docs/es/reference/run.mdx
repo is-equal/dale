@@ -8,7 +8,7 @@ rules:
   - "El orden en el bloque es `stdin`, `stdout`, `timeout`, `on error` y los pasos."
   - "Llama a un programa directamente, sin shell. `&&` y `|` son un error."
   - "El nombre del programa puede ser un valor, como en `run ${tool}`. El valor es un solo nombre o una sola ruta, y nunca una función."
-  - "dale busca los programas antes del primer paso. Un programa dentro de un `if` solo se busca cuando la tarea llega a él, y un programa con `on error` puede faltar."
+  - "dale busca los programas antes del primer paso. Un programa en un paso que puede no ejecutarse, como en un `if`, solo se busca cuando la tarea llega a él, y un programa con `on error` puede faltar."
   - "Sin una terminal, como en la CI, o con `quiet`, el programa recibe una entrada vacía."
   - 'Para darle un valor a su entrada, escribe `stdin NAME` en el bloque. Para guardar su salida en un archivo, escribe `stdout file "PATH"`.'
 aliases: ["ejecutar comando", "correr", "exec", "subprocess", "child_process", "$( )", "stdin", "timeout", "límite de tiempo"]
@@ -41,7 +41,7 @@ dale no esconde ni guarda la salida, salvo con `NAME =`, [`@output`](/es/referen
 
 **Un `run` común también muestra un secreto que escribe el programa.** El programa escribe directamente en la terminal, o en el log de un pipeline, y ahí dale no oculta nada. Quien escribe el programa es responsable de lo que muestra. Mira [lo que dale no oculta](/es/reference/secret/#lo-que-dale-no-oculta).
 
-Antes del primer paso, dale busca los programas de la tarea y de las tareas que necesita, así que la falta de uno no detiene la tarea a la mitad. Busca solo esos: sin docker, `dale test` se ejecuta. Hay dos excepciones. Un programa dentro de un `if` solo se busca cuando la tarea llega ahí: mira [un programa de otro sistema](/es/reference/if/#un-programa-de-otro-sistema). Y un programa que solo se llama con `on error` no tiene que estar instalado: mira [un programa que puede faltar](/es/reference/on-error/#un-programa-que-puede-faltar).
+Antes del primer paso, dale busca los programas de la tarea y de las tareas que necesita, así que la falta de uno no detiene la tarea a la mitad. Busca solo esos: sin docker, `dale test` se ejecuta. Hay dos excepciones. Un programa en un paso que puede no ejecutarse, como en un `if`, solo se busca cuando la tarea llega ahí: mira [antes del primer paso](/es/reference/rules/#antes-del-primer-paso). Y un programa que solo se llama con `on error` no tiene que estar instalado: mira [un programa que puede faltar](/es/reference/on-error/#un-programa-que-puede-faltar).
 
 <Columns>
 <Column title="Cuando sale bien">

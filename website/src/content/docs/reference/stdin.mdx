@@ -167,7 +167,13 @@ task restore {
 
 </LineByLine>
 
-dale sends the file as it is, also when it is large. If the file does not exist, the task stops with an error. When the path is known from the start, dale looks for the file before the first step and before the question of a [`confirm`](/reference/confirm/). There are two exceptions: a program before this step can create the file, or an earlier step can end the task, also inside a function.
+dale sends the file as it is, also when it is large. If the file does not exist, the task stops with an error. When the path is known from the start, dale looks for the file before the first step and before the question of a [`confirm`](/reference/confirm/). It does not look for it in these cases, and an error comes only at that line:
+
+- a program before this step can create the file;
+- an earlier step can end the task, also inside a function;
+- the step may not run, as in an `if`, in an `on error` or in a `for` that can have no items.
+
+[`dale --check`](/reference/command/#--check) gives a warning if the file does not exist, also for a step that may not run.
 
 ## What came to dale
 

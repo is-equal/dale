@@ -242,6 +242,7 @@ const (
 // The warnings.
 const (
 	WarnProgram    ID = "warn-program"
+	WarnFile       ID = "warn-file"
 	WarnEnv        ID = "warn-env"
 	WarnEnvPlace   ID = "warn-env-place"
 	WarnG          ID = "warn-g"

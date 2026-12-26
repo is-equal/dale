@@ -25,7 +25,7 @@ func (p *project) checkAll(view terminal.Screen) int {
 	for _, task := range p.check.Tasks {
 		world.TellSecrets(env, task.Env)
 	}
-	uses, err := plan.AllPrograms(world, env)
+	uses, files, err := plan.AllUses(world, env)
 	if err != nil {
 		return show(view, err, p.sources)
 	}
@@ -35,7 +35,7 @@ func (p *project) checkAll(view terminal.Screen) int {
 		return p.fileProblems(view)
 	}
 
-	warnings := slices.Concat(programWarnings(p.check, uses), variableWarnings(p.check, env), functionWarnings(p.check, env, p.root))
+	warnings := slices.Concat(programWarnings(p.check, uses), fileWarnings(files), variableWarnings(p.check, env), functionWarnings(p.check, env, p.root))
 	file := diagnostic.Say("File      ok, <tasks>", counted(len(p.check.Tasks), diagnostic.Say("task")))
 	if len(p.warnings) > 0 {
 		file = diagnostic.Say("<file>, <warnings>", file, countedWarnings(len(p.warnings)))
@@ -82,12 +82,12 @@ func missingPrograms(project *check.Project, uses []plan.Use) []diagnostic.Probl
 	var missing []diagnostic.Problem
 	var seen []string
 	for i, use := range uses {
-		if use.Found || use.Need != plan.Always || slices.Contains(seen, use.Program) {
+		var d diagnostic.Problem
+		if slices.Contains(seen, use.Program) || !errors.As(plan.Require(project, uses[i:i+1]), &d) {
 			continue
 		}
 		seen = append(seen, use.Program)
-		var d diagnostic.Problem
-		if errors.As(plan.Require(project, uses[i:i+1]), &d) && d.ID == diagnostic.TaskAsProgram {
+		if d.ID == diagnostic.TaskAsProgram {
 			missing = append(missing, d)
 			continue
 		}
@@ -162,10 +162,41 @@ func whyOnlyAWarning(use plan.Use, uses []plan.Use) diagnostic.Text {
 		}
 	}
 	where := diagnostic.Say("inside an if")
-	if use.Need == plan.WithOnError {
+	switch use.Need {
+	case plan.WithOnError:
 		where = diagnostic.Say("with on error")
+	case plan.MayNotRun:
+		where = diagnostic.Say("in a step that may not run")
+	case plan.CanBeMade:
+		where = diagnostic.Say("after a program that can create it")
 	}
 	return diagnostic.Say("only <tasks>, <where>", plan.Together(tasks, diagnostic.Say("uses it"), diagnostic.Say("use it")), where)
+}
+
+// fileWarnings gives one warning for each file, because another task, such as a build, can make it.
+func fileWarnings(files []plan.FileUse) []diagnostic.Problem {
+	var warnings []diagnostic.Problem
+	var seen []string
+	for _, file := range files {
+		if slices.Contains(seen, file.Path) {
+			continue
+		}
+		seen = append(seen, file.Path)
+		var tasks []diagnostic.Text
+		for _, other := range files {
+			if task := diagnostic.FromFile(other.Task); other.Path == file.Path && !slices.Contains(tasks, task) {
+				tasks = append(tasks, task)
+			}
+		}
+		cause := plan.Together(tasks, diagnostic.Say("uses it"), diagnostic.Say("use it"))
+		d := file.Problem
+		if d.Cause != "" {
+			cause = diagnostic.Say("<reason>, and <tasks>", d.CauseText(), cause)
+		}
+		d.ID, d.Severity = diagnostic.WarnFile, diagnostic.Warning
+		warnings = append(warnings, d.WithCause(cause))
+	}
+	return warnings
 }
 
 func variableWarnings(project *check.Project, env system.Env) []diagnostic.Problem {

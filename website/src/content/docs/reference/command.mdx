@@ -189,7 +189,10 @@ tasks.dale:16:7  warning: the environment variable GH_TOKEN is missing or empty
 A mistake or a missing program is an error, and the command fails. These things are only a warning, and the exit code is still 0:
 
 - a program that appears only inside an `if`. If the task asks about it with [`program … exists`](/reference/program/), there is no warning;
+- a program that appears only in an `on error`, below one in the same block, or in a `for` that can have no items. See [when each error comes](/reference/rules/#before-the-first-step);
+- a program with a path, such as `./my-app`, that an earlier step can create;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
+- a file of [`stdin file`](/reference/stdin/#a-file) that does not exist or that dale cannot read, because another task can create it. If an earlier step can create it, or the task asks about it with [`file … exists`](/reference/file-exists/), there is no warning;
 - an `on error` that [only has `print`](/reference/on-error/#if-you-forget-fail), because it can hide a failure;
 - a program that is one of the choices of a value, as in [`run ${tool}`](/reference/run/#a-program-that-the-person-chooses);
 - a value whose name is also a choice, such as `production`, because in `target is production` the choice wins;

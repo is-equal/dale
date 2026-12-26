@@ -41,6 +41,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - **A dale diz qual arquivo usa** quando o `tasks.dale` está numa pasta de cima. A linha vai para a saída de erro, então `dale version > version.txt` não muda.
 - **`dale build | head -1` não é uma falha.** Quando o programa que lê a saída termina, a dale para a tarefa, roda o `on exit` dela e sai com 0. Antes, um programa que escrevia naquela hora fazia a tarefa falhar com 141.
 - **O `stdin file` aceita um dispositivo,** como `/dev/null`. Para uma pasta, o erro diz que é uma pasta, e não que ela não existe.
+- **O `dale --check` avisa de um arquivo do `stdin file` que não existe.** É só um aviso, porque [outra tarefa pode criar o arquivo](/pt-br/reference/command/#--check).
 - **Só o Ctrl-C conta para as três vezes seguidas.** Se a própria dale travar depois delas, ela termina à força 3 segundos depois.
 - **O `Ctrl-\` roda o `on exit`,** e a dale sai com 131.
 
@@ -54,6 +55,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - O Ctrl-C e o `timeout` não terminavam uma busca longa de `folder … glob` ou de `text … extract`.
 - Quando o sistema não iniciava um programa, o erro dava o motivo errado, como para uma lista de argumentos longa demais.
 - A dale pedia o arquivo de um `stdin file` de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa.
+- A dale recusava uma tarefa por causa de um programa que falta, um arquivo que falta ou um valor errado dentro de um `on error` ou de um `for` sem itens, ou por causa de um programa como `./app`, que um passo anterior cria. Agora o erro [só vem se a tarefa chega lá](/pt-br/reference/rules/#antes-do-primeiro-passo).
 - Num arquivo ou num pipe, o texto antes de um retorno de carro sumia de uma linha que a dale escreve.
 - Um valor muito longo enchia a tela num erro. Agora a linha aparece cortada, com o tamanho dela.
 

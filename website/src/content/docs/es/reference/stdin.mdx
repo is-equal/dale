@@ -158,7 +158,13 @@ task restore {
 
 </LineByLine>
 
-dale envía el archivo tal como es, aunque sea grande. Si el archivo no existe, la tarea se detiene con un error. Cuando la ruta se conoce desde el principio, dale busca el archivo antes del primer paso y antes de la pregunta de un [`confirm`](/es/reference/confirm/). Hay dos excepciones: un programa antes de este paso puede crear el archivo, o un paso anterior puede terminar la tarea, también dentro de una función.
+dale envía el archivo tal como es, aunque sea grande. Si el archivo no existe, la tarea se detiene con un error. Cuando la ruta se conoce desde el principio, dale busca el archivo antes del primer paso y antes de la pregunta de un [`confirm`](/es/reference/confirm/). No lo busca en estos casos, y el error solo aparece en esa línea:
+
+- un programa antes de este paso puede crear el archivo;
+- un paso anterior puede terminar la tarea, también dentro de una función;
+- el paso puede no ejecutarse, como en un `if`, en un `on error` o en un `for` que puede no tener elementos.
+
+[`dale --check`](/es/reference/command/#--check) da una advertencia si el archivo no existe, también en un paso que puede no ejecutarse.
 
 ## Lo que le llegó a dale
 

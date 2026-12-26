@@ -141,10 +141,10 @@ task e2 {
 	{name: "a program that is not there", args: "e1", code: 2, want: "Cause: e2 and e1 use it", file: `task e1 {
   env PIN: secret
   needs e2
-  run ./1e.sh
+  run 1e.sh
 }
 task e2 {
-  run ./1e.sh
+  run 1e.sh
 }`},
 	{name: "a program without permission", args: "e1", code: 2, want: "chmod +x ", file: `task e1 {
   env PIN: secret
@@ -238,7 +238,7 @@ task e3 {
   if file "1e" exists and file "a line that is too long has a warning with its columns" exists {
     run act
   }
-  run ./1e.sh
+  run 1e.sh
   run ./dir1/closed1e {
     on error {
       print "only 1 e"
