@@ -164,7 +164,7 @@ tasks.dale:16:7  warning: the environment variable GH_TOKEN is missing or empty
 Um erro no arquivo ou um programa que falta é erro, e o comando falha. Estas coisas são só um aviso, e o código de saída continua 0:
 
 - um programa que só aparece dentro de um `if`. Se a tarefa pergunta por ele com [`program … exists`](/pt-br/reference/program/), não há aviso;
-- um programa que só aparece em outro [passo que pode não rodar](/pt-br/reference/rules/#antes-do-primeiro-passo), como num `for` que pode não ter itens;
+- um programa que só aparece num `on error`, abaixo de um no mesmo bloco ou num `for` que pode não ter itens. Veja [quando cada erro vem](/pt-br/reference/rules/#antes-do-primeiro-passo);
 - um programa com caminho, como `./my-app`, que um passo anterior pode criar;
 - um programa chamado só com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), porque a tarefa diz o que fazer sem ele;
 - um arquivo do [`stdin file`](/pt-br/reference/stdin/#um-arquivo) que não existe ou que a dale não consegue ler, porque outra tarefa pode criar o arquivo. Se um passo anterior pode criar, ou se a tarefa pergunta por ele com [`file … exists`](/pt-br/reference/file-exists/), não há aviso;

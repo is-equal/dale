@@ -240,7 +240,16 @@ if @system is not windows {
 }
 ```
 
-Lo mismo vale para todo paso que puede no ejecutarse: dentro de `on error`, debajo de él en el mismo bloque, en un [`for`](/es/reference/for/) que puede no tener elementos y después de un paso que puede terminar la tarea. También vale para un programa con ruta, como `./my-app`, si un paso anterior puede crearlo. [`dale --check`](/es/reference/command/#--check) da una advertencia sobre estos programas.
+Esta tabla dice cuándo da dale el error:
+
+| Dónde está el paso | Falta un programa | Falta un archivo de [`stdin file`](/es/reference/stdin/#un-archivo), o un valor está mal |
+|---|---|---|
+| En el cuerpo de la tarea | Antes del primer paso | Antes del primer paso |
+| Después de un paso que puede terminar la tarea, como un `if` con `fail` | Antes del primer paso | En su línea |
+| En un `if`, en un `on error`, debajo de un `on error` en el mismo bloque o en un [`for`](/es/reference/for/) que puede no tener elementos | En su línea | En su línea |
+| Después de un programa que puede crear lo que falta, como un build | Con ruta, como `./my-app`: en su línea | Un archivo: en su línea |
+
+dale pide pronto un programa como docker porque es peor detenerse en medio de un deploy. Cuando el error solo aparece en la línea, [`dale --check`](/es/reference/command/#--check) puede avisar antes.
 
 Si el programa falta en ese momento, la tarea se detiene ahí. Lo mismo pasa con `run ${tool}` cuando la tarea solo descubre el valor de `tool` mientras se ejecuta: mira [un programa que la persona elige](/es/reference/run/#un-programa-que-la-persona-elige).
 

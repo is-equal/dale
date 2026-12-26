@@ -519,7 +519,7 @@ The numbers of the diagram are the ones of this list.
 7. Read the environment and each `--env-file`. Check the variables of the tasks and functions that the call reaches. Of the ones declared at the top, check **only the ones that the plan uses** ([3.9](#39-environment-and-path)). dale takes the secrets from the environment before the plan, so that an error of the plan hides them.
 8. Build the plan: the task and its `needs`, with the values. The same task with the same values goes in once. The plan goes up to 1000 tasks.
 9. With `--dry-run`, show the plan with the steps ([4.2](#42-options)) and exit with 0. A missing program does not prevent it. No line runs.
-10. Look for the programs of the plan ([3.3](#33-programs)) and the known files of `stdin file` and `body file`, and check the known paths of `delete`. Before the start, dale demands only what happens for sure. So a missing program, a missing file or a wrong value does not stop the call in a step that may not run: in an `if`, in the body of a `for` that can have no items, in an `on error`, in the steps of a block that has an `on error`, or after a step that can end the task, also inside a function. dale also does not ask for a file that an earlier step can create. If the step runs, the error comes at its line. A `for` over known items runs for sure. An `on exit` too, but after the other steps, so any of them can create its file. `--check` runs nothing, so it still refuses a known wrong value in such a `for` or block. If a task reads `@pipe` and nothing comes, stop ([3.12](#312-what-comes-through-a-pipe)).
+10. Look for the programs of the plan ([3.3](#33-programs)) and the known files of `stdin file` and `body file`, and check the known paths of `delete`. The table of [3.3](#33-programs) says when a missing program, a missing file or a wrong value stops the call here, and when the error comes at its line. If a task reads `@pipe` and nothing comes, stop ([3.12](#312-what-comes-through-a-pipe)).
 11. Ask the question ([3.2](#32-the-question)).
 12. Run the plan ([3.4](#34-dependencies-and-parallel-tasks)) and the tasks ([3.5](#35-a-task)).
 13. Show the final list and give back the code ([3.11](#311-exit-code)).
@@ -550,9 +550,19 @@ A path that only a step knows causes a question at that line, one per item of a 
 ### 3.3 Programs
 
 - Before the first step, dale looks for each program of the tasks of the plan and of their functions.
-- **It does not look before for these:** a program in a step that may not run (step 10 of [3.1](#31-from-the-command-line-to-the-exit-code)); one called with `on error`; one with `/` in its name that an earlier step can create, where the steps before an `on exit` are all the others; one that the task asks about with `program … exists` or `path`; a `run ${name}` with a value that is still unknown; and all of them, if an `env PATH` uses a folder that is still unknown. dale looks for these at their line.
-- `--check` gives a warning [warn-program], and not an error, for a missing program that dale does not look for before. There is no warning if the task asks about it. The name of a task in the place of a program is an error also in a step that may not run, except inside an `if`, because it is wrong in the file itself.
-- `--check` gives a warning [warn-file] for each known file of `stdin file` that no program can read, also in a step that may not run. It is never an error, because another task, such as a build, can make the file. There is no warning if an earlier step or a needed task can make it, or if the task asks about it with `file … exists`.
+- **When the error of something missing comes.** A `for` over known items counts as the body of the task. An `on exit` too, but it runs after the other steps, so any of them can create what it uses.
+
+  | Where the step is | Missing program | Missing file of `stdin file`, or wrong value |
+  |---|---|---|
+  | in the body of the task | before the first step | before the first step |
+  | after a step that can end the task, such as an `if` with a `fail` or a `return`, also inside a function | before the first step | at its line |
+  | in an `if`, in an `on error`, below an `on error` in the same block, or in a `for` that can have no items | at its line | at its line |
+  | after a program that can create it, such as a build | with `/` in its name, such as `./app`: at its line | a file: at its line |
+
+  The reason: a task must not stop because of something that it does not use. But to stop in the middle of a deploy costs more than to ask for a program that the task normally uses.
+- **It also does not look before for these:** a program called with `on error`; one that the task asks about with `program … exists` or `path`; a `run ${name}` with a value that is still unknown; and all of them, if an `env PATH` uses a folder that is still unknown. dale looks for these at their line.
+- `--check` gives a warning [warn-program], and not an error, for a missing program that dale does not look for before. There is no warning if the task asks about it. Two things are an error of `--check` in an `on error`, below it and in a `for` too, because they are wrong in the file itself: the name of a task in the place of a program, and a known wrong value.
+- `--check` gives a warning [warn-file] for each known file of `stdin file` that no program can read, also inside an `if`, a `for` or an `on error`. It is never an error, because another task, such as a build, can make the file. There is no warning if an earlier step or a needed task can make it, or if the task asks about it with `file … exists`.
 - A name with `/` starts from the folder where the command runs. Without `/`, the `PATH` of the task applies. On Windows, dale tries the extensions of `PATHEXT`. dale ignores a relative folder that came in the `PATH` of the system, because it would run a program of the current folder.
 - In a `run ${name}`, the value is always a program, never a function.
 - With the name written, a function of the project wins over a program.

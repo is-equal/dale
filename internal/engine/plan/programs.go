@@ -196,7 +196,8 @@ func (now situation) within(need Need) situation {
 	return now
 }
 
-// demands tells whether dale needs all that the step uses before the start, because the step runs for sure.
+// demands tells whether dale needs the files and the values of the step before the start. A program needs only Always,
+// because to stop in the middle of a task costs more than to ask for a program that it normally uses.
 func (now situation) demands() bool { return now.need == Always && !now.unsure }
 
 // place is where dale searches a program. Most tasks call the same few ones, so the walker searches each once.
@@ -548,9 +549,6 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	isPath := strings.Contains(words[0].Reveal(), "/")
 	if !known && isPath {
 		return
-	}
-	if now.unsure {
-		now = now.within(MayNotRun)
 	}
 	if canBeMade && isPath {
 		now = now.within(CanBeMade)

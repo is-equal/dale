@@ -16,10 +16,14 @@ type refusal struct {
 	anywhere bool
 }
 
+// isMissingProgram is the only refusal that also comes before the start after a step that can end the task, because to
+// stop in the middle of a deploy costs more than to ask for a program that the task normally uses.
+const isMissingProgram = "a missing program"
+
 var refusals = []refusal{
 	{"a missing file for stdin", "gone", "run act {\n    stdin file v\n  }", "gone does not exist", false},
 	{"a folder for stdin", ".", "run act {\n    stdin file v\n  }", "is a folder", false},
-	{"a missing program", "gone", "run ./${v}", "./gone is not installed", false},
+	{isMissingProgram, "gone", "run ./${v}", "./gone is not installed", false},
 	{"a missing folder", "gone", "in v run act", "the folder gone does not exist", false},
 	{"a wrong value for a function", "gone", "run choose kind=${v}", `"gone" is not a value of param kind`, false},
 	{"a wrong value for a type", "gone", "answer: yes or no = v\n  if answer {\n    run act\n  }", `answer is "gone"`, false},
@@ -41,8 +45,8 @@ var spots = []struct {
 	{"in the side that the plan knows", "task a {\n  param go: yes or no = yes\n  VALUE\n  if go {\n    STEPS\n  }\n}", true},
 	{"in the other side", "task a {\n  param go: yes or no = yes\n  VALUE\n  if go {\n    print v\n  } else {\n    STEPS\n  }\n}", false},
 	{"in a function", "task a {\n  VALUE\n  run f v=${v}\n}\nfunction f {\n  param v: text\n  STEPS\n}", true},
-	{"after a return", "task a {\n  VALUE\n  run f v=${v}\n}\nfunction f {\n  param v: text\n  if not file \"none\" exists {\n    return\n  }\n  STEPS\n}", false},
-	{"after a function that fails", "task a {\n  VALUE\n  run f\n  STEPS\n}\nfunction f {\n  if not file \"none\" exists {\n    fail \"stops\"\n  }\n}", false},
+	{"after a step that can end: a return", "task a {\n  VALUE\n  run f v=${v}\n}\nfunction f {\n  param v: text\n  if not file \"none\" exists {\n    return\n  }\n  STEPS\n}", false},
+	{"after a step that can end: a function that fails", "task a {\n  VALUE\n  run f\n  STEPS\n}\nfunction f {\n  if not file \"none\" exists {\n    fail \"stops\"\n  }\n}", false},
 	{"in an on error that runs", "task a {\n  VALUE\n  run act broken {\n    on error {\n      STEPS\n    }\n  }\n}", true},
 	{"in an on error that does not run", "task a {\n  VALUE\n  run act one {\n    on error {\n      STEPS\n    }\n  }\n}", false},
 	{"in the block of a program that fails", "task a {\n  VALUE\n  run act broken {\n    on error {\n      print v\n    }\n    STEPS\n  }\n}", false},
@@ -73,10 +77,14 @@ func TestThePlanRefusesOnlyWhatTheRunWouldRefuseWithTheSameError(t *testing.T) {
 					output = c.out.String() + c.errs.String()
 					return errorTitle.FindString(output), output
 				}
+				isDemanded := r.name == isMissingProgram && strings.HasPrefix(spot.name, "after a step that can end: ")
 				planned, planOutput := run(`v = "` + r.value + `"`)
 				ran, runOutput := run(`v = file "value" read`)
-				if r.anywhere && !spot.runs && strings.Contains(planned, r.want) {
+				if (r.anywhere || isDemanded) && !spot.runs && strings.Contains(planned, r.want) {
 					return
+				}
+				if isDemanded {
+					t.Fatalf("dale does not ask for the program before the start:\n%s", planOutput)
 				}
 				if planned != ran {
 					t.Errorf("with a value of the file dale says\n%s\nand with one that only the run knows\n%s", planOutput, runOutput)
@@ -91,29 +99,32 @@ func TestThePlanRefusesOnlyWhatTheRunWouldRefuseWithTheSameError(t *testing.T) {
 
 func TestDaleDemandsBeforeTheStartOnlyWhatRunsForSure(t *testing.T) {
 	for name, spot := range map[string]struct {
-		steps string
-		early bool
+		steps  string
+		early  bool
+		canEnd bool // an earlier step can end the task, so only a program comes before the start
 	}{
-		"in the task":                          {"STEP", true},
-		"in a for with items":                  {"for x in [\"one\"] {\nenv X = x\nSTEP\n}", true},
-		"in an on exit":                        {"on exit {\nSTEP\n}\nprint \"ends\"", true},
-		"after a for that cannot end the task": {"for x in folder \".\" glob \"*\" {\nprint x\n}\nSTEP", true},
-		"after an on error that goes on":       {"run f {\non error {\nprint \"went on\"\n}\n}\nSTEP", true},
+		"in the task":                          {"STEP", true, false},
+		"in a for with items":                  {"for x in [\"one\"] {\nenv X = x\nSTEP\n}", true, false},
+		"in an on exit":                        {"on exit {\nSTEP\n}\nprint \"ends\"", true, false},
+		"after a for that cannot end the task": {"for x in folder \".\" glob \"*\" {\nprint x\n}\nSTEP", true, false},
+		"after an on error that goes on":       {"run f {\non error {\nprint \"went on\"\n}\n}\nSTEP", true, false},
 
-		"in a for that can have no items":     {"for x in folder \".\" glob \"value\" {\nenv X = x\nSTEP\n}", false},
-		"in a function that such a for calls": {"for x in folder \".\" glob \"value\" {\nenv X = x\nrun g\n}", false},
-		"in an on error":                      {"run f fails=yes {\non error {\nSTEP\n}\n}", false},
-		"below an on error":                   {"run f {\non error {\nprint \"went on\"\n}\nSTEP\n}", false},
-		"after a for that can end the task":   {"for x in folder \".\" glob \"*.none\" {\nfail \"${x}\"\n}\nSTEP", false},
-		"after an on error that can end it":   {"run f {\non error {\nfail \"ends\"\n}\n}\nSTEP", false},
+		"in a for that can have no items":       {"for x in folder \".\" glob \"value\" {\nenv X = x\nSTEP\n}", false, false},
+		"in a function that such a for calls":   {"for x in folder \".\" glob \"value\" {\nenv X = x\nrun g\n}", false, false},
+		"in an on error":                        {"run f fails=yes {\non error {\nSTEP\n}\n}", false, false},
+		"below an on error":                     {"run f {\non error {\nprint \"went on\"\n}\nSTEP\n}", false, false},
+		"after a for that can end the task":     {"for x in folder \".\" glob \"*.none\" {\nfail \"${x}\"\n}\nSTEP", false, true},
+		"after an on error that can end it":     {"run f {\non error {\nfail \"ends\"\n}\n}\nSTEP", false, true},
+		"in an if after a step that can end it": {"run f\nif file \"value\" exists {\nSTEP\n}", false, false},
 	} {
 		for _, refused := range []struct {
 			step, want string
 			late       int // the exit code of the error at its line
+			isProgram  bool
 		}{
-			{"run act {\nstdin file v\n}", "gone does not exist", 2},
-			{"run choose kind=${v}", `"gone" is not a value of param kind`, 2},
-			{"run ${v}", "gone is not installed", 127},
+			{"run act {\nstdin file v\n}", "gone does not exist", 2, false},
+			{"run choose kind=${v}", `"gone" is not a value of param kind`, 2, false},
+			{"run ${v}", "gone is not installed", 127, true},
 		} {
 			t.Run(name+"/"+refused.want, func(t *testing.T) {
 				t.Parallel()
@@ -124,13 +135,13 @@ func TestDaleDemandsBeforeTheStartOnlyWhatRunsForSure(t *testing.T) {
 				if err := os.WriteFile(filepath.Join(s.folder, "value"), nil, 0o600); err != nil {
 					t.Fatal(err)
 				}
-				code := refused.late
-				if spot.early {
+				code, wantEarly := refused.late, spot.early || spot.canEnd && refused.isProgram
+				if wantEarly {
 					code = 2
 				}
 				output, _ := s.perform(code, nil, "a")
 				expectText(t, output, refused.want)
-				if early := !strings.Contains(output, "began"); early != spot.early {
+				if early := !strings.Contains(output, "began"); early != wantEarly {
 					t.Errorf("dale demands it before the start: %v\n%s", early, output)
 				}
 			})
@@ -183,13 +194,14 @@ func TestTheCheckOfTheFileOnlyWarnsAboutAProgramThatTheStartDoesNotDemand(t *tes
 		steps, want string
 		code        int
 	}{
-		"in the task":              {"run gone", "error: gone is not installed", 2},
-		"in an on exit":            {"on exit {\nrun gone\n}\nrun act", "error: gone is not installed", 2},
-		"in a for":                 {"for x in folder \".\" glob \"*.none\" {\nenv X = x\nrun gone\n}", "tasks.dale:4:5  warning: gone is not installed\n  Cause: only a uses it, in a step that may not run", 0},
-		"in an on error":           {"run act {\non error {\nrun gone\n}\n}", "tasks.dale:4:5  warning: gone is not installed\n  Cause: only a uses it, in a step that may not run", 0},
-		"below an on error":        {"run act {\non error {\nprint \"went on\"\n}\nrun gone\n}", "tasks.dale:6:5  warning: gone is not installed\n  Cause: only a uses it, in a step that may not run", 0},
-		"an earlier step can make": {"run act\nrun ./gone", "tasks.dale:3:5  warning: ./gone is not installed\n  Cause: only a uses it, after a program that can create it", 0},
-		"a task in an on error":    {"run act {\non error {\nrun b\n}\n}", "error: b is a task, not a program", 2},
+		"in the task":               {"run gone", "error: gone is not installed", 2},
+		"in an on exit":             {"on exit {\nrun gone\n}\nrun act", "error: gone is not installed", 2},
+		"in a for":                  {"for x in folder \".\" glob \"*.none\" {\nenv X = x\nrun gone\n}", "tasks.dale:4:5  warning: gone is not installed\n  Cause: only a uses it, in a step that may not run", 0},
+		"in an on error":            {"run act {\non error {\nrun gone\n}\n}", "tasks.dale:4:5  warning: gone is not installed\n  Cause: only a uses it, in a step that may not run", 0},
+		"below an on error":         {"run act {\non error {\nprint \"went on\"\n}\nrun gone\n}", "tasks.dale:6:5  warning: gone is not installed\n  Cause: only a uses it, in a step that may not run", 0},
+		"an earlier step can make":  {"run act\nrun ./gone", "tasks.dale:3:5  warning: ./gone is not installed\n  Cause: only a uses it, after a program that can create it", 0},
+		"after a step that can end": {"if not file \"x\" exists {\nfail \"stops\"\n}\nrun gone", "error: gone is not installed", 2},
+		"a task in an on error":     {"run act {\non error {\nrun b\n}\n}", "error: b is a task, not a program", 2},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

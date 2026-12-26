@@ -164,7 +164,7 @@ tasks.dale:16:7  warning: the environment variable GH_TOKEN is missing or empty
 Una equivocación en el archivo o un programa que falta es un error, y el comando falla. Estas cosas son solo una advertencia, y el código de salida sigue siendo 0:
 
 - un programa que solo aparece dentro de un `if`. Si la tarea pregunta por él con [`program … exists`](/es/reference/program/), no hay advertencia;
-- un programa que solo aparece en otro [paso que puede no ejecutarse](/es/reference/rules/#antes-del-primer-paso), como en un `for` que puede no tener elementos;
+- un programa que solo aparece en un `on error`, debajo de uno en el mismo bloque o en un `for` que puede no tener elementos. Mira [cuándo aparece cada error](/es/reference/rules/#antes-del-primer-paso);
 - un programa con ruta, como `./my-app`, que un paso anterior puede crear;
 - un programa que solo se llama con [`on error`](/es/reference/on-error/#un-programa-que-puede-faltar), porque la tarea dice qué hacer sin él;
 - un archivo de [`stdin file`](/es/reference/stdin/#un-archivo) que no existe o que dale no puede leer, porque otra tarea puede crearlo. Si un paso anterior puede crearlo, o si la tarea pregunta por él con [`file … exists`](/es/reference/file-exists/), no hay advertencia;
