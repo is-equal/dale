@@ -185,12 +185,21 @@ func install(t *testing.T, folder, name string) string {
 	return file
 }
 
+// listen keeps each connection until the end of the test, because the garbage collector closes one that nothing uses.
+// The act then ends with code 0, also when the test did not answer it.
 func (s *stage) listen() {
+	var conns []net.Conn
+	defer func() {
+		for _, conn := range conns {
+			conn.Close()
+		}
+	}()
 	for {
 		conn, err := s.listener.Accept()
 		if err != nil {
 			return
 		}
+		conns = append(conns, conn)
 		line, err := bufio.NewReader(conn).ReadString('\n')
 		if err != nil {
 			continue
