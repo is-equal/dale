@@ -253,7 +253,7 @@ func preview(project *check.Project, frame *eval.Frame, line *syntax.Assign) err
 		frame.Forget(line.Name.Name)
 		return nil
 	}
-	v, err := frame.Expr(line.Value)
+	v, err := frame.Expr(line.Value, eval.NeverOver)
 	if err == nil {
 		err = frame.Assign(line, v)
 	}
@@ -269,7 +269,7 @@ func chosen(project *check.Project, frame *eval.Frame, s *syntax.If) (steps []sy
 		if !project.Known(branch.Question) {
 			return nil, false
 		}
-		yes, err := frame.Question(branch.Question)
+		yes, err := frame.Question(branch.Question, eval.NeverOver)
 		if err != nil {
 			return nil, false
 		}

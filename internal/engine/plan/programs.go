@@ -299,7 +299,7 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		if !project.Known(s.Value) {
 			return
 		}
-		if v, err := frame.Expr(s.Value); err == nil {
+		if v, err := frame.Expr(s.Value, eval.NeverOver); err == nil {
 			frame.SetEnv(s, v)
 		}
 	case *syntax.Run:
@@ -332,7 +332,7 @@ func (w *walker) action(frame *eval.Frame, a *syntax.Action) {
 		return
 	}
 	if w.world.Project.Known(a.Argument) {
-		_ = frame.Add(a) // a list without a value stays without one
+		_ = frame.Add(a, eval.NeverOver) // a list without a value stays without one
 	}
 }
 
@@ -399,7 +399,7 @@ func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) {
 		w.steps(frame, s.Body.Steps, now)
 		return
 	}
-	items, err := frame.Expr(s.Items)
+	items, err := frame.Expr(s.Items, eval.NeverOver)
 	if err != nil {
 		frame.Forget(s.Name.Name)
 		w.steps(frame, s.Body.Steps, now)
@@ -561,7 +561,7 @@ func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (pa
 	if !w.world.Project.Known(folder) {
 		return w.world.Root, false, false
 	}
-	v, err := frame.Expr(folder)
+	v, err := frame.Expr(folder, eval.NeverOver)
 	if err != nil || v.Reveal() == "" {
 		return w.world.Root, false, false
 	}
@@ -572,7 +572,7 @@ func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
 	if in == nil || !in.File || now.need != Always || now.unsure || w.missingFile != nil || w.began || !w.world.Project.Known(in.Value) {
 		return
 	}
-	v, err := frame.Expr(in.Value)
+	v, err := frame.Expr(in.Value, eval.NeverOver)
 	if err != nil {
 		return
 	}

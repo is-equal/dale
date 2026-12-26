@@ -58,25 +58,14 @@ func (s *scope) steps(steps []syntax.Step) error {
 		if s.task.ran[step] {
 			continue
 		}
-		if isClosed(s.stop()) {
-			return errInterrupted
-		}
-		if s.limit != nil && !s.task.r.Now().Before(s.limit.at) {
-			return &expired{s.limit}
+		if err := s.over(); err != nil {
+			return err
 		}
 		if err := s.step(step); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-// stop closes when no new step starts. Only three quick Ctrl-C stop an on exit.
-func (s *scope) stop() <-chan struct{} {
-	if s.cleanup {
-		return s.task.r.Programs.Forced()
-	}
-	return s.task.r.Interrupted
 }
 
 // isHandling tells whether a failure is still open, here or in the lines that led here.
@@ -122,7 +111,7 @@ func (s *scope) step(step syntax.Step) error {
 		return s.giveBack(step)
 	case *syntax.Action:
 		if step.Form == syntax.ListAdd {
-			return s.frame.Add(step)
+			return s.frame.Add(step, s.over)
 		}
 	}
 	return &failure{problem: plan.UnknownStep(step)}
@@ -134,7 +123,7 @@ func (s *scope) value(e syntax.Expr, at diagnostic.Place, secret bool) (value.Va
 	}
 	capture, ok := e.(*syntax.Capture)
 	if !ok {
-		return s.frame.Expr(e)
+		return s.frame.Expr(e, s.over)
 	}
 	return s.command(invocation{command: &capture.Command, at: at, timeout: capture.Timeout, keep: true, capture: true, secret: secret})
 }
@@ -143,7 +132,7 @@ func (s *scope) giveBack(step *syntax.Return) error {
 	if step.Value == nil {
 		return &returned{}
 	}
-	v, err := s.frame.Expr(step.Value)
+	v, err := s.frame.Expr(step.Value, s.over)
 	if err != nil {
 		return err
 	}
@@ -153,7 +142,7 @@ func (s *scope) giveBack(step *syntax.Return) error {
 // side gives the number of the branch that runs, len(Branches) for else, and -1 for none.
 func (s *scope) side(step *syntax.If) (int, error) {
 	for i, branch := range step.Branches {
-		yes, err := s.frame.Question(branch.Question)
+		yes, err := s.frame.Question(branch.Question, s.over)
 		if err != nil {
 			return 0, err
 		}
@@ -201,7 +190,7 @@ func (s *scope) noteSkipped(step *syntax.If) {
 		if !check.DoesWork(&branch.Body) {
 			continue
 		}
-		if why, found := s.frame.Difference(branch.Question); found {
+		if why, found := s.frame.Difference(branch.Question, s.over); found {
 			s.task.skipped.Add(why.Name, why.Got.Text(), why.Wanted.Text())
 			return
 		}
@@ -209,7 +198,7 @@ func (s *scope) noteSkipped(step *syntax.If) {
 }
 
 func (s *scope) repeat(step *syntax.For) error {
-	list, err := s.frame.Expr(step.Items)
+	list, err := s.frame.Expr(step.Items, s.over)
 	if err != nil {
 		return err
 	}
@@ -251,7 +240,7 @@ func (s *scope) in(step *syntax.In) error {
 }
 
 func (s *scope) open(e syntax.Expr) (folder, error) {
-	v, err := s.frame.Expr(e)
+	v, err := s.frame.Expr(e, s.over)
 	if err != nil {
 		return folder{}, err
 	}
@@ -268,7 +257,7 @@ func (s *scope) open(e syntax.Expr) (folder, error) {
 }
 
 func (s *scope) print(step *syntax.Print) error {
-	v, err := s.frame.Expr(step.Value)
+	v, err := s.frame.Expr(step.Value, s.over)
 	if err != nil || s.quiet {
 		return err
 	}

@@ -3,7 +3,6 @@
 package run
 
 import (
-	"context"
 	"errors"
 	"os"
 	"slices"
@@ -109,43 +108,10 @@ func (r *runner) code() int {
 	return 0
 }
 
-// answerPresses says how to stop an on exit, because a Ctrl-C does not reach its programs.
-func (r *runner) answerPresses(ended <-chan struct{}) {
-	for {
-		select {
-		case <-ended:
-			return
-		case <-r.Pressed:
-			if r.cleaning.Load() > 0 && !isClosed(r.Programs.Forced()) {
-				r.Screen.Note(diagnostic.Say("On exit: running, press Ctrl-C three times quickly to stop it"))
-				return
-			}
-		}
-	}
-}
-
-func isClosed(c <-chan struct{}) bool {
-	select {
-	case <-c:
-		return true
-	default:
-		return false
-	}
-}
-
 func sameFile(a, b *os.File) bool {
 	first, errA := a.Stat()
 	second, errB := b.Stat()
 	return errA == nil && errB == nil && os.SameFile(first, second)
-}
-
-func untilClosed(done <-chan struct{}) context.Context {
-	ctx, cancel := context.WithCancel(context.Background())
-	go func() {
-		<-done
-		cancel()
-	}()
-	return ctx
 }
 
 func (r *runner) interrupted() bool { return isClosed(r.Interrupted) }
@@ -292,7 +258,7 @@ func (r *runner) require(t *plan.Task, arrived func()) (worked bool) {
 	r.mu.Unlock()
 	if begun {
 		arrived()
-		<-k.ended
+		waitTask(k)
 		return k.worked
 	}
 	defer close(k.ended)

@@ -74,7 +74,7 @@ func TestASearchWithoutFilesHasThePathInItsShortForm(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			found, err := top.Expr(project.Tasks[0].Decl.Body.Steps[0].(*syntax.Assign).Value)
+			found, err := top.Expr(project.Tasks[0].Decl.Body.Steps[0].(*syntax.Assign).Value, eval.NeverOver)
 			if err != nil {
 				t.Fatal(err)
 			}

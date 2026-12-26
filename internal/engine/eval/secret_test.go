@@ -228,7 +228,7 @@ func valueOf(t *testing.T, line string) (v value.Value, isSecret bool) {
 		t.Fatal(err)
 	}
 	e := task.Body.Steps[1].(*syntax.Assign).Value
-	if v, err = frame.Expr(e); err != nil {
+	if v, err = frame.Expr(e, eval.NeverOver); err != nil {
 		t.Fatal(err)
 	}
 	return v, project.IsSecret(e)

@@ -11,8 +11,12 @@ import (
 	"github.com/is-equal/dale/internal/system"
 )
 
-// Expr gives the value of an expression that is not a run.
-func (f *Frame) Expr(e syntax.Expr) (value.Value, error) {
+// NeverOver is for the work before the first task, where a signal ends dale at once.
+func NeverOver() error { return nil }
+
+// Expr gives the value of an expression that is not a run. A search can take long, so it asks over again and again and
+// ends at its first error.
+func (f *Frame) Expr(e syntax.Expr, over func() error) (value.Value, error) {
 	switch e := e.(type) {
 	case *syntax.Text:
 		return f.Join(e.Parts)
@@ -21,26 +25,26 @@ func (f *Frame) Expr(e syntax.Expr) (value.Value, error) {
 	case *syntax.Name:
 		return f.Name(e)
 	case *syntax.List:
-		return f.list(e)
+		return f.list(e, over)
 	case *syntax.Conditional:
-		yes, err := f.Question(e.Question)
+		yes, err := f.Question(e.Question, over)
 		if err != nil {
 			return value.Value{}, err
 		}
 		if yes {
-			return f.Expr(e.Then)
+			return f.Expr(e.Then, over)
 		}
-		return f.Expr(e.Else)
+		return f.Expr(e.Else, over)
 	case *syntax.Action:
-		return f.action(e)
+		return f.action(e, over)
 	}
 	return value.Value{}, fmt.Errorf("dale %s has no value for %T", syntax.CurrentVersion, e)
 }
 
-func (f *Frame) list(e *syntax.List) (value.Value, error) {
+func (f *Frame) list(e *syntax.List, over func() error) (value.Value, error) {
 	items := make([]value.Value, len(e.Items))
 	for i, item := range e.Items {
-		v, err := f.Expr(item)
+		v, err := f.Expr(item, over)
 		if err != nil {
 			return value.Value{}, err
 		}
@@ -209,35 +213,35 @@ func (f *Frame) word(p check.Variable, word syntax.Word) (value.Value, error) {
 }
 
 // Question answers a condition, and stops as soon as it knows the answer.
-func (f *Frame) Question(q syntax.Question) (bool, error) {
+func (f *Frame) Question(q syntax.Question, over func() error) (bool, error) {
 	switch q := q.(type) {
 	case *syntax.Logic:
 		decisive := q.Op == "or"
 		for _, part := range q.Parts {
-			yes, err := f.Question(part)
+			yes, err := f.Question(part, over)
 			if err != nil || yes == decisive {
 				return yes, err
 			}
 		}
 		return !decisive, nil
 	case *syntax.Not:
-		yes, err := f.Question(q.Question)
+		yes, err := f.Question(q.Question, over)
 		return !yes, err
 	case *syntax.Asked:
-		v, err := f.Expr(q.Value)
+		v, err := f.Expr(q.Value, over)
 		return err == nil && v.Bool(), err
 	case *syntax.Comparison:
-		return f.comparison(q)
+		return f.comparison(q, over)
 	}
 	return false, fmt.Errorf("dale %s has no answer for %T", syntax.CurrentVersion, q)
 }
 
-func (f *Frame) comparison(q *syntax.Comparison) (bool, error) {
-	left, err := f.Expr(q.Left)
+func (f *Frame) comparison(q *syntax.Comparison, over func() error) (bool, error) {
+	left, err := f.Expr(q.Left, over)
 	if err != nil {
 		return false, err
 	}
-	right, err := f.Expr(q.Right)
+	right, err := f.Expr(q.Right, over)
 	if err != nil {
 		return false, err
 	}
@@ -250,26 +254,26 @@ func (f *Frame) comparison(q *syntax.Comparison) (bool, error) {
 	return false, fmt.Errorf("dale %s does not compare with %s", syntax.CurrentVersion, q.Op)
 }
 
-func (f *Frame) action(a *syntax.Action) (value.Value, error) {
+func (f *Frame) action(a *syntax.Action, over func() error) (value.Value, error) {
 	if a.Form == syntax.Now {
-		form, err := f.Expr(a.Argument)
+		form, err := f.Expr(a.Argument, over)
 		if err != nil {
 			return value.Value{}, err
 		}
 		return value.Now(form.Reveal(), f.world.Now())
 	}
-	subject, err := f.Expr(a.Subject)
+	subject, err := f.Expr(a.Subject, over)
 	if err != nil {
 		return value.Value{}, err
 	}
-	v, err := f.answer(a, subject)
+	v, err := f.answer(a, subject, over)
 	if err != nil {
 		return value.Value{}, f.explain(err, shownSubject(a, subject), a.At)
 	}
 	return v, nil
 }
 
-func (f *Frame) answer(a *syntax.Action, subject value.Value) (value.Value, error) {
+func (f *Frame) answer(a *syntax.Action, subject value.Value, over func() error) (value.Value, error) {
 	switch a.Form {
 	case syntax.FileExists:
 		found, err := system.FileExists(f.Path(subject))
@@ -281,14 +285,14 @@ func (f *Frame) answer(a *syntax.Action, subject value.Value) (value.Value, erro
 		text, err := system.ReadText(f.Path(subject))
 		return value.NewText(text), err
 	case syntax.FolderGlob:
-		return f.glob(a, subject)
+		return f.glob(a, subject, over)
 	case syntax.ProgramExists:
 		_, found := f.Env.LookPath(f.world.Root, subject.Reveal())
 		return value.NewBool(found), nil
 	case syntax.TextLines:
 		return value.Lines(subject), nil
 	case syntax.TextContains:
-		search, err := f.Expr(a.Argument)
+		search, err := f.Expr(a.Argument, over)
 		if err != nil {
 			return value.Value{}, err
 		}
@@ -298,18 +302,18 @@ func (f *Frame) answer(a *syntax.Action, subject value.Value) (value.Value, erro
 		if err != nil {
 			return value.Value{}, err
 		}
-		return value.Extract(subject, pattern)
+		return f.world.apart(over, func() (value.Value, error) { return value.Extract(subject, pattern) })
 	}
 	return value.Value{}, fmt.Errorf("dale %s does not run %s", syntax.CurrentVersion, a.Form)
 }
 
-func (f *Frame) glob(a *syntax.Action, folder value.Value) (value.Value, error) {
-	pattern, err := f.Expr(a.Argument)
+func (f *Frame) glob(a *syntax.Action, folder value.Value, over func() error) (value.Value, error) {
+	pattern, err := f.Expr(a.Argument, over)
 	if err != nil {
 		return value.Value{}, err
 	}
 	search := joinPath(folder.Text(), pattern.Text())
-	found, err := system.Glob(f.world.Root, folder.Reveal(), pattern.Reveal(), func() error { return nil })
+	found, err := system.Glob(f.world.Root, folder.Reveal(), pattern.Reveal(), over)
 	if refused, ok := errors.AsType[*system.Error](err); ok && refused.Folder != "" && pattern.HasSecret() {
 		unnamed := *refused
 		unnamed.Folder = "" // a name of the disk can be the secret
@@ -333,13 +337,13 @@ func (f *Frame) pattern(p *syntax.Pattern) (*value.Pattern, error) {
 func (f *Frame) Path(v value.Value) string { return system.Resolve(f.world.Root, v.Reveal()) }
 
 // Add runs the step "list NAME add item".
-func (f *Frame) Add(a *syntax.Action) error {
+func (f *Frame) Add(a *syntax.Action, over func() error) error {
 	name := a.Subject.(*syntax.Name)
 	list, ok := f.locals[name.Name]
 	if !ok {
 		return &MissingError{name.Name}
 	}
-	item, err := f.Expr(a.Argument)
+	item, err := f.Expr(a.Argument, over)
 	if err != nil {
 		return err
 	}

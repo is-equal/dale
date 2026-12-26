@@ -296,7 +296,7 @@ func (s *shower) listAdd(frame *eval.Frame, step *syntax.Action) {
 	name := step.Subject.(*syntax.Name)
 	item := s.value(frame, step.Argument)
 	if s.world.Project.Known(step.Argument) {
-		if err := frame.Add(step); err == nil {
+		if err := frame.Add(step, eval.NeverOver); err == nil {
 			return
 		}
 	}
@@ -363,7 +363,7 @@ func (s *shower) answer(frame *eval.Frame, q syntax.Question) (yes, known bool) 
 	if !s.world.Project.Known(q) {
 		return false, false
 	}
-	yes, err := frame.Question(q)
+	yes, err := frame.Question(q, eval.NeverOver)
 	return yes, err == nil
 }
 
@@ -372,7 +372,7 @@ func (s *shower) known(frame *eval.Frame, e syntax.Expr) (v value.Value, known b
 	if !s.world.Project.Known(e) {
 		return value.Value{}, false
 	}
-	v, err := frame.Expr(e)
+	v, err := frame.Expr(e, eval.NeverOver)
 	return v, err == nil
 }
 

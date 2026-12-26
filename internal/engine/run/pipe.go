@@ -3,7 +3,6 @@ package run
 import (
 	"errors"
 	"io"
-	"time"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/value"
@@ -28,26 +27,17 @@ func (s *scope) pipeText(at diagnostic.Place) (value.Value, error) {
 		text string
 		err  error
 	}
-	read := make(chan result, 1)
-	go func() {
+	got, err := waitWork(s, func() result {
 		text, err := s.task.r.Pipe.Text()
-		read <- result{text, err}
-	}()
-	var late <-chan time.Time
-	if s.limit != nil {
-		late = time.After(s.limit.at.Sub(s.task.r.Now()))
+		return result{text, err}
+	})
+	if err != nil {
+		return value.Value{}, err
 	}
-	select {
-	case got := <-read:
-		if got.err != nil {
-			return value.Value{}, pipeFailure(got.err, at)
-		}
-		return value.NewText(got.text), nil
-	case <-s.stop():
-		return value.Value{}, errInterrupted
-	case <-late:
-		return value.Value{}, &expired{s.limit}
+	if got.err != nil {
+		return value.Value{}, pipeFailure(got.err, at)
 	}
+	return value.NewText(got.text), nil
 }
 
 func pipeFailure(err error, at diagnostic.Place) error {

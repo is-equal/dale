@@ -192,7 +192,7 @@ func (s *scope) input(in *syntax.Stdin) (io.Reader, error) {
 	if check.IsPipe(in.Value) {
 		return s.pipe(in.Value.Place())
 	}
-	v, err := s.frame.Expr(in.Value)
+	v, err := s.frame.Expr(in.Value, s.over)
 	if err != nil {
 		return nil, err
 	}
@@ -242,16 +242,7 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 	}
 	k.begin(running)
 	k.cleaningBegan = k.cleaningBegan || s.cleanup
-	ended := make(chan struct{})
-	go func() {
-		select {
-		case <-w.refused:
-			running.Stop(0)
-		case <-ended:
-		}
-	}()
-	exit, used := running.Wait()
-	close(ended)
+	exit, used := waitProgram(running, w.refused)
 	k.end(used)
 
 	interrupted := s.wasInterrupted(exit, w.isDirect)
@@ -288,19 +279,15 @@ func (s *scope) wasInterrupted(exit process.Exit, isDirect bool) bool {
 		return isClosed(s.stop())
 	}
 	s.task.r.Settle()
-	var wait time.Duration
+	var late time.Duration
 	switch {
 	case exit.Interrupted || exit.Code == ctrlCCode:
-		wait = time.Second
+		late = time.Second
 	case exit.Code != 0:
-		wait = 50 * time.Millisecond
+		late = 50 * time.Millisecond
 	}
-	select {
-	case <-s.stop():
-		return true
-	case <-time.After(wait):
-		return isClosed(s.stop())
-	}
+	_, err := wait(s, time.After(late))
+	return errors.Is(err, errInterrupted)
 }
 
 func exitDiagnostic(at diagnostic.Place, name diagnostic.Text, exit process.Exit) diagnostic.Problem {

@@ -5,6 +5,7 @@ package eval
 import (
 	"errors"
 	"maps"
+	"runtime"
 	"time"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -24,11 +25,13 @@ type shared struct {
 	System  system.Info
 	Now     func() time.Time
 	hide    func(secrets ...string)
+	// searches has a place for each search with a pattern that runs apart.
+	searches chan struct{}
 }
 
 // NewWorld takes in hide what makes the screen write *** in the place of each secret.
 func NewWorld(project *check.Project, root string, info system.Info, now func() time.Time, hide func(secrets ...string)) *World {
-	return &World{&shared{project, root, info, now, hide}}
+	return &World{&shared{project, root, info, now, hide, make(chan struct{}, runtime.GOMAXPROCS(0))}}
 }
 
 // TellSecrets gives the screen the secrets that the environment already has. Call it before any text about the tasks
@@ -103,13 +106,13 @@ func (f *Frame) topStep(step syntax.Step) error {
 	case *syntax.EnvDecl:
 		return f.Declare(s)
 	case *syntax.EnvSet:
-		v, err := f.Expr(s.Value)
+		v, err := f.Expr(s.Value, NeverOver)
 		if err != nil {
 			return err
 		}
 		f.SetEnv(s, v)
 	case *syntax.Assign:
-		v, err := f.Expr(s.Value)
+		v, err := f.Expr(s.Value, NeverOver)
 		if err != nil {
 			return err
 		}
@@ -152,7 +155,7 @@ func (f *Frame) Bind(params []check.Variable, given map[string]value.Value) erro
 		if p.Default == nil {
 			continue
 		}
-		v, err := f.Expr(p.Default)
+		v, err := f.Expr(p.Default, NeverOver) // a written value or a name
 		if err != nil {
 			return err
 		}
@@ -181,7 +184,7 @@ func (f *Frame) Declare(d *syntax.EnvDecl) error {
 	if d.Default == nil {
 		return &MissingError{name}
 	}
-	v, err := f.Expr(d.Default)
+	v, err := f.Expr(d.Default, NeverOver) // a written value or a name
 	if err != nil {
 		return err
 	}

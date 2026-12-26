@@ -97,22 +97,12 @@ func (s *scope) check(step *syntax.Check) error {
 	return s.handle(last, &step.Command, step.OnError)
 }
 
-// pause waits between two tries. It ends early at Ctrl-C and at the end of the time.
+// pause waits between two tries.
 func (s *scope) pause(interval *syntax.Duration) error {
-	wait := defaultInterval
+	every := defaultInterval
 	if interval != nil {
-		wait = interval.Value
+		every = interval.Value
 	}
-	left := s.limit.at.Sub(s.task.r.Now())
-	timer := time.NewTimer(min(wait, max(0, left)))
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-	case <-s.stop():
-		return errInterrupted
-	}
-	if wait >= left {
-		return &expired{s.limit}
-	}
-	return nil
+	_, err := wait(s, time.After(every))
+	return err
 }
