@@ -15,7 +15,7 @@ func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 	command := s.Command.Written()
 	works := path{state: st.copy(), when: "if " + command + " works"}
 	if s.Then != nil {
-		works.state, works.ends = b.block(s.Then, works.state, surroundings{noConfirm: "run", output: s})
+		works.state, works.ends = b.block(s.Then, works.state, surroundings{noConfirm: "run", noExit: "run", output: s})
 	}
 	if s.OnError == nil {
 		return st.merge(false, works)
@@ -27,7 +27,7 @@ func (b *body) onError(block *syntax.Block, st state, command string, output syn
 	if IgnoresFailure(block) {
 		b.report(diagnostic.New(diagnostic.WarnOnlyPrints, b.wordIn(block.At, "on error")))
 	}
-	after, ends := b.block(block, st.copy(), surroundings{noConfirm: "on error", exitCode: true, output: output})
+	after, ends := b.block(block, st.copy(), surroundings{noConfirm: "on error", noExit: "on error", exitCode: true, output: output})
 	return path{after, ends, "if " + command + " fails"}
 }
 

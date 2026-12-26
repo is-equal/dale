@@ -52,8 +52,12 @@ type surroundings struct {
 	nested bool
 	// noConfirm names the block that takes no confirm. It is empty where confirm can go.
 	noConfirm string
-	loop      bool
-	exitCode  bool
+	// noExit names the block that takes no on exit. It is empty in the body, in an if and in an in.
+	noExit string
+	// goesOn tells whether a step of the task or of the function comes after the block.
+	goesOn   bool
+	loop     bool
+	exitCode bool
 	// output is the Run or the Check that gives output, or nil.
 	output syntax.Step
 }

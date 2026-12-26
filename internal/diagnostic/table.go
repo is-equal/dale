@@ -125,6 +125,7 @@ var table = map[ID]entry{
 	NeverRuns:      {when: inCheck, message: "this step never runs", cause: "<cause>", variants: []string{`fail always stops the task`}},
 	OnErrorOutside: {when: inCheck, message: "on error is outside a command", cause: "on error goes inside the { } of one command"},
 	OnExitLast:     {when: inCheck, message: "no step comes after on exit", cause: "on exit protects only the steps below it"},
+	OnExitPlace:    {when: inCheck, message: "on exit does not go inside <block>", cause: "it goes in the body of a task or of a function, in an if or in an in"},
 	SkipOutside:    {when: inCheck, message: "skip is outside a for", cause: "skip goes to the next item, and here there is no list"},
 	ReturnInTask:   {when: inCheck, message: "a task cannot return a value", cause: "only a function returns a value"},
 	WaitNoSpawn:    {when: inCheck, message: "wait has no spawn before it", cause: "wait keeps the programs of spawn running"},

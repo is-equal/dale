@@ -34,7 +34,13 @@ type scope struct {
 	cause diagnostic.Text
 	// handling tells whether an on error called this function.
 	handling bool
-	exits    []*syntax.OnExit
+	exits    []exit
+}
+
+// exit is an on exit that the steps passed, with the folder of the in around it.
+type exit struct {
+	steps  []syntax.Step
+	folder folder
 }
 
 type caller struct {
@@ -105,7 +111,7 @@ func (s *scope) step(step syntax.Step) error {
 		}
 		return &failure{problem: diagnostic.Make(diagnostic.OwnMessage, step.At, text.Text()).WithCause(s.cause)}
 	case *syntax.OnExit:
-		s.exits = append(s.exits, step)
+		s.exits = append(s.exits, exit{step.Body.Steps, s.folder})
 		return nil
 	case *syntax.Return:
 		return s.giveBack(step)
@@ -245,15 +251,23 @@ func (s *scope) open(e syntax.Expr) (folder, error) {
 		return folder{}, err
 	}
 	where := folder{path: s.frame.Path(v), shown: v.Text(), hasSecret: v.HasSecret(), from: e}
+	return where, s.reach(where)
+}
+
+// reach gives an error if a folder is not there.
+func (s *scope) reach(where folder) error {
+	if where == (folder{}) {
+		return nil
+	}
 	found, err := system.FolderExists(where.path)
 	if err != nil {
-		return folder{}, &failure{problem: s.frame.ExplainPath(err, where.shown, e.Place()), firm: true}
+		return &failure{problem: s.frame.ExplainPath(err, where.shown, where.from.Place()), firm: true}
 	}
 	if found {
-		return where, nil
+		return nil
 	}
-	d := diagnostic.Make(diagnostic.FolderMissing, e.Place(), where.shown).Suggest(s.frame.Nearest(where.shown))
-	return folder{}, &failure{problem: d, firm: true}
+	d := diagnostic.Make(diagnostic.FolderMissing, where.from.Place(), where.shown).Suggest(s.frame.Nearest(where.shown))
+	return &failure{problem: d, firm: true}
 }
 
 func (s *scope) print(step *syntax.Print) error {
@@ -373,8 +387,11 @@ func (s *scope) cleanUp() *failure {
 	}
 	for _, exit := range slices.Backward(s.exits) {
 		inside := *s
-		inside.cleanup, inside.limit, inside.folder, inside.exits = true, nil, folder{}, nil
-		err := inside.steps(exit.Body.Steps)
+		inside.cleanup, inside.limit, inside.folder, inside.exits = true, nil, exit.folder, nil
+		err := inside.reach(exit.folder) // a step can have deleted it
+		if err == nil {
+			err = inside.steps(exit.steps)
+		}
 		if errors.Is(err, errInterrupted) {
 			s.task.cleaningCut = true
 			return first

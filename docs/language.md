@@ -226,7 +226,7 @@ The grammar accepts a `step` in every block. These rules say where it is valid. 
 | Step | Valid in | Cannot |
 |---|---|---|
 | `confirm` | the body of the task, or any side of an `if` of it | come after a step, also in another side of the same `if`. **A line that keeps a value does not count as a step:** `name = …`, with `run`, `request`, an action or a function. These count: `env NAME = …`, `env PATH …`, `folder temporary`, `list … add`, `download` and a `run` or `request` on its own. Be in a `for`, a function or the block of a command |
-| `on exit` | the body of the task or of the function | be the last step; be in an `if` or `for` |
+| `on exit` | the body of the task or of the function, and there also inside an `if` and an `in`, at any depth | come where no step follows it, also after its `if` or `in`; be in a `for`, because it runs only at the end, when each value has what the last item gave it; be in the block of a command, in an `on error` or in another `on exit` |
 | `spawn` | the body of the task | be in an `if`, a `for`, a function or the block of a command |
 | `wait` | the body of the task, as the last step, with a `spawn` before it | be in another block |
 | `skip` | inside a `for`, at any depth | have a step after it in the same block |
@@ -593,11 +593,11 @@ A path that only a step knows causes a question at that line, one per item of a 
 1. Wait for the `needs`.
 2. Take the `lock`.
 3. Wait for the resources. The time of the task starts here.
-4. Run the steps in order. At an `on exit`, keep it. At a `spawn`, start the programs and go on.
+4. Run the steps in order. At an `on exit`, keep it, with the folder of the `in` around it. At a `spawn`, start the programs and go on.
 5. If the last step is `spawn` or `wait`, stay until Ctrl-C or until a program ends.
 6. The task ends at the end of the steps, at the first error without `on error`, at a `fail`, at a `timeout` or at a Ctrl-C.
 7. End the programs of the `spawn`. None stays alive after the task, because a port in use breaks the next run.
-8. Run the kept `on exit` blocks, from the last to the first.
+8. Run the kept `on exit` blocks, from the last to the first, each one in its folder. One that is in an `if` or in an `in` also waits until here. If its folder does not exist anymore, this block fails.
 9. Delete the folders of `folder temporary`.
 10. Release the claim and the `lock`, write the history and write the result line.
 

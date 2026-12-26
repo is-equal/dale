@@ -79,6 +79,7 @@ const (
 	NeverRuns      ID = "never-runs"
 	OnErrorOutside ID = "on-error-outside"
 	OnExitLast     ID = "on-exit-last"
+	OnExitPlace    ID = "on-exit-place"
 	SkipOutside    ID = "skip-outside"
 	ReturnInTask   ID = "return-in-task"
 	WaitNoSpawn    ID = "wait-no-spawn"

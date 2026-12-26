@@ -62,7 +62,7 @@ func (p *Plan) walk() error {
 	w := newWalker(p.World)
 	for _, task := range p.Tasks {
 		w.begin(task.Name())
-		w.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
+		w.body(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
 		if err := p.readPipe(task, w.pipes); err != nil && w.wrongValue == nil {
 			w.wrongValue = err
 		}
@@ -87,7 +87,7 @@ func AllUses(world *eval.World, env system.Env) ([]Use, []FileUse, error) {
 		frame := top.Enter(nil)
 		w.begin(task.Decl.Name.Name)
 		w.began = len(task.Needs) > 0
-		w.steps(frame, task.Decl.Body.Steps, situation{})
+		w.body(frame, task.Decl.Body.Steps, situation{})
 	}
 	files := slices.DeleteFunc(w.files, func(f FileUse) bool { return slices.Contains(w.askedFiles, f.Task+" "+f.written) })
 	return w.settled(), files, w.wrongValue
@@ -240,6 +240,7 @@ type walker struct {
 	brief  map[*check.Function]bool
 	fails  map[*check.Function]bool // the answers of functionCanFail
 	pipes  []PipeUse                // of the task
+	exits  []func()                 // the on exit of the task or of the function
 	// onlyChecks is for --check. It runs nothing, so it looks at each value and file also in a block that may not run.
 	onlyChecks bool
 }
@@ -277,12 +278,23 @@ func (w *walker) settled() []Use {
 	return w.uses
 }
 
-// steps looks at each on exit after the other steps, from the last to the first, because that is when they run.
+// body looks at the steps of a task or of a function. It looks at each on exit after the other steps, from the last to
+// the first, because that is when they run.
+func (w *walker) body(frame *eval.Frame, steps []syntax.Step, now situation) {
+	around := w.exits
+	w.exits = nil
+	w.steps(frame, steps, now)
+	for _, exit := range slices.Backward(w.exits) {
+		exit()
+	}
+	w.exits = around
+}
+
 func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
 	for _, step := range steps {
 		if exit, ok := step.(*syntax.OnExit); ok {
 			atExit := frame.Clone()
-			defer func() { w.steps(atExit, exit.Body.Steps, now) }()
+			w.exits = append(w.exits, func() { w.steps(atExit, exit.Body.Steps, now) })
 			continue
 		}
 		w.step(frame, step, now)
@@ -525,7 +537,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 			return
 		}
 		w.brief[call.Function] = w.isTired()
-		w.steps(w.enter(frame, call, now), call.Function.Decl.Body.Steps, situation{need: now.need, unsure: now.unsure, chance: now.chance})
+		w.body(w.enter(frame, call, now), call.Function.Decl.Body.Steps, situation{need: now.need, unsure: now.unsure, chance: now.chance})
 		return
 	}
 	canBeMade := w.began

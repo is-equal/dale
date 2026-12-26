@@ -4,6 +4,7 @@ description: "Faz a limpeza quando a tarefa termina: com sucesso, com erro ou po
 rules:
   - 'Só cobre os passos abaixo dele, então ponha-o antes deles.'
   - 'Pelo menos um passo precisa vir depois dele.'
+  - 'Pode ficar dentro de um `if` ou de um [`in`](/pt-br/reference/in/), mas não de um `for`. Ele sempre espera o fim da tarefa, e roda na pasta do seu `in`.'
   - 'Não muda o resultado da tarefa. A exceção: se tudo deu certo e a limpeza falha, a tarefa falha, com o código de saída da limpeza.'
   - 'Dentro dele, `@exit_code` diz como a tarefa terminou.'
   - 'Não roda se a tarefa parar antes de chegar nele, nem depois de um `kill -9` na dale ou de uma queda de energia.'
@@ -226,6 +227,37 @@ São dois, e não um só com dois passos, por três motivos:
 - **Se um falha, o outro ainda roda.** Num bloco só, um `./server.sh stop` que falha deixaria os contêineres rodando.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/).
+
+## Limpar só num caso
+
+Dentro de um [`if`](/pt-br/reference/if/), o `on exit` só vale se a tarefa chega nele:
+
+```dale fragment
+if db {
+  on exit {
+    run docker compose down
+  }
+  run docker compose up --detach
+}
+run npm test
+```
+
+Ele continua rodando no fim da tarefa, depois do `npm test`, e não no fim do `if`.
+
+Num [`for`](/pt-br/reference/for/) ele é erro, porque no fim cada valor só tem o que o último item deu a ele. Escreva o `on exit` antes do laço, com um laço dentro dele:
+
+```dale fragment
+apps = ["site", "admin"]
+on exit {
+  for app in apps {
+    run docker rm --force ${app}
+  }
+}
+for app in apps {
+  run docker run --detach --name ${app} ${app}
+}
+run npm test
+```
 
 ## Quando ele não roda
 
