@@ -251,10 +251,12 @@ jobs:
         run: |
           tar -xzf dist/dale_linux_amd64.tar.gz dale
           test "$(./dale --version)" = "dale ${GITHUB_REF_NAME#v}"
+      # The job of the extensions runs npm. So it gives only two files, and no name and no line for SHA256SUMS.
       - name: Put the extensions beside the programs
         run: |
-          cat extensions/SHA256SUMS >> dist/SHA256SUMS
-          mv extensions/dale-* dist/
+          mv extensions/dale-vscode.vsix extensions/dale-zed.zip dist/
+          cd dist
+          sha256sum dale-vscode.vsix dale-zed.zip >> SHA256SUMS
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}

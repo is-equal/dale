@@ -388,7 +388,7 @@ The pipeline builds the packages, in `.github/workflows/ci.yml`. No package of a
 2. Only after them, the job `package` builds the programs on another machine. It runs no test, no tool and no npm there, and takes no cache of another job. The reason: a tool or a test could change the program.
 3. It builds each program for macOS, Linux and Windows, on amd64 and arm64, without cgo and without the paths of the machine.
 4. It compares the modules inside the programs with `.github/shipped-modules.txt`. A module that is not in this list stops the release.
-5. The job `package-extensions` packs the editor extensions on another machine, because that one needs npm.
+5. The job `package-extensions` packs the editor extensions on another machine, because that one needs npm. The release takes only two files from it, by name, and writes their checksums itself.
 6. For a tag, the job `release` checks the checksums that the two jobs gave. It also checks that the tag is the version that `dale --version` shows, and then publishes.
 
 ### 8.2 What to try by hand
