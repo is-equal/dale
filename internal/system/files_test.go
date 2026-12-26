@@ -434,7 +434,7 @@ func TestGlob(t *testing.T) {
 		{"packages", "**/*.json", []string{"packages/api/package.json", "packages/web/package.json"}},
 		{root + "/src", "*.ts", []string{root + "/src/c.ts"}},
 	} {
-		got, err := Glob(root, c.folder, c.pattern)
+		got, err := Glob(root, c.folder, c.pattern, goesOn)
 		if err != nil || !slices.Equal(got, c.want) {
 			t.Errorf("glob %q %q = %q, %v", c.folder, c.pattern, got, err)
 		}
@@ -445,11 +445,11 @@ func TestGlobRefusesOtherSignsAndAMissingFolder(t *testing.T) {
 	root := temporary(t)
 	files(t, root, "f")
 	for _, pattern := range []string{"?", "[ab]", "{a,b}"} {
-		if _, err := Glob(root, ".", pattern); errorID(err) != diagnostic.GlobSign {
+		if _, err := Glob(root, ".", pattern, goesOn); errorID(err) != diagnostic.GlobSign {
 			t.Errorf("%q: %v", pattern, err)
 		}
 	}
-	if _, err := Glob(root, "no", "*"); errorID(err) != diagnostic.FolderMissing {
+	if _, err := Glob(root, "no", "*", goesOn); errorID(err) != diagnostic.FolderMissing {
 		t.Error(err)
 	}
 	if _, err := List(root, "f"); errorID(err) != diagnostic.IsFile {
@@ -457,20 +457,64 @@ func TestGlobRefusesOtherSignsAndAMissingFolder(t *testing.T) {
 	}
 }
 
-func TestGlobDoesNotTakeAClosedFolderForAnEmptyOne(t *testing.T) {
-	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
-		t.Skip("this user can read every folder")
+func goesOn() error { return nil }
+
+// The modes are of a folder that takes nothing, one that shows its names and one that lets in who knows a name.
+func TestGlobNamesTheClosedFolderAndDoesNotTakeItForAnEmptyOne(t *testing.T) {
+	for mode, patterns := range map[os.FileMode][]string{
+		0:     {"closed/*", "closed/sub", "closed/sub/*", "closed/no", "*/no", "**", "**/no"},
+		0o444: {"closed/*", "closed/sub", "closed/sub/*", "closed/no", "*/no", "**", "**/no"},
+		0o111: {"closed/*", "**"},
+	} {
+		root := temporary(t)
+		files(t, root, "a/")
+		closeFolder(t, root+"/a/closed", mode)
+		for _, pattern := range patterns {
+			got, err := Glob(root, "a", pattern, goesOn)
+			e, ok := errors.AsType[*Error](err)
+			if !ok || e.ID != diagnostic.SystemRefused || e.Path != "a" || e.Folder != "closed" {
+				t.Errorf("mode %o, glob %q = %q, %+v", mode, pattern, got, err)
+			}
+		}
 	}
+}
+
+func TestAGlobThatStartsInAClosedFolderIsAnError(t *testing.T) {
 	root := temporary(t)
-	files(t, root, "closed/x")
-	if err := os.Chmod(root+"/closed", 0); err != nil {
-		t.Fatal(err)
+	closeFolder(t, root+"/closed", 0)
+	for _, folder := range []string{"closed", "closed/sub"} {
+		if got, err := Glob(root, folder, "*", goesOn); errorID(err) != diagnostic.SystemRefused {
+			t.Errorf("%s = %q, %v", folder, got, err)
+		}
 	}
-	t.Cleanup(func() { _ = os.Chmod(root+"/closed", 0o755) })
-	for _, pattern := range []string{"closed/*", "closed/x", "*/x"} {
-		if got, err := Glob(root, ".", pattern); errorID(err) != diagnostic.SystemRefused {
+}
+
+func TestGlobTakesOnlyAMissingNameForNoFiles(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "file")
+	link(t, root+"/gone", root+"/dangling")
+	link(t, root+"/loop", root+"/loop")
+	for pattern, want := range map[string]diagnostic.ID{
+		"no/*": "", "file/x": "", "dangling/x": "", "loop/x": diagnostic.SystemRefused, strings.Repeat("x", 300): diagnostic.SystemRefused,
+	} {
+		if got, err := Glob(root, ".", pattern, goesOn); errorID(err) != want || len(got) != 0 {
 			t.Errorf("glob %q = %q, %v", pattern, got, err)
 		}
+	}
+}
+
+func TestGlobAsksInEachFolderWhetherItMustEnd(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "1/2/3/4/5/x")
+	end, asked := errors.New("the time is over"), 0
+	got, err := Glob(root, ".", "*/*/*/*/*/x", func() error {
+		if asked++; asked == 3 {
+			return end
+		}
+		return nil
+	})
+	if err != end || asked != 3 {
+		t.Errorf("glob = %q, %v after %d questions", got, err, asked)
 	}
 }
 
@@ -478,7 +522,7 @@ func TestTwoStarsDoNotFollowALink(t *testing.T) {
 	root := temporary(t)
 	files(t, root, "d/x")
 	link(t, root, root+"/d/loop")
-	got, err := Glob(root, ".", "**/x")
+	got, err := Glob(root, ".", "**/x", goesOn)
 	if err != nil || !slices.Equal(got, []string{"d/x"}) {
 		t.Errorf("glob = %q, %v", got, err)
 	}
@@ -495,7 +539,7 @@ func FuzzGlob(f *testing.F) {
 		if strings.Contains(pattern, "..") || len(pattern) > 100 {
 			return
 		}
-		found, err := Glob(root, ".", pattern)
+		found, err := Glob(root, ".", pattern, goesOn)
 		if err != nil {
 			return
 		}

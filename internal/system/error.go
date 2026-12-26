@@ -16,7 +16,7 @@ type Error struct {
 	ID     diagnostic.ID
 	Path   string
 	Verb   string // for system-refused: read, written or deleted
-	Folder string // never-delete: disk, home, temporary, cache or project. no-home: home, cache or temporary. outside-fixed: the fixed folder
+	Folder string // never-delete: disk, home, temporary, cache or project. no-home: home, cache or temporary. outside-fixed: the fixed folder. system-refused of Glob: the place below Path
 	Line   int    // for env-file-line
 	Err    error  // the reason of the system, without the path
 }
@@ -39,9 +39,6 @@ func refused(verb, path string, err error) *Error {
 
 // reason drops the paths of an error of the system, because a path can have a secret in it.
 func reason(err error) error {
-	if known, ok := errors.AsType[*Error](err); ok {
-		return known.Err
-	}
 	if pathError, ok := errors.AsType[*fs.PathError](err); ok {
 		return pathError.Err
 	}

@@ -112,3 +112,30 @@ func TestTheFileOfStdinIsJudgedByItsKindInThePlanAndInTheRun(t *testing.T) {
 		}
 	}
 }
+
+func TestAGlobSaysWhichFolderIsClosed(t *testing.T) {
+	for _, one := range []struct {
+		mode                  os.FileMode
+		folder, pattern, want string
+	}{
+		{0, "a", "**/f", "a/closed cannot be read"},
+		{0o444, "a", "closed/*", "a/closed cannot be read"},
+		{0, "a/closed/sub", "*", "a/closed/sub cannot be read"},
+	} {
+		s := newStage(t, "task t {\n  for f in folder \""+one.folder+"\" glob \""+one.pattern+"\" {\n    print f\n  }\n}\n")
+		s.closed("a/closed", one.mode)
+		output, _ := s.perform(2, nil, "t")
+		expectText(t, output, one.want)
+		expectText(t, output, "permission denied")
+	}
+}
+
+func TestTheClosedFolderOfAGlobIsNotTheSecretOfItsPattern(t *testing.T) {
+	s := newStage(t, "task t {\n  env NAME: secret\n  for f in folder \".\" glob \"${NAME}/*\" {\n    print f\n  }\n}\n", "NAME=xyz")
+	s.closed("xyz", 0)
+	output, _ := s.perform(2, nil, "t")
+	expectText(t, output, "${NAME}/* cannot be read")
+	if strings.Contains(output, "xyz") {
+		t.Errorf("the secret is in the output:\n%s", output)
+	}
+}

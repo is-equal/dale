@@ -88,6 +88,9 @@ func (f *Frame) ExplainPath(err error, shown string, at diagnostic.Place) diagno
 		d.Message = shown + " is too big"
 		return d.Because("file reads up to 16 MB, and stdin file gives any size to a program")
 	case diagnostic.SystemRefused:
+		if e.Folder != "" {
+			shown = path.Join(shown, e.Folder)
+		}
 		return diagnostic.New(e.ID, at, shown, e.Verb, e.Err.Error())
 	}
 	return diagnostic.New(e.ID, at, shown)

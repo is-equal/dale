@@ -31,7 +31,7 @@ func TestAJunctionIsALink(t *testing.T) {
 	if got, err := f.JudgeDelete("out", "", nil); err != nil || got.Ask {
 		t.Errorf("the junction itself: %+v, %v", got, err)
 	}
-	if found, err := Glob(f.Root, ".", "**/file"); err != nil || len(found) != 0 {
+	if found, err := Glob(f.Root, ".", "**/file", goesOn); err != nil || len(found) != 0 {
 		t.Errorf("** went through the junction: %q, %v", found, err)
 	}
 	if err := DeleteFolder(judged(t, f.Root, "out")); err != nil {
@@ -135,7 +135,7 @@ func TestLongAndStrangePaths(t *testing.T) {
 	if err := WriteText(f.Root+"/"+long+"y", "y", true); err != nil {
 		t.Fatal(err)
 	}
-	if found, err := Glob(f.Root, ".", "**/x"); err != nil || !slices.Equal(found, []string{long + "x"}) {
+	if found, err := Glob(f.Root, ".", "**/x", goesOn); err != nil || !slices.Equal(found, []string{long + "x"}) {
 		t.Error(found, err)
 	}
 	if err := CopyFolder(f.Root+"/folder-with-a-long-name", f.Root+"/copy"); err != nil {
@@ -147,7 +147,7 @@ func TestLongAndStrangePaths(t *testing.T) {
 	if err := DeleteFolder(judged(t, f.Root, "copy")); err != nil {
 		t.Fatal(err)
 	}
-	if found, err := Glob(f.Root, "a b", "*.txt"); err != nil || len(found) != 1 {
+	if found, err := Glob(f.Root, "a b", "*.txt", goesOn); err != nil || len(found) != 1 {
 		t.Error(found, err)
 	}
 }

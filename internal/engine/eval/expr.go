@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"strings"
@@ -313,7 +314,10 @@ func (f *Frame) glob(a *syntax.Action, folder value.Value) (value.Value, error) 
 	if err != nil {
 		return value.Value{}, err
 	}
-	found, err := system.Glob(f.world.Root, folder.Reveal(), pattern.Reveal())
+	found, err := system.Glob(f.world.Root, folder.Reveal(), pattern.Reveal(), func() error { return nil })
+	if refused, ok := errors.AsType[*system.Error](err); ok && refused.Folder != "" && len(pattern.Secrets()) > 0 {
+		refused.Folder = pattern.String() // a name of the disk can be the secret
+	}
 	if err != nil {
 		return value.Value{}, err
 	}
