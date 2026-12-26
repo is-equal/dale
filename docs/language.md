@@ -517,7 +517,7 @@ The numbers of the diagram are the ones of this list.
 6. Find the task. Read the parameters and what comes after `--`.
 7. Read the environment and each `--env-file`. Check the variables of the tasks and functions that the call reaches. Of the ones declared at the top, check **only the ones that the plan uses** ([3.9](#39-environment-and-path)). dale takes the secrets from the environment before the plan, so that an error of the plan hides them.
 8. Build the plan: the task and its `needs`, with the values. The same task with the same values goes in once. The plan goes up to 1000 tasks.
-9. With `--dry-run`, show the plan with the steps ([4.2](#42-options)) and exit with 0. A missing program does not prevent it. No line runs.
+9. With `--dry-run`, show the plan with the steps ([4.2](#42-options)) and exit with 0. A missing program and a missing `secret` do not prevent it. No line runs.
 10. Look for the programs of the plan ([3.3](#33-programs)) and the known files of `stdin file` and `body file`, and check the known paths of `delete`. The table of [3.3](#33-programs) says when a missing program, a missing file or a wrong value stops the call here, and when the error comes at its line. If a task reads `@pipe` and nothing comes, stop ([3.12](#312-what-comes-through-a-pipe)).
 11. Ask the question ([3.2](#32-the-question)).
 12. Run the plan ([3.4](#34-dependencies-and-parallel-tasks)) and the tasks ([3.5](#35-a-task)).
@@ -995,6 +995,8 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 
 1. A value that is known before running appears ready: a `param`, a constant, a variable of the environment and a calculation with them. A value that only the run gives keeps its name, `${app_version}`. The line that gives this value appears, to explain the name. An `env NAME = …` of a task or function always appears, because it changes the programs. Both stay out if the name is a `secret`. dale does not read a file to know a value.
 2. A `secret` appears as `${name}`, also inside a longer text. A text or number that the file compares with a secret becomes `***`, as in `if pw is ***`, because it can be the secret.
+   - An `env NAME: secret` that is missing or empty is a value that only the run gives, so an `if` about it shows its question. After the steps, one line names all of them: `The real run needs a secret that is missing or empty: GH_TOKEN`. The reason: who reviews a plan often does not have the key of production, and the plan never shows it.
+   - Another variable that is missing is still an error, because its value is a part of what the plan shows.
 3. An `if` with a known answer shows only the steps that run. In an `and` or `or`, the part that decides is enough. Without the answer, the question as the file writes it, the steps and the `else` appear.
 4. A `for` shows the list and the steps once, with the name of the item, because the list can be long. A known and empty list shows nothing.
 5. A function shows the call and its steps. After 20 thousand steps, each function appears only once more, because functions that call others twice double the text.

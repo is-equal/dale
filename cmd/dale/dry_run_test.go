@@ -80,6 +80,96 @@ function enter {
 `, "login")
 }
 
+func TestADryRunNamesEachMissingSecretAndOnlyTheRealRunDemandsIt(t *testing.T) {
+	s := newStage(t, `
+env TOKEN: secret
+url = "https://${TOKEN}@git.example"
+
+task release {
+  env KEY: secret
+  needs login
+  if KEY is "abc" {
+    run act test-key
+  }
+  run act ${url} ${KEY}
+}
+
+task login {
+  run act ${TOKEN}
+}
+`, "KEY=")
+	s.expectPlan(`
+  1  login
+       act ${TOKEN}
+  2  release
+       if KEY is ***
+         act test-key
+       act ${url} ${KEY}
+
+The real run needs secrets that are missing or empty: TOKEN, KEY
+`, "release")
+	s.expectPlan(`
+  1  login
+       act ${TOKEN}
+
+The real run needs a secret that is missing or empty: TOKEN
+`, "login")
+	output, order := s.perform(2, nil, "release")
+	expectText(t, output, "needs the environment variable TOKEN")
+	expectOrder(t, order)
+}
+
+func TestADryRunStillDemandsAMissingVariableThatIsNoSecret(t *testing.T) {
+	s := newStage(t, "task a {\n  env TOKEN: secret\n  env AREA: text\n  run act ${TOKEN} ${AREA}\n}\n")
+	output, _ := s.perform(2, nil, "a", "--dry-run")
+	expectText(t, output, "a needs the environment variable AREA")
+}
+
+func TestADryRunTellsTheCallsOfATaskApartWithoutTheirSecrets(t *testing.T) {
+	s := newStage(t, `
+task all {
+  env FIRST: secret
+  env SECOND: secret
+  needs one key=${FIRST}
+  needs two key=${FIRST}
+  needs two key=${SECOND}
+  needs push key=${FIRST}
+}
+
+task one {
+  param key: secret
+  needs push key=${key}
+}
+
+task two {
+  param key: secret
+  needs push key=${key}
+}
+
+task push {
+  param key: secret
+  param name: text = "FIRST"
+  if key is "abc" {
+    run act test-key
+  }
+  run act ${key} ${name}
+}
+`)
+	const push = ` name=FIRST
+       if key is ***
+         act test-key
+       act ${key} FIRST
+`
+	s.expectPlan(`
+  1  push key=${key}`+push+`  2  one key=${key}
+  3  two key=${key}
+  4  push key=${key}`+push+`  5  two key=${key}
+  6  all
+
+The real run needs secrets that are missing or empty: FIRST, SECOND
+`, "all")
+}
+
 func TestADryRunHidesWhatTheFileComparesWithASecret(t *testing.T) {
 	s := newStage(t, `
 task login {
