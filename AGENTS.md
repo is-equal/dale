@@ -103,7 +103,7 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 | Changed part | Task |
 |---|---|
 | Go code | `test` and `lint` |
-| `tools/` | `lint` and `strict` |
+| `tools/` | `lint` |
 | `website/` | `website` |
 | `editors/vscode/` | `extensions`, and `website` after a change to the grammar, because the website reads that file |
 | `editors/tree-sitter-dale/` and `editors/zed/` | `extensions`, and the steps of `editors/tree-sitter-dale/README.md` |
@@ -119,8 +119,9 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
   with `-n` before you set `GOOS`, because `go tool` builds the tool for `GOOS`. The task `strict-system` shows how.
 - To add a tool, validate it first, as the section Quality says, and ask the owner. Then run
   `go -C tools get -tool PATH@VERSION` and `go -C tools mod tidy`.
-- The task `strict` is not in `lint` yet, because the code still has places to mark. When it passes, add it to the `needs`
-  of `lint` and remove `continue-on-error` from `ci.yml`.
+- `lint` runs `strict`, which refuses an ignored error, an error that becomes nil and a forgotten case. If an error does
+  not matter, write `_ =` and the reason. Write `//exhaustive:enforce` above a `switch` where a forgotten case gives no
+  error.
 - The pipeline builds the packages of a release on machines that run no check, because a tool or a test could change them.
   It refuses a program with a module that is not in `.github/shipped-modules.txt`. When dale gets or loses a library,
   change that list.
