@@ -120,6 +120,21 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 - Check the agent files with the skill `nudge:doctor`, or with `nudge doctor ai` from the
   repository root. It must report 0 errors.
 
+## Quality
+
+- Fix a problem in the version line where it was born, also when the fix changes the structure, because each released
+  version must be robust. A problem of 0.1 never waits for 0.2.
+- Add a structure or a pattern only if it gives a rule one place, makes a change touch fewer places, makes a mistake
+  visible to the compiler or to a test, and is easy to delete. Prefer tables of data and small functions.
+- If a solution becomes hard or a hack, stop and redesign that part. Show the redesign to the owner first.
+- A new test must fail when you make on purpose the mistake that it is about. Remove an old test only with the proof
+  that another one notices the same mistake, or that it notices none.
+- A test that fails only under load or only sometimes shows a defect, in the code or in the test. Find which one.
+- Before a decision of design, look at how other projects solve it, in their source or official docs, and cite the link.
+- For a check that nobody should have to remember, prefer in this order: what Go already has, a validated tool, a small
+  task of `tasks.dale`. Validate a tool with `.claude/rules/dependencies.md`, and read its code before the first run.
+- Before a release, somebody who did not write the code tries to break the finished program on macOS, Linux and Windows.
+
 ## Conventions
 
 - Docs, code, comments, commits and the agent rules are in plain English, so that people of other countries can read them. The pages of `website/` have three languages.
