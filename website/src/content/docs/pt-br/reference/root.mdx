@@ -159,12 +159,20 @@ tasks.dale: ../../tasks.dale
 Essa linha vai para a saída de erro, então não se mistura com o que um [`print`](/pt-br/reference/print/) mostra.
 
 - **Se o mais próximo não pode ser usado, é um erro,** como um link quebrado ou um arquivo sem permissão. A dale não roda o de cima, porque ele é de outro projeto.
-- **A busca termina antes de uma pasta de outro usuário.** Assim, a dale nunca roda um `tasks.dale` que alguém deixou em `/tmp`. Isso também pode acontecer dentro do seu projeto, como num `dist` que um contêiner criou como root. Nesse caso, chame a dale de outra pasta do projeto.
+- **A busca termina antes de uma pasta de outro usuário.** Isso também pode acontecer dentro do seu projeto, como num `dist` que um contêiner criou como root. Nesse caso, chame a dale de outra pasta do projeto.
 
 ```text
 error: there is no tasks.dale here
   Cause: dale looked only in this folder, because the folder above it belongs to another user
   Next: to see how to start, run "dale --help"
+```
+
+- **Um arquivo numa pasta de cima precisa ser do dono dessa pasta.** Assim, de uma pasta dentro de `/tmp`, a dale não roda um `tasks.dale` que outro usuário deixou em `/tmp`. Na pasta em que você está, a dale roda o arquivo de qualquer usuário, então olhe o arquivo antes.
+
+```text
+error: /tmp/tasks.dale cannot be used
+  Cause: it belongs to eve, and its folder belongs to root
+  Next: if you trust the file, call dale in its folder, or give the file to the owner of the folder
 ```
 
 ## Não confunda

@@ -159,12 +159,20 @@ tasks.dale: ../../tasks.dale
 Esa línea va a la salida de error, así que no se mezcla con lo que muestra un [`print`](/es/reference/print/).
 
 - **Si el más cercano no se puede usar, es un error,** como un enlace roto o un archivo sin permiso. dale no ejecuta el de arriba, porque es de otro proyecto.
-- **La búsqueda termina antes de una carpeta de otro usuario.** Así, dale nunca ejecuta un `tasks.dale` que alguien dejó en `/tmp`. Esto también puede pasar dentro de tu proyecto, como en un `dist` que un contenedor creó como root. En ese caso, llama a dale desde otra carpeta del proyecto.
+- **La búsqueda termina antes de una carpeta de otro usuario.** Esto también puede pasar dentro de tu proyecto, como en un `dist` que un contenedor creó como root. En ese caso, llama a dale desde otra carpeta del proyecto.
 
 ```text
 error: there is no tasks.dale here
   Cause: dale looked only in this folder, because the folder above it belongs to another user
   Next: to see how to start, run "dale --help"
+```
+
+- **Un archivo en una carpeta de arriba debe ser del dueño de esa carpeta.** Así, desde una carpeta dentro de `/tmp`, dale no ejecuta un `tasks.dale` que otro usuario dejó en `/tmp`. En la carpeta en la que estás, dale ejecuta el archivo de cualquier usuario, así que míralo antes.
+
+```text
+error: /tmp/tasks.dale cannot be used
+  Cause: it belongs to eve, and its folder belongs to root
+  Next: if you trust the file, call dale in its folder, or give the file to the owner of the folder
 ```
 
 ## No confundas

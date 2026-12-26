@@ -529,12 +529,13 @@ Until the answer to the question, only the lines that keep a value before a `con
 #### The search for the file
 
 1. **The closest `tasks.dale` decides.** If it exists and dale cannot use it, dale stops with an error. Examples are a broken link, a folder with this name and a missing permission. dale does not take the next one above, because that one belongs to another project.
-2. **The search ends before a folder of another owner.** dale compares the owner of each folder with the one of the folder above it. The reason: the file of another user, as in `/tmp`, would run with the permissions of the person.
-3. dale compares two folders, and not the folder with the person. So root in a container and `sudo` still find the file of a project that belongs to another user.
-4. If dale cannot read the owner of a folder, it stops with an error. On Windows, the folders of a disk without owners, such as FAT, count as folders of one owner.
-5. The search does not end at a `.git`, because a `tasks.dale` can be above several repositories.
-6. If there is no file, the error says up to which folder dale looked, and whether an owner ended the search.
-7. **When the file is in a folder above, dale names it first,** in the error output: `tasks.dale: ../../tasks.dale`. The standard output has only what the tasks write. A dale that a task started does not write this line, because the task chose the folder.
+2. **The search ends before a folder of another owner.** dale compares the owner of each folder with the one of the folder above it. The reason: the file of another user would run with the permissions of the person.
+3. **A `tasks.dale` of a folder above must have the owner of its folder.** If not, dale stops with an error that names the two users. The reason: every user can put a file in a folder such as `/tmp`. For a link, dale looks at the owner of the link and at the one of the file. dale does not ask this in the current folder, because the person chose it.
+4. dale compares files and folders, and never compares them with the person. So root in a container and `sudo` still find the file of a project that belongs to another user.
+5. If dale cannot read an owner, it stops with an error. On Windows, the folders of a disk without owners, such as FAT, count as folders of one owner.
+6. The search does not end at a `.git`, because a `tasks.dale` can be above several repositories.
+7. If there is no file, the error says up to which folder dale looked, and whether an owner ended the search.
+8. **When the file is in a folder above, dale names it first,** in the error output: `tasks.dale: ../../tasks.dale`. The standard output has only what the tasks write. A dale that a task started does not write this line, because the task chose the folder.
 
 ### 3.2 The question
 

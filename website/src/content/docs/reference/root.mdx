@@ -163,12 +163,20 @@ tasks.dale: ../../tasks.dale
 This line goes to the error output, so it does not mix with what a [`print`](/reference/print/) shows.
 
 - **A closest file that dale cannot use is an error,** such as a broken link or a file without permission. dale does not run the one above, because it belongs to another project.
-- **The search ends before a folder of another user.** So dale never runs a `tasks.dale` that somebody left in `/tmp`. This can also happen inside your project, as in a `dist` that a container created as root. Then call dale from another folder of the project.
+- **The search ends before a folder of another user.** This can also happen inside your project, as in a `dist` that a container created as root. Then call dale from another folder of the project.
 
 ```text
 error: there is no tasks.dale here
   Cause: dale looked only in this folder, because the folder above it belongs to another user
   Next: to see how to start, run "dale --help"
+```
+
+- **A file in a folder above must belong to the owner of that folder.** So from a folder inside `/tmp`, dale does not run a `tasks.dale` that another user left in `/tmp`. In the folder where you are, dale runs the file of any user, so look at it first.
+
+```text
+error: /tmp/tasks.dale cannot be used
+  Cause: it belongs to eve, and its folder belongs to root
+  Next: if you trust the file, call dale in its folder, or give the file to the owner of the folder
 ```
 
 ## Easily confused with

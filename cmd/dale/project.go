@@ -125,6 +125,11 @@ func fileProblem(err error, folder string) diagnostic.Problem {
 	if refused.Path == fileIn(folder) {
 		path = diagnostic.Say(fileName)
 	}
+	if owners, ok := errors.AsType[*system.OtherOwnerError](err); ok {
+		return diagnostic.Make(diagnostic.SystemRefused, diagnostic.Place{}, path, diagnostic.Say("used"),
+			diagnostic.Say("it belongs to <user>, and its folder belongs to <other>", diagnostic.Outside(owners.File), diagnostic.Outside(owners.Folder))).
+			WithNext(diagnostic.Say("if you trust the file, call dale in its folder, or give the file to the owner of the folder"))
+	}
 	if refused.ID == diagnostic.IsFolder {
 		return diagnostic.Make(refused.ID, diagnostic.Place{}, path).WithCause(diagnostic.Say("dale needs a file with this name"))
 	}

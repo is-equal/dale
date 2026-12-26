@@ -9,8 +9,12 @@ import (
 	"syscall"
 )
 
-func ownerOf(folder string) (string, error) {
-	info, err := os.Stat(folder)
+func ownerOf(path string, ofLink bool) (string, error) {
+	look := os.Stat
+	if ofLink {
+		look = os.Lstat
+	}
+	info, err := look(path)
 	if err != nil {
 		return "", err
 	}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
 )
 
@@ -15,18 +16,35 @@ type Search struct {
 	OtherOwner bool
 }
 
+// OtherOwnerError is the reason to refuse a tasks.dale of a folder above. It has the names of the two users.
+type OtherOwnerError struct{ File, Folder string }
+
+func (e *OtherOwnerError) Error() string {
+	return "it belongs to " + e.File + ", and its folder to " + e.Folder
+}
+
+// ownerFunc gives the owner of what is at a path, or the one of the link itself.
+type ownerFunc func(path string, ofLink bool) (string, error)
+
 // FindRoot looks for the closest tasks.dale, in dir and in the folders above it. It ends before a folder of another
 // owner, because the file of another user would run with the permissions of the person. It compares each folder with
-// the one above and not with the person, because root in a container and sudo work in the folders of others.
+// the one above, and a file that it finds above with its folder. It never compares with the person, because root in a
+// container and sudo work in the folders of others.
 func FindRoot(dir string) (Search, error) { return findRoot(dir, ownerOf) }
 
-func findRoot(dir string, ownerOf func(folder string) (string, error)) (Search, error) {
-	for {
+func findRoot(dir string, ownerOf ownerFunc) (Search, error) {
+	for start := dir; ; {
 		found, err := hasTasks(dir)
 		if err != nil {
 			return Search{}, err
 		}
 		search := Search{Last: filepath.ToSlash(dir)}
+		if found && dir != start {
+			err = checkOwner(dir, ownerOf)
+		}
+		if err != nil {
+			return Search{}, err
+		}
 		if found {
 			search.Root = search.Last
 			return search, nil
@@ -63,14 +81,48 @@ func hasTasks(dir string) (bool, error) {
 	return true, regularFile(path)
 }
 
-func ownersDiffer(a, b string, ownerOf func(folder string) (string, error)) (bool, error) {
-	var owners [2]string
-	for i, folder := range []string{a, b} {
-		owner, err := ownerOf(folder)
-		if err != nil {
-			return false, refused(read, filepath.ToSlash(folder), fmt.Errorf("dale needs the owner of this folder: %w", reason(err)))
-		}
-		owners[i] = owner
+func ownersDiffer(a, b string, ownerOf ownerFunc) (bool, error) {
+	first, err := ownerOf.ask(a, false)
+	if err != nil {
+		return false, err
 	}
-	return owners[0] != owners[1], nil
+	second, err := ownerOf.ask(b, false)
+	return first != second, err
+}
+
+// checkOwner refuses a tasks.dale of another owner than its folder, because every user can put one in a folder such as
+// /tmp. For a link it looks at the link and at the file, because the owner of each one chooses what runs.
+func checkOwner(dir string, ownerOf ownerFunc) error {
+	folder, err := ownerOf.ask(dir, false)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(dir, "tasks.dale")
+	for _, ofLink := range []bool{true, false} {
+		file, err := ownerOf.ask(path, ofLink)
+		if err != nil {
+			return err
+		}
+		if file != folder {
+			return refused(read, filepath.ToSlash(path), &OtherOwnerError{File: userName(file), Folder: userName(folder)})
+		}
+	}
+	return nil
+}
+
+func (o ownerFunc) ask(path string, ofLink bool) (string, error) {
+	owner, err := o(path, ofLink)
+	if err != nil {
+		return "", refused(read, filepath.ToSlash(path), fmt.Errorf("dale needs its owner: %w", reason(err)))
+	}
+	return owner, nil
+}
+
+// userName gives the id if the system has no name for it, as for a user of the host in a container.
+func userName(id string) string {
+	found, err := user.LookupId(id)
+	if err != nil {
+		return "the user " + id
+	}
+	return found.Username
 }

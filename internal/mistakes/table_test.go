@@ -192,6 +192,12 @@ var table = []mistake{
 		pkg: "internal/system", test: "TestTheSearchOfTheRootEndsBeforeAFolderOfAnotherOwner",
 	},
 	{
+		rule: "a tasks.dale of a folder above has the owner of its folder",
+		file: "internal/system/root.go",
+		old:  "if file != folder {", new: "if file != folder && ofLink {",
+		pkg: "internal/system", test: "TestAFileOfAFolderAboveIsRefusedIfItsOwnerIsNotTheOneOfItsFolder",
+	},
+	{
 		rule: "a tasks.dale that dale cannot use never gives way to the one above",
 		file: "internal/system/root.go",
 		old:  "_, err := os.Lstat(path)", new: "_, err := os.Stat(path)",
