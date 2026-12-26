@@ -48,17 +48,3 @@ func isSameFile(a, b string) bool {
 	second, errB := os.Stat(b)
 	return errA == nil && errB == nil && os.SameFile(first, second)
 }
-
-// FindRoot gives the folder of the nearest tasks.dale, in dir or above it.
-func FindRoot(dir string) (string, bool) {
-	for {
-		if found, _ := FileExists(filepath.Join(dir, "tasks.dale")); found {
-			return filepath.ToSlash(dir), true
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", false
-		}
-		dir = parent
-	}
-}

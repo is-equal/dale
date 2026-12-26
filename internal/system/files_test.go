@@ -97,14 +97,6 @@ func TestAPathStartsAtTheRootAndAnAbsoluteOneStays(t *testing.T) {
 	}
 }
 
-func TestTheRootIsTheNearestFolderWithTasks(t *testing.T) {
-	root := temporary(t)
-	files(t, root, "tasks.dale", "web/src/")
-	if got, ok := FindRoot(filepath.FromSlash(root + "/web/src")); !ok || got != root {
-		t.Errorf("root = %q, %v", got, ok)
-	}
-}
-
 func TestOnlyWhatIsNotThereIsANo(t *testing.T) {
 	root := temporary(t)
 	files(t, root, "file", "folder/")

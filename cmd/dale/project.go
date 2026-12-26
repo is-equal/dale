@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -45,13 +46,21 @@ func load() (*project, error) {
 	if err != nil {
 		return nil, err
 	}
-	root, ok := system.FindRoot(folder)
-	if !ok {
-		return nil, diagnostic.New(diagnostic.NoFile, diagnostic.Place{})
-	}
-	data, err := readFile(filepath.Join(root, fileName))
+	folder = filepath.ToSlash(folder)
+	search, err := system.FindRoot(folder)
 	if err != nil {
-		return nil, diagnostic.New(diagnostic.SystemRefused, diagnostic.Place{}, fileName, "read", "the system refused it")
+		return nil, fileProblem(err, folder)
+	}
+	if search.Root == "" {
+		return nil, noFile(search, folder)
+	}
+	root := search.Root
+	if root != folder {
+		sayFile(fileIn(root))
+	}
+	data, err := readFile(fileIn(root))
+	if err != nil {
+		return nil, fileProblem(err, folder)
 	}
 	if len(data) > maxFile {
 		d := diagnostic.New(diagnostic.TooBig, diagnostic.Place{})
@@ -82,6 +91,46 @@ func load() (*project, error) {
 		p.warnings = append(p.warnings, d)
 	}
 	return p, nil
+}
+
+func fileIn(folder string) string { return filepath.ToSlash(filepath.Join(folder, fileName)) }
+
+// sayFile names a file of a folder above, before all else. The line goes to the error output, because the standard
+// output has only what the tasks write. In a dale that another one started, the tasks chose the folder and no person did.
+func sayFile(file string) {
+	if os.Getenv(run.ParentVar) == "" {
+		fmt.Fprintln(os.Stderr, fileName+": "+shown(system.FromHere(file)))
+	}
+}
+
+func noFile(search system.Search, folder string) diagnostic.Problem {
+	where := "dale looked in this folder and in the ones above, up to " + shown(search.Last)
+	if search.Last == folder {
+		where = "dale looked only in this folder"
+	}
+	if search.OtherOwner {
+		where += ", because the folder above it belongs to another user"
+	}
+	return diagnostic.New(diagnostic.NoFile, diagnostic.Place{}).Because(where)
+}
+
+// fileProblem is the error of a tasks.dale that dale found and cannot use, or of a folder on the way to it.
+func fileProblem(err error, folder string) diagnostic.Problem {
+	refused, ok := errors.AsType[*system.Error](err)
+	if !ok {
+		return diagnostic.New(diagnostic.SystemRefused, diagnostic.Place{}, fileName, "read", err.Error())
+	}
+	path := shown(refused.Path)
+	if refused.Path == fileIn(folder) {
+		path = fileName
+	}
+	if refused.ID == diagnostic.IsFolder {
+		return diagnostic.New(refused.ID, diagnostic.Place{}, path).Because("dale needs a file with this name")
+	}
+	if refused.Err == nil {
+		return diagnostic.New(refused.ID, diagnostic.Place{}, path)
+	}
+	return diagnostic.New(diagnostic.SystemRefused, diagnostic.Place{}, path, "read", refused.Err.Error())
 }
 
 // outsideTarget gives the file of a link that leaves the project, or nothing. dale does not show the text
@@ -115,7 +164,7 @@ func firstLine(source string) int {
 
 // readFile reads at most one byte more than maxFile, because the file can come from a stranger.
 func readFile(path string) ([]byte, error) {
-	file, err := os.Open(path)
+	file, err := system.OpenToRead(path)
 	if err != nil {
 		return nil, err
 	}
