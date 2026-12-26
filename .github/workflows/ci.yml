@@ -49,7 +49,7 @@ jobs:
             GOOS=$system go vet ./...
           done
       - name: Look for ignored errors and forgotten cases
-        # The code still has places to mark. Remove this line when `dale strict` passes.
+        # The code still has places to mark. When the task `strict` passes, remove continue-on-error.
         continue-on-error: true
         run: |
           errcheck=$(go tool -modfile=tools/go.mod -n errcheck)
@@ -65,6 +65,28 @@ jobs:
         run: go test -race -count=1 ./...
       - name: Look for known vulnerabilities
         run: go tool -modfile=tools/go.mod govulncheck ./...
+
+  # These packages go to the release. This machine runs no test, no tool of the checks and no npm, and takes no cache of
+  # another job, because any of them could change the programs.
+  package:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    needs: [go, website, extensions]
+    concurrency:
+      group: package-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      checksum: ${{ steps.checksum.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
       - name: Gather the licenses of the libraries
         run: |
           for system in linux darwin windows; do
@@ -97,8 +119,12 @@ jobs:
               tar --owner=0 --group=0 -czf "dist/$name.tar.gz" -C "$folder" dale LICENSE THIRD_PARTY_LICENSES.txt
             fi
           done
-          cd dist
+      - name: Write the checksums
+        id: checksum
+        working-directory: dist
+        run: |
           sha256sum dale_* | tee SHA256SUMS
+          echo "checksum=$(sha256sum < SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dale-${{ github.sha }}
@@ -155,6 +181,25 @@ jobs:
         working-directory: editors/vscode
       - run: node --test
         working-directory: editors/tree-sitter-dale
+
+  package-extensions:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    needs: [go, website, extensions]
+    concurrency:
+      group: package-extensions-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      checksum: ${{ steps.checksum.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Pack the extensions
         run: |
           mkdir -p dist
@@ -162,6 +207,12 @@ jobs:
           cp editors/vscode/dist/dale-vscode.vsix dist/
           node editors/zed/build.mjs "$RUNNER_TEMP/dale-zed"
           (cd "$RUNNER_TEMP" && zip -r "$GITHUB_WORKSPACE/dist/dale-zed.zip" dale-zed)
+      - name: Write the checksums
+        id: checksum
+        working-directory: dist
+        run: |
+          sha256sum dale-* | tee SHA256SUMS
+          echo "checksum=$(sha256sum < SHA256SUMS | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: extensions-${{ github.sha }}
@@ -171,38 +222,47 @@ jobs:
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [go, website, extensions]
+    needs: [package, package-extensions]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       actions: read
       contents: write
     env:
-      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Take the packages of the other jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" --name "dale-$GITHUB_SHA" --dir dist
           gh run download "$GITHUB_RUN_ID" --name "extensions-$GITHUB_SHA" --dir extensions
+      - name: Check that the packages are the ones that the other jobs made
+        env:
+          PROGRAMS: ${{ needs.package.outputs.checksum }}
+          EXTENSIONS: ${{ needs.package-extensions.outputs.checksum }}
+        run: |
+          printf '%s  %s/SHA256SUMS\n' "$PROGRAMS" dist "$EXTENSIONS" extensions | sha256sum --check --strict
+          (cd dist && sha256sum --check --strict SHA256SUMS)
+          (cd extensions && sha256sum --check --strict SHA256SUMS)
       - name: Check that the tag is the version of dale
         run: |
-          (cd dist && sha256sum --check SHA256SUMS)
           tar -xzf dist/dale_linux_amd64.tar.gz dale
           test "$(./dale --version)" = "dale ${GITHUB_REF_NAME#v}"
       - name: Put the extensions beside the programs
         run: |
-          mv extensions/* dist/
-          cd dist
-          sha256sum dale-vscode.vsix dale-zed.zip >> SHA256SUMS
+          cat extensions/SHA256SUMS >> dist/SHA256SUMS
+          mv extensions/dale-* dist/
       - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "dale ${GITHUB_REF_NAME#v}" \
             --notes 'How to install: https://is-equal.github.io/dale/install/'
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [go, website, extensions]
+    needs: [package, package-extensions]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
