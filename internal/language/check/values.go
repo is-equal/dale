@@ -222,10 +222,10 @@ func (b *body) valueOrNil(e syntax.Expr, st state, want Type) Type {
 }
 
 // path checks the path of a file or of a folder. action names the word that takes it.
-func (b *body) path(e syntax.Expr, st state, action string) {
+func (b *body) path(e syntax.Expr, st state, action string) Type {
 	typ := b.value(e, st, textType)
 	if typ.unknown() || !b.expect(e, typ, action+" takes one path", syntax.TextType, syntax.ChoiceType) {
-		return
+		return typ
 	}
 	if constant, ok := constantText(e); ok && constant == "" {
 		d := diagnostic.New(diagnostic.EmptyPath, e.Place())
@@ -239,6 +239,7 @@ func (b *body) path(e syntax.Expr, st state, action string) {
 			b.report(homeAdvice(diagnostic.New(diagnostic.Tilde, e.Place(), rest), rest))
 		}
 	}
+	return typ
 }
 
 // homeAdvice gives what works in this version, because @home comes in a later one.

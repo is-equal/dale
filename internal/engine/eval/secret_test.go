@@ -1,10 +1,14 @@
 package eval_test
 
 import (
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,12 +20,17 @@ import (
 	"github.com/is-equal/dale/internal/system"
 )
 
-// answer tells what a form gives for a secret. Exactly one of its first three fields is set.
+// answer tells what a form gives for a secret. Exactly one of its first five fields is set.
 type answer struct {
-	line string                                        // the value of a line of the file
-	code func(secret value.Value) (value.Value, error) // for a form that this version does not run
-	none string                                        // why the result does not come from the secret
-	want string                                        // how the result appears, ${TOKEN} if it is empty
+	// lines has the form with the secret in each place that takes a value. The result is a secret for the check and for
+	// the run.
+	lines []string
+	// plain is the same for a result that does not come from the secret, for the check and for the run.
+	plain   []string
+	refused string                                        // a line that the check refuses, because no place takes a secret
+	code    func(secret value.Value) (value.Value, error) // for a form that this version does not run in a value
+	later   string                                        // why the form needs no answer until dale runs it
+	want    string                                        // how the result appears, ${TOKEN} if it is empty
 }
 
 const secret = "12ab"
@@ -51,11 +60,19 @@ const (
 	outside = "it reads the environment or the PATH"
 )
 
+// The disk has a file and a folder with the name of the secret, so that an action finds something.
+const fileText = "what the file has"
+
 var answers = map[syntax.Form]answer{
-	syntax.TextContains: {line: `text TOKEN contains "a"`},
-	syntax.TextLines:    {line: `text TOKEN lines`, want: "[${TOKEN}]"},
-	syntax.TextExtract:  {line: `text TOKEN extract /[0-9]+/`},
-	syntax.ListAdd:      {code: sure(func(v value.Value) value.Value { return value.Add(value.NewList(word), v) }), want: "[a, ${TOKEN}]"},
+	syntax.TextContains: {lines: []string{`text TOKEN contains "a"`, `text open contains TOKEN`}},
+	syntax.TextLines:    {lines: []string{`text TOKEN lines`}, want: "[${TOKEN}]"},
+	syntax.TextExtract:  {lines: []string{`text TOKEN extract /[0-9]+/`, `text open extract /${TOKEN}/`}},
+	syntax.FolderGlob:   {lines: []string{`folder TOKEN glob "*"`, `folder "." glob "${TOKEN}/*"`}, want: "[${TOKEN}]"},
+
+	syntax.FileExists: {plain: []string{`file "${TOKEN}/f" exists`}}, syntax.FileRead: {plain: []string{`file "${TOKEN}/f" read`}},
+	syntax.FolderExists: {plain: []string{`folder TOKEN exists`}}, syntax.ProgramExists: {plain: []string{`program TOKEN exists`}},
+	syntax.Now:     {refused: `now TOKEN`},
+	syntax.ListAdd: {code: sure(func(v value.Value) value.Value { return value.Add(value.NewList(word), v) }), want: "[a, ${TOKEN}]"},
 
 	syntax.TextSplit:   {code: func(v value.Value) (value.Value, error) { return value.Split(v, word) }, want: "[${TOKEN}, ${TOKEN}]"},
 	syntax.TextFind:    {code: func(v value.Value) (value.Value, error) { return value.Find(v, word) }, want: "[${TOKEN}]"},
@@ -88,22 +105,19 @@ var answers = map[syntax.Form]answer{
 		return value.Value{}, nil
 	}},
 
-	syntax.FileExists: {none: disk}, syntax.FileSize: {none: disk}, syntax.FileSHA256: {none: disk}, syntax.FileRead: {none: disk},
-	syntax.FolderExists: {none: disk}, syntax.FolderList: {none: disk}, syntax.FolderGlob: {none: disk},
-	syntax.FormTemporaryFolder: {none: disk},
+	syntax.FileSize: {later: disk}, syntax.FileSHA256: {later: disk}, syntax.FolderList: {later: disk}, syntax.FormTemporaryFolder: {later: disk},
 
-	syntax.ProgramExists: {none: outside}, syntax.ProgramPath: {none: outside}, syntax.EnvExists: {none: outside},
-	syntax.EnvPathContains: {none: outside}, syntax.FormEnvPathPrepend: {none: outside}, syntax.FormEnvPathAppend: {none: outside},
-	syntax.FormEnvPathRemove: {none: outside},
+	syntax.ProgramPath: {later: outside}, syntax.EnvExists: {later: outside},
+	syntax.EnvPathContains: {later: outside}, syntax.FormEnvPathPrepend: {later: outside}, syntax.FormEnvPathAppend: {later: outside},
+	syntax.FormEnvPathRemove: {later: outside},
 
-	syntax.FileWrite: {none: noValue}, syntax.FileAppend: {none: noValue}, syntax.FileDelete: {none: noValue},
-	syntax.FileCopy: {none: noValue}, syntax.FileMove: {none: noValue}, syntax.FolderCreate: {none: noValue},
-	syntax.FolderDelete: {none: noValue}, syntax.FolderCopy: {none: noValue}, syntax.FolderMove: {none: noValue},
-	syntax.FormInclude: {none: noValue}, syntax.FormLock: {none: noValue}, syntax.FormCompare: {none: noValue}, syntax.FormSkip: {none: noValue},
-	syntax.FormSpawn: {none: noValue}, syntax.FormWait: {none: noValue}, syntax.FormStdoutFile: {none: noValue},
+	syntax.FileWrite: {later: noValue}, syntax.FileAppend: {later: noValue}, syntax.FileDelete: {later: noValue},
+	syntax.FileCopy: {later: noValue}, syntax.FileMove: {later: noValue}, syntax.FolderCreate: {later: noValue},
+	syntax.FolderDelete: {later: noValue}, syntax.FolderCopy: {later: noValue}, syntax.FolderMove: {later: noValue},
+	syntax.FormInclude: {later: noValue}, syntax.FormLock: {later: noValue}, syntax.FormCompare: {later: noValue}, syntax.FormSkip: {later: noValue},
+	syntax.FormSpawn: {later: noValue}, syntax.FormWait: {later: noValue}, syntax.FormStdoutFile: {later: noValue},
 
-	syntax.Now:     {none: "it reads the clock"},
-	syntax.FormNil: {none: "nil has no content"},
+	syntax.FormNil: {later: "nil has no content"},
 }
 
 // notYet has the forms of a later version whose code does not know a secret.
@@ -113,12 +127,9 @@ var notYet = []syntax.Form{
 	syntax.FormDownload, syntax.FormRequest, syntax.FormResponse,
 }
 
-func TestWhatComesFromASecretIsASecretInEveryForm(t *testing.T) {
+func TestWhatComesFromASecretIsASecretInEveryFormForTheCheckAndForTheRun(t *testing.T) {
 	for _, form := range notYet {
-		if syntax.Since(form) <= syntax.CurrentVersion {
-			t.Errorf("dale runs %s now, so it needs an answer", form)
-		}
-		answers[form] = answer{none: "it comes later"}
+		answers[form] = answer{later: "it has no code"}
 	}
 	for _, form := range allForms(t) {
 		t.Run(string(form), func(t *testing.T) {
@@ -126,51 +137,84 @@ func TestWhatComesFromASecretIsASecretInEveryForm(t *testing.T) {
 			if !ok {
 				t.Fatal("this form has no answer for a secret")
 			}
-			if one.none == "" {
-				expectSecret(t, one)
+			// A person can be wrong about a form that gives no secret, so each form that dale runs has a proof.
+			if one.later != "" && syntax.Since(form) <= syntax.CurrentVersion {
+				t.Error("dale runs this form now, so it needs a line")
+			}
+			if one.later == "" {
+				expectAnswer(t, one)
 			}
 		})
 	}
 	for name, one := range map[string]answer{
-		"${ } in a text":    {line: `"https://${TOKEN}@host"`, want: "https://${TOKEN}@host"},
-		"a list":            {line: `["plain", TOKEN]`, want: "[plain, ${TOKEN}]"},
-		"a value with else": {line: `TOKEN if @system is not windows else TOKEN`},
+		"${ } in a text":    {lines: []string{`"https://${TOKEN}@host"`}, want: "https://${TOKEN}@host"},
+		"a list":            {lines: []string{`["plain", TOKEN]`}, want: "[plain, ${TOKEN}]"},
+		"a value with else": {lines: []string{`TOKEN if @system is not windows else TOKEN`}},
 	} {
-		t.Run(name, func(t *testing.T) { expectSecret(t, one) })
+		t.Run(name, func(t *testing.T) { expectAnswer(t, one) })
 	}
 }
 
-func expectSecret(t *testing.T, one answer) {
+func expectAnswer(t *testing.T, one answer) {
 	t.Helper()
-	v, err := valueOf(t, one)
-	if err != nil {
-		t.Fatal(err)
+	if one.want == "" {
+		one.want = "${TOKEN}"
 	}
-	want := one.want
-	if want == "" {
-		want = "${TOKEN}"
-	}
-	if v.String() != want {
-		t.Errorf("it appears as %s, want %s", v, want)
-	}
-}
-
-func valueOf(t *testing.T, one answer) (value.Value, error) {
-	t.Helper()
 	if one.code != nil {
-		return one.code(value.NewSecret("TOKEN", secret))
+		v, err := one.code(value.NewSecret("TOKEN", secret))
+		if err != nil || v.String() != one.want {
+			t.Errorf("it appears as %s, want %s (error: %v)", v, one.want, err)
+		}
 	}
-	file, problems := syntax.Parse("tasks.dale", "task a {\n  env TOKEN: secret\n  x = "+one.line+"\n  print x\n}\n")
+	if one.refused != "" {
+		if _, err := checked(t, one.refused); err == nil {
+			t.Errorf("the check accepts %s", one.refused)
+		}
+	}
+	for _, line := range one.lines {
+		v, isSecret := valueOf(t, line)
+		if v.String() != one.want {
+			t.Errorf("%s appears as %s, want %s", line, v, one.want)
+		}
+		if !isSecret {
+			t.Errorf("%s is a secret for the run, and not for the check", line)
+		}
+	}
+	for _, line := range one.plain {
+		v, isSecret := valueOf(t, line)
+		if v.HasSecret() || isSecret || strings.Contains(v.Reveal(), secret) {
+			t.Errorf("%s gives %q: a secret for the run is %v, and for the check %v", line, v.Reveal(), v.HasSecret(), isSecret)
+		}
+	}
+}
+
+func checked(t *testing.T, line string) (*check.Project, error) {
+	t.Helper()
+	file, problems := syntax.Parse("tasks.dale", "task a {\n  env TOKEN: secret\n  open = \"a 12ab\"\n  x = "+line+"\n  print [open]\n  print x\n}\n")
 	if len(problems) > 0 {
-		t.Fatal(problems)
+		return nil, problems[0]
 	}
 	project, found := check.Check(file)
 	for _, d := range found {
 		if d.Severity == diagnostic.Error {
-			t.Fatal(d)
+			return nil, d
 		}
 	}
-	world := eval.NewWorld(project, t.TempDir(), system.Detect(), time.Now, func(...string) {})
+	return project, nil
+}
+
+// valueOf gives the value of a line in the run, and whether it is a secret for the check.
+func valueOf(t *testing.T, line string) (v value.Value, isSecret bool) {
+	t.Helper()
+	project, err := checked(t, line)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	if err := errors.Join(os.Mkdir(filepath.Join(root, secret), 0o700), os.WriteFile(filepath.Join(root, secret, "f"), []byte(fileText), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	world := eval.NewWorld(project, root, system.Detect(), time.Now, func(...string) {})
 	top, err := world.Top(system.NewEnv("linux", []string{"TOKEN=" + secret}), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -180,7 +224,14 @@ func valueOf(t *testing.T, one answer) (value.Value, error) {
 	if err := frame.Declare(task.Env[0]); err != nil {
 		t.Fatal(err)
 	}
-	return frame.Expr(task.Body.Steps[0].(*syntax.Assign).Value)
+	if err := frame.Assign(task.Body.Steps[0].(*syntax.Assign), value.NewWritten("a 12ab")); err != nil {
+		t.Fatal(err)
+	}
+	e := task.Body.Steps[1].(*syntax.Assign).Value
+	if v, err = frame.Expr(e); err != nil {
+		t.Fatal(err)
+	}
+	return v, project.IsSecret(e)
 }
 
 // allForms reads the source, so that a new form is in the test by itself.
