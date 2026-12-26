@@ -35,49 +35,77 @@ const (
 	signInQuotes = `\\([abfrv]|x[0-9a-f]{2}|u[0-9a-f]{4}|U[0-9a-f]{8})`
 )
 
-// reading is a line without its codes and its signs, and the way back to the places in the line.
+// reading is a line in another form, such as without its codes and its signs, and the way back to the places in the line.
 type reading struct {
 	text string
 	cuts []cut
+	of   *reading // the one that it was made from, or nil for the line itself
 }
 
-// cut is a place of the text where the line has more. gone has the bytes that are missing until here.
-type cut struct{ at, gone int }
+// cut is a part of the text that the line writes in another way: size bytes from at on, and none for a code that is
+// gone. from and to are the place in the line.
+type cut struct{ at, size, from, to int }
 
 func without(line string, places []span) reading {
+	return replaced(line, places, func(string) string { return "" })
+}
+
+// replaced puts another text in each of the places.
+func replaced(line string, places []span, other func(part string) string) reading {
 	if len(places) == 0 {
 		return reading{text: line}
 	}
 	var text strings.Builder
-	var cuts []cut
-	pos, gone := 0, 0
+	cuts := make([]cut, 0, len(places))
+	pos := 0
 	for _, place := range places {
 		text.WriteString(line[pos:place.from])
-		gone += place.to - place.from
-		cuts = append(cuts, cut{text.Len(), gone})
+		part := other(line[place.from:place.to])
+		cuts = append(cuts, cut{text.Len(), len(part), place.from, place.to})
+		text.WriteString(part)
 		pos = place.to
 	}
 	text.WriteString(line[pos:])
-	return reading{text.String(), cuts}
+	return reading{text: text.String(), cuts: cuts}
 }
 
-// from gives the place in the line of the first byte of a part, and to gives the one after its last byte.
-func (r reading) from(at int) int { return at + r.goneBefore(at+1) }
-
-func (r reading) to(at int) int { return at + r.goneBefore(at) }
-
-func (r reading) goneBefore(at int) int {
-	i := sort.Search(len(r.cuts), func(i int) bool { return r.cuts[i].at >= at })
-	if i == 0 {
-		return 0
+// place gives the place in the line of a part of the text. A part of an escape takes the whole escape, and a code that
+// touches an end of the part stays out.
+func (r reading) place(part span) span {
+	if i := sort.Search(len(r.cuts), func(i int) bool { return r.cuts[i].at >= part.to }); i > 0 {
+		before := r.cuts[i-1]
+		part.to = before.to + max(0, part.to-before.at-before.size)
 	}
-	return r.cuts[i-1].gone
+	if i := sort.Search(len(r.cuts), func(i int) bool { return r.cuts[i].at > part.from }); i > 0 {
+		before := r.cuts[i-1]
+		if part.from < before.at+before.size {
+			part.from = before.from
+		} else {
+			part.from += before.to - before.at - before.size
+		}
+	}
+	if r.of != nil {
+		return r.of.place(part)
+	}
+	return part
 }
 
-// readings are the ways to take the codes and the signs out of a line. A program or a person can put one inside a
+// readings are the ways to read a line: without the codes and the signs, and with each escape as the text that it
+// writes. The second time is for an escape inside another one, as in the address of a JSON.
+func readings(line string) []reading {
+	all := cleanReadings(line)
+	once := unescaped(all[0])
+	all = append(all, once...)
+	for _, reading := range once {
+		all = append(all, unescaped(reading)...)
+	}
+	return all
+}
+
+// cleanReadings are the ways to take the codes and the signs out of a line. A program or a person can put one inside a
 // secret. A character such as \x9b can be a sign alone, or a code with the letters after it, and diagnostic.Quoted
 // writes both in letters.
-func readings(line string) []reading {
+func cleanReadings(line string) []reading {
 	codes := keptCodes(line)
 	all := []reading{without(line, codes)}
 	if strings.ContainsFunc(all[0].text, isSign) {

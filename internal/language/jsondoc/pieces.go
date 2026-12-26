@@ -6,17 +6,14 @@ import (
 	"encoding/json/jsontext"
 	"io"
 	"math"
-	"net/url"
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf16"
-	"unicode/utf8"
 )
 
 // Pieces answers which texts of a secret dale hides wherever they appear. A JSON object or list gives its texts and
 // its numbers. Another secret gives each line, and a line that is a JSON object or list gives what is in it. Each text
-// also comes in the forms that programs write: with the escapes of JSON and XML, and in URL, hex and base64.
+// also comes in hex and in base64.
 // Only an empty line, or one with only spaces, has no piece. A piece can come twice.
 func Pieces(secret string) []string {
 	if strings.TrimSpace(secret) == "" {
@@ -38,7 +35,7 @@ func plainPieces(secret string) []string {
 			pieces = append(pieces, inside...)
 			continue
 		}
-		pieces = append(append(append(pieces, line), escaped(line)...), encoded(line)...)
+		pieces = append(append(pieces, line), encoded(line)...)
 	}
 	return pieces
 }
@@ -91,108 +88,12 @@ func numberPieces(raw string) []string {
 	return pieces
 }
 
-func stringPieces(raw string) []string {
-	text := unquote([]byte(raw))
-	if strings.TrimSpace(text) == "" {
-		return nil
-	}
-	pieces := Pieces(text)
-	if _, isDocument := inDocument(text); isDocument {
-		// The texts inside have the escapes of the two documents.
-		for _, piece := range pieces {
-			pieces = append(pieces, escaped(piece)...)
-		}
-		return pieces
-	}
-	pieces = append(pieces, escaped(text)...)
-	return append(pieces, strings.TrimSpace(raw[1:len(raw)-1]))
-}
-
-// jsonSigns has the signs that some programs also escape in JSON: none, the ones of HTML (Go), and / (PHP).
-var jsonSigns = []*strings.Replacer{
-	strings.NewReplacer(), strings.NewReplacer("&", `\u0026`, "<", `\u003c`, ">", `\u003e`), strings.NewReplacer("/", `\/`),
-}
-
-// markup has the ways to write the two quotes in XML and HTML.
-var markup = []*strings.Replacer{
-	entities(`"`, "'"), entities("&quot;", "'"), entities("&quot;", "&apos;"), entities("&quot;", "&#39;"),
-	entities("&quot;", "&#x27;"), entities("&#34;", "&#39;"),
-}
-
-func entities(double, single string) *strings.Replacer {
-	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, double, "'", single)
-}
-
-// escaped gives a text with the escapes of JSON, for the programs that keep the other letters and for the ones that
-// write only ASCII, and with the ones of XML and HTML.
-func escaped(text string) []string {
-	var forms []string
-	if quoted, err := jsontext.AppendQuote(nil, text); err == nil {
-		inside := string(quoted[1 : len(quoted)-1])
-		for _, more := range jsonSigns {
-			forms = append(forms, more.Replace(inside), more.Replace(inASCII(inside)))
-		}
-	}
-	for _, quotes := range markup {
-		forms = append(forms, quotes.Replace(text))
-	}
-	return others(text, forms)
-}
-
-func inASCII(text string) string {
-	if !strings.ContainsFunc(text, func(r rune) bool { return r >= utf8.RuneSelf }) {
-		return text
-	}
-	var out strings.Builder
-	for _, r := range text {
-		if r < utf8.RuneSelf {
-			out.WriteRune(r)
-			continue
-		}
-		for _, unit := range utf16.Encode([]rune{r}) {
-			out.WriteString(`\u` + hex.EncodeToString([]byte{byte(unit >> 8), byte(unit)}))
-		}
-	}
-	return out.String()
-}
+func stringPieces(raw string) []string { return Pieces(unquote([]byte(raw))) }
 
 func encoded(text string) []string {
 	lower := hex.EncodeToString([]byte(text))
-	forms := others(text, slices.Concat(inURL(text), []string{lower, strings.ToUpper(lower)}, inBase64(text)))
+	forms := others(text, append([]string{lower, strings.ToUpper(lower)}, inBase64(text)...))
 	return append(forms, linesOfBase64(text)...)
-}
-
-// urlSigns has the signs that some programs keep in a URL: none (curl, Go), / (Python), and others (JavaScript).
-var urlSigns = []*strings.Replacer{
-	strings.NewReplacer(), strings.NewReplacer("%2F", "/"),
-	strings.NewReplacer("%21", "!", "%27", "'", "%28", "(", "%29", ")", "%2A", "*"),
-}
-
-// inURL has the forms of the usual programs. All of them write a letter outside ASCII, and a sign that is special in a
-// URL, as %XX. They do not agree on the case of the hex, on + for a space, and on the signs that stay.
-func inURL(text string) []string {
-	strict := url.QueryEscape(text)
-	if strict == text {
-		return nil
-	}
-	var forms []string
-	for _, kept := range urlSigns {
-		plus := kept.Replace(strict)
-		percent := strings.ReplaceAll(plus, "+", "%20")
-		forms = append(forms, plus, percent, lowerHex(plus), lowerHex(percent))
-	}
-	return forms
-}
-
-func lowerHex(inURL string) string {
-	letters := []byte(inURL)
-	for i := 0; i < len(letters); i++ {
-		if letters[i] == '%' {
-			copy(letters[i:], strings.ToLower(inURL[i:i+3]))
-			i += 2
-		}
-	}
-	return string(letters)
 }
 
 var base64URL = strings.NewReplacer("+", "-", "/", "_")

@@ -39,13 +39,12 @@ func (s *secrets) add(values []string) {
 	}
 }
 
-// hiddenForms gives each piece of a secret also without the signs that nobody sees, and as diagnostic.Quoted writes it.
+// hiddenForms gives each piece of a secret as it is, for a line with escapes, and also without the signs that nobody
+// sees, and as diagnostic.Quoted writes it.
 func hiddenForms(secret string) []string {
 	var forms []string
 	for _, piece := range jsondoc.Pieces(secret) {
-		if !strings.ContainsFunc(piece, isSign) {
-			forms = append(forms, piece)
-		}
+		forms = append(forms, piece)
 		if strings.ContainsFunc(piece, isSign) || strings.ContainsAny(piece, `"\`) {
 			forms = append(forms, looksOf(piece)...)
 			forms = append(forms, looksOf(diagnostic.FromOutsideEscaped.Written(piece))...)
@@ -56,7 +55,7 @@ func hiddenForms(secret string) []string {
 
 func looksOf(piece string) []string {
 	var looks []string
-	for _, reading := range readings(piece) {
+	for _, reading := range cleanReadings(piece) {
 		if text := strings.TrimSpace(reading.text); text != "" && !strings.ContainsFunc(text, isSign) {
 			looks = append(looks, text)
 		}
@@ -235,10 +234,10 @@ func (p pieces) in(line string) (parts []span, open int) {
 	for _, reading := range readings(line) {
 		found, start := p.find(reading.text)
 		for _, part := range found {
-			parts = append(parts, span{reading.from(part.from), reading.to(part.to)})
+			parts = append(parts, reading.place(part))
 		}
 		if start < len(reading.text) {
-			open = min(open, reading.from(start))
+			open = min(open, reading.place(span{start, len(reading.text)}).from)
 		}
 	}
 	return together(parts), open

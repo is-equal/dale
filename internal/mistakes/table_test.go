@@ -68,9 +68,15 @@ var table = []mistake{
 		pkg: "cmd/dale", test: "TestTheOutputOfASecretStaysHiddenWhenItsProgramFails",
 	},
 	{
+		rule: "dale finds a secret in the escapes of a URL, of JSON and of XML",
+		file: "internal/terminal/reading.go",
+		old:  "all = append(all, once...)", new: "",
+		pkg: "internal/terminal", test: "TestASecretIsHiddenInTheEscapesOfARealProgram",
+	},
+	{
 		rule: "dale hides the base64 of a secret",
 		file: "internal/language/jsondoc/pieces.go",
-		old:  "[]string{lower, strings.ToUpper(lower)}, inBase64(text)", new: "[]string{lower, strings.ToUpper(lower)}",
+		old:  "[]string{lower, strings.ToUpper(lower)}, inBase64(text)...", new: "[]string{lower}, strings.ToUpper(lower)",
 		pkg: "internal/language/jsondoc", test: "TestASecretInAnEncodingOfAUsualProgramHasAPiece",
 	},
 	{
