@@ -82,8 +82,14 @@ var table = []mistake{
 	{
 		rule: "dale hides each text inside a JSON secret",
 		file: "internal/language/jsondoc/pieces.go",
-		old:  "if pieces, ok := inDocument(secret); ok {", new: "if pieces, ok := inDocument(secret); ok && len(pieces) == 0 {",
+		old:  "if pieces := inDocument(secret); len(pieces) > 0 {", new: "if pieces := inDocument(secret); len(pieces) < 0 {",
 		pkg: "internal/language/jsondoc", test: "TestEachTextOfAJSONSecretOfSeveralLinesIsHidden",
+	},
+	{
+		rule: "a JSON secret without a text or a number is hidden too",
+		file: "internal/language/jsondoc/pieces.go",
+		old:  "if pieces := inDocument(secret); len(pieces) > 0 {", new: "if pieces := inDocument(secret); len(pieces) > 0 || secret[0] == '{' {",
+		pkg: "internal/language/jsondoc", test: "TestEachTextAndNumberOfASecretHasAPiece",
 	},
 
 	// False success

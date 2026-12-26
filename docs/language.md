@@ -362,7 +362,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 | The secret is | What becomes `***` |
 |---|---|
 | a JSON object or list | each text and each number inside it. The names of the fields, `true`, `false`, `null` and the signs stay |
-| any other text | each line. A line that is a JSON object or list follows the row above |
+| any other text, or a JSON without any text or number, such as `{"sk-abc": true}` | each line. A line that is a JSON object or list follows the same rows |
 
 1. **The size does not matter.** A secret of one letter is hidden too, because a rule about size would show a part of a key. Only an empty line, or one with only spaces, has nothing to hide. The spaces at the ends of a line do not count.
 2. **The price of this rule:** a short secret, or a short value inside a JSON, becomes `***` everywhere in the output. With the secret `3`, a program that writes `at 13:03` shows `at 1***:0***`.

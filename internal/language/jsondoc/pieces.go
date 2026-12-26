@@ -9,13 +9,13 @@ import (
 )
 
 // Pieces answers which texts of a secret dale hides wherever they appear. A JSON object or list gives its texts and
-// its numbers. Another secret gives each line, and a line that is a JSON object or list gives what is in it.
+// its numbers. Another secret, or a JSON without any of them, gives each line, and a line follows the same rules.
 // Only an empty line, or one with only spaces, has no piece. A piece can come twice.
 func Pieces(secret string) []string {
 	if strings.TrimSpace(secret) == "" {
 		return nil
 	}
-	if pieces, ok := inDocument(secret); ok {
+	if pieces := inDocument(secret); len(pieces) > 0 {
 		return pieces
 	}
 	var pieces []string
@@ -23,7 +23,7 @@ func Pieces(secret string) []string {
 		if line = strings.TrimSpace(line); line == "" {
 			continue
 		}
-		if inside, ok := inDocument(line); ok {
+		if inside := inDocument(line); len(inside) > 0 {
 			pieces = append(pieces, inside...)
 			continue
 		}
@@ -32,13 +32,14 @@ func Pieces(secret string) []string {
 	return pieces
 }
 
-// inDocument gives the pieces of the texts and the numbers of a JSON object or list. ok is false for another text.
+// inDocument gives the pieces of the texts and the numbers of a JSON object or list, and none for another text.
 // A name that comes twice is accepted, because its two values are secret.
-func inDocument(text string) (pieces []string, ok bool) {
+func inDocument(text string) []string {
 	text = strings.TrimSpace(strings.TrimPrefix(text, string(bom)))
 	if text == "" || text[0] != '{' && text[0] != '[' {
-		return nil, false
+		return nil
 	}
+	var pieces []string
 	decoder := jsontext.NewDecoder(strings.NewReader(text), jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))
 	for first := true; first || decoder.StackDepth() > 0; first = false {
 		container, read := decoder.StackIndex(decoder.StackDepth())
@@ -46,13 +47,13 @@ func inDocument(text string) (pieces []string, ok bool) {
 		kind := decoder.PeekKind()
 		if kind != '"' && kind != '0' {
 			if _, err := decoder.ReadToken(); err != nil {
-				return nil, false
+				return nil
 			}
 			continue
 		}
 		raw, err := decoder.ReadValue()
 		if err != nil {
-			return nil, false
+			return nil
 		}
 		if isName {
 			continue
@@ -63,8 +64,10 @@ func inDocument(text string) (pieces []string, ok bool) {
 			pieces = append(pieces, Pieces(unquote(raw))...)
 		}
 	}
-	_, err := decoder.ReadToken()
-	return pieces, err == io.EOF
+	if _, err := decoder.ReadToken(); err != io.EOF {
+		return nil
+	}
+	return pieces
 }
 
 // numberPieces has the number as written and in its shortest decimal form, because a program reads 1e3 and writes 1000.
