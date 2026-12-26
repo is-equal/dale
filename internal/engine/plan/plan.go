@@ -146,10 +146,11 @@ func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 	if known, ok := b.seen[task.key()]; ok {
 		return known, nil
 	}
-	if len(b.plan.Tasks) >= maxTasks {
+	if len(b.seen) >= maxTasks {
 		return nil, diagnostic.Make(diagnostic.TooBig, goal.Task.Decl.Name.At).WithMessage(diagnostic.Say("the plan is too big")).
 			WithCause(diagnostic.Say("a call runs up to <count> tasks, and the same task with another value is another one", diagnostic.Count(maxTasks)))
 	}
+	b.seen[task.key()] = task // before its needs, so that the limit counts it
 	for _, needs := range goal.Task.Decl.Needs {
 		group, err := b.group(frame, needs, parallel)
 		if err != nil {
@@ -157,7 +158,6 @@ func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 		}
 		task.Needs = append(task.Needs, group)
 	}
-	b.seen[task.key()] = task
 	b.plan.Tasks = append(b.plan.Tasks, task)
 	task.Number = len(b.plan.Tasks)
 	return task, nil
