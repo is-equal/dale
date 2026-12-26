@@ -90,7 +90,7 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"names = []\nlist names add \"a\"\nfor name in names {\n  run echo ${name}\n}",
 		"<<never-used>>names = []\nlist names add \"a\"",
 		`<<result-unused>>file "a" read`,
-		"task a {\n  run <<result-unused>>f\n}\nfunction f {\n  return \"a\"\n}",
+		"task a {\n  <<never-used>>x = run f\n}\nfunction f {\n  return \"a\"\n}",
 		"task a {\n  run ls\n}\ntask <<name-taken>>a {\n  run ls\n}",
 		"task a {\n  param x: text\n  param <<name-taken>>x: text\n  run echo ${x}\n}",
 		"tag = \"a\"\ntask a {\n  for <<at-top>>tag in [\"b\"] {\n    run echo ${tag}\n  }\n}",

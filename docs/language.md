@@ -314,7 +314,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 - A function sees its own parameters and values and the ones of the top. It does not see the names of who called it.
 - A name created inside a `for` does not exist after it. A change to a name from outside stays.
 - **Without use:** a value that a task or a function creates and nothing reads is an error [never-used], because it is almost always a wrong name, as in `flgas = "--minify"`. A `param`, a value of the top and the name of a `for` give only a warning [warn-unused], because they often stay while a person tries something, and they change nothing in what runs. A variable of `env` counts as used, because the programs receive it.
-- **An answer without use is an error:** an action that gives a value, or a function that returns a value, needs `name =`.
+- **An answer without use is an error** [result-unused]: an action that gives a value needs `name =`, because the line does nothing without it. The call of a function that returns a value does not need it, because its steps still do their work.
 
 ### 2.3 Types
 

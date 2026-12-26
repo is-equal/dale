@@ -7,6 +7,7 @@ rules:
   - "Se a função devolve um valor, todo caminho dela termina em `return` ou `fail`."
   - "Todos os `return` de uma função devolvem o mesmo tipo."
   - "`return` sozinho sai mais cedo de uma função que não devolve valor."
+  - "Quem chama pode ignorar o valor: `run make-image` só roda os passos, e `image = run make-image` também guarda o valor."
 aliases: ["retornar", "valor de retorno", "resultado da função", "return value", "stdout"]
 ---
 

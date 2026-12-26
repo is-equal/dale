@@ -11,6 +11,7 @@ rules:
   - "If a function returns a value, every path in it ends in `return` or `fail`."
   - "Every `return` of a function gives back the same type."
   - "`return` alone leaves early a function that gives no value back."
+  - "The caller can ignore the value: `run make-image` only runs the steps, and `image = run make-image` also keeps the value."
 aliases: ["function result", "return value", "early return", "stdout"]
 ---
 

@@ -12,9 +12,6 @@ func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 	call := b.command(&s.Command, st)
 	b.stdin(s.Stdin, call, st)
 	b.stdout(s, call, st)
-	if call != nil && call.Function.Returns != nil {
-		b.report(diagnostic.New(diagnostic.ResultUnused, s.Words[0].At, plainWord(s.Words[0])))
-	}
 	command := s.Command.Written()
 	works := path{state: st.copy(), when: "if " + command + " works"}
 	if s.Then != nil {
