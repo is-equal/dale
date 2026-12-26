@@ -64,7 +64,9 @@ The compiler refuses the common mistakes:
 
 **A value gets a name in one place,** `Frame.keep`, in `internal/engine/eval/world.go`. It tells the screen the secrets of the value. The names of a frame have the type `kept`, so a value that did not pass there does not go in. Before the plan, `plan.TellSecrets` gives the screen the secrets of the environment, because an error can come before any name has its value.
 
-**The pieces of a secret** come from `jsondoc.Pieces`, once for each secret. `internal/terminal/mask.go` keeps them in alphabetical order and finds all of them in one pass over the line. So the time does not grow with each piece, and a secret of 20 thousand lines does not stop dale. dale also reads the escapes of the line (`internal/terminal/escapes.go`) and looks for the pieces in the text that they write. The reason: each program chooses which signs it escapes, so a list of the forms of a secret is never complete. The rule of what is a piece is in [What dale hides of a secret](language.md#what-dale-hides-of-a-secret).
+**The pieces of a secret** come from `jsondoc.Pieces`, once for each secret. `internal/terminal/mask.go` keeps them in alphabetical order and finds all of them in one pass over the line. So the time does not grow with each piece, and a secret of 20 thousand lines does not stop dale. 
+
+**dale decodes the line, and does not encode the secret.** It reads the escapes (`internal/terminal/escapes.go`) and the words of base64 and hexadecimal (`internal/terminal/encoded.go`), and looks for the pieces in the text that they write. The reason: each program chooses which signs it escapes and how wide its lines are, so a list of the forms of a secret is never complete, and it costs many times the size of the secret. A line break can cut a secret in base64, so an `index/suffixarray` finds any part of 4 bytes or more. The rule of what is a piece is in [What dale hides of a secret](language.md#what-dale-hides-of-a-secret).
 
 ### 2.2 The waits
 
@@ -356,7 +358,7 @@ Start with the file of the row, and run its test with `go test ./<package> -run 
 |---|---|---|
 | a secret on the screen | `internal/terminal/mask.go`, which hides, and `internal/terminal/lines.go`, which cuts the output into lines | `TestSecretIsHiddenWhereverTheProgramCutsIt`, in `internal/terminal` |
 | a secret on the screen with the escapes of a URL, of JSON or of XML | `internal/terminal/escapes.go` | `TestASecretIsHiddenInTheEscapesOfARealProgram`, in `internal/terminal` |
-| a secret on the screen in base64 or in hexadecimal | `internal/language/jsondoc/pieces.go` | `TestASecretInAnEncodingOfAUsualProgramHasAPiece`, in `internal/language/jsondoc` |
+| a secret on the screen in base64 or in hexadecimal | `internal/terminal/encoded.go` | `TestASecretInBase64OrHexIsHiddenAtAnyWidthOfTheLines`, in `internal/terminal` |
 | `***` in a word of dale or of `tasks.dale` | the code that makes the text: a word is `Outside` and not `Say` or `FromFile` ([Where a text comes from](#21-where-a-text-comes-from)) | `TestAShortSecretChangesNoTextOfDale`, in `cmd/dale` |
 | the `tasks.dale` of another folder runs, or none is found | `internal/system/root.go` | `TestATasksDaleThatCannotBeUsedNeverGivesWayToTheOneAbove`, in `cmd/dale` |
 | a Ctrl-C or a `timeout` does not end a step | `internal/engine/run/wait.go` | `TestOnlyWaitGoWaits`, in `internal/engine/run` |

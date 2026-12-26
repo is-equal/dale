@@ -370,11 +370,10 @@ No command goes at the top, because `--help` and `--check` never run anything.
 4. A number of a JSON is hidden as it is written and in its shortest decimal form, because a program reads `1e3` and writes `1000`. Another form, such as `1000.00`, shows a part.
 5. A field name of a JSON is not a secret. A secret that is also the name of a field appears there.
 6. **Each piece is hidden in these forms too,** because programs often write them:
-   - with the escapes of JSON, of XML and of HTML;
-   - in the encoding of a URL and in hexadecimal;
-   - in base64, with the common alphabet and the one of a URL. This includes the lines of 64 or 76 signs of a long one.
-7. **A base64 of a longer text,** such as `user:password`, hides the part of a secret of 4 bytes or more. The first and the last sign of that part can stay, because they also belong to the text beside it.
-8. **The limit:** dale does not recognize a secret that a program changes in another way. Examples are to encrypt, compress, reverse, change the capital letters, or write a part of it.
+   - with the escapes of a URL, of JSON, of XML and of HTML. Each program chooses which signs it escapes, and dale reads all of them back. It also reads an escape inside another one, as in a URL inside a JSON;
+   - in hexadecimal and in base64, with the common alphabet and the one of a URL, also inside a longer text such as `user:password`, and in lines of any width.
+7. **In hexadecimal and base64, dale looks for parts of 4 bytes or more.** So a line break inside the secret can leave up to 3 of its bytes on one side. A secret with fewer than 4 bytes is hidden there only if it is the whole word, because a part so small is in many words by chance.
+8. **The limit:** dale does not recognize a secret that a program changes in another way. Examples are to encrypt, compress, reverse, change the capital letters, put spaces between the bytes, or write a part of it.
 9. **dale never changes its own words or the words of `tasks.dale`.** It hides a secret only in a value from another place: a parameter, a variable, a path or the output of a program. If `PIN` is `3`, the text `step 3 of 9` of the file stays. The reason: a missing word would say what the secret is.
 10. **A yes or no about a secret is a secret,** and appears as `${NAME}`. But dale does not hide the words `yes` and `no` in the output of a program, because every program writes them.
 

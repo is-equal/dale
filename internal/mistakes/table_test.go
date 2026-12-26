@@ -75,9 +75,9 @@ var table = []mistake{
 	},
 	{
 		rule: "dale hides the base64 of a secret",
-		file: "internal/language/jsondoc/pieces.go",
-		old:  "[]string{lower, strings.ToUpper(lower)}, inBase64(text)...", new: "[]string{lower}, strings.ToUpper(lower)",
-		pkg: "internal/language/jsondoc", test: "TestASecretInAnEncodingOfAUsualProgramHasAPiece",
+		file: "internal/terminal/mask.go",
+		old:  "encoded, first := k.encoded(reading.text)", new: "encoded, first := []span(nil), len(reading.text)",
+		pkg: "internal/terminal", test: "TestASecretInBase64OrHexIsHiddenAtAnyWidthOfTheLines",
 	},
 	{
 		rule: "dale hides each text inside a JSON secret",

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net/url"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -230,6 +231,74 @@ func TestAnEscapeThatDidNotEndShowsNoStartOfASecretInTheLiveArea(t *testing.T) {
 	}
 }
 
+// inLines breaks a text as base64, openssl, xxd and the libraries of MIME do, each one with its own width.
+func inLines(text string, width int) []string {
+	var lines []string
+	for part := range slices.Chunk([]byte(text), width) {
+		lines = append(lines, string(part))
+	}
+	return lines
+}
+
+func TestASecretInBase64OrHexIsHiddenAtAnyWidthOfTheLines(t *testing.T) {
+	const secret = "s3cret/+\"key\" 0f 9b ~ \u00e9 of-seventy-letters_that Never+Repeats:itself?"
+	document, _ := json.Marshal(map[string]any{"port": 80, "key": secret})
+	for _, before := range []string{"", "u", "u:", "user:"} {
+		all := []byte(before + secret + " end")
+		for name, c := range map[string]struct {
+			text string
+			bits int
+		}{
+			"base64": {base64.StdEncoding.EncodeToString(all), 6}, "base64 of a URL": {base64.URLEncoding.EncodeToString(all), 6},
+			"hex": {hex.EncodeToString(all), 4}, "upper hex": {strings.ToUpper(hex.EncodeToString(all)), 4},
+		} {
+			first, last := (len(before)*8+c.bits-1)/c.bits, (len(before)+len(secret))*8/c.bits
+			for width := 10; width < 200; width++ {
+				lines := inLines(c.text, width)
+				for _, value := range []string{secret, string(document), "first\n" + secret + "\nlast"} {
+					seen := strings.Split(through(value, strings.Join(lines, "\n")+"\n", 1000), "\n")
+					for i, line := range lines {
+						// The letters of the secret that are in this line, if they have 4 bytes in each of their places.
+						from, to := max(first-i*width, 0), min(last-i*width, len(line))
+						if to-from < 10 {
+							continue
+						}
+						if strings.Contains(seen[i], line[from:from+6]) || strings.Contains(seen[i], line[to-6:to]) {
+							t.Fatalf("%s after %q, in lines of %d: %q shows %q", name, before, width, line, seen[i])
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestASmallSecretInBase64OrHexIsHiddenOnlyAsAWholeWord(t *testing.T) {
+	for _, c := range []struct{ secret, text, want string }{
+		{"1", "MQ== MQ MQo= 31 MR", "*** *** *** *** MR"},
+		{"1", "aMQ= 0031 a31b", "aMQ= 003*** a3***b"},
+		{"key", "a2V5 6b6579 dTprZXk=", "*** *** dTprZXk="},
+		{"keys", "dTprZXlz", "dT***"},
+	} {
+		if got := through(c.secret, c.text+"\n", 1000); got != c.want+"\n" {
+			t.Errorf("the secret %q gives %q, want %q", c.secret, got, c.want)
+		}
+	}
+}
+
+// The first letter alone has no whole byte.
+func TestAnEncodedSecretThatDidNotEndShowsAtMostItsFirstLetterInTheLiveArea(t *testing.T) {
+	s := &secrets{}
+	s.add([]string{"s3cret-tok3n"})
+	for _, whole := range []string{"czNjcmV0LXRvazNu", "7333637265742d746f6b336e"} {
+		for size := 1; size <= len(whole); size++ {
+			if masked, _ := s.maskOpen("a " + whole[:size]); len(masked) > len("a *") && masked != "a ***" {
+				t.Errorf("%q shows %q", whole[:size], masked)
+			}
+		}
+	}
+}
+
 // Only what is secret goes away, and the codes stay.
 func TestTheTextBesideAnEscapedSecretStays(t *testing.T) {
 	for _, c := range []struct{ secret, line, want string }{
@@ -279,10 +348,8 @@ func FuzzNoFormOfAPieceOfASecretPasses(f *testing.F) {
 			if seen := through(secret, "~~ "+one+" ~~\n", int(size)+1); strings.Contains(seen, one) && strings.Trim(one, "*~ ") != "" {
 				t.Fatalf("the secret %q shows %q in %q", secret, one, seen)
 			}
-			// The first and the last letter of a part of a base64 can have bits of the other texts.
-			stable := inside[(len(before)*8+5)/6 : (len(before)+len(text))*8/6]
-			if len(text) >= 4 && strings.Contains(through(secret, inside+"\n", int(size)+1), stable) {
-				t.Fatalf("the secret %q shows %q", secret, inside)
+			if seen := through(secret, inside+"\n", int(size)+1); len(text) >= 4 && !strings.HasSuffix(seen, maskText+"\n") {
+				t.Fatalf("the secret %q shows %q in %q", secret, inside, seen)
 			}
 		}
 	})
@@ -320,6 +387,25 @@ func TestTheCostOfALineDoesNotFollowTheNumberOfPieces(t *testing.T) {
 	}
 }
 
+// Each form that dale keeps of a secret costs at least its size.
+func TestALargeSecretCostsAFewTimesItsSize(t *testing.T) {
+	const size = 1 << 20
+	random := rand.New(rand.NewPCG(1, 2))
+	var secret strings.Builder
+	for secret.Len() < size {
+		secret.WriteString(strconv.FormatUint(random.Uint64(), 36))
+	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	s := &secrets{}
+	s.add([]string{secret.String()})
+	s.all()
+	runtime.ReadMemStats(&after)
+	if times := (after.TotalAlloc - before.TotalAlloc) / size; times > 20 {
+		t.Errorf("dale asks for %d times the size of the secret", times)
+	}
+}
+
 // Letter by letter, the work is the square of the size, and this line takes minutes.
 func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
 	s := &secrets{}
@@ -339,7 +425,7 @@ func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
 func TestALineWithFourTimesTheCodesCostsAboutFourTimesTheWork(t *testing.T) {
 	s := &secrets{}
 	s.add([]string{"s3cret-tok3n"})
-	for _, code := range []string{`\x1b]`, `\x1bX`, `\x9d`, `\x1b[`, "\x1b]", "\x1b]8;", "\x1b[", "\u009d", "\x9d", "%25", "%", `\\`, `\u`, "&amp;", "&a", "+"} {
+	for _, code := range []string{`\x1b]`, `\x1bX`, `\x9d`, `\x1b[`, "\x1b]", "\x1b]8;", "\x1b[", "\u009d", "\x9d", "%25", "%", `\\`, `\u`, "&amp;", "&a", "+", "a", "73", "czNj"} {
 		cost := func(size int) time.Duration {
 			line := strings.Repeat(code, size/len(code))
 			best := time.Hour

@@ -1,9 +1,6 @@
 package jsondoc_test
 
 import (
-	"encoding/base64"
-	"encoding/hex"
-	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -33,7 +30,7 @@ func TestEachTextAndNumberOfASecretHasAPiece(t *testing.T) {
 		hidden  []string
 		visible []string
 	}{
-		"one letter":      {"1", []string{"1", "MQ==", "MQ", "MQo=", "31"}, []string{"2", "Q", "M"}},
+		"one letter":      {"1", []string{"1"}, []string{"2"}},
 		"lines":           {"QQQQ\nXJ\n}\n\n  \n", []string{"QQQQ", "XJ", "}"}, []string{" ", "Q", "{"}},
 		"a text of JSON":  {`{"user":"admin","list":["s3cret"]}`, []string{"admin", "s3cret"}, []string{"user", "list", `{"`, "true"}},
 		"numbers of JSON": {`[1.0, 1e3, -5]`, []string{"1.0", "1", "1e3", "1000", "-5"}, []string{"5", "[", "0"}},
@@ -60,61 +57,4 @@ func TestEachTextAndNumberOfASecretHasAPiece(t *testing.T) {
 			}
 		}
 	}
-}
-
-func TestASecretInAnEncodingOfAUsualProgramHasAPiece(t *testing.T) {
-	const key = "AAAA1\nBBBB2"
-	long := strings.Repeat("k3y/", 30)
-	whole := base64.StdEncoding.EncodeToString([]byte(long))
-	for name, c := range map[string]struct{ secret, form string }{
-		"base64 of a URL":         {"?>?>x", "Pz4_Png="},
-		"base64 of several lines": {key, base64.StdEncoding.EncodeToString([]byte(key))},
-		"a line of a MIME base64": {long, whole[76:152]},
-		"the last line of a PEM":  {long, whole[128:]},
-	} {
-		if !slices.Contains(jsondoc.Pieces(c.secret), c.form) {
-			t.Errorf("%s: %q has no piece for %q", name, c.secret, c.form)
-		}
-	}
-}
-
-// forms has the standard encodings, written by the standard library.
-func forms(text string) map[string]string {
-	raw, upper := []byte(text), strings.ToUpper(hex.EncodeToString([]byte(text)))
-	return map[string]string{
-		"base64": base64.StdEncoding.EncodeToString(raw), "base64 without =": base64.RawStdEncoding.EncodeToString(raw),
-		"base64 of a URL": base64.URLEncoding.EncodeToString(raw), "base64 of a URL without =": base64.RawURLEncoding.EncodeToString(raw),
-		"base64 of echo": base64.StdEncoding.EncodeToString([]byte(text + "\n")),
-		"hex":            hex.EncodeToString(raw), "upper hex": upper,
-	}
-}
-
-func FuzzEachFormOfASecretHasAPiece(f *testing.F) {
-	for _, seed := range []string{"1", "s3cret", "a b&c/d+e", "ação", `q"\`, "}", "long " + strings.Repeat("0123456789", 20)} {
-		f.Add(seed, "user:")
-	}
-	f.Fuzz(func(t *testing.T, text, before string) {
-		text = strings.TrimSpace(strings.ToValidUTF8(text, ""))
-		if _, err := jsondoc.ParseValue([]byte(text)); err == nil || text == "" || strings.ContainsAny(text, "\n") {
-			return
-		}
-		inJSON, _ := json.Marshal([]string{text})
-		for _, secret := range []string{text, string(inJSON)} {
-			pieces := jsondoc.Pieces(secret)
-			for name, form := range forms(text) {
-				if !slices.Contains(pieces, form) && form != text {
-					t.Fatalf("%q has no piece for its %s, %q", secret, name, form)
-				}
-			}
-			if len(text) < 4 {
-				continue
-			}
-			// At most one letter at each end has bits of the secret.
-			whole := base64.StdEncoding.EncodeToString([]byte(before + text + "\x00\x00\x00"))
-			inside := whole[(len(before)*8+5)/6 : (len(before)+len(text))*8/6]
-			if !slices.Contains(pieces, inside) {
-				t.Fatalf("%q is visible in the base64 of %q", text, before+text)
-			}
-		}
-	})
 }

@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -18,22 +19,22 @@ const maskText = "***"
 type shown string
 
 type secrets struct {
-	mu     sync.Mutex
-	known  map[string]bool // each secret, because a for can keep the same one many times
-	pieces pieces
-	added  []string // the ones that are not in pieces yet
+	mu    sync.Mutex
+	whole map[string]bool // each secret, because a for can keep the same one many times
+	known known
+	added []string // the pieces that are not in known yet
 }
 
 // add holds the lock for all of its work, because no text can appear between a secret that is known and its pieces.
 func (s *secrets) add(values []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.known == nil {
-		s.known = map[string]bool{}
+	if s.whole == nil {
+		s.whole = map[string]bool{}
 	}
 	for _, value := range values {
-		if !s.known[value] {
-			s.known[value] = true
+		if !s.whole[value] {
+			s.whole[value] = true
 			s.added = append(s.added, hiddenForms(value)...)
 		}
 	}
@@ -64,15 +65,15 @@ func looksOf(piece string) []string {
 }
 
 // all puts the pieces in order only when a text needs them, because a for can add thousands of secrets.
-func (s *secrets) all() pieces {
+func (s *secrets) all() known {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.added) > 0 {
-		all := slices.Concat(s.pieces, s.added)
+		all := slices.Concat(s.known.pieces, s.added)
 		slices.Sort(all)
-		s.pieces, s.added = slices.Compact(all), nil
+		s.known, s.added = newKnown(slices.Compact(all), slices.Collect(maps.Keys(s.whole))), nil
 	}
-	return s.pieces
+	return s.known
 }
 
 // show gives a text for a message.
@@ -107,7 +108,7 @@ func (s *secrets) line(line diagnostic.Text) shown {
 
 // maskLines is mask for a text with line breaks, because a secret never goes over one.
 func (s *secrets) maskLines(text diagnostic.Text) diagnostic.Text {
-	if len(s.all()) == 0 {
+	if len(s.all().pieces) == 0 {
 		return text
 	}
 	var out []diagnostic.Text
@@ -123,11 +124,11 @@ func (s *secrets) maskLines(text diagnostic.Text) diagnostic.Text {
 // mask hides the secrets of a line, also with codes or signs inside. A secret can begin in a word of dale and end in a
 // value. Then only the value is hidden, because a word of dale that is missing says what the secret is.
 func (s *secrets) mask(line diagnostic.Text) diagnostic.Text {
-	pieces := s.all()
-	if len(pieces) == 0 {
+	known := s.all()
+	if len(known.pieces) == 0 {
 		return line
 	}
-	parts, _ := pieces.in(line.Raw())
+	parts, _ := known.in(line.Raw())
 	parts = fromOutside(line, parts)
 	codes := keptCodes(line.Raw())
 	if len(parts)+len(codes) == 0 {
@@ -226,13 +227,15 @@ func together(parts []span) []span {
 type pieces []string
 
 // in gives the parts of a line that are secret, and open, the first byte that can begin a secret that is not complete.
-func (p pieces) in(line string) (parts []span, open int) {
+func (k known) in(line string) (parts []span, open int) {
 	open = len(line)
-	if len(p) == 0 {
+	if len(k.pieces) == 0 {
 		return nil, open
 	}
 	for _, reading := range readings(line) {
-		found, start := p.find(reading.text)
+		found, start := k.pieces.find(reading.text)
+		encoded, first := k.encoded(reading.text)
+		found, start = append(found, encoded...), min(start, first)
 		for _, part := range found {
 			parts = append(parts, reading.place(part))
 		}
@@ -241,6 +244,11 @@ func (p pieces) in(line string) (parts []span, open int) {
 		}
 	}
 	return together(parts), open
+}
+
+func (p pieces) has(text string) bool {
+	_, found := slices.BinarySearch(p, text)
+	return found
 }
 
 // find follows the text from each of its bytes, while a piece has the same start.
