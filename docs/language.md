@@ -26,7 +26,7 @@ It does not teach the words. For that, open the [page of each word](../website/s
 3. An empty line does not count. A `#` at the start of the line, or after a space and outside quotes and a pattern, starts a comment. The comment goes to the end of the line. This is also true in a command. A `#` with no space before it is text: `https://a.com/#b`. To pass a `#` alone, use quotes.
 4. A `\` at the end of the line joins the next line, with one space in the place of the two indentations. It works in any line. `--fmt` writes this form only in commands and lists.
 5. The line after the `\` cannot be empty or a comment. A `\` inside a text does not join lines. Nothing comes after the `\`, not even a comment.
-6. `{` opens a block only as the last sign of the line, without counting the comment. `}` closes the block and is the first sign of its line. After `}`, only `else` can come.
+6. `{` opens a block only as the last sign of the line, without counting the comment. `}` closes the block and is the first sign of its line. After `}`, only `else` can come. The `{` of a block appears once: a second one, alone in the line below, is an error [not-expected].
 7. An empty block is an error. The exception is `json { }`, which gives `{}`, still on two lines.
 
 ### 1.2 Signs
@@ -63,6 +63,7 @@ headchar = letter | digit | "!" | "$" | "%" | "&" | "*" | "+" | "-" | "." | "^" 
 
 - dale always reads the longest sign. A number, a version or a duration ends before a letter: `10MB` is an error.
 - A `\` followed by a sign that is not in `escape` is an error [bad-escape].
+- A text and a pattern cannot have the character U+0000 [hidden-sign], because no system can give it to a program.
 - **Only double quotes exist.** A `'` outside a text, a pattern and a comment is an error [single-quote], also inside a word of a command. The reason: two kinds of quotes with different meanings are a classic mistake of Bash.
 - **`SHORT`** stays on one line. **`LONG`** can have several lines, and accepts `"` without an escape. Both replace `${ }` and have the same escapes.
 - **End of `LONG`:** if there are more than three quotes in a row, the last three close the text, and the others are text: `"""say "hi""""` gives `say "hi"`.
@@ -345,13 +346,37 @@ No command goes at the top, because `--help` and `--check` never run anything.
 
 ### 2.5 `secret`
 
-1. dale shows `${NAME}` in the place of the value in everything that it writes: errors, plan, `print`, `fail`, `confirm`, result, effects and MCP. Inside another text, only the secret disappears.
+1. dale shows `${NAME}` in the place of the value in everything that it writes: errors, plan, `print`, `fail`, result, effects and MCP. Inside another text, only the secret disappears.
 2. **A secret never stops being a secret.** What comes from it is a secret too: the actions of `text`, `list`, `json` and `version`, the calculations, `${ }`, a `param`, a variable and what a function returns, also a number or a `yes`. In a list, only the secret item disappears. A new value in a name that is `secret` is a secret. The output of a program is a secret only if the name is `secret` or looks like one (rule 6).
-3. **In the output that passes through dale,** the value of a secret becomes `***`: `quiet`, a parallel task, `spawn`, the output repeated after a failure and the kept output that appears in an error. dale does not replace a secret with fewer than 4 letters, because that would damage the text. It also replaces the secret when it falls between two pieces of the reading, or has an invisible sign inside. What the task keeps in `name =` and in `@output` does not change.
-4. In a common `run`, the program writes directly to the terminal, and dale cannot hide anything. Other processes can see an argument of `run`; they cannot see `stdin`.
+3. **In the output that passes through dale,** the value of a secret becomes `***`: `quiet`, a parallel task, `spawn`, the output repeated after a failure and the kept output that appears in an error.
+   - It also becomes `***` when it falls between two pieces of the reading, or has a color or an invisible sign inside.
+   - What the task keeps in `name =` and in `@output` does not change.
+   - The pieces that dale looks for are in [What dale hides of a secret](#what-dale-hides-of-a-secret).
+4. **In a common `run`, the program writes directly to the terminal or to the log, and dale hides nothing there.** This is also true without a terminal, as in a pipeline. Who writes the program takes care of its output. Other processes can see an argument of `run`; they cannot see `stdin`.
 5. Only the user can read a file that `file … write` or `append` creates with a secret: mode `0600` on macOS and Linux, and on Windows only the user in the access list. In a file that already exists, dale removes the read permission of the others.
 6. A name with `TOKEN`, `SECRET`, `PASSWORD` or `KEY` as a whole word looks like a secret. dale hides its value, and `--check` gives a warning. The rule applies to a `text` in `env` or `param`, to `name = run …`, `env NAME = run …`, `name = @pipe` and the text of a `response`. `_` separates the words. Capital letters do not matter. The warning looks at the whole word, because `MONKEY` has `KEY` and is not a secret. dale cannot guess a secret from the value, and that is why the type exists. With such a name and another type, as in `env API_KEY: staging or production`, the error of a wrong value shows `${API_KEY}` in the place of the value, because it can be the key.
-7. `confirm` does not accept a `secret` in the text.
+7. `confirm` does not accept a `secret` in the text, and also not an answer or another value that comes from one.
+
+#### What dale hides of a secret
+
+| The secret is | What becomes `***` |
+|---|---|
+| a JSON object or list | each text and each number inside it. The names of the fields, `true`, `false`, `null` and the signs stay |
+| any other text | each line. A line that is a JSON object or list follows the row above |
+
+1. **The size does not matter.** A secret of one letter is hidden too, because a rule about size would show a part of a key. Only an empty line, or one with only spaces, has nothing to hide. The spaces at the ends of a line do not count.
+2. **The price of this rule:** a short secret, or a short value inside a JSON, becomes `***` everywhere in the output. With the secret `3`, a program that writes `at 13:03` shows `at 1***:0***`.
+3. A text of a JSON that is also a JSON object or list follows the same rules. A text of several lines gives each line.
+4. A number of a JSON is hidden as it is written and in its shortest decimal form, because a program reads `1e3` and writes `1000`. Another form, such as `1000.00`, shows a part.
+5. A field name of a JSON is not a secret. A secret that is also the name of a field appears there.
+6. **Each piece is hidden in these forms too,** because programs often write them:
+   - with the escapes of JSON, of XML and of HTML;
+   - in the encoding of a URL and in hexadecimal;
+   - in base64, with the common alphabet and the one of a URL. This includes the lines of 64 or 76 signs of a long one.
+7. **A base64 of a longer text,** such as `user:password`, hides the part of a secret of 4 bytes or more. The first and the last sign of that part can stay, because they also belong to the text beside it.
+8. **The limit:** dale does not recognize a secret that a program changes in another way. Examples are to encrypt, compress, reverse, change the capital letters, or write a part of it.
+9. **dale never changes its own words or the words of `tasks.dale`.** It hides a secret only in a value from another place: a parameter, a variable, a path or the output of a program. If `PIN` is `3`, the text `step 3 of 9` of the file stays. The reason: a missing word would say what the secret is.
+10. **A yes or no about a secret is a secret,** and appears as `${NAME}`. But dale does not hide the words `yes` and `no` in the output of a program, because every program writes them.
 
 ### 2.6 What is known before the start
 
@@ -378,7 +403,7 @@ These are known: parameters, environment variables, values of the top, built-in 
 | [`text … lines`](../website/src/content/docs/reference/text-lines.mdx) | list | splits at `\n` and `\r\n`. The line break at the end does not create an item. An empty text gives an empty list |
 | [`text … split X`](../website/src/content/docs/reference/text-split.mdx) | list | `X` cannot be empty. An empty piece stays. An empty text gives an empty list |
 | [`text … find X`](../website/src/content/docs/reference/text-find.mdx) | list of the lines | a text is an exact part. The pattern looks at each line alone, so `^` and `$` do not need `m`. Nothing found gives an empty list |
-| [`text … extract P`](../website/src/content/docs/reference/text-extract.mdx) | text; list with `g` | without `( )`, the part found; with one `( )`, only its piece. Two are an error: `(?: )` groups without counting. Without `g`, to find nothing stops the task. With `g`, it gives `[]` |
+| [`text … extract P`](../website/src/content/docs/reference/text-extract.mdx) | text; list with `g` | without `( )`, the part found; with one `( )`, only its piece. Two are an error: `(?: )` groups without counting. Without `g`, to find nothing stops the task. With `g`, it gives `[]`. A Ctrl-C and the `timeout` end a long search ([3.6](#36-a-command)) |
 | [`text … replace X with Y`](../website/src/content/docs/reference/text-replace.mdx) | text | a text replaces every time. A pattern replaces the first and, with `g`, all. `Y` is plain text: `$1` is not valid. To find nothing is an error |
 | [`text … upper`](../website/src/content/docs/reference/text-upper.mdx), [`lower`](../website/src/content/docs/reference/text-lower.mdx), [`trim`](../website/src/content/docs/reference/text-trim.mdx) | text | `trim` removes spaces, tabs and line breaks from the two ends |
 | [`text … floor`](../website/src/content/docs/reference/text-floor.mdx) | `number` | drops the decimals. The separator is `.` |
@@ -387,13 +412,13 @@ These are known: parameters, environment variables, values of the top, built-in 
 | [`list … contains X`](../website/src/content/docs/reference/list-contains.mdx) | yes or no | compares whole items, of the same type |
 | [`list … sort`](../website/src/content/docs/reference/list-sort.mdx) | list | from the smallest to the largest: text by the code of each letter, with the capital letters first; number by size; version by semver. Equal items stay. A list of yes or no is an error |
 | [`1 to 5`, in the `for`](../website/src/content/docs/reference/for.mdx) | numbers | both ends are included. It accepts `number` values. If the first is larger, none |
-| [`file … exists`](../website/src/content/docs/reference/file-exists.mdx), [`folder … exists`](../website/src/content/docs/reference/folder-exists.mdx) | yes or no | each one sees only its own kind |
-| [`file … read`](../website/src/content/docs/reference/file-read.mdx) | text | removes one line break from the end, `\n` or `\r\n`. A file that is not UTF-8 is an error |
+| [`file … exists`](../website/src/content/docs/reference/file-exists.mdx), [`folder … exists`](../website/src/content/docs/reference/folder-exists.mdx) | yes or no | each one sees only its own kind. The answer is "no" only if nothing is there, or if a part of the path is a file. If the system does not let dale look, it is an error [system-refused], because "no" could be false. An empty path is an error [empty-path] |
+| [`file … read`](../website/src/content/docs/reference/file-read.mdx) | text | removes one line break from the end, `\n` or `\r\n`. A file that is not UTF-8 is an error. The file goes up to 16 MB, as every text. Above that, it is an error [too-big] that points to `stdin file`. A folder, a device and a named pipe are errors |
 | [`file … size`](../website/src/content/docs/reference/file-size.mdx), [`sha256`](../website/src/content/docs/reference/file-sha256.mdx) | `number`, text | bytes; 64 lower-case signs. A missing file is an error |
-| [`folder … list`](../website/src/content/docs/reference/folder-list.mdx), [`glob P`](../website/src/content/docs/reference/folder-glob.mdx) | list | alphabetical order, with paths from the root. Hidden ones stay out, unless the pattern starts with a dot. `glob` accepts `*` and `**`. A missing folder is an error; nothing found is not. A `for` over an empty `glob`, directly or through a name, does not run and writes `▸ migrations/*.sql: no files`, because a wrong pattern would pass in silence |
+| [`folder … list`](../website/src/content/docs/reference/folder-list.mdx), [`glob P`](../website/src/content/docs/reference/folder-glob.mdx) | list | alphabetical order, with paths from the root. Hidden ones stay out, unless the pattern starts with a dot. `glob` accepts `*` and `**`. A missing folder is an error; nothing found is not. A folder that dale cannot enter is an error [system-refused] with its path, because the list would miss files in silence. A Ctrl-C and the `timeout` end a long search. A `for` over an empty `glob`, directly or through a name, does not run and writes `▸ migrations/*.sql: no files`, because a wrong pattern would pass in silence |
 | [`folder temporary`](../website/src/content/docs/reference/folder-temporary.mdx) | text | section [3.8](#38-lock-spawn-and-temporary-folder) |
 | [`now F`](../website/src/content/docs/reference/now.mdx) | text; `number` with `"seconds"` | always in UTC: `"utc"` gives `2026-12-22T17:53:55Z`, `"file"` gives `2026-12-22-175355`, and `"seconds"`, the seconds since 1970. In 0.1 only `"utc"` and `"file"` are valid, because `number` comes in 0.2 |
-| [`program P exists`, `path`](../website/src/content/docs/reference/program.mdx) | yes or no, text | uses the `PATH` of the task. It never finds a function. It starts nothing |
+| [`program P exists`, `path`](../website/src/content/docs/reference/program.mdx) | yes or no, text | uses the `PATH` of the task. It never finds a function. It starts nothing. A closed folder of the `PATH` counts as one without the program, as in a shell |
 | [`env X exists`](../website/src/content/docs/reference/env-exists.mdx) | yes or no | yes also if it is empty. It does not need a declaration |
 | `response … status`, `json`, `text`, `header "X"` | `number`, `json`, text, text | reads the response of `name = request`. Section [3.15](#315-request-and-response) |
 | [`env PATH contains D`](../website/src/content/docs/reference/env-path.mdx) | yes or no | compares whole folders |
@@ -486,20 +511,30 @@ With `m` and in `find`, `$` stops before `\r\n`, and `.` does not take the `\r` 
 The numbers of the diagram are the ones of this list.
 
 1. Read the options. One that does not exist is an error.
-2. Find the `tasks.dale` in the current folder or in the closest one above. Its folder is `@root`.
+2. Find the `tasks.dale` in the current folder or in the closest one above. Its folder is `@root`. The rules are in [The search for the file](#the-search-for-the-file).
 3. Read the file and the included ones. Only `tasks.dale` has `include`. A file goes up to 1 MB, and a text built with `${ }`, up to 16 MB. The reason: a file from a stranger must not take over the computer.
-4. Check the grammar. If there is an error, show one per block and stop.
+4. Check the grammar. If there is an error, show one per block and stop. dale never skips a line that it cannot read.
 5. Check names, types, options, places, `nil`, use, cycles and recursion of the whole file. Show all the errors in the order of the file.
 6. Find the task. Read the parameters and what comes after `--`.
-7. Read the environment and each `--env-file`. Check the variables of the tasks and functions that the call reaches. Of the ones declared at the top, check **only the ones that the plan uses** ([3.9](#39-environment-and-path)).
+7. Read the environment and each `--env-file`. Check the variables of the tasks and functions that the call reaches. Of the ones declared at the top, check **only the ones that the plan uses** ([3.9](#39-environment-and-path)). dale takes the secrets from the environment before the plan, so that an error of the plan hides them.
 8. Build the plan: the task and its `needs`, with the values. The same task with the same values goes in once. The plan goes up to 1000 tasks.
 9. With `--dry-run`, show the plan with the steps ([4.2](#42-options)) and exit with 0. A missing program does not prevent it. No line runs.
-10. Look for the programs of the plan ([3.3](#33-programs)) and the known files of `stdin file` and `body file` that no earlier step can create, and check the known paths of `delete`. If a task reads `@pipe` and nothing comes, stop ([3.12](#312-what-comes-through-a-pipe)).
+10. Look for the programs of the plan ([3.3](#33-programs)) and the known files of `stdin file` and `body file`, and check the known paths of `delete`. dale does not ask for a file if an earlier step can create it. It also does not ask if an earlier step can end the task, also inside a function. If a task reads `@pipe` and nothing comes, stop ([3.12](#312-what-comes-through-a-pipe)).
 11. Ask the question ([3.2](#32-the-question)).
 12. Run the plan ([3.4](#34-dependencies-and-parallel-tasks)) and the tasks ([3.5](#35-a-task)).
 13. Show the final list and give back the code ([3.11](#311-exit-code)).
 
 Until the answer to the question, only the lines that keep a value before a `confirm` run. Steps 1 to 10 do not start any program. An error in them exits with 2, and the answer "no", with 1.
+
+#### The search for the file
+
+1. **The closest `tasks.dale` decides.** If it exists and dale cannot use it, dale stops with an error. Examples are a broken link, a folder with this name and a missing permission. dale does not take the next one above, because that one belongs to another project.
+2. **The search ends before a folder of another owner.** dale compares the owner of each folder with the one of the folder above it. The reason: the file of another user, as in `/tmp`, would run with the permissions of the person.
+3. dale compares two folders, and not the folder with the person. So root in a container and `sudo` still find the file of a project that belongs to another user.
+4. If dale cannot read the owner of a folder, it stops with an error. On Windows, the folders of a disk without owners, such as FAT, count as folders of one owner.
+5. The search does not end at a `.git`, because a `tasks.dale` can be above several repositories.
+6. If there is no file, the error says up to which folder dale looked, and whether an owner ended the search.
+7. **When the file is in a folder above, dale names it first,** in the error output: `tasks.dale: ../../tasks.dale`. The standard output has only what the tasks write. A dale that a task started does not write this line, because the task chose the folder.
 
 ### 3.2 The question
 
@@ -558,8 +593,12 @@ A path that only a step knows causes a question at that line, one per item of a 
 2. If the first word is a function, go to [3.7](#37-a-function).
 3. Check the folder of the `in`. If it is missing, the task stops, even with `on error`.
 4. Look for the program. If it is missing, `@exit_code` is 127 and the `on error` applies. Without `on error`, the task stops [not-installed].
-5. Start the program with the environment of [3.9](#39-environment-and-path). A program without a keyboard stays in its own session; one with a keyboard stays in the group of dale, so that both receive the Ctrl-C. How to start and stop on each system is in [Start and stop programs](architecture.md#3-start-and-stop-programs).
-6. Connect the input and the outputs:
+5. Open the file of `stdin file`, if there is one. A folder and a named pipe are errors, because the open of a pipe waits without end. A device, such as `/dev/null`, is valid.
+6. Start the program with the environment of [3.9](#39-environment-and-path). A program without a keyboard stays in its own session; one with a keyboard stays in the group of dale, so that both receive the Ctrl-C. How to start and stop on each system is in [Start and stop programs](architecture.md#3-start-and-stop-programs).
+   - An argument with the character U+0000 is an error [null-byte].
+   - On macOS and Linux, arguments that are longer than the system accepts are an error [too-many-arguments].
+   - If the system refuses the program for another reason, the error [cannot-start] gives it.
+7. Connect the input and the outputs:
 
 | Form | Input | Standard output | Error output |
 |---|---|---|---|
@@ -572,13 +611,15 @@ A path that only a step knows causes a question at that line, one per item of a 
 | `check` | empty, or `stdin` | the one of the last try, if the time runs out | same |
 | `spawn`, parallel task | empty | at once, with the name in front | same |
 
-7. A program without a keyboard runs without a terminal, so a hidden `sudo` fails and does not wait.
-8. If the `timeout` runs out, end the program and its group. The `@exit_code` of the `on error` is 124. It is the number that the `timeout` of Linux uses.
-9. Code 0: run the other steps of the block. Another code: run the `on error`, and then the task **goes on** at the line after the block. Without `on error`, the task stops. The default is to stop, because the default must be the safe one. To go on after an error is a written choice. If the `on error` has only `print`, the result line counts the failure ([4.4](#44-the-screen)).
+8. A program without a keyboard runs without a terminal, so a hidden `sudo` fails and does not wait.
+9. If the `timeout` runs out, end the program and its group. The `@exit_code` of the `on error` is 124. It is the number that the `timeout` of Linux uses. In a function, the `timeout` also ends a `glob` between two folders, and the search of an `extract`.
+10. If a program cannot be stopped, the command fails, also when its code is 0.
+11. Code 0: run the other steps of the block. Another code: run the `on error`, and then the task **goes on** at the line after the block. Without `on error`, the task stops. The default is to stop, because the default must be the safe one. To go on after an error is a written choice. If the `on error` has only `print`, the result line counts the failure ([4.4](#44-the-screen)).
 
 - A kept output, in `@output` or in `name = run`, goes up to 16 MB. Above that, it is an error [too-big], and the error points to `stdout file`.
 - `@output` is the standard output, without the last line break. It is valid in the block and in the `on error`, and belongs to the command of the closest block.
 - `stdin` sends the value with nothing at the end; a list goes with one item per line. If the program closes the input before, it is not an error. A function, `spawn` and `name = run` do not accept `stdin`. `stdin @pipe` gives what came to dale, see [3.12](#312-what-comes-through-a-pipe).
+- When dale gives up on an `extract`, the search goes on alone until it ends or until dale ends. It uses one core, because the engine of Go cannot stop.
 - `stdout file "x"` writes the standard output directly to the file, of any size and also if it is not text. dale creates the missing folders before the program starts, as in [2.9](#29-actions-that-change-something). dale writes in a file beside it and changes the name at the end, only if the program worked. If it fails, the new file disappears and the old one stays. It does not go together with `@output`, `quiet`, `name = run`, `check`, `spawn` or a function.
 - An end by a signal gives `stopped by signal N`, and the code is 128 + N. On Windows, the code of the program applies.
 - **`check`:** repeats the command, the function or the `request` ([3.15](#315-request-and-response)) until it works, with `interval` between the tries (`1s` if it is missing). `timeout` counts everything. When it runs out, end the try and run the `on error`, with the `@exit_code` of the last one. Without `on error`, the task stops with 1. The `timeout` is required, because a stuck program holds a CI for hours. If it works after it failed, a line says how many tries failed and the reason of the last one: `Ready after 6s, 6 tries failed before: curl localhost (exit code 7)`. A try that fails may already have done part of the work. The output of each try does not appear, because to wait for a server fails many times.
@@ -623,32 +664,44 @@ dale builds the environment of a program in this order. The last one wins.
 - A function receives the environment of the task in its programs, but does not read these names.
 - In `env PATH`, a relative folder starts from the root. dale searches the last `prepend` first. An empty value, or one with the separator of the system, is an error. `remove` of what is not there passes.
 - `env NAME = …` accepts a text, a name, `run` and `file … read`. The other actions that give a value are valid too. A calculation is not valid.
-- dale adds the internal variable `DALE_TASK`, with the name of the task that started the program. From it, a dale inside another one knows that it must not wait for resources. From 0.2 on, a variable also says which `lock` the task has.
+- dale adds the internal variable `DALE_TASK`, with the name of the task that started the program. From it, a dale inside another one knows that it must not wait for resources, and does not name a `tasks.dale` of a folder above. From 0.2 on, a variable also says which `lock` the task has.
 
 **File of `--env-file`**: a line is `NAME=value`, empty or `#`. It accepts `export` in front and quotes. `${ }` stays as text, and a `#` after the value is part of it. The file goes up to 1 MB. Another form is an error, without showing the content.
 
 ### 3.10 Ctrl-C
 
-1. The programs receive the Ctrl-C too. After it, nothing new starts: not a task, not a step, not an `on error`. Only the steps of the `on exit` run.
+1. The programs receive the Ctrl-C too. After it, nothing new starts: not a task, not a step, not an `on error`. Only the steps of the `on exit` run. A `glob` ends between two folders, and dale gives up on the search of an `extract`.
 2. In a `run` connected to the keyboard, dale waits for the program to end. If it ends with 0, the task still stops.
 3. In the others, it waits 5 s and ends the program and its group, as the terminal does. A program that left the group does not belong to dale. A service, such as the one of docker, is for the `on exit`.
 4. Then it goes on from [3.5](#35-a-task), step 7. In this cleanup, dale does not ask and deletes nothing outside the project.
 5. The programs of the `on exit` run without a keyboard and do not receive the Ctrl-C, because a cleanup that is cut leaves things behind. A Ctrl-C during it only shows how to force the end: `On exit: running, press Ctrl-C three times quickly to stop it`.
-6. Three quick Ctrl-C end everything at once, also the cleanup. The result says `On exit: not run`, or `On exit: stopped` if it had already started.
-7. The code is 130.
-8. `SIGTERM` and `SIGHUP` stop dale in the same way, with the codes 143 and 129, because a shell also gives 128 + the number of the signal. On Windows, the code is always 130, because there are no signals there. The result says what stopped it: `by Ctrl-C`, `by SIGTERM` or `by SIGHUP`, and on Windows `by Windows`, for a closed window or the end of the session.
-9. After the first signal, each write of dale has 1 s. If nobody reads the output, as in a stopped `dale | less`, dale gives up on it, does the cleanup and ends.
+6. Three quick Ctrl-C end everything at once, also the cleanup. Each one comes up to 2 s after the one before. The result says `On exit: not run`, or `On exit: stopped` if it had already started. Only Ctrl-C counts for the three, because a supervisor can send another signal more than once.
+7. If dale itself does not end 3 s after the three, as in a call of the system that hangs, it ends by force. It restores the terminal, writes one line and exits with 130.
+8. The code is 130.
+9. `SIGTERM`, `SIGHUP` and `SIGQUIT` stop dale in the same way as one Ctrl-C. Their codes are 143, 129 and 131, because a shell also gives 128 + the number of the signal. On Windows, the code is always 130, because there are no signals there. The result says what stopped it: `by Ctrl-C`, `by SIGTERM`, `by SIGHUP` or `by SIGQUIT`, and on Windows `by Windows`, for a closed window or the end of the session.
+10. After the first signal, each write of dale has 1 s. If nobody reads the output, as in a stopped `dale | less`, dale gives up on it, does the cleanup and ends.
+
+**The output is lost.** Two cases stop the call like a signal, and the `on exit` runs:
+
+| What happened | The result says | Code |
+|---|---|---|
+| the reader of the standard output ended, as in `dale build \| head -1` | `by a closed output` | 0, or the one of a task that failed |
+| dale cannot write to the standard output, as on a full disk | `by a failed write`, and an error with the reason at the end | 1 |
+
+- The end of the reader is not a failure, because the other program chose to stop. A failed write is one, because the next step of a pipeline would use an incomplete file.
+- dale knows only about its own writes. A program of a common `run` writes directly, so the program itself has to say that it failed.
+- On macOS and Linux, a program of a common `run` that stops because the reader ended counts as stopped, and not as failed. On Windows, dale sees the end of the reader only at its own next write.
 
 ### 3.11 Exit code
 
 | Code | When |
 |---|---|
-| 0 | everything worked |
+| 0 | everything worked, or the reader of the output ended and no task had failed ([3.10](#310-ctrl-c)) |
 | the one of the program | a command failed and stopped the task. With several failures, the rule of [3.4](#34-dependencies-and-parallel-tasks) applies |
-| 1 | `fail`; an answer that is not yes; `timeout` of `run` or `check`; `download` or `request` that failed; program of the `spawn` that ended with 0 in the wait; `--fmt --check` with a file out of the format |
+| 1 | `fail`; an answer that is not yes; `timeout` of `run` or `check`; `download` or `request` that failed; program of the `spawn` that ended with 0 in the wait; `--fmt --check` with a file out of the format; a standard output that dale could not write; a program that dale could not stop, if nothing else failed |
 | 2 | error of dale: invalid file, wrong call, call without a task and without a terminal, environment, program that is missing before the start, file that does not exist, value that does not fit |
 | 127 | a missing program, found out in the middle of the task. It is the number that Bash uses |
-| 128 + N | a signal ended the program, or dale: 143 is `SIGTERM` and 129 is `SIGHUP` |
+| 128 + N | a signal ended the program, or dale: 143 is `SIGTERM`, 129 is `SIGHUP` and 131 is `SIGQUIT` |
 | 130 | Ctrl-C |
 
 In `on exit`, `@exit_code` is this number. In `on error`, it is the one of the command. In the one of a `download` or `request` there is `@status` ([3.13](#313-network-requests)).
@@ -944,6 +997,8 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 - Standard output: `print` and the standard output of the programs.
 - Error output: everything that dale writes and the error output of the programs.
 - `print` of a list writes one item per line. Nothing comes in front of the item, because another program can read the output.
+- A line that passes through dale can have a carriage return, as in a progress bar. A terminal gets only the text after the last one. A file and a pipe get the whole line, because nothing is written over there.
+- In an error, dale cuts a line of more than 2000 characters and says how long it was: `(cut, it has 889000 characters)`. The secrets are hidden before the cut.
 
 ### 4.4 The screen
 

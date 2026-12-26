@@ -9,15 +9,15 @@ How the code is divided, how dale starts and stops programs, how it decides how 
 | Package | What it does | What it does not do |
 |---|---|---|
 | `cmd/dale` | reads the command line, finds and reads the file, does the `--check` and gives back the exit code | no rule of the language |
-| `internal/diagnostic` | the table of errors and warnings, and how they are drawn, with line, column and `^^^` | does not decide when there is an error |
+| `internal/diagnostic` | the table of errors and warnings, how they are drawn, with line, column and `^^^`, and the origin of each part of a text | does not decide when there is an error |
 | `internal/language/syntax` | the table of the words, of the built-in values and of the version of each form; reads the text and gives the tree, with place and comments | does not know types |
 | `internal/language/check` | names, types, uses, places, cycles, `nil` | does not read the environment or look for programs |
 | `internal/engine/plan` | what will run, with values, programs, questions and the steps that `--dry-run` shows | starts nothing |
 | `internal/engine/eval` | the value of each expression, for `plan` and `run` | does not start programs |
 | `internal/language/value` | the values and the actions of text, list, number and time | does not touch the disk |
-| `internal/language/jsondoc` | reads a JSON by path and changes only one part | does not know the language |
+| `internal/language/jsondoc` | reads a JSON by path and changes only one part; gives the pieces of a secret, in `pieces.go` | does not know the language |
 | `internal/language/version` | reads, orders and increases versions | does not know the language |
-| `internal/system` | the computer: files, environment, `PATH`, folders of the user, system | |
+| `internal/system` | the computer: files, environment, `PATH`, folders of the user, system, and the search for the `tasks.dale`, in `root.go` | |
 | `internal/engine/run` | the order of the tasks, the steps, `on error`, `on exit`, `lock` | does not call `os/exec` |
 | `internal/engine/process` | **the only place that starts and stops programs** | |
 | `internal/engine/schedule` | measures the machine, in `machine_*.go`, and decides who starts, in `Decide`; keeps on disk the history, the claims and the locks | `Decide` does not read a clock or a file |
@@ -26,18 +26,56 @@ How the code is divided, how dale starts and stops programs, how it decides how 
 
 The module is at the root of the repository, `github.com/is-equal/dale`. The binary is `dale`.
 
+`tools/` is another module. It has only the tools that check the Go code, with their versions. The reason: a tool in the `go.mod` of dale can change the version of a library that dale ships. How to run and add one is in [AGENTS.md](../AGENTS.md#checks).
+
 ## 2. The limits between the parts
 
 1. **Only one place starts programs.** The group, the Job Object and the list of the guardian apply to every program.
 2. **The tree keeps file, line, column and comments.** The file is part of the place, because of `include`. Without the comments, `--fmt` would need another parser.
 3. **The plan comes before the run.** It keeps the tasks, the values, the programs and the questions. `--dry-run`, the search for the programs, the question and the run read the same plan. So what the person approves is what runs. A step that the plan does not know is an error [unknown-step], and nothing runs.
-4. **Only one place writes on the screen.** The secrets disappear there, and a question in the middle of the task does not mix with anything.
+4. **Only one place writes on the screen.** The secrets disappear there, and a question in the middle of the task does not mix with anything. `cmd/dale` writes only three lines without it. The first is the name of a `tasks.dale` of a folder above. The others are the errors of a lost output and of an [end by force](#34-the-end-by-force), because the screen is closed or can hang there.
 5. **The decision to start is only a calculation.** To change a number does not touch who runs, and the test does not wait.
 6. **The type of a value says if it can be missing,** because `nil`, `number` and `version` go through the same check.
 7. **The reason of a wait is data,** and not a text. The screen writes the sentence.
 8. **The clock comes from outside in all the parts,** to test without `sleep`.
 9. **`process` receives everything ready:** the path of the program, the arguments, the folder and the whole environment. It looks for nothing.
 10. **Everything that goes to the disk has a version number,** because two versions of dale can run together.
+11. **Every wait of the steps is in `internal/engine/run/wait.go`,** so that none forgets Ctrl-C or the `timeout`. The rules are in [The waits](#22-the-waits).
+
+### 2.1 Where a text comes from
+
+dale hides a secret only in what came from outside. If it changed one of its own words, a person who knows the word would read the secret in it. So each text for the screen is a `diagnostic.Text`, which knows the origin of each of its bytes (`internal/diagnostic/origin.go`).
+
+| Function | For what |
+|---|---|
+| `Say` | a sentence of dale. The values fill its names in `< >` |
+| `Outside`, `Quote`, `Value` | a value: a variable, a parameter, a path, the output of a program |
+| `FromFile` | a name or a piece of `tasks.dale`, or the mark `${NAME}` of a secret |
+| `Count` | a number that dale counted |
+| `Reason` | an error of the system. Only its fixed text counts as a word of dale |
+
+The compiler refuses the common mistakes:
+
+- `Say` takes only a constant. A `string` that a program built does not compile there.
+- In `internal/terminal`, only the type `shown` goes to the screen, and a `string` does not become one by itself. `shown(…)` in the code is a promise that the text has no secret.
+- `eval.NewWorld` is the only way to make a `World`, and it asks for the function that hides a secret.
+
+**The compiler does not see a value inside `FromFile`,** so never give it one. `FuzzNoWordOfDaleChangesWithASecret` and `FuzzSecretNeverPasses`, in `internal/terminal`, look for a mistake there.
+
+**A value gets a name in one place,** `Frame.keep`, in `internal/engine/eval/world.go`. It tells the screen the secrets of the value. The names of a frame have the type `kept`, so a value that did not pass there does not go in. Before the plan, `plan.TellSecrets` gives the screen the secrets of the environment, because an error can come before any name has its value.
+
+**The pieces of a secret** come from `jsondoc.Pieces`, once for each secret. `internal/terminal/mask.go` keeps them in alphabetical order and finds all of them in one pass over the line. So the time does not grow with each piece, and a secret of 20 thousand lines does not stop dale. The rule of what is a piece is in [What dale hides of a secret](language.md#what-dale-hides-of-a-secret).
+
+### 2.2 The waits
+
+A wait of a step ends at the first of three things: what it waits for, the end of the call, or the `timeout`. The end of the call is a Ctrl-C, another signal or a lost output. In an `on exit`, only three quick Ctrl-C end it.
+
+- `wait` is for something that comes, and `waitWork` for a work that nothing can stop.
+- `waitProgram` is for a program, and `waitTask` for another task.
+- A long work, such as a `glob`, receives the function `over` and asks it between two pieces. The plan has no step yet, so it passes `eval.NeverOver`. There, a signal ends dale at once.
+- The search of an `extract` runs apart (`internal/engine/eval/apart.go`), because the engine of Go cannot stop. dale gives up on it and leaves it. At most one search for each core runs, so a loop of timeouts cannot take the computer.
+
+`TestOnlyWaitGoWaits`, in `internal/engine/run`, reads the code of the package. It fails for a channel, a `select`, a `Wait` or a `time.Sleep` in another file. The few exceptions are in its table, with the reason of each one.
 
 ## 3. Start and stop programs
 
@@ -93,19 +131,30 @@ The rule: **dale ends the program that it opened and its group, as the terminal 
 - **The guardian does not open the programs.** That would avoid the copy and the paused start. But a dead or stopped guardian would leave programs alive, take away the `on exit` and block the Ctrl-C.
 - **An update of dale does not stop the run,** even if it deletes or replaces the file of dale. On macOS, only the guardian comes from this file, and it opens at the start. On Linux, the copy comes from `/proc/self/exe`, which is always the same version.
 - **Known limit, on a Linux without `/proc`:** dale opens no program, because the guardian and the copy come from `/proc/self/exe`.
-- **Known limit, on macOS and Linux:** dale cannot stop a program of another user, such as the one that `sudo` opens. It waits 2 s and says `cannot stop`.
+- **Known limit, on macOS and Linux:** dale cannot stop a program of another user, such as the one that `sudo` opens. It tries for 2 s and says `cannot stop`. The task fails, and the call never gives the code 0, because a program is still alive.
+- **A list that the system does not give is not an empty list.** If the system does not list a group, dale takes it for alive and goes on for 2 s, because a program that it takes for dead stays alive. Then it says `cannot stop`. The group stays in the list of the guardian, which tries again after dale ends.
+- **With a keyboard, dale needs that list before the start,** to know who is already in the group. Without it for 2 s, the program does not start. If only a later list fails, just the program itself gets the signal, because the group also has programs of others.
 - **On Windows**, the program enters the Job before its first line. dale creates it with `CreateProcess` and the attribute list `PROC_THREAD_ATTRIBUTE_JOB_LIST`, because `os/exec` does not have this option. A Job inside another one is valid since Windows 8.
 - **A `.cmd` or `.bat` on Windows** goes through `cmd.exe`, which reads the arguments in another way. dale builds the quotes for it. If a sign cannot be protected, such as a line break, it is an error [cannot-start].
 - **`cmd.exe` looks for a program in the current folder before the `PATH`,** and a `node.exe` of the project would run in the place of the `node` that `npm.cmd` calls. dale gives `NoDefaultCurrentDirectoryInExePath` to the `.cmd`, and this turns the search off. A `.cmd` that calls a program of the current folder writes `.\name`.
 - **Known limit, in a `.cmd`:** dale writes a quote as `""`, which Node, Python and the programs in C and Rust read right. A program in Go closes the quotes there: if the argument has a quote and then a space, it receives two.
 - **Windows can hold a program that already ended.** It has the exit code and runs nothing more, but its files stay open. dale waits 2 s for it and goes on.
-- `SIGTERM` and `SIGHUP` to dale stop all the programs, also one with a keyboard that ignored the Ctrl-C.
+- `SIGTERM`, `SIGHUP` and `SIGQUIT` to dale stop all the programs, also one with a keyboard that ignored the Ctrl-C. dale asks for `SIGQUIT` because without that Go ends dale at once, and no `on exit` runs.
+- **When the output is lost,** dale stops the programs in the same way, with `SIGTERM`. The rule is in [Ctrl-C](language.md#310-ctrl-c). On macOS and Linux, dale also asks the system if the pipe still has a reader, because a program that writes directly sees the end first.
 - **A program of the `on exit`** never has the keyboard, because the Ctrl-C of the terminal would kill it.
 - A Ctrl-Z clears the live line before it stops, and dale draws it again after the `fg`.
 
 ### 3.3 The file of `stdout file`
 
 dale opens a file beside it, with a unique name, and gives the descriptor to the program. The bytes do not go through dale, so the size does not matter. When it changes the name and when it deletes the file is in [A command](language.md#36-a-command).
+
+### 3.4 The end by force
+
+Three quick Ctrl-C kill all the programs, and dale then ends by itself. But the own work of dale can hang, for example in a call of the system on a network disk. So `endByForce`, in `cmd/dale/main.go`, ends the process 3 s later.
+
+- It does not use the screen, because the work that hangs can hold its lock. It writes one line directly, and gives up on this write after 1 s.
+- It shows the cursor again and restores the mode that the terminal had before dale (`process.KeepTerminal`).
+- The pipe of the guardian closes with dale, so the guardian kills the groups that are left in its list.
 
 ## 4. How many tasks at the same time
 
@@ -254,10 +303,11 @@ The numbers of a wait are the ones of questions 3 and 4 of [How many tasks at th
 
 - Every 50 ms, if something changed, dale clears the live line, writes the new lines of the programs and draws the live line again. Everything goes out between the codes of synchronized output.
 - A line without an end, such as a question, appears inside the live area.
-- The control codes leave before dale hides the secrets, because a code in the middle splits the secret. In a text of dale, it also looks for the secret without the invisible signs, such as U+202E, and shows it as `***`. Only a value without a secret shows these signs as `\u202e`. Each line of a secret disappears by itself, because an output can show only one line of a key.
+- A control code or an invisible sign, such as U+202E, can split a secret in the middle. So dale also looks for the secrets in the line without them. After it takes out the codes, it looks once more. Only a value without a secret shows these signs as `\u202e`. Each line of a secret disappears by itself, because an output can show only one line of a key.
+- A carriage return stays in the line. A terminal gets only the text after the last one, and a file or a pipe gets all of it.
 - A value inside a message of dale loses all the codes, because a program can write over the text. Before a question, dale restores the terminal and throws away the keys that the person already typed, because they would answer without reading.
 - The queue has 64 KB, and a fast program waits for it.
-- One goroutine for each output does the writes (`internal/terminal/outlet.go`). The reason: a write to a pipe that nobody reads does not end, and Go has no deadline for an output that dale did not open. After a signal, dale gives up on a stuck write ([Ctrl-C](language.md#310-ctrl-c), item 9).
+- One goroutine for each output does the writes (`internal/terminal/outlet.go`). The reason: a write to a pipe that nobody reads does not end, and Go has no deadline for an output that dale did not open. After a signal, dale gives up on a stuck write ([Ctrl-C](language.md#310-ctrl-c), item 10).
 - The hidden output of each program stays in memory up to 256 KB, and the rest goes to a temporary file. So does the one of each task on GitHub Actions, which waits for its group. The beginning is not lost, because the first error of a build is usually in it.
   - The sum of the outputs has no limit of its own, because each one belongs to a program that runs, and it takes more memory than that. A limit of the sum would also send the short output of a task to the disk, because of the others.
   - Of a program that already appears on the screen, dale keeps only the last 50 lines, without a file.
@@ -305,6 +355,11 @@ Start with the file of the row, and run its test with `go test ./<package> -run 
 | What the person sees | Where to look | The test that proves the rule |
 |---|---|---|
 | a secret on the screen | `internal/terminal/mask.go`, which hides, and `internal/terminal/lines.go`, which cuts the output into lines | `TestSecretIsHiddenWhereverTheProgramCutsIt`, in `internal/terminal` |
+| a secret on the screen in another form, such as base64 | `internal/language/jsondoc/pieces.go` | `TestASecretIsHiddenInEachFormThatAProgramWrites`, in `internal/language/jsondoc` |
+| `***` in a word of dale or of `tasks.dale` | the code that makes the text: a word is `Outside` and not `Say` or `FromFile` ([Where a text comes from](#21-where-a-text-comes-from)) | `TestAShortSecretChangesNoTextOfDale`, in `cmd/dale` |
+| the `tasks.dale` of another folder runs, or none is found | `internal/system/root.go` | `TestATasksDaleThatCannotBeUsedNeverGivesWayToTheOneAbove`, in `cmd/dale` |
+| a Ctrl-C or a `timeout` does not end a step | `internal/engine/run/wait.go` | `TestOnlyWaitGoWaits`, in `internal/engine/run` |
+| code 0 with an output that was not written | `withOutput`, in `cmd/dale/main.go`, and `keepFailure`, in `internal/terminal/common.go` | `TestAnOutputThatCannotBeWrittenIsAnErrorAndStopsTheCall`, in `cmd/dale` |
 | a program alive after the end of the task | `internal/engine/process/tree_unix.go`; on Windows, `internal/engine/process/job_windows.go` | `TestNoServerIsLeft`, in `internal/engine/process`; on Windows, `TestNoServerIsLeftAtTheEndOfTheTask` |
 | a program alive after a `kill -9` of dale | `internal/engine/process/guardian_unix.go`; for a program that did not even run, `killPaused`, in `internal/engine/process/spawn_darwin.go`; on Windows, `internal/engine/process/job_windows.go` | `TestDaleKilledByForceLeavesNothing`, in `internal/engine/process` |
 | a parallel task waits too long, or starts when it does not fit | `Decide`, in `internal/engine/schedule/schedule.go` | `TestEachWaitSaysItsReason`, in `internal/engine/schedule` |
@@ -317,6 +372,54 @@ Start with the file of the row, and run its test with `go test ./<package> -run 
 | the wrong exit code | `code`, in `internal/engine/run/run.go`; after a signal, `stoppedBy`, in `cmd/dale/main.go` | `TestACleanupThatFailsGivesItsCodeOnlyWhenTheTaskWorked` and `TestTheResultNamesTheSignalThatStoppedDale`, in `cmd/dale` |
 | the `on exit` did not run, or stopped in the middle | `cleanUp`, in `internal/engine/run/steps.go` | `TestACtrlCDuringOnExitDoesNotCutTheCleaning`, in `cmd/dale` |
 | a slow `--check` in a large file | `internal/language/check/state.go` | `TestAFileWithTwiceTheTasksCostsAboutTwiceTheMemory`, in `internal/language/check` |
+
+## 8. A release
+
+The steps to change the number and to write the post are in [website/README.md](../website/README.md#versions).
+
+### 8.1 How the packages are built
+
+The pipeline builds the packages, in `.github/workflows/ci.yml`. No package of a release comes from the computer of a person.
+
+1. The jobs `go`, `website` and `extensions` run all the checks.
+2. Only after them, the job `package` builds the programs on another machine. It runs no test, no tool and no npm there, and takes no cache of another job. The reason: a tool or a test could change the program.
+3. It builds each program for macOS, Linux and Windows, on amd64 and arm64, without cgo and without the paths of the machine.
+4. It compares the modules inside the programs with `.github/shipped-modules.txt`. A module that is not in this list stops the release.
+5. The job `package-extensions` packs the editor extensions on another machine, because that one needs npm.
+6. For a tag, the job `release` checks the checksums that the two jobs gave. It also checks that the tag is the version that `dale --version` shows, and then publishes.
+
+### 8.2 What to try by hand
+
+The pipeline runs only on Ubuntu. Try this with the finished program before a release, on each system. Somebody who did not write the code also tries to break it.
+
+**On all the systems:**
+
+1. Run `go test -count=1 ./...`, with `-race` where Go has it.
+2. Press Ctrl-C in a real terminal: once, three times, during an `on exit` and during a large `glob`.
+3. Write the output to a full disk.
+4. Ask `exists` in a folder without permission.
+5. Run `dale fuzz` on one of the systems. If a test writes a case in `testdata/fuzz`, fix the defect and keep the case.
+
+**On macOS:**
+
+1. Ask `exists` in a folder that the privacy of the system protects, such as `~/Documents` without permission for the terminal.
+2. Search for the `tasks.dale` from `/tmp` and from the folder of another user.
+3. Run `TestNoServerIsLeft` 40 times.
+
+**On Linux:**
+
+1. Run the tests as a common user and as root.
+2. As root in a container, run dale in a mounted folder of another user.
+3. Read a file of `/proc`, because the system gives its size as 0.
+4. Kill dale with `kill -9` at different moments, and look for a program that is still alive.
+
+**On Windows:**
+
+1. Give `NUL`, `CON` and a named pipe to `stdin file`.
+2. Search for the `tasks.dale` in a folder of the user, in one that an administrator made, on a FAT disk and on a network folder.
+3. Use as a common user a project that an administrator cloned.
+4. Search with a `glob` for a name of 300 letters.
+5. Press Ctrl-C and Ctrl-Break in a real console, and close its window.
 
 ## Sources
 
