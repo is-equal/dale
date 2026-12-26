@@ -80,7 +80,7 @@ func TestTheFileOfStdinIsJudgedByItsKindInThePlanAndInTheRun(t *testing.T) {
 		"folder":    {2, "folder is a folder"},
 		"closed/f":  {2, "permission denied"},
 		"named":     {2, "named cannot be read"},
-		"missing":   {2, "missing does not exist"},
+		"nammed":    {2, "nammed does not exist\n  did you mean: named"},
 		"/dev/null": {0, ""},
 	} {
 		for where, file := range map[string]string{
