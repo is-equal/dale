@@ -1,0 +1,4 @@
+(*os.File).Close
+(*os.Root).Close
+golang.org/x/sys/unix.Close
+golang.org/x/sys/windows.CloseHandle

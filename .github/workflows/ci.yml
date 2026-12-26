@@ -48,6 +48,19 @@ jobs:
             echo "$system"
             GOOS=$system go vet ./...
           done
+      - name: Look for ignored errors and forgotten cases
+        # The code still has places to mark. Remove this line when `dale strict` passes.
+        continue-on-error: true
+        run: |
+          errcheck=$(go tool -modfile=tools/go.mod -n errcheck)
+          exhaustive=$(go tool -modfile=tools/go.mod -n exhaustive)
+          nilerr=$(go tool -modfile=tools/go.mod -n nilerr)
+          for system in linux darwin windows; do
+            echo "$system"
+            GOOS=$system "$errcheck" -ignoretests -exclude tools/errcheck-exclude.txt ./...
+            GOOS=$system "$exhaustive" -check=switch,typeswitch -e ./...
+            GOOS=$system "$nilerr" ./...
+          done
       - name: Test
         run: go test -race -count=1 ./...
       - name: Look for known vulnerabilities
