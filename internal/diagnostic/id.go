@@ -175,6 +175,7 @@ const (
 	EnvFileMissing ID = "env-file-missing"
 	EnvFileLine    ID = "env-file-line"
 	NotInstalled   ID = "not-installed"
+	ProgramMissing ID = "program-missing"
 	NeedsPerson    ID = "needs-person"
 	SaidNo         ID = "said-no"
 	LockInside     ID = "lock-inside"

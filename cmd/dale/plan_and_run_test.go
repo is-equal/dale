@@ -23,7 +23,7 @@ const isMissingProgram = "a missing program"
 var refusals = []refusal{
 	{"a missing file for stdin", "gone", "run act {\n    stdin file v\n  }", "gone does not exist", false},
 	{"a folder for stdin", ".", "run act {\n    stdin file v\n  }", "is a folder", false},
-	{isMissingProgram, "gone", "run ./${v}", "./gone is not installed", false},
+	{isMissingProgram, "gone", "run ./${v}", "./gone does not exist", false},
 	{"a missing folder", "gone", "in v run act", "the folder gone does not exist", false},
 	{"a wrong value for a function", "gone", "run choose kind=${v}", `"gone" is not a value of param kind`, false},
 	{"a wrong value for a type", "gone", "answer: yes or no = v\n  if answer {\n    run act\n  }", `answer is "gone"`, false},
@@ -199,7 +199,8 @@ func TestTheCheckOfTheFileOnlyWarnsAboutAProgramThatTheStartDoesNotDemand(t *tes
 		"in a for":                  {"for x in folder \".\" glob \"*.none\" {\nenv X = x\nrun gone\n}", "tasks.dale:4:5  warning: gone is not installed\n  Cause: only a uses it, in a step that may not run", 0},
 		"in an on error":            {"run act {\non error {\nrun gone\n}\n}", "tasks.dale:4:5  warning: gone is not installed\n  Cause: only a uses it, in a step that may not run", 0},
 		"below an on error":         {"run act {\non error {\nprint \"went on\"\n}\nrun gone\n}", "tasks.dale:6:5  warning: gone is not installed\n  Cause: only a uses it, in a step that may not run", 0},
-		"an earlier step can make":  {"run act\nrun ./gone", "tasks.dale:3:5  warning: ./gone is not installed\n  Cause: only a uses it, after a program that can create it", 0},
+		"an earlier step can make":  {"run act\nrun ./gone", "tasks.dale:3:5  warning: ./gone does not exist\n  Cause: only a uses it, after a program that can create it", 0},
+		"with a path":               {"run ./gone", "error: ./gone does not exist", 2},
 		"after a step that can end": {"if not file \"x\" exists {\nfail \"stops\"\n}\nrun gone", "error: gone is not installed", 2},
 		"a task in an on error":     {"run act {\non error {\nrun b\n}\n}", "error: b is a task, not a program", 2},
 	} {

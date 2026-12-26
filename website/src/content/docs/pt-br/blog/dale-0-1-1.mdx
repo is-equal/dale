@@ -58,6 +58,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - Se a dale não conseguia parar um programa, ela ainda podia sair com 0.
 - O Ctrl-C e o `timeout` não terminavam uma busca longa de `folder … glob` ou de `text … extract`.
 - Quando o sistema não iniciava um programa, o erro dava o motivo errado, como para uma lista de argumentos longa demais.
+- Para um programa com caminho que falta, como `./deploy.sh`, o erro dizia `is not installed`. Agora ele diz `does not exist`.
 - A dale pedia o arquivo de um `stdin file` de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa.
 - A dale recusava uma tarefa por causa de um programa que falta, um arquivo que falta ou um valor errado dentro de um `on error` ou de um `for` sem itens, ou por causa de um programa como `./app`, que um passo anterior cria. Agora o erro [só vem se a tarefa chega lá](/pt-br/reference/rules/#antes-do-primeiro-passo).
 - Um link que leva a ele mesmo parava um `folder … glob`. Agora a busca continua, e o `exists` responde que não para esse link.

@@ -133,7 +133,8 @@ func NotInstalled(project *check.Project, missing Use, uses []Use) diagnostic.Pr
 }
 
 // CannotRun is the error of a program that LookPath did not find. LookPath still gives the file of a
-// name with /. If it exists, Windows does not start its extension, and another system needs the permission.
+// name with /, which is a file of the project and not something to install. If it exists, Windows does not start its
+// extension, and another system needs the permission.
 func CannotRun(project *check.Project, program diagnostic.Text, file ProgramFile, at diagnostic.Place) diagnostic.Problem {
 	d := diagnostic.Make(diagnostic.NotInstalled, at, program).WithCause(diagnostic.Text{})
 	if project.Function(program.String()) != nil {
@@ -143,12 +144,16 @@ func CannotRun(project *check.Project, program diagnostic.Text, file ProgramFile
 	if file.Path == "" {
 		return d
 	}
-	found, err := system.FileExists(file.Path)
+	exists, err := system.Exists(file.Path)
+	if err == nil && !exists {
+		return diagnostic.Make(diagnostic.ProgramMissing, at, program).WithCause(diagnostic.Text{})
+	}
+	d.ID = diagnostic.CannotStart
 	if err != nil {
 		return d.WithMessage(diagnostic.Say("<program> cannot be read: <cause>", program, diagnostic.Reason(errors.Unwrap(err))))
 	}
-	if !found {
-		return d
+	if isFile, _ := system.FileExists(file.Path); !isFile {
+		return d.WithMessage(diagnostic.Say("<program> is not a file", program))
 	}
 	if file.System == "windows" {
 		return d.WithMessage(diagnostic.Say("<program> exists, but Windows cannot start this type of file", program)).

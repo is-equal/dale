@@ -86,7 +86,7 @@ error: npm is not installed
   Cause: test uses it
 ```
 
-Here dale exits with 2. If a program is missing in the middle of the task, dale exits with 127, as Bash does. If the program exists and the system does not start it, the error says `cannot start`, with the reason. If the program of the first line of a script is missing, the error names it.
+Here dale exits with 2. If a program is missing in the middle of the task, dale exits with 127, as Bash does. For a program with a path, such as `./deploy.sh`, the error says `does not exist`. If the program exists and the system does not start it, the error says `cannot start`, with the reason. If the program of the first line of a script is missing, the error names it.
 
 ## The most common mistake
 

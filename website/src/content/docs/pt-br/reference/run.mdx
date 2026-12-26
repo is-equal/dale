@@ -77,7 +77,7 @@ error: npm is not installed
   Cause: test uses it
 ```
 
-Aqui a dale sai com 2. Se falta um programa no meio da tarefa, ela sai com 127, como o Bash. Se o programa existe e o sistema não o inicia, o erro diz `cannot start`, com o motivo. Se falta o programa da primeira linha de um script, o erro diz o nome dele.
+Aqui a dale sai com 2. Se falta um programa no meio da tarefa, ela sai com 127, como o Bash. Para um programa com caminho, como `./deploy.sh`, o erro diz `does not exist`. Se o programa existe e o sistema não o inicia, o erro diz `cannot start`, com o motivo. Se falta o programa da primeira linha de um script, o erro diz o nome dele.
 
 ## O erro mais comum
 

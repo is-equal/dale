@@ -51,6 +51,14 @@ task missing {
   }
 }
 
+task script {
+  run ./missing.sh {
+    on error {
+      print "nothing to do"
+    }
+  }
+}
+
 task handles {
   run act first {
     on error {
@@ -78,6 +86,7 @@ func TestTheResultLineSaysWhichFailuresWereIgnored(t *testing.T) {
 		{"many", []string{"a", "b", "c"}, "many   done, 3 failures ignored: act a (exit code 1), act b (exit code 1)"},
 		{"calls", []string{"inner"}, "calls   done, 1 failure ignored: step (exit code 1)"},
 		{"missing", nil, "missing   done, 1 failure ignored: missing-program (not installed)"},
+		{"script", nil, "script   done, 1 failure ignored: ./missing.sh (does not exist)"},
 	} {
 		output, _ := newStage(t, ignoringFile, "CI=true").perform(0, one.failing, one.task)
 		expectText(t, output, one.want)

@@ -604,7 +604,7 @@ A path that only a step knows causes a question at that line, one per item of a 
 1. Replace the values. dale already refused a `nil` value or a name without a value before.
 2. If the first word is a function, go to [3.7](#37-a-function).
 3. Check the folder of the `in`. If it is missing, the task stops, even with `on error`.
-4. Look for the program. If it is missing, `@exit_code` is 127 and the `on error` applies. Without `on error`, the task stops [not-installed].
+4. Look for the program. If it is missing, `@exit_code` is 127 and the `on error` applies. Without `on error`, the task stops: `is not installed` [not-installed], or `does not exist` for a name with `/` [program-missing], because that is a file and nobody installs it.
 5. Open the file of `stdin file`, if there is one. A folder and a named pipe are errors, because the open of a pipe waits without end. A device, such as `/dev/null`, is valid.
 6. Start the program with the environment of [3.9](#39-environment-and-path). A program without a keyboard stays in its own session; one with a keyboard stays in the group of dale, so that both receive the Ctrl-C. How to start and stop on each system is in [Start and stop programs](architecture.md#3-start-and-stop-programs).
    - An argument with the character U+0000 is an error [null-byte].

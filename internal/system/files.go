@@ -18,6 +18,12 @@ func FileExists(path string) (bool, error) {
 	return found && mode.IsRegular(), err
 }
 
+// Exists is also true for what is not a file or a folder, such as a named pipe.
+func Exists(path string) (bool, error) {
+	_, found, err := look(path)
+	return found, err
+}
+
 func FolderExists(path string) (bool, error) {
 	mode, found, err := look(path)
 	return found && mode.IsDir(), err

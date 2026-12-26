@@ -46,7 +46,7 @@ task program {
 		"script": `error: ./deploy.sh exists, but Windows cannot start this type of file
   Cause: script uses it
   Next: write the program that reads the file before its path, as in run PROGRAM FILE`,
-		"missing": "error: ./missing.sh is not installed\n  Cause: missing uses it",
+		"missing": "error: ./missing.sh does not exist\n  Cause: missing uses it",
 		"program": "",
 	} {
 		planned, err := plan.Build(world, env, plan.Goal{Task: project.Task(task)})

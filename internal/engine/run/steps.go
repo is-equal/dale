@@ -360,6 +360,8 @@ func reason(d diagnostic.Problem) diagnostic.Text {
 		return diagnostic.Say("exit code <code>", diagnostic.Count(d.Code))
 	case diagnostic.NotInstalled:
 		return diagnostic.Say("not installed")
+	case diagnostic.ProgramMissing:
+		return diagnostic.Say("does not exist")
 	case diagnostic.RunTimeout, diagnostic.CheckTimeout:
 		return diagnostic.Say("out of time")
 	}

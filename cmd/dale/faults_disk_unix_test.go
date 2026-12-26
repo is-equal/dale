@@ -102,6 +102,7 @@ type use struct {
 const (
 	noFiles = ": no files"
 	gone    = " does not exist"
+	notFile = " is not a file"
 )
 
 // everyUse has the first law: a place where dale could not look is never a no, and never a success. A step that needs
@@ -125,7 +126,7 @@ var uses = []use{
 	{name: "stdin file", steps: "run act {\n    stdin file p\n  }\n  print \"yes\"",
 		answers: map[kind]string{aFile: "yes", aDevice: "yes", aFolder: "is a folder", aClosedFolder: "is a folder", nothing: gone, aLostLink: gone}, other: "cannot be read"},
 	{name: "run", steps: "run \"./${p}\"", late: 127,
-		answers: map[kind]string{aFile: "yes", aClosedFile: "has no permission to run", noPath: "is not installed"}, other: "is not installed"},
+		answers: map[kind]string{aFile: "yes", aClosedFile: "has no permission to run", noPath: notFile, nothing: gone, aLostLink: gone, aDevice: gone}, other: notFile},
 }
 
 // kindFor is the only place that knows root, who can open everything. But root also cannot run a file without the

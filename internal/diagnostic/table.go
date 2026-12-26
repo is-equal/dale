@@ -210,6 +210,7 @@ var table = map[ID]entry{
 	EnvFileMissing: {when: beforeRun, message: "<path> does not exist", cause: "--env-file starts at the folder where you are", suggestion: "<suggestion>"},
 	EnvFileLine:    {when: beforeRun, message: "this line is not NAME=value"},
 	NotInstalled:   {when: beforeRun | inRun | inReport, message: "<program> is not installed", cause: "<tasks> use it"},
+	ProgramMissing: {when: beforeRun | inRun | inReport, message: "<program> does not exist", cause: "<tasks> use it"},
 	NeedsPerson:    {when: beforeRun | inRun, message: "<task> needs a person to confirm it", cause: "there is no terminal to ask"},
 	PipeMissing:    {when: beforeRun | inRun, message: "<task> needs something through a pipe", suggestion: "some-program | dale <goal>"},
 	SaidNo:         {when: beforeRun, message: "nothing was run", cause: "the answer was not yes", code: 1},
