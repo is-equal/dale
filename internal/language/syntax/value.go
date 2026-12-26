@@ -313,31 +313,29 @@ func (p *parser) readMath(left Expr, from int) Expr {
 // failJoinedTexts reports "a" + b or "a", b. A text has its values inside. It gives false if no side is a text or a
 // list.
 func (p *parser) failJoinedTexts(left Expr, from int) bool {
-	sign := p.peek()
-	p.muted++
-	start := p.pos
-	p.next()
-	right := p.readAtom(sign.text)
-	first, second := p.kindIn(left), p.kindIn(right)
+	sign, to := p.peek(), 0
+	first, second := p.kindIn(left), valueKind(0)
 	joined, whole := insideText(left)
-	for whole && right != nil {
-		between := ""
-		if sign.is(",") {
-			between = " "
+	p.lookAhead(func() {
+		next := p.next()
+		right := p.readAtom(next.text)
+		second = p.kindIn(right)
+		for whole && right != nil {
+			between := ""
+			if next.is(",") {
+				between = " "
+			}
+			piece, ok := insideText(right)
+			joined, whole = joined+between+piece, ok
+			if next = p.peek(); !next.is("+", ",") {
+				break
+			}
+			p.next()
+			right = p.readAtom(next.text)
 		}
-		piece, ok := insideText(right)
-		joined, whole = joined+between+piece, ok
-		if sign = p.peek(); !sign.is("+", ",") {
-			break
-		}
-		p.next()
-		right = p.readAtom(sign.text)
-	}
-	whole = whole && right != nil && p.peek().kind == end
-	to := p.pos
-	p.muted--
-	p.pos, p.broken = start, false
-	sign = p.peek()
+		whole = whole && right != nil && p.peek().kind == end
+		to = p.pos
+	})
 	if first == listValue || second == listValue {
 		p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(sign), sign.text).
 			Because("a + does not join lists. A list gets an item with list name add"))

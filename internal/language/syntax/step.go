@@ -85,7 +85,7 @@ func (p *parser) isUnreadValue() bool {
 // leaveOut reports the version of a form that the parser does not read, and leaves its step out of the tree.
 func (p *parser) leaveOut(t token) {
 	p.arrives(Form(t.text), p.placeOf(t))
-	p.mistakes++
+	p.countMistake(p.lineOf(t.from))
 	p.broken = true
 }
 

@@ -65,8 +65,7 @@ func (p *parser) readText() *Text {
 	if !whole && long {
 		p.fail(diagnostic.New(diagnostic.OpenLong, p.place(from, from+3)))
 		// The rest of the file is inside the text, so an error after this one has no sense.
-		p.muted++
-		p.pos = to
+		p.pos, p.stopped = to, true
 		return &Text{Node: p.node(from, from+3), Long: true}
 	}
 	if !whole {
@@ -284,7 +283,7 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	for isNamed(runeAt(runes, length)) && runes[length] != '-' {
 		length++
 	}
-	p.mistakes++
+	p.countMistake(p.lineOf(at))
 	if p.takesError() {
 		p.shellNames = append(p.shellNames, shellName{string(runes[1:length]), p.place(at, at+length), p.scope, false})
 	}

@@ -53,8 +53,10 @@ type parser struct {
 	// broken is true from an error until the end of its line. The rest of the line then looks empty, so one
 	// mistake gives one error.
 	broken bool
-	// muted is above 0 while the parser reads something that already has an error.
-	muted int
+	// skipping is true while the parser goes over a statement that already has its error.
+	skipping bool
+	// stopped is true after an error that takes the rest of the file, such as a """ that is never closed.
+	stopped bool
 	// closed is true after a } at the end of a step, which is an error but does close the block.
 	closed bool
 	// lineEnded is true if a block took the line break of its statement, because its } is missing or is at
@@ -62,6 +64,8 @@ type parser struct {
 	lineEnded bool
 	// mistakes counts the errors, except the forms of a later version.
 	mistakes int
+	// lostLine is the first line that has a mistake or a part that the parser did not read, or 0.
+	lostLine int
 	// misplaced is the first block whose } has another indentation. If a } is missing, it is the likely one.
 	misplaced *opener
 	unclosed  bool
@@ -195,14 +199,17 @@ func (p *parser) at(pos int) rune {
 	return p.text[pos]
 }
 
+// isQuiet tells whether pos is in a statement or in a rest of the file that already has its error.
+func (p *parser) isQuiet() bool { return p.skipping || p.stopped }
+
 func (p *parser) report(d diagnostic.Problem) {
 	if d.ID == diagnostic.TooEarly {
-		if p.muted == 0 && !p.broken {
+		if !p.isQuiet() && !p.broken {
 			p.diagnostics = append(p.diagnostics, d)
 		}
 		return
 	}
-	if hidden := p.hiddenIn(d.Place); hidden >= 0 && p.muted == 0 && !p.broken {
+	if hidden := p.hiddenIn(d.Place); hidden >= 0 && !p.isQuiet() && !p.broken {
 		p.reportHidden(hidden, "Use a common space, or nothing")
 		return
 	}
@@ -210,15 +217,26 @@ func (p *parser) report(d diagnostic.Problem) {
 }
 
 func (p *parser) keep(d diagnostic.Problem) {
-	p.mistakes++
+	p.countMistake(d.Place.Line)
 	if p.takesError() {
 		p.diagnostics = append(p.diagnostics, d)
 	}
 }
 
+func (p *parser) countMistake(line int) {
+	p.mistakes++
+	p.lose(line)
+}
+
+func (p *parser) lose(line int) {
+	if p.lostLine == 0 {
+		p.lostLine = line
+	}
+}
+
 // takesError tells whether the block still has no error, and counts the one that comes.
 func (p *parser) takesError() bool {
-	if p.muted > 0 || p.broken || p.reported {
+	if p.isQuiet() || p.broken || p.reported {
 		return false
 	}
 	p.reported = true
@@ -229,6 +247,14 @@ func (p *parser) takesError() bool {
 func (p *parser) fail(d diagnostic.Problem) {
 	p.report(d)
 	p.broken = true
+}
+
+// lookAhead reads what comes next and goes back. The whole state goes back too, so an error or a mistake that read
+// finds does not count. Only names does not go back, so read must not take a line that gives a value.
+func (p *parser) lookAhead(read func()) {
+	before := *p
+	read()
+	*p = before
 }
 
 // arrives reports a form of a later version, once for each line.
@@ -330,11 +356,11 @@ func (p *parser) cross() {
 
 // reportTab reports the first tab only, because the others have the same fix.
 func (p *parser) reportTab(pos int) {
-	if p.tabReported || p.muted > 0 {
+	if p.tabReported || p.isQuiet() {
 		return
 	}
 	p.tabReported = true
-	p.mistakes++
+	p.countMistake(p.lineOf(pos))
 	p.diagnostics = append(p.diagnostics, diagnostic.New(diagnostic.Tab, p.place(pos, pos+1)))
 }
 
@@ -539,6 +565,7 @@ func (p *parser) endLine() bool {
 		p.cross()
 	}
 	if p.broken {
+		p.lose(p.lineOf(p.pos))
 		p.pos, _ = p.restOfLine()
 	}
 	fine := !p.broken

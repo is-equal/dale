@@ -15,8 +15,6 @@ const maxDepth = 100
 func (p *parser) enter() bool {
 	if p.depth == maxDepth {
 		p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(p.peek()), "another level").Because("a file has at most 100 levels"))
-		// Nothing after so many levels has a sense.
-		p.muted++
 		return false
 	}
 	p.depth++
@@ -102,7 +100,8 @@ func (p *parser) readLines(o opener, readLine func()) diagnostic.Place {
 		return o.brace.At
 	}
 	if !p.enter() {
-		p.pos, p.lineEnded = len(p.text), true
+		// Nothing after so many blocks has a sense.
+		p.pos, p.stopped, p.lineEnded = len(p.text), true, true
 		return o.brace.At
 	}
 	defer p.leave()
@@ -162,9 +161,11 @@ func (p *parser) reportUnclosed(o opener) {
 		o = *p.misplaced
 	}
 	line := p.lineOf(o.from)
-	// The block looks empty only because the } of another one closed it.
-	isAboutBlock := func(d diagnostic.Problem) bool { return d.ID == diagnostic.EmptyBlock && d.Place.Line == line }
-	p.diagnostics = append(p.diagnostics[:o.known], slices.DeleteFunc(p.diagnostics[o.known:], isAboutBlock)...)
+	if !p.isQuiet() {
+		// The block looks empty only because the } of another one closed it.
+		isAboutBlock := func(d diagnostic.Problem) bool { return d.ID == diagnostic.EmptyBlock && d.Place.Line == line }
+		p.diagnostics = append(p.diagnostics[:o.known], slices.DeleteFunc(p.diagnostics[o.known:], isAboutBlock)...)
+	}
 	// The } explains the other errors of the block.
 	p.reported = false
 	p.report(diagnostic.New(diagnostic.OpenBlock, p.place(o.from, p.lineEnd(o.from)), strconv.Itoa(line)).Because(cause))
@@ -208,8 +209,9 @@ func appendRight[T any](p *parser, pieces []T, read func() T) []T {
 
 // skipStatement goes over a line that already has its error, with its block if it opens one.
 func (p *parser) skipStatement() {
-	p.muted++
-	defer func() { p.muted-- }()
+	around := p.skipping
+	p.skipping = true
+	defer func() { p.skipping = around }()
 	for {
 		p.broken = true
 		p.readLines(p.openBlock(p.pos), p.skipStatement)
