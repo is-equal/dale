@@ -85,12 +85,12 @@ func (s *scope) call(i invocation, call *check.Call) (value.Value, error) {
 	if err != nil {
 		return value.Value{}, err
 	}
-	inside := &scope{
-		task: s.task, frame: s.frame.Enter(rest), name: call.Function.Decl.Name.Name,
-		calls: append([]caller{{s.name, i.at}}, s.calls...),
-		quiet: s.quiet || i.quiet, secret: s.secret || i.secret, tries: s.tries, limit: s.limit, cleanup: s.cleanup,
-		handling: s.isHandling(),
-	}
+	// A function gets all that is around its call, except what is of the steps of its caller.
+	inside := *s
+	inside.folder, inside.exits, inside.cause = folder{}, nil, diagnostic.Text{}
+	inside.frame, inside.name = s.frame.Enter(rest), call.Function.Decl.Name.Name
+	inside.calls = append([]caller{{s.name, i.at}}, s.calls...)
+	inside.quiet, inside.secret, inside.handling = s.quiet || i.quiet, s.secret || i.secret, s.isHandling()
 	for _, declared := range call.Function.Decl.Env {
 		err := inside.frame.Declare(declared)
 		if eval.IsMissing(err) {
@@ -119,6 +119,7 @@ func (s *scope) body(steps []syntax.Step) (value.Value, error) {
 		s.task.say(cleaning.text())
 	}
 	if back != nil {
+		//lint:ignore nilerr the error is the return of the function, and not a failure
 		return back.value, nil
 	}
 	if f := asFailure(err); f != nil && f.firm {

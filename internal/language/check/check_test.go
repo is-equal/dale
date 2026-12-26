@@ -62,6 +62,9 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"run act {\n  stdin @pipe\n  on error {\n    run act {\n      stdin <<pipe-twice>>@pipe\n    }\n  }\n}",
 		"for x in [\"a\"] {\n  run act ${x} {\n    stdin <<pipe-repeats>>@pipe\n  }\n}",
 		"check act {\n  stdin <<pipe-repeats>>@pipe\n  timeout 1m\n}",
+		"check act {\n  timeout 1m\n  on error {\n    a = @pipe\n    b = <<pipe-twice>>@pipe\n    run act ${a} ${b}\n  }\n}",
+		"if file \"x\" exists {\n  check act {\n    timeout 1m\n    on error {\n      fail \"no\"\n    }\n  }\n  run act {\n    stdin @pipe\n  }\n}\n" +
+			"run act {\n  stdin <<pipe-twice>>@pipe\n}",
 		"function send {\n  run act {\n    stdin @pipe\n  }\n}\ntask a {\n  run send\n  run <<pipe-twice>>send\n}",
 		"<<ready-value>>@pipe = \"a\"\nrun act",
 
@@ -127,6 +130,8 @@ func TestEachMistakeHasItsErrorInItsPlace(t *testing.T) {
 		"env TOKEN: secret\nconfirm \"Go <<wrong-type>>${TOKEN}?\"",
 		"task a {\n  run f\n}\nfunction f {\n  <<confirm-place>>confirm \"Go?\"\n}",
 		"run ls {\n  <<confirm-place>>confirm \"Go?\"\n}",
+		"run ls {\n  on error {\n    <<confirm-place>>confirm \"Go?\"\n  }\n}",
+		"in \"web\" {\n  <<confirm-place>>confirm \"Go?\"\n}",
 		"fail \"no\"\n<<never-runs>>run ls",
 		"run ls\n<<on-exit-last>>on exit {\n  run ls\n}",
 		`<<skip-outside>>skip`,

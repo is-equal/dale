@@ -173,7 +173,7 @@ func (h *History) removeOld() {
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
 		if info, err := e.Info(); err == nil && h.now().Sub(info.ModTime()) > keptFor {
-			os.Remove(filepath.Join(dir, e.Name()))
+			_ = os.Remove(filepath.Join(dir, e.Name())) // the next call tries again
 		}
 	}
 }
@@ -187,8 +187,8 @@ func (h *History) recent(runs []entry) []entry {
 // because each call reads the files. A history that cannot be read counts as none.
 func (h *History) Forecasts(tasks []TaskKey) []Forecast {
 	found := make([]Forecast, len(tasks))
-	// The lock keeps readers away from the rename of a writer, which Windows refuses.
-	h.store.locked(func() error {
+	// The lock keeps readers away from the rename of a writer, which Windows refuses. Without it, no task has a forecast.
+	_ = h.store.locked(func() error {
 		var file historyFile
 		if decodeFile(h.path(), &file) != nil {
 			file = historyFile{}

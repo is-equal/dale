@@ -17,6 +17,7 @@ func (b *body) value(e syntax.Expr, st state, want Type) Type {
 }
 
 func (b *body) typeOf(e syntax.Expr, st state, want Type) (typ Type, known bool) {
+	//exhaustive:enforce
 	switch e := e.(type) {
 	case *syntax.Text:
 		return b.parts(e.Parts, st)
@@ -49,6 +50,7 @@ func (b *body) typeOf(e syntax.Expr, st state, want Type) (typ Type, known bool)
 		return b.fields(e, st)
 	case *syntax.Action:
 		return b.action(e, st, want)
+	case *syntax.Range: // items reads it, and the parser takes it only in a for
 	}
 	return unknownType, false
 }

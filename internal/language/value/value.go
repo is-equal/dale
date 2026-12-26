@@ -142,7 +142,7 @@ func Mark(name string) diagnostic.Text { return diagnostic.FromFile("${" + name 
 func (v Value) String() string { return v.Text().String() }
 
 // Format makes every verb of fmt show the same safe form.
-func (v Value) Format(f fmt.State, _ rune) { fmt.Fprint(f, v.String()) }
+func (v Value) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, v.String()) }
 
 func (v Value) Number() int64 {
 	n, _ := strconv.ParseInt(v.Reveal(), 10, 64)

@@ -128,7 +128,7 @@ func copyFile(from, to string) error {
 		err = closing
 	}
 	if err != nil {
-		os.Remove(to)
+		_ = os.Remove(to) // the failure of the copy is the one to say
 		return refused(written, to, err)
 	}
 	return nil
@@ -152,7 +152,7 @@ func copyTree(from, to string) error {
 		return refused(written, to, err)
 	}
 	if err := copyContent(from, to, info.Mode().Perm()); err != nil {
-		os.RemoveAll(to)
+		_ = os.RemoveAll(to)
 		return err
 	}
 	return nil

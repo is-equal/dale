@@ -254,15 +254,10 @@ func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
 // canFail tells whether one of the steps, also inside a block or a function, has a fail that no on error handles.
 func (w *walker) canFail(steps []syntax.Step) bool {
 	return has(steps, func(step syntax.Step) bool {
-		if _, ok := step.(*syntax.Fail); ok {
-			return true
-		}
-		command := unhandled(step)
-		if command == nil {
-			return false
-		}
-		call := w.world.Project.CallOf(command)
-		return call != nil && w.functionCanFail(call.Function)
+		return syntax.Ends(step) == syntax.EndOfTask || slices.ContainsFunc(unhandled(step), func(c *syntax.Command) bool {
+			call := w.world.Project.CallOf(c)
+			return call != nil && w.functionCanFail(call.Function)
+		})
 	})
 }
 
@@ -276,56 +271,34 @@ func (w *walker) functionCanFail(f *check.Function) bool {
 	return fails
 }
 
-// unhandled gives the command of a step without an on error, or nil.
-func unhandled(step syntax.Step) *syntax.Command {
-	var from syntax.Expr
+// unhandled gives the commands of a step without an on error.
+func unhandled(step syntax.Step) []*syntax.Command {
 	switch s := step.(type) {
 	case *syntax.Run:
-		if s.OnError == nil {
-			return &s.Command
+		if s.OnError != nil {
+			return nil
 		}
 	case *syntax.Check:
-		if s.OnError == nil {
-			return &s.Command
+		if s.OnError != nil {
+			return nil
 		}
-	case *syntax.Assign:
-		from = s.Value
-	case *syntax.EnvSet:
-		from = s.Value
 	}
-	if capture, ok := from.(*syntax.Capture); ok {
-		return &capture.Command
-	}
-	return nil
+	return check.CommandsOf(step)
 }
 
 func canReturn(steps []syntax.Step) bool {
-	return has(steps, func(step syntax.Step) bool {
-		_, ok := step.(*syntax.Return)
-		return ok
-	})
+	return has(steps, func(step syntax.Step) bool { return syntax.Ends(step) == syntax.EndOfFunction })
 }
 
-// has looks at each step and at the ones inside its blocks. It leaves out an on exit, which runs after the others.
+// has looks for a step, also inside the blocks. It leaves out an on exit, because it runs at the end and does not
+// stop or change the steps below it.
 func has(steps []syntax.Step, wanted func(syntax.Step) bool) bool {
-	inside := func(steps []syntax.Step) bool { return has(steps, wanted) }
 	return slices.ContainsFunc(steps, func(step syntax.Step) bool {
-		if wanted(step) {
-			return true
+		if _, atEnd := step.(*syntax.OnExit); atEnd {
+			return false
 		}
-		switch s := step.(type) {
-		case *syntax.In:
-			return inside(s.Body.Steps)
-		case *syntax.For:
-			return inside(s.Body.Steps)
-		case *syntax.If:
-			return slices.ContainsFunc(bodies(s), inside)
-		case *syntax.Run:
-			return s.OnError != nil && inside(s.OnError.Steps) || s.Then != nil && inside(s.Then.Steps)
-		case *syntax.Check:
-			return s.OnError != nil && inside(s.OnError.Steps)
-		}
-		return false
+		inside := func(block *syntax.Block) bool { return has(block.Steps, wanted) }
+		return wanted(step) || slices.ContainsFunc(syntax.Blocks(step), inside)
 	})
 }
 

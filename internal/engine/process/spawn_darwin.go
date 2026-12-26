@@ -88,8 +88,10 @@ func spawnPaused(c Command, files [3]*os.File) (int, error) {
 	limits := fileLimits()
 
 	var attributes, actions uintptr // the library puts a pointer in each one
-	defer call(attributesDestroyAddress, &attributes, 0, 0)
-	defer call(actionsDestroyAddress, &actions, 0, 0)
+	defer func() {
+		_ = call(actionsDestroyAddress, &actions, 0, 0)
+		_ = call(attributesDestroyAddress, &attributes, 0, 0)
+	}()
 	err := cmp.Or(
 		call(attributesInitAddress, &attributes, 0, 0),
 		call(attributesFlagsAddress, &attributes, spawnFlags, 0),

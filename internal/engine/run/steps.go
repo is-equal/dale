@@ -65,7 +65,7 @@ func (s *scope) steps(steps []syntax.Step) error {
 			return err
 		}
 	}
-	return nil
+	return s.over() // the last step can be one that nothing stops
 }
 
 // isHandling tells whether a failure is still open, here or in the lines that led here.
@@ -351,14 +351,17 @@ func (s *scope) shownWords(command *syntax.Command) diagnostic.Text {
 	return diagnostic.Join(shown, " ")
 }
 
+// reason is one line, because it goes into the result line.
 func reason(d diagnostic.Problem) diagnostic.Text {
 	switch d.ID {
+	case diagnostic.CommandFailed:
+		return diagnostic.Say("exit code <code>", diagnostic.Count(d.Code))
 	case diagnostic.NotInstalled:
 		return diagnostic.Say("not installed")
 	case diagnostic.RunTimeout, diagnostic.CheckTimeout:
 		return diagnostic.Say("out of time")
 	}
-	return diagnostic.Say("exit code <code>", diagnostic.Count(d.Code))
+	return d.MessageText().OneLine()
 }
 
 // cleanUp runs the on exit that the steps passed, the last one first, and gives the first failure.

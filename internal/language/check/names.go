@@ -263,7 +263,7 @@ func (b *body) whyNotHere(ready string) string {
 		return "it exists only inside a task or a function"
 	case ready == "@output" && b.here.output == nil:
 		return "it exists only inside the { } of a command"
-	case ready == "@output" && b.project.CallOf(commandsOf(b.here.output)[0]) != nil:
+	case ready == "@output" && b.project.CallOf(CommandsOf(b.here.output)[0]) != nil:
 		return "this command is a function, and only a program has output"
 	case ready == "@exit_code" && !b.here.exitCode:
 		return "it exists only inside on exit and on error"

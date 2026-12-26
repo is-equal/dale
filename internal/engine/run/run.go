@@ -91,15 +91,16 @@ func Run(o Options) int {
 	for _, t := range o.Plan.Tasks {
 		r.tasks[t].skip()
 	}
-	if r.interrupted() && r.StoppedBy().Code != 0 {
-		return r.StoppedBy().Code
-	}
 	return r.code()
 }
 
-// code is the one of the first task that failed in the order of the file, so that the same failures
-// always give the same code.
+// code is the one of what stopped dale, if that cut a task. If not, it is the one of the first task that failed in the
+// order of the file, so that the same failures always give the same code.
 func (r *runner) code() int {
+	isCut := slices.ContainsFunc(r.Plan.Tasks, func(t *plan.Task) bool { return r.tasks[t].cut })
+	if isCut && r.StoppedBy().Code != 0 {
+		return r.StoppedBy().Code
+	}
 	for _, t := range r.Plan.Tasks {
 		if code := r.tasks[t].code; code != 0 {
 			return code

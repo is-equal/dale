@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -164,8 +165,11 @@ func TestAPipeThatNoTaskUsesGivesAWarningAndNoOtherCode(t *testing.T) {
 		t.Errorf("a file that a loop reads gives the warning:\n%s", output)
 	}
 
-	s.env = append(s.env, "GIT_PREFIX=")
-	if output := lint(open("refs/heads/main\n")); strings.Contains(output, unusedPipe) {
-		t.Errorf("a hook of git gives the warning:\n%s", output)
+	usual := s.env
+	for _, variable := range []string{"GIT_PREFIX=", "GIT_DIR=.git"} {
+		s.env = append(slices.Clone(usual), variable)
+		if output := lint(open("refs/heads/main\n")); strings.Contains(output, unusedPipe) {
+			t.Errorf("a hook of git with %s gives the warning:\n%s", variable, output)
+		}
 	}
 }

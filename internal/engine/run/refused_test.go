@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/is-equal/dale/internal/engine/process"
-	"github.com/is-equal/dale/internal/terminal"
+	"github.com/is-equal/dale/internal/engine/run"
 )
 
 // refusing is the programs of a system that refuses something, which a test cannot cause in a real one.
@@ -46,7 +46,7 @@ func TestARefusalOfTheSystemIsNeverASuccessAndHasItsReason(t *testing.T) {
 		"what a task left behind cannot be stopped":         {"run go", refusing{end: cannotStop}, "error: cannot stop act"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			code, text := runWith(t, "task goal {\n  "+one.steps+"\n}\n", one.programs, func(s terminal.Screen) terminal.Screen { return s })
+			code, text := runWith(t, "task goal {\n  "+one.steps+"\n}\n", func(o *run.Options) { o.Programs = one.programs })
 			if code == 0 || !strings.Contains(text, one.want) || strings.Contains(text, "done") {
 				t.Errorf("the code is %d, and the output has no %q:\n%s", code, one.want, text)
 			}

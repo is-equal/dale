@@ -41,6 +41,11 @@ func TestAQuestionAboutAClosedFolderStopsTheTaskWithTheReason(t *testing.T) {
 		{`in "closed/sub" {
     print "went on"
   }`, "closed/sub"},
+		{`in "closed/sub" run act {
+    on error {
+      print "went on"
+    }
+  }`, "closed/sub"},
 	} {
 		s := newStage(t, "task t {\n  "+one.steps+"\n}\n")
 		s.closed("closed", 0)

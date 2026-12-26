@@ -49,8 +49,6 @@ jobs:
             GOOS=$system go vet ./...
           done
       - name: Look for ignored errors and forgotten cases
-        # The code still has places to mark. When the task `strict` passes, remove continue-on-error.
-        continue-on-error: true
         run: |
           errcheck=$(go tool -modfile=tools/go.mod -n errcheck)
           exhaustive=$(go tool -modfile=tools/go.mod -n exhaustive)

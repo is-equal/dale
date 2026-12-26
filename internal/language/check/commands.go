@@ -39,7 +39,7 @@ func DoesWork(block *syntax.Block) bool {
 	if len(block.Steps) == 0 {
 		return false
 	}
-	if whyNothingFollows(block.Steps[len(block.Steps)-1]) != "" {
+	if syntax.Ends(block.Steps[len(block.Steps)-1]) != syntax.NoEnding {
 		return false
 	}
 	works := false
@@ -48,7 +48,7 @@ func DoesWork(block *syntax.Block) bool {
 		case *syntax.Run, *syntax.Check, *syntax.Spawn:
 			works = true
 		case *syntax.Action:
-			works = works || syntax.Changes(s.Form) && !changesSubject(s)
+			works = works || syntax.Changes(s.Form) && syntax.Changed(s) == nil
 		}
 	})
 	return works

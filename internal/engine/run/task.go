@@ -23,10 +23,12 @@ type task struct {
 	plan  *plan.Task
 	scope *scope
 
-	begun    bool // the lock of the runner guards it
-	ended    chan struct{}
-	worked   bool
-	code     int // of its failure
+	begun  bool // the lock of the runner guards it
+	ended  chan struct{}
+	worked bool
+	code   int // of its failure
+	// cut tells whether a Ctrl-C came before all of the task ended, also its on exit.
+	cut      bool
 	forecast schedule.Forecast
 	// cleaningBegan tells whether an on exit started a program, and cleaningCut whether one did not end.
 	cleaningBegan, cleaningCut bool
@@ -87,7 +89,7 @@ func (k *task) skip() {
 }
 
 func (k *task) perform(arrived func()) bool {
-	if !k.r.requireAll(k.plan.Needs, arrived) || k.r.interrupted() {
+	if !k.r.requireAll(k.plan.Needs, arrived) {
 		return false
 	}
 	steps := k.plan.Check.Decl.Body.Steps
@@ -95,7 +97,7 @@ func (k *task) perform(arrived func()) bool {
 		k.update(func(v *terminal.Task) { v.State = terminal.Done })
 		return true
 	}
-	if !k.enter(arrived) {
+	if k.cut = k.r.interrupted() || !k.enter(arrived); k.cut {
 		return false
 	}
 	defer k.r.Gate.Leave(schedule.RequestID(k.plan.Number))
@@ -147,6 +149,7 @@ func (k *task) run(steps []syntax.Step) bool {
 		}
 	}
 	cleaning := k.scope.cleanUp()
+	k.cut = stopped || k.r.interrupted()
 	if cleaning != nil {
 		failLate(cleaning)
 		k.say(cleaning.text())

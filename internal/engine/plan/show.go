@@ -392,15 +392,8 @@ func (s *shower) repeat(frame *eval.Frame, step *syntax.For) {
 // run or how many times.
 func forgetChanges(frame *eval.Frame, steps []syntax.Step) {
 	has(steps, func(step syntax.Step) bool {
-		switch step := step.(type) {
-		case *syntax.Assign:
-			frame.Forget(step.Name.Name)
-		case *syntax.EnvSet:
-			frame.Forget(step.Name.Name)
-		case *syntax.Action:
-			if name, ok := step.Subject.(*syntax.Name); ok && step.Form == syntax.ListAdd {
-				frame.Forget(name.Name)
-			}
+		if name := syntax.Changed(step); name != nil {
+			frame.Forget(name.Name)
 		}
 		return false
 	})
