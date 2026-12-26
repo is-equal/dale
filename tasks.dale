@@ -65,6 +65,7 @@ task lint {
     vet system=linux
     vet system=darwin
     vet system=windows
+    strict
   }
   unformatted = run gofmt -l .
   if unformatted is not "" {
