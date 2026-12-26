@@ -74,6 +74,14 @@ var (
 	ErrCannotStop = errors.New("cannot stop")
 )
 
+// Cause gives why a Start failed, in the words of the system, such as "too many open files".
+func Cause(err error) string {
+	if reason, ok := errors.AsType[syscall.Errno](err); ok {
+		return reason.Error()
+	}
+	return err.Error()
+}
+
 type Options struct {
 	Keyboard *os.File         // nil: the standard input
 	Grace    time.Duration    // for a timeout and an interrupt; 0: 5 s
