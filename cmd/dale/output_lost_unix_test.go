@@ -88,6 +88,16 @@ func TestACallEndsWithoutAnErrorWhenItsReaderWentAway(t *testing.T) {
 	}
 }
 
+func TestACallThatRunsNoTaskKeepsItsCodeWhenItsReaderWentAway(t *testing.T) {
+	s := newStage(t, "task t {\n  print \"text\"\n}\n")
+	s.joined = true
+	for words, code := range map[string]int{"--help": 0, "--version": 0, "--check": 0, "t --dry-run": 0, "t --help": 0, "wrong": 2} {
+		t.Run(words, func(t *testing.T) {
+			s.expect(s.startInto(withoutReader(t), strings.Fields(words)...), code)
+		})
+	}
+}
+
 func TestAnOnExitRunsToItsEndWhenNobodyReadsBothOutputs(t *testing.T) {
 	s := newStage(t, "task t {\n  on exit {\n    run act cleans waits\n    run act cleans more\n  }\n  run act writes\n}\n")
 	s.joined = true

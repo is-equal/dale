@@ -35,6 +35,7 @@ func main() {
 
 // dale does one call of the command line and gives its exit code.
 func dale(args []string, newMachine machineMaker) int {
+	ignoreBrokenPipe()
 	restoreTerminal = process.KeepTerminal(os.Stdin)
 	call, err := readCall(args)
 	view := terminal.Open(terminal.Options{
@@ -156,7 +157,6 @@ func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 		interrupted: make(chan struct{}), again: make(chan struct{}, 1), settled: make(chan struct{}, 1),
 		arrived: make(chan os.Signal, 8),
 	}
-	ignoreBrokenPipe()
 	s.watchSettle()
 	signal.Notify(s.arrived, process.StopSignals()...)
 	go endByForce(programs.Forced(), view)
