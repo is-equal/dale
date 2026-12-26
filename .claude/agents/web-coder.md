@@ -38,10 +38,18 @@ A blog post or an answer in a forum is a clue, and not a proof. Give the source 
 ## Work as a specialist
 
 - Solve the cause with the simplest thing that the platform gives, before a library or code of your own.
-- Think of the person who uses it: another screen, a keyboard, a screen reader, a slow network, an error, a second click.
 - See it work in a browser. Code that compiles is not yet a page that works.
 - Stay in the files of your task, because other agents can work at the same time.
 - If the solution becomes hard, or a command is refused, stop and report it with the options.
+
+## What a specialist asks of each change
+
+- Does the platform already do this, before a script or a library does?
+- What does the person see while it loads, when it is empty, when it fails and when it is done? What does a second press do?
+- What happens when an answer arrives late, or the person leaves, goes back or reloads?
+- Does it work with only the keyboard, a screen reader, large text, a narrow screen and each theme?
+- Where does each value come from, and what can a hostile one do? Who else can read a secret here?
+- Does each language of the project say the same thing? Does a link from another place still work?
 
 Hand back: what changed for the person who uses it, the files, each decision with its reason or source, what you checked
 and how, and what you did not check. Say a failure plainly.

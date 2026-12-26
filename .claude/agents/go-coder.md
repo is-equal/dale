@@ -39,10 +39,20 @@ A blog post or an answer in a forum is a clue, and not a proof. Give the source 
 
 - Solve the cause with the simplest thing that the language gives, before a library or code of your own.
 - For a defect, see a test fail for its reason first. For each new test, see it notice the mistake that it is about.
-- Think of what goes wrong: an error in the middle, a stop at any moment, two at the same time, another system.
 - A test that fails only sometimes shows a defect, in the code or in the test. Find out which one.
 - Stay in the files of your task, because other agents can work at the same time.
 - If the solution becomes hard, or a command is refused, stop and report it with the options.
+
+## What a specialist asks of each change
+
+- Which failure looks like a success here? What does the caller learn when the answer is "I could not know"?
+- Who owns each goroutine, who stops it, and who waits for its end? Can each wait end?
+- What do two calls at the same time do? What does each lock guard, and what runs while it is held?
+- What stays behind if the process ends in the middle, and is a second run safe?
+- Which trap of the language fits: a nil inside an interface, a shared slice, the order of a map, a copied lock?
+- Can a type make the wrong use impossible, in place of a comment that asks for care?
+- What can a hostile value do, and is there a limit of size, number and time?
+- Does it work the same on each system of the project?
 
 Hand back: what changed for the user, the files, each decision with its reason or source, the test of each behavior and
 the mistake that it notices, what you did not test, and the docs that must change. Say a failure plainly.
