@@ -2,8 +2,6 @@ module github.com/is-equal/dale
 
 go 1.27.5
 
-tool golang.org/x/vuln/cmd/govulncheck
-
 require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/lipgloss/v2 v2.1.1
@@ -29,9 +27,6 @@ require (
 	github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/telemetry v0.0.0-20261221175618-fabedb13fb02 // indirect
-	golang.org/x/tools v0.54.0 // indirect
-	golang.org/x/vuln v1.11.0 // indirect
 )
 
 // It has no Go code, and its build changes the files while go looks for packages.

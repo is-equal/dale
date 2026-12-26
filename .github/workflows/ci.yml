@@ -28,6 +28,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
       - name: Check the format
         run: |
           files=$(gofmt -l .)
@@ -37,6 +40,8 @@ jobs:
         run: |
           go mod verify
           go mod tidy -diff
+          go -C tools mod verify
+          go -C tools mod tidy -diff
       - name: Vet for each system
         run: |
           for system in linux darwin windows; do
@@ -46,7 +51,7 @@ jobs:
       - name: Test
         run: go test -race -count=1 ./...
       - name: Look for known vulnerabilities
-        run: go tool govulncheck ./...
+        run: go tool -modfile=tools/go.mod govulncheck ./...
       - name: Gather the licenses of the libraries
         run: |
           for system in linux darwin windows; do

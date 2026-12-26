@@ -73,7 +73,9 @@ task lint {
   }
   run go mod verify
   run go mod tidy -diff
-  run go tool govulncheck ./...
+  run go -C tools mod verify
+  run go -C tools mod tidy -diff
+  run go tool "-modfile=tools/go.mod" govulncheck ./...
 }
 
 task vet {
