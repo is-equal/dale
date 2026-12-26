@@ -201,6 +201,8 @@ func (s *signals) stoppedBy() run.Stop {
 		return ctrlC
 	case s.first == syscall.SIGHUP:
 		return run.Stop{Name: "SIGHUP", Code: 128 + int(syscall.SIGHUP)}
+	case s.first == syscall.SIGQUIT:
+		return run.Stop{Name: "SIGQUIT", Code: 128 + int(syscall.SIGQUIT)}
 	case runtime.GOOS == "windows":
 		// Go makes a SIGTERM of a closed window, a log off and a shutdown.
 		return run.Stop{Name: "Windows", Code: ctrlC.Code}

@@ -58,6 +58,23 @@ func expectNobody(t *testing.T, program *running, guardian int) {
 	}
 }
 
+func TestSIGQUITRunsOnExitAsTheOtherSignals(t *testing.T) {
+	s := newStage(t, "task t {\n  on exit {\n    run act cleanup\n  }\n  run act\n}\n")
+	c := s.start("t")
+	s.next()
+	if err := c.cmd.Process.Signal(unix.SIGQUIT); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case cleanup := <-s.began:
+		cleanup.end(0, "")
+	case <-c.ended:
+	}
+	output := s.expect(c, 131)
+	expectText(t, output, "by SIGQUIT")
+	expectText(t, output, "On exit: done")
+}
+
 func TestThreeQuickCtrlCEndADaleWhoseOwnWorkHangs(t *testing.T) {
 	s := newStage(t, "task t {\n  run act stubborn\n}\n")
 	c, program, guardian := s.hangingDale(func() *startedDale { return s.start("t") })
