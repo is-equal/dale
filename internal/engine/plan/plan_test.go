@@ -40,7 +40,7 @@ func TestAPlanGoesUpTo1000TasksInAnyForm(t *testing.T) {
 				for i := range count {
 					fmt.Fprintf(&source, "task t%d {\n%s  print \"x\"\n}\n", i, needsOf(i, count))
 				}
-				err := buildError(t, source.String(), "t0")
+				_, err := build(t, source.String(), "t0")
 				d, isTooBig := errors.AsType[diagnostic.Problem](err)
 				if fits && err != nil || !fits && !(isTooBig && d.ID == diagnostic.TooBig) {
 					t.Errorf("%d tasks give %v", count, err)
@@ -50,7 +50,7 @@ func TestAPlanGoesUpTo1000TasksInAnyForm(t *testing.T) {
 	}
 }
 
-func buildError(t *testing.T, source, task string) error {
+func build(t *testing.T, source, task string, env ...string) (*plan.Plan, error) {
 	t.Helper()
 	file, problems := syntax.Parse("tasks.dale", source)
 	if len(problems) > 0 {
@@ -61,6 +61,19 @@ func buildError(t *testing.T, source, task string) error {
 		t.Fatal(problems)
 	}
 	world := eval.NewWorld(project, t.TempDir(), system.Info{}, time.Now, func(...string) {})
-	_, err := plan.Build(world, system.NewEnv("linux", nil), plan.Goal{Task: project.Task(task)})
-	return err
+	return plan.Build(world, system.NewEnv("linux", env), plan.Goal{Task: project.Task(task)})
+}
+
+func TestAVariableWithTheDefaultOfAnEmptyTextIsNotInTheEnvironment(t *testing.T) {
+	planned, err := build(t, "task t {\n  env MODE: text = \"\"\n  env AREA: text = \"eu\"\n  print \"${MODE}${AREA}\"\n}\n", "t", "MODE=", "AREA=")
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := planned.Tasks[0].Frame.Env
+	if text, exists := env.Lookup("MODE"); exists {
+		t.Errorf("MODE is %q", text)
+	}
+	if text, _ := env.Lookup("AREA"); text != "eu" {
+		t.Errorf("AREA is %q", text)
+	}
 }

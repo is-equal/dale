@@ -400,6 +400,40 @@ func TestAControlCharacterOfAQuestionIsEscapedOnce(t *testing.T) {
 	expectText(t, output, `Question: Deletes PROD\rstaging`)
 }
 
+func TestALineBeforeAQuestionThatFailsGivesItsCode(t *testing.T) {
+	s := newStage(t, confirmFile)
+	c := s.start("publish", "--confirm")
+	s.next().end(7, "")
+	output := s.expect(c, 7)
+	expectText(t, output, "act failed with exit code 7")
+	if len(s.began) > 0 || strings.Contains(output, "confirmed") {
+		t.Errorf("the call went on:\n%s", output)
+	}
+}
+
+func TestAMissingFolderOfAnInStopsTheTaskAlsoWithAnOnError(t *testing.T) {
+	s := newStage(t, "task t {\n  in \"web\" run act {\n    on error {\n      print \"went on\"\n    }\n  }\n}\n")
+	output, order := s.perform(2, nil, "t")
+	expectOrder(t, order)
+	expectText(t, output, "the folder web does not exist")
+	if strings.Contains(output, "went on") {
+		t.Errorf("the on error handles it:\n%s", output)
+	}
+}
+
+func TestAListGoesToTheInputWithOneItemInEachLine(t *testing.T) {
+	s := newStage(t, "task t {\n  names = [\"a b\", \"c\"]\n  run act read {\n    stdin names\n  }\n}\n")
+	_, order := s.perform(0, nil, "t")
+	expectOrder(t, order, "read a b\nc")
+}
+
+func TestAWrongValueOfTheVariableOfTheResourcesIsAnError(t *testing.T) {
+	s := newStage(t, "task t {\n  run act\n}\n", "DALE_RESOURCES=on")
+	output, order := s.perform(2, nil, "t")
+	expectOrder(t, order)
+	expectText(t, output, "DALE_RESOURCES")
+}
+
 func TestNoTaskRunsWithoutAPersonToConfirm(t *testing.T) {
 	s := newStage(t, confirmFile)
 	_, order := s.perform(2, nil, "publish")
@@ -437,19 +471,24 @@ task test {
 	}
 }
 
-func TestACheckTriesAgainUntilTheProgramWorks(t *testing.T) {
+func TestACheckTriesAgainEachSecondUntilTheProgramWorks(t *testing.T) {
 	s := newStage(t, `
 task start {
   check act ready {
-    interval 1s
     timeout 1m
   }
   run act open
 }
 `)
 	c := s.start("start")
-	s.next().end(1, "not yet")
-	s.next().end(0, "")
+	first := s.next()
+	failed := time.Now()
+	first.end(1, "not yet")
+	second := s.next()
+	if pause := time.Since(failed); pause < time.Second {
+		t.Errorf("the second try came after %s", pause)
+	}
+	second.end(0, "")
 	opened := s.next()
 	if opened.words != "open" {
 		t.Errorf("%s began, want open", opened.words)
