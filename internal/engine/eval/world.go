@@ -15,7 +15,8 @@ import (
 )
 
 // World is what all the tasks of a call share. Another package can make one only with NewWorld, so nobody forgets hide.
-type World struct{ shared }
+// The pointer is the reason: without it, Go accepts the fields of shared in World{Root: …}.
+type World struct{ *shared }
 
 type shared struct {
 	Project *check.Project
@@ -27,7 +28,7 @@ type shared struct {
 
 // NewWorld takes in hide what makes the screen write *** in the place of each secret.
 func NewWorld(project *check.Project, root string, info system.Info, now func() time.Time, hide func(secrets ...string)) *World {
-	return &World{shared{project, root, info, now, hide}}
+	return &World{&shared{project, root, info, now, hide}}
 }
 
 // TellSecrets gives the screen the secrets that the environment already has. Call it before any text about the tasks
