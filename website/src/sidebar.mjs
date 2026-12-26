@@ -223,4 +223,5 @@ export const sidebar = [
   'blog',
   'blog/roadmap',
   'blog/dale-0-1',
+  'blog/dale-0-1-1',
 ]

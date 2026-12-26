@@ -1,0 +1,67 @@
+---
+title: "O que muda na dale 0.1.1"
+description: "A dale 0.1.1 corrige defeitos da 0.1.0 e não tem palavra nova. Algumas tarefas que passavam antes agora podem parar com um erro. Veja o que conferir."
+date: 2026-12-26
+tableOfContents: false
+aliases: ["0.1.1", "notas da versão", "changelog"]
+---
+
+Esta versão corrige defeitos da 0.1.0, e a linguagem não tem palavra nova. A maioria dos arquivos funciona como está. Para atualizar, [instale a dale](/pt-br/install/) de novo.
+
+## O que quebra
+
+Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 seguia com um resultado errado ou incompleto e não avisava.
+
+- **O `exists` para quando não tem permissão para olhar.** Antes, [`file … exists`](/pt-br/reference/file-exists/#sem-permissão-para-olhar) e [`folder … exists`](/pt-br/reference/folder-exists/) respondiam que não, mesmo para um arquivo que existe. Um caminho vazio também é erro.
+- **O `file … read` lê até 16 MB.** Um arquivo maior vai para um programa com [`stdin file`](/pt-br/reference/stdin/#um-arquivo):
+
+  ```dale fragment
+  # Before
+  dump = file "backup.sql" read
+  run psql {
+    stdin dump
+  }
+
+  # After
+  run psql {
+    stdin file "backup.sql"
+  }
+  ```
+
+- **Uma saída que a dale não consegue gravar é uma falha.** Num disco cheio, `dale version > version.txt` dava um arquivo vazio e o código de saída 0. Agora a tarefa para, e a dale [sai com 1](/pt-br/reference/command/#quando-não-dá-para-gravar-a-saída).
+- **A dale não pula um `tasks.dale` que não consegue usar.** Com um link quebrado ou uma pasta com esse nome, a 0.1.0 rodava o arquivo da pasta de cima, que é de outro projeto. Agora é um erro.
+- **A busca do `tasks.dale` termina antes de uma pasta de outro usuário.** Se um contêiner criou uma pasta do seu projeto como root, a dale não acha o arquivo de dentro dela. Veja [onde a dale acha o projeto](/pt-br/reference/root/#onde-a-dale-acha-o-projeto).
+- **O `folder … glob` para numa pasta em que não pode entrar.** Em alguns casos, a 0.1.0 dava uma lista sem os arquivos dessa pasta. Veja [`folder … glob`](/pt-br/reference/folder-glob/#uma-pasta-em-que-a-dale-não-pode-entrar).
+- **O `confirm` recusa uma resposta sobre um segredo,** como `has_dash = text TOKEN contains "-"`, porque ela revela algo do segredo.
+- **O `dale --check` acha linhas que a 0.1.0 ignorava.** Num arquivo com alguns enganos, como um segundo `{` abaixo da linha que abre um bloco, a 0.1.0 deixava linhas de fora sem dar erro.
+
+## Mudou
+
+- **A dale esconde mais de um [`secret`](/pt-br/reference/secret/#o-que-a-dale-esconde).** Na saída que passa pela dale, a 0.1.0 mostrava um segredo, ou uma linha dele, com menos de 4 letras. Agora ele também vira `***`. Num segredo que é um JSON, cada texto e cada número vira. A dale também reconhece o segredo em base64, em hexadecimal, numa URL e com os escapes de JSON e de XML. Por isso, um segredo curto pode esconder partes da saída comum.
+- **A dale diz qual arquivo usa** quando o `tasks.dale` está numa pasta de cima. A linha vai para a saída de erro, então `dale version > version.txt` não muda.
+- **`dale build | head -1` não é uma falha.** Quando o programa que lê a saída termina, a dale para a tarefa, roda o `on exit` dela e sai com 0. Antes, um programa que escrevia naquela hora fazia a tarefa falhar com 141.
+- **O `stdin file` aceita um dispositivo,** como `/dev/null`. Para uma pasta, o erro diz que é uma pasta, e não que ela não existe.
+- **Só o Ctrl-C conta para as três vezes seguidas.** Se a própria dale travar depois delas, ela termina à força 3 segundos depois.
+- **O `Ctrl-\` roda o `on exit`,** e a dale sai com 131.
+
+## Corrigido
+
+- Um erro antes do primeiro passo podia mostrar um segredo do ambiente que a tarefa usa.
+- Um item de uma lista secreta, num `for` ou depois de um [`add`](/pt-br/reference/add/), podia aparecer. Os caminhos que um `glob` acha com um segredo na pasta ou no padrão também.
+- Um segredo podia mudar as palavras de um erro, quando as mesmas letras estavam nelas.
+- No macOS, um programa que uma tarefa deixou em segundo plano podia continuar rodando depois do fim.
+- Se a dale não conseguia parar um programa, ela ainda podia sair com 0.
+- O Ctrl-C e o `timeout` não terminavam uma busca longa de `folder … glob` ou de `text … extract`.
+- Quando o sistema não iniciava um programa, o erro dava o motivo errado, como para uma lista de argumentos longa demais.
+- A dale pedia o arquivo de um `stdin file` de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa.
+- Num arquivo ou num pipe, o texto antes de um retorno de carro sumia de uma linha que a dale escreve.
+- Um valor muito longo enchia a tela num erro. Agora a linha aparece cortada, com o tamanho dela.
+
+## Limites conhecidos
+
+- **Um `run` comum pode mostrar um segredo.** O programa escreve direto no terminal ou no log, e ali a dale não esconde nada. Veja [o que a dale não esconde](/pt-br/reference/secret/#o-que-a-dale-não-esconde).
+- **A dale não reconhece um segredo que um programa muda de outro jeito,** como um que ele criptografa, comprime ou inverte.
+- **Depois de um Ctrl-C ou de um `timeout`, uma busca do `text … extract` pode ocupar um núcleo** até terminar, ou até a dale terminar.
+- **No Windows, a dale só nota que ninguém lê a saída quando escreve a próxima linha.**
+
+Os [outros limites da 0.1](/pt-br/blog/dale-0-1/#limites-conhecidos) continuam valendo. Se algo não funcionar, [relate o problema](https://github.com/is-equal/dale/issues).

@@ -165,6 +165,11 @@ come from it:
   the pages of the words. The notice goes away with the release, and then the test of the examples asks you to remove it.
 - `npm test` fails if an address does not exist or if a text is missing in one of the languages.
 
+A version that only fixes, such as 0.1.1, has no entry in `src/versions.mjs`, because it brings no word. The pages say what
+the newest version does, and [its post](#write-a-post) says what changed. To release it, follow the steps below without the
+`status`. In step 2, look for the number with three parts, such as `dale 0.1.0`, in the pages `install` and `command` and in
+`src/comparison.mjs`.
+
 To release a version:
 
 1. Change its `status` in `src/versions.mjs` to `released`, and write [its post](#write-a-post).
