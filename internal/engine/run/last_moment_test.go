@@ -59,3 +59,29 @@ func TestTheLastStepIsNoSuccessIfItsTimeEndedOrACtrlCCameWhileItRan(t *testing.T
 	})
 	expectEnd(t, code, text, 1, "slow ran out of time after 1m")
 }
+
+func TestACtrlCAfterTheEndOfAllTheWorkChangesNoResult(t *testing.T) {
+	for name, one := range map[string]struct {
+		file, after string // the task whose end the Ctrl-C comes after
+		code        int
+		want        string
+	}{
+		"the only task":                  {"task goal {\n  print \"x\"\n}\n", "goal", 0, "goal   done"},
+		"a task that failed":             {"task goal {\n  fail \"no\"\n}\n", "goal", 1, "error: no"},
+		"a need of a task without steps": {"task goal {\n  needs a\n}\ntask a {\n  print \"x\"\n}\n", "a", 0, "goal   done"},
+		"a need that failed":             {"task goal {\n  needs a\n  print \"y\"\n}\ntask a {\n  fail \"no\"\n}\n", "a", 1, "goal   skipped"},
+		"a need of a task with steps":    {"task goal {\n  needs a\n  print \"y\"\n}\ntask a {\n  print \"x\"\n}\n", "a", 130, "goal   skipped"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			code, text := runWith(t, one.file, func(o *run.Options) {
+				press := ctrlC(o)
+				o.Screen = watched{Screen: o.Screen, ended: func(task string) {
+					if task == one.after {
+						press()
+					}
+				}}
+			})
+			expectEnd(t, code, text, one.code, one.want)
+		})
+	}
+}
