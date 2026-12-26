@@ -549,7 +549,7 @@ func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (pa
 }
 
 func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
-	if in == nil || !in.File || now.need != Always || w.missingFile != nil || w.began || !w.world.Project.Known(in.Value) {
+	if in == nil || !in.File || now.need != Always || now.unsure || w.missingFile != nil || w.began || !w.world.Project.Known(in.Value) {
 		return
 	}
 	v, err := frame.Expr(in.Value)

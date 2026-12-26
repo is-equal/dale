@@ -813,6 +813,24 @@ func TestAnOutputThatIsTooBigForANameIsAnError(t *testing.T) {
 	expectText(t, output, "stdout file")
 }
 
+func TestAFileOfStdinIsNotNecessaryIfAnEarlierStepCanEndTheTask(t *testing.T) {
+	const read = "  if file \"skip\" exists {\n    END\n  }\n  run act {\n    stdin file \"input.txt\"\n  }\n}\n"
+	for end, one := range map[string]struct {
+		code int
+		want string
+	}{
+		"return":         {0, "after"},
+		`fail "not now"`: {1, "not now"},
+	} {
+		s := newStage(t, "task t {\n  run f\n  print \"after\"\n}\n\nfunction f {\n"+strings.ReplaceAll(read, "END", end))
+		if err := os.WriteFile(filepath.Join(s.folder, "skip"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		output := s.expect(s.start("t"), one.code)
+		expectText(t, output, one.want)
+	}
+}
+
 func TestAFileOfStdinCanComeFromAnEarlierStep(t *testing.T) {
 	const file = "task t {\n  run act make\n  run act read {\n    stdin file \"made.txt\"\n  }\n}\n"
 	s := newStage(t, file)
