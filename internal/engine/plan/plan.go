@@ -65,6 +65,13 @@ type builder struct {
 	seen map[string]*Task
 }
 
+// TellSecrets gives the screen each secret of the environment that a call of the task reaches.
+func TellSecrets(world *eval.World, env system.Env, task *check.Task) {
+	for _, one := range reachable(task) {
+		world.TellSecrets(env, one.Env)
+	}
+}
+
 // Build puts the task and all that it needs in order.
 func Build(world *eval.World, env system.Env, goal Goal) (*Plan, error) {
 	reached := reachable(goal.Task)
@@ -140,9 +147,8 @@ func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 		return known, nil
 	}
 	if len(b.plan.Tasks) >= maxTasks {
-		d := diagnostic.New(diagnostic.TooBig, goal.Task.Decl.Name.At)
-		d.Message = "the plan is too big"
-		return nil, d.Because("a call runs up to " + strconv.Itoa(maxTasks) + " tasks, and the same task with another value is another one")
+		return nil, diagnostic.Make(diagnostic.TooBig, goal.Task.Decl.Name.At).WithMessage(diagnostic.Say("the plan is too big")).
+			WithCause(diagnostic.Say("a call runs up to <count> tasks, and the same task with another value is another one", diagnostic.Count(maxTasks)))
 	}
 	for _, needs := range goal.Task.Decl.Needs {
 		group, err := b.group(frame, needs, parallel)
@@ -192,28 +198,34 @@ func (t *Task) key() string {
 
 func (t *Task) Name() string { return t.Check.Decl.Name.Name }
 
+// Shown is a param as a line of dale writes it.
+type Shown struct {
+	Name  string
+	Value diagnostic.Text
+}
+
 // Values gives the params in the form of the result line. A list repeats its name.
-func (t *Task) Values() [][2]string {
-	var pairs [][2]string
+func (t *Task) Values() []Shown {
+	var pairs []Shown
 	for _, p := range t.Params {
-		if p.Value.Kind() != value.List {
-			pairs = append(pairs, [2]string{p.Name, p.Value.String()})
-			continue
+		items := []value.Value{p.Value}
+		if p.Value.Kind() == value.List {
+			items = p.Value.Items()
 		}
-		for _, item := range p.Value.Items() {
-			pairs = append(pairs, [2]string{p.Name, item.String()})
+		for _, item := range items {
+			pairs = append(pairs, Shown{p.Name, item.Text().Clear()})
 		}
 	}
 	return pairs
 }
 
 // Label is the task with its values, such as deploy env=production.
-func (t *Task) Label() string {
-	parts := []string{t.Name()}
+func (t *Task) Label() diagnostic.Text {
+	parts := []diagnostic.Text{diagnostic.FromFile(t.Name())}
 	for _, pair := range t.Values() {
-		parts = append(parts, pair[0]+"="+diagnostic.Clear(pair[1]))
+		parts = append(parts, diagnostic.Say("<name>=<value>", diagnostic.FromFile(pair.Name), pair.Value))
 	}
-	return strings.Join(parts, " ")
+	return diagnostic.Join(parts, " ")
 }
 
 // HasParallel tells whether two tasks can run at the same time.

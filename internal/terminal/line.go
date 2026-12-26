@@ -141,7 +141,7 @@ func (l look) activeText(active []Task, first int) shown {
 		return text + shown(fmt.Sprintf(" +%d", len(active)-first))
 	}
 	if len(active) == 1 && active[0].Item.Total > 0 {
-		return text + "  " + l.secrets.showValue(active[0].Item.Text)
+		return text + "  " + l.secrets.show(active[0].Item.Text)
 	}
 	return text
 }

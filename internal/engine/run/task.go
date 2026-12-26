@@ -49,7 +49,6 @@ func newTask(r *runner, t *plan.Task) *task {
 	k := &task{r: r, plan: t, ended: make(chan struct{}), ran: map[syntax.Step]bool{}, chosen: map[*syntax.If]int{}}
 	t.Frame.Env.Set(ParentVar, t.Name())
 	k.scope = &scope{task: k, frame: t.Frame, name: t.Name()}
-	r.hide(t.Frame.Secrets())
 	return k
 }
 
@@ -104,15 +103,15 @@ func (k *task) perform(arrived func()) bool {
 
 func (k *task) enter(arrived func()) bool {
 	began := k.r.Now()
-	waitedFor := ""
+	var waitedFor diagnostic.Text
 	tell := func(why schedule.Reason) {
 		switch why.Kind {
 		case schedule.WaitMemory, schedule.WaitPressure:
-			waitedFor = "memory"
+			waitedFor = diagnostic.Say("memory")
 		case schedule.WaitCPU:
-			waitedFor = "cpu"
+			waitedFor = diagnostic.Say("cpu")
 		default:
-			waitedFor = ""
+			waitedFor = diagnostic.Text{}
 		}
 		k.update(func(v *terminal.Task) { v.Wait = terminal.Wait{Since: began, Reason: why} })
 	}
@@ -145,14 +144,14 @@ func (k *task) run(steps []syntax.Step) bool {
 	}
 	switch {
 	case k.cleaningCut && k.cleaningBegan:
-		k.say("On exit: stopped")
+		k.say(diagnostic.Say("On exit: stopped"))
 	case k.cleaningCut:
-		k.say("On exit: not run")
+		k.say(diagnostic.Say("On exit: not run"))
 	case cleaning == nil && (f != nil || stopped) && len(k.scope.exits) > 0:
-		k.say("On exit: done")
+		k.say(diagnostic.Say("On exit: done"))
 	}
 	if left := k.r.Programs.End(process.UnitID(k.plan.Number), endGrace); left != nil {
-		k.say("error: " + left.Error())
+		k.say(diagnostic.Say("error: <cause>", diagnostic.Reason(left)))
 	}
 	k.finish(f != nil, stopped)
 	return f == nil && !stopped
@@ -168,7 +167,7 @@ func (k *task) fail(f *failure) {
 	k.update(func(v *terminal.Task) { v.State, v.Failing, v.OthersContinue = terminal.Running, true, continues })
 }
 
-func (k *task) say(text string) { k.r.Screen.TaskError(k.view.Name, text) }
+func (k *task) say(text diagnostic.Text) { k.r.Screen.TaskError(k.view.Name, text) }
 
 func (k *task) finish(failed, stopped bool) {
 	end := k.r.Now()
@@ -176,7 +175,7 @@ func (k *task) finish(failed, stopped bool) {
 		v.End, v.Failing, v.Item, v.Step = end, false, terminal.Item{}, terminal.Step{}
 		switch {
 		case stopped:
-			v.State, v.Cause = terminal.Stopped, "by "+k.r.StoppedBy().Name
+			v.State, v.Cause = terminal.Stopped, diagnostic.Say("by <name>", diagnostic.FromFile(k.r.StoppedBy().Name))
 		case failed:
 			v.State = terminal.Failed
 		default:
@@ -272,6 +271,6 @@ func (s *scope) prelude(steps []syntax.Step, all bool, asked *[]question) error 
 	return nil
 }
 
-func notUTF8(what string, at diagnostic.Place) *failure {
-	return &failure{problem: diagnostic.New(diagnostic.NotUTF8, at, what)}
+func notUTF8(what diagnostic.Text, at diagnostic.Place) *failure {
+	return &failure{problem: diagnostic.Make(diagnostic.NotUTF8, at, what)}
 }

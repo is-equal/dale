@@ -1,12 +1,16 @@
 package terminal
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/is-equal/dale/internal/diagnostic"
+)
 
 // Program says who writes an Output and when its lines appear.
 type Program struct {
 	Task string
-	Name any      // the program, for the title of the output that appears after a failure
-	Kind StepKind // Hidden, Named, Check or Serving
+	Name diagnostic.Text // the program, for the title of the output that appears after a failure
+	Kind StepKind        // Hidden, Named, Check or Serving
 	// Label goes in front of each line of a Serving program. A Named one has the name of the task.
 	Label string
 }

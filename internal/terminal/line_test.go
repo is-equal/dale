@@ -35,7 +35,7 @@ func TestNarrowLineDropsTheBarThenTheCounterThenTheNames(t *testing.T) {
 
 func TestBarNeedsAKnownTotal(t *testing.T) {
 	item := running("install", Hidden)
-	item.Item = Item{Text: "docs", Number: 3, Total: 5}
+	item.Item = Item{Text: valued("docs"), Number: 3, Total: 5}
 	ready := running("start", Check)
 	ready.Step.Limit = time.Minute
 	expectInOrder(t, lineText(80, item), "install docs", "3 of 5", "━", "7s")
@@ -81,7 +81,7 @@ func TestTaskThatWaitsSaysWhatItWaitsFor(t *testing.T) {
 
 func TestNoRowIsWiderThanTheTerminalOrHigherThanTheScreen(t *testing.T) {
 	wide := running(strings.Repeat("漢字", 30), Hidden)
-	wide.Item = Item{Text: "東京 大阪", Number: 1, Total: 1}
+	wide.Item = Item{Text: valued("東京 大阪"), Number: 1, Total: 1}
 	tasks := []Task{wide, running("🥕", Check), running("dev", Serving)}
 	for i := range 9 {
 		tasks = append(tasks, Task{Name: fmt.Sprint("task-", i), Wait: Wait{Since: noon}})

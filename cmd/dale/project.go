@@ -63,19 +63,17 @@ func load() (*project, error) {
 		return nil, fileProblem(err, folder)
 	}
 	if len(data) > maxFile {
-		d := diagnostic.New(diagnostic.TooBig, diagnostic.Place{})
-		d.Message = fileName + " is too big"
-		return nil, d.Because("a file goes up to 1 MB")
+		return nil, diagnostic.New(diagnostic.TooBig, diagnostic.Place{}).WithMessage(diagnostic.Say(fileName + " is too big")).
+			WithCause(diagnostic.Say("a file goes up to 1 MB"))
 	}
 	if !utf8.Valid(data) {
-		return nil, diagnostic.New(diagnostic.NotUTF8, diagnostic.Place{}, fileName)
+		return nil, diagnostic.Make(diagnostic.NotUTF8, diagnostic.Place{}, diagnostic.Say(fileName))
 	}
 	p := &project{root: root, sources: map[string]string{fileName: string(data)}}
 	file, problems := syntax.Parse(fileName, string(data))
 	if target := outsideTarget(root); target != "" && len(problems) > 0 && problems[0].Place.Line <= firstLine(string(data)) {
-		d := diagnostic.New(diagnostic.NotExpected, diagnostic.Place{})
-		d.Message = fileName + " is not a dale file"
-		return nil, d.Because("it is a link to " + shown(target))
+		return nil, diagnostic.New(diagnostic.NotExpected, diagnostic.Place{}).WithMessage(diagnostic.Say(fileName + " is not a dale file")).
+			WithCause(diagnostic.Say("it is a link to <path>", shown(target)))
 	}
 	if len(problems) > 0 {
 		p.problems = problems
@@ -88,7 +86,7 @@ func load() (*project, error) {
 			p.problems = append(p.problems, d)
 			continue
 		}
-		p.warnings = append(p.warnings, d)
+		p.warnings = append(p.warnings, d.OfFile())
 	}
 	return p, nil
 }
@@ -99,38 +97,41 @@ func fileIn(folder string) string { return filepath.ToSlash(filepath.Join(folder
 // output has only what the tasks write. In a dale that another one started, the tasks chose the folder and no person did.
 func sayFile(file string) {
 	if os.Getenv(run.ParentVar) == "" {
-		fmt.Fprintln(os.Stderr, fileName+": "+shown(system.FromHere(file)))
+		fmt.Fprintln(os.Stderr, fileName+": "+shown(system.FromHere(file)).String())
 	}
 }
 
 func noFile(search system.Search, folder string) diagnostic.Problem {
-	where := "dale looked in this folder and in the ones above, up to " + shown(search.Last)
+	where := diagnostic.Say("dale looked in this folder and in the ones above, up to <folder>", shown(search.Last))
 	if search.Last == folder {
-		where = "dale looked only in this folder"
+		where = diagnostic.Say("dale looked only in this folder")
 	}
 	if search.OtherOwner {
-		where += ", because the folder above it belongs to another user"
+		where = diagnostic.Say("<place>, because the folder above it belongs to another user", where)
 	}
-	return diagnostic.New(diagnostic.NoFile, diagnostic.Place{}).Because(where)
+	return diagnostic.New(diagnostic.NoFile, diagnostic.Place{}).WithCause(where)
 }
 
 // fileProblem is the error of a tasks.dale that dale found and cannot use, or of a folder on the way to it.
 func fileProblem(err error, folder string) diagnostic.Problem {
+	cannotRead := func(path diagnostic.Text, why error) diagnostic.Problem {
+		return diagnostic.Make(diagnostic.SystemRefused, diagnostic.Place{}, path, diagnostic.Say("read"), diagnostic.Reason(why))
+	}
 	refused, ok := errors.AsType[*system.Error](err)
 	if !ok {
-		return diagnostic.New(diagnostic.SystemRefused, diagnostic.Place{}, fileName, "read", err.Error())
+		return cannotRead(diagnostic.Say(fileName), err)
 	}
 	path := shown(refused.Path)
 	if refused.Path == fileIn(folder) {
-		path = fileName
+		path = diagnostic.Say(fileName)
 	}
 	if refused.ID == diagnostic.IsFolder {
-		return diagnostic.New(refused.ID, diagnostic.Place{}, path).Because("dale needs a file with this name")
+		return diagnostic.Make(refused.ID, diagnostic.Place{}, path).WithCause(diagnostic.Say("dale needs a file with this name"))
 	}
 	if refused.Err == nil {
-		return diagnostic.New(refused.ID, diagnostic.Place{}, path)
+		return diagnostic.Make(refused.ID, diagnostic.Place{}, path)
 	}
-	return diagnostic.New(diagnostic.SystemRefused, diagnostic.Place{}, path, "read", refused.Err.Error())
+	return cannotRead(path, refused.Err)
 }
 
 // outsideTarget gives the file of a link that leaves the project, or nothing. dale does not show the text
@@ -188,22 +189,24 @@ func (p *project) showProblems(view terminal.Screen) int {
 func (p *project) nothingRan() diagnostic.Problem {
 	d := diagnostic.New(diagnostic.NothingRan, diagnostic.Place{})
 	if len(p.check.Tasks) == 0 {
-		d.Next = "write a task in " + fileName
-		return d
+		return d.WithNext(diagnostic.Say("write a task in " + fileName))
 	}
-	d.Next = "choose a task of the list and put its name after dale, as in \"dale " + p.check.Tasks[0].Decl.Name.Name +
-		"\".\nTo see only the list, run \"dale --help\""
-	return d
+	return d.WithNext(diagnostic.Say("choose a task of the list and put its name after dale, as in \"dale <task>\".\nTo see only the list, run \"dale --help\"",
+		taskText(p.check.Tasks[0])))
 }
 
-func (p *project) world() *eval.World {
-	return &eval.World{Project: p.check, Root: p.root, System: system.Detect(), Now: time.Now}
+func (p *project) world(view terminal.Screen) *eval.World {
+	return eval.NewWorld(p.check, p.root, system.Detect(), time.Now, view.Hide)
 }
 
 // machineMaker is a function because only a call that runs a task reads the machine.
 type machineMaker func(now func() time.Time) schedule.Machine
 
 func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker) int {
+	world, env := p.world(view), system.NewEnv(runtime.GOOS, os.Environ())
+	if task := p.check.Task(c.task); task != nil {
+		plan.TellSecrets(world, env, task)
+	}
 	goal, err := goalOf(p.check, c)
 	if err != nil {
 		return show(view, err, nil)
@@ -212,12 +215,9 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	if resources != "" && resources != "off" {
 		return show(view, diagnostic.New(diagnostic.ResourcesValue, diagnostic.Place{}), nil)
 	}
-	planned, err := plan.Build(p.world(), system.NewEnv(runtime.GOOS, os.Environ()), goal)
+	planned, err := plan.Build(world, env, goal)
 	if err != nil {
 		return show(view, err, p.sources)
-	}
-	for _, task := range planned.Tasks {
-		view.Hide(task.Frame.Secrets()...)
 	}
 	if c.dryRun {
 		text, err := planned.TextWithSteps()
@@ -225,7 +225,7 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 			return show(view, err, p.sources)
 		}
 		p.noteWarnings(view, planned)
-		view.Note(text + "\n\nNothing was run.")
+		view.Note(diagnostic.Say("<plan>\n\nNothing was run.", text))
 		return 0
 	}
 	if missing := plan.Require(p.check, planned.Uses); missing != nil {
@@ -241,7 +241,7 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	p.noteWarnings(view, planned)
 	code := p.start(view, planned, c, resources == "off", newMachine(time.Now))
 	if planned.Pipe == nil && pipe.HasLeft() && !isGitHook() {
-		view.Note(diagnostic.New(diagnostic.WarnPipe, diagnostic.Place{}, c.task).Text(""))
+		view.Note(diagnostic.New(diagnostic.WarnPipe, diagnostic.Place{}, c.task).Shown(""))
 	}
 	return code
 }
@@ -263,7 +263,7 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	defer signals.stop()
 
 	gate := &run.Gate{
-		Machine: machine, Now: time.Now, Blind: func() { view.Note(diagnostic.New(diagnostic.WarnMeasure, diagnostic.Place{}).Text("")) },
+		Machine: machine, Now: time.Now, Blind: func() { view.Note(diagnostic.New(diagnostic.WarnMeasure, diagnostic.Place{}).Shown("")) },
 		Policy: schedule.Policy{Off: off, Nested: os.Getenv(run.ParentVar) != ""},
 	}
 	o := run.Options{
@@ -274,7 +274,7 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	gate.Alone = func(err error) {
 		// In the other calls nothing changes for the person, and on a read-only disk the line comes each time.
 		if !off && (planned.HasParallel() || errors.Is(err, schedule.ErrBusy)) {
-			view.Note(diagnostic.New(diagnostic.WarnCache, diagnostic.Place{}, cacheReason(err)).Text(""))
+			view.Note(diagnostic.Make(diagnostic.WarnCache, diagnostic.Place{}, cacheReason(err)).Shown(""))
 		}
 	}
 	store, ledger, err := openStore(signals.interrupted)
@@ -296,7 +296,7 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	defer gate.Close() // before the ledger, which it uses
 	code := run.Run(o)
 	if err := programs.Close(); err != nil {
-		view.Error("error: " + err.Error())
+		view.Error(diagnostic.Say("error: <cause>", diagnostic.Reason(err)))
 	}
 	return code
 }
@@ -322,12 +322,12 @@ func openStore(stop <-chan struct{}) (*schedule.Store, *schedule.Ledger, error) 
 	return store, ledger, err
 }
 
-func cacheReason(err error) string {
+func cacheReason(err error) diagnostic.Text {
 	if errors.Is(err, schedule.ErrBusy) {
-		return schedule.ErrBusy.Error()
+		return diagnostic.FromFile(schedule.ErrBusy.Error())
 	}
 	if file, ok := errors.AsType[*fs.PathError](err); ok {
-		return shown(file.Path) + ": " + file.Err.Error()
+		return diagnostic.Say("<path>: <cause>", shown(file.Path), diagnostic.Reason(file.Err))
 	}
-	return err.Error()
+	return diagnostic.Reason(err)
 }

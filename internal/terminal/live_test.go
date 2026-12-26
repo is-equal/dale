@@ -25,8 +25,8 @@ func TestLinesOfParallelTasksStayWholeAboveTheLiveLine(t *testing.T) {
 	r := startLive(t, 80, "lint", "test-api", "check")
 	r.Update(running("lint", Named))
 	r.Update(running("test-api", Named))
-	lint := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
-	api := r.Program(Program{Task: "test-api", Name: "npm", Kind: Named})
+	lint := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
+	api := r.Program(Program{Task: "test-api", Name: outside("npm"), Kind: Named})
 	r.after(3 * time.Second)
 	api.Write(Stdout, []byte("first\nsec"))
 	lint.Write(Stderr, []byte("warning\n"))
@@ -38,12 +38,12 @@ func TestFailureInParallelComesAtTheEndWithItsOutput(t *testing.T) {
 	r := startLive(t, 80, "lint", "test", "check")
 	r.Update(parallel(running("lint", Named)))
 	r.Update(parallel(running("test", Named)))
-	lint := r.Program(Program{Task: "lint", Name: "npx", Kind: Named})
-	test := r.Program(Program{Task: "test", Name: "npm", Kind: Named})
+	lint := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
+	test := r.Program(Program{Task: "test", Name: outside("npm"), Kind: Named})
 	lint.Write(Stdout, []byte("src/cart.js\n"))
 	lint.Write(Stdout, []byte("12:7 no line end"))
 	lint.Close(true)
-	r.TaskError("lint", "error: npx failed")
+	r.TaskError("lint", outside("error: npx failed"))
 	r.Update(parallel(ended("lint", Failed)))
 	test.Write(Stdout, []byte("42 passed\n"))
 	test.Close(false)
@@ -61,7 +61,7 @@ func TestHiddenOutputAppearsOnlyAfterAFailure(t *testing.T) {
 	for _, failed := range []bool{true, false} {
 		r := startLive(t, 80, "images")
 		r.Update(running("images", Hidden))
-		o := r.Program(Program{Task: "images", Name: "docker", Kind: Hidden})
+		o := r.Program(Program{Task: "images", Name: outside("docker"), Kind: Hidden})
 		o.Write(Stderr, []byte("manifest unknown\n"))
 		expectNone(t, r.after(time.Second), "manifest")
 		o.Close(failed)
@@ -79,7 +79,7 @@ func TestTheReasonOfASkippedStepStaysInOneRow(t *testing.T) {
 	} {
 		r := startLive(t, cols, "release")
 		release := ended("release", Done)
-		release.SkippedSteps.Add("GITHUB_REF", "refs/heads/main", "main")
+		release.SkippedSteps.Add("GITHUB_REF", outside("refs/heads/main"), outside("main"))
 		r.Update(release)
 		r.Close()
 		if got := squeeze(r.term.text()); got != want {
@@ -94,7 +94,7 @@ func TestANarrowWindowBreaksTheResultAtASpace(t *testing.T) {
 		r.Hide("first second")
 		lint := ended("lint", Done)
 		lint.Waited = 2 * time.Second
-		lint.Params = []Param{{Name: "key", Value: "first second"}}
+		lint.Params = []Param{{Name: "key", Value: valued("first second")}}
 		r.Update(lint)
 		r.Close()
 		if got, want := squeeze(r.term.text()), `✓ lint key=*** done 2.0s, waited 2s`; got != want {
@@ -110,7 +110,7 @@ func TestTwentyThousandFastLinesStayWholeAndInOrder(t *testing.T) {
 	for _, cols := range []int{40, 80, 120} {
 		r := startLive(t, cols, "test")
 		r.Update(running("test", Named))
-		o := r.Program(Program{Task: "test", Name: "cat", Kind: Named})
+		o := r.Program(Program{Task: "test", Name: outside("cat"), Kind: Named})
 		r.after(time.Second)
 		var want strings.Builder
 		for i := range 20_000 {
@@ -142,7 +142,7 @@ func TestLongAndWideLinesStayWhole(t *testing.T) {
 	for _, cols := range []int{40, 80, 120} {
 		r := startLive(t, cols, "漢字")
 		r.Update(running("漢字", Named))
-		o := r.Program(Program{Task: "漢字", Name: "cat", Kind: Named})
+		o := r.Program(Program{Task: "漢字", Name: outside("cat"), Kind: Named})
 		o.Write(Stdout, []byte(wide))
 		r.after(time.Second)
 		o.Write(Stdout, []byte("\n"+long+"\n"))
@@ -162,7 +162,7 @@ func TestNarrowerWindowLeavesNothingOfTheLiveLine(t *testing.T) {
 	r := startLive(t, 120, "lint", "test", "check")
 	r.Update(running("lint", Named))
 	r.Update(running("test", Named))
-	r.Print(Stdout, "test", line)
+	r.PrintText(Stdout, "test", outside(line))
 	r.after(time.Second)
 	for _, cols := range []int{40, 20, 90, 33} {
 		r.term.resize(cols)
@@ -177,7 +177,7 @@ func TestNarrowerWindowLeavesNothingOfTheLiveLine(t *testing.T) {
 func TestUnfinishedLineShowsOnceAndThenWhole(t *testing.T) {
 	r := startLive(t, 80, "setup")
 	r.Update(running("setup", Named))
-	o := r.Program(Program{Task: "setup", Name: "npm", Kind: Named})
+	o := r.Program(Program{Task: "setup", Name: outside("npm"), Kind: Named})
 	o.Write(Stdout, []byte("Package name: "))
 	expectInOrder(t, r.after(time.Second), "setup | Package name:")
 	o.Write(Stdout, []byte("dale\n"))
@@ -196,7 +196,7 @@ func ask(ctx context.Context, r *liveRun) (person io.Writer, answer <-chan strin
 	r.dev.in = keyboard
 	answers, failures := make(chan string, 1), make(chan error, 1)
 	go func() {
-		text, err := r.Ask(ctx, "Delete /cache? [y/N] ")
+		text, err := r.Ask(ctx, outside("Delete /cache? [y/N] "))
 		answers <- text
 		failures <- err
 	}()
@@ -210,7 +210,7 @@ func TestQuestionHoldsTheOtherLinesUntilTheAnswer(t *testing.T) {
 	r.Update(running("test", Named))
 	r.after(time.Second)
 	person, answer, _ := ask(t.Context(), r)
-	r.Print(Stdout, "test", "42 passed")
+	r.PrintText(Stdout, "test", outside("42 passed"))
 	if text := squeeze(r.after(time.Second)); text != "Delete /cache? [y/N]" {
 		t.Errorf("the question is not alone:\n%s", text)
 	}
@@ -238,7 +238,7 @@ func TestFastProgramWaitsForTheAnswerAndLosesNoLine(t *testing.T) {
 	go func() {
 		defer close(printed)
 		for range lines {
-			r.Print(Stdout, "", line)
+			r.PrintText(Stdout, "", outside(line))
 			printed <- true
 		}
 	}()
@@ -284,7 +284,7 @@ func TestProgramOwnsTheTerminalUntilItEnds(t *testing.T) {
 	_, _ = r.term.Write([]byte("\x1b[31m\x1b[?25lstopped in the middle"))
 	r.term.setEcho(false)
 	r.Resume()
-	r.Error("error: docker failed")
+	r.Error(outside("error: docker failed"))
 	r.Close()
 	if !strings.Contains(r.term.text(), "\nerror: docker failed") {
 		t.Errorf("the error is on the line of the program:\n%s", r.term.text())
@@ -334,7 +334,7 @@ func TestQuestionStartsOnACleanLineAfterAProgram(t *testing.T) {
 	r.dev.in = strings.NewReader("y\n")
 	r.Suspend()
 	_, _ = r.term.Write([]byte("one\ntwo\nthree\x1b[31m\x1b[?25l\x1b[2A"))
-	if _, err := r.Ask(t.Context(), "Deletes "+rewriter+"\nContinue? "); err != nil {
+	if _, err := r.Ask(t.Context(), outside("Deletes "+rewriter+"\nContinue? ")); err != nil {
 		t.Error(err)
 	}
 	text := r.term.text()
@@ -348,7 +348,7 @@ func TestEachItemOfADirectRunIsAnnouncedOnce(t *testing.T) {
 	r := startLive(t, 80, "build-web")
 	for i, item := range []string{"site", " admin"} {
 		task := running("build-web", Direct)
-		task.Item = Item{Text: item, Number: i + 1, Total: 2}
+		task.Item = Item{Text: valued(item), Number: i + 1, Total: 2}
 		r.Update(task)
 		r.Update(task)
 	}
@@ -365,9 +365,9 @@ func TestLineOfAnItemComesBeforeAPrintAndNotInAParallelTask(t *testing.T) {
 	for _, isParallel := range []bool{false, true} {
 		r := startLive(t, 80, "build", "publish")
 		task := running("publish", Printing)
-		task.Item, task.Parallel = Item{Text: "site", Number: 1, Total: 2}, isParallel
+		task.Item, task.Parallel = Item{Text: valued("site"), Number: 1, Total: 2}, isParallel
 		r.Update(task)
-		r.Print(Stdout, "", "before site")
+		r.PrintText(Stdout, "", outside("before site"))
 		text := r.after(0)
 		if isParallel {
 			expectNone(t, text, "▸")
@@ -384,8 +384,8 @@ func TestOutputOfAProgramInAFileHasNoCodeOfDale(t *testing.T) {
 	r.dev.out, r.dev.outTerminal = &file, false
 	r.Update(running("test", Named))
 	r.after(time.Second)
-	r.Print(Stdout, "test", "42 passed")
-	r.Print(Stderr, "test", "a warning")
+	r.PrintText(Stdout, "test", outside("42 passed"))
+	r.PrintText(Stderr, "test", outside("a warning"))
 	r.Close()
 	if file.String() != "test | 42 passed\n" {
 		t.Errorf("the file has %q", file.String())
@@ -430,7 +430,7 @@ func TestNoColorRemovesOnlyTheColor(t *testing.T) {
 		r.dev.color = colored
 		r.Update(running("lint", Hidden))
 		expectInOrder(t, r.after(time.Second), "lint")
-		r.Error("error: bad")
+		r.Error(outside("error: bad"))
 		r.Close()
 		if raw := r.term.bytes(); color.MatchString(raw) != colored {
 			t.Errorf("color is %v, and the bytes are %q", colored, raw)

@@ -184,7 +184,7 @@ func fill(template string, values map[string]Text) (text Text, whole bool) {
 		parts = append(parts, from(FromDale, template[pos:at[0]]), value)
 		pos = at[1]
 	}
-	return concat(append(parts, from(FromDale, template[pos:]))...), whole
+	return Concat(append(parts, from(FromDale, template[pos:]))...), whole
 }
 
 // namesIn gives each name once, in the order in which it first appears.

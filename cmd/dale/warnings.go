@@ -3,6 +3,7 @@ package main
 import (
 	"slices"
 
+	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/plan"
 	"github.com/is-equal/dale/internal/terminal"
 )
@@ -19,9 +20,9 @@ func (p *project) noteWarnings(view terminal.Screen, planned *plan.Plan) {
 	if count == 0 {
 		return
 	}
-	them := "it"
+	them := diagnostic.Say("it")
 	if count > 1 {
-		them = "them"
+		them = diagnostic.Say("them")
 	}
-	view.Note(counted(count, "warning") + " in the tasks of this call. To see " + them + ", run \"dale --check\"")
+	view.Note(diagnostic.Say(`<count> in the tasks of this call. To see <them>, run "dale --check"`, countedWarnings(count), them))
 }

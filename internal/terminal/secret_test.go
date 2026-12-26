@@ -20,6 +20,11 @@ import (
 	"github.com/is-equal/dale/internal/language/jsondoc"
 )
 
+// outside and valued are for the tests whose rule is not about the origin of a text.
+func outside(text string) diagnostic.Text { return diagnostic.Outside(text) }
+
+func valued(text string) diagnostic.Text { return diagnostic.Value(text) }
+
 // everyWord makes a screen write each kind of its texts, with one value from outside in all of them.
 func everyWord(t *testing.T, start func(tasks ...string) (Screen, func() string), hide func(Screen), value string) string {
 	from := diagnostic.Outside(value)
@@ -93,7 +98,7 @@ func FuzzNoWordOfDaleChangesWithASecret(f *testing.F) {
 		s := &secrets{}
 		s.add([]string{secret})
 		// Only a value that is one piece by itself becomes one ***.
-		if len([]rune(secret)) > 3 || s.mask(secret) != maskText || strings.TrimSpace(secret) != secret || strings.ContainsFunc(secret, isSign) {
+		if len([]rune(secret)) > 3 || s.maskOutside(secret) != maskText || strings.TrimSpace(secret) != secret || strings.ContainsFunc(secret, isSign) {
 			return
 		}
 		for name, start := range map[string]func(...string) (Screen, func() string){
@@ -108,10 +113,46 @@ func FuzzNoWordOfDaleChangesWithASecret(f *testing.F) {
 	})
 }
 
+// Only the value is hidden, because a person sees which word of dale is missing.
+func TestASecretThatIsOnlyInPartAValueIsHiddenInTheValue(t *testing.T) {
+	for _, c := range []struct {
+		secret, want string
+		text         diagnostic.Text
+	}{
+		{"Bearer abcd", "Bearer ***", diagnostic.Say("Bearer <value>", outside("abcd"))},
+		{"abcd: end", "***: end", diagnostic.Say("<value>: end", outside("abcd"))},
+		{"first second", "act *** ***", diagnostic.Say("act <one> <other>", outside("first"), outside("second"))},
+		{"code 1", "exit code 1", diagnostic.Say("exit code <code>", diagnostic.Count(1))},
+	} {
+		r := startPlain(false, "a")
+		r.Hide(c.secret)
+		r.Note(c.text)
+		r.PrintText(Stderr, "", c.text)
+		if got := r.err.String(); got != c.want+"\n"+c.want+"\n" {
+			t.Errorf("the secret %q gives %q, want %q twice", c.secret, got, c.want)
+		}
+	}
+}
+
+// A task can keep the code of a color in a name and write "${red}text".
+func TestTheCodeOfAValueColorsTheTextOfTheFileThatFollows(t *testing.T) {
+	for _, c := range []struct{ code, want string }{
+		{"\x1b[31m", "\x1b[31mstep 1\x1b[m\n"},
+		{"\x1b[2J", "step 1\n"},
+	} {
+		r := startPlain(false, "a")
+		r.Hide("1")
+		r.PrintText(Stdout, "", diagnostic.Say("<code>step 1", outside(c.code)))
+		if got := r.out.String(); got != c.want {
+			t.Errorf("%q gives %q, want %q", c.code, got, c.want)
+		}
+	}
+}
+
 func TestAStringThatNobodyMarkedIsHiddenWhole(t *testing.T) {
 	r := startPlain(false, "push")
 	r.Hide("e")
-	r.Note("one note")
+	r.Note(outside("one note"))
 	if got := r.err.String(); got != "on*** not***\n" {
 		t.Errorf("there is %q", got)
 	}
@@ -135,7 +176,7 @@ func TestACodeKeepsItsNumbersAndALinkHidesItsAddress(t *testing.T) {
 	s := &secrets{}
 	s.add([]string{"1\n8\n;"})
 	const color, link = "\x1b[31;1m", "\x1b]8;;http://a/"
-	if got, want := s.mask(color+"1"+link+"1;\x1b\\"), color+maskText+link+maskText+"\x1b\\"; got != want {
+	if got, want := s.maskOutside(color+"1"+link+"1;\x1b\\"), color+maskText+link+maskText+"\x1b\\"; got != want {
 		t.Errorf("there is %q, want %q", got, want)
 	}
 }
@@ -222,7 +263,7 @@ func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
 	line := strings.Repeat("a", 100_000)
 	s.add([]string{line})
 	began := time.Now()
-	if got := s.mask(line); got != maskText {
+	if got := s.maskOutside(line); got != maskText {
 		t.Errorf("the line gives %d bytes", len(got))
 	}
 	if took := time.Since(began); took > 20*time.Second {
@@ -231,9 +272,9 @@ func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
 }
 
 func TestALongLineOfAnErrorIsCutAndSaysItsSize(t *testing.T) {
-	for name, write := range map[string]func(*plainRun, any){
-		"an error": func(r *plainRun, text any) { r.Error(text) },
-		"an error of a task": func(r *plainRun, text any) {
+	for name, write := range map[string]func(*plainRun, diagnostic.Text){
+		"an error": func(r *plainRun, text diagnostic.Text) { r.Error(text) },
+		"an error of a task": func(r *plainRun, text diagnostic.Text) {
 			r.Update(parallel(running("push", Hidden)))
 			r.TaskError("push", text)
 		},
@@ -267,8 +308,8 @@ func TestTheFirstFailureOfTheStandardOutputIsRemembered(t *testing.T) {
 		c.dev.out, c.dev.outTerminal = out, false
 		print := func(err error) {
 			out.err = err
-			c.screen.Print(Stdout, "", "line")
-			c.screen.Print(Stderr, "", "line")
+			c.screen.PrintText(Stdout, "", outside("line"))
+			c.screen.PrintText(Stderr, "", outside("line"))
 			c.turn()
 		}
 		print(nil)
@@ -299,10 +340,10 @@ func TestTextBeforeACarriageReturnIsLostOnlyOnATerminal(t *testing.T) {
 		for _, kind := range []StepKind{Hidden, Named, Serving} {
 			r := startPlain(false, "a", "b")
 			r.dev.outTerminal, r.dev.errTerminal = isTerminal, isTerminal
-			o := r.Program(Program{Task: "a", Name: "act", Kind: kind})
+			o := r.Program(Program{Task: "a", Name: outside("act"), Kind: kind})
 			o.Write(Stdout, []byte("IMPORTANT\rx\n"+bar))
 			o.Close(true)
-			r.Print(Stdout, "", "value\rshort")
+			r.PrintText(Stdout, "", outside("value\rshort"))
 			text := r.out.String()
 			if isTerminal {
 				expectInOrder(t, text, "x\n", "\x1b[32m100%\x1b[m\n", "short\n")
@@ -321,7 +362,7 @@ func TestTextBeforeACarriageReturnIsLostOnlyOnATerminal(t *testing.T) {
 func TestTheRepeatedEndOfAProgressBarKeepsItsIndentation(t *testing.T) {
 	r := startLive(t, 80, "a", "b")
 	r.Update(parallel(running("a", Named)))
-	o := r.Program(Program{Task: "a", Name: "act", Kind: Named})
+	o := r.Program(Program{Task: "a", Name: outside("act"), Kind: Named})
 	o.Write(Stdout, []byte("10%\r99%\n"))
 	o.Close(true)
 	r.Close()

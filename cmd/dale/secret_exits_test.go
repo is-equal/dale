@@ -250,6 +250,61 @@ func (s *stage) await(c *startedDale, text string) {
 	}
 }
 
+// Another variable or a param can have the text of a secret. Its error comes before any name has the value of the secret.
+func TestAnErrorBeforeTheFirstStepHidesEachSecretThatTheCallReaches(t *testing.T) {
+	s := newStage(t, `
+task deploy {
+  env MODE: dev or prod
+  env DB_PASS: secret
+  run act ${MODE}
+}
+task all {
+  needs first
+  needs second
+}
+task first {
+  env URL: x or y
+  run act ${URL}
+}
+task second {
+  env DB_PASS: secret
+  run act ok
+}
+task choose {
+  param kind: dev or prod
+  needs second
+  run act ${kind}
+}
+task pass {
+  param word: text
+  needs choose kind=${word}
+}
+task inside {
+  env URL: x or y
+  run login
+}
+function login {
+  env DB_PASS: secret
+  run act ok
+}
+`, "DB_PASS="+token, "MODE=postgres://u:"+token+"@h", "URL=postgres://u:"+token+"@h")
+	for _, one := range []struct {
+		args, want string
+		code       int
+	}{
+		{"deploy", `"postgres://u:***@h" is not a value of the environment variable MODE`, 2},
+		{"all", `"postgres://u:***@h" is not a value of the environment variable URL`, 2},
+		{"inside", `"postgres://u:***@h" is not a value of the environment variable URL`, 2},
+		{"--check", `"postgres://u:***@h" is not a value of the environment variable URL`, 0},
+		{"choose --kind=" + token, `"***" is not a value of param --kind`, 2},
+		{"choose " + token, `choose has no argument ***`, 2},
+		{"pass --word=" + token, `"***" is not a value of param kind`, 2},
+	} {
+		output, _ := s.perform(one.code, nil, strings.Fields(one.args)...)
+		expectText(t, output, one.want)
+	}
+}
+
 // The output of a program has no mark of a secret, so the list gives it.
 func TestAnItemAddedToASecretListIsASecret(t *testing.T) {
 	s := newStage(t, `
@@ -257,6 +312,8 @@ task a {
   all: list of secret = []
   made = run act mint
   list all add made
+  got = run act tell
+  print got
   for one in all {
     print "value: ${one}"
   }
@@ -266,8 +323,10 @@ task a {
 `)
 	c := s.start("a")
 	s.next().end(0, token+"\n")
+	s.next().end(0, "before the for, "+token+"\n")
 	s.next().end(1, "it is "+token+"\n")
 	output := s.expect(c, 1)
+	expectText(t, output, "before the for, ***")
 	expectText(t, output, "value: ${all}")
 	expectText(t, output, "it is ***")
 }
@@ -300,6 +359,59 @@ func TestThePathsFoundInAFolderWithASecretAreSecret(t *testing.T) {
 			t.Errorf("%s gives:\n%s", action, output)
 		}
 	}
+}
+
+// The screen does not hide what the file writes, so a value from another place can never count as written in the file.
+func TestAValueFromAnyOtherPlaceHidesASecretInIt(t *testing.T) {
+	s := newStage(t, `
+task a {
+  env TOKEN: secret
+  env SAME: text
+  param word: text
+  print SAME
+  print word
+  print @args
+  content = file "kept/file" read
+  print content
+  for line in text content lines {
+    print line
+  }
+  piece = text content extract /.+/
+  print piece
+  for one in folder "kept" glob "s*" {
+    print one
+  }
+  got = run act mint
+  print got
+}
+`, "TOKEN="+token, "SAME="+token)
+	kept := filepath.Join(s.folder, "kept")
+	if err := errors.Join(os.Mkdir(kept, 0o700), os.WriteFile(filepath.Join(kept, "file"), []byte(token), 0o600), os.WriteFile(filepath.Join(kept, token), nil, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	c := s.start("a", "--word="+token, "--", token)
+	s.next().end(0, token+"\n")
+	if output := s.expect(c, 0); strings.Count(output, "***") < 9 {
+		t.Errorf("a value is missing:\n%s", output)
+	}
+}
+
+// The mark of a secret stays in an answer about it, but a program can still write "no" and "yes".
+func TestAnAnswerAboutASecretDoesNotHideTheWordsOfAProgram(t *testing.T) {
+	s := newStage(t, `
+task a {
+  env TOKEN: secret
+  found = text TOKEN contains "zzz"
+  print found
+  got = run act note
+  print got
+}
+`, "TOKEN="+token)
+	c := s.start("a")
+	s.next().end(0, "no note\n")
+	output := s.expect(c, 0)
+	expectText(t, output, "${TOKEN}\n")
+	expectText(t, output, "no note\n")
 }
 
 // TestOnlyTheExceptionsOfTheDocsShowASecret has the exceptions of section 2.5 of docs/language.md. If one of them hides

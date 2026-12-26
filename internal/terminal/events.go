@@ -36,7 +36,7 @@ func (c *common) addHeader(l look, t Task) {
 	}
 	if t.Item.Total > 0 && last != t.Item {
 		c.itemized = true
-		c.putNamed(t.label(), c.notes(l.header(l.secrets.showValue(t.Item.Text), counted(t.Item.Number, t.Item.Total))))
+		c.putNamed(t.label(), c.notes(l.header(l.secrets.show(t.Item.Text), counted(t.Item.Number, t.Item.Total))))
 	}
 }
 

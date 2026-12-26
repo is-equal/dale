@@ -33,7 +33,7 @@ func Item(list, position Value) (Value, error) {
 	if index < 0 || index >= int64(len(items)) {
 		return Value{}, &Error{ID: diagnostic.NoItem, Index: index, Size: len(items)}
 	}
-	return derive(items[index], position), nil
+	return concealLike(items[index], position), nil
 }
 
 func Size(list Value) Value { return derive(NewNumber(int64(len(list.Items()))), list) }

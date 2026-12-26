@@ -1,6 +1,10 @@
 package terminal
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/is-equal/dale/internal/diagnostic"
+)
 
 // shownAgain is how many lines the end repeats of an output that is whole above it.
 const shownAgain = 50
@@ -29,7 +33,7 @@ func (c *common) holdOutput(task string, title []chunk, k *kept, isShown bool) {
 
 var onlyLastText = "(the last " + shown(strconv.Itoa(shownAgain)) + " lines, because the whole output is above)"
 
-func (c *common) TaskError(task string, text any) {
+func (c *common) TaskError(task string, text diagnostic.Text) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !c.plan.isParallel(task) {

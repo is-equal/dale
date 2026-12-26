@@ -7,6 +7,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 // maxPartial limits the memory of a program that never ends its line.
@@ -123,35 +125,45 @@ func lastWritten(line shown) shown {
 
 // cleanLine keeps the text, the colors, the links and the carriage returns of a line. It drops the codes that move the
 // cursor, because they would write over the live line.
-func cleanLine(s string) string {
+func cleanLine(line diagnostic.Text) diagnostic.Text {
+	s := line.Raw()
 	if utf8.ValidString(s) && !strings.ContainsFunc(s, unicode.IsControl) {
-		return s
+		return line
 	}
-	var out strings.Builder
+	var kept []diagnostic.Text
 	var state byte
 	colored, linked := false, false
-	for len(s) > 0 {
-		seq, _, n, next := ansi.DecodeSequence(s, state, nil)
-		s, state = s[n:], next
+	start := 0 // of what goes on without a change
+	for at := 0; at < len(s); {
+		seq, _, n, next := ansi.DecodeSequence(s[at:], state, nil)
+		state = next
+		stays := false
 		switch {
 		// The text comes first, because the patterns are slow and most of a line is text.
 		case seq == "\t" || seq == "\r" || !hasControl(seq):
-			out.WriteString(strings.ToValidUTF8(seq, "\uFFFD"))
+			stays = true
 		case colorCode.MatchString(seq):
-			colored = true
-			out.WriteString(seq)
+			colored, stays = true, true
 		case linkCode.MatchString(seq):
-			linked = true
-			out.WriteString(strings.ToValidUTF8(seq, "\uFFFD"))
+			linked, stays = true, true
 		}
+		if !stays || !utf8.ValidString(seq) {
+			kept = append(kept, line.Slice(start, at))
+			start = at + n
+		}
+		if stays && !utf8.ValidString(seq) {
+			kept = append(kept, line.Slice(at, at+n).Instead(strings.ToValidUTF8(seq, "\uFFFD")))
+		}
+		at += n
 	}
+	kept = append(kept, line.Slice(start, len(s)))
 	if linked {
-		out.WriteString(ansi.ResetHyperlink())
+		kept = append(kept, diagnostic.Outside(ansi.ResetHyperlink()))
 	}
 	if colored {
-		out.WriteString(ansi.ResetStyle)
+		kept = append(kept, diagnostic.Outside(ansi.ResetStyle))
 	}
-	return out.String()
+	return diagnostic.Concat(kept...)
 }
 
 // hasControl also finds a single byte from 0x80 to 0x9f, because some terminals read it as a

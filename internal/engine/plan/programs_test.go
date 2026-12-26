@@ -40,7 +40,7 @@ task program {
 			t.Fatal(err)
 		}
 	}
-	world := &eval.World{Project: project, Root: root, System: system.Info{Name: "windows"}, Now: time.Now}
+	world := eval.NewWorld(project, root, system.Info{Name: "windows"}, time.Now, func(...string) {})
 	env := system.NewEnv("windows", []string{"PATHEXT=.COM;.EXE;.BAT;.CMD"})
 	for task, want := range map[string]string{
 		"script": `error: ./deploy.sh exists, but Windows cannot start this type of file

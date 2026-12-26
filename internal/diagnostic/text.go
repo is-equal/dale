@@ -34,13 +34,13 @@ func (d Problem) Shown(source string) Text {
 	return d.text(file, writtenSecrets([]Problem{d}))
 }
 
-// Texts is Text for all the problems of a check. files has the lines of each file, because a file can have
+// Texts is Shown for all the problems of a check of the file. files has the lines of each file, because a file can have
 // thousands of errors.
-func Texts(problems []Problem, files map[string][]string) []string {
+func Texts(problems []Problem, files map[string][]string) []Text {
 	secrets := writtenSecrets(problems)
-	texts := make([]string, len(problems))
+	texts := make([]Text, len(problems))
 	for i, d := range problems {
-		texts[i] = d.text(files[d.Place.File], secrets).String()
+		texts[i] = d.OfFile().text(files[d.Place.File], secrets)
 	}
 	return texts
 }
@@ -85,14 +85,14 @@ func (d Problem) headline() Text {
 	} else if d.Place != (Place{}) {
 		start = fmt.Sprintf("%s:%d  %s", d.Place.File, d.Place.Line, start)
 	}
-	return concat(FromFile(start), d.MessageText())
+	return Concat(FromFile(start), d.MessageText())
 }
 
 func labeled(label words, text Text) []Text {
 	if text == (Text{}) {
 		return nil
 	}
-	return []Text{concat(from(FromDale, string(label)), text.indented(len(label)))}
+	return []Text{Concat(from(FromDale, string(label)), text.Indented(len(label)))}
 }
 
 // LastLine gives the last line of a command that starts in a line and goes on after each \ at the end of one.

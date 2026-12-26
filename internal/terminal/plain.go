@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/is-equal/dale/internal/diagnostic"
 )
 
 // pulseTime is how often the plain text says that a silent task still runs or waits.
@@ -140,7 +142,7 @@ func (p *plain) silent(k StepKind) bool {
 	return k == Hidden || k == Check || k == Named && p.groups != nil
 }
 
-func (p *plain) Ask(ctx context.Context, question any) (string, error) {
+func (p *plain) Ask(ctx context.Context, question diagnostic.Text) (string, error) {
 	before := func() {
 		p.add(gapLine)
 		p.flush()

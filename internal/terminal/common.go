@@ -130,30 +130,18 @@ func (c *common) Program(p Program) *Output {
 	return o
 }
 
-func (c *common) Print(s Stream, task, line string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.putNamed(task, []chunk{{stream: s, text: c.secrets.output(line)}})
-}
-
 func (c *common) PrintText(s Stream, task string, line diagnostic.Text) {
-	var text strings.Builder
-	for origin, part := range line.Parts() {
-		if origin != diagnostic.FromDale {
-			part = string(c.secrets.output(part))
-		}
-		text.WriteString(origin.Written(part))
-	}
+	text := c.secrets.line(line)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.putNamed(task, []chunk{{stream: s, text: shown(text.String())}})
+	c.putNamed(task, []chunk{{stream: s, text: text}})
 }
 
-func (c *common) NoFiles(task string, search any) {
+func (c *common) NoFiles(task string, search diagnostic.Text) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	l := c.lookOf(0)
-	lines := c.notes(l.mark(Running) + " " + paint(l.bold, l.secrets.showValue(search)) + ": no files")
+	lines := c.notes(l.mark(Running) + " " + paint(l.bold, l.secrets.show(search)) + ": no files")
 	c.itemized = true
 	c.putNamed(task, lines)
 }
@@ -182,20 +170,20 @@ func (c *common) Raw() func([]byte) error {
 	}
 }
 
-func (c *common) Note(text any) {
+func (c *common) Note(text diagnostic.Text) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.add(c.notes(c.secrets.show(text))...)
 	c.writer.flush()
 }
 
-func (c *common) Error(text any) {
+func (c *common) Error(text diagnostic.Text) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.addError(text)
 }
 
-func (c *common) addError(text any) {
+func (c *common) addError(text diagnostic.Text) {
 	if c.problem {
 		c.add(gapLine)
 	} else {
@@ -206,7 +194,7 @@ func (c *common) addError(text any) {
 	c.writer.flush()
 }
 
-func (c *common) errorLines(text any) []chunk {
+func (c *common) errorLines(text diagnostic.Text) []chunk {
 	l := c.lookOf(0)
 	return c.notes(l.problem(l.short(c.secrets.show(text))))
 }
@@ -318,7 +306,7 @@ func (c *common) name(task string) shown {
 	if i := c.plan.find(task); i >= 0 {
 		return c.lookOf(0).name(c.plan.tasks[i])
 	}
-	return c.secrets.show(task)
+	return c.secrets.show(diagnostic.Outside(task))
 }
 
 func (c *common) prefix(names look, line chunk) string {
@@ -371,7 +359,7 @@ func (c *common) CanAsk() bool { return c.dev.asks }
 
 // ask holds the lines of the programs until the person answers. before and after run under the
 // lock.
-func (c *common) ask(ctx context.Context, question any, before, after func()) (string, error) {
+func (c *common) ask(ctx context.Context, question diagnostic.Text, before, after func()) (string, error) {
 	if !c.CanAsk() {
 		return "", ErrNoTerminal
 	}

@@ -401,7 +401,7 @@ func TestReadingATypeFromAText(t *testing.T) {
 func TestReadingAListTellsWhichItemIsWrong(t *testing.T) {
 	_, err := Read("x", Type{Kind: List, Items: Number}, NewList(text("1"), text("two")))
 	var e *Error
-	if !errors.As(err, &e) || e.Item != 2 || e.Got != "two" {
+	if !errors.As(err, &e) || e.Item != 2 || e.Got.String() != "two" {
 		t.Errorf("got %#v", err)
 	}
 }
@@ -442,11 +442,11 @@ func TestASecretNeverShowsInAMessage(t *testing.T) {
 	}
 	_, err := Read("n", Type{Kind: Number}, secret)
 	var e *Error
-	if !errors.As(err, &e) || e.Got != "${TOKEN}" {
+	if !errors.As(err, &e) || e.Got.String() != "${TOKEN}" {
 		t.Errorf("got %#v", e)
 	}
 	_, err = CompilePattern(NewSecret("TOKEN", "("+hidden), "")
-	if !errors.As(err, &e) || strings.Contains(e.Detail+e.Got, hidden) {
+	if !errors.As(err, &e) || strings.Contains(e.Detail+e.Got.String(), hidden) {
 		t.Errorf("got %#v", e)
 	}
 }

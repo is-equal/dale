@@ -247,7 +247,7 @@ func simulatedPlan(t *testing.T) *plan.Plan {
 	if len(problems) > 0 {
 		t.Fatal(problems)
 	}
-	world := &eval.World{Project: project, Root: t.TempDir(), System: system.Detect(), Now: time.Now}
+	world := eval.NewWorld(project, t.TempDir(), system.Detect(), time.Now, func(...string) {})
 	planned, err := plan.Build(world, system.NewEnv(runtime.GOOS, []string{"PATH=" + folder}), plan.Goal{Task: project.Task("check")})
 	if err != nil {
 		t.Fatal(err)

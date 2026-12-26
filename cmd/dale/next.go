@@ -2,80 +2,94 @@ package main
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 
+	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/system"
 )
 
 // nextStep tells how to repeat the call of the person, with a question before it. If a value cannot be
 // in the command, there is no command to copy, because without the value a param takes its default.
-func nextStep(goos string, task *check.Task, c call, usesPipe bool) string {
+func nextStep(goos string, task *check.Task, c call, usesPipe bool) diagnostic.Text {
 	if missing := missingFromCommand(goos, task, c); len(missing) > 0 {
 		return repeatByHand(c, usesPipe, missing)
 	}
-	before := []string{"dale", c.task}
+	before := diagnostic.Say("dale <task>", diagnostic.FromFile(c.task))
 	if usesPipe {
-		before = slices.Insert(before, 0, "some-program", "|")
+		before = diagnostic.Say("some-program | <call>", before)
 	}
-	before = append(before, shellWords(goos, c.words)...)
-	var after []string
+	var given, after []diagnostic.Text
+	for _, word := range c.words {
+		given = append(given, diagnostic.Say(" <word>", givenParam(goos, task, word)))
+	}
 	if c.hasArgs {
-		after = append([]string{"--"}, shellWords(goos, c.args)...)
+		after = append(after, diagnostic.Say(" --"))
 	}
-	with := func(option string) string {
-		return `"` + strings.Join(slices.Concat(before, []string{option}, after), " ") + `"`
+	for _, word := range c.args {
+		after = append(after, diagnostic.Say(" <word>", shellWord(goos, word)))
 	}
-	return "show the person " + with("--dry-run") + ".\nIf they agree, run " + with("--confirm")
+	return diagnostic.Say("show the person \"<call> --dry-run<args>\".\nIf they agree, run \"<call> --confirm<args>\"",
+		diagnostic.Concat(append([]diagnostic.Text{before}, given...)...), diagnostic.Concat(after...))
+}
+
+// givenParam is a word such as --env=dev. Its option is the name of a param, and only the rest can be from outside.
+func givenParam(goos string, task *check.Task, word string) diagnostic.Text {
+	written := shellWord(goos, word)
+	option, value, _ := strings.Cut(word, "=")
+	if param := paramOf(task, strings.TrimPrefix(option, "--")); param != nil && slices.Contains(param.Type.Options, value) {
+		return diagnostic.FromFile(written.Raw())
+	}
+	if !strings.HasPrefix(written.Raw(), option) {
+		return written
+	}
+	return diagnostic.Concat(diagnostic.FromFile(option), written.Slice(len(option), len(written.Raw())))
 }
 
 // missingFromCommand has a line for each value of the call that a command cannot show, and never the value.
-func missingFromCommand(goos string, task *check.Task, c call) []string {
-	var missing []string
-	add := func(line string) {
+func missingFromCommand(goos string, task *check.Task, c call) []diagnostic.Text {
+	var missing []diagnostic.Text
+	add := func(line diagnostic.Text) {
 		if !slices.Contains(missing, line) {
 			missing = append(missing, line)
 		}
 	}
 	for _, word := range c.words {
 		option, _, _ := strings.Cut(word, "=")
+		name := diagnostic.FromFile(option)
 		if hidesValue(task, option) {
-			add("Give " + option + " the same value again, because dale does not show a secret")
+			add(diagnostic.Say("Give <option> the same value again, because dale does not show a secret", name))
 		} else if _, ok := system.ShellWord(goos, word); !ok {
-			add("Give " + option + " the same value again, because one line cannot hold it safely")
+			add(diagnostic.Say("Give <option> the same value again, because one line cannot hold it safely", name))
 		}
 	}
 	for i, word := range c.args {
 		if _, ok := system.ShellWord(goos, word); !ok {
-			add("Give word " + strconv.Itoa(i+1) + " after -- again in its place, because one line cannot hold it safely")
+			add(diagnostic.Say("Give word <place> after -- again in its place, because one line cannot hold it safely", diagnostic.Count(i+1)))
 		}
 	}
 	return missing
 }
 
-func repeatByHand(c call, usesPipe bool, missing []string) string {
-	place := ""
+func repeatByHand(c call, usesPipe bool, missing []diagnostic.Text) diagnostic.Text {
+	var place diagnostic.Text
 	if c.hasArgs {
-		place = " before --"
+		place = diagnostic.Say(" before --")
 	}
-	lines := []string{
-		"repeat the same call with --dry-run" + place + ", and show it to the person",
-		"If they agree, repeat the same call with --confirm" + place,
+	lines := []diagnostic.Text{
+		diagnostic.Say("repeat the same call with --dry-run<place>, and show it to the person", place),
+		diagnostic.Say("If they agree, repeat the same call with --confirm<place>", place),
 	}
 	if usesPipe {
-		lines = append(lines, "Send the same input through the pipe each time")
+		lines = append(lines, diagnostic.Say("Send the same input through the pipe each time"))
 	}
-	return strings.Join(append(lines, missing...), ".\n")
+	return diagnostic.Join(append(lines, missing...), ".\n")
 }
 
-// shellWords takes only words that ShellWord can write.
-func shellWords(goos string, words []string) []string {
-	written := make([]string, len(words))
-	for i, word := range words {
-		written[i], _ = system.ShellWord(goos, word)
-	}
-	return written
+// shellWord takes only a word that ShellWord can write.
+func shellWord(goos, word string) diagnostic.Text {
+	written, _ := system.ShellWord(goos, word)
+	return diagnostic.Outside(written)
 }
 
 func hasSecret(task *check.Task) bool {

@@ -62,7 +62,7 @@ func (b *body) oneValue(e syntax.Expr, st state, action string) Type {
 }
 
 func (b *body) fileAction(a *syntax.Action, st state) Type {
-	b.path(a.Subject, st, string(a.Form))
+	path := b.path(a.Subject, st, string(a.Form))
 	isFile := strings.HasPrefix(string(a.Form), "file")
 	if isFile {
 		b.reportFolder(a.Subject, "a path that ends in / is a folder")
@@ -77,8 +77,8 @@ func (b *body) fileAction(a *syntax.Action, st state) Type {
 	case syntax.FolderList:
 		return listOf(textType)
 	case syntax.FolderGlob:
-		b.glob(a.Argument, st)
-		return listOf(textType)
+		// Each path that it finds has the folder and the fixed parts of the pattern in it.
+		return listOf(textType).hiddenLike(path).hiddenLike(b.glob(a.Argument, st))
 	case syntax.FileWrite, syntax.FileAppend:
 		if typ := b.value(a.Argument, st, textType); typ.List {
 			verb := strings.TrimPrefix(string(a.Form), "file ")
@@ -103,30 +103,32 @@ func (b *body) reportFolder(e syntax.Expr, cause string) {
 	}
 }
 
-func (b *body) glob(e syntax.Expr, st state) {
-	b.oneValue(e, st, "glob")
+func (b *body) glob(e syntax.Expr, st state) Type {
+	typ := b.oneValue(e, st, "glob")
 	text, ok := e.(*syntax.Text)
 	if !ok {
-		return
+		return typ
 	}
 	for _, part := range text.Parts {
 		if i := strings.IndexAny(part.Text, "?[{"); part.Name == nil && i >= 0 {
 			b.report(diagnostic.New(diagnostic.GlobSign, e.Place(), part.Text[i:i+1]))
-			return
+			return typ
 		}
 	}
+	return typ
 }
 
+// textAction gives a secret if one of the values that it reads is one, as derive of the package value does.
 func (b *body) textAction(a *syntax.Action, verb string, st state) Type {
 	subject := b.value(a.Subject, st, unknownType)
 	b.expect(a.Subject, subject, verb+" takes a text")
+	read := subject
 	if a.Pattern != nil {
-		b.pattern(a, verb, st)
+		read = read.hiddenLike(b.pattern(a, verb, st))
 	}
 	isPad := a.Form == syntax.TextPadLeft || a.Form == syntax.TextPadRight
-	read := subject
 	if isPad {
-		b.number(a.Argument, st, "pad takes the size of the text")
+		read = read.hiddenLike(b.number(a.Argument, st, "pad takes the size of the text"))
 	} else if a.Argument != nil {
 		read = read.hiddenLike(b.oneValue(a.Argument, st, string(a.Form)))
 		b.reportEmptySearch(a)
@@ -139,13 +141,13 @@ func (b *body) textAction(a *syntax.Action, verb string, st state) Type {
 	}
 	switch a.Form {
 	case syntax.TextContains, syntax.TextMatches:
-		return yesNoType
+		return yesNoType.hiddenLike(read)
 	case syntax.TextLines, syntax.TextSplit, syntax.TextFind:
-		return listOf(textType).hiddenLike(subject)
+		return listOf(textType).hiddenLike(read)
 	case syntax.TextFloor:
-		return numberType.hiddenLike(subject)
+		return numberType.hiddenLike(read)
 	case syntax.TextExtract:
-		found := textType.hiddenLike(subject)
+		found := textType.hiddenLike(read)
 		found.List = a.Pattern != nil && strings.Contains(a.Pattern.Letters, "g")
 		return found
 	}
@@ -177,9 +179,9 @@ func (b *body) reportPadText(with syntax.Expr) {
 	b.report(diagnostic.New(diagnostic.OneCharacter, with.Place(), text, has))
 }
 
-func (b *body) pattern(a *syntax.Action, verb string, st state) {
+func (b *body) pattern(a *syntax.Action, verb string, st state) Type {
 	p := a.Pattern
-	b.parts(p.Parts, st)
+	typ, _ := b.parts(p.Parts, st)
 	source := ""
 	for _, part := range p.Parts {
 		if part.Name != nil {
@@ -192,7 +194,7 @@ func (b *body) pattern(a *syntax.Action, verb string, st state) {
 	compiled, err := value.CompilePattern(value.NewText(source), p.Letters)
 	if wrong, bad := errors.AsType[*value.Error](err); bad {
 		b.report(diagnostic.New(wrong.ID, p.At, strings.TrimPrefix(wrong.Detail, "error parsing regexp: ")))
-		return
+		return typ
 	}
 	if a.Form == syntax.TextExtract && compiled.Groups() > 1 {
 		b.report(diagnostic.New(diagnostic.TwoGroups, p.At))
@@ -200,6 +202,7 @@ func (b *body) pattern(a *syntax.Action, verb string, st state) {
 	if (a.Form == syntax.TextFind || a.Form == syntax.TextMatches) && compiled.All() {
 		b.report(diagnostic.New(diagnostic.WarnG, p.At, verb))
 	}
+	return typ
 }
 
 func (b *body) listAction(a *syntax.Action, verb string, st state) Type {

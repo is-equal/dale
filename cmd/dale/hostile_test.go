@@ -372,7 +372,7 @@ task a {
 
 func TestTheNextCallOnWindowsIsNoCommandWhenAValueHasASignOfTheShell(t *testing.T) {
 	for _, text := range []string{`say "hi"`, "50%"} {
-		next := nextStep("windows", &check.Task{}, call{task: "a", words: []string{"--msg=" + text}}, false)
+		next := nextStep("windows", &check.Task{}, call{task: "a", words: []string{"--msg=" + text}}, false).String()
 		expectText(t, next, "Give --msg the same value again")
 		if strings.Contains(next, "dale a") {
 			t.Errorf("%q gives a command that runs without a value:\n%s", text, next)

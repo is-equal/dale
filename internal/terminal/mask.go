@@ -1,7 +1,6 @@
 package terminal
 
 import (
-	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -20,27 +19,39 @@ type shown string
 
 type secrets struct {
 	mu     sync.Mutex
+	known  map[string]bool // each secret, because a for can keep the same one many times
 	pieces pieces
 	added  []string // the ones that are not in pieces yet
 }
 
-// add takes each piece of a secret also without the signs that nobody sees, and as diagnostic.Quoted writes it.
+// add holds the lock for all of its work, because no text can appear between a secret that is known and its pieces.
 func (s *secrets) add(values []string) {
-	var added []string
-	for _, value := range values {
-		for _, piece := range jsondoc.Pieces(value) {
-			if !strings.ContainsFunc(piece, isSign) {
-				added = append(added, piece)
-			}
-			if strings.ContainsFunc(piece, isSign) || strings.ContainsAny(piece, `"\`) {
-				added = append(added, looksOf(piece)...)
-				added = append(added, looksOf(diagnostic.FromOutsideEscaped.Written(piece))...)
-			}
-		}
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.added = append(s.added, added...)
+	if s.known == nil {
+		s.known = map[string]bool{}
+	}
+	for _, value := range values {
+		if !s.known[value] {
+			s.known[value] = true
+			s.added = append(s.added, hiddenForms(value)...)
+		}
+	}
+}
+
+// hiddenForms gives each piece of a secret also without the signs that nobody sees, and as diagnostic.Quoted writes it.
+func hiddenForms(secret string) []string {
+	var forms []string
+	for _, piece := range jsondoc.Pieces(secret) {
+		if !strings.ContainsFunc(piece, isSign) {
+			forms = append(forms, piece)
+		}
+		if strings.ContainsFunc(piece, isSign) || strings.ContainsAny(piece, `"\`) {
+			forms = append(forms, looksOf(piece)...)
+			forms = append(forms, looksOf(diagnostic.FromOutsideEscaped.Written(piece))...)
+		}
+	}
+	return forms
 }
 
 func looksOf(piece string) []string {
@@ -65,94 +76,112 @@ func (s *secrets) all() pieces {
 	return s.pieces
 }
 
-// show gives a text for a message. A string can have a value in any part of it, so all of it is from outside. A
-// diagnostic.Text says which parts are, and its other words stay as they are.
-func (s *secrets) show(text any) shown {
-	switch text := text.(type) {
-	case nil:
-		return ""
-	case diagnostic.Text:
-		return s.fill(text)
-	}
-	return s.fill(diagnostic.Outside(fmt.Sprint(text)))
-}
-
-// showValue is show for one value, which can need quotes.
-func (s *secrets) showValue(value any) shown {
-	if text, ok := value.(string); ok {
-		return s.fill(diagnostic.Value(text))
-	}
-	return s.show(value)
-}
-
-func (s *secrets) fill(text diagnostic.Text) shown {
+// show gives a text for a message.
+func (s *secrets) show(text diagnostic.Text) shown {
 	var out strings.Builder
-	for origin, part := range text.Parts() {
-		lines := strings.Split(part, "\n")
-		for i, line := range lines {
-			switch origin {
-			case diagnostic.FromDale:
-				lines[i] = plainText(line)
-			case diagnostic.FromOutside:
-				lines[i] = s.hidden(line, plainText)
-			default:
-				lines[i] = s.mask(line)
-			}
+	for origin, part := range s.maskLines(text).Parts() {
+		cleaned := part
+		if origin == diagnostic.FromDale || origin == diagnostic.FromOutside {
+			cleaned = plainText(part)
 		}
-		out.WriteString(origin.Written(strings.Join(lines, "\n")))
+		// Without a code, two parts of a secret can come together.
+		if origin == diagnostic.FromOutside && cleaned != part {
+			cleaned = s.maskLines(diagnostic.Outside(cleaned)).Raw()
+		}
+		out.WriteString(origin.Written(cleaned))
 	}
 	return shown(out.String())
 }
 
-// output gives a line of a program, or one that a task prints.
-func (s *secrets) output(line string) shown {
-	return shown(s.hidden(strings.TrimRight(line, "\r"), cleanLine))
-}
+// output gives a line of a program.
+func (s *secrets) output(line string) shown { return s.line(diagnostic.Outside(line)) }
 
-// hidden also looks at the clean line, because without a code two parts of a secret can come together.
-func (s *secrets) hidden(line string, clean func(string) string) string {
-	masked := s.mask(line)
-	if cleaned := clean(masked); cleaned != masked {
-		return s.mask(cleaned)
+// line gives a line that a program writes or that a task prints. It also looks for the secrets in the clean line,
+// because without a code two parts of one can come together.
+func (s *secrets) line(line diagnostic.Text) shown {
+	masked := s.mask(line.Slice(0, len(strings.TrimRight(line.Raw(), "\r"))))
+	if cleaned := cleanLine(masked); cleaned != masked {
+		masked = s.mask(cleaned)
 	}
-	return masked
+	return shown(masked.String())
 }
 
-// mask hides the secrets of a line, also with codes or signs inside.
-func (s *secrets) mask(line string) string {
+// maskLines is mask for a text with line breaks, because a secret never goes over one.
+func (s *secrets) maskLines(text diagnostic.Text) diagnostic.Text {
+	if len(s.all()) == 0 {
+		return text
+	}
+	var out []diagnostic.Text
+	at := 0
+	for line := range strings.Lines(text.Raw()) {
+		end := at + len(strings.TrimSuffix(line, "\n"))
+		out = append(out, s.mask(text.Slice(at, end)), text.Slice(end, at+len(line)))
+		at += len(line)
+	}
+	return diagnostic.Concat(out...)
+}
+
+// mask hides the secrets of a line, also with codes or signs inside. A secret can begin in a word of dale and end in a
+// value. Then only the value is hidden, because a word of dale that is missing says what the secret is.
+func (s *secrets) mask(line diagnostic.Text) diagnostic.Text {
 	pieces := s.all()
 	if len(pieces) == 0 {
 		return line
 	}
-	parts, _ := pieces.in(line)
-	codes := keptCodes(line)
+	parts, _ := pieces.in(line.Raw())
+	parts = fromOutside(line, parts)
+	codes := keptCodes(line.Raw())
 	if len(parts)+len(codes) == 0 {
 		return line
 	}
-	var out strings.Builder
+	out := make([]diagnostic.Text, 0, 2*(len(parts)+len(codes))+1)
 	pos := 0
 	advance := func(to int, isSecret bool) {
 		for len(codes) > 0 && codes[0].from < to {
 			if !isSecret && pos < codes[0].from {
-				out.WriteString(line[pos:codes[0].from])
+				out = append(out, line.Slice(pos, codes[0].from))
 			}
 			// The codes inside a secret stay, because a color can go on after it.
-			out.WriteString(s.maskLink(line[codes[0].from:codes[0].to]))
+			code := line.Slice(codes[0].from, codes[0].to)
+			out = append(out, code.Instead(s.maskLink(code.Raw())))
 			pos, codes = codes[0].to, codes[1:]
 		}
 		if !isSecret && pos < to {
-			out.WriteString(line[pos:to])
+			out = append(out, line.Slice(pos, to))
 		}
 		pos = max(pos, to)
 	}
 	for _, part := range parts {
 		advance(part.from, false)
-		out.WriteString(maskText)
+		out = append(out, line.Slice(part.from, part.to).Instead(maskText))
 		advance(part.to, true)
 	}
-	advance(len(line), false)
-	return out.String()
+	advance(len(line.Raw()), false)
+	return diagnostic.Concat(out...)
 }
+
+// fromOutside takes the words of dale out of the parts.
+func fromOutside(line diagnostic.Text, parts []span) []span {
+	var outside []span
+	for _, part := range parts {
+		from := part.from
+		for at := part.from; at < part.to; at++ {
+			if line.OriginAt(at) != diagnostic.FromDale {
+				continue
+			}
+			if from < at {
+				outside = append(outside, span{from, at})
+			}
+			from = at + 1
+		}
+		if from < part.to {
+			outside = append(outside, span{from, part.to})
+		}
+	}
+	return outside
+}
+
+func (s *secrets) maskOutside(text string) string { return s.mask(diagnostic.Outside(text)).Raw() }
 
 // maskLink hides the secrets in the address of a link, and leaves a color as it is.
 func (s *secrets) maskLink(code string) string {
@@ -162,7 +191,7 @@ func (s *secrets) maskLink(code string) string {
 	}
 	body := strings.TrimSuffix(strings.TrimSuffix(code[len(start):], "\a"), "\x1b\\")
 	params, address, _ := strings.Cut(body, ";")
-	return start + s.mask(params) + ";" + s.mask(address) + code[len(start)+len(body):]
+	return start + s.maskOutside(params) + ";" + s.maskOutside(address) + code[len(start)+len(body):]
 }
 
 // maskOpen is mask for a line that goes on. The rest can be the start of a secret.
@@ -173,7 +202,7 @@ func (s *secrets) maskOpen(line string) (masked, rest string) {
 			end = max(end, part.to)
 		}
 	}
-	return s.mask(line[:end]), line[end:]
+	return s.maskOutside(line[:end]), line[end:]
 }
 
 type span struct{ from, to int }

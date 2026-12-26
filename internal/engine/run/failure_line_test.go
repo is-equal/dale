@@ -37,11 +37,11 @@ func (o *ordered) Update(t terminal.Task) {
 	}
 }
 
-func (o *ordered) Print(s terminal.Stream, task, line string) {
+func (o *ordered) PrintText(s terminal.Stream, task string, line diagnostic.Text) {
 	if task == o.held {
 		<-o.over
 	}
-	o.Screen.Print(s, task, line)
+	o.Screen.PrintText(s, task, line)
 }
 
 // runGoal runs the task goal, which fails, and gives what dale wrote.
@@ -58,7 +58,7 @@ func runGoal(t *testing.T, source, held, until string) string {
 		}
 	}
 	root := t.TempDir()
-	world := &eval.World{Project: project, Root: root, System: system.Detect(), Now: time.Now}
+	world := eval.NewWorld(project, root, system.Detect(), time.Now, func(...string) {})
 	planned, err := plan.Build(world, system.NewEnv(runtime.GOOS, nil), plan.Goal{Task: project.Task("goal")})
 	if err != nil {
 		t.Fatal(err)
