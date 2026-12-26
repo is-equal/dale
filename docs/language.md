@@ -334,7 +334,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 3. A list does not contain a list. A written list does not accept `nil`.
 4. `name: type = …` reads a text in that type. Spaces and line breaks around it do not count. With `list of`, it converts each item.
 5. How each type is read: `number` accepts only digits, with zeros on the left. `version` refuses anything left over. `yes or no` accepts `yes` and `no`, and also `true` and `false` if it comes from JSON. `json` checks the whole text.
-6. `env NAME: yes or no` also accepts `true`, `false`, `1` and `0`.
+6. `env NAME: yes or no` and a `param` of this type in the call also accept `true`, `false`, `1` and `0`. In the file, only `yes` and `no` exist.
 7. A text that goes to a `param` through `run` or `needs` is read in the type of the `param`. A text that does not fit is an error, before running if it is already known.
 8. `${name}` becomes text: a version comes out as it was written, `yes` comes out as `yes`, and a list is an error.
 
@@ -957,11 +957,16 @@ dale [--help] [--version]
 dale TASK --help
 dale --check [--env-file=PATH]...
 dale --fmt [--check]
-dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH]... [-- WORDS]
+dale TASK [--name=value | --name value | --name]... [--dry-run] [--confirm] [--plain] [--env-file=PATH]... [-- WORDS]
 ```
 
 1. The task comes first. After it the order is free, up to `--`.
-2. The value starts after the first `=`. `--name value` is an error. `param web_port` in the file is only `--web-port` in the call. The reason: `-` is the common form of an option, and `_`, the one of a name in a file. `--web_port` is an error that suggests `--web-port`.
+2. The value starts after the first `=`, or is the next word.
+   - `--name` alone means `--name=yes` for a `param` of the type `yes or no`, so this type never takes the next word. `--watch no` is an error that suggests `--watch=no`.
+   - For the other types, `--name` without a value is an error. A next word that starts with `-` is not the value, because it can be an option after a forgotten value. Such a value needs the `=`: `--name=-x`.
+   - The next word must be right after the name. In `--target --dry-run prod` it is not, and after `--` no word is of dale.
+
+   dale writes each form as `--name=value` before all else, so the errors, the `Next` and `TASK --help` know only this one. `param web_port` in the file is only `--web-port` in the call. The reason: `-` is the common form of an option, and `_`, the one of a name in a file. `--web_port` is an error that suggests `--web-port`.
 3. A list repeats the option. To repeat another `param` is an error. A list without a default needs one item or more.
 4. `--name=` is valid only in `text`.
 5. `--` in a task that does not use `@args` is an error.

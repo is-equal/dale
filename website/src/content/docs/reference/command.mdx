@@ -25,7 +25,9 @@ build target=production   done   8.0s
 
 - Each call runs one task. To run several, create a task that asks for the others with [`needs`](/reference/needs/).
 - The name of the task comes first. After it, the order does not matter, except after `--`.
-- A parameter is `--name=value`. The value starts after the first `=`. `param web_port` is `--web-port`.
+- A parameter is `--name=value`, or `--name value`. With the `=`, the value starts after the first one. `param web_port` is `--web-port`.
+- A value that starts with `-` needs the `=`, as in `--name=-x`, because dale could take it for an option.
+- A [`yes or no`](/reference/yes-no/) needs no value: `--watch` means `--watch=yes`. To say no, write `--watch=no`.
 - A value with a space needs quotes: `--name="Ana Lima"`.
 - A [`param`](/reference/param/) without a default value is required.
 - The last line shows the parameters, also the ones with a default value. A [`secret`](/reference/secret/) shows only its name.

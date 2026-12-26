@@ -30,7 +30,7 @@ const (
 type call struct {
 	mode    mode
 	task    string
-	words   []string // after the task, without the options of dale
+	words   []string // after the task, without the options of dale. After withEquals, a param and its value are one word
 	places  []int    // the place of each of the words after the task, from 1
 	args    []string // after --
 	hasArgs bool
@@ -190,6 +190,39 @@ func readTaskCall(task string, words []string) (call, error) {
 	return c, nil
 }
 
+// withEquals writes each param of the call in the form --name=value, so that only this function knows the others:
+// --name value, and --name alone for a yes or no. A word that starts with - is never the value of the one before, because
+// it can be an option that comes after a forgotten value.
+func (c call) withEquals(task *check.Task) call {
+	var words []string
+	var places []int
+	for i := 0; i < len(c.words); i++ {
+		word, place := c.words[i], c.places[i]
+		if param := givenAlone(task, word); param != nil && isYesOrNo(param) {
+			word += "=yes"
+		} else if next := i + 1; param != nil && next < len(c.words) && c.places[next] == place+1 && !strings.HasPrefix(c.words[next], "-") {
+			word += "=" + c.words[next]
+			i = next
+		}
+		words, places = append(words, word), append(places, place)
+	}
+	c.words, c.places = words, places
+	return c
+}
+
+// givenAlone gives the param of a word such as --name, which has no =.
+func givenAlone(task *check.Task, word string) *check.Variable {
+	option, isOption := strings.CutPrefix(word, "--")
+	if !isOption {
+		return nil
+	}
+	return paramOf(task, option)
+}
+
+func isYesOrNo(param *check.Variable) bool {
+	return param != nil && param.Type.Kind == syntax.YesNoType && !param.Type.List
+}
+
 // goalOf reads the words of the call in the types of the params.
 func goalOf(project *check.Project, c call) (plan.Goal, error) {
 	task := project.Task(c.task)
@@ -211,6 +244,9 @@ func goalOf(project *check.Project, c call) (plan.Goal, error) {
 		}
 		if len(given[param.Name]) > 0 && !param.Type.List {
 			return plan.Goal{}, diagnostic.New(diagnostic.ParamTwice, diagnostic.Place{}, option)
+		}
+		if param.Type.Kind == syntax.YesNoType {
+			text = value.YesOrNo(text)
 		}
 		given[param.Name] = append(given[param.Name], value.NewText(text))
 	}
@@ -355,7 +391,12 @@ func noArgument(project *check.Project, task *check.Task, c call, i int) error {
 		return d.WithCause(diagnostic.Say("<task> is a task, and a call runs one task", diagnostic.FromFile(word))).
 			WithNext(diagnostic.Say("to run several tasks, write a task with a needs for each one"))
 	}
-	if option != "" {
+	if isYesOrNo(paramOf(task, strings.TrimPrefix(option, "--"))) {
+		if answer := value.YesOrNo(word); answer == "yes" || answer == "no" {
+			return d.WithCause(diagnostic.Say("<option> alone already says yes, and its value comes after the =", diagnostic.FromFile(option))).
+				WithSuggestion(diagnostic.Say("<option>=<value>", diagnostic.FromFile(option), diagnostic.FromFile(answer)))
+		}
+	} else if option != "" {
 		return d.WithCause(diagnostic.Say("the space ended the value of <option>", diagnostic.Outside(option)))
 	}
 	if task.UsesArgs {
@@ -377,8 +418,14 @@ func paramEmpty(task *check.Task, param *check.Variable, hasEquals bool, after [
 	option := syntax.Option(param.Name)
 	d := diagnostic.Make(diagnostic.ParamEmpty, diagnostic.Place{}, diagnostic.FromFile(option), diagnostic.FromFile(param.Name),
 		diagnostic.FromFile(eval.Accepted(param.Type)))
-	if hasEquals || len(after) == 0 || strings.HasPrefix(after[0], "-") {
+	if hasEquals || len(after) == 0 {
 		return d
+	}
+	if strings.HasPrefix(after[0], "-") {
+		if name, _, _ := strings.Cut(strings.TrimPrefix(after[0], "--"), "="); paramOf(task, name) != nil {
+			return d
+		}
+		d = d.WithCause(diagnostic.Say("a value that starts with - needs the ="))
 	}
 	given := shown(after[0])
 	if hasSecret(task) {

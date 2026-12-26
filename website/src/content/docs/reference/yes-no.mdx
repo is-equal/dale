@@ -6,8 +6,8 @@ forms:
   - "param NAME: yes or no = no"
   - "if NAME {"
 rules:
-  - "The only values are `yes` and `no`. Only an `env` also accepts `true`, `false`, `1` and `0`."
-  - "In the terminal, write the value too: `--watch=yes`."
+  - "In the file, the only values are `yes` and `no`. In the terminal and in an `env`, `true`, `false`, `1` and `0` work too."
+  - "In the terminal, `--watch` alone means `--watch=yes`. Any other value comes after the `=`: `--watch=no`."
   - "In an `if`, write the name alone, without `is`."
 aliases: ["boolean", "bool", "false", "flag", "switch", "toggle", "on off"]
 ---
@@ -37,13 +37,13 @@ task start {
 
 </LineByLine>
 
-`dale start --watch=yes` gives the parameter `watch` the value `yes`. The `if` uses the name alone, without comparing.
+`dale start --watch`, or `dale start --watch=yes`, gives the parameter `watch` the value `yes`. The `if` uses the name alone, without comparing.
 
 <Columns>
 <Column title="When it works">
 
 ```terminal
-$ dale start --watch=yes
+$ dale start --watch
 
 Watching files
 start watch=yes   done
@@ -53,13 +53,13 @@ start watch=yes   done
 <Column title="When it fails">
 
 ```terminal
-$ dale start --watch
+$ dale start --watch=on
 
-error: --watch has no value
+error: "on" is not a value of param --watch
   Cause: watch accepts yes, no
 ```
 
-The value is required: `--watch=yes`. Nothing ran.
+The answer is yes or no. Nothing ran.
 
 </Column>
 </Columns>
@@ -70,25 +70,26 @@ The value is required: `--watch=yes`. Nothing ran.
 <Column title="This does not work">
 
 ```dale fragment
-$ dale start --watch=true
+$ dale start --watch no
 ```
 
 </Column>
 <Column title="This works">
 
 ```dale fragment
-$ dale start --watch=yes
+$ dale start --watch=no
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-error: "true" is not a value of param --watch
-  Cause: watch accepts yes, no
+error: start has no argument no
+  Cause: --watch alone already says yes, and its value comes after the =
+  did you mean: --watch=no
 ```
 
-The only values are `yes` and `no`.
+`--watch` alone already means yes, so dale does not guess what the `no` after it says.
 
 ## In everyday use
 

@@ -25,7 +25,9 @@ build target=production   done   8.0s
 
 - Cada llamada ejecuta una tarea. Para ejecutar varias, crea una tarea que pida las otras con [`needs`](/es/reference/needs/).
 - El nombre de la tarea va primero. Después, el orden no importa, salvo lo que sigue a `--`.
-- Un parámetro es `--name=value`. El valor empieza después del primer `=`. `param web_port` es `--web-port`.
+- Un parámetro es `--name=value`, o `--name value`. Con el `=`, el valor empieza después del primero. `param web_port` es `--web-port`.
+- Un valor que empieza con `-` necesita el `=`, como en `--name=-x`, porque dale podría tomarlo por una opción.
+- Un [`yes or no`](/es/reference/yes-no/) no necesita un valor: `--watch` es lo mismo que `--watch=yes`. Para decir que no, escribe `--watch=no`.
 - Un valor con un espacio necesita comillas: `--name="Ana Lima"`.
 - Un [`param`](/es/reference/param/) sin valor por defecto es obligatorio.
 - La última línea muestra los parámetros, también los que tienen un valor por defecto. Un [`secret`](/es/reference/secret/) muestra solo su nombre.

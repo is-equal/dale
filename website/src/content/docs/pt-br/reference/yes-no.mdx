@@ -2,8 +2,8 @@
 title: "yes or no"
 description: "Cria um parâmetro que só aceita duas respostas: sim ou não."
 rules:
-  - "Os únicos valores são `yes` e `no`. Só um `env` aceita também `true`, `false`, `1` e `0`."
-  - "No terminal, escreva também o valor: `--watch=yes`."
+  - "No arquivo, os únicos valores são `yes` e `no`. No terminal e num `env`, `true`, `false`, `1` e `0` também valem."
+  - "No terminal, `--watch` sozinho é o mesmo que `--watch=yes`. Qualquer outro valor vem depois do `=`: `--watch=no`."
   - "Num `if`, escreva só o nome, sem `is`."
 aliases: ["booleano", "verdadeiro ou falso", "liga e desliga", "boolean", "false", "flag", "switch"]
 ---
@@ -33,13 +33,13 @@ task start {
 
 </LineByLine>
 
-`dale start --watch=yes` dá o valor `yes` ao parâmetro `watch`. O `if` usa o nome sozinho, sem comparar.
+`dale start --watch`, ou `dale start --watch=yes`, dá o valor `yes` ao parâmetro `watch`. O `if` usa o nome sozinho, sem comparar.
 
 <Columns>
 <Column title="Quando dá certo">
 
 ```terminal
-$ dale start --watch=yes
+$ dale start --watch
 
 Watching files
 start watch=yes   done
@@ -49,13 +49,13 @@ start watch=yes   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale start --watch
+$ dale start --watch=on
 
-error: --watch has no value
+error: "on" is not a value of param --watch
   Cause: watch accepts yes, no
 ```
 
-O valor é obrigatório: `--watch=yes`. Nada rodou.
+A resposta é yes ou no. Nada rodou.
 
 </Column>
 </Columns>
@@ -66,25 +66,26 @@ O valor é obrigatório: `--watch=yes`. Nada rodou.
 <Column title="Assim não funciona">
 
 ```dale fragment
-$ dale start --watch=true
+$ dale start --watch no
 ```
 
 </Column>
 <Column title="Assim funciona">
 
 ```dale fragment
-$ dale start --watch=yes
+$ dale start --watch=no
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-error: "true" is not a value of param --watch
-  Cause: watch accepts yes, no
+error: start has no argument no
+  Cause: --watch alone already says yes, and its value comes after the =
+  did you mean: --watch=no
 ```
 
-Os únicos valores são `yes` e `no`.
+`--watch` sozinho já quer dizer sim, então a dale não adivinha o que o `no` depois dele diz.
 
 ## No dia a dia
 

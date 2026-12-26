@@ -96,6 +96,9 @@ func answer(view terminal.Screen, call call, err error, newMachine machineMaker)
 	if len(p.problems) > 0 {
 		return p.showProblems(view)
 	}
+	if task := p.check.Task(call.task); task != nil {
+		call = call.withEquals(task)
+	}
 	if call.mode == showTaskHelp {
 		return p.showTaskHelp(view, call)
 	}
