@@ -5,8 +5,10 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -162,6 +164,9 @@ func (s *scope) program(i invocation) (value.Value, error) {
 		d.Code = notFoundCode
 		return value.Value{}, s.commandFailure(i, d)
 	}
+	if slices.ContainsFunc(texts[1:], func(text string) bool { return strings.Contains(text, "\x00") }) {
+		return value.Value{}, s.commandFailure(i, diagnostic.Make(diagnostic.NullByte, i.at, lastName(name)))
+	}
 	input, err := s.input(i.stdin)
 	if err != nil {
 		return value.Value{}, err
@@ -238,7 +243,7 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 	}
 	if err != nil {
 		w.close(false)
-		return value.Value{}, s.commandFailure(i, diagnostic.Make(diagnostic.CannotStart, i.at, name))
+		return value.Value{}, s.commandFailure(i, startProblem(err, name, i.at))
 	}
 	k.begin(running)
 	k.cleaningBegan = k.cleaningBegan || s.cleanup
@@ -270,6 +275,17 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 		return value.Value{}, notUTF8(diagnostic.Say("the output of <program>", name), i.at)
 	}
 	return output, nil
+}
+
+// startProblem says why the system did not start a program.
+func startProblem(err error, name diagnostic.Text, at diagnostic.Place) diagnostic.Problem {
+	switch {
+	case errors.Is(err, syscall.E2BIG):
+		return diagnostic.Make(diagnostic.TooManyArguments, at, name)
+	case errors.Is(err, syscall.ENOEXEC):
+		return diagnostic.Make(diagnostic.CannotStart, at, name)
+	}
+	return diagnostic.Make(diagnostic.CannotStart, at, name).WithCause(diagnostic.Reason(process.Cause(err)))
 }
 
 // wasInterrupted waits for the Ctrl-C of the terminal, because a program can get it, and end, before

@@ -75,11 +75,11 @@ var (
 )
 
 // Cause gives why a Start failed, in the words of the system, such as "too many open files".
-func Cause(err error) string {
+func Cause(err error) error {
 	if reason, ok := errors.AsType[syscall.Errno](err); ok {
-		return reason.Error()
+		return reason
 	}
-	return err.Error()
+	return err
 }
 
 type Options struct {
