@@ -58,7 +58,8 @@ func (j *job) hold() {
 }
 
 func (j *job) holdAll() {
-	for _, pid := range j.pids() {
+	pids, _ := j.pids() // without the list, only the wait for the files is lost
+	for _, pid := range pids {
 		if process, err := windows.OpenProcess(windows.SYNCHRONIZE, false, pid); err == nil {
 			j.held = append(j.held, process)
 		}
@@ -91,21 +92,19 @@ func (j *job) accounting() (accounting, error) {
 }
 
 // active is how many programs still run code.
-func (j *job) active() uint32 {
+func (j *job) active() (uint32, error) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if j.closed {
-		return 0
+		return 0, nil
 	}
 	a, err := j.accounting()
-	if err != nil {
-		return 0
-	}
-	return a.active
+	return a.active, err
 }
 
+// alive is also true if Windows does not say it, because a program that dale takes for dead stays alive.
 func (j *job) alive() bool {
-	if j.active() > 0 {
+	if count, err := j.active(); err != nil || count > 0 {
 		return true
 	}
 	j.mu.Lock()
@@ -115,7 +114,7 @@ func (j *job) alive() bool {
 	}
 	return slices.ContainsFunc(j.held, func(process windows.Handle) bool {
 		event, err := windows.WaitForSingleObject(process, 0)
-		return err == nil && event == uint32(windows.WAIT_TIMEOUT)
+		return err != nil || event == uint32(windows.WAIT_TIMEOUT)
 	})
 }
 
@@ -134,7 +133,9 @@ func (j *job) usage() Usage {
 	if err == nil {
 		j.last.Peak = uint64(limits.PeakJobMemoryUsed)
 	}
-	j.last.Memory = j.memory()
+	if memory, err := j.memory(); err == nil {
+		j.last.Memory = memory
+	}
 	return j.last
 }
 
@@ -144,26 +145,27 @@ type pidList struct {
 	pids             [1024]uintptr
 }
 
-func (j *job) pids() []uint32 {
+func (j *job) pids() ([]uint32, error) {
 	var list pidList
 	err := windows.QueryInformationJobObject(j.handle, windows.JobObjectBasicProcessIdList, uintptr(unsafe.Pointer(&list)), uint32(unsafe.Sizeof(list)), nil)
 	if err != nil && err != windows.ERROR_MORE_DATA {
-		return nil
+		return nil, err
 	}
 	var pids []uint32
 	for _, pid := range list.pids[:min(list.listed, uint32(len(list.pids)))] {
 		pids = append(pids, uint32(pid))
 	}
-	return pids
+	return pids, nil
 }
 
 // memory is the sum of what the programs reserved, the same thing that the peak of the job counts.
-func (j *job) memory() uint64 {
+func (j *job) memory() (uint64, error) {
+	pids, err := j.pids()
 	var sum uint64
-	for _, pid := range j.pids() {
+	for _, pid := range pids {
 		sum += privateMemory(pid)
 	}
-	return sum
+	return sum, err
 }
 
 // memoryCounters is PROCESS_MEMORY_COUNTERS_EX.

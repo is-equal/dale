@@ -14,8 +14,6 @@ import (
 	"syscall"
 	"testing"
 	"time"
-
-	"golang.org/x/sys/unix"
 )
 
 // serverStarts are the usual ways to start a server. None gives the pid of the server to dale.
@@ -142,19 +140,26 @@ func TestServerWithoutAParentEndsWithTheTask(t *testing.T) {
 }
 
 // Each program of this group starts the next one and ends, so one reading of the system can find neither of them. dale
-// then takes the group for empty and never ends its server.
+// then takes the group for empty and never ends its server. The last program tells the end with a file, because on Linux
+// the signal 0 also finds a program that ended and that nobody cleared yet.
 func TestAGroupWithALivingProgramIsNeverEmpty(t *testing.T) {
 	p := programs(t, Options{})
-	c := tool(t.TempDir(), "sh", "-c", `next() { if [ $1 -gt 0 ]; then next $(($1 - 1)) & fi; }; next 500`)
 	var all sync.WaitGroup
 	// More than the cores, so that the system stops a reading in the middle.
 	for range 2 * runtime.GOMAXPROCS(0) {
+		c := tool(t.TempDir(), "sh", "-c", `next() { if [ $1 -gt 0 ]; then next $(($1 - 1)) & else : > last; fi; }; next 500`)
 		group := mustStart(t, p, c).(*running).tree.group
+		isLast := func() bool { _, err := os.Stat(filepath.Join(c.Dir, "last")); return err == nil }
 		all.Go(func() {
-			for lists := 1; unix.Kill(-group, 0) == nil; lists++ {
+			begin := time.Now()
+			for lists := 1; !isLast(); lists++ {
+				if time.Since(begin) > deadline {
+					t.Error("the last program never started")
+					return
+				}
 				table, err := processesOf(group)
 				isAlive := slices.ContainsFunc(table, func(p process) bool { return !p.zombie })
-				if err != nil || !isAlive && unix.Kill(-group, 0) == nil {
+				if err != nil || !isAlive && !isLast() {
 					t.Errorf("the list %d of a living group has no program: %v %v", lists, table, err)
 					return
 				}

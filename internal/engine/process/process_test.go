@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -219,6 +220,30 @@ func TestOnlyThreeQuickInterruptsStopTheCleanup(t *testing.T) {
 	<-p.Forced()
 	if _, err := p.Start(c, 1); !errors.Is(err, ErrInterrupted) {
 		t.Errorf("a cleanup after the third press got %v", err)
+	}
+}
+
+// A supervisor can send SIGTERM more than once.
+func TestOtherSignalsDoNotCountForTheThreeCtrlC(t *testing.T) {
+	folder := t.TempDir()
+	p := programs(t, Options{Now: func() time.Time { return time.Unix(0, 0) }})
+	c := child(folder, "stubborn")
+	c.Cleanup = true
+	mustStart(t, p, c)
+	waitChildren(t, folder, 1)
+	for _, sig := range []os.Signal{syscall.SIGTERM, syscall.SIGTERM, os.Interrupt, syscall.SIGHUP, os.Interrupt} {
+		p.Interrupt(sig)
+	}
+	select {
+	case <-p.Forced():
+		t.Fatal("two Ctrl-C cut the cleanup")
+	default:
+	}
+	p.Interrupt(os.Interrupt)
+	select {
+	case <-p.Forced():
+	default:
+		t.Error("the third Ctrl-C did not end everything")
 	}
 }
 

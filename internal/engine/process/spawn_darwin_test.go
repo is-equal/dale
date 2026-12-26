@@ -74,8 +74,12 @@ func TestOnlyAProgramThatWasBeingBornGetsTheSignalOfTheGroupLater(t *testing.T) 
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = program.Process.Kill(); _ = program.Wait() })
-			late := &tree{group: program.Process.Pid}
-			self := late.members()[0]
+			late := &tree{list: processesOf, group: program.Process.Pid}
+			members, err := late.members()
+			if err != nil {
+				t.Fatal(err)
+			}
+			self := members[0]
 			late.asked = request{unix.SIGSTOP, self.started.Add(step.asked), map[identity]bool{self.id: step.listed}}
 			late.askMissed()
 			if !step.gets {

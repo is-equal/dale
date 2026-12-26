@@ -2,10 +2,14 @@ package process
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 const (
@@ -27,22 +31,29 @@ const (
 )
 
 // readStat gives the fields after the name, which can have spaces and parentheses.
-func readStat(pid int) []string {
-	raw, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+func readStat(pid int) ([]string, error) {
+	file := "/proc/" + strconv.Itoa(pid) + "/stat"
+	raw, err := os.ReadFile(file)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	fields := strings.Fields(string(raw[bytes.LastIndexByte(raw, ')')+1:]))
 	if len(fields) <= startedField {
-		return nil
+		return nil, errors.New(file + " is not complete")
 	}
-	return fields
+	return fields, nil
+}
+
+// isNotOfDale is for a program that ended after the list, and for one that the option hidepid of /proc hides, because
+// it hides only the programs of other users. Any other error, such as too many open files, tells nothing.
+func isNotOfDale(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, unix.ESRCH) || errors.Is(err, fs.ErrPermission)
 }
 
 // isStopped does not count the stop of a debugger, which is "t", because strace makes one at each call.
 func isStopped(pid int) bool {
-	fields := readStat(pid)
-	return fields != nil && fields[stateField] == "T"
+	fields, err := readStat(pid)
+	return err == nil && fields[stateField] == "T"
 }
 
 // listLimit is for a computer that starts programs all the time, where each list has a new name.
@@ -64,7 +75,11 @@ func processesOf(group int) ([]process, error) {
 				continue
 			}
 			seen[name] = true
-			if p, ok := memberOf(group, name); ok {
+			p, ok, err := memberOf(group, name)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
 				table = append(table, p)
 			}
 		}
@@ -87,24 +102,27 @@ func namesInProc() ([]string, error) {
 	return folder.Readdirnames(-1)
 }
 
-func memberOf(group int, name string) (p process, ok bool) {
-	pid, err := strconv.Atoi(name)
-	if err != nil {
-		return process{}, false
+func memberOf(group int, name string) (p process, ok bool, err error) {
+	pid, notANumber := strconv.Atoi(name)
+	if notANumber != nil {
+		return process{}, false, nil
 	}
-	fields := readStat(pid)
-	if fields == nil || fields[groupField] != strconv.Itoa(group) {
-		return process{}, false
+	fields, err := readStat(pid)
+	if isNotOfDale(err) {
+		return process{}, false, nil
+	}
+	if err != nil || fields[groupField] != strconv.Itoa(group) {
+		return process{}, false, err
 	}
 	parent, _ := strconv.Atoi(fields[parentField])
 	// If only the first thread ended, the process looks like a zombie, but its other threads run.
 	zombie := fields[stateField] == "X" || fields[stateField] == "Z" && fields[threadsField] <= "1"
-	return process{pid: pid, ppid: parent, id: identity(name + ":" + fields[startedField]), zombie: zombie}, true
+	return process{pid: pid, ppid: parent, id: identity(name + ":" + fields[startedField]), zombie: zombie}, true, nil
 }
 
 func usageOf(pid int) (memory uint64, cpu time.Duration) {
-	fields := readStat(pid)
-	if fields == nil {
+	fields, err := readStat(pid)
+	if err != nil {
 		return 0, 0
 	}
 	var ticks int64

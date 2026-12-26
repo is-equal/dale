@@ -1,7 +1,7 @@
 package process
 
 import (
-	"errors"
+	"fmt"
 	"path/filepath"
 	"sync"
 	"syscall"
@@ -155,13 +155,16 @@ func (r *running) askAndKill(sig syscall.Signal, grace time.Duration) error {
 	return r.stuckError()
 }
 
-func (r *running) stuckError() error { return errors.New("cannot stop " + r.name) }
+func (r *running) stuckError() error { return fmt.Errorf("%w %s", ErrCannotStop, r.name) }
 
-// end stops what the program left behind too.
+// end stops what the program left behind too. If it cannot, the group stays with the guardian, or in its job on
+// Windows, and the end of dale tries once more.
 func (r *running) end(grace time.Duration) error {
 	err := r.stop(syscall.SIGTERM, grace)
 	<-r.done
-	r.tree.forget()
+	if err == nil {
+		r.tree.forget()
+	}
 	return err
 }
 

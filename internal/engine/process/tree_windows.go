@@ -212,7 +212,8 @@ const (
 func (t *tree) kill() bool {
 	for begin := time.Now(); t.alive(); time.Sleep(2 * time.Millisecond) {
 		if time.Since(begin) > killLimit {
-			return t.job.active() == 0
+			count, err := t.job.active()
+			return err == nil && count == 0
 		}
 		t.job.terminate()
 	}

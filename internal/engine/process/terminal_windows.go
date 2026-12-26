@@ -31,6 +31,9 @@ func saveTerminal(f *os.File) *terminalState {
 	return s
 }
 
+// KeepTerminal remembers the modes of the console, for an end of dale that does not go through the screen.
+func KeepTerminal(f *os.File) (restore func()) { return saveTerminal(f).restore }
+
 func (s *terminalState) restore() {
 	if s == nil {
 		return

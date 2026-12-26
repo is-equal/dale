@@ -31,9 +31,9 @@ type Command struct {
 
 type Launcher interface {
 	Start(Command, UnitID) (Running, error)
-	// End stops what the programs of a task left behind. It fails if one cannot be stopped.
+	// End stops what the programs of a task left behind. It fails with ErrCannotStop if one cannot be stopped.
 	End(unit UnitID, grace time.Duration) error
-	// Forced is closed when three quick interrupts kill everything. After it, nothing starts.
+	// Forced is closed when three quick Ctrl-C kill everything. After it, nothing starts.
 	Forced() <-chan struct{}
 }
 
@@ -48,8 +48,10 @@ type Running interface {
 type Exit struct {
 	Code, Signal int
 	TimedOut     bool
-	Interrupted  bool  // the Ctrl-C of the terminal ended a program with the keyboard
-	Err          error // the file of ReplaceFile was not saved, or a program could not be stopped
+	Interrupted  bool // the Ctrl-C of the terminal ended a program with the keyboard
+	// Err says that the file of ReplaceFile was not saved, or it is ErrCannotStop. Read it before the code, which can
+	// be 0, because the first program can end well while another one of its group stays alive.
+	Err error
 }
 
 // Usage covers the program and all that it started.
@@ -66,7 +68,19 @@ const (
 	forcePresses = 3
 )
 
-var ErrInterrupted = errors.New("interrupted")
+var (
+	ErrInterrupted = errors.New("interrupted")
+	// ErrCannotStop comes with the name of the program after it.
+	ErrCannotStop = errors.New("cannot stop")
+)
+
+// Cause gives why a Start failed, in the words of the system, such as "too many open files".
+func Cause(err error) string {
+	if reason, ok := errors.AsType[syscall.Errno](err); ok {
+		return reason.Error()
+	}
+	return err.Error()
+}
 
 type Options struct {
 	Keyboard *os.File         // nil: the standard input
@@ -171,16 +185,13 @@ func (p *Programs) know(r *running) {
 
 // Interrupt does what Ctrl-C asks for. A program with the keyboard already got the Ctrl-C from the
 // terminal, and a REPL uses it only to clear a line, so dale waits for that program. Three quick
-// calls kill everything.
+// Ctrl-C kill everything. Another signal does not count, because a supervisor can send it more than once.
 func (p *Programs) Interrupt(sig os.Signal) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	now := p.options.Now()
-	if now.Sub(p.pressed) > pressWindow {
-		p.presses = 0
+	if sig == os.Interrupt {
+		p.countPress()
 	}
-	p.presses++
-	p.pressed = now
 	p.interrupted = true
 	if p.presses >= forcePresses {
 		p.closed = true
@@ -200,6 +211,16 @@ func (p *Programs) Interrupt(sig os.Signal) {
 			go r.stop(p.asked, p.options.Grace)
 		}
 	}
+}
+
+// countPress runs with the lock.
+func (p *Programs) countPress() {
+	now := p.options.Now()
+	if now.Sub(p.pressed) > pressWindow {
+		p.presses = 0
+	}
+	p.presses++
+	p.pressed = now
 }
 
 func (p *Programs) End(unit UnitID, grace time.Duration) error {

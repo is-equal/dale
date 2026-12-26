@@ -141,6 +141,20 @@ func TestProgramThatCannotStartGivesTheReasonOfTheSystem(t *testing.T) {
 }
 
 func init() {
+	terminalDales["with a low limit"] = func(folder string) int {
+		limited := `ulimit -Sn 200 && exec "$0" "$@"`
+		_ = unix.Exec("/bin/sh", []string{"sh", "-c", limited, os.Args[0], daleArg, "quiet and then with the keyboard", folder}, os.Environ())
+		return 1
+	}
+	terminalDales["quiet and then with the keyboard"] = func(folder string) int {
+		p := New(Options{})
+		r, err := p.Start(tool(folder, "sh", "-c", "ulimit -n > quiet"), 0)
+		if err != nil {
+			return 1
+		}
+		r.Wait()
+		return runIn(p, tool(folder, "sh", "-c", "ulimit -n > keyboard"))
+	}
 	terminalDales["limited"] = func(folder string) int {
 		p := New(Options{})
 		r, err := p.Start(tool(folder, "sh", "-c", "ulimit -n > limit"), 0)
@@ -149,6 +163,19 @@ func init() {
 		}
 		r.Wait()
 		return 0
+	}
+	terminalDales["too many"] = func(folder string) int {
+		p := New(Options{})
+		defer p.Close()
+		for unit := range 100 {
+			c := tool(folder, "sleep", "60")
+			c.Stdout = Collect(func([]byte) {})
+			if _, err := p.Start(c, UnitID(unit)); err != nil {
+				fmt.Print(Cause(err))
+				return 0
+			}
+		}
+		return 1
 	}
 	terminalDales["many"] = func(folder string) int {
 		p := New(Options{})
@@ -186,6 +213,13 @@ func TestLowLimitOfOpenFilesDoesNotStopManyProgramsAtOnce(t *testing.T) {
 	}
 }
 
+func TestStartThatFailsGivesTheCauseOfTheSystem(t *testing.T) {
+	dale := exec.Command("sh", "-c", `ulimit -n 64 && exec "$0" "$@"`, os.Args[0], daleArg, "too many", t.TempDir())
+	if out, err := dale.CombinedOutput(); err != nil || string(out) != "too many open files" {
+		t.Errorf("got %q and %v", out, err)
+	}
+}
+
 // The two files of dale have the numbers 1 and 2, and the program gets them the other way around.
 func TestProgramGetsTheOutputsOfDaleInTheOtherOrder(t *testing.T) {
 	for _, input := range []string{"", "<&-"} {
@@ -211,6 +245,17 @@ func TestProgramGetsTheLimitOfOpenFilesThatDaleGot(t *testing.T) {
 	got, _ := os.ReadFile(filepath.Join(folder, "limit"))
 	if string(got) != "200\n" {
 		t.Errorf("got %q, want 200", got)
+	}
+}
+
+// The two starts are different, and the one with the keyboard comes after the other changed the limit of dale.
+func TestProgramWithTheKeyboardGetsTheLimitOfOpenFilesAfterAQuietOne(t *testing.T) {
+	s := inTerminal(t, "with a low limit")
+	s.sees("end 0")
+	for _, name := range []string{"quiet", "keyboard"} {
+		if got, _ := os.ReadFile(filepath.Join(s.folder, name)); string(got) != "200\n" {
+			t.Errorf("%s: got the limit %q, want 200", name, got)
+		}
 	}
 }
 
