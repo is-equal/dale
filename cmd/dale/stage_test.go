@@ -30,12 +30,24 @@ const stageVariable = "DALE_TEST_STAGE"
 // stageCores is what dale sees, so that tasks run in parallel also on a small computer.
 const stageCores = 8
 
+// stageLimit is the longest life of a dale of these tests, in whatever way a test starts it. A dale that hangs then
+// fails its own test, and not the whole package. No test waits for it when the rule holds.
+const (
+	stageLimit     = time.Minute
+	stageLimitCode = 97
+)
+
 func TestMain(m *testing.M) {
 	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
 	if len(os.Args) > 1 && os.Args[1] == process.GuardianArg {
 		main()
 	}
 	if name == "dale" {
+		time.AfterFunc(stageLimit, func() {
+			fmt.Fprintln(os.Stderr, "the test stopped a dale that did not end in", stageLimit)
+		})
+		// Not in the same function, because the write can wait for a reader for ever.
+		time.AfterFunc(stageLimit+time.Second, func() { os.Exit(stageLimitCode) })
 		os.Exit(dale(os.Args[1:], func(func() time.Time) schedule.Machine {
 			return stageMachine{schedule.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}}
 		}))
