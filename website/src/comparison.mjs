@@ -163,7 +163,7 @@ export const rows = [
     version('1.60.0', 'https://github.com/casey/just/releases/tag/1.60.0'),
     version('3.55.0', 'https://github.com/go-task/task/releases/tag/v3.55.0'),
     cell('yes', 'https://github.com/google/zx', 'Version 8.8.5. Its repository was archived on 2026-12-21 and is read-only.', 'Versão 8.8.5. O repositório foi arquivado em 2026-12-21 e é somente leitura.', 'Versión 8.8.5. El repositorio se archivó el 2026-12-21 y es de solo lectura.'),
-    cell('partly', 'https://github.com/is-equal/dale/releases/tag/v0.1.0', 'Version 0.1.0, the first one. The language can still change before 1.0.', 'Versão 0.1.0, a primeira. A linguagem ainda pode mudar antes da 1.0.', 'Versión 0.1.0, la primera. El lenguaje todavía puede cambiar antes de la 1.0.'),
+    cell('partly', 'https://github.com/is-equal/dale/releases/tag/v0.1.1', 'Version 0.1.1. The language can still change before 1.0.', 'Versão 0.1.1. A linguagem ainda pode mudar antes da 1.0.', 'Versión 0.1.1. El lenguaje todavía puede cambiar antes de la 1.0.'),
   ]),
 ]
 

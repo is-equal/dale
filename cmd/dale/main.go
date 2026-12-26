@@ -19,7 +19,7 @@ import (
 	"github.com/is-equal/dale/internal/terminal"
 )
 
-const version = "0.1.0"
+const version = "0.1.1"
 
 var ctrlC = run.Stop{Name: "Ctrl-C", Code: 130}
 
