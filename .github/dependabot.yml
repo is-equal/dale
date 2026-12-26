@@ -13,6 +13,22 @@ updates:
       go:
         patterns: ['*']
 
+  - package-ecosystem: gomod
+    directory: /tools
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 0
+    commit-message:
+      prefix: build
+      include: scope
+    # go.mod marks the module of a `tool` line as indirect, and Dependabot skips an indirect module by default.
+    allow:
+      - dependency-type: all
+    groups:
+      tools:
+        patterns: ['*']
+
   - package-ecosystem: npm
     directory: /website
     schedule:
