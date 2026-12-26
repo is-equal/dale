@@ -25,6 +25,7 @@ const GuardianArg = "__dale-guardian"
 type guardian struct {
 	pipe    *os.File
 	process *os.Process
+	list    listing // for the trees of dale
 
 	mu   sync.Mutex
 	last int
@@ -45,7 +46,7 @@ func startGuardian() (*guardian, error) {
 		write.Close()
 		return nil, fmt.Errorf("cannot start the guardian: %w", err)
 	}
-	return &guardian{pipe: write, process: p}, nil
+	return &guardian{pipe: write, process: p, list: processesOf}, nil
 }
 
 const stoppedCheck = 100 * time.Millisecond
@@ -164,7 +165,7 @@ func readGroups(from io.Reader) (groups map[string]*tree, closed bool) {
 
 // readTree gets dale and the others of a shared group. For a group of its own there is none.
 func readTree(group int, others []string) *tree {
-	t := &tree{group: group, ended: true, others: map[identity]bool{}}
+	t := &tree{list: processesOf, group: group, ended: true, others: map[identity]bool{}}
 	if len(others) == 0 {
 		return t
 	}

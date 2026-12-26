@@ -157,11 +157,14 @@ func (r *running) askAndKill(sig syscall.Signal, grace time.Duration) error {
 
 func (r *running) stuckError() error { return errors.New("cannot stop " + r.name) }
 
-// end stops what the program left behind too.
+// end stops what the program left behind too. If it cannot, the group stays with the guardian, or in its job on
+// Windows, and the end of dale tries once more.
 func (r *running) end(grace time.Duration) error {
 	err := r.stop(syscall.SIGTERM, grace)
 	<-r.done
-	r.tree.forget()
+	if err == nil {
+		r.tree.forget()
+	}
 	return err
 }
 

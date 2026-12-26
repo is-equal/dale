@@ -19,6 +19,9 @@ type process struct {
 	started   time.Time // only on macOS, for askMissed
 }
 
+// listing gives the programs of a group. An error means that dale does not know them, and never that there is none.
+type listing func(group int) ([]process, error)
+
 // identity is a pid and the time of its start, because the system gives the pid of a dead process
 // again.
 type identity string
@@ -29,6 +32,7 @@ type tree struct {
 	guardian *guardian   // nil in the guardian itself
 	number   int         // for the guardian
 	process  *os.Process // nil in the guardian itself
+	list     listing
 	group    int
 	shared   bool
 	dale     identity          // only for a shared group
@@ -49,7 +53,7 @@ type request struct {
 }
 
 func startTree(g *guardian, c Command, files [3]*os.File, keyboard bool) (*tree, error) {
-	t := &tree{guardian: g, number: g.next(), shared: keyboard}
+	t := &tree{guardian: g, number: g.next(), list: g.list, shared: keyboard}
 	start := t.startAlone
 	if keyboard {
 		start = t.startShared
@@ -75,7 +79,10 @@ func (t *tree) startShared(c Command, files [3]*os.File) error {
 
 func (t *tree) share() error {
 	t.group = unix.Getpgrp()
-	table, err := processesOf(t.group)
+	table, err := t.list(t.group)
+	for begin := time.Now(); err != nil && time.Since(begin) < killLimit; time.Sleep(killPause) {
+		table, err = t.list(t.group)
+	}
 	if err != nil {
 		return err
 	}
@@ -97,7 +104,7 @@ func (t *tree) wait() ending {
 	t.mu.Lock()
 	t.ended = true
 	t.mu.Unlock()
-	if len(t.members()) == 0 {
+	if members, listed := t.members(); listed == nil && len(members) == 0 {
 		t.forget()
 	}
 	if err != nil {
@@ -145,18 +152,25 @@ func (t *tree) hasEnded() bool {
 	return t.ended
 }
 
-func (t *tree) alive() bool { return !t.hasEnded() || len(t.members()) > 0 }
+// alive is also true if dale does not know, because a program that it takes for dead stays alive.
+func (t *tree) alive() bool {
+	if !t.hasEnded() {
+		return true
+	}
+	members, err := t.members()
+	return err != nil || len(members) > 0
+}
 
 // members does not count a zombie, because in a container nobody clears the orphans.
-func (t *tree) members() []process { return t.membersOf(processesOf) }
+func (t *tree) members() ([]process, error) { return t.membersOf(t.list) }
 
-func (t *tree) membersOf(list func(group int) ([]process, error)) []process {
+func (t *tree) membersOf(list listing) ([]process, error) {
 	if t.isEmpty() {
-		return nil
+		return nil, nil
 	}
 	table, err := list(t.group)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	group := make(map[int]process, len(table))
 	for _, p := range table {
@@ -168,7 +182,7 @@ func (t *tree) membersOf(list func(group int) ([]process, error)) []process {
 			members = append(members, p)
 		}
 	}
-	return members
+	return members, nil
 }
 
 // has tells whether a member of the shared group comes from this program, and not for example from
@@ -197,12 +211,18 @@ func (t *tree) has(p process, group map[int]process) bool {
 
 func (t *tree) ask(sig syscall.Signal) bool {
 	got := map[identity]bool{}
-	for _, p := range t.members() {
+	members, err := t.members()
+	for _, p := range members {
 		got[p.id] = true
 	}
 	t.signal(sig)
+	asked := request{signal: sig, at: time.Now(), got: got}
+	if err != nil {
+		// askMissed then does nothing, because a program would get the signal twice.
+		asked = request{}
+	}
 	t.mu.Lock()
-	t.asked = request{signal: sig, at: time.Now(), got: got}
+	t.asked = asked
 	t.mu.Unlock()
 	// A stopped program gets the signal only after it goes on.
 	t.signal(unix.SIGCONT)
@@ -213,7 +233,7 @@ func (t *tree) ask(sig syscall.Signal) bool {
 // group misses it, and the list of the group too. A program that started after the signal does not get it,
 // because it can be the cleaning of another one. Linux starts the birth again after the signal.
 func (t *tree) askMissed() {
-	members := t.members()
+	members, _ := t.members() // waitGone asks again soon
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	for _, p := range members {
@@ -238,7 +258,9 @@ func (t *tree) signal(sig syscall.Signal) {
 		leader = t.process.Pid
 		_ = t.process.Signal(sig)
 	}
-	for _, p := range t.members() {
+	// The group has programs of others too, so without a list only the leader gets the signal.
+	members, _ := t.members()
+	for _, p := range members {
 		if p.pid != leader {
 			_ = unix.Kill(p.pid, sig)
 		}
@@ -262,15 +284,19 @@ func (t *tree) kill() bool {
 }
 
 func (t *tree) sample() Usage {
+	members, err := t.membersOf(glanceOf)
 	var memory uint64
 	var cpu time.Duration
-	for _, p := range t.membersOf(glanceOf) {
+	for _, p := range members {
 		used, spent := usageOf(p.pid)
 		memory += used
 		cpu += spent
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if err != nil {
+		return t.usage
+	}
 	t.usage = Usage{Memory: memory, Peak: max(t.usage.Peak, memory), CPU: max(t.usage.CPU, cpu)}
 	return t.usage
 }

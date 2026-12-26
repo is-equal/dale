@@ -78,8 +78,9 @@ func init() {
 	}
 }
 
-func runWithKeyboard(c Command) int {
-	p := New(Options{Grace: 300 * time.Millisecond})
+func runWithKeyboard(c Command) int { return runIn(New(Options{Grace: 300 * time.Millisecond}), c) }
+
+func runIn(p *Programs, c Command) int {
 	signals := make(chan os.Signal, 8)
 	signal.Notify(signals, StopSignals()...)
 	go func() {
