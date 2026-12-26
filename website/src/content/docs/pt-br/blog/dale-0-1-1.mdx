@@ -34,6 +34,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - **De uma pasta de baixo, a dale recusa um `tasks.dale` que é de um usuário diferente do dono da pasta dele,** como em `/tmp`, onde qualquer pessoa pode deixar um arquivo.
 - **O `folder … glob` para numa pasta em que não pode entrar.** Em alguns casos, a 0.1.0 dava uma lista sem os arquivos dessa pasta. Veja [`folder … glob`](/pt-br/reference/folder-glob/#uma-pasta-em-que-a-dale-não-pode-entrar).
 - **O `confirm` recusa uma resposta sobre um segredo,** como `has_dash = text TOKEN contains "-"`, porque ela revela algo do segredo.
+- **Um [`secret`](/pt-br/reference/secret/) não pode ter o valor no arquivo, nem em um dos lados de um `if`,** como em `key: secret = "abc" if local else KEY`. A 0.1.0 só achava isso sem o `if`.
 - **O `dale --check` acha linhas que a 0.1.0 ignorava.** Num arquivo com alguns enganos, como um segundo `{` abaixo da linha que abre um bloco, a 0.1.0 deixava linhas de fora sem dar erro.
 
 ## Mudou

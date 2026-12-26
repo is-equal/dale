@@ -34,6 +34,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 - **Desde una carpeta de abajo, dale rechaza un `tasks.dale` que es de un usuario distinto del dueño de su carpeta,** como en `/tmp`, donde cualquier persona puede dejar un archivo.
 - **`folder … glob` se detiene en una carpeta en la que no puede entrar.** En algunos casos, la 0.1.0 daba una lista sin los archivos de esa carpeta. Mira [`folder … glob`](/es/reference/folder-glob/#una-carpeta-en-la-que-dale-no-puede-entrar).
 - **`confirm` rechaza una respuesta sobre un secreto,** como `has_dash = text TOKEN contains "-"`, porque revela algo del secreto.
+- **Un [`secret`](/es/reference/secret/) no puede tener su valor en el archivo, tampoco en un lado de un `if`,** como en `key: secret = "abc" if local else KEY`. La 0.1.0 solo lo encontraba sin el `if`.
 - **`dale --check` encuentra líneas que la 0.1.0 ignoraba.** En un archivo con algunos errores, como un segundo `{` debajo de la línea que abre un bloque, la 0.1.0 dejaba líneas fuera sin dar un error.
 
 ## Cambió

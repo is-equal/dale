@@ -89,6 +89,7 @@ func TestASecretWrittenInTheFileIsInNoError(t *testing.T) {
 		"variable":    "env API: secret = \"TOKEN\" # note\ntask a {\n  run act\n}\n",
 		"param":       "task a {\n  param keys: list of secret = [\"TOKEN\", \"TOKEN\"]\n  run act\n}\n",
 		"value":       "task a {\n  ks: secret = \"TOKEN\"\n  run act\n}\n",
+		"one side":    "task a {\n  ks: secret = \"\" if @system is windows else \"TOKEN\"\n  run act\n}\n",
 		"other error": "task a {\n  ks: list of secret = [\"TOKEN\", wrong]\n  run act\n}\n",
 	} {
 		t.Run(name, func(t *testing.T) {

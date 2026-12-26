@@ -92,11 +92,14 @@ func (b *body) convert(s *syntax.Assign, got, want Type) Type {
 	return result
 }
 
-// isWritten tells whether the file has the value itself, and it is not empty. One item of a list is enough.
+// isWritten tells whether the file has the value itself, and it is not empty. One item of a list or one
+// side of an if is enough.
 func isWritten(e syntax.Expr) bool {
 	switch e := e.(type) {
 	case *syntax.List:
 		return slices.ContainsFunc(e.Items, isWritten)
+	case *syntax.Conditional:
+		return isWritten(e.Then) || isWritten(e.Else)
 	case *syntax.Number, *syntax.Version:
 		return true
 	}

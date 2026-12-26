@@ -321,7 +321,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 | `version` | 1 to 4 numbers, with optional `v`, `-pre` and `+build` | `22.4`, `1.3.0-rc.1` |
 | `yes or no` | two values | `yes`, `no` |
 | choice | one of the options | the option, without quotes |
-| `secret` | a text that dale does not show | nobody writes it in the file, not even as an item of a list. The only default that dale accepts is `""`, or `[]` in a `list of secret`. In `name: secret = …`, the value comes from a program or from another name, such as `"Bearer ${TOKEN}"` |
+| `secret` | a text that dale does not show | nobody writes it in the file, not even as an item of a list or on one side of a `value if … else`. The only default that dale accepts is `""`, or `[]` in a `list of secret`. In `name: secret = …`, the value comes from a program or from another name, such as `"Bearer ${TOKEN}"` |
 | `json` | a JSON value that dale already checked | `json { }`, or `name: json = …` |
 | `list of T` | items of the same type | `["a", "b"]` |
 
