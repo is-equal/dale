@@ -36,6 +36,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - **`confirm` refuses an answer about a secret,** such as `has_dash = text TOKEN contains "-"`, because it says something about the secret.
 - **A [`secret`](/reference/secret/) cannot have its value in the file, also on one side of an `if`,** as in `key: secret = "abc" if local else KEY`. 0.1.0 found it only without the `if`.
 - **`dale --check` finds lines that 0.1.0 ignored.** In a file with some mistakes, such as a second `{` below the line that opens a block, 0.1.0 left lines out without an error.
+- **A wrong path of a script can stop the task in the middle.** With `run git push` and then `run ./scripts/notify.sh`, 0.1.0 looked for the script before the first step. Now the push runs first, because [an earlier program can create such a file](/reference/rules/#before-the-first-step), and the error comes at the line of the script. `dale --check` warns before.
 
 ## Changed
 

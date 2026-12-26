@@ -36,6 +36,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - **O `confirm` recusa uma resposta sobre um segredo,** como `has_dash = text TOKEN contains "-"`, porque ela revela algo do segredo.
 - **Um [`secret`](/pt-br/reference/secret/) não pode ter o valor no arquivo, nem em um dos lados de um `if`,** como em `key: secret = "abc" if local else KEY`. A 0.1.0 só achava isso sem o `if`.
 - **O `dale --check` acha linhas que a 0.1.0 ignorava.** Num arquivo com alguns enganos, como um segundo `{` abaixo da linha que abre um bloco, a 0.1.0 deixava linhas de fora sem dar erro.
+- **Um caminho errado de um script pode parar a tarefa no meio.** Com `run git push` e depois `run ./scripts/notify.sh`, a 0.1.0 procurava o script antes do primeiro passo. Agora o push roda primeiro, porque [um programa anterior pode criar um arquivo assim](/pt-br/reference/rules/#antes-do-primeiro-passo), e o erro vem na linha do script. O `dale --check` avisa antes.
 
 ## Mudou
 
