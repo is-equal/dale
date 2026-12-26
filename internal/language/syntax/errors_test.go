@@ -146,6 +146,12 @@ func TestEachMistakeHasItsErrorAtTheWrongPiece(t *testing.T) {
 		{diagnostic.NeedsFamily, "x = []\n  «x» add \"a\"", `list x add "a"`},
 		{diagnostic.TooEarly, "env PORT = «3000»", `"3000"`},
 		{diagnostic.OnlyPath, "env GOPATH «prepend» \"a\"", ""},
+		{diagnostic.NotExpected, "print «\"a\" + \"\"\"b»\n  npm c", ""},
+		{diagnostic.Parentheses, "if a and b «or» " + strings.Repeat("(", 120) + "\n  npm c", ""},
+		{diagnostic.NotExpected, "check a {\n    timeout 1m\n    «print» \"b\"\n  }", ""},
+		{diagnostic.NotExpected, "run a {\n    timeout 1m\n    «timeout» 2m\n  }", ""},
+		{diagnostic.HiddenSign, "x = \"a«\x00»b\"", ""},
+		{diagnostic.HiddenSign, "x = text a extract /(b«\x00»)/", ""},
 	}
 	for _, test := range tests {
 		t.Run(string(test.id)+" "+test.source, func(t *testing.T) {

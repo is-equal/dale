@@ -49,12 +49,12 @@ func (q questions) failMixed(from int, first, second token) {
 		return
 	}
 	left, middle := q.piece(from, first.from), q.piece(first.to, second.from)
-	q.muted++
-	start := q.pos
-	q.readPart()
-	q.muted--
-	q.broken = false
-	right := strings.TrimSpace(q.piece(start, q.pos))
+	right := ""
+	q.lookAhead(func() {
+		start := q.pos
+		q.readPart()
+		right = strings.TrimSpace(q.piece(start, q.pos))
+	})
 	left, middle = strings.TrimSpace(left), strings.TrimSpace(middle)
 	q.fail(diagnostic.New(diagnostic.Parentheses, q.placeOf(second),
 		"("+left+" "+first.text+" "+middle+") "+second.text+" "+right+"\n"+

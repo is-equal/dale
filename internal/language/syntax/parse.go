@@ -24,11 +24,21 @@ func Parse(path, source string) (*File, []diagnostic.Problem) {
 	p.reportShellNames()
 	p.suggestFreeNames()
 	p.dropLaterForms()
+	p.reportLostLine()
 	file.Comments = p.comments
 	slices.SortStableFunc(p.diagnostics, func(a, b diagnostic.Problem) int {
 		return cmp.Or(a.Place.Line-b.Place.Line, a.Place.Column-b.Place.Column)
 	})
 	return file, p.diagnostics
+}
+
+// reportLostLine keeps dale from running a file without one of its lines, if a defect of the parser gave no error for it.
+func (p *parser) reportLostLine() {
+	if p.lostLine == 0 || len(p.diagnostics) > 0 {
+		return
+	}
+	from := p.skipBlanks(p.lineStarts[p.lostLine-1])
+	p.diagnostics = append(p.diagnostics, diagnostic.New(diagnostic.UnknownStep, p.place(from, p.lineEnd(from))))
 }
 
 // dropLaterForms leaves only the mistake in a line that also has a form of a later version.

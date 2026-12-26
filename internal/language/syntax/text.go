@@ -65,8 +65,7 @@ func (p *parser) readText() *Text {
 	if !whole && long {
 		p.fail(diagnostic.New(diagnostic.OpenLong, p.place(from, from+3)))
 		// The rest of the file is inside the text, so an error after this one has no sense.
-		p.muted++
-		p.pos = to
+		p.pos, p.stopped = to, true
 		return &Text{Node: p.node(from, from+3), Long: true}
 	}
 	if !whole {
@@ -74,6 +73,7 @@ func (p *parser) readText() *Text {
 		return &Text{Node: p.node(from, to)}
 	}
 	p.pos = to
+	p.refuseNUL(from, to)
 	parts := partList{p: p}
 	if long {
 		parts.addLong(from+3, to-3)
@@ -81,6 +81,13 @@ func (p *parser) readText() *Text {
 		parts.addText(from+1, to-1)
 	}
 	return &Text{Node: p.node(from, to), Parts: parts.all(), Long: long, Raw: p.raw(from, to)}
+}
+
+// refuseNUL reports the one character that a text of the file cannot have. The system does not start a program with it.
+func (p *parser) refuseNUL(from, to int) {
+	if at := slices.Index(p.text[from:to], 0); at >= 0 {
+		p.reportHidden(from+at, "Take it out, because no program accepts it")
+	}
 }
 
 // failOpenQuote tells a text of several lines from a text whose " somebody forgot.
@@ -284,7 +291,7 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	for isNamed(runeAt(runes, length)) && runes[length] != '-' {
 		length++
 	}
-	p.mistakes++
+	p.countMistake(p.lineOf(at))
 	if p.takesError() {
 		p.shellNames = append(p.shellNames, shellName{string(runes[1:length]), p.place(at, at+length), p.scope, false})
 	}
@@ -369,6 +376,7 @@ func (p *parser) readPattern() *Pattern {
 	if to == from+1 {
 		p.report(diagnostic.New(diagnostic.EmptyPattern, p.place(from, to+1)))
 	}
+	p.refuseNUL(from, to)
 	p.checkLetters(to+1, p.pos)
 	parts := partList{p: p}
 	parts.addPattern(from+1, to)
