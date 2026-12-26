@@ -69,10 +69,10 @@ func (s *terminalState) takeBack() {
 }
 
 // StopSignals are the signals to give to Interrupt. One that is ignored stays ignored, because nohup
-// and a background job of a shell ask for that.
+// and a background job of a shell ask for that. Without SIGQUIT here, Go ends dale at once and on exit does not run.
 func StopSignals() []os.Signal {
 	stops := []os.Signal{unix.SIGTERM}
-	for _, s := range []os.Signal{unix.SIGINT, unix.SIGHUP} {
+	for _, s := range []os.Signal{unix.SIGINT, unix.SIGHUP, unix.SIGQUIT} {
 		if !signal.Ignored(s) {
 			stops = append(stops, s)
 		}
