@@ -364,6 +364,23 @@ func TestGlobRefusesOtherSignsAndAMissingFolder(t *testing.T) {
 	}
 }
 
+func TestGlobDoesNotTakeAClosedFolderForAnEmptyOne(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("this user can read every folder")
+	}
+	root := temporary(t)
+	files(t, root, "closed/x")
+	if err := os.Chmod(root+"/closed", 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(root+"/closed", 0o755) })
+	for _, pattern := range []string{"closed/*", "closed/x", "*/x"} {
+		if got, err := Glob(root, ".", pattern); errorID(err) != diagnostic.SystemRefused {
+			t.Errorf("glob %q = %q, %v", pattern, got, err)
+		}
+	}
+}
+
 func TestTwoStarsDoNotFollowALink(t *testing.T) {
 	root := temporary(t)
 	files(t, root, "d/x")

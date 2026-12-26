@@ -69,7 +69,11 @@ func (w *walker) match(at string, segment int) error {
 	last := segment == len(w.segments)-1
 	if !strings.Contains(piece, "*") {
 		name := path.Join(at, piece)
-		if _, err := os.Lstat(w.start + "/" + name); err != nil {
+		_, err := os.Lstat(w.start + "/" + name)
+		if errors.Is(err, fs.ErrPermission) {
+			return err
+		}
+		if err != nil {
 			return nil
 		}
 		return w.take(name, segment, last)
