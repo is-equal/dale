@@ -37,7 +37,7 @@ task publish {
 - **It checks before it runs.** A wrong name, a wrong value or a missing program shows before the first command. A program that is only inside an `if` can still be missing halfway.
 - **It stops what it started.** The programs that a task left in its group end with the task, also after a `kill -9` of dale.
 - **It shows all the failures.** In a `needs parallel`, the other tasks run to their end, and the end shows each failure with its output.
-- **It hides a secret** in its own messages and in the output that goes through dale. In that output, it hides only a secret of 4 letters or more. In a plain `run`, the program writes straight to the terminal, and dale cannot hide it there.
+- **It hides a secret** in its own messages and in the output that goes through dale, also in base64 or inside a JSON. In a plain `run`, the program writes straight to the terminal, and dale cannot hide it there.
 
 ## When another tool is better
 
