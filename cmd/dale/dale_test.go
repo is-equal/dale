@@ -841,6 +841,51 @@ func TestAFileOfStdinIsNotNecessaryIfAnEarlierStepCanEndTheTask(t *testing.T) {
 	}
 }
 
+func TestAFileOfStdinIsNotNecessaryIfAFunctionBeforeItCanEndTheTask(t *testing.T) {
+	const missing = "input.txt does not exist"
+	for step, one := range map[string]struct {
+		code int
+		want string
+	}{
+		"run fails":                {1, "not now"},
+		"run calls":                {1, "not now"},
+		"x = run gives\n  print x": {1, "not now"},
+		"for i in [\"1\"] {\n    run fails\n  print i\n  }":                {1, "not now"},
+		"check fails {\n    timeout 1ms\n  }":                              {1, "not now"},
+		"run fails {\n    on error {\n      print \"went on\"\n    }\n  }": {2, missing},
+		"run returns": {2, missing},
+	} {
+		s := newStage(t, "task t {\n  print \"began\"\n  "+step+"\n  run act {\n    stdin file \"input.txt\"\n  }\n}\n"+`
+function calls {
+  run fails
+}
+
+function fails {
+  if file "tasks.dale" exists {
+    fail "not now"
+  }
+}
+
+function gives {
+  run fails
+  return "done"
+}
+
+function returns {
+  if file "tasks.dale" exists {
+    return
+  }
+  print "never"
+}
+`)
+		output := s.expect(s.start("t"), one.code)
+		expectText(t, output, one.want)
+		if hasBegun := strings.Contains(output, "began"); hasBegun != (one.code == 1) {
+			t.Errorf("%s: the task began: %t\n%s", step, hasBegun, output)
+		}
+	}
+}
+
 func TestAFileOfStdinCanComeFromAnEarlierStep(t *testing.T) {
 	const file = "task t {\n  run act make\n  run act read {\n    stdin file \"made.txt\"\n  }\n}\n"
 	s := newStage(t, file)

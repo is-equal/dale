@@ -49,7 +49,7 @@ type ProgramFile struct {
 // walk finds the programs of the plan and the known files of stdin that are missing. Its error is a
 // known value that a line of the plan does not take.
 func (p *Plan) walk() error {
-	w := &walker{world: p.World}
+	w := newWalker(p.World)
 	for _, task := range p.Tasks {
 		w.begin(task.Name())
 		w.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
@@ -67,7 +67,7 @@ func AllPrograms(world *eval.World, env system.Env) ([]Use, error) {
 	if err != nil {
 		return nil, err
 	}
-	w := &walker{world: world}
+	w := newWalker(world)
 	for _, task := range world.Project.Tasks {
 		frame := top.Enter(nil)
 		w.begin(task.Decl.Name.Name)
@@ -204,10 +204,15 @@ type walker struct {
 	// each for only once more, without its values, because functions that call others twice double it.
 	visits int
 	brief  map[*check.Function]bool
-	pipes  []PipeUse // of the task
+	fails  map[*check.Function]bool // the answers of functionCanFail
+	pipes  []PipeUse                // of the task
 }
 
 const maxVisits = 20_000
+
+func newWalker(world *eval.World) *walker {
+	return &walker{world: world, fails: map[*check.Function]bool{}}
+}
 
 func (w *walker) begin(task string) {
 	w.task, w.visits, w.brief, w.pipes = task, 0, map[*check.Function]bool{}, nil
@@ -239,19 +244,59 @@ func (w *walker) settled() []Use {
 func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
 	for _, step := range steps {
 		w.step(frame, step, now)
-		now.unsure = now.unsure || canEnd([]syntax.Step{step})
+		now.unsure = now.unsure || canReturn([]syntax.Step{step}) || w.canFail([]syntax.Step{step})
 		if now.chance == runs && canReturn([]syntax.Step{step}) {
 			now.chance = canRun
 		}
 	}
 }
 
-// canEnd tells whether one of the steps, also inside a block, ends the function or the task.
-func canEnd(steps []syntax.Step) bool {
-	return canReturn(steps) || has(steps, func(step syntax.Step) bool {
-		_, ok := step.(*syntax.Fail)
-		return ok
+// canFail tells whether one of the steps, also inside a block or a function, has a fail that no on error handles.
+func (w *walker) canFail(steps []syntax.Step) bool {
+	return has(steps, func(step syntax.Step) bool {
+		if _, ok := step.(*syntax.Fail); ok {
+			return true
+		}
+		command := unhandled(step)
+		if command == nil {
+			return false
+		}
+		call := w.world.Project.CallOf(command)
+		return call != nil && w.functionCanFail(call.Function)
 	})
+}
+
+// functionCanFail looks at each function once, because functions that call others twice double the work.
+func (w *walker) functionCanFail(f *check.Function) bool {
+	fails, known := w.fails[f]
+	if !known {
+		fails = w.canFail(f.Decl.Body.Steps)
+		w.fails[f] = fails
+	}
+	return fails
+}
+
+// unhandled gives the command of a step without an on error, or nil.
+func unhandled(step syntax.Step) *syntax.Command {
+	var from syntax.Expr
+	switch s := step.(type) {
+	case *syntax.Run:
+		if s.OnError == nil {
+			return &s.Command
+		}
+	case *syntax.Check:
+		if s.OnError == nil {
+			return &s.Command
+		}
+	case *syntax.Assign:
+		from = s.Value
+	case *syntax.EnvSet:
+		from = s.Value
+	}
+	if capture, ok := from.(*syntax.Capture); ok {
+		return &capture.Command
+	}
+	return nil
 }
 
 func canReturn(steps []syntax.Step) bool {
@@ -261,9 +306,13 @@ func canReturn(steps []syntax.Step) bool {
 	})
 }
 
+// has looks at each step and at the ones inside its blocks. It leaves out an on exit, which runs after the others.
 func has(steps []syntax.Step, wanted func(syntax.Step) bool) bool {
 	inside := func(steps []syntax.Step) bool { return has(steps, wanted) }
 	return slices.ContainsFunc(steps, func(step syntax.Step) bool {
+		if wanted(step) {
+			return true
+		}
 		switch s := step.(type) {
 		case *syntax.In:
 			return inside(s.Body.Steps)
@@ -276,7 +325,7 @@ func has(steps []syntax.Step, wanted func(syntax.Step) bool) bool {
 		case *syntax.Check:
 			return s.OnError != nil && inside(s.OnError.Steps)
 		}
-		return wanted(step)
+		return false
 	})
 }
 
