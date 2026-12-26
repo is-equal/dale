@@ -485,7 +485,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
 	w.add(Use{
 		Program: words[0].String(), Shown: words[0].Text(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
-		File: ProgramFile{Path: file, System: w.world.System.Name, HasSecret: hasSecret || len(words[0].Secrets()) > 0},
+		File: ProgramFile{Path: file, System: w.world.System.Name, HasSecret: hasSecret || words[0].HasSecret()},
 	})
 }
 
@@ -565,7 +565,7 @@ func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (pa
 	if err != nil || v.Reveal() == "" {
 		return w.world.Root, false, false
 	}
-	return frame.Path(v), len(v.Secrets()) > 0, true
+	return frame.Path(v), v.HasSecret(), true
 }
 
 func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {

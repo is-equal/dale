@@ -31,6 +31,24 @@ func TestTheScreenLearnsASecretWhenAnythingInTheFrameGetsIt(t *testing.T) {
 	}
 }
 
+// Without this rule, dale writes *** in the place of each "no" of a program.
+func TestAnAnswerAboutASecretIsASecretThatTheScreenDoesNotLearn(t *testing.T) {
+	answer, err := value.Contains(value.NewSecret("TOKEN", "s3cret"), value.NewWritten("a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, v := range map[string]value.Value{
+		"a yes or no": answer, "a text with one": value.Concat(value.NewWritten("found: "), answer), "an empty text": value.NewSecret("TOKEN", " "),
+	} {
+		if hidden := hiddenBy(t, func(f *eval.Frame) { f.Set("x", v) }); len(hidden) > 0 {
+			t.Errorf("%s: the screen hides %q", name, hidden)
+		}
+		if !v.HasSecret() {
+			t.Errorf("%s has no mark of a secret", name)
+		}
+	}
+}
+
 func hiddenBy(t *testing.T, give func(*eval.Frame)) []string {
 	t.Helper()
 	var hidden []string

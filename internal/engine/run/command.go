@@ -157,7 +157,7 @@ func (s *scope) program(i invocation) (value.Value, error) {
 	file, found := s.frame.Env.LookPath(s.where(), texts[0])
 	if !found {
 		world := s.task.r.Plan.World
-		missing := plan.ProgramFile{Path: file, System: world.System.Name, HasSecret: s.folder.hasSecret || len(words[0].Secrets()) > 0}
+		missing := plan.ProgramFile{Path: file, System: world.System.Name, HasSecret: s.folder.hasSecret || words[0].HasSecret()}
 		d := plan.CannotRun(world.Project, name, missing, i.at)
 		d.Code = notFoundCode
 		return value.Value{}, s.commandFailure(i, d)

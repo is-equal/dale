@@ -255,7 +255,7 @@ func (s *scope) open(e syntax.Expr) (folder, error) {
 	if err != nil {
 		return folder{}, err
 	}
-	where := folder{path: s.frame.Path(v), shown: v.Text(), hasSecret: len(v.Secrets()) > 0, from: e}
+	where := folder{path: s.frame.Path(v), shown: v.Text(), hasSecret: v.HasSecret(), from: e}
 	found, err := system.FolderExists(where.path)
 	if err != nil {
 		return folder{}, &failure{problem: s.frame.ExplainPath(err, where.shown, e.Place()), firm: true}

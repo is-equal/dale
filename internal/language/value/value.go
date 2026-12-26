@@ -43,6 +43,8 @@ type body struct {
 type part struct {
 	text   diagnostic.Text
 	secret string
+	// isAnswer is for a yes or no about a secret, also when it goes into a text.
+	isAnswer bool
 }
 
 // NewText is a text from outside: the screen hides a secret in it.
@@ -154,12 +156,15 @@ func (v Value) Items() []Value {
 	return slices.Clone(v.content().items)
 }
 
-// Secrets gives each secret text in the value, so that the screen can hide it in the output of
-// programs.
+// HasSecret tells whether a part of the value is a secret or comes from one.
+func (v Value) HasSecret() bool { return v.secretName() != "" }
+
+// Secrets gives each text that the screen has to hide in the output of programs. A yes or no only answers a question
+// about a secret, and an empty text has nothing to hide. If the screen hid them, it would hide each "no" of a program.
 func (v Value) Secrets() []string {
 	var found []string
 	for _, p := range v.content().parts {
-		if p.secret != "" {
+		if p.secret != "" && !p.isAnswer && strings.TrimSpace(p.text.Raw()) != "" {
 			found = append(found, p.text.Raw())
 		}
 	}
@@ -181,7 +186,7 @@ func (v Value) Conceal(name string) Value {
 		}
 		return build(List, body{items: items, search: v.Search()})
 	}
-	return build(v.kind, body{parts: []part{{text: diagnostic.Outside(v.Reveal()), secret: name}}})
+	return build(v.kind, body{parts: []part{{text: diagnostic.Outside(v.Reveal()), secret: name, isAnswer: v.kind == YesNo}}})
 }
 
 func (v Value) secretName() string {

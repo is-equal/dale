@@ -396,6 +396,24 @@ task a {
 	}
 }
 
+// The mark of a secret stays in an answer about it, but a program can still write "no" and "yes".
+func TestAnAnswerAboutASecretDoesNotHideTheWordsOfAProgram(t *testing.T) {
+	s := newStage(t, `
+task a {
+  env TOKEN: secret
+  found = text TOKEN contains "zzz"
+  print found
+  got = run act note
+  print got
+}
+`, "TOKEN="+token)
+	c := s.start("a")
+	s.next().end(0, "no note\n")
+	output := s.expect(c, 0)
+	expectText(t, output, "${TOKEN}\n")
+	expectText(t, output, "no note\n")
+}
+
 // TestOnlyTheExceptionsOfTheDocsShowASecret has the exceptions of section 2.5 of docs/language.md. If one of them hides
 // the secret now, take it out here and in the docs.
 func TestOnlyTheExceptionsOfTheDocsShowASecret(t *testing.T) {

@@ -310,7 +310,7 @@ func (f *Frame) glob(a *syntax.Action, folder value.Value) (value.Value, error) 
 	}
 	search := joinPath(folder.Text(), pattern.Text())
 	found, err := system.Glob(f.world.Root, folder.Reveal(), pattern.Reveal(), func() error { return nil })
-	if refused, ok := errors.AsType[*system.Error](err); ok && refused.Folder != "" && len(pattern.Secrets()) > 0 {
+	if refused, ok := errors.AsType[*system.Error](err); ok && refused.Folder != "" && pattern.HasSecret() {
 		unnamed := *refused
 		unnamed.Folder = "" // a name of the disk can be the secret
 		return value.Value{}, f.ExplainPath(&unnamed, search, a.At)
