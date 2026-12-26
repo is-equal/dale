@@ -436,7 +436,14 @@ func TestALineWithFourTimesTheCodesCostsAboutFourTimesTheWork(t *testing.T) {
 			}
 			return best
 		}
-		small, large := cost(10_000), cost(40_000)
+		// The work of the square is 16 times in every try. Other programs of a busy computer do not slow down all of them.
+		var small, large time.Duration
+		for range 10 {
+			small, large = cost(10_000), cost(40_000)
+			if large <= 10*small {
+				break
+			}
+		}
 		if large > 10*small {
 			t.Errorf("%q: a line of 10 KB takes %v, and one of 40 KB takes %v", code, small, large)
 		}
