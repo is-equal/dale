@@ -72,7 +72,7 @@ var table = map[ID]entry{
 	HiddenSign:       {when: inRead, message: "an invisible character does not go here", cause: "it is <sign>"},
 	NoUnit:           {when: inRead, message: "<number> has no unit", cause: "a time has a unit, as in 500ms, 10s, 5m or 1h", suggestion: "<time>"},
 	ChoiceComma:      {when: inRead, message: "choices are separated by or"},
-	Tab:              {when: inRead, message: "a tab does not go here", cause: "the indentation has two spaces for each level"},
+	MixedIndent:      {when: inRead, message: "the lines of this text start with tabs and with spaces", cause: "dale takes out the blanks that all the lines have, so start each line with the same ones"},
 	BadContinuation:  {when: inRead, message: `nothing comes after \`},
 	NotExpected:      {when: inRead, message: "<piece> is not expected here", cause: "<cause>"},
 	TextNeedsQuotes:  {when: inCheck, message: "a text needs quotes", cause: "without quotes, <name> is the name of a value", suggestion: "<text>"},

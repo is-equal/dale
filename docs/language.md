@@ -16,13 +16,14 @@ It does not teach the words. For that, open the [page of each word](../website/s
 
 - "Error" means: dale stops. The name in square brackets, such as [no-timeout], is the `id` of the error in [5.2](#52-table).
 - "Before running" means: no program started and no file changed.
+- **dale refuses only what changes the result or hides a mistake.** Style is no error: how to indent, or an order of lines that changes nothing.
 
 ## 1. The text of the file
 
 ### 1.1 Lines
 
-1. The file is UTF-8. dale accepts `\r\n` when it reads, and treats it as `\n`. A BOM at the start and a tab outside quotes are errors.
-2. Each step takes one line. The indentation does not change the meaning. The task reads like a script, because each line does one thing.
+1. The file is UTF-8. dale accepts `\r\n` when it reads, and treats it as `\n`. A BOM at the start is an error.
+2. Each step takes one line. The indentation does not change the meaning. Outside quotes, a tab is the same as a space. The task reads like a script, because each line does one thing.
 3. An empty line does not count. A `#` at the start of the line, or after a space and outside quotes and a pattern, starts a comment. The comment goes to the end of the line. This is also true in a command. A `#` with no space before it is text: `https://a.com/#b`. To pass a `#` alone, use quotes.
 4. A `\` at the end of the line joins the next line, with one space in the place of the two indentations. It works in any line. `--fmt` writes this form only in commands and lists.
 5. The line after the `\` cannot be empty or a comment. A `\` inside a text does not join lines. Nothing comes after the `\`, not even a comment.
@@ -68,6 +69,7 @@ headchar = letter | digit | "!" | "$" | "%" | "&" | "*" | "+" | "-" | "." | "^" 
 - **`SHORT`** stays on one line. **`LONG`** can have several lines, and accepts `"` without an escape. Both replace `${ }` and have the same escapes.
 - **End of `LONG`:** if there are more than three quotes in a row, the last three close the text, and the others are text: `"""say "hi""""` gives `say "hi"`.
 - **Spaces of `LONG`**, in this order, before dale replaces the values: the line break right after the opening quotes does not count; the line break before the closing quotes does not count, if they are alone on the line; dale removes the common indentation of the lines that are not empty, and the line of the closing quotes counts for it.
+  - **Tabs:** a tab and a space are never the same for the common indentation. If a tab in one line and a space in another one end the common part, and no line has only that part, nobody can tell what to remove. This is an error [mixed-indent] if the line of the opening quotes starts with a tab. If not, dale removes only the common part, because 0.1.0 accepted this text in a file with spaces.
 - **`PATTERN`** exists only after `text NAME` and `find`, `extract`, `replace` or `matches`. In another place, `/` is the calculation or part of a word. A `/` inside it is always `\/`, also in `[ ]`. Each letter appears once. An empty pattern is an error. It goes between slashes, as in JavaScript, because then nobody confuses a pattern with a text.
 - **`$` in double quotes or in a command:** followed by a letter, a number, `_`, `(`, `{` or one of the signs `? @ $ ! # *`, it is an error, except in `value` and `spread`. In the other cases it is text: `"^a$"`. Inside the quotes, `\$` writes the sign.
 - Inside `${ }` only a name fits, without a space. The `@` of a built-in value goes inside: `${@root}`.

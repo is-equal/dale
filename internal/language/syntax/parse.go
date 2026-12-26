@@ -211,10 +211,7 @@ func (p *parser) readDefinition(file *File) {
 		task.Lock = p.readLockName()
 	}
 	p.part = helpPart
-	o := p.openBlock(keyword.from)
-	// A tab before the { does not hide that the task is empty.
-	o.mistakes = p.mistakes
-	body := p.readBlock(o, p.piece(keyword.from, p.scan(keyword.to).to), func() {
+	body := p.readBlock(p.openBlock(keyword.from), p.piece(keyword.from, p.scan(keyword.to).to), func() {
 		p.part = max(p.part, p.readTaskLine(task, isTask))
 	})
 	task.Body.Node, task.Body.End = body.Node, body.End

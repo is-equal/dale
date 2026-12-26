@@ -24,7 +24,7 @@ const (
 	NoUnit             ID = "no-unit"
 	FunctionNotProgram ID = "function-not-program"
 	ChoiceComma        ID = "choice-comma"
-	Tab                ID = "tab"
+	MixedIndent        ID = "mixed-indent"
 	BadContinuation    ID = "bad-continuation"
 	NotExpected        ID = "not-expected"
 	TextNeedsQuotes    ID = "text-needs-quotes"

@@ -263,10 +263,7 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, order ...
 		return word == "stdout" && !Arrived(FormStdoutFile)
 	}), ", ")
 	var steps []Step
-	o := p.openBlock(from)
-	// A tab before the { does not hide that the block is empty.
-	o.mistakes = p.mistakes
-	block := p.readBlock(o, p.scan(from).text, func() {
+	block := p.readBlock(p.openBlock(from), p.scan(from).text, func() {
 		p.inCommand = true
 		t, word := p.peek(), p.nextSetting()
 		if word == "" && takesSteps {

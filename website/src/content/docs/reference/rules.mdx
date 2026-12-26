@@ -24,7 +24,7 @@ task push {
 
 A task has an order too: [`help`](/reference/help/), [`param`](/reference/param/), [`env NAME: type`](/reference/env-input/), [`needs`](/reference/needs/), [`confirm`](/reference/confirm/), and then the steps. A line that only keeps a value may come before the `confirm`, to [show it in the question](/reference/confirm/#show-a-value-in-the-question). A [`lock`](/reference/lock/) goes in the first line, after the name of the task. Leave out what you do not need.
 
-Each step has its own line. A block opens with `{` at the end of a line and closes with `}`. The indentation is only for people: it does not change the meaning.
+Each step has its own line. A block opens with `{` at the end of a line and closes with `}`. The indentation is only for people, with spaces or with tabs: it does not change the meaning.
 
 ## Names
 
@@ -191,7 +191,7 @@ run docker build \
 run docker push my-app # Needs a login
 ```
 
-The standard format is the same in every project:
+Another format is not an error, but the standard one is the same in every project:
 
 - two spaces for each level, never a tab;
 - at most 80 characters in a line, but a text that does not fit stays whole, because a break would change it;

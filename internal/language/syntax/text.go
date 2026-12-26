@@ -202,12 +202,16 @@ func (p *parser) escaped(at int) string {
 
 // addLong adds the text between two """. It takes out the line break after the first quotes, the one before the last
 // quotes if they are alone in their line, and the indentation that all the lines have. The line of the first quotes
-// does not count for the indentation, because its text starts after the quotes.
+// does not count for the indentation, because its text starts after the quotes. A mix with no clear common part is an
+// error only in a file with tabs, because version 0.1.0 already took the same text in a file with spaces.
 func (l *partList) addLong(from, to int) {
 	p := l.p
 	first := min(p.lineEnd(from), to)
 	at := l.addText(from, first)
-	indent := p.commonIndent(first, to)
+	indent, mixed := p.commonIndent(first, to)
+	if line := p.lineStarts[p.lineOf(from)-1]; mixed >= 0 && strings.Contains(p.raw(line, p.skipBlanks(line)), "\t") {
+		p.report(diagnostic.New(diagnostic.MixedIndent, p.place(mixed+indent, p.skipBlanks(mixed))))
+	}
 	for end := first; end < to; {
 		start := p.nextLine(end)
 		next := min(p.lineEnd(start), to)
@@ -221,9 +225,12 @@ func (l *partList) addLong(from, to int) {
 	}
 }
 
-// commonIndent counts the blanks that start each line with text and the last line, in the lines after the one of pos.
-func (p *parser) commonIndent(pos, to int) int {
+// commonIndent counts the blanks that start each line with text and the last line, in the lines after the one of pos. If
+// a tab in one line and a space in another one end the common part, and no line has only that part, mixed is the start of
+// a line that differs. If not, it is -1.
+func (p *parser) commonIndent(pos, to int) (count, mixed int) {
 	indent, found := "", false
+	mixed = -1
 	for pos < to {
 		start := p.nextLine(pos)
 		pos = min(p.lineEnd(start), to)
@@ -236,10 +243,13 @@ func (p *parser) commonIndent(pos, to int) int {
 			indent, found = blanks, true
 		}
 		for !strings.HasPrefix(blanks, indent) {
-			indent = indent[:len(indent)-1]
+			indent, mixed = indent[:len(indent)-1], start
+		}
+		if blanks == indent {
+			mixed = -1
 		}
 	}
-	return len(indent)
+	return len(indent), mixed
 }
 
 // addDollar adds what the $ at a place starts, up to the end of the text or of the file. A ${name...} outside quotes

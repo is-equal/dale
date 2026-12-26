@@ -70,9 +70,8 @@ type parser struct {
 	misplaced *opener
 	unclosed  bool
 	// owed counts the } that are left over because a task started before the end of another one.
-	owed        int
-	tabReported bool
-	depth       int
+	owed  int
+	depth int
 	// inCommand is true for the lines inside the { } of a command.
 	inCommand bool
 	// part is the furthest part of the task that the lines above reached.
@@ -340,9 +339,6 @@ func (p *parser) gap(pos int) int {
 func (p *parser) cross() {
 	to := p.gap(p.pos)
 	for p.pos < to {
-		if p.at(p.pos) == '\t' {
-			p.reportTab(p.pos)
-		}
 		if p.at(p.pos) == '\\' {
 			if p.checkJoin(p.pos); p.broken {
 				return
@@ -352,16 +348,6 @@ func (p *parser) cross() {
 		}
 		p.pos++
 	}
-}
-
-// reportTab reports the first tab only, because the others have the same fix.
-func (p *parser) reportTab(pos int) {
-	if p.tabReported || p.isQuiet() {
-		return
-	}
-	p.tabReported = true
-	p.countMistake(p.lineOf(pos))
-	p.diagnostics = append(p.diagnostics, diagnostic.New(diagnostic.Tab, p.place(pos, pos+1)))
 }
 
 func (p *parser) checkJoin(pos int) {

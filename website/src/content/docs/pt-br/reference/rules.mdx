@@ -24,7 +24,7 @@ task push {
 
 Uma tarefa também tem ordem: [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`env NAME: type`](/pt-br/reference/env-input/), [`needs`](/pt-br/reference/needs/), [`confirm`](/pt-br/reference/confirm/) e, depois, os passos. Uma linha que só guarda um valor pode vir antes do `confirm`, para [aparecer na pergunta](/pt-br/reference/confirm/#mostrar-um-valor-na-pergunta). Um [`lock`](/pt-br/reference/lock/) vai na primeira linha, depois do nome da tarefa. Deixe de fora o que você não precisa.
 
-Cada passo tem a sua linha. Um bloco abre com `{` no fim da linha e fecha com `}`. O recuo é só para as pessoas: ele não muda o sentido.
+Cada passo tem a sua linha. Um bloco abre com `{` no fim da linha e fecha com `}`. O recuo é só para as pessoas, com espaços ou com tabs: ele não muda o sentido.
 
 ## Nomes
 
@@ -191,7 +191,7 @@ run docker build \
 run docker push my-app # Needs a login
 ```
 
-O formato padrão é o mesmo em todos os projetos:
+Outro formato não é erro, mas o padrão é o mesmo em todos os projetos:
 
 - dois espaços por nível, nunca um tab;
 - no máximo 80 caracteres por linha, mas um texto que não cabe fica inteiro, porque uma quebra mudaria o texto;
