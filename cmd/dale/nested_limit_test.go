@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"runtime"
+	"testing"
+)
 
 func TestALongerTimeoutInsideAFunctionDoesNotReplaceTheOneAroundIt(t *testing.T) {
 	for _, command := range []string{"run", "check"} {
@@ -22,6 +25,7 @@ function outer {
 `)
 			c := s.start("t")
 			s.next()
+			runtime.GC() // the program goes on also if the test keeps nothing of it
 			expectText(t, s.expect(c, 1), "outer ran out of time after 1s")
 		})
 	}
