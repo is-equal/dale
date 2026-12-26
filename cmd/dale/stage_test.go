@@ -121,6 +121,8 @@ type stage struct {
 	began    chan *running
 	listener net.Listener
 	joined   bool // the two outputs of dale go to the same place
+	// redirected is the standard output of a dale in a terminal, as in dale t > file. nil: the terminal.
+	redirected *os.File
 	// showsToken is why the output can have the secret of the tests. expect fails without it.
 	showsToken string
 }

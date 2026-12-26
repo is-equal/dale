@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/is-equal/dale/internal/engine/process"
+	"github.com/is-equal/dale/internal/terminal"
 )
 
 // neverStarts is the programs of a dale that starts none.
@@ -15,6 +16,11 @@ type neverStarts struct {
 }
 
 func (n neverStarts) Forced() <-chan struct{} { return n.forced }
+
+// neverLost is a screen whose output always works.
+type neverLost struct{ terminal.Screen }
+
+func (neverLost) OutputLost() <-chan struct{} { return nil }
 
 // already is for what happened before the wait.
 const already = -1
@@ -53,7 +59,7 @@ func TestAWaitEndsAtTheFirstOfWhatComesTheLimitAndCtrlC(t *testing.T) {
 			for range 20 { // a select with two that are ready takes any of them
 				synctest.Test(t, func(t *testing.T) {
 					began := time.Now()
-					r := &runner{Options: Options{Now: time.Now, Interrupted: closesAfter(one.pressed), Programs: neverStarts{forced: closesAfter(one.forced)}}}
+					r := &runner{Options: Options{Now: time.Now, Screen: neverLost{}, Interrupted: closesAfter(one.pressed), Programs: neverStarts{forced: closesAfter(one.forced)}}}
 					s := &scope{task: &task{r: r}, cleanup: one.cleanup}
 					if one.limit != 0 {
 						s.limit = &limit{began.Add(one.limit)}

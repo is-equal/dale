@@ -129,6 +129,22 @@ func TestARealFailureKeepsItsCodeWhenTheReaderWentAway(t *testing.T) {
 	}
 }
 
+// The live lines of a terminal wait for the next frame, and the next program does not wait for it.
+func TestAProgramInATerminalStartsOnlyAfterTheTextBeforeItIsWritten(t *testing.T) {
+	for _, step := range []string{"run act never", "quiet run act never", "x = run act never\n  print x", "# the last step"} {
+		s := newStage(t, "task t {\n  print \"text\"\n  "+step+"\n}\n")
+		var err error
+		if s.redirected, err = os.Open(filepath.Join(s.folder, "tasks.dale")); err != nil {
+			t.Fatal(err)
+		}
+		c, _ := s.startInTerminal("t")
+		order := s.answer(c, map[string]func(*running){"never": gives(0, "")})
+		expectText(t, s.expect(c, 1), ", by a failed write")
+		s.redirected.Close()
+		expectOrder(t, order)
+	}
+}
+
 // A file that is open only to read refuses each write, as a full disk does.
 func TestAnOutputThatCannotBeWrittenIsAnErrorAndStopsTheCall(t *testing.T) {
 	s := newStage(t, "task t {\n  print \"1.2.3\"\n  run act endless\n}\n\ntask short {\n  print \"1.2.3\"\n}\n")

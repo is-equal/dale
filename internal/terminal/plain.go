@@ -39,6 +39,9 @@ func (p *plain) flush() {
 	}
 }
 
+// Flush has no work, because put already wrote the lines.
+func (p *plain) Flush() {}
+
 func (p *plain) put(task string, lines []chunk) {
 	if p.groups != nil && p.plan.many() && p.plan.find(task) >= 0 {
 		// Without a temporary file, the output comes now in many groups, because no line can be missing.

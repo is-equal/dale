@@ -59,6 +59,9 @@ type Screen interface {
 	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a
 	// terminal, which the program must have itself.
 	Raw() func([]byte) error
+	// Flush writes the lines that wait for the standard output, so that OutputLost has the answer about them. The lines
+	// for a terminal, for the end of a question or for the group of a task still wait.
+	Flush()
 	// OutputLost closes when a write to the standard output fails, so that the work can stop.
 	OutputLost() <-chan struct{}
 	// ReaderGone looks whether the standard output is a pipe whose reader ended, because a program that writes there

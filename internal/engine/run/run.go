@@ -44,7 +44,7 @@ type Options struct {
 	Programs process.Launcher
 	Gate     *Gate
 	History  History // nil: nothing is kept
-	// Interrupted closes at the first Ctrl-C, at another signal that stops dale, or when the output is lost.
+	// Interrupted closes at the first Ctrl-C, at another signal that stops dale, and always after OutputLost of the screen.
 	Interrupted <-chan struct{}
 	// StoppedBy tells what closed Interrupted.
 	StoppedBy func() Stop
@@ -115,7 +115,7 @@ func sameFile(a, b *os.File) bool {
 	return errA == nil && errB == nil && os.SameFile(first, second)
 }
 
-func (r *runner) interrupted() bool { return isClosed(r.Interrupted) }
+func (r *runner) interrupted() bool { return isClosed(r.stopped()) }
 
 // prepare asks the person. ready is false if the call ends here, with the code.
 func (r *runner) prepare() (code int, ready bool) {

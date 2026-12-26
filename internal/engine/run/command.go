@@ -238,6 +238,10 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 		k.r.Screen.Suspend()
 		defer k.r.Screen.Resume()
 	}
+	if err := s.written(); err != nil {
+		w.close(false)
+		return value.Value{}, err
+	}
 	running, err := k.r.Programs.Start(c, process.UnitID(k.plan.Number))
 	if errors.Is(err, process.ErrInterrupted) {
 		w.close(false)
