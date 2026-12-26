@@ -2,7 +2,9 @@ package terminal
 
 import (
 	"context"
+	"errors"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -60,6 +62,8 @@ type common struct {
 	asking   bool
 	closed   bool
 	answered *sync.Cond
+	failed   error         // the first error of a write to the standard output
+	lost     chan struct{} // closed when failed has one
 
 	questions sync.Mutex // one question at a time
 	stop      chan struct{}
@@ -72,7 +76,7 @@ func (c *common) init(dev device, now func() time.Time, w writer) {
 	c.headed = map[string]Item{}
 	c.held = map[string][]part{}
 	c.answered = sync.NewCond(&c.mu)
-	c.stop = make(chan struct{})
+	c.stop, c.lost = make(chan struct{}), make(chan struct{})
 }
 
 func (c *common) lookOf(cols int) look { return newLook(c.secrets, c.dev.ascii, c.dev.color, cols) }
@@ -245,7 +249,10 @@ func (c *common) write(before, after string) {
 	stream := Stderr
 	send := func() {
 		if text.Len() > 0 {
-			_, _ = io.WriteString(c.dev.stream(stream), text.String())
+			_, err := io.WriteString(c.dev.stream(stream), text.String())
+			if stream == Stdout {
+				c.keepFailure(err)
+			}
 			text.Reset()
 		}
 	}
@@ -276,6 +283,26 @@ func (c *common) onDevice(s Stream, line shown) shown {
 		return lastWritten(line)
 	}
 	return line
+}
+
+// keepFailure leaves out a write that dale gave up after a signal, because the call already ends.
+func (c *common) keepFailure(err error) {
+	if err == nil || c.failed != nil || errors.Is(err, os.ErrDeadlineExceeded) {
+		return
+	}
+	if isReaderGone(err) {
+		err = ErrReaderGone
+	}
+	c.failed = err
+	close(c.lost)
+}
+
+func (c *common) OutputLost() <-chan struct{} { return c.lost }
+
+func (c *common) OutputError() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.failed
 }
 
 func (c *common) register(label string) int {

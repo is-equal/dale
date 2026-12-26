@@ -3,6 +3,7 @@
 package terminal
 
 import (
+	"errors"
 	"os"
 
 	"github.com/charmbracelet/x/termios"
@@ -12,6 +13,8 @@ import (
 const terminalPath = "/dev/tty"
 
 func enableCodes(*os.File) bool { return true }
+
+func isReaderGone(err error) bool { return errors.Is(err, unix.EPIPE) }
 
 // inForeground is false for "dale build &". The system stops a background program that changes the
 // mode of the terminal.

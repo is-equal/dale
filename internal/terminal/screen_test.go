@@ -21,22 +21,24 @@ func (a *answers) Read(b []byte) (int, error) {
 // calls has one use of each method of a Screen.
 func calls(t *testing.T) map[string]func(Screen) {
 	return map[string]func(Screen){
-		"Start":     func(s Screen) { s.Start([]string{"a", "b"}) },
-		"Update":    func(s Screen) { s.Update(parallel(running("a", Named))) },
-		"Print":     func(s Screen) { s.Print(Stdout, "a", "line") },
-		"PrintText": func(s Screen) { s.PrintText(Stdout, "a", diagnostic.Outside("line")) },
-		"Version":   func(s Screen) { s.Version("dale") },
-		"NoFiles":   func(s Screen) { s.NoFiles("a", "*.go") },
-		"Note":      func(s Screen) { s.Note("note") },
-		"Error":     func(s Screen) { s.Error("error: bad") },
-		"TaskError": func(s Screen) { s.TaskError("a", "error: bad") },
-		"Handled":   func(s Screen) { s.Handled("a") },
-		"CanAsk":    func(s Screen) { s.CanAsk() },
-		"Hide":      func(s Screen) { s.Hide("s3cret") },
-		"Hurry":     func(s Screen) { s.Hurry() },
-		"Suspend":   func(s Screen) { s.Suspend(); s.Resume() },
-		"Resume":    func(s Screen) { s.Suspend(); s.Resume() },
-		"Close":     func(s Screen) { s.Close() },
+		"Start":       func(s Screen) { s.Start([]string{"a", "b"}) },
+		"Update":      func(s Screen) { s.Update(parallel(running("a", Named))) },
+		"Print":       func(s Screen) { s.Print(Stdout, "a", "line") },
+		"PrintText":   func(s Screen) { s.PrintText(Stdout, "a", diagnostic.Outside("line")) },
+		"Version":     func(s Screen) { s.Version("dale") },
+		"NoFiles":     func(s Screen) { s.NoFiles("a", "*.go") },
+		"Note":        func(s Screen) { s.Note("note") },
+		"Error":       func(s Screen) { s.Error("error: bad") },
+		"TaskError":   func(s Screen) { s.TaskError("a", "error: bad") },
+		"Handled":     func(s Screen) { s.Handled("a") },
+		"CanAsk":      func(s Screen) { s.CanAsk() },
+		"Hide":        func(s Screen) { s.Hide("s3cret") },
+		"OutputLost":  func(s Screen) { s.OutputLost() },
+		"OutputError": func(s Screen) { _ = s.OutputError() },
+		"Hurry":       func(s Screen) { s.Hurry() },
+		"Suspend":     func(s Screen) { s.Suspend(); s.Resume() },
+		"Resume":      func(s Screen) { s.Suspend(); s.Resume() },
+		"Close":       func(s Screen) { s.Close() },
 		"Program": func(s Screen) {
 			o := s.Program(Program{Task: "a", Name: "act", Kind: Named})
 			o.Write(Stdout, []byte("one\ntwo"))
@@ -68,6 +70,7 @@ func TestEachMethodOfTheScreenCanRunInAnyGoroutine(t *testing.T) {
 		"plain": func() (Screen, func()) {
 			r := startPlain(false, "a", "b")
 			r.dev.in, r.dev.asks, r.dev.hurry = &answers{}, true, func() {}
+			r.dev.out = &fails{errFull}
 			return r.plain, r.turn
 		},
 		"live": func() (Screen, func()) {

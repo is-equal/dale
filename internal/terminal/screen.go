@@ -20,6 +20,10 @@ const (
 // ErrNoTerminal is the answer of Ask when no person can see the question and type.
 var ErrNoTerminal = errors.New("there is no terminal to ask")
 
+// ErrReaderGone is the OutputError of a pipe whose reader ended, as in dale build | head. It is not a failure, but
+// nobody sees the rest of the output.
+var ErrReaderGone = errors.New("nobody reads the output any more")
+
 // Screen shows a run. The output of the programs keeps its own stream, and everything that dale
 // says goes to the error output. Every method can be called from any goroutine.
 //
@@ -57,6 +61,10 @@ type Screen interface {
 	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a
 	// terminal, which the program must have itself.
 	Raw() func([]byte) error
+	// OutputLost closes when a write to the standard output fails, so that the work can stop.
+	OutputLost() <-chan struct{}
+	// OutputError is the first error of a write to the standard output, or nil. It is complete only after Close.
+	OutputError() error
 	// Hurry says that dale is ending, so an output that nobody reads does not hold it any more.
 	Hurry()
 	// Suspend gives the terminal to a program, or to the shell after Ctrl-Z.

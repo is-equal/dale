@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"errors"
 	"os"
 
 	"golang.org/x/sys/windows"
@@ -16,6 +17,11 @@ func enableCodes(f *os.File) bool {
 		return false
 	}
 	return windows.SetConsoleMode(handle, mode|windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING) == nil
+}
+
+// isReaderGone knows the two errors of a pipe: the reader closed its end, or closes it now.
+func isReaderGone(err error) bool {
+	return errors.Is(err, windows.ERROR_BROKEN_PIPE) || errors.Is(err, windows.ERROR_NO_DATA)
 }
 
 func inForeground(*os.File) bool { return true }

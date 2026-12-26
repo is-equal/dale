@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"net/url"
@@ -251,6 +252,46 @@ func TestALongLineOfAnErrorIsCutAndSaysItsSize(t *testing.T) {
 		expectNone(t, text, "s3c")
 	}
 }
+
+var errFull = errors.New("no space left on device")
+
+func TestTheFirstFailureOfTheStandardOutputIsRemembered(t *testing.T) {
+	plain, live := startPlain(false, "a"), startLive(t, 80, "a")
+	plain.dev.err = &fails{errFull}
+	for name, c := range map[string]struct {
+		screen Screen
+		dev    *device
+		turn   func()
+	}{"plain": {plain, &plain.dev, plain.turn}, "live": {live, &live.dev, live.turn}} {
+		out := &fails{}
+		c.dev.out, c.dev.outTerminal = out, false
+		print := func(err error) {
+			out.err = err
+			c.screen.Print(Stdout, "", "line")
+			c.screen.Print(Stderr, "", "line")
+			c.turn()
+		}
+		print(nil)
+		if err := c.screen.OutputError(); err != nil {
+			t.Errorf("%s: there is the failure %v before a write to the standard output fails", name, err)
+		}
+		print(errFull)
+		print(errors.New("a later failure"))
+		c.screen.Close()
+		if err := c.screen.OutputError(); !errors.Is(err, errFull) {
+			t.Errorf("%s: the failure is %v", name, err)
+		}
+		select {
+		case <-c.screen.OutputLost():
+		default:
+			t.Errorf("%s: nobody can know that the output is lost", name)
+		}
+	}
+}
+
+type fails struct{ err error }
+
+func (f *fails) Write(b []byte) (int, error) { return len(b), f.err }
 
 func TestTextBeforeACarriageReturnIsLostOnlyOnATerminal(t *testing.T) {
 	const bar = "10%\r\x1b[K\x1b[32m100%\x1b[m\r\r\n"
