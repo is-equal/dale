@@ -182,7 +182,7 @@ func TestVisibleOutputNeedsNoFileAndRepeatsItsLast50Lines(t *testing.T) {
 		for i := count - shownAgain; i < count; i++ {
 			fmt.Fprintf(&want, "  "+line, i)
 		}
-		if !strings.Contains(r.err.String(), onlyLastText+"\n"+want.String()) {
+		if !strings.Contains(r.err.String(), string(onlyLastText)+"\n"+want.String()) {
 			t.Errorf("%s: the end does not have the last lines", name)
 		}
 	}
@@ -244,7 +244,7 @@ func TestGitHubShowsALongOutputWholeAndLeavesNoFileHoweverTheTaskEnds(t *testing
 				t.Error("the output is not whole in its group")
 			}
 			lines := strings.SplitAfter(all, "\n")
-			end := "Output of lint\n" + onlyLastText + "\n" + strings.Join(lines[len(lines)-1-shownAgain:], "")
+			end := "Output of lint\n" + string(onlyLastText) + "\n" + strings.Join(lines[len(lines)-1-shownAgain:], "")
 			if strings.Contains(r.err.String(), end) != (state == Failed) {
 				t.Error("only a failure repeats its last lines at the end")
 			}

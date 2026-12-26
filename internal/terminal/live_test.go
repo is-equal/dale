@@ -97,7 +97,7 @@ func TestANarrowWindowBreaksTheResultAtASpace(t *testing.T) {
 		lint.Params = []Param{{Name: "key", Value: "first second"}}
 		r.Update(lint)
 		r.Close()
-		if got, want := squeeze(r.term.text()), `✓ lint key="***" done 2.0s, waited 2s`; got != want {
+		if got, want := squeeze(r.term.text()), `✓ lint key=*** done 2.0s, waited 2s`; got != want {
 			t.Errorf("%d columns: there is %q, want %q", cols, got, want)
 		}
 		if slices.ContainsFunc(r.term.lines, func(line row) bool { return line.wrapped }) {

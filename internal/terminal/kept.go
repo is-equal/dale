@@ -140,11 +140,12 @@ func (k *kept) each(show func([]chunk)) {
 	_ = readLines(bytes.NewReader(k.text), show)
 }
 
-func missingText(err error) string {
+func missingText(err error) shown {
 	if file, ok := errors.AsType[*fs.PathError](err); ok {
 		err = file.Err
 	}
-	return "(lines are missing here, because the temporary file of dale failed: " + err.Error() + ")"
+	// Without the path, the reason of the system has nothing from outside.
+	return "(lines are missing here, because the temporary file of dale failed: " + shown(err.Error()) + ")"
 }
 
 func (k *kept) last(n int) []chunk {
@@ -170,7 +171,7 @@ func readLines(from io.Reader, show func([]chunk)) error {
 			}
 			return err
 		}
-		part = append(part, chunk{stream: Stream(line[0] &^ gapBit), gap: line[0]&gapBit != 0, text: line[1 : len(line)-1]})
+		part = append(part, chunk{stream: Stream(line[0] &^ gapBit), gap: line[0]&gapBit != 0, text: shown(line[1 : len(line)-1])})
 		if size += len(line); size > maxQueue {
 			show(part)
 			part, size = part[:0], 0

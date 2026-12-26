@@ -1,7 +1,6 @@
 package terminal
 
 import (
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -111,15 +110,17 @@ func TestUnfinishedSecretNeverShowsInTheLiveArea(t *testing.T) {
 	expectNone(t, r.term.bytes(), "s3cret")
 }
 
-func TestMaskHidesOverlappingSecretsAndKeepsShortOnes(t *testing.T) {
-	s := &secrets{}
-	s.add([]string{"abcdef", "defghi", "dev", ""})
-	for text, want := range map[string]string{
-		"xabcdefghiy": "x***y",
-		"abcde dev":   "abcde dev",
+func TestMaskHidesOverlappingSecretsAndEachLineOfAnySize(t *testing.T) {
+	for _, c := range []struct{ secret, text, want string }{
+		{"abcdef\ndefghi", "xabcdefghiy abcde", "x***y abcde"},
+		{"dev\n\n  \nab", "dev abc, d", "*** ***c, d"},
+		{"*", "a*b ***", "a***b ***"},
+		{"ab\nabcd\nabcdefg", "abcdef abcdefg", "***ef ***"},
 	} {
-		if got := s.mask(text); got != want {
-			t.Errorf("%q gives %q, want %q", text, got, want)
+		s := &secrets{}
+		s.add([]string{c.secret})
+		if got := s.mask(c.text); got != c.want {
+			t.Errorf("%q gives %q, want %q", c.text, got, c.want)
 		}
 	}
 }
@@ -139,11 +140,12 @@ func TestAValueWithASecretAndASignInsideIsMaskedAndOnlyAnotherOneShowsItsSigns(t
 	s := &secrets{}
 	s.add([]string{"s3cret-tok3n", "own\u202esign"})
 	for value, want := range map[string]string{
-		"s3cret\u202e-tok3n": `"***"`, "s3cret-\x9btok3n": `"***"`, "s3cret\x9b31m-tok3n": `"***"`, "s3cret\a-tok3n": `"***"`,
-		"s3cret\x1b[31m-tok3n": `"***"`, "own\u202esign": `"***"`, "o\awn\u202esign": `"***"`,
-		"prod\u202e\x9b31m\a": `"prod\u202e\x9b31m\a"`, `C:\build\app`: `C:\build\app`,
+		"s3cret\u202e-tok3n": `***`, "s3cret-\x9btok3n": `***`, "s3cret\x9b31m-tok3n": `***`, "s3cret\a-tok3n": `***`,
+		"s3cret\u009b31m-tok3n": `***`, "own\u202esign": `***`, "o\awn\u202esign": `***`,
+		`"s3cret\u202e-tok3n"`: `"***"`,
+		"prod\u202e\x9b31m\a":  `"prod\u202e\x9b31m\a"`, `C:\build\app`: `C:\build\app`,
 	} {
-		if got := s.show(value); got != want {
+		if got := string(s.showValue(value)); got != want {
 			t.Errorf("%q gives %s, want %s", value, got, want)
 		}
 	}
@@ -184,32 +186,48 @@ func FuzzLineHasNoCodeThatMovesTheCursor(f *testing.F) {
 	})
 }
 
+// through gives what appears of the output of a program that writes it in parts of this size.
+func through(secret, text string, size int) string {
+	r := startPlain(false)
+	r.Hide(secret)
+	o := r.Program(Program{Name: "cat", Kind: Serving, Label: "cat"})
+	for rest := []byte(text); len(rest) > 0; {
+		n := min(size, len(rest))
+		o.Write(Stdout, rest[:n])
+		rest = rest[n:]
+	}
+	o.Close(false)
+	var seen strings.Builder
+	for line := range strings.Lines(r.out.String()) {
+		_, line, _ = strings.Cut(line, " | ")
+		seen.WriteString(ansi.Strip(line))
+	}
+	return seen.String()
+}
+
 func FuzzSecretNeverPasses(f *testing.F) {
 	f.Add("token abcabcd end", "abcd", uint8(3))
 	f.Add("aaaaaaa", "aaaa", uint8(1))
 	f.Add("ab\x1b[Kcd\x1b[1mab\x1b[mcd", "abcd", uint8(4))
 	f.Add("token= 000 end", " 000", uint8(4))
+	f.Add("a\x1b[31m1\x1b[m \x9b1m1 \\x1b[1m", "1", uint8(2))
+	f.Add("10%\r20%\r1\r0%", "10", uint8(5))
+	f.Add("a\"b \\\" \\u202e", "\"\n\\", uint8(1))
 	f.Fuzz(func(t *testing.T, text, secret string, size uint8) {
-		// dale hides each line of a secret, from 4 letters on.
-		hidden := slices.DeleteFunc(strings.Split(secret, "\n"), func(line string) bool {
-			return utf8.RuneCountInString(line) < minSecret || strings.TrimSpace(line) == "" || strings.Contains(line, "*")
-		})
-		if len(hidden) == 0 {
+		var parts []string
+		for line := range strings.SplitSeq(secret, "\n") {
+			if line = strings.TrimSpace(line); line != "" && !strings.Contains(line, "*") {
+				parts = append(parts, line)
+			}
+		}
+		// The rule of a JSON object or list has its own test.
+		if len(parts) == 0 || strings.ContainsAny(secret, "{[") {
 			return
 		}
-		r := startPlain(false)
-		r.Hide(secret)
-		o := r.Program(Program{Name: "cat", Kind: Serving, Label: "cat"})
-		for rest := []byte(text); len(rest) > 0; {
-			n := min(int(size)+1, len(rest))
-			o.Write(Stdout, rest[:n])
-			rest = rest[n:]
-		}
-		o.Close(false)
-		for line := range strings.Lines(r.out.String()) {
-			line = ansi.Strip(strings.TrimSuffix(strings.TrimPrefix(line, "cat | "), "\n"))
-			if slices.ContainsFunc(hidden, func(part string) bool { return strings.Contains(line, part) }) {
-				t.Fatalf("%q with the secret %q gives %q", text, secret, line)
+		seen := through(secret, text, int(size)+1)
+		for _, part := range parts {
+			if strings.Contains(seen, part) && !strings.ContainsFunc(part, isSign) {
+				t.Fatalf("%q with the secret %q gives %q", text, secret, seen)
 			}
 		}
 	})

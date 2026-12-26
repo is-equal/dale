@@ -289,7 +289,7 @@ task a {
 	expectText(t, s.expect(c, 0), "it is ***")
 }
 
-// A secret of 3 letters disappears only if the paths have its mark.
+// The paths have the mark of the secret, so dale writes its name and not only ***.
 func TestThePathsFoundInAFolderWithASecretAreSecret(t *testing.T) {
 	for _, action := range []string{`folder "${NAME}" glob "*"`, `folder "." glob "${NAME}/*"`} {
 		s := newStage(t, "task a {\n  env NAME: secret\n  for one in "+action+" {\n    print one\n  }\n}\n", "NAME=xyz")
@@ -311,12 +311,5 @@ func TestOnlyTheExceptionsOfTheDocsShowASecret(t *testing.T) {
 		c := s.start("a")
 		s.next().end(0, token+"\n")
 		expectText(t, s.expect(c, 0), token)
-	})
-	t.Run("a secret of 3 letters", func(t *testing.T) {
-		// Rule 3: hiding such a short text would break the words of the output.
-		s := newStage(t, "task a {\n  env TOKEN: secret\n  quiet run act tell ${TOKEN}\n}\n", "TOKEN=abc")
-		c := s.start("a")
-		s.next().end(1, "it is abc\n")
-		expectText(t, s.expect(c, 1), "it is abc")
 	})
 }

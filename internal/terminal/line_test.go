@@ -13,7 +13,7 @@ import (
 
 func lineText(cols int, tasks ...Task) string {
 	p := plan{start: noon, tasks: tasks}
-	return ansi.Strip(strings.Join(newLook(false, true, cols).rows(p, noon.Add(7*time.Second)), "\n"))
+	return ansi.Strip(string(joined(newLook(&secrets{}, false, true, cols).rows(p, noon.Add(7*time.Second)), "\n")))
 }
 
 func TestNarrowLineDropsTheBarThenTheCounterThenTheNames(t *testing.T) {
@@ -44,8 +44,8 @@ func TestBarNeedsAKnownTotal(t *testing.T) {
 }
 
 func TestBarFillsWithTheDonePartOfTheTotal(t *testing.T) {
-	for done, want := range map[float64]string{0: "[------------]", 1: "[####--------]", 3: "[############]", 4: "[############]"} {
-		if bar := newLook(true, false, 60).bar(done, 3); bar != want {
+	for done, want := range map[float64]shown{0: "[------------]", 1: "[####--------]", 3: "[############]", 4: "[############]"} {
+		if bar := newLook(&secrets{}, true, false, 60).bar(done, 3); bar != want {
 			t.Errorf("%v of 3: %s, want %s", done, bar, want)
 		}
 	}
@@ -88,14 +88,14 @@ func TestNoRowIsWiderThanTheTerminalOrHigherThanTheScreen(t *testing.T) {
 	}
 	for _, some := range [][]Task{tasks, tasks[:1], tasks[1:2], tasks[2:3], tasks[3:]} {
 		for _, cols := range []int{2, 10, 40, 80, 120} {
-			l := newLook(false, true, cols)
+			l := newLook(&secrets{}, false, true, cols)
 			rows := l.fewer(l.rows(plan{start: noon, tasks: some}, noon.Add(75*time.Minute)), 3)
 			if len(rows) > 3 {
 				t.Errorf("%d rows, want 3 at most", len(rows))
 			}
 			for _, row := range rows {
-				if w := ansi.StringWidth(row); w >= cols {
-					t.Errorf("a row of %d in %d columns: %q", w, cols, ansi.Strip(row))
+				if w := widthOf(row); w >= cols {
+					t.Errorf("a row of %d in %d columns: %q", w, cols, ansi.Strip(string(row)))
 				}
 			}
 		}
@@ -106,8 +106,8 @@ func TestTerminalWithoutUTF8GetsOnlyASCII(t *testing.T) {
 	p := plan{start: noon, end: noon.Add(time.Second), tasks: []Task{
 		running("lint", Hidden), ended("test", Failed), ended("build", Done), {Name: "check", State: Skipped},
 	}}
-	l := newLook(true, true, 80)
-	text := strings.Join(append(l.rows(p, p.end), l.summary(p)...), "\n") + l.header("lint", "")
+	l := newLook(&secrets{}, true, true, 80)
+	text := string(joined(append(l.rows(p, p.end), l.summary(p)...), "\n") + l.header("lint", ""))
 	if strings.ContainsFunc(text, func(r rune) bool { return r > 0x7e }) {
 		t.Errorf("not ASCII:\n%s", ansi.Strip(text))
 	}

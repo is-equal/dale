@@ -5,7 +5,7 @@ import "sync"
 // Program says who writes an Output and when its lines appear.
 type Program struct {
 	Task string
-	Name string   // the program, for the title of the output that appears after a failure
+	Name any      // the program, for the title of the output that appears after a failure
 	Kind StepKind // Hidden, Named, Check or Serving
 	// Label goes in front of each line of a Serving program. A Named one has the name of the task.
 	Label string
@@ -25,7 +25,7 @@ type Output struct {
 func newOutput(c *common, p Program) *Output {
 	o := &Output{screen: c, program: p, kept: kept{onlyEnd: p.Kind == Named}}
 	for s := range o.streams {
-		o.streams[s] = lines{secrets: c.secrets, emit: func(line string) { o.line(Stream(s), line) }}
+		o.streams[s] = lines{secrets: c.secrets, emit: func(line shown) { o.line(Stream(s), line) }}
 	}
 	return o
 }
@@ -36,8 +36,7 @@ func (o *Output) Write(s Stream, b []byte) {
 	st := &o.streams[s]
 	st.write(b)
 	if o.shown() {
-		o.showReady()
-		o.screen.writer.partial(o.label(), st.partial())
+		o.showReady(st.partial())
 	}
 }
 
@@ -49,8 +48,7 @@ func (o *Output) Close(failed bool) {
 		o.streams[s].flush()
 	}
 	if o.shown() {
-		o.showReady()
-		o.screen.writer.partial(o.label(), "")
+		o.showReady("")
 	}
 	if failed {
 		o.screen.showFailure(o.program, &o.kept)
@@ -67,7 +65,7 @@ func (o *Output) label() string {
 	return o.program.Task
 }
 
-func (o *Output) line(s Stream, text string) {
+func (o *Output) line(s Stream, text shown) {
 	line := chunk{stream: s, text: text}
 	if o.program.Kind != Serving {
 		o.kept.add(line)
@@ -78,15 +76,16 @@ func (o *Output) line(s Stream, text string) {
 	}
 }
 
-func (o *Output) showReady() {
-	if len(o.ready) == 0 {
-		return
-	}
+// showReady gives the screen the whole lines, and the one that is not complete.
+func (o *Output) showReady(unended shown) {
 	task := o.program.Task
 	if o.program.Kind == Serving {
 		task = ""
 	}
-	o.screen.lockedPut(task, o.ready)
+	if len(o.ready) > 0 {
+		o.screen.lockedPut(task, o.ready)
+	}
+	o.screen.writer.partial(o.label(), unended)
 	clear(o.ready)
 	o.ready = o.ready[:0]
 }

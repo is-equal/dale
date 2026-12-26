@@ -297,7 +297,7 @@ func TestTheEndHasTheLastLinesOfALongFailureAndTheWholeIsAbove(t *testing.T) {
 		expectInOrder(t, above, "first", "last")
 		r.Close()
 		end := strings.TrimPrefix(r.err.String(), above)
-		expectInOrder(t, end, "Output of", "lint", onlyLastText, "middle", "last", "error: npx failed")
+		expectInOrder(t, end, "Output of", "lint", string(onlyLastText), "middle", "last", "error: npx failed")
 		if strings.Contains(end, "first") {
 			t.Errorf("%s: the end has the whole output", name)
 		}

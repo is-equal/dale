@@ -27,7 +27,7 @@ func (g *groups) take(task string) *kept {
 
 // addFolded makes a closed group. The reason of a failure is never only in one, because nobody sees it there.
 func (p *plain) addFolded(task string, output *kept) {
-	p.add(p.notes("::group::Output of " + task)...)
+	p.add(p.notes("::group::Output of " + p.name(task))...)
 	p.addWhole(output)
 	p.add(p.notes("::endgroup::")...)
 }

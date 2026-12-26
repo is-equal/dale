@@ -1,0 +1,240 @@
+package terminal
+
+import (
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"math/rand/v2"
+	"net/url"
+	"strconv"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/is-equal/dale/internal/diagnostic"
+	"github.com/is-equal/dale/internal/engine/schedule"
+	"github.com/is-equal/dale/internal/language/jsondoc"
+)
+
+// everyWord makes a screen write each kind of its texts, with one value from outside in all of them.
+func everyWord(t *testing.T, start func(tasks ...string) (Screen, func() string), hide func(Screen), value string) string {
+	from := diagnostic.Outside(value)
+	mark := diagnostic.FromFile("${PIN}")
+	names := []string{"deploy", "deploy-2", "wait1", "e2e"}
+	r, seen := start(names...)
+	hide(r)
+
+	one := running(names[0], Direct)
+	one.Title = diagnostic.FromFile(names[0])
+	one.Item = Item{Text: diagnostic.Value(value), Number: 1, Total: 12}
+	r.Update(one)
+	r.PrintText(Stdout, "", diagnostic.Say("v=<mark> <value> *", mark, from))
+	r.NoFiles("", diagnostic.Say("src/<value>", from))
+
+	two := parallel(running(names[1], Named))
+	two.Title = diagnostic.Say("deploy env=<value> (2)", diagnostic.Value(value))
+	r.Update(two)
+	o := r.Program(Program{Task: names[1], Name: diagnostic.FromFile("one.sh"), Kind: Named})
+	o.Write(Stdout, []byte(value+"\n"))
+	o.Close(true)
+	place := diagnostic.Place{File: "tasks.dale", Line: 12, Column: 3, Width: 3}
+	failed := diagnostic.Make(diagnostic.CommandFailed, place, from, diagnostic.Count(1)).
+		WithCause(diagnostic.Say("<mark> is <value>\ncalled from <task>, at tasks.dale:1:11", mark, diagnostic.Quote(value), diagnostic.FromFile("e2e"))).
+		WithQuestion(diagnostic.Say("Question: Sends <value>", from)).WithNext(diagnostic.Say("run \"dale <task>\"", diagnostic.FromFile("e2e")))
+	r.TaskError(names[1], failed.Shown(strings.Repeat("\n", 11)+"  run ./one.sh 1 e } *"))
+	two.State, two.End = Failed, noon.Add(time.Second)
+	r.Update(two)
+
+	three := Task{Name: names[2], Title: diagnostic.FromFile(names[2]), Parallel: true, OthersContinue: true}
+	three.Wait = Wait{Since: noon, Reason: schedule.Reason{Kind: schedule.WaitCPU, CPU: 1, Busy: 7, Cores: 8}}
+	r.Update(three)
+	three.Wait, three.State, three.Start = Wait{}, Running, noon
+	three.Low = schedule.Reason{Kind: schedule.LowMemory, Needed: 9 << 30, Free: 4 << 30}
+	three.Step = Step{Kind: Named, Start: noon, FailedTries: 3, LastTry: Failure{Command: from, Reason: diagnostic.Say("exit code <code>", diagnostic.Count(1))}}
+	r.Update(three)
+	three.State, three.End, three.Waited, three.WaitedFor = Done, noon.Add(2*time.Second), 11*time.Second, diagnostic.Say("memory")
+	three.Params = []Param{{"tag", diagnostic.Value(value)}, {"key", mark}}
+	three.Ignored = []Failure{three.Step.LastTry}
+	three.SkippedSteps.Add("PIN", diagnostic.Say("x<value>", from), diagnostic.FromFile("main"))
+	r.Update(three)
+	r.Note(diagnostic.Say("1 warning, <value>", from))
+	r.Error(diagnostic.New(diagnostic.SystemRefused, place, value, "read", "x").WithCause(diagnostic.Reason(syscall.EACCES)).Shown(""))
+	r.Update(Task{Name: names[3], Title: diagnostic.FromFile(names[3]), State: Skipped})
+	r.Close()
+	return seen()
+}
+
+func plainScreen(gitHub bool) func(...string) (Screen, func() string) {
+	return func(tasks ...string) (Screen, func() string) {
+		r := startPlain(gitHub, tasks...)
+		return r, func() string { return "stdout:\n" + r.out.String() + "stderr:\n" + r.err.String() }
+	}
+}
+
+func liveScreen(t *testing.T) func(...string) (Screen, func() string) {
+	return func(tasks ...string) (Screen, func() string) {
+		r := startLive(t, 100, tasks...)
+		r.clock.pass(time.Second)
+		return r, func() string { return r.term.bytes() }
+	}
+}
+
+// The value of one run is the secret, and the one of the other is *** itself. If the rest is the same, dale changed
+// none of its own words.
+func FuzzNoWordOfDaleChangesWithASecret(f *testing.F) {
+	for _, seed := range []string{"1", "e", "}", "*", "2", "12", "dep", "${P", ":", `"`, `\`, "n", "\\n", "err", "-", "m", "[31", "8;", "…", "é", "**", "|"} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, secret string) {
+		s := &secrets{}
+		s.add([]string{secret})
+		// Only a value that is one piece by itself becomes one ***.
+		if len([]rune(secret)) > 3 || s.mask(secret) != maskText || strings.TrimSpace(secret) != secret || strings.ContainsFunc(secret, isSign) {
+			return
+		}
+		for name, start := range map[string]func(...string) (Screen, func() string){
+			"plain": plainScreen(false), "GitHub": plainScreen(true), "live": liveScreen(t),
+		} {
+			got := everyWord(t, start, func(r Screen) { r.Hide(secret) }, secret)
+			want := everyWord(t, start, func(Screen) {}, maskText)
+			if got != want {
+				t.Fatalf("%s: with the secret %q there is\n%s\nand without it\n%s", name, secret, got, want)
+			}
+		}
+	})
+}
+
+func TestAStringThatNobodyMarkedIsHiddenWhole(t *testing.T) {
+	r := startPlain(false, "push")
+	r.Hide("e")
+	r.Note("one note")
+	if got := r.err.String(); got != "on*** not***\n" {
+		t.Errorf("there is %q", got)
+	}
+}
+
+func TestAnOutputHidesEachPieceOfAnySize(t *testing.T) {
+	for _, c := range []struct{ secret, text, want string }{
+		{"1", "10 of 21\n", "***0 of 2***\n"},
+		{"}", "braces { }\n", "braces { ***\n"},
+		{"*", "a * b ** c\n", "a *** b *** c\n"},
+		{`{"port":80,"on":true,"key":"va\u006cue"}`, `{"port":80,"on":true,"key":"value","raw":"va\u006cue"}` + "\n", `{"port":***,"on":true,"key":"***","raw":"***"}` + "\n"},
+		{"1", "\x1b[31mred 1\x1b[m \x1b]8;;http://a/1\x1b\\link\x1b]8;;\x1b\\\n", "red *** link\n"},
+	} {
+		if got := through(c.secret, c.text, 7); got != c.want {
+			t.Errorf("the secret %q gives %q, want %q", c.secret, got, c.want)
+		}
+	}
+}
+
+func TestACodeKeepsItsNumbersAndALinkHidesItsAddress(t *testing.T) {
+	s := &secrets{}
+	s.add([]string{"1\n8\n;"})
+	const color, link = "\x1b[31;1m", "\x1b]8;;http://a/"
+	if got, want := s.mask(color+"1"+link+"1;\x1b\\"), color+maskText+link+maskText+"\x1b\\"; got != want {
+		t.Errorf("there is %q, want %q", got, want)
+	}
+}
+
+// formsOf writes a text in each form that dale promises to hide, with other code than dale.
+func formsOf(text string) []string {
+	quoted, _ := json.Marshal(text)
+	query, raw := url.QueryEscape(text), []byte(text)
+	upper := strings.ToUpper(hex.EncodeToString(raw))
+	return []string{
+		text, string(quoted[1 : len(quoted)-1]), query, strings.ReplaceAll(query, "+", "%20"), url.PathEscape(text), hex.EncodeToString(raw), upper,
+		base64.StdEncoding.EncodeToString(raw), base64.RawStdEncoding.EncodeToString(raw),
+		base64.URLEncoding.EncodeToString(raw), base64.RawURLEncoding.EncodeToString(raw),
+	}
+}
+
+func FuzzNoFormOfAPieceOfASecretPasses(f *testing.F) {
+	for i, seed := range []string{"s3cret-tok3n", "p@ss word+/=", "ação", "1", `a"b\c`, "xy", "{\"a\":1}", "=", "AB/cd+ef&"} {
+		f.Add(seed, "user:", uint8(i), uint8(i*37))
+	}
+	f.Fuzz(func(t *testing.T, text, before string, form, size uint8) {
+		text = strings.TrimSpace(strings.ToValidUTF8(text, ""))
+		if text == "" || strings.ContainsFunc(text, isSign) || strings.Contains(text, "\t") {
+			return
+		}
+		if _, err := jsondoc.ParseValue([]byte(text)); err == nil {
+			return
+		}
+		document, _ := json.Marshal(map[string]any{"name": []any{text, 1}})
+		written := formsOf(text)
+		one := written[int(form)%len(written)]
+		if one == url.PathEscape(text) && strings.ContainsAny(text, "$&+:=@") {
+			return // Go keeps signs in a path that no other form keeps
+		}
+		inside := base64.StdEncoding.EncodeToString([]byte(before + text))
+		for _, secret := range []string{text, string(document)} {
+			if seen := through(secret, "~~ "+one+" ~~\n", int(size)+1); strings.Contains(seen, one) && strings.Trim(one, "*~ ") != "" {
+				t.Fatalf("the secret %q shows %q in %q", secret, one, seen)
+			}
+			// The first and the last letter of a part of a base64 can have bits of the other texts.
+			stable := inside[(len(before)*8+5)/6 : (len(before)+len(text))*8/6]
+			if len(text) >= 4 && strings.Contains(through(secret, inside+"\n", int(size)+1), stable) {
+				t.Fatalf("the secret %q shows %q", secret, inside)
+			}
+		}
+	})
+}
+
+// A secret with 16 times the pieces makes each line search a little more, and not 16 times.
+func TestTheCostOfALineDoesNotFollowTheNumberOfPieces(t *testing.T) {
+	random := rand.New(rand.NewPCG(1, 2))
+	word := func() string { return strconv.FormatUint(random.Uint64(), 36) }
+	var output strings.Builder
+	for range 5000 {
+		output.WriteString("line " + word() + " of a log\n")
+	}
+	cost := func(count int) time.Duration {
+		lines := make([]string, count)
+		for i := range lines {
+			lines[i] = word()
+		}
+		s := &secrets{}
+		s.add([]string{strings.Join(lines, "\n")})
+		s.all()
+		best := time.Hour
+		for range 5 {
+			began := time.Now()
+			for line := range strings.Lines(output.String()) {
+				s.output(strings.TrimSuffix(line, "\n"))
+			}
+			best = min(best, time.Since(began))
+		}
+		return best
+	}
+	small, large := cost(500), cost(8000)
+	if large > 5*small {
+		t.Errorf("with 500 lines in the secret the output takes %v, and with 8000 it takes %v", small, large)
+	}
+}
+
+// Letter by letter, the work is the square of the size, and this line takes minutes.
+func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
+	s := &secrets{}
+	line := strings.Repeat("a", 100_000)
+	s.add([]string{line})
+	began := time.Now()
+	if got := s.mask(line); got != maskText {
+		t.Errorf("the line gives %d bytes", len(got))
+	}
+	if took := time.Since(began); took > 20*time.Second {
+		t.Errorf("a line takes %v", took)
+	}
+}
+
+func BenchmarkSecretWith20000LinesAndOutputWith20000Lines(b *testing.B) {
+	var secret, output strings.Builder
+	for i := range 20_000 {
+		fmt.Fprintf(&secret, "line %d of a long secret\n", i)
+		fmt.Fprintf(&output, "%d: a common line of the output of a program\n", i)
+	}
+	for b.Loop() {
+		through(secret.String(), output.String(), 32<<10)
+	}
+}
