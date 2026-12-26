@@ -273,7 +273,7 @@ The numbers of a wait are the ones of questions 3 and 4 of [How many tasks at th
 
 ## 6. The measures
 
-The limits do not change after we see the result. Between "passes" and "fails", the owner decides.
+The limits of "Stop", "Silent errors" and "Secret" do not change after we see the result. The others are references, because a new part of dale can cost size, memory or time. If a measure passes its reference, look for a clean way to come near it. Do not use a trick that makes the code fragile or the use of dale worse. Between "passes" and "fails", the owner decides.
 
 | Measure | How | Passes | Fails |
 |---|---|---|---|
