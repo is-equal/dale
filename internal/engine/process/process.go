@@ -33,7 +33,7 @@ type Launcher interface {
 	Start(Command, UnitID) (Running, error)
 	// End stops what the programs of a task left behind. It fails if one cannot be stopped.
 	End(unit UnitID, grace time.Duration) error
-	// Forced is closed when three quick interrupts kill everything. After it, nothing starts.
+	// Forced is closed when three quick Ctrl-C kill everything. After it, nothing starts.
 	Forced() <-chan struct{}
 }
 
@@ -171,16 +171,13 @@ func (p *Programs) know(r *running) {
 
 // Interrupt does what Ctrl-C asks for. A program with the keyboard already got the Ctrl-C from the
 // terminal, and a REPL uses it only to clear a line, so dale waits for that program. Three quick
-// calls kill everything.
+// Ctrl-C kill everything. Another signal does not count, because a supervisor can send it more than once.
 func (p *Programs) Interrupt(sig os.Signal) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	now := p.options.Now()
-	if now.Sub(p.pressed) > pressWindow {
-		p.presses = 0
+	if sig == os.Interrupt {
+		p.countPress()
 	}
-	p.presses++
-	p.pressed = now
 	p.interrupted = true
 	if p.presses >= forcePresses {
 		p.closed = true
@@ -200,6 +197,16 @@ func (p *Programs) Interrupt(sig os.Signal) {
 			go r.stop(p.asked, p.options.Grace)
 		}
 	}
+}
+
+// countPress runs with the lock.
+func (p *Programs) countPress() {
+	now := p.options.Now()
+	if now.Sub(p.pressed) > pressWindow {
+		p.presses = 0
+	}
+	p.presses++
+	p.pressed = now
 }
 
 func (p *Programs) End(unit UnitID, grace time.Duration) error {
