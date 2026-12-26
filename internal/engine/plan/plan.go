@@ -20,7 +20,7 @@ type Plan struct {
 	World *eval.World
 	Tasks []*Task
 	Uses  []Use
-	// MissingFile is the error of a known file of stdin that does not exist.
+	// MissingFile is the error of a known file of stdin that no program can read.
 	MissingFile error
 	// Pipe is the place that reads @pipe, or nil if no task of the call reads it.
 	Pipe *PipeUse

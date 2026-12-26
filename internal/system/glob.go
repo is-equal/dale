@@ -14,30 +14,32 @@ import (
 
 // List gives the entries of a folder, without the hidden ones, each with the folder as written.
 func List(root, folder string) ([]string, error) {
-	return Glob(root, folder, "*")
+	return Glob(root, folder, "*", func() error { return nil })
 }
 
 // Glob finds the entries of a folder that match. * stands for any part of a name, and ** for any
-// number of folders. A hidden name matches only a piece that starts with a dot.
-func Glob(root, folder, pattern string) ([]string, error) {
+// number of folders. A hidden name matches only a piece that starts with a dot. It asks over in each
+// folder and ends at its first error, because the search of a whole disk takes minutes.
+func Glob(root, folder, pattern string, over func() error) ([]string, error) {
 	if strings.ContainsAny(pattern, "?[]{}") {
 		return nil, failure(diagnostic.GlobSign, pattern)
 	}
 	start := Resolve(root, folder)
-	if FileExists(start) {
-		return nil, failure(diagnostic.IsFile, folder)
-	}
-	if !FolderExists(start) {
-		return nil, failure(diagnostic.FolderMissing, folder)
+	if err := existingFolder(start); err != nil {
+		err, _ := errors.AsType[*Error](err)
+		err.Path = folder
+		return nil, err
 	}
 	walk := walker{
+		folder:   folder,
+		over:     over,
 		start:    start,
 		segments: strings.FieldsFunc(filepath.ToSlash(pattern), func(r rune) bool { return r == '/' }),
 		seen:     map[visit]bool{},
 		found:    map[string]bool{},
 	}
 	if err := walk.match("", 0); err != nil {
-		return nil, refused(read, folder, err)
+		return nil, err
 	}
 	found := []string{}
 	for name := range walk.found {
@@ -53,6 +55,8 @@ type visit struct {
 }
 
 type walker struct {
+	folder   string // start as the caller wrote it
+	over     func() error
 	start    string
 	segments []string
 	seen     map[visit]bool // two ** reach the same place in many ways
@@ -65,16 +69,18 @@ func (w *walker) match(at string, segment int) error {
 		return nil
 	}
 	w.seen[visit{at, segment}] = true
+	if err := w.over(); err != nil {
+		return err
+	}
+	if err := w.enter(at); err != nil {
+		return w.ignoreMissing(at, err)
+	}
 	piece := w.segments[segment]
 	last := segment == len(w.segments)-1
 	if !strings.Contains(piece, "*") {
 		name := path.Join(at, piece)
-		_, err := os.Lstat(w.start + "/" + name)
-		if errors.Is(err, fs.ErrPermission) {
-			return err
-		}
-		if err != nil {
-			return nil
+		if _, err := os.Lstat(w.start + "/" + name); err != nil {
+			return w.ignoreMissing(name, err)
 		}
 		return w.take(name, segment, last)
 	}
@@ -84,12 +90,8 @@ func (w *walker) match(at string, segment int) error {
 		}
 	}
 	entries, err := os.ReadDir(w.start + "/" + at)
-	// A task in parallel can delete a folder during the walk.
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
 	if err != nil {
-		return err
+		return w.ignoreMissing(at, err)
 	}
 	for _, entry := range entries {
 		if err := w.entry(at, entry, segment, last); err != nil {
@@ -97,6 +99,23 @@ func (w *walker) match(at string, segment int) error {
 		}
 	}
 	return nil
+}
+
+// enter is an error for a folder that shows its names and does not let dale use them, such as one with the mode 444.
+func (w *walker) enter(at string) error {
+	_, err := os.Lstat(w.start + "/" + at + "/.")
+	return err
+}
+
+// ignoreMissing is for a name that is not there, and for a folder that a task in parallel deletes during the walk. Any
+// other error ends the search with the path of the place, because the list would miss files in silence.
+func (w *walker) ignoreMissing(at string, err error) error {
+	if isMissing(err) {
+		return nil
+	}
+	e := refused(read, w.folder, err)
+	e.Folder = at
+	return e
 }
 
 func (w *walker) entry(at string, entry fs.DirEntry, segment int, last bool) error {
@@ -123,7 +142,11 @@ func (w *walker) take(name string, segment int, last bool) error {
 		w.found[name] = true
 		return nil
 	}
-	if !FolderExists(w.start + "/" + name) {
+	info, err := os.Stat(w.start + "/" + name)
+	if err != nil {
+		return w.ignoreMissing(name, err)
+	}
+	if !info.IsDir() {
 		return nil
 	}
 	return w.match(name, segment+1)

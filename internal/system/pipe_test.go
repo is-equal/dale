@@ -48,7 +48,7 @@ func TestTheTextOfAPipeLosesOnlyItsLastLineBreak(t *testing.T) {
 }
 
 func TestAPipeThatIsNotATextOrIsTooBigIsRefused(t *testing.T) {
-	for want, content := range map[diagnostic.ID]string{diagnostic.NotUTF8: "a\xff", diagnostic.TooBig: strings.Repeat("a", maxPipeText+1)} {
+	for want, content := range map[diagnostic.ID]string{diagnostic.NotUTF8: "a\xff", diagnostic.TooBig: strings.Repeat("a", maxText+1)} {
 		var refused *Error
 		if _, err := pipeWith(t, content).Text(); !errors.As(err, &refused) || refused.ID != want {
 			t.Errorf("want %s, got %v", want, err)

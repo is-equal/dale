@@ -16,7 +16,7 @@ type Error struct {
 	ID     diagnostic.ID
 	Path   string
 	Verb   string // for system-refused: read, written or deleted
-	Folder string // never-delete: disk, home, temporary, cache or project. no-home: home, cache or temporary. outside-fixed: the fixed folder
+	Folder string // never-delete: disk, home, temporary, cache or project. no-home: home, cache or temporary. outside-fixed: the fixed folder. system-refused of Glob: the place below Path
 	Line   int    // for env-file-line
 	Err    error  // the reason of the system, without the path
 }

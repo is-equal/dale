@@ -120,23 +120,33 @@ func (e Env) LookPath(dir, name string) (string, bool) {
 // runnable tries the file, and on Windows also the file with each extension of PATHEXT.
 func (e Env) runnable(file string) (string, bool) {
 	if e.state().goos != "windows" {
-		info, err := os.Stat(file)
-		return file, err == nil && info.Mode().IsRegular() && executable(info.Mode())
+		mode, isFile := programFile(file)
+		return file, isFile && executable(mode)
 	}
 	extensions := strings.Split(strings.ToLower(e.get("PATHEXT")), ";")
 	extensions = slices.DeleteFunc(extensions, func(x string) bool { return x == "" })
 	if len(extensions) == 0 {
 		extensions = []string{".com", ".exe", ".bat", ".cmd"}
 	}
-	if slices.Contains(extensions, strings.ToLower(path.Ext(file))) && FileExists(file) {
+	if _, isFile := programFile(file); isFile && slices.Contains(extensions, strings.ToLower(path.Ext(file))) {
 		return file, true
 	}
 	for _, extension := range extensions {
-		if FileExists(file + extension) {
+		if _, isFile := programFile(file + extension); isFile {
 			return file + extension, true
 		}
 	}
 	return file, false
+}
+
+// programFile takes a folder that the system does not let dale see for one without the program, because the search
+// goes on in the next folder of PATH, as in a shell.
+func programFile(file string) (fs.FileMode, bool) {
+	info, err := os.Stat(file)
+	if err != nil {
+		return 0, false
+	}
+	return info.Mode(), info.Mode().IsRegular()
 }
 
 func executable(mode fs.FileMode) bool { return mode.Perm()&0o111 != 0 }

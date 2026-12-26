@@ -68,17 +68,28 @@ func canPlaceFile(from, to string) error {
 }
 
 func canPlaceFolder(from, to string) error {
-	if FileExists(from) {
-		return failure(diagnostic.IsFile, from)
-	}
-	if !FolderExists(from) {
-		return failure(diagnostic.FolderMissing, from)
+	if err := existingFolder(from); err != nil {
+		return err
 	}
 	if err := canPlace(strings.TrimRight(to, "/")); err != nil {
 		return err
 	}
 	if holds(resolveLinks(from, true), resolveLinks(to, true)) {
 		return refused(written, to, errors.New("the destination is inside the folder"))
+	}
+	return nil
+}
+
+func existingFolder(path string) error {
+	mode, found, err := look(path)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return failure(diagnostic.FolderMissing, path)
+	}
+	if !mode.IsDir() {
+		return failure(diagnostic.IsFile, path)
 	}
 	return nil
 }
@@ -91,10 +102,7 @@ func canPlace(to string) error {
 	if !errors.Is(err, fs.ErrNotExist) {
 		return refused(written, to, err)
 	}
-	if !FolderExists(filepath.Dir(to)) {
-		return failure(diagnostic.FolderMissing, filepath.ToSlash(filepath.Dir(to)))
-	}
-	return nil
+	return folderAbove(to)
 }
 
 func copyFile(from, to string) error {

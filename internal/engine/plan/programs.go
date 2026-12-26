@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"errors"
 	"runtime"
 	"slices"
 	"strings"
@@ -117,7 +118,15 @@ func CannotRun(project *check.Project, program string, file ProgramFile, at diag
 	if project.Function(program) != nil {
 		return d.Because(program + " is a function, and a name in quotes or in ${ } is always a program").Suggest("run " + program)
 	}
-	if !system.FileExists(file.Path) {
+	if file.Path == "" {
+		return d
+	}
+	found, err := system.FileExists(file.Path)
+	if err != nil {
+		d.Message = program + " cannot be read: " + errors.Unwrap(err).Error()
+		return d
+	}
+	if !found {
 		return d
 	}
 	if file.System == "windows" {
@@ -542,7 +551,7 @@ func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (pa
 		return w.world.Root, false, false
 	}
 	v, err := frame.Expr(folder)
-	if err != nil {
+	if err != nil || v.Reveal() == "" {
 		return w.world.Root, false, false
 	}
 	return frame.Path(v), len(v.Secrets()) > 0, true
@@ -553,8 +562,13 @@ func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
 		return
 	}
 	v, err := frame.Expr(in.Value)
-	if err != nil || system.FileExists(frame.Path(v)) {
+	if err != nil {
 		return
 	}
-	w.missingFile = diagnostic.New(diagnostic.FileMissing, in.Value.Place(), v.String())
+	file, err := system.OpenToRead(frame.Path(v))
+	if err != nil {
+		w.missingFile = frame.ExplainPath(err, v.String(), in.Value.Place())
+		return
+	}
+	file.Close()
 }

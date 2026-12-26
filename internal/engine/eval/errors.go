@@ -41,8 +41,8 @@ func (f *Frame) explain(err error, name string, at diagnostic.Place) error {
 	if wrong, ok := errors.AsType[*value.Error](err); ok {
 		return explainValue(wrong, name, at)
 	}
-	if refused, ok := errors.AsType[*system.Error](err); ok {
-		return f.explainPath(refused, name, at)
+	if _, ok := errors.AsType[*system.Error](err); ok {
+		return f.ExplainPath(err, name, at)
 	}
 	return err
 }
@@ -63,8 +63,13 @@ func explainValue(e *value.Error, name string, at diagnostic.Place) error {
 	return diagnostic.New(e.ID, at, name)
 }
 
-// explainPath shows the path without its secrets, so it does not use the one of the error.
-func (f *Frame) explainPath(e *system.Error, shown string, at diagnostic.Place) error {
+// ExplainPath gives the diagnostic of an error of the disk. shown is the path without its secrets, so it does not use
+// the one of the error.
+func (f *Frame) ExplainPath(err error, shown string, at diagnostic.Place) diagnostic.Problem {
+	e, ok := errors.AsType[*system.Error](err)
+	if !ok {
+		return diagnostic.New(diagnostic.SystemRefused, at, shown, "read", err.Error())
+	}
 	switch e.ID {
 	case diagnostic.FileMissing, diagnostic.FolderMissing:
 		d := diagnostic.New(diagnostic.FileMissing, at, shown)
@@ -76,7 +81,16 @@ func (f *Frame) explainPath(e *system.Error, shown string, at diagnostic.Place) 
 		return diagnostic.New(e.ID, at, shown).Because("file reads one file")
 	case diagnostic.IsFile:
 		return diagnostic.New(e.ID, at, shown).Because("folder needs a folder")
+	case diagnostic.EmptyPath:
+		return diagnostic.New(e.ID, at).Because("a value in the path is empty")
+	case diagnostic.TooBig:
+		d := diagnostic.New(e.ID, at)
+		d.Message = shown + " is too big"
+		return d.Because("file reads up to 16 MB, and stdin file gives any size to a program")
 	case diagnostic.SystemRefused:
+		if e.Folder != "" {
+			shown = path.Join(shown, e.Folder)
+		}
 		return diagnostic.New(e.ID, at, shown, e.Verb, e.Err.Error())
 	}
 	return diagnostic.New(e.ID, at, shown)
