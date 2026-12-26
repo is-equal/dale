@@ -8,7 +8,7 @@ rules:
   - "Os nomes `dry_run`, `confirm`, `check`, `fmt`, `env_file`, `plain` e `help` são da dale."
   - "O nome não pode ser igual ao de um valor do topo do arquivo."
   - "Uma palavra que começa algo na dale, como `env` ou `version`, não pode ser o nome."
-  - "Um parâmetro que ninguém usa é um erro, como acontece com um valor."
+  - "Um parâmetro que ninguém usa é só um aviso do `dale --check`."
   - "Passar duas vezes é um erro, menos numa lista. `--name=` é um texto vazio."
 aliases: ["$1", "entrada", "opção de linha de comando", "flag", "getopts", "argparse", "input", "make VAR=value"]
 ---

@@ -168,6 +168,7 @@ Um erro no arquivo ou um programa que falta é erro, e o comando falha. Estas co
 - um programa com caminho, como `./my-app`, que um passo anterior pode criar, ou depois de um passo que pode terminar a tarefa;
 - um programa chamado só com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), porque a tarefa diz o que fazer sem ele;
 - um arquivo do [`stdin file`](/pt-br/reference/stdin/#um-arquivo) que não existe ou que a dale não consegue ler, porque outra tarefa pode criar o arquivo. Se um passo anterior pode criar, ou se a tarefa pergunta por ele com [`file … exists`](/pt-br/reference/file-exists/), não há aviso;
+- um parâmetro, um valor do topo ou o nome de um [`for`](/pt-br/reference/for/) que ninguém usa, porque ele não muda nada no que roda;
 - um `on error` que [só tem `print`](/pt-br/reference/on-error/#se-você-esquecer-o-fail), porque ele pode esconder uma falha;
 - um programa que é uma das opções de um valor, como em [`run ${tool}`](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe);
 - um valor com o nome de uma opção, como `production`, porque em `target is production` a opção ganha;

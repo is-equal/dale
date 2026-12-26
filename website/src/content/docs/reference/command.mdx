@@ -193,6 +193,7 @@ A mistake or a missing program is an error, and the command fails. These things 
 - a program with a path, such as `./my-app`, that an earlier step can create, or after a step that can end the task;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
 - a file of [`stdin file`](/reference/stdin/#a-file) that does not exist or that dale cannot read, because another task can create it. If an earlier step can create it, or the task asks about it with [`file … exists`](/reference/file-exists/), there is no warning;
+- a parameter, a value at the top or the name of a [`for`](/reference/for/) that nothing uses, because it changes nothing in what runs;
 - an `on error` that [only has `print`](/reference/on-error/#if-you-forget-fail), because it can hide a failure;
 - a program that is one of the choices of a value, as in [`run ${tool}`](/reference/run/#a-program-that-the-person-chooses);
 - a value whose name is also a choice, such as `production`, because in `target is production` the choice wins;

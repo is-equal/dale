@@ -211,7 +211,7 @@ func (b *body) read(name *syntax.Name, st state, how reading) Type {
 	return b.mean(name, h.value.role, typ, h.known)
 }
 
-// use counts a value as used, so that it is not an error of never-used.
+// use counts a value as used, so that nothing reports it as never used.
 func (b *body) use(h holding) {
 	b.used[h.value.name] = true
 	if h.value.scope == "" && !h.own {
@@ -366,16 +366,22 @@ func calculationIn(name string, st state) string {
 	return ""
 }
 
-// reportNeverUsed looks at the names that the task or the function created.
+// reportNeverUsed looks at the names that the task or the function created. Only a value that a step makes is an error,
+// because it is almost always a wrong name, as in flgas = "--minify". A param or the name of a for that is left over
+// changes nothing in what runs.
 func (b *body) reportNeverUsed() {
 	for name, v := range b.created {
 		if b.used[name] || strings.HasPrefix(name, "@") {
 			continue
 		}
-		d := diagnostic.New(diagnostic.NeverUsed, v.at, name, "")
-		if v.fixed == nameOfFor {
-			d = d.Because("a step inside the for takes each item, as in print \"${" + name + "}\"")
+		switch {
+		case v.role == ParamValue:
+			b.report(diagnostic.New(diagnostic.WarnUnused, v.at, name))
+		case v.fixed == nameOfFor:
+			b.report(diagnostic.New(diagnostic.WarnUnused, v.at, name).
+				Because("a step inside the for takes each item, as in print \"${" + name + "}\""))
+		default:
+			b.report(diagnostic.New(diagnostic.NeverUsed, v.at, name))
 		}
-		b.report(d)
 	}
 }

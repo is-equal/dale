@@ -42,6 +42,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 
 - **[La sangría puede ser con tabuladores](/es/reference/rules/#qué-tiene-un-archivo),** igual que con espacios. Solo dentro de un texto con `"""`, no mezcles los dos.
 - **`stdin`, `timeout`, `interval` y `on error` van en cualquier orden** en el bloque de un [comando](/es/reference/run/). Siguen yendo antes de los pasos del bloque.
+- **Un parámetro, un valor del principio del archivo o el nombre de un `for` que nadie usa es solo una [advertencia](/es/reference/command/#--check).** Antes, una línea que comentabas para probar algo podía detener todas las tareas del archivo. Un valor que crea una tarea y nadie usa sigue siendo un error.
 - **dale oculta más de un [`secret`](/es/reference/secret/#lo-que-dale-oculta).** En la salida que pasa por dale, la 0.1.0 mostraba un secreto, o una línea de él, con menos de 4 letras. Ahora también se convierte en `***`. En un secreto que es un JSON, también cada texto y cada número. dale también reconoce el secreto en URL, JSON, XML, base64 o hexadecimal, con cualquier signo que el programa escape y cualquier ancho de línea. Por eso, un secreto corto puede ocultar partes de la salida común.
 - **En GitHub Actions, cada línea de una tarea paralela tiene su nombre delante,** como en cualquier otro lugar: `lint | 3 problems`. Antes, la salida venía en un grupo, y el texto podía aparecer fuera de él. Un problem matcher que busca el comienzo de la línea no la encuentra en una tarea paralela.
 - **[`--dry-run`](/es/reference/command/#--dry-run) no pide los secretos.** Quien revisa un plan muchas veces no tiene la clave de producción. El plan aparece sin ella, y una línea dice los nombres de los secretos que necesita la ejecución real.
@@ -66,7 +67,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 - dale rechazaba una tarea por un programa que falta, un archivo que falta o un valor equivocado dentro de un `on error` o de un `for` sin elementos, o por un programa como `./app`, que crea un paso anterior. Ahora el error [solo aparece si la tarea llega ahí](/es/reference/rules/#antes-del-primer-paso).
 - Un enlace que lleva a sí mismo detenía un `folder … glob`. Ahora la búsqueda sigue, y `exists` responde que no para ese enlace.
 - Cuando la primera línea de un script pide un programa que falta, o termina con un salto de línea de Windows, el error ahora lo dice.
-- Los errores ahora dicen qué escribir en lugar de un `*` en un `run`, de un `env` después de `needs`, de un nombre de `for` que nada usa, de `source` y de `-h`.
+- Los errores ahora dicen qué escribir en lugar de un `*` en un `run`, de un `env` después de `needs`, de `source` y de `-h`.
 - En un archivo o en un pipe, el texto antes de un retorno de carro desaparecía de una línea que escribe dale.
 - Un valor muy largo llenaba la pantalla en un error. Ahora la línea aparece cortada, con su tamaño.
 

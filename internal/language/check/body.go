@@ -106,7 +106,7 @@ func (c *checker) checkTop() {
 func (c *checker) checkTopUse() {
 	for name, h := range c.top.own {
 		if _, ready := readyValues[name]; !ready && h.value.role == TopValue && !c.topUsed[name] {
-			c.report(diagnostic.New(diagnostic.NeverUsed, h.value.at, name, ""))
+			c.report(diagnostic.New(diagnostic.WarnUnused, h.value.at, name))
 		}
 	}
 }

@@ -226,7 +226,7 @@ run docker inspect --format "{{.Id}}" my-app
 dale reads the whole file and checks it before it runs anything:
 
 - how the file is written, with every name, type and choice;
-- whether something uses each value and each parameter that you create, because an unused one is almost always a wrong name;
+- whether something uses each value that a task creates, because an unused one is almost always a wrong name;
 - the parameters of the call and the environment variables that the task needs, where an empty one counts as missing;
 - whether the programs of the task, and of the tasks that it needs, are installed.
 

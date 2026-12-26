@@ -13,7 +13,7 @@ rules:
   - "The names `dry_run`, `confirm`, `check`, `fmt`, `env_file`, `plain` and `help` belong to dale."
   - "The name cannot be the same as a value at the top of the file."
   - "A word that begins something in dale, such as `env` or `version`, cannot be the name."
-  - "A parameter that nothing uses is an error, like a value."
+  - "A parameter that nothing uses is only a warning of `dale --check`."
   - "Giving it twice is an error, except in a list. `--name=` is an empty text."
 aliases: ["$1", "flag", "getopts", "argparse", "input", "make VAR=value", "command line option"]
 ---

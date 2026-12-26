@@ -247,6 +247,7 @@ const (
 	WarnEnvPlace   ID = "warn-env-place"
 	WarnG          ID = "warn-g"
 	WarnOnlyPrints ID = "warn-only-prints"
+	WarnUnused     ID = "warn-unused"
 	WarnFunction   ID = "warn-function"
 	WarnSecret     ID = "warn-secret"
 	WarnChoice     ID = "warn-choice"

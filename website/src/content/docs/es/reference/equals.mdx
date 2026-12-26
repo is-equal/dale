@@ -9,7 +9,7 @@ rules:
   - 'Una palabra que empieza algo en dale, como `env` o `version`, no puede ser el nombre.'
   - 'El texto va entre comillas. Sin ellas, es el nombre de otro valor.'
   - 'Una tarea puede cambiar un valor que ella creó, pero el tipo sigue siendo el mismo.'
-  - 'Un valor que nadie usa es un error. dale lo encuentra antes de ejecutar nada.'
+  - 'En una tarea, un valor que nadie usa es un error. dale lo encuentra antes de ejecutar nada. Al principio del archivo, es solo una advertencia de `dale --check`.'
 aliases: ["variable", "asignar", "constante", "declarar", "let", "const", "var", "declare"]
 ---
 
@@ -35,7 +35,7 @@ task push {
 
 </LineByLine>
 
-De aquí en adelante, `image` vale `registry.example/my-app:latest`. Un valor que nadie usa es un error, porque casi siempre es una equivocación.
+De aquí en adelante, `image` vale `registry.example/my-app:latest`. Un valor de una tarea que nadie usa es un error, porque casi siempre es un nombre equivocado.
 
 <Columns>
 <Column title="Cuando sale bien">

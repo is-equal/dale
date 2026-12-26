@@ -42,6 +42,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 
 - **[O recuo pode ser com tabs](/pt-br/reference/rules/#o-que-um-arquivo-tem),** como com espaços. Só dentro de um texto com `"""`, não misture os dois.
 - **`stdin`, `timeout`, `interval` e `on error` vêm em qualquer ordem** no bloco de um [comando](/pt-br/reference/run/). Eles continuam antes dos passos do bloco.
+- **Um parâmetro, um valor do topo ou o nome de um `for` que ninguém usa é só um [aviso](/pt-br/reference/command/#--check).** Antes, uma linha que você comentava para testar algo podia parar todas as tarefas do arquivo. Um valor que uma tarefa cria e ninguém usa continua sendo um erro.
 - **A dale esconde mais de um [`secret`](/pt-br/reference/secret/#o-que-a-dale-esconde).** Na saída que passa pela dale, a 0.1.0 mostrava um segredo, ou uma linha dele, com menos de 4 letras. Agora ele também vira `***`. Num segredo que é um JSON, cada texto e cada número vira. A dale também reconhece o segredo em URL, JSON, XML, base64 ou hexadecimal, com qualquer sinal que o programa escape e qualquer largura de linha. Por isso, um segredo curto pode esconder partes da saída comum.
 - **No GitHub Actions, cada linha de uma tarefa paralela tem o nome dela na frente,** como em qualquer outro lugar: `lint | 3 problems`. Antes, a saída vinha num grupo, e o texto podia aparecer fora dele. Um problem matcher que procura o começo da linha não a acha numa tarefa paralela.
 - **O [`--dry-run`](/pt-br/reference/command/#--dry-run) não pede os segredos.** Quem revisa um plano muitas vezes não tem a chave de produção. O plano aparece sem ela, e uma linha diz os nomes dos segredos de que a execução de verdade precisa.
@@ -66,7 +67,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - A dale recusava uma tarefa por causa de um programa que falta, um arquivo que falta ou um valor errado dentro de um `on error` ou de um `for` sem itens, ou por causa de um programa como `./app`, que um passo anterior cria. Agora o erro [só vem se a tarefa chega lá](/pt-br/reference/rules/#antes-do-primeiro-passo).
 - Um link que leva a ele mesmo parava um `folder … glob`. Agora a busca continua, e o `exists` responde que não para esse link.
 - Quando a primeira linha de um script pede um programa que falta, ou termina com uma quebra de linha do Windows, o erro agora diz isso.
-- Os erros agora dizem o que escrever no lugar de um `*` num `run`, de um `env` depois do `needs`, de um nome de `for` que nada usa, de `source` e de `-h`.
+- Os erros agora dizem o que escrever no lugar de um `*` num `run`, de um `env` depois do `needs`, de `source` e de `-h`.
 - Num arquivo ou num pipe, o texto antes de um retorno de carro sumia de uma linha que a dale escreve.
 - Um valor muito longo enchia a tela num erro. Agora a linha aparece cortada, com o tamanho dela.
 
