@@ -41,6 +41,24 @@ task test-examples {
   }
 }
 
+task fuzz {
+  help "Runs each fuzz test for a short time, before a release, for example: dale fuzz --time=1m"
+  param time: text = "10s"
+  packages = run go list -f "{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}" ./...
+  for package in text packages lines {
+    names = run go test -list "^Fuzz" ${package}
+    for name in text names lines {
+      # The last line of the list is the result of the package.
+      if text name contains "Fuzz" {
+        print "${name} in ${package}"
+        # Go fuzzes one test at a time, here with 2 processes. Without a small minimize time, it can stop
+        # later than the time.
+        run go test -run "^$" -fuzz "^${name}$" -fuzztime ${time} -fuzzminimizetime 1x -parallel 2 ${package}
+      }
+    }
+  }
+}
+
 task lint {
   help "Looks for mistakes, wrong format, wrong modules and known vulnerabilities in the Go code"
   needs parallel {
