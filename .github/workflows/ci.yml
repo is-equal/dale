@@ -119,6 +119,10 @@ jobs:
               tar --owner=0 --group=0 -czf "dist/$name.tar.gz" -C "$folder" dale LICENSE THIRD_PARTY_LICENSES.txt
             fi
           done
+      - name: Check that the programs contain only the approved modules
+        run: |
+          go version -m "$RUNNER_TEMP"/dale_*/dale* | awk '$1 == "dep" || $1 == "=>" { print $2 }' | LC_ALL=C sort -u |
+            diff .github/shipped-modules.txt -
       - name: Write the checksums
         id: checksum
         working-directory: dist
