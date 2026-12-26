@@ -87,6 +87,7 @@ func (s *scope) call(i invocation, call *check.Call) (value.Value, error) {
 		task: s.task, frame: s.frame.Enter(rest), name: call.Function.Decl.Name.Name,
 		calls: append([]caller{{s.name, i.at}}, s.calls...),
 		quiet: s.quiet || i.quiet, secret: s.secret || i.secret, tries: s.tries, limit: s.limit, cleanup: s.cleanup,
+		handling: s.isHandling(),
 	}
 	for _, declared := range call.Function.Decl.Env {
 		err := inside.frame.Declare(declared)

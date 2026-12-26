@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -238,9 +239,10 @@ func (r *runner) needsPerson(asked []question) diagnostic.Problem {
 
 // schedule gives the screen the names, and each task its place in the queue.
 func (r *runner) schedule() {
-	count := map[string]int{}
+	count, same, nth := map[string]int{}, map[string]int{}, map[string]int{}
 	for _, t := range r.Plan.Tasks {
 		count[t.Name()]++
+		same[t.Label()]++
 	}
 	names := make([]string, len(r.Plan.Tasks))
 	for i, t := range r.Plan.Tasks {
@@ -248,6 +250,11 @@ func (r *runner) schedule() {
 		k.view.Name = t.Name()
 		if count[t.Name()] > 1 {
 			k.view.Name = t.Label()
+			// The screen knows a task by its name, and two secrets look the same.
+			if same[t.Label()] > 1 {
+				nth[t.Label()]++
+				k.view.Name += " (" + strconv.Itoa(nth[t.Label()]) + ")"
+			}
 		} else {
 			for _, pair := range t.Values() {
 				k.view.Params = append(k.view.Params, terminal.Param{Name: pair[0], Value: pair[1]})

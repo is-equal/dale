@@ -34,7 +34,9 @@ type scope struct {
 	cleanup bool
 	// cause is the failure that an on error handles.
 	cause string
-	exits []*syntax.OnExit
+	// handling tells whether an on error called this function.
+	handling bool
+	exits    []*syntax.OnExit
 }
 
 type caller struct {
@@ -77,6 +79,9 @@ func (s *scope) stop() <-chan struct{} {
 	}
 	return s.task.r.Interrupted
 }
+
+// isHandling tells whether a failure is still open, here or in the lines that led here.
+func (s *scope) isHandling() bool { return s.handling || s.cause != "" }
 
 func (s *scope) step(step syntax.Step) error {
 	switch step := step.(type) {
@@ -204,7 +209,7 @@ func (s *scope) choose(step *syntax.If) error {
 // noteSkipped keeps, for the result line, why an if did no work. An on error and an on exit ask what
 // happened, so a no there is no surprise.
 func (s *scope) noteSkipped(step *syntax.If) {
-	if s.cleanup || s.cause != "" {
+	if s.cleanup || s.isHandling() {
 		return
 	}
 	for _, branch := range step.Branches {
@@ -331,15 +336,20 @@ func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) 
 	if f == nil || f.firm || block == nil {
 		return err
 	}
-	before := s.cause
+	before, isInside := s.cause, s.isHandling()
 	s.cause = f.problem.Message
 	defer func() { s.cause = before }()
-	if err := s.steps(block.Steps); err != nil {
+	err = s.steps(block.Steps)
+	_, isReturn := errors.AsType[*returned](err)
+	if err != nil && !isReturn {
 		return err
 	}
 	// An on error inside another one, or in an on exit, runs while the first failure is still open.
-	if before == "" && !s.cleanup {
+	if !isInside && !s.cleanup {
 		s.task.r.Screen.Handled(s.task.view.Name)
+	}
+	if isReturn {
+		return err
 	}
 	if check.IgnoresFailure(block) {
 		s.task.ignored = append(s.task.ignored, s.shown(command, f))
