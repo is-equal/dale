@@ -203,6 +203,10 @@ func (p *project) world(view terminal.Screen) *eval.World {
 type machineMaker func(now func() time.Time) schedule.Machine
 
 func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker) int {
+	world, env := p.world(view), system.NewEnv(runtime.GOOS, os.Environ())
+	if task := p.check.Task(c.task); task != nil {
+		plan.TellSecrets(world, env, task)
+	}
 	goal, err := goalOf(p.check, c)
 	if err != nil {
 		return show(view, err, nil)
@@ -211,7 +215,7 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	if resources != "" && resources != "off" {
 		return show(view, diagnostic.New(diagnostic.ResourcesValue, diagnostic.Place{}), nil)
 	}
-	planned, err := plan.Build(p.world(view), system.NewEnv(runtime.GOOS, os.Environ()), goal)
+	planned, err := plan.Build(world, env, goal)
 	if err != nil {
 		return show(view, err, p.sources)
 	}

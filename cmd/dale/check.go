@@ -21,7 +21,11 @@ func (p *project) checkAll(view terminal.Screen) int {
 		return p.fileProblems(view)
 	}
 	env := system.NewEnv(runtime.GOOS, os.Environ())
-	uses, err := plan.AllPrograms(p.world(view), env)
+	world := p.world(view)
+	for _, task := range p.check.Tasks {
+		world.TellSecrets(env, task.Env)
+	}
+	uses, err := plan.AllPrograms(world, env)
 	if err != nil {
 		return show(view, err, p.sources)
 	}

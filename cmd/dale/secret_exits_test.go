@@ -250,6 +250,61 @@ func (s *stage) await(c *startedDale, text string) {
 	}
 }
 
+// Another variable or a param can have the text of a secret. Its error comes before any name has the value of the secret.
+func TestAnErrorBeforeTheFirstStepHidesEachSecretThatTheCallReaches(t *testing.T) {
+	s := newStage(t, `
+task deploy {
+  env MODE: dev or prod
+  env DB_PASS: secret
+  run act ${MODE}
+}
+task all {
+  needs first
+  needs second
+}
+task first {
+  env URL: x or y
+  run act ${URL}
+}
+task second {
+  env DB_PASS: secret
+  run act ok
+}
+task choose {
+  param kind: dev or prod
+  needs second
+  run act ${kind}
+}
+task pass {
+  param word: text
+  needs choose kind=${word}
+}
+task inside {
+  env URL: x or y
+  run login
+}
+function login {
+  env DB_PASS: secret
+  run act ok
+}
+`, "DB_PASS="+token, "MODE=postgres://u:"+token+"@h", "URL=postgres://u:"+token+"@h")
+	for _, one := range []struct {
+		args, want string
+		code       int
+	}{
+		{"deploy", `"postgres://u:***@h" is not a value of the environment variable MODE`, 2},
+		{"all", `"postgres://u:***@h" is not a value of the environment variable URL`, 2},
+		{"inside", `"postgres://u:***@h" is not a value of the environment variable URL`, 2},
+		{"--check", `"postgres://u:***@h" is not a value of the environment variable URL`, 0},
+		{"choose --kind=" + token, `"***" is not a value of param --kind`, 2},
+		{"choose " + token, `choose has no argument ***`, 2},
+		{"pass --word=" + token, `"***" is not a value of param kind`, 2},
+	} {
+		output, _ := s.perform(one.code, nil, strings.Fields(one.args)...)
+		expectText(t, output, one.want)
+	}
+}
+
 // The output of a program has no mark of a secret, so the list gives it.
 func TestAnItemAddedToASecretListIsASecret(t *testing.T) {
 	s := newStage(t, `

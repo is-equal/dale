@@ -65,6 +65,13 @@ type builder struct {
 	seen map[string]*Task
 }
 
+// TellSecrets gives the screen each secret of the environment that a call of the task reaches.
+func TellSecrets(world *eval.World, env system.Env, task *check.Task) {
+	for _, one := range reachable(task) {
+		world.TellSecrets(env, one.Env)
+	}
+}
+
 // Build puts the task and all that it needs in order.
 func Build(world *eval.World, env system.Env, goal Goal) (*Plan, error) {
 	reached := reachable(goal.Task)

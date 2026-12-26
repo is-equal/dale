@@ -30,6 +30,16 @@ func NewWorld(project *check.Project, root string, info system.Info, now func() 
 	return &World{shared{project, root, info, now, hide}}
 }
 
+// TellSecrets gives the screen the secrets that the environment already has. Call it before any text about the tasks
+// appears, because an error can come before a frame has the value, and another variable can have the same text.
+func (w *World) TellSecrets(env system.Env, variables []check.Variable) {
+	for _, variable := range variables {
+		if text, _ := env.Lookup(variable.Name); variable.Type.Secret && text != "" {
+			w.hide(text)
+		}
+	}
+}
+
 // kept is a value that the screen already knows how to hide. Only keep and with make one.
 type kept struct{ value.Value }
 

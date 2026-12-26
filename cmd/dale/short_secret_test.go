@@ -229,6 +229,50 @@ task e2 {
 task e3 {
   run act
 }`},
+	{name: "the check of the file", args: "--check", code: 2, want: "tasks.dale:2:7  warning: ", env: "KIND=OUT", file: `task e1 {
+  env KIND: dev or staging1
+  env PIN: secret
+  env MISSING1: text
+  env API1_KEY: text = ""
+  run act ${KIND} ${MISSING1} ${API1_KEY}
+  if file "1e" exists and file "a line that is too long has a warning with its columns" exists {
+    run act
+  }
+  run ./1e.sh
+  run ./dir1/closed1e {
+    on error {
+      print "only 1 e"
+    }
+  }
+}
+task e2 {
+  env TOOL: act1 or act
+  run ${TOOL}
+}`},
+	{name: "a value of the environment", args: "e1", code: 2, want: "KIND accepts dev, staging1", env: "KIND=OUT", file: `task e1 {
+  env KIND: dev or staging1
+  env PIN: secret
+  run act ${KIND}
+}`},
+	{name: "a value of the call", args: "e1 --count1=OUT", code: 2, want: "count1 accepts yes, no", file: `task e1 {
+  param count1: yes or no
+  env PIN: secret
+  run act ${count1}
+}`},
+	{name: "a param that does not exist", args: "e1 --OUT=1", code: 2, want: "e1 has no param --", file: `task e1 {
+  param tag1: text = "1e"
+  env PIN: secret
+  run act ${tag1}
+}`},
+	{name: "a value of a call inside the file", args: "e1", code: 2, want: "kind accepts dev, staging1", file: `task e1 {
+  env PIN: secret
+  env OUT: text
+  needs e2 kind=${OUT}
+}
+task e2 {
+  param kind: dev or staging1
+  run act ${kind}
+}`},
 	{name: "the help of a task", args: "e1 --help", want: "--kind1", file: `task e1 {
   help "Does 1 e } *"
   param kind1: dev or staging1 = dev
