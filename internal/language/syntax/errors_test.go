@@ -164,6 +164,9 @@ func TestEachMistakeHasItsErrorAtTheWrongPiece(t *testing.T) {
 		{diagnostic.Parentheses, "if a and b «or» " + strings.Repeat("(", 120) + "\n  npm c", ""},
 		{diagnostic.NotExpected, "check a {\n    timeout 1m\n    «print» \"b\"\n  }", ""},
 		{diagnostic.NotExpected, "run a {\n    timeout 1m\n    «timeout» 2m\n  }", ""},
+		{diagnostic.NotExpected, "run a {\n    timeout 1m\n    stdin \"b\"\n    «timeout» 2m\n  }", ""},
+		{diagnostic.ParamLate, "run a {\n    run b\n    «timeout» 1m\n  }", ""},
+		{diagnostic.ParamLate, "run a {\n    timeout 1m\n    run b\n    «on» error {\n      run c\n    }\n  }", ""},
 		{diagnostic.HiddenSign, "x = \"a«\x00»b\"", ""},
 		{diagnostic.HiddenSign, "x = text a extract /(b«\x00»)/", ""},
 	}

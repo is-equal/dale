@@ -15,7 +15,7 @@ forms:
     }
 rules:
   - 'It goes inside the braces of a `run` or a `check`.'
-  - 'In a `run`, only `stdin` and `timeout` go before it. The steps after it run only if the command worked.'
+  - 'In a `run`, it goes before the steps, which run only if the command worked. `stdin` and `timeout` can go before or after it.'
   - 'Without `fail` in it, the task goes on.'
   - 'Inside it, `@exit_code` is the exit code of the command, and `@output` is its standard output.'
   - 'In the call of a function, it covers every step of the function.'
@@ -139,7 +139,7 @@ task deploy {
 
 </LineByLine>
 
-The block can have several steps. `fail` is what stops the task. In a `run`, `on error` comes before the other steps, and the steps after it only run if the command worked. In a [`check`](/reference/check/), it comes last, and runs once, when the time runs out.
+The block can have several steps. `fail` is what stops the task. In a `run`, `on error` comes before the other steps, and the steps after it only run if the command worked. In a [`check`](/reference/check/), it runs once, when the time runs out.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/).
 

@@ -148,10 +148,10 @@ atom       = text | NUMBER | VERSION | "yes" | "no" | list | ref ;
 list       = "[" [ atom { "," atom } ] "]" ;
 
 command    = [ "in" operand ] [ "quiet" ] "run" words [ run_block ] ;
-run_block  = "{" [ stdin ] [ stdout ] [ timeout ] [ on_error ] { step } "}" ;
+run_block  = "{" { stdin | stdout | timeout | on_error } { step } "}" ;
 in_block   = "in" operand "{" step { step } "}" ;
-check      = "check" words "{" [ stdin ] [ "interval" DURATION ] timeout [ on_error ] "}"
-           | "check" ask "{" [ query ] [ header ] [ body ] [ "interval" DURATION ] timeout [ on_error ] "}" ;
+check      = "check" words "{" { stdin | "interval" DURATION | timeout | on_error } "}"
+           | "check" ask "{" { query | header | body | "interval" DURATION | timeout | on_error } "}" ;
 spawn      = "spawn" "{" spawned { spawned } "}" ;
 spawned    = [ "in" operand ] "run" words [ "{" "name" text "}" ] ;
 stdin      = "stdin" ( "file" operand | atom ) ;
@@ -160,10 +160,10 @@ timeout    = "timeout" DURATION ;
 on_error   = "on" "error" "{" step { step } "}" ;
 on_exit    = "on" "exit" "{" step { step } "}" ;
 
-download   = "download" operand "to" operand [ "{" [ "method" METHOD ] [ query ] [ header ] [ body ]
-             [ "sha256" operand ] [ "executable" ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
-request    = ask [ "{" [ query ] [ header ] [ body ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
-answer     = ask [ "{" [ query ] [ header ] [ body ] [ retry ] [ timeout ] "}" ] ;
+download   = "download" operand "to" operand [ "{" { "method" METHOD | query | header | body
+             | "sha256" operand | "executable" | retry | timeout | on_error } "}" ] ;
+request    = ask [ "{" { query | header | body | retry | timeout | on_error } "}" ] ;
+answer     = ask [ "{" { query | header | body | retry | timeout } "}" ] ;
 ask        = "request" METHOD operand ;
 query      = "query" "{" form_field { form_field } "}" ;
 header     = "header" "{" HEADER "=" atom { HEADER "=" atom } "}" ;
@@ -216,6 +216,8 @@ change     = "file" operand ( ( "write" | "append" ) atom | "delete" | ( "copy" 
            | "list" NAME "add" atom
            | "json" json_from ( "set" TEXT "to" ( atom | "nil" ) | "add" ( atom | "nil" ) "to" TEXT | "remove" TEXT ) ;
 ```
+
+**The settings of a block** are the lines such as `stdin`, `timeout` and `on error`, in the block of a command, a `check`, a `download` or a `request`. They go in any order, and each one at most once. A `check` needs its `timeout`. In a `run`, they come before the steps: a setting after a step is an error [param-late], because an `on error` below a step looks as if it also covers that step.
 
 ### 1.5 Place of each step
 
@@ -768,7 +770,7 @@ What is valid for only one of them is in [3.14](#314-download) and [3.15](#315-r
 4. In this `on error` there is no `@output` and no `@exit_code`, because no program ran. The `@exit_code` of the `on error` of a function is 1, if it was a request that failed in it.
 5. A request that stops the task exits with 1. An error of dale exits with 2.
 
-**The block.** The lines come in this order, and each one appears at most once. No step fits in the block outside the `on error`, because the next steps go after it.
+**The block.** The lines go in any order, and each one appears at most once. No step fits in the block outside the `on error`, because the next steps go after it.
 
 | Line | `download` | `request` | `name = request` | `check request` |
 |---|---|---|---|---|

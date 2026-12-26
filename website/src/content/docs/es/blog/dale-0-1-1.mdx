@@ -41,6 +41,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 ## Cambió
 
 - **[La sangría puede ser con tabuladores](/es/reference/rules/#qué-tiene-un-archivo),** igual que con espacios. Solo dentro de un texto con `"""`, no mezcles los dos.
+- **`stdin`, `timeout`, `interval` y `on error` van en cualquier orden** en el bloque de un [comando](/es/reference/run/). Siguen yendo antes de los pasos del bloque.
 - **dale oculta más de un [`secret`](/es/reference/secret/#lo-que-dale-oculta).** En la salida que pasa por dale, la 0.1.0 mostraba un secreto, o una línea de él, con menos de 4 letras. Ahora también se convierte en `***`. En un secreto que es un JSON, también cada texto y cada número. dale también reconoce el secreto en URL, JSON, XML, base64 o hexadecimal, con cualquier signo que el programa escape y cualquier ancho de línea. Por eso, un secreto corto puede ocultar partes de la salida común.
 - **En GitHub Actions, cada línea de una tarea paralela tiene su nombre delante,** como en cualquier otro lugar: `lint | 3 problems`. Antes, la salida venía en un grupo, y el texto podía aparecer fuera de él. Un problem matcher que busca el comienzo de la línea no la encuentra en una tarea paralela.
 - **[`--dry-run`](/es/reference/command/#--dry-run) no pide los secretos.** Quien revisa un plan muchas veces no tiene la clave de producción. El plan aparece sin ella, y una línea dice los nombres de los secretos que necesita la ejecución real.

@@ -3,7 +3,7 @@ title: "request"
 description: "Chama uma API, sem `curl` nem outro programa."
 rules:
   - 'O método é sempre escrito, em letras maiúsculas.'
-  - 'Cada linha do bloco é opcional e aparece uma vez, nesta ordem: `query`, `header`, `body`, `retry`, `timeout`, `on error`. Nenhum passo cabe no bloco fora do `on error`.'
+  - 'Cada linha do bloco é opcional e aparece uma vez, em qualquer ordem: `query`, `header`, `body`, `retry`, `timeout`, `on error`. Nenhum passo cabe no bloco fora do `on error`.'
   - 'Com `NAME =`, não há `on error`. Num `check`, `interval` fica no lugar de `retry`, e o `timeout` é obrigatório.'
   - 'O endereço começa com `http://` ou `https://`. A dale não muda nada no texto dele, então um espaço se escreve `%20`. Só `query { }` codifica os valores.'
   - 'A dale sempre confere o certificado de `https://`, e nada desliga isso.'

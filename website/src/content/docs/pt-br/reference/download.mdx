@@ -8,7 +8,7 @@ rules:
   - '`executable` deixa o arquivo rodar no macOS e no Linux. No Windows não faz nada, porque lá vale o `.exe` do nome.'
   - 'Um código fora de 200 a 299 interrompe a tarefa, porque uma página de erro não é o arquivo.'
   - 'Sem `method`, é um `GET`. `method HEAD` é erro, porque a resposta dele nunca tem um arquivo.'
-  - 'A ordem no bloco é `method`, `query`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` e `on error`.'
+  - 'O bloco aceita `method`, `query`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` e `on error`, em qualquer ordem.'
 aliases: ["baixar arquivo", "baixar", "curl", "curl -O", "wget", "fetch", "http", "Invoke-WebRequest", "instalar uma ferramenta", "continuar download", "query string", "search params"]
 ---
 

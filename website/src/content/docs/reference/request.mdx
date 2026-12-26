@@ -20,7 +20,7 @@ forms:
     }
 rules:
   - 'The method is always written, in capital letters.'
-  - 'Each line of the block is optional and appears once, in this order: `query`, `header`, `body`, `retry`, `timeout`, `on error`. No step goes in the block outside `on error`.'
+  - 'Each line of the block is optional and appears once, in any order: `query`, `header`, `body`, `retry`, `timeout`, `on error`. No step goes in the block outside `on error`.'
   - 'With `NAME =`, there is no `on error`. In a `check`, `interval` takes the place of `retry`, and `timeout` is required.'
   - 'The address starts with `http://` or `https://`. dale changes nothing in its text, so a space is written `%20`. Only `query { }` encodes the values.'
   - 'dale always checks the certificate of `https://`, and nothing turns this off.'

@@ -2,7 +2,7 @@
 title: "stdout file"
 description: "Escribe la salida de un programa directamente en un archivo, de cualquier tamaño."
 rules:
-  - 'Va en el bloque de un `run`, después de `stdin` y antes de `timeout` y `on error`, y solo una vez.'
+  - 'Va en el bloque de un `run`, antes de los pasos, y solo una vez.'
   - 'Acepta cualquier tamaño y cualquier contenido, como un respaldo, una imagen o un zip.'
   - 'Si el archivo existe, el nuevo ocupa su lugar. Si el programa falla, el archivo anterior queda como estaba.'
   - 'La salida de error del programa sigue en la pantalla.'

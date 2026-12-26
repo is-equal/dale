@@ -41,6 +41,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 ## Mudou
 
 - **[O recuo pode ser com tabs](/pt-br/reference/rules/#o-que-um-arquivo-tem),** como com espaços. Só dentro de um texto com `"""`, não misture os dois.
+- **`stdin`, `timeout`, `interval` e `on error` vêm em qualquer ordem** no bloco de um [comando](/pt-br/reference/run/). Eles continuam antes dos passos do bloco.
 - **A dale esconde mais de um [`secret`](/pt-br/reference/secret/#o-que-a-dale-esconde).** Na saída que passa pela dale, a 0.1.0 mostrava um segredo, ou uma linha dele, com menos de 4 letras. Agora ele também vira `***`. Num segredo que é um JSON, cada texto e cada número vira. A dale também reconhece o segredo em URL, JSON, XML, base64 ou hexadecimal, com qualquer sinal que o programa escape e qualquer largura de linha. Por isso, um segredo curto pode esconder partes da saída comum.
 - **No GitHub Actions, cada linha de uma tarefa paralela tem o nome dela na frente,** como em qualquer outro lugar: `lint | 3 problems`. Antes, a saída vinha num grupo, e o texto podia aparecer fora dele. Um problem matcher que procura o começo da linha não a acha numa tarefa paralela.
 - **O [`--dry-run`](/pt-br/reference/command/#--dry-run) não pede os segredos.** Quem revisa um plano muitas vezes não tem a chave de produção. O plano aparece sem ela, e uma linha diz os nomes dos segredos de que a execução de verdade precisa.

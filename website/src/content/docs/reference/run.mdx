@@ -14,7 +14,7 @@ rules:
   - "If the program fails, the task stops, unless the block has `on error`."
   - "With `NAME =` in front, the value keeps only the standard output, and the block takes only `timeout`."
   - "With `timeout`, dale ends a command that takes too long. Without it, there is no limit."
-  - "The order in the block is `stdin`, `stdout`, `timeout`, `on error` and the steps."
+  - "In the block, `stdin`, `stdout`, `timeout` and `on error` go in any order, before the steps."
   - "It calls one program directly, without a shell. `&&` and `|` are an error."
   - "The name of the program can be a value, as in `run ${tool}`. The value is one name or one path, and never a function."
   - "dale looks for the programs before the first step. A program in a step that may not run, as in an `if`, waits until the task gets there, and one with `on error` may be missing."

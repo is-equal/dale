@@ -117,6 +117,22 @@ func TestTabsGiveTheSameTreeAsSpaces(t *testing.T) {
 	}
 }
 
+func TestTheSettingsOfABlockGoInAnyOrder(t *testing.T) {
+	settings := []string{"stdin \"b\"", "interval 2s", "timeout 1m", "on error {\n      run c\n    }"}
+	for i := range settings {
+		slices.Reverse(settings[i:])
+		lines := strings.Join(settings, "\n    ")
+		check := onlyTask(t, "task t {\n  check a {\n    "+lines+"\n  }\n}\n").Body.Steps[0].(*Check)
+		if check.Stdin == nil || check.Interval.Raw != "2s" || check.Timeout.Raw != "1m" || len(check.OnError.Steps) != 1 {
+			t.Errorf("%s\ngot %+v", lines, check)
+		}
+		run := onlyTask(t, "task t {\n  run a {\n    "+strings.Replace(lines, "interval 2s", "stdout file \"d\"", 1)+"\n    run e\n  }\n}\n").Body.Steps[0].(*Run)
+		if run.Stdin == nil || run.Stdout == nil || run.Timeout.Raw != "1m" || len(run.OnError.Steps) != 1 || len(run.Then.Steps) != 1 {
+			t.Errorf("%s\ngot %+v", lines, run)
+		}
+	}
+}
+
 func TestPiecesThatTouchMakeOneArgument(t *testing.T) {
 	run := onlyTask(t, "task t {\n  run call --name=\"Ana Lima\" ${registry}/app:\"x y\" files=${apps...} ${apps...}\n}").Body.Steps[0].(*Run)
 	var got []string

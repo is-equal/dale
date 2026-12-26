@@ -251,39 +251,38 @@ func (p *parser) nextSetting() string {
 	return t.text
 }
 
-// readSettings reads the block of a command, if it has one. owner names the command in the messages, and order has
-// the settings that it takes, in the order in which they go.
-func (p *parser) readSettings(from int, owner string, takesSteps bool, order ...string) settings {
+// readSettings reads the block of a command, if it has one. owner names the command in the messages, and taken has the
+// settings that it takes. They go in any order, but before the steps, because a step runs only after the command.
+func (p *parser) readSettings(from int, owner string, takesSteps bool, taken ...string) settings {
 	var s settings
 	if !p.hasBlock() {
 		return s
 	}
-	last, inCommand := -1, p.inCommand
-	shown := strings.Join(slices.DeleteFunc(slices.Clone(order), func(word string) bool {
+	seen, inCommand := map[string]bool{}, p.inCommand
+	shown := strings.Join(slices.DeleteFunc(slices.Clone(taken), func(word string) bool {
 		return word == "stdout" && !Arrived(FormStdoutFile)
 	}), ", ")
 	var steps []Step
+	hasStep := false
 	block := p.readBlock(p.openBlock(from), p.scan(from).text, func() {
 		p.inCommand = true
 		t, word := p.peek(), p.nextSetting()
 		if word == "" && takesSteps {
-			steps = appendRight(p, steps, p.readStep)
-			last = len(order)
+			steps, hasStep = appendRight(p, steps, p.readStep), true
 			return
 		}
-		rank := slices.Index(order, word)
-		if rank < 0 {
+		if !slices.Contains(taken, word) {
 			p.refuseSetting(t, word, owner+" takes only "+shown)
 			return
 		}
-		if rank == last {
+		if seen[word] {
 			p.report(diagnostic.New(diagnostic.NotExpected, p.placeOf(t), "another "+word).Because("a command has only one"))
 		}
-		if rank < last {
+		if hasStep {
 			p.report(diagnostic.New(diagnostic.ParamLate, p.placeOf(t), word).
-				Because("the order in the block is " + shown + " and the steps"))
+				Because("the steps of the block run after the command, so " + shown + " go before them"))
 		}
-		last = max(last, rank)
+		seen[word] = true
 		p.readSetting(&s, word)
 	})
 	p.inCommand = inCommand
