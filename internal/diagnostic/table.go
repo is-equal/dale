@@ -213,6 +213,8 @@ var table = map[ID]entry{
 	SpawnStopped:     {when: inRun, message: "<program> stopped with exit code <code>", cause: "every program here must keep running", variants: []string{`the steps after spawn need it`}},
 	NoProgramRunning: {when: inRun, message: "no program is running", cause: "they all ended before wait", code: 1},
 	CannotStart:      {when: inRun, message: "<program> cannot start", cause: "the file cannot run on this system"},
+	NullByte:         {when: inRun, message: "<program> cannot start", cause: "an argument has a null byte (\\x00), and no system can give one to a program"},
+	TooManyArguments: {when: inRun, message: "<program> cannot start", cause: "its arguments are longer than this system accepts. Give the list through stdin, or in several runs"},
 
 	FileMissing:    {when: inRun, message: "<path> does not exist", suggestion: "<suggestion>"},
 	FolderMissing:  {when: inRun, message: "the folder <path> does not exist", suggestion: "<suggestion>"},
