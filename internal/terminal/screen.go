@@ -37,6 +37,9 @@ type Screen interface {
 	Program(p Program) *Output
 	// PrintText writes one line of a task. An empty task puts no name in front.
 	PrintText(s Stream, task string, line diagnostic.Text)
+	// Help writes one line of a help to the standard output. A text of the file keeps no color and no code there, unlike
+	// in PrintText, because a person reads the help of a stranger before the first run.
+	Help(line diagnostic.Text)
 	// Version writes the version, beside the logo if a person sees it. A script gets only the text.
 	Version(text string)
 	// NoFiles says that a for of this task has no item, because its search found nothing.

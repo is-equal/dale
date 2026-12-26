@@ -113,7 +113,7 @@ func (p *project) showTaskHelp(view terminal.Screen, c call) int {
 // printLines writes a help. All of its words are of dale or of the file.
 func printLines(view terminal.Screen, lines []string) {
 	for _, line := range lines {
-		view.PrintText(terminal.Stdout, "", diagnostic.FromFile(line))
+		view.Help(diagnostic.FromFile(line))
 	}
 }
 
