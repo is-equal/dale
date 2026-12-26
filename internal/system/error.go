@@ -39,6 +39,9 @@ func refused(verb, path string, err error) *Error {
 
 // reason drops the paths of an error of the system, because a path can have a secret in it.
 func reason(err error) error {
+	if known, ok := errors.AsType[*Error](err); ok {
+		return known.Err
+	}
 	if pathError, ok := errors.AsType[*fs.PathError](err); ok {
 		return pathError.Err
 	}

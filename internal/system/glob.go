@@ -24,11 +24,10 @@ func Glob(root, folder, pattern string) ([]string, error) {
 		return nil, failure(diagnostic.GlobSign, pattern)
 	}
 	start := Resolve(root, folder)
-	if FileExists(start) {
-		return nil, failure(diagnostic.IsFile, folder)
-	}
-	if !FolderExists(start) {
-		return nil, failure(diagnostic.FolderMissing, folder)
+	if err := existingFolder(start); err != nil {
+		err, _ := errors.AsType[*Error](err)
+		err.Path = folder
+		return nil, err
 	}
 	walk := walker{
 		start:    start,
@@ -123,8 +122,9 @@ func (w *walker) take(name string, segment int, last bool) error {
 		w.found[name] = true
 		return nil
 	}
-	if !FolderExists(w.start + "/" + name) {
-		return nil
+	isFolder, err := FolderExists(w.start + "/" + name)
+	if err != nil || !isFolder {
+		return err
 	}
 	return w.match(name, segment+1)
 }

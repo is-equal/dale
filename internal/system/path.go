@@ -8,8 +8,12 @@ import (
 )
 
 // Resolve makes a path of a dale file absolute: it starts at the root. It does not clean the
-// path, because ".." after a link must go where the system goes.
+// path, because ".." after a link must go where the system goes. An empty path stays empty, because it is a value
+// that is missing and not the root.
 func Resolve(root, path string) string {
+	if path == "" {
+		return ""
+	}
 	if filepath.IsAbs(path) {
 		return filepath.ToSlash(path)
 	}
@@ -48,7 +52,7 @@ func isSameFile(a, b string) bool {
 // FindRoot gives the folder of the nearest tasks.dale, in dir or above it.
 func FindRoot(dir string) (string, bool) {
 	for {
-		if FileExists(filepath.Join(dir, "tasks.dale")) {
+		if found, _ := FileExists(filepath.Join(dir, "tasks.dale")); found {
 			return filepath.ToSlash(dir), true
 		}
 		parent := filepath.Dir(dir)

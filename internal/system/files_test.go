@@ -46,6 +46,19 @@ func files(t testing.TB, root string, names ...string) {
 	}
 }
 
+// closeFolder makes a folder with the folder sub in it, and then takes the permission away.
+func closeFolder(t testing.TB, path string, mode os.FileMode) {
+	t.Helper()
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("this user can enter every folder")
+	}
+	files(t, path, "sub/")
+	if err := os.Chmod(path, mode); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(path, 0o755) })
+}
+
 func link(t testing.TB, target, path string) {
 	t.Helper()
 	if err := os.Symlink(filepath.FromSlash(target), path); err != nil {
@@ -86,6 +99,52 @@ func TestTheRootIsTheNearestFolderWithTasks(t *testing.T) {
 	files(t, root, "tasks.dale", "web/src/")
 	if got, ok := FindRoot(filepath.FromSlash(root + "/web/src")); !ok || got != root {
 		t.Errorf("root = %q, %v", got, ok)
+	}
+}
+
+func TestOnlyWhatIsNotThereIsANo(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "file", "folder/")
+	link(t, root+"/gone", root+"/dangling")
+	link(t, root+"/loop", root+"/loop")
+	for path, want := range map[string]struct{ file, folder, fails bool }{
+		root + "/file":        {file: true},
+		root + "/folder":      {folder: true},
+		root + "/missing":     {},
+		root + "/missing/f":   {},
+		root + "/file/below":  {},
+		root + "/dangling":    {},
+		root + "/loop":        {fails: true},
+		root + "/nul\x00byte": {fails: true},
+		"":                    {fails: true},
+		Resolve(root, ""):     {fails: true},
+	} {
+		file, errFile := FileExists(path)
+		folder, errFolder := FolderExists(path)
+		if file != want.file || folder != want.folder || (errFile != nil) != want.fails || (errFolder != nil) != want.fails {
+			t.Errorf("%q: file %v, %v; folder %v, %v", path, file, errFile, folder, errFolder)
+		}
+	}
+}
+
+// A caller that hears "no" for a closed folder says that something is missing, and it is there.
+func TestNoActionSaysThatWhatIsInAClosedFolderIsMissing(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "file", "folder/")
+	closeFolder(t, root+"/closed", 0)
+	inside := root + "/closed/sub"
+	_, errRead := ReadText(inside)
+	for name, err := range map[string]error{
+		"read":          errRead,
+		"write":         WriteText(inside+"/new", "", false),
+		"create folder": CreateFolder(inside + "/new"),
+		"copy file":     CopyFile(inside, root+"/new"),
+		"copy folder":   CopyFolder(inside, root+"/new"),
+		"copy to":       CopyFile(root+"/file", inside+"/new"),
+	} {
+		if errorID(err) != diagnostic.SystemRefused {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }
 

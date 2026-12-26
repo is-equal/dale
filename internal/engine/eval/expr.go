@@ -277,9 +277,11 @@ func (f *Frame) action(a *syntax.Action) (value.Value, error) {
 func (f *Frame) answer(a *syntax.Action, subject value.Value) (value.Value, error) {
 	switch a.Form {
 	case syntax.FileExists:
-		return value.NewBool(system.FileExists(f.Path(subject))), nil
+		found, err := system.FileExists(f.Path(subject))
+		return value.NewBool(found), err
 	case syntax.FolderExists:
-		return value.NewBool(system.FolderExists(f.Path(subject))), nil
+		found, err := system.FolderExists(f.Path(subject))
+		return value.NewBool(found), err
 	case syntax.FileRead:
 		text, err := system.ReadText(f.Path(subject))
 		return value.NewText(text), err

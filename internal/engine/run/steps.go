@@ -272,7 +272,11 @@ func (s *scope) open(e syntax.Expr) (folder, error) {
 		return folder{}, err
 	}
 	where := folder{path: s.frame.Path(v), shown: v.String(), hasSecret: len(v.Secrets()) > 0, from: e}
-	if system.FolderExists(where.path) {
+	found, err := system.FolderExists(where.path)
+	if err != nil {
+		return folder{}, &failure{problem: s.frame.ExplainPath(err, where.shown, e.Place()), firm: true}
+	}
+	if found {
 		return where, nil
 	}
 	d := diagnostic.New(diagnostic.FolderMissing, e.Place(), where.shown).Suggest(s.frame.Nearest(where.shown))

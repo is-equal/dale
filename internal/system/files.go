@@ -6,37 +6,69 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"unicode/utf8"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 )
 
-func FileExists(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.Mode().IsRegular()
+func FileExists(path string) (bool, error) {
+	mode, found, err := look(path)
+	return found && mode.IsRegular(), err
 }
 
-func FolderExists(path string) bool {
+func FolderExists(path string) (bool, error) {
+	mode, found, err := look(path)
+	return found && mode.IsDir(), err
+}
+
+// look gives the type of what is at the path. If the system refuses to look, the answer is an error and not "no",
+// because the file can be there.
+func look(path string) (mode fs.FileMode, found bool, err error) {
+	if path == "" {
+		return 0, false, failure(diagnostic.EmptyPath, path)
+	}
 	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
+	if isMissing(err) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, refused(read, path, err)
+	}
+	return info.Mode(), true, nil
+}
+
+// isMissing is also true if a part of the path is a file, because a file has nothing below it.
+func isMissing(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
 }
 
 // regularFile refuses a folder, and also a pipe or a device, which would never end.
 func regularFile(path string) error {
-	info, err := os.Stat(path)
-	if errors.Is(err, fs.ErrNotExist) {
+	mode, found, err := look(path)
+	if err != nil {
+		return err
+	}
+	if !found {
 		return failure(diagnostic.FileMissing, path)
 	}
-	if err != nil {
-		return refused(read, path, err)
-	}
-	if info.IsDir() {
+	if mode.IsDir() {
 		return failure(diagnostic.IsFolder, path)
 	}
-	if !info.Mode().IsRegular() {
+	if !mode.IsRegular() {
 		return refused(read, path, errors.New("not a regular file"))
 	}
 	return nil
+}
+
+// folderAbove is an error if the folder of a new file does not exist.
+func folderAbove(path string) error {
+	folder := filepath.ToSlash(filepath.Dir(path))
+	found, err := FolderExists(folder)
+	if err == nil && !found {
+		return failure(diagnostic.FolderMissing, folder)
+	}
+	return err
 }
 
 // ReadText reads a file in UTF-8, without the line break at its end.
@@ -115,8 +147,8 @@ func fill(file *os.File, path, text string, secret, atEnd bool) error {
 }
 
 func canWrite(path string) error {
-	if !FolderExists(filepath.Dir(path)) {
-		return failure(diagnostic.FolderMissing, filepath.ToSlash(filepath.Dir(path)))
+	if err := folderAbove(path); err != nil {
+		return err
 	}
 	info, err := os.Stat(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -136,7 +168,11 @@ func canWrite(path string) error {
 
 // CreateFolder also creates the folders above. A folder that exists is fine.
 func CreateFolder(path string) error {
-	if FileExists(path) {
+	isFile, err := FileExists(path)
+	if err != nil {
+		return err
+	}
+	if isFile {
 		return failure(diagnostic.IsFile, path)
 	}
 	if err := os.MkdirAll(path, 0o777); err != nil {
