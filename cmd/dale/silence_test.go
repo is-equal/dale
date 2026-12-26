@@ -86,6 +86,30 @@ func TestTheResultLineSaysWhichFailuresWereIgnored(t *testing.T) {
 	}
 }
 
+func TestAnIgnoredFailureWithoutAnExitCodeSaysItsReason(t *testing.T) {
+	const ignored = "{\n    on error {\n      print \"went on\"\n    }\n"
+	for name, one := range map[string]struct {
+		step, output, want string
+	}{
+		"not text":             {"run act " + ignored + "    print @output\n  }", "\xff", "act (the output of act is not text)"},
+		"too big":              {"run act " + ignored + "    print @output\n  }", strings.Repeat("x", 16<<20+1), "act (the output of act is too big)"},
+		"a fail in a function": {"run f " + ignored + "  }", "", `f (no server\nhere)`},
+		"a code of a function": {"run g " + ignored + "  }", "", "g (exit code 7)"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, "task t {\n  "+one.step+"\n}\n\nfunction f {\n  run act\n  fail \"no server\\nhere\"\n}\n\nfunction g {\n  run act coded\n}\n")
+			c := s.start("t")
+			r := s.next()
+			code := 0
+			if r.words == "coded" {
+				code = 7
+			}
+			r.end(code, one.output)
+			expectText(t, s.expect(c, 0), "done, 1 failure ignored: "+one.want)
+		})
+	}
+}
+
 func TestAFailureThatTheFileHandlesOrThatDidNotHappenIsNotIgnored(t *testing.T) {
 	s := newStage(t, ignoringFile)
 	handled, _ := s.perform(0, []string{"first", "second"}, "handles")
