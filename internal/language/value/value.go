@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 )
@@ -34,8 +35,10 @@ type Value struct {
 }
 
 type body struct {
-	parts  []part
-	items  []Value
+	parts []part
+	items []Value
+	// used counts the items in the memory of items, which a longer list can share. Only Add sets it.
+	used   *atomic.Int64
 	search diagnostic.Text
 }
 

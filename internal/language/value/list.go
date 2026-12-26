@@ -5,13 +5,23 @@ import (
 	"iter"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 )
 
-// Add gives the list with one more item. The old list does not change.
+// Add gives the list with one more item. The old list does not change. The new one uses the memory after the old one, or
+// a for that adds each item costs the square of the size. Only the first Add to a list takes that place, also with two
+// tasks at the same time, so no list sees an item of another one.
 func Add(list, item Value) Value {
-	return NewList(append(list.Items(), item)...)
+	old := list.content()
+	size := len(old.items)
+	if old.used != nil && size < cap(old.items) && old.used.CompareAndSwap(int64(size), int64(size+1)) {
+		return build(List, body{items: append(old.items, item), used: old.used})
+	}
+	used := &atomic.Int64{}
+	used.Store(int64(size + 1))
+	return build(List, body{items: append(slices.Clone(old.items), item), used: used})
 }
 
 // Join keeps each secret item hidden inside the joined text.

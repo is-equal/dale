@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -243,6 +245,60 @@ func TestPadFillsToTheSizeInCharacters(t *testing.T) {
 	}
 	if _, err := Pad(text("a"), Left, number(math.MaxInt64), text("0")); errorID(err) != diagnostic.TooBig {
 		t.Error(err)
+	}
+}
+
+func TestAListNeverSeesTheItemsOfItsCopy(t *testing.T) {
+	for size := range 40 {
+		a := NewList()
+		for range size {
+			a = Add(a, text("both"))
+		}
+		b := a
+		longerA := Add(Add(a, text("a")), text("a"))
+		longerB := Add(Add(b, text("b")), text("b"))
+		both := slices.Repeat([]string{"both"}, size)
+		if len(a.Items()) != size || !slices.Equal(revealed(longerA), append(both, "a", "a")) || !slices.Equal(revealed(longerB), append(both, "b", "b")) {
+			t.Fatalf("with %d items: %v, %v and %v", size, a, longerA, longerB)
+		}
+	}
+}
+
+// Each task goes over many lists, so that two of them meet at the same one.
+func TestTwoTasksCanAddToTheSameListAtTheSameTime(t *testing.T) {
+	shared := make([]Value, 10_000)
+	for i := range shared {
+		shared[i] = Add(Add(Add(NewList(), text("a")), text("b")), text("c"))
+	}
+	var tasks sync.WaitGroup
+	start := make(chan struct{})
+	for task := range int64(4) {
+		tasks.Go(func() {
+			<-start
+			for _, list := range shared {
+				if items := Add(list, number(task)).Items(); len(items) != 4 || items[3].Number() != task {
+					t.Errorf("task %d has %v", task, items)
+					return
+				}
+			}
+		})
+	}
+	close(start)
+	tasks.Wait()
+}
+
+// A copy of the whole list at each add asks for 80 KB here.
+func TestToAddEachItemOfAForCostsAFewTimesTheSizeOfTheList(t *testing.T) {
+	const size = 10_000
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	list, item := NewList(), text("a")
+	for range size {
+		list = Add(list, item)
+	}
+	runtime.ReadMemStats(&after)
+	if each := (after.TotalAlloc - before.TotalAlloc) / size; each > 1000 {
+		t.Errorf("each item asks for %d bytes", each)
 	}
 }
 

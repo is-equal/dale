@@ -61,6 +61,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - Para um programa com caminho que falta, como `./deploy.sh`, o erro dizia `is not installed`. Agora ele diz `does not exist`.
 - A dale pedia o arquivo de um `stdin file` de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa.
 - A dale recusava uma tarefa por causa de um programa que falta, um arquivo que falta ou um valor errado dentro de um `on error` ou de um `for` sem itens, ou por causa de um programa como `./app`, que um passo anterior cria. Agora o erro [só vem se a tarefa chega lá](/pt-br/reference/rules/#antes-do-primeiro-passo).
+- Um `for` que põe muitos itens numa lista com [`add`](/pt-br/reference/add/) era muito lento: 100 mil itens levavam mais de um minuto. Agora levam menos de um segundo.
 - Um link que leva a ele mesmo parava um `folder … glob`. Agora a busca continua, e o `exists` responde que não para esse link.
 - Quando a primeira linha de um script pede um programa que falta, ou termina com uma quebra de linha do Windows, o erro agora diz isso.
 - Os erros agora dizem o que escrever no lugar de um `*` num `run`, de um `env` depois do `needs`, de um nome de `for` que nada usa, de `source` e de `-h`.
