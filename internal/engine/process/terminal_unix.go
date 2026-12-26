@@ -36,6 +36,20 @@ func saveTerminal(f *os.File) *terminalState {
 	return &terminalState{fd: fd, modes: *modes, group: group}
 }
 
+// KeepTerminal remembers the mode of the terminal, for an end of dale that does not go through the screen. The
+// restore does nothing in the background, because the system stops a process that changes the mode there.
+func KeepTerminal(f *os.File) (restore func()) {
+	s := saveTerminal(f)
+	return func() {
+		if s == nil {
+			return
+		}
+		if group, err := unix.IoctlGetInt(s.fd, unix.TIOCGPGRP); err == nil && group == s.group {
+			_ = unix.IoctlSetTermios(s.fd, writeTerminal, &s.modes)
+		}
+	}
+}
+
 func (s *terminalState) restore() {
 	if s == nil {
 		return

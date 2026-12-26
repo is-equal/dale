@@ -11,6 +11,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/term"
+
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/process"
 	"github.com/is-equal/dale/internal/engine/run"
@@ -18,6 +21,11 @@ import (
 )
 
 const version = "0.1.0"
+
+var ctrlC = run.Stop{Name: "Ctrl-C", Code: 130}
+
+// restoreTerminal puts the terminal back as it was before dale, for endByForce.
+var restoreTerminal = func() {}
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == process.GuardianArg {
@@ -28,6 +36,7 @@ func main() {
 
 // dale does one call of the command line and gives its exit code.
 func dale(args []string, newMachine machineMaker) int {
+	restoreTerminal = process.KeepTerminal(os.Stdin)
 	call, err := readCall(args)
 	view := terminal.Open(terminal.Options{
 		In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Env: os.Environ(), Plain: call.plain, Now: time.Now,
@@ -117,7 +126,7 @@ type signals struct {
 	stop        func()
 }
 
-// watchSignals gives Ctrl-C to the programs.
+// watchSignals gives Ctrl-C to the programs until dale is gone, because the screen can still work after the last task.
 func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 	s := &signals{
 		interrupted: make(chan struct{}), again: make(chan struct{}, 1), settled: make(chan struct{}, 1),
@@ -126,6 +135,7 @@ func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 	ignoreBrokenPipe()
 	s.watchSettle()
 	signal.Notify(s.arrived, process.StopSignals()...)
+	go endByForce(programs.Forced())
 	go func() {
 		interrupt := sync.OnceFunc(func() { close(s.interrupted) })
 		for one := range s.arrived {
@@ -148,16 +158,39 @@ func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 			}
 		}
 	}()
-	resume := process.OnPause(view.Suspend, view.Resume)
-	s.stop = func() {
-		resume()
-		signal.Stop(s.arrived)
-	}
+	s.stop = process.OnPause(view.Suspend, view.Resume)
 	return s
 }
 
+const (
+	// forcedWait is for the normal end after three quick Ctrl-C. The programs get 2 s of it to go away.
+	forcedWait = 3 * time.Second
+	forcedText = "error: dale did not end after three Ctrl-C, so it stopped its own work\n"
+)
+
+// endByForce ends dale if its own work does not end, for example in a call of the system that hangs. It does not use
+// the screen, because that work can hold its lock. The end of dale lets the guardian kill what is left in its list.
+func endByForce(forced <-chan struct{}) {
+	<-forced
+	time.Sleep(forcedWait)
+	text := forcedText
+	if term.IsTerminal(os.Stderr.Fd()) {
+		text = ansi.ResetStyle + ansi.ShowCursor + text
+	}
+	written := make(chan struct{})
+	go func() {
+		defer close(written)
+		_, _ = os.Stderr.WriteString(text)
+	}()
+	select {
+	case <-written:
+	case <-time.After(time.Second): // nobody reads the output
+	}
+	restoreTerminal()
+	os.Exit(ctrlC.Code)
+}
+
 func (s *signals) stoppedBy() run.Stop {
-	ctrlC := run.Stop{Name: "Ctrl-C", Code: 130}
 	select {
 	case <-s.interrupted:
 	default:

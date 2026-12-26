@@ -37,13 +37,26 @@ func TestMain(m *testing.M) {
 	}
 	if name == "dale" {
 		os.Exit(dale(os.Args[1:], func(func() time.Time) schedule.Machine {
-			return schedule.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}
+			return stageMachine{schedule.Fixed{Cores: stageCores, Total: 16 << 30, Free: 8 << 30}}
 		}))
 	}
 	if name == "act" {
 		os.Exit(act(os.Args[1:]))
 	}
 	os.Exit(m.Run())
+}
+
+// hangFile in the folder of the project hangs the own work of dale: it reads the machine at the start and the end of
+// each task, and it holds a lock there.
+const hangFile = "hang"
+
+type stageMachine struct{ schedule.Fixed }
+
+func (m stageMachine) Read() (schedule.Snapshot, error) {
+	if _, err := os.Stat(hangFile); err == nil {
+		select {}
+	}
+	return m.Fixed.Read()
 }
 
 // act tells the test that it began, with its words and its input, and does what the test answers.
