@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -41,6 +42,8 @@ type call struct {
 var (
 	aloneOptions = []string{"help", "version", "check"}
 	taskOptions  = []string{"dry-run", "confirm", "plain", "help"}
+	// shortOptions has the short forms of other programs. dale has none, so each one gives the option to write.
+	shortOptions = map[string]string{"-h": "help", "-v": "version", "-V": "version"}
 )
 
 func readCall(args []string) (call, error) {
@@ -95,7 +98,7 @@ func goesAlone(option string) error {
 func wrongFirstOption(args []string) error {
 	word := args[0]
 	name, _, _ := strings.Cut(strings.TrimLeft(word, "-"), "=")
-	near := diagnostic.Nearest(name, slices.Concat(aloneOptions, taskOptions))
+	near := cmp.Or(shortOptions[word], diagnostic.Nearest(name, slices.Concat(aloneOptions, taskOptions)))
 	if slices.Contains(aloneOptions, name) {
 		return goesAlone("--" + name)
 	}
@@ -342,6 +345,9 @@ func noArgument(project *check.Project, task *check.Task, c call, i int) error {
 		return problem(diagnostic.Say("***")).WithCause(hiddenWord(task, c.places[i]))
 	}
 	d := problem(shown(word))
+	if word == "-h" {
+		return d.WithSuggestion(optionText(shortOptions[word]))
+	}
 	if param := choiceWith(task, word); param != nil {
 		return d.WithSuggestion(diagnostic.Say("<option>=<value>", optionText(syntax.Option(param.Name)), diagnostic.FromFile(word)))
 	}

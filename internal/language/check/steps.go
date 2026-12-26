@@ -134,6 +134,9 @@ func (b *body) ifStep(s *syntax.If, st state) (after state, ends bool) {
 	return st.merge(known, append(paths, otherwise)...)
 }
 
+// nameOfFor is why the name of a for cannot change.
+const nameOfFor = "it is the name of a for"
+
 func (b *body) forStep(s *syntax.For, st state) state {
 	item := b.items(s.Items, st)
 	known := b.known(s.Items)
@@ -141,7 +144,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 	forget(st, first, nils)
 	inside := st.copy()
 	if b.isFree(st, s.Name, "value") {
-		b.create(inside, &named{name: s.Name.Name, role: LocalValue, typ: item, at: s.Name.At, fixed: "it is the name of a for"}, holding{known: known})
+		b.create(inside, &named{name: s.Name.Name, role: LocalValue, typ: item, at: s.Name.At, fixed: nameOfFor}, holding{known: known})
 		item = inside.value(s.Name.Name).typ
 	}
 	b.mean(&s.Name, LocalValue, item, known)

@@ -20,8 +20,8 @@ type body struct {
 	nils  map[string]string
 	// declared has the place of each param and of each variable of the header, also before its line.
 	declared map[string]diagnostic.Place
-	// created has the place of each name that must have a use.
-	created map[string]diagnostic.Place
+	// created has each name that must have a use.
+	created map[string]*named
 	used    map[string]bool
 	// unknowns has the names that do not exist and already have an error.
 	unknowns map[string]bool
@@ -61,7 +61,7 @@ type surroundings struct {
 func (c *checker) newBody(scope string, steps []syntax.Step) *body {
 	b := &body{
 		checker: c, scope: scope,
-		created: map[string]diagnostic.Place{}, used: map[string]bool{}, unknowns: map[string]bool{},
+		created: map[string]*named{}, used: map[string]bool{}, unknowns: map[string]bool{},
 		reads: map[string]bool{}, changesTop: map[string]bool{},
 	}
 	b.first, b.nils = assigned(steps)
