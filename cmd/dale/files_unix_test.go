@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/sys/unix"
 )
 
 // closed makes a folder with the file f and the folder sub, and then takes the permission away.
@@ -67,4 +69,46 @@ func TestAProgramInAClosedFolderIsNotSaidToBeMissing(t *testing.T) {
 	s.closed("closed", 0)
 	output, _ := s.perform(2, nil, "t")
 	expectText(t, output, "closed/f cannot be read: permission denied")
+}
+
+// The plan knows a written path, and only the run knows one that a program gives.
+func TestTheFileOfStdinIsJudgedByItsKindInThePlanAndInTheRun(t *testing.T) {
+	for name, one := range map[string]struct {
+		code int
+		want string
+	}{
+		"folder":    {2, "folder is a folder"},
+		"closed/f":  {2, "permission denied"},
+		"named":     {2, "named cannot be read"},
+		"missing":   {2, "missing does not exist"},
+		"/dev/null": {0, ""},
+	} {
+		for where, file := range map[string]string{
+			"plan": "task t {\n  print \"began\"\n  run act read {\n    stdin file \"" + name + "\"\n  }\n}\n",
+			"run":  "task t {\n  p = run act path\n  run act read {\n    stdin file p\n  }\n}\n",
+		} {
+			t.Run(where+" "+name, func(t *testing.T) {
+				s := newStage(t, file)
+				s.closed("closed", 0)
+				if err := os.Mkdir(filepath.Join(s.folder, "folder"), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := unix.Mkfifo(filepath.Join(s.folder, "named"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				c := s.start("t")
+				if where == "run" {
+					s.next().end(0, name)
+				}
+				if one.code == 0 {
+					s.next().end(0, "")
+				}
+				output := s.expect(c, one.code)
+				expectText(t, output, one.want)
+				if one.code != 0 && strings.Contains(output, "began") {
+					t.Errorf("the plan took the file:\n%s", output)
+				}
+			})
+		}
+	}
 }

@@ -44,17 +44,43 @@ func isMissing(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
 }
 
-// regularFile refuses a folder, and also a pipe or a device, which would never end.
-func regularFile(path string) error {
+// typeOfFile gives the type of what is at the path, and refuses a folder.
+func typeOfFile(path string) (fs.FileMode, error) {
 	mode, found, err := look(path)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if !found {
-		return failure(diagnostic.FileMissing, path)
+		return 0, failure(diagnostic.FileMissing, path)
 	}
 	if mode.IsDir() {
-		return failure(diagnostic.IsFolder, path)
+		return 0, failure(diagnostic.IsFolder, path)
+	}
+	return mode.Type(), nil
+}
+
+// OpenToRead opens the input of a program. It takes a device such as /dev/null, and refuses a named pipe, because the
+// open waits without end for a program that writes to it.
+func OpenToRead(path string) (*os.File, error) {
+	mode, err := typeOfFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if mode&fs.ModeNamedPipe != 0 {
+		return nil, refused(read, path, errors.New("it is a named pipe"))
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, refused(read, path, err)
+	}
+	return file, nil
+}
+
+// regularFile refuses a folder, and also a pipe or a device, which would never end.
+func regularFile(path string) error {
+	mode, err := typeOfFile(path)
+	if err != nil {
+		return err
 	}
 	if !mode.IsRegular() {
 		return refused(read, path, errors.New("not a regular file"))

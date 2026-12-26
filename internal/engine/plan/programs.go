@@ -565,10 +565,10 @@ func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
 	if err != nil {
 		return
 	}
-	found, err := system.FileExists(frame.Path(v))
+	file, err := system.OpenToRead(frame.Path(v))
 	if err != nil {
 		w.missingFile = frame.ExplainPath(err, v.String(), in.Value.Place())
-	} else if !found {
-		w.missingFile = diagnostic.New(diagnostic.FileMissing, in.Value.Place(), v.String())
+		return
 	}
+	file.Close()
 }

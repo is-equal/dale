@@ -177,6 +177,18 @@ func TestReadTakesAFileUpToTheLimitAndNotOneByteMore(t *testing.T) {
 	}
 }
 
+// On Windows, os.DevNull is NUL, and a path of a dale file starts at the root.
+func TestTheNullDeviceIsAnInputWithoutContent(t *testing.T) {
+	file, err := OpenToRead(Resolve(temporary(t), os.DevNull))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	if content, err := io.ReadAll(file); err != nil || len(content) != 0 {
+		t.Errorf("%q, %v", content, err)
+	}
+}
+
 func TestATextThatNeverEndsStopsAtTheLimit(t *testing.T) {
 	afterTheLimit := iotest.ErrReader(errors.New("read more than the limit"))
 	if _, err := textOf(io.MultiReader(bytes.NewReader(make([]byte, maxText+1)), afterTheLimit), ""); errorID(err) != diagnostic.TooBig {

@@ -19,6 +19,7 @@ import (
 	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/language/syntax"
 	"github.com/is-equal/dale/internal/language/value"
+	"github.com/is-equal/dale/internal/system"
 	"github.com/is-equal/dale/internal/terminal"
 )
 
@@ -193,9 +194,9 @@ func (s *scope) input(in *syntax.Stdin) (io.Reader, error) {
 		return nil, err
 	}
 	if in.File {
-		file, err := os.Open(s.frame.Path(v))
+		file, err := system.OpenToRead(s.frame.Path(v))
 		if err != nil {
-			return nil, &failure{problem: diagnostic.New(diagnostic.FileMissing, in.Value.Place(), v.String()).Suggest(s.frame.Nearest(v.String()))}
+			return nil, &failure{problem: s.frame.ExplainPath(err, v.String(), in.Value.Place())}
 		}
 		return file, nil
 	}
