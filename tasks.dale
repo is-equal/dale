@@ -59,6 +59,15 @@ task fuzz {
   }
 }
 
+task mistakes {
+  help "Makes each mistake of a table in a copy and expects a test to fail, before a release. Takes up to 2 minutes"
+  # On Windows the package has no files, and go test fails.
+  if @system is windows {
+    fail "This task runs on macOS and Linux"
+  }
+  run go test -tags mistakes -count=1 -parallel 4 ./internal/mistakes
+}
+
 task lint {
   help "Looks for mistakes, wrong format, wrong modules and known vulnerabilities in the Go code"
   needs parallel {
