@@ -122,11 +122,9 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 - `lint` runs `strict`, which refuses an ignored error, an error that becomes nil and a forgotten case. If an error does
   not matter, write `_ =` and the reason. Above a `switch` where a forgotten case gives no error, write the comment
   `exhaustive:enforce`, with no space after the two slashes.
-- Run `dale mistakes` before a release, and after a change to a rule of `internal/mistakes/table_test.go`. It takes up to
-  2 minutes, runs only on macOS and Linux, and is not part of `check`. When you fix a defect of a secret, a false success,
-  a lost line or a wait, add its row, and keep the table near 30 rows. If a row is stale, write the same mistake for the
-  new code.
-- Run `dale fuzz` before a release too, and keep what it writes in `testdata/fuzz`.
+- Before a release, run `dale fuzz` and `dale mistakes`, which are not part of `check`. Commit each input that `fuzz` writes.
+- Run `dale mistakes` also after a change to a rule of `internal/mistakes/table_test.go`. Add a row when you fix a secret,
+  a false success, a lost line or a wait. Keep the table near 30 rows, and write a stale row again for the new code.
 - The pipeline builds the packages of a release on machines that run no check, because a tool or a test could change them.
   It refuses a program with a module that is not in `.github/shipped-modules.txt`. When dale gets or loses a library,
   change that list.
