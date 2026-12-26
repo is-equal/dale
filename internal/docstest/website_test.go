@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/is-equal/dale/internal/language/syntax"
 )
 
 type status string
@@ -87,16 +89,10 @@ func TestTheExamplesOfTheWebsiteRunAsThePagesShow(t *testing.T) {
 }
 
 func (r *runner) collect(repository string) ([]example, error) {
-	website := filepath.Join(repository, "website")
-	pages, err := readPages(filepath.Join(website, "src", "content", "docs"))
+	pages, err := readPages(filepath.Join(repository, "website", "src", "content", "docs"))
 	if err != nil {
 		return nil, err
 	}
-	versions, err := os.ReadFile(filepath.Join(website, "src", "versions.mjs"))
-	if err != nil {
-		return nil, err
-	}
-	later := laterWords(string(versions))
 	var all []example
 	for _, page := range slices.Sorted(maps.Keys(pages)) {
 		blocks := readBlocks(pages[page])
@@ -120,9 +116,9 @@ func (r *runner) collect(repository string) ([]example, error) {
 				}})
 			}
 		}
-		if version, isLater := later[page]; isLater {
+		if version := versionOfPage(page); version > syntax.CurrentVersion {
 			for i := range examples {
-				examples[i].run = func() (status, string) { return notPossible, laterWord + version }
+				examples[i].run = func() (status, string) { return notPossible, laterWord + version.String() }
 			}
 		}
 		all = append(all, examples...)

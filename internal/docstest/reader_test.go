@@ -9,7 +9,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"testing"
+
+	"github.com/is-equal/dale/internal/language/syntax"
 )
 
 type block struct {
@@ -208,30 +209,30 @@ func taskOf(command string) string {
 	return words[at+1]
 }
 
-var (
-	versionID    = regexp.MustCompile(`id: '([0-9.]+)'`)
-	versionWords = regexp.MustCompile(`(?s)words: \[(.*?)\]`)
-	pageSlug     = regexp.MustCompile(`'(reference/[\w-]+)'`)
-)
+// otherForms has the form of each page whose name does not give it. A page of a later word that is not here
+// runs, so a missing line fails the test and never skips a page.
+var otherForms = map[string]syntax.Form{
+	"compare":      syntax.FormCompare,
+	"env-path":     syntax.FormEnvPathPrepend,
+	"json-new":     syntax.FormNewJSON,
+	"json-where":   syntax.JSONGet,
+	"number-value": syntax.FormNumber,
+	"text-pad":     syntax.TextPadLeft,
+}
 
-// laterWords reads src/versions.mjs: the page of each word that comes after the first version.
-func laterWords(versions string) map[string]string {
-	words := map[string]string{}
-	ids := versionID.FindAllStringSubmatchIndex(versions, -1)
-	for i, id := range ids {
-		if i == 0 {
-			continue
-		}
-		end := len(versions)
-		if i+1 < len(ids) {
-			end = ids[i+1][0]
-		}
-		list := versionWords.FindString(versions[id[0]:end])
-		for _, slug := range pageSlug.FindAllStringSubmatch(list, -1) {
-			words[slug[1]] = versions[id[2]:id[3]]
-		}
+// versionOfPage gives the version in which the word of a page arrives, as the words of dale say it.
+func versionOfPage(page string) syntax.LanguageVersion {
+	name, isReference := strings.CutPrefix(page, "reference/")
+	if !isReference {
+		return syntax.V01
 	}
-	return words
+	if since, isReady := syntax.ReadyValue("@" + strings.ReplaceAll(name, "-", "_")); isReady {
+		return since
+	}
+	if form, isOther := otherForms[name]; isOther {
+		return syntax.Since(form)
+	}
+	return syntax.Since(syntax.Form(strings.Replace(name, "-", " ", 1)))
 }
 
 // readPages gives the pages of the default language, by their path without the extension.
@@ -260,12 +261,4 @@ func readPages(docs string) (map[string]string, error) {
 		return nil
 	})
 	return pages, err
-}
-
-func TestTheWordsOfLaterVersionsAreReadFromTheVersionPlan(t *testing.T) {
-	words := laterWords("{ id: '0.1', words: [] }, { id: '0.2', words: [\n 'reference/include',\n ], features: ['reference/run'] }")
-
-	if len(words) != 1 || words["reference/include"] != "0.2" {
-		t.Fatalf("got %v", words)
-	}
 }
