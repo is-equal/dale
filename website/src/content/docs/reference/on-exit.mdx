@@ -10,7 +10,7 @@ forms:
 rules:
   - 'It covers only the steps below it, so put it before them.'
   - 'At least one step has to come after it.'
-  - 'It can be inside an `if` or an [`in`](/reference/in/), but not in a `for`. It always waits for the end of the task, and runs in the folder of its `in`.'
+  - 'It can be inside an `if` or an `in`, but not in a `for`. It always waits for the end of the task, and runs in the folder of its `in`.'
   - 'It does not change the result of the task. The exception: if everything went well and the cleanup fails, the task fails, with the exit code of the cleanup.'
   - 'Inside it, `@exit_code` says how the task ended.'
   - 'It does not run if the task stops before getting to it, or after a `kill -9` of dale or a power cut.'

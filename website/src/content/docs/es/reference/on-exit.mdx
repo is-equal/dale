@@ -4,7 +4,7 @@ description: "Hace la limpieza cuando la tarea termina: con éxito, con error o 
 rules:
   - 'Solo cubre los pasos que están debajo, así que ponlo antes de ellos.'
   - 'Al menos un paso tiene que ir después.'
-  - 'Puede ir dentro de un `if` o de un [`in`](/es/reference/in/), pero no de un `for`. Siempre espera el final de la tarea, y se ejecuta en la carpeta de su `in`.'
+  - 'Puede ir dentro de un `if` o de un `in`, pero no de un `for`. Siempre espera el final de la tarea, y se ejecuta en la carpeta de su `in`.'
   - 'No cambia el resultado de la tarea. La excepción: si todo salió bien y la limpieza falla, la tarea falla, con el código de salida de la limpieza.'
   - 'Dentro de él, `@exit_code` dice cómo terminó la tarea.'
   - 'No se ejecuta si la tarea se detiene antes de llegar a él, ni después de un `kill -9` a dale o de un corte de luz.'

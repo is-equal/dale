@@ -4,7 +4,7 @@ description: "Faz a limpeza quando a tarefa termina: com sucesso, com erro ou po
 rules:
   - 'Só cobre os passos abaixo dele, então ponha-o antes deles.'
   - 'Pelo menos um passo precisa vir depois dele.'
-  - 'Pode ficar dentro de um `if` ou de um [`in`](/pt-br/reference/in/), mas não de um `for`. Ele sempre espera o fim da tarefa, e roda na pasta do seu `in`.'
+  - 'Pode ficar dentro de um `if` ou de um `in`, mas não de um `for`. Ele sempre espera o fim da tarefa, e roda na pasta do seu `in`.'
   - 'Não muda o resultado da tarefa. A exceção: se tudo deu certo e a limpeza falha, a tarefa falha, com o código de saída da limpeza.'
   - 'Dentro dele, `@exit_code` diz como a tarefa terminou.'
   - 'Não roda se a tarefa parar antes de chegar nele, nem depois de um `kill -9` na dale ou de uma queda de energia.'
