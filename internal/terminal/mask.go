@@ -106,7 +106,7 @@ func (s *secrets) line(line diagnostic.Text) shown {
 	return shown(masked.String())
 }
 
-// maskLines is mask for a text with line breaks, because a secret never goes over one.
+// maskLines is mask for a message, which can have line breaks. A secret never goes over one.
 func (s *secrets) maskLines(text diagnostic.Text) diagnostic.Text {
 	if len(s.all().pieces) == 0 {
 		return text
@@ -115,7 +115,7 @@ func (s *secrets) maskLines(text diagnostic.Text) diagnostic.Text {
 	at := 0
 	for line := range strings.Lines(text.Raw()) {
 		end := at + len(strings.TrimSuffix(line, "\n"))
-		out = append(out, s.mask(text.Slice(at, end)), text.Slice(end, at+len(line)))
+		out = append(out, s.replace(text.Slice(at, end), false), text.Slice(end, at+len(line)))
 		at += len(line)
 	}
 	return diagnostic.Concat(out...)
@@ -123,7 +123,11 @@ func (s *secrets) maskLines(text diagnostic.Text) diagnostic.Text {
 
 // mask hides the secrets of a line, also with codes or signs inside. A secret can begin in a word of dale and end in a
 // value. Then only the value is hidden, because a word of dale that is missing says what the secret is.
-func (s *secrets) mask(line diagnostic.Text) diagnostic.Text {
+func (s *secrets) mask(line diagnostic.Text) diagnostic.Text { return s.replace(line, true) }
+
+// replace is mask, and says what happens to a code inside a secret. In the output of a program it stays, because a color
+// can go on after the secret. A message has no colors of a value, so there the code is only a part of the secret.
+func (s *secrets) replace(line diagnostic.Text, keepsCodes bool) diagnostic.Text {
 	known := s.all()
 	if len(known.pieces) == 0 {
 		return line
@@ -141,9 +145,10 @@ func (s *secrets) mask(line diagnostic.Text) diagnostic.Text {
 			if !isSecret && pos < codes[0].from {
 				out = append(out, line.Slice(pos, codes[0].from))
 			}
-			// The codes inside a secret stay, because a color can go on after it.
-			code := line.Slice(codes[0].from, codes[0].to)
-			out = append(out, code.Instead(s.maskLink(code.Raw())))
+			if !isSecret || keepsCodes {
+				code := line.Slice(codes[0].from, codes[0].to)
+				out = append(out, code.Instead(s.maskLink(code.Raw())))
+			}
 			pos, codes = codes[0].to, codes[1:]
 		}
 		if !isSecret && pos < to {

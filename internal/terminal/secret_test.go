@@ -226,6 +226,26 @@ func TestASecretWithAQuoteAndASignIsHiddenInTheQuotesOfAProgram(t *testing.T) {
 	}
 }
 
+// A program that writes to the terminal keeps its colors, and a message has none.
+func TestAMessageShowsNoCodeOfASecret(t *testing.T) {
+	const secret = "s3cr\x1b[31met"
+	s := &secrets{}
+	s.add([]string{secret})
+	for want, text := range map[string]diagnostic.Text{
+		`v is "k***k"`:         diagnostic.Say("v is <value>", diagnostic.Quote("k"+secret+"k")),
+		`v is "***\x1b[31mk"`:  diagnostic.Say("v is <value>", diagnostic.Quote(secret+"\x1b[31mk")),
+		`v is "k ***"`:         diagnostic.Say("v is <value>", valued("k "+secret)),
+		`v is k***k, and more`: diagnostic.Say("v is <value>, and more", outside("k"+secret+"k")),
+	} {
+		if got := string(s.show(text)); got != want {
+			t.Errorf("there is %s, want %s", got, want)
+		}
+	}
+	if got := string(s.output("k" + secret + "k")); got != "k***\x1b[31mk\x1b[m" {
+		t.Errorf("the output of a program gives %q", got)
+	}
+}
+
 func TestAnEscapeThatDidNotEndShowsNoStartOfASecretInTheLiveArea(t *testing.T) {
 	s := &secrets{}
 	s.add([]string{`s3cret/"é&x`})
