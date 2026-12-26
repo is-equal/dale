@@ -43,6 +43,7 @@ func processesOf(group int) ([]process, error) {
 			break
 		}
 	}
+	//lint:ignore nilerr the error of kill only says that the group is gone
 	return table, nil
 }
 

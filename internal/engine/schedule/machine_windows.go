@@ -44,7 +44,8 @@ func (w *windowsMachine) Read() (Snapshot, error) {
 	}
 	var low int32
 	if w.low != 0 {
-		queryNotification.Call(w.low, uintptr(unsafe.Pointer(&low)))
+		// Without an answer, low stays 0, as on a computer with enough memory.
+		_, _, _ = queryNotification.Call(w.low, uintptr(unsafe.Pointer(&low)))
 	}
 	m.Total, m.Free = int64(status.totalPhys), int64(status.availPhys)
 	m.BusyCPU = w.busyCPU()

@@ -63,7 +63,7 @@ func (s *Store) locked(fn func() error) error {
 	if err := s.lock(f); err != nil {
 		return fmt.Errorf("lock the state folder: %w", err)
 	}
-	defer unlockFile(f)
+	defer func() { _ = unlockFile(f) }() // the close of the file frees the lock too
 	return fn()
 }
 
@@ -158,7 +158,7 @@ func replace(path string, data any) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name()) // fails after the rename, which is fine
+	defer func() { _ = os.Remove(f.Name()) }() // fails after the rename, which is fine
 	_, writeErr := f.Write(raw)
 	if err := errors.Join(writeErr, f.Close()); err != nil {
 		return err

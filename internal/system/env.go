@@ -90,4 +90,4 @@ func (e Env) Environ() []string {
 	return lines
 }
 
-func (e Env) Format(f fmt.State, _ rune) { fmt.Fprint(f, "environment") }
+func (e Env) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, "environment") }

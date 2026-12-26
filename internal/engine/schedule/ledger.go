@@ -96,7 +96,7 @@ func readOther(path string) []Claim {
 	}
 	f.Close() // before the removal, because Windows keeps an open file
 	if dead {
-		os.Remove(path)
+		_ = os.Remove(path) // the next reader tries again
 	}
 	return file.Claims
 }

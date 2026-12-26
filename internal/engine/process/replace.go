@@ -72,6 +72,6 @@ func (r *replacement) save() error {
 func (r *replacement) discard() {
 	r.file.Close()
 	if r.target != "" {
-		os.Remove(r.file.Name())
+		_ = os.Remove(r.file.Name()) // the failure that led here is the one to say
 	}
 }

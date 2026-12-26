@@ -134,7 +134,7 @@ func (p *Programs) Prepare() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.started = true
-	go p.guardian()
+	go func() { _, _ = p.guardian() }() // Start gives the same error
 }
 
 // Start does not hold the lock while the system starts the program, because Interrupt needs it.
@@ -179,7 +179,7 @@ func (p *Programs) know(r *running) {
 		return
 	}
 	if p.interrupted && !r.cleanup && r.interrupt(true) {
-		go r.stop(p.asked, p.options.Grace)
+		r.stopLater(p.asked, p.options.Grace)
 	}
 }
 
@@ -208,7 +208,7 @@ func (p *Programs) Interrupt(sig os.Signal) {
 	for r := range p.running {
 		waits := r.keyboard && sig == os.Interrupt
 		if !r.cleanup && r.interrupt(!waits) {
-			go r.stop(p.asked, p.options.Grace)
+			r.stopLater(p.asked, p.options.Grace)
 		}
 	}
 }

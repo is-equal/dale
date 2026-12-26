@@ -279,7 +279,7 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	}
 	store, ledger, err := openStore(signals.interrupted)
 	if err == nil {
-		defer ledger.Close()
+		defer func() { _ = ledger.Close() }() // the next dale removes the claims that a dead one left
 		gate.Ledger = ledger
 		if size, err := machine.Read(); err == nil {
 			sum := sha256.Sum256([]byte(p.sources[fileName]))
@@ -287,7 +287,7 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 				schedule.Project{Folder: p.root, Source: hex.EncodeToString(sum[:])},
 				schedule.MachineSize{Cores: size.Cores, Memory: size.Total}, time.Now,
 			)
-			defer history.Write()
+			defer func() { _ = history.Write() }() // without it, only the next forecast is worse
 			o.History = history
 		}
 	} else if !errors.Is(err, schedule.ErrStopped) {

@@ -29,7 +29,7 @@ func machineArch() string {
 			continue
 		}
 		arch := linuxArch(file.Machine, file.Class, file.Data, kernel)
-		file.Close()
+		_ = file.Close() // it only read
 		if arch != "" {
 			return arch
 		}

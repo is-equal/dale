@@ -105,6 +105,7 @@ func namesInProc() ([]string, error) {
 func memberOf(group int, name string) (p process, ok bool, err error) {
 	pid, notANumber := strconv.Atoi(name)
 	if notANumber != nil {
+		//lint:ignore nilerr a name that is not a number is no program
 		return process{}, false, nil
 	}
 	fields, err := readStat(pid)

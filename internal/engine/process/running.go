@@ -112,6 +112,11 @@ func (r *running) Wait() (Exit, Usage) {
 
 func (r *running) Stop(grace time.Duration) { _ = r.stop(syscall.SIGTERM, grace) }
 
+// stopLater does not wait. Wait gives the error of a program that cannot be stopped.
+func (r *running) stopLater(sig syscall.Signal, grace time.Duration) {
+	go func() { _ = r.stop(sig, grace) }()
+}
+
 func (r *running) stop(sig syscall.Signal, grace time.Duration) error {
 	if r.beginStop(false) {
 		defer r.stops.Done()

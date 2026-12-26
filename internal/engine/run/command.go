@@ -119,6 +119,7 @@ func (s *scope) body(steps []syntax.Step) (value.Value, error) {
 		s.task.say(cleaning.text())
 	}
 	if back != nil {
+		//lint:ignore nilerr the error is the return of the function, and not a failure
 		return back.value, nil
 	}
 	if f := asFailure(err); f != nil && f.firm {
