@@ -36,6 +36,7 @@ func calls(t *testing.T) map[string]func(Screen) {
 		"OutputLost":  func(s Screen) { s.OutputLost() },
 		"ReaderGone":  func(s Screen) { s.ReaderGone() },
 		"OutputError": func(s Screen) { _ = s.OutputError() },
+		"Repair":      func(s Screen) { s.Repair() },
 		"Hurry":       func(s Screen) { s.Hurry() },
 		"Suspend":     func(s Screen) { s.Suspend(); s.Resume() },
 		"Resume":      func(s Screen) { s.Suspend(); s.Resume() },

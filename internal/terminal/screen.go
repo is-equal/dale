@@ -68,6 +68,9 @@ type Screen interface {
 	OutputError() error
 	// Hurry says that dale is ending, so an output that nobody reads does not hold it any more.
 	Hurry()
+	// Repair gives the codes that show the cursor again. It takes no lock, because the work of a dale that hangs can hold
+	// it. The caller writes them itself, and dale ends after it.
+	Repair() string
 	// Suspend gives the terminal to a program, or to the shell after Ctrl-Z.
 	Suspend()
 	// Resume takes the terminal back and repairs what the program left.

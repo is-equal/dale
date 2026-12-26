@@ -13,9 +13,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/charmbracelet/x/ansi"
-	"github.com/charmbracelet/x/term"
-
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/process"
 	"github.com/is-equal/dale/internal/engine/run"
@@ -162,7 +159,7 @@ func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 	ignoreBrokenPipe()
 	s.watchSettle()
 	signal.Notify(s.arrived, process.StopSignals()...)
-	go endByForce(programs.Forced())
+	go endByForce(programs.Forced(), view)
 	go func() {
 		<-view.OutputLost() // it waits until the end of dale if no write fails
 		s.interrupt(stopOfOutput(view.OutputError()))
@@ -196,19 +193,15 @@ const (
 	forcedText = "error: dale did not end after three Ctrl-C, so it stopped its own work\n"
 )
 
-// endByForce ends dale if its own work does not end, for example in a call of the system that hangs. It does not use
-// the screen, because that work can hold its lock. The end of dale lets the guardian kill what is left in its list.
-func endByForce(forced <-chan struct{}) {
+// endByForce ends dale if its own work does not end, for example in a call of the system that hangs. It does not write
+// with the screen, because that work can hold its lock. The end of dale lets the guardian kill what is left in its list.
+func endByForce(forced <-chan struct{}, view terminal.Screen) {
 	<-forced
 	time.Sleep(forcedWait)
-	text := forcedText
-	if term.IsTerminal(os.Stderr.Fd()) {
-		text = ansi.ResetStyle + ansi.ShowCursor + text
-	}
 	written := make(chan struct{})
 	go func() {
 		defer close(written)
-		_, _ = os.Stderr.WriteString(text)
+		_, _ = os.Stderr.WriteString(view.Repair() + forcedText)
 	}()
 	select {
 	case <-written:

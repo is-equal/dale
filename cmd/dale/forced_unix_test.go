@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/termios"
 	"golang.org/x/sys/unix"
 )
@@ -92,6 +93,25 @@ func TestThreeQuickCtrlCEndADaleWhoseOwnWorkHangs(t *testing.T) {
 	expectNobody(t, program, guardian)
 }
 
+func TestAnEndByForceWritesNoCodesInAPlainOutput(t *testing.T) {
+	s := newStage(t, "task t {\n  quiet run act stubborn\n}\n")
+	var keyboard *os.File
+	c, program, guardian := s.hangingDale(func() (c *startedDale) {
+		c, keyboard = s.startInTerminal("t", "--plain")
+		return c
+	})
+	for range 3 {
+		press(t, keyboard)
+		time.Sleep(100 * time.Millisecond)
+	}
+	output := s.expect(c, interruptedCode)
+	expectText(t, output, forcedText)
+	if strings.Contains(output, "\x1b") {
+		t.Errorf("the plain output has codes:\n%q", output)
+	}
+	expectNobody(t, program, guardian)
+}
+
 func TestTheTerminalWorksAfterAnEndByForce(t *testing.T) {
 	s := newStage(t, "task t {\n  quiet run act stubborn\n}\n")
 	var keyboard *os.File
@@ -119,7 +139,7 @@ func TestTheTerminalWorksAfterAnEndByForce(t *testing.T) {
 		press(t, keyboard)
 		time.Sleep(100 * time.Millisecond)
 	}
-	expectText(t, s.expect(c, interruptedCode), forcedText)
+	expectText(t, s.expect(c, interruptedCode), ansi.ShowCursor+forcedText)
 	if !hasEcho() {
 		t.Error("the terminal does not show what the person types")
 	}

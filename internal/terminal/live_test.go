@@ -437,3 +437,25 @@ func TestNoColorRemovesOnlyTheColor(t *testing.T) {
 		}
 	}
 }
+
+func TestTheCursorComesBackAlsoWhenAWorkThatHangsHoldsTheScreen(t *testing.T) {
+	r := startLive(t, 80, "a")
+	r.Update(running("a", Hidden))
+	r.after(time.Second)
+	if !r.term.hidden {
+		t.Fatal("the live line does not hide the cursor, so this test proves nothing")
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	codes := make(chan string, 1)
+	go func() { codes <- r.Repair() }()
+	select {
+	case text := <-codes:
+		_, _ = r.term.Write([]byte(text))
+		if r.term.hidden {
+			t.Error("the cursor is hidden")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Repair waits for the lock of the screen")
+	}
+}

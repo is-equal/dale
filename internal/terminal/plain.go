@@ -175,6 +175,8 @@ func (p *plain) Resume() {
 	p.fixes = p.fixes[:last]
 }
 
+func (p *plain) Repair() string { return "" }
+
 func (p *plain) Close() {
 	if !p.end() {
 		return

@@ -196,6 +196,10 @@ func (l *live) clean() {
 	_, _ = io.WriteString(l.dev.err, repair+ansi.ResetStyle+ansi.ShowCursor+strings.Repeat(" ", cols)+"\r"+ansi.EraseLineRight)
 }
 
+func (l *live) Repair() string {
+	return ansi.ResetModeSynchronizedOutput + ansi.ResetStyle + ansi.ShowCursor
+}
+
 func (l *live) Close() {
 	if !l.end() {
 		return
