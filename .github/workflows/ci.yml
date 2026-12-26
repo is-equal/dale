@@ -251,10 +251,12 @@ jobs:
         run: |
           tar -xzf dist/dale_linux_amd64.tar.gz dale
           test "$(./dale --version)" = "dale ${GITHUB_REF_NAME#v}"
+      # The job of the extensions runs npm. So it gives only two files, and no name and no line for SHA256SUMS.
       - name: Put the extensions beside the programs
         run: |
-          cat extensions/SHA256SUMS >> dist/SHA256SUMS
-          mv extensions/dale-* dist/
+          mv extensions/dale-vscode.vsix extensions/dale-zed.zip dist/
+          cd dist
+          sha256sum dale-vscode.vsix dale-zed.zip >> SHA256SUMS
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -271,11 +273,29 @@ jobs:
       group: pages
       cancel-in-progress: false
     permissions:
+      actions: read
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The job of the website runs npm, and a person runs these two scripts without reading them. A second file with the
+      # same name in the package is an error too.
+      - name: Check that the website has the install scripts of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name github-pages --dir "$RUNNER_TEMP/pages"
+          mkdir "$RUNNER_TEMP/site"
+          tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C "$RUNNER_TEMP/site"
+          test "$(tar -tf "$RUNNER_TEMP/pages/artifact.tar" | grep -cE '(^|/)install\.(sh|ps1)$')" = 2
+          cmp website/public/install.sh "$RUNNER_TEMP/site/install.sh"
+          cmp website/public/install.ps1 "$RUNNER_TEMP/site/install.ps1"
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deployment

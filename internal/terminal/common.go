@@ -137,6 +137,13 @@ func (c *common) PrintText(s Stream, task string, line diagnostic.Text) {
 	c.putNamed(task, []chunk{{stream: s, text: text}})
 }
 
+func (c *common) Help(line diagnostic.Text) {
+	text := c.secrets.show(line)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.putNamed("", []chunk{{stream: Stdout, text: text}})
+}
+
 func (c *common) NoFiles(task string, search diagnostic.Text) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

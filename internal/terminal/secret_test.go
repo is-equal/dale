@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net/url"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -181,6 +182,140 @@ func TestACodeKeepsItsNumbersAndALinkHidesItsAddress(t *testing.T) {
 	}
 }
 
+// Each line came from the program that it names, which got the secret in its environment. No two of them escape the
+// same signs.
+func TestASecretIsHiddenInTheEscapesOfARealProgram(t *testing.T) {
+	const secret = `Tr0ub4$or&3@hq*x~Z! k/R+9="a'b\c<é>`
+	for program, written := range map[string]string{
+		"curl --data-urlencode":       `Tr0ub4%24or%263%40hq%2ax~Z%21+k%2fR%2b9%3d%22a%27b%5cc%3c%c3%a9%3e`,
+		"QueryEscape of Go":           `Tr0ub4%24or%263%40hq%2Ax~Z%21+k%2FR%2B9%3D%22a%27b%5Cc%3C%C3%A9%3E`,
+		"PathEscape of Go":            `Tr0ub4$or&3@hq%2Ax~Z%21%20k%2FR+9=%22a%27b%5Cc%3C%C3%A9%3E`,
+		"UserPassword of Go":          `Tr0ub4$or&3%40hq%2Ax~Z%21%20k%2FR+9=%22a%27b%5Cc%3C%C3%A9%3E`,
+		"the fragment of a URL of Go": `Tr0ub4$or&3@hq*x~Z!%20k/R+9=%22a%27b%5Cc%3C%C3%A9%3E`,
+		"JSON of Go":                  `Tr0ub4$or\u00263@hq*x~Z! k/R+9=\"a'b\\c\u003cé\u003e`,
+		"html/template of Go":         `Tr0ub4$or&amp;3@hq*x~Z! k/R&#43;9=&#34;a&#39;b\c&lt;é&gt;`,
+		"html/template, in a tag":     `Tr0ub4$or&amp;3@hq*x~Z!&#32;k/R&#43;9&#61;&#34;a&#39;b\c&lt;é&gt;`,
+		"html/template, in a script":  `Tr0ub4$or\u00263@hq*x~Z! k\/R\u002b9=\u0022a\u0027b\\c\u003cé\u003e`,
+		"encodeURIComponent of Node":  `Tr0ub4%24or%263%40hq*x~Z!%20k%2FR%2B9%3D%22a'b%5Cc%3C%C3%A9%3E`,
+		"encodeURI of Node":           `Tr0ub4$or&3@hq*x~Z!%20k/R+9=%22a'b%5Cc%3C%C3%A9%3E`,
+		"URLSearchParams of Node":     `Tr0ub4%24or%263%40hq*x%7EZ%21+k%2FR%2B9%3D%22a%27b%5Cc%3C%C3%A9%3E`,
+		"the password of a Node URL":  `Tr0ub4$or&3%40hq*x~Z!%20k%2FR+9%3D%22a'b%5Cc%3C%C3%A9%3E`,
+		"json of Python":              `Tr0ub4$or&3@hq*x~Z! k/R+9=\"a'b\\c<\u00e9>`,
+		"html of Python":              `Tr0ub4$or&amp;3@hq*x~Z! k/R+9=&quot;a&#x27;b\c&lt;é&gt;`,
+		"saxutils of Python":          `Tr0ub4$or&amp;3@hq*x~Z! k/R+9="a'b\c&lt;é&gt;`,
+		"@html of jq":                 `Tr0ub4$or&amp;3@hq*x~Z! k/R+9=&quot;a&apos;b\c&lt;é&gt;`,
+		"a URL of Go in a JSON of Go": `Tr0ub4$or\u00263%40hq%2Ax~Z%21%20k%2FR+9=%22a%27b%5Cc%3C%C3%A9%3E`,
+		"a JSON inside a JSON":        `Tr0ub4$or&3@hq*x~Z! k/R+9=\\\"a'b\\\\c<é>`,
+		"a query inside a URL":        `Tr0ub4%2524or%25263%2540hq%252Ax~Z%2521%2Bk%252FR%252B9%253D%2522a%2527b%255Cc%253C%25C3%25A9%253E`,
+	} {
+		document, _ := json.Marshal([]string{secret})
+		for _, value := range []string{secret, string(document)} {
+			for _, size := range []int{1, 1000} {
+				if got := through(value, "a "+written+" b\n", size); got != "a *** b\n" {
+					t.Errorf("%s gives %q", program, got)
+				}
+			}
+		}
+	}
+}
+
+func TestAnEscapeThatDidNotEndShowsNoStartOfASecretInTheLiveArea(t *testing.T) {
+	s := &secrets{}
+	s.add([]string{`s3cret/"é&x`})
+	for _, whole := range []string{`s3cret%2F%22%C3%A9%26x`, `s3cret\/\"\u00e9\u0026x`, `s3cret&#47;&quot;&eacute;&amp;x`} {
+		for size := 1; size < len(whole); size++ {
+			if masked, _ := s.maskOpen("a " + whole[:size]); masked != "a " {
+				t.Errorf("%q shows %q", whole[:size], masked)
+			}
+		}
+	}
+}
+
+// inLines breaks a text as base64, openssl, xxd and the libraries of MIME do, each one with its own width.
+func inLines(text string, width int) []string {
+	var lines []string
+	for part := range slices.Chunk([]byte(text), width) {
+		lines = append(lines, string(part))
+	}
+	return lines
+}
+
+func TestASecretInBase64OrHexIsHiddenAtAnyWidthOfTheLines(t *testing.T) {
+	const secret = "s3cret/+\"key\" 0f 9b ~ \u00e9 of-seventy-letters_that Never+Repeats:itself?"
+	document, _ := json.Marshal(map[string]any{"port": 80, "key": secret})
+	for _, before := range []string{"", "u", "u:", "user:"} {
+		all := []byte(before + secret + " end")
+		for name, c := range map[string]struct {
+			text string
+			bits int
+		}{
+			"base64": {base64.StdEncoding.EncodeToString(all), 6}, "base64 of a URL": {base64.URLEncoding.EncodeToString(all), 6},
+			"hex": {hex.EncodeToString(all), 4}, "upper hex": {strings.ToUpper(hex.EncodeToString(all)), 4},
+		} {
+			first, last := (len(before)*8+c.bits-1)/c.bits, (len(before)+len(secret))*8/c.bits
+			for width := 10; width < 200; width++ {
+				lines := inLines(c.text, width)
+				for _, value := range []string{secret, string(document), "first\n" + secret + "\nlast"} {
+					seen := strings.Split(through(value, strings.Join(lines, "\n")+"\n", 1000), "\n")
+					for i, line := range lines {
+						// The letters of the secret that are in this line, if they have 4 bytes in each of their places.
+						from, to := max(first-i*width, 0), min(last-i*width, len(line))
+						if to-from < 10 {
+							continue
+						}
+						if strings.Contains(seen[i], line[from:from+6]) || strings.Contains(seen[i], line[to-6:to]) {
+							t.Fatalf("%s after %q, in lines of %d: %q shows %q", name, before, width, line, seen[i])
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestASmallSecretInBase64OrHexIsHiddenOnlyAsAWholeWord(t *testing.T) {
+	for _, c := range []struct{ secret, text, want string }{
+		{"1", "MQ== MQ MQo= 31 MR", "*** *** *** *** MR"},
+		{"1", "aMQ= 0031 a31b", "aMQ= 003*** a3***b"},
+		{"key", "a2V5 6b6579 dTprZXk=", "*** *** dTprZXk="},
+		{"keys", "dTprZXlz", "dT***"},
+	} {
+		if got := through(c.secret, c.text+"\n", 1000); got != c.want+"\n" {
+			t.Errorf("the secret %q gives %q, want %q", c.secret, got, c.want)
+		}
+	}
+}
+
+// The first letter alone has no whole byte.
+func TestAnEncodedSecretThatDidNotEndShowsAtMostItsFirstLetterInTheLiveArea(t *testing.T) {
+	s := &secrets{}
+	s.add([]string{"s3cret-tok3n"})
+	for _, whole := range []string{"czNjcmV0LXRvazNu", "7333637265742d746f6b336e"} {
+		for size := 1; size <= len(whole); size++ {
+			if masked, _ := s.maskOpen("a " + whole[:size]); len(masked) > len("a *") && masked != "a ***" {
+				t.Errorf("%q shows %q", whole[:size], masked)
+			}
+		}
+	}
+}
+
+// Only what is secret goes away, and the codes stay.
+func TestTheTextBesideAnEscapedSecretStays(t *testing.T) {
+	for _, c := range []struct{ secret, line, want string }{
+		{"a/b", `{"x":"\n\"a\/b\"\n"}`, `{"x":"\n\"***\"\n"}`},
+		{"a/b", "q=%20a%2Fb%20&r=100%", "q=%20***%20&r=100%"},
+		{"a/b", "\x1b[1m%20a%2F\x1b[2mb\x1b[m%20", "\x1b[1m%20***\x1b[2m\x1b[m%20"},
+		{"/", "%2F%2f %20", "*** %20"},
+		{"b c", "a+b+c+d", "a+***+d"},
+	} {
+		s := &secrets{}
+		s.add([]string{c.secret})
+		if got := s.maskOutside(c.line); got != c.want {
+			t.Errorf("%q gives %q, want %q", c.line, got, c.want)
+		}
+	}
+}
+
 // formsOf writes a text in each form that dale promises to hide, with other code than dale.
 func formsOf(text string) []string {
 	quoted, _ := json.Marshal(text)
@@ -208,18 +343,13 @@ func FuzzNoFormOfAPieceOfASecretPasses(f *testing.F) {
 		document, _ := json.Marshal(map[string]any{"name": []any{text, 1}})
 		written := formsOf(text)
 		one := written[int(form)%len(written)]
-		if one == url.PathEscape(text) && strings.ContainsAny(text, "$&+:=@") {
-			return // Go keeps signs in a path that no other form keeps
-		}
 		inside := base64.StdEncoding.EncodeToString([]byte(before + text))
 		for _, secret := range []string{text, string(document)} {
 			if seen := through(secret, "~~ "+one+" ~~\n", int(size)+1); strings.Contains(seen, one) && strings.Trim(one, "*~ ") != "" {
 				t.Fatalf("the secret %q shows %q in %q", secret, one, seen)
 			}
-			// The first and the last letter of a part of a base64 can have bits of the other texts.
-			stable := inside[(len(before)*8+5)/6 : (len(before)+len(text))*8/6]
-			if len(text) >= 4 && strings.Contains(through(secret, inside+"\n", int(size)+1), stable) {
-				t.Fatalf("the secret %q shows %q", secret, inside)
+			if seen := through(secret, inside+"\n", int(size)+1); len(text) >= 4 && !strings.HasSuffix(seen, maskText+"\n") {
+				t.Fatalf("the secret %q shows %q in %q", secret, inside, seen)
 			}
 		}
 	})
@@ -257,6 +387,25 @@ func TestTheCostOfALineDoesNotFollowTheNumberOfPieces(t *testing.T) {
 	}
 }
 
+// Each form that dale keeps of a secret costs at least its size.
+func TestALargeSecretCostsAFewTimesItsSize(t *testing.T) {
+	const size = 1 << 20
+	random := rand.New(rand.NewPCG(1, 2))
+	var secret strings.Builder
+	for secret.Len() < size {
+		secret.WriteString(strconv.FormatUint(random.Uint64(), 36))
+	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	s := &secrets{}
+	s.add([]string{secret.String()})
+	s.all()
+	runtime.ReadMemStats(&after)
+	if times := (after.TotalAlloc - before.TotalAlloc) / size; times > 20 {
+		t.Errorf("dale asks for %d times the size of the secret", times)
+	}
+}
+
 // Letter by letter, the work is the square of the size, and this line takes minutes.
 func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
 	s := &secrets{}
@@ -268,6 +417,29 @@ func TestALongSecretThatRepeatsItselfDoesNotStopDale(t *testing.T) {
 	}
 	if took := time.Since(began); took > 20*time.Second {
 		t.Errorf("a line takes %v", took)
+	}
+}
+
+// A program can write codes that never end. If each one looks for its end in the rest of the line, the work is the
+// square of the size.
+func TestALineWithFourTimesTheCodesCostsAboutFourTimesTheWork(t *testing.T) {
+	s := &secrets{}
+	s.add([]string{"s3cret-tok3n"})
+	for _, code := range []string{`\x1b]`, `\x1bX`, `\x9d`, `\x1b[`, "\x1b]", "\x1b]8;", "\x1b[", "\u009d", "\x9d", "%25", "%", `\\`, `\u`, "&amp;", "&a", "+", "a", "73", "czNj"} {
+		cost := func(size int) time.Duration {
+			line := strings.Repeat(code, size/len(code))
+			best := time.Hour
+			for range 5 {
+				began := time.Now()
+				s.output(line)
+				best = min(best, time.Since(began))
+			}
+			return best
+		}
+		small, large := cost(10_000), cost(40_000)
+		if large > 10*small {
+			t.Errorf("%q: a line of 10 KB takes %v, and one of 40 KB takes %v", code, small, large)
+		}
 	}
 }
 

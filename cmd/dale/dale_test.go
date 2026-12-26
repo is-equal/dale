@@ -281,6 +281,18 @@ func TestHelpAfterATaskShowsOnlyThatTaskAndRunsNothing(t *testing.T) {
 	}
 }
 
+// A person reads the help of a file of a stranger before the first run.
+func TestAHelpShowsNoCodeAndNoTurnedTextOfTheFile(t *testing.T) {
+	s := newStage(t, "task a {\n  help \"runs \u202etset\u202c \x1b[31mred\x1b[2K\rok\"\n  print \"x\"\n}\n")
+	for _, args := range [][]string{{"--help"}, {"a", "--help"}} {
+		out, _ := s.outputs(0, args...)
+		expectText(t, out, "a   runs tset redok\n")
+		if strings.ContainsAny(out, "\u202e\u202c\x1b\r") {
+			t.Errorf("dale %v shows %q", args, out)
+		}
+	}
+}
+
 func TestHelpOfAWrongTaskIsTheErrorOfTheCall(t *testing.T) {
 	s := newStage(t, helpedTasks)
 	for _, one := range []struct{ words, want string }{

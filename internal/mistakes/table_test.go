@@ -68,10 +68,16 @@ var table = []mistake{
 		pkg: "cmd/dale", test: "TestTheOutputOfASecretStaysHiddenWhenItsProgramFails",
 	},
 	{
+		rule: "dale finds a secret in the escapes of a URL, of JSON and of XML",
+		file: "internal/terminal/reading.go",
+		old:  "all = append(all, once...)", new: "",
+		pkg: "internal/terminal", test: "TestASecretIsHiddenInTheEscapesOfARealProgram",
+	},
+	{
 		rule: "dale hides the base64 of a secret",
-		file: "internal/language/jsondoc/pieces.go",
-		old:  "[]string{lower, strings.ToUpper(lower)}, inBase64(text)", new: "[]string{lower, strings.ToUpper(lower)}",
-		pkg: "internal/language/jsondoc", test: "TestASecretInAnEncodingOfAUsualProgramHasAPiece",
+		file: "internal/terminal/mask.go",
+		old:  "encoded, first := k.encoded(reading.text)", new: "encoded, first := []span(nil), len(reading.text)",
+		pkg: "internal/terminal", test: "TestASecretInBase64OrHexIsHiddenAtAnyWidthOfTheLines",
 	},
 	{
 		rule: "dale hides each text inside a JSON secret",
@@ -190,6 +196,12 @@ var table = []mistake{
 		file: "internal/system/root.go",
 		old:  "if err != nil || search.OtherOwner {", new: "if err != nil {",
 		pkg: "internal/system", test: "TestTheSearchOfTheRootEndsBeforeAFolderOfAnotherOwner",
+	},
+	{
+		rule: "a tasks.dale of a folder above has the owner of its folder",
+		file: "internal/system/root.go",
+		old:  "if file != folder {", new: "if file != folder && ofLink {",
+		pkg: "internal/system", test: "TestAFileOfAFolderAboveIsRefusedIfItsOwnerIsNotTheOneOfItsFolder",
 	},
 	{
 		rule: "a tasks.dale that dale cannot use never gives way to the one above",

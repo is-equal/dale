@@ -25,6 +25,7 @@ func calls(t *testing.T) map[string]func(Screen) {
 		"Update":      func(s Screen) { s.Update(parallel(running("a", Named))) },
 		"Print":       func(s Screen) { s.PrintText(Stdout, "a", outside("line")) },
 		"PrintText":   func(s Screen) { s.PrintText(Stdout, "a", diagnostic.Outside("line")) },
+		"Help":        func(s Screen) { s.Help(outside("line")) },
 		"Version":     func(s Screen) { s.Version("dale") },
 		"NoFiles":     func(s Screen) { s.NoFiles("a", outside("*.go")) },
 		"Note":        func(s Screen) { s.Note(outside("note")) },

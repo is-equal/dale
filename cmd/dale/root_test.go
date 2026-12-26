@@ -6,6 +6,9 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/is-equal/dale/internal/diagnostic"
+	"github.com/is-equal/dale/internal/system"
 )
 
 // from starts the calls in a folder below the one of tasks.dale.
@@ -77,6 +80,16 @@ func TestATasksDaleThatCannotBeUsedNeverGivesWayToTheOneAbove(t *testing.T) {
 			t.Errorf("the file above ran:\n%s", output)
 		}
 	}
+}
+
+func TestTheErrorOfAFileOfAnotherOwnerNamesTheUsersAndSaysWhatToDo(t *testing.T) {
+	problem := fileProblem(&system.Error{
+		ID: diagnostic.SystemRefused, Path: "/tmp/tasks.dale", Err: &system.OtherOwnerError{File: "eve", Folder: "root"},
+	}, "/tmp/work")
+	text := problem.Shown("").Raw()
+	expectText(t, text, "error: /tmp/tasks.dale cannot be used")
+	expectText(t, text, "it belongs to eve, and its folder belongs to root")
+	expectText(t, text, "if you trust the file, call dale in its folder")
 }
 
 func TestTheErrorOfNoFileSaysHowFarDaleLooked(t *testing.T) {
