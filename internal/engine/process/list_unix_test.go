@@ -4,6 +4,7 @@ package process
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"testing"
@@ -41,6 +42,35 @@ func init() {
 	terminalDales["list fails at the end"] = func(folder string) int { return leavesOneBehind(folder, 2, 6) }
 	// The first list is of who was in the group before the program.
 	terminalDales["list fails for ever"] = func(folder string) int { return leavesOneBehind(folder, 2, math.MaxInt32) }
+}
+
+func init() {
+	terminalDales["stopped with a list that fails"] = func(folder string) int {
+		p := New(Options{Grace: 300 * time.Millisecond})
+		if failList(p, 2, math.MaxInt32) != nil {
+			return 1
+		}
+		server := `trap "exit 0" TERM; "$0" ` + childArg + ` stubborn "$1" & wait`
+		c := tool(folder, "sh", "-c", server, os.Args[0], folder)
+		c.Keyboard, c.Stdout = true, Direct(os.Stdout)
+		r, err := p.Start(c, 1)
+		if err != nil {
+			return 1
+		}
+		for len(pidsIn(folder)) == 0 {
+			time.Sleep(time.Millisecond)
+		}
+		r.Stop(300 * time.Millisecond)
+		exit, _ := r.Wait()
+		fmt.Printf("code %d, cannot stop %t %t\n", exit.Code, errors.Is(exit.Err, ErrCannotStop), errors.Is(p.End(1, 0), ErrCannotStop))
+		_ = p.Close()
+		return 0
+	}
+}
+
+func TestAProgramThatCannotBeStoppedIsAnErrorAlsoWithTheCode0(t *testing.T) {
+	s := inTerminal(t, "stopped with a list that fails")
+	s.sees("code 0, cannot stop true true")
 }
 
 func TestAShortFailureOfTheListLeavesNoProgramAndBreaksNoRun(t *testing.T) {

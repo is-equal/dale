@@ -31,7 +31,7 @@ type Command struct {
 
 type Launcher interface {
 	Start(Command, UnitID) (Running, error)
-	// End stops what the programs of a task left behind. It fails if one cannot be stopped.
+	// End stops what the programs of a task left behind. It fails with ErrCannotStop if one cannot be stopped.
 	End(unit UnitID, grace time.Duration) error
 	// Forced is closed when three quick Ctrl-C kill everything. After it, nothing starts.
 	Forced() <-chan struct{}
@@ -48,8 +48,10 @@ type Running interface {
 type Exit struct {
 	Code, Signal int
 	TimedOut     bool
-	Interrupted  bool  // the Ctrl-C of the terminal ended a program with the keyboard
-	Err          error // the file of ReplaceFile was not saved, or a program could not be stopped
+	Interrupted  bool // the Ctrl-C of the terminal ended a program with the keyboard
+	// Err says that the file of ReplaceFile was not saved, or it is ErrCannotStop. Read it before the code, which can
+	// be 0, because the first program can end well while another one of its group stays alive.
+	Err error
 }
 
 // Usage covers the program and all that it started.
@@ -66,7 +68,11 @@ const (
 	forcePresses = 3
 )
 
-var ErrInterrupted = errors.New("interrupted")
+var (
+	ErrInterrupted = errors.New("interrupted")
+	// ErrCannotStop comes with the name of the program after it.
+	ErrCannotStop = errors.New("cannot stop")
+)
 
 type Options struct {
 	Keyboard *os.File         // nil: the standard input
