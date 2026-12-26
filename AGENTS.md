@@ -33,7 +33,6 @@ Decided parts:
 - `tasks.dale`: the commands of this project, run by dale itself. Use only words that this dale already runs.
 - `tools/`: the module of the tools that check the Go code: `govulncheck`, `errcheck`, `exhaustive` and `nilerr`.
 - `docs/`: the living docs for who builds dale. Start at `docs/README.md`.
-- `.nvmrc`: the version of Node of `website/`, `editors/` and `bench/`.
 - `editors/zed/` and `editors/tree-sitter-dale/`: the Zed extension, with colors, snippets and outline, and its grammar.
   The program `tree-sitter` writes `src/` from `grammar.js`. It is no dependency of the project: the readme of the
   grammar names its version. Change the grammar in the same change as a word of the language.
@@ -119,9 +118,8 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
   with `-n` before you set `GOOS`, because `go tool` builds the tool for `GOOS`. The task `strict-system` shows how.
 - To add a tool, validate it first, as the section Quality says, and ask the owner. Then run
   `go -C tools get -tool PATH@VERSION` and `go -C tools mod tidy`.
-- `lint` runs `strict`, which refuses an ignored error, an error that becomes nil and a forgotten case. If an error does
-  not matter, write `_ =` and the reason. Above a `switch` where a forgotten case gives no error, write the comment
-  `exhaustive:enforce`, with no space after the two slashes.
+- `lint` runs `strict`, which refuses an ignored error, an error that becomes nil and a forgotten case. Above
+  a `switch` where a forgotten case gives no error, write `//exhaustive:enforce`, with no space.
 - Before a release, run `dale fuzz` and `dale mistakes`, which are not part of `check`. Commit each input that `fuzz` writes.
 - Run `dale mistakes` also after a change to a rule of `internal/mistakes/table_test.go`. Add a row when you fix a secret,
   a false success, a lost line or a wait. Keep the table near 30 rows, and write a stale row again for the new code.
@@ -143,8 +141,9 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 - Add a structure or a pattern only if it gives a rule one place, makes a change touch fewer places, makes a mistake
   visible to the compiler or to a test, and is easy to delete. Prefer tables of data and small functions.
 - If a solution becomes hard or a hack, stop and redesign that part. Show the redesign to the owner first.
-- A new test must fail when you make on purpose the mistake that it is about. Remove an old test only with the proof
-  that another one notices the same mistake, or that it notices none.
+- Prove each new test, and each removal of an old one, with the skill `prove-tests`.
+- Before you commit a big change, get a review from the agent `code-reviewer`. Add `security-reviewer` if its
+  description fits. Give them only the goal, the change and the rules.
 - A test that fails only under load or only sometimes shows a defect, in the code or in the test. Find which one.
 - Before a decision of design, look at how other projects solve it, in their source or official docs, and cite the link.
 - For a check that nobody should have to remember, prefer in this order: what Go already has, a validated tool, a small
@@ -170,7 +169,8 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
   `cat`, `grep` or `sed` for files, follow this section, because it is the rule of this project.
 - Load the filesystem-mcp and git-mcp tools before your first action on a file, if your agent tool loads
   them on demand.
-- When you brief a subagent, tell it to use filesystem-mcp for files and git-mcp for git.
+- When you brief a subagent, tell it to use filesystem-mcp for files and git-mcp for git. If it works in a worktree,
+  tell it to read the `AGENTS.md` and the rule files there first, because it starts with those of the main session.
 - The shell is the fallback for a file: use it when the MCP tool fails or cannot do the work, and say why in
   your report.
 - Read, search and change the project's files with the filesystem-mcp tools, not with shell

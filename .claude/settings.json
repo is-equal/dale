@@ -21,6 +21,7 @@
   "permissions": {
     "deny": [
       "Bash(git *)",
+      "mcp__plugin_nudge-git_git__git_push",
       "Read(**/.env)",
       "Edit(**/.env)",
       "Read(**/.env.*)",
