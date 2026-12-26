@@ -34,7 +34,9 @@ type History interface {
 // Stop is what stops dale before its end.
 type Stop struct {
 	Name string // for the result, such as Ctrl-C
-	Code int    // the exit code of dale. With 0, a task that failed still gives its own
+	Code int    // the exit code of dale
+	// Mild tells that the stop is no failure: a task that failed gives its own code, and a task whose steps all ended is done.
+	Mild bool
 }
 
 // Options is what a run needs from outside.
@@ -95,18 +97,21 @@ func Run(o Options) int {
 }
 
 // code is the one of what stopped dale, if that cut a task. If not, it is the one of the first task that failed in the
-// order of the file, so that the same failures always give the same code.
+// order of the file, so that the same failures always give the same code. A mild stop comes after the failures.
 func (r *runner) code() int {
-	isCut := slices.ContainsFunc(r.Plan.Tasks, func(t *plan.Task) bool { return r.tasks[t].cut })
-	if isCut && r.StoppedBy().Code != 0 {
-		return r.StoppedBy().Code
+	stop := Stop{}
+	if slices.ContainsFunc(r.Plan.Tasks, func(t *plan.Task) bool { return r.tasks[t].cut }) {
+		stop = r.StoppedBy()
+	}
+	if stop.Code != 0 && !stop.Mild {
+		return stop.Code
 	}
 	for _, t := range r.Plan.Tasks {
 		if code := r.tasks[t].code; code != 0 {
 			return code
 		}
 	}
-	return 0
+	return stop.Code
 }
 
 func sameFile(a, b *os.File) bool {

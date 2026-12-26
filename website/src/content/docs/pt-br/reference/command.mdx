@@ -416,7 +416,7 @@ error: the standard output cannot be written
   Cause: no space left on device
 ```
 
-Se o programa que lê a saída termina antes, como em `dale build | head -1`, a dale também para a tarefa e roda o `on exit` dela. Isso não é um erro, então a dale sai com 0, ou com o código de uma tarefa que já tinha falhado.
+Se o programa que lê a saída termina antes, como em `dale build | head -1`, a dale também para a tarefa e roda o `on exit` dela. Ela não mostra erro e sai com 141, como fazem os programas do Unix, para um script saber que alguns passos não rodaram. Se todos os passos já tinham terminado, o código é 0. Se uma tarefa tinha falhado, é o código dela. O `dale --help | head -1` continua saindo com 0.
 
 A dale só sabe do que ela mesma escreve. Num `run` comum, é o programa que nota o disco cheio, e é ele que precisa falhar.
 
@@ -504,12 +504,13 @@ O código de saída é o número que a `dale` devolve para quem a chamou.
 
 | Código | O que aconteceu |
 |---|---|
-| 0 | Deu tudo certo. Ou o programa que lê a saída terminou antes, como faz o `head`, e nenhuma tarefa tinha falhado. |
+| 0 | Deu tudo certo. |
 | o código do programa | Um programa falhou e parou a tarefa. Se o npm sai com 7, a dale também sai com 7. |
 | 127 | Faltou um programa no meio da tarefa, como dentro de um `if`. |
 | 1 | Um [`fail`](/pt-br/reference/fail/) parou a tarefa, mesmo dentro de `on error`. Ou uma pessoa não respondeu que sim a um [`confirm`](/pt-br/reference/confirm/), o `timeout` de um [`check`](/pt-br/reference/check/) ou de um [`run`](/pt-br/reference/run/#um-limite-de-tempo) acabou, ou o `dale --fmt --check` achou um arquivo fora do formato. A dale também sai com ele se [não consegue gravar a saída](#quando-não-dá-para-gravar-a-saída), ou se não consegue parar um programa. |
 | 2 | O erro é da própria dale, como um parâmetro errado, um arquivo que falta, um engano no arquivo `.dale` ou um programa que falta antes do primeiro passo. Um [`confirm`](/pt-br/reference/confirm/) sem terminal e sem `--confirm` também sai com ele, porque não há uma pessoa para responder. O `dale --check` também sai com ele, e o `dale` sem tarefa e sem terminal também. |
 | 130 | Uma pessoa apertou Ctrl-C. |
+| 141 | O programa que lê a saída, como o `head`, [terminou antes da tarefa](#quando-não-dá-para-gravar-a-saída). |
 | 143, 129 ou 131 | No macOS e no Linux, um sinal parou a dale. 143 é o `SIGTERM`, como quando um pipeline é cancelado. 129 é o `SIGHUP`, como quando o terminal fecha. 131 é o `SIGQUIT`, que o terminal envia com Ctrl-\\. |
 
 Um programa também pode sair com 1 ou 2, então só o número não diz quem falhou. A mensagem de erro diz. Dentro de `on exit`, a tarefa lê esse número em [`@exit_code`](/pt-br/reference/exit-code/).

@@ -162,7 +162,7 @@ func (c *common) putNamed(task string, lines []chunk) {
 
 // Raw writes the bytes of a program that owns the output. It gives nil if the error output is a
 // terminal, because then the program writes to the terminal itself.
-func (c *common) Raw() func([]byte) error {
+func (c *common) Raw(isBoth bool) func([]byte) error {
 	if c.dev.errTerminal {
 		return nil
 	}
@@ -171,6 +171,9 @@ func (c *common) Raw() func([]byte) error {
 		defer c.mu.Unlock()
 		c.unended = len(b) > 0 && b[len(b)-1] != '\n'
 		_, err := c.dev.err.Write(b)
+		if isBoth {
+			c.keepFailure(err)
+		}
 		return err
 	}
 }

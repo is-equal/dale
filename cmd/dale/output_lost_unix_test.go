@@ -63,7 +63,8 @@ func gives(code int, output string) func(*running) {
 
 const cleans = "  on exit {\n    run act cleans\n    run act cleans more\n  }\n"
 
-func TestACallEndsWithoutAnErrorWhenItsReaderWentAway(t *testing.T) {
+// 141 tells a script that some steps did not run. It is not shown as an error, because the reader chose to stop.
+func TestACallThatItsReaderCutsGives141WithoutAnError(t *testing.T) {
 	answers := map[string]func(*running){
 		"writes": gives(0, "text\n"), "writes waits": gives(0, "text\n"), "cleans": gives(0, "text\n"), "cleans more": gives(0, ""),
 	}
@@ -72,11 +73,21 @@ func TestACallEndsWithoutAnErrorWhenItsReaderWentAway(t *testing.T) {
 		"dale writes":               "task t {\n" + cleans + "  print \"text\"\n  run act endless\n}\n",
 		"dale writes for a program": "task t {\n  needs parallel {\n    a\n    b\n  }\n}\ntask a {\n" + cleans + "  run act writes waits\n}\ntask b {\n  run act endless\n}\n",
 	} {
+		t.Run(name+", both outputs", func(t *testing.T) {
+			s := newStage(t, file)
+			s.joined = true
+			c := s.startInto(withoutReader(t), "t")
+			order := s.answer(c, answers)
+			s.expect(c, 141)
+			if !slices.Contains(order, "cleans more") || slices.Contains(order, "never") {
+				t.Errorf("the programs ran as %q", order)
+			}
+		})
 		t.Run(name, func(t *testing.T) {
 			s := newStage(t, file)
 			c := s.startInto(withoutReader(t), "t")
 			order := s.answer(c, answers)
-			output := s.expect(c, 0)
+			output := s.expect(c, 141)
 			expectText(t, output, ", by a closed output")
 			if strings.Contains(output, "error") {
 				t.Errorf("the call shows an error:\n%s", output)
@@ -110,8 +121,34 @@ func TestAnOnExitRunsToItsEndWhenNobodyReadsBothOutputs(t *testing.T) {
 			r.conn.Close()
 		},
 	})
-	s.expect(c, 0)
+	s.expect(c, 141)
 	expectOrder(t, order, "writes", "cleans waits", "cleans more")
+}
+
+func TestAStepThatDidNotRunBecauseTheReaderWentAwayGives141EachTime(t *testing.T) {
+	s := newStage(t, "task t {\n  print \"report\"\n  run act never\n}\n\ntask first {\n  needs says\n  run act never\n}\n\ntask says {\n  print \"report\"\n}\n")
+	for _, task := range []string{"t", "first"} {
+		for range 40 {
+			c := s.startInto(withoutReader(t), task)
+			order := s.answer(c, nil)
+			s.expect(c, 141)
+			expectOrder(t, order)
+		}
+	}
+}
+
+func TestATaskThatDidAllItsStepsGives0AlsoWithoutAReader(t *testing.T) {
+	for name, steps := range map[string]string{
+		"nothing is written":      "  run act work\n",
+		"only the on exit writes": "  on exit {\n    print \"text\"\n    run act cleans\n  }\n  run act work\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, "task t {\n"+steps+"}\n")
+			c := s.startInto(withoutReader(t), "t")
+			s.answer(c, map[string]func(*running){"work": gives(0, ""), "cleans": gives(0, "")})
+			expectText(t, s.expect(c, 0), "t   done")
+		})
+	}
 }
 
 func TestARealFailureKeepsItsCodeWhenTheReaderWentAway(t *testing.T) {

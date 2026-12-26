@@ -50,7 +50,7 @@ func calls(t *testing.T) map[string]func(Screen) {
 			o.Close(true)
 		},
 		"Raw": func(s Screen) {
-			if write := s.Raw(); write != nil {
+			if write := s.Raw(true); write != nil {
 				_ = write([]byte("raw\n"))
 			}
 		},

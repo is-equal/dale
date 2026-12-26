@@ -118,6 +118,12 @@ var table = []mistake{
 		pkg: "cmd/dale", test: "TestAnOutputThatCannotBeWrittenIsAnErrorAndStopsTheCall",
 	},
 	{
+		rule: "a call that the end of its reader cut does not give 0",
+		file: "cmd/dale/main.go",
+		old:  "Code: 128 + int(syscall.SIGPIPE), Mild: true", new: "Mild: true",
+		pkg: "cmd/dale", test: "TestAStepThatDidNotRunBecauseTheReaderWentAwayGives141EachTime",
+	},
+	{
 		rule: "exists is an error, and not a no, if the system does not let dale look",
 		file: "internal/system/files.go",
 		old:  "return 0, false, refused(read, path, err)", new: "return 0, false, nil",

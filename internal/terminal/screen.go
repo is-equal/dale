@@ -20,8 +20,8 @@ const (
 // ErrNoTerminal is the answer of Ask when no person can see the question and type.
 var ErrNoTerminal = errors.New("there is no terminal to ask")
 
-// ErrReaderGone is the OutputError of a pipe whose reader ended, as in dale build | head. It is not a failure, but
-// nobody sees the rest of the output.
+// ErrReaderGone is the OutputError of a pipe whose reader ended, as in dale build | head. It is not shown as an
+// error, but nobody sees the rest of the output.
 var ErrReaderGone = errors.New("nobody reads the output any more")
 
 // Screen shows a run. The output of the programs keeps its own stream, and everything that dale
@@ -60,8 +60,9 @@ type Screen interface {
 	// Hide makes each secret appear as *** from now on. A secret that it already knows costs almost nothing.
 	Hide(secrets ...string)
 	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a
-	// terminal, which the program must have itself.
-	Raw() func([]byte) error
+	// terminal, which the program must have itself. isBoth tells that the standard output goes to the same place, so a
+	// write that fails also closes OutputLost.
+	Raw(isBoth bool) func([]byte) error
 	// Flush writes the lines that wait for the standard output, so that OutputLost has the answer about them. The lines
 	// for a terminal, for the end of a question or for the group of a task still wait.
 	Flush()

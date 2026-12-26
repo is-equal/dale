@@ -47,7 +47,7 @@ func dale(args []string, newMachine machineMaker) int {
 }
 
 // withOutput gives the code of a call whose output could not be written, or could. The end of its reader, as in
-// dale build | head, is not a failure. It does not use the screen, which is closed.
+// dale --help | head, does not change it: a task that it stopped already has the code of stopOfOutput. It does not use the screen, which is closed.
 func withOutput(code int, err error) int {
 	if err == nil || errors.Is(err, terminal.ErrReaderGone) {
 		return code
@@ -227,10 +227,11 @@ func (s *signals) interrupt(why run.Stop) {
 	})
 }
 
-// stopOfOutput has the code 0 for the end of the reader, because it is not a failure.
+// stopOfOutput has for the end of the reader the code that a shell gives to a program that SIGPIPE ended. A 0 would tell
+// a script that all the steps ran. Windows has no signals, and the code is the same there.
 func stopOfOutput(err error) run.Stop {
 	if errors.Is(err, terminal.ErrReaderGone) {
-		return run.Stop{Name: "a closed output"}
+		return run.Stop{Name: "a closed output", Code: 128 + int(syscall.SIGPIPE), Mild: true}
 	}
 	return run.Stop{Name: "a failed write", Code: 1}
 }

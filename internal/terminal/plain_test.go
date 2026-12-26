@@ -275,7 +275,7 @@ func TestAProgramThatOwnsTheOutputLearnsThatItsReaderIsGone(t *testing.T) {
 	reader, writer := io.Pipe()
 	r.dev.err = writer
 	reader.Close()
-	if err := r.Raw()([]byte("line\n")); !errors.Is(err, io.ErrClosedPipe) {
+	if err := r.Raw(false)([]byte("line\n")); !errors.Is(err, io.ErrClosedPipe) {
 		t.Errorf("the write gave %v", err)
 	}
 }

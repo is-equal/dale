@@ -697,10 +697,12 @@ dale builds the environment of a program in this order. The last one wins.
 
 | What happened | The result says | Code |
 |---|---|---|
-| the reader of the standard output ended, as in `dale build \| head -1` | `by a closed output` | 0, or the one of a task that failed |
+| the reader of the standard output ended, as in `dale build \| head -1` | `by a closed output` | 141, or the one of a task that failed |
 | dale cannot write to the standard output, as on a full disk | `by a failed write`, and an error with the reason at the end | 1 |
 
-- The end of the reader is not a failure, because the other program chose to stop. A failed write is one, because the next step of a pipeline would use an incomplete file. No step starts after the failed write.
+- The end of the reader is not shown as an error, because the other program chose to stop. The code is 141, as a shell gives for a program that `SIGPIPE` ended, because with 0 a script would believe that all the steps ran. It is the same on Windows.
+- If all the steps of all the tasks had already ended, the code is theirs, also if only an `on exit` still wrote. A call that runs no task, such as `--help`, `--version`, `--check` or `--dry-run`, keeps its own code.
+- A failed write is an error, because the next step of a pipeline would use an incomplete file. No step starts after the failed write.
 - dale knows only about its own writes. A program of a common `run` writes directly, so the program itself has to say that it failed.
 - On macOS and Linux, a program of a common `run` that stops because the reader ended counts as stopped, and not as failed. On Windows, dale sees the end of the reader only at its own next write.
 
@@ -708,13 +710,14 @@ dale builds the environment of a program in this order. The last one wins.
 
 | Code | When |
 |---|---|
-| 0 | everything worked, or the reader of the output ended and no task had failed ([3.10](#310-ctrl-c)) |
+| 0 | everything worked |
 | the one of the program | a command failed and stopped the task. With several failures, the rule of [3.4](#34-dependencies-and-parallel-tasks) applies |
 | 1 | `fail`; an answer that is not yes; `timeout` of `run` or `check`; `download` or `request` that failed; program of the `spawn` that ended with 0 in the wait; `--fmt --check` with a file out of the format; a standard output that dale could not write; a program that dale could not stop, if nothing else failed |
 | 2 | error of dale: invalid file, wrong call, call without a task and without a terminal, environment, program that is missing before the start, file that does not exist, value that does not fit |
 | 127 | a missing program, found out in the middle of the task. It is the number that Bash uses |
 | 128 + N | a signal ended the program, or dale: 143 is `SIGTERM`, 129 is `SIGHUP` and 131 is `SIGQUIT` |
 | 130 | Ctrl-C |
+| 141 | the reader of the output ended before all the steps did, and no task had failed ([3.10](#310-ctrl-c)) |
 
 In `on exit`, `@exit_code` is this number. In `on error`, it is the one of the command. In the one of a `download` or `request` there is `@status` ([3.13](#313-network-requests)).
 

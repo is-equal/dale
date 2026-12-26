@@ -441,7 +441,7 @@ error: the standard output cannot be written
   Cause: no space left on device
 ```
 
-If the program that reads the output ends first, as in `dale build | head -1`, dale also stops the task and runs its `on exit`. This is not an error, so dale exits with 0, or with the code of a task that had already failed.
+If the program that reads the output ends first, as in `dale build | head -1`, dale also stops the task and runs its `on exit`. It shows no error and exits with 141, as Unix programs do, so that a script knows that some steps did not run. If all the steps had already ended, the code is 0. If a task had failed, it is the code of that task. `dale --help | head -1` still exits with 0.
 
 dale knows only about what it writes itself. In a plain `run`, the program is the one that notices a full disk, and it has to fail.
 
@@ -529,12 +529,13 @@ The exit code is the number that `dale` gives back to whoever called it.
 
 | Code | What happened |
 |---|---|
-| 0 | Everything went well. Or the program that reads the output ended first, as `head` does, and no task had failed. |
+| 0 | Everything went well. |
 | the code of the program | A program failed and stopped the task. If npm exits with 7, so does dale. |
 | 127 | A program was missing in the middle of the task, as inside an `if`. |
 | 1 | A [`fail`](/reference/fail/) stopped the task, also inside `on error`. Or a person did not answer yes to a [`confirm`](/reference/confirm/), the `timeout` of a [`check`](/reference/check/) or of a [`run`](/reference/run/#a-time-limit) ran out, or `dale --fmt --check` found a file out of the format. dale also gives it if it [cannot write the output](#when-the-output-cannot-be-written), or cannot stop a program. |
 | 2 | The error comes from dale itself, such as a wrong parameter, a missing file, a mistake in the `.dale` file, or a program that is missing before the first step. A [`confirm`](/reference/confirm/) without a terminal and without `--confirm` gives it too, because there is no person to answer. `dale --check` gives it too, and so does `dale` without a task and without a terminal. |
 | 130 | A person pressed Ctrl-C. |
+| 141 | The program that reads the output, such as `head`, [ended before the task did](#when-the-output-cannot-be-written). |
 | 143, 129 or 131 | On macOS and Linux, a signal stopped dale. 143 is `SIGTERM`, as when a pipeline is cancelled. 129 is `SIGHUP`, as when the terminal closes. 131 is `SIGQUIT`, which the terminal sends for Ctrl-\\. |
 
 A program can also exit with 1 or 2, so the number alone does not say who failed. The error message does. Inside `on exit`, the task reads this number in [`@exit_code`](/reference/exit-code/).

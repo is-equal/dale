@@ -453,7 +453,7 @@ func (w *wires) direct(r *runner, cleanup bool) {
 	if cleanup && r.Screen.ReaderGone() {
 		w.out = nil
 	}
-	raw := r.Screen.Raw()
+	raw := r.Screen.Raw(r.oneOutput)
 	if raw == nil {
 		return
 	}
