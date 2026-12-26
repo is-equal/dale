@@ -333,17 +333,18 @@ func (f *Frame) pattern(p *syntax.Pattern) (*value.Pattern, error) {
 // Path gives the absolute path of a path of the file, which starts at the root.
 func (f *Frame) Path(v value.Value) string { return system.Resolve(f.world.Root, v.Reveal()) }
 
-// Add runs the step "list NAME add item".
-func (f *Frame) Add(a *syntax.Action) error {
+// Add runs the step "list NAME add item", and gives the item as the list has it.
+func (f *Frame) Add(a *syntax.Action) (value.Value, error) {
 	name := a.Subject.(*syntax.Name)
 	list, err := f.Name(name)
 	if err != nil {
-		return err
+		return value.Value{}, err
 	}
 	item, err := f.Expr(a.Argument)
 	if err != nil {
-		return err
+		return value.Value{}, err
 	}
+	item = f.marked(name, a.Argument, item)
 	f.locals[name.Name] = value.Add(list, item)
-	return nil
+	return item, nil
 }

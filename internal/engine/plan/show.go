@@ -290,8 +290,10 @@ func (s *shower) assignment(frame *eval.Frame, name *syntax.Name, before string,
 func (s *shower) listAdd(frame *eval.Frame, step *syntax.Action) {
 	name := step.Subject.(*syntax.Name)
 	item := s.value(frame, step.Argument)
-	if s.world.Project.Known(step.Argument) && frame.Add(step) == nil {
-		return
+	if s.world.Project.Known(step.Argument) {
+		if _, err := frame.Add(step); err == nil {
+			return
+		}
 	}
 	frame.Forget(name.Name)
 	if !frame.IsSecret(name) {

@@ -312,7 +312,7 @@ func (w *walker) action(frame *eval.Frame, a *syntax.Action) {
 		return
 	}
 	if w.world.Project.Known(a.Argument) {
-		_ = frame.Add(a) // a list without a value stays without one
+		_, _ = frame.Add(a) // a list without a value stays without one
 	}
 }
 

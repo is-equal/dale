@@ -121,7 +121,9 @@ func (s *scope) step(step syntax.Step) error {
 		return s.giveBack(step)
 	case *syntax.Action:
 		if step.Form == syntax.ListAdd {
-			return s.frame.Add(step)
+			item, err := s.frame.Add(step)
+			s.task.r.hide(item.Secrets())
+			return err
 		}
 	}
 	return &failure{problem: plan.UnknownStep(step)}

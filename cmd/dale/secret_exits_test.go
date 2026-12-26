@@ -248,6 +248,28 @@ func (s *stage) await(c *startedDale, text string) {
 	}
 }
 
+// The output of a program has no mark of a secret, so the list gives it.
+func TestAnItemAddedToASecretListIsASecret(t *testing.T) {
+	s := newStage(t, `
+task a {
+  all: list of secret = []
+  made = run act mint
+  list all add made
+  for one in all {
+    print "value: ${one}"
+  }
+  print all
+  quiet run act tell
+}
+`)
+	c := s.start("a")
+	s.next().end(0, token+"\n")
+	s.next().end(1, "it is "+token+"\n")
+	output := s.expect(c, 1)
+	expectText(t, output, "value: ${all}")
+	expectText(t, output, "it is ***")
+}
+
 // TestOnlyTheExceptionsOfTheDocsShowASecret has the exceptions of section 2.5 of docs/language.md. If one of them hides
 // the secret now, take it out here and in the docs.
 func TestOnlyTheExceptionsOfTheDocsShowASecret(t *testing.T) {
