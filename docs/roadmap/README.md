@@ -14,11 +14,11 @@ Who does a piece of work reads three things: the piece, the rules that it names 
 
 ## Rules for every piece
 
-1. Code, names, tests and messages are in English. Follow `.claude/rules/`.
+1. Code, names, tests and messages are in English. Follow `.agents/rules/`.
 2. Write the test first, through the public interface. The name of the test is the rule, in a sentence. No test uses `sleep`, because the clock comes from outside.
-3. The approved dependencies are in the parts of the project, in [CLAUDE.md](../../CLAUDE.md#project). Any other one needs the owner.
+3. The approved dependencies are in the parts of the project, in [AGENTS.md](../../AGENTS.md#project). Any other one needs the owner.
 4. The programs of the tests are fake: the test binary itself, with another name and an internal argument.
-5. **Done** means: the check commands of [CLAUDE.md](../../CLAUDE.md#checks) pass, and the page of the website is still correct.
+5. **Done** means: the check commands of [AGENTS.md](../../AGENTS.md#checks) pass, and the page of the website is still correct.
 6. A word of another version gives the error [too-early], and never half of a behavior.
 
 ## When a version closes

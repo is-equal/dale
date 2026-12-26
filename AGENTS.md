@@ -76,7 +76,7 @@ Write each fact in one place, and link to it from the others.
 
 `docs/` says how things are now: no decision log, no history and no dates.
 
-Agent tools: Claude Code.
+Agent tools: Claude Code, Antigravity.
 
 ## Rule files
 
@@ -85,13 +85,13 @@ the same files, for the tools that read it.
 
 | Files | Rule file |
 |---|---|
-| All code | [principles.md](.claude/rules/principles.md) |
-| Code comments, commit messages, developer logs, docs | [writing.md](.claude/rules/writing.md) |
-| Go code: `**/*.go` | [go.md](.claude/rules/go.md) |
-| Tests | [testing.md](.claude/rules/testing.md) |
-| All work: code, secrets, agent actions | [security.md](.claude/rules/security.md) |
-| Dependencies: manifests, lock files, CI files | [dependencies.md](.claude/rules/dependencies.md) |
-| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/**`, `.claude/**` | [agent-instructions.md](.claude/rules/agent-instructions.md) |
+| All code | [principles.md](.agents/rules/principles.md) |
+| Code comments, commit messages, developer logs, docs | [writing.md](.agents/rules/writing.md) |
+| Go code: `**/*.go` | [go.md](.agents/rules/go.md) |
+| Tests | [testing.md](.agents/rules/testing.md) |
+| All work: code, secrets, agent actions | [security.md](.agents/rules/security.md) |
+| Dependencies: manifests, lock files, CI files | [dependencies.md](.agents/rules/dependencies.md) |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/**`, `.claude/**` | [agent-instructions.md](.agents/rules/agent-instructions.md) |
 
 ## Checks
 
@@ -144,7 +144,7 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
 - A test that fails only under load or only sometimes shows a defect, in the code or in the test. Find which one.
 - Before a decision of design, look at how other projects solve it, in their source or official docs, and cite the link.
 - For a check that nobody should have to remember, prefer in this order: what Go already has, a validated tool, a small
-  task of `tasks.dale`. Validate a tool with `.claude/rules/dependencies.md`, and read its code before the first run.
+  task of `tasks.dale`. Validate a tool with `.agents/rules/dependencies.md`, and read its code before the first run.
 - Before a release, somebody who did not write the code tries to break the finished program on macOS, Linux and Windows.
 
 ## Conventions

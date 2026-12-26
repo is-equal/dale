@@ -18,8 +18,9 @@ Write code, docs, issues and commits in English. The pages of the website have t
 | the VS Code or the Zed extension | [editors/](editors/README.md) |
 | the measures | [bench/README.md](bench/README.md) |
 
-The rules of the code, the tests and the texts are in [.claude/rules/](.claude/rules/principles.md). They are for people
-and for AI agents. Open an issue before you add a dependency or a word of the language.
+The rules of the code, the tests and the texts are in [.agents/rules/](.agents/rules/principles.md). They are for people
+and for AI agents. `.claude/rules` is a link to that folder. On Windows, git makes it only in the developer mode and with
+`git config core.symlinks true`. Open an issue before you add a dependency or a word of the language.
 
 ## Check
 
@@ -30,7 +31,7 @@ go run ./cmd/dale --help
 go run ./cmd/dale test
 ```
 
-[CLAUDE.md](CLAUDE.md#checks) says which task checks each part. `go run ./cmd/dale check` runs all of them, and needs
+[AGENTS.md](AGENTS.md#checks) says which task checks each part. `go run ./cmd/dale check` runs all of them, and needs
 everything of "Prepare".
 
 ## Commit
