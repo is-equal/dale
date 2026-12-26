@@ -234,71 +234,26 @@ func (s state) copy() state {
 func assigned(steps []syntax.Step) (first map[string]diagnostic.Place, nils map[string]string) {
 	first, nils = map[string]diagnostic.Place{}, map[string]string{}
 	walk(steps, func(step syntax.Step) {
-		name, reason := "", ""
-		switch s := step.(type) {
-		case *syntax.Assign:
-			name, reason = s.Name.Name, nilReason(s.Value)
-		case *syntax.EnvSet:
-			name = s.Name.Name
-		case *syntax.For:
-			name = s.Name.Name
-		case *syntax.Action:
-			if subject, ok := s.Subject.(*syntax.Name); ok && changesSubject(s) {
-				name = subject.Name
-			}
-		}
-		if name == "" {
+		changed := syntax.Changed(step)
+		if changed == nil {
 			return
 		}
-		if _, seen := first[name]; !seen {
-			first[name] = step.Place()
+		if _, seen := first[changed.Name]; !seen {
+			first[changed.Name] = step.Place()
 		}
-		if reason != "" {
-			nils[name] = reason
+		if s, ok := step.(*syntax.Assign); ok && nilReason(s.Value) != "" {
+			nils[changed.Name] = nilReason(s.Value)
 		}
 	})
 	return first, nils
-}
-
-// changesSubject tells whether an action changes a value of the task, as list NAME add does.
-func changesSubject(a *syntax.Action) bool {
-	switch a.Form {
-	case syntax.ListAdd:
-		return true
-	case syntax.JSONSet, syntax.JSONAdd, syntax.JSONRemove:
-		return !a.FromFile
-	}
-	return false
 }
 
 // walk visits the steps and the steps of their blocks, in the order of the text.
 func walk(steps []syntax.Step, visit func(syntax.Step)) {
 	for _, step := range steps {
 		visit(step)
-		for _, block := range blocksOf(step) {
+		for _, block := range syntax.Blocks(step) {
 			walk(block.Steps, visit)
 		}
 	}
-}
-
-func blocksOf(step syntax.Step) []*syntax.Block {
-	var blocks []*syntax.Block
-	switch s := step.(type) {
-	case *syntax.Run:
-		blocks = []*syntax.Block{s.OnError, s.Then}
-	case *syntax.In:
-		blocks = []*syntax.Block{&s.Body}
-	case *syntax.Check:
-		blocks = []*syntax.Block{s.OnError}
-	case *syntax.If:
-		for i := range s.Branches {
-			blocks = append(blocks, &s.Branches[i].Body)
-		}
-		blocks = append(blocks, s.Else)
-	case *syntax.For:
-		blocks = []*syntax.Block{&s.Body}
-	case *syntax.OnExit:
-		blocks = []*syntax.Block{&s.Body}
-	}
-	return slices.DeleteFunc(blocks, func(block *syntax.Block) bool { return block == nil })
 }

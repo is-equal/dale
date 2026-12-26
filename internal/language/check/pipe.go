@@ -18,6 +18,7 @@ func IsPipe(e syntax.Expr) bool {
 // PipeOf gives the @pipe that a step reads itself, or nil.
 func PipeOf(step syntax.Step) syntax.Expr {
 	var in *syntax.Stdin
+	//exhaustive:enforce
 	switch s := step.(type) {
 	case *syntax.Assign:
 		if IsPipe(s.Value) {
@@ -27,6 +28,8 @@ func PipeOf(step syntax.Step) syntax.Expr {
 		in = s.Stdin
 	case *syntax.Check:
 		in = s.Stdin
+	case *syntax.EnvDecl, *syntax.EnvSet, *syntax.EnvPath, *syntax.In, *syntax.Spawn, *syntax.Wait, *syntax.If, *syntax.For, *syntax.OnExit,
+		*syntax.Print, *syntax.Confirm, *syntax.Fail, *syntax.Skip, *syntax.Return, *syntax.Action, *syntax.TemporaryFolder:
 	}
 	if in != nil && IsPipe(in.Value) {
 		return in.Value
@@ -73,15 +76,18 @@ func (c *checker) pipeStep(step syntax.Step, now pipeUse) pipeUse {
 			now.first = at.Line
 		}
 	}
-	switch s := step.(type) {
-	case *syntax.Fail, *syntax.Return, *syntax.Skip, *syntax.Wait:
+	if syntax.Ends(step) != syntax.NoEnding {
 		now.ends = true
+		return now
+	}
+	switch s := step.(type) {
 	case *syntax.In:
 		return c.pipeIn(s.Body.Steps, now)
 	case *syntax.For:
 		inside := now
 		inside.repeats = "for"
 		c.pipeIn(s.Body.Steps, inside)
+		return now
 	case *syntax.OnExit:
 		return c.pipeIn(s.Body.Steps, now)
 	case *syntax.If:
@@ -92,10 +98,9 @@ func (c *checker) pipeStep(step syntax.Step, now pipeUse) pipeUse {
 		return c.pipeSides(now, sides...)
 	case *syntax.Run:
 		return c.pipeSides(now, s.Then, s.OnError)
-	case *syntax.Check:
-		return c.pipeSides(now, nil, s.OnError)
 	}
-	return now
+	// The step can also run none of its blocks.
+	return c.pipeSides(now, append(syntax.Blocks(step), nil)...)
 }
 
 // pipeSides joins the paths of a step where only one block runs. A nil block is a path without lines.
@@ -123,7 +128,7 @@ func (c *checker) readsPipe(step syntax.Step) (at diagnostic.Place, reads bool) 
 	if e := PipeOf(step); e != nil {
 		return e.Place(), true
 	}
-	for _, command := range commandsOf(step) {
+	for _, command := range CommandsOf(step) {
 		if call := c.project.CallOf(command); call != nil && call.Function.UsesPipe {
 			return command.Words[0].At, true
 		}

@@ -12,9 +12,10 @@ func (b *body) steps(steps []syntax.Step, st state) (after state, ends bool) {
 		last := i == len(steps)-1
 		var stops bool
 		st, stops = b.step(step, st, last)
-		ends = ends || stops
-		if cause := whyNothingFollows(step); cause != "" && !last {
-			b.report(diagnostic.New(diagnostic.NeverRuns, steps[i+1].Place(), cause))
+		nothingFollows := syntax.Ends(step) != syntax.NoEnding
+		ends = ends || stops || nothingFollows
+		if nothingFollows && !last {
+			b.report(diagnostic.New(diagnostic.NeverRuns, steps[i+1].Place(), whyNothingFollows(step)))
 			break
 		}
 	}
@@ -35,8 +36,10 @@ func whyNothingFollows(step syntax.Step) string {
 	return ""
 }
 
+// step tells in ends whether every path of its blocks ends.
 func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bool) {
 	b.acted = b.acted || isAct(step)
+	//exhaustive:enforce
 	switch s := step.(type) {
 	case *syntax.Assign:
 		b.assign(s, st)
@@ -55,7 +58,6 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		b.spawn(s, st)
 	case *syntax.Wait:
 		b.wait(s)
-		return st, true
 	case *syntax.If:
 		return b.ifStep(s, st)
 	case *syntax.For:
@@ -68,15 +70,12 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		b.confirm(s, st)
 	case *syntax.Fail:
 		b.value(s.Text, st, textType)
-		return st, true
 	case *syntax.Skip:
 		if !b.here.loop {
 			b.report(diagnostic.New(diagnostic.SkipOutside, s.At))
 		}
-		return st, true
 	case *syntax.Return:
 		b.returnStep(s, st)
-		return st, true
 	case *syntax.TemporaryFolder:
 		b.report(diagnostic.New(diagnostic.ResultUnused, s.At, string(syntax.FormTemporaryFolder)))
 	case *syntax.Action:
@@ -84,6 +83,7 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		if !syntax.Changes(s.Form) {
 			b.report(diagnostic.New(diagnostic.ResultUnused, s.At, string(s.Form)))
 		}
+	case *syntax.EnvDecl: // the parser takes it only at the top
 	}
 	return st, false
 }

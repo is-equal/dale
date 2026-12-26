@@ -79,7 +79,7 @@ func (c *checker) functionOrder() []*Function {
 func (c *checker) callsOf(steps []syntax.Step) []edge[*Function] {
 	var calls []edge[*Function]
 	walk(steps, func(step syntax.Step) {
-		for _, command := range commandsOf(step) {
+		for _, command := range CommandsOf(step) {
 			first := command.Words[0]
 			if function := c.project.Function(plainWord(first)); function != nil {
 				calls = append(calls, edge[*Function]{function, first.At})
@@ -89,7 +89,9 @@ func (c *checker) callsOf(steps []syntax.Step) []edge[*Function] {
 	return calls
 }
 
-func commandsOf(step syntax.Step) []*syntax.Command {
+// CommandsOf gives the commands of a step itself, and not the ones of its blocks.
+func CommandsOf(step syntax.Step) []*syntax.Command {
+	//exhaustive:enforce
 	switch s := step.(type) {
 	case *syntax.Run:
 		return []*syntax.Command{&s.Command}
@@ -103,6 +105,9 @@ func commandsOf(step syntax.Step) []*syntax.Command {
 		return captured(s.Value)
 	case *syntax.Print:
 		return captured(s.Value)
+	case *syntax.Spawn: // it refuses a function, and nobody asks here for its programs
+	case *syntax.EnvDecl, *syntax.EnvPath, *syntax.In, *syntax.Wait, *syntax.If, *syntax.For, *syntax.OnExit, *syntax.Confirm, *syntax.Fail,
+		*syntax.Skip, *syntax.Action, *syntax.TemporaryFolder:
 	}
 	return nil
 }

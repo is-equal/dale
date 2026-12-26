@@ -233,17 +233,11 @@ func (p *Plan) HasParallel() bool {
 	return slices.ContainsFunc(p.Tasks, func(t *Task) bool { return t.Parallel })
 }
 
-// HasConfirm tells whether one of the steps asks the person, also inside an if.
+// HasConfirm tells whether one of the steps asks the person. The check lets a confirm only in the body and in an if.
 func HasConfirm(steps []syntax.Step) bool {
-	return slices.ContainsFunc(steps, func(step syntax.Step) bool {
-		switch s := step.(type) {
-		case *syntax.Confirm:
-			return true
-		case *syntax.If:
-			return slices.ContainsFunc(s.Branches, func(b syntax.Branch) bool { return HasConfirm(b.Body.Steps) }) ||
-				s.Else != nil && HasConfirm(s.Else.Steps)
-		}
-		return false
+	return has(steps, func(step syntax.Step) bool {
+		_, ok := step.(*syntax.Confirm)
+		return ok
 	})
 }
 
