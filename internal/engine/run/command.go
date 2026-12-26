@@ -291,7 +291,8 @@ func startProblem(err error, name diagnostic.Text, at diagnostic.Place) diagnost
 }
 
 // wasInterrupted waits for the Ctrl-C of the terminal, because a program can get it, and end, before
-// dale reads its own. A program also sees the end of the reader of the output before dale. An on error or the next step would then start after it.
+// dale reads its own. An on error or the next step would then start after it. A program also sees before dale that the
+// output has no reader any more.
 func (s *scope) wasInterrupted(exit process.Exit, isDirect bool) bool {
 	if !isDirect || isClosed(s.stop()) {
 		return isClosed(s.stop())
