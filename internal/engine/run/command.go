@@ -2,8 +2,10 @@ package run
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -249,7 +251,7 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 	}
 	if err != nil {
 		w.close(false)
-		return value.Value{}, s.commandFailure(i, startProblem(err, name, i.at))
+		return value.Value{}, s.commandFailure(i, startProblem(err, name, i.at, c))
 	}
 	k.begin(running)
 	k.cleaningBegan = k.cleaningBegan || s.cleanup
@@ -285,14 +287,33 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 }
 
 // startProblem says why the system did not start a program.
-func startProblem(err error, name diagnostic.Text, at diagnostic.Place) diagnostic.Problem {
+func startProblem(err error, name diagnostic.Text, at diagnostic.Place, c process.Command) diagnostic.Problem {
+	cause := diagnostic.Reason(process.Cause(err))
 	switch {
 	case errors.Is(err, syscall.E2BIG):
 		return diagnostic.Make(diagnostic.TooManyArguments, at, name)
 	case errors.Is(err, syscall.ENOEXEC):
 		return diagnostic.Make(diagnostic.CannotStart, at, name)
+	case errors.Is(err, fs.ErrNotExist):
+		cause = cmp.Or(missingInterpreter(c), cause)
 	}
-	return diagnostic.Make(diagnostic.CannotStart, at, name).WithCause(diagnostic.Reason(process.Cause(err)))
+	return diagnostic.Make(diagnostic.CannotStart, at, name).WithCause(cause)
+}
+
+// missingInterpreter is for the "no such file" of the system about a script that is there. It is empty if the program of
+// the first line is not the reason.
+func missingInterpreter(c process.Command) diagnostic.Text {
+	program := system.Interpreter(c.Path)
+	if program == "" {
+		return diagnostic.Text{}
+	}
+	if strings.HasSuffix(program, "\r") {
+		return diagnostic.Say("the first line of the file asks for <program>, because its lines end in CRLF. Save the file with LF", diagnostic.Value(program))
+	}
+	if found, err := system.FileExists(system.Resolve(c.Dir, program)); found || err != nil {
+		return diagnostic.Text{}
+	}
+	return diagnostic.Say("the first line of the file asks for <program>, which does not exist", diagnostic.Value(program))
 }
 
 // wasInterrupted waits for the Ctrl-C of the terminal, because a program can get it, and end, before

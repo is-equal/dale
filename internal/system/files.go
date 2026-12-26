@@ -88,6 +88,27 @@ func regularFile(path string) error {
 	return nil
 }
 
+// maxFirstLine is more than Linux reads of the first line of a script, and as much as macOS does.
+const maxFirstLine = 512
+
+// Interpreter gives the program that the first line of a script asks for, with the \r of a CRLF that the system takes for
+// a part of its name. It is empty if the file is no script or cannot be read.
+func Interpreter(path string) string {
+	file, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer file.Close()
+	start, err := io.ReadAll(io.LimitReader(file, maxFirstLine))
+	line, isScript := strings.CutPrefix(string(start), "#!")
+	if err != nil || !isScript {
+		return ""
+	}
+	line, _, _ = strings.Cut(line, "\n")
+	program, _, _ := strings.Cut(strings.ReplaceAll(strings.TrimLeft(line, " \t"), "\t", " "), " ")
+	return program
+}
+
 // folderAbove is an error if the folder of a new file does not exist.
 func folderAbove(path string) error {
 	folder := filepath.ToSlash(filepath.Dir(path))
