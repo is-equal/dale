@@ -39,6 +39,9 @@ code --install-extension editors/vscode/dist/dale-vscode.vsix
 
 `.vscodeignore` names the files that stay out of the package.
 
+The `overrides` of `package.json` fix known vulnerabilities; remove them when `vsce` asks for `minimatch` 11.0.8 or
+later.
+
 ## When the language changes
 
 Change these files together with the documentation:

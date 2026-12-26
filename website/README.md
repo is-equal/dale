@@ -16,6 +16,9 @@ npm run dev
 Open <http://localhost:4321/dale/>. The page changes when you save a file. The search works only on the
 built website: run `npm run build` and then `npm run preview`.
 
+The `overrides` of `package.json` fix known vulnerabilities; remove them when `svgo` asks for `css-select` 7 or later
+and `css-what` 8.1.0 or later.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | opens the website for writing |
