@@ -37,6 +37,26 @@ function inner {
 	expectText(t, s.expect(c, 1), "outer ran out of time after 1s")
 }
 
+func TestACallCanIgnoreWhatAFunctionGivesBack(t *testing.T) {
+	s := newStage(t, `
+task t {
+  run make-image
+  run make-image {
+    print "it worked"
+  }
+  run act push
+}
+
+function make-image {
+  run act build
+  return "sha256:1"
+}
+`)
+	output, order := s.perform(0, nil, "t")
+	expectOrder(t, order, "build", "build", "push")
+	expectText(t, output, "it worked")
+}
+
 func TestACtrlCDoesNotStopAFunctionOfAnOnExit(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Go cannot send Ctrl-C to one program on Windows")

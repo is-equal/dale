@@ -263,7 +263,7 @@ func (b *body) changing(e syntax.Expr, st state) (*syntax.Name, holding, bool) {
 		return name, h, false
 	}
 	b.used[name.Name] = used
-	return name, h, b.canChange(name, h.value)
+	return name, h, b.canChange(name, h.value, st)
 }
 
 func (b *body) listAdd(a *syntax.Action, st state) {

@@ -2,8 +2,8 @@
 title: "yes or no"
 description: "Crea un parámetro que solo acepta dos respuestas: sí o no."
 rules:
-  - "Los únicos valores son `yes` y `no`. Solo un `env` acepta también `true`, `false`, `1` y `0`."
-  - "En la terminal, escribe también el valor: `--watch=yes`."
+  - "En el archivo, los únicos valores son `yes` y `no`. En la terminal y en un `env`, `true`, `false`, `1` y `0` también sirven."
+  - "En la terminal, `--watch` solo es lo mismo que `--watch=yes`. Cualquier otro valor va después del `=`: `--watch=no`."
   - "En un `if`, escribe solo el nombre, sin `is`."
 aliases: ["booleano", "verdadero o falso", "activar y desactivar", "boolean", "false", "flag", "switch"]
 ---
@@ -33,13 +33,13 @@ task start {
 
 </LineByLine>
 
-`dale start --watch=yes` le da el valor `yes` al parámetro `watch`. El `if` usa el nombre solo, sin comparar.
+`dale start --watch`, o `dale start --watch=yes`, le da el valor `yes` al parámetro `watch`. El `if` usa el nombre solo, sin comparar.
 
 <Columns>
 <Column title="Cuando sale bien">
 
 ```terminal
-$ dale start --watch=yes
+$ dale start --watch
 
 Watching files
 start watch=yes   done
@@ -49,13 +49,13 @@ start watch=yes   done
 <Column title="Cuando sale mal">
 
 ```terminal
-$ dale start --watch
+$ dale start --watch=on
 
-error: --watch has no value
+error: "on" is not a value of param --watch
   Cause: watch accepts yes, no
 ```
 
-El valor es obligatorio: `--watch=yes`. No se ejecutó nada.
+La respuesta es yes o no. No se ejecutó nada.
 
 </Column>
 </Columns>
@@ -66,25 +66,26 @@ El valor es obligatorio: `--watch=yes`. No se ejecutó nada.
 <Column title="Así no funciona">
 
 ```dale fragment
-$ dale start --watch=true
+$ dale start --watch no
 ```
 
 </Column>
 <Column title="Así funciona">
 
 ```dale fragment
-$ dale start --watch=yes
+$ dale start --watch=no
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-error: "true" is not a value of param --watch
-  Cause: watch accepts yes, no
+error: start has no argument no
+  Cause: --watch alone already says yes, and its value comes after the =
+  did you mean: --watch=no
 ```
 
-Los únicos valores son `yes` y `no`.
+`--watch` solo ya quiere decir sí, así que dale no adivina qué dice el `no` que viene después.
 
 ## En el uso diario
 

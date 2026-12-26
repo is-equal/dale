@@ -24,6 +24,9 @@ type Plan struct {
 	MissingFile error
 	// Pipe is the place that reads @pipe, or nil if no task of the call reads it.
 	Pipe *PipeUse
+	// MissingSecrets has the names of the secrets that are missing, only in a dry run. The names that depend on them have
+	// no value, so nobody can run this plan.
+	MissingSecrets []string
 }
 
 // Task is a task with its values. The same task with other values is another Task.
@@ -39,7 +42,8 @@ type Task struct {
 }
 
 type Param struct {
-	Name  string
+	Name string
+	// Value is only a stand-in if the param depends on a missing secret. Then the frame has no value for the name.
 	Value value.Value
 	Type  check.Type
 }
@@ -55,6 +59,10 @@ type Goal struct {
 	Task   *check.Task
 	Params map[string]value.Value
 	Args   []value.Value
+	// DryRun asks for a plan that only a person reads, so a missing secret is no error.
+	DryRun bool
+	// standIns has the params that depend on a missing secret.
+	standIns map[string]value.Value
 }
 
 const maxTasks = 1000
@@ -75,7 +83,7 @@ func TellSecrets(world *eval.World, env system.Env, task *check.Task) {
 // Build puts the task and all that it needs in order.
 func Build(world *eval.World, env system.Env, goal Goal) (*Plan, error) {
 	reached := reachable(goal.Task)
-	required, err := checkVariables(env, reached)
+	required, missingSecrets, err := checkVariables(env, reached, goal.DryRun)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +91,7 @@ func Build(world *eval.World, env system.Env, goal Goal) (*Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	b := &builder{plan: &Plan{World: world}, top: top, seen: map[string]*Task{}}
+	b := &builder{plan: &Plan{World: world, MissingSecrets: missingSecrets}, top: top, seen: map[string]*Task{}}
 	if _, err := b.add(goal, false); err != nil {
 		return nil, err
 	}
@@ -107,20 +115,28 @@ func reachable(task *check.Task) []*check.Task {
 	return found
 }
 
-func checkVariables(env system.Env, tasks []*check.Task) (required map[string]bool, err error) {
+// checkVariables also gives the secrets that are missing, if the plan is for a dry run. Otherwise they are an error.
+func checkVariables(env system.Env, tasks []*check.Task, dryRun bool) (required map[string]bool, missingSecrets []string, err error) {
 	required = map[string]bool{}
 	for _, task := range tasks {
 		for _, variable := range task.Env {
 			required[variable.Name] = true
-			if IsMissing(env, variable) {
-				return nil, diagnostic.New(diagnostic.EnvMissing, diagnostic.Place{}, task.Decl.Name.Name, variable.Name)
+			isMissing := IsMissing(env, variable)
+			if isMissing && dryRun && variable.Type.Secret {
+				if !slices.Contains(missingSecrets, variable.Name) {
+					missingSecrets = append(missingSecrets, variable.Name)
+				}
+				continue
+			}
+			if isMissing {
+				return nil, nil, diagnostic.New(diagnostic.EnvMissing, diagnostic.Place{}, task.Decl.Name.Name, variable.Name)
 			}
 			if err := eval.CheckVariable(env, variable); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 	}
-	return required, nil
+	return required, missingSecrets, nil
 }
 
 // IsMissing tells whether a variable has no value and no default.
@@ -131,17 +147,18 @@ func IsMissing(env system.Env, variable check.Variable) bool {
 
 func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 	frame := b.top.Enter(goal.Args)
-	if err := frame.Bind(goal.Task.Params, goal.Params); err != nil {
-		return nil, err
-	}
-	for _, declared := range goal.Task.Decl.Env {
-		if err := frame.Declare(declared); err != nil {
-			return nil, err
-		}
-	}
 	task := &Task{Check: goal.Task, Frame: frame, Parallel: parallel}
 	for _, p := range goal.Task.Params {
-		task.Params = append(task.Params, Param{p.Name, frame.Local(p.Name), p.Type})
+		v, err := b.bind(frame, p, goal)
+		if err != nil {
+			return nil, err
+		}
+		task.Params = append(task.Params, Param{p.Name, v, p.Type})
+	}
+	for _, declared := range goal.Task.Decl.Env {
+		if err := frame.Declare(declared); err != nil && !b.lacksSecret(err) {
+			return nil, err
+		}
 	}
 	if known, ok := b.seen[task.key()]; ok {
 		return known, nil
@@ -152,7 +169,7 @@ func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 	}
 	b.seen[task.key()] = task // before its needs, so that the limit counts it
 	for _, needs := range goal.Task.Decl.Needs {
-		group, err := b.group(frame, needs, parallel)
+		group, err := b.group(task, needs, parallel)
 		if err != nil {
 			return nil, err
 		}
@@ -163,25 +180,82 @@ func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 	return task, nil
 }
 
-func (b *builder) group(frame *eval.Frame, needs *syntax.Needs, parallel bool) (Group, error) {
+// lacksSecret tells whether a name has no value because of a missing secret. In a plan that runs, no secret is missing.
+func (b *builder) lacksSecret(err error) bool {
+	return len(b.plan.MissingSecrets) > 0 && eval.IsMissing(err)
+}
+
+// bind gives a param its value in the frame, or only a stand-in to the plan.
+func (b *builder) bind(frame *eval.Frame, p check.Variable, goal Goal) (value.Value, error) {
+	if standIn, ok := goal.standIns[p.Name]; ok {
+		return standIn, nil
+	}
+	err := frame.Bind([]check.Variable{p}, goal.Params)
+	if b.lacksSecret(err) {
+		return value.NewSecret(p.Name, "${"+b.plan.World.Project.Written(p.Default)+"}"), nil
+	}
+	return frame.Local(p.Name), err
+}
+
+// standIn is for a param whose word depends on a missing secret. Its text says where the value comes from, so that the
+// plan still puts two equal calls of a task together and keeps two different ones apart.
+func standIn(caller *Task, p check.Variable, word syntax.Word) value.Value {
+	parts := word.Parts
+	if word.Spread != nil {
+		parts = []syntax.Part{{Name: word.Spread}}
+	}
+	var sources []string
+	for _, part := range parts {
+		if v, err := caller.Frame.Join([]syntax.Part{part}); err == nil {
+			sources = append(sources, strconv.Quote(v.Reveal()))
+			continue
+		}
+		source := "${" + part.Name.Name + "}"
+		if i := slices.IndexFunc(caller.Params, func(p Param) bool { return p.Name == part.Name.Name }); i >= 0 {
+			source = caller.Params[i].Value.Reveal()
+		}
+		sources = append(sources, source)
+	}
+	return value.NewSecret(p.Name, strings.Join(sources, " "))
+}
+
+func (b *builder) group(caller *Task, needs *syntax.Needs, parallel bool) (Group, error) {
 	group := Group{Parallel: needs.Parallel && len(needs.Calls) > 1}
 	for _, call := range needs.Calls {
 		task := b.plan.World.Project.Task(call.Task.Name)
-		given := map[string]syntax.Word{}
-		for _, argument := range call.Args {
-			given[argument.Name.Name] = argument.Value
-		}
-		params, err := frame.Arguments(task.Params, given)
+		goal, err := b.goalOf(caller, task, call)
 		if err != nil {
 			return Group{}, err
 		}
-		needed, err := b.add(Goal{Task: task, Params: params}, parallel || group.Parallel)
+		needed, err := b.add(goal, parallel || group.Parallel)
 		if err != nil {
 			return Group{}, err
 		}
 		group.Tasks = append(group.Tasks, needed)
 	}
 	return group, nil
+}
+
+// goalOf reads what a line needs gives to the params of a task.
+func (b *builder) goalOf(caller *Task, task *check.Task, call *syntax.Call) (Goal, error) {
+	goal := Goal{Task: task, Params: map[string]value.Value{}, standIns: map[string]value.Value{}}
+	for _, p := range task.Params {
+		i := slices.IndexFunc(call.Args, func(a syntax.Argument) bool { return a.Name.Name == p.Name })
+		if i < 0 {
+			continue
+		}
+		word := call.Args[i].Value
+		read, err := caller.Frame.Arguments([]check.Variable{p}, map[string]syntax.Word{p.Name: word})
+		if b.lacksSecret(err) {
+			goal.standIns[p.Name] = standIn(caller, p, word)
+			continue
+		}
+		if err != nil {
+			return Goal{}, err
+		}
+		goal.Params[p.Name] = read[p.Name]
+	}
+	return goal, nil
 }
 
 // key tells two calls of the same task apart by the real values, so it never goes to a message.

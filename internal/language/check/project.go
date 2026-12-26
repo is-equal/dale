@@ -97,6 +97,13 @@ func (p *Project) Task(name string) *Task { return p.taskNamed[name] }
 // Function gives nil if there is no function with this name.
 func (p *Project) Function(name string) *Function { return p.functionNamed[name] }
 
+// LooksLikeATask tells whether a command has only the name of a task, so that a person can think that it runs the task. A
+// name in quotes says that the program is right, and so does the task with the name of its own program.
+func (p *Project) LooksLikeATask(command *syntax.Command, inTask string) bool {
+	name := plainWord(command.Words[0])
+	return len(command.Words) == 1 && name != inTask && p.Function(name) == nil && p.Task(name) != nil
+}
+
 // MeaningOf tells what a name stands for in its place. It works for the names of expressions, of texts, of
 // patterns and of words.
 func (p *Project) MeaningOf(name *syntax.Name) Meaning { return p.names[name] }

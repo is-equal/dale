@@ -5,7 +5,7 @@ rules:
   - "Se o programa falha, a tarefa para, a não ser que o bloco tenha `on error`."
   - "Com `NAME =` na frente, o valor guarda só a saída padrão, e o bloco só aceita `timeout`."
   - "Com `timeout`, a dale encerra um comando que demora demais. Sem ele, não há limite."
-  - "A ordem no bloco é `stdin`, `stdout`, `timeout`, `on error` e os passos."
+  - "No bloco, `stdin`, `stdout`, `timeout` e `on error` vêm em qualquer ordem, antes dos passos."
   - "Chama um programa direto, sem shell. `&&` e `|` são um erro."
   - "O nome do programa pode ser um valor, como em `run ${tool}`. O valor é um nome ou um caminho só, e nunca uma função."
   - "A dale procura os programas antes do primeiro passo. Um programa num passo que pode não rodar, como num `if`, só é procurado quando a tarefa chega nele, e um programa com `on error` pode faltar."

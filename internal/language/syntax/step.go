@@ -364,6 +364,9 @@ func (p *parser) readRun() Step {
 	if folder != nil && p.hasBlock() {
 		return &In{Node: p.node(from, p.pos), Folder: folder, Body: p.readSteps(from, "in")}
 	}
+	if folder != nil && p.isAssignment() {
+		p.failFolderFirst(from)
+	}
 	quiet := p.accept("quiet")
 	if !p.peek().is("run") {
 		cause := "run comes after quiet, and then the program"
@@ -378,6 +381,19 @@ func (p *parser) readRun() Step {
 		Node: node, Command: command, Quiet: quiet,
 		Stdin: s.stdin, Stdout: s.stdout, Timeout: s.timeout, OnError: s.onError, Then: s.block,
 	}
+}
+
+// failFolderFirst reports in "web" sha = run git …, whose name goes first.
+func (p *parser) failFolderFirst(from int) {
+	name, sign := p.peek(), p.look(1)
+	value := p.scan(sign.to)
+	d := diagnostic.New(diagnostic.NotExpected, p.place(name.from, sign.to), p.piece(name.from, sign.to)).
+		Because("the name comes first, and then in, its folder and run")
+	if value.is("run") {
+		folder, run := p.piece(from, name.from), p.piece(value.from, p.lineEnd(value.from))
+		d = d.Suggest(p.piece(name.from, sign.to) + " " + strings.TrimSpace(folder) + " " + strings.TrimSpace(run))
+	}
+	p.fail(d)
 }
 
 func (p *parser) readCheck() Step {

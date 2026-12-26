@@ -80,6 +80,59 @@ func TestTheLinesForANameOfASecretWorkWhenAPersonCopiesThem(t *testing.T) {
 	}
 }
 
+func TestANameThatIsLeftOverIsAWarningAndStopsNothing(t *testing.T) {
+	file := `
+registry = "registry.example"
+
+task build {
+  param tag: text = "latest"
+  for i in ["1", "2"] {
+    print "again"
+  }
+}
+`
+	output, _ := newStage(t, file).perform(0, nil, "--check")
+	for _, want := range []string{
+		"File      ok, 1 task, 3 warnings", "tasks.dale:2:1  warning: registry is never used", "tasks.dale:5:9  warning: tag is never used",
+		"tasks.dale:6:7  warning: i is never used\n  Cause: a step inside the for takes each item, as in print \"${i}\"",
+	} {
+		expectText(t, output, want)
+	}
+	s := newStage(t, file)
+	s.joined = true
+	output, _ = s.perform(0, nil, "build", "--tag=v1")
+	expectText(t, output, "2 warnings in the tasks of this call")
+	if strings.Count(output, "again\n") != 2 {
+		t.Errorf("the steps did not run:\n%s", output)
+	}
+}
+
+func TestAProgramWithTheNameOfATaskSaysSoWhenItFails(t *testing.T) {
+	file := `
+task act {
+  run act
+}
+
+task release {
+  run act
+}
+
+task quoted {
+  run "act"
+}
+`
+	for call, says := range map[string]bool{"release": true, "quoted": false, "act": false} {
+		s := newStage(t, file)
+		c := s.start(call)
+		s.next().end(1, "")
+		output := s.expect(c, 1)
+		expectText(t, output, "act failed with exit code 1")
+		if got := strings.Contains(output, "  Cause: act is also a task, and run starts a program"); got != says {
+			t.Errorf("%s says it: %v, want %v\n%s", call, got, says, output)
+		}
+	}
+}
+
 func TestAWarningOutsideOfTheCallIsNotCounted(t *testing.T) {
 	output, _ := newStage(t, warnedFile).perform(0, nil, "clean")
 	if strings.Contains(output, "warning") {

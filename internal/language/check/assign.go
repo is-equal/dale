@@ -126,16 +126,27 @@ func (b *body) canAssign(s *syntax.Assign, old *named, st state) bool {
 	if b.scope == "" {
 		return b.isFree(st, s.Name, "value")
 	}
-	return b.canChange(&s.Name, old)
+	return b.canChange(&s.Name, old, st)
 }
 
-func (b *body) canChange(name *syntax.Name, old *named) bool {
+func (b *body) canChange(name *syntax.Name, old *named, st state) bool {
 	if old.role == TopValue {
 		b.report(diagnostic.New(diagnostic.AtTop, name.At, name.Name))
 		return false
 	}
 	if old.fixed != "" {
-		b.report(diagnostic.New(diagnostic.CannotChange, name.At, name.Name).Because(old.fixed))
+		free := "new_" + name.Name
+		for b.isTaken(free, st) {
+			free = "new_" + free
+		}
+		d := diagnostic.New(diagnostic.CannotChange, name.At, name.Name).Because(old.fixed)
+		switch {
+		case old.role == ParamValue:
+			d = d.WithNext(diagnostic.FromFile("write " + free + " = " + name.Name + " before the other steps, and change " + free))
+		case old.fixed == nameOfFor:
+			d = d.WithNext(diagnostic.FromFile("give the new value another name, such as " + free))
+		}
+		b.report(d)
 		return false
 	}
 	if old.scope == "" {

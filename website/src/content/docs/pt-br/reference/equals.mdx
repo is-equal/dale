@@ -9,7 +9,7 @@ rules:
   - 'Uma palavra que começa algo na dale, como `env` ou `version`, não pode ser o nome.'
   - 'Texto vai entre aspas. Sem elas, é o nome de outro valor.'
   - 'Uma tarefa pode mudar um valor que ela criou, mas o tipo continua o mesmo.'
-  - 'Um valor que ninguém usa é um erro. A dale acha esse erro antes de rodar qualquer coisa.'
+  - 'Numa tarefa, um valor que ninguém usa é um erro. A dale acha esse erro antes de rodar qualquer coisa. No topo, ele é só um aviso do `dale --check`.'
 aliases: ["variável", "atribuir", "constante", "variable", "let", "const", "var", "declare"]
 ---
 
@@ -35,7 +35,7 @@ task push {
 
 </LineByLine>
 
-Daqui em diante, `image` vale `registry.example/my-app:latest`. Um valor que ninguém usa é erro, porque quase sempre é engano.
+Daqui em diante, `image` vale `registry.example/my-app:latest`. Um valor de uma tarefa que ninguém usa é erro, porque quase sempre é um nome errado.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -171,7 +171,7 @@ tasks.dale:2:9  error: total is a number, and "none" is a text
 
   total = "none"
           ^^^^^^
-  Cause: a value keeps its type when it changes
+  Cause: a value keeps its type when it changes, so give the new value another name
 ```
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`for … in`](/pt-br/reference/for/), [`file size`](/pt-br/reference/file-size/), [`print`](/pt-br/reference/print/), [`${name}`](/pt-br/reference/value/).

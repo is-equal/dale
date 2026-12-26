@@ -17,13 +17,15 @@ type refusal struct {
 }
 
 // isMissingProgram is the only refusal that also comes before the start after a step that can end the task, because to
-// stop in the middle of a deploy costs more than to ask for a program that the task normally uses.
+// stop in the middle of a deploy costs more than to ask for a program that the task normally uses. A program with a
+// path is a file of the project, and follows the rule of the files.
 const isMissingProgram = "a missing program"
 
 var refusals = []refusal{
 	{"a missing file for stdin", "gone", "run act {\n    stdin file v\n  }", "gone does not exist", false},
 	{"a folder for stdin", ".", "run act {\n    stdin file v\n  }", "is a folder", false},
-	{isMissingProgram, "gone", "run ./${v}", "./gone does not exist", false},
+	{isMissingProgram, "gone", "run ${v}", "gone is not installed", false},
+	{"a missing program with a path", "gone", "run ./${v}", "./gone does not exist", false},
 	{"a missing folder", "gone", "in v run act", "the folder gone does not exist", false},
 	{"a wrong value for a function", "gone", "run choose kind=${v}", `"gone" is not a value of param kind`, false},
 	{"a wrong value for a type", "gone", "answer: yes or no = v\n  if answer {\n    run act\n  }", `answer is "gone"`, false},
@@ -101,7 +103,7 @@ func TestDaleDemandsBeforeTheStartOnlyWhatRunsForSure(t *testing.T) {
 	for name, spot := range map[string]struct {
 		steps  string
 		early  bool
-		canEnd bool // an earlier step can end the task, so only a program comes before the start
+		canEnd bool // an earlier step can end the task, so only a program by its name comes before the start
 	}{
 		"in the task":                          {"STEP", true, false},
 		"in a for with items":                  {"for x in [\"one\"] {\nenv X = x\nSTEP\n}", true, false},
@@ -120,10 +122,11 @@ func TestDaleDemandsBeforeTheStartOnlyWhatRunsForSure(t *testing.T) {
 		for _, refused := range []struct {
 			step, want string
 			late       int // the exit code of the error at its line
-			isProgram  bool
+			isName     bool
 		}{
 			{"run act {\nstdin file v\n}", "gone does not exist", 2, false},
 			{"run choose kind=${v}", `"gone" is not a value of param kind`, 2, false},
+			{"run ./${v}", "./gone does not exist", 127, false},
 			{"run ${v}", "gone is not installed", 127, true},
 		} {
 			t.Run(name+"/"+refused.want, func(t *testing.T) {
@@ -135,7 +138,7 @@ func TestDaleDemandsBeforeTheStartOnlyWhatRunsForSure(t *testing.T) {
 				if err := os.WriteFile(filepath.Join(s.folder, "value"), nil, 0o600); err != nil {
 					t.Fatal(err)
 				}
-				code, wantEarly := refused.late, spot.early || spot.canEnd && refused.isProgram
+				code, wantEarly := refused.late, spot.early || spot.canEnd && refused.isName
 				if wantEarly {
 					code = 2
 				}
@@ -146,6 +149,15 @@ func TestDaleDemandsBeforeTheStartOnlyWhatRunsForSure(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestTheMessageOfTheTaskComesInPlaceOfTheErrorOfAMissingProgramOfTheProject(t *testing.T) {
+	s := newStage(t, "task a {\n  if not file \"app\" exists {\n    fail \"Build first: dale build\"\n  }\n  run ./app\n}\n")
+	output, _ := s.perform(1, nil, "a")
+	expectText(t, output, "Build first: dale build")
+	if strings.Contains(output, "./app") {
+		t.Errorf("dale also asks for the program:\n%s", output)
 	}
 }
 
@@ -202,6 +214,7 @@ func TestTheCheckOfTheFileOnlyWarnsAboutAProgramThatTheStartDoesNotDemand(t *tes
 		"an earlier step can make":  {"run act\nrun ./gone", "tasks.dale:3:5  warning: ./gone does not exist\n  Cause: only a uses it, after a program that can create it", 0},
 		"with a path":               {"run ./gone", "error: ./gone does not exist", 2},
 		"after a step that can end": {"if not file \"x\" exists {\nfail \"stops\"\n}\nrun gone", "error: gone is not installed", 2},
+		"a path after such a step":  {"if not file \"x\" exists {\nfail \"stops\"\n}\nrun ./gone", "tasks.dale:5:5  warning: ./gone does not exist\n  Cause: only a uses it, in a step that may not run", 0},
 		"a task in an on error":     {"run act {\non error {\nrun b\n}\n}", "error: b is a task, not a program", 2},
 	} {
 		t.Run(name, func(t *testing.T) {

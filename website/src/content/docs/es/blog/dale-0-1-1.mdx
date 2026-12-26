@@ -36,11 +36,20 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 - **`confirm` rechaza una respuesta sobre un secreto,** como `has_dash = text TOKEN contains "-"`, porque revela algo del secreto.
 - **Un [`secret`](/es/reference/secret/) no puede tener su valor en el archivo, tampoco en un lado de un `if`,** como en `key: secret = "abc" if local else KEY`. La 0.1.0 solo lo encontraba sin el `if`.
 - **`dale --check` encuentra líneas que la 0.1.0 ignoraba.** En un archivo con algunos errores, como un segundo `{` debajo de la línea que abre un bloque, la 0.1.0 dejaba líneas fuera sin dar un error.
+- **Una ruta equivocada de un script puede detener la tarea en el medio.** Con `run git push` y después `run ./scripts/notify.sh`, la 0.1.0 buscaba el script antes del primer paso. Ahora el push se ejecuta primero, porque [un programa anterior puede crear un archivo así](/es/reference/rules/#antes-del-primer-paso), y el error aparece en la línea del script. `dale --check` avisa antes.
 
 ## Cambió
 
+- **[La sangría puede ser con tabuladores](/es/reference/rules/#qué-tiene-un-archivo),** igual que con espacios. Solo dentro de un texto con `"""`, no mezcles los dos.
+- **`stdin`, `timeout`, `interval` y `on error` van en cualquier orden** en el bloque de un [comando](/es/reference/run/). Siguen yendo antes de los pasos del bloque.
+- **Un parámetro, un valor del principio del archivo o el nombre de un `for` que nadie usa es solo una [advertencia](/es/reference/command/#--check).** Antes, una línea que comentabas para probar algo podía detener todas las tareas del archivo. Un valor que crea una tarea y nadie usa sigue siendo un error.
+- **`run` puede ignorar lo que una función [devuelve](/es/reference/return/).** Antes, la llamada necesitaba un nombre para el valor, y algo tenía que usar ese nombre.
+- **[`on exit`](/es/reference/on-exit/#limpiar-solo-en-un-caso) también va dentro de un `if` y de un `in`,** al lado del paso que limpia. Sigue ejecutándose al final de la tarea.
+- **[La llamada](/es/reference/command/) acepta `--target prod` y `--watch`,** como casi todos los programas, y no solo `--target=prod` y `--watch=yes`. `--watch=true` también sirve. Un valor que empieza con `-` todavía necesita el `=`.
+- **[`dale --check`](/es/reference/command/#--check) tiene dos advertencias nuevas:** para `run test` cuando `test` también es una tarea, y para una función que llamas dentro de un `in` y que se ejecuta en la carpeta del proyecto.
 - **dale oculta más de un [`secret`](/es/reference/secret/#lo-que-dale-oculta).** En la salida que pasa por dale, la 0.1.0 mostraba un secreto, o una línea de él, con menos de 4 letras. Ahora también se convierte en `***`. En un secreto que es un JSON, también cada texto y cada número. dale también reconoce el secreto en URL, JSON, XML, base64 o hexadecimal, con cualquier signo que el programa escape y cualquier ancho de línea. Por eso, un secreto corto puede ocultar partes de la salida común.
 - **En GitHub Actions, cada línea de una tarea paralela tiene su nombre delante,** como en cualquier otro lugar: `lint | 3 problems`. Antes, la salida venía en un grupo, y el texto podía aparecer fuera de él. Un problem matcher que busca el comienzo de la línea no la encuentra en una tarea paralela.
+- **[`--dry-run`](/es/reference/command/#--dry-run) no pide los secretos.** Quien revisa un plan muchas veces no tiene la clave de producción. El plan aparece sin ella, y una línea dice los nombres de los secretos que necesita la ejecución real.
 - **dale dice qué archivo usa** cuando `tasks.dale` está en una carpeta de arriba. La línea va a la salida de error, así que `dale version > version.txt` no cambia.
 - **`dale build | head -1` detiene la tarea.** Cuando termina el programa que lee la salida, dale detiene la tarea, ejecuta su `on exit` y [sale con 141](/es/reference/command/#cuando-no-se-puede-escribir-la-salida), como hacen los programas de Unix. Si todos los pasos ya habían terminado, sale con 0. Antes, dale podía seguir con los próximos pasos, o mostrar un error. Un `dale --help | head -1` sigue saliendo con 0.
 - **`stdin file` acepta un dispositivo,** como `/dev/null`. Para una carpeta, el error dice que es una carpeta, y no que no existe.
@@ -50,6 +59,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 
 ## Corregido
 
+- Más errores muestran una salida, y funciona. Algunos ejemplos son una tarea que llamas en medio de otra, un `run` dentro de un `if`, un `on error` después de `name = run`, un `env NAME: type` dentro de un bloque y un parámetro que un paso cambia. Algunos sugerían una línea que también era un error.
 - `dale --help` podía mostrar los colores, los códigos y el texto invertido del archivo.
 - Un error antes del primer paso podía mostrar un secreto del entorno que usa la tarea.
 - Un elemento de una lista secreta, en un `for` o después de un [`add`](/es/reference/add/), podía aparecer. También las rutas que encuentra un `glob` con un secreto en la carpeta o en el patrón.
@@ -59,12 +69,12 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 - Ctrl-C y el `timeout` no terminaban una búsqueda larga de `folder … glob` o de `text … extract`.
 - Cuando el sistema no iniciaba un programa, el error daba un motivo equivocado, como para una lista de argumentos demasiado larga.
 - Para un programa con ruta que falta, como `./deploy.sh`, el error decía `is not installed`. Ahora dice `does not exist`.
-- dale pedía el archivo de un `stdin file` que la tarea no necesitaba, porque un paso anterior podía terminar la tarea.
+- dale pedía el archivo de un `stdin file`, o un programa con ruta, que la tarea no necesitaba, porque un paso anterior podía terminar la tarea. Así, un `if not file "app" exists { fail "Build first" }` arriba de `run ./app` ahora muestra tu mensaje.
 - dale rechazaba una tarea por un programa que falta, un archivo que falta o un valor equivocado dentro de un `on error` o de un `for` sin elementos, o por un programa como `./app`, que crea un paso anterior. Ahora el error [solo aparece si la tarea llega ahí](/es/reference/rules/#antes-del-primer-paso).
 - Un `for` que pone muchos elementos en una lista con [`add`](/es/reference/add/) era muy lento: 100 mil elementos tardaban más de un minuto. Ahora tardan menos de un segundo.
 - Un enlace que lleva a sí mismo detenía un `folder … glob`. Ahora la búsqueda sigue, y `exists` responde que no para ese enlace.
 - Cuando la primera línea de un script pide un programa que falta, o termina con un salto de línea de Windows, el error ahora lo dice.
-- Los errores ahora dicen qué escribir en lugar de un `*` en un `run`, de un `env` después de `needs`, de varios nombres en la línea de un `needs parallel`, de un nombre de `for` que nada usa, de `source` y de `-h`.
+- Los errores ahora dicen qué escribir en lugar de un `*` en un `run`, de un `env` después de `needs`, de varios nombres en la línea de un `needs parallel`, de `source` y de `-h`.
 - En un archivo o en un pipe, el texto antes de un retorno de carro desaparecía de una línea que escribe dale.
 - Un valor muy largo llenaba la pantalla en un error. Ahora la línea aparece cortada, con su tamaño.
 

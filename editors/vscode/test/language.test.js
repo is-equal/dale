@@ -805,7 +805,7 @@ test('each word of a download, a request and a response finds its own explanatio
   }
 })
 
-test('the lines of a block of a snippet are in the order that dale asks for', () => {
+test('the lines of a block of a snippet are in the order of the docs', () => {
   const order = ['method', 'query', 'header', 'body', 'sha256', 'executable', 'retry', 'interval', 'timeout', 'on error']
   for (const [name, snippet] of Object.entries(snippets)) {
     for (const text of writtenForms(snippet)) {

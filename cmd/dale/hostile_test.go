@@ -150,14 +150,17 @@ task a {
 		words []string
 		want  string
 	}{
-		{[]string{"--token", token}, "--token=***"},
 		{[]string{"token=" + token}, "did you mean: --token=***"},
 		{[]string{"-token=" + token}, "did you mean: --token=***"},
 		{[]string{"--token=first", token}, "the space ended the value of --token"},
 		{[]string{token}, "word 1 after a"},
 		{[]string{"--dry-run", token}, "word 2 after a"},
 		{[]string{"--" + token}, "word 1 after a"},
-		{[]string{"--msg", token}, "--msg has no value"},
+		{[]string{"--token", "first", token}, "the space ended the value of --token"},
+		{[]string{"--msg", token}, "a needs the param --token"},
+		{[]string{"--msg", "-" + token}, "did you mean: --msg=***"},
+		{[]string{"--token", "-" + token}, "did you mean: --token=***"},
+		{[]string{"--token", "first", "--target", token}, "target accepts dev, prod"},
 		{[]string{"msg=" + token}, "did you mean: --msg=***"},
 		{[]string{"--token=first", "--target=" + token}, "target accepts dev, prod"},
 	} {

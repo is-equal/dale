@@ -254,8 +254,8 @@ task e2 {
   env PIN: secret
   run act ${KIND}
 }`},
-	{name: "a value of the call", args: "e1 --count1=OUT", code: 2, want: "count1 accepts yes, no", file: `task e1 {
-  param count1: yes or no
+	{name: "a value of the call", args: "e1 --count1=OUT", code: 2, want: "count1 accepts on, off", file: `task e1 {
+  param count1: on or off
   env PIN: secret
   run act ${count1}
 }`},

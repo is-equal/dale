@@ -62,7 +62,7 @@ func (p *Plan) walk() error {
 	w := newWalker(p.World)
 	for _, task := range p.Tasks {
 		w.begin(task.Name())
-		w.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
+		w.body(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
 		if err := p.readPipe(task, w.pipes); err != nil && w.wrongValue == nil {
 			w.wrongValue = err
 		}
@@ -87,7 +87,7 @@ func AllUses(world *eval.World, env system.Env) ([]Use, []FileUse, error) {
 		frame := top.Enter(nil)
 		w.begin(task.Decl.Name.Name)
 		w.began = len(task.Needs) > 0
-		w.steps(frame, task.Decl.Body.Steps, situation{})
+		w.body(frame, task.Decl.Body.Steps, situation{})
 	}
 	files := slices.DeleteFunc(w.files, func(f FileUse) bool { return slices.Contains(w.askedFiles, f.Task+" "+f.written) })
 	return w.settled(), files, w.wrongValue
@@ -100,14 +100,44 @@ func Require(project *check.Project, uses []Use) error {
 		if use.Found {
 			continue
 		}
-		if (use.Need == Always || use.Need == MayNotRun) && use.literal && project.Task(use.Program) != nil {
-			return diagnostic.New(diagnostic.TaskAsProgram, use.Place, use.Program)
+		if (use.Need == Always || use.Need == MayNotRun) && use.literal && use.Program != use.Task && project.Task(use.Program) != nil {
+			return taskAsProgram(project, use)
 		}
 		if use.Need == Always {
 			return NotInstalled(project, use, uses)
 		}
 	}
 	return nil
+}
+
+// taskAsProgram says how to get what the other task does. Only the first step of a task can become a needs, because a needs
+// comes before the steps.
+func taskAsProgram(project *check.Project, use Use) diagnostic.Problem {
+	d := diagnostic.New(diagnostic.TaskAsProgram, use.Place, use.Program)
+	if words, ok := wordsOfNeeds(project.Task(use.Task).Decl.Body.Steps, use.Place); ok {
+		return d.WithSuggestion(diagnostic.FromFile(strings.Join(append([]string{"needs", use.Program}, words...), " ")))
+	}
+	return d.WithSuggestion(diagnostic.Text{}).
+		WithCause(diagnostic.Say("needs asks for a task, but only before the steps. A step runs a program or a function")).
+		WithNext(diagnostic.Say("put the steps of <task> in a function, and call the function here and in <task>", diagnostic.FromFile(use.Program)))
+}
+
+// wordsOfNeeds gives the name=value of the first step, if this step is at the place and a needs can take all that it has.
+func wordsOfNeeds(steps []syntax.Step, at diagnostic.Place) (words []string, ok bool) {
+	if len(steps) == 0 {
+		return nil, false
+	}
+	run, isRun := steps[0].(*syntax.Run)
+	if !isRun || run.Words[0].At != at || run.Folder != nil || run.Quiet || run.Then != nil {
+		return nil, false
+	}
+	for _, word := range run.Words[1:] {
+		if _, isArgument := word.Argument(); !isArgument {
+			return nil, false
+		}
+		words = append(words, word.Raw)
+	}
+	return words, true
 }
 
 // NotInstalled names the tasks that need a program.
@@ -201,8 +231,8 @@ func (now situation) within(need Need) situation {
 	return now
 }
 
-// demands tells whether dale needs the files and the values of the step before the start. A program needs only Always,
-// because to stop in the middle of a task costs more than to ask for a program that it normally uses.
+// demands tells whether dale needs the files and the values of the step before the start. A program by its name needs
+// only Always, because to stop in the middle of a task costs more than to ask for a program that it normally uses.
 func (now situation) demands() bool { return now.need == Always && !now.unsure }
 
 // place is where dale searches a program. Most tasks call the same few ones, so the walker searches each once.
@@ -245,6 +275,7 @@ type walker struct {
 	brief  map[*check.Function]bool
 	fails  map[*check.Function]bool // the answers of functionCanFail
 	pipes  []PipeUse                // of the task
+	exits  []func()                 // the on exit of the task or of the function
 	// onlyChecks is for --check. It runs nothing, so it looks at each value and file also in a block that may not run.
 	onlyChecks bool
 }
@@ -282,12 +313,23 @@ func (w *walker) settled() []Use {
 	return w.uses
 }
 
-// steps looks at each on exit after the other steps, from the last to the first, because that is when they run.
+// body looks at the steps of a task or of a function. It looks at each on exit after the other steps, from the last to
+// the first, because that is when they run.
+func (w *walker) body(frame *eval.Frame, steps []syntax.Step, now situation) {
+	around := w.exits
+	w.exits = nil
+	w.steps(frame, steps, now)
+	for _, exit := range slices.Backward(w.exits) {
+		exit()
+	}
+	w.exits = around
+}
+
 func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
 	for _, step := range steps {
 		if exit, ok := step.(*syntax.OnExit); ok {
 			atExit := frame.Clone()
-			defer func() { w.steps(atExit, exit.Body.Steps, now) }()
+			w.exits = append(w.exits, func() { w.steps(atExit, exit.Body.Steps, now) })
 			continue
 		}
 		w.step(frame, step, now)
@@ -419,6 +461,9 @@ func (w *walker) meetUnknown(step syntax.Step) {
 // UnknownStep is the error of a step that a part of dale forgot. The person approves the plan, so a step
 // never stays out of it in silence.
 func UnknownStep(step syntax.Step) diagnostic.Problem {
+	if decl, ok := step.(*syntax.EnvDecl); ok {
+		return check.EnvInBlock(decl)
+	}
 	return diagnostic.New(diagnostic.UnknownStep, step.Place())
 }
 
@@ -536,7 +581,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 			return
 		}
 		w.brief[call.Function] = w.isTired()
-		w.steps(w.enter(frame, call, now), call.Function.Decl.Body.Steps, situation{need: now.need, unsure: now.unsure, chance: now.chance})
+		w.body(w.enter(frame, call, now), call.Function.Decl.Body.Steps, situation{need: now.need, unsure: now.unsure, chance: now.chance})
 		return
 	}
 	canBeMade := w.began
@@ -561,7 +606,11 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	if !known && isPath {
 		return
 	}
-	if canBeMade && isPath {
+	// A program with a path is a file of the project, so the task can ask about it or make it.
+	if isPath && now.unsure {
+		now = now.within(MayNotRun)
+	}
+	if isPath && canBeMade {
 		now = now.within(CanBeMade)
 	}
 	file, found := w.lookPath(frame.Env, folder, words[0].Reveal())

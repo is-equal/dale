@@ -14,7 +14,7 @@ rules:
   - 'A word that begins something in dale, such as `env` or `version`, cannot be the name.'
   - 'Text goes in quotes. Without them, it is the name of another value.'
   - 'A task can change a value that it created, but the type stays the same.'
-  - 'A value that nothing uses is an error. dale finds it before anything runs.'
+  - 'In a task, a value that nothing uses is an error. dale finds it before anything runs. At the top, it is only a warning of `dale --check`.'
 aliases: ["variable", "assign", "constant", "set", "let", "const", "var", "declare"]
 ---
 
@@ -40,7 +40,7 @@ task push {
 
 </LineByLine>
 
-From here on, `image` is `registry.example/my-app:latest`. A value that nothing uses is an error, because it is almost always a mistake.
+From here on, `image` is `registry.example/my-app:latest`. A value of a task that nothing uses is an error, because it is almost always a wrong name.
 
 <Columns>
 <Column title="When it works">
@@ -176,7 +176,7 @@ tasks.dale:2:9  error: total is a number, and "none" is a text
 
   total = "none"
           ^^^^^^
-  Cause: a value keeps its type when it changes
+  Cause: a value keeps its type when it changes, so give the new value another name
 ```
 
 In this example: [`task`](/reference/task/), [`for … in`](/reference/for/), [`file size`](/reference/file-size/), [`print`](/reference/print/), [`${name}`](/reference/value/).

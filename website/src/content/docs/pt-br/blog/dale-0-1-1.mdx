@@ -36,11 +36,20 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - **O `confirm` recusa uma resposta sobre um segredo,** como `has_dash = text TOKEN contains "-"`, porque ela revela algo do segredo.
 - **Um [`secret`](/pt-br/reference/secret/) não pode ter o valor no arquivo, nem em um dos lados de um `if`,** como em `key: secret = "abc" if local else KEY`. A 0.1.0 só achava isso sem o `if`.
 - **O `dale --check` acha linhas que a 0.1.0 ignorava.** Num arquivo com alguns enganos, como um segundo `{` abaixo da linha que abre um bloco, a 0.1.0 deixava linhas de fora sem dar erro.
+- **Um caminho errado de um script pode parar a tarefa no meio.** Com `run git push` e depois `run ./scripts/notify.sh`, a 0.1.0 procurava o script antes do primeiro passo. Agora o push roda primeiro, porque [um programa anterior pode criar um arquivo assim](/pt-br/reference/rules/#antes-do-primeiro-passo), e o erro vem na linha do script. O `dale --check` avisa antes.
 
 ## Mudou
 
+- **[O recuo pode ser com tabs](/pt-br/reference/rules/#o-que-um-arquivo-tem),** como com espaços. Só dentro de um texto com `"""`, não misture os dois.
+- **`stdin`, `timeout`, `interval` e `on error` vêm em qualquer ordem** no bloco de um [comando](/pt-br/reference/run/). Eles continuam antes dos passos do bloco.
+- **Um parâmetro, um valor do topo ou o nome de um `for` que ninguém usa é só um [aviso](/pt-br/reference/command/#--check).** Antes, uma linha que você comentava para testar algo podia parar todas as tarefas do arquivo. Um valor que uma tarefa cria e ninguém usa continua sendo um erro.
+- **O `run` pode ignorar o que uma função [devolve](/pt-br/reference/return/).** Antes, a chamada precisava de um nome para o valor, e algo tinha que usar esse nome.
+- **O [`on exit`](/pt-br/reference/on-exit/#limpar-só-num-caso) também vai dentro de um `if` e de um `in`,** ao lado do passo que ele limpa. Ele continua rodando no fim da tarefa.
+- **[A chamada](/pt-br/reference/command/) aceita `--target prod` e `--watch`,** como quase todo programa, e não só `--target=prod` e `--watch=yes`. `--watch=true` também vale. Um valor que começa com `-` ainda precisa do `=`.
+- **O [`dale --check`](/pt-br/reference/command/#--check) tem dois avisos novos:** para `run test` quando `test` também é uma tarefa, e para uma função que você chama dentro de um `in` e que roda na raiz do projeto.
 - **A dale esconde mais de um [`secret`](/pt-br/reference/secret/#o-que-a-dale-esconde).** Na saída que passa pela dale, a 0.1.0 mostrava um segredo, ou uma linha dele, com menos de 4 letras. Agora ele também vira `***`. Num segredo que é um JSON, cada texto e cada número vira. A dale também reconhece o segredo em URL, JSON, XML, base64 ou hexadecimal, com qualquer sinal que o programa escape e qualquer largura de linha. Por isso, um segredo curto pode esconder partes da saída comum.
 - **No GitHub Actions, cada linha de uma tarefa paralela tem o nome dela na frente,** como em qualquer outro lugar: `lint | 3 problems`. Antes, a saída vinha num grupo, e o texto podia aparecer fora dele. Um problem matcher que procura o começo da linha não a acha numa tarefa paralela.
+- **O [`--dry-run`](/pt-br/reference/command/#--dry-run) não pede os segredos.** Quem revisa um plano muitas vezes não tem a chave de produção. O plano aparece sem ela, e uma linha diz os nomes dos segredos de que a execução de verdade precisa.
 - **A dale diz qual arquivo usa** quando o `tasks.dale` está numa pasta de cima. A linha vai para a saída de erro, então `dale version > version.txt` não muda.
 - **`dale build | head -1` para a tarefa.** Quando o programa que lê a saída termina, a dale para a tarefa, roda o `on exit` dela e [sai com 141](/pt-br/reference/command/#quando-não-dá-para-gravar-a-saída), como fazem os programas do Unix. Se todos os passos já tinham terminado, ela sai com 0. Antes, a dale podia seguir com os próximos passos, ou mostrar um erro. Um `dale --help | head -1` continua saindo com 0.
 - **O `stdin file` aceita um dispositivo,** como `/dev/null`. Para uma pasta, o erro diz que é uma pasta, e não que ela não existe.
@@ -50,6 +59,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 
 ## Corrigido
 
+- Mais erros mostram uma saída, e ela funciona. Alguns exemplos são uma tarefa que você chama no meio de outra, um `run` dentro de um `if`, um `on error` depois de `name = run`, um `env NAME: type` dentro de um bloco e um parâmetro que um passo muda. Alguns sugeriam uma linha que também era um erro.
 - O `dale --help` podia mostrar as cores, os códigos e o texto invertido do arquivo.
 - Um erro antes do primeiro passo podia mostrar um segredo do ambiente que a tarefa usa.
 - Um item de uma lista secreta, num `for` ou depois de um [`add`](/pt-br/reference/add/), podia aparecer. Os caminhos que um `glob` acha com um segredo na pasta ou no padrão também.
@@ -59,12 +69,12 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - O Ctrl-C e o `timeout` não terminavam uma busca longa de `folder … glob` ou de `text … extract`.
 - Quando o sistema não iniciava um programa, o erro dava o motivo errado, como para uma lista de argumentos longa demais.
 - Para um programa com caminho que falta, como `./deploy.sh`, o erro dizia `is not installed`. Agora ele diz `does not exist`.
-- A dale pedia o arquivo de um `stdin file` de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa.
+- A dale pedia o arquivo de um `stdin file`, ou um programa com caminho, de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa. Assim, um `if not file "app" exists { fail "Build first" }` acima de `run ./app` agora mostra a sua mensagem.
 - A dale recusava uma tarefa por causa de um programa que falta, um arquivo que falta ou um valor errado dentro de um `on error` ou de um `for` sem itens, ou por causa de um programa como `./app`, que um passo anterior cria. Agora o erro [só vem se a tarefa chega lá](/pt-br/reference/rules/#antes-do-primeiro-passo).
 - Um `for` que põe muitos itens numa lista com [`add`](/pt-br/reference/add/) era muito lento: 100 mil itens levavam mais de um minuto. Agora levam menos de um segundo.
 - Um link que leva a ele mesmo parava um `folder … glob`. Agora a busca continua, e o `exists` responde que não para esse link.
 - Quando a primeira linha de um script pede um programa que falta, ou termina com uma quebra de linha do Windows, o erro agora diz isso.
-- Os erros agora dizem o que escrever no lugar de um `*` num `run`, de um `env` depois do `needs`, de vários nomes na linha de um `needs parallel`, de um nome de `for` que nada usa, de `source` e de `-h`.
+- Os erros agora dizem o que escrever no lugar de um `*` num `run`, de um `env` depois do `needs`, de vários nomes na linha de um `needs parallel`, de `source` e de `-h`.
 - Num arquivo ou num pipe, o texto antes de um retorno de carro sumia de uma linha que a dale escreve.
 - Um valor muito longo enchia a tela num erro. Agora a linha aparece cortada, com o tamanho dela.
 

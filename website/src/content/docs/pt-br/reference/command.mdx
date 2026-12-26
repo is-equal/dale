@@ -25,7 +25,9 @@ build target=production   done   8.0s
 
 - Cada chamada roda uma tarefa. Para rodar várias, crie uma tarefa que pede as outras com [`needs`](/pt-br/reference/needs/).
 - O nome da tarefa vem primeiro. Depois dele, a ordem não importa, a não ser depois de `--`.
-- Um parâmetro é `--name=value`. O valor começa depois do primeiro `=`. `param web_port` é `--web-port`.
+- Um parâmetro é `--name=value`, ou `--name value`. Com o `=`, o valor começa depois do primeiro. `param web_port` é `--web-port`.
+- Um valor que começa com `-` precisa do `=`, como em `--name=-x`, porque a dale poderia tomar o valor por uma opção.
+- Um [`yes or no`](/pt-br/reference/yes-no/) não precisa de valor: `--watch` é o mesmo que `--watch=yes`. Para dizer não, escreva `--watch=no`.
 - Um valor com espaço precisa de aspas: `--name="Ana Lima"`.
 - Um [`param`](/pt-br/reference/param/) sem valor padrão é obrigatório.
 - A última linha mostra os parâmetros, inclusive os que têm valor padrão. Um [`secret`](/pt-br/reference/secret/) mostra só o nome.
@@ -165,13 +167,16 @@ Um erro no arquivo ou um programa que falta é erro, e o comando falha. Estas co
 
 - um programa que só aparece dentro de um `if`. Se a tarefa pergunta por ele com [`program … exists`](/pt-br/reference/program/), não há aviso;
 - um programa que só aparece num `on error`, abaixo de um no mesmo bloco ou num `for` que pode não ter itens. Veja [quando cada erro vem](/pt-br/reference/rules/#antes-do-primeiro-passo);
-- um programa com caminho, como `./my-app`, que um passo anterior pode criar;
+- um programa com caminho, como `./my-app`, que um passo anterior pode criar, ou depois de um passo que pode terminar a tarefa;
 - um programa chamado só com [`on error`](/pt-br/reference/on-error/#um-programa-que-pode-faltar), porque a tarefa diz o que fazer sem ele;
 - um arquivo do [`stdin file`](/pt-br/reference/stdin/#um-arquivo) que não existe ou que a dale não consegue ler, porque outra tarefa pode criar o arquivo. Se um passo anterior pode criar, ou se a tarefa pergunta por ele com [`file … exists`](/pt-br/reference/file-exists/), não há aviso;
+- um parâmetro, um valor do topo ou o nome de um [`for`](/pt-br/reference/for/) que ninguém usa, porque ele não muda nada no que roda;
 - um `on error` que [só tem `print`](/pt-br/reference/on-error/#se-você-esquecer-o-fail), porque ele pode esconder uma falha;
 - um programa que é uma das opções de um valor, como em [`run ${tool}`](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe);
 - um valor com o nome de uma opção, como `production`, porque em `target is production` a opção ganha;
 - uma função com o [nome de um programa](/pt-br/reference/function/#com-o-nome-de-um-programa), porque o `run` sempre chama a função;
+- `run test` sem argumentos, quando `test` também é uma tarefa, porque o `run` inicia o programa, e não a tarefa. Entre aspas, como em `run "test"`, não há aviso;
+- uma função que você chama dentro de um [`in`](/pt-br/reference/in/) e que não escolhe uma pasta, porque os passos dela começam na raiz do projeto;
 - um `text` com nome de segredo, como `GH_TOKEN`, porque o tipo certo é [`secret`](/pt-br/reference/secret/#o-erro-mais-comum);
 - uma palavra de um comando que é só o nome de um valor da dale, como em `run echo @root`, porque ali ela é texto;
 - um nome que a dale não conhece numa pergunta sobre [`@system_name`](/pt-br/reference/system-name/), porque surgem sistemas novos;
@@ -292,7 +297,7 @@ Nothing was run.
 ```
 
 - As tarefas abaixo de `At the same time` (ao mesmo tempo) vêm do [`needs parallel`](/pt-br/reference/needs-parallel/). Uma que espera outra diz isso, como em `website, after 3`. Com pouca memória livre, a dale ainda pode começar uma mais tarde.
-- Um [`secret`](/pt-br/reference/secret/) mostra só o nome, também dentro de um texto maior.
+- Um [`secret`](/pt-br/reference/secret/) mostra só o nome, também dentro de um texto maior. Se a variável de um segredo falta ou está vazia, o plano aparece mesmo assim, e uma linha abaixo dele diz o que a execução de verdade precisa: `The real run needs a secret that is missing or empty: API_TOKEN`. Qualquer outra variável que falta é um erro.
 - Uma tarefa com [`confirm`](/pt-br/reference/confirm/) mostra a pergunta dela. `may ask` quer dizer que só a execução sabe se a pergunta vem.
 - Um [`if`](/pt-br/reference/if/) com a resposta conhecida mostra só os passos que vão rodar. Se a resposta depende da execução, ele mostra a pergunta.
 - Um [`for`](/pt-br/reference/for/) mostra a lista, e os passos uma vez.

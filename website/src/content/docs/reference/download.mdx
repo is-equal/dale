@@ -19,7 +19,7 @@ rules:
   - '`executable` lets the file run on macOS and Linux. On Windows it does nothing, because there the `.exe` of the name counts.'
   - 'A code outside 200 to 299 stops the task, because an error page is not the file.'
   - 'Without `method`, it is a `GET`. `method HEAD` is an error, because its answer never has a file.'
-  - 'The order in the block is `method`, `query`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` and `on error`.'
+  - 'The block takes `method`, `query`, `header`, `body`, `sha256`, `executable`, `retry`, `timeout` and `on error`, in any order.'
 aliases: ["curl", "curl -O", "wget", "fetch", "http", "get a file", "Invoke-WebRequest", "install a tool", "resume", "query string", "search params"]
 ---
 

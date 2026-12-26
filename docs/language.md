@@ -16,13 +16,14 @@ It does not teach the words. For that, open the [page of each word](../website/s
 
 - "Error" means: dale stops. The name in square brackets, such as [no-timeout], is the `id` of the error in [5.2](#52-table).
 - "Before running" means: no program started and no file changed.
+- **dale refuses only what changes the result or hides a mistake.** Style is no error: how to indent, or an order of lines that changes nothing.
 
 ## 1. The text of the file
 
 ### 1.1 Lines
 
-1. The file is UTF-8. dale accepts `\r\n` when it reads, and treats it as `\n`. A BOM at the start and a tab outside quotes are errors.
-2. Each step takes one line. The indentation does not change the meaning. The task reads like a script, because each line does one thing.
+1. The file is UTF-8. dale accepts `\r\n` when it reads, and treats it as `\n`. A BOM at the start is an error.
+2. Each step takes one line. The indentation does not change the meaning. Outside quotes, a tab is the same as a space. The task reads like a script, because each line does one thing.
 3. An empty line does not count. A `#` at the start of the line, or after a space and outside quotes and a pattern, starts a comment. The comment goes to the end of the line. This is also true in a command. A `#` with no space before it is text: `https://a.com/#b`. To pass a `#` alone, use quotes.
 4. A `\` at the end of the line joins the next line, with one space in the place of the two indentations. It works in any line. `--fmt` writes this form only in commands and lists.
 5. The line after the `\` cannot be empty or a comment. A `\` inside a text does not join lines. Nothing comes after the `\`, not even a comment.
@@ -68,6 +69,7 @@ headchar = letter | digit | "!" | "$" | "%" | "&" | "*" | "+" | "-" | "." | "^" 
 - **`SHORT`** stays on one line. **`LONG`** can have several lines, and accepts `"` without an escape. Both replace `${ }` and have the same escapes.
 - **End of `LONG`:** if there are more than three quotes in a row, the last three close the text, and the others are text: `"""say "hi""""` gives `say "hi"`.
 - **Spaces of `LONG`**, in this order, before dale replaces the values: the line break right after the opening quotes does not count; the line break before the closing quotes does not count, if they are alone on the line; dale removes the common indentation of the lines that are not empty, and the line of the closing quotes counts for it.
+  - **Tabs:** a tab and a space are never the same for the common indentation. If a tab in one line and a space in another one end the common part, and no line has only that part, nobody can tell what to remove. This is an error [mixed-indent] if the line of the opening quotes starts with a tab. If not, dale removes only the common part, because 0.1.0 accepted this text in a file with spaces.
 - **`PATTERN`** exists only after `text NAME` and `find`, `extract`, `replace` or `matches`. In another place, `/` is the calculation or part of a word. A `/` inside it is always `\/`, also in `[ ]`. Each letter appears once. An empty pattern is an error. It goes between slashes, as in JavaScript, because then nobody confuses a pattern with a text.
 - **`$` in double quotes or in a command:** followed by a letter, a number, `_`, `(`, `{` or one of the signs `? @ $ ! # *`, it is an error, except in `value` and `spread`. In the other cases it is text: `"^a$"`. Inside the quotes, `\$` writes the sign.
 - Inside `${ }` only a name fits, without a space. The `@` of a built-in value goes inside: `${@root}`.
@@ -146,10 +148,10 @@ atom       = text | NUMBER | VERSION | "yes" | "no" | list | ref ;
 list       = "[" [ atom { "," atom } ] "]" ;
 
 command    = [ "in" operand ] [ "quiet" ] "run" words [ run_block ] ;
-run_block  = "{" [ stdin ] [ stdout ] [ timeout ] [ on_error ] { step } "}" ;
+run_block  = "{" { stdin | stdout | timeout | on_error } { step } "}" ;
 in_block   = "in" operand "{" step { step } "}" ;
-check      = "check" words "{" [ stdin ] [ "interval" DURATION ] timeout [ on_error ] "}"
-           | "check" ask "{" [ query ] [ header ] [ body ] [ "interval" DURATION ] timeout [ on_error ] "}" ;
+check      = "check" words "{" { stdin | "interval" DURATION | timeout | on_error } "}"
+           | "check" ask "{" { query | header | body | "interval" DURATION | timeout | on_error } "}" ;
 spawn      = "spawn" "{" spawned { spawned } "}" ;
 spawned    = [ "in" operand ] "run" words [ "{" "name" text "}" ] ;
 stdin      = "stdin" ( "file" operand | atom ) ;
@@ -158,10 +160,10 @@ timeout    = "timeout" DURATION ;
 on_error   = "on" "error" "{" step { step } "}" ;
 on_exit    = "on" "exit" "{" step { step } "}" ;
 
-download   = "download" operand "to" operand [ "{" [ "method" METHOD ] [ query ] [ header ] [ body ]
-             [ "sha256" operand ] [ "executable" ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
-request    = ask [ "{" [ query ] [ header ] [ body ] [ retry ] [ timeout ] [ on_error ] "}" ] ;
-answer     = ask [ "{" [ query ] [ header ] [ body ] [ retry ] [ timeout ] "}" ] ;
+download   = "download" operand "to" operand [ "{" { "method" METHOD | query | header | body
+             | "sha256" operand | "executable" | retry | timeout | on_error } "}" ] ;
+request    = ask [ "{" { query | header | body | retry | timeout | on_error } "}" ] ;
+answer     = ask [ "{" { query | header | body | retry | timeout } "}" ] ;
 ask        = "request" METHOD operand ;
 query      = "query" "{" form_field { form_field } "}" ;
 header     = "header" "{" HEADER "=" atom { HEADER "=" atom } "}" ;
@@ -215,6 +217,8 @@ change     = "file" operand ( ( "write" | "append" ) atom | "delete" | ( "copy" 
            | "json" json_from ( "set" TEXT "to" ( atom | "nil" ) | "add" ( atom | "nil" ) "to" TEXT | "remove" TEXT ) ;
 ```
 
+**The settings of a block** are the lines such as `stdin`, `timeout` and `on error`, in the block of a command, a `check`, a `download` or a `request`. They go in any order, and each one at most once. A `check` needs its `timeout`. In a `run`, they come before the steps: a setting after a step is an error [param-late], because an `on error` below a step looks as if it also covers that step.
+
 ### 1.5 Place of each step
 
 The grammar accepts a `step` in every block. These rules say where it is valid. dale checks all of them before running.
@@ -222,7 +226,7 @@ The grammar accepts a `step` in every block. These rules say where it is valid. 
 | Step | Valid in | Cannot |
 |---|---|---|
 | `confirm` | the body of the task, or any side of an `if` of it | come after a step, also in another side of the same `if`. **A line that keeps a value does not count as a step:** `name = …`, with `run`, `request`, an action or a function. These count: `env NAME = …`, `env PATH …`, `folder temporary`, `list … add`, `download` and a `run` or `request` on its own. Be in a `for`, a function or the block of a command |
-| `on exit` | the body of the task or of the function | be the last step; be in an `if` or `for` |
+| `on exit` | the body of the task or of the function, and there also inside an `if` and an `in`, at any depth | come where no step follows it, also after its `if` or `in`; be in a `for`, because it runs only at the end, when each value has what the last item gave it; be in the block of a command, in an `on error` or in another `on exit` |
 | `spawn` | the body of the task | be in an `if`, a `for`, a function or the block of a command |
 | `wait` | the body of the task, as the last step, with a `spawn` before it | be in another block |
 | `skip` | inside a `for`, at any depth | have a step after it in the same block |
@@ -235,6 +239,8 @@ At the top, these are valid: written values, lists, calculations, built-in value
 Only lines that keep a value come before the `confirm`, because the question shows what will happen, and nothing happens before it. If a program or a `request` gives a value and also changes something, this caution belongs to the person who writes.
 
 No command goes at the top, because `--help` and `--check` never run anything.
+
+`env NAME: type` goes at the top or before the steps, and never inside a block [env-place], because dale checks the variables before the first step. The error stops the task that has it, and not the others.
 
 ### 1.6 Points with two readings
 
@@ -309,8 +315,8 @@ No command goes at the top, because `--help` and `--check` never run anything.
 - A side that ends in `fail`, `skip` or `return` does not count in the last row of the table.
 - A function sees its own parameters and values and the ones of the top. It does not see the names of who called it.
 - A name created inside a `for` does not exist after it. A change to a name from outside stays.
-- **Without use is an error:** every value, `param` and name of a `for` must appear somewhere. A variable of `env` counts as used, because the programs receive it. A value without use is almost always a wrong name.
-- **An answer without use is an error:** an action that gives a value, or a function that returns a value, needs `name =`.
+- **Without use:** a value that a task or a function creates and nothing reads is an error [never-used], because it is almost always a wrong name, as in `flgas = "--minify"`. A `param`, a value of the top and the name of a `for` give only a warning [warn-unused], because they often stay while a person tries something, and they change nothing in what runs. A variable of `env` counts as used, because the programs receive it.
+- **An answer without use is an error** [result-unused]: an action that gives a value needs `name =`, because the line does nothing without it. The call of a function that returns a value does not need it, because its steps still do their work.
 
 ### 2.3 Types
 
@@ -330,7 +336,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 3. A list does not contain a list. A written list does not accept `nil`.
 4. `name: type = …` reads a text in that type. Spaces and line breaks around it do not count. With `list of`, it converts each item.
 5. How each type is read: `number` accepts only digits, with zeros on the left. `version` refuses anything left over. `yes or no` accepts `yes` and `no`, and also `true` and `false` if it comes from JSON. `json` checks the whole text.
-6. `env NAME: yes or no` also accepts `true`, `false`, `1` and `0`.
+6. `env NAME: yes or no` and a `param` of this type in the call also accept `true`, `false`, `1` and `0`. In the file, only `yes` and `no` exist.
 7. A text that goes to a `param` through `run` or `needs` is read in the type of the `param`. A text that does not fit is an error, before running if it is already known.
 8. `${name}` becomes text: a version comes out as it was written, `yes` comes out as `yes`, and a list is an error.
 
@@ -517,7 +523,7 @@ The numbers of the diagram are the ones of this list.
 6. Find the task. Read the parameters and what comes after `--`.
 7. Read the environment and each `--env-file`. Check the variables of the tasks and functions that the call reaches. Of the ones declared at the top, check **only the ones that the plan uses** ([3.9](#39-environment-and-path)). dale takes the secrets from the environment before the plan, so that an error of the plan hides them.
 8. Build the plan: the task and its `needs`, with the values. The same task with the same values goes in once. The plan goes up to 1000 tasks.
-9. With `--dry-run`, show the plan with the steps ([4.2](#42-options)) and exit with 0. A missing program does not prevent it. No line runs.
+9. With `--dry-run`, show the plan with the steps ([4.2](#42-options)) and exit with 0. A missing program and a missing `secret` do not prevent it. No line runs.
 10. Look for the programs of the plan ([3.3](#33-programs)) and the known files of `stdin file` and `body file`, and check the known paths of `delete`. The table of [3.3](#33-programs) says when a missing program, a missing file or a wrong value stops the call here, and when the error comes at its line. If a task reads `@pipe` and nothing comes, stop ([3.12](#312-what-comes-through-a-pipe)).
 11. Ask the question ([3.2](#32-the-question)).
 12. Run the plan ([3.4](#34-dependencies-and-parallel-tasks)) and the tasks ([3.5](#35-a-task)).
@@ -555,17 +561,17 @@ A path that only a step knows causes a question at that line, one per item of a 
   | Where the step is | Missing program | Missing file of `stdin file`, or wrong value |
   |---|---|---|
   | in the body of the task | before the first step | before the first step |
-  | after a step that can end the task, such as an `if` with a `fail` or a `return`, also inside a function | before the first step | at its line |
+  | after a step that can end the task, such as an `if` with a `fail` or a `return`, also inside a function | by its name, such as `docker`: before the first step. With `/`, such as `./app`: at its line | at its line |
   | in an `if`, in an `on error`, below an `on error` in the same block, or in a `for` that can have no items | at its line | at its line |
   | after a program that can create it, such as a build | with `/` in its name, such as `./app`: at its line | a file: at its line |
 
-  The reason: a task must not stop because of something that it does not use. But to stop in the middle of a deploy costs more than to ask for a program that the task normally uses.
+  The reason: a task must not stop because of something that it does not use. But to stop in the middle of a deploy costs more than to ask for a program that the task normally uses. A program with `/` in its name is a file of the project, so it follows the rule of the files: the task can make it, or ask about it and end with its own message.
 - **It also does not look before for these:** a program called with `on error`; one that the task asks about with `program … exists` or `path`; a `run ${name}` with a value that is still unknown; and all of them, if an `env PATH` uses a folder that is still unknown. dale looks for these at their line.
 - `--check` gives a warning [warn-program], and not an error, for a missing program that dale does not look for before. There is no warning if the task asks about it. Two things are an error of `--check` in an `on error`, below it and in a `for` too, because they are wrong in the file itself: the name of a task in the place of a program, and a known wrong value.
 - `--check` gives a warning [warn-file] for each known file of `stdin file` that no program can read, also inside an `if`, a `for` or an `on error`. It is never an error, because another task, such as a build, can make the file. There is no warning if an earlier step or a needed task can make it, or if the task asks about it with `file … exists`.
 - A name with `/` starts from the folder where the command runs. Without `/`, the `PATH` of the task applies. On Windows, dale tries the extensions of `PATHEXT`. dale ignores a relative folder that came in the `PATH` of the system, because it would run a program of the current folder.
 - In a `run ${name}`, the value is always a program, never a function.
-- With the name written, a function of the project wins over a program.
+- With the name written, a function of the project wins over a program. A task never does: `run test` starts the program `test`. If no program has the name, it is an error [task-as-program]. If one has it, and the command has no argument and no quotes, `--check` gives a warning [warn-task], and a failure of the program says it too. The task `test` itself can call the program `test`.
 
 ### 3.4 Dependencies and parallel tasks
 
@@ -589,11 +595,11 @@ A path that only a step knows causes a question at that line, one per item of a 
 1. Wait for the `needs`.
 2. Take the `lock`.
 3. Wait for the resources. The time of the task starts here.
-4. Run the steps in order. At an `on exit`, keep it. At a `spawn`, start the programs and go on.
+4. Run the steps in order. At an `on exit`, keep it, with the folder of the `in` around it. At a `spawn`, start the programs and go on.
 5. If the last step is `spawn` or `wait`, stay until Ctrl-C or until a program ends.
 6. The task ends at the end of the steps, at the first error without `on error`, at a `fail`, at a `timeout` or at a Ctrl-C.
 7. End the programs of the `spawn`. None stays alive after the task, because a port in use breaks the next run.
-8. Run the kept `on exit` blocks, from the last to the first.
+8. Run the kept `on exit` blocks, from the last to the first, each one in its folder. One that is in an `if` or in an `in` also waits until here. If its folder does not exist anymore, this block fails.
 9. Delete the folders of `folder temporary`.
 10. Release the claim and the `lock`, write the history and write the result line.
 
@@ -639,7 +645,7 @@ A path that only a step knows causes a question at that line, one per item of a 
 ### 3.7 A function
 
 1. The call is `run name param=value`. The same rule applies in `check`. A parameter that is missing, extra or repeated is an error before running.
-2. Its paths start from the root, and not from the `in` of who called. `in "web" run f` is an error if `f` is a function.
+2. Its paths start from the root, and not from the `in` of who called. `in "web" run f` is an error if `f` is a function. Inside `in "web" { }`, `--check` gives a warning [warn-in-function] if `f` starts a program without its own `in`.
 3. The first error ends the function. An `on error` in the call covers all its steps.
 4. If one path returns a value, all of them end in `return` or `fail`, with the same type.
 5. Its `on exit` runs when it ends. An `env` created in it ends with it.
@@ -769,7 +775,7 @@ What is valid for only one of them is in [3.14](#314-download) and [3.15](#315-r
 4. In this `on error` there is no `@output` and no `@exit_code`, because no program ran. The `@exit_code` of the `on error` of a function is 1, if it was a request that failed in it.
 5. A request that stops the task exits with 1. An error of dale exits with 2.
 
-**The block.** The lines come in this order, and each one appears at most once. No step fits in the block outside the `on error`, because the next steps go after it.
+**The block.** The lines go in any order, and each one appears at most once. No step fits in the block outside the `on error`, because the next steps go after it.
 
 | Line | `download` | `request` | `name = request` | `check request` |
 |---|---|---|---|---|
@@ -956,11 +962,16 @@ dale [--help] [--version]
 dale TASK --help
 dale --check [--env-file=PATH]...
 dale --fmt [--check]
-dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH]... [-- WORDS]
+dale TASK [--name=value | --name value | --name]... [--dry-run] [--confirm] [--plain] [--env-file=PATH]... [-- WORDS]
 ```
 
 1. The task comes first. After it the order is free, up to `--`.
-2. The value starts after the first `=`. `--name value` is an error. `param web_port` in the file is only `--web-port` in the call. The reason: `-` is the common form of an option, and `_`, the one of a name in a file. `--web_port` is an error that suggests `--web-port`.
+2. The value starts after the first `=`, or is the next word.
+   - `--name` alone means `--name=yes` for a `param` of the type `yes or no`, so this type never takes the next word. `--watch no` is an error that suggests `--watch=no`.
+   - For the other types, `--name` without a value is an error. A next word that starts with `-` is not the value, because it can be an option after a forgotten value. Such a value needs the `=`: `--name=-x`.
+   - The next word must be right after the name. In `--target --dry-run prod` it is not, and after `--` no word is of dale.
+
+   dale writes each form as `--name=value` before all else, so the errors, the `Next` and `TASK --help` know only this one. `param web_port` in the file is only `--web-port` in the call. The reason: `-` is the common form of an option, and `_`, the one of a name in a file. `--web_port` is an error that suggests `--web-port`.
 3. A list repeats the option. To repeat another `param` is an error. A list without a default needs one item or more.
 4. `--name=` is valid only in `text`.
 5. `--` in a task that does not use `@args` is an error.
@@ -998,6 +1009,8 @@ dale TASK [--name=value]... [--dry-run] [--confirm] [--plain] [--env-file=PATH].
 
 1. A value that is known before running appears ready: a `param`, a constant, a variable of the environment and a calculation with them. A value that only the run gives keeps its name, `${app_version}`. The line that gives this value appears, to explain the name. An `env NAME = …` of a task or function always appears, because it changes the programs. Both stay out if the name is a `secret`. dale does not read a file to know a value.
 2. A `secret` appears as `${name}`, also inside a longer text. A text or number that the file compares with a secret becomes `***`, as in `if pw is ***`, because it can be the secret.
+   - An `env NAME: secret` that is missing or empty is a value that only the run gives, so an `if` about it shows its question. After the steps, one line names all of them: `The real run needs a secret that is missing or empty: GH_TOKEN`. The reason: who reviews a plan often does not have the key of production, and the plan never shows it.
+   - Another variable that is missing is still an error, because its value is a part of what the plan shows.
 3. An `if` with a known answer shows only the steps that run. In an `and` or `or`, the part that decides is enough. Without the answer, the question as the file writes it, the steps and the `else` appear.
 4. A `for` shows the list and the steps once, with the name of the item, because the list can be long. A known and empty list shows nothing.
 5. A function shows the call and its steps. After 20 thousand steps, each function appears only once more, because functions that call others twice double the text.
@@ -1095,9 +1108,9 @@ tasks.dale:4:17  error: imge does not exist
 ```
 
 1. An error of the call has no place: `error: …`.
-2. `Cause:`, `Next:` and `did you mean:` appear only if they add something. `Next:` says the next step when there is no name to suggest. The suggestion by similarity uses the closest name. A suggestion uses only what the version in use has, because the person will write what they read. **Every error helps a person and an AI to take the right next step.**
+2. `Cause:`, `Next:` and `did you mean:` appear only if they add something. `Next:` says the next step when there is no name to suggest. The suggestion by similarity uses the closest name. A suggestion uses only what the version in use has, because the person will write what they read. A suggestion of a whole line is accepted in the place of the error. **Every error helps a person and an AI to take the right next step.**
 3. The column is the one of the wrong piece. In `name = …`, it is the one of the value. In an error of JSON, it is the one of the word `json`.
-4. **Command that fails:** only one line. In a function, with `${ }` in the command or in the `in`, the long form: the line of the command, one line per call (the closest first), the values used and the folder.
+4. **Command that fails:** only one line, and the cause if the command is only the name of a task. In a function, with `${ }` in the command or in the `in`, the long form: the line of the command, one line per call (the closest first), the values used and the folder.
 5. In the long form, a text goes in quotes, an option and a number go without, and a list goes as `["a", "b"]`.
 6. The `id` does not appear on the screen. It is for the code and the tests.
 7. **A missing person** has its own line, `Question`, and its `Next` goes through the person. With several questions, there is one `Question` for each: `Question of migrate: Changes the database`.

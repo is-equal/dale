@@ -36,11 +36,20 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - **`confirm` refuses an answer about a secret,** such as `has_dash = text TOKEN contains "-"`, because it says something about the secret.
 - **A [`secret`](/reference/secret/) cannot have its value in the file, also on one side of an `if`,** as in `key: secret = "abc" if local else KEY`. 0.1.0 found it only without the `if`.
 - **`dale --check` finds lines that 0.1.0 ignored.** In a file with some mistakes, such as a second `{` below the line that opens a block, 0.1.0 left lines out without an error.
+- **A wrong path of a script can stop the task in the middle.** With `run git push` and then `run ./scripts/notify.sh`, 0.1.0 looked for the script before the first step. Now the push runs first, because [an earlier program can create such a file](/reference/rules/#before-the-first-step), and the error comes at the line of the script. `dale --check` warns before.
 
 ## Changed
 
+- **[Tabs work as indentation](/reference/rules/#what-is-in-a-file),** as spaces do. Only inside a `"""` text, do not mix the two.
+- **`stdin`, `timeout`, `interval` and `on error` go in any order** in the block of a [command](/reference/run/). They still come before the steps of the block.
+- **A parameter, a value at the top or the name of a `for` that nothing uses is only a [warning](/reference/command/#--check).** Before, a line that you commented out to test something could stop every task of the file. A value that a task creates and nothing uses is still an error.
+- **`run` can ignore what a function [gives back](/reference/return/).** Before, the call needed a name for the value, and something had to use that name.
+- **[`on exit`](/reference/on-exit/#clean-up-only-in-one-case) goes inside an `if` and an `in` too,** next to the step that it cleans up. It still runs at the end of the task.
+- **[The call](/reference/command/) takes `--target prod` and `--watch`,** as most programs do, and not only `--target=prod` and `--watch=yes`. `--watch=true` works too. A value that starts with `-` still needs the `=`.
+- **[`dale --check`](/reference/command/#--check) has two new warnings:** for `run test` when `test` is also a task, and for a function that you call inside an `in` and that runs in the project folder.
 - **dale hides more of a [`secret`](/reference/secret/#what-dale-hides).** In the output that passes through dale, 0.1.0 showed a secret, or a line of one, with fewer than 4 letters. Now it becomes `***` too. In a secret that is a JSON, each text and each number does. dale also recognizes the secret in a URL, JSON, XML, base64 or hexadecimal, whatever signs the program escapes and however wide its lines are. So a short secret can hide parts of the common output.
 - **On GitHub Actions, each line of a parallel task has its name in front,** as in every other place: `lint | 3 problems`. Before, the output came in a group, and its text could appear outside of it. A problem matcher that looks for the start of a line does not find it in a parallel task.
+- **[`--dry-run`](/reference/command/#--dry-run) does not ask for the secrets.** Who reviews a plan often does not have the key of production. The plan appears without it, and a line names the secrets that the real run needs.
 - **dale says which file it uses** when `tasks.dale` is in a folder above. The line goes to the error output, so `dale version > version.txt` does not change.
 - **`dale build | head -1` stops the task.** When the program that reads the output ends, dale stops the task, runs its `on exit` and [exits with 141](/reference/command/#when-the-output-cannot-be-written), as Unix programs do. If all the steps had already ended, it exits with 0. Before, dale could go on with the next steps, or show an error. A `dale --help | head -1` still exits with 0.
 - **`stdin file` takes a device,** such as `/dev/null`. For a folder, the error says that it is a folder, and not that it does not exist.
@@ -50,6 +59,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 
 ## Fixed
 
+- More errors show a way out, and it works. Examples are a task that you call in the middle of another one, a `run` inside an `if`, an `on error` after `name = run`, an `env NAME: type` inside a block, and a parameter that a step changes. Some of them suggested a line that was an error too.
 - `dale --help` could show the colors, the codes and the reversed text of the file.
 - An error before the first step could show a secret of the environment that the task uses.
 - An item of a secret list, in a `for` or after an [`add`](/reference/add/), could show. So could the paths that a `glob` finds with a secret in the folder or in the pattern.
@@ -59,12 +69,12 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - Ctrl-C and the `timeout` did not end a long search of `folder … glob` or `text … extract`.
 - When the system did not start a program, the error gave the wrong reason, as for a list of arguments that is too long.
 - For a missing program with a path, such as `./deploy.sh`, the error said `is not installed`. Now it says `does not exist`.
-- dale asked for the file of a `stdin file` that the task did not need, because an earlier step could end the task.
+- dale asked for the file of a `stdin file`, or for a program with a path, that the task did not need, because an earlier step could end the task. So `if not file "app" exists { fail "Build first" }` above `run ./app` now shows your message.
 - dale refused a task because of a missing program, a missing file or a wrong value inside an `on error` or a `for` without items, or because of a program such as `./app` that an earlier step builds. Now the error comes [only if the task gets there](/reference/rules/#before-the-first-step).
 - A `for` that puts many items in a list with [`add`](/reference/add/) was very slow: 100 thousand items took more than a minute. Now they take less than a second.
 - A link that leads to itself stopped a `folder … glob`. Now the search goes on, and `exists` answers no for this link.
 - When the first line of a script names a missing program, or ends with a line break of Windows, the error now says so.
-- The errors now say what to write for a `*` in a `run`, an `env` after `needs`, several names in the line of a `needs parallel`, a name of a `for` that nothing uses, `source` and `-h`.
+- The errors now say what to write for a `*` in a `run`, an `env` after `needs`, several names in the line of a `needs parallel`, `source` and `-h`.
 - In a file or in a pipe, the text before a carriage return disappeared from a line that dale writes.
 - A very long value filled the screen in an error. Now the line is cut, with its size.
 

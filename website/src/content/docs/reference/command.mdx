@@ -25,7 +25,9 @@ build target=production   done   8.0s
 
 - Each call runs one task. To run several, create a task that asks for the others with [`needs`](/reference/needs/).
 - The name of the task comes first. After it, the order does not matter, except after `--`.
-- A parameter is `--name=value`. The value starts after the first `=`. `param web_port` is `--web-port`.
+- A parameter is `--name=value`, or `--name value`. With the `=`, the value starts after the first one. `param web_port` is `--web-port`.
+- A value that starts with `-` needs the `=`, as in `--name=-x`, because dale could take it for an option.
+- A [`yes or no`](/reference/yes-no/) needs no value: `--watch` means `--watch=yes`. To say no, write `--watch=no`.
 - A value with a space needs quotes: `--name="Ana Lima"`.
 - A [`param`](/reference/param/) without a default value is required.
 - The last line shows the parameters, also the ones with a default value. A [`secret`](/reference/secret/) shows only its name.
@@ -190,13 +192,16 @@ A mistake or a missing program is an error, and the command fails. These things 
 
 - a program that appears only inside an `if`. If the task asks about it with [`program … exists`](/reference/program/), there is no warning;
 - a program that appears only in an `on error`, below one in the same block, or in a `for` that can have no items. See [when each error comes](/reference/rules/#before-the-first-step);
-- a program with a path, such as `./my-app`, that an earlier step can create;
+- a program with a path, such as `./my-app`, that an earlier step can create, or after a step that can end the task;
 - a program that is called only with [`on error`](/reference/on-error/#a-program-that-may-be-missing), because the task says what to do without it;
 - a file of [`stdin file`](/reference/stdin/#a-file) that does not exist or that dale cannot read, because another task can create it. If an earlier step can create it, or the task asks about it with [`file … exists`](/reference/file-exists/), there is no warning;
+- a parameter, a value at the top or the name of a [`for`](/reference/for/) that nothing uses, because it changes nothing in what runs;
 - an `on error` that [only has `print`](/reference/on-error/#if-you-forget-fail), because it can hide a failure;
 - a program that is one of the choices of a value, as in [`run ${tool}`](/reference/run/#a-program-that-the-person-chooses);
 - a value whose name is also a choice, such as `production`, because in `target is production` the choice wins;
 - a function with the [name of a program](/reference/function/#with-the-name-of-a-program), because `run` always calls the function;
+- `run test` without arguments, when `test` is also a task, because `run` starts the program and not the task. In quotes, as in `run "test"`, there is no warning;
+- a function that you call inside an [`in`](/reference/in/) and that chooses no folder, because its steps start in the main folder of the project;
 - a `text` whose name looks like a secret, such as `GH_TOKEN`, because its type should be [`secret`](/reference/secret/#the-most-common-mistake);
 - a word of a command that is only the name of a value of dale, as in `run echo @root`, because there it is text;
 - a name that dale does not know in a question about [`@system_name`](/reference/system-name/), because new systems appear;
@@ -317,7 +322,7 @@ Nothing was run.
 ```
 
 - The tasks below `At the same time` come from [`needs parallel`](/reference/needs-parallel/). One that waits for another says so, as in `website, after 3`. With little free memory, dale can still start one later.
-- A [`secret`](/reference/secret/) shows only its name, also inside a longer text.
+- A [`secret`](/reference/secret/) shows only its name, also inside a longer text. If the variable of a secret is missing or empty, the plan appears anyway, and a line below it says what the real run needs: `The real run needs a secret that is missing or empty: API_TOKEN`. Any other missing variable is an error.
 - A task with a [`confirm`](/reference/confirm/) shows its question. `may ask` means that only the run knows whether the question comes.
 - An [`if`](/reference/if/) with a known answer shows only the steps that will run. With an answer that depends on the run, it shows the question.
 - A [`for`](/reference/for/) shows its list, and its steps once.

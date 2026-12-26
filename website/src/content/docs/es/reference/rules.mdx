@@ -24,7 +24,7 @@ task push {
 
 Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NAME: type`](/es/reference/env-input/), [`needs`](/es/reference/needs/), [`confirm`](/es/reference/confirm/) y, después, los pasos. Una línea que solo guarda un valor puede ir antes del `confirm`, para [mostrarlo en la pregunta](/es/reference/confirm/#mostrar-un-valor-en-la-pregunta). Un [`lock`](/es/reference/lock/) va en la primera línea, después del nombre de la tarea. Omite lo que no necesites.
 
-Cada paso tiene su propia línea. Un bloque se abre con `{` al final de la línea y se cierra con `}`. La sangría es solo para las personas: no cambia el sentido.
+Cada paso tiene su propia línea. Un bloque se abre con `{` al final de la línea y se cierra con `}`. La sangría es solo para las personas, con espacios o con tabuladores: no cambia el sentido.
 
 ## Nombres
 
@@ -191,7 +191,7 @@ run docker build \
 run docker push my-app # Needs a login
 ```
 
-El formato estándar es el mismo en todos los proyectos:
+Otro formato no es un error, pero el estándar es el mismo en todos los proyectos:
 
 - dos espacios por nivel, nunca un tabulador;
 - como máximo 80 caracteres por línea, pero un texto que no cabe queda entero, porque un corte lo cambiaría;
@@ -226,7 +226,7 @@ run docker inspect --format "{{.Id}}" my-app
 dale lee el archivo entero y lo revisa antes de ejecutar nada:
 
 - cómo está escrito el archivo, con cada nombre, tipo y opción;
-- si algo usa cada valor y cada parámetro que creas, porque uno sin uso es casi siempre un nombre equivocado;
+- si algo usa cada valor que crea una tarea, porque uno sin uso es casi siempre un nombre equivocado;
 - los parámetros de la llamada y las variables de entorno que pide la tarea, donde una vacía cuenta como ausente;
 - si los programas de la tarea, y de las tareas que necesita, están instalados.
 
@@ -245,11 +245,20 @@ Esta tabla dice cuándo da dale el error:
 | Dónde está el paso | Falta un programa | Falta un archivo de [`stdin file`](/es/reference/stdin/#un-archivo), o un valor está mal |
 |---|---|---|
 | En el cuerpo de la tarea | Antes del primer paso | Antes del primer paso |
-| Después de un paso que puede terminar la tarea, como un `if` con `fail` | Antes del primer paso | En su línea |
+| Después de un paso que puede terminar la tarea, como un `if` con `fail` | Por su nombre, como `docker`: antes del primer paso. Con ruta, como `./my-app`: en su línea | En su línea |
 | En un `if`, en un `on error`, debajo de un `on error` en el mismo bloque o en un [`for`](/es/reference/for/) que puede no tener elementos | En su línea | En su línea |
 | Después de un programa que puede crear lo que falta, como un build | Con ruta, como `./my-app`: en su línea | Un archivo: en su línea |
 
-dale pide pronto un programa como docker porque es peor detenerse en medio de un deploy. Cuando el error solo aparece en la línea, [`dale --check`](/es/reference/command/#--check) puede avisar antes.
+dale pide pronto un programa como docker porque es peor detenerse en medio de un deploy. Un programa con ruta es un archivo del proyecto, así que la tarea puede preguntar antes por él y mostrar tu mensaje:
+
+```dale fragment
+if not file "my-app" exists {
+  fail "Build the app first: dale build"
+}
+run ./my-app
+```
+
+Cuando el error solo aparece en la línea, [`dale --check`](/es/reference/command/#--check) puede avisar antes.
 
 Si el programa falta en ese momento, la tarea se detiene ahí. Lo mismo pasa con `run ${tool}` cuando la tarea solo descubre el valor de `tool` mientras se ejecuta: mira [un programa que la persona elige](/es/reference/run/#un-programa-que-la-persona-elige).
 

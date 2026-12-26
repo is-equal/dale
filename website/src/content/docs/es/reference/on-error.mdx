@@ -3,7 +3,7 @@ title: "on error"
 description: "Dice qué hacer cuando un comando falla: detener la tarea, deshacer algo o seguir."
 rules:
   - 'Va dentro de las llaves de un `run` o de un `check`.'
-  - 'En un `run`, solo `stdin` y `timeout` van antes. Los pasos que siguen solo se ejecutan si el comando salió bien.'
+  - 'En un `run`, va antes de los pasos, que solo se ejecutan si el comando salió bien. `stdin` y `timeout` pueden ir antes o después.'
   - 'Sin `fail` dentro, la tarea sigue.'
   - 'Dentro de él, `@exit_code` es el código de salida del comando, y `@output` es su salida estándar.'
   - 'En la llamada a una función, se ocupa de todos los pasos de la función.'
@@ -127,7 +127,7 @@ task deploy {
 
 </LineByLine>
 
-El bloque puede tener varios pasos. Lo que detiene la tarea es `fail`. En un `run`, `on error` va antes de los otros pasos, y los pasos que siguen solo se ejecutan si el comando salió bien. En un [`check`](/es/reference/check/), va al final y se ejecuta una sola vez, cuando se acaba el tiempo.
+El bloque puede tener varios pasos. Lo que detiene la tarea es `fail`. En un `run`, `on error` va antes de los otros pasos, y los pasos que siguen solo se ejecutan si el comando salió bien. En un [`check`](/es/reference/check/), se ejecuta una sola vez, cuando se acaba el tiempo.
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`fail`](/es/reference/fail/).
 

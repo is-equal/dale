@@ -9,7 +9,7 @@ forms:
       on error { … }
     }
 rules:
-  - 'It goes in the block of a `run`, after `stdin` and before `timeout` and `on error`, and only once.'
+  - 'It goes in the block of a `run`, before the steps, and only once.'
   - 'It takes any size and any content, such as a backup, an image or a zip.'
   - 'If the file exists, the new one takes its place. If the program fails, the old file stays as it was.'
   - 'The error output of the program stays on the screen.'

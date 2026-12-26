@@ -202,12 +202,16 @@ func (p *parser) escaped(at int) string {
 
 // addLong adds the text between two """. It takes out the line break after the first quotes, the one before the last
 // quotes if they are alone in their line, and the indentation that all the lines have. The line of the first quotes
-// does not count for the indentation, because its text starts after the quotes.
+// does not count for the indentation, because its text starts after the quotes. A mix with no clear common part is an
+// error only in a file with tabs, because version 0.1.0 already took the same text in a file with spaces.
 func (l *partList) addLong(from, to int) {
 	p := l.p
 	first := min(p.lineEnd(from), to)
 	at := l.addText(from, first)
-	indent := p.commonIndent(first, to)
+	indent, mixed := p.commonIndent(first, to)
+	if line := p.lineStarts[p.lineOf(from)-1]; mixed >= 0 && strings.Contains(p.raw(line, p.skipBlanks(line)), "\t") {
+		p.report(diagnostic.New(diagnostic.MixedIndent, p.place(mixed+indent, p.skipBlanks(mixed))))
+	}
 	for end := first; end < to; {
 		start := p.nextLine(end)
 		next := min(p.lineEnd(start), to)
@@ -221,9 +225,12 @@ func (l *partList) addLong(from, to int) {
 	}
 }
 
-// commonIndent counts the blanks that start each line with text and the last line, in the lines after the one of pos.
-func (p *parser) commonIndent(pos, to int) int {
+// commonIndent counts the blanks that start each line with text and the last line, in the lines after the one of pos. If
+// a tab in one line and a space in another one end the common part, and no line has only that part, mixed is the start of
+// a line that differs. If not, it is -1.
+func (p *parser) commonIndent(pos, to int) (count, mixed int) {
 	indent, found := "", false
+	mixed = -1
 	for pos < to {
 		start := p.nextLine(pos)
 		pos = min(p.lineEnd(start), to)
@@ -236,16 +243,23 @@ func (p *parser) commonIndent(pos, to int) int {
 			indent, found = blanks, true
 		}
 		for !strings.HasPrefix(blanks, indent) {
-			indent = indent[:len(indent)-1]
+			indent, mixed = indent[:len(indent)-1], start
+		}
+		if blanks == indent {
+			mixed = -1
 		}
 	}
-	return len(indent)
+	return len(indent), mixed
 }
 
 // addDollar adds what the $ at a place starts, up to the end of the text or of the file. A ${name...} outside quotes
 // stays out, because it is a whole argument.
 func (l *partList) addDollar(at, to int, quoted bool) dollar {
-	d := l.p.dollar(l.p.text[at:to], at)
+	place := inWord
+	if quoted {
+		place = inText
+	}
+	d := l.p.dollar(l.p.text[at:to], at, place)
 	if d.length == 0 {
 		l.add("$", quoted, at, at+1)
 		d.length = 1
@@ -264,7 +278,16 @@ type dollar struct {
 	length int
 }
 
-func (p *parser) dollar(runes []rune, at int) dollar {
+// dollarPlace is where a $ is, because the words after -- have another form in each place.
+type dollarPlace int
+
+const (
+	inWord dollarPlace = iota
+	inText
+	asPlainValue
+)
+
+func (p *parser) dollar(runes []rune, at int, where dollarPlace) dollar {
 	r := runeAt(runes, 1)
 	if r == '{' {
 		return p.braces(runes, at)
@@ -277,11 +300,7 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	}
 	isReady := r == '@' && isLetter(runeAt(runes, 2))
 	if isDigit(r) || !isReady && r != 0 && strings.ContainsRune("?@$!#*", r) {
-		d := diagnostic.New(diagnostic.ShellVariable, p.place(at, at+2), string(r)).Suggest(shellWords[r])
-		if r == '?' {
-			d = d.Because(shellSigns["||"])
-		}
-		p.report(d)
+		p.report(shellWord(diagnostic.New(diagnostic.ShellVariable, p.place(at, at+2), string(r)), r, where))
 		return dollar{length: 2}
 	}
 	if !isLetter(r) && r != '_' && !isReady {
@@ -298,7 +317,23 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	return dollar{length: length}
 }
 
-var shellWords = map[rune]string{'@': "${@args...}", '*': "${@args...}", '1': "${@args...}"}
+// shellWord completes the error of $1, $@ or $?. In a text, the $ can also be for the program, as in awk "{print $1}".
+func shellWord(d diagnostic.Problem, r rune, where dollarPlace) diagnostic.Problem {
+	isAll := r == '@' || r == '*'
+	switch {
+	case r == '?':
+		return d.Because(shellSigns["||"]).Suggest("")
+	case where == inText && isAll:
+		return d.Because("the words after -- are a list, and a list goes outside the quotes").Suggest("${@args...}")
+	case where == inText:
+		return d.Because(`dale does not read shell variables. For a $ that is only text, write \$`).Suggest(`\$` + string(r))
+	case !isAll && r != '1':
+		return d.Suggest("")
+	case where == asPlainValue:
+		return d.Suggest("@args")
+	}
+	return d.Suggest("${@args...}")
+}
 
 func (p *parser) braces(runes []rune, at int) dollar {
 	length := closing(runes, '{', '}')

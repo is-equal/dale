@@ -41,6 +41,9 @@ func (p *parser) hasBlock() bool {
 	return p.peek().is("{")
 }
 
+// blockLines is the cause of the error of a block in one line.
+const blockLines = "{ is the last sign of its line, and each step has its own line"
+
 // openBlock reads the { of a statement and goes to the next line. from is where the statement starts. If the { is
 // missing but the lines below look like a block, the block counts as open.
 func (p *parser) openBlock(from int) opener {
@@ -52,7 +55,7 @@ func (p *parser) openBlock(from int) opener {
 		p.next()
 		o.brace = p.nodeOf(t)
 		if rest := p.peek(); rest.kind != end {
-			p.unexpected(rest, "{ is the last sign of its line")
+			p.unexpected(rest, blockLines)
 			_, last := p.restOfLine()
 			o.isOpen, p.closed = last != '}', false
 		}
@@ -255,42 +258,43 @@ func (p *parser) nextSetting() string {
 	return t.text
 }
 
-// readSettings reads the block of a command, if it has one. owner names the command in the messages, and order has
-// the settings that it takes, in the order in which they go.
-func (p *parser) readSettings(from int, owner string, takesSteps bool, order ...string) settings {
+// readSettings reads the block of a command, if it has one. owner names the command in the messages, and taken has the
+// settings that it takes. They go in any order, but before the steps, because a step runs only after the command.
+func (p *parser) readSettings(from int, owner string, takesSteps bool, taken ...string) settings {
 	var s settings
 	if !p.hasBlock() {
 		return s
 	}
-	last, inCommand := -1, p.inCommand
-	shown := strings.Join(slices.DeleteFunc(slices.Clone(order), func(word string) bool {
+	seen, inCommand := map[string]bool{}, p.inCommand
+	shown := strings.Join(slices.DeleteFunc(slices.Clone(taken), func(word string) bool {
 		return word == "stdout" && !Arrived(FormStdoutFile)
 	}), ", ")
 	var steps []Step
+	hasStep := false
 	o := p.openBlock(from)
-	// A tab before the { does not hide that the block is empty.
-	o.mistakes = p.mistakes
 	block := p.readBlock(o, p.scan(from).text, func() {
 		p.inCommand = true
 		t, word := p.peek(), p.nextSetting()
 		if word == "" && takesSteps {
-			steps = appendRight(p, steps, p.readStep)
-			last = len(order)
+			steps, hasStep = appendRight(p, steps, p.readStep), true
 			return
 		}
-		rank := slices.Index(order, word)
-		if rank < 0 {
-			p.refuseSetting(t, word, owner+" takes only "+shown)
+		if !slices.Contains(taken, word) {
+			next := diagnostic.Text{}
+			if owner == captureOwner && (word == "on error" || word == "stdin") {
+				next = p.outputInBlock(from, p.posOf(o.brace.At), word)
+			}
+			p.refuseSetting(t, word, owner+" takes only "+shown, next)
 			return
 		}
-		if rank == last {
+		if seen[word] {
 			p.report(diagnostic.New(diagnostic.NotExpected, p.placeOf(t), "another "+word).Because("a command has only one"))
 		}
-		if rank < last {
+		if hasStep {
 			p.report(diagnostic.New(diagnostic.ParamLate, p.placeOf(t), word).
-				Because("the order in the block is " + shown + " and the steps"))
+				Because("the steps of the block run after the command, so " + shown + " go before them"))
 		}
-		last = max(last, rank)
+		seen[word] = true
 		p.readSetting(&s, word)
 	})
 	p.inCommand = inCommand
@@ -299,12 +303,28 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, order ...
 	return s
 }
 
-func (p *parser) refuseSetting(t token, word, cause string) {
+func (p *parser) refuseSetting(t token, word, cause string, next diagnostic.Text) {
 	if word == "stdin" || word == "stdout" {
-		p.fail(diagnostic.New(diagnostic.NoStdinHere, p.placeOf(t), word, cause))
+		p.fail(diagnostic.New(diagnostic.NoStdinHere, p.placeOf(t), word, cause).WithNext(next))
+	}
+	if word == "on error" {
+		p.fail(diagnostic.New(diagnostic.NotExpected, p.place(t.from, p.look(1).to), word).Because(cause).WithNext(next))
 	}
 	p.unexpected(t, cause)
 	p.skipStatement()
+}
+
+// outputInBlock gives the lines that do the same as name = run … { with a setting that only a run alone takes. from is
+// where the command starts, and to is its {.
+func (p *parser) outputInBlock(from, to int, word string) diagnostic.Text {
+	name := strings.TrimSpace(p.piece(p.lineStarts[p.lineOf(from)-1], from))
+	setting := "on error {\n    " + name + ` "…"` + "\n  }"
+	if word == "stdin" {
+		at := p.peek().from
+		setting = strings.TrimSpace(p.piece(at, p.lineEnd(at)))
+	}
+	return diagnostic.FromFile("start the program in its own line, and take its output in the block:\n" +
+		strings.TrimSpace(p.piece(from, to)) + " {\n  " + setting + "\n  " + name + " @output\n}")
 }
 
 func (p *parser) readSetting(s *settings, word string) {

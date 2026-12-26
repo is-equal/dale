@@ -52,9 +52,9 @@ mode watch=no   done
 <Column title="Quando dá errado">
 
 ```terminal
-$ dale mode --watch=true
+$ dale mode --watch=on
 
-error: "true" is not a value of param --watch
+error: "on" is not a value of param --watch
   Cause: watch accepts yes, no
 ```
 
@@ -91,7 +91,7 @@ tasks.dale:4:7  error: mode can have no value here
 
   print mode
         ^^^^
-  Cause: mode gets a value only if watch is yes
+  Cause: mode gets a value only if watch is yes. Give it one before that block
 ```
 
 Se `watch` é `no`, `mode` nunca recebe um valor. Com `else`, ele recebe um valor nos dois casos.

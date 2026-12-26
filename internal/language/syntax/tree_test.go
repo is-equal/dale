@@ -87,10 +87,48 @@ func TestTheValueOfAText(t *testing.T) {
 		"\"\"\"\n    one\n      two\n\n    three\n    \"\"\"": "one\n  two\n\nthree",
 		"\"\"\"\r\n    one\r\n    two\r\n  \"\"\"":            "  one\n  two",
 		"\"\"\"one\n    two\"\"\"":                            "one\ntwo",
+		"\"\"\"\n\t\tone\n\t\t\ttwo\n\n\t  three\n\t\"\"\"":   "\tone\n\t\ttwo\n\n  three",
+		"\"\"\"\n    all:\n    \tgo build\n    \"\"\"":        "all:\n\tgo build",
+		"\"\"\"\n\tone\n    two\n  \"\"\"":                    "\tone\n    two",
 	} {
 		value := onlyTask(t, "task t {\n  x = "+source+"\n}").Body.Steps[0].(*Assign).Value.(*Text)
 		if got := joined(value.Parts); got != want {
 			t.Errorf("%s: got %q, want %q", source, got, want)
+		}
+	}
+}
+
+func TestTabsGiveTheSameTreeAsSpaces(t *testing.T) {
+	source := "task t {\n  help \"a\"\n  param b: c or d = c\n  if b is c {\n    run e  f \\\n      \"g h\" { # i\n      timeout 1m\n    }\n  } else {\n    x = \"\"\"\n    one\n      two\n    \"\"\"\n    print x\n  }\n}\n"
+	tree := func(source string) string {
+		var all strings.Builder
+		for _, step := range onlyTask(t, source).Body.Steps[0].(*If).Branches[0].Body.Steps {
+			all.WriteString(show(step) + "\n")
+		}
+		long := onlyTask(t, source).Body.Steps[0].(*If).Else.Steps[0].(*Assign).Value.(*Text)
+		return all.String() + joined(long.Parts)
+	}
+	want := tree(source)
+	if want != "run e f \"g h\" then 0\none\n  two" {
+		t.Fatal(want)
+	}
+	if got := tree(strings.ReplaceAll(source, "  ", "\t")); got != strings.ReplaceAll(want, "  ", "\t") {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestTheSettingsOfABlockGoInAnyOrder(t *testing.T) {
+	settings := []string{"stdin \"b\"", "interval 2s", "timeout 1m", "on error {\n      run c\n    }"}
+	for i := range settings {
+		slices.Reverse(settings[i:])
+		lines := strings.Join(settings, "\n    ")
+		check := onlyTask(t, "task t {\n  check a {\n    "+lines+"\n  }\n}\n").Body.Steps[0].(*Check)
+		if check.Stdin == nil || check.Interval.Raw != "2s" || check.Timeout.Raw != "1m" || len(check.OnError.Steps) != 1 {
+			t.Errorf("%s\ngot %+v", lines, check)
+		}
+		run := onlyTask(t, "task t {\n  run a {\n    "+strings.Replace(lines, "interval 2s", "stdout file \"d\"", 1)+"\n    run e\n  }\n}\n").Body.Steps[0].(*Run)
+		if run.Stdin == nil || run.Stdout == nil || run.Timeout.Raw != "1m" || len(run.OnError.Steps) != 1 || len(run.Then.Steps) != 1 {
+			t.Errorf("%s\ngot %+v", lines, run)
 		}
 	}
 }

@@ -220,6 +220,7 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	if resources != "" && resources != "off" {
 		return show(view, diagnostic.New(diagnostic.ResourcesValue, diagnostic.Place{}), nil)
 	}
+	goal.DryRun = c.dryRun
 	planned, err := plan.Build(world, env, goal)
 	if err != nil {
 		return show(view, err, p.sources)
@@ -230,6 +231,9 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 			return show(view, err, p.sources)
 		}
 		p.noteWarnings(view, planned)
+		if names := planned.MissingSecrets; len(names) > 0 {
+			text = diagnostic.Say("<plan>\n\n<missing>", text, missingSecrets(names))
+		}
 		view.Note(diagnostic.Say("<plan>\n\nNothing was run.", text))
 		return 0
 	}
@@ -249,6 +253,18 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 		view.Note(diagnostic.New(diagnostic.WarnPipe, diagnostic.Place{}, c.task).Shown(""))
 	}
 	return code
+}
+
+func missingSecrets(names []string) diagnostic.Text {
+	shown := make([]diagnostic.Text, len(names))
+	for i, name := range names {
+		shown[i] = diagnostic.FromFile(name)
+	}
+	list := diagnostic.Join(shown, ", ")
+	if len(names) == 1 {
+		return diagnostic.Say("The real run needs a secret that is missing or empty: <name>", list)
+	}
+	return diagnostic.Say("The real run needs secrets that are missing or empty: <names>", list)
 }
 
 // isGitHook tells whether git started dale, because git always writes to the input of some hooks, such

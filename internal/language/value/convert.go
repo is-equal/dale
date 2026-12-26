@@ -40,14 +40,20 @@ func Read(name string, to Type, from Value) (Value, error) {
 // ReadEnv reads an environment variable. A yes or no also accepts true, false, 1 and 0.
 func ReadEnv(name string, to Type, text string) (Value, error) {
 	if to.Kind == YesNo {
-		switch strings.Trim(text, blanks) {
-		case "true", "1":
-			return NewBool(true), nil
-		case "false", "0":
-			return NewBool(false), nil
-		}
+		text = YesOrNo(text)
 	}
 	return Read(name, to, NewText(text))
+}
+
+// YesOrNo gives yes or no for the words that other programs use, and any other text as it is.
+func YesOrNo(text string) string {
+	switch strings.Trim(text, blanks) {
+	case "true", "1":
+		return "yes"
+	case "false", "0":
+		return "no"
+	}
+	return text
 }
 
 func readScalar(name string, kind Kind, options []string, from Value) (Value, error) {

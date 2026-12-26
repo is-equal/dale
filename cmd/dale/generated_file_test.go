@@ -96,6 +96,7 @@ type writer struct {
 	base       secretName // what the leaks of this body show
 	isFunction bool
 	depth      int
+	noExit     bool // a block around takes no on exit
 }
 
 type secretName struct{ name, text string }
@@ -156,8 +157,8 @@ func (w *writer) writeTask(name string, base secretName, header ...string) {
 // body uses the secret in its first line, because a name without use is an error. It ends with a program, because an on
 // exit cannot be the last step.
 func (w *writer) body(base secretName) part {
-	outside, depth := w.base, w.depth
-	w.base, w.depth = base, 0
+	outside, depth, noExit := w.base, w.depth, w.noExit
+	w.base, w.depth, w.noExit = base, 0, false
 	parts := []part{harmless(fmt.Sprintf(`print "given ${%s}"`, base.name))}
 	for range 2 + w.random.IntN(3) {
 		if w.chance(5) {
@@ -165,7 +166,7 @@ func (w *writer) body(base secretName) part {
 		}
 		parts = append(parts, w.step())
 	}
-	w.base, w.depth = outside, depth
+	w.base, w.depth, w.noExit = outside, depth, noExit
 	return inOrder(append(parts, w.works())...)
 }
 
@@ -173,10 +174,21 @@ func (w *writer) block() part {
 	w.depth++
 	defer func() { w.depth-- }()
 	parts := []part{w.step()}
+	if !w.noExit && w.chance(4) {
+		parts = append(parts, w.onExit())
+	}
 	if w.chance(2) {
 		parts = append(parts, w.step())
 	}
 	return inOrder(append(parts, w.works())...)
+}
+
+// blockWithoutExit is for a for and an on error, which take no on exit at any depth.
+func (w *writer) blockWithoutExit() part {
+	before := w.noExit
+	w.noExit = true
+	defer func() { w.noExit = before }()
+	return w.block()
 }
 
 // step chooses a leak half of the times. Deep in the file it writes only steps without a block.
@@ -212,7 +224,7 @@ func (w *writer) breaks() part {
 }
 
 func (w *writer) handled() part {
-	id, block := w.id(), w.block()
+	id, block := w.id(), w.blockWithoutExit()
 	return part{inside("quiet run act breaks "+id, part{lines: inside("on error", block)}), func(m *model) outcome {
 		m.order = append(m.order, id)
 		return block.play(m)
@@ -274,7 +286,7 @@ func (w *writer) question() part {
 }
 
 func (w *writer) loop() part {
-	name, block := w.fresh("i"), w.block()
+	name, block := w.fresh("i"), w.blockWithoutExit()
 	lines := inside("for "+name+` in ["one", "two"]`, inOrder(harmless("print "+name), block))
 	return part{lines, inOrder(block, block).play}
 }
@@ -296,7 +308,7 @@ func (w *writer) call() part {
 	w.tasks = append(w.tasks, strings.Join(function, "\n")+"\n")
 	lines, handled := []string{fmt.Sprintf("run %s given=${%s}", name, w.base.name)}, func(*model) outcome { return fails }
 	if w.chance(2) {
-		block := w.block()
+		block := w.blockWithoutExit()
 		lines, handled = inside(lines[0], part{lines: append([]string{"timeout 5m"}, inside("on error", block)...)}), block.play
 	}
 	return part{lines, func(m *model) outcome {
