@@ -72,6 +72,8 @@ func (s *scope) steps(steps []syntax.Step) error {
 func (s *scope) isHandling() bool { return s.handling || s.cause != (diagnostic.Text{}) }
 
 func (s *scope) step(step syntax.Step) error {
+	// A forgotten step gives the error below.
+	//exhaustive:ignore
 	switch step := step.(type) {
 	case *syntax.Run:
 		return s.run(step)

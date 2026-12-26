@@ -18,7 +18,6 @@ func IsPipe(e syntax.Expr) bool {
 // PipeOf gives the @pipe that a step reads itself, or nil.
 func PipeOf(step syntax.Step) syntax.Expr {
 	var in *syntax.Stdin
-	//exhaustive:enforce
 	switch s := step.(type) {
 	case *syntax.Assign:
 		if IsPipe(s.Value) {
@@ -80,6 +79,8 @@ func (c *checker) pipeStep(step syntax.Step, now pipeUse) pipeUse {
 		now.ends = true
 		return now
 	}
+	// The last line looks at the blocks of every other step.
+	//exhaustive:ignore
 	switch s := step.(type) {
 	case *syntax.In:
 		return c.pipeIn(s.Body.Steps, now)

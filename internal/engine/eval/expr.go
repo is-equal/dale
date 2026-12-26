@@ -17,6 +17,8 @@ func NeverOver() error { return nil }
 // Expr gives the value of an expression that is not a run. A search can take long, so it asks over again and again and
 // ends at its first error.
 func (f *Frame) Expr(e syntax.Expr, over func() error) (value.Value, error) {
+	// A forgotten value gives the error below.
+	//exhaustive:ignore
 	switch e := e.(type) {
 	case *syntax.Text:
 		return f.Join(e.Parts)

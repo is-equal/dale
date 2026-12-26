@@ -102,6 +102,8 @@ func (w *World) Top(env system.Env, required map[string]bool) (*Frame, error) {
 }
 
 func (f *Frame) topStep(step syntax.Step) error {
+	// The parser refuses every other step at the top.
+	//exhaustive:ignore
 	switch s := step.(type) {
 	case *syntax.EnvDecl:
 		return f.Declare(s)

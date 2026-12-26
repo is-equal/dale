@@ -260,6 +260,8 @@ func (s *scope) prelude(steps []syntax.Step, all bool, asked *[]question) error 
 		if !all && !plan.HasConfirm(steps[i:]) {
 			return nil
 		}
+		// The check refuses a confirm below any other step, see isAct.
+		//exhaustive:ignore
 		switch step := step.(type) {
 		case *syntax.Confirm:
 			text, err := s.frame.OneLine(step.Text)

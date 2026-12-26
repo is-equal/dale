@@ -91,7 +91,6 @@ func (c *checker) callsOf(steps []syntax.Step) []edge[*Function] {
 
 // CommandsOf gives the commands of a step itself, and not the ones of its blocks.
 func CommandsOf(step syntax.Step) []*syntax.Command {
-	//exhaustive:enforce
 	switch s := step.(type) {
 	case *syntax.Run:
 		return []*syntax.Command{&s.Command}
@@ -113,6 +112,8 @@ func CommandsOf(step syntax.Step) []*syntax.Command {
 }
 
 func captured(e syntax.Expr) []*syntax.Command {
+	// The parser takes no run inside another value.
+	//exhaustive:ignore
 	switch e := e.(type) {
 	case *syntax.Capture:
 		return []*syntax.Command{&e.Command}
@@ -181,6 +182,8 @@ func (c *checker) connect(functions, tasks []*body) {
 
 // topName gives the name that a task has to use for the line to count, or nothing if the line is for all tasks.
 func topName(step syntax.Step) string {
+	// Every other line of the top is for all tasks.
+	//exhaustive:ignore
 	switch s := step.(type) {
 	case *syntax.EnvDecl:
 		return s.Name.Name

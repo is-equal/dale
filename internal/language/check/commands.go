@@ -44,6 +44,8 @@ func DoesWork(block *syntax.Block) bool {
 	}
 	works := false
 	walk(block.Steps, func(step syntax.Step) {
+		// The other steps only keep a value, show or decide, and walk looks inside their blocks.
+		//exhaustive:ignore
 		switch s := step.(type) {
 		case *syntax.Run, *syntax.Check, *syntax.Spawn:
 			works = true
@@ -426,6 +428,8 @@ func callText(needs *syntax.Needs, call *syntax.Call) string {
 // fitsInCall tells whether a default means the same after name= in a call. A name in it can be a param of the
 // other task.
 func fitsInCall(param *syntax.Param) bool {
+	// A list and nil, the other defaults, have no form after name= in a call.
+	//exhaustive:ignore
 	switch value := param.Default.(type) {
 	case *syntax.Number, *syntax.Version, *syntax.YesNo:
 		return true

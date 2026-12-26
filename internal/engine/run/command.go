@@ -401,6 +401,8 @@ func namesOf(folder syntax.Expr, words []syntax.Word) []*syntax.Name {
 			names = append(names, name)
 		}
 	}
+	// The parser takes only a text or a name as a folder.
+	//exhaustive:ignore
 	switch folder := folder.(type) {
 	case *syntax.Name:
 		add(folder)

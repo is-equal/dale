@@ -315,6 +315,8 @@ func (w *walker) functionCanFail(f *check.Function) bool {
 
 // unhandled gives the commands of a step without an on error.
 func unhandled(step syntax.Step) []*syntax.Command {
+	// Only these steps can have an on error.
+	//exhaustive:ignore
 	switch s := step.(type) {
 	case *syntax.Run:
 		if s.OnError != nil {
@@ -481,6 +483,8 @@ func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) {
 
 // value looks for a run and for program … exists in the right side of a line.
 func (w *walker) value(frame *eval.Frame, e syntax.Expr, now situation) {
+	// No other value names a program.
+	//exhaustive:ignore
 	switch e := e.(type) {
 	case *syntax.Capture:
 		w.command(frame, &e.Command, now)
@@ -492,6 +496,8 @@ func (w *walker) value(frame *eval.Frame, e syntax.Expr, now situation) {
 }
 
 func (w *walker) question(q syntax.Question) {
+	// A comparison, such as program … exists is yes, does not count as asking.
+	//exhaustive:ignore
 	switch q := q.(type) {
 	case *syntax.Logic:
 		for _, part := range q.Parts {

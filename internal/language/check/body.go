@@ -87,6 +87,8 @@ func (c *checker) checkTop() {
 	st := c.top
 	for _, step := range c.project.Top {
 		b.reads = map[string]bool{}
+		// The parser refuses every other step at the top.
+		//exhaustive:ignore
 		switch s := step.(type) {
 		case *syntax.EnvDecl:
 			c.topVariables = append(c.topVariables, b.declareEnv(s, st))

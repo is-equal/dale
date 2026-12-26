@@ -15,6 +15,8 @@ type Difference struct {
 // not the text of an is. The person or the computer chose a yes or no and a choice, and an is not, or an
 // is with an empty text, mostly asks whether there is something to do.
 func (f *Frame) Difference(q syntax.Question, over func() error) (Difference, bool) {
+	// The answer no of another question is no surprise.
+	//exhaustive:ignore
 	switch q := q.(type) {
 	case *syntax.Logic:
 		return f.differenceIn(q, over)

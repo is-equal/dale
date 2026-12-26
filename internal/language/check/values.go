@@ -17,7 +17,6 @@ func (b *body) value(e syntax.Expr, st state, want Type) Type {
 }
 
 func (b *body) typeOf(e syntax.Expr, st state, want Type) (typ Type, known bool) {
-	//exhaustive:enforce
 	switch e := e.(type) {
 	case *syntax.Text:
 		return b.parts(e.Parts, st)
@@ -277,6 +276,8 @@ func nilReason(e syntax.Expr) string {
 
 // constantVersion gives the text of a value that the file writes and that can be a version.
 func constantVersion(e syntax.Expr) string {
+	// constantText below knows the texts, and no other value can be a version.
+	//exhaustive:ignore
 	switch e := e.(type) {
 	case *syntax.Version:
 		return e.Raw

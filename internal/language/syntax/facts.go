@@ -12,7 +12,6 @@ const (
 
 // Ends looks only at the step itself, and not at its blocks.
 func Ends(step Step) Ending {
-	//exhaustive:enforce
 	switch step.(type) {
 	case *Skip:
 		return EndOfItem
@@ -27,7 +26,6 @@ func Ends(step Step) Ending {
 
 // Changed gives the name that gets a new value from the step itself, or nil.
 func Changed(step Step) *Name {
-	//exhaustive:enforce
 	switch s := step.(type) {
 	case *Assign:
 		return &s.Name

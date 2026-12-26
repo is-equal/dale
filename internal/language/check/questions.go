@@ -13,7 +13,6 @@ import (
 // ask checks a question. It gives the state after the answer yes and after the answer no, because a name that
 // can be nil has a value after "is not nil".
 func (b *body) ask(q syntax.Question, st state) (yes, no state) {
-	//exhaustive:enforce
 	switch q := q.(type) {
 	case *syntax.Not:
 		no, yes = b.ask(q.Question, st)

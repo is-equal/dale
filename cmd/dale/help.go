@@ -139,6 +139,8 @@ func paramText(param check.Variable) string {
 
 // written gives a default as the file writes it: a written value or the name of one.
 func written(e syntax.Expr) string {
+	// Of the other values, the parser takes only nil as a default.
+	//exhaustive:ignore
 	switch e := e.(type) {
 	case *syntax.Text:
 		return diagnostic.Quoted(joined(e))

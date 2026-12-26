@@ -8,7 +8,6 @@ func Blocks(step Step) (blocks []*Block) {
 			blocks = append(blocks, block)
 		}
 	}
-	//exhaustive:enforce
 	switch s := step.(type) {
 	case *Run:
 		add(s.OnError)

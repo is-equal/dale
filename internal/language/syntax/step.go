@@ -263,6 +263,8 @@ func kindOfType(typ Type) valueKind {
 
 // kindIn gives 0 for a value that the parser does not know.
 func (p *parser) kindIn(value Expr) valueKind {
+	// Any other value gives 0, and the parser then says less in an error.
+	//exhaustive:ignore
 	switch e := value.(type) {
 	case *Text, *Capture:
 		return textValue
@@ -518,6 +520,8 @@ func (p *parser) readItems() Expr {
 	if next := p.peek(); next.kind == word && !p.missesFamily(t) {
 		p.unexpected(next, "the line ends with { after the list")
 	}
+	// Any other value gives the error below.
+	//exhaustive:ignore
 	switch items.(type) {
 	case nil, *List, *Name:
 		return items

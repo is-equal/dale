@@ -145,7 +145,6 @@ func isPosition(parts []syntax.Part, i int) bool {
 // where checks a question about each item of a list of a json. A text on the left is the path of a field.
 func (b *body) where(q syntax.Question, st state) {
 	b.project.known[q] = false
-	//exhaustive:enforce
 	switch q := q.(type) {
 	case *syntax.Logic:
 		for _, part := range q.Parts {

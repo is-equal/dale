@@ -118,14 +118,14 @@ When a part gets a format, lint, test or build command, add it to `tasks.dale` i
   with `-n` before you set `GOOS`, because `go tool` builds the tool for `GOOS`. The task `strict-system` shows how.
 - To add a tool, validate it first, as the section Quality says, and ask the owner. Then run
   `go -C tools get -tool PATH@VERSION` and `go -C tools mod tidy`.
-- `lint` runs `strict`, which refuses an ignored error, an error that becomes nil and a forgotten case. Above
-  a `switch` where a forgotten case is silent, write the comment `exhaustive:enforce`, with no space after the two slashes.
+- `lint` runs `strict`, which refuses an ignored error, an error that becomes nil and a forgotten case. A type switch needs
+  each case, a `default`, or the comment `exhaustive:ignore` below a line with the reason. A plain `switch` is checked only
+  below the comment `exhaustive:enforce`. Write both comments with no space after the two slashes.
 - Before a release, run `dale fuzz` and `dale mistakes`, which are not part of `check`. Commit each input that `fuzz` writes.
 - Run `dale mistakes` also after a change to a rule of `internal/mistakes/table_test.go`. Add a row when you fix a secret,
   a false success, a lost line or a wait. Keep the table near 30 rows, and write a stale row again for the new code.
 - The pipeline builds the packages of a release on machines that run no check, because a tool or a test could change them.
-  It refuses a program with a module that is not in `.github/shipped-modules.txt`. When dale gets or loses a library,
-  change that list.
+  It refuses a module that is not in `.github/shipped-modules.txt`. When dale gets or loses a library, change that list.
 - `.github/workflows/ci.yml` checks the Go code, `website/` and `editors/` at each push, with the
   commands and not with the tasks. If you change a command in `tasks.dale`, change it there too.
 - The pipeline calls `go test` directly, because a defect of dale could say that a test passed when it

@@ -354,6 +354,8 @@ func (p *parser) failJoinedTexts(left Expr, from int) bool {
 }
 
 func insideText(e Expr) (text string, ok bool) {
+	// Any other value needs a name before it goes inside a text.
+	//exhaustive:ignore
 	switch e := e.(type) {
 	case *Text:
 		if !e.Long && len(e.Raw) > 1 {

@@ -23,6 +23,8 @@ func (b *body) steps(steps []syntax.Step, st state) (after state, ends bool) {
 }
 
 func whyNothingFollows(step syntax.Step) string {
+	// The steps below any other step can run, see syntax.Ends.
+	//exhaustive:ignore
 	switch step.(type) {
 	case *syntax.Fail:
 		return "fail always stops the task"
@@ -39,7 +41,6 @@ func whyNothingFollows(step syntax.Step) string {
 // step tells in ends whether every path of its blocks ends.
 func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bool) {
 	b.acted = b.acted || isAct(step)
-	//exhaustive:enforce
 	switch s := step.(type) {
 	case *syntax.Assign:
 		b.assign(s, st)
@@ -90,6 +91,8 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 
 // isAct tells whether no confirm can come after the step. An if counts through the steps inside it.
 func isAct(step syntax.Step) bool {
+	// A forgotten step refuses the confirm, which is the safe side.
+	//exhaustive:ignore
 	switch s := step.(type) {
 	case *syntax.Confirm, *syntax.If:
 		return false

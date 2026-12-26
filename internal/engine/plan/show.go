@@ -345,6 +345,8 @@ func (s *shower) choose(frame *eval.Frame, step *syntax.If, unsure bool) (ends b
 // answer looks at Known first, because a question about a file reads the disk. One known part can decide an
 // and or an or.
 func (s *shower) answer(frame *eval.Frame, q syntax.Question) (yes, known bool) {
+	// The lines below answer a question that has no other inside.
+	//exhaustive:ignore
 	switch q := q.(type) {
 	case *syntax.Not:
 		yes, known = s.answer(frame, q.Question)
@@ -404,6 +406,8 @@ func (s *shower) value(frame *eval.Frame, e syntax.Expr) diagnostic.Text {
 	if v, known := s.known(frame, e); known {
 		return eval.Shown(v)
 	}
+	// The last line shows every other value as the file writes it.
+	//exhaustive:ignore
 	switch e := e.(type) {
 	case *syntax.Text:
 		return s.text(frame, e.Parts).Quoted()
@@ -435,6 +439,8 @@ func written(project *check.Project, piece check.Piece) diagnostic.Text {
 // because they can be the secret.
 func besideSecrets(project *check.Project, piece check.Piece) []diagnostic.Place {
 	var found []diagnostic.Place
+	// Every part of the tree is a piece, and only these can hold a comparison.
+	//exhaustive:ignore
 	switch piece := piece.(type) {
 	case *syntax.Logic:
 		for _, part := range piece.Parts {
