@@ -91,17 +91,14 @@ func (s *scope) step(step syntax.Step) error {
 		if err != nil {
 			return err
 		}
-		if err := s.frame.Assign(step, v); err != nil {
-			return err
-		}
-		return s.hideValue(&step.Name)
+		return s.frame.Assign(step, v)
 	case *syntax.EnvSet:
 		v, err := s.value(step.Value, step.At, s.frame.IsSecret(&step.Name))
 		if err != nil {
 			return err
 		}
 		s.frame.SetEnv(step, v)
-		return s.hideValue(&step.Name)
+		return nil
 	case *syntax.If:
 		return s.choose(step)
 	case *syntax.For:
@@ -125,21 +122,10 @@ func (s *scope) step(step syntax.Step) error {
 		return s.giveBack(step)
 	case *syntax.Action:
 		if step.Form == syntax.ListAdd {
-			item, err := s.frame.Add(step)
-			s.task.r.hide(item.Secrets())
-			return err
+			return s.frame.Add(step)
 		}
 	}
 	return &failure{problem: plan.UnknownStep(step)}
-}
-
-// hideValue tells the screen the secrets of a new value before a program can write them.
-func (s *scope) hideValue(name *syntax.Name) error {
-	v, err := s.frame.Name(name)
-	if err == nil {
-		s.task.r.hide(v.Secrets())
-	}
-	return err
 }
 
 func (s *scope) value(e syntax.Expr, at diagnostic.Place, secret bool) (value.Value, error) {
@@ -236,7 +222,6 @@ func (s *scope) repeat(step *syntax.For) error {
 		k.r.Screen.NoFiles(s.label(), search.Clear())
 	}
 	for i, item := range items {
-		k.r.hide(item.Secrets())
 		s.frame.Set(step.Name.Name, item)
 		k.setItem(terminal.Item{Text: item.Text().Clear(), Number: i + 1, Total: len(items)})
 		if err := s.steps(step.Body.Steps); err != nil {

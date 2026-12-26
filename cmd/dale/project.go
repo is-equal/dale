@@ -195,8 +195,8 @@ func (p *project) nothingRan() diagnostic.Problem {
 		taskText(p.check.Tasks[0])))
 }
 
-func (p *project) world() *eval.World {
-	return &eval.World{Project: p.check, Root: p.root, System: system.Detect(), Now: time.Now}
+func (p *project) world(view terminal.Screen) *eval.World {
+	return eval.NewWorld(p.check, p.root, system.Detect(), time.Now, view.Hide)
 }
 
 // machineMaker is a function because only a call that runs a task reads the machine.
@@ -211,12 +211,9 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	if resources != "" && resources != "off" {
 		return show(view, diagnostic.New(diagnostic.ResourcesValue, diagnostic.Place{}), nil)
 	}
-	planned, err := plan.Build(p.world(), system.NewEnv(runtime.GOOS, os.Environ()), goal)
+	planned, err := plan.Build(p.world(view), system.NewEnv(runtime.GOOS, os.Environ()), goal)
 	if err != nil {
 		return show(view, err, p.sources)
-	}
-	for _, task := range planned.Tasks {
-		view.Hide(task.Frame.Secrets()...)
 	}
 	if c.dryRun {
 		text, err := planned.TextWithSteps()

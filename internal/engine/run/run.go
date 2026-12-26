@@ -70,13 +70,12 @@ type runner struct {
 	oneOutput bool
 	cleaning  atomic.Int32 // the tasks whose on exit runs
 
-	mu     sync.Mutex
-	hidden map[string]bool
+	mu sync.Mutex
 }
 
 // Run does the whole plan and gives the exit code.
 func Run(o Options) int {
-	r := &runner{Options: o, tasks: map[*plan.Task]*task{}, hidden: map[string]bool{}, oneOutput: sameFile(o.Out, o.Err)}
+	r := &runner{Options: o, tasks: map[*plan.Task]*task{}, oneOutput: sameFile(o.Out, o.Err)}
 	for _, t := range o.Plan.Tasks {
 		r.tasks[t] = newTask(r, t)
 	}
@@ -147,18 +146,6 @@ func untilClosed(done <-chan struct{}) context.Context {
 		cancel()
 	}()
 	return ctx
-}
-
-// hide tells the screen each secret once, because a for can keep the same one many times.
-func (r *runner) hide(secrets []string) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for _, secret := range secrets {
-		if !r.hidden[secret] {
-			r.hidden[secret] = true
-			r.Screen.Hide(secret)
-		}
-	}
 }
 
 func (r *runner) interrupted() bool { return isClosed(r.Interrupted) }

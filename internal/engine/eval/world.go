@@ -14,12 +14,34 @@ import (
 	"github.com/is-equal/dale/internal/system"
 )
 
-// World is what all the tasks of a call share.
-type World struct {
+// World is what all the tasks of a call share. Another package can make one only with NewWorld, so nobody forgets hide.
+type World struct{ shared }
+
+type shared struct {
 	Project *check.Project
 	Root    string
 	System  system.Info
 	Now     func() time.Time
+	hide    func(secrets ...string)
+}
+
+// NewWorld takes in hide what makes the screen write *** in the place of each secret.
+func NewWorld(project *check.Project, root string, info system.Info, now func() time.Time, hide func(secrets ...string)) *World {
+	return &World{shared{project, root, info, now, hide}}
+}
+
+// kept is a value that the screen already knows how to hide. Only keep and with make one.
+type kept struct{ value.Value }
+
+// with adds an item to a list. The screen knows the two, so it does not look at the whole list again.
+func (list kept) with(item kept) kept { return kept{value.Add(list.Value, item.Value)} }
+
+// keep is the only way into the names of a frame.
+func (f *Frame) keep(v value.Value) kept {
+	if secrets := v.Secrets(); len(secrets) > 0 {
+		f.world.hide(secrets...)
+	}
+	return kept{v}
 }
 
 // Frame has the names that one task or function sees, and the environment of its programs.
@@ -27,13 +49,13 @@ type Frame struct {
 	Env system.Env
 
 	world  *World
-	top    map[string]value.Value
-	vars   map[string]value.Value // the declared variables of the environment
-	locals map[string]value.Value
+	top    map[string]kept
+	vars   map[string]kept // the declared variables of the environment
+	locals map[string]kept
 	// secret has the names that a line declares as a secret, so that a new value is one too.
 	secret map[string]bool
-	args   value.Value
-	output *value.Value
+	args   kept
+	output *kept
 }
 
 // MissingError says that a name has no value yet, as in a plan, where no program ran.
@@ -51,9 +73,9 @@ func IsMissing(err error) bool {
 func (w *World) Top(env system.Env, required map[string]bool) (*Frame, error) {
 	f := &Frame{
 		Env: env, world: w,
-		top: map[string]value.Value{}, vars: map[string]value.Value{}, locals: map[string]value.Value{},
-		secret: map[string]bool{}, args: value.NewList(),
+		top: map[string]kept{}, vars: map[string]kept{}, locals: map[string]kept{}, secret: map[string]bool{},
 	}
+	f.SetArgs(value.NewList())
 	for _, step := range w.Project.Top {
 		err := f.topStep(step)
 		declared, isDeclaration := step.(*syntax.EnvDecl)
@@ -83,7 +105,7 @@ func (f *Frame) topStep(step syntax.Step) error {
 		if v, err = f.converted(s, v); err != nil {
 			return err
 		}
-		f.top[s.Name.Name] = v
+		f.top[s.Name.Name] = f.keep(v)
 	}
 	return nil
 }
@@ -96,7 +118,7 @@ func (f *Frame) Enter(args []value.Value) *Frame {
 	}
 	return &Frame{
 		Env: f.Env.Clone(), world: f.world, top: f.top, secret: secret,
-		vars: maps.Clone(f.vars), locals: map[string]value.Value{}, args: value.NewList(args...),
+		vars: maps.Clone(f.vars), locals: map[string]kept{}, args: f.keep(value.NewList(args...)),
 	}
 }
 
@@ -142,7 +164,7 @@ func (f *Frame) Declare(d *syntax.EnvDecl) error {
 		if err != nil {
 			return wrongVariable(err, name, typ)
 		}
-		f.vars[name] = concealed(v, name, typ)
+		f.vars[name] = f.keep(concealed(v, name, typ))
 		return nil
 	}
 	if d.Default == nil {
@@ -152,7 +174,7 @@ func (f *Frame) Declare(d *syntax.EnvDecl) error {
 	if err != nil {
 		return err
 	}
-	f.vars[name] = concealed(v, name, typ)
+	f.vars[name] = f.keep(concealed(v, name, typ))
 	if v.Reveal() == "" {
 		f.Env.Unset(name)
 		return nil
@@ -179,7 +201,7 @@ func (f *Frame) SetEnv(line *syntax.EnvSet, v value.Value) {
 }
 
 func (f *Frame) setVariable(name string, v value.Value) {
-	f.vars[name] = v
+	f.vars[name] = f.keep(v)
 	f.Env.Set(name, v.Reveal())
 }
 
@@ -225,10 +247,10 @@ func (f *Frame) converted(line *syntax.Assign, v value.Value) (value.Value, erro
 }
 
 // Set gives a value to a name of the task or of the function.
-func (f *Frame) Set(name string, v value.Value) { f.locals[name] = v }
+func (f *Frame) Set(name string, v value.Value) { f.locals[name] = f.keep(v) }
 
 // Local gives the value of a param or of another name of the task, and nil if it has none.
-func (f *Frame) Local(name string) value.Value { return f.locals[name] }
+func (f *Frame) Local(name string) value.Value { return f.locals[name].Value }
 
 // Forget takes the value of a name out, because the plan cannot know it.
 func (f *Frame) Forget(name string) {
@@ -237,11 +259,11 @@ func (f *Frame) Forget(name string) {
 }
 
 // SetArgs gives the list of @args. The zero Value says that the plan cannot know it.
-func (f *Frame) SetArgs(args value.Value) { f.args = args }
+func (f *Frame) SetArgs(args value.Value) { f.args = f.keep(args) }
 
 // WithOutput gives the frame a value for @output until restore.
 func (f *Frame) WithOutput(v value.Value) (restore func()) {
-	before, output := f.output, v
+	before, output := f.output, f.keep(v)
 	f.output = &output
 	return func() { f.output = before }
 }
@@ -249,7 +271,7 @@ func (f *Frame) WithOutput(v value.Value) (restore func()) {
 // Secrets gives each secret text that the frame knows.
 func (f *Frame) Secrets() []string {
 	var found []string
-	for _, names := range []map[string]value.Value{f.top, f.vars, f.locals} {
+	for _, names := range []map[string]kept{f.top, f.vars, f.locals} {
 		for _, v := range names {
 			found = append(found, v.Secrets()...)
 		}

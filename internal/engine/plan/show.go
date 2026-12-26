@@ -296,7 +296,7 @@ func (s *shower) listAdd(frame *eval.Frame, step *syntax.Action) {
 	name := step.Subject.(*syntax.Name)
 	item := s.value(frame, step.Argument)
 	if s.world.Project.Known(step.Argument) {
-		if _, err := frame.Add(step); err == nil {
+		if err := frame.Add(step); err == nil {
 			return
 		}
 	}

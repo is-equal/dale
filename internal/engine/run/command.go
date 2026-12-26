@@ -100,7 +100,6 @@ func (s *scope) call(i invocation, call *check.Call) (value.Value, error) {
 	if err := inside.frame.Bind(call.Function.Params, given); err != nil {
 		return value.Value{}, err
 	}
-	s.task.r.hide(inside.frame.Secrets())
 	return inside.body(call.Function.Decl.Body.Steps)
 }
 

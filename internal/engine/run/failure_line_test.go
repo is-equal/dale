@@ -58,7 +58,7 @@ func runGoal(t *testing.T, source, held, until string) string {
 		}
 	}
 	root := t.TempDir()
-	world := &eval.World{Project: project, Root: root, System: system.Detect(), Now: time.Now}
+	world := eval.NewWorld(project, root, system.Detect(), time.Now, func(...string) {})
 	planned, err := plan.Build(world, system.NewEnv(runtime.GOOS, nil), plan.Goal{Task: project.Task("goal")})
 	if err != nil {
 		t.Fatal(err)

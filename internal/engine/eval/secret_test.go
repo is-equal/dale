@@ -170,7 +170,7 @@ func valueOf(t *testing.T, one answer) (value.Value, error) {
 			t.Fatal(d)
 		}
 	}
-	world := &eval.World{Project: project, Root: t.TempDir(), System: system.Detect(), Now: time.Now}
+	world := eval.NewWorld(project, t.TempDir(), system.Detect(), time.Now, func(...string) {})
 	top, err := world.Top(system.NewEnv("linux", []string{"TOKEN=" + secret}), nil)
 	if err != nil {
 		t.Fatal(err)

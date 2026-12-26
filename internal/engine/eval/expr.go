@@ -50,7 +50,7 @@ func (f *Frame) list(e *syntax.List) (value.Value, error) {
 }
 
 func (f *Frame) Name(n *syntax.Name) (value.Value, error) {
-	var names map[string]value.Value
+	var names map[string]kept
 	switch f.world.Project.MeaningOf(n).Role {
 	case check.Option:
 		return value.NewOption(n.Name), nil
@@ -67,7 +67,7 @@ func (f *Frame) Name(n *syntax.Name) (value.Value, error) {
 	if !ok {
 		return value.Value{}, &MissingError{n.Name}
 	}
-	return v, nil
+	return v.Value, nil
 }
 
 func (f *Frame) ready(name string) (value.Value, error) {
@@ -78,11 +78,11 @@ func (f *Frame) ready(name string) (value.Value, error) {
 		return value.NewOption(f.world.System.Name), nil
 	case "@args":
 		if f.args.Kind() == value.List {
-			return f.args, nil
+			return f.args.Value, nil
 		}
 	case "@output":
 		if f.output != nil {
-			return *f.output, nil
+			return f.output.Value, nil
 		}
 	}
 	return value.Value{}, &MissingError{name}
@@ -332,18 +332,17 @@ func (f *Frame) pattern(p *syntax.Pattern) (*value.Pattern, error) {
 // Path gives the absolute path of a path of the file, which starts at the root.
 func (f *Frame) Path(v value.Value) string { return system.Resolve(f.world.Root, v.Reveal()) }
 
-// Add runs the step "list NAME add item", and gives the item as the list has it.
-func (f *Frame) Add(a *syntax.Action) (value.Value, error) {
+// Add runs the step "list NAME add item".
+func (f *Frame) Add(a *syntax.Action) error {
 	name := a.Subject.(*syntax.Name)
-	list, err := f.Name(name)
-	if err != nil {
-		return value.Value{}, err
+	list, ok := f.locals[name.Name]
+	if !ok {
+		return &MissingError{name.Name}
 	}
 	item, err := f.Expr(a.Argument)
 	if err != nil {
-		return value.Value{}, err
+		return err
 	}
-	item = f.marked(name, a.Argument, item)
-	f.locals[name.Name] = value.Add(list, item)
-	return item, nil
+	f.locals[name.Name] = list.with(f.keep(f.marked(name, a.Argument, item)))
+	return nil
 }

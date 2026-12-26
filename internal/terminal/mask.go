@@ -19,18 +19,24 @@ type shown string
 
 type secrets struct {
 	mu     sync.Mutex
+	known  map[string]bool // each secret, because a for can keep the same one many times
 	pieces pieces
 	added  []string // the ones that are not in pieces yet
 }
 
+// add holds the lock for all of its work, because no text can appear between a secret that is known and its pieces.
 func (s *secrets) add(values []string) {
-	var added []string
-	for _, value := range values {
-		added = append(added, hiddenForms(value)...)
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.added = append(s.added, added...)
+	if s.known == nil {
+		s.known = map[string]bool{}
+	}
+	for _, value := range values {
+		if !s.known[value] {
+			s.known[value] = true
+			s.added = append(s.added, hiddenForms(value)...)
+		}
+	}
 }
 
 // hiddenForms gives each piece of a secret also without the signs that nobody sees, and as diagnostic.Quoted writes it.

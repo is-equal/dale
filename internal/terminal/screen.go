@@ -54,7 +54,7 @@ type Screen interface {
 	CanAsk() bool
 	// Ask waits for the answer of the person. The lines of the programs wait too.
 	Ask(ctx context.Context, question diagnostic.Text) (string, error)
-	// Hide makes each secret appear as *** from now on.
+	// Hide makes each secret appear as *** from now on. A secret that it already knows costs almost nothing.
 	Hide(secrets ...string)
 	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a
 	// terminal, which the program must have itself.

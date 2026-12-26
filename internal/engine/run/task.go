@@ -49,7 +49,6 @@ func newTask(r *runner, t *plan.Task) *task {
 	k := &task{r: r, plan: t, ended: make(chan struct{}), ran: map[syntax.Step]bool{}, chosen: map[*syntax.If]int{}}
 	t.Frame.Env.Set(ParentVar, t.Name())
 	k.scope = &scope{task: k, frame: t.Frame, name: t.Name()}
-	r.hide(t.Frame.Secrets())
 	return k
 }
 
