@@ -175,6 +175,8 @@ Um erro no arquivo ou um programa que falta é erro, e o comando falha. Estas co
 - um programa que é uma das opções de um valor, como em [`run ${tool}`](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe);
 - um valor com o nome de uma opção, como `production`, porque em `target is production` a opção ganha;
 - uma função com o [nome de um programa](/pt-br/reference/function/#com-o-nome-de-um-programa), porque o `run` sempre chama a função;
+- `run test` sem argumentos, quando `test` também é uma tarefa, porque o `run` inicia o programa, e não a tarefa. Entre aspas, como em `run "test"`, não há aviso;
+- uma função que você chama dentro de um [`in`](/pt-br/reference/in/) e que não escolhe uma pasta, porque os passos dela começam na raiz do projeto;
 - um `text` com nome de segredo, como `GH_TOKEN`, porque o tipo certo é [`secret`](/pt-br/reference/secret/#o-erro-mais-comum);
 - uma palavra de um comando que é só o nome de um valor da dale, como em `run echo @root`, porque ali ela é texto;
 - um nome que a dale não conhece numa pergunta sobre [`@system_name`](/pt-br/reference/system-name/), porque surgem sistemas novos;

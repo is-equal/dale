@@ -202,10 +202,11 @@ func join(a, b holding) holding {
 }
 
 func whenMissing(name string, with, without []path) string {
+	const next = ". Give it one before that block"
 	if len(with) == 1 && with[0].when != "" {
-		return name + " gets a value only " + with[0].when
+		return name + " gets a value only " + with[0].when + next
 	}
-	return name + " gets no value " + without[0].when
+	return name + " gets no value " + without[0].when + next
 }
 
 // only keeps the names that existed before a block.

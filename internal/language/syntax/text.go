@@ -255,7 +255,11 @@ func (p *parser) commonIndent(pos, to int) (count, mixed int) {
 // addDollar adds what the $ at a place starts, up to the end of the text or of the file. A ${name...} outside quotes
 // stays out, because it is a whole argument.
 func (l *partList) addDollar(at, to int, quoted bool) dollar {
-	d := l.p.dollar(l.p.text[at:to], at)
+	place := inWord
+	if quoted {
+		place = inText
+	}
+	d := l.p.dollar(l.p.text[at:to], at, place)
 	if d.length == 0 {
 		l.add("$", quoted, at, at+1)
 		d.length = 1
@@ -274,7 +278,16 @@ type dollar struct {
 	length int
 }
 
-func (p *parser) dollar(runes []rune, at int) dollar {
+// dollarPlace is where a $ is, because the words after -- have another form in each place.
+type dollarPlace int
+
+const (
+	inWord dollarPlace = iota
+	inText
+	asPlainValue
+)
+
+func (p *parser) dollar(runes []rune, at int, where dollarPlace) dollar {
 	r := runeAt(runes, 1)
 	if r == '{' {
 		return p.braces(runes, at)
@@ -287,11 +300,7 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	}
 	isReady := r == '@' && isLetter(runeAt(runes, 2))
 	if isDigit(r) || !isReady && r != 0 && strings.ContainsRune("?@$!#*", r) {
-		d := diagnostic.New(diagnostic.ShellVariable, p.place(at, at+2), string(r)).Suggest(shellWords[r])
-		if r == '?' {
-			d = d.Because(shellSigns["||"])
-		}
-		p.report(d)
+		p.report(shellWord(diagnostic.New(diagnostic.ShellVariable, p.place(at, at+2), string(r)), r, where))
 		return dollar{length: 2}
 	}
 	if !isLetter(r) && r != '_' && !isReady {
@@ -308,7 +317,23 @@ func (p *parser) dollar(runes []rune, at int) dollar {
 	return dollar{length: length}
 }
 
-var shellWords = map[rune]string{'@': "${@args...}", '*': "${@args...}", '1': "${@args...}"}
+// shellWord completes the error of $1, $@ or $?. In a text, the $ can also be for the program, as in awk "{print $1}".
+func shellWord(d diagnostic.Problem, r rune, where dollarPlace) diagnostic.Problem {
+	isAll := r == '@' || r == '*'
+	switch {
+	case r == '?':
+		return d.Because(shellSigns["||"]).Suggest("")
+	case where == inText && isAll:
+		return d.Because("the words after -- are a list, and a list goes outside the quotes").Suggest("${@args...}")
+	case where == inText:
+		return d.Because(`dale does not read shell variables. For a $ that is only text, write \$`).Suggest(`\$` + string(r))
+	case !isAll && r != '1':
+		return d.Suggest("")
+	case where == asPlainValue:
+		return d.Suggest("@args")
+	}
+	return d.Suggest("${@args...}")
+}
 
 func (p *parser) braces(runes []rune, at int) dollar {
 	length := closing(runes, '{', '}')

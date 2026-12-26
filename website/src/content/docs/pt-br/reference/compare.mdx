@@ -138,10 +138,10 @@ if node is not 22.x {
 `22.x` representa `22.0.0`, `22.11.1` e todas as outras versões que começam com 22. `22.4.x` também funciona. Com `<` ou `>`, o `x` é um erro, porque não fica claro onde ele termina:
 
 ```terminal
-tasks.dale:1:12  error: 10.x works only with is
+tasks.dale:1:9  error: 10.x works only with is
 
   if node <= 10.x {
-             ^^^^
+          ^^^^^^^
   did you mean: < 11
 ```
 

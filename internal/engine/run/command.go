@@ -357,6 +357,10 @@ func (s *scope) commandFailure(i invocation, d diagnostic.Problem) *failure {
 	if d.Cause != "" {
 		lines = append(lines, d.CauseText())
 	}
+	if s.task.r.Plan.World.Project.LooksLikeATask(i.command, s.task.plan.Name()) {
+		lines = append(lines, diagnostic.Say("<name> is also a task, and run starts a program", diagnostic.FromFile(i.command.Words[0].Raw)))
+		d = d.WithCause(diagnostic.Join(lines, "\n"))
+	}
 	for _, c := range s.calls {
 		lines = append(lines, diagnostic.Say("called from <name>, at <file>:<line>:<column>",
 			diagnostic.FromFile(c.name), diagnostic.FromFile(c.at.File), diagnostic.Count(c.at.Line), diagnostic.Count(c.at.Column)))

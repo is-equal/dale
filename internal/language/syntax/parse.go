@@ -259,8 +259,13 @@ func (p *parser) readTaskLine(task *Task, isTask bool) taskPart {
 		p.skipStatement()
 		return p.part
 	case t.is("help"):
-		if p.part > helpPart || task.Help != nil {
-			p.report(diagnostic.New(diagnostic.HelpLate, p.placeOf(t)))
+		switch d := diagnostic.New(diagnostic.HelpLate, p.placeOf(t)); {
+		case task.Help != nil:
+			p.report(d.WithMessage(diagnostic.Say("another help is not expected here")).Because("a task has only one"))
+		case p.part == stepPart:
+			p.report(d)
+		case p.part > helpPart:
+			p.report(d.WithMessage(diagnostic.Say("help comes first in a task")).Because(""))
 		}
 		p.next()
 		task.Help = p.readSentence(t, "dale --help shows the text of help")

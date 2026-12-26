@@ -58,6 +58,8 @@ tasks.dale:3:6  error: run does not go inside if
     if run git status --porcelain is "" {
        ^^^
   Cause: a command that fails would look like the answer no
+  Next: keep the output in a name before the if, and ask about the name:
+        output = run git status --porcelain
 ```
 
 Aquí la línea 3 es `if run git status --porcelain is "" {`. Ponle antes un nombre a la respuesta, `changes = run git status --porcelain`, y después escribe `if changes is "" {`.

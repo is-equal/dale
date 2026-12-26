@@ -46,6 +46,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - **O `run` pode ignorar o que uma função [devolve](/pt-br/reference/return/).** Antes, a chamada precisava de um nome para o valor, e algo tinha que usar esse nome.
 - **O [`on exit`](/pt-br/reference/on-exit/#limpar-só-num-caso) também vai dentro de um `if` e de um `in`,** ao lado do passo que ele limpa. Ele continua rodando no fim da tarefa.
 - **[A chamada](/pt-br/reference/command/) aceita `--target prod` e `--watch`,** como quase todo programa, e não só `--target=prod` e `--watch=yes`. `--watch=true` também vale. Um valor que começa com `-` ainda precisa do `=`.
+- **O [`dale --check`](/pt-br/reference/command/#--check) tem dois avisos novos:** para `run test` quando `test` também é uma tarefa, e para uma função que você chama dentro de um `in` e que roda na raiz do projeto.
 - **A dale esconde mais de um [`secret`](/pt-br/reference/secret/#o-que-a-dale-esconde).** Na saída que passa pela dale, a 0.1.0 mostrava um segredo, ou uma linha dele, com menos de 4 letras. Agora ele também vira `***`. Num segredo que é um JSON, cada texto e cada número vira. A dale também reconhece o segredo em URL, JSON, XML, base64 ou hexadecimal, com qualquer sinal que o programa escape e qualquer largura de linha. Por isso, um segredo curto pode esconder partes da saída comum.
 - **No GitHub Actions, cada linha de uma tarefa paralela tem o nome dela na frente,** como em qualquer outro lugar: `lint | 3 problems`. Antes, a saída vinha num grupo, e o texto podia aparecer fora dele. Um problem matcher que procura o começo da linha não a acha numa tarefa paralela.
 - **O [`--dry-run`](/pt-br/reference/command/#--dry-run) não pede os segredos.** Quem revisa um plano muitas vezes não tem a chave de produção. O plano aparece sem ela, e uma linha diz os nomes dos segredos de que a execução de verdade precisa.
@@ -58,6 +59,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 
 ## Corrigido
 
+- Mais erros mostram uma saída, e ela funciona. Alguns exemplos são uma tarefa que você chama no meio de outra, um `run` dentro de um `if`, um `on error` depois de `name = run`, um `env NAME: type` dentro de um bloco e um parâmetro que um passo muda. Alguns sugeriam uma linha que também era um erro.
 - O `dale --help` podia mostrar as cores, os códigos e o texto invertido do arquivo.
 - Um erro antes do primeiro passo podia mostrar um segredo do ambiente que a tarefa usa.
 - Um item de uma lista secreta, num `for` ou depois de um [`add`](/pt-br/reference/add/), podia aparecer. Os caminhos que um `glob` acha com um segredo na pasta ou no padrão também.

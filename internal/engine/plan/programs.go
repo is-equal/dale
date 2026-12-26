@@ -100,14 +100,44 @@ func Require(project *check.Project, uses []Use) error {
 		if use.Found {
 			continue
 		}
-		if (use.Need == Always || use.Need == MayNotRun) && use.literal && project.Task(use.Program) != nil {
-			return diagnostic.New(diagnostic.TaskAsProgram, use.Place, use.Program)
+		if (use.Need == Always || use.Need == MayNotRun) && use.literal && use.Program != use.Task && project.Task(use.Program) != nil {
+			return taskAsProgram(project, use)
 		}
 		if use.Need == Always {
 			return NotInstalled(project, use, uses)
 		}
 	}
 	return nil
+}
+
+// taskAsProgram says how to get what the other task does. Only the first step of a task can become a needs, because a needs
+// comes before the steps.
+func taskAsProgram(project *check.Project, use Use) diagnostic.Problem {
+	d := diagnostic.New(diagnostic.TaskAsProgram, use.Place, use.Program)
+	if words, ok := wordsOfNeeds(project.Task(use.Task).Decl.Body.Steps, use.Place); ok {
+		return d.WithSuggestion(diagnostic.FromFile(strings.Join(append([]string{"needs", use.Program}, words...), " ")))
+	}
+	return d.WithSuggestion(diagnostic.Text{}).
+		WithCause(diagnostic.Say("needs asks for a task, but only before the steps. A step runs a program or a function")).
+		WithNext(diagnostic.Say("put the steps of <task> in a function, and call the function here and in <task>", diagnostic.FromFile(use.Program)))
+}
+
+// wordsOfNeeds gives the name=value of the first step, if this step is at the place and a needs can take all that it has.
+func wordsOfNeeds(steps []syntax.Step, at diagnostic.Place) (words []string, ok bool) {
+	if len(steps) == 0 {
+		return nil, false
+	}
+	run, isRun := steps[0].(*syntax.Run)
+	if !isRun || run.Words[0].At != at || run.Folder != nil || run.Quiet || run.Then != nil {
+		return nil, false
+	}
+	for _, word := range run.Words[1:] {
+		if _, isArgument := word.Argument(); !isArgument {
+			return nil, false
+		}
+		words = append(words, word.Raw)
+	}
+	return words, true
 }
 
 // NotInstalled names the tasks that need a program.
@@ -424,6 +454,9 @@ func (w *walker) meetUnknown(step syntax.Step) {
 // UnknownStep is the error of a step that a part of dale forgot. The person approves the plan, so a step
 // never stays out of it in silence.
 func UnknownStep(step syntax.Step) diagnostic.Problem {
+	if decl, ok := step.(*syntax.EnvDecl); ok {
+		return check.EnvInBlock(decl)
+	}
 	return diagnostic.New(diagnostic.UnknownStep, step.Place())
 }
 

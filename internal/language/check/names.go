@@ -276,6 +276,10 @@ func (b *body) reportNoValue(name *syntax.Name, st state, bare bool) {
 		return
 	}
 	b.unknowns[name.Name] = true
+	if decl := b.inBlock[name.Name]; decl != nil {
+		b.report(EnvInBlock(decl))
+		return
+	}
 	if d, elsewhere := b.valueElsewhere(name); elsewhere {
 		b.used[name.Name] = true
 		b.report(d)

@@ -200,6 +200,8 @@ A mistake or a missing program is an error, and the command fails. These things 
 - a program that is one of the choices of a value, as in [`run ${tool}`](/reference/run/#a-program-that-the-person-chooses);
 - a value whose name is also a choice, such as `production`, because in `target is production` the choice wins;
 - a function with the [name of a program](/reference/function/#with-the-name-of-a-program), because `run` always calls the function;
+- `run test` without arguments, when `test` is also a task, because `run` starts the program and not the task. In quotes, as in `run "test"`, there is no warning;
+- a function that you call inside an [`in`](/reference/in/) and that chooses no folder, because its steps start in the main folder of the project;
 - a `text` whose name looks like a secret, such as `GH_TOKEN`, because its type should be [`secret`](/reference/secret/#the-most-common-mistake);
 - a word of a command that is only the name of a value of dale, as in `run echo @root`, because there it is text;
 - a name that dale does not know in a question about [`@system_name`](/reference/system-name/), because new systems appear;

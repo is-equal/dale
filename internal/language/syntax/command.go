@@ -215,6 +215,10 @@ func (p *parser) shellSignAt(pos int) string {
 
 // failShellSign marks the whole word for the signs that are part of one, such as src/*.ts.
 func (p *parser) failShellSign(wordStart int, found string) {
+	if found == "{" && wordStart == p.pos && p.isGap(p.pos+1) {
+		p.fail(diagnostic.New(diagnostic.NotExpected, p.place(p.pos, p.pos+1), found).Because(blockLines + ". A { of the program needs quotes"))
+		return
+	}
 	at, word := p.place(p.pos, p.pos+len(found)), ""
 	if strings.Contains(piecesOfWords, found) {
 		to := p.pos

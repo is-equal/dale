@@ -46,6 +46,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - **`run` can ignore what a function [gives back](/reference/return/).** Before, the call needed a name for the value, and something had to use that name.
 - **[`on exit`](/reference/on-exit/#clean-up-only-in-one-case) goes inside an `if` and an `in` too,** next to the step that it cleans up. It still runs at the end of the task.
 - **[The call](/reference/command/) takes `--target prod` and `--watch`,** as most programs do, and not only `--target=prod` and `--watch=yes`. `--watch=true` works too. A value that starts with `-` still needs the `=`.
+- **[`dale --check`](/reference/command/#--check) has two new warnings:** for `run test` when `test` is also a task, and for a function that you call inside an `in` and that runs in the project folder.
 - **dale hides more of a [`secret`](/reference/secret/#what-dale-hides).** In the output that passes through dale, 0.1.0 showed a secret, or a line of one, with fewer than 4 letters. Now it becomes `***` too. In a secret that is a JSON, each text and each number does. dale also recognizes the secret in a URL, JSON, XML, base64 or hexadecimal, whatever signs the program escapes and however wide its lines are. So a short secret can hide parts of the common output.
 - **On GitHub Actions, each line of a parallel task has its name in front,** as in every other place: `lint | 3 problems`. Before, the output came in a group, and its text could appear outside of it. A problem matcher that looks for the start of a line does not find it in a parallel task.
 - **[`--dry-run`](/reference/command/#--dry-run) does not ask for the secrets.** Who reviews a plan often does not have the key of production. The plan appears without it, and a line names the secrets that the real run needs.
@@ -58,6 +59,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 
 ## Fixed
 
+- More errors show a way out, and it works. Examples are a task that you call in the middle of another one, a `run` inside an `if`, an `on error` after `name = run`, an `env NAME: type` inside a block, and a parameter that a step changes. Some of them suggested a line that was an error too.
 - `dale --help` could show the colors, the codes and the reversed text of the file.
 - An error before the first step could show a secret of the environment that the task uses.
 - An item of a secret list, in a `for` or after an [`add`](/reference/add/), could show. So could the paths that a `glob` finds with a secret in the folder or in the pattern.

@@ -183,7 +183,7 @@ func (p *parser) readDollarAtom(before string) Expr {
 		p.failCapture(p.place(at, at+length), "$( )", strings.TrimSuffix(p.piece(at+2, at+length), ")"))
 		return nil
 	}
-	d := p.dollar(p.text[at:], at)
+	d := p.dollar(p.text[at:], at, asPlainValue)
 	if len(p.shellNames) > names {
 		p.shellNames[names].plain = true
 	}
@@ -504,11 +504,14 @@ func (p *parser) readConditional(name string, then Expr, from int) Expr {
 	return &Conditional{Then: then, Question: question, Else: p.readAtom("else"), Node: p.node(from, p.pos)}
 }
 
+// captureOwner is the name of a Capture in the messages.
+const captureOwner = "a run after ="
+
 // readCapture reads a run that gives a value.
 func (p *parser) readCapture() Expr {
 	from := p.peek().from
 	node, command := p.readInRun()
-	return &Capture{node, command, p.readSettings(from, "a run after =", false, "timeout").timeout}
+	return &Capture{node, command, p.readSettings(from, captureOwner, false, "timeout").timeout}
 }
 
 func (p *parser) readNewJSON(from int) *NewJSON {
@@ -572,6 +575,8 @@ func (p *parser) readType(name string) Type {
 		return p.readYesNoType()
 	case t.kind == quoted:
 		p.failQuotedType(t, name)
+	case t.kind == number || t.kind == version || t.kind == badNumber:
+		p.unexpected(t, choiceForm)
 	case t.kind != word:
 		p.unexpected(t, "a type or a choice comes after :")
 	}
@@ -605,6 +610,8 @@ func (p *parser) failChoiceSigns(from int, sign token) {
 	p.fail(diagnostic.New(diagnostic.ChoiceComma, p.place(from, to)).Suggest(all))
 }
 
+const choiceForm = "a choice is a word that starts with a letter, such as v18"
+
 // failQuotedType reports "a" or "b" as a type, or a value that comes right after the :.
 func (p *parser) failQuotedType(t token, name string) {
 	option := strings.Trim(t.text, `"`)
@@ -616,12 +623,20 @@ func (p *parser) failQuotedType(t token, name string) {
 		p.fail(diagnostic.New(diagnostic.NotExpected, p.placeOf(t), t.text).Because(cause))
 		return
 	}
+	var options []string
 	to := t.to
-	for next := t; next.kind == quoted || next.kind == word; next = p.scan(to) {
+	for next := t; next.kind == quoted || next.kind == word || next.is(","); next = p.scan(to) {
+		if !next.is("or", ",") {
+			options = append(options, strings.Trim(next.text, `"`))
+		}
 		to = next.to
 	}
-	all := strings.ReplaceAll(p.piece(t.from, to), `"`, "")
-	p.fail(diagnostic.New(diagnostic.ChoiceQuotes, p.place(t.from, to), option).Suggest(all))
+	d := diagnostic.New(diagnostic.ChoiceQuotes, p.place(t.from, to), option)
+	if slices.ContainsFunc(options, func(option string) bool { return !isAnyName(option) }) {
+		p.fail(d.Because(choiceForm).Suggest(""))
+		return
+	}
+	p.fail(d.Suggest(strings.Join(options, " or ")))
 }
 
 func (p *parser) readListType() Type {
@@ -653,7 +668,7 @@ func (p *parser) readChoice(options []Name) Type {
 	for p.accept("or") {
 		t := p.peek()
 		if t.kind != word || t.text[0] == '@' {
-			p.unexpectedOrMissing("a choice", "a choice is a word that starts with a letter, with no quotes")
+			p.unexpectedOrMissing("a choice", choiceForm)
 		}
 		p.next()
 		options = append(options, p.nameOf(t))

@@ -240,6 +240,8 @@ Only lines that keep a value come before the `confirm`, because the question sho
 
 No command goes at the top, because `--help` and `--check` never run anything.
 
+`env NAME: type` goes at the top or before the steps, and never inside a block [env-place], because dale checks the variables before the first step. The error stops the task that has it, and not the others.
+
 ### 1.6 Points with two readings
 
 | Text | Possible readings | Rule |
@@ -569,7 +571,7 @@ A path that only a step knows causes a question at that line, one per item of a 
 - `--check` gives a warning [warn-file] for each known file of `stdin file` that no program can read, also inside an `if`, a `for` or an `on error`. It is never an error, because another task, such as a build, can make the file. There is no warning if an earlier step or a needed task can make it, or if the task asks about it with `file … exists`.
 - A name with `/` starts from the folder where the command runs. Without `/`, the `PATH` of the task applies. On Windows, dale tries the extensions of `PATHEXT`. dale ignores a relative folder that came in the `PATH` of the system, because it would run a program of the current folder.
 - In a `run ${name}`, the value is always a program, never a function.
-- With the name written, a function of the project wins over a program.
+- With the name written, a function of the project wins over a program. A task never does: `run test` starts the program `test`. If no program has the name, it is an error [task-as-program]. If one has it, and the command has no argument and no quotes, `--check` gives a warning [warn-task], and a failure of the program says it too. The task `test` itself can call the program `test`.
 
 ### 3.4 Dependencies and parallel tasks
 
@@ -643,7 +645,7 @@ A path that only a step knows causes a question at that line, one per item of a 
 ### 3.7 A function
 
 1. The call is `run name param=value`. The same rule applies in `check`. A parameter that is missing, extra or repeated is an error before running.
-2. Its paths start from the root, and not from the `in` of who called. `in "web" run f` is an error if `f` is a function.
+2. Its paths start from the root, and not from the `in` of who called. `in "web" run f` is an error if `f` is a function. Inside `in "web" { }`, `--check` gives a warning [warn-in-function] if `f` starts a program without its own `in`.
 3. The first error ends the function. An `on error` in the call covers all its steps.
 4. If one path returns a value, all of them end in `return` or `fail`, with the same type.
 5. Its `on exit` runs when it ends. An `env` created in it ends with it.
@@ -1103,9 +1105,9 @@ tasks.dale:4:17  error: imge does not exist
 ```
 
 1. An error of the call has no place: `error: …`.
-2. `Cause:`, `Next:` and `did you mean:` appear only if they add something. `Next:` says the next step when there is no name to suggest. The suggestion by similarity uses the closest name. A suggestion uses only what the version in use has, because the person will write what they read. **Every error helps a person and an AI to take the right next step.**
+2. `Cause:`, `Next:` and `did you mean:` appear only if they add something. `Next:` says the next step when there is no name to suggest. The suggestion by similarity uses the closest name. A suggestion uses only what the version in use has, because the person will write what they read. A suggestion of a whole line is accepted in the place of the error. **Every error helps a person and an AI to take the right next step.**
 3. The column is the one of the wrong piece. In `name = …`, it is the one of the value. In an error of JSON, it is the one of the word `json`.
-4. **Command that fails:** only one line. In a function, with `${ }` in the command or in the `in`, the long form: the line of the command, one line per call (the closest first), the values used and the folder.
+4. **Command that fails:** only one line, and the cause if the command is only the name of a task. In a function, with `${ }` in the command or in the `in`, the long form: the line of the command, one line per call (the closest first), the values used and the folder.
 5. In the long form, a text goes in quotes, an option and a number go without, and a list goes as `["a", "b"]`.
 6. The `id` does not appear on the screen. It is for the code and the tests.
 7. **A missing person** has its own line, `Question`, and its `Next` goes through the person. With several questions, there is one `Question` for each: `Question of migrate: Changes the database`.

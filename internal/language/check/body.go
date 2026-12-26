@@ -23,6 +23,8 @@ type body struct {
 	// created has each name that must have a use.
 	created map[string]*named
 	used    map[string]bool
+	// inBlock has the lines env NAME: type that are inside a block, by the name.
+	inBlock map[string]*syntax.EnvDecl
 	// unknowns has the names that do not exist and already have an error.
 	unknowns map[string]bool
 	// reads and changesTop have names of the top.
@@ -55,7 +57,9 @@ type surroundings struct {
 	// noExit names the block that takes no on exit. It is empty in the body, in an if and in an in.
 	noExit string
 	// goesOn tells whether a step of the task or of the function comes after the block.
-	goesOn   bool
+	goesOn bool
+	// inFolder tells whether an in is around.
+	inFolder bool
 	loop     bool
 	exitCode bool
 	// output is the Run or the Check that gives output, or nil.
@@ -66,7 +70,7 @@ func (c *checker) newBody(scope string, steps []syntax.Step) *body {
 	b := &body{
 		checker: c, scope: scope,
 		created: map[string]*named{}, used: map[string]bool{}, unknowns: map[string]bool{},
-		reads: map[string]bool{}, changesTop: map[string]bool{},
+		inBlock: map[string]*syntax.EnvDecl{}, reads: map[string]bool{}, changesTop: map[string]bool{},
 	}
 	b.first, b.nils = assigned(steps)
 	return b
@@ -203,7 +207,7 @@ func (b *body) declareParam(param *syntax.Param, st state) Variable {
 	if option := syntax.Option(name); slices.Contains(optionNames, option) {
 		b.report(diagnostic.New(diagnostic.OptionName, param.Name.At, name, option))
 	}
-	v := &named{role: ParamValue, typ: b.written(param.Type), fixed: "it is a param"}
+	v := &named{role: ParamValue, typ: b.written(param.Type), fixed: "it is a param, so it keeps the value of the call"}
 	return b.declare(&param.Name, v, param.Default, "param ", st)
 }
 
@@ -218,6 +222,17 @@ func (b *body) declareEnv(decl *syntax.EnvDecl, st state) Variable {
 			"read a text, and then write "+strings.ToLower(name)+"_json: json = "+name))
 	}
 	return b.declare(&decl.Name, &named{role: EnvValue, typ: typ}, decl.Default, "env ", st)
+}
+
+// EnvInBlock is the error of env NAME: type inside a block. The task cannot run, but the other tasks of the file can.
+func EnvInBlock(decl *syntax.EnvDecl) diagnostic.Problem {
+	name := decl.Name.Name
+	d := diagnostic.New(diagnostic.EnvPlace, decl.At, name)
+	word := map[syntax.Kind]string{syntax.TextType: "text", syntax.SecretType: "secret"}[decl.Type.Kind]
+	if word == "" || decl.Default != nil {
+		return d
+	}
+	return d.WithNext(diagnostic.FromFile("write env " + name + ": " + word + ` = "" there. In this block, use fail if ` + name + ` is ""`))
 }
 
 // declare creates a param or a variable. line is the start of its line.

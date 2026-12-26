@@ -70,7 +70,7 @@ func (q questions) readPart() Question {
 	question := q.readTerm()
 	if comparison, ok := question.(*Comparison); ok && !first.is("(") {
 		left := strings.TrimSpace(q.piece(first.from, q.pos))
-		q.fail(diagnostic.New(diagnostic.NotWithIs, q.placeOf(not)).Suggest(inverted(left, comparison.Op)))
+		q.fail(diagnostic.New(diagnostic.NotWithIs, q.parser.place(not.from, q.pos)).Suggest(inverted(left, comparison.Op)))
 	}
 	return &Not{Node: q.node(not.from, q.pos), Question: question}
 }
@@ -141,7 +141,7 @@ func (q questions) readLeft() Expr {
 		return q.readOnlyText("where", "the path of the field comes in quotes")
 	}
 	if t.is("run", "quiet", "in") {
-		q.fail(diagnostic.New(diagnostic.RunInIf, q.placeOf(t), "if"))
+		q.fail(diagnostic.New(diagnostic.RunInIf, q.placeOf(t), "if").WithNext(q.answerFirst(t.from)))
 		return nil
 	}
 	if q.isAction() {
@@ -171,13 +171,28 @@ func (q questions) readLeft() Expr {
 	return q.readMath(q.readAtom("if"), t.from)
 }
 
+// answerFirst gives the lines that keep the output or the success of a command in a name. from is where the command starts.
+func (q questions) answerFirst(from int) diagnostic.Text {
+	to, next := from, q.scan(from)
+	for next.kind != end && !next.is("{", "is", "and", "or", "else") {
+		to, next = next.to, q.scan(next.to)
+	}
+	command := q.piece(from, to)
+	if next.is("is") {
+		return diagnostic.FromFile("keep the output in a name before the if, and ask about the name:\n" +
+			"output = " + strings.TrimPrefix(command, "quiet "))
+	}
+	return diagnostic.FromFile("keep the answer in a name before the if, and ask about the name:\n" +
+		"worked = yes\n" + command + " {\n  on error {\n    worked = no\n  }\n}")
+}
+
 func (q questions) readRight(op token) Expr {
 	t := q.peek()
 	if t.kind == wildcard {
 		q.next()
 		q.arrives(FormVersionType, q.placeOf(t))
 		if !op.is("is", "is not") {
-			q.fail(diagnostic.New(diagnostic.XOnlyIs, q.placeOf(t), t.text, withoutWildcard(op.text, t.text)))
+			q.fail(diagnostic.New(diagnostic.XOnlyIs, q.parser.place(op.from, t.to), t.text, withoutWildcard(op.text, t.text)))
 		}
 		return &Wildcard{Node: q.nodeOf(t), Raw: t.text}
 	}

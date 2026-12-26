@@ -107,6 +107,32 @@ task build {
 	}
 }
 
+func TestAProgramWithTheNameOfATaskSaysSoWhenItFails(t *testing.T) {
+	file := `
+task act {
+  run act
+}
+
+task release {
+  run act
+}
+
+task quoted {
+  run "act"
+}
+`
+	for call, says := range map[string]bool{"release": true, "quoted": false, "act": false} {
+		s := newStage(t, file)
+		c := s.start(call)
+		s.next().end(1, "")
+		output := s.expect(c, 1)
+		expectText(t, output, "act failed with exit code 1")
+		if got := strings.Contains(output, "  Cause: act is also a task, and run starts a program"); got != says {
+			t.Errorf("%s says it: %v, want %v\n%s", call, got, says, output)
+		}
+	}
+}
+
 func TestAWarningOutsideOfTheCallIsNotCounted(t *testing.T) {
 	output, _ := newStage(t, warnedFile).perform(0, nil, "clean")
 	if strings.Contains(output, "warning") {

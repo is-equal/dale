@@ -120,12 +120,18 @@ func (b *body) command(command *syntax.Command, st state) *Call {
 	}
 	if function := b.project.Function(name); function != nil {
 		if command.Folder != nil {
-			b.report(diagnostic.New(diagnostic.FunctionNotProgram, first.At, name, "in", "the steps of a function choose their folder"))
+			b.report(diagnostic.New(diagnostic.FunctionNotProgram, first.At, name, "in", "the steps of a function choose their folder").
+				WithNext(folderAsParam(name)))
+		} else if b.here.inFolder && startsInRoot(function.Decl.Body.Steps) {
+			b.report(diagnostic.New(diagnostic.WarnInFunction, first.At, name).WithNext(folderAsParam(name)))
 		}
 		call := &Call{Function: function}
 		b.project.calls[command] = call
 		b.callFunction(call, command.Words, st)
 		return call
+	}
+	if b.project.LooksLikeATask(command, strings.TrimPrefix(b.scope, taskScope(""))) {
+		b.report(diagnostic.New(diagnostic.WarnTask, first.At, name))
 	}
 	b.warnQuotedFunction(first)
 	b.reportNotProgram(name, command.Words)
@@ -138,6 +144,23 @@ func (b *body) command(command *syntax.Command, st state) *Call {
 		}
 	}
 	return nil
+}
+
+// folderAsParam says how a function works in a folder that the caller chooses.
+func folderAsParam(function string) diagnostic.Text {
+	return diagnostic.Say("give <function> a param for the folder, as in run <function> dir=web, and write in dir run … inside it", diagnostic.FromFile(function))
+}
+
+// startsInRoot tells whether a function starts a program without its own in.
+func startsInRoot(steps []syntax.Step) bool {
+	return slices.ContainsFunc(steps, func(step syntax.Step) bool {
+		if _, isIn := step.(*syntax.In); isIn {
+			return false
+		}
+		inside := func(block *syntax.Block) bool { return startsInRoot(block.Steps) }
+		inRoot := func(command *syntax.Command) bool { return command.Folder == nil }
+		return slices.ContainsFunc(CommandsOf(step), inRoot) || slices.ContainsFunc(syntax.Blocks(step), inside)
+	})
 }
 
 func (b *body) warnQuotedFunction(word syntax.Word) {

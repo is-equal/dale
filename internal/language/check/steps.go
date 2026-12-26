@@ -51,7 +51,7 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		return b.run(s, st)
 	case *syntax.In:
 		b.path(s.Folder, st, "in")
-		return b.block(&s.Body, st, surroundings{noConfirm: "in", goesOn: !last})
+		return b.block(&s.Body, st, surroundings{noConfirm: "in", goesOn: !last, inFolder: true})
 	case *syntax.Check:
 		return b.check(s, st), false
 	case *syntax.Spawn:
@@ -83,7 +83,8 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		if !syntax.Changes(s.Form) {
 			b.report(diagnostic.New(diagnostic.ResultUnused, s.At, string(s.Form)))
 		}
-	case *syntax.EnvDecl: // the parser takes it only at the top
+	case *syntax.EnvDecl: // only the plan refuses it, because the other tasks can run
+		b.inBlock[s.Name.Name] = s
 	}
 	return st, false
 }
@@ -110,6 +111,7 @@ func (b *body) block(block *syntax.Block, st state, around surroundings) (after 
 		around.noExit = before.noExit
 	}
 	around.goesOn = around.goesOn || before.goesOn
+	around.inFolder = around.inFolder || before.inFolder
 	around.nested = true
 	around.loop = around.loop || before.loop
 	around.exitCode = around.exitCode || before.exitCode
