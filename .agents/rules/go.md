@@ -84,7 +84,6 @@ this project without an outside source.
 3. Use a mutex to protect state, and a channel to hand over data or a result, or to signal an end (M).
 4. Do not hold a lock during I/O or a wait, because one slow call then stops all the others. If the
    lock exists to put that I/O in order, write the reason in a comment (P).
-
 5. Let each wait end by a cancel or a limit of time, and let only the sender close a channel (P).
 6. Say beside a mutex which fields it guards, and never call unknown code while you hold it (P).
 
