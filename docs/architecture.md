@@ -390,6 +390,7 @@ The pipeline builds the packages, in `.github/workflows/ci.yml`. No package of a
 4. It compares the modules inside the programs with `.github/shipped-modules.txt`. A module that is not in this list stops the release.
 5. The job `package-extensions` packs the editor extensions on another machine, because that one needs npm. The release takes only two files from it, by name, and writes their checksums itself.
 6. For a tag, the job `release` checks the checksums that the two jobs gave. It also checks that the tag is the version that `dale --version` shows, and then publishes.
+7. The website also needs npm. So before the job `deploy` publishes it, it compares `install.sh` and `install.ps1` of the website with the ones of the commit.
 
 ### 8.2 What to try by hand
 
