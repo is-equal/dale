@@ -291,9 +291,15 @@ func (p *parser) isEnvDecl() bool {
 }
 
 func (p *parser) checkOrder(own taskPart) {
-	if t := p.peek(); p.part > own {
-		p.report(diagnostic.New(diagnostic.ParamLate, p.placeOf(t), t.text))
+	t := p.peek()
+	if p.part <= own {
+		return
 	}
+	d := diagnostic.New(diagnostic.ParamLate, p.placeOf(t), t.text)
+	if p.part == needsPart {
+		d.Message = t.text + " goes before needs"
+	}
+	p.report(d)
 }
 
 func (p *parser) readParam() *Param {
@@ -372,6 +378,7 @@ var foreignSteps = map[string]string{
 	"depends":  "needs runs another task first",
 	"continue": Advice("skip goes to the next item", FormSkip),
 	"export":   "env NAME = value changes a variable for the programs of the task",
+	"source":   "source changes a shell, and dale has none. env NAME = value changes a variable for the programs of the task",
 }
 
 // failStep reports a line that is not a step, and goes over it.

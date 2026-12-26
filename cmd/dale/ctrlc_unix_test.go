@@ -29,7 +29,10 @@ func (s *stage) startInTerminalWith(input io.Reader, args ...string) (c *started
 	if input != nil {
 		c.cmd.Stdin = input
 	}
-	c.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 1}
+	if s.redirected != nil {
+		c.cmd.Stdout = s.redirected
+	}
+	c.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 2}
 	if err := c.cmd.Start(); err != nil {
 		s.t.Fatal(err)
 	}

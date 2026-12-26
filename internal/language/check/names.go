@@ -118,7 +118,7 @@ func (b *body) create(st state, v *named, h holding) {
 	h.value = v
 	b.put(st, v.name, h)
 	if _, seen := b.created[v.name]; !seen && v.role != EnvValue {
-		b.created[v.name] = v.at
+		b.created[v.name] = v
 	}
 }
 
@@ -368,9 +368,14 @@ func calculationIn(name string, st state) string {
 
 // reportNeverUsed looks at the names that the task or the function created.
 func (b *body) reportNeverUsed() {
-	for name, at := range b.created {
-		if !b.used[name] && !strings.HasPrefix(name, "@") {
-			b.report(diagnostic.New(diagnostic.NeverUsed, at, name, ""))
+	for name, v := range b.created {
+		if b.used[name] || strings.HasPrefix(name, "@") {
+			continue
 		}
+		d := diagnostic.New(diagnostic.NeverUsed, v.at, name, "")
+		if v.fixed == nameOfFor {
+			d = d.Because("a step inside the for takes each item, as in print \"${" + name + "}\"")
+		}
+		b.report(d)
 	}
 }

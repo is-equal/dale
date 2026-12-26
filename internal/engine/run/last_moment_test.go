@@ -1,12 +1,14 @@
 package run_test
 
 import (
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/is-equal/dale/internal/diagnostic"
+	"github.com/is-equal/dale/internal/engine/process"
 	"github.com/is-equal/dale/internal/engine/run"
 	"github.com/is-equal/dale/internal/terminal"
 )
@@ -37,6 +39,54 @@ func ctrlC(o *run.Options) (press func()) {
 	interrupted := make(chan struct{})
 	o.Interrupted, o.StoppedBy = interrupted, func() run.Stop { return run.Stop{Name: "Ctrl-C", Code: 130} }
 	return sync.OnceFunc(func() { close(interrupted) })
+}
+
+// full is a screen whose first print fails. As in dale, what stops the run comes from another goroutine, so it comes later.
+type full struct {
+	terminal.Screen
+	lost func()
+	gone chan struct{}
+}
+
+func (f full) PrintText(terminal.Stream, string, diagnostic.Text) { f.lost() }
+
+func (f full) OutputLost() <-chan struct{} { return f.gone }
+
+// counted is the programs of dale that all work, and keeps the words of each one that started.
+type counted struct {
+	refusing
+	started *[]string
+}
+
+func (c counted) Start(p process.Command, _ process.UnitID) (process.Running, error) {
+	*c.started = append(*c.started, strings.Join(p.Args, " "))
+	return c.refusing, nil
+}
+
+func TestNoStepStartsAfterAWriteThatFailedAndTheOnExitStillRuns(t *testing.T) {
+	for name, file := range map[string]string{
+		"the next step":      "task goal {\n  on exit {\n    run go cleans\n  }\n  print \"x\"\n  run go never\n}\n",
+		"a hidden program":   "task goal {\n  on exit {\n    run go cleans\n  }\n  print \"x\"\n  quiet run go never\n}\n",
+		"a function":         "task goal {\n  on exit {\n    run go cleans\n  }\n  run says\n  run go never\n}\n\nfunction says {\n  print \"x\"\n}\n",
+		"the task after it":  "task goal {\n  needs a\n  run go never\n}\n\ntask a {\n  on exit {\n    run go cleans\n  }\n  print \"x\"\n}\n",
+		"no step after this": "task goal {\n  on exit {\n    run go cleans\n  }\n  print \"x\"\n}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			var started []string
+			_, text := runWith(t, file, func(o *run.Options) {
+				press, gone := ctrlC(o), make(chan struct{})
+				o.StoppedBy = func() run.Stop { return run.Stop{Name: "a failed write", Code: 1} }
+				o.Programs = counted{started: &started}
+				o.Screen = full{o.Screen, sync.OnceFunc(func() {
+					close(gone)
+					time.AfterFunc(50*time.Millisecond, press)
+				}), gone}
+			})
+			if !slices.Equal(started, []string{"cleans"}) || !strings.Contains(text, "by a failed write") {
+				t.Errorf("the programs that started are %q:\n%s", started, text)
+			}
+		})
+	}
 }
 
 func expectEnd(t *testing.T, code int, text string, wantCode int, want string) {

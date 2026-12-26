@@ -33,6 +33,7 @@ func calls(t *testing.T) map[string]func(Screen) {
 		"Handled":     func(s Screen) { s.Handled("a") },
 		"CanAsk":      func(s Screen) { s.CanAsk() },
 		"Hide":        func(s Screen) { s.Hide("s3cret") },
+		"Flush":       func(s Screen) { s.Flush() },
 		"OutputLost":  func(s Screen) { s.OutputLost() },
 		"ReaderGone":  func(s Screen) { s.ReaderGone() },
 		"OutputError": func(s Screen) { _ = s.OutputError() },

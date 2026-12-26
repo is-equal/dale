@@ -163,11 +163,11 @@ var shellSigns = map[string]string{
 	"<":  `a program reads a file with stdin file "…", in its block`,
 	">":  Advice(`a program writes to a file with stdout file "…", in its block`, FormStdoutFile),
 	">>": Advice(`file "…" append … adds a text to a file`, FileAppend),
-	"*":  `run has no shell to look for the files. folder "…" glob "…" gives them as a list`,
-	"?":  "run has no shell to look for the files",
+	"*":  `run has no shell to look for the files. folder "…" glob "…" gives them as a list, for ${files...}. A text with * needs quotes`,
+	"?":  "run has no shell to look for the files, and glob takes only * and **. A text with ? needs quotes",
 	"`":  "name = run … keeps the output of a program",
-	"{":  "run has no shell to repeat the word",
-	"}":  "run has no shell to repeat the word",
+	"{":  "run has no shell to repeat the word, so write each one. A text with { needs quotes",
+	"}":  "run has no shell to repeat the word, so write each one. A text with } needs quotes",
 }
 
 // piecesOfWords has the signs of a shell that can also be a piece of a plain word.
@@ -178,11 +178,30 @@ func (p *parser) failShell(at diagnostic.Place, found, word string) {
 	d := diagnostic.New(diagnostic.ShellSign, at, found).Because(shellSigns[found])
 	if strings.Contains(piecesOfWords, found) {
 		d.Message = found + " does not work in run without quotes"
-		if !strings.ContainsAny(word, `"'$`) {
-			d = d.Suggest(`"` + word + `"`)
-		}
+		d = d.Suggest(withoutShell(word))
 	}
 	p.fail(d)
+}
+
+// withoutShell gives what does the work of a word that a shell changes, or "". It gives the word in quotes only if a shell
+// does not look for files or repeat the word either, because rm -f "dist/*.js" deletes nothing and gives no error.
+func withoutShell(word string) string {
+	hasBraces := strings.ContainsAny(word, "{}")
+	switch {
+	case word == "" || strings.ContainsAny(word, `"'$`):
+		return ""
+	case hasBraces && (strings.Contains(word, ",") || strings.Contains(word, "..")):
+		return ""
+	case hasBraces || strings.HasPrefix(word, "-") || strings.Contains(word, "://"):
+		return `"` + word + `"`
+	case strings.ContainsAny(word, "?[]"): // glob does not take them
+		return ""
+	}
+	folder, pattern := ".", word
+	if slash := strings.LastIndex(word[:strings.Index(word, "*")], "/"); slash >= 0 {
+		folder, pattern = word[:max(slash, 1)], word[slash+1:]
+	}
+	return `files = folder "` + folder + `" glob "` + pattern + `"`
 }
 
 func (p *parser) shellSignAt(pos int) string {

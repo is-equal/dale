@@ -15,7 +15,22 @@ func (s *scope) stop() <-chan struct{} {
 	if s.cleanup {
 		return s.task.r.Programs.Forced()
 	}
-	return s.task.r.Interrupted
+	return s.task.r.stopped()
+}
+
+// stopped is Interrupted. The screen knows first that its output is lost, and Interrupted closes a moment later, so that
+// moment passes here and no step starts in it.
+func (r *runner) stopped() <-chan struct{} {
+	if isClosed(r.Screen.OutputLost()) {
+		<-r.Interrupted
+	}
+	return r.Interrupted
+}
+
+// written gives the error that ends the steps after all that they wrote is in the output, or nil.
+func (s *scope) written() error {
+	s.task.r.Screen.Flush()
+	return s.over()
 }
 
 // over gives the error that ends the steps now, or nil. A long work asks it between two pieces.

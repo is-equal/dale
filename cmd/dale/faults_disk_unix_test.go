@@ -27,6 +27,7 @@ const (
 	aLostLink // to a place where nothing is
 	refused   // the system does not tell what is there
 	aShutLink // to a place that the system does not tell
+	aLoop     // of links, which leads to nothing
 	noPath
 )
 
@@ -85,7 +86,7 @@ var things = []thing{
 	{name: "a file two folders below a closed one", path: "d/e/f", kind: refused, why: denied, make: put("d/e/f", "d", 0)},
 	{name: "a name that is too long", path: strings.Repeat("n", 300), kind: refused, why: "file name too long", make: none},
 	{name: "a link into a closed folder", path: "link", kind: aShutLink, why: denied, make: link("d/f", put("d/f", "d", 0))},
-	{name: "a link to itself", path: "link", kind: aShutLink, why: "too many levels of symbolic links", make: link("link", none)},
+	{name: "a link to itself", path: "link", kind: aLoop, why: "too many levels of symbolic links", make: link("link", none)},
 	{name: "an empty path", path: "", kind: noPath, make: none},
 }
 
@@ -103,21 +104,22 @@ const (
 	gone    = " does not exist"
 )
 
-// everyUse has the first law: a place where dale could not look is never a no, and never a success.
-var everyUse = map[kind]string{refused: "cannot be read", aShutLink: "cannot be read", noPath: "the path is empty"}
+// everyUse has the first law: a place where dale could not look is never a no, and never a success. A step that needs
+// what a loop of links leads to has the reason of the system, because the link is there.
+var everyUse = map[kind]string{refused: "cannot be read", aShutLink: "cannot be read", aLoop: "cannot be read", noPath: "the path is empty"}
 
 var uses = []use{
 	{name: "file exists", steps: "if file \"${p}\" exists {\n    print \"yes\"\n  } else {\n    print \"no\"\n  }",
-		answers: map[kind]string{aFile: "yes", aClosedFile: "yes"}, other: "no"},
+		answers: map[kind]string{aFile: "yes", aClosedFile: "yes", aLoop: "no"}, other: "no"},
 	{name: "folder exists", steps: "if folder \"${p}\" exists {\n    print \"yes\"\n  } else {\n    print \"no\"\n  }",
-		answers: map[kind]string{aFolder: "yes", aClosedFolder: "yes"}, other: "no"},
+		answers: map[kind]string{aFolder: "yes", aClosedFolder: "yes", aLoop: "no"}, other: "no"},
 	{name: "file read", steps: "content = file \"${p}\" read\n  if content is not \"\" {\n    print \"yes\"\n  }",
 		answers: map[kind]string{aFile: "yes", aFolder: "is a folder", aClosedFolder: "is a folder", nothing: gone, aLostLink: gone}, other: "cannot be read"},
 	{name: "a glob in it", steps: "for one in folder \"${p}\" glob \"*\" {\n    env ONE = one\n    print \"yes\"\n  }",
 		answers: map[kind]string{aFolder: "yes", aClosedFolder: "cannot be read", nothing: gone, aLostLink: gone}, other: "is a file"},
 	// It looks for the name, so it finds also a link that leads nowhere.
 	{name: "a glob of it", steps: "for one in folder \".\" glob \"${p}\" {\n    env ONE = one\n    print \"yes\"\n  }",
-		answers: map[kind]string{nothing: noFiles, noPath: noFiles, aDevice: noFiles, aShutLink: "yes"}, other: "yes"},
+		answers: map[kind]string{nothing: noFiles, noPath: noFiles, aDevice: noFiles, aShutLink: "yes", aLoop: "yes"}, other: "yes"},
 	{name: "in", steps: "in p {\n    run act\n    print \"yes\"\n  }",
 		answers: map[kind]string{aFolder: "yes", aClosedFolder: "act cannot start"}, other: gone},
 	{name: "stdin file", steps: "run act {\n    stdin file p\n  }\n  print \"yes\"",

@@ -481,13 +481,13 @@ func TestAGlobThatStartsInAClosedFolderIsAnError(t *testing.T) {
 	}
 }
 
-func TestGlobTakesOnlyAMissingNameForNoFiles(t *testing.T) {
+func TestGlobTakesOnlyWhatLeadsToNothingForNoFiles(t *testing.T) {
 	root := temporary(t)
 	files(t, root, "file")
 	link(t, root+"/gone", root+"/dangling")
 	link(t, root+"/loop", root+"/loop")
 	for pattern, want := range map[string]diagnostic.ID{
-		"no/*": "", "file/x": "", "dangling/x": "", "loop/x": diagnostic.SystemRefused, strings.Repeat("x", 300): diagnostic.SystemRefused,
+		"no/*": "", "file/x": "", "dangling/x": "", "loop/x": "", "*/x": "", strings.Repeat("x", 300): diagnostic.SystemRefused,
 	} {
 		if got, err := Glob(root, ".", pattern, goesOn); errorID(err) != want || len(got) != 0 {
 			t.Errorf("glob %q = %q, %v", pattern, got, err)

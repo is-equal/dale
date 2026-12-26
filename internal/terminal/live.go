@@ -67,6 +67,16 @@ func (l *live) flush() {
 	}
 }
 
+// Flush leaves the lines of a terminal for the next turn, because it takes them as long as there is one.
+func (l *live) Flush() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	waits := slices.ContainsFunc(l.queue, func(line chunk) bool { return line.stream == Stdout })
+	if waits && !l.dev.outTerminal && !l.asking {
+		l.draw(l.suspended == 0)
+	}
+}
+
 func (l *live) put(_ string, lines []chunk) {
 	l.waitAnswer()
 	l.add(lines...)

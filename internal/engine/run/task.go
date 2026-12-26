@@ -131,6 +131,9 @@ func (k *task) enter(arrived func()) bool {
 
 func (k *task) run(steps []syntax.Step) bool {
 	err := k.scope.steps(steps)
+	if err == nil {
+		err = k.scope.written()
+	}
 	f := asFailure(err)
 	if f != nil {
 		k.fail(f)

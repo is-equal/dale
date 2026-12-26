@@ -88,6 +88,16 @@ func TestACallEndsWithoutAnErrorWhenItsReaderWentAway(t *testing.T) {
 	}
 }
 
+func TestACallThatRunsNoTaskKeepsItsCodeWhenItsReaderWentAway(t *testing.T) {
+	s := newStage(t, "task t {\n  print \"text\"\n}\n")
+	s.joined = true
+	for words, code := range map[string]int{"--help": 0, "--version": 0, "--check": 0, "t --dry-run": 0, "t --help": 0, "wrong": 2} {
+		t.Run(words, func(t *testing.T) {
+			s.expect(s.startInto(withoutReader(t), strings.Fields(words)...), code)
+		})
+	}
+}
+
 func TestAnOnExitRunsToItsEndWhenNobodyReadsBothOutputs(t *testing.T) {
 	s := newStage(t, "task t {\n  on exit {\n    run act cleans waits\n    run act cleans more\n  }\n  run act writes\n}\n")
 	s.joined = true
@@ -126,6 +136,22 @@ func TestARealFailureKeepsItsCodeWhenTheReaderWentAway(t *testing.T) {
 			s.answer(c, one.answers)
 			expectText(t, s.expect(c, one.want), "error")
 		})
+	}
+}
+
+// The live lines of a terminal wait for the next frame, and the next program does not wait for it.
+func TestAProgramInATerminalStartsOnlyAfterTheTextBeforeItIsWritten(t *testing.T) {
+	for _, step := range []string{"run act never", "quiet run act never", "x = run act never\n  print x", "# the last step"} {
+		s := newStage(t, "task t {\n  print \"text\"\n  "+step+"\n}\n")
+		var err error
+		if s.redirected, err = os.Open(filepath.Join(s.folder, "tasks.dale")); err != nil {
+			t.Fatal(err)
+		}
+		c, _ := s.startInTerminal("t")
+		order := s.answer(c, map[string]func(*running){"never": gives(0, "")})
+		expectText(t, s.expect(c, 1), ", by a failed write")
+		s.redirected.Close()
+		expectOrder(t, order)
 	}
 }
 
