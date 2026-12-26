@@ -146,6 +146,7 @@ func TestTheErrorsOfAFile(t *testing.T) {
 			"task a {\n  if x {\n    run b\n  }\n  else {\n    npm c\n  }\n}\n",
 			"5 not-expected, 6 not-a-step",
 		},
+		"a second { for the same block": {"task a {\n{\n  run b\n}\n", "2 not-expected"},
 		"a wrong line with no } keeps the error of an empty block": {
 			"task a {\n  if x {\n}\n  npm {\n", "2 empty-block",
 		},

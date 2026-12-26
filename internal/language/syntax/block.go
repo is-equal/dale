@@ -69,6 +69,9 @@ func (p *parser) openBlock(from int) opener {
 	}
 	p.endLine()
 	if start := p.scan(p.pos); o.isOpen && start.is("{") && p.scan(start.to).kind == end {
+		if o.brace.At.Line > 0 {
+			p.report(diagnostic.New(diagnostic.NotExpected, p.placeOf(start), start.text).Because("the line above already opens the block"))
+		}
 		p.next()
 		p.endLine()
 	}
