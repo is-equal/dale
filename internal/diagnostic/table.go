@@ -5,6 +5,14 @@ import "regexp"
 // placeholder is a hole such as <name>, which New fills.
 var placeholder = regexp.MustCompile(`<[a-z]+>`)
 
+// neverOutside has the holes that only dale or tasks.dale fills: a number, a name of the file, or words of the code. New
+// takes the value of another hole as one from outside, so that the screen hides a secret in it.
+var neverOutside = map[string]bool{
+	"action": true, "caller": true, "code": true, "command": true, "goal": true, "kind": true, "line": true, "lock": true,
+	"name": true, "options": true, "param": true, "readers": true, "task": true, "tasks": true, "time": true,
+	"variable": true, "verb": true, "written": true,
+}
+
 // entry has the texts of an error. If the cause depends on the case, the entry has the most common one, or none,
 // and the caller gives the right one with Because.
 type entry struct {
@@ -19,6 +27,8 @@ type entry struct {
 	// that fails gives its own code, and a program that is missing in the middle of a task gives 127.
 	code int
 }
+
+func (e entry) template() string { return e.message + e.cause + e.suggestion }
 
 // stage is when dale finds an error. An error can have more than one.
 type stage int
@@ -140,7 +150,7 @@ var table = map[ID]entry{
 	AtTop:              {when: inCheck, message: "<name> is already at the top of the file", cause: "a task cannot change it", variants: []string{`to change it in this task, write JAVA_HOME = "…"`}},
 	CannotChange:       {when: inCheck, message: "<name> cannot change", cause: "it is a param", variants: []string{`it is the name of a for`}},
 	OptionName:         {when: inCheck, message: "no param can be called <name>", cause: "dale uses --<option>"},
-	NoTask:             {when: inCheck | inCall, message: "the task <name> does not exist", suggestion: "<suggestion>", variants: []string{`this file has only the task test`}},
+	NoTask:             {when: inCheck | inCall, message: "the task <word> does not exist", suggestion: "<suggestion>", variants: []string{`this file has only the task test`}},
 	TaskAsProgram:      {when: inCheck, message: "<name> is a task, not a program", cause: "needs is what asks for another task", suggestion: "needs <name>"},
 	FunctionNotProgram: {when: inCheck, message: "<name> is a function, and <word> takes a program", cause: "<cause>", variants: []string{`each run of spawn starts a program that stays open`}},
 	CallsItself:        {when: inCheck, message: "<name> would call itself", cause: `for the program, write tool = "<name>" and run ${tool}`},
@@ -150,7 +160,7 @@ var table = map[ID]entry{
 	IncludeMissing:     {when: inRead, message: "<path> does not exist", cause: "the path starts at the project folder", suggestion: "<suggestion>"},
 	IncludeInside:      {when: inCheck, message: "only tasks.dale can have include"},
 	PipeNeedsName:      {when: inCheck, message: "@pipe needs a name", cause: "its content comes only once, and a name keeps it", suggestion: "content = @pipe"},
-	PipeTwice:          {when: inCheck | beforeRun, message: "@pipe is read twice", cause: "<cause>", variants: []string{`line 3 already reads it, and its content comes only once. Keep it in a name`, `build and apply read it, and its content comes only once`}},
+	PipeTwice:          {when: inCheck | beforeRun, message: "@pipe is read twice", cause: "<readers>", variants: []string{`line 3 already reads it, and its content comes only once. Keep it in a name`, `build and apply read it, and its content comes only once`}},
 	PipeRepeats:        {when: inCheck, message: "@pipe does not go inside <word>", cause: "<word> repeats its lines, and the content comes only once. Before it, keep the content in a name", suggestion: "content = @pipe"},
 
 	NoType:            {when: inRead, message: "<name> has no type", cause: "a type comes before =, like <name>: text"},
@@ -185,7 +195,7 @@ var table = map[ID]entry{
 
 	NoFile:         {when: inCall, message: "there is no tasks.dale here", cause: "dale looked in this folder and in the ones above"},
 	NothingRan:     {when: inCall, message: "the call has no task, so nothing ran", cause: "without a terminal, as in a pipeline, dale needs the name of a task"},
-	UnknownParam:   {when: inCall, message: "<task> has no param --<param>", suggestion: "<suggestion>"},
+	UnknownParam:   {when: inCall, message: "<task> has no param --<word>", suggestion: "<suggestion>"},
 	NoArgument:     {when: inCall, message: "<task> has no argument <word>", suggestion: "<suggestion>", variants: []string{`lint is a task, and a call runs one task`}},
 	ParamMissing:   {when: inCall, message: "<task> needs the param --<option>", cause: "<param> has no default"},
 	ParamEmpty:     {when: inCall, message: "--<option> has no value", cause: "<param> accepts <options>"},
@@ -231,17 +241,17 @@ var table = map[ID]entry{
 	PathValueEmpty: {when: beforeRun | inRun, message: "<name> is empty", cause: "the folder would be <folder>"},
 	PathSeparator:  {when: inCheck | inRun, message: "one folder goes in each env PATH line"},
 
-	NotNumber:        {when: inRun, message: "<name> is not a whole number", cause: "the text is <text>", variants: []string{`total is not a number`}},
-	NotVersion:       {when: inRun, message: "<name> is not a version", cause: "the text is <text>", variants: []string{`item 7 of all is not a version: "vendor-fix"`}},
-	DivideZero:       {when: inRun, message: "<name> is 0", cause: "a number cannot be divided by zero"},
+	NotNumber:        {when: inRun, message: "<subject> is not a whole number", cause: "the text is <text>", variants: []string{`total is not a number`}},
+	NotVersion:       {when: inRun, message: "<subject> is not a version", cause: "the text is <text>", variants: []string{`item 7 of all is not a version: "vendor-fix"`}},
+	DivideZero:       {when: inRun, message: "<subject> is 0", cause: "a number cannot be divided by zero"},
 	BelowZero:        {when: inRun, message: "the result is below 0", cause: "<cause>", variants: []string{`free is 3, and used is 5`}},
 	TooBig:           {when: inRun, message: "the result is too big", cause: "a number goes up to 9223372036854775807"},
-	NoItem:           {when: inRun, message: "<name> has no item <position>", cause: "<cause>", variants: []string{`parts has 2 items, from 0 to 1`}},
-	NothingExtracted: {when: inRun, message: "nothing to extract from <name>", cause: "no part of the text matches the pattern"},
-	NothingReplaced:  {when: inRun, message: "nothing to replace in <name>", cause: "no part of the text matches the pattern"},
+	NoItem:           {when: inRun, message: "<subject> has no item <position>", cause: "<cause>", variants: []string{`parts has 2 items, from 0 to 1`}},
+	NothingExtracted: {when: inRun, message: "nothing to extract from <subject>", cause: "no part of the text matches the pattern"},
+	NothingReplaced:  {when: inRun, message: "nothing to replace in <subject>", cause: "no part of the text matches the pattern"},
 	EmptySearch:      {when: inCheck | inRun, message: "the separator is empty", cause: "split needs to know where one item ends", variants: []string{`the text to find is empty`}},
 	OneCharacter:     {when: inCheck, message: "with takes one character", cause: `"<text>" has <count>`},
-	NotJSON:          {when: inRun, message: "<name> is not JSON", cause: "<cause>", variants: []string{`line 3, column 1: a value is missing before }`, `the text is empty`, `it starts with <`}},
+	NotJSON:          {when: inRun, message: "<subject> is not JSON", cause: "<cause>", variants: []string{`line 3, column 1: a value is missing before }`, `the text is empty`, `it starts with <`}},
 	NoField:          {when: inRun, message: `<name> has no "<path>"`, cause: "it has <fields>", suggestion: "<suggestion>"},
 	NullField:        {when: inRun, message: `"<path>" is null in <name>`, suggestion: "default nil"},
 	NoPosition:       {when: inRun, message: `"<path>" does not exist in <name>`, cause: "<cause>", variants: []string{`results has 3 items, from [0] to [2]`}},
