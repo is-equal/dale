@@ -240,6 +240,8 @@ if @system is not windows {
 }
 ```
 
+The same applies to every step that may not run: inside `on error`, below it in the same block, in a [`for`](/reference/for/) that can have no items, and after a step that can end the task. It also applies to a program with a path, such as `./my-app`, if an earlier step can create it. [`dale --check`](/reference/command/#--check) gives a warning about these programs.
+
 If the program is missing at that point, the task stops there. The same happens with `run ${tool}` when the task finds the value of `tool` while it runs: see [a program that the person chooses](/reference/run/#a-program-that-the-person-chooses).
 
 ## macOS, Linux and Windows

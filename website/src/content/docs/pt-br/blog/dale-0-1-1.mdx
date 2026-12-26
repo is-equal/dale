@@ -55,6 +55,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - O Ctrl-C e o `timeout` não terminavam uma busca longa de `folder … glob` ou de `text … extract`.
 - Quando o sistema não iniciava um programa, o erro dava o motivo errado, como para uma lista de argumentos longa demais.
 - A dale pedia o arquivo de um `stdin file` de que a tarefa não precisava, porque um passo anterior podia terminar a tarefa.
+- A dale recusava uma tarefa por causa de um programa que falta, um arquivo que falta ou um valor errado num [passo que pode não rodar](/pt-br/reference/rules/#antes-do-primeiro-passo), como num `on error`, ou por causa de um arquivo que outro passo cria. Agora o erro só vem se a tarefa chega lá.
 - Num arquivo ou num pipe, o texto antes de um retorno de carro sumia de uma linha que a dale escreve.
 - Um valor muito longo enchia a tela num erro. Agora a linha aparece cortada, com o tamanho dela.
 

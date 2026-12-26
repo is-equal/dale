@@ -55,6 +55,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 - Ctrl-C y el `timeout` no terminaban una búsqueda larga de `folder … glob` o de `text … extract`.
 - Cuando el sistema no iniciaba un programa, el error daba un motivo equivocado, como para una lista de argumentos demasiado larga.
 - dale pedía el archivo de un `stdin file` que la tarea no necesitaba, porque un paso anterior podía terminar la tarea.
+- dale rechazaba una tarea por un programa que falta, un archivo que falta o un valor equivocado en [un paso que puede no ejecutarse](/es/reference/rules/#antes-del-primer-paso), como en un `on error`, o por un archivo que crea otro paso. Ahora el error solo aparece si la tarea llega ahí.
 - En un archivo o en un pipe, el texto antes de un retorno de carro desaparecía de una línea que escribe dale.
 - Un valor muy largo llenaba la pantalla en un error. Ahora la línea aparece cortada, con su tamaño.
 

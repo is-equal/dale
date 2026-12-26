@@ -240,6 +240,8 @@ if @system is not windows {
 }
 ```
 
+Lo mismo vale para todo paso que puede no ejecutarse: dentro de `on error`, debajo de él en el mismo bloque, en un [`for`](/es/reference/for/) que puede no tener elementos y después de un paso que puede terminar la tarea. También vale para un programa con ruta, como `./my-app`, si un paso anterior puede crearlo. [`dale --check`](/es/reference/command/#--check) da una advertencia sobre estos programas.
+
 Si el programa falta en ese momento, la tarea se detiene ahí. Lo mismo pasa con `run ${tool}` cuando la tarea solo descubre el valor de `tool` mientras se ejecuta: mira [un programa que la persona elige](/es/reference/run/#un-programa-que-la-persona-elige).
 
 ## macOS, Linux y Windows

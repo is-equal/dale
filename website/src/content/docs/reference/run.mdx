@@ -17,7 +17,7 @@ rules:
   - "The order in the block is `stdin`, `stdout`, `timeout`, `on error` and the steps."
   - "It calls one program directly, without a shell. `&&` and `|` are an error."
   - "The name of the program can be a value, as in `run ${tool}`. The value is one name or one path, and never a function."
-  - "dale looks for the programs before the first step. A program inside an `if` waits until the task gets there, and one with `on error` may be missing."
+  - "dale looks for the programs before the first step. A program in a step that may not run, as in an `if`, waits until the task gets there, and one with `on error` may be missing."
   - "Without a terminal, as in CI, or with `quiet`, the program gets an empty input."
   - 'To give a value to its input, write `stdin NAME` in the block. To save its output, write `stdout file "PATH"`.'
 aliases: ["exec", "execute", "subprocess", "child_process", "backticks", "$( )", "stdin", "timeout", "time limit"]
@@ -50,7 +50,7 @@ dale does not hide or keep the output, except with `NAME =`, [`@output`](/refere
 
 **A plain `run` also shows a secret that the program writes.** The program writes straight to the terminal, or to the log of a pipeline, and dale hides nothing there. Who writes the program is responsible for what it shows. See [what dale does not hide](/reference/secret/#what-dale-does-not-hide).
 
-Before the first step, dale looks for the programs of the task and of the tasks it needs, so a missing one does not stop the task halfway. It looks only for those: without docker, `dale test` still runs. There are two exceptions. dale looks for a program inside an `if` only when the task gets there: see [a program from another system](/reference/if/#a-program-from-another-system). And a program that is called only with `on error` does not have to be installed: see [a program that may be missing](/reference/on-error/#a-program-that-may-be-missing).
+Before the first step, dale looks for the programs of the task and of the tasks it needs, so a missing one does not stop the task halfway. It looks only for those: without docker, `dale test` still runs. There are two exceptions. dale looks for a program in a step that may not run, as in an `if`, only when the task gets there: see [before the first step](/reference/rules/#before-the-first-step). And a program that is called only with `on error` does not have to be installed: see [a program that may be missing](/reference/on-error/#a-program-that-may-be-missing).
 
 <Columns>
 <Column title="When it works">

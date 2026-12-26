@@ -82,12 +82,12 @@ func missingPrograms(project *check.Project, uses []plan.Use) []diagnostic.Probl
 	var missing []diagnostic.Problem
 	var seen []string
 	for i, use := range uses {
-		if use.Found || use.Need != plan.Always || slices.Contains(seen, use.Program) {
+		var d diagnostic.Problem
+		if slices.Contains(seen, use.Program) || !errors.As(plan.Require(project, uses[i:i+1]), &d) {
 			continue
 		}
 		seen = append(seen, use.Program)
-		var d diagnostic.Problem
-		if errors.As(plan.Require(project, uses[i:i+1]), &d) && d.ID == diagnostic.TaskAsProgram {
+		if d.ID == diagnostic.TaskAsProgram {
 			missing = append(missing, d)
 			continue
 		}
@@ -162,8 +162,13 @@ func whyOnlyAWarning(use plan.Use, uses []plan.Use) diagnostic.Text {
 		}
 	}
 	where := diagnostic.Say("inside an if")
-	if use.Need == plan.WithOnError {
+	switch use.Need {
+	case plan.WithOnError:
 		where = diagnostic.Say("with on error")
+	case plan.MayNotRun:
+		where = diagnostic.Say("in a step that may not run")
+	case plan.CanBeMade:
+		where = diagnostic.Say("after a program that can create it")
 	}
 	return diagnostic.Say("only <tasks>, <where>", plan.Together(tasks, diagnostic.Say("uses it"), diagnostic.Say("use it")), where)
 }

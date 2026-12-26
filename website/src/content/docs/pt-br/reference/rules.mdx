@@ -240,6 +240,8 @@ if @system is not windows {
 }
 ```
 
+O mesmo vale para todo passo que pode não rodar: dentro de `on error`, abaixo dele no mesmo bloco, num [`for`](/pt-br/reference/for/) que pode não ter itens e depois de um passo que pode terminar a tarefa. Vale também para um programa com caminho, como `./my-app`, se um passo anterior pode criar o arquivo dele. O [`dale --check`](/pt-br/reference/command/#--check) dá um aviso sobre esses programas.
+
 Se o programa falta nessa hora, a tarefa para ali. O mesmo vale para `run ${tool}` quando a tarefa só descobre o valor de `tool` enquanto roda: veja [um programa que a pessoa escolhe](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe).
 
 ## macOS, Linux e Windows

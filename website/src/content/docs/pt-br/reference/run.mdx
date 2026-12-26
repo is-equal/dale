@@ -8,7 +8,7 @@ rules:
   - "A ordem no bloco é `stdin`, `stdout`, `timeout`, `on error` e os passos."
   - "Chama um programa direto, sem shell. `&&` e `|` são um erro."
   - "O nome do programa pode ser um valor, como em `run ${tool}`. O valor é um nome ou um caminho só, e nunca uma função."
-  - "A dale procura os programas antes do primeiro passo. Um programa dentro de um `if` só é procurado quando a tarefa chega nele, e um programa com `on error` pode faltar."
+  - "A dale procura os programas antes do primeiro passo. Um programa num passo que pode não rodar, como num `if`, só é procurado quando a tarefa chega nele, e um programa com `on error` pode faltar."
   - "Sem terminal, como num pipeline, ou com `quiet`, o programa recebe uma entrada vazia."
   - 'Para dar um valor à entrada dele, escreva `stdin NAME` no bloco. Para gravar a saída, escreva `stdout file "PATH"`.'
 aliases: ["executar comando", "chamar programa", "exec", "subprocess", "child_process", "$( )", "stdin", "timeout", "limite de tempo"]
@@ -41,7 +41,7 @@ A dale não esconde nem guarda a saída, a não ser com `NAME =`, [`@output`](/p
 
 **Um `run` comum também mostra um segredo que o programa escreve.** O programa escreve direto no terminal, ou no log de um pipeline, e ali a dale não esconde nada. Quem escreve o programa é responsável pelo que ele mostra. Veja [o que a dale não esconde](/pt-br/reference/secret/#o-que-a-dale-não-esconde).
 
-Antes do primeiro passo, a dale procura os programas da tarefa e das tarefas de que ela precisa, então a falta de um deles não interrompe a tarefa no meio. Ela procura só esses: sem o docker, `dale test` roda. Há duas exceções. Um programa dentro de um `if` só é procurado quando a tarefa chega nele: veja [um programa de outro sistema](/pt-br/reference/if/#um-programa-de-outro-sistema). E um programa chamado só com `on error` não precisa estar instalado: veja [um programa que pode faltar](/pt-br/reference/on-error/#um-programa-que-pode-faltar).
+Antes do primeiro passo, a dale procura os programas da tarefa e das tarefas de que ela precisa, então a falta de um deles não interrompe a tarefa no meio. Ela procura só esses: sem o docker, `dale test` roda. Há duas exceções. Um programa num passo que pode não rodar, como num `if`, só é procurado quando a tarefa chega nele: veja [antes do primeiro passo](/pt-br/reference/rules/#antes-do-primeiro-passo). E um programa chamado só com `on error` não precisa estar instalado: veja [um programa que pode faltar](/pt-br/reference/on-error/#um-programa-que-pode-faltar).
 
 <Columns>
 <Column title="Quando dá certo">
