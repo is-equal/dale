@@ -65,7 +65,7 @@ func (s *scope) steps(steps []syntax.Step) error {
 			return err
 		}
 	}
-	return nil
+	return s.over() // the last step can be one that nothing stops
 }
 
 // isHandling tells whether a failure is still open, here or in the lines that led here.

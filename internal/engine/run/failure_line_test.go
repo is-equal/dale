@@ -47,8 +47,8 @@ func (o *ordered) PrintText(s terminal.Stream, task string, line diagnostic.Text
 // runGoal runs the task goal, which fails, and gives what dale wrote.
 func runGoal(t *testing.T, source, held, until string) string {
 	t.Helper()
-	code, text := runWith(t, source, process.New(process.Options{}), func(screen terminal.Screen) terminal.Screen {
-		return &ordered{Screen: screen, held: held, until: until, over: make(chan struct{})}
+	code, text := runWith(t, source, func(o *run.Options) {
+		o.Screen = &ordered{Screen: o.Screen, held: held, until: until, over: make(chan struct{})}
 	})
 	if code == 0 {
 		t.Errorf("the call worked:\n%s", text)
@@ -56,8 +56,8 @@ func runGoal(t *testing.T, source, held, until string) string {
 	return text
 }
 
-// runWith runs the task goal, and gives its code and what dale wrote.
-func runWith(t *testing.T, source string, programs process.Launcher, around func(terminal.Screen) terminal.Screen) (code int, text string) {
+// runWith runs the task goal with the options that change changed, and gives its code and what dale wrote.
+func runWith(t *testing.T, source string, change func(*run.Options)) (code int, text string) {
 	t.Helper()
 	file, problems := syntax.Parse("tasks.dale", source)
 	if len(problems) > 0 {
@@ -80,12 +80,14 @@ func runWith(t *testing.T, source string, programs process.Launcher, around func
 		t.Fatal(err)
 	}
 	defer log.Close()
-	screen := around(terminal.Open(terminal.Options{Out: log, Err: log, Plain: true, Now: time.Now}))
+	screen := terminal.Open(terminal.Options{Out: log, Err: log, Plain: true, Now: time.Now})
 	gate := &run.Gate{Machine: container{}, Policy: schedule.Policy{Off: true}, Now: time.Now}
 	defer gate.Close()
-	code = run.Run(run.Options{
-		Plan: planned, Screen: screen, Programs: programs, Gate: gate, Now: time.Now, Out: log, Err: log, Settle: func() {},
-	})
+	options := run.Options{
+		Plan: planned, Screen: screen, Programs: process.New(process.Options{}), Gate: gate, Now: time.Now, Out: log, Err: log, Settle: func() {},
+	}
+	change(&options)
+	code = run.Run(options)
 	screen.Close()
 	written, err := os.ReadFile(log.Name())
 	if err != nil {
