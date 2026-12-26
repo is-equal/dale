@@ -82,8 +82,10 @@ func (o *Output) showReady(unended shown) {
 	if o.program.Kind == Serving {
 		task = ""
 	}
+	o.screen.mu.Lock()
+	defer o.screen.mu.Unlock()
 	if len(o.ready) > 0 {
-		o.screen.lockedPut(task, o.ready)
+		o.screen.writer.put(task, o.ready)
 	}
 	o.screen.writer.partial(o.label(), unended)
 	clear(o.ready)

@@ -27,13 +27,14 @@ type chunk struct {
 
 var gapLine = chunk{stream: Stderr, gap: true}
 
+// writer is what the three writers do in their own way. The caller of each method holds the lock.
 type writer interface {
 	// put writes whole lines in this order, and nothing enters between them. GitHub Actions keeps
-	// the lines of a task together, and an empty task means a line that does not wait. The caller
-	// holds the lock.
+	// the lines of a task together, and an empty task means a line that does not wait.
 	put(task string, lines []chunk)
+	// partial shows a line that is not complete yet. An empty text removes it.
 	partial(label string, text shown)
-	// flush writes the queue if the writer does it now. The caller holds the lock.
+	// flush writes the queue if the writer does it now.
 	flush()
 }
 
@@ -175,17 +176,6 @@ func (c *common) Raw() func([]byte) error {
 		_, err := c.dev.err.Write(b)
 		return err
 	}
-}
-
-func (c *common) lockedPut(task string, lines []chunk) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.writer.put(task, lines)
-}
-
-func (c *common) Partial(task, text string) {
-	masked, _ := c.secrets.maskOpen(text)
-	c.writer.partial(task, c.secrets.output(masked))
 }
 
 func (c *common) Note(text any) {

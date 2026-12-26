@@ -72,8 +72,6 @@ func (l *live) put(_ string, lines []chunk) {
 }
 
 func (l *live) partial(label string, text shown) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	if text != "" || l.part.label == label {
 		l.part = chunk{stream: Stderr, label: label, text: text}
 	}
