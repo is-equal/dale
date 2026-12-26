@@ -42,6 +42,13 @@ this project without an outside source.
    whole output, because its size has no limit. Copy the bytes that you keep (P).
 3. Give `make` a size if you know it. Do not guess one, because a wrong size wastes memory (B).
 
+## Errors
+
+1. Return an error for "I could not know", because a bool or a zero value hides it (P).
+2. Add context with `%w`, and compare with `errors.Is` and `errors.As` (B). If an error does not matter, write `_ =` and
+   the reason (P).
+3. Make a wrong use impossible to compile, with a type or a constructor, before you write a comment that asks for care (P).
+
 ## Optimization
 
 1. Before you optimize, take a profile of the real scenario, and change only what it shows, because a
@@ -77,6 +84,15 @@ this project without an outside source.
 3. Use a mutex to protect state, and a channel to hand over data or a result, or to signal an end (M).
 4. Do not hold a lock during I/O or a wait, because one slow call then stops all the others. If the
    lock exists to put that I/O in order, write the reason in a comment (P).
+
+5. Let each wait end by a cancel or a limit of time, and let only the sender close a channel (P).
+6. Say beside a mutex which fields it guards, and never call unknown code while you hold it (P).
+
+## Systems and tests
+
+1. Put the code of one system in a file with a build tag, and keep the same contract in each file. Run `go vet` with the
+   `GOOS` of each system, because one computer compiles only its own (P).
+2. In a test, use `t.TempDir`, an injected clock or `testing/synctest`. For a rule about any input, write a fuzz test (P).
 
 ## References
 
