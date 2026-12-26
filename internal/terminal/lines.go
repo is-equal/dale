@@ -141,7 +141,7 @@ func cleanLine(s string) string {
 			out.WriteString(seq)
 		case linkCode.MatchString(seq):
 			linked = true
-			out.WriteString(seq)
+			out.WriteString(strings.ToValidUTF8(seq, "\uFFFD"))
 		}
 	}
 	if linked {
