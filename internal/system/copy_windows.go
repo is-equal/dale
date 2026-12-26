@@ -8,6 +8,9 @@ import (
 
 func otherDisk(err error) bool { return errors.Is(err, windows.ERROR_NOT_SAME_DEVICE) }
 
+// IsLinkLoop tells whether the links of a path lead only to each other, so for sure nothing is there.
+func IsLinkLoop(err error) bool { return errors.Is(err, windows.ERROR_CANT_RESOLVE_FILENAME) }
+
 // keepPrivate closes the copy of a file or folder that was closed to others, because a new one
 // takes the access list of the folder above.
 func keepPrivate(from, to string) error {

@@ -276,11 +276,9 @@ func (f *Frame) action(a *syntax.Action, over func() error) (value.Value, error)
 func (f *Frame) answer(a *syntax.Action, subject value.Value, over func() error) (value.Value, error) {
 	switch a.Form {
 	case syntax.FileExists:
-		found, err := system.FileExists(f.Path(subject))
-		return value.NewBool(found), err
+		return exists(system.FileExists(f.Path(subject)))
 	case syntax.FolderExists:
-		found, err := system.FolderExists(f.Path(subject))
-		return value.NewBool(found), err
+		return exists(system.FolderExists(f.Path(subject)))
 	case syntax.FileRead:
 		text, err := system.ReadText(f.Path(subject))
 		return value.NewText(text), err
@@ -305,6 +303,14 @@ func (f *Frame) answer(a *syntax.Action, subject value.Value, over func() error)
 		return f.world.apart(over, func() (value.Value, error) { return value.Extract(subject, pattern) })
 	}
 	return value.Value{}, fmt.Errorf("dale %s does not run %s", syntax.CurrentVersion, a.Form)
+}
+
+// exists is no for a loop of links, as for a broken link. A step that needs the path still shows the reason of the system.
+func exists(found bool, err error) (value.Value, error) {
+	if system.IsLinkLoop(err) {
+		return value.NewBool(false), nil
+	}
+	return value.NewBool(found), err
 }
 
 func (f *Frame) glob(a *syntax.Action, folder value.Value, over func() error) (value.Value, error) {

@@ -107,10 +107,10 @@ func (w *walker) enter(at string) error {
 	return err
 }
 
-// ignoreMissing is for a name that is not there, and for a folder that a task in parallel deletes during the walk. Any
+// ignoreMissing is for a name that is not there or whose links lead to nothing, and for a folder that a task in parallel deletes during the walk. Any
 // other error ends the search with the path of the place, because the list would miss files in silence.
 func (w *walker) ignoreMissing(at string, err error) error {
-	if isMissing(err) {
+	if isMissing(err) || IsLinkLoop(err) {
 		return nil
 	}
 	e := refused(read, w.folder, err)
