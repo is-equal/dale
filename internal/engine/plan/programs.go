@@ -68,6 +68,7 @@ func AllPrograms(world *eval.World, env system.Env) ([]Use, error) {
 		return nil, err
 	}
 	w := newWalker(world)
+	w.onlyChecks = true
 	for _, task := range world.Project.Tasks {
 		frame := top.Enter(nil)
 		w.begin(task.Decl.Name.Name)
@@ -158,12 +159,14 @@ type situation struct {
 	need   Need
 	folder syntax.Expr
 	frame  *eval.Frame // of the folder
-	unsure bool        // an earlier step can end the function or the task
+	unsure bool        // the step may not run, so only its line refuses a wrong value or a missing file
 	chance chance
 }
 
-func (now situation) maybe() situation {
+// maybe is the situation of a block that may not run.
+func (w *walker) maybe(now situation) situation {
 	now.chance = max(now.chance, canRun)
+	now.unsure = now.unsure || !w.onlyChecks
 	return now
 }
 
@@ -206,6 +209,8 @@ type walker struct {
 	brief  map[*check.Function]bool
 	fails  map[*check.Function]bool // the answers of functionCanFail
 	pipes  []PipeUse                // of the task
+	// onlyChecks is for --check. It runs nothing, so it refuses a wrong value also in a block that may not run.
+	onlyChecks bool
 }
 
 const maxVisits = 20_000
@@ -326,6 +331,9 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		}
 	case *syntax.Run:
 		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
+		if s.OnError != nil {
+			now = w.maybe(now)
+		}
 		w.block(frame, s.Then, now)
 	case *syntax.Check:
 		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
@@ -380,7 +388,7 @@ func (w *walker) attempt(frame *eval.Frame, c *syntax.Command, in *syntax.Stdin,
 	w.stdin(frame, in, inside)
 	w.command(frame, c, inside)
 	if onError != nil {
-		w.steps(frame.Clone(), onError.Steps, now.maybe())
+		w.steps(frame.Clone(), onError.Steps, w.maybe(now))
 	}
 }
 
@@ -400,7 +408,7 @@ func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) {
 	if now.need == Always {
 		inside.need = InIf
 	}
-	other := inside.maybe()
+	other := w.maybe(inside)
 	if known {
 		other.chance = neverRuns
 	}
@@ -416,15 +424,15 @@ func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) {
 func sameSteps(a, b []syntax.Step) bool { return len(a) > 0 && len(b) > 0 && a[0] == b[0] }
 
 func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) {
-	if !w.world.Project.Known(s.Items) {
-		frame.Forget(s.Name.Name)
-		w.steps(frame, s.Body.Steps, now)
-		return
+	var items value.Value
+	var err error
+	known := w.world.Project.Known(s.Items)
+	if known {
+		items, err = frame.Expr(s.Items, eval.NeverOver)
 	}
-	items, err := frame.Expr(s.Items, eval.NeverOver)
-	if err != nil {
+	if !known || err != nil {
 		frame.Forget(s.Name.Name)
-		w.steps(frame, s.Body.Steps, now)
+		w.steps(frame, s.Body.Steps, w.maybe(now))
 		return
 	}
 	for _, item := range items.Items() {

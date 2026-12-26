@@ -45,6 +45,12 @@ var spots = []struct {
 	{"after a return", "task a {\n  VALUE\n  run f v=${v}\n}\nfunction f {\n  param v: text\n  if not file \"none\" exists {\n    return\n  }\n  STEPS\n}", false},
 	{"after a function that fails", "task a {\n  VALUE\n  run f\n  STEPS\n}\nfunction f {\n  if not file \"none\" exists {\n    fail \"stops\"\n  }\n}", false},
 	{"in an on error that runs", "task a {\n  VALUE\n  run act broken {\n    on error {\n      STEPS\n    }\n  }\n}", true},
+	{"in an on error that does not run", "task a {\n  VALUE\n  run act one {\n    on error {\n      STEPS\n    }\n  }\n}", false},
+	{"in the block of a program that fails", "task a {\n  VALUE\n  run act broken {\n    on error {\n      print v\n    }\n    STEPS\n  }\n}", false},
+	{"in a for with items", "task a {\n  VALUE\n  for x in [\"one\", \"two\"] {\n    env X = x\n    STEPS\n  }\n}", true},
+	{"in a for with items that only the run knows", "task a {\n  VALUE\n  for x in folder \".\" glob \"value\" {\n    env X = x\n    STEPS\n  }\n}", true},
+	{"in a for without items", "task a {\n  VALUE\n  print v\n  for x in folder \".\" glob \"*.none\" {\n    env X = x\n    STEPS\n  }\n}", false},
+	{"in a for over an empty list", "xs: list of text = []\n\ntask a {\n  VALUE\n  print v\n  for x in xs {\n    env X = x\n    STEPS\n  }\n}", false},
 	{"in an on exit", "task a {\n  VALUE\n  on exit {\n    STEPS\n  }\n  run act one\n}", true},
 	{"in a task that another one needs", "task a {\n  needs b\n  run act one\n}\ntask b {\n  VALUE\n  STEPS\n}", true},
 }
@@ -80,6 +86,62 @@ func TestThePlanRefusesOnlyWhatTheRunWouldRefuseWithTheSameError(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestDaleDemandsBeforeTheStartOnlyWhatRunsForSure(t *testing.T) {
+	for name, spot := range map[string]struct {
+		steps string
+		early bool
+	}{
+		"in the task":                          {"STEP", true},
+		"in a for with items":                  {"for x in [\"one\"] {\nenv X = x\nSTEP\n}", true},
+		"in an on exit":                        {"on exit {\nSTEP\n}\nprint \"ends\"", true},
+		"after a for that cannot end the task": {"for x in folder \".\" glob \"*\" {\nprint x\n}\nSTEP", true},
+		"after an on error that goes on":       {"run f {\non error {\nprint \"went on\"\n}\n}\nSTEP", true},
+
+		"in a for that can have no items":     {"for x in folder \".\" glob \"value\" {\nenv X = x\nSTEP\n}", false},
+		"in a function that such a for calls": {"for x in folder \".\" glob \"value\" {\nenv X = x\nrun g\n}", false},
+		"in an on error":                      {"run f fails=yes {\non error {\nSTEP\n}\n}", false},
+		"below an on error":                   {"run f {\non error {\nprint \"went on\"\n}\nSTEP\n}", false},
+		"after a for that can end the task":   {"for x in folder \".\" glob \"*.none\" {\nfail \"${x}\"\n}\nSTEP", false},
+		"after an on error that can end it":   {"run f {\non error {\nfail \"ends\"\n}\n}\nSTEP", false},
+	} {
+		for _, refused := range []struct{ step, want string }{
+			{"run act {\nstdin file v\n}", "gone does not exist"},
+			{"run choose kind=${v}", `"gone" is not a value of param kind`},
+		} {
+			t.Run(name+"/"+refused.want, func(t *testing.T) {
+				t.Parallel()
+				file := "v = \"gone\"\n\ntask a {\nprint \"began\"\n" + strings.ReplaceAll(spot.steps, "STEP", refused.step) + "\n}\n" +
+					"function f {\nparam fails: yes or no = no\nif fails {\nfail \"stops\"\n}\n}\n" +
+					"function g {\n" + refused.step + "\n}\n" + choose
+				s := newStage(t, file)
+				if err := os.WriteFile(filepath.Join(s.folder, "value"), nil, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				output, _ := s.perform(2, nil, "a")
+				expectText(t, output, refused.want)
+				if early := !strings.Contains(output, "began"); early != spot.early {
+					t.Errorf("dale demands it before the start: %v\n%s", early, output)
+				}
+			})
+		}
+	}
+}
+
+func TestTheCheckOfTheFileRefusesAWrongValueAlsoInAStepThatMayNotRun(t *testing.T) {
+	for name, steps := range map[string]string{
+		"in a for":          "for x in folder \".\" glob \"*.none\" {\nenv X = x\nSTEP\n}",
+		"in an on error":    "run act {\non error {\nSTEP\n}\n}",
+		"below an on error": "run act {\non error {\nprint \"went on\"\n}\nSTEP\n}",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			file := "task a {\nv = \"gone\"\n" + strings.ReplaceAll(steps, "STEP", "run choose kind=${v}") + "\n}\n" + choose
+			output, _ := newStage(t, file).perform(2, nil, "--check")
+			expectText(t, output, `"gone" is not a value of param kind`)
+		})
 	}
 }
 
