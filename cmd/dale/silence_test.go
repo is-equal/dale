@@ -186,6 +186,12 @@ task build {
   did you mean: needs build mode=fast target=${target}`)
 }
 
+func TestAWrongSignInAPatternFromAValueIsAnErrorOfThePattern(t *testing.T) {
+	s := newStage(t, "task t {\n  param kinds: text\n  env NAME: secret\n  for f in folder \".\" glob \"${kinds}${NAME}\" {\n    print f\n  }\n}\n", "NAME="+token)
+	output, _ := s.perform(2, nil, "t", "--kinds=*.{js,ts}")
+	expectText(t, output, `tasks.dale:4:28  error: *.{js,ts}${NAME} does not work in glob`)
+}
+
 func TestAForWithoutFilesSaysItAndTheTaskGoesOn(t *testing.T) {
 	const say = "▸ migrations/*.sql: no files\n"
 	for _, one := range []struct {
