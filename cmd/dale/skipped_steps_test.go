@@ -25,10 +25,8 @@ func TestTheResultLineSaysWhichValueSkippedAStep(t *testing.T) {
 		{"a long value of several lines", "GITHUB_REF=a\nb" + strings.Repeat("x", 100), `first: GITHUB_REF is "a\nb` + strings.Repeat("x", 37) + `…", not "refs/heads/main"`},
 	} {
 		t.Run(one.name, func(t *testing.T) {
-			for _, env := range []string{"CI=true", "GITHUB_ACTIONS=true"} {
-				output, _ := newStage(t, releaseFile, one.env, env).perform(0, nil, "release")
-				expectText(t, output, one.want)
-			}
+			output, _ := newStage(t, releaseFile, one.env, "CI=true").perform(0, nil, "release")
+			expectText(t, output, one.want)
 		})
 	}
 }
@@ -80,8 +78,7 @@ func TestTheReasonOfASkippedStepHasNoSecret(t *testing.T) {
 
 func TestAParallelFailureIsSaidAtOnceIfOtherTasksContinue(t *testing.T) {
 	const say = "lint failed, the other tasks continue\n"
-	for _, env := range []string{"CI=true", "GITHUB_ACTIONS=true"} {
-		s := newStage(t, `
+	s := newStage(t, `
 task check {
   needs parallel {
     lint
@@ -108,21 +105,20 @@ task handled {
 task test {
   run act test
 }
-`, env)
-		c := s.start("check")
-		began := map[string]*running{}
-		for range 3 {
-			r := s.next()
-			began[r.words] = r
-		}
-		began["handled"].end(1, "")
-		began["lint"].end(1, "")
-		s.next().end(0, "")
-		began["test"].end(1, "")
-		output := s.expect(c, 1)
-		if strings.Count(output, "tasks continue") != 1 || strings.Index(output, say) > strings.Index(output, "From lint") {
-			t.Errorf("want %q once, before the errors:\n%s", say, output)
-		}
-		expectText(t, output, say)
+`, "CI=true")
+	c := s.start("check")
+	began := map[string]*running{}
+	for range 3 {
+		r := s.next()
+		began[r.words] = r
 	}
+	began["handled"].end(1, "")
+	began["lint"].end(1, "")
+	s.next().end(0, "")
+	began["test"].end(1, "")
+	output := s.expect(c, 1)
+	if strings.Count(output, "tasks continue") != 1 || strings.Index(output, say) > strings.Index(output, "From lint") {
+		t.Errorf("want %q once, before the errors:\n%s", say, output)
+	}
+	expectText(t, output, say)
 }

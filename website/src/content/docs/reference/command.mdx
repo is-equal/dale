@@ -415,13 +415,12 @@ If the task does not use `@args`, the words after `--` are an error.
 | Standard output | What [`print`](/reference/print/) shows, and the standard output of the programs. |
 | Error output | The messages of dale: the plan, the question, the errors and the result of each task. Also the error output of the programs. |
 
-dale hides nothing: what a program writes appears at once. There are five exceptions:
+dale hides nothing: what a program writes appears at once. There are four exceptions:
 
 - With [`value = run …`](/reference/run/#keep-the-output) or [`@output`](/reference/output/), the task keeps the standard output. The error output of the program stays on the screen.
 - With [`stdout file`](/reference/stdout-file/), the standard output goes to a file.
 - With [`quiet`](/reference/quiet/), the output appears only if the program fails.
 - With [`check`](/reference/check/), only the output of the last try appears.
-- On GitHub Actions, the output of each task of a [`needs parallel`](/reference/needs-parallel/) comes together, and not mixed with the others.
 
 When the output passes through dale, a [`secret`](/reference/secret/#in-the-output-of-a-program) in it becomes `***`. A plain `run` writes straight to the terminal or to the log, and dale hides nothing there.
 

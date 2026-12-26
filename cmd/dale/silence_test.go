@@ -79,10 +79,8 @@ func TestTheResultLineSaysWhichFailuresWereIgnored(t *testing.T) {
 		{"calls", []string{"inner"}, "calls   done, 1 failure ignored: step (exit code 1)"},
 		{"missing", nil, "missing   done, 1 failure ignored: missing-program (not installed)"},
 	} {
-		for _, env := range []string{"CI=true", "GITHUB_ACTIONS=true"} {
-			output, _ := newStage(t, ignoringFile, env).perform(0, one.failing, one.task)
-			expectText(t, output, one.want)
-		}
+		output, _ := newStage(t, ignoringFile, "CI=true").perform(0, one.failing, one.task)
+		expectText(t, output, one.want)
 	}
 }
 

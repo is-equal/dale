@@ -19,11 +19,9 @@ const maxKept = 256 << 10
 // gapBit marks a gapLine. It is next to the bit of the stream.
 const gapBit = 2
 
-// kept is the output of a program or of a task, without labels and with its secrets already hidden.
+// kept is the output of a program, without labels and with its secrets already hidden.
 type kept struct {
 	onlyEnd bool // only last reads it, so most lines can go away
-	whole   bool // no line can go away. If the file fails, stuck is true and the owner shows the lines
-	stuck   bool
 
 	// text has one byte for the kind, the text and a line end for each line, also in the file. A value
 	// for each line takes many times the size of a short one.
@@ -63,12 +61,7 @@ func (k *kept) shrink() {
 		k.drop(bytes.LastIndexByte(k.text[:len(k.text)/2], '\n') + 1)
 		return
 	}
-	err := k.spill()
-	if err != nil && k.whole {
-		k.stuck = true
-		return
-	}
-	if err != nil {
+	if err := k.spill(); err != nil {
 		k.giveUp(err)
 	}
 }

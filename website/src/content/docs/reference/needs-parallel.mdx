@@ -56,7 +56,7 @@ task test {
 
 `lint` and `test` run at the same time. `check` starts only when both succeed. If one task in the list needs the other, with its own `needs`, dale respects that order.
 
-What a program writes [appears at once](/reference/command/#what-the-terminal-shows), with the name of the task in front, as in `test | 42 passed`. On GitHub Actions, the output of each task comes together, in one group.
+What a program writes [appears at once](/reference/command/#what-the-terminal-shows), with the name of the task in front, as in `test | 42 passed`. On GitHub Actions, a line that starts with `::`, such as `::error::`, has no name in front, because GitHub reads it only at the start of the line.
 
 <Columns>
 <Column title="When it works">

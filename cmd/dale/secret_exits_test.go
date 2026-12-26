@@ -112,14 +112,14 @@ var secretExits = []secretExit{
 	{name: "the live line", steps: "got = run act tell\n  for one in [got] {\n    quiet run act hold ${VALUE} ${one}\n  }", want: "a", live: "it is ***"},
 }
 
-// secretView is how dale writes: as plain text, for GitHub Actions or in a terminal.
+// secretView is how dale writes: as plain text or in a terminal.
 type secretView struct {
 	name string
 	env  []string
 	live bool
 }
 
-var secretViews = []secretView{{name: "plain"}, {name: "github", env: []string{"GITHUB_ACTIONS=true"}}, {name: "live", live: true}}
+var secretViews = []secretView{{name: "plain"}, {name: "live", live: true}}
 
 func TestNoExitOfTextShowsASecret(t *testing.T) {
 	for _, source := range secretSources {

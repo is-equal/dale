@@ -28,6 +28,7 @@ type device struct {
 	padsRow bool
 	ascii   bool
 	color   bool
+	gitHub  bool // the output goes to the log of GitHub Actions
 }
 
 func (d device) stream(s Stream) io.Writer {
@@ -46,7 +47,6 @@ type kind int
 const (
 	liveKind kind = iota
 	plainKind
-	gitHubKind
 )
 
 func detect(o Options) (device, kind) {
@@ -71,6 +71,7 @@ func detect(o Options) (device, kind) {
 		readerGone:  func() bool { return hasNoReader(o.Out) },
 		asks:        asks,
 		errTerminal: errTerminal,
+		gitHub:      env["GITHUB_ACTIONS"] == "true",
 		padsRow:     o.Plain && errTerminal,
 		outTerminal: term.IsTerminal(o.Out.Fd()),
 		ascii:       !isUTF8(env, runtime.GOOS),
@@ -79,9 +80,6 @@ func detect(o Options) (device, kind) {
 }
 
 func kindOf(env map[string]string, plain, terminal bool, system string) kind {
-	if env["GITHUB_ACTIONS"] == "true" {
-		return gitHubKind
-	}
 	// Windows has no TERM.
 	dumb := env["TERM"] == "dumb" || env["TERM"] == "" && system != "windows"
 	if plain || !terminal || dumb || env["CI"] != "" {

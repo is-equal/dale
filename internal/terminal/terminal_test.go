@@ -257,9 +257,9 @@ type plainRun struct {
 	clock    *clock
 }
 
-func startPlain(gitHub bool, tasks ...string) *plainRun {
+func startPlain(tasks ...string) *plainRun {
 	r := &plainRun{out: &strings.Builder{}, err: &strings.Builder{}, clock: &clock{now: noon}}
-	r.plain = newPlain(pipes(r.out, r.err), r.clock.Now, gitHub)
+	r.plain = newPlain(pipes(r.out, r.err), r.clock.Now)
 	r.Start(tasks)
 	return r
 }

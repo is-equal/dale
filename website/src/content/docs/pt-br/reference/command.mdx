@@ -390,13 +390,12 @@ Se a tarefa não usa `@args`, escrever algo depois de `--` é erro.
 | Saída padrão | O que o [`print`](/pt-br/reference/print/) mostra e a saída padrão dos programas. |
 | Saída de erro | As mensagens da dale: o plano, a pergunta, os erros e o resultado de cada tarefa. Também a saída de erro dos programas. |
 
-A dale não esconde nada: o que um programa escreve aparece na hora. Há cinco exceções:
+A dale não esconde nada: o que um programa escreve aparece na hora. Há quatro exceções:
 
 - Com [`value = run …`](/pt-br/reference/run/#guardar-a-saída) ou [`@output`](/pt-br/reference/output/), a tarefa guarda a saída padrão. A saída de erro do programa continua na tela.
 - Com [`stdout file`](/pt-br/reference/stdout-file/), a saída padrão vai para um arquivo.
 - Com [`quiet`](/pt-br/reference/quiet/), a saída só aparece se o programa falha.
 - Com [`check`](/pt-br/reference/check/), só aparece a saída da última tentativa.
-- No GitHub Actions, a saída de cada tarefa de um [`needs parallel`](/pt-br/reference/needs-parallel/) vem junta, sem se misturar com a das outras.
 
 Quando a saída passa pela dale, um [`secret`](/pt-br/reference/secret/#na-saída-de-um-programa) nela vira `***`. Um `run` comum escreve direto no terminal ou no log, e ali a dale não esconde nada.
 

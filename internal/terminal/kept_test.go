@@ -38,7 +38,7 @@ func numbered(o *Output, size int) string {
 }
 
 func startHidden(tasks ...string) (*plainRun, *Output) {
-	r := startPlain(false, tasks...)
+	r := startPlain(tasks...)
 	// The log joins the two streams.
 	r.dev.out = r.err
 	return r, r.Program(Program{Task: tasks[0], Name: outside("npm"), Kind: Hidden})
@@ -102,32 +102,6 @@ func TestDiskThatFailsLaterLeavesTheBeginningAndTheEndAndDaleSaysIt(t *testing.T
 	expectBeginningAndEnd(t, r.err.String(), all)
 }
 
-func TestGitHubLosesNoLineWhenTheTemporaryFileFails(t *testing.T) {
-	for _, late := range []bool{false, true} {
-		if !late {
-			temporary(t, filepath.Join(t.TempDir(), "missing"))
-		} else {
-			temporary(t, t.TempDir())
-		}
-		r := startPlain(true, "lint", "test")
-		r.dev.out = r.err
-		r.Update(parallel(running("lint", Named)))
-		o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
-		all := numbered(o, 3*maxKept/2)
-		if late {
-			r.groups.held["lint"].file = refusesWrites(t, r.groups.held["lint"])
-		}
-		all += numbered(o, 5*maxKept)
-		o.Close(false)
-		r.Update(parallel(ended("lint", Done)))
-		r.Close()
-		shown := strings.NewReplacer("::group::Output of lint\n", "", "::endgroup::\n", "").Replace(r.err.String())
-		if !strings.Contains(shown, all) {
-			t.Errorf("late %v: a line is missing, or is out of its order", late)
-		}
-	}
-}
-
 // refusesWrites gives a file with the same content that dale can only read, so the next write fails as on a
 // full disk.
 func refusesWrites(t *testing.T, k *kept) *os.File {
@@ -165,7 +139,7 @@ func expectBeginningAndEnd(t *testing.T, shown, all string) {
 
 func TestVisibleOutputNeedsNoFileAndRepeatsItsLast50Lines(t *testing.T) {
 	for name, line := range map[string]string{"short": "%d of the short lines\n", "long": "%d" + strings.Repeat("x", maxKept/20) + "\n"} {
-		r := startPlain(false, "lint", "test")
+		r := startPlain("lint", "test")
 		r.Update(parallel(running("lint", Named)))
 		o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
 		count := 2*maxKept/len(line) + 2*shownAgain
@@ -201,54 +175,18 @@ func heapOf(do func() any) int {
 }
 
 func TestKeptOutputTakesAboutItsSizeInMemory(t *testing.T) {
-	for name, c := range map[string]struct {
-		kind   StepKind
-		gitHub bool
-		most   int
-	}{"hidden": {Hidden, false, 2 * maxKept}, "GitHub": {Named, true, 4 * maxKept}} {
-		for _, size := range []int{maxKept / 2, 10 * maxKept} {
-			used := heapOf(func() any {
-				p := newPlain(pipes(io.Discard, io.Discard), time.Now, c.gitHub)
-				t.Cleanup(p.Close)
-				p.Start([]string{"build", "test"})
-				o := p.Program(Program{Task: "build", Name: outside("npm"), Kind: c.kind})
-				t.Cleanup(func() { o.Close(false) })
-				numbered(o, size)
-				return []any{p, o}
-			})
-			if used > c.most {
-				t.Errorf("%s: an output of %d bytes takes %d", name, size, used)
-			}
-		}
-	}
-}
-
-func TestGitHubShowsALongOutputWholeAndLeavesNoFileHoweverTheTaskEnds(t *testing.T) {
-	for _, state := range []State{Done, Failed, Stopped, Running} {
-		t.Run(state.String(), func(t *testing.T) {
-			folder := t.TempDir()
-			temporary(t, folder)
-			r := startPlain(true, "lint", "test")
-			r.dev.out = r.err
-			r.Update(parallel(running("lint", Named)))
-			o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
-			all := numbered(o, 5*maxKept/2)
-			r.PrintText(Stderr, "test", outside("other"))
-			if r.groups.held["lint"].file == nil {
-				t.Error("the output is not in a file")
-			}
-			o.Close(state == Failed)
-			r.Update(parallel(ended("lint", state)))
-			r.Close()
-			if !strings.Contains(r.err.String(), "::group::Output of lint\n"+all+"::endgroup::\n") {
-				t.Error("the output is not whole in its group")
-			}
-			lines := strings.SplitAfter(all, "\n")
-			end := "Output of lint\n" + string(onlyLastText) + "\n" + strings.Join(lines[len(lines)-1-shownAgain:], "")
-			if strings.Contains(r.err.String(), end) != (state == Failed) {
-				t.Error("only a failure repeats its last lines at the end")
-			}
-			expectEmpty(t, folder)
+	for _, size := range []int{maxKept / 2, 10 * maxKept} {
+		used := heapOf(func() any {
+			p := newPlain(pipes(io.Discard, io.Discard), time.Now)
+			t.Cleanup(p.Close)
+			p.Start([]string{"build", "test"})
+			o := p.Program(Program{Task: "build", Name: outside("npm"), Kind: Hidden})
+			t.Cleanup(func() { o.Close(false) })
+			numbered(o, size)
+			return []any{p, o}
 		})
+		if used > 2*maxKept {
+			t.Errorf("an output of %d bytes takes %d", size, used)
+		}
 	}
 }

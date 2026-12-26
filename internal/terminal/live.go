@@ -77,7 +77,7 @@ func (l *live) Flush() {
 	}
 }
 
-func (l *live) put(_ string, lines []chunk) {
+func (l *live) put(lines []chunk) {
 	l.waitAnswer()
 	l.add(lines...)
 	l.flush()

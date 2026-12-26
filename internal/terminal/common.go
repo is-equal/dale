@@ -29,24 +29,22 @@ type chunk struct {
 
 var gapLine = chunk{stream: Stderr, gap: true}
 
-// writer is what the three writers do in their own way. The caller of each method holds the lock.
+// writer is what the two writers do in their own way. The caller of each method holds the lock.
 type writer interface {
-	// put writes whole lines in this order, and nothing enters between them. GitHub Actions keeps
-	// the lines of a task together, and an empty task means a line that does not wait.
-	put(task string, lines []chunk)
+	// put writes whole lines in this order, and nothing enters between them.
+	put(lines []chunk)
 	// partial shows a line that is not complete yet. An empty text removes it.
 	partial(label string, text shown)
 	// flush writes the queue if the writer does it now.
 	flush()
 }
 
-// common is what the three writers share.
+// common is what the two writers share.
 type common struct {
 	dev     device
 	now     func() time.Time
 	secrets *secrets
 	writer  writer
-	grouped bool // the output of a task comes together, so a failure needs no copy of it
 
 	mu       sync.Mutex
 	plan     plan
@@ -153,13 +151,13 @@ func (c *common) NoFiles(task string, search diagnostic.Text) {
 	c.putNamed(task, lines)
 }
 
-// putNamed writes lines of a parallel task with its name in front, or in its group. An empty task
+// putNamed writes lines of a parallel task with its name in front. An empty task
 // means one that does not run in parallel. The caller holds the lock.
 func (c *common) putNamed(task string, lines []chunk) {
 	for i := range lines {
 		lines[i].label = task
 	}
-	c.writer.put(task, lines)
+	c.writer.put(lines)
 }
 
 // Raw writes the bytes of a program that owns the output. It gives nil if the error output is a
@@ -264,7 +262,10 @@ func (c *common) write(before, after string) {
 		if i == 0 || line.label != c.queue[i-1].label || line.stream != c.queue[i-1].stream {
 			prefix = c.prefix(names, line)
 		}
-		text.WriteString(prefix + string(c.onDevice(line.stream, line.text)) + "\n")
+		if !c.dev.gitHub || !isGitHubCommand(string(line.text)) {
+			text.WriteString(prefix)
+		}
+		text.WriteString(string(c.onDevice(line.stream, line.text)) + "\n")
 	}
 	turnTo(Stderr)
 	text.WriteString(after)
@@ -326,6 +327,12 @@ func (c *common) name(task string) shown {
 	return c.secrets.show(diagnostic.Outside(task))
 }
 
+// isGitHubCommand is true for a line such as ::error file=a.js::text. GitHub Actions reads it only at the start of a
+// line, and ::add-mask:: hides a secret there.
+func isGitHubCommand(line string) bool {
+	return strings.HasPrefix(strings.TrimLeft(line, " \t"), "::")
+}
+
 func (c *common) prefix(names look, line chunk) string {
 	if line.label == "" {
 		return ""
@@ -343,7 +350,7 @@ func (c *common) prefix(names look, line chunk) string {
 
 // showFailure writes the output of a program that failed, near its error.
 func (c *common) showFailure(p Program, k *kept) {
-	if k.empty() || p.Kind == Serving || p.Kind == Named && c.grouped {
+	if k.empty() || p.Kind == Serving {
 		return
 	}
 	// The lock stays for all the parts, so that no other line comes between them. A question ends
@@ -354,7 +361,7 @@ func (c *common) showFailure(p Program, k *kept) {
 	for c.asking && !c.closed {
 		c.answered.Wait()
 	}
-	if !c.grouped && (p.Kind == Named || c.plan.isParallel(p.Task)) {
+	if p.Kind == Named || c.plan.isParallel(p.Task) {
 		isShown := p.Kind == Named || k.total > shownAgain
 		c.holdOutput(p.Task, title, k, isShown)
 		if p.Kind == Named || !isShown {
@@ -362,12 +369,11 @@ func (c *common) showFailure(p Program, k *kept) {
 		}
 	}
 	title = append([]chunk{gapLine}, title...)
-	// In a group, the task already has a title.
-	if !c.plan.many() || c.grouped {
+	if !c.plan.many() {
 		title = nil
 	}
 	k.each(func(lines []chunk) {
-		c.writer.put(p.Task, append(title, lines...))
+		c.writer.put(append(title, lines...))
 		title = nil
 	})
 }

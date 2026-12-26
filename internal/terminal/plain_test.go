@@ -14,7 +14,7 @@ import (
 )
 
 func TestPlainTextHasNoControlCodeAndKeepsTheStreamsApart(t *testing.T) {
-	r := startPlain(false, "build", "publish")
+	r := startPlain("build", "publish")
 	r.Update(running("build", Hidden))
 	r.Update(ended("build", Done))
 	r.Update(running("publish", Direct))
@@ -35,7 +35,7 @@ func TestPlainTextHasNoControlCodeAndKeepsTheStreamsApart(t *testing.T) {
 }
 
 func TestCounterHasTheTasksThatBeganAndNotTheOnesThatWereSkipped(t *testing.T) {
-	r := startPlain(false, "setup", "migrate", "build", "publish")
+	r := startPlain("setup", "migrate", "build", "publish")
 	r.Update(ended("setup", Done))
 	r.Update(ended("migrate", Skipped))
 	r.Update(running("build", Hidden))
@@ -46,7 +46,7 @@ func TestCounterHasTheTasksThatBeganAndNotTheOnesThatWereSkipped(t *testing.T) {
 }
 
 func TestSilentStepSaysEvery30SecondsThatItRuns(t *testing.T) {
-	r := startPlain(false, "images")
+	r := startPlain("images")
 	r.Update(running("images", Hidden))
 	for range 65 {
 		r.clock.pass(time.Second)
@@ -59,7 +59,7 @@ func TestSilentStepSaysEvery30SecondsThatItRuns(t *testing.T) {
 }
 
 func TestWaitSaysItsReasonAtTheStartAndEvery30Seconds(t *testing.T) {
-	r := startPlain(false, "migrate")
+	r := startPlain("migrate")
 	task := Task{Name: "migrate", Wait: Wait{Since: noon, Lock: LockWait{Name: "database", Holder: "seed", Elsewhere: true}}}
 	r.Update(task)
 	r.Update(task)
@@ -75,7 +75,7 @@ func TestWaitSaysItsReasonAtTheStartAndEvery30Seconds(t *testing.T) {
 }
 
 func TestErrorsHaveAnEmptyLineBetweenThem(t *testing.T) {
-	r := startPlain(false, "test")
+	r := startPlain("test")
 	r.Update(ended("test", Failed))
 	r.Error(outside("error: npm failed"))
 	r.Error(outside("On exit: done"))
@@ -86,7 +86,7 @@ func TestErrorsHaveAnEmptyLineBetweenThem(t *testing.T) {
 }
 
 func TestTaskThatFailedAloneShowsOnlyItsError(t *testing.T) {
-	r := startPlain(false, "test")
+	r := startPlain("test")
 	r.Update(running("test", Direct))
 	r.Update(ended("test", Failed))
 	r.Error(outside("error: npm failed"))
@@ -97,7 +97,7 @@ func TestTaskThatFailedAloneShowsOnlyItsError(t *testing.T) {
 }
 
 func TestKeyTypedBeforeTheQuestionIsNoAnswer(t *testing.T) {
-	r := startPlain(false, "publish")
+	r := startPlain("publish")
 	keys := strings.NewReader("y\n")
 	r.dev.asks, r.dev.in = true, keys
 	r.dev.dropKeys = func() {
@@ -112,7 +112,7 @@ func TestKeyTypedBeforeTheQuestionIsNoAnswer(t *testing.T) {
 const rewriter = "v1\x1b[2K\x1b[1A\x1b[8m\x1b]0;\u202e\rJust a check"
 
 func TestValueCannotRewriteTheTextOfDale(t *testing.T) {
-	r := startPlain(false, "a", rewriter)
+	r := startPlain("a", rewriter)
 	r.dev.asks, r.dev.in = true, strings.NewReader("y\n")
 	if answer, err := r.Ask(t.Context(), outside("Deletes PRODUCTION "+rewriter+"\nContinue? ")); answer != "y" || err != nil {
 		t.Errorf("Ask gave %q, %v", answer, err)
@@ -135,7 +135,7 @@ func TestAfterADirectProgramTheErrorStartsItsOwnLine(t *testing.T) {
 		term := newTerminal(t, 80, 24)
 		dev := term.device()
 		dev.color, dev.padsRow = false, true
-		p := newPlain(dev, (&clock{now: noon}).Now, false)
+		p := newPlain(dev, (&clock{now: noon}).Now)
 		p.Start([]string{"ask"})
 		p.Suspend()
 		_, _ = io.WriteString(term, written)
@@ -158,7 +158,7 @@ func TestAfterADirectProgramTheErrorStartsItsOwnLine(t *testing.T) {
 }
 
 func TestLongOutputOfAFailureComesOutWhole(t *testing.T) {
-	r := startPlain(false, "test", "lint")
+	r := startPlain("test", "lint")
 	r.dev.out = r.err
 	o := r.Program(Program{Task: "test", Name: outside("npm"), Kind: Hidden})
 	line := strings.Repeat("x", 1023) + "\n"
@@ -200,7 +200,7 @@ func (w *writes) Write(b []byte) (int, error) {
 }
 
 func TestTheLinesThatAProgramWroteTogetherAppearAtOnceInOneWrite(t *testing.T) {
-	r, log := startPlain(false, "lint", "test"), &writes{}
+	r, log := startPlain("lint", "test"), &writes{}
 	r.dev.out, r.dev.err = log, log
 	o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
 	for _, step := range []struct {
@@ -220,7 +220,7 @@ func TestTheLinesThatAProgramWroteTogetherAppearAtOnceInOneWrite(t *testing.T) {
 }
 
 func TestLinesOfTasksThatWriteAtTheSameTimeStayWholeAndInOrder(t *testing.T) {
-	r := startPlain(false, "lint", "test")
+	r := startPlain("lint", "test")
 	var programs sync.WaitGroup
 	names, want := []string{"lint", "test"}, map[string]string{}
 	for _, name := range names {
@@ -249,7 +249,7 @@ func TestLinesOfTasksThatWriteAtTheSameTimeStayWholeAndInOrder(t *testing.T) {
 }
 
 func TestTheMemoryDoesNotGrowWithTheOutput(t *testing.T) {
-	r := startPlain(false, "dev")
+	r := startPlain("dev")
 	r.dev.out = io.Discard
 	o := r.Program(Program{Task: "dev", Name: outside("vite"), Kind: Serving})
 	block := []byte(strings.Repeat(strings.Repeat("x", 63)+"\n", 512))
@@ -271,7 +271,7 @@ func TestTheMemoryDoesNotGrowWithTheOutput(t *testing.T) {
 }
 
 func TestAProgramThatOwnsTheOutputLearnsThatItsReaderIsGone(t *testing.T) {
-	r := startPlain(false, "build")
+	r := startPlain("build")
 	reader, writer := io.Pipe()
 	r.dev.err = writer
 	reader.Close()
@@ -281,14 +281,11 @@ func TestAProgramThatOwnsTheOutputLearnsThatItsReaderIsGone(t *testing.T) {
 }
 
 func TestTheEndHasTheLastLinesOfALongFailureAndTheWholeIsAbove(t *testing.T) {
-	for name, c := range map[string]struct {
-		kind   StepKind
-		gitHub bool
-	}{"named": {Named, false}, "hidden": {Hidden, false}, "GitHub": {Named, true}} {
-		r := startPlain(c.gitHub, "lint", "test")
+	for name, kind := range map[string]StepKind{"named": Named, "hidden": Hidden} {
+		r := startPlain("lint", "test")
 		r.dev.out = r.err
-		r.Update(parallel(running("lint", c.kind)))
-		o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: c.kind})
+		r.Update(parallel(running("lint", kind)))
+		o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: kind})
 		o.Write(Stdout, []byte("first\n"+strings.Repeat("middle\n", shownAgain)+"last\n"))
 		o.Close(true)
 		r.Update(parallel(ended("lint", Failed)))
@@ -305,7 +302,7 @@ func TestTheEndHasTheLastLinesOfALongFailureAndTheWholeIsAbove(t *testing.T) {
 }
 
 func TestAFailureThatTheFileHandlesIsNotAtTheEnd(t *testing.T) {
-	r := startPlain(false, "lint", "test")
+	r := startPlain("lint", "test")
 	r.dev.out = r.err
 	r.Update(parallel(running("lint", Hidden)))
 	o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Hidden})
@@ -320,34 +317,9 @@ func TestAFailureThatTheFileHandlesIsNotAtTheEnd(t *testing.T) {
 }
 
 func TestQuestionWithoutAPersonIsAnError(t *testing.T) {
-	r := startPlain(false)
+	r := startPlain()
 	if _, err := r.Ask(t.Context(), outside("Continue?")); !errors.Is(err, ErrNoTerminal) {
 		t.Errorf("Ask gave %v", err)
-	}
-}
-
-func TestGitHubKeepsEachTaskTogetherAndFoldsOnlyTheOnesThatWorked(t *testing.T) {
-	r := startPlain(true, "lint", "test")
-	// The log joins the two streams.
-	r.dev.out = r.err
-	r.Update(parallel(running("lint", Named)))
-	r.Update(parallel(running("test", Named)))
-	lint := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
-	test := r.Program(Program{Task: "test", Name: outside("npm"), Kind: Named})
-	lint.Write(Stdout, []byte("src/cart.js\n"))
-	test.Write(Stdout, []byte("suite 1\n"))
-	lint.Write(Stderr, []byte("1 problem\n"))
-	test.Write(Stdout, []byte("suite 2\n"))
-	lint.Close(true)
-	r.Update(parallel(ended("lint", Failed)))
-	r.TaskError("lint", outside("error: npx failed"))
-	test.Close(false)
-	r.Update(parallel(ended("test", Done)))
-	r.Close()
-	expectInOrder(t, r.err.String(),
-		"::group::Output of test suite 1 suite 2 ::endgroup::", "Output of lint src/cart.js 1 problem error: npx failed")
-	if strings.Count(r.err.String(), "::group::") != 1 || strings.Count(r.err.String(), "src/cart.js") != 1 {
-		t.Errorf("the failure is folded or repeated:\n%s", r.err)
 	}
 }
 
@@ -357,8 +329,8 @@ func item(t Task, text string, number int) Task {
 }
 
 // startLoops runs two parallel tasks at the same time. Each one prints a line and runs a program for each item.
-func startLoops(gitHub bool) *plainRun {
-	r := startPlain(gitHub, "web", "api")
+func startLoops() *plainRun {
+	r := startPlain("web", "api")
 	// The log joins the two streams.
 	r.dev.out = r.err
 	for i, app := range []string{"site", "admin"} {
@@ -394,67 +366,41 @@ api | before admin
 web | built admin
 api | built admin
 `
-	if text := startLoops(false).err.String(); text != want {
+	if text := startLoops().err.String(); text != want {
 		t.Errorf("there is:\n%s", text)
-	}
-}
-
-func TestGitHubKeepsTheLineOfAnItemInTheGroupOfItsTask(t *testing.T) {
-	const items = "▸ site  1 of 2\nbefore site\nbuilt site\n▸ admin  2 of 2\nbefore admin\nbuilt admin\n::endgroup::\n"
-	want := "▸ web  1 of 2\n▸ api  2 of 2\n::group::Output of web\n" + items + "::group::Output of api\n" + items
-	if text := startLoops(true).err.String(); text != want {
-		t.Errorf("there is:\n%s", text)
-	}
-}
-
-func TestGitHubKeepsTheLineOfAnItemWithItsOutputAfterAFailure(t *testing.T) {
-	r := startPlain(true, "web", "api")
-	r.dev.out = r.err
-	failing := parallel(running("web", Printing))
-	failing.Failing = true
-	r.Update(failing)
-	for i, app := range []string{"site", "admin"} {
-		r.Update(item(failing, app, i+1))
-		r.PrintText(Stdout, "web", outside("clean "+app))
-	}
-	r.Update(parallel(ended("web", Failed)))
-	r.Close()
-	for _, part := range []string{"▸ site  1 of 2\nclean site\n", "▸ admin  2 of 2\nclean admin\n"} {
-		if !strings.Contains(r.err.String(), part) {
-			t.Errorf("%q is not together in:\n%s", part, r.err)
-		}
 	}
 }
 
 func TestLineOfACheckThatWorkedHasTheNameOfItsParallelTask(t *testing.T) {
+	r := startPlain("web", "api")
+	r.Update(parallel(running("web", Check)))
+	ready := parallel(running("web", Named))
+	ready.Step.FailedTries, ready.Step.LastTry = 1, Failure{Command: outside("curl"), Reason: outside("exit code 7")}
+	r.Update(ready)
+	r.Update(parallel(ended("web", Done)))
+	expectInOrder(t, r.err.String(), "web | Ready after")
+}
+
+func TestOnGitHubALineWithACommandOfItsLogHasNoNameInFront(t *testing.T) {
 	for _, gitHub := range []bool{false, true} {
-		r := startPlain(gitHub, "web", "api")
-		r.Update(parallel(running("web", Check)))
-		ready := parallel(running("web", Named))
-		ready.Step.FailedTries, ready.Step.LastTry = 1, Failure{Command: outside("curl"), Reason: outside("exit code 7")}
-		r.Update(ready)
-		r.Update(parallel(ended("web", Done)))
+		r := startPlain("lint", "test")
+		r.dev.gitHub = gitHub
+		r.Update(parallel(running("lint", Named)))
+		o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Named})
+		o.Write(Stdout, []byte("::add-mask::word\na::b\n"))
+		o.Close(false)
+		want := "lint | ::add-mask::word\nlint | a::b\n"
 		if gitHub {
-			expectInOrder(t, r.err.String(), "::group::Output of web Ready after", "::endgroup::")
-		} else {
-			expectInOrder(t, r.err.String(), "web | Ready after")
+			want = "::add-mask::word\nlint | a::b\n"
+		}
+		if r.out.String() != want {
+			t.Errorf("GitHub %v: there is %q", gitHub, r.out)
 		}
 	}
 }
 
-func TestGitHubGivesTheHiddenOutputOfAFailureOneTitle(t *testing.T) {
-	r := startPlain(true, "lint", "test")
-	r.Update(running("lint", Hidden))
-	o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Hidden})
-	o.Write(Stderr, []byte("1 problem\n"))
-	o.Close(true)
-	r.Update(ended("lint", Failed))
-	expectInOrder(t, r.err.String(), "Output of lint 1 problem")
-	expectNone(t, r.err.String(), "Output of npx")
-}
-
 func TestAJoinedEmojiStaysWholeInTheResult(t *testing.T) {
-	r := startPlain(false, "greet")
+	r := startPlain("greet")
 	r.Update(Task{Name: "greet", Params: []Param{{"who", valued("a 👩\u200d👧")}}, State: Done})
 	r.Close()
 	expectInOrder(t, r.err.String(), "greet who=\"a 👩\u200d👧\" done")
@@ -474,7 +420,6 @@ func TestTheEnvironmentDecidesTheWriter(t *testing.T) {
 		"--plain":     {with("NO_COLOR", "1"), true, true, plainKind},
 		"CI":          {with("CI", "true"), false, true, plainKind},
 		"TERM=dumb":   {with("TERM", "dumb"), false, true, plainKind},
-		"GitHub":      {with("GITHUB_ACTIONS", "true"), false, false, gitHubKind},
 	} {
 		if got := kindOf(c.env, c.plain, c.terminal, "linux"); got != c.want {
 			t.Errorf("%s: writer %d, want %d", name, got, c.want)

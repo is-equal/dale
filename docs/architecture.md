@@ -298,7 +298,7 @@ The numbers of a wait are the ones of questions 3 and 4 of [How many tasks at th
 3. The live line waits 0.5 s to appear, because a short task would make it blink.
 4. The line has at most 74 columns. In a narrow terminal the bar, the counter and the names leave, in this order: `lint, test-api +1  7s`. Below 60 columns, the summary has no bars. The reason of a skipped step is cut so that the line fits in the window, and a line of the summary that is still wider breaks at a space.
 5. **Plain text** has the same lines, without control codes. The final list has no symbol, bar or `Total`, so that a program can read it. A task that fails alone has no final line, because the error already says it. A wait writes one line at the start and one every 30 s. A hidden step writes one every 30 s and, with several tasks, one at the start. Without UTF-8, the symbols become ASCII. When it turns on is in [The screen](language.md#44-the-screen), in the language.
-6. **GitHub Actions:** the output of each parallel task comes together, in a `::group::`. The one of a task that failed comes at the end, outside a group, because a closed group would hide it. If it has more than 50 lines, it comes whole in a group, and the end has the last 50.
+6. **GitHub Actions:** the lines have the same form as in every plain text, with the name of the parallel task in front. A `::group::` does not work, because GitHub reads the two outputs apart, and the text can come after its group. A line that starts with `::` has no name in front, because GitHub reads its commands only there, and `::add-mask::` hides a secret.
 7. The language of the output is English.
 
 ### 5.1 How to draw
@@ -311,11 +311,11 @@ The numbers of a wait are the ones of questions 3 and 4 of [How many tasks at th
 - A value inside a message of dale loses all the codes, because a program can write over the text. Before a question, dale restores the terminal and throws away the keys that the person already typed, because they would answer without reading.
 - The queue has 64 KB, and a fast program waits for it.
 - One goroutine for each output does the writes (`internal/terminal/outlet.go`). The reason: a write to a pipe that nobody reads does not end, and Go has no deadline for an output that dale did not open. After a signal, dale gives up on a stuck write ([Ctrl-C](language.md#310-ctrl-c), item 10).
-- The hidden output of each program stays in memory up to 256 KB, and the rest goes to a temporary file. So does the one of each task on GitHub Actions, which waits for its group. The beginning is not lost, because the first error of a build is usually in it.
+- The hidden output of each program stays in memory up to 256 KB, and the rest goes to a temporary file. The beginning is not lost, because the first error of a build is usually in it.
   - The sum of the outputs has no limit of its own, because each one belongs to a program that runs, and it takes more memory than that. A limit of the sum would also send the short output of a task to the disk, because of the others.
   - Of a program that already appears on the screen, dale keeps only the last 50 lines, without a file.
   - The file belongs only to the user, and receives the text already without the secrets. On macOS and Linux it loses its name just after it opens, and also disappears with `kill -9`. **Known limit, on Windows:** after somebody kills dale by force, the file `dale-output-…` stays in the temporary folder.
-  - If the disk is full or read-only, the task goes on. dale keeps the beginning and the end and deletes the file, because the program may need the space. In the place of the cut, it says that lines are missing and why. On GitHub Actions nothing is lost: dale shows at once what it kept and opens another group for the rest, because the log is the only record of a task.
+  - If the disk is full or read-only, the task goes on. dale keeps the beginning and the end and deletes the file, because the program may need the space. In the place of the cut, it says that lines are missing and why.
 - The echo of the keyboard stays off during the live line, and the Ctrl-C still works.
 - After each program, dale restores the color, the cursor and the column, because a program can leave the three wrong.
 - The spinner and the bar come from Bubbles, and the colors, the alignment and the table, from Lip Gloss. dale chooses the frame of the spinner with its own clock, because the one of Bubbles moves only with messages of Bubble Tea.

@@ -49,7 +49,7 @@ task test {
 
 `lint` y `test` se ejecutan al mismo tiempo. `check` solo empieza cuando las dos terminan bien. Si una de la lista necesita la otra, con un `needs` propio, dale respeta ese orden.
 
-Lo que escribe un programa [aparece enseguida](/es/reference/command/#qué-muestra-la-terminal), con el nombre de la tarea delante, como en `test | 42 passed`. En GitHub Actions, la salida de cada tarea viene junta, en un grupo.
+Lo que escribe un programa [aparece enseguida](/es/reference/command/#qué-muestra-la-terminal), con el nombre de la tarea delante, como en `test | 42 passed`. En GitHub Actions, una línea que empieza con `::`, como `::error::`, no tiene el nombre delante, porque GitHub solo la reconoce al comienzo de la línea.
 
 <Columns>
 <Column title="Cuando sale bien">

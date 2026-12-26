@@ -390,13 +390,12 @@ Si la tarea no usa `@args`, escribir algo después de `--` es un error.
 | Salida estándar | Lo que muestra [`print`](/es/reference/print/) y la salida estándar de los programas. |
 | Salida de error | Los mensajes de dale: el plan, la pregunta, los errores y el resultado de cada tarea. También la salida de error de los programas. |
 
-dale no esconde nada: lo que escribe un programa aparece enseguida. Hay cinco excepciones:
+dale no esconde nada: lo que escribe un programa aparece enseguida. Hay cuatro excepciones:
 
 - Con [`value = run …`](/es/reference/run/#guardar-la-salida) u [`@output`](/es/reference/output/), la tarea guarda la salida estándar. La salida de error del programa sigue en la pantalla.
 - Con [`stdout file`](/es/reference/stdout-file/), la salida estándar va a un archivo.
 - Con [`quiet`](/es/reference/quiet/), la salida solo aparece si el programa falla.
 - Con [`check`](/es/reference/check/), solo aparece la salida del último intento.
-- En GitHub Actions, la salida de cada tarea de un [`needs parallel`](/es/reference/needs-parallel/) viene junta, sin mezclarse con la de las otras.
 
 Cuando la salida pasa por dale, un [`secret`](/es/reference/secret/#en-la-salida-de-un-programa) en ella se convierte en `***`. Un `run` común escribe directamente en la terminal o en el log, y ahí dale no oculta nada.
 

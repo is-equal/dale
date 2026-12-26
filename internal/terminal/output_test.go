@@ -12,7 +12,7 @@ import (
 func TestSecretIsHiddenWhereverTheProgramCutsIt(t *testing.T) {
 	const text = "url https://s3cret-tok3n@git, s3cret, s3cret-tok3n\n"
 	for cut := range len(text) {
-		r := startPlain(false, "push")
+		r := startPlain("push")
 		r.Hide("s3cret-tok3n")
 		o := r.Program(Program{Task: "push", Name: outside("git"), Kind: Named})
 		o.Write(Stdout, []byte(text[:cut]))
@@ -27,7 +27,7 @@ func TestSecretIsHiddenWhereverTheProgramCutsIt(t *testing.T) {
 func TestSecretWithCodesInsideIsHiddenWhereverTheProgramCutsIt(t *testing.T) {
 	const text = "a SECRET\x1b[KVALUE b \x1b[1mSEC\x1b[31mRETVALUE\x1b[m c\n"
 	for cut := range len(text) {
-		r := startPlain(false, "push")
+		r := startPlain("push")
 		r.Hide("SECRETVALUE")
 		o := r.Program(Program{Task: "push", Name: outside("git"), Kind: Named})
 		o.Write(Stdout, []byte(text[:cut]))
@@ -43,7 +43,7 @@ func TestSecretWithASignInsideIsHiddenInTheOutputOfAProgram(t *testing.T) {
 	for _, sign := range []string{"\x9b", "\u009b", "\x1b", "\u202e", "\u200b", "\a", "\x00"} {
 		text := "é \x1b[1mbold\x1b[m Zq7x" + sign + "Kp2wVn9mRt4y end"
 		for cut := range len(text) {
-			r := startPlain(false, "push")
+			r := startPlain("push")
 			r.Hide("Zq7xKp2wVn9mRt4y")
 			o := r.Program(Program{Task: "push", Name: outside("git"), Kind: Named})
 			o.Write(Stdout, []byte(text[:cut]))
@@ -58,7 +58,7 @@ func TestSecretWithASignInsideIsHiddenInTheOutputOfAProgram(t *testing.T) {
 
 func TestSecretWithASignInALineWithoutAnEndIsHidden(t *testing.T) {
 	for _, start := range []string{"Zq7x\x9b", "Zq7x\x9bK", "Zq7x\x9bKp2w"} {
-		r := startPlain(false, "push")
+		r := startPlain("push")
 		r.Hide("Zq7xKp2wVn9mRt4y")
 		o := r.Program(Program{Task: "push", Name: outside("cat"), Kind: Named})
 		o.Write(Stdout, []byte(strings.Repeat("x", maxPartial-5)+start))
@@ -79,7 +79,7 @@ func TestUnfinishedSecretWithASignNeverShowsInTheLiveArea(t *testing.T) {
 }
 
 func TestEachLineOfASecretIsHidden(t *testing.T) {
-	r := startPlain(false, "push")
+	r := startPlain("push")
 	r.Hide("BEGIN KEY\nMIIEvQ==\nEND KEY\n")
 	o := r.Program(Program{Task: "push", Name: outside("cat"), Kind: Named})
 	o.Write(Stdout, []byte("BEGIN KEY\r\nMIIEvQ==\r\nEND KEY"))
@@ -91,7 +91,7 @@ func TestEachLineOfASecretIsHidden(t *testing.T) {
 }
 
 func TestSecretInALineWithoutAnEndIsHidden(t *testing.T) {
-	r := startPlain(false, "push")
+	r := startPlain("push")
 	r.Hide("SECRETVALUE")
 	o := r.Program(Program{Task: "push", Name: outside("cat"), Kind: Named})
 	o.Write(Stdout, []byte(strings.Repeat("x", maxPartial-5)+"SECRET\x1b["))
@@ -126,7 +126,7 @@ func TestMaskHidesOverlappingSecretsAndEachLineOfAnySize(t *testing.T) {
 }
 
 func TestMessagesOfDaleHideSecrets(t *testing.T) {
-	r := startPlain(false, "push")
+	r := startPlain("push")
 	r.Hide("s3cret-tok3n")
 	r.Note(outside("note s3cret-tok3n"))
 	r.Error(outside("error: s3cret-tok3n"))
@@ -188,7 +188,7 @@ func FuzzLineHasNoCodeThatMovesTheCursor(f *testing.F) {
 
 // through gives what appears of the output of a program that writes it in parts of this size.
 func through(secret, text string, size int) string {
-	r := startPlain(false)
+	r := startPlain()
 	r.Hide(secret)
 	o := r.Program(Program{Name: outside("cat"), Kind: Serving, Label: "cat"})
 	for rest := []byte(text); len(rest) > 0; {

@@ -74,11 +74,9 @@ func everyWord(t *testing.T, start func(tasks ...string) (Screen, func() string)
 	return seen()
 }
 
-func plainScreen(gitHub bool) func(...string) (Screen, func() string) {
-	return func(tasks ...string) (Screen, func() string) {
-		r := startPlain(gitHub, tasks...)
-		return r, func() string { return "stdout:\n" + r.out.String() + "stderr:\n" + r.err.String() }
-	}
+func plainScreen(tasks ...string) (Screen, func() string) {
+	r := startPlain(tasks...)
+	return r, func() string { return "stdout:\n" + r.out.String() + "stderr:\n" + r.err.String() }
 }
 
 func liveScreen(t *testing.T) func(...string) (Screen, func() string) {
@@ -103,7 +101,7 @@ func FuzzNoWordOfDaleChangesWithASecret(f *testing.F) {
 			return
 		}
 		for name, start := range map[string]func(...string) (Screen, func() string){
-			"plain": plainScreen(false), "GitHub": plainScreen(true), "live": liveScreen(t),
+			"plain": plainScreen, "live": liveScreen(t),
 		} {
 			got := everyWord(t, start, func(r Screen) { r.Hide(secret) }, secret)
 			want := everyWord(t, start, func(Screen) {}, maskText)
@@ -125,7 +123,7 @@ func TestASecretThatIsOnlyInPartAValueIsHiddenInTheValue(t *testing.T) {
 		{"first second", "act *** ***", diagnostic.Say("act <one> <other>", outside("first"), outside("second"))},
 		{"code 1", "exit code 1", diagnostic.Say("exit code <code>", diagnostic.Count(1))},
 	} {
-		r := startPlain(false, "a")
+		r := startPlain("a")
 		r.Hide(c.secret)
 		r.Note(c.text)
 		r.PrintText(Stderr, "", c.text)
@@ -141,7 +139,7 @@ func TestTheCodeOfAValueColorsTheTextOfTheFileThatFollows(t *testing.T) {
 		{"\x1b[31m", "\x1b[31mstep 1\x1b[m\n"},
 		{"\x1b[2J", "step 1\n"},
 	} {
-		r := startPlain(false, "a")
+		r := startPlain("a")
 		r.Hide("1")
 		r.PrintText(Stdout, "", diagnostic.Say("<code>step 1", outside(c.code)))
 		if got := r.out.String(); got != c.want {
@@ -151,7 +149,7 @@ func TestTheCodeOfAValueColorsTheTextOfTheFileThatFollows(t *testing.T) {
 }
 
 func TestAStringThatNobodyMarkedIsHiddenWhole(t *testing.T) {
-	r := startPlain(false, "push")
+	r := startPlain("push")
 	r.Hide("e")
 	r.Note(outside("one note"))
 	if got := r.err.String(); got != "on*** not***\n" {
@@ -458,7 +456,7 @@ func TestALongLineOfAnErrorIsCutAndSaysItsSize(t *testing.T) {
 			r.TaskError("push", text)
 		},
 	} {
-		r := startPlain(false, "push", "test")
+		r := startPlain("push", "test")
 		r.Hide("s3cret-tok3n")
 		d := diagnostic.New(diagnostic.CommandFailed, diagnostic.Place{}, "act", "1").
 			Because("all is " + strings.Repeat("x", maxLine-12) + "s3cret-tok3n" + strings.Repeat("y", 500_000) + "\nfolder: here")
@@ -476,7 +474,7 @@ func TestALongLineOfAnErrorIsCutAndSaysItsSize(t *testing.T) {
 var errFull = errors.New("no space left on device")
 
 func TestTheFirstFailureOfTheStandardOutputIsRemembered(t *testing.T) {
-	plain, live := startPlain(false, "a"), startLive(t, 80, "a")
+	plain, live := startPlain("a"), startLive(t, 80, "a")
 	plain.dev.err = &fails{errFull}
 	for name, c := range map[string]struct {
 		screen Screen
@@ -517,7 +515,7 @@ func TestTextBeforeACarriageReturnIsLostOnlyOnATerminal(t *testing.T) {
 	const bar = "10%\r\x1b[K\x1b[32m100%\x1b[m\r\r\n"
 	for _, isTerminal := range []bool{false, true} {
 		for _, kind := range []StepKind{Hidden, Named, Serving} {
-			r := startPlain(false, "a", "b")
+			r := startPlain("a", "b")
 			r.dev.outTerminal, r.dev.errTerminal = isTerminal, isTerminal
 			o := r.Program(Program{Task: "a", Name: outside("act"), Kind: kind})
 			o.Write(Stdout, []byte("IMPORTANT\rx\n"+bar))

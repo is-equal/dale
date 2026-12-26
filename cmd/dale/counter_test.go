@@ -185,13 +185,4 @@ task api {
 	for name, lines := range want {
 		expectLines(t, got[name], lines...)
 	}
-
-	s.env = append(s.env, "GITHUB_ACTIONS=true")
-	log := strings.Join(s.lines("all"), "\n") + "\n"
-	for name, lines := range want {
-		group := "::group::Output of " + name + "\n" + strings.Join(lines, "\n") + "\n::endgroup::\n"
-		if !strings.Contains(log, group) {
-			t.Errorf("the log has no group\n%s\nin\n%s", group, log)
-		}
-	}
 }

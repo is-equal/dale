@@ -15,18 +15,13 @@ const pulseTime = 30 * time.Second
 // plain only adds lines. It writes no code of its own, only a return with --plain on a terminal.
 type plain struct {
 	common
-	spoke  map[string]time.Time // when each task last said something about itself
-	groups *groups              // nil outside GitHub Actions
-	fixes  []func()
+	spoke map[string]time.Time // when each task last said something about itself
+	fixes []func()
 }
 
-func newPlain(dev device, now func() time.Time, gitHub bool) *plain {
+func newPlain(dev device, now func() time.Time) *plain {
 	p := &plain{spoke: map[string]time.Time{}}
-	if gitHub {
-		p.groups = &groups{held: map[string]*kept{}}
-	}
 	p.init(dev, now, p)
-	p.grouped = gitHub
 	return p
 }
 
@@ -42,16 +37,7 @@ func (p *plain) flush() {
 // Flush has no work, because put already wrote the lines.
 func (p *plain) Flush() {}
 
-func (p *plain) put(task string, lines []chunk) {
-	if p.groups != nil && p.plan.many() && p.plan.find(task) >= 0 {
-		// Without a temporary file, the output comes now in many groups, because no line can be missing.
-		for _, output := range p.groups.hold(task, lines) {
-			p.addFolded(task, output)
-			output.close()
-		}
-		p.flush()
-		return
-	}
+func (p *plain) put(lines []chunk) {
 	p.waitAnswer()
 	p.add(lines...)
 	p.flush()
@@ -73,40 +59,10 @@ func (p *plain) Update(t Task) {
 	if before.State != t.State || before.Step.Kind != t.Step.Kind || before.Item != t.Item {
 		p.spoke[t.Name] = p.now()
 	}
-	if p.groups != nil && (t.failed() || t.State > Running) {
-		p.endGroup(t)
-	}
-	// After endGroup, so that the line of an item stays with the output that follows it.
 	if t.State == Running {
 		p.addHeader(p.look(), t)
 	}
 	p.flush()
-}
-
-// endGroup shows what a task wrote. The output of a parallel task that failed waits for Close, and a
-// long one is also in a group here, so that the end has only its last lines.
-func (p *plain) endGroup(t Task) {
-	output := p.groups.take(t.Name)
-	if output == nil {
-		return
-	}
-	defer output.close()
-	title := p.notes("Output of " + p.look().name(t))
-	if !t.failed() {
-		p.addFolded(t.Name, output)
-		return
-	}
-	if !t.Parallel {
-		p.add(gapLine)
-		p.add(title...)
-		p.addWhole(output)
-		return
-	}
-	if output.total > shownAgain {
-		p.addFolded(t.Name, output)
-		title = append(title, p.notes(onlyLastText)...)
-	}
-	p.held[t.Name] = append(p.held[t.Name], part{lines: append(title, output.last(shownAgain)...)})
 }
 
 // startsWait ignores the new numbers of a wait that goes on.
@@ -134,15 +90,11 @@ func (p *plain) turn() {
 		if t.State == Waiting && t.Wait.active() {
 			p.say(t, p.look().waitText(t, now, p.plan.many()))
 		}
-		if t.State == Running && p.silent(t.Step.Kind) {
+		if t.State == Running && (t.Step.Kind == Hidden || t.Step.Kind == Check) {
 			p.say(t, p.look().pulse(t, now))
 		}
 	}
 	p.flush()
-}
-
-func (p *plain) silent(k StepKind) bool {
-	return k == Hidden || k == Check || k == Named && p.groups != nil
 }
 
 func (p *plain) Ask(ctx context.Context, question diagnostic.Text) (string, error) {
@@ -187,11 +139,6 @@ func (p *plain) Close() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.plan.end = p.now()
-	if p.groups != nil {
-		for _, t := range p.plan.tasks {
-			p.endGroup(t)
-		}
-	}
 	p.addHeld()
 	p.addSummary(p.look().plainSummary(p.plan))
 	p.flush()

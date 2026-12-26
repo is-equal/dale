@@ -700,7 +700,7 @@ dale builds the environment of a program in this order. The last one wins.
 | the reader of the standard output ended, as in `dale build \| head -1` | `by a closed output` | 0, or the one of a task that failed |
 | dale cannot write to the standard output, as on a full disk | `by a failed write`, and an error with the reason at the end | 1 |
 
-- The end of the reader is not a failure, because the other program chose to stop. A failed write is one, because the next step of a pipeline would use an incomplete file. No step starts after the failed write. On GitHub Actions, the output of a parallel task is written when the task ends, so there the next task does not start.
+- The end of the reader is not a failure, because the other program chose to stop. A failed write is one, because the next step of a pipeline would use an incomplete file. No step starts after the failed write.
 - dale knows only about its own writes. A program of a common `run` writes directly, so the program itself has to say that it failed.
 - On macOS and Linux, a program of a common `run` that stops because the reader ended counts as stopped, and not as failed. On Windows, dale sees the end of the reader only at its own next write.
 
@@ -1027,7 +1027,7 @@ What appears at each moment, and how, is in [The screen](architecture.md#5-the-s
    - Each one has the title `Output of npx, from lint`, the output of the program that failed and the error. Without output, the title is `From lint`.
    - Of a long output, only the last 50 lines come, because it already appeared whole when it ran. The one of a `quiet` appears whole when it fails, if it has more than 50 lines.
    - A failure that an `on error` handles does not come at the end.
-   - In plain text, also on GitHub Actions, a line says the failure at once, if other tasks still run or will start: `lint failed, the other tasks continue`. Without it, a CI stays silent until the end. The live line already shows the failure.
+   - In plain text, a line says the failure at once, if other tasks still run or will start: `lint failed, the other tasks continue`. Without it, a CI stays silent until the end. The live line already shows the failure.
 4. **Warnings of the file:** if the tasks of the call have warnings, dale says how many in one line, once: `1 warning in the tasks of this call. To see it, run "dale --check"`. The text of each warning appears only in `--check`.
    - The line comes before the question of the `confirm`, because that is where the person decides. `--dry-run` shows it too. It does not stop the call or change the code.
    - These count: the warnings of the tasks of the call, of the ones that they ask for with `needs`, of their functions and of the lines of the top that they use.

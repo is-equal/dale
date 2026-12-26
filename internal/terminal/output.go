@@ -82,14 +82,10 @@ func (o *Output) line(s Stream, text shown) {
 
 // showReady gives the screen the whole lines, and the one that is not complete.
 func (o *Output) showReady(unended shown) {
-	task := o.program.Task
-	if o.program.Kind == Serving {
-		task = ""
-	}
 	o.screen.mu.Lock()
 	defer o.screen.mu.Unlock()
 	if len(o.ready) > 0 {
-		o.screen.writer.put(task, o.ready)
+		o.screen.writer.put(o.ready)
 	}
 	o.screen.writer.partial(o.label(), unended)
 	clear(o.ready)

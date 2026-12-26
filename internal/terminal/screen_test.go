@@ -72,7 +72,7 @@ func TestEachMethodOfTheScreenCanRunInAnyGoroutine(t *testing.T) {
 	}
 	for name, start := range map[string]func() (Screen, func()){
 		"plain": func() (Screen, func()) {
-			r := startPlain(false, "a", "b")
+			r := startPlain("a", "b")
 			r.dev.in, r.dev.asks, r.dev.hurry = &answers{}, true, func() {}
 			r.dev.out = &fails{errFull}
 			return r.plain, r.turn

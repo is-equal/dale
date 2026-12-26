@@ -52,7 +52,7 @@ func (c *common) Handled(task string) {
 	defer c.mu.Unlock()
 	for _, p := range c.held[task] {
 		if !p.isCopy {
-			c.writer.put(task, append([]chunk{gapLine}, p.lines...))
+			c.writer.put(append([]chunk{gapLine}, p.lines...))
 		}
 	}
 	delete(c.held, task)

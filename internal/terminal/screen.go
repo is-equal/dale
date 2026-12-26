@@ -98,7 +98,7 @@ const (
 	pulseCheck = time.Second
 )
 
-// Open chooses the writer: a terminal with a live line, plain text or GitHub Actions.
+// Open chooses the writer: a terminal with a live line, or plain text.
 func Open(o Options) Screen {
 	dev, chosen := detect(o)
 	if chosen == liveKind {
@@ -106,7 +106,7 @@ func Open(o Options) Screen {
 		l.repeat(l.frames, l.turn)
 		return l
 	}
-	p := newPlain(dev, o.Now, chosen == gitHubKind)
+	p := newPlain(dev, o.Now)
 	p.repeat(time.NewTicker(pulseCheck), p.turn)
 	return p
 }
