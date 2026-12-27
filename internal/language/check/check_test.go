@@ -80,6 +80,8 @@ var markedFiles = []string{
 	"if @system is macos {\n  tag = \"v1\"\n}\nrun echo <<maybe-no-value>>${tag} ${tag}",
 	"if @system is macos {\n  tag = \"v1\"\n} else {\n  fail \"no\"\n}\nrun echo ${tag}",
 	`print <<not-here>>@output`,
+	"in \"web\" {\n  print <<not-here>>@output\n}",
+	"run ls {\n  on error {\n    in \"web\" {\n      print @output\n    }\n    fail \"no\"\n  }\n  in \"web\" {\n    run act ${@output}\n  }\n}",
 	"for x in [\"b\"] {\n  print x\n}\nprint <<no-value>>x",
 	"task a {\n  param x: text = <<not-yet>>y\n  param y: text\n  run echo ${x} ${y}\n}",
 	"check ls {\n  timeout 1s\n  on error {\n    print @output\n    fail \"no\"\n  }\n}",

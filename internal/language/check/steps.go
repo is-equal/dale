@@ -59,7 +59,7 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		return b.run(s, st)
 	case *syntax.In:
 		b.path(s.Folder, st, "in")
-		return b.block(&s.Body, st, surroundings{goesOn: !last, inFolder: true})
+		return b.block(&s.Body, st, surroundings{goesOn: !last, inFolder: true, output: b.here.output})
 	case *syntax.Check:
 		return b.check(s, st), false
 	case *syntax.Spawn:
