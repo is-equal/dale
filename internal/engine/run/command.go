@@ -280,7 +280,7 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 	if interrupted {
 		return value.Value{}, errInterrupted
 	}
-	output := w.output(s, i, exit.Cut)
+	output := w.output(s, i)
 	// Before the timeout and the code, which can be 0, because a part of the program can still be alive.
 	if exit.Err != nil {
 		d := diagnostic.Make(diagnostic.CannotStart, i.at, name).WithCause(diagnostic.Reason(exit.Err))
@@ -553,18 +553,13 @@ func (w *wires) close(failed bool) {
 	w.screen.Close(failed)
 }
 
-// output is the text without its last line break. The end of a cut one shows no start of a secret, also in a program that
-// gets the value.
-func (w *wires) output(s *scope, i invocation, isCut bool) value.Value {
+// output is the text without its last line break.
+func (w *wires) output(s *scope, i invocation) value.Value {
 	if !i.keep {
 		return value.Value{}
 	}
-	text := w.kept.String()
-	if isCut {
-		text = s.task.r.Screen.HideCut(text)
-	}
-	text, hadEnd := strings.CutSuffix(text, "\n")
-	if hadEnd {
+	text, cut := strings.CutSuffix(w.kept.String(), "\n")
+	if cut {
 		text = strings.TrimSuffix(text, "\r")
 	}
 	return value.NewText(text)

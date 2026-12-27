@@ -67,12 +67,6 @@ var table = []mistake{
 		pkg: "cmd/dale", test: "TestTheOutputOfASecretStaysHiddenWhenItsProgramFails",
 	},
 	{
-		rule: "a value that was cut has no start of a secret",
-		file: "internal/engine/run/command.go",
-		old:  "text = s.task.r.Screen.HideCut(text)", new: "_ = s",
-		pkg: "cmd/dale", test: "TestAValueThatWasCutHasNoStartOfASecret",
-	},
-	{
 		rule: "dale finds a secret in the escapes of a URL, of JSON and of XML",
 		file: "internal/terminal/reading.go",
 		old:  "all = append(all, once...)", new: "",
