@@ -11,6 +11,7 @@ rules:
   - "The value is a text, the output of a program or the content of a file."
   - "There is no math in this line. Do it on the line before: `next = base + 1`, and then `env PORT = \"${next}\"`."
   - "If the program that gives the value fails, the task stops."
+  - "If the task declares the type of the variable, as in `env MODE: dev or prod`, the new value has to fit it."
   - "If the top of the file already receives the variable, change it without `env`: `NAME = \"TEXT\"`."
 aliases: ["setenv", "set environment variable", "process.env", "cross-env", "dotenv", "NODE_ENV"]
 ---
@@ -143,6 +144,26 @@ run npm run dev
 ```
 
 The value goes in quotes, with [`${name}`](/reference/value/), also when it is a number. That way, the person chooses with `--port=4000`, and the program reads `PORT`. `port` and `PORT` are two names: see [names](/reference/rules/#names).
+
+## A variable with a type
+
+A task can read a variable and then change it. The new value follows the type of the first line:
+
+```dale fragment
+env MODE: dev or prod = dev
+env MODE = "prodd"
+```
+
+```terminal
+tasks.dale:2:12  error: "prodd" is not a value of the environment variable MODE
+
+  env MODE = "prodd"
+             ^^^^^^^
+  Cause: MODE accepts dev, prod
+  did you mean: prod
+```
+
+If the value comes from a program, as in `env MODE = run ./pick-mode.sh`, dale reads it at that line, and a wrong one stops the task there. In a `yes or no`, the texts `true`, `false`, `1` and `0` work too. The programs get the text as it is.
 
 ## Easily confused with
 

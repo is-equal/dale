@@ -112,7 +112,7 @@ func (f *Frame) topStep(step syntax.Step) error {
 		if err != nil {
 			return err
 		}
-		f.SetEnv(s, v)
+		return f.SetEnv(s, v)
 	case *syntax.Assign:
 		v, err := f.Expr(s.Value, NeverOver)
 		if err != nil {
@@ -178,7 +178,7 @@ func (f *Frame) Declare(d *syntax.EnvDecl) error {
 	if text, _ := f.Env.Lookup(name); text != "" {
 		v, err := value.ReadEnv(name, TypeOf(typ), value.NewText(text))
 		if err != nil {
-			return wrongVariable(err, name, typ)
+			return wrongVariable(err, diagnostic.Place{}, name, typ)
 		}
 		f.vars[name] = f.keep(concealed(v, name, typ))
 		return nil
@@ -211,14 +211,22 @@ func CheckVariable(env system.Env, variable check.Variable) error {
 		return nil
 	}
 	if _, err := value.ReadEnv(variable.Name, TypeOf(variable.Type), value.NewText(text)); err != nil {
-		return wrongVariable(err, variable.Name, variable.Type)
+		return wrongVariable(err, diagnostic.Place{}, variable.Name, variable.Type)
 	}
 	return nil
 }
 
-// SetEnv changes a variable for the next programs of the frame.
-func (f *Frame) SetEnv(line *syntax.EnvSet, v value.Value) {
-	f.setVariable(line.Name.Name, f.marked(&line.Name, line.Value, v))
+// SetEnv changes a variable for the next programs of the frame. The file sees the value in the declared type, and the
+// programs get the text as it is, as with a default.
+func (f *Frame) SetEnv(line *syntax.EnvSet, v value.Value) error {
+	name, typ := line.Name.Name, f.world.Project.MeaningOf(&line.Name).Type
+	read, err := value.ReadEnv(name, TypeOf(typ), v)
+	if err != nil {
+		return wrongVariable(err, line.Value.Place(), name, typ)
+	}
+	f.vars[name] = f.keep(f.marked(&line.Name, line.Value, read))
+	f.Env.Set(name, v.Reveal())
+	return nil
 }
 
 func (f *Frame) setVariable(name string, v value.Value) {

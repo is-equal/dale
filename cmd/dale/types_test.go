@@ -4,6 +4,95 @@ import (
 	"testing"
 )
 
+const newValues = `
+task flag {
+  env FLAG: yes or no = no
+  run act first
+  env FLAG = run act pick
+  run act is-yes if-yes
+  if FLAG {
+    run act yes ${FLAG}
+  } else {
+    run act no ${FLAG}
+  }
+}
+
+task mode {
+  env MODE: dev or prod = dev
+  env MODE = run act pick
+  if MODE is prod {
+    run act live
+  }
+}
+
+task given {
+  param mode: text
+  env MODE: dev or prod = dev
+  run act first
+  env MODE = mode
+  if MODE is prod {
+    run act live
+  }
+}
+
+task later {
+  param mode: text
+  env MODE: dev or prod = dev
+  picked = run act pick
+  if picked is "yes" {
+    env MODE = mode
+  }
+  run act ${MODE}
+}
+
+task name-wins {
+  env MODE: dev or prod = prod
+  prod = "dev"
+  env MODE = prod
+  run act ${MODE}
+}
+
+task hidden {
+  env TOKEN: secret
+  env MODE: dev or prod = dev
+  env MODE = TOKEN
+  run act ${MODE}
+}
+`
+
+func TestANewValueOfAVariableIsReadInItsType(t *testing.T) {
+	for answer, want := range map[string]string{"true": "yes yes", "yes": "yes yes", "0": "no no"} {
+		s := newStage(t, newValues)
+		c := s.start("flag")
+		s.next().end(0, "")
+		s.next().end(0, answer+"\n")
+		s.next().end(0, "")
+		last := s.next()
+		expectOrder(t, []string{last.words}, want)
+		last.end(0, "")
+		s.expect(c, 0)
+	}
+	s := newStage(t, newValues)
+	c := s.start("mode")
+	s.next().end(0, "prod\n")
+	last := s.next()
+	expectOrder(t, []string{last.words}, "live")
+	last.end(0, "")
+	s.expect(c, 0)
+	_, order := s.perform(0, nil, "name-wins")
+	expectOrder(t, order, "dev")
+}
+
+func TestAWrongValueOfAProgramStopsAtTheLineOfItsVariable(t *testing.T) {
+	s := newStage(t, newValues)
+	c := s.start("mode")
+	s.next().end(0, "prodd\n")
+	output := s.expect(c, 2)
+	expectText(t, output, "error: \"prodd\" is not a value of the environment variable MODE\n")
+	expectText(t, output, "tasks.dale:16:")
+	expectText(t, output, "  Cause: MODE accepts dev, prod\n  did you mean: prod\n")
+}
+
 func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {
 	s := newStage(t, `
 task t {

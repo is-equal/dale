@@ -6,6 +6,7 @@ rules:
   - "El valor es un texto, la salida de un programa o el contenido de un archivo."
   - "Esta línea no tiene cuentas. Haz la cuenta en la línea anterior: `next = base + 1`, y después `env PORT = \"${next}\"`."
   - "Si falla el programa que da el valor, la tarea se detiene."
+  - "Si la tarea declara el tipo de la variable, como en `env MODE: dev or prod`, el nuevo valor debe corresponder a él."
   - "Si la variable ya está declarada al principio del archivo, cámbiala sin `env`: `NAME = \"TEXT\"`."
 aliases: ["exportar variable", "crear variable de entorno", "setenv", "set environment variable", "process.env", "cross-env", "NODE_ENV"]
 ---
@@ -138,6 +139,26 @@ run npm run dev
 ```
 
 El valor va entre comillas, con [`${name}`](/es/reference/value/), incluso cuando es un número. Así, la persona elige con `--port=4000`, y el programa lee `PORT`. `port` y `PORT` son dos nombres: mira [nombres](/es/reference/rules/#nombres).
+
+## Una variable con tipo
+
+Una tarea puede leer una variable y después cambiarla. El nuevo valor sigue el tipo de la primera línea:
+
+```dale fragment
+env MODE: dev or prod = dev
+env MODE = "prodd"
+```
+
+```terminal
+tasks.dale:2:12  error: "prodd" is not a value of the environment variable MODE
+
+  env MODE = "prodd"
+             ^^^^^^^
+  Cause: MODE accepts dev, prod
+  did you mean: prod
+```
+
+Si el valor viene de un programa, como en `env MODE = run ./pick-mode.sh`, dale lo lee en esa línea, y uno equivocado detiene la tarea ahí. En un `yes or no`, los textos `true`, `false`, `1` y `0` también sirven. Los programas reciben el texto tal como es.
 
 ## No confundas
 

@@ -198,14 +198,20 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 		b.reportPathEquals(s.Name.At)
 		return
 	}
-	typ := b.value(s.Value, st, unknownType)
+	old, exists := st.get(name)
+	declared := textType
+	if exists && old.value.role == EnvValue && old.value.scope == b.scope {
+		declared = old.value.typ
+	}
+	typ := b.value(s.Value, st, declared.unlessNamed(s.Value, st))
 	if typ.List {
 		b.reportEnvList(s.Value.Place())
+	} else {
+		b.checkVariable(name, s.Value, declared)
 	}
 	if typ.CanBeNil {
 		b.report(diagnostic.New(diagnostic.NilValue, s.Value.Place(), name).Because("a program has no nil"))
 	}
-	old, exists := st.get(name)
 	if exists && old.value.scope == "" && b.scope != "" {
 		d := diagnostic.New(diagnostic.AtTop, through(s.At, s.Name.At), name)
 		if old.value.role == EnvValue && old.value.fixed == "" {
@@ -233,6 +239,38 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 		b.warnSecretName(s.Name, st.value(name).typ, lines)
 	}
 	b.mean(&s.Name, EnvValue, st.value(name).typ, now.known)
+}
+
+// unlessNamed gives the type of a variable as the one of the place of its new value, so that an option goes without
+// quotes. If the file has a value with the name of an option, the name is that value, and the place has no type.
+func (t Type) unlessNamed(e syntax.Expr, st state) Type {
+	if value, ok := e.(*syntax.Conditional); ok {
+		return t.unlessNamed(value.Then, st).unlessNamed(value.Else, st)
+	}
+	if name, ok := e.(*syntax.Name); ok {
+		if _, exists := st.get(name.Name); exists {
+			return unknownType
+		}
+	}
+	return t
+}
+
+// checkVariable refuses a new value that no run can read in the declared type of a variable. A value that can be right
+// waits for its line. The caller already looked at the type of the value.
+func (b *body) checkVariable(name string, e syntax.Expr, declared Type) {
+	if value, ok := e.(*syntax.Conditional); ok {
+		b.checkVariable(name, value.Then, declared)
+		b.checkVariable(name, value.Else, declared)
+		return
+	}
+	fits := b.project.types[e].canBecome(declared)
+	if text, constant := constantText(e); constant {
+		fits = declared.readsVariable(text)
+	}
+	if !fits {
+		raw := b.raw(e.Place())
+		b.report(wrongDefault(e.Place(), raw, name, &named{role: EnvValue, typ: declared}))
+	}
 }
 
 // ComesFromOutside tells whether a program or the pipe gives the value, so the file does not show what it is.

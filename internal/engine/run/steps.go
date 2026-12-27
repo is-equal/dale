@@ -91,8 +91,7 @@ func (s *scope) step(step syntax.Step) error {
 		if err != nil {
 			return err
 		}
-		s.frame.SetEnv(step, v)
-		return nil
+		return s.frame.SetEnv(step, v)
 	case *syntax.If:
 		return s.choose(step)
 	case *syntax.For:

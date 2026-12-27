@@ -141,11 +141,7 @@ func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bo
 		if line := s.assignment(frame, &step.Name, diagnostic.Say("env <name> = ", name), step.Value); line != (diagnostic.Text{}) {
 			s.add(line)
 		}
-		if v, known := s.known(frame, step.Value); known {
-			frame.SetEnv(step, v)
-		} else {
-			frame.Forget(step.Name.Name)
-		}
+		_ = previewEnv(project, frame, step) // a wrong value of a line that may not run stays as ${NAME}
 	case *syntax.Action:
 		if step.Form != syntax.ListAdd {
 			s.meetUnknown(step)

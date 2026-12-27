@@ -332,6 +332,22 @@ func preview(project *check.Project, frame *eval.Frame, line *syntax.Assign) err
 	return err
 }
 
+// previewEnv is preview for a line "env NAME = value".
+func previewEnv(project *check.Project, frame *eval.Frame, line *syntax.EnvSet) error {
+	if !project.Known(line.Value) {
+		frame.Forget(line.Name.Name)
+		return nil
+	}
+	v, err := frame.Expr(line.Value, eval.NeverOver)
+	if err == nil {
+		err = frame.SetEnv(line, v)
+	}
+	if err != nil {
+		frame.Forget(line.Name.Name)
+	}
+	return err
+}
+
 // chosen gives the steps of the side of an if that runs. known is false if only a program can tell.
 func chosen(project *check.Project, frame *eval.Frame, s *syntax.If) (steps []syntax.Step, known bool) {
 	for _, branch := range s.Branches {

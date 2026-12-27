@@ -7,6 +7,7 @@ import (
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/syntax"
+	"github.com/is-equal/dale/internal/language/value"
 	"github.com/is-equal/dale/internal/language/version"
 )
 
@@ -182,15 +183,38 @@ func (t Type) accepts(name string) string {
 }
 
 // nearest gives the option that a person could have wanted with a wrong value, or nothing.
-func (t Type) nearest(value string) string {
-	value = strings.Trim(value, `"`)
+func (t Type) nearest(written string) string {
+	written = strings.Trim(written, `"`)
 	if t.List {
 		return ""
 	}
 	if t.Kind == syntax.YesNoType {
-		return map[string]string{"yes": "yes", "no": "no", "true": "yes", "false": "no"}[strings.ToLower(value)]
+		return map[string]string{"yes": "yes", "no": "no", "true": "yes", "false": "no"}[strings.ToLower(written)]
 	}
-	return diagnostic.Nearest(value, t.Options)
+	return diagnostic.Nearest(written, t.Options)
+}
+
+// readsVariable is reads for a variable of the environment, where a yes or no also takes true, false, 1 and 0.
+func (t Type) readsVariable(text string) bool {
+	if t.Kind == syntax.YesNoType {
+		text = value.YesOrNo(text)
+	}
+	return t.reads(text)
+}
+
+// canBecome tells whether at least one value of the type can be read in another one. Only the run knows what a text has.
+func (t Type) canBecome(want Type) bool {
+	words := t.Options
+	if t.Kind == syntax.YesNoType {
+		words = []string{"yes", "no"}
+	}
+	switch {
+	case t.unknown() || want.unknown() || t.Kind == syntax.TextType || want.Kind == syntax.TextType:
+		return true
+	case words != nil:
+		return slices.ContainsFunc(words, want.reads)
+	}
+	return t.Kind == want.Kind || t.Kind == syntax.ChoiceType
 }
 
 // reads tells whether a text that the file writes can be read in the type. A json is read only by the run.

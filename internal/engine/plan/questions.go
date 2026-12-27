@@ -89,8 +89,7 @@ func (a *asker) step(frame *eval.Frame, step syntax.Step, now *moment) (ends boo
 			return false
 		}
 	case *syntax.EnvSet:
-		if v, err := a.known(frame, s.Value); err == nil {
-			frame.SetEnv(s, v)
+		if err := previewEnv(project, frame, s); err == nil && project.Known(s.Value) {
 			return false
 		}
 	case *syntax.If:

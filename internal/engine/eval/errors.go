@@ -141,8 +141,9 @@ func NotAValueOf(err error, at diagnostic.Place, p check.Variable, written, acce
 	return d.WithSuggestion(nearestOption(err, p.Type))
 }
 
-func wrongVariable(err error, name string, t check.Type) error {
-	d := diagnostic.Make(diagnostic.EnvValue, diagnostic.Place{}, got(err, name, t), diagnostic.FromFile(name), diagnostic.FromFile(AcceptedOutside(t)))
+// wrongVariable has no place for a value that comes from the environment.
+func wrongVariable(err error, at diagnostic.Place, name string, t check.Type) error {
+	d := diagnostic.Make(diagnostic.EnvValue, at, got(err, name, t), diagnostic.FromFile(name), diagnostic.FromFile(AcceptedOutside(t)))
 	return d.WithSuggestion(nearestOption(err, t))
 }
 
