@@ -170,18 +170,18 @@ task a {
 		words []string
 		want  string
 	}{
-		{[]string{"token=" + token}, "did you mean: --token=***"},
-		{[]string{"-token=" + token}, "did you mean: --token=***"},
+		{[]string{"token=" + token}, "  Next: write your value right after the =\n  did you mean: --token=\n"},
+		{[]string{"-token=" + token}, "did you mean: --token=\n"},
 		{[]string{"--token=first", token}, "the space ended the value of --token"},
 		{[]string{token}, "word 1 after a"},
 		{[]string{"--dry-run", token}, "word 2 after a"},
 		{[]string{"--" + token}, "word 1 after a"},
 		{[]string{"--token", "first", token}, "the space ended the value of --token"},
 		{[]string{"--msg", token}, "a needs the param --token"},
-		{[]string{"--msg", "-" + token}, "did you mean: --msg=***"},
-		{[]string{"--token", "-" + token}, "did you mean: --token=***"},
+		{[]string{"--msg", "-" + token}, "did you mean: --msg=\n"},
+		{[]string{"--token", "-" + token}, "  Next: write your value right after the =\n  did you mean: --token=\n"},
 		{[]string{"--token", "first", "--target", token}, "target accepts dev, prod"},
-		{[]string{"msg=" + token}, "did you mean: --msg=***"},
+		{[]string{"msg=" + token}, "did you mean: --msg=\n"},
 		{[]string{"--token=first", "--target=" + token}, "target accepts dev, prod"},
 	} {
 		output, _ := s.perform(2, nil, append([]string{"a"}, one.words...)...)
@@ -424,6 +424,61 @@ task a {
 			output, _ := s.perform(2, nil, append([]string{"a"}, one.words...)...)
 			expectText(t, output, one.want)
 			expectNoCommand(t, output, "dale a")
+		}
+	}
+}
+
+// The secret of a variable is known before dale reads the call, also in a task without a param that is a secret.
+func TestTheFormOfAWrongWordHasNoValueWhenTheWordHasAKnownSecret(t *testing.T) {
+	s := newStage(t, "task a {\n  param msg: text\n  env PASS: secret\n  run act ${msg} {\n    stdin PASS\n  }\n}\n", "PASS="+token)
+	for _, words := range [][]string{{"msg=" + token}, {"--msg", "-" + token}} {
+		output, _ := s.perform(2, nil, append([]string{"a"}, words...)...)
+		expectText(t, output, "  Next: write your value right after the =\n  did you mean: --msg=\n")
+	}
+	output, _ := s.perform(2, nil, "a", "msg=hello")
+	expectText(t, output, "did you mean: --msg=hello\n")
+}
+
+// The quotes of the shell go around the name of the param too, and they and the name are no value.
+func TestTheNextCallStaysWhenOnlyTheWordsOfDaleAndOfTheFileHaveTheSecret(t *testing.T) {
+	for _, secret := range []string{"1", "=", "'", `"`, `\`} {
+		s := newStage(t, `
+task a {
+  param word1e: text
+  env PIN: secret
+  confirm "go"
+  run act ${word1e} ${@args...} {
+    stdin PIN
+  }
+}
+`, "PIN="+secret)
+		output, _ := s.perform(2, nil, "a", "--word1e=a b", "--", "c d")
+		quote := map[bool]string{false: "'", true: `"`}[onWindows]
+		expectText(t, output, "dale a "+quote+"--word1e=a b"+quote+" --confirm -- "+quote+"c d"+quote)
+	}
+}
+
+func TestOnlyTheValuesOfTheNextCallAreFromOutside(t *testing.T) {
+	noSecret := func(diagnostic.Text) bool { return false }
+	for goos, quote := range map[string]string{"linux": "'", "darwin": "'", "windows": `"`} {
+		for value, escaped := range map[string]string{"ab": "ab", "a b": "a b", "it's": "it's"} {
+			written := quote + "--word1e=" + escaped + quote
+			if value == "ab" {
+				written = "--word1e=ab"
+			} else if goos != "windows" {
+				written = strings.ReplaceAll(written, "t's", `t'\''s`)
+			}
+			next := nextStep(goos, &check.Task{}, call{task: "a", words: []string{"--word1e=" + value}}, false, noSecret)
+			expectText(t, next.String(), `"dale a `+written+` --dry-run"`)
+			var outside strings.Builder
+			for origin, part := range next.Parts() {
+				if origin != diagnostic.FromDale {
+					outside.WriteString(part)
+				}
+			}
+			if outside.String() != value+value {
+				t.Errorf("%s: from outside is %q, want %q twice", goos, outside.String(), value)
+			}
 		}
 	}
 }

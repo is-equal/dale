@@ -106,7 +106,7 @@ func answer(view terminal.Screen, call call, err error, newMachine machineMaker)
 }
 
 func (p *project) showTaskHelp(view terminal.Screen, c call) int {
-	task, err := helpedTask(p.check, c)
+	task, err := helpedTask(p.check, c, view.HasSecret)
 	if err != nil {
 		return show(view, err, nil)
 	}

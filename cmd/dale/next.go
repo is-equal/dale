@@ -28,7 +28,7 @@ func nextStep(goos string, task *check.Task, c call, usesPipe bool, hasSecret fu
 		after = append(after, diagnostic.Say(" --"))
 	}
 	for _, word := range c.args {
-		after = append(after, diagnostic.Say(" <word>", shellWord(goos, word)))
+		after = append(after, diagnostic.Say(" <word>", shellWord(goos, "", word)))
 	}
 	return diagnostic.Say("show the person \"<call> --dry-run<args>\".\nIf they agree, run \"<call> --confirm<args>\"",
 		diagnostic.Concat(append([]diagnostic.Text{before}, given...)...), diagnostic.Concat(after...))
@@ -36,15 +36,11 @@ func nextStep(goos string, task *check.Task, c call, usesPipe bool, hasSecret fu
 
 // givenParam is a word such as --env=dev. Its option is the name of a param, and only the rest can be from outside.
 func givenParam(goos string, task *check.Task, word string) diagnostic.Text {
-	written := shellWord(goos, word)
 	option, value, _ := strings.Cut(word, "=")
 	if isOption(task, option, value) {
-		return diagnostic.FromFile(written.Raw())
+		return diagnostic.FromFile(shellWord(goos, "", word).Raw())
 	}
-	if !strings.HasPrefix(written.Raw(), option) {
-		return written
-	}
-	return diagnostic.Concat(diagnostic.FromFile(option), written.Slice(len(option), len(written.Raw())))
+	return shellWord(goos, option+"=", value)
 }
 
 // isOption tells whether the file has the value of an option such as --env, as one of the choices of its param.
@@ -95,10 +91,25 @@ func repeatByHand(c call, usesPipe bool, missing []diagnostic.Text) diagnostic.T
 	return diagnostic.Join(append(lines, missing...), ".\n")
 }
 
-// shellWord takes only a word that ShellWord can write.
-func shellWord(goos, word string) diagnostic.Text {
-	written, _ := system.ShellWord(goos, word)
-	return diagnostic.InCommand(written)
+// shellWord takes only a word that ShellWord can write. start is the part of the word that is from the file. The quotes
+// and the signs of the shell are of dale, so only the value can have a secret.
+func shellWord(goos, start, value string) diagnostic.Text {
+	written, _ := system.ShellWord(goos, start+value)
+	if written == start+value {
+		return diagnostic.Concat(diagnostic.FromFile(start), diagnostic.InCommand(value))
+	}
+	quote, inside := diagnostic.FromFile(written[:1]), diagnostic.InCommand(value)
+	if goos != "windows" {
+		var parts []diagnostic.Text
+		for i, part := range strings.Split(value, "'") {
+			if i > 0 {
+				parts = append(parts, diagnostic.FromFile(`'\`), diagnostic.InCommand("'"), diagnostic.FromFile("'"))
+			}
+			parts = append(parts, diagnostic.InCommand(part))
+		}
+		inside = diagnostic.Concat(parts...)
+	}
+	return diagnostic.Concat(quote, diagnostic.FromFile(start), inside, quote)
 }
 
 func hasSecret(task *check.Task) bool {

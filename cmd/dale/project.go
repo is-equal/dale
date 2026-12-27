@@ -212,7 +212,7 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	if task := p.check.Task(c.task); task != nil {
 		plan.TellSecrets(world, env, task)
 	}
-	goal, err := goalOf(p.check, c)
+	goal, err := goalOf(p.check, c, view.HasSecret)
 	if err != nil {
 		return show(view, err, nil)
 	}

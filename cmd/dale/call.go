@@ -150,19 +150,19 @@ func beforeArgs(words []string) []string {
 // helpedTask gives the task of a call with --help. Of the other words, only a second task is an error, and a param whose
 // value is missing right before --help. That --help can be a value from outside, as in --title "$TITLE", and with the code
 // 0 a script would believe that the task ran.
-func helpedTask(project *check.Project, c call) (*check.Task, error) {
+func helpedTask(project *check.Project, c call, isHidden hides) (*check.Task, error) {
 	task := project.Task(c.task)
 	if task == nil {
 		return nil, noTask(project, c.task)
 	}
 	for _, word := range c.beforeHelp {
 		if param := givenAlone(task, word); param != nil && !isYesOrNo(param) {
-			return nil, paramEmpty(task, param, false, nil)
+			return nil, paramEmpty(task, param, false, nil, isHidden)
 		}
 	}
 	i := slices.IndexFunc(c.words, func(word string) bool { return project.Task(word) != nil })
 	if i >= 0 {
-		return nil, noArgument(project, task, c, i)
+		return nil, noArgument(project, task, c, i, isHidden)
 	}
 	return task, nil
 }
@@ -234,8 +234,11 @@ func isYesOrNo(param *check.Variable) bool {
 	return param != nil && param.Type.Kind == syntax.YesNoType && !param.Type.List
 }
 
+// hides tells whether the screen hides a part of a text.
+type hides func(diagnostic.Text) bool
+
 // goalOf reads the words of the call in the types of the params.
-func goalOf(project *check.Project, c call) (plan.Goal, error) {
+func goalOf(project *check.Project, c call, isHidden hides) (plan.Goal, error) {
 	task := project.Task(c.task)
 	if task == nil {
 		return plan.Goal{}, noTask(project, c.task)
@@ -244,14 +247,14 @@ func goalOf(project *check.Project, c call) (plan.Goal, error) {
 	for i, word := range c.words {
 		option, text, hasValue := strings.Cut(strings.TrimPrefix(word, "--"), "=")
 		if !strings.HasPrefix(word, "--") {
-			return plan.Goal{}, noArgument(project, task, c, i)
+			return plan.Goal{}, noArgument(project, task, c, i, isHidden)
 		}
 		param := paramOf(task, option)
 		if param == nil {
 			return plan.Goal{}, unknownParam(task, option, c.places[i])
 		}
 		if !hasValue || text == "" && (param.Type.List || param.Type.Kind != syntax.TextType) {
-			return plan.Goal{}, paramEmpty(task, param, hasValue, c.words[i+1:])
+			return plan.Goal{}, paramEmpty(task, param, hasValue, c.words[i+1:], isHidden)
 		}
 		if len(given[param.Name]) > 0 && !param.Type.List {
 			return plan.Goal{}, diagnostic.New(diagnostic.ParamTwice, diagnostic.Place{}, option)
@@ -372,18 +375,28 @@ func hiddenWord(task *check.Task, place int) diagnostic.Text {
 		diagnostic.Count(place), taskText(task))
 }
 
-func noArgument(project *check.Project, task *check.Task, c call, i int) error {
+// withForm suggests --name=value for a value that the person wrote in another way. *** in its place would be a value that
+// dale accepts, so a value that is or can be a secret stays out.
+func withForm(d diagnostic.Problem, task *check.Task, option, value string, isHidden hides) diagnostic.Problem {
+	given := shown(value)
+	if hasSecret(task) || isHidden(given) {
+		return d.WithNext(diagnostic.Say("write your value right after the =")).WithSuggestion(diagnostic.Say("<option>=", optionText(option)))
+	}
+	return d.WithSuggestion(diagnostic.Say("<option>=<value>", optionText(option), given))
+}
+
+func noArgument(project *check.Project, task *check.Task, c call, i int, isHidden hides) error {
 	word := c.words[i]
 	problem := func(word diagnostic.Text) diagnostic.Problem {
 		return diagnostic.Make(diagnostic.NoArgument, diagnostic.Place{}, taskText(task), word)
 	}
 	name, text, hasEquals := strings.Cut(word, "=")
 	if option := syntax.Option(strings.TrimPrefix(name, "-")); hasEquals && paramOf(task, option) != nil {
-		written, given := shown(word), shown(text)
+		written := shown(word)
 		if hasSecret(task) {
-			written, given = shown(name+"=***"), diagnostic.Say("***")
+			written = shown(name + "=***")
 		}
-		return problem(written).WithSuggestion(diagnostic.Say("<option>=<value>", optionText(option), given))
+		return withForm(problem(written), task, option, text, isHidden)
 	}
 	option := ""
 	if i > 0 {
@@ -429,7 +442,7 @@ func choiceWith(task *check.Task, word string) *check.Variable {
 	return &task.Params[i]
 }
 
-func paramEmpty(task *check.Task, param *check.Variable, hasEquals bool, after []string) error {
+func paramEmpty(task *check.Task, param *check.Variable, hasEquals bool, after []string, isHidden hides) error {
 	option := syntax.Option(param.Name)
 	d := diagnostic.Make(diagnostic.ParamEmpty, diagnostic.Place{}, diagnostic.FromFile(option), diagnostic.FromFile(param.Name),
 		diagnostic.FromFile(eval.AcceptedOutside(param.Type)))
@@ -445,9 +458,5 @@ func paramEmpty(task *check.Task, param *check.Variable, hasEquals bool, after [
 		}
 		d = d.WithCause(diagnostic.Say("a value that starts with - needs the ="))
 	}
-	given := shown(after[0])
-	if hasSecret(task) {
-		given = diagnostic.Say("***")
-	}
-	return d.WithSuggestion(diagnostic.Say("<option>=<value>", optionText(option), given))
+	return withForm(d, task, option, after[0], isHidden)
 }
