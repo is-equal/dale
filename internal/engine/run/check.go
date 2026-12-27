@@ -85,7 +85,7 @@ func (s *scope) check(step *syntax.Check) error {
 			command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin, keep: use.Kept, handled: use.Handled, secret: use.Secret,
 		})
 		if err == nil {
-			tries.close(false)
+			s.endTries(tries, false)
 			if last != nil {
 				lastTry := s.shown(&step.Command, last)
 				s.task.update(func(v *terminal.Task) { v.Step.FailedTries, v.Step.LastTry = failed, lastTry })

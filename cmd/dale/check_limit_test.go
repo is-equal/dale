@@ -56,6 +56,37 @@ task other {
 }
 `
 
+// untilTheTimeEnds answers each act of a call with a timeout of 3s, where nil runs until dale ends it. On a busy computer
+// the acts can begin too late, and then the call says nothing about the rule, so it runs again with more time.
+func untilTheTimeEnds(t *testing.T, file, call string, answers ...func(*running)) string {
+	t.Helper()
+	for _, limit := range []time.Duration{3 * time.Second, 9 * time.Second, 27 * time.Second} {
+		s := newStage(t, strings.ReplaceAll(file, "timeout 3s", "timeout "+limit.String()))
+		began := time.Now()
+		c := s.start(call)
+		answered := 0
+		for answered < len(answers) {
+			select {
+			case r := <-s.began:
+				if answers[answered] != nil {
+					answers[answered](r)
+				}
+				answered++
+				continue
+			case <-c.ended:
+			}
+			break
+		}
+		isEarly := time.Since(began) < limit/2 // so that dale has the other half to see the last answer
+		output := s.expect(c, 1)
+		if answered == len(answers) && isEarly {
+			return output
+		}
+	}
+	t.Fatal("the programs never began in time")
+	return ""
+}
+
 func TestATimeoutAroundACheckShowsTheLastTryAndItsReason(t *testing.T) {
 	const reason = "Cause: act failed with exit code 3\n"
 	for task, want := range map[string][]string{
@@ -90,12 +121,7 @@ func TestATryThatTheTimeCutsInSilenceLeavesTheOutputOfTheOneBefore(t *testing.T)
 		for _, call := range []string{task, "with-" + task} {
 			t.Run(call, func(t *testing.T) {
 				t.Parallel()
-				s := newStage(t, besides(file, task))
-				c := s.start(call)
-				s.next().end(3, "an old try\n")
-				s.next().end(7, keptLine+"\n")
-				s.next() // it runs until the time ends
-				output := s.expect(c, 1)
+				output := untilTheTimeEnds(t, besides(file, task), call, gives(3, "an old try\n"), gives(7, keptLine+"\n"), nil)
 				if strings.Count(output, keptLine) != 1 || strings.Contains(output, "an old try") {
 					t.Errorf("the output of the last try that ended is not there once:\n%s", output)
 				}
@@ -106,12 +132,8 @@ func TestATryThatTheTimeCutsInSilenceLeavesTheOutputOfTheOneBefore(t *testing.T)
 }
 
 func TestTheReasonOfATimeoutIsOfTheSameTryAsTheOutput(t *testing.T) {
-	s := newStage(t, "task t {\n  check up {\n    interval 1ms\n    timeout 3s\n  }\n}\n\nfunction up {\n  run act first\n  check act second {\n    interval 1m\n    timeout 5m\n  }\n}\n")
-	c := s.start("t")
-	s.next().end(4, "an old reason\n")
-	s.next().end(0, "")
-	s.next().end(3, keptLine+"\n")
-	output := s.expect(c, 1)
+	const file = "task t {\n  check up {\n    interval 1ms\n    timeout 3s\n  }\n}\n\nfunction up {\n  run act first\n  check act second {\n    interval 1m\n    timeout 5m\n  }\n}\n"
+	output := untilTheTimeEnds(t, file, "t", gives(4, "an old reason\n"), gives(0, ""), gives(3, keptLine+"\n"))
 	expectText(t, output, keptLine)
 	expectText(t, output, "Cause: act failed with exit code 3\n")
 	if strings.Contains(output, "old reason") {
@@ -120,28 +142,37 @@ func TestTheReasonOfATimeoutIsOfTheSameTryAsTheOutput(t *testing.T) {
 }
 
 func TestAnOnExitThatFailsInEachTryOfACheckIsSaidOnce(t *testing.T) {
-	s := newStage(t, "task t {\n  check up {\n    interval 1ms\n    timeout 3s\n  }\n}\n\nfunction up {\n  on exit {\n    if not file \"ready\" exists {\n      fail \"the port stays open\"\n    }\n  }\n  run act\n}\n")
-	expectTimes := func(c *startedDale, code, want int) {
+	const file = "task t {\n  check up {\n    interval 1ms\n    timeout 3s\n  }\n}\n\nfunction up {\n  on exit {\n    if not file \"ready\" exists {\n      fail \"the port stays open\"\n    }\n  }\n  run act\n}\n"
+	expectTimes := func(output string, want int) {
 		t.Helper()
-		output := s.expect(c, code)
 		if got := strings.Count(output, "the port stays open"); got != want {
 			t.Errorf("the error of the on exit appears %d times, want %d:\n%s", got, want, output)
 		}
 	}
-	c := s.start("t")
-	s.next().end(3, "")
-	s.next().end(3, "")
-	s.next() // it runs until the time ends
-	expectTimes(c, 1, 1)
+	expectTimes(untilTheTimeEnds(t, file, "t", gives(3, ""), gives(3, ""), nil), 1)
 
-	c = s.start("t")
+	s := newStage(t, strings.Replace(file, "timeout 3s", "timeout 1m", 1))
+	c := s.start("t")
 	s.next().end(3, "")
 	works := s.next()
 	if err := os.WriteFile(filepath.Join(s.folder, "ready"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	works.end(0, "")
-	expectTimes(c, 0, 0)
+	expectTimes(s.expect(c, 0), 0)
+}
+
+// A failure that the function handled is of the try that worked, so its on exit still says what it left.
+func TestATryThatWorksSaysTheErrorOfAnOnExitInIt(t *testing.T) {
+	s := newStage(t, "task t {\n  check up {\n    interval 1ms\n    timeout 1m\n  }\n}\n\nfunction up {\n  run g {\n    on error {\n      print \"handled\"\n    }\n  }\n  run act last\n}\n\nfunction g {\n  on exit {\n    fail \"the port stays open\"\n  }\n  run act first\n}\n")
+	c := s.start("t")
+	for _, code := range []int{3, 4, 3, 0} { // first and last of two tries
+		s.next().end(code, "")
+	}
+	output := s.expect(c, 0)
+	if got := strings.Count(output, "the port stays open"); got != 1 {
+		t.Errorf("the error of the on exit appears %d times, want 1:\n%s", got, output)
+	}
 }
 
 func TestACtrlCShowsNoTryOfACheck(t *testing.T) {

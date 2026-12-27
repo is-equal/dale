@@ -2,6 +2,7 @@ package run
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/value"
@@ -17,6 +18,11 @@ type failure struct {
 func (f *failure) Error() string { return f.problem.Message }
 
 func (f *failure) text() diagnostic.Text { return f.problem.Shown(f.source) }
+
+// says tells whether the cause has these lines. It compares whole lines, because "exit code 1" begins "exit code 12".
+func (f *failure) says(lines string) bool {
+	return strings.Contains("\n"+f.problem.Cause+"\n", "\n"+lines+"\n")
+}
 
 var errInterrupted = errors.New("interrupted by Ctrl-C")
 

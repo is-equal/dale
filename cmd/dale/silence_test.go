@@ -193,6 +193,16 @@ func TestAStepOfAnOnErrorThatFailsAlsoSaysTheFirstFailure(t *testing.T) {
 	}
 }
 
+// The first failure has the start of a text that is already in the cause.
+func TestTheFirstFailureIsSaidAlsoIfAnotherOneBeginsInTheSameWay(t *testing.T) {
+	s := newStage(t, "task t {\n  run act build {\n    on error {\n      run act repair {\n        on error {\n          fail \"no repair\"\n        }\n      }\n    }\n  }\n}\n")
+	c := s.start("t")
+	s.answer(c, map[string]func(*running){"build": gives(1, ""), "repair": gives(12, "")})
+	output := s.expect(c, 1)
+	expectText(t, output, "act failed with exit code 12\n")
+	expectText(t, output, "act failed with exit code 1\n")
+}
+
 func TestTheNameOfAnIgnoredCommandHasNoSecret(t *testing.T) {
 	s := newStage(t, `
 task login {

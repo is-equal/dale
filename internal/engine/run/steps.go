@@ -3,7 +3,6 @@ package run
 import (
 	"errors"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -347,7 +346,7 @@ func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block, 
 // withFirst adds the failure that an on error handled to the cause of the one of its step. A fail already has it.
 func withFirst(err error, first diagnostic.Text) error {
 	f := asFailure(err)
-	if f == nil || strings.Contains(f.problem.Cause, first.String()) {
+	if f == nil || f.says(first.String()) {
 		return err
 	}
 	lines := []diagnostic.Text{first}
