@@ -93,6 +93,21 @@ func TestAWrongValueOfAProgramStopsAtTheLineOfItsVariable(t *testing.T) {
 	expectText(t, output, "  Cause: MODE accepts dev, prod\n  did you mean: prod\n")
 }
 
+func TestAKnownWrongValueOfAVariableStopsBeforeTheFirstStep(t *testing.T) {
+	s := newStage(t, newValues, "TOKEN="+token)
+	for _, more := range [][]string{nil, {"--dry-run"}} {
+		output, order := s.perform(2, nil, append([]string{"given", "--mode=prodd"}, more...)...)
+		expectOrder(t, order)
+		expectText(t, output, "tasks.dale:26:14  error: \"prodd\" is not a value of the environment variable MODE\n")
+	}
+	_, order := s.perform(0, nil, "given", "--mode=prod")
+	expectOrder(t, order, "first", "live")
+	_, order = s.perform(0, nil, "later", "--mode=prodd") // the line does not run
+	expectOrder(t, order, "pick", "dev")
+	output, _ := s.perform(2, nil, "hidden") // it fails if the token is there
+	expectText(t, output, "error: ${MODE} is not a value")
+}
+
 func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {
 	s := newStage(t, `
 task t {

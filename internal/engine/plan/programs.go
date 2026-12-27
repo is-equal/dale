@@ -472,12 +472,7 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		w.refuse(preview(project, frame, s), now)
 	case *syntax.EnvSet:
 		w.value(frame, s.Value, now)
-		if !project.Known(s.Value) {
-			return
-		}
-		if v, err := frame.Expr(s.Value, eval.NeverOver); err == nil {
-			frame.SetEnv(s, v)
-		}
+		w.refuse(previewEnv(project, frame, s), now)
 	case *syntax.Run:
 		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
 		if s.OnError != nil {
