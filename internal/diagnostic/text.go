@@ -97,14 +97,43 @@ func labeled(label words, text Text) []Text {
 
 // LastLine gives the last line of a command that starts in a line and goes on after each \ at the end of one.
 func LastLine(lines []string, line int) int {
-	for line < len(lines) && strings.HasSuffix(strings.TrimRight(lines[line-1], " \t\r"), `\`) {
+	for line < len(lines) && goesOn(lines, line) {
 		line++
 	}
 	return line
 }
 
+func goesOn(lines []string, line int) bool {
+	return strings.HasSuffix(strings.TrimRight(lines[line-1], " \t\r"), `\`)
+}
+
+// isAfterSecret tells whether a secret of the file begins in a line above that goes on in this one.
+func isAfterSecret(lines []string, at Place, secrets map[row]Place) bool {
+	if len(secrets) == 0 {
+		return false
+	}
+	for line := at.Line - 1; line > 0 && goesOn(lines, line); line-- {
+		if _, found := secrets[row{at.File, line}]; found {
+			return true
+		}
+	}
+	return false
+}
+
+// lastShown is LastLine, but stops before a secret below the place and after the first line of one at the place, because
+// a secret can go on in any of the next lines.
+func lastShown(lines []string, at Place, secrets map[row]Place) int {
+	last := LastLine(lines, at.Line)
+	for line := at.Line; line <= last; line++ {
+		if _, found := secrets[row{at.File, line}]; found {
+			return max(line-1, at.Line)
+		}
+	}
+	return last
+}
+
 func excerptOf(lines []string, at Place, secrets map[row]Place) []string {
-	if at.Line < 1 || at.Line > len(lines) || at.Column < 1 {
+	if at.Line < 1 || at.Line > len(lines) || at.Column < 1 || isAfterSecret(lines, at, secrets) {
 		return nil
 	}
 	line := []rune(printable(strings.TrimSuffix(lines[at.Line-1], "\r")))
@@ -122,7 +151,7 @@ func excerptOf(lines []string, at Place, secrets map[row]Place) []string {
 	marked := max(1, min(ansi.StringWidth(piece), ansi.StringWidth(rest)))
 	marks := strings.Repeat(" ", ansi.StringWidth(before)) + strings.Repeat("^", marked)
 	excerpt := []string{"  " + strings.TrimRight(before+rest, " "), "  " + marks}
-	for _, next := range lines[at.Line:LastLine(lines, at.Line)] {
+	for _, next := range lines[at.Line:lastShown(lines, at, secrets)] {
 		if next = strings.TrimRight(printable(next), " "); next != "" {
 			excerpt = append(excerpt, "  "+ansi.Truncate(next, maxColumns, cut))
 		}

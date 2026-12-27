@@ -103,6 +103,26 @@ func TestASecretWrittenInTheFileIsInNoError(t *testing.T) {
 	}
 }
 
+// A line that ends with \ goes on in the next one, and any of them can hold the secret.
+func TestASecretWrittenInALineThatGoesOnIsInNoError(t *testing.T) {
+	for name, value := range map[string]string{
+		"in the next line":           "[\"one\", \\\n    \"TOKEN\"]",
+		"in the third line":          "[\"one\", \\\n    \"two\", \\\n    \"TOKEN\"]",
+		"all of it in the next line": "\\\n    [\"one\", \"TOKEN\"]",
+		"beside another error":       "[\"one\", \\\n    \"TOKEN\", wrong]",
+		"above another error":        "[\"TOKEN\", \\\n    wrong, \"TOKEN\"]",
+	} {
+		for _, line := range []string{"param keys: list of secret = ", "param unknown: strng = \"\"\n  keys: list of secret = ", "param keys: text\n  param keys: list of secret = "} {
+			t.Run(name+", "+line, func(t *testing.T) {
+				file := "task a {\n  " + line + value + "\n  run act ${keys...}\n}\n"
+				output, _ := newStage(t, strings.ReplaceAll(file, "TOKEN", token)).perform(2, nil, "--check")
+				expectText(t, output, "***\n")
+				expectText(t, output, " ^^^\n  Cause: it would keep the secret in the file")
+			})
+		}
+	}
+}
+
 func TestTheOutputOfASecretStaysHiddenWhenItsProgramFails(t *testing.T) {
 	t.Run("program", func(t *testing.T) {
 		expectHidden(t, "task a {\n  t: secret = run act vault\n  run act show ${t}\n}\n", 3, 3)
