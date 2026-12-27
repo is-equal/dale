@@ -149,7 +149,7 @@ sizes: list of number = json data get "assets[].size"
 token: secret = json data get "token"
 ```
 
-[`number`](/pt-br/reference/number-value/) lê `8080` e também `"8080"`, entre aspas. Só aceita números inteiros, então deixe um `1.5` como texto. Com [`yes or no`](/pt-br/reference/yes-no/), `true` é sim e `false` é não. Com [`secret`](/pt-br/reference/secret/), a dale nunca mostra o valor.
+[`number`](/pt-br/reference/number-value/) lê `8080` e também `"8080"`, entre aspas. Só aceita números inteiros, então deixe um `1.5` como texto. Com [`yes or no`](/pt-br/reference/yes-no/), `true` é sim e `false` é não. Com [`secret`](/pt-br/reference/secret/), a dale esconde o valor desta linha em diante. Se `data` vem de um programa, escreva [`data: secret = run …`](/pt-br/reference/secret/#vindo-da-resposta-de-um-programa).
 
 ```terminal
 tasks.dale:1:16  error: "port" is a text, not a number

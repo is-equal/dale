@@ -355,8 +355,10 @@ No command goes at the top, because `--help` and `--check` never run anything.
 
 ### 2.5 `secret`
 
-1. dale shows `${NAME}` in the place of the value in everything that it writes: errors, plan, `print`, `fail`, result, effects and MCP. Inside another text, only the secret disappears.
-2. **A secret never stops being a secret.** What comes from it is a secret too: the actions of `text`, `list`, `json` and `version`, the calculations, `${ }`, a `param`, a variable and what a function returns, also a number or a `yes`. In a list, only the secret item disappears. A new value in a name that is `secret` is a secret. The output of a program is a secret only if the name is `secret` or looks like one (rule 6).
+**dale hides a value that is marked `secret`, or whose name looks like one, in all that dale writes and in each output that goes through dale, from the mark on.** dale does not find secrets: what a program shows, saves or changes on its own, and what nobody marked, belongs to the person who writes the file.
+
+1. After the mark, dale shows `${NAME}` in the place of the value in its own texts: errors, plan, `print`, `fail`, result, effects and MCP. Inside another text, only the secret disappears.
+2. **A secret never stops being a secret.** What comes from it is a secret too: the actions of `text`, `list`, `json` and `version`, the calculations, `${ }`, a `param`, a variable and what a function returns, also a number or a `yes`. In a list, only the secret item disappears. A new value in a name that is `secret` is a secret. The output of a program is a secret only if the name is `secret` or looks like one (rule 6). The mark does not go back: after `t: secret = x`, the name `x` is still a common text.
 3. **In the output that passes through dale,** the value of a secret becomes `***`: `quiet`, a parallel task, `spawn`, the output repeated after a failure and the kept output that appears in an error.
    - It also becomes `***` when it falls between two pieces of the reading, or has a color or an invisible sign inside.
    - If a `timeout`, a signal or a child that holds the output cut the last line, its end becomes `***` when it can be the start of a secret. After a normal end, the last line stays as the program wrote it.
@@ -366,6 +368,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 5. Only the user can read a file that `file … write` or `append` creates with a secret: mode `0600` on macOS and Linux, and on Windows only the user in the access list. In a file that already exists, dale removes the read permission of the others.
 6. A name with `TOKEN`, `SECRET`, `PASSWORD` or `KEY` as a whole word looks like a secret. dale hides its value, and `--check` gives a warning. The rule applies to a `text` in `env` or `param`, to `name = run …`, `env NAME = run …`, `name = @pipe` and the text of a `response`. `_` separates the words. Capital letters do not matter. The warning looks at the whole word, because `MONKEY` has `KEY` and is not a secret. dale cannot guess a secret from the value, and that is why the type exists. With such a name and another type, as in `env API_KEY: staging or production`, the error of a wrong value shows `${API_KEY}` in the place of the value, because it can be the key.
 7. `confirm` does not accept a `secret` in the text, and also not an answer or another value that comes from one.
+8. **Mark the output of a program in the line of its `run`,** as in `x: secret = run …`, because dale shows a kept output if the program fails. `--check` gives a warning [warn-late-secret] if `x` gets an output and a later line gives that `x`, or `"${x}"`, to a secret: a name, a variable, a `param` of a function or a list. The warning sees only this direct case, and not a way through another name. No warning changes an exit code.
 
 #### What dale hides of a secret
 

@@ -156,7 +156,7 @@ sizes: list of number = json data get "assets[].size"
 token: secret = json data get "token"
 ```
 
-[`number`](/reference/number-value/) reads `8080` and also `"8080"`, in quotes. It takes only whole numbers, so keep a `1.5` as text. With [`yes or no`](/reference/yes-no/), `true` is yes and `false` is no. With [`secret`](/reference/secret/), dale never shows the value.
+[`number`](/reference/number-value/) reads `8080` and also `"8080"`, in quotes. It takes only whole numbers, so keep a `1.5` as text. With [`yes or no`](/reference/yes-no/), `true` is yes and `false` is no. With [`secret`](/reference/secret/), dale hides the value from this line on. If `data` comes from a program, write [`data: secret = run …`](/reference/secret/#from-the-answer-of-a-program) instead.
 
 ```terminal
 tasks.dale:1:16  error: "port" is a text, not a number
