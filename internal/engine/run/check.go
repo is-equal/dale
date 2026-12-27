@@ -73,7 +73,7 @@ func (s *scope) check(step *syntax.Check) error {
 	inside := *s
 	inside.quiet, inside.tries, inside.limit = true, tries, nearest(s.limit, mine)
 
-	use := s.task.r.Plan.World.Project.OutputUse(step)
+	use, waiting := s.task.r.Plan.World.Project.OutputUse(step), s.waiting()
 	var last *failure
 	var why diagnostic.Text // of the last try
 	var output value.Value
@@ -122,9 +122,9 @@ func (s *scope) check(step *syntax.Check) error {
 	}
 	if last == nil || step.OnError == nil {
 		d := diagnostic.New(diagnostic.CheckTimeout, step.At, step.Timeout.Raw).WithCause(why)
-		return s.handle(&failure{problem: d}, &step.Command, step.OnError)
+		return s.handle(&failure{problem: d}, &step.Command, step.OnError, waiting)
 	}
-	return s.handle(last, &step.Command, step.OnError)
+	return s.handle(last, &step.Command, step.OnError, waiting)
 }
 
 // pause waits between two tries.

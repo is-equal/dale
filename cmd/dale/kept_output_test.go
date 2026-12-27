@@ -162,9 +162,56 @@ func TestTheKeptOutputOfAProgramThatWorksDoesNotAppear(t *testing.T) {
 
 func TestAKeptOutputThatRanOutOfTimeAppearsAlsoIfTheOnErrorUsesIt(t *testing.T) {
 	const file = "task a {\n  run act waits {\n    timeout 2s\n    on error {\n      print @output\n      fail \"too slow\"\n    }\n  }\n}\n\ntask other {\n  print \"other\"\n}\n"
-	s := newStage(t, besides(file, "a"))
-	for _, call := range []string{"a", "with-a"} {
-		expectOnce(t, s, call, 1)
+	for _, step := range []string{"run act", "quiet run act", "check act"} {
+		s := newStage(t, besides(strings.Replace(file, "run act", step, 1), "a"))
+		for _, call := range []string{"a", "with-a"} {
+			expectOnce(t, s, call, 1)
+		}
+	}
+}
+
+// The lines of a parallel task that fail wait for the end, but the ones that the file handles belong to that moment.
+func TestAHandledFailureOfAParallelTaskAppearsBeforeItsOnErrorAndNotAtTheEnd(t *testing.T) {
+	const says = " {\n    on error {\n      print \"handled\"\n    }\n  }\n"
+	const asks = " {\n    on error {\n      if @output is \"\" {\n        print \"empty\"\n      } else {\n        print \"handled\"\n      }\n    }\n    print @output\n  }\n"
+	for name, steps := range map[string]string{
+		"quiet":                 "  quiet run act" + says,
+		"a question about it":   "  run act" + asks,
+		"quiet and a question":  "  quiet run act" + asks,
+		"a plain run":           "  run act" + says,
+		"a function":            "  quiet run f" + says,
+		"in an on exit":         "  on exit {\n  quiet run act" + says + "  }\n  print \"body\"\n",
+		"plain, in an on exit":  "  on exit {\n  run act" + says + "  }\n  print \"body\"\n",
+		"in another on error":   "  run nosuchprogram {\n    on error {\n  quiet run act" + says + "    }\n  }\n",
+		"in an on error of one": "  run g {\n    on error {\n      print \"g failed\"\n    }\n  }\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, besides("task a {\n"+steps+"}\n\nfunction f {\n  run act\n}\n\nfunction g {\n  on exit {\n  quiet run act"+says+"  }\n  fail \"no\"\n}\n\ntask other {\n  print \"other\"\n}\n", "a"))
+			s.joined = true
+			output := expectOnce(t, s, "with-a", 0)
+			if strings.Index(output, keptLine) > strings.Index(output, "handled\n") {
+				t.Errorf("the output comes after its on error:\n%s", output)
+			}
+		})
+	}
+}
+
+// The first failure is still open while its on exit runs, so what the on exit handles does not take it away.
+func TestAFailureThatAnOnExitHandlesLeavesTheOneOfItsParallelTaskAtTheEnd(t *testing.T) {
+	for _, first := range []string{"run act", "quiet run act"} {
+		s := newStage(t, besides("task a {\n  on exit {\n    quiet run act clean {\n      on error {\n        print \"handled\"\n      }\n    }\n  }\n  "+first+"\n}\n\ntask other {\n  print \"other\"\n}\n", "a"))
+		s.joined = true
+		c := s.start("with-a")
+		s.next().end(3, "the first reason\n")
+		s.next().end(4, keptLine+"\n")
+		output := s.expect(c, 3)
+		_, end, _ := strings.Cut(output, "handled\n")
+		expectText(t, end, "Output of act, from a\n")
+		expectText(t, end, "the first reason\n")
+		expectText(t, end, "error: act failed with exit code 3\n")
+		if strings.Contains(end, keptLine) || strings.Count(output, keptLine) != 1 {
+			t.Errorf("%s: the handled failure is at the end, or not there once:\n%s", first, output)
+		}
 	}
 }
 

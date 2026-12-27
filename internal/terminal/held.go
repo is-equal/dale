@@ -47,15 +47,30 @@ func (c *common) TaskError(task string, text diagnostic.Text) {
 	c.held[task] = append(c.held[task], part{lines: append(lines, c.errorNote(text))})
 }
 
-func (c *common) Handled(task string) {
+func (c *common) Waiting(task string) int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for _, p := range c.held[task] {
-		if !p.isCopy {
-			c.writer.put(append([]chunk{gapLine}, p.lines...))
+	return len(c.held[task])
+}
+
+func (c *common) Handling(task string, from int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	copies := c.held[task][:from:from]
+	for _, p := range c.held[task][from:] {
+		if p.isCopy {
+			copies = append(copies, p)
+			continue
 		}
+		c.writer.put(append([]chunk{gapLine}, p.lines...))
 	}
-	delete(c.held, task)
+	c.held[task] = copies
+}
+
+func (c *common) Handled(task string, from int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.held[task] = c.held[task][:from]
 }
 
 // addHeld shows the failures one after the other, in the order of the file.

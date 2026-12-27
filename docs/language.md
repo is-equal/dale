@@ -1090,7 +1090,7 @@ What appears at each moment, and how, is in [The screen](architecture.md#5-the-s
 3. **The failures in parallel come at the end,** before the list of tasks, one after the other and in the order of the file.
    - Each one has the title `Output of npx, from lint`, the output of the program that failed and the error. Without output, the title is `From lint`.
    - Of a long output, only the last 50 lines come, because it already appeared whole when it ran. The one of a `quiet` appears whole when it fails, if it has more than 50 lines.
-   - A failure that an `on error` handles does not come at the end.
+   - A failure that an `on error` handles does not come at the end, also in an `on exit`. If a step of the `on error` fails, the error comes at the end, and the output is above, where the `on error` began.
    - In plain text, a line says the failure at once, if other tasks still run or will start: `lint failed, the other tasks continue`. Without it, a CI stays silent until the end. The live line already shows the failure.
 4. **Warnings of the file:** if the tasks of the call have warnings, dale says how many in one line, once: `1 warning in the tasks of this call. To see it, run "dale --check"`. The text of each warning appears only in `--check`.
    - The line comes before the question of the `confirm`, because that is where the person decides. `--dry-run` shows it too. It does not stop the call or change the code.

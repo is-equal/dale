@@ -303,7 +303,7 @@ func (s *scope) label() string {
 }
 
 func (s *scope) run(step *syntax.Run) error {
-	use := s.task.r.Plan.World.Project.OutputUse(step)
+	use, waiting := s.task.r.Plan.World.Project.OutputUse(step), s.waiting()
 	output, err := s.command(invocation{
 		command: &step.Command, at: step.At, quiet: step.Quiet, stdin: step.Stdin, timeout: step.Timeout,
 		keep: use.Kept, handled: use.Handled, secret: use.Secret,
@@ -317,16 +317,19 @@ func (s *scope) run(step *syntax.Run) error {
 	if err == nil {
 		return s.steps(step.Then.Steps)
 	}
-	return s.handle(err, &step.Command, step.OnError)
+	return s.handle(err, &step.Command, step.OnError, waiting)
 }
 
-// handle runs an on error. After it, the task goes on.
-func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) error {
+func (s *scope) waiting() int { return s.task.r.Screen.Waiting(s.task.view.Name) }
+
+// handle runs an on error. After it, the task goes on. waiting is what the screen held before the command.
+func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block, waiting int) error {
 	f := asFailure(err)
 	if f == nil || f.firm || block == nil {
 		return err
 	}
-	before, isInside := s.cause, s.isHandling()
+	s.task.r.Screen.Handling(s.task.view.Name, waiting)
+	before := s.cause
 	s.cause = f.problem.MessageText()
 	defer func() { s.cause = before }()
 	err = s.steps(block.Steps)
@@ -334,10 +337,7 @@ func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) 
 	if err != nil && !isReturn {
 		return withFirst(err, s.cause)
 	}
-	// An on error inside another one, or in an on exit, runs while the first failure is still open.
-	if !isInside && !s.cleanup {
-		s.task.r.Screen.Handled(s.task.view.Name)
-	}
+	s.task.r.Screen.Handled(s.task.view.Name, waiting)
 	if check.IgnoresFailure(block) {
 		s.task.ignored = append(s.task.ignored, s.shown(command, f))
 	}

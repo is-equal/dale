@@ -345,8 +345,9 @@ func TestAFailureThatTheFileHandlesIsNotAtTheEnd(t *testing.T) {
 	o := r.Program(Program{Task: "lint", Name: outside("npx"), Kind: Hidden})
 	o.Write(Stdout, []byte("1 problem\n"))
 	o.Close(true)
-	r.Handled("lint")
+	r.Handling("lint", 0)
 	expectInOrder(t, r.err.String(), "Output of npx, from lint", "1 problem")
+	r.Handled("lint", 0)
 	r.Close()
 	if strings.Count(r.err.String(), "1 problem") != 1 {
 		t.Errorf("the output is there twice:\n%s", r.err)
