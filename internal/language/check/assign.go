@@ -39,6 +39,9 @@ func (b *body) assign(s *syntax.Assign, st state) {
 		now.nilBecause = fmt.Sprintf("line %d can give it nil", s.At.Line)
 	}
 	typ.CanBeNil = false
+	if typ.Kind == syntax.TextType && b.showsAfterFailure(s.Value) {
+		now.output = s
+	}
 	if !exists {
 		role := LocalValue
 		if b.scope == "" {

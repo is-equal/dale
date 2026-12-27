@@ -278,6 +278,7 @@ var table = map[ID]entry{
 	WarnTask:       {when: inReport, severity: Warning, message: "<name> is also the name of a task", cause: "run <name> starts the program <name>, and not the task. If that is right, write \"<name>\" in quotes"},
 	WarnInFunction: {when: inReport, severity: Warning, message: "<name> does not run in this folder", cause: "<name> is a function, and its steps start in the project folder, also inside an in"},
 	WarnSecret:     {when: inReport, severity: Warning, message: "<name> looks like a secret, but its type is text", cause: "its name has <word>. Write <line>"},
+	WarnLateSecret: {when: inReport, severity: Warning, message: "<name> gets the output of a program, and becomes a secret only at line <line>", cause: "if the program fails, dale shows its output"},
 	WarnChoice:     {when: inReport, severity: Warning, message: "<option> is also the name of a value", cause: "in <question>, the choice wins"},
 	WarnReady:      {when: inReport, severity: Warning, message: "<name> is only text here", cause: "in a command, a value of dale is ${<name>}", suggestion: `"${<name>}"`},
 	WarnSystem:     {when: inReport, severity: Warning, message: "dale does not know the system <name>", cause: "the closest name is <suggestion>"},

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -138,4 +140,49 @@ func TestAWarningOutsideOfTheCallIsNotCounted(t *testing.T) {
 	if strings.Contains(output, "warning") {
 		t.Errorf("clean has no warning:\n%s", output)
 	}
+}
+
+func TestTheLineForALateSecretWorksWhenAPersonCopiesIt(t *testing.T) {
+	advice := regexp.MustCompile(`(?m)^  Next: write (.+)$`)
+	for late, before := range map[string]string{
+		"  got = run act mint":          "task a {\n  got = run act mint\n  env API_TOKEN = got\n  run act push\n}\n",
+		"  got = run act mint \\":       "task a {\n  got = run act mint \\\n    --long\n  env API_TOKEN = got\n  run act push\n}\n",
+		"  got = run act mint {":        "task a {\n  got = run act mint {\n    timeout 1m\n  }\n  env API_TOKEN = got\n  run act push\n}\n",
+		"  got: text = run act mint":    "task a {\n  got: text = run act mint\n  env API_TOKEN = got\n  run act push\n}\n",
+		"    got = @output":             "task a {\n  run act mint {\n    got = @output\n    env API_TOKEN = got\n    run act push\n  }\n}\n",
+		"  got = in \"b\" run act mint": "task a {\n  got = in \"b\" run act mint\n  env API_TOKEN = got\n  run act push\n}\n",
+	} {
+		t.Run(late, func(t *testing.T) {
+			output, _ := newStage(t, before).perform(0, nil, "--check")
+			expectText(t, output, "warning: got gets the output of a program, and becomes a secret only at line ")
+			found := advice.FindStringSubmatch(output)
+			if found == nil {
+				t.Fatalf("no advice:\n%s", output)
+			}
+			indent := late[:len(late)-len(strings.TrimLeft(late, " "))]
+			s := newStage(t, strings.Replace(before, late, indent+found[1], 1))
+			if err := os.Mkdir(filepath.Join(s.folder, "b"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if output, _ = s.perform(0, nil, "--check"); t.Failed() || strings.Contains(output, "warning") {
+				t.Fatalf("%s\n%s", found[1], output)
+			}
+			c := s.start("a")
+			s.next().end(0, token+"\n")
+			s.next().end(0, "")
+			s.expect(c, 0)
+			c = s.start("a")
+			s.next().end(3, token+"\n")
+			s.expect(c, 3) // it fails if the token is there
+		})
+	}
+}
+
+func TestALateSecretChangesNoExitCode(t *testing.T) {
+	s := newStage(t, "task a {\n  got = run act mint\n  env API_TOKEN = got\n  run act push\n}\n")
+	output, _ := s.perform(0, nil, "--check")
+	expectText(t, output, "File      ok, 1 task, 1 warning")
+	output, order := s.perform(0, nil, "a")
+	expectOrder(t, order, "mint", "push")
+	expectText(t, output, "1 warning in the tasks of this call")
 }

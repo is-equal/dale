@@ -48,9 +48,11 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 	case *syntax.Assign:
 		b.assign(s, st)
 		b.noteSecretOutput(reads, b.project.IsSecret(&s.Name))
+		b.warnLateSecret(onlyName(s.Value), st, b.project.IsSecret(&s.Name))
 	case *syntax.EnvSet:
 		b.envSet(s, st)
 		b.noteSecretOutput(reads, b.project.IsSecret(&s.Name))
+		b.warnLateSecret(onlyName(s.Value), st, b.project.IsSecret(&s.Name))
 	case *syntax.EnvPath:
 		b.envPath(s, st)
 	case *syntax.Run:
@@ -88,6 +90,7 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		b.value(s, st, unknownType)
 		if s.Form == syntax.ListAdd {
 			b.noteSecretOutput(reads, b.project.IsSecret(s.Subject))
+			b.warnLateSecret(onlyName(s.Argument), st, b.project.IsSecret(s.Subject))
 		}
 		if !syntax.Changes(s.Form) {
 			b.report(diagnostic.New(diagnostic.ResultUnused, s.At, string(s.Form)))

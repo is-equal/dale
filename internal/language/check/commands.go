@@ -367,6 +367,7 @@ func (b *body) arguments(to callee, args []syntax.Argument, st state) map[string
 			b.facts[fact{isSecret, to.scope, name}] = true
 		}
 		b.noteSecretOutput(reads, b.facts[fact{isSecret, to.scope, name}])
+		b.warnLateSecret(onlyPart(arg.Value.Parts), st, b.facts[fact{isSecret, to.scope, name}])
 		b.checkArgument(name, arg.Value, b.written(to.params[i].Type), typ)
 	}
 	b.reportParams(to, wrong, values)

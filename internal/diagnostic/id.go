@@ -256,6 +256,7 @@ const (
 	WarnTask       ID = "warn-task"
 	WarnInFunction ID = "warn-in-function"
 	WarnSecret     ID = "warn-secret"
+	WarnLateSecret ID = "warn-late-secret"
 	WarnChoice     ID = "warn-choice"
 	WarnReady      ID = "warn-ready"
 	WarnSystem     ID = "warn-system"

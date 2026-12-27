@@ -35,6 +35,8 @@ type holding struct {
 	constant string
 	// change is a new number after each change of the value.
 	change int
+	// output is the line that gave the output of a program to a text, or nil.
+	output *syntax.Assign
 	// own tells whether the task itself gave a value to a variable of the top.
 	own bool
 }
@@ -184,6 +186,9 @@ func join(a, b holding) holding {
 	}
 	if a.constant != b.constant {
 		a.constant = ""
+	}
+	if a.output != b.output {
+		a.output = nil
 	}
 	a.known, a.own = a.known && b.known, a.own && b.own
 	a.change = max(a.change, b.change)

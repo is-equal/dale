@@ -191,10 +191,27 @@ var markedFiles = []string{
 	"a: secret = <<bad-default>>\"x\"\ntask t {\n  run act ${a}\n}",
 	"a: secret = \"\"\nrun act ${a}",
 	"a: list of secret = []\nrun act ${a...}",
-	"b = run act\na: secret = \"Bearer ${b}\"\nc: list of secret = [b, \"x-${b}\", \"\"]\nd: secret = b\nrun act ${a} ${c...} ${d}",
+	"<<warn-late-secret>>b = run act\na: secret = \"Bearer ${b}\"\nc: list of secret = [b, \"x-${b}\", \"\"]\nd: secret = b\nrun act ${a} ${c...} ${d}",
 	"env A: <<env-list>>list of text\nrun echo ${A...}",
 	`env PATH <<path-equals>>= "bin"`,
 	`env PATH prepend <<path-separator>>"bin:b"`,
+
+	// A secret that a person marks after the program.
+	"<<warn-late-secret>>b = run act\na: secret = b\nrun act ${a}",
+	"<<warn-late-secret>>b = run act\nenv API_TOKEN = b\nrun act",
+	"<<warn-late-secret>>b = run act\nenv API_TOKEN = \"${b}\"\nrun act",
+	"<<warn-late-secret>>b = run act\napi_key = b\nrun act ${api_key}",
+	"run act {\n  <<warn-late-secret>>b = @output\n  a: secret = b\n  run act ${a}\n}",
+	"a: list of secret = []\n<<warn-late-secret>>b = run act\nlist a add b\nrun act ${a...}",
+	"task t {\n  <<warn-late-secret>>b = run act\n  run f x=${b}\n}\nfunction f {\n  param x: secret\n  run act ${x}\n}",
+	"b: secret = run act\na: secret = b\nenv API_TOKEN = b\nrun act ${a}",
+	"b = run act\nb: secret = b\nrun act ${b}",
+	"<<warn-secret>>b_key = run act\na: secret = b_key\nrun act ${a}",
+	"b = run act\nb = \"\"\na: secret = b\nrun act ${a}",
+	"b = run act\nif b is \"\" {\n  b = \"none\"\n}\na: secret = b\nrun act ${a}",
+	"b = \"none\"\nif @system is macos {\n  b = run act\n}\na: secret = b\nrun act ${a}",
+	"run act {\n  on error {\n    b = @output\n    a: secret = b\n    run act ${a}\n  }\n}",
+	"b = run act\na = b\nrun act ${a} ${b}",
 
 	// nil.
 	"a = program node path default nil\nrun echo <<can-be-nil>>${a} ${a}",
