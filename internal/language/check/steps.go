@@ -15,14 +15,14 @@ func (b *body) steps(steps []syntax.Step, st state) (after state, ends bool) {
 		nothingFollows := syntax.Ends(step) != syntax.NoEnding
 		ends = ends || stops || nothingFollows
 		if nothingFollows && !last {
-			b.report(diagnostic.New(diagnostic.NeverRuns, steps[i+1].Place(), whyNothingFollows(step)))
+			b.report(diagnostic.New(diagnostic.NeverRuns, steps[i+1].Place(), b.whyNothingFollows(step)))
 			break
 		}
 	}
 	return st, ends
 }
 
-func whyNothingFollows(step syntax.Step) string {
+func (b *body) whyNothingFollows(step syntax.Step) string {
 	// The steps below any other step can run, see syntax.Ends.
 	//exhaustive:ignore
 	switch step.(type) {
@@ -31,6 +31,9 @@ func whyNothingFollows(step syntax.Step) string {
 	case *syntax.Skip:
 		return "skip always goes to the next item"
 	case *syntax.Return:
+		if b.function == nil {
+			return "return always ends the task"
+		}
 		return "return always ends the function"
 	case *syntax.Wait:
 		return "wait stays until the task ends"
@@ -40,7 +43,6 @@ func whyNothingFollows(step syntax.Step) string {
 
 // step tells in ends whether every path of its blocks ends.
 func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bool) {
-	b.acted = b.acted || isAct(step)
 	switch s := step.(type) {
 	case *syntax.Assign:
 		b.assign(s, st)
@@ -52,7 +54,7 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		return b.run(s, st)
 	case *syntax.In:
 		b.path(s.Folder, st, "in")
-		return b.block(&s.Body, st, surroundings{noConfirm: "in", goesOn: !last, inFolder: true})
+		return b.block(&s.Body, st, surroundings{goesOn: !last, inFolder: true})
 	case *syntax.Check:
 		return b.check(s, st), false
 	case *syntax.Spawn:
@@ -86,22 +88,9 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		}
 	case *syntax.EnvDecl: // only the plan refuses it, because the other tasks can run
 		b.inBlock[s.Name.Name] = s
+	case *syntax.Needs: // checkTask looks at all of them first, because the plan reads them before any line runs
 	}
 	return st, false
-}
-
-// isAct tells whether no confirm can come after the step. An if counts through the steps inside it.
-func isAct(step syntax.Step) bool {
-	// A forgotten step refuses the confirm, which is the safe side.
-	//exhaustive:ignore
-	switch s := step.(type) {
-	case *syntax.Confirm, *syntax.If:
-		return false
-	case *syntax.Assign:
-		_, creates := s.Value.(*syntax.TemporaryFolder)
-		return creates
-	}
-	return true
 }
 
 func (b *body) block(block *syntax.Block, st state, around surroundings) (after state, ends bool) {
@@ -158,7 +147,7 @@ func (b *body) forStep(s *syntax.For, st state) state {
 		item = inside.value(s.Name.Name).typ
 	}
 	b.mean(&s.Name, LocalValue, item, known)
-	after, ends := b.block(&s.Body, inside, surroundings{noConfirm: "for", noExit: "for", loop: true, output: b.here.output})
+	after, ends := b.block(&s.Body, inside, surroundings{noExit: "for", loop: true, output: b.here.output})
 	if ends {
 		return st
 	}
@@ -259,10 +248,7 @@ func (b *body) wait(s *syntax.Wait) {
 
 func (b *body) confirm(s *syntax.Confirm, st state) {
 	if b.here.noConfirm != "" {
-		b.report(diagnostic.New(diagnostic.ConfirmPlace, s.At, b.here.noConfirm))
-	}
-	if b.here.noConfirm == "" && b.acted {
-		b.report(diagnostic.New(diagnostic.ConfirmLate, s.At))
+		b.reportConfirmPlace(s.At)
 	}
 	b.value(s.Text, st, textType)
 	for _, part := range s.Text.Parts {
@@ -275,9 +261,20 @@ func (b *body) confirm(s *syntax.Confirm, st state) {
 	}
 }
 
+func (b *body) reportConfirmPlace(at diagnostic.Place) {
+	d := diagnostic.New(diagnostic.ConfirmPlace, at, b.here.noConfirm)
+	if b.function != nil {
+		d = d.Because("a question goes in the steps of a task").
+			WithNext(diagnostic.FromFile("put confirm in the task, before run " + b.function.Decl.Name.Name))
+	}
+	b.report(d)
+}
+
 func (b *body) returnStep(s *syntax.Return, st state) {
 	if b.function == nil {
-		b.report(diagnostic.New(diagnostic.ReturnInTask, b.wordIn(s.At, "return")))
+		if s.Value != nil {
+			b.report(diagnostic.New(diagnostic.ReturnInTask, b.wordIn(s.At, "return")))
+		}
 		return
 	}
 	if s.Value == nil {

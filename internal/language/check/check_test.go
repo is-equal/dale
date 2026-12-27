@@ -127,13 +127,14 @@ var markedFiles = []string{
 	"task a {\n  x = run f\n  print x\n}\nfunction f {\n  if @system is macos {\n    return \"a\"\n  }\n  return <<two-types>>1\n}",
 
 	// The place of a step.
-	"run ls\n<<confirm-late>>confirm \"Go?\"",
-	"for a in [\"b\"] {\n  <<confirm-place>>confirm \"${a}?\"\n}",
+	"run ls\nconfirm \"Go?\"\nfor a in [\"b\"] {\n  confirm \"${a}?\"\n}\nin \"web\" {\n  confirm \"Go?\"\n}\nrun ls {\n  confirm \"Go?\"\n}",
 	"env TOKEN: secret\nconfirm \"Go <<wrong-type>>${TOKEN}?\"",
 	"task a {\n  run f\n}\nfunction f {\n  <<confirm-place>>confirm \"Go?\"\n}",
-	"run ls {\n  <<confirm-place>>confirm \"Go?\"\n}",
+	"task a {\n  run f\n}\nfunction f {\n  for a in [\"b\"] {\n    <<confirm-place>>confirm \"${a}?\"\n  }\n}",
+	"on exit {\n  in \"web\" {\n    <<confirm-place>>confirm \"Go?\"\n  }\n}\nrun ls",
 	"run ls {\n  on error {\n    <<confirm-place>>confirm \"Go?\"\n  }\n}",
-	"in \"web\" {\n  <<confirm-place>>confirm \"Go?\"\n}",
+	"task a {\n  needs b\n  param x: text\n  needs b\n  env Y: text\n  if x is \"\" {\n    print Y\n    confirm \"Go?\"\n    return\n  }\n  needs b\n}\ntask b {\n  run ls\n}",
+	"if @system is macos {\n  return\n  <<never-runs>>run ls\n}\nrun ls",
 	"fail \"no\"\n<<never-runs>>run ls",
 	"run ls\n<<on-exit-last>>on exit {\n  run ls\n}",
 	"if @system is macos {\n  on exit {\n    run ls\n  }\n} else {\n  in \"web\" {\n    on exit {\n      run ls\n    }\n  }\n}\nrun ls",

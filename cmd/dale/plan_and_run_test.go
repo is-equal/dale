@@ -58,6 +58,13 @@ var spots = []struct {
 	{"in a for over an empty list", "xs: list of text = []\n\ntask a {\n  VALUE\n  print v\n  for x in xs {\n    env X = x\n    STEPS\n  }\n}", false},
 	{"in an on exit", "task a {\n  VALUE\n  on exit {\n    STEPS\n  }\n  run act one\n}", true},
 	{"in an on exit before a program", "task a {\n  VALUE\n  on exit {\n    run act one\n    STEPS\n  }\n  print \"began\"\n}", true},
+	{"below a question", "task a {\n  VALUE\n  print \"began\"\n  confirm \"Go?\"\n  STEPS\n}", true},
+	{"in an in, below a question", "task a {\n  VALUE\n  in \".\" {\n    confirm \"Go?\"\n    STEPS\n  }\n}", true},
+	{"below a needs that has a line above it", "task a {\n  VALUE\n  print v\n  needs b\n  STEPS\n}\ntask b {\n  run act one\n}", true},
+	{"after a step that can end: a return of the task", "task a {\n  VALUE\n  if not file \"none\" exists {\n    return\n  }\n  STEPS\n}", false},
+	{"in a task that another one needs, below a line", "task a {\n  print \"began\"\n  needs b\n  run act one\n}\ntask b {\n  VALUE\n  STEPS\n}", true},
+	{"after a step that can end: a return above a needs", "task a {\n  if not file \"none\" exists {\n    return\n  }\n  needs b\n}\ntask b {\n  VALUE\n  STEPS\n}", false},
+	{"after a step that can end: a fail above a needs", "task a {\n  if not file \"none\" exists {\n    fail \"stops\"\n  }\n  needs b\n}\ntask b {\n  VALUE\n  STEPS\n}", false},
 	{"in a task that another one needs", "task a {\n  needs b\n  run act one\n}\ntask b {\n  VALUE\n  STEPS\n}", true},
 }
 
@@ -74,7 +81,7 @@ func TestThePlanRefusesOnlyWhatTheRunWouldRefuseWithTheSameError(t *testing.T) {
 					if err := os.WriteFile(filepath.Join(s.folder, "value"), []byte(r.value), 0o600); err != nil {
 						t.Fatal(err)
 					}
-					c := s.start("a")
+					c := s.start("a", "--confirm")
 					s.endEach(c, map[string]int{"broken": 1})
 					output = c.out.String() + c.errs.String()
 					return errorTitle.FindString(output), output
@@ -153,11 +160,13 @@ func TestDaleDemandsBeforeTheStartOnlyWhatRunsForSure(t *testing.T) {
 }
 
 func TestTheMessageOfTheTaskComesInPlaceOfTheErrorOfAMissingProgramOfTheProject(t *testing.T) {
-	s := newStage(t, "task a {\n  if not file \"app\" exists {\n    fail \"Build first: dale build\"\n  }\n  run ./app\n}\n")
-	output, _ := s.perform(1, nil, "a")
-	expectText(t, output, "Build first: dale build")
-	if strings.Contains(output, "./app") {
-		t.Errorf("dale also asks for the program:\n%s", output)
+	for _, rest := range []string{"  run ./app\n}\n", "  needs b\n}\ntask b {\n  run ./app\n}\n"} {
+		s := newStage(t, "task a {\n  if not file \"app\" exists {\n    fail \"Build first: dale build\"\n  }\n"+rest)
+		output, _ := s.perform(1, nil, "a")
+		expectText(t, output, "Build first: dale build")
+		if strings.Contains(output, "./app") {
+			t.Errorf("dale also asks for the program:\n%s", output)
+		}
 	}
 }
 
@@ -170,6 +179,8 @@ func TestDaleDoesNotDemandBeforeTheStartWhatAStepOfTheCallCanMake(t *testing.T) 
 		"a program, before an on exit":             {"task a {\n  on exit {\n    run ./made\n  }\n  run act make\n}\n", false},
 		"a program, in an earlier step":            {"task a {\n  run act make\n  run ./made\n}\n", false},
 		"a program, in a needed task":              {"task a {\n  needs b\n  run ./made\n}\ntask b {\n  run act make\n}\n", false},
+		"a program, above a needs":                 {"task a {\n  x = run act make\n  needs b\n  print x\n}\ntask b {\n  run ./made\n}\n", false},
+		"a file, in a needed task before":          {"task a {\n  needs b\n  needs c\n}\ntask b {\n  run act make\n}\ntask c {\n  run act {\n    stdin file \"made\"\n  }\n}\n", false},
 		"a program of the PATH":                    {"task a {\n  run act make\n  run made\n}\n", true},
 		"a program of the PATH in an on exit":      {"task a {\n  on exit {\n    run made\n  }\n  run act make\n}\n", true},
 		"a program, and only a print came before":  {"task a {\n  print \"began\"\n  run ./made\n}\n", true},

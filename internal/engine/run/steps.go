@@ -60,15 +60,12 @@ type folder struct {
 type limit struct{ at time.Time }
 
 func (s *scope) steps(steps []syntax.Step) error {
-	for _, step := range steps {
-		if s.task.ran[step] {
-			continue
-		}
+	for i, step := range steps {
 		if err := s.over(); err != nil {
 			return err
 		}
 		if err := s.step(step); err != nil {
-			return err
+			return leavesOut(err, i < len(steps)-1)
 		}
 	}
 	return s.over() // the last step can be one that nothing stops
@@ -106,6 +103,8 @@ func (s *scope) step(step syntax.Step) error {
 		return s.check(step)
 	case *syntax.Print:
 		return s.print(step)
+	case *syntax.Confirm:
+		return s.confirm(step)
 	case *syntax.Fail:
 		text, err := s.frame.Join(step.Text.Parts)
 		if err != nil {
@@ -138,13 +137,13 @@ func (s *scope) value(e syntax.Expr, at diagnostic.Place, secret bool) (value.Va
 
 func (s *scope) giveBack(step *syntax.Return) error {
 	if step.Value == nil {
-		return &returned{}
+		return &returned{line: step.At.Line}
 	}
 	v, err := s.frame.Expr(step.Value, s.over)
 	if err != nil {
 		return err
 	}
-	return &returned{v}
+	return &returned{value: v, line: step.At.Line}
 }
 
 // side gives the number of the branch that runs, len(Branches) for else, and -1 for none.
@@ -175,12 +174,9 @@ func stepsOf(step *syntax.If, side int) []syntax.Step {
 }
 
 func (s *scope) choose(step *syntax.If) error {
-	side, known := s.task.chosen[step]
-	if !known {
-		var err error
-		if side, err = s.side(step); err != nil {
-			return err
-		}
+	side, err := s.side(step)
+	if err != nil {
+		return err
 	}
 	if side < 0 {
 		s.noteSkipped(step)
@@ -222,7 +218,7 @@ func (s *scope) repeat(step *syntax.For) error {
 		s.frame.Set(step.Name.Name, item)
 		k.setItem(terminal.Item{Text: item.Text().Clear(), Number: i + 1, Total: len(items)})
 		if err := s.steps(step.Body.Steps); err != nil {
-			return err
+			return leavesOut(err, i < len(items)-1)
 		}
 	}
 	return nil
@@ -300,7 +296,7 @@ func (s *scope) showPrinting() {
 
 // label is the name in front of a line, because the lines of parallel tasks mix.
 func (s *scope) label() string {
-	if s.task.isParallel() {
+	if s.task.plan.Parallel {
 		return s.task.view.Name
 	}
 	return ""

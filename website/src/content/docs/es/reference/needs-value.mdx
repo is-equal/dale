@@ -107,10 +107,10 @@ tasks.dale:2:27  error: app_version does not exist yet
 
     needs build app_version=${app_version}
                             ^^^^^^^^^^^^^^
-  Cause: needs runs before the steps, and a step computes app_version
+  Cause: the plan gives the params to the needed tasks before any line runs
 ```
 
-`needs` se ejecuta antes de los pasos, cuando `app_version` todavía no existe. Para un valor calculado, convierte `build` en una función y llámala con `run`.
+dale arma antes el plan de toda la llamada, cuando `app_version` todavía no existe. Para un valor calculado, convierte `build` en una función y llámala con `run`.
 
 ## Qué valores puedes pasar
 

@@ -35,10 +35,8 @@ type body struct {
 	takesPipe syntax.Expr
 	here      surroundings
 	inNeeds   bool
-	// acted tells whether a step that no confirm can follow came before.
-	acted   bool
-	spawned bool
-	returns []returned
+	spawned   bool
+	returns   []returned
 }
 
 type returned struct {
@@ -127,7 +125,7 @@ func (c *checker) checkTask(task *Task) *body {
 	st := b.start(decl.Params, decl.Env)
 	task.Params, task.Env = b.header(decl.Params, decl.Env, st)
 	b.inNeeds = true
-	for _, needs := range decl.Needs {
+	for _, needs := range syntax.NeedsOf(decl.Body.Steps) {
 		for _, call := range needs.Calls {
 			b.needsCall(task, needs, call, st)
 		}
@@ -147,7 +145,7 @@ func (c *checker) checkFunction(function *Function) *body {
 	decl := function.Decl
 	b := c.newBody(functionScope(decl.Name.Name), decl.Body.Steps)
 	b.function = function
-	b.here.noConfirm = "function"
+	b.here.noConfirm = "a function"
 	st := b.start(decl.Params, decl.Env)
 	function.Params, function.Env = b.header(decl.Params, decl.Env, st)
 	_, ends := b.steps(decl.Body.Steps, st)

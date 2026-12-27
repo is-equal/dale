@@ -1,9 +1,8 @@
-// Package run runs a plan: the question, the order of the tasks and their steps. It starts programs
+// Package run runs a plan: the questions, the order of the tasks and their steps. It starts programs
 // only through process and writes only through terminal.
 package run
 
 import (
-	"errors"
 	"os"
 	"slices"
 	"sync"
@@ -69,7 +68,10 @@ type runner struct {
 	tasks map[*plan.Task]*task
 	// oneOutput tells whether the two outputs of dale go to the same place.
 	oneOutput bool
-	cleaning  atomic.Int32 // the tasks whose on exit runs
+	// worked tells whether a program began that did more than give a value to a line above a needs or a confirm. Until
+	// then, a no means that nothing was run.
+	worked   atomic.Bool
+	cleaning atomic.Int32 // the tasks whose on exit runs
 
 	mu sync.Mutex
 }
@@ -80,7 +82,8 @@ func Run(o Options) int {
 	for _, t := range o.Plan.Tasks {
 		r.tasks[t] = newTask(r, t)
 	}
-	if code, ready := r.prepare(); !ready {
+	r.name()
+	if code, ready := r.askFirst(); !ready {
 		return code
 	}
 	r.schedule()
@@ -88,8 +91,7 @@ func Run(o Options) int {
 	ended := make(chan struct{})
 	defer close(ended)
 	go r.answerPresses(ended)
-	goal := o.Plan.Tasks[len(o.Plan.Tasks)-1]
-	r.require(goal, func() {})
+	r.require(goalOf(o.Plan), func() {})
 	for _, t := range o.Plan.Tasks {
 		r.tasks[t].skip()
 	}
@@ -122,89 +124,14 @@ func sameFile(a, b *os.File) bool {
 
 func (r *runner) interrupted() bool { return isClosed(r.stopped()) }
 
-// prepare asks the person. ready is false if the call ends here, with the code.
-func (r *runner) prepare() (code int, ready bool) {
-	var asked []question
-	for _, t := range r.Plan.Tasks {
-		questions, err := r.tasks[t].prelude()
-		if errors.Is(err, errInterrupted) {
-			return r.StoppedBy().Code, false
-		}
-		if f := asFailure(err); f != nil {
-			r.Screen.Error(f.text())
-			return f.problem.Code, false
-		}
-		asked = append(asked, questions...)
-	}
-	if len(asked) == 0 {
-		return 0, true
-	}
-	if r.Confirmed {
-		for _, q := range asked {
-			r.Screen.Note(diagnostic.Say("confirmed by --confirm: <task>, <question>", diagnostic.FromFile(q.task), q.raw.Quoted()))
-		}
-		return 0, true
-	}
-	return r.ask(asked)
-}
-
-// question is a confirm. raw is its text without the escapes, for a line that puts it in quotes.
-type question struct {
-	task      string
-	text, raw diagnostic.Text
-}
-
-func (r *runner) ask(asked []question) (code int, ready bool) {
-	ctx := untilClosed(r.Interrupted)
-	answer, err := r.Screen.Ask(ctx, diagnostic.Say("Plan\n<plan>\n\n<questions>\nContinue? [y/N] ", r.Plan.Text(), questionText(asked)))
-	if errors.Is(err, terminal.ErrNoTerminal) {
-		d := r.needsPerson(asked)
-		r.Screen.Error(d.Shown(""))
-		return d.Code, false
-	}
-	if r.interrupted() {
-		return r.StoppedBy().Code, false
-	}
-	if answer == "y" || answer == "Y" || answer == "yes" {
-		return 0, true
-	}
-	d := diagnostic.New(diagnostic.SaidNo, diagnostic.Place{})
-	r.Screen.Error(d.Shown(""))
-	return d.Code, false
-}
-
-func questionText(asked []question) diagnostic.Text {
-	if len(asked) == 1 {
-		return asked[0].text
-	}
-	lines := make([]diagnostic.Text, len(asked))
-	for i, q := range asked {
-		lines[i] = diagnostic.Say("<task>: <question>", diagnostic.FromFile(q.task), q.text)
-	}
-	return diagnostic.Join(lines, "\n")
-}
-
-func (r *runner) needsPerson(asked []question) diagnostic.Problem {
-	d := diagnostic.New(diagnostic.NeedsPerson, diagnostic.Place{}, r.Plan.Tasks[len(r.Plan.Tasks)-1].Name())
-	for _, q := range asked {
-		line := diagnostic.Say("Question: <question>", q.text)
-		if len(asked) > 1 {
-			line = diagnostic.Say("Question of <task>: <question>", diagnostic.FromFile(q.task), q.text)
-		}
-		d = d.WithQuestion(line)
-	}
-	return d.WithNext(r.Next)
-}
-
-// schedule gives the screen the names, and each task its place in the queue.
-func (r *runner) schedule() {
+// name gives each task the name that the screen and the questions use.
+func (r *runner) name() {
 	count, same, nth := map[string]int{}, map[string]int{}, map[string]int{}
 	for _, t := range r.Plan.Tasks {
 		count[t.Name()]++
 		same[t.Label().String()]++
 	}
-	names := make([]string, len(r.Plan.Tasks))
-	for i, t := range r.Plan.Tasks {
+	for _, t := range r.Plan.Tasks {
 		k := r.tasks[t]
 		k.view.Title = diagnostic.FromFile(t.Name())
 		if count[t.Name()] > 1 {
@@ -220,7 +147,14 @@ func (r *runner) schedule() {
 			}
 		}
 		k.view.Name = k.view.Title.String()
-		names[i] = k.view.Name
+	}
+}
+
+// schedule gives the screen the names, and each task its place in the queue.
+func (r *runner) schedule() {
+	names := make([]string, len(r.Plan.Tasks))
+	for i, t := range r.Plan.Tasks {
+		names[i] = r.tasks[t].view.Name
 	}
 	r.Screen.Start(names)
 	for _, t := range r.Plan.Tasks {
@@ -272,15 +206,6 @@ func (r *runner) require(t *plan.Task, arrived func()) (worked bool) {
 	return k.worked
 }
 
-func (r *runner) requireAll(groups []plan.Group, arrived func()) bool {
-	for _, group := range groups {
-		if !r.requireGroup(group, arrived) {
-			return false
-		}
-	}
-	return true
-}
-
 // requireGroup waits for every task of a parallel group, also after a failure, so that the person sees
 // all the failures and the free memory does not choose which ones.
 func (r *runner) requireGroup(group plan.Group, arrived func()) bool {
@@ -309,7 +234,7 @@ func (r *runner) requireGroup(group plan.Group, arrived func()) bool {
 }
 
 // othersContinue tells whether a task still runs, or starts later, after this one failed. It follows the
-// needs in the order of requireAll, because a task that is ready can have nothing on the screen yet.
+// needs in the order of the file, because a task that is ready can have nothing on the screen yet.
 func (r *runner) othersContinue(failed *task) bool {
 	if r.interrupted() {
 		return false
@@ -337,10 +262,10 @@ func (r *runner) othersContinue(failed *task) bool {
 			return works[t]
 		}
 		works[t] = !slices.ContainsFunc(t.Needs, func(g plan.Group) bool { return !visitGroup(g) })
-		continues = continues || works[t] && len(t.Check.Decl.Body.Steps) > 0
+		continues = continues || works[t] && len(t.Check.Decl.Body.Steps) > len(t.Needs)
 		return works[t]
 	}
-	visit(r.Plan.Tasks[len(r.Plan.Tasks)-1])
+	visit(goalOf(r.Plan))
 	return continues
 }
 

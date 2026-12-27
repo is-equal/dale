@@ -23,8 +23,8 @@ type secretSource struct {
 	late bool
 	// everyView is for a few sources, because a view gets the token and does not know its source.
 	everyView bool
-	// afterConfirm tells that dale refuses the line before a question.
-	afterConfirm bool
+	// belowNeeds tells that dale refuses the line above a needs.
+	belowNeeds bool
 }
 
 var secretSources = []secretSource{
@@ -36,7 +36,7 @@ var secretSources = []secretSource{
 	{name: "a text with a secret", header: "env MADE: secret", line: `url = "x${MADE}"`, value: "url", shown: "x${MADE}", env: "MADE="},
 	{name: "a program", line: "made: secret = run act mint", value: "made", late: true, everyView: true},
 	{name: "a program, for the name of a secret", line: "api_key = run act mint", value: "api_key", late: true},
-	{name: "a program, for a variable", line: "env API_KEY = run act mint", value: "API_KEY", late: true, afterConfirm: true},
+	{name: "a program, for a variable", line: "env API_KEY = run act mint", value: "API_KEY", late: true, belowNeeds: true},
 	{name: "the pipe", line: "made: secret = @pipe", value: "made", pipe: "\n", late: true, everyView: true},
 	{name: "the pipe, for the name of a secret", line: "api_key = @pipe", value: "api_key", pipe: "\n", late: true},
 	{name: "a part of a secret", header: "env MADE: secret", line: "part = text MADE extract /^Bearer (.+)$/", value: "part", shown: "${MADE}",
@@ -63,7 +63,7 @@ type secretExit struct {
 
 const (
 	inParallel = "needs parallel {\n    b\n    c\n  }"
-	// A question runs the line of the secret before the needs, so that dale knows a late secret.
+	// The line of the secret goes above the needs, so that dale knows a late secret before the other tasks write.
 	knownFirst = "confirm \"Go?\"\n  run act ${VALUE}"
 	taskC      = "task c {\n  run act\n}\n"
 )
@@ -94,7 +94,7 @@ var secretExits = []secretExit{
 	{name: "the error of a missing file", steps: "got = file VALUE read\n  print got", code: 2, want: "SHOWN does not exist"},
 	{name: "the error of a wrong value", steps: "kind: yes or no = VALUE\n  if kind {\n    run act\n  }", code: 2, want: `kind is "SHOWN"`},
 
-	{name: "a question", steps: "got = run act tell\n  confirm \"Sends ${got}\"\n  run act ${VALUE}", code: 2, want: "Question: Sends it is ***",
+	{name: "a question", steps: "got = run act tell\n  confirm \"Sends ${got}\"\n  run act ${VALUE}", code: 2, want: "Question: Sends ${got}",
 		live: "Sends it is ***", liveCode: 1},
 	{name: "an approval", steps: "got = run act tell\n  confirm \"Sends ${got}\"\n  run act ${VALUE}", args: "--confirm",
 		want: `confirmed by --confirm: a, "Sends it is ***"`},
@@ -124,7 +124,7 @@ var secretViews = []secretView{{name: "plain"}, {name: "live", live: true}}
 func TestNoExitOfTextShowsASecret(t *testing.T) {
 	for _, source := range secretSources {
 		for _, exit := range secretExits {
-			if exit.early && source.late || source.afterConfirm && strings.Contains(exit.steps, "confirm") {
+			if exit.early && source.late || source.belowNeeds && exit.steps == knownFirst {
 				continue
 			}
 			views := secretViews
@@ -216,6 +216,9 @@ func expectNoSecret(t *testing.T, source secretSource, exit secretExit, view sec
 
 func fileOf(source secretSource, exit secretExit) string {
 	lines := []string{source.header, exit.needs, source.line, exit.steps}
+	if exit.steps == knownFirst {
+		lines = []string{source.header, source.line, exit.needs, exit.steps}
+	}
 	if strings.Contains(exit.args, "--word") {
 		lines = append([]string{"param word: text"}, lines...)
 	}

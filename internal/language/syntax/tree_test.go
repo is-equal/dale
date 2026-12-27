@@ -69,7 +69,7 @@ func TestATypeFollowedByOrIsAnOption(t *testing.T) {
 }
 
 func TestNeedsParallelIsAlwaysTheBlock(t *testing.T) {
-	needs := onlyTask(t, "task t {\n  needs parallel {\n    a\n    b env=prod\n  }\n  needs c\n}").Needs
+	needs := NeedsOf(onlyTask(t, "task t {\n  needs parallel {\n    a\n    b env=prod\n  }\n  needs c\n}").Body.Steps)
 	if len(needs) != 2 || !needs[0].Parallel || len(needs[0].Calls) != 2 || needs[1].Parallel {
 		t.Fatalf("got %+v", needs)
 	}

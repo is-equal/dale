@@ -112,11 +112,15 @@ func isClosed(c <-chan struct{}) bool {
 	}
 }
 
-func untilClosed(done <-chan struct{}) context.Context {
-	ctx, cancel := context.WithCancel(context.Background())
+// untilClosed gives a context that ends with done. The caller calls cancel, which ends the goroutine.
+func untilClosed(done <-chan struct{}) (ctx context.Context, cancel context.CancelFunc) {
+	ctx, cancel = context.WithCancel(context.Background())
 	go func() {
-		<-done
-		cancel()
+		select {
+		case <-done:
+			cancel()
+		case <-ctx.Done():
+		}
 	}()
-	return ctx
+	return ctx, cancel
 }

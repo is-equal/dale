@@ -25,7 +25,7 @@ func Blocks(step Step) (blocks []*Block) {
 		add(&s.Body)
 	case *OnExit:
 		add(&s.Body)
-	case *Assign, *EnvDecl, *EnvSet, *EnvPath, *Spawn, *Wait, *Print, *Confirm, *Fail, *Skip, *Return, *Action, *TemporaryFolder:
+	case *Assign, *EnvDecl, *EnvSet, *EnvPath, *Spawn, *Wait, *Print, *Confirm, *Needs, *Fail, *Skip, *Return, *Action, *TemporaryFolder:
 	}
 	return blocks
 }

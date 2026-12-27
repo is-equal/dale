@@ -113,7 +113,7 @@ file       = { INCLUDE } { TOP } { TASK | FUNCTION } ;
 INCLUDE    = "include" TEXT ;
 TOP        = env_decl | env_set | env_path | assign ;
 
-TASK       = "task" NAME [ "lock" NAME ] "{" [ HELP ] { param | env_decl } { needs } { step } "}" ;
+TASK       = "task" NAME [ "lock" NAME ] "{" [ HELP ] { param | env_decl | needs } { step | needs } "}" ;
 FUNCTION   = "function" NAME "{" { param | env_decl } { step } "}" ;
 HELP       = "help" text ;
 param      = "param" NAME ":" param_type [ "=" atom ] ;
@@ -225,18 +225,21 @@ The grammar accepts a `step` in every block. These rules say where it is valid. 
 
 | Step | Valid in | Cannot |
 |---|---|---|
-| `confirm` | the body of the task, or any side of an `if` of it | come after a step, also in another side of the same `if`. **A line that keeps a value does not count as a step:** `name = …`, with `run`, `request`, an action or a function. These count: `env NAME = …`, `env PATH …`, `folder temporary`, `list … add`, `download` and a `run` or `request` on its own. Be in a `for`, a function or the block of a command |
+| `needs` | the body of the task | come after a step, except a line that prepares |
+| `confirm` | the body of the task, and there also inside an `if`, a `for`, an `in` and the block of a command, at any depth | be in a function, because a question goes in the steps of a task; be in an `on error` or in an `on exit`, because nobody may be there to answer [confirm-place] |
 | `on exit` | the body of the task or of the function, and there also inside an `if` and an `in`, at any depth | come where no step follows it, also after its `if` or `in`; be in a `for`, because it runs only at the end, when each value has what the last item gave it; be in the block of a command, in an `on error` or in another `on exit` |
 | `spawn` | the body of the task | be in an `if`, a `for`, a function or the block of a command |
 | `wait` | the body of the task, as the last step, with a `spawn` before it | be in another block |
 | `skip` | inside a `for`, at any depth | have a step after it in the same block |
-| `return` | a function, in any block of it | have a step after it in the same block |
+| `return` | a function or a task, in any block of it. In a task it has no value [return-in-task] | have a step after it in the same block |
 | `fail` | any block | have a step after it in the same block |
 | `run`, `file`, `folder`, `now`, `program`, `json file`, `download`, `request`, `response` | a task or a function | be at the top of the file. |
 
 At the top, these are valid: written values, lists, calculations, built-in values, `env`, `value if … else`, `env NAME exists`, `json { }` and the actions of `text`, `list`, `json` and `version` on a value.
 
-Only lines that keep a value come before the `confirm`, because the question shows what will happen, and nothing happens before it. If a program or a `request` gives a value and also changes something, this caution belongs to the person who writes.
+**A line that prepares** can come above a `needs`. It keeps a value, checks, prints or asks: `name = …`, `print`, `confirm`, `fail`, `return` and an `if` with only these lines. Every other line above a `needs` is an error [needs-late]. The reason: a person counts on the needed tasks before the work of a task, so work above them hides a mistake. `env NAME = …` is an error there too, because the other task does not receive the variable.
+
+`param`, `env NAME: type` and `needs` go in any order at the start of the task. After another line, a `param` and an `env NAME: type` are an error [param-late], because the start of a task shows what it asks for.
 
 No command goes at the top, because `--help` and `--check` never run anything.
 
@@ -266,7 +269,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 | `port-1` | a name, or a calculation | never a calculation, because a calculation has a space on both sides. It is an error, and suggests `port - 1` if `port` is a number (0.2) |
 | `v1`, `v1.0` | a name, or a version | `v1` is a name; `v1.0` is a version |
 | `in web run x` | the folder `web`, or the value `web` | always a value. A folder goes in quotes |
-| `x = run f` before a `confirm` | a step, or a line that keeps a value | a line that keeps a value, also if `f` is a function that changes something. dale does not know what a program does |
+| `x = run f` before a `needs` | a step, or a line that keeps a value | a line that keeps a value, also if `f` is a function that changes something. dale does not know what a program does |
 | `check request GET x {` | the program or function `request`, or a request | always the request. A program with this name goes in quotes: `check "request"` (0.3) |
 | `body form {`, `body form` | a form, or a value called `form` | with the `{` it is the form. Without it, it is the value |
 | `body json {`, `body data` | a new JSON, or a value | `json` needs the `{`. A value is never called `json`, because the word is reserved |
@@ -385,7 +388,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 
 ### 2.6 What is known before the start
 
-These are known: parameters, environment variables, values of the top, built-in values (except `@output`, `@pipe`, `@exit_code` and `@status`) and texts, calculations and actions of `text` and `list` that use only these. The following use only known values: the values of a `needs`, the default of a `param` and the top of the file. The text of a `confirm`, and the `if` around it, also use the values of the lines that come before it in the task.
+These are known: parameters, environment variables, values of the top, built-in values (except `@output`, `@pipe`, `@exit_code` and `@status`) and texts, calculations and actions of `text` and `list` that use only these. The following use only known values: the values of a `needs`, the default of a `param` and the top of the file. The text of a `confirm`, and the `if` around it, use any value of the lines above it. If only known values decide them, the question comes before the first task ([3.2](#32-the-question)).
 
 ### 2.7 Conditions
 
@@ -525,11 +528,11 @@ The numbers of the diagram are the ones of this list.
 8. Build the plan: the task and its `needs`, with the values. The same task with the same values goes in once. The plan goes up to 1000 tasks.
 9. With `--dry-run`, show the plan with the steps ([4.2](#42-options)) and exit with 0. A missing program and a missing `secret` do not prevent it. No line runs.
 10. Look for the programs of the plan ([3.3](#33-programs)) and the known files of `stdin file` and `body file`, and check the known paths of `delete`. The table of [3.3](#33-programs) says when a missing program, a missing file or a wrong value stops the call here, and when the error comes at its line. If a task reads `@pipe` and nothing comes, stop ([3.12](#312-what-comes-through-a-pipe)).
-11. Ask the question ([3.2](#32-the-question)).
+11. Ask the questions that depend only on what is known ([3.2](#32-the-question)).
 12. Run the plan ([3.4](#34-dependencies-and-parallel-tasks)) and the tasks ([3.5](#35-a-task)).
 13. Show the final list and give back the code ([3.11](#311-exit-code)).
 
-Until the answer to the question, only the lines that keep a value before a `confirm` run. Steps 1 to 10 do not start any program. An error in them exits with 2, and the answer "no", with 1.
+Steps 1 to 11 do not start any program. An error in 1 to 10 exits with 2, and the answer "no", with 1.
 
 #### The search for the file
 
@@ -544,14 +547,30 @@ Until the answer to the question, only the lines that keep a value before a `con
 
 ### 3.2 The question
 
-1. In each task of the plan with a `confirm`, in the order of the plan, run the lines that keep a value and come before it. They run **before all the tasks of the call, also the ones of `needs`**, and before the `lock` and the wait for resources. They run also with `--confirm` or without a terminal. The task keeps the values and does not run these lines again. If one fails, the call stops with its code, and nothing else ran. These lines come first, because all the questions of the call appear together.
-2. Collect every `confirm` that applies with these values and the known paths outside the project. If there is none, go on, and ignore `--confirm`.
-3. With `--confirm`, write one line per approval and go on. The option approves the whole call, because who writes it wants to go to the end. `--dry-run` shows the questions before.
-4. The answer comes from the terminal, never from a pipe. If a pipe takes the input, dale opens the terminal (`/dev/tty`, or `CONIN$` on Windows). An input from `/dev/null` counts as no terminal.
-5. Without a terminal, stop [needs-person]. The error has each question and the next step, which goes through the person. An AI that knows what to show asks the person, and does not invent a way.
-6. Show the plan and ask **one** question. `y`, `Y` and `yes` approve. Any other answer exits with 1 and says that nothing ran.
+1. The lines of a task run in the written order. `needs` is a line: what is above it runs before the needed tasks, and what is below runs after them.
+2. Before the first task, dale asks each `confirm` that it can reach with only these lines above it: `needs`, `name = …` and `env NAME = …` with a known value, another `confirm`, and an `if` with a known answer. The same applies to the lines above each `needs` that leads to the task. These questions come together, with the plan.
+3. Every other `confirm` asks at its line. A line that forgot to ask before the start asks there too, so no question is lost.
+4. A question is **sure** if it is in no `if` with an unknown answer, no `for` that can be empty and no block with an `on error`, and no `return` that may run comes before it. A `fail` does not change this. Without a person and without `--confirm`, a sure question stops the call before the first line [needs-person]. The others stop the task at their line.
 
-A path that only a step knows causes a question at that line, one per item of a `for`. In parallel, dale asks one at a time, and the output of the other tasks waits. `quiet` does not hide the question.
+What is known is in [What is known before the start](#26-what-is-known-before-the-start). **Nothing below a `confirm` runs without a yes.** A `print` above it delays the question, because the person has to read the text before the answer. A `fail` does not make a question unsure. Without a person, to stop before a long build costs less than to stop after it.
+
+**The answer:**
+
+- `y`, `Y` and `yes` approve. Any other answer is a "no", with the code 1.
+- A "no" before the first task ends the call and says that nothing ran. At a line, it stops only its task, as a failure does ([3.4](#34-dependencies-and-parallel-tasks)). Its `on exit` runs, and the error says that the steps before it already ran [no-in-the-middle].
+- With `--confirm`, dale writes one line per approval and goes on. The option approves the whole call, because who writes it wants to go to the end. Without a question, dale ignores it.
+- The answer comes from the terminal, never from a pipe. If a pipe takes the input, dale opens the terminal (`/dev/tty`, or `CONIN$` on Windows). An input from `/dev/null` counts as no terminal.
+- Without a terminal, the error has each question and the next step, which goes through the person. An AI that knows what to show asks the person, and does not invent a way. A value that only the run gives appears as `${tag}`, because nothing ran.
+- `quiet` does not hide a question.
+
+**A question at a line:**
+
+- In a `for`, it comes once for each item. A "no" stops the whole task.
+- In parallel, dale asks one at a time. The other tasks go on, and their output waits. After 64 KB, a program that writes waits too, and its `timeout` still counts.
+- The plan appears while no program worked, because the person still decides about all of it. Then only the question appears, with the name of the task if the call has several. A program that gives a value to a line above a `needs` or a `confirm` does not count as work.
+- The time of the person is not in the time of the task or in the history.
+- A Ctrl-C ends the question and stops the task. No other question appears.
+- A path outside the project that only a step knows also causes a question at its line (0.2).
 
 ### 3.3 Programs
 
@@ -575,7 +594,7 @@ A path that only a step knows causes a question at that line, one per item of a 
 
 ### 3.4 Dependencies and parallel tasks
 
-1. A task can have several `needs` lines, with or without `parallel`. They run from top to bottom: a line starts only when the one above ended well. The task starts after the last one. The order applies to the task that asked: if another task of the plan asks for the same one, it runs once, at the first request that comes. The order is the one of the file, because it is the order in which a person reads.
+1. A task can have several `needs` lines, with or without `parallel`. They run from top to bottom: a line starts only when the one above ended well. A line that prepares ([1.5](#15-place-of-each-step)) can come above a `needs`, and it runs before the needed tasks. If it ends the task with `return`, the tasks that only this one asks for do not run, and appear as `skipped`. The order applies to the task that asked: if another task of the plan asks for the same one, it runs once, at the first request that comes. The order is the one of the file, because it is the order in which a person reads.
 2. A ready task first takes the `lock`, then waits for memory and CPU, and then starts. A task that waits for the `lock` does not reserve resources.
 3. **A failure stops only the tasks that need the task that failed.** This is also true in a block inside another one and in a task that two blocks ask for.
    - In a `needs parallel`, the other tasks run to their end, also the ones that did not start yet and their `needs`. The reason: the person sees all the failures at once, and the free memory does not change the result.
@@ -583,7 +602,8 @@ A path that only a step knows causes a question at that line, one per item of a 
    - The task that asked does not run and appears as `skipped`.
    - The code is the one of the first task that failed in the order of the file, and not in time. This way the same failures always give the same code.
    - An error of dale in the middle of a task, such as a file that does not exist, is a failure of that task. A `fail` and a `timeout` are too.
-   - Only a Ctrl-C, a signal and a "no" to a question stop everything.
+   - A "no" to a question at its line is one too.
+   - Only a Ctrl-C and a signal stop everything.
 4. The plan numbers the tasks in the order of the file.
 5. A task that another one asks for does not receive the `@args` of the task that asked.
 6. A `needs` does not pass on a `param` by itself. `--check` gives a warning [warn-default] if both tasks have a `param` with the same name, the one of the needed task has a default and the call does not pass it. The reason: the person can think that the value passed. To pass any value, also the default itself, removes the warning.
@@ -592,12 +612,12 @@ A path that only a step knows causes a question at that line, one per item of a 
 
 ### 3.5 A task
 
-1. Wait for the `needs`.
+1. Run the lines up to the last `needs` or `confirm` that has only lines that prepare above it. At a `needs`, run the needed tasks and wait for them. These lines come before the `lock` and the wait for resources. The reason: they decide if there is work, and a person who thinks does not hold memory.
 2. Take the `lock`.
-3. Wait for the resources. The time of the task starts here.
-4. Run the steps in order. At an `on exit`, keep it, with the folder of the `in` around it. At a `spawn`, start the programs and go on.
+3. Wait for the resources. The time of the task starts here, or at its first line if no line is left.
+4. Run the other steps in order. At an `on exit`, keep it, with the folder of the `in` around it. At a `spawn`, start the programs and go on.
 5. If the last step is `spawn` or `wait`, stay until Ctrl-C or until a program ends.
-6. The task ends at the end of the steps, at the first error without `on error`, at a `fail`, at a `timeout` or at a Ctrl-C.
+6. The task ends at the end of the steps, at a `return`, at the first error without `on error`, at a `fail`, at a "no", at a `timeout` or at a Ctrl-C. A `return` is no failure.
 7. End the programs of the `spawn`. None stays alive after the task, because a port in use breaks the next run.
 8. Run the kept `on exit` blocks, from the last to the first, each one in its folder. One that is in an `if` or in an `in` also waits until here. If its folder does not exist anymore, this block fails.
 9. Delete the folders of `folder temporary`.
@@ -1016,7 +1036,9 @@ dale TASK [--name=value | --name value | --name]... [--dry-run] [--confirm] [--p
 5. A function shows the call and its steps. After 20 thousand steps, each function appears only once more, because functions that call others twice double the text.
 6. `check` shows the `timeout`, and a command, the `stdin`. `in`, `on error` and `on exit` show their steps. An `on error` with nothing to show, such as one that has only `print`, becomes `continues if it fails` in the command.
 7. `print`, `quiet` and the `timeout` of a `run` do not appear, because they do not say what changes. A step after a certain `fail` or `return` does not appear either.
-8. **`At the same time`** joins the tasks that the plan lets run at the same time. It comes from the order of the `needs`, and not from the free memory. Inside it, `after 3` says that the task waits for task 3. A task that two places ask for starts at the first request, so only the wait that applies to all of them counts.
+8. A question of the start appears beside its task, and another one at its line. `asks` is for a sure question, and `may ask` for one that an `if`, a `for` or a `return` decides ([3.2](#32-the-question)).
+9. A `needs` has a line, such as `needs build`, only if another line appears above it, to show where the tasks run. A task that a certain `return` or `fail` leaves out appears as `skipped`, without steps.
+10. **`At the same time`** joins the tasks that the plan lets run at the same time. It comes from the order of the `needs`, and not from the free memory. Inside it, `after 3` says that the task waits for task 3. A task that two places ask for starts at the first request, so only the wait that applies to all of them counts.
 
 **Format of `--fmt`:** UTF-8, LF, one line break at the end, no space at the end of the line, two spaces per level and 80 columns. A long command gets one option per line, with `\`. A text and a condition do not break. No new name appears.
 
@@ -1038,6 +1060,7 @@ What appears at each moment, and how, is in [The screen](architecture.md#5-the-s
    - It counts each time that an `if` without `else` gives "no", with a `run`, `check`, `spawn`, `download`, `request` or a file change in the block. A block that ends in `fail`, `skip` or `return` does not count.
    - It counts only if the "no" comes from a `name is value`, where the value is not an empty text. In an `and`, the part that decided applies; in an `or`, the first one of this kind. The other questions, such as `is not ""`, `exists` and `contains`, almost always ask if there is work to do.
    - A name of the type `yes or no` or of a choice, such as `@system`, does not count, because the person or the computer already chose. An `if` inside `on error` or `on exit`, which asks what happened, does not count either.
+   - **A `return` of a task appears too,** if it leaves out a step below it or an item of a `for`: `release   done, returned at line 5   0.1s`. The reason is the same: a deploy that did not happen looks like one that worked.
    - A long value appears cut, always after dale hides the secrets, because dale would not recognize a piece of a secret.
 3. **The failures in parallel come at the end,** before the list of tasks, one after the other and in the order of the file.
    - Each one has the title `Output of npx, from lint`, the output of the program that failed and the error. Without output, the title is `From lint`.

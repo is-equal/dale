@@ -28,7 +28,7 @@ func PipeOf(step syntax.Step) syntax.Expr {
 	case *syntax.Check:
 		in = s.Stdin
 	case *syntax.EnvDecl, *syntax.EnvSet, *syntax.EnvPath, *syntax.In, *syntax.Spawn, *syntax.Wait, *syntax.If, *syntax.For, *syntax.OnExit,
-		*syntax.Print, *syntax.Confirm, *syntax.Fail, *syntax.Skip, *syntax.Return, *syntax.Action, *syntax.TemporaryFolder:
+		*syntax.Print, *syntax.Confirm, *syntax.Needs, *syntax.Fail, *syntax.Skip, *syntax.Return, *syntax.Action, *syntax.TemporaryFolder:
 	}
 	if in != nil && IsPipe(in.Value) {
 		return in.Value

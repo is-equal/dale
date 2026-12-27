@@ -3,7 +3,8 @@ title: "needs"
 description: "Dice qué tarea tiene que terminar antes que esta."
 rules:
   - "Cada línea pide una tarea. Para pedir otra, escribe una línea más. Una coma es un error."
-  - "Las líneas se ejecutan de arriba abajo, antes de todos los pasos de esta tarea."
+  - "Las líneas se ejecutan de arriba abajo, antes de los pasos de esta tarea."
+  - "Arriba solo puede ir una línea que guarda un valor, revisa, muestra o pregunta, y esa línea se ejecuta antes."
   - "Si una falla, las siguientes no empiezan, y esta tarea tampoco."
   - "Para ejecutar varias al mismo tiempo, usa `needs parallel { }`. Puedes mezclar los dos."
   - "Es la única forma de que una tarea llame a otra."
@@ -129,6 +130,22 @@ Aquí, `install` se ejecuta primero. Después, `lint` y `test` se ejecutan al mi
 
 Si una tarea siempre depende de otra, escribe el `needs` en ella, y no en cada tarea que la llama. Por ejemplo, `test` necesita `install`, sin importar quién la llame.
 
+## Revisar algo antes
+
+Una línea arriba de `needs` se ejecuta antes de las tareas pedidas:
+
+```dale fragment
+task deploy {
+  if not file "config.json" exists {
+    fail "Create the file config.json first"
+  }
+  needs build
+  run ./deploy.sh
+}
+```
+
+Sin el archivo, la tarea se detiene y `build` ni empieza. Para detenerla sin un error, usa [`return`](/es/reference/return/#salir-antes-de-una-tarea). Un paso como `run` arriba de `needs` es un error, porque cuentas con las tareas pedidas antes del trabajo de la tarea.
+
 ## En el uso diario
 
 <LineByLine>
@@ -234,13 +251,13 @@ task test {
 
 </LineByLine>
 
-La pregunta también va antes de `test`, porque nada se ejecuta antes de la respuesta.
+dale ya conoce todo lo que está arriba de la pregunta, así que también pregunta antes de `test`. Mira [cuándo llega la pregunta](/es/reference/confirm/#cuándo-llega-la-pregunta).
 
 En este ejemplo: [`task`](/es/reference/task/), [`run`](/es/reference/run/), [`confirm`](/es/reference/confirm/).
 
 ## No confundas
 
-`needs` pide una tarea, que se ejecuta antes de todos los pasos. `run` llama a un programa o una función, en la línea en que está. `run` no llama a una tarea:
+`needs` pide una tarea, que se ejecuta antes de los pasos. `run` llama a un programa o una función, en la línea en que está. `run` no llama a una tarea:
 
 ```dale fragment
 task publish {

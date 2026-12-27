@@ -19,7 +19,7 @@ func Ends(step Step) Ending {
 		return EndOfFunction
 	case *Fail, *Wait:
 		return EndOfTask
-	case *Assign, *EnvDecl, *EnvSet, *EnvPath, *Run, *In, *Check, *Spawn, *If, *For, *OnExit, *Print, *Confirm, *Action, *TemporaryFolder:
+	case *Assign, *EnvDecl, *EnvSet, *EnvPath, *Run, *In, *Check, *Spawn, *If, *For, *OnExit, *Print, *Confirm, *Needs, *Action, *TemporaryFolder:
 	}
 	return NoEnding
 }
@@ -37,7 +37,7 @@ func Changed(step Step) *Name {
 		if name, ok := s.Subject.(*Name); ok && changesSubject(s) {
 			return name
 		}
-	case *EnvDecl, *EnvPath, *Run, *In, *Check, *Spawn, *Wait, *If, *OnExit, *Print, *Confirm, *Fail, *Skip, *Return, *TemporaryFolder:
+	case *EnvDecl, *EnvPath, *Run, *In, *Check, *Spawn, *Wait, *If, *OnExit, *Print, *Confirm, *Needs, *Fail, *Skip, *Return, *TemporaryFolder:
 	}
 	return nil
 }

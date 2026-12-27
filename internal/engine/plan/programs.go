@@ -60,13 +60,8 @@ type ProgramFile struct {
 // known value that a line of the plan does not take.
 func (p *Plan) walk() error {
 	w := newWalker(p.World)
-	for _, task := range p.Tasks {
-		w.begin(task.Name())
-		w.body(task.Frame.Clone(), task.Check.Decl.Body.Steps, situation{})
-		if err := p.readPipe(task, w.pipes); err != nil && w.wrongValue == nil {
-			w.wrongValue = err
-		}
-	}
+	w.plan = p
+	w.visit(p.Tasks[len(p.Tasks)-1], situation{})
 	p.Uses = w.settled()
 	if len(w.files) > 0 {
 		p.MissingFile = w.files[0].Problem
@@ -84,10 +79,8 @@ func AllUses(world *eval.World, env system.Env) ([]Use, []FileUse, error) {
 	w := newWalker(world)
 	w.onlyChecks = true
 	for _, task := range world.Project.Tasks {
-		frame := top.Enter(nil)
-		w.begin(task.Decl.Name.Name)
-		w.began = len(task.Needs) > 0
-		w.body(frame, task.Decl.Body.Steps, situation{})
+		w.walking, w.began = begin(nil, task.Decl.Name.Name), false
+		w.body(top.Enter(nil), task.Decl.Body.Steps, situation{})
 	}
 	files := slices.DeleteFunc(w.files, func(f FileUse) bool { return slices.Contains(w.askedFiles, f.Task+" "+f.written) })
 	return w.settled(), files, w.wrongValue
@@ -110,8 +103,41 @@ func Require(project *check.Project, uses []Use) error {
 	return nil
 }
 
-// taskAsProgram says how to get what the other task does. Only the first step of a task can become a needs, because a needs
-// comes before the steps.
+// visit looks at a task once, at the first line needs that asks for it, because that is when the task runs.
+func (w *walker) visit(task *Task, now situation) {
+	if w.visited[task] {
+		return
+	}
+	if w.visited == nil {
+		w.visited = map[*Task]bool{}
+	}
+	w.visited[task] = true
+	if task.unreached {
+		now = situation{need: InIf, unsure: true, chance: neverRuns}
+	}
+	caller := w.walking
+	w.walking = begin(task, task.Name())
+	w.body(task.Frame.Clone(), task.Check.Decl.Body.Steps, now)
+	if err := w.plan.readPipe(task, w.pipes); err != nil && w.wrongValue == nil {
+		w.wrongValue = err
+	}
+	w.walking = caller
+}
+
+// needs looks at the tasks that a line asks for, where the call reaches them. The check of the file looks at each task by
+// itself, so there the line is only a program that can make a file.
+func (w *walker) needs(line *syntax.Needs, now situation) {
+	if w.current == nil {
+		w.began = true
+		return
+	}
+	for _, task := range w.current.Group(line).Tasks {
+		w.visit(task, now)
+	}
+}
+
+// taskAsProgram says how to get what the other task does. A step can become a needs only if all the lines above it can come
+// before a needs.
 func taskAsProgram(project *check.Project, use Use) diagnostic.Problem {
 	d := diagnostic.New(diagnostic.TaskAsProgram, use.Place, use.Program)
 	if words, ok := wordsOfNeeds(project.Task(use.Task).Decl.Body.Steps, use.Place); ok {
@@ -122,22 +148,36 @@ func taskAsProgram(project *check.Project, use Use) diagnostic.Problem {
 		WithNext(diagnostic.Say("put the steps of <task> in a function, and call the function here and in <task>", diagnostic.FromFile(use.Program)))
 }
 
-// wordsOfNeeds gives the name=value of the first step, if this step is at the place and a needs can take all that it has.
+// wordsOfNeeds gives the name=value of the first step that a needs cannot follow, if this step is at the place and a needs
+// can take all that it has.
 func wordsOfNeeds(steps []syntax.Step, at diagnostic.Place) (words []string, ok bool) {
-	if len(steps) == 0 {
+	first := slices.IndexFunc(steps, func(step syntax.Step) bool { return !syntax.Prepares(step) })
+	if first < 0 {
 		return nil, false
 	}
-	run, isRun := steps[0].(*syntax.Run)
+	run, isRun := steps[first].(*syntax.Run)
 	if !isRun || run.Words[0].At != at || run.Folder != nil || run.Quiet || run.Then != nil {
 		return nil, false
 	}
 	for _, word := range run.Words[1:] {
-		if _, isArgument := word.Argument(); !isArgument {
+		argument, isArgument := word.Argument()
+		if !isArgument || readsAny(argument.Value, steps[:first]) {
 			return nil, false
 		}
 		words = append(words, word.Raw)
 	}
 	return words, true
+}
+
+// readsAny tells whether a word reads a name that one of the steps gives.
+func readsAny(word syntax.Word, steps []syntax.Step) bool {
+	reads := func(name *syntax.Name) bool {
+		return name != nil && has(steps, func(step syntax.Step) bool {
+			changed := syntax.Changed(step)
+			return changed != nil && changed.Name == name.Name
+		})
+	}
+	return reads(word.Spread) || slices.ContainsFunc(word.Parts, func(part syntax.Part) bool { return reads(part.Name) })
 }
 
 // NotInstalled names the tasks that need a program.
@@ -259,9 +299,11 @@ func (w *walker) lookPath(env system.Env, folder, name string) (string, bool) {
 }
 
 type walker struct {
-	world      *eval.World
+	world *eval.World
+	plan  *Plan // nil in the check of the file
+	walking
+	visited    map[*Task]bool
 	programs   map[place]located
-	task       string
 	uses       []Use
 	asked      []string
 	files      []FileUse
@@ -269,25 +311,31 @@ type walker struct {
 	began      bool     // a program runs before this step, and it can make a file
 	wrongValue error    // the first one
 	seen       map[Use]bool
+	fails      map[*check.Function]bool // the answers of functionCanFail
+	// onlyChecks is for --check. It runs nothing, so it looks at each value and file also in a block that may not run.
+	onlyChecks bool
+}
+
+// walking is the task that the walker looks at now.
+type walking struct {
+	current *Task // nil in the check of the file
+	task    string
 	// visits counts the steps of the task. After maxVisits, the walker looks at each function and at
 	// each for only once more, without its values, because functions that call others twice double it.
 	visits int
 	brief  map[*check.Function]bool
-	fails  map[*check.Function]bool // the answers of functionCanFail
-	pipes  []PipeUse                // of the task
-	exits  []func()                 // the on exit of the task or of the function
-	// onlyChecks is for --check. It runs nothing, so it looks at each value and file also in a block that may not run.
-	onlyChecks bool
+	pipes  []PipeUse
+	exits  []func() // the on exit of the task or of the function
+}
+
+func begin(task *Task, name string) walking {
+	return walking{current: task, task: name, brief: map[*check.Function]bool{}}
 }
 
 const maxVisits = 20_000
 
 func newWalker(world *eval.World) *walker {
 	return &walker{world: world, fails: map[*check.Function]bool{}}
-}
-
-func (w *walker) begin(task string) {
-	w.task, w.visits, w.brief, w.pipes = task, 0, map[*check.Function]bool{}, nil
 }
 
 func (w *walker) isTired() bool { return w.visits > maxVisits }
@@ -435,6 +483,8 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		w.value(frame, s.Value, now)
 	case *syntax.Action:
 		w.action(frame, s)
+	case *syntax.Needs:
+		w.needs(s, now)
 	case *syntax.Print, *syntax.Confirm, *syntax.Fail:
 	default:
 		w.meetUnknown(step)

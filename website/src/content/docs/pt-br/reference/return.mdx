@@ -1,9 +1,9 @@
 ---
 title: "return"
-description: "Encerra a função e devolve um valor a quem a chamou."
+description: "Encerra uma função, que pode devolver um valor, ou encerra uma tarefa mais cedo."
 rules:
-  - "Só vale numa `function`. Numa tarefa, é um erro."
-  - "Pode ficar dentro de um `if`, do bloco de um comando ou de um `on error`. A função termina ali."
+  - "Só uma `function` devolve um valor. Numa tarefa, `return` vai sozinho."
+  - "Pode ficar dentro de um `if`, do bloco de um comando ou de um `on error`. A função ou a tarefa termina ali, sem um erro."
   - "Se a função devolve um valor, todo caminho dela termina em `return` ou `fail`."
   - "Todos os `return` de uma função devolvem o mesmo tipo."
   - "`return` sozinho sai mais cedo de uma função que não devolve valor."
@@ -101,7 +101,7 @@ tasks.dale:2:3  error: a task cannot return a value
   Cause: only a function returns a value
 ```
 
-Só uma função devolve valor. Uma tarefa não tem para quem devolver.
+Só uma função devolve valor. Uma tarefa não tem para quem devolver, então o `return` dela vai sozinho.
 
 ## No dia a dia
 
@@ -168,6 +168,49 @@ task deploy {
 Um `run` não entra num `if`, então a resposta ganha um nome antes.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`function`](/pt-br/reference/function/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`not`](/pt-br/reference/not/), [`fail`](/pt-br/reference/fail/).
+
+## Sair mais cedo de uma tarefa
+
+<LineByLine>
+
+```dale
+task release {
+  if not file "changes.txt" exists {
+    print "Nothing to release"
+    return
+  }
+  needs build
+  run ./release.sh
+}
+
+task build {
+  run npm run build
+}
+```
+
+- **1** Define a tarefa `release`.
+- **2** Se o arquivo `"changes.txt"` não existir:
+- **3** Mostra este texto na tela.
+- **4** Encerra a tarefa aqui, sem um erro.
+- **6** Depois, roda a tarefa `build`.
+- **7** Chama `release.sh`.
+- **10** Define a tarefa `build`.
+- **11** Chama `npm` para montar o site.
+
+</LineByLine>
+
+```terminal
+$ dale release
+
+Nothing to release
+
+build     skipped
+release   done, returned at line 4
+```
+
+Sem o arquivo, `build` também não roda, porque só `release` a pede. A linha do resultado diz onde a tarefa terminou, então o log mostra que nada foi publicado. As linhas `on exit` acima do `return` ainda rodam.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [`file exists`](/pt-br/reference/file-exists/), [`not`](/pt-br/reference/not/), [`print`](/pt-br/reference/print/), [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/).
 
 ## No bloco de um comando
 

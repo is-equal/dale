@@ -53,8 +53,8 @@ type Task struct {
 	Help   *Text
 	Params []*Param
 	Env    []*EnvDecl
-	Needs  []*Needs
-	Body   Block
+	// Body has the lines needs too, each one in its place.
+	Body Block
 }
 
 // Function has the place of "function NAME".
@@ -126,8 +126,9 @@ type Type struct {
 }
 
 // Step is one step of a block: *Assign, *EnvDecl (only at the top), *EnvSet, *EnvPath, *Run, *In, *Check,
-// *Spawn, *Wait, *If, *For, *OnExit, *Print, *Confirm, *Fail, *Skip, *Return, *Action or *TemporaryFolder. The last
-// two can also be alone in a line although they only give a value, which is an error of the names.
+// *Spawn, *Wait, *If, *For, *OnExit, *Print, *Confirm, *Needs (only in the body of a task), *Fail, *Skip, *Return,
+// *Action or *TemporaryFolder. The last two can also be alone in a line although they only give a value, which is an
+// error of the names.
 type Step interface {
 	Place() diagnostic.Place
 	step()
@@ -512,6 +513,7 @@ func (*For) step()             {}
 func (*OnExit) step()          {}
 func (*Print) step()           {}
 func (*Confirm) step()         {}
+func (*Needs) step()           {}
 func (*Fail) step()            {}
 func (*Skip) step()            {}
 func (*Return) step()          {}

@@ -15,7 +15,7 @@ func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 	command := s.Command.Written()
 	works := path{state: st.copy(), when: "if " + command + " works"}
 	if s.Then != nil {
-		works.state, works.ends = b.block(s.Then, works.state, surroundings{noConfirm: "run", noExit: "run", output: s})
+		works.state, works.ends = b.block(s.Then, works.state, surroundings{noExit: "run", output: s})
 	}
 	if s.OnError == nil {
 		return st.merge(false, works)

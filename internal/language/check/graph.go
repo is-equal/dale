@@ -105,8 +105,8 @@ func CommandsOf(step syntax.Step) []*syntax.Command {
 	case *syntax.Print:
 		return captured(s.Value)
 	case *syntax.Spawn: // it refuses a function, and nobody asks here for its programs
-	case *syntax.EnvDecl, *syntax.EnvPath, *syntax.In, *syntax.Wait, *syntax.If, *syntax.For, *syntax.OnExit, *syntax.Confirm, *syntax.Fail,
-		*syntax.Skip, *syntax.Action, *syntax.TemporaryFolder:
+	case *syntax.EnvDecl, *syntax.EnvPath, *syntax.In, *syntax.Wait, *syntax.If, *syntax.For, *syntax.OnExit, *syntax.Confirm, *syntax.Needs,
+		*syntax.Fail, *syntax.Skip, *syntax.Action, *syntax.TemporaryFolder:
 	}
 	return nil
 }
@@ -126,7 +126,7 @@ func captured(e syntax.Expr) []*syntax.Command {
 func (c *checker) checkNeeds() {
 	needs := func(task *Task) []edge[*Task] {
 		var edges []edge[*Task]
-		for _, line := range task.Decl.Needs {
+		for _, line := range syntax.NeedsOf(task.Decl.Body.Steps) {
 			for _, call := range line.Calls {
 				if target := c.project.Task(call.Task.Name); target != nil {
 					edges = append(edges, edge[*Task]{target, call.Task.At})

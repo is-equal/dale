@@ -113,7 +113,7 @@ func TestTheOutputOfASecretStaysHiddenWhenItsProgramFails(t *testing.T) {
 }
 
 func TestAValueCannotAddALineToTheQuestion(t *testing.T) {
-	s := newStage(t, confirmFile)
+	s := newStage(t, "task publish {\n  tag = run act version\n  if tag is not \"\" {\n    confirm \"Publishes ${tag}\"\n  }\n}\n")
 	c := s.start("publish")
 	s.next().end(0, "v1\nContinue? [y/N] y\n")
 	expectText(t, s.expect(c, 2), `Question: Publishes v1\nContinue? [y/N] y`)

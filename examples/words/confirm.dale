@@ -1,4 +1,4 @@
-# Shows the plan and asks a person to confirm before the task starts.
+# Asks a person to confirm. Nothing below it runs without a yes.
 
 task publish {
   confirm "Updates the live site"
@@ -15,6 +15,35 @@ task deploy {
   app_version = run git describe --tags
   confirm "Deploys ${app_version} to production"
   run ./deploy.sh ${app_version}
+}
+
+task apply {
+  in "infra" {
+    run terraform plan -out=plan.tfplan
+    confirm "Applies this plan"
+    run terraform apply plan.tfplan
+  }
+}
+
+task ship {
+  branch = run git branch --show-current
+  if branch is not "main" {
+    fail "Go to the branch main first"
+  }
+  confirm "Ships the branch main"
+  needs bundle
+  run ./ship.sh
+}
+
+task bundle {
+  run npm run build
+}
+
+task publish-all {
+  for app in ["web", "api"] {
+    confirm "Publishes ${app}"
+    run ./publish.sh ${app}
+  }
 }
 
 task publish-app {

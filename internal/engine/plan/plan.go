@@ -20,6 +20,8 @@ type Plan struct {
 	World *eval.World
 	Tasks []*Task
 	Uses  []Use
+	// Questions has each confirm that this call can reach, in the order of the tasks.
+	Questions []Question
 	// MissingFile is the error of a known file of stdin that no program can read.
 	MissingFile error
 	// Pipe is the place that reads @pipe, or nil if no task of the call reads it.
@@ -39,6 +41,8 @@ type Task struct {
 	Needs []Group
 	// Parallel tells whether other tasks can run at the same time.
 	Parallel bool
+	// unreached tells whether a line above each needs that leads here surely ends its task.
+	unreached bool
 }
 
 type Param struct {
@@ -50,6 +54,7 @@ type Param struct {
 
 // Group is one line needs.
 type Group struct {
+	Line     *syntax.Needs
 	Parallel bool
 	Tasks    []*Task
 }
@@ -95,6 +100,7 @@ func Build(world *eval.World, env system.Env, goal Goal) (*Plan, error) {
 	if _, err := b.add(goal, false); err != nil {
 		return nil, err
 	}
+	b.plan.findQuestions()
 	return b.plan, b.plan.walk()
 }
 
@@ -168,7 +174,7 @@ func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 			WithCause(diagnostic.Say("a call runs up to <count> tasks, and the same task with another value is another one", diagnostic.Count(maxTasks)))
 	}
 	b.seen[task.key()] = task // before its needs, so that the limit counts it
-	for _, needs := range goal.Task.Decl.Needs {
+	for _, needs := range syntax.NeedsOf(goal.Task.Decl.Body.Steps) {
 		group, err := b.group(task, needs, parallel)
 		if err != nil {
 			return nil, err
@@ -220,7 +226,7 @@ func standIn(caller *Task, p check.Variable, word syntax.Word) value.Value {
 }
 
 func (b *builder) group(caller *Task, needs *syntax.Needs, parallel bool) (Group, error) {
-	group := Group{Parallel: needs.Parallel && len(needs.Calls) > 1}
+	group := Group{Line: needs, Parallel: needs.Parallel && len(needs.Calls) > 1}
 	for _, call := range needs.Calls {
 		task := b.plan.World.Project.Task(call.Task.Name)
 		goal, err := b.goalOf(caller, task, call)
@@ -307,14 +313,6 @@ func (p *Plan) HasParallel() bool {
 	return slices.ContainsFunc(p.Tasks, func(t *Task) bool { return t.Parallel })
 }
 
-// HasConfirm tells whether one of the steps asks the person. The check lets a confirm only in the body and in an if.
-func HasConfirm(steps []syntax.Step) bool {
-	return has(steps, func(step syntax.Step) bool {
-		_, ok := step.(*syntax.Confirm)
-		return ok
-	})
-}
-
 // preview gives the name its value, or none if the plan cannot know it.
 func preview(project *check.Project, frame *eval.Frame, line *syntax.Assign) error {
 	if !project.Known(line.Value) {
@@ -334,11 +332,8 @@ func preview(project *check.Project, frame *eval.Frame, line *syntax.Assign) err
 // chosen gives the steps of the side of an if that runs. known is false if only a program can tell.
 func chosen(project *check.Project, frame *eval.Frame, s *syntax.If) (steps []syntax.Step, known bool) {
 	for _, branch := range s.Branches {
-		if !project.Known(branch.Question) {
-			return nil, false
-		}
-		yes, err := frame.Question(branch.Question, eval.NeverOver)
-		if err != nil {
+		yes, known := answer(project, frame, branch.Question)
+		if !known {
 			return nil, false
 		}
 		if yes {
@@ -349,6 +344,33 @@ func chosen(project *check.Project, frame *eval.Frame, s *syntax.If) (steps []sy
 		return nil, true
 	}
 	return s.Else.Steps, true
+}
+
+// answer looks at Known first, because a question about a file reads the disk. One known part can decide an
+// and or an or.
+func answer(project *check.Project, frame *eval.Frame, q syntax.Question) (yes, known bool) {
+	// The lines below answer a question that has no other inside.
+	//exhaustive:ignore
+	switch q := q.(type) {
+	case *syntax.Not:
+		yes, known = answer(project, frame, q.Question)
+		return !yes, known
+	case *syntax.Logic:
+		decisive, all := q.Op == "or", true
+		for _, part := range q.Parts {
+			yes, known = answer(project, frame, part)
+			if known && yes == decisive {
+				return yes, true
+			}
+			all = all && known
+		}
+		return !decisive, all
+	}
+	if !project.Known(q) {
+		return false, false
+	}
+	yes, err := frame.Question(q, eval.NeverOver)
+	return yes, err == nil
 }
 
 func bodies(s *syntax.If) [][]syntax.Step {

@@ -195,8 +195,8 @@ type taskPart int
 
 const (
 	helpPart taskPart = iota
-	paramPart
-	needsPart
+	headPart          // param, env NAME: type and needs, in any order
+	openPart          // the lines that can come before needs, see Prepares
 	stepPart
 )
 
@@ -251,7 +251,7 @@ func (p *parser) readLockName() *Name {
 
 // readTaskLine reads one line of the body, and gives the part of the task that the line belongs to.
 func (p *parser) readTaskLine(task *Task, isTask bool) taskPart {
-	t, mistakes := p.peek(), p.mistakes
+	t := p.peek()
 	switch {
 	case p.isAssignment():
 	case t.is("help", "needs") && !isTask:
@@ -273,17 +273,21 @@ func (p *parser) readTaskLine(task *Task, isTask bool) taskPart {
 		return helpPart
 	case t.is("param"):
 		task.Params = appendRight(p, task.Params, p.readParam)
-		return paramPart
+		return headPart
 	case p.isEnvDecl():
 		task.Env = appendRight(p, task.Env, p.readEnvDecl)
-		return paramPart
+		return headPart
 	case t.is("needs"):
-		task.Needs = appendRight(p, task.Needs, p.readNeeds)
-		return needsPart
+		task.Body.Steps = appendRight(p, task.Body.Steps, func() Step { return p.readNeeds() })
+		return headPart
 	}
+	before := len(task.Body.Steps)
 	task.Body.Steps = appendRight(p, task.Body.Steps, p.readStep)
-	if p.mistakes > mistakes && t.kind == word && !isStepWord(t.text) {
-		return p.part
+	if len(task.Body.Steps) == before {
+		return p.part // the line has an error, so nobody knows what it is
+	}
+	if Prepares(task.Body.Steps[before]) {
+		return openPart
 	}
 	return stepPart
 }
@@ -297,15 +301,15 @@ func (p *parser) checkOrder(own taskPart) {
 	if p.part <= own {
 		return
 	}
-	d := diagnostic.New(diagnostic.ParamLate, p.placeOf(t), t.text)
-	if p.part == needsPart {
-		d.Message = t.text + " goes before needs"
+	if t.is("needs") {
+		p.report(diagnostic.New(diagnostic.NeedsLate, p.placeOf(t)))
+		return
 	}
-	p.report(d)
+	p.report(diagnostic.New(diagnostic.ParamLate, p.placeOf(t), t.text))
 }
 
 func (p *parser) readParam() *Param {
-	p.checkOrder(paramPart)
+	p.checkOrder(headPart)
 	keyword, t := p.next(), p.peek()
 	defer p.endLine()
 	if t.kind != word || t.text[0] == '_' {
@@ -320,14 +324,14 @@ func (p *parser) readParam() *Param {
 }
 
 func (p *parser) readEnvDecl() *EnvDecl {
-	p.checkOrder(paramPart)
+	p.checkOrder(headPart)
 	defer p.endLine()
 	decl, _ := p.readEnv().(*EnvDecl)
 	return decl
 }
 
 func (p *parser) readNeeds() *Needs {
-	p.checkOrder(needsPart)
+	p.checkOrder(openPart)
 	keyword := p.next()
 	defer p.endLine()
 	if !p.accept("parallel") {

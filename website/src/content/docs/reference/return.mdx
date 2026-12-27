@@ -1,13 +1,14 @@
 ---
 title: "return"
-description: "Ends a function and gives a value back to its caller."
+description: "Ends a function, which can give a value back, or ends a task early."
 example: "words/return.dale"
 forms:
   - return VALUE
   - return "TEXT"
+  - return
 rules:
-  - "Use it only in a `function`. In a task, it is an error."
-  - "It can be inside an `if`, the block of a command or an `on error`. The function ends there."
+  - "Only a `function` gives a value back. In a task, `return` goes alone."
+  - "It can be inside an `if`, the block of a command or an `on error`. The function or the task ends there, without an error."
   - "If a function returns a value, every path in it ends in `return` or `fail`."
   - "Every `return` of a function gives back the same type."
   - "`return` alone leaves early a function that gives no value back."
@@ -120,7 +121,7 @@ tasks.dale:2:3  error: a task cannot return a value
   Cause: only a function returns a value
 ```
 
-Only a function gives a value back. A task has no caller to give it to.
+Only a function gives a value back. A task has no caller to give it to, so its `return` goes alone.
 
 ## In everyday use
 
@@ -187,6 +188,49 @@ task deploy {
 A `run` does not go inside an `if`, so the answer gets a name first.
 
 In this example: [`task`](/reference/task/), [`function`](/reference/function/), [`run`](/reference/run/), [`=`](/reference/equals/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`not`](/reference/not/), [`fail`](/reference/fail/).
+
+## Leave a task early
+
+<LineByLine>
+
+```dale
+task release {
+  if not file "changes.txt" exists {
+    print "Nothing to release"
+    return
+  }
+  needs build
+  run ./release.sh
+}
+
+task build {
+  run npm run build
+}
+```
+
+- **1** Defines the task `release`.
+- **2** If the file `"changes.txt"` does not exist:
+- **3** Shows this text on the screen.
+- **4** Ends the task here, without an error.
+- **6** Then, runs the task `build`.
+- **7** Calls `release.sh`.
+- **10** Defines the task `build`.
+- **11** Calls `npm` to build the site.
+
+</LineByLine>
+
+```terminal
+$ dale release
+
+Nothing to release
+
+build     skipped
+release   done, returned at line 4
+```
+
+Without the file, `build` does not run either, because only `release` asks for it. The result line says where the task ended, so a log shows that nothing was released. The `on exit` lines above the `return` still run.
+
+In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`file exists`](/reference/file-exists/), [`not`](/reference/not/), [`print`](/reference/print/), [`needs`](/reference/needs/), [`run`](/reference/run/).
 
 ## In the block of a command
 

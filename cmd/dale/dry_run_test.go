@@ -52,6 +52,61 @@ function push {
 `, "deploy", "--title=a\x1b[2Jb\nc")
 }
 
+func TestADryRunShowsEachQuestionWhereItComes(t *testing.T) {
+	s := newStage(t, `
+task deploy {
+  param target: staging or production
+  if target is staging {
+    return
+  }
+  confirm "Deploy to ${target}?"
+  tag = run act version
+  confirm "Deploy ${tag}?"
+  needs parallel {
+    lint area=web
+    build
+  }
+  if file "notes" exists {
+    confirm "Publish the notes?"
+    return
+  }
+  confirm "Send it?"
+  run act send
+}
+
+task lint {
+  param area: text
+  run act lint ${area}
+}
+
+task build {
+  run act build
+}
+`)
+	s.expectPlan(`
+  At the same time
+    1  lint area=web
+         act lint web
+    2  build
+         act build
+  3  deploy target=production   asks "Deploy to production?"
+       tag = run act version
+       asks "Deploy ${tag}?"
+       needs lint area=web, build
+       if file "notes" exists
+         may ask "Publish the notes?"
+         return
+       may ask "Send it?"
+       act send
+`, "deploy", "--target=production")
+	s.expectPlan(`
+  At the same time
+    1  lint area=web   skipped
+    2  build   skipped
+  3  deploy target=staging
+`, "deploy", "--target=staging")
+}
+
 func TestADryRunNeverShowsASecret(t *testing.T) {
 	s := newStage(t, `
 task login {

@@ -19,7 +19,7 @@
   },
   "confirm if": {
     "prefix": "confirm if",
-    "description": "Asks before starting, only for one value",
+    "description": "Asks a person, only for one value",
     "body": [
       "if ${1:target} is ${2:production} {",
       "  confirm \"${3:What will change}\"",
@@ -422,7 +422,7 @@
   },
   "confirm": {
     "prefix": "confirm",
-    "description": "Asks before starting",
+    "description": "Asks a person; nothing below it runs without a yes",
     "body": "confirm \"${1:What will change}\""
   },
   "fail": {
@@ -439,6 +439,15 @@
     "prefix": "return",
     "description": "Gives back the value of a function",
     "body": "return ${1:value}"
+  },
+  "if return": {
+    "prefix": "if return",
+    "description": "Ends a task early, without an error",
+    "body": [
+      "if ${1:value} {",
+      "  return",
+      "}"
+    ]
   },
   "if": {
     "prefix": "if",

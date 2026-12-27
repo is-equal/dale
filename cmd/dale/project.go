@@ -330,8 +330,7 @@ func withLeft(view terminal.Screen, code int, left error) int {
 
 // startsProgram is false if only an answer of the person or an if can tell it.
 func startsProgram(planned *plan.Plan) bool {
-	asks := slices.ContainsFunc(planned.Tasks, func(t *plan.Task) bool { return plan.HasConfirm(t.Check.Decl.Body.Steps) })
-	return !asks && slices.ContainsFunc(planned.Uses, func(u plan.Use) bool { return u.Need == plan.Always })
+	return len(planned.Questions) == 0 && slices.ContainsFunc(planned.Uses, func(u plan.Use) bool { return u.Need == plan.Always })
 }
 
 // openStore gives the memory of other runs and the claims of this one. The two need the same folder and the same

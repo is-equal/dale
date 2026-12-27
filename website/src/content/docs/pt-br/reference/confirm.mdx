@@ -1,11 +1,11 @@
 ---
 title: "confirm"
-description: "Mostra o plano e pede a confirmação de uma pessoa antes de a tarefa começar."
+description: "Pede a confirmação de uma pessoa. Nada abaixo dele roda sem um sim."
 rules:
-  - 'Fica antes dos passos. Acima dele só podem vir linhas que guardam um valor, como `app_version = run …`.'
-  - 'Pode ficar dentro de um `if` que testa parâmetros, variáveis de ambiente, `@system`, valores do topo do arquivo e os valores que estão acima dele.'
-  - 'A mensagem pode usar os mesmos valores, menos um `secret`.'
-  - 'Não fica dentro de um `for`, do bloco de um comando nem de uma `function`.'
+  - 'Fica nos passos de uma tarefa, também dentro de um `if`, de um `for`, de um `in` e do bloco de um comando.'
+  - 'Não fica dentro de uma `function`, de um `on error` nem de um `on exit`.'
+  - 'Se acima dele só há `needs` e valores que a dale já conhece, a dale pergunta antes de tudo. Senão, pergunta na linha dele.'
+  - 'A mensagem pode usar qualquer valor das linhas acima, menos um `secret`.'
   - '`y`, `Y` e `yes` continuam. Qualquer outra resposta interrompe a tarefa, com o código de saída 1.'
   - 'Sem uma pessoa no terminal, a dale recusa. Um pipeline responde com `--confirm`.'
   - '`--confirm` aprova a chamada inteira, com as tarefas do `needs`. Não leva nome.'
@@ -36,6 +36,8 @@ task publish {
 </LineByLine>
 
 A dale mostra o plano, que é a lista do que vai rodar, e espera a resposta. Se a pessoa não responder que sim, nenhum passo roda, e a dale sai com 1. Quando não há uma pessoa no terminal, ela recusa. Um serviço automático aprova com `dale publish --confirm`. Se várias tarefas da chamada têm um `confirm`, a dale faz a pergunta de cada um.
+
+Você escolhe [quando a pergunta vem](#quando-a-pergunta-vem) pelo lugar da linha.
 
 <Columns>
 <Column title="Quando dá certo">
@@ -76,30 +78,54 @@ Aqui um pipeline ou uma IA chamou a tarefa, e não havia ninguém para responder
 <Column title="Assim não funciona">
 
 ```dale fragment
-run docker push registry.example/my-app:latest
-confirm "Updates the live site"
+task publish {
+  run push
+}
+
+function push {
+  confirm "Updates the live site"
+  run docker push registry.example/my-app:latest
+}
 ```
 
 </Column>
 <Column title="Assim funciona">
 
 ```dale fragment
-confirm "Updates the live site"
-run docker push registry.example/my-app:latest
+task publish {
+  confirm "Updates the live site"
+  run push
+}
+
+function push {
+  run docker push registry.example/my-app:latest
+}
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:2:1  error: confirm comes after a step
+tasks.dale:6:3  error: confirm does not go inside a function
 
-  confirm "Updates the live site"
-  ^^^^^^^
-  Cause: only lines that keep a value come before the question
+    confirm "Updates the live site"
+    ^^^^^^^
+  Cause: a question goes in the steps of a task
+  Next: put confirm in the task, before run push
 ```
 
-`confirm` fica antes dos passos, para nada mudar antes da resposta.
+Na tarefa, quem lê vê que ela pergunta. Um `on error` e um `on exit` também não aceitam um `confirm`, porque pode não haver ninguém ali para responder.
+
+## Quando a pergunta vem
+
+A dale roda as linhas de uma tarefa na ordem em que você escreve, e o `confirm` é uma dessas linhas:
+
+| O que está acima do `confirm` | Quando a dale pergunta |
+|---|---|
+| Nada, `needs`, ou valores que a dale já conhece, como um parâmetro | Antes de tudo, com o plano |
+| Um passo, um `print`, ou um valor que um programa ou um arquivo dá | Na linha dele |
+
+Para perguntar cedo, escreva o `confirm` acima do [`needs`](/pt-br/reference/needs/). Para perguntar só depois do build, guarde um valor abaixo de `needs build` e use-o na pergunta.
 
 ## No dia a dia
 
@@ -153,13 +179,115 @@ Continue? [y/N] y
 deploy   done   12s
 ```
 
-A pessoa confirma sabendo exatamente o que vai acontecer. Acima do `confirm`, uma linha só pode guardar um valor: a saída de um programa, o conteúdo de um arquivo ou o resultado de uma ação como `text … trim`. Um `run` sem `NAME =` ali é um erro.
+A pessoa confirma sabendo exatamente o que vai acontecer.
 
-- A dale roda essas linhas antes de tudo, até das tarefas do [`needs`](/pt-br/reference/needs/). Se uma falha, a tarefa para e não pergunta nada.
-- A dale não sabe se um programa também muda alguma coisa. Chame um que só lê.
+- Se uma linha acima da pergunta falha, a tarefa para e não pergunta nada.
+- Se a tarefa tem um [`needs`](/pt-br/reference/needs/), escreva-o abaixo do `confirm`. Assim, as tarefas pedidas também esperam a resposta.
 - O `--dry-run` não roda nada, então mostra o nome: `asks "Deploys ${app_version} to production"`.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/), [`${name}`](/pt-br/reference/value/).
+
+## Perguntar entre dois passos
+
+<LineByLine>
+
+```dale
+task apply {
+  in "infra" {
+    run terraform plan -out=plan.tfplan
+    confirm "Applies this plan"
+    run terraform apply plan.tfplan
+  }
+}
+```
+
+- **1** Define a tarefa `apply`.
+- **2** Na pasta `"infra"`:
+- **3** Chama `terraform` para mostrar o que vai mudar e guardar o plano em um arquivo.
+- **4** Pede a confirmação de uma pessoa, abaixo do plano do `terraform`.
+- **5** Chama `terraform` para fazer as mudanças desse plano.
+
+</LineByLine>
+
+```terminal
+$ dale apply
+
+Applies this plan
+Continue? [y/N] y
+
+apply   done   12s
+```
+
+A pessoa lê a saída do primeiro passo antes de responder. Se a resposta não for sim, o erro diz que uma parte já rodou:
+
+```text
+tasks.dale:4:5  error: apply stopped at this question
+  Cause: the answer was not yes, and the steps before it already ran
+```
+
+O [`on exit`](/pt-br/reference/on-exit/) da tarefa ainda roda. As tarefas que rodam ao mesmo tempo terminam, e a saída delas espera a resposta. O tempo da pessoa não conta no tempo da tarefa. Sem uma pessoa e sem `--confirm`, a dale para antes do primeiro passo, porque já vê essa pergunta no plano.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`in`](/pt-br/reference/in/), [`run`](/pt-br/reference/run/).
+
+## Verificar algo antes da pergunta
+
+<LineByLine>
+
+```dale
+task ship {
+  branch = run git branch --show-current
+  if branch is not "main" {
+    fail "Go to the branch main first"
+  }
+  confirm "Ships the branch main"
+  needs bundle
+  run ./ship.sh
+}
+
+task bundle {
+  run npm run build
+}
+```
+
+- **1** Define a tarefa `ship`.
+- **2** Roda `git` para achar o branch atual e guarda a saída em `branch`.
+- **3** Se `branch` não for `"main"`:
+- **4** Interrompe a tarefa com um erro e mostra essa mensagem.
+- **6** Mostra o plano e pede a confirmação de uma pessoa.
+- **7** Depois, roda a tarefa `bundle`.
+- **8** Chama `ship.sh`.
+- **11** Define a tarefa `bundle`.
+- **12** Chama `npm` para montar o site.
+
+</LineByLine>
+
+Em outro branch, a dale não pergunta nem monta nada. Para terminar a tarefa sem um erro, use [`return`](/pt-br/reference/return/#sair-mais-cedo-de-uma-tarefa) no lugar do `fail`.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`if`](/pt-br/reference/if/), [`is, is not`](/pt-br/reference/is/), [`fail`](/pt-br/reference/fail/), [`needs`](/pt-br/reference/needs/), [`run`](/pt-br/reference/run/), [`=`](/pt-br/reference/equals/).
+
+## Perguntar para cada item
+
+<LineByLine>
+
+```dale
+task publish-all {
+  for app in ["web", "api"] {
+    confirm "Publishes ${app}"
+    run ./publish.sh ${app}
+  }
+}
+```
+
+- **1** Define a tarefa `publish-all`.
+- **2** Para cada item da lista, com o nome dele em `app`:
+- **3** Pede a confirmação de uma pessoa, com o nome do aplicativo na pergunta.
+- **4** Chama `publish.sh`, com esse nome.
+
+</LineByLine>
+
+Uma resposta que não é sim para a tarefa toda, então os próximos itens também não rodam. Para deixar só um item de fora, escolha a lista com um parâmetro.
+
+Neste exemplo: [`task`](/pt-br/reference/task/), [`for`](/pt-br/reference/for/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
 ## Pedir confirmação só em production
 
@@ -193,7 +321,7 @@ publish-app target=staging   done   3.2s
 
 Aqui `target` é `staging`, então a dale não perguntou nada. Um pipeline só precisa de `--confirm` para `production`. Com `staging`, a dale ignora a opção.
 
-A pergunta continua vindo antes dos passos. Por isso, o `if` só pode testar o que a dale já sabe nessa hora, o que inclui um [valor guardado acima dele](#mostrar-um-valor-na-pergunta). Quando outra tarefa chama esta com [`needs`](/pt-br/reference/needs-value/), o `if` usa os valores dessa chamada.
+O `if` pode testar qualquer valor das linhas acima dele. A dale já conhece o parâmetro, então pergunta antes de tudo. Quando outra tarefa chama esta com [`needs`](/pt-br/reference/needs-value/), o `if` usa os valores dessa chamada.
 
 O segundo jeito são duas tarefas que chamam a mesma função:
 
@@ -306,7 +434,7 @@ Neste exemplo: [`task`](/pt-br/reference/task/), [`param`](/pt-br/reference/para
 
 ## Não confunda
 
-`confirm` é a pergunta da dale, antes de qualquer passo. Um programa também pode fazer as dele, na hora em que roda.
+`confirm` é a pergunta da dale. Um programa também pode fazer as dele, na hora em que roda, e o `--confirm` não responde a elas.
 
 ## Quando não usar
 

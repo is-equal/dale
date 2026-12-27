@@ -36,10 +36,12 @@ type task struct {
 	ignored                    []terminal.Failure
 	skipped                    terminal.SkippedSteps
 
-	// ran and chosen have the values and the sides of if that the question needed, so that no program
-	// runs again and no side changes.
-	ran    map[syntax.Step]bool
-	chosen map[*syntax.If]int
+	// approved has the questions that the person already answered with a yes. A question that is not here asks again.
+	approved map[*syntax.Confirm]bool
+	// opening tells whether the lines before the wait for room run, see syntax.Opening.
+	opening bool
+	// arrived tells the group that this task works, waits or asks, so that the gate does not wait for it, see require.
+	arrived func()
 
 	mu      sync.Mutex
 	view    terminal.Task
@@ -49,19 +51,16 @@ type task struct {
 }
 
 func newTask(r *runner, t *plan.Task) *task {
-	k := &task{r: r, plan: t, ended: make(chan struct{}), ran: map[syntax.Step]bool{}, chosen: map[*syntax.If]int{}}
+	k := &task{r: r, plan: t, ended: make(chan struct{}), approved: map[*syntax.Confirm]bool{}}
 	t.Frame.Env.Set(ParentVar, t.Name())
 	k.scope = &scope{task: k, frame: t.Frame, name: t.Name()}
 	return k
 }
 
-// update sends the new state of the task to the screen. Before the question, no task is on it.
+// update sends the new state of the task to the screen.
 func (k *task) update(change func(*terminal.Task)) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if !k.isOnScreen() {
-		return
-	}
 	change(&k.view)
 	k.r.Screen.Update(k.view)
 }
@@ -76,35 +75,82 @@ func (k *task) state() terminal.State {
 	return k.view.State
 }
 
-func (k *task) isOnScreen() bool { return k.view.Name != "" }
-
-// isParallel is false before the question, because those lines run one at a time.
-func (k *task) isParallel() bool { return k.plan.Parallel && k.isOnScreen() }
-
-// skip is for a task that never started.
+// skip is for a task whose steps never started, also if some of its lines before needs ran.
 func (k *task) skip() {
 	if k.view.State == terminal.Waiting && !k.worked {
 		k.update(func(v *terminal.Task) { v.State, v.Wait = terminal.Skipped, terminal.Wait{} })
 	}
 }
 
+// perform runs the lines in the written order. Only a part of them needs room, see syntax.Opening.
 func (k *task) perform(arrived func()) bool {
-	if !k.r.requireAll(k.plan.Needs, arrived) {
-		return false
-	}
+	k.arrived = arrived
 	steps := k.plan.Check.Decl.Body.Steps
-	if len(steps) == 0 {
+	k.opening = true
+	opening := syntax.Opening(steps)
+	for i, step := range steps[:opening] {
+		if line, ok := step.(*syntax.Needs); ok {
+			if !k.runNeeds(line) {
+				return false
+			}
+			continue
+		}
+		if !k.starts() {
+			return false
+		}
+		if err := k.scope.steps(steps[i : i+1]); err != nil {
+			return k.conclude(leavesOut(err, i < len(steps)-1))
+		}
+	}
+	k.opening = false
+	if len(steps) == len(k.plan.Needs) {
 		k.update(func(v *terminal.Task) { v.State = terminal.Done })
 		return true
 	}
-	if k.cut = k.r.interrupted() || !k.enter(arrived); k.cut {
+	if opening == len(steps) {
+		return k.conclude(nil)
+	}
+	hasBegun := !k.view.Start.IsZero()
+	if k.r.interrupted() || !k.enter() {
+		if hasBegun {
+			return k.conclude(errInterrupted)
+		}
+		k.cut = true
 		return false
 	}
 	defer k.r.Gate.Leave(schedule.RequestID(k.plan.Number))
-	return k.run(steps)
+	return k.conclude(k.scope.steps(steps[opening:]))
 }
 
-func (k *task) enter(arrived func()) bool {
+// runNeeds runs the tasks of a line needs. Their time is not of this task, so its clock starts again after them.
+func (k *task) runNeeds(line *syntax.Needs) bool {
+	k.update(func(v *terminal.Task) { v.State, v.Step, v.Start = terminal.Waiting, terminal.Step{}, time.Time{} })
+	return k.r.requireGroup(k.plan.Group(line), k.arrived)
+}
+
+// starts starts the clock before the first line, or before the first one after a needs. It is false if a Ctrl-C came
+// before that, and then the task did not start.
+func (k *task) starts() bool {
+	if !k.view.Start.IsZero() {
+		return true
+	}
+	if k.cut = k.r.interrupted(); k.cut {
+		return false
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.view.Start = k.r.Now()
+	return true
+}
+
+// leaveOut takes the time that a person thought out of the time of the task.
+func (k *task) leaveOut(thought time.Duration) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.view.Start = k.view.Start.Add(thought)
+}
+
+func (k *task) enter() bool {
 	began := k.r.Now()
 	var waitedFor diagnostic.Text
 	tell := func(why schedule.Reason) {
@@ -116,9 +162,11 @@ func (k *task) enter(arrived func()) bool {
 		default:
 			waitedFor = diagnostic.Text{}
 		}
-		k.update(func(v *terminal.Task) { v.Wait = terminal.Wait{Since: began, Reason: why} })
+		k.update(func(v *terminal.Task) {
+			v.State, v.Step, v.Wait = terminal.Waiting, terminal.Step{}, terminal.Wait{Since: began, Reason: why}
+		})
 	}
-	low, ok := k.r.Gate.Enter(k.request(), k.usage, tell, arrived, k.r.Interrupted)
+	low, ok := k.r.Gate.Enter(k.request(), k.usage, tell, k.arrived, k.r.Interrupted)
 	if !ok {
 		return false
 	}
@@ -129,9 +177,10 @@ func (k *task) enter(arrived func()) bool {
 	return true
 }
 
-func (k *task) run(steps []syntax.Step) bool {
-	err := k.scope.steps(steps)
-	if err == nil {
+// conclude cleans up and gives the result. err is what ended the steps, or nil after the last one.
+func (k *task) conclude(err error) bool {
+	back, isReturn := errors.AsType[*returned](err)
+	if isReturn || err == nil {
 		err = k.scope.written()
 	}
 	f := asFailure(err)
@@ -168,6 +217,9 @@ func (k *task) run(steps []syntax.Step) bool {
 	if left := k.r.Programs.End(process.UnitID(k.plan.Number), endGrace); left != nil {
 		failLate(&failure{problem: diagnostic.Problem{Code: 1}})
 		k.say(diagnostic.Say("error: <cause>", diagnostic.Reason(left)))
+	}
+	if isReturn && back.early {
+		k.view.ReturnedAt = back.line
 	}
 	k.finish(f != nil, stopped)
 	return f == nil && !stopped
@@ -245,48 +297,6 @@ func (k *task) end(used process.Usage) {
 	k.current = nil
 	k.cpu += used.CPU
 	k.peak = max(k.peak, used.Peak)
-}
-
-// prelude runs the lines before the last confirm that this run reaches, and gives the questions.
-func (k *task) prelude() ([]question, error) {
-	var asked []question
-	err := k.scope.prelude(k.plan.Check.Decl.Body.Steps, false, &asked)
-	return asked, err
-}
-
-func (s *scope) prelude(steps []syntax.Step, all bool, asked *[]question) error {
-	k := s.task
-	for i, step := range steps {
-		if !all && !plan.HasConfirm(steps[i:]) {
-			return nil
-		}
-		// The check refuses a confirm below any other step, see isAct.
-		//exhaustive:ignore
-		switch step := step.(type) {
-		case *syntax.Confirm:
-			text, err := s.frame.OneLine(step.Text)
-			if err != nil {
-				return err
-			}
-			*asked = append(*asked, question{k.plan.Name(), text, s.frame.Preview(step.Text)})
-			k.ran[step] = true
-		case *syntax.If:
-			side, err := s.side(step)
-			if err != nil {
-				return err
-			}
-			k.chosen[step] = side
-			if err := s.prelude(stepsOf(step, side), all || plan.HasConfirm(steps[i+1:]), asked); err != nil {
-				return err
-			}
-		case *syntax.Assign:
-			if err := s.step(step); err != nil {
-				return err
-			}
-			k.ran[step] = true
-		}
-	}
-	return nil
 }
 
 func notUTF8(what diagnostic.Text, at diagnostic.Place) *failure {

@@ -378,9 +378,9 @@ const interruptedCode = 130
 
 const confirmFile = `
 task publish {
-  needs build
   tag = run act version
   confirm "Publishes ${tag}"
+  needs build
   run act publish ${tag}
 }
 
@@ -389,7 +389,7 @@ task build {
 }
 `
 
-func TestTheValueOfAQuestionRunsOnceBeforeEveryTask(t *testing.T) {
+func TestTheValueOfAQuestionAboveNeedsRunsOnceBeforeTheOtherTasks(t *testing.T) {
 	s := newStage(t, confirmFile)
 	c := s.start("publish", "--confirm")
 	for _, want := range []struct{ words, output string }{{"version", "v2\n"}, {"build", ""}, {"publish v2", ""}} {
@@ -448,8 +448,9 @@ func TestAWrongValueOfTheVariableOfTheResourcesIsAnError(t *testing.T) {
 
 func TestNoTaskRunsWithoutAPersonToConfirm(t *testing.T) {
 	s := newStage(t, confirmFile)
-	_, order := s.perform(2, nil, "publish")
-	expectOrder(t, order, "version")
+	output, order := s.perform(2, nil, "publish")
+	expectOrder(t, order)
+	expectText(t, output, "Question: Publishes ${tag}")
 }
 
 func TestADryRunStartsNoProgramAndNeedsNone(t *testing.T) {

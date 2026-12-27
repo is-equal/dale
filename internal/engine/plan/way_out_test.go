@@ -48,6 +48,23 @@ func TestTheWayOutOfAnErrorIsAccepted(t *testing.T) {
 			"task a {\n  run build app=web\n  run npm\n}" + build, "did you mean: needs build app=web",
 			"task a {\n  [suggestion]\n  run npm\n}" + build,
 		},
+		"a task below lines that prepare": {
+			"task a {\n  param app: text\n  needs other\n  tag = run git\n  print tag\n  run build app=${app}\n}\ntask other {\n  run npm\n}" + build,
+			"did you mean: needs build app=${app}",
+			"task a {\n  param app: text\n  needs other\n  tag = run git\n  print tag\n  [suggestion]\n}\ntask other {\n  run npm\n}" + build,
+		},
+		"a task with a value of such a line": {
+			"task a {\n  tag = run git\n  run build app=${tag}\n}" + build, "Next: put the steps of build in a function",
+			"function make {\n  param app: text\n  run npm ${app}\n}\ntask a {\n  tag = run git\n  run make app=${tag}\n}\n",
+		},
+		"a needs below a step": {
+			"task a {\n  run git\n  needs build\n}" + build, "Cause: only lines that keep a value, check, print or ask come before needs",
+			"task a {\n  tag = run git\n  if tag is \"\" {\n    fail \"no tag\"\n  }\n  print tag\n  confirm \"Go?\"\n  needs build\n}" + build,
+		},
+		"a confirm in a function": {
+			"task a {\n  run ship\n}\nfunction ship {\n  confirm \"Go?\"\n  run npm\n}\n", "Next: put confirm in the task, before run ship",
+			"task a {\n  confirm \"Go?\"\n  run ship\n}\nfunction ship {\n  run npm\n}\n",
+		},
 		"a task in the middle": {
 			"task a {\n  for app in [\"b\"] {\n    run build app=${app}\n  }\n}" + build,
 			"Next: put the steps of build in a function, and call the function here and in build",

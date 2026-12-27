@@ -20,10 +20,23 @@ func (f *failure) text() diagnostic.Text { return f.problem.Shown(f.source) }
 
 var errInterrupted = errors.New("interrupted by Ctrl-C")
 
-// returned carries the value of return out of the blocks of a function.
-type returned struct{ value value.Value }
+// returned carries return out of the blocks of a task or of a function, with its value.
+type returned struct {
+	value value.Value
+	line  int
+	// early tells whether it left out a step below it, or an item of a for.
+	early bool
+}
 
 func (*returned) Error() string { return "return" }
+
+// leavesOut marks a return that ends more steps than its own block.
+func leavesOut(err error, more bool) error {
+	if back, ok := errors.AsType[*returned](err); ok {
+		back.early = back.early || more
+	}
+	return err
+}
 
 // expired goes up to the step that wrote the timeout, past every on error on the way.
 type expired struct{ limit *limit }

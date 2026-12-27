@@ -57,6 +57,9 @@ var proofs = map[string]proof{
 	"Print": {
 		file: "  print \"hello\"\n}\n", said: "hello\n",
 	},
+	"Needs": {
+		file: "  x = run act one\n  needs b\n  run act ${x}\n}\ntask b {\n  run act two\n}\n", shown: "\n       needs b\n", ran: []string{"one", "two", ""},
+	},
 	"Confirm": {
 		file: "  confirm \"Ships it\"\n  run act one\n}\n", shown: "1  a   asks \"Ships it\"\n", ran: []string{"one"},
 		said: "confirmed by --confirm: a, \"Ships it\"\n",

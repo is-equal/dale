@@ -134,6 +134,10 @@ func (s *scope) body(steps []syntax.Step) (value.Value, error) {
 }
 
 func (s *scope) program(i invocation) (value.Value, error) {
+	s.task.arrived()
+	if !i.capture || !s.task.opening {
+		s.task.r.worked.Store(true)
+	}
 	words, err := s.frame.Words(i.command.Words)
 	if err != nil {
 		return value.Value{}, err
@@ -477,7 +481,7 @@ func (s *scope) wires(i invocation, name diagnostic.Text) *wires {
 	w.refuse = sync.OnceFunc(func() { close(w.refused) })
 	keep := process.Collect(w.keep)
 	hidden := i.quiet || s.quiet
-	if !hidden && !k.isParallel() {
+	if !hidden && !k.plan.Parallel {
 		w.isDirect = true
 		w.direct(r, s.cleanup)
 		if i.keep {

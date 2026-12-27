@@ -22,7 +22,11 @@ func (p *Plan) Text() diagnostic.Text {
 
 func (p *Plan) title(task *Task) diagnostic.Text {
 	room := diagnostic.Spaces(digits(len(p.Tasks)) - digits(task.Number))
-	return diagnostic.Say("<room><number>  <label>", room, diagnostic.Count(task.Number), task.Label())
+	title := diagnostic.Say("<room><number>  <label>", room, diagnostic.Count(task.Number), task.Label())
+	if task.unreached {
+		return diagnostic.Say("<title>   skipped", title)
+	}
+	return title
 }
 
 func digits(n int) int { return len(strconv.Itoa(n)) }
@@ -43,8 +47,10 @@ func (p *Plan) TextWithSteps() (diagnostic.Text, error) {
 			if after := block.after[i]; len(after) > 0 {
 				line = append(line, diagnostic.Say(", after <numbers>", listed(after)))
 			}
-			s.lines, s.asks = nil, nil
-			s.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, false)
+			s.begin(task, p.Questions)
+			if !task.unreached {
+				s.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, false)
+			}
 			if len(s.asks) > 0 {
 				line = append(line, diagnostic.Say("   <asks>", diagnostic.Join(s.asks, ", ")))
 			}
@@ -60,14 +66,26 @@ func (p *Plan) TextWithSteps() (diagnostic.Text, error) {
 // shower writes the steps that will run. It leaves out what only shows a text or keeps a value that the plan
 // knows, because that value is already in the lines that use it.
 type shower struct {
-	world   *eval.World
-	lines   []diagnostic.Text // of the task
-	asks    []diagnostic.Text // of the task
+	world *eval.World
+	task  *Task
+	lines []diagnostic.Text // of the task
+	asks  []diagnostic.Text // of the task, before the first one runs
+	// moments has the questions of the task that the call can reach.
+	moments map[*syntax.Confirm]moment
 	depth   int
 	unknown error // the first step that it cannot show
 	// visits and brief stop functions that call others twice, as in walker.
 	visits int
 	brief  map[*check.Function]bool
+}
+
+func (s *shower) begin(task *Task, questions []Question) {
+	s.task, s.lines, s.asks, s.moments = task, nil, nil, map[*syntax.Confirm]moment{}
+	for _, q := range questions {
+		if q.Task == task {
+			s.moments[q.Step] = q.moment
+		}
+	}
 }
 
 func (s *shower) add(line diagnostic.Text) {
@@ -135,12 +153,10 @@ func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bo
 		}
 		s.listAdd(frame, step)
 	case *syntax.Print: // it changes nothing
+	case *syntax.Needs:
+		s.needs(step)
 	case *syntax.Confirm:
-		verb := diagnostic.Say("asks")
-		if unsure {
-			verb = diagnostic.Say("may ask")
-		}
-		s.asks = append(s.asks, diagnostic.Say("<verb> <text>", verb, s.text(frame, step.Text.Parts).Quoted()))
+		s.confirm(frame, step)
 	case *syntax.In:
 		s.block(diagnostic.Say("in <folder>", s.value(frame, step.Folder)), func() { ends = s.steps(frame, step.Body.Steps, unsure) })
 		return ends
@@ -162,6 +178,32 @@ func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bo
 		s.meetUnknown(step)
 	}
 	return false
+}
+
+// needs has a line only below another one, to show where the tasks run. They have their own place in the plan.
+func (s *shower) needs(step *syntax.Needs) {
+	if len(s.lines) == 0 {
+		return
+	}
+	var labels []diagnostic.Text
+	for _, task := range s.task.Group(step).Tasks {
+		labels = append(labels, task.Label())
+	}
+	s.add(diagnostic.Say("needs <tasks>", diagnostic.Join(labels, ", ")))
+}
+
+// confirm shows a question of the start beside the task, and another one at its line.
+func (s *shower) confirm(frame *eval.Frame, step *syntax.Confirm) {
+	now, verb := s.moments[step], diagnostic.Say("may ask")
+	if now.Sure {
+		verb = diagnostic.Say("asks")
+	}
+	line := diagnostic.Say("<verb> <text>", verb, s.text(frame, step.Text.Parts).Quoted())
+	if now.AtStart {
+		s.asks = append(s.asks, line)
+		return
+	}
+	s.add(line)
 }
 
 func (s *shower) meetUnknown(step syntax.Step) {
@@ -311,7 +353,7 @@ func (s *shower) choose(frame *eval.Frame, step *syntax.If, unsure bool) (ends b
 	before, titles := len(s.lines), 0
 	otherwise := step.Else
 	for i, branch := range step.Branches {
-		yes, known := s.answer(frame, branch.Question)
+		yes, known := answer(s.world.Project, frame, branch.Question)
 		if !known {
 			title := diagnostic.Say("if ")
 			if titles > 0 {
@@ -340,33 +382,6 @@ func (s *shower) choose(frame *eval.Frame, step *syntax.If, unsure bool) (ends b
 		forgetChanges(frame, body)
 	}
 	return false
-}
-
-// answer looks at Known first, because a question about a file reads the disk. One known part can decide an
-// and or an or.
-func (s *shower) answer(frame *eval.Frame, q syntax.Question) (yes, known bool) {
-	// The lines below answer a question that has no other inside.
-	//exhaustive:ignore
-	switch q := q.(type) {
-	case *syntax.Not:
-		yes, known = s.answer(frame, q.Question)
-		return !yes, known
-	case *syntax.Logic:
-		decisive, all := q.Op == "or", true
-		for _, part := range q.Parts {
-			yes, known = s.answer(frame, part)
-			if known && yes == decisive {
-				return yes, true
-			}
-			all = all && known
-		}
-		return !decisive, all
-	}
-	if !s.world.Project.Known(q) {
-		return false, false
-	}
-	yes, err := frame.Question(q, eval.NeverOver)
-	return yes, err == nil
 }
 
 // known gives the value of an expression, also without the disk.

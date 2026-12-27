@@ -3,7 +3,8 @@ title: "needs"
 description: "Diz qual tarefa precisa terminar antes de esta começar."
 rules:
   - "Cada linha pede uma tarefa. Para pedir outra, escreva mais uma linha. Vírgula é um erro."
-  - "As linhas rodam de cima para baixo, antes de todos os passos desta tarefa."
+  - "As linhas rodam de cima para baixo, antes dos passos desta tarefa."
+  - "Acima dele só pode vir uma linha que guarda um valor, verifica, mostra ou pergunta, e ela roda antes."
   - "Se uma delas falha, as seguintes não começam, nem esta tarefa."
   - "Para rodar várias ao mesmo tempo, use `needs parallel { }`. Dá para misturar os dois."
   - "É o único jeito de uma tarefa chamar outra."
@@ -129,6 +130,22 @@ Aqui, `install` roda primeiro. Depois, `lint` e `test` rodam ao mesmo tempo. `bu
 
 Se uma tarefa sempre depende de outra, escreva o `needs` nela, e não em cada tarefa que a chama. Por exemplo, `test` precisa de `install`, não importa quem chama.
 
+## Verificar algo antes
+
+Uma linha acima do `needs` roda antes das tarefas pedidas:
+
+```dale fragment
+task deploy {
+  if not file "config.json" exists {
+    fail "Create the file config.json first"
+  }
+  needs build
+  run ./deploy.sh
+}
+```
+
+Sem o arquivo, a tarefa para e `build` nem começa. Para parar sem um erro, use [`return`](/pt-br/reference/return/#sair-mais-cedo-de-uma-tarefa). Um passo como `run` acima do `needs` é um erro, porque você conta com as tarefas pedidas antes do trabalho da tarefa.
+
 ## No dia a dia
 
 <LineByLine>
@@ -234,13 +251,13 @@ task test {
 
 </LineByLine>
 
-A pergunta também vem antes de `test`, porque nada roda antes da resposta.
+A dale já conhece tudo o que está acima da pergunta, então também pergunta antes de `test`. Veja [quando a pergunta vem](/pt-br/reference/confirm/#quando-a-pergunta-vem).
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`confirm`](/pt-br/reference/confirm/).
 
 ## Não confunda
 
-`needs` pede uma tarefa, que roda antes de todos os passos. `run` chama um programa ou uma função, na linha em que está. `run` não chama uma tarefa:
+`needs` pede uma tarefa, que roda antes dos passos. `run` chama um programa ou uma função, na linha em que está. `run` não chama uma tarefa:
 
 ```dale fragment
 task publish {

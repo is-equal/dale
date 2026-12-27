@@ -1,6 +1,6 @@
 ---
 title: "confirm"
-description: "Shows the plan and asks a person to confirm before the task starts."
+description: "Asks a person to confirm. Nothing below it runs without a yes."
 example: "words/confirm.dale"
 forms:
   - |-
@@ -16,10 +16,10 @@ forms:
       …
     }
 rules:
-  - 'It goes before the steps. Only lines that keep a value can come above it, such as `app_version = run …`.'
-  - 'It can be inside an `if` that tests parameters, environment variables, `@system`, values from the top of the file and the values above it.'
-  - 'The message can use the same values, but not a `secret`.'
-  - 'It does not go inside a `for`, the block of a command or a `function`.'
+  - 'It goes in the steps of a task, also inside an `if`, a `for`, an `in` and the block of a command.'
+  - 'It does not go inside a `function`, an `on error` or an `on exit`.'
+  - 'If only `needs` and values that dale already knows are above it, dale asks before everything else. If not, it asks at its line.'
+  - 'The message can use any value of the lines above it, but not a `secret`.'
   - '`y`, `Y` and `yes` continue. Any other answer stops the task, with the exit code 1.'
   - 'Without a person at the terminal, dale refuses. A pipeline answers with `--confirm`.'
   - '`--confirm` approves the whole call, also the tasks that it needs. It takes no name.'
@@ -50,6 +50,8 @@ task publish {
 </LineByLine>
 
 dale shows the plan, which is the list of what will run, and waits for the answer. If the person does not answer yes, no step runs, and dale exits with 1. When there is no person at the terminal, it refuses. An automated service approves with `dale publish --confirm`. If several tasks of the call have a `confirm`, dale asks for each one.
+
+You choose [when the question comes](#when-the-question-comes) by the place of its line.
 
 <Columns>
 <Column title="When it works">
@@ -90,30 +92,54 @@ Here a pipeline or an AI called the task, and nobody was there to answer. No ste
 <Column title="This does not work">
 
 ```dale fragment
-run docker push registry.example/my-app:latest
-confirm "Updates the live site"
+task publish {
+  run push
+}
+
+function push {
+  confirm "Updates the live site"
+  run docker push registry.example/my-app:latest
+}
 ```
 
 </Column>
 <Column title="This works">
 
 ```dale fragment
-confirm "Updates the live site"
-run docker push registry.example/my-app:latest
+task publish {
+  confirm "Updates the live site"
+  run push
+}
+
+function push {
+  run docker push registry.example/my-app:latest
+}
 ```
 
 </Column>
 </Columns>
 
 ```terminal
-tasks.dale:2:1  error: confirm comes after a step
+tasks.dale:6:3  error: confirm does not go inside a function
 
-  confirm "Updates the live site"
-  ^^^^^^^
-  Cause: only lines that keep a value come before the question
+    confirm "Updates the live site"
+    ^^^^^^^
+  Cause: a question goes in the steps of a task
+  Next: put confirm in the task, before run push
 ```
 
-`confirm` goes before the steps, so nothing changes before the answer.
+In the task, whoever reads it sees that it asks. An `on error` and an `on exit` do not take a `confirm` either, because nobody may be there to answer.
+
+## When the question comes
+
+dale runs the lines of a task in the order in which you write them, and `confirm` is one of these lines:
+
+| What is above `confirm` | When dale asks |
+|---|---|
+| Nothing, `needs`, or values that dale already knows, such as a parameter | Before everything else, with the plan |
+| A step, a `print`, or a value that a program or a file gives | At its line |
+
+To ask early, write `confirm` above [`needs`](/reference/needs/). To ask only after the build, keep a value below `needs build` and use it in the question.
 
 ## In everyday use
 
@@ -167,13 +193,115 @@ Continue? [y/N] y
 deploy   done   12s
 ```
 
-The person confirms and knows exactly what will happen. Above `confirm`, a line can only keep a value: the output of a program, the content of a file, or the result of an action such as `text … trim`. A `run` without `NAME =` is an error there.
+The person confirms and knows exactly what will happen.
 
-- dale runs these lines before everything else, even before the tasks of [`needs`](/reference/needs/). If one fails, the task stops and asks nothing.
-- dale does not know whether a program also changes something. Call one that only reads.
+- If a line above the question fails, the task stops and asks nothing.
+- If the task has a [`needs`](/reference/needs/), write it below `confirm`. Then the needed tasks also wait for the answer.
 - `--dry-run` runs nothing, so it shows the name: `asks "Deploys ${app_version} to production"`.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`=`](/reference/equals/), [`${name}`](/reference/value/).
+
+## Ask between two steps
+
+<LineByLine>
+
+```dale
+task apply {
+  in "infra" {
+    run terraform plan -out=plan.tfplan
+    confirm "Applies this plan"
+    run terraform apply plan.tfplan
+  }
+}
+```
+
+- **1** Defines the task `apply`.
+- **2** In the folder `"infra"`:
+- **3** Calls `terraform` to show what will change and keep the plan in a file.
+- **4** Asks a person to confirm, below the plan of `terraform`.
+- **5** Calls `terraform` to make the changes of this plan.
+
+</LineByLine>
+
+```terminal
+$ dale apply
+
+Applies this plan
+Continue? [y/N] y
+
+apply   done   12s
+```
+
+The person reads the output of the first step before the answer. If the answer is not yes, the error says that a part already ran:
+
+```text
+tasks.dale:4:5  error: apply stopped at this question
+  Cause: the answer was not yes, and the steps before it already ran
+```
+
+The [`on exit`](/reference/on-exit/) of the task still runs. Tasks that run at the same time finish, and their output waits for the answer. The time of the person does not count in the time of the task. Without a person and without `--confirm`, dale stops before the first step, because it already sees this question in the plan.
+
+In this example: [`task`](/reference/task/), [`in`](/reference/in/), [`run`](/reference/run/).
+
+## Check something before the question
+
+<LineByLine>
+
+```dale
+task ship {
+  branch = run git branch --show-current
+  if branch is not "main" {
+    fail "Go to the branch main first"
+  }
+  confirm "Ships the branch main"
+  needs bundle
+  run ./ship.sh
+}
+
+task bundle {
+  run npm run build
+}
+```
+
+- **1** Defines the task `ship`.
+- **2** Runs `git` to find the current branch and keeps the output in `branch`.
+- **3** If `branch` is not `"main"`:
+- **4** Stops the task with an error and shows this message.
+- **6** Shows the plan and asks a person to confirm.
+- **7** Then, runs the task `bundle`.
+- **8** Calls `ship.sh`.
+- **11** Defines the task `bundle`.
+- **12** Calls `npm` to build the site.
+
+</LineByLine>
+
+On another branch, dale asks nothing and builds nothing. To end the task without an error, use [`return`](/reference/return/#leave-a-task-early) in the place of `fail`.
+
+In this example: [`task`](/reference/task/), [`if`](/reference/if/), [`is, is not`](/reference/is/), [`fail`](/reference/fail/), [`needs`](/reference/needs/), [`run`](/reference/run/), [`=`](/reference/equals/).
+
+## Ask for each item
+
+<LineByLine>
+
+```dale
+task publish-all {
+  for app in ["web", "api"] {
+    confirm "Publishes ${app}"
+    run ./publish.sh ${app}
+  }
+}
+```
+
+- **1** Defines the task `publish-all`.
+- **2** For each item in the list, with its name in `app`:
+- **3** Asks a person to confirm, with the name of the app in the question.
+- **4** Calls `publish.sh`, with this name.
+
+</LineByLine>
+
+One answer that is not yes stops the whole task, so the next items do not run either. To leave out only one item, choose the list with a parameter.
+
+In this example: [`task`](/reference/task/), [`for`](/reference/for/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
 ## Ask only for production
 
@@ -207,7 +335,7 @@ publish-app target=staging   done   3.2s
 
 Here `target` is `staging`, so dale asked nothing. A pipeline needs `--confirm` only for `production`. With `staging`, dale ignores it.
 
-The question still comes before the steps. So the `if` can test only what dale knows by then, which includes a [value kept above it](#show-a-value-in-the-question). When another task calls this one with [`needs`](/reference/needs-value/), the `if` uses the values of that call.
+The `if` can test any value of the lines above it. dale already knows the parameter, so it asks before everything else. When another task calls this one with [`needs`](/reference/needs-value/), the `if` uses the values of that call.
 
 The second way is two tasks that call the same function:
 
@@ -320,7 +448,7 @@ In this example: [`task`](/reference/task/), [`param`](/reference/param/), [`tex
 
 ## Easily confused with
 
-`confirm` is dale's question, asked before the steps. A program can also ask its own questions while it runs.
+`confirm` is dale's question. A program can also ask its own questions while it runs, and `--confirm` does not answer them.
 
 ## When not to use it
 

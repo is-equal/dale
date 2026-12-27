@@ -6,7 +6,8 @@ forms:
   - needs TASK
 rules:
   - "Each line asks for one task. For another one, write one more line. A comma is an error."
-  - "The lines run from top to bottom, before all the steps of this task."
+  - "The lines run from top to bottom, before the steps of this task."
+  - "Only a line that keeps a value, checks, prints or asks can come above it, and that line runs first."
   - "If one of them fails, the next ones do not start, and neither does this task."
   - "To run several at the same time, use `needs parallel { }`. You can mix the two."
   - "It is the only way for a task to call another task."
@@ -132,6 +133,22 @@ Here, `install` runs first. Then `lint` and `test` run at the same time. `build`
 
 If a task always depends on another one, write the `needs` in that task, and not in each task that calls it. For example, `test` needs `install` whoever calls it.
 
+## Check something first
+
+A line above `needs` runs before the needed tasks:
+
+```dale fragment
+task deploy {
+  if not file "config.json" exists {
+    fail "Create the file config.json first"
+  }
+  needs build
+  run ./deploy.sh
+}
+```
+
+Without the file, the task stops and `build` does not start. To stop without an error, use [`return`](/reference/return/#leave-a-task-early). A step such as `run` above `needs` is an error, because you count on the needed tasks before the work of the task.
+
 ## In everyday use
 
 <LineByLine>
@@ -237,13 +254,13 @@ task test {
 
 </LineByLine>
 
-The question comes before `test` too, because nothing runs before the answer.
+dale already knows everything above the question, so it asks before `test` too. See [when the question comes](/reference/confirm/#when-the-question-comes).
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`confirm`](/reference/confirm/).
 
 ## Easily confused with
 
-`needs` asks for a task, which runs before all the steps. `run` calls a program or a function at the line where you write it. `run` does not call a task:
+`needs` asks for a task, which runs before the steps. `run` calls a program or a function at the line where you write it. `run` does not call a task:
 
 ```dale fragment
 task publish {

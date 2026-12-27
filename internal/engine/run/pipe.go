@@ -27,6 +27,7 @@ func (s *scope) pipeText(at diagnostic.Place) (value.Value, error) {
 		text string
 		err  error
 	}
+	s.task.arrived()
 	got, err := waitWork(s, func() result {
 		text, err := s.task.r.Pipe.Text()
 		return result{text, err}
