@@ -557,7 +557,7 @@ What is known is in [What is known before the start](#26-what-is-known-before-th
 **The answer:**
 
 - `y`, `Y` and `yes` approve. Any other answer is a "no", with the code 1.
-- A "no" before the first task ends the call and says that nothing ran. At a line, it stops only its task, as a failure does ([3.4](#34-dependencies-and-parallel-tasks)). Its `on exit` runs, and the error says that the steps before it already ran [no-in-the-middle].
+- A "no" before the first task ends the call and says that nothing ran. At a line, it stops only its task, as a failure does ([3.4](#34-dependencies-and-parallel-tasks)). Its `on exit` runs. The error says that other steps already ran, or that the other tasks continue [no-in-the-middle]. It says that nothing ran only if no step ran and no other task can still run.
 - With `--confirm`, dale writes one line per approval and goes on. The option approves the whole call, because who writes it wants to go to the end. Without a question, dale ignores it.
 - The answer comes from the terminal, never from a pipe. If a pipe takes the input, dale opens the terminal (`/dev/tty`, or `CONIN$` on Windows). An input from `/dev/null` counts as no terminal.
 - Without a terminal, the error has each question and the next step, which goes through the person. An AI that knows what to show asks the person, and does not invent a way. A value that only the run gives appears as `${tag}`, because nothing ran.
@@ -567,7 +567,7 @@ What is known is in [What is known before the start](#26-what-is-known-before-th
 
 - In a `for`, it comes once for each item. A "no" stops the whole task.
 - In parallel, dale asks one at a time. The other tasks go on, and their output waits. After 64 KB, a program that writes waits too, and its `timeout` still counts.
-- The plan appears while no program worked, because the person still decides about all of it. Then only the question appears, with the name of the task if the call has several. A program that gives a value to a line above a `needs` or a `confirm` does not count as work.
+- The plan appears while no program worked, because the person still decides about all of it. Then only the question appears. If the call has several tasks, the name of the task stands before the question, because two parallel tasks can ask the same thing. A task that comes twice has its values too: `ship to=staging: Go?`. A program that gives a value to a line above a `needs` or a `confirm` does not count as work.
 - The time of the person is not in the time of the task or in the history.
 - A Ctrl-C ends the question and stops the task. No other question appears.
 - A path outside the project that only a step knows also causes a question at its line (0.2).

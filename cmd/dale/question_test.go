@@ -54,7 +54,7 @@ task build {
 	expectOrder(t, order, "make")
 	expectText(t, output, "deploy needs a person to confirm it")
 	expectText(t, output, "tasks.dale:6:5  error: deploy needs a person")
-	expectText(t, output, "Cause: there is no terminal to ask, and the steps before the question already ran")
+	expectText(t, output, "Cause: there is no terminal to ask, and other steps already ran")
 }
 
 func TestWithoutAPersonOnlyAQuestionThatComesForSureStopsTheCallBeforeItsFirstLine(t *testing.T) {

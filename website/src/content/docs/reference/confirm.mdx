@@ -236,7 +236,7 @@ The person reads the output of the first step before the answer. If the answer i
 
 ```text
 tasks.dale:4:5  error: apply stopped at this question
-  Cause: the answer was not yes, and the steps before it already ran
+  Cause: the answer was not yes, and other steps already ran
 ```
 
 The [`on exit`](/reference/on-exit/) of the task still runs. Tasks that run at the same time finish, and their output waits for the answer. The time of the person does not count in the time of the task. Without a person and without `--confirm`, dale stops before the first step, because it already sees this question in the plan.

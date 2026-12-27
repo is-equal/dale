@@ -222,7 +222,7 @@ La persona lee la salida del primer paso antes de responder. Si la respuesta no 
 
 ```text
 tasks.dale:4:5  error: apply stopped at this question
-  Cause: the answer was not yes, and the steps before it already ran
+  Cause: the answer was not yes, and other steps already ran
 ```
 
 El [`on exit`](/es/reference/on-exit/) de la tarea todavía se ejecuta. Las tareas que se ejecutan al mismo tiempo terminan, y su salida espera la respuesta. El tiempo de la persona no cuenta en el tiempo de la tarea. Sin una persona y sin `--confirm`, dale se detiene antes del primer paso, porque ya ve esta pregunta en el plan.

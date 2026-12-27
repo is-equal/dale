@@ -171,7 +171,7 @@ func TestANoInTheMiddleStopsTheTaskAndRunsItsOnExit(t *testing.T) {
 	s := newStage(t, "task a {\n  on exit {\n    run act cleanup\n  }\n  for x in [\"one\", \"two\", \"three\"] {\n    confirm \"Go ${x}?\"\n    run act ${x}\n  }\n}\n")
 	output, trace := s.converse(1, []string{"y", "n"}, "a")
 	expectOrder(t, trace, "?", "one", "?", "cleanup")
-	expectText(t, output, "tasks.dale:6:5  error: a stopped at this question\n  Cause: the answer was not yes, and the steps before it already ran\n")
+	expectText(t, output, "tasks.dale:6:5  error: a stopped at this question\n  Cause: the answer was not yes, and other steps already ran\n")
 	expectText(t, output, "On exit: done")
 
 	_, trace = s.converse(interruptedCode, []string{"y", ctrlCKey}, "a")

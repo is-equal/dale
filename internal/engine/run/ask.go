@@ -38,7 +38,7 @@ func (r *runner) askFirst() (code int, ready bool) {
 	if len(asked) == 0 {
 		return 0, true
 	}
-	if err := r.ask(asked, diagnostic.Place{}); err != nil {
+	if err := r.ask(asked, nil, diagnostic.Place{}); err != nil {
 		return r.refuse(err), false
 	}
 	return 0, true
@@ -59,7 +59,7 @@ func (r *runner) checkPerson() error {
 	if len(sure) == 0 {
 		return nil
 	}
-	return r.needsPerson(sure)
+	return r.needsPerson(sure, nil)
 }
 
 func (r *runner) refuse(err error) int {
@@ -83,7 +83,7 @@ func (s *scope) confirm(step *syntax.Confirm) error {
 	}
 	k.arrived()
 	began := k.r.Now()
-	err = k.r.ask([]question{one}, step.At)
+	err = k.r.ask([]question{one}, k, step.At)
 	k.leaveOut(k.r.Now().Sub(began))
 	return err
 }
@@ -93,8 +93,9 @@ func (k *task) question(frame *eval.Frame, step *syntax.Confirm) (question, erro
 	return question{k.view.Title, text, frame.Preview(step.Text)}, err
 }
 
-// ask gives nil only if the person or --confirm approved all the questions. The place is empty before the first task.
-func (r *runner) ask(asked []question, at diagnostic.Place) error {
+// ask gives nil only if the person or --confirm approved all the questions. by is the task whose line asks, at that place,
+// or nil before the first task.
+func (r *runner) ask(asked []question, by *task, at diagnostic.Place) error {
 	if r.Confirmed {
 		for _, q := range asked {
 			r.Screen.Note(diagnostic.Say("confirmed by --confirm: <task>, <question>", q.task, q.raw.Quoted()))
@@ -103,12 +104,12 @@ func (r *runner) ask(asked []question, at diagnostic.Place) error {
 	}
 	ctx, cancel := untilClosed(r.Interrupted)
 	defer cancel()
-	answer, err := r.Screen.Ask(ctx, diagnostic.Say("<questions>\nContinue? [y/N] ", r.questionText(asked)))
+	answer, err := r.Screen.Ask(ctx, diagnostic.Say("<questions>\nContinue? [y/N] ", r.questionText(asked, by)))
 	if errors.Is(err, terminal.ErrNoTerminal) {
-		d := r.needsPerson(asked)
+		d := r.needsPerson(asked, by)
 		d.Place = at
 		if r.worked.Load() {
-			d = d.WithCause(diagnostic.Say("there is no terminal to ask, and the steps before the question already ran"))
+			d = d.WithCause(diagnostic.Say("there is no terminal to ask, and other steps already ran"))
 		}
 		return d
 	}
@@ -122,31 +123,46 @@ func (r *runner) ask(asked []question, at diagnostic.Place) error {
 	if r.worked.Load() {
 		return diagnostic.Make(diagnostic.NoInTheMiddle, at, asked[0].task)
 	}
+	if by != nil && r.continuesWithout(by) {
+		return diagnostic.Make(diagnostic.NoInTheMiddle, at, asked[0].task).
+			WithCause(diagnostic.Say("the answer was not yes, and the other tasks continue"))
+	}
 	return diagnostic.New(diagnostic.SaidNo, diagnostic.Place{})
 }
 
+func (r *runner) continuesWithout(k *task) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.othersContinue(k)
+}
+
+// needsNames tells whether a question must say its task. A question at its line comes alone, and only its name tells it
+// from the one of a parallel task.
+func (r *runner) needsNames(asked []question, by *task) bool {
+	return len(asked) > 1 || by != nil && len(r.Plan.Tasks) > 1
+}
+
 // questionText has the plan until a program worked, because then the person still decides about all of it.
-func (r *runner) questionText(asked []question) diagnostic.Text {
-	worked := r.worked.Load()
+func (r *runner) questionText(asked []question, by *task) diagnostic.Text {
 	lines := make([]diagnostic.Text, len(asked))
 	for i, q := range asked {
 		lines[i] = q.text
-		if len(asked) > 1 || worked && len(r.Plan.Tasks) > 1 {
+		if r.needsNames(asked, by) {
 			lines[i] = diagnostic.Say("<task>: <question>", q.task, q.text)
 		}
 	}
 	text := diagnostic.Join(lines, "\n")
-	if worked {
+	if r.worked.Load() {
 		return text
 	}
 	return diagnostic.Say("Plan\n<plan>\n\n<questions>", r.Plan.Text(), text)
 }
 
-func (r *runner) needsPerson(asked []question) diagnostic.Problem {
+func (r *runner) needsPerson(asked []question, by *task) diagnostic.Problem {
 	d := diagnostic.New(diagnostic.NeedsPerson, diagnostic.Place{}, goalOf(r.Plan).Name())
 	for _, q := range asked {
 		line := diagnostic.Say("Question: <question>", q.text)
-		if len(asked) > 1 {
+		if r.needsNames(asked, by) {
 			line = diagnostic.Say("Question of <task>: <question>", q.task, q.text)
 		}
 		d = d.WithQuestion(line)
