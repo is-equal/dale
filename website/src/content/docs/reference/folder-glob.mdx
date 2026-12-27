@@ -7,7 +7,8 @@ forms:
   - 'NAME = folder "PATH" glob "**/*.ts"'
 rules:
   - '`*` stands for any part of a name. `**` also goes into the folders inside.'
-  - 'Finding nothing gives an empty list. A folder that does not exist is an error.'
+  - 'Finding nothing gives an empty list. A folder that does not exist is an error, and so is an empty pattern.'
+  - 'The pattern always starts at the folder. For a `/` in front, as in `"/dist/*"`, `dale --check` gives a warning.'
   - 'A folder that your user cannot enter is an error too, because the list would miss files.'
   - 'Names that start with a dot are left out, unless the pattern starts with a dot, like `".env*"`.'
   - 'Each path is ready to use, with its folder. For each `pkg` of `folder "packages" glob "*"`, write `in pkg`, and not `in "packages/${pkg}"`.'

@@ -263,6 +263,7 @@ const (
 	WarnCondition  ID = "warn-condition"
 	WarnTilde      ID = "warn-tilde"
 	WarnPath       ID = "warn-path"
+	WarnGlobStart  ID = "warn-glob-start"
 	WarnDefault    ID = "warn-default"
 	WarnMeasure    ID = "warn-measure"
 	WarnCache      ID = "warn-cache"

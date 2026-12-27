@@ -320,6 +320,10 @@ func (f *Frame) glob(a *syntax.Action, folder value.Value, over func() error) (v
 	if err != nil {
 		return value.Value{}, err
 	}
+	if pattern.Reveal() == "" {
+		return value.Value{}, diagnostic.Make(diagnostic.EmptyPath, a.Argument.Place()).
+			WithMessage(diagnostic.Say("the pattern is empty")).WithCause(diagnostic.Say("a value in the pattern is empty"))
+	}
 	search := joinPath(folder.Text(), pattern.Text())
 	found, err := system.Glob(f.world.Root, folder.Reveal(), pattern.Reveal(), over)
 	refused, ok := errors.AsType[*system.Error](err)

@@ -285,6 +285,7 @@ var table = map[ID]entry{
 	WarnCondition:  {when: inReport, severity: Warning, message: "this condition is hard to read", cause: "<cause>", suggestion: "give one of them a name before the if", variants: []string{`it has 3 actions`, `the line has 94 columns`}},
 	WarnTilde:      {when: inReport, severity: Warning, message: "~ is not your home folder in dale", cause: "the program gets ~ as it is", suggestion: "${@home}/<path>"},
 	WarnPath:       {when: inReport, severity: Warning, message: "the folder <path> does not exist", cause: "env PATH uses it"},
+	WarnGlobStart:  {when: inReport, severity: Warning, message: "the pattern starts at the folder, also with a / in front", cause: `a path from the root of the disk goes after folder, as in folder "/tmp" glob "*"`, suggestion: `"<pattern>"`},
 	WarnDefault:    {when: inReport, severity: Warning, message: "<caller> does not pass <param> to <task>", cause: "<task> uses its default, <value>. If that is right, write <line>", suggestion: "<call>"},
 	WarnMeasure:    {when: inRun, severity: Warning, message: "dale cannot read the free memory", cause: "it runs one task for each core"},
 	WarnCache:      {when: inRun, severity: Warning, message: "dale cannot use its cache folder", cause: "<cause>. Parallel tasks can start a few at a time, as in a first run"},

@@ -3,7 +3,8 @@ title: "folder glob"
 description: "Acha arquivos e pastas pelo nome, com um padrão como `*.ts`."
 rules:
   - '`*` representa qualquer parte do nome. `**` entra também nas pastas de dentro.'
-  - 'Não achar nada dá uma lista vazia. Uma pasta que não existe é erro.'
+  - 'Não achar nada dá uma lista vazia. Uma pasta que não existe é erro, e um padrão vazio também.'
+  - 'O padrão sempre parte da pasta. Se ele começa com `/`, como em `"/dist/*"`, o `dale --check` dá um aviso.'
   - 'Uma pasta em que o seu usuário não pode entrar também é erro, porque faltariam arquivos na lista.'
   - 'Nomes que começam com ponto ficam de fora, a não ser que o padrão comece com ponto, como `".env*"`.'
   - 'Cada caminho vem pronto para usar, com a pasta. Para cada `pkg` de `folder "packages" glob "*"`, escreva `in pkg`, e não `in "packages/${pkg}"`.'

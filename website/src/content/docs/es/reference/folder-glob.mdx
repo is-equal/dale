@@ -3,7 +3,8 @@ title: "folder glob"
 description: "Encuentra archivos y carpetas por el nombre, con un patrón como `*.ts`."
 rules:
   - '`*` vale por cualquier parte del nombre. `**` también entra en las carpetas de adentro.'
-  - 'No encontrar nada da una lista vacía. Una carpeta que no existe es un error.'
+  - 'No encontrar nada da una lista vacía. Una carpeta que no existe es un error, y un patrón vacío también.'
+  - 'El patrón siempre parte de la carpeta. Si empieza con `/`, como en `"/dist/*"`, `dale --check` da una advertencia.'
   - 'Una carpeta en la que tu usuario no puede entrar también es un error, porque faltarían archivos en la lista.'
   - 'Los nombres que empiezan con punto quedan fuera, a menos que el patrón empiece con punto, como `".env*"`.'
   - 'Cada ruta viene lista para usar, con la carpeta. Para cada `pkg` de `folder "packages" glob "*"`, escribe `in pkg`, y no `in "packages/${pkg}"`.'

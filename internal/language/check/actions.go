@@ -115,6 +115,12 @@ func (b *body) glob(e syntax.Expr, st state) Type {
 			return typ
 		}
 	}
+	pattern := strings.Trim(text.Raw, `"`)
+	if constant, ok := constantText(text); ok && constant == "" {
+		b.report(diagnostic.New(diagnostic.EmptyPath, e.Place()).WithMessage(diagnostic.Say("the pattern is empty")).Because(""))
+	} else if inside := strings.TrimLeft(pattern, "/"); inside != pattern && inside != "" {
+		b.report(diagnostic.New(diagnostic.WarnGlobStart, e.Place(), inside))
+	}
 	return typ
 }
 
