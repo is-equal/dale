@@ -31,7 +31,7 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
   env API_TOKEN = api_token
   ```
 
-  `dale --check` muestra cada línea que la 0.1.1 ocultaba por su nombre, con lo que debes escribir:
+  `dale --check` muestra cada nombre de un `text` en un `env` o un `param`, y de la salida de un programa, que tiene `TOKEN`, `SECRET`, `PASSWORD` o `KEY` como palabra entera. Dice lo que debes escribir:
 
   ```terminal
   tasks.dale:2:7  warning: API_TOKEN has the type text, so its value appears
@@ -39,7 +39,7 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
     Next: if nobody may see it, write env API_TOKEN: secret
   ```
 
-  **Por qué cambió:** ninguna lista de nombres es completa. La 0.1.1 conocía `TOKEN`, `SECRET`, `PASSWORD` y `KEY`, pero mostraba una `DATABASE_URL` con una contraseña adentro. Una protección que solo sirve para algunos nombres hace que confíes en ella para todos. La [advertencia](/es/reference/secret/#el-error-más-común) también conoce solo esas cuatro palabras. Por eso, mira tus otros nombres y marca cada valor que nadie puede ver.
+  **Por qué cambió:** ninguna lista de nombres es completa. La 0.1.1 conocía esas cuatro palabras, pero mostraba una `DATABASE_URL` con una contraseña adentro. Una protección que solo sirve para algunos nombres hace que confíes en ella para todos. La [advertencia](/es/reference/secret/#el-error-más-común) también conoce solo esas palabras. Por eso, mira tus otros nombres y marca cada valor que nadie puede ver. Una variable con opciones, como en `env API_KEY: staging or production`, no tiene advertencia, y el error de un valor equivocado ahora muestra ese valor.
 
 - **La salida de un programa que falla aparece en más lugares.** Cuando una tarea guarda la salida, como en `report = run ./test.sh`, la 0.1.1 podía ocultar por qué falló el programa. Mostraba solo el código de salida en una tarea de [`needs parallel`](/es/reference/needs-parallel/), o cuando el bloque del comando usa [`@output`](/es/reference/output/). Ahora la salida aparece antes del error:
 
@@ -50,7 +50,7 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
 
   Si la salida puede tener un secreto, [márcala en la línea del `run`](/es/reference/secret/#de-la-respuesta-de-un-programa), como en `answer: secret = run ./login.sh`. Entonces no aparece. Si tu `on error` ya muestra `@output`, dale no lo muestra otra vez.
 
-- **El valor por defecto de un [`env`](/es/reference/env-input/) debe corresponder a su tipo, también cuando es otro nombre.** Con `fix/cart` en `BRANCH`, la 0.1.1 daba ese valor a una variable que solo acepta `staging` o `production`. Con `env FLAG: yes or no = BRANCH`, seguía como si la respuesta fuera no. Ahora los dos son un error antes del primer paso:
+- **El valor por defecto de un [`env`](/es/reference/env-input/) debe corresponder a su tipo, también cuando es otro nombre.** Con `fix/cart` en `BRANCH`, la 0.1.1 daba ese valor a una variable que solo acepta `staging` o `production`. Con `env FLAG: yes or no = BRANCH`, seguía como si la respuesta fuera no. Ahora los dos son un error. En una tarea, aparece antes del primer paso:
 
   ```terminal
   $ BRANCH=fix/cart dale deploy
@@ -61,6 +61,8 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
                                           ^^^^^^
     Cause: TARGET accepts staging, production
   ```
+
+  Dentro de una función, el error aparece en la llamada, porque un paso de arriba puede cambiar el valor.
 
   Escribe un valor por defecto que corresponda, como en `env TARGET: staging or production = staging`. Si cualquier valor sirve, escribe el tipo `text`.
 
@@ -76,7 +78,9 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
 
 ## Corregido
 
-- Cuando un `timeout` o una señal cortaba una salida en medio de un secreto, su comienzo podía aparecer. Ahora se convierte en `***`.
+- Cuando un `timeout` o una señal cortaba una salida en medio de un secreto, su comienzo podía aparecer. Ahora se convierte en `***`, también en `@output` y en `name = run`. Una caída de un programa en Windows también cuenta como corte.
+- Un valor nuevo de un programa podía aparecer en un nombre que tenía un secreto, como en `auth = "Bearer ${TOKEN}"` y después `auth = @output`. Ahora dale también lo oculta.
+- `dale --check` no advertía cuando un nombre que ya existe, como `api_key`, recibía la salida de un programa. Ahora sí.
 - dale se caía con un `*` después de una ruta larga en un `run`. Ahora muestra el error, con lo que debes escribir.
 - En un `on error`, `print @output` escribía `nil` cuando el programa no existía o se le acababa el tiempo. Ahora `@output` queda vacío ahí.
 - Si el primer intento de un [`check`](/es/reference/check/) no terminaba antes del `timeout`, un `on error` que usa `@output` no se ejecutaba. Ahora se ejecuta.

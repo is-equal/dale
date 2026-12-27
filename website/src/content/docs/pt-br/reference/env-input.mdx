@@ -31,7 +31,7 @@ task health {
 
 </LineByLine>
 
-A dale lê `API_URL` do ambiente, e os programas que a tarefa roda também recebem a variável. Se ela falta ou está vazia, a dale avisa antes do primeiro passo. Com um valor padrão, como em `env PORT: text = "3000"`, a dale usa o padrão. O padrão também precisa caber no tipo: com `env TARGET: staging or production = BRANCH`, qualquer outro valor de `BRANCH` é um erro antes do primeiro passo.
+A dale lê `API_URL` do ambiente, e os programas que a tarefa roda também recebem a variável. Se ela falta ou está vazia, a dale avisa antes do primeiro passo. Com um valor padrão, como em `env PORT: text = "3000"`, a dale usa o padrão. O padrão também precisa caber no tipo: com `env TARGET: staging or production = BRANCH`, qualquer outro valor de `BRANCH` é um erro antes do primeiro passo. Dentro de uma função, esse erro vem na chamada, porque um passo acima dela pode mudar `BRANCH`.
 
 Para definir uma variável numa chamada só, escreva `NAME=value dale task` no Bash ou no zsh. No PowerShell, escreva `$env:NAME = "value"` na linha anterior. Ali, ela vale até você fechar o terminal.
 

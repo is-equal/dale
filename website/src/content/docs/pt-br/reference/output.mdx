@@ -145,7 +145,7 @@ task audit {
 
 </LineByLine>
 
-No `on error`, `@output` é o que o programa escreveu antes de falhar. Quando o `on error` usa `@output`, a dale não mostra a saída, porque você decide o que fazer com ela. Aqui, o npm escreve o relatório e depois falha:
+No `on error`, `@output` é o que o programa escreveu antes de falhar. Quando o `on error` usa `@output`, a dale não mostra a saída, porque você decide o que fazer com ela. Se ele só pergunta sobre ela, como em `if @output is ""`, a saída ainda aparece. Aqui, o npm escreve o relatório e depois falha:
 
 ```terminal
 $ dale audit

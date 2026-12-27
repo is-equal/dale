@@ -47,7 +47,7 @@ task deploy {
   env API_TOKEN = api_token
   ```
 
-  `dale --check` lists each line that 0.1.1 hid by its name, with what to write:
+  `dale --check` lists each name of a `text` in an `env` or a `param`, and of the output of a program, that has `TOKEN`, `SECRET`, `PASSWORD` or `KEY` as a whole word. It says what to write:
 
   ```terminal
   tasks.dale:2:7  warning: API_TOKEN has the type text, so its value appears
@@ -55,7 +55,7 @@ task deploy {
     Next: if nobody may see it, write env API_TOKEN: secret
   ```
 
-  **Why it changed:** no list of names is complete. 0.1.1 knew `TOKEN`, `SECRET`, `PASSWORD` and `KEY`, but it showed a `DATABASE_URL` with a password inside. A protection that works only for some names makes you trust it for all. The [warning](/reference/secret/#the-most-common-mistake) knows only these four words too, so look at your other names, and mark each value that nobody may see.
+  **Why it changed:** no list of names is complete. 0.1.1 knew these four words, but it showed a `DATABASE_URL` with a password inside. A protection that works only for some names makes you trust it for all. The [warning](/reference/secret/#the-most-common-mistake) knows only these words too, so look at your other names, and mark each value that nobody may see. A variable with options, as in `env API_KEY: staging or production`, gets no warning, and the error of a wrong value now shows it.
 
 - **The output of a program that fails appears in more places.** When a task keeps the output, as in `report = run ./test.sh`, 0.1.1 could hide why the program failed. It showed only the exit code in a task of [`needs parallel`](/reference/needs-parallel/), or when the block of the command uses [`@output`](/reference/output/). Now the output comes before the error:
 
@@ -66,7 +66,7 @@ task deploy {
 
   If the output can have a secret, [mark it in the line of the `run`](/reference/secret/#from-the-answer-of-a-program), as in `answer: secret = run ./login.sh`. Then it does not appear. If your `on error` already prints `@output`, dale does not show it again.
 
-- **The default of an [`env`](/reference/env-input/) must fit its type, also when it is another name.** With `fix/cart` in `BRANCH`, 0.1.1 gave this value to a variable that accepts only `staging` or `production`. With `env FLAG: yes or no = BRANCH`, it went on as if the answer were no. Now both are an error before the first step:
+- **The default of an [`env`](/reference/env-input/) must fit its type, also when it is another name.** With `fix/cart` in `BRANCH`, 0.1.1 gave this value to a variable that accepts only `staging` or `production`. With `env FLAG: yes or no = BRANCH`, it went on as if the answer were no. Now both are an error. For a task, it comes before the first step:
 
   ```terminal
   $ BRANCH=fix/cart dale deploy
@@ -77,6 +77,8 @@ task deploy {
                                           ^^^^^^
     Cause: TARGET accepts staging, production
   ```
+
+  Inside a function, the error comes at the call, because a step above it can change the value.
 
   Write a default that fits, as in `env TARGET: staging or production = staging`. If any value is right, write the type `text`.
 
@@ -92,7 +94,9 @@ task deploy {
 
 ## Fixed
 
-- When a `timeout` or a signal cut an output in the middle of a secret, its start could appear. Now it becomes `***`.
+- When a `timeout` or a signal cut an output in the middle of a secret, its start could appear. Now it becomes `***`, also in `@output` and in `name = run`. A crash on Windows counts as a cut too.
+- A new value from a program could appear in a name that had a secret, as in `auth = "Bearer ${TOKEN}"` and then `auth = @output`. Now dale hides it too.
+- `dale --check` gave no warning when an existing name, such as `api_key`, got the output of a program. Now it does.
 - dale crashed on a `*` after a long path in a `run`. Now it shows the error, with what to write.
 - In an `on error`, `print @output` wrote `nil` when the program was missing or ran out of time. Now `@output` is empty there.
 - If the first try of a [`check`](/reference/check/) did not end before the `timeout`, an `on error` that uses `@output` did not run. Now it runs.

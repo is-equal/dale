@@ -31,7 +31,7 @@ task health {
 
 </LineByLine>
 
-dale lee `API_URL` del entorno, y los programas que ejecuta la tarea también reciben la variable. Si falta o está vacía, dale avisa antes del primer paso. Con un valor por defecto, como en `env PORT: text = "3000"`, dale usa ese valor. El valor por defecto también debe corresponder al tipo: con `env TARGET: staging or production = BRANCH`, cualquier otro valor de `BRANCH` es un error antes del primer paso.
+dale lee `API_URL` del entorno, y los programas que ejecuta la tarea también reciben la variable. Si falta o está vacía, dale avisa antes del primer paso. Con un valor por defecto, como en `env PORT: text = "3000"`, dale usa ese valor. El valor por defecto también debe corresponder al tipo: con `env TARGET: staging or production = BRANCH`, cualquier otro valor de `BRANCH` es un error antes del primer paso. Dentro de una función, ese error aparece en la llamada, porque un paso de arriba puede cambiar `BRANCH`.
 
 Para definir una variable en una sola llamada, escribe `NAME=value dale task` en Bash o zsh. En PowerShell, escribe `$env:NAME = "value"` en la línea anterior. Ahí, la variable vale hasta que cierres la terminal.
 

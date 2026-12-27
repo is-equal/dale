@@ -36,7 +36,7 @@ task health {
 
 </LineByLine>
 
-dale reads `API_URL` from the environment, and the programs that the task runs receive it too. If it is missing or empty, dale says so before the first step. With a default value, as in `env PORT: text = "3000"`, dale uses the default instead. The default has to fit the type too: with `env TARGET: staging or production = BRANCH`, any other value of `BRANCH` is an error before the first step.
+dale reads `API_URL` from the environment, and the programs that the task runs receive it too. If it is missing or empty, dale says so before the first step. With a default value, as in `env PORT: text = "3000"`, dale uses the default instead. The default has to fit the type too: with `env TARGET: staging or production = BRANCH`, any other value of `BRANCH` is an error before the first step. Inside a function, that error comes at the call, because a step above it can change `BRANCH`.
 
 To set a variable for one call, write `NAME=value dale task` in Bash or zsh. In PowerShell, write `$env:NAME = "value"` on the line before. There, it stays until you close the terminal.
 
