@@ -26,7 +26,7 @@ build target=production   done   8.0s
 - Cada chamada roda uma tarefa. Para rodar várias, crie uma tarefa que pede as outras com [`needs`](/pt-br/reference/needs/).
 - O nome da tarefa vem primeiro. Depois dele, a ordem não importa, a não ser depois de `--`.
 - Um parâmetro é `--name=value`, ou `--name value`. Com o `=`, o valor começa depois do primeiro. `param web_port` é `--web-port`.
-- Um valor que começa com `-` precisa do `=`, como em `--name=-x`, porque a dale poderia tomar o valor por uma opção.
+- Um valor que começa com `-` precisa do `=`, como em `--name=-x`, porque a dale poderia tomar o valor por uma opção. Por isso, para um valor que vem de fora, como num script, escreva `--name="$VALUE"`.
 - Um [`yes or no`](/pt-br/reference/yes-no/) não precisa de valor: `--watch` é o mesmo que `--watch=yes`. Para dizer não, escreva `--watch=no`.
 - Um valor com espaço precisa de aspas: `--name="Ana Lima"`.
 - Um [`param`](/pt-br/reference/param/) sem valor padrão é obrigatório.
@@ -144,7 +144,7 @@ To see what it does without running it, add --dry-run
 ```
 
 - `dale --help publish` faz o mesmo.
-- Nada roda, mesmo com outros parâmetros ou opções na chamada, e a dale não confere nenhum deles. Só o nome de uma segunda tarefa é erro.
+- Nada roda, mesmo com outros parâmetros ou opções na chamada, e a dale não confere nenhum deles. Só duas coisas são erro: o nome de uma segunda tarefa, e `--help` no lugar de um valor, como em `--tag --help`.
 - Um parâmetro sem valor padrão mostra `(required)`, e aparece também na linha `To run it`.
 - Um valor padrão aparece como o arquivo escreve. Se ele é o nome de um valor, só o nome aparece. O padrão de um [`secret`](/pt-br/reference/secret/) nunca aparece.
 - Depois de `--`, o `--help` vai para o programa.

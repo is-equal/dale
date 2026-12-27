@@ -988,7 +988,8 @@ dale TASK [--name=value | --name value | --name]... [--dry-run] [--confirm] [--p
 1. The task comes first. After it the order is free, up to `--`.
 2. The value starts after the first `=`, or is the next word.
    - `--name` alone means `--name=yes` for a `param` of the type `yes or no`, so this type never takes the next word. `--watch no` is an error that suggests `--watch=no`.
-   - For the other types, `--name` without a value is an error. A next word that starts with `-` is not the value, because it can be an option after a forgotten value. Such a value needs the `=`: `--name=-x`.
+   - For the other types, `--name` without a value is an error. A next word that starts with `-` is not the value, because it can be an option after a forgotten value. Such a value needs the `=`: `--name=-x`. The error suggests this form only if the `param` accepts the word.
+   - This is also true for `--help`: `dale TASK --name --help` is the error, and not the help ([4.2](#42-options)).
    - The next word must be right after the name. In `--target --dry-run prod` it is not, and after `--` no word is of dale.
 
    dale writes each form as `--name=value` before all else, so the errors, the `Next` and `TASK --help` know only this one. `param web_port` in the file is only `--web-port` in the call. The reason: `-` is the common form of an option, and `_`, the one of a name in a file. `--web_port` is an error that suggests `--web-port`.
@@ -1019,7 +1020,9 @@ dale TASK [--name=value | --name value | --name]... [--dry-run] [--confirm] [--p
 **The help of a task:**
 
 1. `dale --help TASK` is the same as `dale TASK --help`.
-2. `--help` wins over the other parameters and options of the call, and dale does not check them. The reason: the person who asks for help may have a mistake in the call. The name of a second task is still an error.
+2. `--help` wins over the other parameters and options of the call, and dale does not check them. The reason: the person who asks for help may have a mistake in the call. Two mistakes are still an error:
+   - the name of a second task;
+   - a `--help` right after the `--name` of a `param` that expects a value ([4.1](#41-form)). It can be a value from outside, as in `--title "$TITLE"`. With the code 0, a script would believe that the task ran.
 3. A task that does not exist, a function and a file with an error give the same error as in a call. Without a `tasks.dale`, the error is [no-file].
 4. After `--`, the `--help` goes to the program.
 5. The default appears as the file writes it, because the help does not read the environment. The default of a `secret` never appears.

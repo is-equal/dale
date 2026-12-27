@@ -60,6 +60,11 @@ func TestACallWithTwoReadingsRunsNothing(t *testing.T) {
 		{[]string{"--target", "--confirm"}, "--target has no value"},
 		{[]string{"--target", "--", "prod"}, "--target has no value"},
 		{[]string{"--target", ""}, "--target has no value"},
+		{[]string{"--target", "--dry-rum"}, "--target has no value\n  Cause: target accepts dev, prod\n"},
+		{[]string{"--target=prod", "--apps", "-x"}, "did you mean: --apps=-x"},
+		{[]string{"--target", "--help"}, "--target has no value"},
+		{[]string{"--target=prod", "--msg", "--help"}, "--msg has no value\n  Cause: msg accepts a text"},
+		{[]string{"--target=prod", "--apps", "--help", "--plain"}, "--apps has no value"},
 		{[]string{"--target", "prod", "--msg", "a", "b"}, "deploy has no argument b\n  Cause: the space ended the value of --msg"},
 		{[]string{"--target", "prod", "--target", "dev"}, "--target appears twice"},
 	} {
@@ -71,8 +76,10 @@ func TestACallWithTwoReadingsRunsNothing(t *testing.T) {
 
 func TestTheHelpOfATaskTakesAValueWithTheNameOfAnotherTask(t *testing.T) {
 	s := newStage(t, calledTask)
-	output, _ := s.perform(0, nil, "deploy", "--target", "prod", "--help")
-	expectText(t, output, "Sends the app")
-	output, _ = s.perform(2, nil, "deploy", "--watch", "lint", "--help")
+	for _, words := range [][]string{{"--help"}, {"--target", "prod", "--help"}, {"--watch", "--help"}, {"--msg=", "--help"}, {"--wrong", "--help"}} {
+		output, _ := s.perform(0, nil, append([]string{"deploy"}, words...)...)
+		expectText(t, output, "Sends the app")
+	}
+	output, _ := s.perform(2, nil, "deploy", "--watch", "lint", "--help")
 	expectText(t, output, "lint is a task, and a call runs one task")
 }

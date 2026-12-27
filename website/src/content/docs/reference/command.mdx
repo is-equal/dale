@@ -26,7 +26,7 @@ build target=production   done   8.0s
 - Each call runs one task. To run several, create a task that asks for the others with [`needs`](/reference/needs/).
 - The name of the task comes first. After it, the order does not matter, except after `--`.
 - A parameter is `--name=value`, or `--name value`. With the `=`, the value starts after the first one. `param web_port` is `--web-port`.
-- A value that starts with `-` needs the `=`, as in `--name=-x`, because dale could take it for an option.
+- A value that starts with `-` needs the `=`, as in `--name=-x`, because dale could take it for an option. So for a value from outside, as in a script, write `--name="$VALUE"`.
 - A [`yes or no`](/reference/yes-no/) needs no value: `--watch` means `--watch=yes`. To say no, write `--watch=no`.
 - A value with a space needs quotes: `--name="Ana Lima"`.
 - A [`param`](/reference/param/) without a default value is required.
@@ -169,7 +169,7 @@ To see what it does without running it, add --dry-run
 ```
 
 - `dale --help publish` does the same.
-- Nothing runs, even with other parameters or options in the call, and dale does not check them. Only the name of a second task is an error.
+- Nothing runs, even with other parameters or options in the call, and dale does not check them. Only two things are an error: the name of a second task, and `--help` in the place of a value, as in `--tag --help`.
 - A parameter without a default value shows `(required)`, and the line `To run it` has it.
 - A default value appears as the file writes it. If it is the name of a value, only the name appears. The default of a [`secret`](/reference/secret/) never appears.
 - After `--`, `--help` goes to the program.

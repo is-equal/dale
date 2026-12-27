@@ -37,6 +37,8 @@ type call struct {
 	dryRun  bool
 	confirm bool
 	plain   bool
+	// beforeHelp has the word right before each --help.
+	beforeHelp []string
 }
 
 var (
@@ -131,6 +133,8 @@ func helpCall(task string, words []string) call {
 	for i, word := range beforeArgs(words) {
 		if word != "--help" {
 			c.words, c.places = append(c.words, word), append(c.places, i+1)
+		} else if i > 0 {
+			c.beforeHelp = append(c.beforeHelp, words[i-1])
 		}
 	}
 	return c
@@ -143,11 +147,18 @@ func beforeArgs(words []string) []string {
 	return words
 }
 
-// helpedTask gives the task of a call with --help. Only a second task is an error of the other words.
+// helpedTask gives the task of a call with --help. Of the other words, only a second task is an error, and a param whose
+// value is missing right before --help. That --help can be a value from outside, as in --title "$TITLE", and with the code
+// 0 a script would believe that the task ran.
 func helpedTask(project *check.Project, c call) (*check.Task, error) {
 	task := project.Task(c.task)
 	if task == nil {
 		return nil, noTask(project, c.task)
+	}
+	for _, word := range c.beforeHelp {
+		if param := givenAlone(task, word); param != nil && !isYesOrNo(param) {
+			return nil, paramEmpty(task, param, false, nil)
+		}
 	}
 	i := slices.IndexFunc(c.words, func(word string) bool { return project.Task(word) != nil })
 	if i >= 0 {
@@ -275,11 +286,7 @@ func readParams(task *check.Task, given map[string][]value.Value) (map[string]va
 		if !ok {
 			continue
 		}
-		raw := items[0]
-		if param.Type.List {
-			raw = value.NewList(items...)
-		}
-		v, err := eval.Convert(param.Name, param.Type, raw)
+		v, err := readParam(&param, items)
 		if err != nil {
 			option := "--" + syntax.Option(param.Name)
 			d := eval.NotAValueOf(err, diagnostic.Place{}, param, option)
@@ -291,6 +298,14 @@ func readParams(task *check.Task, given map[string][]value.Value) (map[string]va
 		params[param.Name] = v
 	}
 	return params, nil
+}
+
+func readParam(param *check.Variable, items []value.Value) (value.Value, error) {
+	raw := items[0]
+	if param.Type.List {
+		raw = value.NewList(items...)
+	}
+	return eval.Convert(param.Name, param.Type, raw)
 }
 
 func noTask(project *check.Project, name string) error {
@@ -419,6 +434,9 @@ func paramEmpty(task *check.Task, param *check.Variable, hasEquals bool, after [
 	d := diagnostic.Make(diagnostic.ParamEmpty, diagnostic.Place{}, diagnostic.FromFile(option), diagnostic.FromFile(param.Name),
 		diagnostic.FromFile(eval.Accepted(param.Type)))
 	if hasEquals || len(after) == 0 {
+		return d
+	}
+	if _, err := readParam(param, []value.Value{value.NewText(after[0])}); err != nil {
 		return d
 	}
 	if strings.HasPrefix(after[0], "-") {
