@@ -77,6 +77,15 @@ func TestACallWithTwoReadingsRunsNothing(t *testing.T) {
 	}
 }
 
+func TestAnEmptySecretInTheCallIsAMissingValue(t *testing.T) {
+	s := newStage(t, "task login {\n  param token: secret\n  run act login\n}\n")
+	for _, words := range [][]string{{"--token="}, {"--token", ""}} {
+		output, order := s.perform(2, nil, append([]string{"login"}, words...)...)
+		expectOrder(t, order)
+		expectText(t, output, "--token has no value\n  Cause: token accepts a secret\n")
+	}
+}
+
 func TestTheHelpOfATaskTakesAValueWithTheNameOfAnotherTask(t *testing.T) {
 	s := newStage(t, calledTask)
 	for _, words := range [][]string{{"--help"}, {"--target", "prod", "--help"}, {"--watch", "--help"}, {"--msg=", "--help"}, {"--wrong", "--help"}} {

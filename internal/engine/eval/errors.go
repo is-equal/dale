@@ -176,6 +176,9 @@ func AcceptedOutside(t check.Type) string {
 
 // Accepted says what a type takes, as in "env accepts staging, production".
 func Accepted(t check.Type) string {
+	if t.Kind == syntax.TextType && t.Secret {
+		return "a secret"
+	}
 	switch t.Kind {
 	case syntax.ChoiceType:
 		return strings.Join(t.Options, ", ")

@@ -122,9 +122,6 @@ func joined(text *syntax.Text) string {
 // paramText says what a param takes, as in "staging, production (default: staging)".
 func paramText(param check.Variable) string {
 	accepted := eval.Accepted(param.Type)
-	if param.Type.Secret {
-		accepted = "a secret"
-	}
 	if param.Type.List {
 		accepted += ", can repeat"
 	}

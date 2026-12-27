@@ -237,6 +237,11 @@ func isYesOrNo(param *check.Variable) bool {
 // hides tells whether the screen hides a part of a text.
 type hides func(diagnostic.Text) bool
 
+// takesEmpty is false for a secret, because a pipeline gives an empty text for one that nobody created.
+func takesEmpty(param *check.Variable) bool {
+	return param.Type.Kind == syntax.TextType && !param.Type.List && !param.Type.Secret
+}
+
 // goalOf reads the words of the call in the types of the params.
 func goalOf(project *check.Project, c call, isHidden hides) (plan.Goal, error) {
 	task := project.Task(c.task)
@@ -253,7 +258,7 @@ func goalOf(project *check.Project, c call, isHidden hides) (plan.Goal, error) {
 		if param == nil {
 			return plan.Goal{}, unknownParam(task, option, c.places[i])
 		}
-		if !hasValue || text == "" && (param.Type.List || param.Type.Kind != syntax.TextType) {
+		if !hasValue || text == "" && !takesEmpty(param) {
 			return plan.Goal{}, paramEmpty(task, param, hasValue, c.words[i+1:], isHidden)
 		}
 		if len(given[param.Name]) > 0 && !param.Type.List {

@@ -1008,7 +1008,7 @@ dale TASK [--name=value | --name value | --name]... [--dry-run] [--confirm] [--p
 
    dale writes each form as `--name=value` before all else, so the errors, the `Next` and `TASK --help` know only this one. `param web_port` in the file is only `--web-port` in the call. The reason: `-` is the common form of an option, and `_`, the one of a name in a file. `--web_port` is an error that suggests `--web-port`.
 3. A list repeats the option. To repeat another `param` is an error. A list without a default needs one item or more.
-4. `--name=` is valid only in `text`.
+4. `--name=` is valid only in `text`. In a `secret` it is an error too, because a pipeline gives an empty text for a secret that nobody registered.
 5. `--` in a task that does not use `@args` is an error.
 6. The path of `--env-file` starts from the folder where the person is.
 7. If the task has a `param` of the type `secret`, an error of the call never shows a typed value, because any word can be the secret. It says the option or the place of the word.
