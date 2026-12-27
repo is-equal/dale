@@ -75,6 +75,22 @@ func TestTheWayOutOfAnErrorIsAccepted(t *testing.T) {
 			"task a {\n  run git\n  run build\n}" + build, "Next: put the steps of build in a function",
 			"function make {\n  run npm\n}\ntask a {\n  run git\n  run make\n}\ntask build {\n  run make\n}\n",
 		},
+		"a task with a param that the call leaves out": {
+			"task a {\n  run build\n}\ntask build {\n  param app: text\n  run npm ${app}\n}\n", "Next: put the steps of build in a function",
+			"function make {\n  param app: text\n  run npm ${app}\n}\ntask a {\n  run make app=web\n}\ntask build {\n  param app: text\n  run make app=${app}\n}\n",
+		},
+		"a task that has no such param": {
+			"task a {\n  run build mode=web\n}" + build, "Next: put the steps of build in a function",
+			"function make {\n  run npm\n}\ntask a {\n  run make\n}\ntask build {\n  run make\n}\n",
+		},
+		"a task that does not take the value": {
+			"task a {\n  run build app=web\n}\ntask build {\n  param app: api or site\n  run npm ${app}\n}\n", "Next: put the steps of build in a function",
+			"function make {\n  param app: api or site\n  run npm ${app}\n}\ntask a {\n  run make app=api\n}\ntask build {\n  param app: api or site\n  run make app=${app}\n}\n",
+		},
+		"a task that needs this one": {
+			"task a {\n  run build\n}\ntask build {\n  needs a\n  run npm\n}\n", "Next: put the steps of build in a function",
+			"function make {\n  run npm\n}\ntask a {\n  run make\n}\ntask build {\n  needs a\n  run make\n}\n",
+		},
 		"a value if the command fails": {
 			"task a {\n  tag = run git describe {\n    on error {\n      tag = \"dev\"\n    }\n  }\n  print tag\n}\n", "tag = @output",
 			"task a {\n  [next]\n  print tag\n}\n",
@@ -139,6 +155,19 @@ func TestTheWayOutOfAnErrorIsAccepted(t *testing.T) {
 				t.Errorf("the way out is wrong too:\n%s\n%s", fixed, left.Text(fixed))
 			}
 		})
+	}
+}
+
+// A needs has no block and no in, so a suggestion of it would lose the setting in silence.
+func TestATaskAsAProgramWithASettingHasNoNeedsAsItsWayOut(t *testing.T) {
+	for _, step := range []string{
+		"in \"web\" run build", "quiet run build", "run build {\n    stdin \"x\"\n  }", "run build {\n    timeout 1m\n  }",
+		"run build {\n    print \"x\"\n  }",
+	} {
+		d := problemOf(t, "task a {\n  "+step+"\n}\ntask build {\n  run npm\n}\n")
+		if d.ID != diagnostic.TaskAsProgram || d.Suggestion != "" || !strings.Contains(d.Next, "put the steps of build in a function") {
+			t.Errorf("%s\n%s", step, d.Text(""))
+		}
 	}
 }
 

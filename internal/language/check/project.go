@@ -48,6 +48,20 @@ type Task struct {
 	parts []lines
 }
 
+// Takes tells whether a needs can ask for the task with these arguments. The check gives the errors, see body.arguments.
+func (t *Task) Takes(args []syntax.Argument) bool {
+	given := map[string]bool{}
+	for _, arg := range args {
+		name := arg.Name.Name
+		i := slices.IndexFunc(t.Params, func(p Variable) bool { return p.Name == name })
+		if i < 0 || given[name] || !t.Params[i].Type.takes(arg.Value) {
+			return false
+		}
+		given[name] = true
+	}
+	return !slices.ContainsFunc(t.Params, func(p Variable) bool { return p.Default == nil && !given[p.Name] })
+}
+
 type lines struct {
 	file        string
 	first, last int

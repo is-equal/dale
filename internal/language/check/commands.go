@@ -394,10 +394,18 @@ func (b *body) checkArgument(name string, word syntax.Word, param, got Type) {
 		b.report(diagnostic.New(diagnostic.WrongType, word.At, word.Spread.Name, got.String(), name+" takes one value"))
 		return
 	}
-	text, constant := joinParts(word.Parts)
-	if word.Spread == nil && constant && !itemOf(param).reads(text) {
+	if !param.takes(word) {
 		b.report(notAValueOf(word.At, word.Raw, name, param))
 	}
+}
+
+// takes tells whether a param of this type can get a word. Only the plan or the run knows the value of a name.
+func (t Type) takes(word syntax.Word) bool {
+	if word.Spread != nil {
+		return t.List || t.unknown()
+	}
+	text, constant := joinParts(word.Parts)
+	return !constant || itemOf(t).reads(text)
 }
 
 func (b *body) needsCall(task *Task, needs *syntax.Needs, call *syntax.Call, st state) {

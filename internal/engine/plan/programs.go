@@ -2,6 +2,7 @@ package plan
 
 import (
 	"errors"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -140,26 +141,36 @@ func (w *walker) needs(line *syntax.Needs, now situation) {
 }
 
 // taskAsProgram says how to get what the other task does. A step can become a needs only if all the lines above it can come
-// before a needs.
+// before a needs, and if the check then accepts the file.
 func taskAsProgram(project *check.Project, use Use) diagnostic.Problem {
 	d := diagnostic.New(diagnostic.TaskAsProgram, use.Place, use.Program)
-	if words, ok := wordsOfNeeds(project.Task(use.Task).Decl.Body.Steps, use.Place); ok {
-		return d.WithSuggestion(diagnostic.FromFile(strings.Join(append([]string{"needs", use.Program}, words...), " ")))
+	caller, called := project.Task(use.Task), project.Task(use.Program)
+	args, ok := argumentsOfNeeds(caller.Decl.Body.Steps, use.Place)
+	if isCycle := slices.Contains(reachable(called), caller); ok && !isCycle && called.Takes(args) {
+		words := []string{"needs", use.Program}
+		for _, arg := range args {
+			words = append(words, arg.Name.Name+"="+arg.Value.Raw)
+		}
+		return d.WithSuggestion(diagnostic.FromFile(strings.Join(words, " ")))
 	}
 	return d.WithSuggestion(diagnostic.Text{}).
 		WithCause(diagnostic.Say("needs asks for a task, but only before the steps. A step runs a program or a function")).
 		WithNext(diagnostic.Say("put the steps of <task> in a function, and call the function here and in <task>", diagnostic.FromFile(use.Program)))
 }
 
-// wordsOfNeeds gives the name=value of the first step that a needs cannot follow, if this step is at the place and a needs
-// can take all that it has.
-func wordsOfNeeds(steps []syntax.Step, at diagnostic.Place) (words []string, ok bool) {
+// argumentsOfNeeds gives the name=value of the first step that a needs cannot follow, if this step is at the place and a
+// needs can take all that it has.
+func argumentsOfNeeds(steps []syntax.Step, at diagnostic.Place) (args []syntax.Argument, ok bool) {
 	first := slices.IndexFunc(steps, func(step syntax.Step) bool { return !syntax.Prepares(step) })
 	if first < 0 {
 		return nil, false
 	}
 	run, isRun := steps[first].(*syntax.Run)
-	if !isRun || run.Words[0].At != at || run.Folder != nil || run.Quiet || run.Then != nil {
+	if !isRun || run.Words[0].At != at {
+		return nil, false
+	}
+	// A comparison of all of it, because a needs would lose a setting in silence, also one that run gets later.
+	if onlyWords := (syntax.Run{Node: run.Node, Command: syntax.Command{Words: run.Words}}); !reflect.DeepEqual(*run, onlyWords) {
 		return nil, false
 	}
 	for _, word := range run.Words[1:] {
@@ -167,9 +178,9 @@ func wordsOfNeeds(steps []syntax.Step, at diagnostic.Place) (words []string, ok 
 		if !isArgument || readsAny(argument.Value, steps[:first]) {
 			return nil, false
 		}
-		words = append(words, word.Raw)
+		args = append(args, argument)
 	}
-	return words, true
+	return args, true
 }
 
 // readsAny tells whether a word reads a name that one of the steps gives.
