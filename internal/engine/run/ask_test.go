@@ -78,7 +78,8 @@ func TestAQuestionAtItsLineNamesItsTaskIfTheCallHasSeveral(t *testing.T) {
 func TestANoAtItsLineNeverSaysThatNothingRan(t *testing.T) {
 	code, text, _ := converse(t, twoShips, "n")
 	expectEnd(t, code, text, 1, "stopped at this question\n")
-	expectEnd(t, code, text, 1, "Cause: the answer was not yes, and the other tasks continue\n")
+	// The rest is "the other tasks continue" or "other steps already ran", because the other task can be faster.
+	expectEnd(t, code, text, 1, "Cause: the answer was not yes, and ")
 	if strings.Contains(text, "nothing was run") {
 		t.Errorf("a program ran after it:\n%s", text)
 	}
