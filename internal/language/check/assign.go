@@ -1,7 +1,6 @@
 package check
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -166,10 +165,13 @@ func (b *body) store(name string, typ Type, e syntax.Expr, st state, now holding
 	if !same || v.typ.Kind == syntax.ChoiceType && typ.Kind == syntax.TextType {
 		b.report(diagnostic.New(diagnostic.TwoTypes, e.Place(), name, v.typ.String(), b.raw(e.Place()), typ.String()))
 		joined = v.typ
-	} else if v.role == EnvValue && !v.typ.hasOptionsOf(typ) { // only a variable has a declared type here
-		d := diagnostic.New(diagnostic.TwoTypes, e.Place()).Because(v.typ.accepts(name))
-		d.Message = name + " is " + v.typ.options() + ", and " + b.raw(e.Place()) + " is " + cmp.Or(typ.options(), "another choice")
-		b.report(d)
+	} else if v.role == EnvValue && v.typ.Kind == syntax.ChoiceType {
+		// A variable keeps its declared options, and the run reads the value in them.
+		if !typ.canBecome(v.typ) {
+			d := diagnostic.New(diagnostic.TwoTypes, e.Place()).Because(v.typ.accepts(name))
+			d.Message = name + " is " + v.typ.options() + ", and " + b.raw(e.Place()) + " is " + typ.options()
+			b.report(d)
+		}
 		joined = v.typ
 	}
 	if !joined.unknown() {
@@ -265,7 +267,7 @@ func (b *body) checkVariable(name string, e syntax.Expr, declared Type) {
 	}
 	fits := b.project.types[e].canBecome(declared)
 	if text, constant := constantText(e); constant {
-		fits = declared.readsVariable(text)
+		fits = text == "" || declared.readsVariable(text) // an empty text empties the variable for the programs
 	}
 	if !fits {
 		raw := b.raw(e.Place())

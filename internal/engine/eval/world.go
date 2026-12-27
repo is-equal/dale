@@ -68,8 +68,11 @@ type Frame struct {
 	locals map[string]kept
 	// secret has the names that a line declares as a secret, so that a new value is one too.
 	secret map[string]bool
-	args   kept
-	output *kept
+	// unknown has the names that a line changed to a value that the plan cannot know. Env still has the old text of a
+	// variable.
+	unknown map[string]bool
+	args    kept
+	output  *kept
 }
 
 // MissingError says that a name has no value yet, as in a plan, where no program ran.
@@ -87,7 +90,7 @@ func IsMissing(err error) bool {
 func (w *World) Top(env system.Env, required map[string]bool) (*Frame, error) {
 	f := &Frame{
 		Env: env, world: w,
-		top: map[string]kept{}, vars: map[string]kept{}, locals: map[string]kept{}, secret: map[string]bool{},
+		top: map[string]kept{}, vars: map[string]kept{}, locals: map[string]kept{}, secret: map[string]bool{}, unknown: map[string]bool{},
 	}
 	f.SetArgs(value.NewList())
 	for _, step := range w.Project.Top {
@@ -133,7 +136,7 @@ func (f *Frame) Enter(args []value.Value) *Frame {
 		delete(secret, name)
 	}
 	return &Frame{
-		Env: f.Env.Clone(), world: f.world, top: f.top, secret: secret,
+		Env: f.Env.Clone(), world: f.world, top: f.top, secret: secret, unknown: maps.Clone(f.unknown),
 		vars: maps.Clone(f.vars), locals: map[string]kept{}, args: f.keep(value.NewList(args...)),
 	}
 }
@@ -142,7 +145,7 @@ func (f *Frame) Enter(args []value.Value) *Frame {
 func (f *Frame) Clone() *Frame {
 	copied := *f
 	copied.Env, copied.vars, copied.locals = f.Env.Clone(), maps.Clone(f.vars), maps.Clone(f.locals)
-	copied.secret = maps.Clone(f.secret)
+	copied.secret, copied.unknown = maps.Clone(f.secret), maps.Clone(f.unknown)
 	return &copied
 }
 
@@ -176,6 +179,9 @@ func (f *Frame) Declare(d *syntax.EnvDecl) error {
 	name := d.Name.Name
 	typ := f.world.Project.MeaningOf(&d.Name).Type
 	f.secret[name] = typ.Secret
+	if f.unknown[name] {
+		return &MissingError{name}
+	}
 	if text, _ := f.Env.Lookup(name); text != "" {
 		v, err := value.ReadEnv(name, TypeOf(typ), value.NewText(text))
 		if err != nil {
@@ -220,19 +226,21 @@ func CheckVariable(env system.Env, variable check.Variable) error {
 // SetEnv changes a variable for the next programs of the frame. The file sees the value in the declared type, and the
 // programs get the text as it is, as with a default.
 func (f *Frame) SetEnv(line *syntax.EnvSet, v value.Value) error {
-	name, typ := line.Name.Name, f.world.Project.MeaningOf(&line.Name).Type
-	read, err := value.ReadEnv(name, TypeOf(typ), v)
-	if err != nil {
-		return wrongVariable(err, line.Value.Place(), name, typ)
-	}
-	f.vars[name] = f.keep(f.marked(&line.Name, line.Value, read))
-	f.Env.Set(name, v.Reveal())
-	return nil
+	return f.setVariable(&line.Name, line.Value, v)
 }
 
-func (f *Frame) setVariable(name string, v value.Value) {
-	f.vars[name] = f.keep(v)
+func (f *Frame) setVariable(variable *syntax.Name, from syntax.Expr, v value.Value) error {
+	name, typ, read := variable.Name, f.world.Project.MeaningOf(variable).Type, v
+	if v.Reveal() != "" { // an empty text empties the variable for the programs, whatever its type is
+		var err error
+		if read, err = value.ReadEnv(name, TypeOf(typ), v); err != nil {
+			return wrongVariable(err, from.Place(), name, typ)
+		}
+	}
+	f.vars[name] = f.keep(f.marked(variable, from, read))
 	f.Env.Set(name, v.Reveal())
+	delete(f.unknown, name)
+	return nil
 }
 
 // IsSecret tells whether dale hides all that this name gets, also from a program.
@@ -256,8 +264,7 @@ func (f *Frame) Assign(line *syntax.Assign, v value.Value) error {
 		return err
 	}
 	if f.world.Project.MeaningOf(&line.Name).Role == check.EnvValue {
-		f.setVariable(line.Name.Name, v)
-		return nil
+		return f.setVariable(&line.Name, line.Value, v)
 	}
 	f.Set(line.Name.Name, v)
 	return nil
@@ -282,8 +289,10 @@ func (f *Frame) Set(name string, v value.Value) { f.locals[name] = f.keep(v) }
 // Local gives the value of a param or of another name of the task, and nil if it has none.
 func (f *Frame) Local(name string) value.Value { return f.locals[name].Value }
 
-// Forget takes the value of a name out, because the plan cannot know it.
+// Forget takes the value of a name out, because the plan cannot know it. A function that declares a variable with this
+// name then has no value for it either.
 func (f *Frame) Forget(name string) {
+	f.unknown[name] = true
 	delete(f.locals, name)
 	delete(f.vars, name)
 }

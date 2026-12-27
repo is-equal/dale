@@ -146,7 +146,7 @@ tasks.dale:2:14  error: target is never prod
   did you mean: production
 ```
 
-Uma variável do topo do arquivo segue a mesma regra. Com `env MODE: dev or prod`, a linha `MODE = target` é um erro, porque `target` tem opções que `MODE` não tem.
+Uma variável do topo do arquivo segue a mesma regra. Com `env MODE: dev or prod`, a linha `MODE = target` é um erro, porque nenhuma opção de `target` existe em `MODE`. Se há uma opção em comum, a dale confere o valor nessa linha.
 
 As opções também podem ser programas, como em `param tool: docker or podman`. Veja [um programa que a pessoa escolhe](/pt-br/reference/run/#um-programa-que-a-pessoa-escolhe).
 

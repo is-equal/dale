@@ -346,7 +346,7 @@ type walking struct {
 	visits int
 	brief  map[*check.Function]bool
 	pipes  []PipeUse
-	exits  []func() // the on exit of the task or of the function
+	exits  []func(all []syntax.Step) // the on exit of the task or of the function, which takes all its steps
 }
 
 func begin(task *Task, name string) walking {
@@ -389,7 +389,7 @@ func (w *walker) body(frame *eval.Frame, steps []syntax.Step, now situation) {
 	w.exits = nil
 	w.steps(frame, steps, now)
 	for _, exit := range slices.Backward(w.exits) {
-		exit()
+		exit(steps)
 	}
 	w.exits = around
 }
@@ -398,7 +398,10 @@ func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
 	for _, step := range steps {
 		if exit, ok := step.(*syntax.OnExit); ok {
 			atExit := frame.Clone()
-			w.exits = append(w.exits, func() { w.steps(atExit, exit.Body.Steps, now) })
+			w.exits = append(w.exits, func(all []syntax.Step) {
+				forgetChanges(atExit, all) // a line below it can change them before it runs
+				w.steps(atExit, exit.Body.Steps, now)
+			})
 			continue
 		}
 		w.step(frame, step, now)
@@ -482,12 +485,20 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		w.refuse(previewEnv(project, frame, s), now)
 	case *syntax.Run:
 		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
-		if s.OnError != nil {
-			now = now.maybe()
+		if s.OnError == nil {
+			w.block(frame, s.Then, now)
+			return
 		}
-		w.block(frame, s.Then, now)
+		w.block(frame, s.Then, now.maybe())
+		if s.Then != nil && !endsAll(s.OnError.Steps) {
+			forgetChanges(frame, s.Then.Steps)
+		}
+		forgetSides(frame, [][]syntax.Step{s.OnError.Steps})
 	case *syntax.Check:
 		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
+		if s.OnError != nil {
+			forgetSides(frame, [][]syntax.Step{s.OnError.Steps})
+		}
 	case *syntax.In:
 		now.folder, now.frame = s.Folder, frame.Clone()
 		w.steps(frame, s.Body.Steps, now)
@@ -576,19 +587,24 @@ func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) {
 	}
 }
 
-// forgetSides takes the value out of each name that a side of an if changes, because the plan does not know which side
-// runs. The check counts such a name as known if the call decides the side, as with a param, but --check and a function
-// with an unknown param have no answer. A side that ends the steps changes nothing below it. After a for, an on error
-// and the block of a command, the check itself says that the name is not known.
+// forgetSides takes the value out of each name that a block changes, because the plan does not know whether it runs. The
+// frame, and not only the check, has to know it: a function gets the variables of the frame, and --check has no answer for
+// an if about a param. A block that ends the steps changes nothing below it.
 func forgetSides(frame *eval.Frame, sides [][]syntax.Step) {
 	for _, side := range sides {
-		if len(side) > 0 {
-			if end := syntax.Ends(side[len(side)-1]); end == syntax.EndOfTask || end == syntax.EndOfFunction {
-				continue
-			}
+		if !endsAll(side) {
+			forgetChanges(frame, side)
 		}
-		forgetChanges(frame, side)
 	}
+}
+
+// endsAll tells whether the steps surely end the task or the function.
+func endsAll(steps []syntax.Step) bool {
+	if len(steps) == 0 {
+		return false
+	}
+	end := syntax.Ends(steps[len(steps)-1])
+	return end == syntax.EndOfTask || end == syntax.EndOfFunction
 }
 
 func sameSteps(a, b []syntax.Step) bool { return len(a) > 0 && len(b) > 0 && a[0] == b[0] }
@@ -601,8 +617,10 @@ func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) {
 		items, err = frame.Expr(s.Items, eval.NeverOver)
 	}
 	if !known || err != nil {
+		forgetChanges(frame, s.Body.Steps) // an earlier item can have changed them
 		frame.Forget(s.Name.Name)
 		w.steps(frame, s.Body.Steps, now.maybe())
+		forgetChanges(frame, s.Body.Steps)
 		return
 	}
 	for _, item := range items.Items() {

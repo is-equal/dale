@@ -343,10 +343,11 @@ No command goes at the top, because `--help` and `--check` never run anything.
 5. How each type is read: `number` accepts only digits, with zeros on the left. `version` refuses anything left over. `yes or no` accepts `yes` and `no`, and also `true` and `false` if it comes from JSON. `json` checks the whole text.
 6. `env NAME: yes or no` and a `param` of this type in the call also accept `true`, `false`, `1` and `0`. In the file, only `yes` and `no` exist. A default that is a name, as in `env TARGET: staging or production = BRANCH`, is read in the type of the variable or of the `param`, as a value of the call is: with `param ci: yes or no = CI`, the text `true` of `CI` is a `yes`. A value that does not fit is an error before the first step. For an `env` of a function, it is an error at the call, because a step above the call can change the value.
    - `env NAME = …` reads the new value in the type that the task or the function declares for `NAME`, as the environment does. So the text `"true"` is a `yes`, and an option goes with or without quotes. Without quotes, a value with the name of the option comes first, because the line also takes the name of a value.
-   - A written value that does not fit is an error [env-value] of the check, and so is a value of which no option fits. A known value is an error before the first step. Any other one, such as the output of a program, is an error at that line.
+   - An empty text fits each type. It gives the programs an empty variable, and in the file the value is empty.
+   - Another written value that does not fit is an error [env-value] of the check, and so is a value of which no option fits. A known value is an error before the first step. Any other one, such as the output of a program, is an error at that line.
    - The programs get the text as it is, for a default and for a new value.
-7. A text that goes to a `param` through `run` or `needs` is read in the type of the `param`. A text that does not fit is an error, before running if it is already known.
-8. In `NAME = value`, a variable that is a choice takes another choice only if it has all the options of the other one. If not, it is an error [two-types] before running, also if this call gives a right option.
+7. A text that goes to a `param` through `run` or `needs` is read in the type of the `param`. A value such as `${CI}` is read as in the command line, so the text `true` is a `yes`. Written in the file, as in `run f ci=true`, only `yes` and `no` are right. A text that does not fit is an error, before running if it is already known.
+8. In `NAME = value`, a variable that is a choice takes another choice if they have an option in common, and dale reads the value at that line. Without one, it is an error [two-types] of the check.
 9. `${name}` becomes text: a version comes out as it was written, `yes` comes out as `yes`, and a list is an error.
 
 ### 2.4 `nil`
@@ -404,7 +405,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 
 ### 2.6 What is known before the start
 
-These are known: parameters, environment variables, values of the top, built-in values (except `@output`, `@pipe`, `@exit_code` and `@status`) and texts, calculations and actions of `text` and `list` that use only these. The following use only known values: the values of a `needs`, the default of a `param` and the top of the file. `--check` has no call, so a `param` without a value there decides no `if`. A name that a side of such an `if` changes is unknown below it, except by a side that ends the task or the function. The text of a `confirm`, and the `if` around it, use any value of the lines above it. If only known values decide them, the question comes before the first task ([3.2](#32-the-question)).
+These are known: parameters, environment variables, values of the top, built-in values (except `@output`, `@pipe`, `@exit_code` and `@status`) and texts, calculations and actions of `text` and `list` that use only these. The following use only known values: the values of a `needs`, the default of a `param` and the top of the file. `--check` has no call, so a `param` without a value there decides no `if`. A name that a side of such an `if` changes is unknown below it, except by a side that ends the task or the function. The same goes for a `for` over unknown items and for an `on error`, and for a variable that a function then reads. The text of a `confirm`, and the `if` around it, use any value of the lines above it. If only known values decide them, the question comes before the first task ([3.2](#32-the-question)).
 
 ### 2.7 Conditions
 
@@ -720,7 +721,7 @@ dale builds the environment of a program in this order. The last one wins.
 - An empty variable counts as missing, because in a CI a secret that nobody registered comes empty. Without a default, it is an error before running.
 - **A required variable of the top stops only the tasks that use it,** because nobody needs the database to run the lint. A use is its name, with or without `${ }`. It can be in the task, in the functions that it calls, in the tasks of the `needs` or in a value of the top that they use. The default of another variable that they use counts too, if that one is missing or empty: with `env TARGET: text = BRANCH`, a task that uses `TARGET` needs `BRANCH` only without a `TARGET`. In a line `env … =` of the top, it counts for all. For the other tasks, a missing variable or a value of the wrong type is not an error, and the program receives the variable as it is. A script that reads the variable when the task does not name it needs the `env` inside the task.
 - A function receives the environment of the task in its programs, but does not read these names.
-- **Each function has its own form of a variable.** If one function has `env X: text = "d"` and another one `env X: text`, a task that calls both needs `X`. If every way to a function goes through a caller that declares `X` or changes it with `env X = …`, the value comes from that caller.
+- **Each function has its own form of a variable.** If one function has `env X: text = "d"` and another one `env X: text`, a task that calls both needs `X`. If the second call may not run, as in an `if`, a `for` or an `on error`, or below a `return`, the variable waits for its line. If every way to a function goes through a caller that declares `X` or changes it with `env X = …`, the value comes from that caller.
 - In `env PATH`, a relative folder starts from the root. dale searches the last `prepend` first. An empty value, or one with the separator of the system, is an error. `remove` of what is not there passes.
 - `env NAME = …` accepts a text, a name, `run` and `file … read`. The other actions that give a value are valid too. A calculation is not valid.
 - dale adds the internal variable `DALE_TASK`, with the name of the task that started the program. From it, a dale inside another one knows that it must not wait for resources, and does not name a `tasks.dale` of a folder above. From 0.2 on, a variable also says which `lock` the task has.
@@ -1015,7 +1016,7 @@ dale TASK [--name=value | --name value | --name]... [--dry-run] [--confirm] [--p
 
    dale writes each form as `--name=value` before all else, so the errors, the `Next` and `TASK --help` know only this one. `param web_port` in the file is only `--web-port` in the call. The reason: `-` is the common form of an option, and `_`, the one of a name in a file. `--web_port` is an error that suggests `--web-port`.
 3. A list repeats the option. To repeat another `param` is an error. A list without a default needs one item or more.
-4. `--name=` is valid only in `text`. In a `secret` it is an error too, because a pipeline gives an empty text for a secret that nobody registered.
+4. `--name=` is valid only in `text`. In a `secret` without a default it is an error too, because a pipeline gives an empty text for a secret that nobody registered.
 5. `--` in a task that does not use `@args` is an error.
 6. The path of `--env-file` starts from the folder where the person is.
 7. If the task has a `param` of the type `secret`, an error of the call never shows a typed value, because any word can be the secret. It says the option or the place of the word.
