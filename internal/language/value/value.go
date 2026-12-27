@@ -209,7 +209,7 @@ func (v Value) secretName() string {
 // derive keeps secret what an action takes from a secret, and keeps written what it takes only from the file. sources
 // has each value that the result depends on.
 func derive(result Value, sources ...Value) Value {
-	if !slices.ContainsFunc(sources, func(source Value) bool { return !source.isWritten() }) {
+	if !slices.ContainsFunc(sources, func(source Value) bool { return !source.IsWritten() }) {
 		return result.written()
 	}
 	return concealLike(result, sources...)
@@ -225,11 +225,11 @@ func concealLike(result Value, sources ...Value) Value {
 	return result
 }
 
-// isWritten tells whether tasks.dale has all of the value.
-func (v Value) isWritten() bool {
+// IsWritten tells whether tasks.dale has all of the value.
+func (v Value) IsWritten() bool {
 	content := v.content()
 	return !slices.ContainsFunc(content.parts, func(p part) bool { return p.secret != "" || !p.text.IsFromDale() }) &&
-		!slices.ContainsFunc(content.items, func(item Value) bool { return !item.isWritten() })
+		!slices.ContainsFunc(content.items, func(item Value) bool { return !item.IsWritten() })
 }
 
 func (v Value) written() Value {

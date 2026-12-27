@@ -336,6 +336,65 @@ task a {
 	expectText(t, output, "it is ***")
 }
 
+// The first value makes the name a secret, and the new one comes from outside with no mark.
+func TestANewValueFromOutsideInANameThatIsASecretIsASecret(t *testing.T) {
+	const fresh = "fresh-4711"
+	for name, steps := range map[string]string{
+		"@output":          "  run act mint {\n    auth = @output\n  }\n",
+		"@output in text":  "  run act mint {\n    auth = \"Bearer ${@output}\"\n  }\n",
+		"run":              "  auth = run act mint\n",
+		"another name":     "  made = run act mint\n  auth = made\n",
+		"a name in a text": "  made = run act mint\n  auth = \"Bearer ${made}\"\n",
+		"a function":       "  auth = run f\n",
+		"a piece":          "  made = run act mint\n  for line in text made lines {\n    auth = line\n  }\n",
+		"a file":           "  run act mint\n  auth = file \"made\" read\n",
+	} {
+		for _, set := range []string{"", "env "} {
+			t.Run(set+name, func(t *testing.T) {
+				file := "task a {\n  env TOKEN: secret\n  auth = \"Bearer ${TOKEN}\"\n" + steps + "  run act api ${auth}\n}\n\nfunction f {\n  made = run act mint\n  return made\n}\n"
+				if set != "" {
+					file = strings.NewReplacer("auth = ", "env AUTH = ", "${auth}", "${AUTH}").Replace(file)
+				}
+				s := newStage(t, file, "TOKEN="+token)
+				if err := os.WriteFile(filepath.Join(s.folder, "made"), []byte(fresh), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				c := s.start("a")
+				s.next().end(0, fresh+"\n")
+				api := s.next()
+				expectText(t, api.words, fresh)
+				api.end(1, "")
+				output := s.expect(c, 1)
+				expectText(t, strings.ToLower(output), `auth is "${auth}"`)
+				if name != "a file" && strings.Contains(output, fresh) {
+					t.Errorf("the new secret is in the output:\n%s", output)
+				}
+			})
+		}
+	}
+}
+
+// Only the names that get a secret first are secret, so a common value before it, or beside it in a list, still appears.
+func TestAValueBeforeASecretInTheSameNameStillAppears(t *testing.T) {
+	s := newStage(t, `
+task a {
+  env TOKEN: secret
+  param host: text
+  url = host
+  print url
+  url = "${TOKEN}@${host}"
+  words = [TOKEN]
+  list words add host
+  print words
+  print url
+  url = "none"
+  print url
+}
+`, "TOKEN="+token)
+	output, _ := s.perform(0, nil, "a", "--host=example")
+	expectText(t, output, "example\n${TOKEN}\nexample\n${TOKEN}@example\nnone\n")
+}
+
 // dale knows the whole secret, but a program writes only a piece of it.
 func TestAPieceOfASecretInAForIsASecret(t *testing.T) {
 	s := newStage(t, `

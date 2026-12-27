@@ -73,6 +73,12 @@ var table = []mistake{
 		pkg: "cmd/dale", test: "TestAValueThatWasCutHasNoStartOfASecret",
 	},
 	{
+		rule: "a new value in a name that is a secret is a secret",
+		file: "internal/engine/eval/world.go",
+		old:  "if hadSecret && !v.HasSecret() && !v.IsWritten() {", new: "if hadSecret && v.HasSecret() && !v.IsWritten() {",
+		pkg: "cmd/dale", test: "TestANewValueFromOutsideInANameThatIsASecretIsASecret",
+	},
+	{
 		rule: "dale finds a secret in the escapes of a URL, of JSON and of XML",
 		file: "internal/terminal/reading.go",
 		old:  "all = append(all, once...)", new: "",
