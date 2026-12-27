@@ -228,7 +228,8 @@ function f {
 	}
 	output, order := newStage(t, file, "RAW=maybe").perform(2, nil, "t")
 	expectOrder(t, order)
-	expectText(t, output, "\"maybe\" is not a value of param ci\n  Cause: ci accepts yes, no, true, false, 1, 0\n")
+	expectText(t, output, "\"maybe\" is not a value of param ci\n")
+	expectText(t, output, "  Cause: ci accepts yes, no, true, false, 1, 0\n")
 }
 
 func TestTheDefaultOfAParamReadsAVariableAsTheCallDoes(t *testing.T) {
