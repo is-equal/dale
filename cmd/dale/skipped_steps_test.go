@@ -79,11 +79,14 @@ func TestTheReasonOfASkippedStepHasNoSecret(t *testing.T) {
 // What the file compares with a secret can be the secret, and the plan hides it too.
 func TestTheReasonOfASkippedStepHidesWhatTheFileComparesWithASecret(t *testing.T) {
 	s := newStage(t, "task a {\n env PASS: secret\n env KIND: text\n if PASS is \"hunter2\" {\n run act x\n }\n print KIND\n}\n"+
-		"task b {\n env PASS: secret\n env KIND: text\n url = \"x${PASS}\"\n if url is KIND {\n run act x\n }\n}\n", "PASS="+token, "KIND=hunter2")
+		"task b {\n env PASS: secret\n env KIND: text\n url = \"x${PASS}\"\n if url is KIND {\n run act x\n }\n}\n"+
+		"task c {\n env PASS: secret\n env OTHER: secret\n if PASS is \"hunter2-${OTHER}\" {\n run act x\n }\n}\n", "OTHER=zzz", "PASS="+token, "KIND=hunter2")
 	output, _ := s.perform(0, nil, "a")
 	expectText(t, output, `1 step skipped: PASS is "${PASS}", not "***"`)
 	output, _ = s.perform(0, nil, "b")
 	expectText(t, output, `1 step skipped: url is "x${PASS}", not "***"`)
+	output, _ = s.perform(0, nil, "c")
+	expectText(t, output, `1 step skipped: PASS is "${PASS}", not "***"`)
 }
 
 func TestAParallelFailureIsSaidAtOnceIfOtherTasksContinue(t *testing.T) {

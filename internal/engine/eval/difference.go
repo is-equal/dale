@@ -61,8 +61,8 @@ func (f *Frame) differenceOf(q *syntax.Comparison, over func() error) (Differenc
 	if err != nil || wanted.Reveal() == "" || value.Equal(got, wanted) {
 		return Difference{}, false
 	}
-	if got.HasSecret() && !wanted.HasSecret() {
-		wanted = value.NewWritten("***") // it can be the secret, as in the plan
+	if got.HasSecret() {
+		wanted = value.NewWritten("***") // all of it, as in the plan, because a part that the file writes can be of the secret
 	}
 	return Difference{name.Name, got, wanted}, true
 }
