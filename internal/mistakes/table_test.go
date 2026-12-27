@@ -137,6 +137,12 @@ var table = []mistake{
 		pkg: "cmd/dale", test: "TestAnOutputThatCannotBeWrittenIsAnErrorAndStopsTheCall",
 	},
 	{
+		rule: "a program that dale stopped because its error output is lost does not give 0",
+		file: "internal/engine/run/command.go",
+		old:  "r.Screen.Raw(terminal.Stderr, r.oneOutput || !cleanup)", new: "r.Screen.Raw(terminal.Stderr, r.oneOutput)",
+		pkg: "cmd/dale", test: "TestALostErrorOutputStopsTheCallAndIsNoFailureOfTheProgram",
+	},
+	{
 		rule: "a call that the end of its reader cut does not give 0",
 		file: "cmd/dale/main.go",
 		old:  "Code: 128 + int(syscall.SIGPIPE), Mild: true", new: "Mild: true",
@@ -161,6 +167,12 @@ var table = []mistake{
 		file: "internal/engine/run/command.go",
 		old:  "return i.keep && !isHandled && !i.secret && !s.secret", new: "return i.capture && !isHandled && !i.secret && !s.secret",
 		pkg: "cmd/dale", test: "TestTheKeptOutputOfAProgramThatFailsAppearsOnce",
+	},
+	{
+		rule: "a try that the time cuts in silence does not hide the output of the one before",
+		file: "internal/engine/run/command.go",
+		old:  "w.close(failed && (!exit.TimedOut || w.wrote.Load()))", new: "w.close(failed)",
+		pkg: "cmd/dale", test: "TestATryThatTheTimeCutsInSilenceLeavesTheOutputOfTheOneBefore",
 	},
 	{
 		rule: "a setting out of its place is an error",
@@ -205,6 +217,13 @@ var table = []mistake{
 		file: "cmd/dale/main.go",
 		old:  "go endByForce(programs.Forced(), view)", new: "",
 		pkg: "cmd/dale", test: "TestThreeQuickCtrlCEndADaleWhoseOwnWorkHangs",
+	},
+
+	{
+		rule: "dale writes the output of an on exit, so no reader cuts it or holds it",
+		file: "internal/engine/run/command.go",
+		old:  "raw != nil && cleanup {", new: "raw != nil && cleanup && r.oneOutput {",
+		pkg: "cmd/dale", test: "TestAnOutputOfAnOnExitThatCannotBeWrittenIsAnError",
 	},
 
 	// What a function gets from its caller
