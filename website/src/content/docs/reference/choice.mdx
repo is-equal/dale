@@ -149,6 +149,8 @@ tasks.dale:2:14  error: target is never prod
   did you mean: production
 ```
 
+A variable at the top follows the same rule. With `env MODE: dev or prod`, the line `MODE = target` is an error, because `target` has options that `MODE` does not have.
+
 The options can also be programs, as in `param tool: docker or podman`. See [a program that the person chooses](/reference/run/#a-program-that-the-person-chooses).
 
 ## Easily confused with

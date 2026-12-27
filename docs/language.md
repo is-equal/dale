@@ -341,7 +341,8 @@ No command goes at the top, because `--help` and `--check` never run anything.
 5. How each type is read: `number` accepts only digits, with zeros on the left. `version` refuses anything left over. `yes or no` accepts `yes` and `no`, and also `true` and `false` if it comes from JSON. `json` checks the whole text.
 6. `env NAME: yes or no` and a `param` of this type in the call also accept `true`, `false`, `1` and `0`. In the file, only `yes` and `no` exist. A default that is a name, as in `env TARGET: staging or production = BRANCH`, is read in the type of the variable or of the `param`. A value that does not fit is an error before the first step. For an `env` of a function, it is an error at the call, because a step above the call can change the value.
 7. A text that goes to a `param` through `run` or `needs` is read in the type of the `param`. A text that does not fit is an error, before running if it is already known.
-8. `${name}` becomes text: a version comes out as it was written, `yes` comes out as `yes`, and a list is an error.
+8. In `NAME = value`, a variable that is a choice takes another choice only if it has all the options of the other one. If not, it is an error [two-types] before running, also if this call gives a right option.
+9. `${name}` becomes text: a version comes out as it was written, `yes` comes out as `yes`, and a list is an error.
 
 ### 2.4 `nil`
 

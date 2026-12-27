@@ -23,6 +23,14 @@ task t {
 	expectOrder(t, order, "option", "text")
 }
 
+func TestAVariableRefusesAChoiceWithOtherOptions(t *testing.T) {
+	s := newStage(t, "env MODE: dev or prod = dev\n\ntask t {\n  param kind: a or b\n  run act first\n  MODE = kind\n  run act ${MODE}\n}\n")
+	output, order := s.perform(2, nil, "t", "--kind=a")
+	expectOrder(t, order)
+	expectText(t, output, "tasks.dale:6:10  error: MODE is dev or prod, and kind is a or b\n")
+	expectText(t, output, "  Cause: MODE accepts dev, prod\n")
+}
+
 func TestTheOutputOfACommandReachesAFolderInItsBlock(t *testing.T) {
 	s := newStage(t, `
 task t {

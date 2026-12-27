@@ -128,6 +128,15 @@ func unify(a, b Type) (Type, bool) {
 	return result, a.Kind == b.Kind
 }
 
+// hasOptionsOf tells whether a choice takes each option of another choice. Any other two types are fine for it.
+func (t Type) hasOptionsOf(other Type) bool {
+	if t.Kind != syntax.ChoiceType || other.Kind != syntax.ChoiceType || t.Options == nil {
+		return true
+	}
+	isUnknown := func(option string) bool { return !slices.Contains(t.Options, option) }
+	return other.Options != nil && !slices.ContainsFunc(other.Options, isUnknown)
+}
+
 func bothOptions(a, b []string) []string {
 	if a == nil || b == nil {
 		return nil
