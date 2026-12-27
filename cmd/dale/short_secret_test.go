@@ -338,7 +338,7 @@ func TestAShortSecretChangesNoTextOfDale(t *testing.T) {
 				one.file, one.want = strings.ReplaceAll(one.file, "*", ""), strings.ReplaceAll(one.want, "*", "")
 			}
 			want := strings.ReplaceAll(textsOf(t, one, harmlessSecret, harmlessValue), harmlessValue, "***")
-			expectText(t, want, one.want)
+			expectText(t, want, comparable(one.want, ""))
 			for _, secret := range secrets {
 				if got := textsOf(t, one, secret, secret); got != want {
 					t.Errorf("with the secret %s dale writes\n%s\nand without it\n%s", secret, got, want)

@@ -295,6 +295,8 @@ type recorder struct {
 	terminal.Screen
 	mu    sync.Mutex // guards trace, and lets one question come at a time
 	trace []string
+	// flag lets one program at a time change the flag, because Windows does not delete a file that another one writes.
+	flag sync.Mutex
 	// answer is nil if there is no person.
 	answer func(questions []string) string
 }
@@ -314,6 +316,8 @@ type recorded struct {
 func (r recorded) Start(p process.Command, _ process.UnitID) (process.Running, error) {
 	flag := filepath.Join(p.Dir, "flag")
 	r.by.add("run " + p.Args[1])
+	r.by.flag.Lock()
+	defer r.by.flag.Unlock()
 	switch p.Args[2] {
 	case "make":
 		return r.measured, os.WriteFile(flag, nil, 0o600)
