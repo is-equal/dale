@@ -344,13 +344,13 @@ func (b *body) canBeOption(e syntax.Expr, typ Type, st state) bool {
 		b.report(diagnostic.New(diagnostic.ChoiceQuotes, e.Place(), text).Because("the options are " + typ.options()).Suggest(text))
 		return true
 	}
+	if word, ok := optionWord(e); ok && slices.Contains(typ.Options, word) {
+		b.value(e, st, typ)
+		return true
+	}
 	name, ok := e.(*syntax.Name)
 	if !ok {
 		return false
-	}
-	if slices.Contains(typ.Options, name.Name) {
-		b.mean(name, Option, typ, true)
-		return true
 	}
 	if _, exists := st.get(name.Name); !exists {
 		return false

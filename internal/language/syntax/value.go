@@ -101,6 +101,9 @@ func (p *parser) readWordAtom(cause string) Expr {
 	}
 	name, correct := p.nameOf(t), otherWord(t.text)
 	switch {
+	case p.isOption(t) && !t.is("yes", "no", "nil"): // these stay values, because a question about another name can have them
+		p.next()
+		return &name
 	case correct != "":
 		p.next()
 		d := diagnostic.New(diagnostic.OtherWord, name.At, t.text, correct)
@@ -122,6 +125,18 @@ func (p *parser) readWordAtom(cause string) Expr {
 	}
 	p.next()
 	return &name
+}
+
+// isOption tells whether a choice that this line can use has the word, which can also be a word of dale, such as run.
+// Only the types know whether the place takes the option.
+func (p *parser) isOption(t token) bool {
+	return t.kind == word && (p.options[0][t.text] || p.options[p.scope][t.text])
+}
+
+// isWholeOption tells whether an option is all of the value, so that it does not start a command or an action.
+func (p *parser) isWholeOption() bool {
+	after := p.look(1)
+	return p.isOption(p.peek()) && (after.kind == end || after.is("if"))
 }
 
 // failLoose reports a piece with no quotes, such as notes.txt or my-app:latest.
@@ -374,7 +389,7 @@ func (p *parser) readValueOf(name string) Expr {
 		p.leaveOut(t)
 		return nil
 	}
-	if t.is("run", "in") {
+	if t.is("run", "in") && !p.isWholeOption() {
 		return p.readCapture()
 	}
 	if t.is("quiet") && second.is("run") {
@@ -674,6 +689,12 @@ func (p *parser) readChoice(options []Name) Type {
 		}
 		p.next()
 		options = append(options, p.nameOf(t))
+	}
+	if p.options[p.scope] == nil {
+		p.options[p.scope] = map[string]bool{}
+	}
+	for _, option := range options {
+		p.options[p.scope][option.Name] = true
 	}
 	at := upTo(options[0].At, options[len(options)-1].At)
 	return Type{Node: Node{at}, Kind: ChoiceType, Options: options}

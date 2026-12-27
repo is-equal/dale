@@ -68,6 +68,30 @@ func TestATypeFollowedByOrIsAnOption(t *testing.T) {
 	}
 }
 
+func TestAWordOfDaleIsAnOptionWhereAChoiceHasIt(t *testing.T) {
+	for source, want := range map[string]string{
+		"if x is run {":                   "if (x is run)",
+		"if x is in and x is not or {":    "if ((x is in) and (x is not or))",
+		"y = run":                         "y = run",
+		"y = run b":                       "y = run b",
+		"y = in \"web\" run b":            "y = in \"web\" run b",
+		"y = now":                         "y = now",
+		"y = run if x is else else true":  "y = (run if (x is else) else true)",
+		"y = in if x is false else \"b\"": "y = (in if (x is false) else \"b\")",
+	} {
+		task := onlyTask(t, "task t {\n  param x: run or in or or or now or else or true or false = run\n  "+closedBlock(source)+"\n}\n")
+		if got := show(task.Body.Steps[0]); got != want {
+			t.Errorf("%s\ngot  %s\nwant %s", source, got, want)
+		}
+	}
+	for _, step := range []string{"if x is run {", "y = run", "y = now", "y = true"} {
+		source := "task a {\n  param x: run or now or true\n  print x\n}\ntask t {\n  param x: text\n  " + closedBlock(step) + "\n}\n"
+		if _, found := Parse("tasks.dale", source); len(found) != 1 || found[0].Place.Line != 7 {
+			t.Errorf("%s of a task without the choice gives %s", step, texts(found, source))
+		}
+	}
+}
+
 func TestNeedsParallelIsAlwaysTheBlock(t *testing.T) {
 	needs := NeedsOf(onlyTask(t, "task t {\n  needs parallel {\n    a\n    b env=prod\n  }\n  needs c\n}").Body.Steps)
 	if len(needs) != 2 || !needs[0].Parallel || len(needs[0].Calls) != 2 || needs[1].Parallel {

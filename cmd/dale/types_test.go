@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -271,6 +272,30 @@ func TestWordsThatThePlanDoesNotKnowAreNotTakenAsNone(t *testing.T) {
 	c := s.start("made") // only the run knows the word, so the program is no reason to stop
 	s.next().end(0, "x\n")
 	expectText(t, s.expect(c, 127), "no-such is not installed")
+}
+
+func TestAnOptionCanBeAWordOfDale(t *testing.T) {
+	s := newStage(t, `
+task t {
+  param when: now or later = now
+  param mode: run or debug = debug
+  param push: auto or yes or no = no
+  env STATE: true or false = false
+  if when is now and mode is run {
+    run act live ${push}
+  } else if push is no {
+    run act quiet ${push}
+  }
+  env STATE = true if push is yes else false
+  if STATE is true {
+    run act pushed
+  }
+}
+`)
+	for call, want := range map[string][]string{"t": {"quiet no"}, "t --mode=run --push=yes": {"live yes", "pushed"}, "t --when=later --push=auto": nil} {
+		_, order := s.perform(0, nil, strings.Fields(call)...)
+		expectOrder(t, order, want...)
+	}
 }
 
 func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {

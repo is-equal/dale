@@ -28,6 +28,9 @@ func (b *body) typeOf(e syntax.Expr, st state, want Type) (typ Type, known bool)
 	case *syntax.Version, *syntax.Wildcard:
 		return versionType, true
 	case *syntax.YesNo:
+		if word, _ := optionWord(e); want.Kind == syntax.ChoiceType && !want.List && slices.Contains(want.Options, word) {
+			return choiceOf(want.Options...), true
+		}
 		return yesNoType, true
 	case *syntax.Nil:
 		b.report(diagnostic.New(diagnostic.NilValue, e.At, "this value"))
@@ -100,6 +103,22 @@ func (b *body) parts(parts []syntax.Part, st state) (typ Type, known bool) {
 		known = known && b.known(part.Name)
 	}
 	return typ, known
+}
+
+// optionWord gives the word of a value that can be an option. yes and no can be options too, as in auto or yes or no.
+func optionWord(e syntax.Expr) (word string, ok bool) {
+	// No other value is a word.
+	//exhaustive:ignore
+	switch e := e.(type) {
+	case *syntax.Name:
+		return e.Name, true
+	case *syntax.YesNo:
+		if e.Value {
+			return "yes", true
+		}
+		return "no", true
+	}
+	return "", false
 }
 
 func (b *body) name(e *syntax.Name, st state, want Type) Type {

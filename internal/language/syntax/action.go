@@ -29,7 +29,7 @@ func (p *parser) isAction() bool {
 	isName := second.kind == word && !second.is(joints...)
 	switch family.text {
 	case "now":
-		return second.kind == quoted || second.kind == end
+		return second.kind == quoted || second.kind == end && !p.isOption(family)
 	case "env":
 		return isName && (third.is("exists") || second.is("PATH") && third.is("contains"))
 	case "file", "folder", "program":

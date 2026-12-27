@@ -157,6 +157,9 @@ func (p *Project) IsSecret(e syntax.Expr) bool {
 	return p.types[e].Secret
 }
 
+// IsOption tells whether a yes or a no is an option of a choice in its place, as in auto or yes or no.
+func (p *Project) IsOption(e *syntax.YesNo) bool { return p.types[e].Kind == syntax.ChoiceType }
+
 // Known tells whether an expression or a question has its value before the first program starts, so that the
 // plan can calculate it. In a function, a param counts as known: the call says whether it really is.
 func (p *Project) Known(piece Piece) bool { return p.known[piece] }

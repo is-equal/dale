@@ -351,7 +351,7 @@ func (p *parser) readDefault() Expr {
 	if !p.accept("=") {
 		return nil
 	}
-	if t := p.peek(); t.is("run") || p.isAction() {
+	if t := p.peek(); (t.is("run") || p.isAction()) && !p.isWholeOption() {
 		p.unexpected(t, "a default is a written value or the name of a value")
 	}
 	return p.readAtom("=")

@@ -23,7 +23,11 @@ func (f *Frame) Expr(e syntax.Expr, over func() error) (value.Value, error) {
 	case *syntax.Text:
 		return f.Join(e.Parts)
 	case *syntax.YesNo:
-		return value.NewBool(e.Value), nil
+		answer := value.NewBool(e.Value)
+		if f.world.Project.IsOption(e) {
+			return value.NewOption(answer.Reveal()), nil
+		}
+		return answer, nil
 	case *syntax.Name:
 		return f.Name(e)
 	case *syntax.List:

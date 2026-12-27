@@ -254,6 +254,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 | `x = folder temporary` | the value `temporary` without a verb, or a new folder | at the end of the line it is the new folder. With a verb after it, it is the value |
 | `param x: text or html` | the type `text`, or an option | a type word followed by `or` is an option. `yes or no` is always the type |
 | `param x: production` | an unknown type, or only one option | error. A choice has two options or more |
+| `if mode is run {`, `env MODE = run` | the option `run`, or the start of a command | the option, if a choice above has it and nothing but an `if` comes after it in `MODE = run`. If not, a command |
 | `if env is a or b` | the option `b`, or another question | `or` always separates questions. The error suggests `env is b` |
 | `if env is prod` | the option `prod`, or the value `prod` | the left side decides. If it has options, `prod` is an option |
 | `if not env is prod` | `not (env is prod)`, or `(not env) is prod` | an error that suggests `is not`. With parentheses, it is valid |
@@ -292,6 +293,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
    - The words of all versions are already reserved, because then a new version never breaks a file. `download`, `request`, `response`, `retry`, `query`, `header`, `body`, `method`, `sha256` and `executable` belong to the steps `download` (0.2) and `request` (0.3). Their rules are in [3.13](#313-network-requests).
    - A word that only comes after another one is free, such as `path`, `size` and `lines`, because its place is always clear. `name` is free too: it starts a line of a `spawn`, but `name =` is always a value.
    - A task, a function, a `lock`, an option of `choice`, an environment variable and a field of `json { }` can have any of these names: `task check` is right. The exception is a task called `parallel`.
+   - Where a value goes, a word of dale is an option if a `param` or an `env` above, in the same task or at the top, has it: `param mode: run or debug = run` and `if mode is run`. `yes` and `no` are an option only if the place takes one. The file cannot write the option `nil`, or the option `not` right after `is`, because there each word has its own meaning. A call can give both, as in `--mode=nil`.
 3. **Built-in values:** `@root`, `@home`, `@system`, `@system_arch`, `@system_name`, `@system_version`, `@system_temp`, `@system_cache`, `@args`, `@output`, `@pipe`, `@exit_code`, `@status`. What starts with `@` comes from dale. The `@` has two reasons:
    - the reader knows, without colors, what comes from dale and what the person created;
    - a new built-in value of a future version never breaks a file.

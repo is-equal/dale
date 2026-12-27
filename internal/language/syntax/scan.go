@@ -83,6 +83,8 @@ type parser struct {
 	scope      int
 	names      map[int]map[string]valueKind
 	shellNames []shellName
+	// options has the options of the choices that the lines above declare, by the scope.
+	options map[int]map[string]bool
 }
 
 // valueKind is what the parser knows about a value, to choose between text and list in a suggestion.
@@ -104,7 +106,7 @@ type shellName struct {
 }
 
 func newParser(path, source string) *parser {
-	p := &parser{path: path, text: []rune(source), lineStarts: []int{0}, names: map[int]map[string]valueKind{}}
+	p := &parser{path: path, text: []rune(source), lineStarts: []int{0}, names: map[int]map[string]valueKind{}, options: map[int]map[string]bool{}}
 	for i, r := range p.text {
 		if r == '\n' {
 			p.lineStarts = append(p.lineStarts, i+1)
