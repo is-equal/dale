@@ -49,6 +49,9 @@ type Exit struct {
 	Code, Signal int
 	TimedOut     bool
 	Interrupted  bool // the Ctrl-C of the terminal ended a program with the keyboard
+	// Cut tells whether the program could not write its output to the end, or dale did not read it to the end. The last
+	// line can then stop anywhere, also inside a secret.
+	Cut bool
 	// Err says that the file of ReplaceFile was not saved, or it is ErrCannotStop. Read it before the code, which can
 	// be 0, because the first program can end well while another one of its group stays alive.
 	Err error

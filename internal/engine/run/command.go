@@ -268,6 +268,9 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 	if failed && s.owesOutput(i, exit) {
 		s.showKept(w, name)
 	}
+	if exit.Cut && w.screen != nil {
+		w.screen.Cut()
+	}
 	w.close(failed)
 	if interrupted {
 		return value.Value{}, errInterrupted

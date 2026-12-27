@@ -93,6 +93,7 @@ func (r *running) supervise(timeout, grace time.Duration) {
 		r.exit.Code = timeoutCode
 	}
 	r.exit.Err = r.wires.finish(r.exit.Code == 0 && !interrupted)
+	r.exit.Cut = interrupted || stuck || endedBySignal(end.code) || r.wires.isCut
 	if stuck {
 		r.exit.Err = r.stuckError()
 	}
@@ -102,6 +103,10 @@ func (r *running) supervise(timeout, grace time.Duration) {
 		r.usage.Peak = end.peak
 	}
 }
+
+// endedBySignal also knows a program of a shell, because the shell gives its signal as 128 + N. No system has a signal
+// above 64, and 255 is a common code of programs such as ssh.
+func endedBySignal(code int) bool { return code > 128 && code <= 128+64 }
 
 func (r *running) Sample() Usage { return r.tree.sample() }
 

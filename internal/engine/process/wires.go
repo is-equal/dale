@@ -3,6 +3,7 @@ package process
 import (
 	"io"
 	"os"
+	"slices"
 	"sync"
 	"time"
 )
@@ -40,6 +41,7 @@ type wires struct {
 	feed    *os.File
 	streams []*stream
 	newFile *replacement
+	isCut   bool // dale stopped to read before the end of an output
 }
 
 func connect(c Command, keyboardFile *os.File, keyboard bool) (*wires, error) {
@@ -154,6 +156,7 @@ func (w *wires) finish(success bool) error {
 	for _, s := range w.streams {
 		left = s.drain(left)
 	}
+	w.isCut = slices.ContainsFunc(w.streams, (*stream).isOff)
 	if w.newFile == nil {
 		return nil
 	}
@@ -196,6 +199,12 @@ func (s *stream) deliver(b []byte) {
 	if !s.off {
 		s.write(b)
 	}
+}
+
+func (s *stream) isOff() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.off
 }
 
 // drain waits for the end of the output for the time left, and gives back what remains of it. The

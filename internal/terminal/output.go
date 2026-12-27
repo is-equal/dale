@@ -44,6 +44,16 @@ func (o *Output) Write(s Stream, b []byte) {
 	}
 }
 
+// Cut is for a program that did not write its output to the end, and comes before Close. Only then the last line can stop
+// inside a secret. After a normal end, the last letters are what the program wanted to say.
+func (o *Output) Cut() {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	for s := range o.streams {
+		o.streams[s].cut()
+	}
+}
+
 // Close writes the end of the output. After a failure it shows what was hidden.
 func (o *Output) Close(failed bool) {
 	o.mu.Lock()

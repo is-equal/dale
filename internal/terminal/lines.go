@@ -69,6 +69,20 @@ func (l *lines) flush() {
 	}
 }
 
+// cut gives the last line of a program that did not end it, and hides what can be the start of a secret.
+func (l *lines) cut() {
+	if len(l.buf) == 0 {
+		return
+	}
+	masked, rest := l.secrets.maskOpen(string(l.buf))
+	l.buf = nil
+	line := l.secrets.output(masked)
+	if rest != "" {
+		line += maskText
+	}
+	l.emit(line)
+}
+
 // plainText is for the messages of dale. A value inside them can come from a program, so it keeps
 // no color, no code and nothing that turns the direction of the text.
 func plainText(s string) string {

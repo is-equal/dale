@@ -205,6 +205,36 @@ func through(secret, text string, size int) string {
 	return seen.String()
 }
 
+func TestOnlyACutLineHidesTheStartOfASecretAtItsEnd(t *testing.T) {
+	for _, c := range []struct {
+		text  string
+		isCut bool
+		want  string
+	}{
+		{"it is s3cr", true, "it is ***\n"},
+		{"it is s3cr\r", true, "it is ***\n"},
+		{"it is s3\x1b[31mcr", true, "it is ***\n"},
+		{"s3cr3t-t0ken and s3cr", true, "*** and ***\n"},
+		{"it is s3cr3t-t0ken", true, "it is ***\n"},
+		{"42 passed", true, "42 passed\n"},
+		{"Downloading", true, "Downloading\n"},
+		{"s3cr\n", true, "s3cr\n"},
+		{"it has 5 items", false, "it has 5 items\n"},
+	} {
+		r := startPlain()
+		r.Hide("s3cr3t-t0ken")
+		o := r.Program(Program{Task: "a", Name: outside("act"), Kind: Hidden})
+		o.Write(Stdout, []byte(c.text))
+		if c.isCut {
+			o.Cut()
+		}
+		o.Close(true)
+		if got := ansi.Strip(r.out.String()); strings.ReplaceAll(got, "\r", "") != c.want {
+			t.Errorf("%q, cut %t, gives %q, want %q", c.text, c.isCut, got, c.want)
+		}
+	}
+}
+
 func FuzzSecretNeverPasses(f *testing.F) {
 	f.Add("token abcabcd end", "abcd", uint8(3))
 	f.Add("aaaaaaa", "aaaa", uint8(1))
