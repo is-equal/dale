@@ -11,6 +11,7 @@ rules:
   - 'Use it before `folder list` and `folder glob`, because a missing folder is an error for both.'
   - 'If the system does not let dale look, the task stops, because the answer "no" could be wrong.'
   - 'The path starts from the project folder. An empty path is an error.'
+  - 'The path has no pattern. `dale --check` gives a warning for a `*`, and `folder glob` finds several folders.'
 aliases: ["test -d", "[ -d ]", "isdir", "existsSync", "directory exists", "missing folder"]
 ---
 

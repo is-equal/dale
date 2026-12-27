@@ -3,6 +3,7 @@ package check
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -69,6 +70,7 @@ func (b *body) fileAction(a *syntax.Action, st state) Type {
 	}
 	switch a.Form {
 	case syntax.FileExists, syntax.FolderExists:
+		b.warnPattern(a)
 		return yesNoType
 	case syntax.FileSize:
 		return numberType
@@ -91,6 +93,24 @@ func (b *body) fileAction(a *syntax.Action, st state) Type {
 		}
 	}
 	return unknownType
+}
+
+// warnPattern looks only at a * that the file writes. A name with a * is rare and right, so it is no error.
+func (b *body) warnPattern(a *syntax.Action) {
+	text, ok := a.Subject.(*syntax.Text)
+	if !ok || !slices.ContainsFunc(text.Parts, func(part syntax.Part) bool { return strings.Contains(part.Text, "*") }) {
+		return
+	}
+	b.report(diagnostic.New(diagnostic.WarnPattern, text.At, string(a.Form), GlobOf(strings.Trim(text.Raw, `"`))))
+}
+
+// GlobOf writes the search of a path with a *, such as folder "dist" glob "*.js" for dist/*.js.
+func GlobOf(path string) string {
+	folder, pattern := ".", path
+	if at := strings.LastIndex(path[:strings.Index(path, "*")], "/"); at >= 0 {
+		folder, pattern = path[:max(at, 1)], path[at+1:]
+	}
+	return fmt.Sprintf(`folder "%s" glob "%s"`, folder, pattern)
 }
 
 func (b *body) reportFolder(e syntax.Expr, cause string) {

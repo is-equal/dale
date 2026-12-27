@@ -7,6 +7,7 @@ rules:
   - 'Úsala antes de `folder list` y `folder glob`, porque una carpeta que falta es un error para las dos.'
   - 'Si el sistema no deja que dale mire, la tarea se detiene, porque la respuesta "no" podría ser falsa.'
   - 'La ruta parte de la carpeta del proyecto. Una ruta vacía es un error.'
+  - 'La ruta no tiene patrón. `dale --check` da una advertencia por un `*`, y `folder glob` encuentra varias carpetas.'
 aliases: ["directorio existe", "carpeta no encontrada", "test -d", "[ -d ]", "isdir", "existsSync"]
 ---
 

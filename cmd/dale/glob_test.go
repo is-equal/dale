@@ -36,3 +36,14 @@ func TestAPatternThatStartsWithASlashGoesOnWithAWarning(t *testing.T) {
   did you mean: "dist/*"
 `)
 }
+
+func TestAPathOfExistsThatLooksLikeAPatternGoesOnWithAWarning(t *testing.T) {
+	s := newStage(t, "task a {\n  if not file \"dist/*.js\" exists {\n    run act build\n  }\n}\n")
+	_, order := s.perform(0, nil, "a")
+	expectOrder(t, order, "build")
+	output, _ := s.perform(0, nil, "--check")
+	expectText(t, output, `warning: * is only a letter of the name here
+  Cause: file exists looks for one path, and only glob finds several
+  did you mean: files = folder "dist" glob "*.js"
+`)
+}

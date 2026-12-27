@@ -7,6 +7,7 @@ rules:
   - 'Use antes de `folder list` e `folder glob`, porque uma pasta que falta é erro para os dois.'
   - 'Se o sistema não deixa a dale olhar, a tarefa para, porque a resposta "não" poderia estar errada.'
   - 'O caminho parte da raiz do projeto. Um caminho vazio é erro.'
+  - 'O caminho não tem padrão. O `dale --check` avisa sobre um `*`, e quem acha várias pastas é o `folder glob`.'
 aliases: ["diretório existe", "pasta não encontrada", "test -d", "[ -d ]", "isdir", "existsSync"]
 ---
 

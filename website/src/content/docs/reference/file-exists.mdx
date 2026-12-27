@@ -11,6 +11,7 @@ rules:
   - 'An empty file counts. To find out if it is empty, use `file size`.'
   - 'If the system does not let dale look, the task stops, because the answer "no" could be wrong.'
   - 'The path starts from the project folder. An empty path is an error.'
+  - 'The path has no pattern. `dale --check` gives a warning for a `*`, and `folder glob` finds several files.'
 aliases: ["test -f", "[ -f ]", "-e", "existsSync", "isfile", "stat", "missing file", "wildcard"]
 ---
 

@@ -7,6 +7,7 @@ rules:
   - 'Un archivo vacío cuenta. Para saber si está vacío, usa `file size`.'
   - 'Si el sistema no deja que dale mire, la tarea se detiene, porque la respuesta "no" podría ser falsa.'
   - 'La ruta parte de la carpeta del proyecto. Una ruta vacía es un error.'
+  - 'La ruta no tiene patrón. `dale --check` da una advertencia por un `*`, y `folder glob` encuentra varios archivos.'
 aliases: ["archivo no encontrado", "falta un archivo", "test -f", "[ -f ]", "-e", "existsSync", "isfile", "stat"]
 ---
 
