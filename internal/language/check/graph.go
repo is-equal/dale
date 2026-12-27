@@ -78,14 +78,46 @@ func (c *checker) functionOrder() []*Function {
 // callsOf gives the functions that the steps call, in the order of the text.
 func (c *checker) callsOf(steps []syntax.Step) []edge[*Function] {
 	var calls []edge[*Function]
-	walk(steps, func(step syntax.Step) {
-		for _, command := range CommandsOf(step) {
-			first := command.Words[0]
-			if function := c.project.Function(plainWord(first)); function != nil {
-				calls = append(calls, edge[*Function]{function, first.At})
+	walk(steps, func(step syntax.Step) { calls = append(calls, c.callsIn(step)...) })
+	return calls
+}
+
+// callsIn is callsOf for the step itself, without its blocks.
+func (c *checker) callsIn(step syntax.Step) []edge[*Function] {
+	var calls []edge[*Function]
+	for _, command := range CommandsOf(step) {
+		first := command.Words[0]
+		if function := c.project.Function(plainWord(first)); function != nil {
+			calls = append(calls, edge[*Function]{function, first.At})
+		}
+	}
+	return calls
+}
+
+// sureCalls is callsOf without the calls that may not run: the ones in an if, in a for or in an on error, and the ones
+// below a step that can end with return.
+func (c *checker) sureCalls(steps []syntax.Step) []edge[*Function] {
+	var calls []edge[*Function]
+	for _, step := range steps {
+		calls = append(calls, c.callsIn(step)...)
+		// The blocks of the other steps may not run.
+		//exhaustive:ignore
+		switch s := step.(type) {
+		case *syntax.In:
+			calls = append(calls, c.sureCalls(s.Body.Steps)...)
+		case *syntax.OnExit:
+			calls = append(calls, c.sureCalls(s.Body.Steps)...)
+		case *syntax.Run:
+			if s.Then != nil && s.OnError == nil {
+				calls = append(calls, c.sureCalls(s.Then.Steps)...)
 			}
 		}
-	})
+		returns := false
+		walk([]syntax.Step{step}, func(inside syntax.Step) { returns = returns || syntax.Ends(inside) == syntax.EndOfFunction })
+		if returns {
+			break
+		}
+	}
 	return calls
 }
 
@@ -206,8 +238,8 @@ func (v Variable) asksLike(other Variable) bool {
 }
 
 // addFunctionEnv adds the variables of a function that the task calls. If another function asks something else of the
-// same variable, this one counts too, because each reads the environment by itself. It does not count if every way to
-// the function goes through a caller that gives the variable, because then the value comes from there.
+// same variable, this one counts too, because each reads the environment by itself. It does not count if the function may
+// not run, or if every way to it goes through a caller that gives the variable, because then the value comes from there.
 func (c *checker) addFunctionEnv(task *Task, function *Function) {
 	for _, variable := range function.Env {
 		isDouble := slices.ContainsFunc(task.Env, func(v Variable) bool { return v.Name == variable.Name && !v.asksLike(variable) })
@@ -219,9 +251,9 @@ func (c *checker) addFunctionEnv(task *Task, function *Function) {
 	}
 }
 
-// reaches tells whether the steps call a function, also through other ones that do not give the variable.
+// reaches tells whether the steps surely call a function, also through other ones that do not give the variable.
 func (c *checker) reaches(steps []syntax.Step, wanted *Function, variable string, seen map[*Function]bool) bool {
-	return slices.ContainsFunc(c.callsOf(steps), func(call edge[*Function]) bool {
+	return slices.ContainsFunc(c.sureCalls(steps), func(call edge[*Function]) bool {
 		next := call.to
 		if next == wanted || seen[next] {
 			return next == wanted
