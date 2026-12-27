@@ -3,6 +3,7 @@ package run
 import (
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -331,7 +332,7 @@ func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) 
 	err = s.steps(block.Steps)
 	_, isReturn := errors.AsType[*returned](err)
 	if err != nil && !isReturn {
-		return err
+		return withFirst(err, s.cause)
 	}
 	// An on error inside another one, or in an on exit, runs while the first failure is still open.
 	if !isInside && !s.cleanup {
@@ -341,6 +342,21 @@ func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) 
 		s.task.ignored = append(s.task.ignored, s.shown(command, f))
 	}
 	return err // nil, or the return
+}
+
+// withFirst adds the failure that an on error handled to the cause of the one of its step. A fail already has it.
+func withFirst(err error, first diagnostic.Text) error {
+	f := asFailure(err)
+	if f == nil || strings.Contains(f.problem.Cause, first.String()) {
+		return err
+	}
+	lines := []diagnostic.Text{first}
+	if f.problem.Cause != "" {
+		lines = []diagnostic.Text{f.problem.CauseText(), first}
+	}
+	late := *f
+	late.problem = f.problem.WithCause(diagnostic.Join(lines, "\n"))
+	return &late
 }
 
 func (s *scope) shown(command *syntax.Command, f *failure) terminal.Failure {

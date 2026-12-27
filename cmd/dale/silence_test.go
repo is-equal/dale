@@ -171,6 +171,28 @@ func TestAFailureThatTheFileHandlesOrThatDidNotHappenIsNotIgnored(t *testing.T) 
 	}
 }
 
+func TestAStepOfAnOnErrorThatFailsAlsoSaysTheFirstFailure(t *testing.T) {
+	for name, one := range map[string]struct{ step, want string }{
+		"a program":            {"run act repair", "error: act failed with exit code 4\n"},
+		"a function":           {"run repair", "error: act failed with exit code 4\n"},
+		"a fail":               {"fail \"no build\"", "error: no build\n"},
+		"a fail in an if":      {"if not file \"image\" exists {\n        fail \"no build\"\n      }", "error: no build\n"},
+		"a fail of a function": {"run says", "error: no repair\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, "task t {\n  run act build {\n    on error {\n      "+one.step+"\n    }\n  }\n}\n\nfunction repair {\n  run act repair\n}\n\nfunction says {\n  fail \"no repair\"\n}\n")
+			c := s.start("t")
+			s.answer(c, map[string]func(*running){"build": gives(5, ""), "repair": gives(4, "")})
+			<-c.ended
+			output := c.errs.String()
+			expectText(t, output, one.want)
+			if got := strings.Count(output, "act failed with exit code 5"); got != 1 {
+				t.Errorf("the first failure appears %d times, want 1:\n%s", got, output)
+			}
+		})
+	}
+}
+
 func TestTheNameOfAnIgnoredCommandHasNoSecret(t *testing.T) {
 	s := newStage(t, `
 task login {
