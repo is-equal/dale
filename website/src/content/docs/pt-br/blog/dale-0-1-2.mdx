@@ -1,0 +1,91 @@
+---
+title: "O que muda na dale 0.1.2"
+description: "Na dale 0.1.2, só o tipo secret esconde um valor. Um nome como API_TOKEN não basta mais. Veja o que conferir no seu arquivo."
+date: 2026-12-27
+tableOfContents: false
+aliases: ["0.1.2", "notas da versão", "changelog"]
+---
+
+Esta versão corrige defeitos da 0.1.1, e a linguagem não tem palavra nova. Para atualizar, [instale a dale](/pt-br/install/) de novo. Depois rode `dale --check` antes da primeira tarefa, porque um valor que a 0.1.1 escondia pelo nome agora pode aparecer. A verificação não roda nada.
+
+## O que quebra
+
+- **Só o tipo [`secret`](/pt-br/reference/secret/) esconde um valor.** A 0.1.1 também escondia um `text` com um nome como `API_TOKEN`. Agora o valor dele aparece na tela e no log, se você não marcar. Escreva o tipo:
+
+  ```dale fragment
+  # Before
+  env API_TOKEN: text
+
+  # After
+  env API_TOKEN: secret
+  ```
+
+  Para a saída de um programa, escreva `secret` na linha do `run`:
+
+  ```dale fragment
+  # Before
+  env API_TOKEN = run ./login.sh
+
+  # After
+  api_token: secret = run ./login.sh
+  env API_TOKEN = api_token
+  ```
+
+  O `dale --check` lista cada linha que a 0.1.1 escondia pelo nome, com o que escrever:
+
+  ```terminal
+  tasks.dale:2:7  warning: API_TOKEN has the type text, so its value appears
+    Cause: only the type secret hides a value, and this name has TOKEN
+    Next: if nobody may see it, write env API_TOKEN: secret
+  ```
+
+  **Por que mudou:** nenhuma lista de nomes é completa. A 0.1.1 conhecia `TOKEN`, `SECRET`, `PASSWORD` e `KEY`, mas mostrava uma `DATABASE_URL` com uma senha dentro. Uma proteção que só vale para alguns nomes faz você confiar nela para todos. O [aviso](/pt-br/reference/secret/#o-erro-mais-comum) também só conhece essas quatro palavras. Por isso, olhe os seus outros nomes e marque cada valor que ninguém pode ver.
+
+- **A saída de um programa que falha aparece em mais lugares.** Quando uma tarefa guarda a saída, como em `report = run ./test.sh`, a 0.1.1 podia esconder por que o programa falhou. Ela mostrava só o código de saída numa tarefa do [`needs parallel`](/pt-br/reference/needs-parallel/), ou quando o bloco do comando usa [`@output`](/pt-br/reference/output/). Agora a saída vem antes do erro:
+
+  ```terminal
+  Output of test.sh, from test
+  2 tests failed: cart, login
+  ```
+
+  Se a saída pode ter um segredo, [marque na linha do `run`](/pt-br/reference/secret/#vindo-da-resposta-de-um-programa), como em `answer: secret = run ./login.sh`. Então ela não aparece. Se o seu `on error` já mostra o `@output`, a dale não mostra de novo.
+
+- **O valor padrão de um [`env`](/pt-br/reference/env-input/) precisa caber no tipo dele, também quando é outro nome.** Com `fix/cart` em `BRANCH`, a 0.1.1 dava esse valor a uma variável que só aceita `staging` ou `production`. Com `env FLAG: yes or no = BRANCH`, ela seguia como se a resposta fosse não. Agora os dois são um erro antes do primeiro passo:
+
+  ```terminal
+  $ BRANCH=fix/cart dale deploy
+
+  tasks.dale:4:39  error: TARGET is "fix/cart"
+
+      env TARGET: staging or production = BRANCH
+                                          ^^^^^^
+    Cause: TARGET accepts staging, production
+  ```
+
+  Escreva um valor padrão que cabe, como em `env TARGET: staging or production = staging`. Se qualquer valor serve, escreva o tipo `text`.
+
+- **Um padrão vazio no [`folder … glob`](/pt-br/reference/folder-glob/) é um erro.** Antes, ele não achava nada, e a tarefa terminava como feita. Para pegar tudo o que está na pasta, escreva `glob "*"`.
+
+## Mudou
+
+O [`dale --check`](/pt-br/reference/command/#--check) tem três avisos novos. Um aviso não para uma tarefa.
+
+- **Para uma saída que vira segredo tarde demais,** como em `answer = run ./login.sh` e depois `token: secret = answer`. Se o programa falha, a saída dele aparece. O aviso dá a linha certa.
+- **Para um padrão que começa com `/`,** como em `folder "." glob "/dist/*"`. A busca começa na pasta, e não na raiz do disco. Escreva `glob "dist/*"`.
+- **Para um `*` no caminho do [`exists`](/pt-br/reference/file-exists/),** como em `file "dist/*.js" exists`. Ali, o `*` é só uma letra do nome, então a resposta é quase sempre não. Escreva `files = folder "dist" glob "*.js"`.
+
+## Corrigido
+
+- Quando um `timeout` ou um sinal cortava uma saída no meio de um segredo, o começo dele podia aparecer. Agora ele vira `***`.
+- A dale quebrava com um `*` depois de um caminho longo num `run`. Agora ela mostra o erro, com o que escrever.
+- Num `on error`, `print @output` escrevia `nil` quando o programa não existia ou passava do tempo. Agora o `@output` fica vazio ali.
+- Se a primeira tentativa de um [`check`](/pt-br/reference/check/) não terminava antes do `timeout`, um `on error` que usa `@output` não rodava. Agora ele roda.
+- Num `env FLAG: yes or no = OTHER`, os valores `true` e `1` da outra variável contavam como não. Agora contam como sim.
+- O valor padrão de um `param` pode ser um `env` que a tarefa declara acima dele. Antes, a tarefa parava com `has no value yet`.
+
+## Limites conhecidos
+
+- **O `dale --check` não acha todos os segredos.** Ele olha o nome de um `text`, e uma saída que uma linha de baixo dá direto a um segredo. Ele não sabe o que está dentro de um valor.
+- **Um `run` comum ainda pode mostrar um segredo,** porque o programa escreve direto no terminal ou no log. Veja [o que a dale não esconde](/pt-br/reference/secret/#o-que-a-dale-não-esconde).
+
+Os [outros limites da 0.1.1](/pt-br/blog/dale-0-1-1/#limites-conhecidos) continuam valendo. Se algo não funcionar, [relate o problema](https://github.com/is-equal/dale/issues).

@@ -10,7 +10,8 @@ const posts = (await getCollection('docs', ({ id }) => id.startsWith(folder))).m
   if (!data.date) throw new Error(`${id}: a post needs a "date"`)
   return { ...data, id, date: data.date }
 })
-posts.sort((a, b) => b.date.getTime() - a.date.getTime())
+// Two versions can come out on the same day.
+posts.sort((a, b) => b.date.getTime() - a.date.getTime() || b.id.localeCompare(a.id, 'en', { numeric: true }))
 ---
 
 <ul class="not-content grid list-none gap-6 p-0">

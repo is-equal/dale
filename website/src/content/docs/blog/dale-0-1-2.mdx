@@ -1,0 +1,107 @@
+---
+title: "What changes in dale 0.1.2"
+description: "In dale 0.1.2, only the type secret hides a value. A name such as API_TOKEN is not enough anymore. Here is what to check in your file."
+date: 2026-12-27
+tableOfContents: false
+aliases: ["0.1.2", "release notes", "changelog"]
+---
+
+This version fixes defects of 0.1.1, and the language has no new word. To update, [install dale](/install/) again. Then run `dale --check` before your first task, because a value that 0.1.1 hid by its name can now appear. The check runs nothing.
+
+## What breaks
+
+{/* dale
+task deploy {
+  env API_TOKEN: text
+  run ./deploy.sh
+}
+*/}
+
+{/* dale
+env BRANCH: text = "main"
+
+task deploy {
+  env TARGET: staging or production = BRANCH
+  run ./deploy.sh ${TARGET}
+}
+*/}
+
+- **Only the type [`secret`](/reference/secret/) hides a value.** 0.1.1 also hid a `text` with a name such as `API_TOKEN`. Now its value appears on the screen and in the log, if you do not mark it. Write the type:
+
+  ```dale fragment
+  # Before
+  env API_TOKEN: text
+
+  # After
+  env API_TOKEN: secret
+  ```
+
+  For the output of a program, write `secret` in the line of the `run`:
+
+  ```dale fragment
+  # Before
+  env API_TOKEN = run ./login.sh
+
+  # After
+  api_token: secret = run ./login.sh
+  env API_TOKEN = api_token
+  ```
+
+  `dale --check` lists each line that 0.1.1 hid by its name, with what to write:
+
+  ```terminal
+  tasks.dale:2:7  warning: API_TOKEN has the type text, so its value appears
+    Cause: only the type secret hides a value, and this name has TOKEN
+    Next: if nobody may see it, write env API_TOKEN: secret
+  ```
+
+  **Why it changed:** no list of names is complete. 0.1.1 knew `TOKEN`, `SECRET`, `PASSWORD` and `KEY`, but it showed a `DATABASE_URL` with a password inside. A protection that works only for some names makes you trust it for all. The [warning](/reference/secret/#the-most-common-mistake) knows only these four words too, so look at your other names, and mark each value that nobody may see.
+
+- **The output of a program that fails appears in more places.** When a task keeps the output, as in `report = run ./test.sh`, 0.1.1 could hide why the program failed. It showed only the exit code in a task of [`needs parallel`](/reference/needs-parallel/), or when the block of the command uses [`@output`](/reference/output/). Now the output comes before the error:
+
+  ```terminal
+  Output of test.sh, from test
+  2 tests failed: cart, login
+  ```
+
+  If the output can have a secret, [mark it in the line of the `run`](/reference/secret/#from-the-answer-of-a-program), as in `answer: secret = run ./login.sh`. Then it does not appear. If your `on error` already prints `@output`, dale does not show it again.
+
+- **The default of an [`env`](/reference/env-input/) must fit its type, also when it is another name.** With `fix/cart` in `BRANCH`, 0.1.1 gave this value to a variable that accepts only `staging` or `production`. With `env FLAG: yes or no = BRANCH`, it went on as if the answer were no. Now both are an error before the first step:
+
+  ```terminal
+  $ BRANCH=fix/cart dale deploy
+
+  tasks.dale:4:39  error: TARGET is "fix/cart"
+
+      env TARGET: staging or production = BRANCH
+                                          ^^^^^^
+    Cause: TARGET accepts staging, production
+  ```
+
+  Write a default that fits, as in `env TARGET: staging or production = staging`. If any value is right, write the type `text`.
+
+- **An empty pattern in [`folder … glob`](/reference/folder-glob/) is an error.** Before, it found nothing, and the task ended as done. To get everything in the folder, write `glob "*"`.
+
+## Changed
+
+[`dale --check`](/reference/command/#--check) has three new warnings. A warning does not stop a task.
+
+- **For an output that becomes a secret too late,** as in `answer = run ./login.sh` and then `token: secret = answer`. If the program fails, its output appears. The warning gives the right line.
+- **For a pattern that starts with `/`,** as in `folder "." glob "/dist/*"`. The search starts at the folder, and not at the root of the disk. Write `glob "dist/*"`.
+- **For a `*` in the path of [`exists`](/reference/file-exists/),** as in `file "dist/*.js" exists`. There, `*` is only a letter of the name, so the answer is almost always no. Write `files = folder "dist" glob "*.js"`.
+
+## Fixed
+
+- When a `timeout` or a signal cut an output in the middle of a secret, its start could appear. Now it becomes `***`.
+- dale crashed on a `*` after a long path in a `run`. Now it shows the error, with what to write.
+- In an `on error`, `print @output` wrote `nil` when the program was missing or ran out of time. Now `@output` is empty there.
+- If the first try of a [`check`](/reference/check/) did not end before the `timeout`, an `on error` that uses `@output` did not run. Now it runs.
+- In an `env FLAG: yes or no = OTHER`, the values `true` and `1` of the other variable counted as no. Now they count as yes.
+- The default of a `param` can be an `env` that the task declares above it. Before, the task stopped with `has no value yet`.
+
+## Known limits
+
+- **`dale --check` does not find every secret.** It looks at the name of a `text`, and at an output that a later line gives directly to a secret. It does not know what is inside a value.
+- **A plain `run` can still show a secret,** because the program writes straight to the terminal or to the log. See [what dale does not hide](/reference/secret/#what-dale-does-not-hide).
+
+The [other limits of 0.1.1](/blog/dale-0-1-1/#known-limits) still apply. If something does not work, [report the problem](https://github.com/is-equal/dale/issues).
