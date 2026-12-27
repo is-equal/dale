@@ -9,11 +9,10 @@ type mistake struct {
 	old, new string // old is in the file exactly once
 	pkg      string
 	test     string // the one that must fail
-	compiler string // or a part of what the compiler says, if it refuses the mistake before a test can run
 }
 
-// table has the most likely mistake of each rule that matters most. Keep it short: a rule that errcheck, exhaustive or
-// nilerr checks needs no row.
+// table has the most likely mistake of each rule that matters most. Keep it short: a rule that the compiler, errcheck,
+// exhaustive or nilerr checks needs no row.
 //
 // The mistakes run for real on the computer of a person. So no row can change code that deletes files or ends programs in
 // a way that makes it reach more than before. A mistake there can only make dale do less, or say less.
@@ -90,6 +89,20 @@ var table = []mistake{
 		file: "internal/language/jsondoc/pieces.go",
 		old:  "if pieces := inDocument(secret); len(pieces) > 0 {", new: "if pieces := inDocument(secret); len(pieces) > 0 || secret[0] == '{' {",
 		pkg: "internal/language/jsondoc", test: "TestEachTextAndNumberOfASecretHasAPiece",
+	},
+
+	// Questions
+	{
+		rule: "a question that the plan forgot comes at its line",
+		file: "internal/engine/run/ask.go",
+		old:  "if k.approved[step] {", new: "if k.approved[step] || step != nil {",
+		pkg: "cmd/dale", test: "TestNothingBelowAQuestionRunsWithoutAYes",
+	},
+	{
+		rule: "a line below needs decides its question only after the needed tasks",
+		file: "internal/engine/plan/questions.go",
+		old:  "\tnow.AtStart = false\n", new: "",
+		pkg: "cmd/dale", test: "TestAQuestionBelowNeedsSeesWhatTheNeededTaskMade",
 	},
 
 	// False success
@@ -220,19 +233,5 @@ var table = []mistake{
 		file: "internal/system/root.go",
 		old:  "_, err := os.Lstat(path)", new: "_, err := os.Stat(path)",
 		pkg: "internal/system", test: "TestTheClosestTasksDaleDecidesAlsoIfItIsNoFile",
-	},
-
-	// What the compiler refuses
-	{
-		rule: "a text goes to the screen only after dale looked for secrets in it",
-		file: "internal/terminal/common.go",
-		old:  "l.short(c.secrets.show(text))", new: "l.short(text.Raw())",
-		pkg: "internal/terminal", compiler: "cannot use text.Raw()",
-	},
-	{
-		rule: "a value gets a name only through keep, which tells its secrets to the screen",
-		file: "internal/engine/eval/world.go",
-		old:  "f.locals[name] = f.keep(v)", new: "f.locals[name] = v",
-		pkg: "internal/engine/eval", compiler: "cannot use v",
 	},
 }

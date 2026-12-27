@@ -1,6 +1,6 @@
 //go:build mistakes && !windows
 
-// Package mistakes makes each mistake of the table and expects that its test, or the compiler, notices it.
+// Package mistakes makes each mistake of the table and expects that its test notices it.
 package mistakes
 
 import (
@@ -23,10 +23,6 @@ func TestEachMistakeIsNoticed(t *testing.T) {
 		t.Run(m.rule, func(t *testing.T) {
 			t.Parallel()
 			overlay := writeOverlay(t, root, m)
-			if m.compiler != "" {
-				expectRefusal(t, root, m, overlay)
-				return
-			}
 			// A test that already fails would look as if it noticed the mistake.
 			if !strings.Contains(right, "--- PASS: "+m.test+" ") {
 				t.Fatalf("%s does not pass without the mistake, or it has another name now. Run: go test -run '^%s$' ./%s", m.test, m.test, m.pkg)
@@ -40,9 +36,7 @@ func TestEachMistakeIsNoticed(t *testing.T) {
 func runWithoutMistakes(t *testing.T, root string) string {
 	var tests, packages []string
 	for _, m := range table {
-		if m.test != "" {
-			tests, packages = append(tests, m.test), append(packages, "./"+m.pkg)
-		}
+		tests, packages = append(tests, m.test), append(packages, "./"+m.pkg)
 	}
 	slices.Sort(packages)
 	out := goTool(root, "", append([]string{"test", "-count=1", "-v", "-p=4", "-run=^(" + strings.Join(tests, "|") + ")$"}, slices.Compact(packages)...)...)
@@ -61,12 +55,6 @@ func expectFailure(t *testing.T, root string, m mistake, overlay string) {
 		t.Fatalf("%s passes with the mistake in %s, so nothing protects this rule", m.test, m.file)
 	case !strings.Contains(out, "--- FAIL: "+m.test+" "):
 		t.Fatalf("%s gave no result with the mistake in %s\n%s", m.test, m.file, out)
-	}
-}
-
-func expectRefusal(t *testing.T, root string, m mistake, overlay string) {
-	if out := goTool(root, overlay, "build", "-o", os.DevNull, "./"+m.pkg); !strings.Contains(out, m.compiler) {
-		t.Fatalf("the compiler does not say %q about the mistake in %s\n%s", m.compiler, m.file, out)
 	}
 }
 
