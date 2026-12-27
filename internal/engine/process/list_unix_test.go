@@ -62,7 +62,10 @@ func init() {
 		}
 		r.Stop(300 * time.Millisecond)
 		exit, _ := r.Wait()
-		fmt.Printf("code %d, cannot stop %t %t\n", exit.Code, errors.Is(exit.Err, ErrCannotStop), errors.Is(p.End(1, 0), ErrCannotStop))
+		begin := time.Now()
+		err = p.End(1, 20*time.Second) // the program already had its time to stop
+		isQuick := time.Since(begin) < 10*time.Second
+		fmt.Printf("code %d, cannot stop %t %t, quick %t\n", exit.Code, errors.Is(exit.Err, ErrCannotStop), errors.Is(err, ErrCannotStop), isQuick)
 		_ = p.Close()
 		return 0
 	}
@@ -70,7 +73,7 @@ func init() {
 
 func TestAProgramThatCannotBeStoppedIsAnErrorAlsoWithTheCode0(t *testing.T) {
 	s := inTerminal(t, "stopped with a list that fails")
-	s.sees("code 0, cannot stop true true")
+	s.sees("code 0, cannot stop true true, quick true")
 }
 
 func TestAShortFailureOfTheListLeavesNoProgramAndBreaksNoRun(t *testing.T) {

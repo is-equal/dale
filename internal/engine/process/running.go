@@ -178,11 +178,20 @@ func (r *running) askAndKill(sig syscall.Signal, grace time.Duration) error {
 	return r.stuckError()
 }
 
+func (r *running) isStuck() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.stuck
+}
+
 func (r *running) stuckError() error { return fmt.Errorf("%w %s", ErrCannotStop, r.name) }
 
 // end stops what the program left behind too. If it cannot, the group stays with the guardian, or in its job on
-// Windows, and the end of dale tries once more.
+// Windows, and the end of dale tries once more. A program that already could not be stopped had its grace.
 func (r *running) end(grace time.Duration) error {
+	if r.isStuck() {
+		grace = 0
+	}
 	err := r.stop(syscall.SIGTERM, grace)
 	<-r.done
 	if err == nil {

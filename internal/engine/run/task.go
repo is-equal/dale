@@ -3,6 +3,7 @@ package run
 import (
 	"cmp"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -217,7 +218,9 @@ func (k *task) conclude(err error) bool {
 	}
 	if left := k.r.Programs.End(process.UnitID(k.plan.Number), endGrace); left != nil {
 		failLate(&failure{problem: diagnostic.Problem{Code: 1}})
-		k.say(diagnostic.Say("error: <cause>", diagnostic.Reason(left)))
+		if isSaid := f != nil && strings.Contains(f.problem.Cause, left.Error()); !isSaid {
+			k.say(diagnostic.Say("error: <cause>", diagnostic.Reason(left)))
+		}
 	}
 	if isReturn && back.early {
 		k.view.ReturnedAt = back.line
