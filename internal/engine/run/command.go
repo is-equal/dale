@@ -266,7 +266,7 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 	interrupted := s.wasInterrupted(exit, w.isDirect)
 	failed := exit.Code != 0 && !interrupted && !w.tooBig
 	if failed && s.owesOutput(i, exit) {
-		s.showKept(w, name)
+		s.showKept(w, name, exit.Cut)
 	}
 	if exit.Cut && w.screen != nil {
 		w.screen.Cut()
@@ -306,13 +306,16 @@ func (s *scope) owesOutput(i invocation, exit process.Exit) bool {
 }
 
 // showKept gives the kept output to the screen, which hides the secrets in it. It comes before w.close.
-func (s *scope) showKept(w *wires, name diagnostic.Text) {
+func (s *scope) showKept(w *wires, name diagnostic.Text, isCut bool) {
 	o := w.screen
 	if w.kind != terminal.Hidden {
 		o = s.task.r.Screen.Program(terminal.Program{Task: s.task.view.Name, Name: name, Kind: terminal.Hidden})
 		defer o.Close(true)
 	}
 	o.Write(terminal.Stdout, w.kept.Bytes())
+	if isCut {
+		o.Cut()
+	}
 }
 
 // startProblem says why the system did not start a program.
