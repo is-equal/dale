@@ -20,7 +20,7 @@ import (
 const (
 	// ctrlCCode is what a program that stops by Ctrl-C gives, as a shell does.
 	ctrlCCode = 130
-	// endGrace is how long a program that a task left behind has to stop.
+	// endGrace is how long a program has to stop if a task left it behind, or if dale takes no more of its output.
 	endGrace = 5 * time.Second
 )
 

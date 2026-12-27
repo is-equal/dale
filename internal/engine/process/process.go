@@ -40,7 +40,8 @@ type Launcher interface {
 type Running interface {
 	Sample() Usage
 	Wait() (Exit, Usage)
-	// Stop asks the program and its group to stop, waits, then kills them.
+	// Stop asks the program and its group to stop, waits, then kills them. With a grace, it does nothing if something
+	// else already stops them, because a second signal can cut their cleaning.
 	Stop(grace time.Duration)
 }
 

@@ -122,7 +122,12 @@ func (r *running) Wait() (Exit, Usage) {
 	return r.exit, r.usage
 }
 
-func (r *running) Stop(grace time.Duration) { _ = r.stop(syscall.SIGTERM, grace) }
+func (r *running) Stop(grace time.Duration) {
+	if grace > 0 && !r.interrupt(true) {
+		return
+	}
+	_ = r.stop(syscall.SIGTERM, grace)
+}
 
 // stopLater does not wait. Wait gives the error of a program that cannot be stopped.
 func (r *running) stopLater(sig syscall.Signal, grace time.Duration) {
@@ -144,11 +149,12 @@ func (r *running) runOut(grace time.Duration) {
 	_ = r.askAndKill(syscall.SIGTERM, grace)
 }
 
-// beginStop says if the program still runs. Wait then also waits for this stop.
+// beginStop says if the program still runs. Wait then also waits for this stop. A timeout that ends while something else
+// stops the program is not the reason of its end.
 func (r *running) beginStop(timedOut bool) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.ended {
+	if r.ended || timedOut && r.stopping {
 		return false
 	}
 	r.interrupted = true

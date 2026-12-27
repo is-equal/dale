@@ -71,14 +71,15 @@ func waitWork[T any](s *scope, work func() T) (T, error) {
 }
 
 // waitProgram waits for the end of a program. process stops it at Ctrl-C and at its timeout, and here it stops when dale
-// takes no more of its output.
+// takes no more of its output. The program can clean first, as at a timeout, and one that goes on writing does not wait,
+// because dale still reads its output and throws it away.
 func waitProgram(running process.Running, refused <-chan struct{}) (process.Exit, process.Usage) {
 	ended := make(chan struct{})
 	defer close(ended)
 	go func() {
 		select {
 		case <-refused:
-			running.Stop(0)
+			running.Stop(endGrace)
 		case <-ended:
 		}
 	}()

@@ -145,7 +145,7 @@ The rule: **dale ends the program that it opened and its group, as the terminal 
 - **Known limit, in a `.cmd`:** dale writes a quote as `""`, which Node, Python and the programs in C and Rust read right. A program in Go closes the quotes there: if the argument has a quote and then a space, it receives two.
 - **Windows can hold a program that already ended.** It has the exit code and runs nothing more, but its files stay open. dale waits 2 s for it and goes on.
 - `SIGTERM`, `SIGHUP` and `SIGQUIT` to dale stop all the programs, also one with a keyboard that ignored the Ctrl-C. dale asks for `SIGQUIT` because without that Go ends dale at once, and no `on exit` runs.
-- **When the output is lost,** dale stops the programs in the same way, with `SIGTERM`. The rule is in [Ctrl-C](language.md#310-ctrl-c). On macOS and Linux, dale also asks the system if the pipe still has a reader, because a program that writes directly sees the end first.
+- **When the output is lost,** or when a kept output is too big, dale stops the program in the same way, with `SIGTERM`, and waits 5 s. In that time dale reads the output and throws it away, so a program that never stops to write does not hold dale. dale sends one signal also if there are two reasons to stop. The rule is in [Ctrl-C](language.md#310-ctrl-c). On macOS and Linux, dale also asks the system if the pipe still has a reader, because a program that writes directly sees the end first.
 - **A program of the `on exit`** never has the keyboard, because the Ctrl-C of the terminal would kill it.
 - A Ctrl-Z clears the live line before it stops, and dale draws it again after the `fg`.
 

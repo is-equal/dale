@@ -228,3 +228,67 @@ func TestAnOutputThatCannotBeWrittenIsAnErrorAndStopsTheCall(t *testing.T) {
 		}
 	}
 }
+
+// script writes a file that /bin/sh runs, because an act does not choose what it does with a signal.
+func (s *stage) script(name, text string) {
+	s.t.Helper()
+	if err := os.WriteFile(filepath.Join(s.folder, name), []byte(text), 0o600); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+func (s *stage) has(file string) bool {
+	_, err := os.Stat(filepath.Join(s.folder, file))
+	return err == nil
+}
+
+// cleansSlowly gives a program that writes until SIGTERM and then needs time to clean. A signal to the group also ends
+// the /bin/sleep of the loop, and not the one of the cleaning.
+func cleansSlowly(write string) string {
+	return "trap 'asked=yes' TERM\n" + write + "\nwhile [ -z \"$asked\" ]; do echo line; /bin/sleep 0.05; done\n/bin/sleep 0.5\necho cleaned > cleaned\n"
+}
+
+const neverStops = "trap '' TERM\n/usr/bin/head -c 17000000 /dev/zero\nwhile :; do echo line; done\n"
+
+func TestAProgramWhoseOutputNobodyTakesCanCleanAndNeverHoldsDale(t *testing.T) {
+	fill := "/usr/bin/head -c 17000000 /dev/zero"
+	for name, one := range map[string]struct {
+		steps, script string
+		cleans        bool
+		code          int
+		want          string
+	}{
+		"the reader ends":                            {"run /bin/sh a.sh", cleansSlowly(""), true, 141, ""},
+		"the reader ends, and it never stops":        {"run /bin/sh a.sh", neverStops, false, 141, ""},
+		"too big for a name":                         {"x = run /bin/sh a.sh\n  print x", cleansSlowly(fill), true, 2, "the output of sh is too big"},
+		"too big for a name, and it never stops":     {"x = run /bin/sh a.sh\n  print x", neverStops, false, 2, "the output of sh is too big"},
+		"too big, and the timeout ends in its grace": {"x = run /bin/sh a.sh {\n    timeout 4s\n  }\n  print x", neverStops, false, 2, "the output of sh is too big"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := newStage(t, "task t {\n  "+one.steps+"\n  run act never\n}\n")
+			s.script("a.sh", one.script)
+			var c *startedDale
+			if one.code == 141 {
+				s.joined = true
+				reader, writer, err := os.Pipe()
+				if err != nil {
+					t.Fatal(err)
+				}
+				c = s.startInto(writer, "t")
+				if _, err := reader.Read(make([]byte, 1)); err != nil {
+					t.Fatal(err)
+				}
+				reader.Close()
+			} else {
+				c = s.start("t")
+			}
+			order := s.answer(c, nil)
+			expectText(t, s.expect(c, one.code), one.want)
+			expectOrder(t, order)
+			if s.has("cleaned") != one.cleans {
+				t.Errorf("the program ended its cleaning: %t, want %t", s.has("cleaned"), one.cleans)
+			}
+		})
+	}
+}

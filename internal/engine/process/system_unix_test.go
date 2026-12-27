@@ -3,12 +3,15 @@
 package process
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"syscall"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -34,6 +37,20 @@ func alive(pids []int) []int {
 }
 
 func init() {
+	children["counts"] = func(string, []string) int {
+		asked := make(chan os.Signal, 8)
+		signal.Notify(asked, syscall.SIGTERM)
+		fmt.Println("ready")
+		for end := time.After(time.Minute); ; {
+			select {
+			case <-asked:
+				fmt.Println("asked")
+				end = time.After(300 * time.Millisecond)
+			case <-end:
+				return 0
+			}
+		}
+	}
 	children["leaver"] = func(folder string, _ []string) int {
 		cmd := exec.Command(os.Args[0], childArg, "sleep", folder)
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -79,6 +96,37 @@ func TestProgramCanCleanUpAfterAnInterrupt(t *testing.T) {
 	p.Interrupt(os.Interrupt)
 	if exit, _ := r.Wait(); exit.Code != 0 || out.String() != "ready\ncleaned\n" {
 		t.Errorf("got %+v %q", exit, out)
+	}
+}
+
+// A program that got one signal cleans, and a second one often ends it at once.
+func TestAProgramThatAlreadyStopsGetsNoSecondSignal(t *testing.T) {
+	for name, again := range map[string]func(*Programs, Running){
+		"a stop":    func(_ *Programs, r Running) { r.Stop(time.Minute) },
+		"a signal":  func(p *Programs, _ Running) { p.Interrupt(syscall.SIGTERM) },
+		"a timeout": func(*Programs, Running) {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out := &text{}
+			c := child(t.TempDir(), "counts")
+			c.Stdout = out.sink()
+			if name == "a timeout" {
+				c.Timeout = time.Second
+			}
+			p := programs(t, Options{})
+			r := mustStart(t, p, c)
+			out.waitFor(t, "ready")
+			if name == "a timeout" {
+				time.Sleep(850 * time.Millisecond) // so that the time ends while the program cleans
+			}
+			go r.Stop(time.Minute)
+			out.waitFor(t, "asked")
+			again(p, r)
+			r.Wait()
+			if out.String() != "ready\nasked\n" {
+				t.Errorf("got %q", out)
+			}
+		})
 	}
 }
 
