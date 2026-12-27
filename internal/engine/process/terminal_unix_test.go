@@ -30,6 +30,11 @@ func init() {
 		"simple":  func(folder string) int { return runWithKeyboard(child(folder, "simple")) },
 		"cleanup": func(folder string) int { c := child(folder, "ask"); c.Cleanup = true; return runWithKeyboard(c) },
 		"shell":   shellMain,
+		"until":   func(folder string) int { return runWithKeyboard(child(folder, "until")) },
+		"bg":      backgroundMain,
+		"break in a child": func(folder string) int {
+			return runWithKeyboard(tool(folder, "sh", "-c", `"$0" `+childArg+` break "$1"; exit 0`, os.Args[0], folder))
+		},
 		"with a neighbor": func(folder string) int {
 			neighbor := exec.Command(os.Args[0], childArg, "sleep", folder)
 			if err := neighbor.Start(); err != nil {
@@ -55,6 +60,15 @@ func init() {
 		fmt.Printf("Hello %s", answer)
 		return 0
 	}
+	children["until"] = func(folder string, _ []string) int {
+		fmt.Println("ready")
+		for {
+			if _, err := os.Stat(filepath.Join(folder, "go")); err == nil {
+				return 0
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
 	children["simple"] = func(string, []string) int { fmt.Println("ready"); time.Sleep(time.Minute); return 0 }
 	children["neighbor"] = children["sleep"]
 	children["repl"] = func(string, []string) int {
@@ -74,6 +88,7 @@ func init() {
 		_ = unix.Setpgid(0, 0)
 		_ = unix.IoctlSetPointerInt(0, unix.TIOCSPGRP, os.Getpid())
 		_ = unix.Kill(os.Getpid(), unix.SIGKILL)
+		time.Sleep(time.Minute) // another thread can get the signal, a moment later
 		return 0
 	}
 }
@@ -124,6 +139,32 @@ func shellMain(folder string) int {
 	_ = unix.Kill(-dale.Process.Pid, unix.SIGCONT)
 	waitChange(dale.Process.Pid, &status, 0)
 	return status.ExitStatus()
+}
+
+// backgroundMain is a shell where the person presses Ctrl-Z, writes bg and goes on to work while dale ends.
+func backgroundMain(folder string) int {
+	signal.Ignore(unix.SIGTTOU)
+	dale := exec.Command(os.Args[0], daleArg, "until", folder)
+	dale.Stdin, dale.Stdout, dale.Stderr = os.Stdin, os.Stdout, os.Stderr
+	dale.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Foreground: true}
+	if err := dale.Start(); err != nil {
+		fmt.Println(err)
+		return 1
+	}
+	var status unix.WaitStatus
+	waitChange(dale.Process.Pid, &status, unix.WUNTRACED)
+	_ = unix.IoctlSetPointerInt(0, unix.TIOCSPGRP, unix.Getpgrp())
+	modes, _ := unix.IoctlGetTermios(0, readTerminal)
+	modes.Lflag &^= unix.ICANON // as a shell that edits its line
+	_ = unix.IoctlSetTermios(0, writeTerminal, modes)
+	_ = unix.Kill(-dale.Process.Pid, unix.SIGCONT)
+	_ = os.WriteFile(filepath.Join(folder, "go"), nil, 0o600)
+	waitChange(dale.Process.Pid, &status, 0)
+	modes, _ = unix.IoctlGetTermios(0, readTerminal)
+	group, _ := unix.IoctlGetInt(0, unix.TIOCGPGRP)
+	fmt.Printf("dale ended %d, the shell has the terminal %t and its modes %t\n",
+		status.ExitStatus(), group == unix.Getpgrp(), modes.Lflag&unix.ICANON == 0)
+	return 0
 }
 
 // pipelineMain is a shell with "neighbor | dale". It lives longer than dale.
@@ -286,6 +327,7 @@ func TestCleanupHasNoKeyboard(t *testing.T) {
 
 func TestTerminalWorksAfterAProgramThatBrokeIt(t *testing.T) {
 	inTerminal(t, "break").sees("end 137 normal true")
+	inTerminal(t, "break in a child").sees("end 0 normal true")
 }
 
 func TestDaleKilledByForceInATerminalEndsItsProgramAndNoOther(t *testing.T) {
@@ -310,6 +352,13 @@ func TestDaleKilledByForceInATerminalEndsItsProgramAndNoOther(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDaleInTheBackgroundLeavesTheTerminalToTheShell(t *testing.T) {
+	s := inTerminal(t, "bg")
+	s.sees("ready")
+	s.press("\x1a")
+	s.sees("dale ended 0, the shell has the terminal true and its modes true")
 }
 
 func TestCtrlZStopsDaleAndTheProgramGoesOnLater(t *testing.T) {

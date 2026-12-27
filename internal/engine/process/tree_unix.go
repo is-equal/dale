@@ -5,6 +5,7 @@ package process
 import (
 	"errors"
 	"os"
+	"slices"
 	"sync"
 	"syscall"
 	"time"
@@ -183,6 +184,16 @@ func (t *tree) membersOf(list listing) ([]process, error) {
 		}
 	}
 	return members, nil
+}
+
+// leftTerminalTo tells whether a group that has the terminal is what this program left there: its own group, or one where
+// nobody lives. It is false if dale does not know.
+func (t *tree) leftTerminalTo(group int) bool {
+	if group == t.process.Pid {
+		return true
+	}
+	table, err := t.list(group)
+	return err == nil && !slices.ContainsFunc(table, func(p process) bool { return !p.zombie })
 }
 
 // has tells whether a member of the shared group comes from this program, and not for example from

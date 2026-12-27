@@ -83,7 +83,7 @@ func (r *running) supervise(timeout, grace time.Duration) {
 	r.ended = true
 	r.mu.Unlock()
 	r.stops.Wait()
-	r.terminal.restore()
+	r.terminal.restore(r.tree)
 
 	r.mu.Lock()
 	timedOut, interrupted, stuck := r.timedOut, r.interrupted, r.stuck

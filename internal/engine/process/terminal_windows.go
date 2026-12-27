@@ -32,9 +32,13 @@ func saveTerminal(f *os.File) *terminalState {
 }
 
 // KeepTerminal remembers the modes of the console, for an end of dale that does not go through the screen.
-func KeepTerminal(f *os.File) (restore func()) { return saveTerminal(f).restore }
+func KeepTerminal(f *os.File) (restore func()) {
+	s := saveTerminal(f)
+	return func() { s.restore(nil) }
+}
 
-func (s *terminalState) restore() {
+// restore does not need the program that ended, because a console has no group in the foreground.
+func (s *terminalState) restore(*tree) {
 	if s == nil {
 		return
 	}

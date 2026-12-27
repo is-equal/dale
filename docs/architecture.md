@@ -148,6 +148,7 @@ The rule: **dale ends the program that it opened and its group, as the terminal 
 - **When the output is lost,** or when a kept output is too big, dale stops the program in the same way, with `SIGTERM`, and waits 5 s. In that time dale reads the output and throws it away, so a program that never stops to write does not hold dale. dale sends one signal also if there are two reasons to stop. The rule is in [Ctrl-C](language.md#310-ctrl-c). On macOS and Linux, dale also asks the system if the pipe still has a reader, because a program that writes directly sees the end first.
 - **A program of the `on exit`** never has the keyboard, because the Ctrl-C of the terminal would kill it. If an output is not a terminal, dale reads it and writes it itself. A program that writes to a pipe ends when the reader ends, and waits for ever when the reader stops, and both cut the cleanup.
 - A Ctrl-Z clears the live line before it stops, and dale draws it again after the `fg`.
+- **After a program with the terminal ends,** dale takes the terminal back and restores its mode, because a program can end before it does so. If the terminal is of a living group of others, dale changes nothing, because after a Ctrl-Z and `bg` that group is the shell.
 
 ### 3.3 The file of `stdout file`
 

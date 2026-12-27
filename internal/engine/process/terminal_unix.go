@@ -50,11 +50,20 @@ func KeepTerminal(f *os.File) (restore func()) {
 	}
 }
 
-func (s *terminalState) restore() {
+// restore changes nothing while a living group of others has the terminal, because after Ctrl-Z and bg it is of the
+// shell. If a program took the terminal and ended, dale takes it back.
+func (s *terminalState) restore(ended *tree) {
 	if s == nil {
 		return
 	}
-	if group, err := unix.IoctlGetInt(s.fd, unix.TIOCGPGRP); err == nil && group != s.group {
+	group, err := unix.IoctlGetInt(s.fd, unix.TIOCGPGRP)
+	if err != nil {
+		return
+	}
+	if group != s.group {
+		if !ended.leftTerminalTo(group) {
+			return
+		}
 		s.takeBack()
 	}
 	_ = unix.IoctlSetTermios(s.fd, writeTerminal, &s.modes)
