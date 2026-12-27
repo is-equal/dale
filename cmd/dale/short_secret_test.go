@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -17,9 +18,13 @@ type textCase struct {
 	code int
 	want string // a text of the case, so that a case that stops early fails
 	env  string
+	// inPath tells that a path has the value from outside. On Windows a path cannot have a *, so the case leaves it out there.
+	inPath bool
 	// only keeps the lines with this text, for a case whose other lines depend on the time.
 	only string
 }
+
+const onWindows = runtime.GOOS == "windows"
 
 // Each short secret of this test is in the names, the numbers and the texts of these files.
 var textCases = []textCase{
@@ -127,12 +132,12 @@ task e2 {
     timeout 1m
   }
 }`},
-	{name: "a missing folder", args: "e1", code: 2, want: "the folder 1e}*/", file: `task e1 {
+	{name: "a missing folder", inPath: true, args: "e1", code: 2, want: "the folder 1e}*/", file: `task e1 {
   env PIN: secret
   env OUT: text
   in "1e}*/${OUT}" run act
 }`},
-	{name: "a missing file", args: "e1", code: 2, want: "does not exist", file: `task e1 {
+	{name: "a missing file", inPath: true, args: "e1", code: 2, want: "does not exist", file: `task e1 {
   env PIN: secret
   env OUT: text
   got = file "1e}*/${OUT}" read
@@ -146,7 +151,7 @@ task e2 {
 task e2 {
   run 1e.sh
 }`},
-	{name: "a program without permission", args: "e1", code: 2, want: "chmod +x ", file: `task e1 {
+	{name: "a program without permission", args: "e1", code: 2, want: map[bool]string{false: "chmod +x ", true: "Windows cannot start this type of file"}[onWindows], file: `task e1 {
   env PIN: secret
   run ./dir1/closed1e
 }`},
@@ -327,9 +332,14 @@ func TestAShortSecretChangesNoTextOfDale(t *testing.T) {
 	for _, one := range textCases {
 		t.Run(one.name, func(t *testing.T) {
 			t.Parallel()
+			secrets := []string{"1", "e", "}", "*"}
+			if onWindows && one.inPath {
+				secrets = secrets[:3]
+				one.file, one.want = strings.ReplaceAll(one.file, "*", ""), strings.ReplaceAll(one.want, "*", "")
+			}
 			want := strings.ReplaceAll(textsOf(t, one, harmlessSecret, harmlessValue), harmlessValue, "***")
 			expectText(t, want, one.want)
-			for _, secret := range []string{"1", "e", "}", "*"} {
+			for _, secret := range secrets {
 				if got := textsOf(t, one, secret, secret); got != want {
 					t.Errorf("with the secret %s dale writes\n%s\nand without it\n%s", secret, got, want)
 				}
@@ -387,7 +397,7 @@ func textsOf(t *testing.T, one textCase, secret, outside string) string {
 func comparable(output, only string) string {
 	var kept strings.Builder
 	output = endTime.ReplaceAllString(durationText.ReplaceAllString(output, "TIME"), "")
-	output = strings.ReplaceAll(output, "'", "")
+	output = strings.ReplaceAll(output, map[bool]string{false: "'", true: `"`}[onWindows], "")
 	for line := range strings.Lines(output) {
 		if strings.Contains(line, only) {
 			kept.WriteString(line)
