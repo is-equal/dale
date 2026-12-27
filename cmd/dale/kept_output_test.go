@@ -119,11 +119,16 @@ func besides(file string, tasks ...string) string {
 // expectOnce runs a call whose only program writes the line and fails, and wants to see the line one time.
 func expectOnce(t *testing.T, s *stage, call string, code int) string {
 	t.Helper()
+	return expectTimes(t, s, call, code, 1)
+}
+
+func expectTimes(t *testing.T, s *stage, call string, code, times int) string {
+	t.Helper()
 	c := s.start(call)
 	s.next().end(3, keptLine+"\n")
 	output := s.expect(c, code)
-	if got := strings.Count(output, keptLine); got != 1 {
-		t.Errorf("the output of the program appears %d times, want 1:\n%s", got, output)
+	if got := strings.Count(output, keptLine); got != times {
+		t.Errorf("the output of the program appears %d times, want %d:\n%s", got, times, output)
 	}
 	return output
 }
@@ -140,7 +145,13 @@ func TestTheKeptOutputOfAProgramThatFailsAppearsOnce(t *testing.T) {
 	for where, env := range map[string][]string{"on a computer": nil, "in GitHub Actions": {"CI=true", "GITHUB_ACTIONS=true"}} {
 		for task, code := range codes {
 			for _, call := range []string{task, "with-" + task} {
-				t.Run(call+" "+where, func(t *testing.T) { expectOnce(t, newStage(t, besides(keepsAndFails, tasks...), env...), call, code) })
+				times := 1
+				if call == "with-asks" {
+					times = 2 // before its on error, and beside the error at the end
+				}
+				t.Run(call+" "+where, func(t *testing.T) {
+					expectTimes(t, newStage(t, besides(keepsAndFails, tasks...), env...), call, code, times)
+				})
 			}
 		}
 	}
@@ -164,9 +175,8 @@ func TestAKeptOutputThatRanOutOfTimeAppearsAlsoIfTheOnErrorUsesIt(t *testing.T) 
 	const file = "task a {\n  run act waits {\n    timeout 2s\n    on error {\n      print @output\n      fail \"too slow\"\n    }\n  }\n}\n\ntask other {\n  print \"other\"\n}\n"
 	for _, step := range []string{"run act", "quiet run act", "check act"} {
 		s := newStage(t, besides(strings.Replace(file, "run act", step, 1), "a"))
-		for _, call := range []string{"a", "with-a"} {
-			expectOnce(t, s, call, 1)
-		}
+		expectOnce(t, s, "a", 1)
+		expectTimes(t, s, "with-a", 1, 2) // again beside the error, at the end
 	}
 }
 
@@ -192,6 +202,25 @@ func TestAHandledFailureOfAParallelTaskAppearsBeforeItsOnErrorAndNotAtTheEnd(t *
 			if strings.Index(output, keptLine) > strings.Index(output, "handled\n") {
 				t.Errorf("the output comes after its on error:\n%s", output)
 			}
+		})
+	}
+}
+
+// The lines of the other tasks are between the output and the end, so the error there needs the reason beside it.
+func TestAnOnErrorOfAParallelTaskThatFailsRepeatsTheOutputBesideItsErrorAtTheEnd(t *testing.T) {
+	for name, steps := range map[string]string{
+		"quiet":       "  quiet run act {\n    on error {\n      print \"cleaning\"\n      fail \"no lint\"\n    }\n  }\n",
+		"a plain run": "  run act {\n    on error {\n      print \"cleaning\"\n      fail \"no lint\"\n    }\n  }\n",
+		"a function":  "  quiet run f {\n    on error {\n      print \"cleaning\"\n      fail \"no lint\"\n    }\n  }\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, besides("task a {\n"+steps+"}\n\nfunction f {\n  run act\n}\n\ntask other {\n  print \"other\"\n}\n", "a"))
+			s.joined = true
+			output := expectTimes(t, s, "with-a", 1, 2)
+			above, end, _ := strings.Cut(output, "cleaning\n")
+			expectText(t, above, keptLine+"\n")
+			expectText(t, end, "Output of act, from a\n  "+keptLine+"\n")
+			expectText(t, end, "error: no lint\n")
 		})
 	}
 }

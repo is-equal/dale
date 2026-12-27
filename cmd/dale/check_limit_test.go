@@ -98,7 +98,11 @@ func TestATimeoutAroundACheckShowsTheLastTryAndItsReason(t *testing.T) {
 		for _, call := range []string{task, "with-" + task} {
 			t.Run(call, func(t *testing.T) {
 				t.Parallel()
-				output := expectOnce(t, newStage(t, besides(checksInside, task)), call, 1)
+				times := 1
+				if call == "with-handles" {
+					times = 2 // before its on error, and beside the error at the end
+				}
+				output := expectTimes(t, newStage(t, besides(checksInside, task)), call, 1, times)
 				for _, line := range want {
 					expectText(t, output, line)
 				}
@@ -143,13 +147,13 @@ func TestTheReasonOfATimeoutIsOfTheSameTryAsTheOutput(t *testing.T) {
 
 func TestAnOnExitThatFailsInEachTryOfACheckIsSaidOnce(t *testing.T) {
 	const file = "task t {\n  check up {\n    interval 1ms\n    timeout 3s\n  }\n}\n\nfunction up {\n  on exit {\n    if not file \"ready\" exists {\n      fail \"the port stays open\"\n    }\n  }\n  run act\n}\n"
-	expectTimes := func(output string, want int) {
+	expectErrors := func(output string, want int) {
 		t.Helper()
 		if got := strings.Count(output, "the port stays open"); got != want {
 			t.Errorf("the error of the on exit appears %d times, want %d:\n%s", got, want, output)
 		}
 	}
-	expectTimes(untilTheTimeEnds(t, file, "t", gives(3, ""), gives(3, ""), nil), 1)
+	expectErrors(untilTheTimeEnds(t, file, "t", gives(3, ""), gives(3, ""), nil), 1)
 
 	s := newStage(t, strings.Replace(file, "timeout 3s", "timeout 1m", 1))
 	c := s.start("t")
@@ -159,7 +163,7 @@ func TestAnOnExitThatFailsInEachTryOfACheckIsSaidOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	works.end(0, "")
-	expectTimes(s.expect(c, 0), 0)
+	expectErrors(s.expect(c, 0), 0)
 }
 
 // A failure that the function handled is of the try that worked, so its on exit still says what it left.

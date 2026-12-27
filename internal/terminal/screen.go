@@ -54,7 +54,8 @@ type Screen interface {
 	// Waiting counts the outputs and the errors of a parallel task that wait for Close. Take it before a step, to tell
 	// Handling and Handled where the failure of that step begins.
 	Waiting(task string) int
-	// Handling shows now what waits of a failure, because the file says next what to do with it.
+	// Handling shows now what waits of a failure, because the file says next what to do with it. A copy stays for the end,
+	// beside the error, if the task does not go on.
 	Handling(task string, from int)
 	// Handled says that the task goes on after that failure, so the end does not show it.
 	Handled(task string, from int)

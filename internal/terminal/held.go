@@ -20,15 +20,21 @@ type part struct {
 func (c *common) holdOutput(task string, title []chunk, k *kept, isShown bool) {
 	lines := k.last(shownAgain)
 	if isShown {
-		// A copy is a message of dale, and not the output of a program.
-		for i := range lines {
-			lines[i].stream, lines[i].isCopy = Stderr, true
-		}
+		asCopy(lines)
 	}
 	if k.total > shownAgain {
 		title = append(title, c.note(always(onlyLastText)))
 	}
 	c.held[task] = append(c.held[task], part{lines: append(title, lines...), isCopy: isShown})
+}
+
+// asCopy changes the lines of a program, because a copy is a message of dale. The other lines already are.
+func asCopy(lines []chunk) {
+	for i := range lines {
+		if lines[i].again == nil {
+			lines[i].stream, lines[i].isCopy = Stderr, true
+		}
+	}
 }
 
 var onlyLastText = "(the last " + shown(strconv.Itoa(shownAgain)) + " lines, because the whole output is above)"
@@ -56,15 +62,15 @@ func (c *common) Waiting(task string) int {
 func (c *common) Handling(task string, from int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	copies := c.held[task][:from:from]
-	for _, p := range c.held[task][from:] {
+	parts := c.held[task][from:]
+	for i, p := range parts {
 		if p.isCopy {
-			copies = append(copies, p)
 			continue
 		}
 		c.writer.put(append([]chunk{gapLine}, p.lines...))
+		asCopy(p.lines)
+		parts[i].isCopy = true
 	}
-	c.held[task] = copies
 }
 
 func (c *common) Handled(task string, from int) {

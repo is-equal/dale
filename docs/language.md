@@ -672,7 +672,7 @@ What is known is in [What is known before the start](#26-what-is-known-before-th
 11. Code 0: run the other steps of the block. Another code: run the `on error`, and then the task **goes on** at the line after the block. Without `on error`, the task stops. The default is to stop, because the default must be the safe one. To go on after an error is a written choice. If the `on error` has only `print`, the result line counts the failure ([4.4](#44-the-screen)). If a step of the `on error` fails, its error stops the task and has the first failure as a cause, as `fail` does.
 
 - A kept output, in `@output` or in `name = run`, goes up to 16 MB. Above that, it is an error [too-big], and the error points to `stdout file`.
-- **dale shows a kept output once if the program fails,** before the `on error`, because the reason of the failure is often in it. This is also true in parallel, with `quiet` and after a `timeout`. In a `check`, only the last try counts. If the time cuts a try that wrote nothing yet, the one before it is the last. dale does not show it in these cases:
+- **dale shows a kept output once if the program fails,** before the `on error`, because the reason of the failure is often in it. This is also true in parallel, with `quiet` and after a `timeout`. Only the end of a parallel task that failed can repeat it ([4.4](#44-the-screen)). In a `check`, only the last try counts. If the time cuts a try that wrote nothing yet, the one before it is the last. dale does not show it in these cases:
   - The `on error` uses `@output` for more than a question, because the file then decides what the person sees. After a `timeout`, dale shows it here too, because `@output` is empty.
   - A name or a `param` that is `secret` gets the output, or the program runs in a function that gives a secret.
   - The output is too big, or a Ctrl-C ended the call.
@@ -1092,7 +1092,7 @@ What appears at each moment, and how, is in [The screen](architecture.md#5-the-s
 3. **The failures in parallel come at the end,** before the list of tasks, one after the other and in the order of the file.
    - Each one has the title `Output of npx, from lint`, the output of the program that failed and the error. Without output, the title is `From lint`.
    - Of a long output, only the last 50 lines come, because it already appeared whole when it ran. The one of a `quiet` appears whole when it fails, if it has more than 50 lines.
-   - A failure that an `on error` handles does not come at the end, also in an `on exit`. If a step of the `on error` fails, the error comes at the end, and the output is above, where the `on error` began.
+   - A failure that an `on error` handles does not come at the end, also in an `on exit`. If a step of the `on error` fails, the end has the error and repeats the output that already appeared before the `on error`.
    - In plain text, a line says the failure at once, if other tasks still run or will start: `lint failed, the other tasks continue`. Without it, a CI stays silent until the end. The live line already shows the failure.
 4. **Warnings of the file:** if the tasks of the call have warnings, dale says how many in one line, once: `1 warning in the tasks of this call. To see it, run "dale --check"`. The text of each warning appears only in `--check`.
    - The line comes before the question of the `confirm`, because that is where the person decides. `--dry-run` shows it too. It does not stop the call or change the code.
