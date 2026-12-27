@@ -29,6 +29,7 @@ var wrongPieces = []struct {
 	{diagnostic.ShellSign, "run rm -f «src/*.{js,ts}»", ""},
 	{diagnostic.ShellSign, "run rm -f «src/*.[jt]s»", ""},
 	{diagnostic.ShellSign, "run rm -f «a?.txt»", ""},
+	{diagnostic.ShellSign, "run rm -f «" + strings.Repeat("long/", 20) + "*.js»", ""},
 	{diagnostic.ShellSign, "run rm -f «a.{js,ts}»", ""},
 	{diagnostic.ShellSign, "run rm -f «a{1..3}»", ""},
 	{diagnostic.ShellSign, "run docker ps --format «{{.ID}}»", `"{{.ID}}"`},

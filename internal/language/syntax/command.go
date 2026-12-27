@@ -188,7 +188,7 @@ func (p *parser) failShell(at diagnostic.Place, found, word string) {
 func withoutShell(word string) string {
 	hasBraces := strings.ContainsAny(word, "{}")
 	switch {
-	case word == "" || strings.ContainsAny(word, `"'$`):
+	case word == "" || strings.ContainsAny(word, `"'$…`): // piece cuts a long word with a …, and can cut its * too
 		return ""
 	case hasBraces && (strings.Contains(word, ",") || strings.Contains(word, "..")):
 		return ""
