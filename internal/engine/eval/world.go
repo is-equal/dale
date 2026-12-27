@@ -161,10 +161,11 @@ func (f *Frame) Bind(params []check.Variable, given map[string]value.Value) erro
 		if err != nil {
 			return err
 		}
-		if v, err = Convert(p.Name, p.Type, v); err != nil {
+		read, err := value.ReadEnv(p.Name, TypeOf(p.Type), v)
+		if err != nil {
 			return f.explain(err, diagnostic.FromFile(p.Name), p.Default.Place())
 		}
-		f.Set(p.Name, v)
+		f.Set(p.Name, concealed(read, p.Name, p.Type))
 	}
 	return nil
 }

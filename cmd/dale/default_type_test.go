@@ -174,3 +174,40 @@ function g {
 	last.end(0, "")
 	s.expect(c, 0)
 }
+
+const defaultsOfParams = `
+env CI: text
+
+task t {
+  param ci: yes or no = CI
+  run act first
+  if ci {
+    run act yes ${ci}
+  }
+}
+
+task through {
+  run f
+}
+
+function f {
+  param ci: yes or no = CI
+  if ci {
+    run act yes ${ci}
+  }
+}
+`
+
+func TestTheDefaultOfAParamReadsAVariableAsTheCallDoes(t *testing.T) {
+	for _, ci := range []string{"true", "1", "yes"} {
+		s := newStage(t, defaultsOfParams, "CI="+ci)
+		_, order := s.perform(0, nil, "t")
+		expectOrder(t, order, "first", "yes yes")
+		_, order = s.perform(0, nil, "through")
+		expectOrder(t, order, "yes yes")
+		s.perform(0, nil, "--check")
+	}
+	output, order := newStage(t, defaultsOfParams, "CI=maybe").perform(2, nil, "t")
+	expectOrder(t, order)
+	expectText(t, output, "tasks.dale:5:25  error: ci is \"maybe\"\n")
+}
