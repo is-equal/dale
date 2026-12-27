@@ -43,16 +43,12 @@ func (b *body) assign(s *syntax.Assign, st state) {
 		now.output = s
 	}
 	if !exists {
+		b.warnSecretName(s.Name, typ, b.linesForSecret(s.Name, s.Value, st, false))
 		role := LocalValue
 		if b.scope == "" {
 			role = TopValue
 		}
-		guessed := secretWord(name, typ) != ""
-		if ComesFromOutside(s.Value) {
-			b.warnSecret(s.Name, typ, name+": secret = …")
-		}
-		typ.Secret = typ.Secret || guessed
-		b.create(st, &named{name: name, role: role, typ: typ, at: s.Name.At, guessed: guessed}, now)
+		b.create(st, &named{name: name, role: role, typ: typ, at: s.Name.At}, now)
 		b.mean(&s.Name, role, st.value(name).typ, now.known)
 		return
 	}
@@ -210,13 +206,8 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	}
 	now := holding{known: b.known(s.Value)}
 	if !exists {
-		guessed := secretWord(name, typ) != ""
-		if ComesFromOutside(s.Value) {
-			holder := b.holderOf(name, st)
-			b.warnSecret(s.Name, typ, holder+": secret = …, and then env "+name+" = "+holder)
-		}
-		typ.Secret = typ.Secret || guessed
-		set := &named{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At, guessed: guessed}
+		b.warnSecretName(s.Name, typ, b.linesForSecret(s.Name, s.Value, st, true))
+		set := &named{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At}
 		if b.scope == "" {
 			set.fixed = "the top of the file gives its value"
 		}

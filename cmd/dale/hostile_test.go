@@ -69,12 +69,10 @@ func TestANameThatIsASecretHidesItsNewValue(t *testing.T) {
 	for name, lines := range map[string][3]string{
 		"variable of the top": {"env NAME: secret = \"\"", "", "NAME = run act mint"},
 		"value of the task":   {"", "NAME: secret = \"\"\n  print NAME", "NAME = run act mint"},
-		"env with TOKEN":      {"", "", "env API_TOKEN = run act mint"},
-		"value with key":      {"", "", "api_key = run act mint"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			used := map[string]string{
-				"variable of the top": "VALUE", "value of the task": "value", "env with TOKEN": "API_TOKEN", "value with key": "api_key",
+				"variable of the top": "VALUE", "value of the task": "value",
 			}[name]
 			file := strings.Join(lines[:], "\n")
 			file = lines[0] + "\n\ntask a {\n  " + lines[1] + "\n  " + lines[2] +
@@ -172,7 +170,7 @@ task a {
 	}
 }
 
-func TestAWrongValueOfANameThatLooksLikeASecretStaysHidden(t *testing.T) {
+func TestAWrongValueAppearsWhateverTheNameLooksLike(t *testing.T) {
 	s := newStage(t, `
 task choice {
   env API_KEY: staging or production
@@ -197,25 +195,19 @@ task output {
     run act
   }
 }
-`, "API_KEY="+token, "DEPLOY_TOKEN="+token)
-	expect := func(output, want string) {
-		t.Helper()
-		expectText(t, output, want)
-		if strings.Contains(output, token) {
-			t.Errorf("the secret is in the output:\n%s", output)
-		}
-	}
+`, "API_KEY=stagin", "DEPLOY_TOKEN=maybe")
 	output, _ := s.perform(2, nil, "choice")
-	expect(output, "${API_KEY} is not a value of the environment variable API_KEY")
+	expectText(t, output, `"stagin" is not a value of the environment variable API_KEY`)
+	expectText(t, output, "did you mean: staging")
 	output, _ = s.perform(2, nil, "answer")
-	expect(output, "${DEPLOY_TOKEN} is not a value of the environment variable DEPLOY_TOKEN")
-	output, _ = s.perform(2, nil, "param", "--api-key="+token)
-	expect(output, "${api_key} is not a value of param --api-key")
+	expectText(t, output, `"maybe" is not a value of the environment variable DEPLOY_TOKEN`)
+	output, _ = s.perform(2, nil, "param", "--api-key=stagin")
+	expectText(t, output, `"stagin" is not a value of param --api-key`)
 	output, _ = s.perform(0, nil, "--check")
-	expect(output, "${API_KEY} is not a value of the environment variable API_KEY")
+	expectText(t, output, `"stagin" is not a value of the environment variable API_KEY`)
 	c := s.start("output")
-	s.next().end(0, token+"\n")
-	expect(s.expect(c, 2), "api_key is ${api_key}")
+	s.next().end(0, "maybe\n")
+	expectText(t, s.expect(c, 2), `api_key is "maybe"`)
 }
 
 func TestTheErrorOfAWrongValueWritesTheParamAsTheCallDoes(t *testing.T) {

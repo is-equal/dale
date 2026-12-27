@@ -253,8 +253,7 @@ func (b *body) declare(name *syntax.Name, v *named, value syntax.Expr, line stri
 		b.report(wrongDefault(value.Place(), b.raw(value.Place()), name.Name, v))
 	}
 	v.name, v.at = name.Name, name.At
-	v.guessed = b.warnSecret(*name, v.typ, line+name.Name+": secret")
-	v.typ.Secret = v.typ.Secret || v.guessed
+	b.warnSecretName(*name, v.typ, line+name.Name+": secret")
 	if b.isFree(st, *name, roleName(v.role)) {
 		b.create(st, v, holding{known: true})
 	}

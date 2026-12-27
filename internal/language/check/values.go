@@ -287,35 +287,3 @@ func constantVersion(e syntax.Expr) string {
 	text, _ := constantText(e)
 	return text
 }
-
-// secretWords has the words that make a name look like a secret.
-var secretWords = []string{"TOKEN", "SECRET", "PASSWORD", "KEY"}
-
-// warnSecret tells whether a text has the name of a secret. line is what the file can have instead.
-func (b *body) warnSecret(name syntax.Name, typ Type, line string) bool {
-	word := secretWord(name.Name, typ)
-	if word == "" {
-		return false
-	}
-	b.report(diagnostic.New(diagnostic.WarnSecret, name.At, name.Name, word, line))
-	return true
-}
-
-// secretWord gives the word that makes the name of a text look like a secret, or nothing.
-func secretWord(name string, typ Type) string {
-	if typ.Kind != syntax.TextType || typ.List || typ.Secret {
-		return ""
-	}
-	return SecretWord(name)
-}
-
-// SecretWord gives the word that makes a name look like the one of a secret, or nothing.
-func SecretWord(name string) string {
-	words := strings.Split(strings.ToUpper(name), "_")
-	for _, word := range secretWords {
-		if slices.Contains(words, word) {
-			return word
-		}
-	}
-	return ""
-}

@@ -29,16 +29,18 @@ type secretSource struct {
 
 var secretSources = []secretSource{
 	{name: "a param", header: "param made: secret", value: "made", word: "--made=", everyView: true},
-	{name: "a param with the name of a secret", header: "param api_key: text", value: "api_key", word: "--api-key="},
+	{name: "a param of the type text", top: "env MADE: secret", header: "param open: text = MADE", value: "open", shown: "${MADE}", env: "MADE="},
 	{name: "a variable", header: "env MADE: secret", value: "MADE", env: "MADE="},
 	{name: "a variable of the top", top: "env MADE: secret", value: "MADE", env: "MADE="},
-	{name: "a variable with the name of a secret", header: "env API_KEY: text", value: "API_KEY", env: "API_KEY="},
+	{name: "a variable of the type text", header: "env MADE: secret\n  env OPEN: text = MADE", value: "OPEN", shown: "${MADE}", env: "MADE="},
+	{name: "a value of the type text", header: "env MADE: secret", line: "open: text = MADE", value: "open", env: "MADE="},
+	{name: "a param of a function", top: "function same {\n  param open: text\n  return open\n}", header: "env MADE: secret",
+		line: "open = run same open=${MADE}", value: "open", env: "MADE="},
 	{name: "a text with a secret", header: "env MADE: secret", line: `url = "x${MADE}"`, value: "url", shown: "x${MADE}", env: "MADE="},
 	{name: "a program", line: "made: secret = run act mint", value: "made", late: true, everyView: true},
-	{name: "a program, for the name of a secret", line: "api_key = run act mint", value: "api_key", late: true},
-	{name: "a program, for a variable", line: "env API_KEY = run act mint", value: "API_KEY", late: true, belowNeeds: true},
+	{name: "a program, for a variable", line: "made: secret = run act mint\n  env API_KEY = made", value: "API_KEY", shown: "${made}", late: true,
+		belowNeeds: true},
 	{name: "the pipe", line: "made: secret = @pipe", value: "made", pipe: "\n", late: true, everyView: true},
-	{name: "the pipe, for the name of a secret", line: "api_key = @pipe", value: "api_key", pipe: "\n", late: true},
 	{name: "a part of a secret", header: "env MADE: secret", line: "part = text MADE extract /^Bearer (.+)$/", value: "part", shown: "${MADE}",
 		env: "MADE=Bearer ", late: true},
 	{name: "a function", top: "function part {\n  env MADE: secret\n  found = text MADE extract /^Bearer (.+)$/\n  return found\n}",
@@ -119,7 +121,7 @@ type secretView struct {
 	live bool
 }
 
-var secretViews = []secretView{{name: "plain"}, {name: "live", live: true}}
+var secretViews = []secretView{{name: "plain"}, {name: "live", live: true}, {name: "GitHub", env: []string{"CI=true", "GITHUB_ACTIONS=true"}}}
 
 func TestNoExitOfTextShowsASecret(t *testing.T) {
 	for _, source := range secretSources {

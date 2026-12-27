@@ -177,7 +177,7 @@ Um erro no arquivo ou um programa que falta é erro, e o comando falha. Estas co
 - uma função com o [nome de um programa](/pt-br/reference/function/#com-o-nome-de-um-programa), porque o `run` sempre chama a função;
 - `run test` sem argumentos, quando `test` também é uma tarefa, porque o `run` inicia o programa, e não a tarefa. Entre aspas, como em `run "test"`, não há aviso;
 - uma função que você chama dentro de um [`in`](/pt-br/reference/in/) e que não escolhe uma pasta, porque os passos dela começam na raiz do projeto;
-- um `text` com nome de segredo, como `GH_TOKEN`, porque o tipo certo é [`secret`](/pt-br/reference/secret/#o-erro-mais-comum);
+- um `text` com nome de segredo, como `GH_TOKEN`, porque só o tipo [`secret`](/pt-br/reference/secret/#o-erro-mais-comum) esconde o valor;
 - uma palavra de um comando que é só o nome de um valor da dale, como em `run echo @root`, porque ali ela é texto;
 - um nome que a dale não conhece numa pergunta sobre [`@system_name`](/pt-br/reference/system-name/), porque surgem sistemas novos;
 - uma condição [difícil de ler](/pt-br/reference/if/#uma-condição-longa), porque um nome na linha de antes diz o que ela significa;

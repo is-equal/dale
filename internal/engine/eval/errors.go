@@ -138,26 +138,21 @@ func joinPath(folder, name diagnostic.Text) diagnostic.Text {
 func NotAValueOf(err error, at diagnostic.Place, p check.Variable, written, accepted string) diagnostic.Problem {
 	d := diagnostic.Make(diagnostic.NotAValueOf, at, got(err, p.Name, p.Type), diagnostic.FromFile(written), diagnostic.FromFile(p.Name),
 		diagnostic.FromFile(accepted))
-	return d.WithSuggestion(nearestOption(err, p.Name, p.Type))
+	return d.WithSuggestion(nearestOption(err, p.Type))
 }
 
 func wrongVariable(err error, name string, t check.Type) error {
 	d := diagnostic.Make(diagnostic.EnvValue, diagnostic.Place{}, got(err, name, t), diagnostic.FromFile(name), diagnostic.FromFile(AcceptedOutside(t)))
-	return d.WithSuggestion(nearestOption(err, name, t))
+	return d.WithSuggestion(nearestOption(err, t))
 }
 
 // nearestOption gives nothing for a secret, because a near option tells what the value looks like.
-func nearestOption(err error, name string, t check.Type) diagnostic.Text {
+func nearestOption(err error, t check.Type) diagnostic.Text {
 	wrong, ok := errors.AsType[*value.Error](err)
-	if !ok || canHoldSecret(name, t) {
+	if !ok || t.Secret {
 		return diagnostic.Text{}
 	}
 	return diagnostic.FromFile(diagnostic.Nearest(wrong.Got.String(), t.Options))
-}
-
-// canHoldSecret is also true for a name such as API_KEY with another type, because the wrong value can be the key.
-func canHoldSecret(name string, t check.Type) bool {
-	return t.Secret || check.SecretWord(name) != ""
 }
 
 func got(err error, name string, t check.Type) diagnostic.Text {
@@ -165,7 +160,7 @@ func got(err error, name string, t check.Type) diagnostic.Text {
 	if !ok {
 		return diagnostic.Say("this")
 	}
-	if canHoldSecret(name, t) {
+	if t.Secret {
 		return value.Mark(name)
 	}
 	return wrong.Got.Quoted()

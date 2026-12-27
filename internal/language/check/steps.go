@@ -264,7 +264,7 @@ func (b *body) confirm(s *syntax.Confirm, st state) {
 		if part.Name == nil {
 			continue
 		}
-		if h, ok := st.get(part.Name.Name); ok && h.value.typ.Secret && !h.value.guessed {
+		if h, ok := st.get(part.Name.Name); ok && h.value.typ.Secret {
 			b.report(diagnostic.New(diagnostic.WrongType, part.Name.At, part.Name.Name, "secret", "confirm shows its text to a person, and nobody can see a secret"))
 		}
 	}

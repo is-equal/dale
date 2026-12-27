@@ -170,20 +170,19 @@ func TestAKeptOutputThatRanOutOfTimeAppearsAlsoIfTheOnErrorUsesIt(t *testing.T) 
 
 func TestTheKeptOutputOfASecretNeverAppears(t *testing.T) {
 	for name, file := range map[string]string{
-		"name of a run":           "task a {\n  t: secret = run act\n  run act ${t}\n}\n",
-		"function that gives it":  "task a {\n  t: secret = run f\n  run act ${t}\n}\n\nfunction f {\n  run act {\n    return @output\n  }\n}\n",
-		"name in the block":       "task a {\n  run act {\n    t: secret = @output\n    run act ${t}\n  }\n}\n",
-		"name that looks like it": "task a {\n  run act {\n    api_key = @output\n    run act ${api_key}\n  }\n}\n",
-		"piece of it":             "task a {\n  run act {\n    t: secret = \"x${@output}\"\n    run act ${t}\n  }\n}\n",
-		"variable":                "task a {\n  run act {\n    env API_TOKEN = @output\n    run act\n  }\n}\n",
-		"list":                    "task a {\n  ts: list of secret = []\n  run act {\n    list ts add @output\n  }\n  run act ${ts...}\n}\n",
-		"param of a function":     "task a {\n  run act {\n    run f t=${@output}\n  }\n}\n\nfunction f {\n  param t: secret\n  run act ${t}\n}\n",
+		"name of a run":          "task a {\n  t: secret = run act\n  run act ${t}\n}\n",
+		"function that gives it": "task a {\n  t: secret = run f\n  run act ${t}\n}\n\nfunction f {\n  run act {\n    return @output\n  }\n}\n",
+		"name in the block":      "task a {\n  run act {\n    t: secret = @output\n    run act ${t}\n  }\n}\n",
+		"piece of it":            "task a {\n  run act {\n    t: secret = \"x${@output}\"\n    run act ${t}\n  }\n}\n",
+		"variable":               "task a {\n  env API: secret = \"\"\n  run act {\n    API = @output\n    run act ${API}\n  }\n}\n",
+		"list":                   "task a {\n  ts: list of secret = []\n  run act {\n    list ts add @output\n  }\n  run act ${ts...}\n}\n",
+		"param of a function":    "task a {\n  run act {\n    run f t=${@output}\n  }\n}\n\nfunction f {\n  param t: secret\n  run act ${t}\n}\n",
 	} {
 		file = besides(file+"\ntask other {\n  print \"other\"\n}\n", "a")
 		for _, quiet := range []bool{false, true} {
 			title := name
 			if quiet {
-				if !strings.Contains(file, "{\n  run act {") {
+				if !strings.Contains(file, "  run act {") {
 					continue
 				}
 				title, file = "quiet, "+name, strings.Replace(file, "  run act {", "  quiet run act {", 1)

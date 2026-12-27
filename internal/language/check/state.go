@@ -19,8 +19,6 @@ type named struct {
 	fixed string
 	// scope is the task or the function that has the name, or empty for the top of the files.
 	scope string
-	// guessed tells whether the value is hidden only because its name looks like a secret.
-	guessed bool
 }
 
 // holding is what a value has at one point of the steps.
