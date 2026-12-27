@@ -86,15 +86,15 @@ func (s *scope) check(step *syntax.Check) error {
 		}
 	}
 	tries.show(s.tries)
+	if use.Kept {
+		defer s.frame.WithOutput(output)()
+	}
 	d := diagnostic.New(diagnostic.CheckTimeout, step.At, step.Timeout.Raw)
 	if last == nil {
 		return s.handle(&failure{problem: d}, &step.Command, step.OnError)
 	}
 	if step.OnError == nil {
 		return &failure{problem: d.WithCause(last.problem.MessageText())}
-	}
-	if use.Kept {
-		defer s.frame.WithOutput(output)()
 	}
 	return s.handle(last, &step.Command, step.OnError)
 }

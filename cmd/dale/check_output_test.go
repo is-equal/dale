@@ -39,3 +39,10 @@ task start {
 	s.next().end(1, "not yet\n")
 	expectText(t, s.expect(c, 1), "It said: not yet")
 }
+
+func TestTheOnErrorOfACheckRunsAlsoIfItsFirstTryNeverEnded(t *testing.T) {
+	s := newStage(t, "task a {\n  check act {\n    timeout 2s\n    on error {\n      fail \"It said: [${@output}]\"\n    }\n  }\n}\n")
+	c := s.start("a")
+	s.next()
+	expectText(t, s.expect(c, 1), "error: It said: []\n")
+}
