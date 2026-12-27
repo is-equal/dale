@@ -81,7 +81,9 @@ func AllUses(world *eval.World, env system.Env) ([]Use, []FileUse, error) {
 	w.onlyChecks = true
 	for _, task := range world.Project.Tasks {
 		w.walking, w.began = begin(nil, task.Decl.Name.Name), false
-		w.body(top.Enter(nil), task.Decl.Body.Steps, situation{})
+		frame := top.Enter(nil)
+		frame.SetArgs(value.Value{})
+		w.body(frame, task.Decl.Body.Steps, situation{})
 	}
 	files := slices.DeleteFunc(w.files, func(f FileUse) bool { return slices.Contains(w.askedFiles, f.Task+" "+f.written) })
 	return w.settled(), files, w.wrongValue
@@ -696,9 +698,10 @@ func (w *walker) texts(frame *eval.Frame, words []syntax.Word) []string {
 	return texts
 }
 
-// enter gives the frame of a function. A param that gets an unknown value has none.
+// enter gives the frame of a function. A param that gets an unknown value has none, and so has @args.
 func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval.Frame {
 	inside := frame.Enter(nil)
+	inside.SetArgs(w.args(frame, call.Rest))
 	given := map[string]value.Value{}
 	unknown := []string{}
 	for _, p := range call.Function.Params {
@@ -729,6 +732,22 @@ func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval
 		}
 	}
 	return inside
+}
+
+// args gives no value if the plan does not know one of the words.
+func (w *walker) args(frame *eval.Frame, rest []syntax.Word) value.Value {
+	if w.isTired() || !allKnown(w.world.Project, rest) {
+		return value.Value{}
+	}
+	words, err := frame.Words(rest)
+	if err != nil {
+		return value.Value{}
+	}
+	return value.NewList(words...)
+}
+
+func allKnown(project *check.Project, words []syntax.Word) bool {
+	return !slices.ContainsFunc(words, func(word syntax.Word) bool { return !project.KnownWord(word) })
 }
 
 // choices is for run ${tool} when only the options of tool are known, as in --check.

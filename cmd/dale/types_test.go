@@ -228,6 +228,51 @@ func TestAFunctionTakesAVariableFromItsCaller(t *testing.T) {
 	s.expect(c, 0)
 }
 
+const wordsOfTheCall = `
+task through {
+  run act first
+  run each -- ${@args...}
+}
+
+task direct {
+  run act first
+  for one in @args {
+    run no-such ${one}
+  }
+}
+
+task made {
+  word = run act pick
+  run each -- ${word}
+}
+
+function each {
+  for one in @args {
+    run no-such ${one}
+  }
+}
+`
+
+func TestAProgramThatRunsForEachWordOfTheCallIsLookedForBeforeTheFirstStep(t *testing.T) {
+	s := newStage(t, wordsOfTheCall)
+	for _, task := range []string{"through", "direct"} {
+		output, order := s.perform(2, nil, task, "--", "x")
+		expectOrder(t, order)
+		expectText(t, output, "no-such is not installed")
+		_, order = s.perform(0, nil, task) // without a word, nothing needs the program
+		expectOrder(t, order, "first")
+	}
+}
+
+func TestWordsThatThePlanDoesNotKnowAreNotTakenAsNone(t *testing.T) {
+	s := newStage(t, wordsOfTheCall)
+	output, _ := s.perform(0, nil, "--check")
+	expectText(t, output, "warning: no-such is not installed")
+	c := s.start("made") // only the run knows the word, so the program is no reason to stop
+	s.next().end(0, "x\n")
+	expectText(t, s.expect(c, 127), "no-such is not installed")
+}
+
 func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {
 	s := newStage(t, `
 task t {

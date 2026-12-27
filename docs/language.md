@@ -589,7 +589,7 @@ What is known is in [What is known before the start](#26-what-is-known-before-th
 ### 3.3 Programs
 
 - Before the first step, dale looks for each program of the tasks of the plan and of their functions.
-- **When the error of something missing comes.** A `for` over known items counts as the body of the task. An `on exit` too, but it runs after the other steps, so any of them can create what it uses.
+- **When the error of something missing comes.** A `for` over known items counts as the body of the task. The words after `--` are known in a call, also in a function that gets them, and unknown in `--check`. An `on exit` too, but it runs after the other steps, so any of them can create what it uses.
 
   | Where the step is | Missing program | Missing file of `stdin file`, or wrong value |
   |---|---|---|

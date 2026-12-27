@@ -271,7 +271,6 @@ func (s *shower) command(frame *eval.Frame, before diagnostic.Text, c *syntax.Co
 	}
 	s.brief[call.Function] = isTired
 	inside := (&walker{world: s.world}).enter(frame, call, situation{need: InIf})
-	inside.SetArgs(s.args(frame, call.Rest))
 	s.inside(func() { s.steps(inside, call.Function.Decl.Body.Steps, false) })
 }
 
@@ -302,20 +301,6 @@ func (s *shower) call(frame *eval.Frame, call *check.Call) diagnostic.Text {
 		words = append(append(words, diagnostic.Say("--")), s.words(frame, call.Rest)...)
 	}
 	return diagnostic.Join(words, " ")
-}
-
-// args gives no value if the plan does not know one of the words.
-func (s *shower) args(frame *eval.Frame, rest []syntax.Word) value.Value {
-	for _, word := range rest {
-		if !s.world.Project.KnownWord(word) {
-			return value.Value{}
-		}
-	}
-	words, err := frame.Words(rest)
-	if err != nil {
-		return value.Value{}
-	}
-	return value.NewList(words...)
 }
 
 // assignment is empty for a secret, because the file can have a part of its text.
