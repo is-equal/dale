@@ -163,7 +163,7 @@ func (c *checker) connect(functions, tasks []*body) {
 		for _, function := range c.allCalls(task.Decl.Body.Steps) {
 			c.addReads(reads, of[function].reads)
 			maps.Copy(changes, of[function].changesTop)
-			task.addEnv(function.Env...)
+			c.addFunctionEnv(task, function)
 			task.parts = append(task.parts, lines{function.Decl.At.File, function.Decl.At.Line, function.Decl.Body.End.Line})
 		}
 		for _, variable := range c.topVariables {
@@ -193,12 +193,52 @@ func topName(step syntax.Step) string {
 	return ""
 }
 
-func (t *Task) addEnv(variables ...Variable) {
-	for _, variable := range variables {
-		if !slices.ContainsFunc(t.Env, func(v Variable) bool { return v.Name == variable.Name }) {
-			t.Env = append(t.Env, variable)
-		}
+func (t *Task) addEnv(variable Variable) {
+	if !slices.ContainsFunc(t.Env, variable.asksLike) {
+		t.Env = append(t.Env, variable)
 	}
+}
+
+// asksLike tells whether two variables ask the same of the environment.
+func (v Variable) asksLike(other Variable) bool {
+	return v.Name == other.Name && (v.Default == nil) == (other.Default == nil) && v.Type.Kind == other.Type.Kind &&
+		v.Type.Secret == other.Type.Secret && slices.Equal(v.Type.Options, other.Type.Options)
+}
+
+// addFunctionEnv adds the variables of a function that the task calls. If another function asks something else of the
+// same variable, this one counts too, because each reads the environment by itself. It does not count if every way to
+// the function goes through a caller that gives the variable, because then the value comes from there.
+func (c *checker) addFunctionEnv(task *Task, function *Function) {
+	for _, variable := range function.Env {
+		isDouble := slices.ContainsFunc(task.Env, func(v Variable) bool { return v.Name == variable.Name && !v.asksLike(variable) })
+		if isDouble && (gives(task.Env[:len(task.Decl.Env)], task.Decl.Body.Steps, variable.Name) ||
+			!c.reaches(task.Decl.Body.Steps, function, variable.Name, map[*Function]bool{})) {
+			continue
+		}
+		task.addEnv(variable)
+	}
+}
+
+// reaches tells whether the steps call a function, also through other ones that do not give the variable.
+func (c *checker) reaches(steps []syntax.Step, wanted *Function, variable string, seen map[*Function]bool) bool {
+	return slices.ContainsFunc(c.callsOf(steps), func(call edge[*Function]) bool {
+		next := call.to
+		if next == wanted || seen[next] {
+			return next == wanted
+		}
+		seen[next] = true
+		return !gives(next.Env, next.Decl.Body.Steps, variable) && c.reaches(next.Decl.Body.Steps, wanted, variable, seen)
+	})
+}
+
+// gives tells whether a task or a function declares a variable or changes it with env NAME = value.
+func gives(header []Variable, steps []syntax.Step, variable string) bool {
+	found := slices.ContainsFunc(header, func(v Variable) bool { return v.Name == variable })
+	walk(steps, func(step syntax.Step) {
+		set, ok := step.(*syntax.EnvSet)
+		found = found || ok && set.Name.Name == variable
+	})
+	return found
 }
 
 // allCalls gives the functions that the steps call, also through another function.

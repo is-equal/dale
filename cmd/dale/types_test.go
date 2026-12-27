@@ -144,6 +144,90 @@ func TestAVariableWithAValueDoesNotNeedTheOnesOfItsDefault(t *testing.T) {
 	}
 }
 
+const twoFunctions = `
+task siblings {
+  run gives
+  run asks
+}
+
+task types {
+  run gives
+  run reads
+}
+
+task inside {
+  run outer
+}
+
+task both {
+  run outer
+  run asks
+}
+
+task header {
+  env X: text = ""
+  X = run act pick
+  run asks
+  run gives
+}
+
+task sets {
+  run gives
+  env X = "mine"
+  run asks
+}
+
+function gives {
+  env X: text = "own"
+  run act ${X}
+}
+
+function asks {
+  env X: text
+  run act ${X}
+}
+
+function reads {
+  env X: dev or prod = dev
+  run act ${X}
+}
+
+function outer {
+  env X: text = "outer"
+  run asks
+}
+`
+
+func TestEachFunctionChecksItsOwnFormOfAVariableBeforeTheFirstStep(t *testing.T) {
+	s := newStage(t, twoFunctions)
+	for _, task := range []string{"siblings", "both"} {
+		output, order := s.perform(2, nil, task)
+		expectOrder(t, order)
+		expectText(t, output, "error: "+task+" needs the environment variable X\n")
+	}
+	output, order := newStage(t, twoFunctions, "X=wrong").perform(2, nil, "types")
+	expectOrder(t, order)
+	expectText(t, output, "error: \"wrong\" is not a value of the environment variable X\n")
+	_, order = newStage(t, twoFunctions, "X=prod").perform(0, nil, "siblings")
+	expectOrder(t, order, "prod", "prod")
+}
+
+func TestAFunctionTakesAVariableFromItsCaller(t *testing.T) {
+	s := newStage(t, twoFunctions)
+	for task, want := range map[string][]string{"inside": {"outer"}, "sets": {"own", "mine"}} {
+		_, order := s.perform(0, nil, task)
+		expectOrder(t, order, want...)
+	}
+	c := s.start("header")
+	s.next().end(0, "picked\n")
+	for range 2 {
+		one := s.next()
+		expectOrder(t, []string{one.words}, "picked")
+		one.end(0, "")
+	}
+	s.expect(c, 0)
+}
+
 func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {
 	s := newStage(t, `
 task t {
