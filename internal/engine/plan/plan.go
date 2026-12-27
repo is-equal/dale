@@ -344,7 +344,7 @@ func (p *Plan) HasParallel() bool {
 // preview gives the name its value, or none if the plan cannot know it.
 func preview(project *check.Project, frame *eval.Frame, line *syntax.Assign) error {
 	if !project.Known(line.Value) {
-		frame.Forget(line.Name.Name)
+		frame.Forget(&line.Name)
 		return nil
 	}
 	v, err := frame.Expr(line.Value, eval.NeverOver)
@@ -352,7 +352,7 @@ func preview(project *check.Project, frame *eval.Frame, line *syntax.Assign) err
 		err = frame.Assign(line, v)
 	}
 	if err != nil {
-		frame.Forget(line.Name.Name)
+		frame.Forget(&line.Name)
 	}
 	return err
 }
@@ -360,7 +360,7 @@ func preview(project *check.Project, frame *eval.Frame, line *syntax.Assign) err
 // previewEnv is preview for a line "env NAME = value".
 func previewEnv(project *check.Project, frame *eval.Frame, line *syntax.EnvSet) error {
 	if !project.Known(line.Value) {
-		frame.Forget(line.Name.Name)
+		frame.Forget(&line.Name)
 		return nil
 	}
 	v, err := frame.Expr(line.Value, eval.NeverOver)
@@ -368,7 +368,7 @@ func previewEnv(project *check.Project, frame *eval.Frame, line *syntax.EnvSet) 
 		err = frame.SetEnv(line, v)
 	}
 	if err != nil {
-		frame.Forget(line.Name.Name)
+		frame.Forget(&line.Name)
 	}
 	return err
 }

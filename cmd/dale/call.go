@@ -265,9 +265,6 @@ func goalOf(project *check.Project, c call, isHidden hides) (plan.Goal, error) {
 		if len(given[param.Name]) > 0 && !param.Type.List {
 			return plan.Goal{}, diagnostic.New(diagnostic.ParamTwice, diagnostic.Place{}, option)
 		}
-		if param.Type.Kind == syntax.YesNoType {
-			text = value.YesOrNo(text)
-		}
 		given[param.Name] = append(given[param.Name], value.NewText(text))
 	}
 	if c.hasArgs && !task.UsesArgs {
@@ -314,7 +311,7 @@ func readParam(param *check.Variable, items []value.Value) (value.Value, error) 
 	if param.Type.List {
 		raw = value.NewList(items...)
 	}
-	return eval.Convert(param.Name, param.Type, raw)
+	return eval.ReadGiven(param.Name, param.Type, raw)
 }
 
 func noTask(project *check.Project, name string) error {

@@ -399,7 +399,7 @@ func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
 		if exit, ok := step.(*syntax.OnExit); ok {
 			atExit := frame.Clone()
 			w.exits = append(w.exits, func(all []syntax.Step) {
-				forgetChanges(atExit, all) // a line below it can change them before it runs
+				forgetBefore(atExit, exit, all)
 				w.steps(atExit, exit.Body.Steps, now)
 			})
 			continue
@@ -490,15 +490,10 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 			return
 		}
 		w.block(frame, s.Then, now.maybe())
-		if s.Then != nil && !endsAll(s.OnError.Steps) {
-			forgetChanges(frame, s.Then.Steps)
-		}
-		forgetSides(frame, [][]syntax.Step{s.OnError.Steps})
+		forgetAfter(frame, s)
 	case *syntax.Check:
 		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
-		if s.OnError != nil {
-			forgetSides(frame, [][]syntax.Step{s.OnError.Steps})
-		}
+		forgetAfter(frame, s)
 	case *syntax.In:
 		now.folder, now.frame = s.Folder, frame.Clone()
 		w.steps(frame, s.Body.Steps, now)
@@ -525,7 +520,7 @@ func (w *walker) action(frame *eval.Frame, a *syntax.Action) {
 	}
 	// A list without one of its items would look shorter than it is.
 	if !w.world.Project.Known(a.Argument) || frame.Add(a, eval.NeverOver) != nil {
-		frame.Forget(a.Subject.(*syntax.Name).Name)
+		frame.Forget(a.Subject.(*syntax.Name))
 	}
 }
 
@@ -583,28 +578,8 @@ func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) {
 		w.steps(frame.Clone(), body, other)
 	}
 	if !known {
-		forgetSides(frame, bodies(s))
+		forgetAfter(frame, s)
 	}
-}
-
-// forgetSides takes the value out of each name that a block changes, because the plan does not know whether it runs. The
-// frame, and not only the check, has to know it: a function gets the variables of the frame, and --check has no answer for
-// an if about a param. A block that ends the steps changes nothing below it.
-func forgetSides(frame *eval.Frame, sides [][]syntax.Step) {
-	for _, side := range sides {
-		if !endsAll(side) {
-			forgetChanges(frame, side)
-		}
-	}
-}
-
-// endsAll tells whether the steps surely end the task or the function.
-func endsAll(steps []syntax.Step) bool {
-	if len(steps) == 0 {
-		return false
-	}
-	end := syntax.Ends(steps[len(steps)-1])
-	return end == syntax.EndOfTask || end == syntax.EndOfFunction
 }
 
 func sameSteps(a, b []syntax.Step) bool { return len(a) > 0 && len(b) > 0 && a[0] == b[0] }
@@ -617,15 +592,14 @@ func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) {
 		items, err = frame.Expr(s.Items, eval.NeverOver)
 	}
 	if !known || err != nil {
-		forgetChanges(frame, s.Body.Steps) // an earlier item can have changed them
-		frame.Forget(s.Name.Name)
+		forgetAfter(frame, s) // an earlier item can have changed them
 		w.steps(frame, s.Body.Steps, now.maybe())
-		forgetChanges(frame, s.Body.Steps)
+		forgetAfter(frame, s)
 		return
 	}
 	for _, item := range items.Items() {
 		if w.isTired() {
-			frame.Forget(s.Name.Name)
+			frame.Forget(&s.Name)
 			w.steps(frame, s.Body.Steps, now)
 			return
 		}
@@ -774,9 +748,8 @@ func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval
 			_ = inside.Declare(line.Env)
 			continue
 		}
-		_ = inside.Bind([]check.Variable{*line.Param}, given)
-		if slices.Contains(unknown, line.Param.Name) {
-			inside.Forget(line.Param.Name)
+		if !slices.Contains(unknown, line.Param.Name) {
+			_ = inside.Bind([]check.Variable{*line.Param}, given)
 		}
 	}
 	return inside

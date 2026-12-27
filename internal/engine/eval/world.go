@@ -68,8 +68,7 @@ type Frame struct {
 	locals map[string]kept
 	// secret has the names that a line declares as a secret, so that a new value is one too.
 	secret map[string]bool
-	// unknown has the names that a line changed to a value that the plan cannot know. Env still has the old text of a
-	// variable.
+	// unknown has the variables that a line changed to a value that the plan cannot know. Env still has their old text.
 	unknown map[string]bool
 	args    kept
 	output  *kept
@@ -164,11 +163,10 @@ func (f *Frame) Bind(params []check.Variable, given map[string]value.Value) erro
 		if err != nil {
 			return err
 		}
-		read, err := value.ReadEnv(p.Name, TypeOf(p.Type), v)
-		if err != nil {
+		if v, err = ReadGiven(p.Name, p.Type, v); err != nil {
 			return f.explain(err, diagnostic.FromFile(p.Name), p.Default.Place())
 		}
-		f.Set(p.Name, concealed(read, p.Name, p.Type))
+		f.Set(p.Name, v)
 	}
 	return nil
 }
@@ -289,12 +287,14 @@ func (f *Frame) Set(name string, v value.Value) { f.locals[name] = f.keep(v) }
 // Local gives the value of a param or of another name of the task, and nil if it has none.
 func (f *Frame) Local(name string) value.Value { return f.locals[name].Value }
 
-// Forget takes the value of a name out, because the plan cannot know it. A function that declares a variable with this
-// name then has no value for it either.
-func (f *Frame) Forget(name string) {
-	f.unknown[name] = true
-	delete(f.locals, name)
-	delete(f.vars, name)
+// Forget takes the value of a name out, because the plan cannot know it. A function that declares the same variable then
+// has no value for it either.
+func (f *Frame) Forget(name *syntax.Name) {
+	if f.world.Project.MeaningOf(name).Role == check.EnvValue {
+		f.unknown[name.Name] = true
+	}
+	delete(f.locals, name.Name)
+	delete(f.vars, name.Name)
 }
 
 // SetArgs gives the list of @args. The zero Value says that the plan cannot know it.
@@ -341,6 +341,16 @@ func TypeOf(t check.Type) value.Type {
 // Convert reads a value in a type, and hides it under the name if the type is secret.
 func Convert(name string, t check.Type, from value.Value) (value.Value, error) {
 	v, err := value.Read(name, TypeOf(t), from)
+	if err != nil {
+		return v, err
+	}
+	return concealed(v, name, t), nil
+}
+
+// ReadGiven is Convert for what the command line, a call or a default gives to a param. A yes or no then also accepts
+// true, false, 1 and 0.
+func ReadGiven(name string, t check.Type, from value.Value) (value.Value, error) {
+	v, err := value.ReadEnv(name, TypeOf(t), from)
 	if err != nil {
 		return v, err
 	}

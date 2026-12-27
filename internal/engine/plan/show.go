@@ -72,6 +72,8 @@ type shower struct {
 	asks  []diagnostic.Text // of the task, before the first one runs
 	// moments has the questions of the task that the call can reach.
 	moments map[*syntax.Confirm]moment
+	// body has the steps of the task or of the function that it shows now.
+	body    []syntax.Step
 	depth   int
 	unknown error // the first step that it cannot show
 	// visits and brief stop functions that call others twice, as in walker.
@@ -81,6 +83,7 @@ type shower struct {
 
 func (s *shower) begin(task *Task, questions []Question) {
 	s.task, s.lines, s.asks, s.moments = task, nil, nil, map[*syntax.Confirm]moment{}
+	s.body = task.Check.Decl.Body.Steps
 	for _, q := range questions {
 		if q.Task == task {
 			s.moments[q.Step] = q.moment
@@ -130,6 +133,7 @@ func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bo
 		notes := append(s.stdin(frame, step.Stdin), diagnostic.Say("up to <time>", diagnostic.FromFile(step.Timeout.Raw)))
 		s.command(frame, diagnostic.Say("check "), &step.Command, append(notes, note...))
 		s.lines = append(s.lines, onError...)
+		forgetAfter(frame, step)
 	case *syntax.Assign:
 		name := diagnostic.FromFile(step.Name.Name)
 		line := s.assignment(frame, &step.Name, diagnostic.Say("<name> = ", name), step.Value)
@@ -161,7 +165,9 @@ func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bo
 	case *syntax.For:
 		s.repeat(frame, step)
 	case *syntax.OnExit:
-		s.block(diagnostic.Say("on exit"), func() { s.steps(frame.Clone(), step.Body.Steps, true) })
+		atExit := frame.Clone()
+		forgetBefore(atExit, step, s.body)
+		s.block(diagnostic.Say("on exit"), func() { s.steps(atExit, step.Body.Steps, true) })
 	case *syntax.Fail:
 		s.add(diagnostic.Say("fail <text>", s.text(frame, step.Text.Parts).Quoted()))
 		return true
@@ -215,6 +221,7 @@ func (s *shower) run(frame *eval.Frame, step *syntax.Run, unsure bool) (ends boo
 		s.inside(func() { ends = s.steps(frame, step.Then.Steps, unsure || step.OnError != nil) })
 	}
 	s.lines = append(s.lines, onError...)
+	forgetAfter(frame, step)
 	return ends && step.OnError == nil
 }
 
@@ -271,7 +278,10 @@ func (s *shower) command(frame *eval.Frame, before diagnostic.Text, c *syntax.Co
 	}
 	s.brief[call.Function] = isTired
 	inside := (&walker{world: s.world}).enter(frame, call, situation{need: InIf})
-	s.inside(func() { s.steps(inside, call.Function.Decl.Body.Steps, false) })
+	caller := s.body
+	s.body = call.Function.Decl.Body.Steps
+	s.inside(func() { s.steps(inside, s.body, false) })
+	s.body = caller
 }
 
 func withNotes(before, command diagnostic.Text, notes []diagnostic.Text) diagnostic.Text {
@@ -323,7 +333,7 @@ func (s *shower) listAdd(frame *eval.Frame, step *syntax.Action) {
 			return
 		}
 	}
-	frame.Forget(name.Name)
+	frame.Forget(name)
 	if !frame.IsSecret(name) {
 		s.add(diagnostic.Say("list <name> add <item>", diagnostic.FromFile(name.Name), item))
 	}
@@ -359,9 +369,7 @@ func (s *shower) choose(frame *eval.Frame, step *syntax.If, unsure bool) (ends b
 	if len(s.lines) == before+titles {
 		s.lines = s.lines[:before]
 	}
-	for _, body := range bodies(step) {
-		forgetChanges(frame, body)
-	}
+	forgetAfter(frame, step)
 	return false
 }
 
@@ -380,21 +388,9 @@ func (s *shower) repeat(frame *eval.Frame, step *syntax.For) {
 		return
 	}
 	title := diagnostic.Say("for <name> in <items>", diagnostic.FromFile(step.Name.Name), s.value(frame, step.Items))
-	forgetChanges(frame, step.Body.Steps)
-	frame.Forget(step.Name.Name)
+	forgetAfter(frame, step) // an earlier item can have changed them
 	s.block(title, func() { s.steps(frame, step.Body.Steps, true) })
-	forgetChanges(frame, step.Body.Steps)
-}
-
-// forgetChanges takes the value out of each name that steps change, because the plan does not know whether they
-// run or how many times.
-func forgetChanges(frame *eval.Frame, steps []syntax.Step) {
-	has(steps, func(step syntax.Step) bool {
-		if name := syntax.Changed(step); name != nil {
-			frame.Forget(name.Name)
-		}
-		return false
-	})
+	forgetAfter(frame, step)
 }
 
 // value shows a known value, or else the text of the file with the names that have one filled in.

@@ -73,14 +73,15 @@ func TestAFunctionIsNotRefusedForTheOldValueOfAVariable(t *testing.T) {
 		lines   string
 		failing int
 	}{
-		"from a program":    {"env KIND = run act pick\nCALL", 0},
-		"in an unknown if":  {"got = run act pick\nif got is not \"\" {\nenv KIND = got\n}\nCALL", 0},
-		"in an on error":    {"run act pick {\non error {\nenv KIND = \"VALUE\"\n}\n}\nCALL", 1},
-		"in the block":      {"run act pick {\non error {\nprint \"goes on\"\n}\nenv KIND = @output\n}\nCALL", 0},
-		"in the block, set": {"run act pick {\non error {\nprint \"goes on\"\n}\nenv KIND = \"VALUE\"\n}\nCALL", 0},
-		"for unknown items": {"got = run act pick\nfor one in text got lines {\nenv KIND = one\n}\nCALL", 0},
-		"in a check":        {"check act pick {\ninterval 1m\ntimeout 1s\non error {\nenv KIND = \"VALUE\"\n}\n}\nCALL", 1},
-		"below an on exit":  {"on exit {\nCALL\n}\nenv KIND = run act pick", 0},
+		"from a program":     {"env KIND = run act pick\nCALL", 0},
+		"in an unknown if":   {"got = run act pick\nif got is not \"\" {\nenv KIND = got\n}\nCALL", 0},
+		"in an on error":     {"run act pick {\non error {\nenv KIND = \"VALUE\"\n}\n}\nCALL", 1},
+		"in the block":       {"run act pick {\non error {\nprint \"goes on\"\n}\nenv KIND = @output\n}\nCALL", 0},
+		"in the block, set":  {"run act pick {\non error {\nprint \"goes on\"\n}\nenv KIND = \"VALUE\"\n}\nCALL", 0},
+		"for unknown items":  {"got = run act pick\nfor one in text got lines {\nenv KIND = one\n}\nCALL", 0},
+		"in a check":         {"check act pick {\ninterval 1m\ntimeout 1s\non error {\nenv KIND = \"VALUE\"\n}\n}\nCALL", 1},
+		"in a later on exit": {"on exit {\nCALL\n}\non exit {\nenv KIND = run act pick\n}\nprint \"works\"", 0},
+		"below an on exit":   {"on exit {\nCALL\n}\nenv KIND = run act pick", 0},
 	} {
 		for function, value := range map[string]string{"g": "major", "h": "yes"} {
 			t.Run(name+" "+function, func(t *testing.T) {
@@ -97,6 +98,45 @@ func TestAFunctionIsNotRefusedForTheOldValueOfAVariable(t *testing.T) {
 				s.expect(c, 0)
 			})
 		}
+	}
+}
+
+func TestADryRunShowsNoOldValueOfAVariable(t *testing.T) {
+	for name, lines := range map[string]string{
+		"on error":      "run act pick {\non error {\nenv KIND = \"new\"\n}\n}\nrun shown",
+		"block":         "run act pick {\non error {\nprint \"goes on\"\n}\nenv KIND = \"new\"\n}\nrun shown",
+		"check":         "check act pick {\ntimeout 1s\non error {\nenv KIND = \"new\"\n}\n}\nrun shown",
+		"on exit":       "on exit {\nrun shown\n}\nenv KIND = \"new\"\nrun act work",
+		"later on exit": "on exit {\nrun shown\n}\non exit {\nenv KIND = run act pick\n}\nrun act work",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := newStage(t, "task t {\nenv KIND: text = \"none\"\n"+lines+"\n}\nfunction shown {\nenv KIND: text\nrun act level ${KIND}\n}\n")
+			output, _ := s.perform(0, nil, "t", "--dry-run")
+			expectText(t, output, "act level ${KIND}\n")
+		})
+	}
+}
+
+func TestADryRunStillShowsAValueThatNoLineBelowChanges(t *testing.T) {
+	s := newStage(t, "task t {\nenv KIND = \"new\"\nrun act pick {\non error {\nenv KIND = \"other\"\nfail \"no\"\n}\n}\nrun shown\non exit {\nrun shown\n}\nrun act work\n}\nfunction shown {\nenv KIND: text = \"none\"\nrun act level ${KIND}\n}\n")
+	output, _ := s.perform(0, nil, "t", "--dry-run")
+	if got := strings.Count(output, "act level new\n"); got != 2 {
+		t.Errorf("the plan shows the value %d times, want 2:\n%s", got, output)
+	}
+}
+
+func TestAMissingProgramStillStopsTheCallBeforeTheStart(t *testing.T) {
+	const stop = "function stop {\nenv TOOL: text\nrun ${TOOL} stop\n}\n"
+	for name, file := range map[string]string{
+		"set above an on exit":           "task t {\nenv TOOL = \"no-such\"\non exit {\nrun stop\n}\nrun act work\n}\n" + stop,
+		"with the name of a local value": "task t {\ntool = run act pick\nrun act ${tool}\nrun stop\n}\nfunction stop {\nenv tool: text = \"act\"\nrun ${tool} stop\n}\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			output, order := newStage(t, file, "TOOL=act", "tool=no-such").perform(2, nil, "t")
+			expectOrder(t, order)
+			expectText(t, output, "no-such is not installed")
+		})
 	}
 }
 
