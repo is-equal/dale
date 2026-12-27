@@ -281,7 +281,7 @@ func (p *parser) readSettings(from int, owner string, takesSteps bool, taken ...
 		}
 		if !slices.Contains(taken, word) {
 			next := diagnostic.Text{}
-			if owner == captureOwner && (word == "on error" || word == "stdin") {
+			if hasBrace := o.brace.At.Line > 0; hasBrace && owner == captureOwner && (word == "on error" || word == "stdin") {
 				next = p.outputInBlock(from, p.posOf(o.brace.At), word)
 			}
 			p.refuseSetting(t, word, owner+" takes only "+shown, next)
