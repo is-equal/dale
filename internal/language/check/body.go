@@ -151,6 +151,7 @@ func (c *checker) checkFunction(function *Function) *body {
 	_, ends := b.steps(decl.Body.Steps, st)
 	b.reportNeverUsed()
 	function.Returns = b.result(ends)
+	function.startsInRoot = c.startsInRoot(decl.Body.Steps)
 	return b
 }
 

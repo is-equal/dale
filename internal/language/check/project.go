@@ -70,6 +70,8 @@ type Function struct {
 	Returns *Type
 	// UsesPipe tells whether a call can read @pipe.
 	UsesPipe bool
+	// startsInRoot tells whether it, or a function that it calls, starts a program without an in of its own.
+	startsInRoot bool
 }
 
 // Variable is a declared param or a declared variable of the environment.

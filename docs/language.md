@@ -665,7 +665,7 @@ What is known is in [What is known before the start](#26-what-is-known-before-th
 ### 3.7 A function
 
 1. The call is `run name param=value`. The same rule applies in `check`. A parameter that is missing, extra or repeated is an error before running.
-2. Its paths start from the root, and not from the `in` of who called. `in "web" run f` is an error if `f` is a function. Inside `in "web" { }`, `--check` gives a warning [warn-in-function] if `f` starts a program without its own `in`.
+2. Its paths start from the root, and not from the `in` of who called. `in "web" run f` is an error if `f` is a function. Inside `in "web" { }`, `--check` gives a warning [warn-in-function] if `f`, or a function that it calls, starts a program without its own `in`.
 3. The first error ends the function. An `on error` in the call covers all its steps.
 4. If one path returns a value, all of them end in `return` or `fail`, with the same type.
 5. Its `on exit` runs when it ends. An `env` created in it ends with it.

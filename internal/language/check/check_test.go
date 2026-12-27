@@ -236,8 +236,8 @@ var markedFiles = []string{
 	"task a {\n  needs b\n}\ntask b {\n  param x: text = \"c\"\n  run echo ${x}\n}",
 	"env <<warn-env-place>>A: text\ntask a {\n  run echo ${A}\n}\ntask b {\n  run ls\n}",
 	"task a {\n  run ls\n  run <<warn-task>>test\n  run \"test\"\n  run test -d x\n}\ntask test {\n  run test\n}",
-	"task a {\n  in \"web\" {\n    if @system is macos {\n      run <<warn-in-function>>f\n    }\n    run g\n    run h\n  }\n  run f\n}\n" +
-		"function f {\n  run ls\n}\nfunction g {\n  in \"api\" run ls\n}\nfunction h {\n  in \"api\" {\n    run ls\n  }\n}",
+	"task a {\n  in \"web\" {\n    if @system is macos {\n      run <<warn-in-function>>f\n    }\n    run g\n    run h\n    run calls-g\n    run <<warn-in-function>>calls-f\n  }\n  run f\n}\n" +
+		"function calls-f {\n  run f\n}\nfunction calls-g {\n  run g\n}\nfunction f {\n  run ls\n}\nfunction g {\n  in \"api\" run ls\n}\nfunction h {\n  in \"api\" {\n    run ls\n  }\n}",
 }
 
 func wholeFile(text string) string {
