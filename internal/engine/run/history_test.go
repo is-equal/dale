@@ -1,6 +1,7 @@
 package run_test
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -19,32 +20,37 @@ func (measured) Wait() (process.Exit, process.Usage) {
 }
 
 // kept is a history that keeps the runs of a call.
-type kept map[string]schedule.PastRun
+type kept struct {
+	mu   sync.Mutex
+	runs map[string]schedule.PastRun
+}
 
-func (kept) Forecasts(keys []schedule.TaskKey) []schedule.Forecast {
+func (*kept) Forecasts(keys []schedule.TaskKey) []schedule.Forecast {
 	return make([]schedule.Forecast, len(keys))
 }
 
-func (k kept) Record(key schedule.TaskKey, ran schedule.PastRun) error {
-	k[key.Task] = ran
+func (k *kept) Record(key schedule.TaskKey, ran schedule.PastRun) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.runs[key.Task] = ran
 	return nil
 }
 
 func TestATaskWithNoWorkBelowItsNeedsWritesNoDurationToTheHistory(t *testing.T) {
-	runs := kept{}
+	history := &kept{runs: map[string]schedule.PastRun{}}
 	code, text := runWith(t, "task goal {\n  tag = run go\n  print tag\n  needs a\n}\ntask a {\n  run go\n}\n", func(o *run.Options) {
 		now := time.Now()
 		o.Now = func() time.Time {
 			now = now.Add(time.Second)
 			return now
 		}
-		o.Programs, o.History = measured{}, runs
+		o.Programs, o.History = measured{}, history
 	})
 	expectEnd(t, code, text, 0, "goal   done\n")
-	if got := runs["goal"]; got.Memory == 0 || got.Duration != 0 {
+	if got := history.runs["goal"]; got.Memory == 0 || got.Duration != 0 {
 		t.Errorf("goal wrote %+v", got)
 	}
-	if got := runs["a"].Duration; got <= 0 || got > time.Minute {
+	if got := history.runs["a"].Duration; got <= 0 || got > time.Minute {
 		t.Errorf("a wrote the duration %v", got)
 	}
 }
