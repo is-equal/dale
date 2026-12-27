@@ -59,6 +59,8 @@ type Screen interface {
 	Ask(ctx context.Context, question diagnostic.Text) (string, error)
 	// Hide makes each secret appear as *** from now on. A secret that it already knows costs almost nothing.
 	Hide(secrets ...string)
+	// HasSecret tells whether the screen hides a part of this text, as far as it knows now.
+	HasSecret(text diagnostic.Text) bool
 	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a
 	// terminal, which the program must have itself. isBoth tells that the standard output goes to the same place, so a
 	// write that fails also closes OutputLost.

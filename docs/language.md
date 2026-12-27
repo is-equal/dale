@@ -389,7 +389,8 @@ No command goes at the top, because `--help` and `--check` never run anything.
 5. A field name of a JSON is not a secret. A secret that is also the name of a field appears there.
 6. **Each piece is hidden in these forms too,** because programs often write them:
    - with the escapes of a URL, of JSON, of XML and of HTML. Each program chooses which signs it escapes, and dale reads all of them back. It also reads an escape inside another one, as in a URL inside a JSON;
-   - in base64, with the common alphabet and the one of a URL, and in hexadecimal without separators between the bytes, as `xxd -p` writes it. Both also inside a longer text such as `user:password`, and in lines of any width.
+   - in base64, with the common alphabet and the one of a URL, and in hexadecimal without separators between the bytes, as `xxd -p` writes it. Both also inside a longer text such as `user:password`, and in lines of any width;
+   - with an apostrophe as `'\''`, because dale writes it so in a command to copy.
 7. **In hexadecimal and base64, dale looks for parts of 4 bytes or more.** So a line break inside the secret can leave up to 3 of its bytes on one side. A secret with fewer than 4 bytes is hidden there only if it is the whole word, because a part so small is in many words by chance.
 8. **The limit:** dale does not recognize a secret that a program changes in another way. Examples are to encrypt, compress, reverse, change the capital letters, write the bytes in hexadecimal with a space between them, as `xxd` and `od` do, or write a part of it.
 9. **dale never changes its own words or the words of `tasks.dale`.** It hides a secret only in a value from another place: a parameter, a variable, a path or the output of a program. If `PIN` is `3`, the text `step 3 of 9` of the file stays. The reason: a missing word would say what the secret is.
@@ -1011,7 +1012,7 @@ dale TASK [--name=value | --name value | --name]... [--dry-run] [--confirm] [--p
 5. `--` in a task that does not use `@args` is an error.
 6. The path of `--env-file` starts from the folder where the person is.
 7. If the task has a `param` of the type `secret`, an error of the call never shows a typed value, because any word can be the secret. It says the option or the place of the word.
-8. The `Next` that repeats the call gives exactly the same values, on Windows also in `cmd` and in PowerShell. If a value does not fit safely on one line, or is a secret, the `Next` has no command: it says to repeat the same call and which value to give again. A command without the value would use the default of the `param`, and would be another run without any error.
+8. The `Next` that repeats the call gives exactly the same values, on Windows also in `cmd` and in PowerShell. If a value does not fit safely on one line, or has a secret that dale knows, the `Next` has no command: it says to repeat the same call and which value to give again. A command without the value would use the default of the `param`, and would be another run without any error.
 9. dale follows a `tasks.dale` that is a link. If it leaves the project and the first line of the file is not dale, the error says which file it is. It does not show the content, because it can be private.
 
 ### 4.2 Options

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/system"
 )
@@ -366,9 +368,69 @@ task a {
 	}
 }
 
+// quotedSecret changes when dale puts it in the quotes of a shell.
+const quotedSecret = "p'w9x"
+
+func expectNoCommand(t *testing.T, output, command string) {
+	t.Helper()
+	if strings.Contains(output, command) {
+		t.Errorf("there is a command to copy with a secret in it:\n%s", output)
+	}
+	if strings.Contains(output, "w9x") {
+		t.Errorf("the secret is in the output:\n%s", output)
+	}
+}
+
+func TestTheNextCallIsNoCommandWhenAWordHasAKnownSecret(t *testing.T) {
+	for _, secret := range []string{quotedSecret, "w9xw9x"} {
+		s := newStage(t, `
+task a {
+  param msg: text = "hello"
+  env PASS: secret
+  confirm "go"
+  run act ${msg} ${@args...} {
+    stdin PASS
+  }
+}
+`, "PASS="+secret)
+		for _, one := range []struct {
+			words []string
+			want  string
+		}{
+			{[]string{"--msg=" + secret}, "Give --msg the same value again, because dale does not show a secret"},
+			{[]string{"--msg=x " + secret + " y"}, "Give --msg the same value again, because dale does not show a secret"},
+			{[]string{"--", "prod", secret}, "Give word 2 after -- again in its place, because dale does not show a secret"},
+		} {
+			output, _ := s.perform(2, nil, append([]string{"a"}, one.words...)...)
+			expectText(t, output, one.want)
+			expectNoCommand(t, output, "dale a")
+		}
+	}
+}
+
+// dale makes the Next before the run, and learns the secret in it.
+func TestTheNextCallIsNoCommandWhenARunMarksAWordOfTheCall(t *testing.T) {
+	s := newStage(t, `
+task a {
+  param msg: text
+  made: secret = run act mint
+  if made is not "" {
+    confirm "go"
+  }
+  run act ${msg}
+}
+`)
+	c := s.start("a", "--msg="+quotedSecret)
+	s.next().end(0, quotedSecret+"\n")
+	output := s.expect(c, 2)
+	expectText(t, output, "Question: go")
+	expectNoCommand(t, output, "dale a")
+}
+
 func TestTheNextCallOnWindowsIsNoCommandWhenAValueHasASignOfTheShell(t *testing.T) {
 	for _, text := range []string{`say "hi"`, "50%"} {
-		next := nextStep("windows", &check.Task{}, call{task: "a", words: []string{"--msg=" + text}}, false).String()
+		noSecret := func(diagnostic.Text) bool { return false }
+		next := nextStep("windows", &check.Task{}, call{task: "a", words: []string{"--msg=" + text}}, false, noSecret).String()
 		expectText(t, next, "Give --msg the same value again")
 		if strings.Contains(next, "dale a") {
 			t.Errorf("%q gives a command that runs without a value:\n%s", text, next)
@@ -402,6 +464,38 @@ func TestTheCommandThatGivesPermissionNeverShowsASecret(t *testing.T) {
 	expectText(t, output, "./g.sh has no permission to run")
 	if strings.Contains(output, token) || strings.Contains(output, "chmod") {
 		t.Errorf("the command has the folder:\n%s", output)
+	}
+}
+
+// A variable that is no secret can have the text of one.
+func TestThereIsNoCommandThatGivesPermissionWhenThePathHasAKnownSecret(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no permission to run")
+	}
+	for _, secret := range []string{quotedSecret, "w9xw9x"} {
+		s := newStage(t, `
+task always {
+  env PASS: secret
+  env FOLDER: text
+  in FOLDER run ./g.sh
+}
+
+task maybe {
+  env PASS: secret
+  env FOLDER: text
+  if file "${FOLDER}/g.sh" exists {
+    in FOLDER run ./g.sh
+  }
+}
+`, "PASS="+secret, "FOLDER="+secret)
+		if err := errors.Join(os.Mkdir(filepath.Join(s.folder, secret), 0o700), os.WriteFile(filepath.Join(s.folder, secret, "g.sh"), nil, 0o600)); err != nil {
+			t.Fatal(err)
+		}
+		for word, code := range map[string]int{"always": 2, "maybe": 127} {
+			output, _ := s.perform(code, nil, word)
+			expectText(t, output, "./g.sh has no permission to run")
+			expectNoCommand(t, output, "chmod")
+		}
 	}
 }
 

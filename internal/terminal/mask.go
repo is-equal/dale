@@ -48,11 +48,14 @@ func (s *secrets) count() int {
 }
 
 // hiddenForms gives each piece of a secret as it is, for a line with escapes, and also without the signs that nobody
-// sees, and as diagnostic.Quoted writes it.
+// sees, and as diagnostic.Quoted and system.ShellWord write it.
 func hiddenForms(secret string) []string {
 	var forms []string
 	for _, piece := range jsondoc.Pieces(secret) {
 		forms = append(forms, piece)
+		if strings.Contains(piece, "'") {
+			forms = append(forms, strings.ReplaceAll(piece, "'", `'\''`))
+		}
 		if strings.ContainsFunc(piece, isSign) || strings.ContainsAny(piece, `"\`) {
 			forms = append(forms, looksOf(piece)...)
 			forms = append(forms, looksOf(diagnostic.FromOutsideEscaped.Written(piece))...)
@@ -121,17 +124,28 @@ func (s *secrets) line(line diagnostic.Text) shown {
 	return shown(masked.String())
 }
 
-// maskLines is mask for a message, which can have line breaks. A secret never goes over one.
+// has tells whether a message with this text shows less than all of it.
+func (s *secrets) has(text diagnostic.Text) bool { return s.maskLines(text) != text }
+
+// maskLines is mask for a message, which can have line breaks. A secret never goes over one. A command to copy goes away
+// with its line if it has a secret.
 func (s *secrets) maskLines(text diagnostic.Text) diagnostic.Text {
 	if len(s.all().pieces) == 0 {
 		return text
 	}
 	var out []diagnostic.Text
 	at := 0
-	for line := range strings.Lines(text.Raw()) {
-		end := at + len(strings.TrimSuffix(line, "\n"))
-		out = append(out, s.replace(text.Slice(at, end), false), text.Slice(end, at+len(line)))
-		at += len(line)
+	for row := range strings.SplitSeq(text.Raw(), "\n") {
+		start, line := at, text.Slice(at, at+len(row))
+		at += len(row) + 1
+		masked := s.replace(line, false)
+		if masked != line && line.HasCommand() {
+			continue
+		}
+		if len(out) > 0 {
+			out = append(out, text.Slice(start-1, start))
+		}
+		out = append(out, masked)
 	}
 	return diagnostic.Concat(out...)
 }

@@ -256,10 +256,10 @@ func shownFile(path string, program diagnostic.Text) diagnostic.Text {
 	name := strings.TrimPrefix(program.Raw(), "./")
 	folder, found := strings.CutSuffix(path, name)
 	if !found {
-		return diagnostic.Outside(path)
+		return diagnostic.InCommand(path)
 	}
 	end := len(program.Raw())
-	return diagnostic.Concat(diagnostic.Outside(folder), program.Slice(end-len(name), end))
+	return diagnostic.Concat(diagnostic.InCommand(folder), program.Slice(end-len(name), end))
 }
 
 // situation is what is around a step.

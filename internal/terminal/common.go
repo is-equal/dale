@@ -140,6 +140,8 @@ func (c *common) Hurry() { c.dev.hurry() }
 
 func (c *common) Hide(values ...string) { c.secrets.add(values) }
 
+func (c *common) HasSecret(text diagnostic.Text) bool { return c.secrets.has(text) }
+
 func (c *common) Program(p Program) *Output {
 	o := newOutput(c, p)
 	if o.shown() {

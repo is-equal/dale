@@ -289,7 +289,7 @@ func (p *project) start(view terminal.Screen, planned *plan.Plan, c call, off bo
 	}
 	o := run.Options{
 		Plan: planned, Screen: view, Programs: programs, Gate: gate, Interrupted: signals.interrupted, StoppedBy: signals.stoppedBy, Pressed: signals.again, Settle: signals.settle, Now: time.Now,
-		Confirmed: c.confirm, Next: nextStep(runtime.GOOS, p.check.Task(c.task), c, planned.Pipe != nil), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
+		Confirmed: c.confirm, Next: nextStep(runtime.GOOS, p.check.Task(c.task), c, planned.Pipe != nil, view.HasSecret), Sources: p.sources, Out: os.Stdout, Err: os.Stderr,
 		Pipe: system.Pipe{File: os.Stdin},
 	}
 	gate.Alone = func(err error) {

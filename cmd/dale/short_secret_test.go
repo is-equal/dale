@@ -161,7 +161,7 @@ task e2 {
     timeout 111ms
   }
 }`},
-	{name: "a question without a person", args: "e1 --kind=dev --word1e=OUT -- OUT", code: 2, want: "dale e1 --kind=dev --word1e=", file: `task e1 {
+	{name: "a question without a person", args: "e1 --kind=dev --word1e=ZZ -- ZZ", code: 2, want: "dale e1 --kind=dev --word1e=ZZ --dry-run -- ZZ", file: `task e1 {
   param kind: dev or prod
   param word1e: text
   env PIN: secret

@@ -30,13 +30,16 @@ const (
 	FromOutsideEscaped
 	// FromOutsideClear is a value that gets quotes only if Clear gives them, also after the secrets are hidden.
 	FromOutsideClear
+	// FromOutsideCommand is a value in a command to copy. A line with a secret there goes away, because *** in the place of
+	// a value makes another command.
+	FromOutsideCommand
 )
 
 // words is private, so that another package can give only a constant: a variable of the type string does not compile.
 type words string
 
 // allOrigins has each Origin as a text of one byte.
-var allOrigins = [...]string{FromDale: "\x01", FromOutside: "\x02", FromOutsideEscaped: "\x03", FromOutsideClear: "\x04"}
+var allOrigins = [...]string{FromDale: "\x01", FromOutside: "\x02", FromOutsideEscaped: "\x03", FromOutsideClear: "\x04", FromOutsideCommand: "\x05"}
 
 // Say is a text of dale. The values fill its names in < >, in the order in which the names first appear.
 func Say(template words, values ...Text) Text {
@@ -59,6 +62,9 @@ func Value(text string) Text {
 	}
 	return from(FromOutsideClear, text)
 }
+
+// InCommand is a value of a command to copy, as system.ShellWord writes it.
+func InCommand(word string) Text { return from(FromOutsideCommand, word) }
 
 // FromFile is a name or a piece of tasks.dale, the mark ${NAME} of a secret, or a word of dale that a variable holds.
 // The file cannot have a secret, so the screen writes this text as it is. Never give it a value.
@@ -126,6 +132,9 @@ func (t Text) OriginAt(at int) Origin {
 
 // Instead gives another text with the origin of the start of this one.
 func (t Text) Instead(text string) Text { return from(t.OriginAt(0), text) }
+
+// HasCommand tells whether a part is a value of a command to copy.
+func (t Text) HasCommand() bool { return strings.Contains(t.origins, allOrigins[FromOutsideCommand]) }
 
 // IsFromDale tells whether no part is from outside.
 func (t Text) IsFromDale() bool {

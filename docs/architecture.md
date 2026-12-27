@@ -52,6 +52,7 @@ dale hides a secret only in what came from outside. If it changed one of its own
 |---|---|
 | `Say` | a sentence of dale. The values fill its names in `< >` |
 | `Outside`, `Quote`, `Value` | a value: a variable, a parameter, a path, the output of a program |
+| `InCommand` | a value in a command to copy. If it has a secret, the screen leaves its line out, because a command with `***` is another command |
 | `FromFile` | a name or a piece of `tasks.dale`, or the mark `${NAME}` of a secret |
 | `Count` | a number that dale counted |
 | `Reason` | an error of the system. Only its fixed text counts as a word of dale |
