@@ -54,8 +54,9 @@ func (s *scope) command(i invocation) (value.Value, error) {
 	mine := &limit{s.task.r.Now().Add(i.timeout.Value)}
 	inside.limit = nearest(s.limit, mine)
 	output, err := inside.start(i)
-	if isExpired(err, mine) {
-		return output, s.commandFailure(i, diagnostic.New(diagnostic.RunTimeout, i.at, i.command.Written(), i.timeout.Raw))
+	if late := expiredBy(err, mine); late != nil {
+		d := diagnostic.New(diagnostic.RunTimeout, i.at, i.command.Written(), i.timeout.Raw).WithCause(late.lastTry)
+		return output, s.commandFailure(i, d)
 	}
 	return output, err
 }
@@ -67,9 +68,12 @@ func nearest(a, b *limit) *limit {
 	return b
 }
 
-func isExpired(err error, l *limit) bool {
-	var late *expired
-	return errors.As(err, &late) && late.limit == l
+// expiredBy gives nil if something else than this limit ended the steps.
+func expiredBy(err error, l *limit) *expired {
+	if late, ok := errors.AsType[*expired](err); ok && late.limit == l {
+		return late
+	}
+	return nil
 }
 
 func (s *scope) start(i invocation) (value.Value, error) {
@@ -287,7 +291,7 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 		return output, s.commandFailure(i, d.WithMessage(diagnostic.Say("<program> did not end well", name)))
 	}
 	if exit.TimedOut {
-		return value.Value{}, &expired{s.limit}
+		return value.Value{}, &expired{limit: s.limit}
 	}
 	if w.tooBig {
 		advice := syntax.Advice("a name keeps up to 16 MB, and stdout file takes any size", syntax.FormStdoutFile)

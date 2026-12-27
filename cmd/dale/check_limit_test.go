@@ -1,0 +1,115 @@
+package main
+
+import (
+	"os"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+const checksInside = `
+task t {
+  run up {
+    timeout 3s
+  }
+}
+
+task handles {
+  run up {
+    timeout 3s
+    on error {
+      fail "It is not up"
+    }
+  }
+}
+
+task deeper {
+  run twice {
+    timeout 3s
+  }
+}
+
+task checks {
+  check up {
+    timeout 3s
+  }
+}
+
+function up {
+  check act {
+    interval 1m
+    timeout 5m
+  }
+}
+
+function twice {
+  check up {
+    interval 1m
+    timeout 5m
+  }
+}
+
+task other {
+  print "other"
+}
+`
+
+func TestATimeoutAroundACheckShowsTheLastTryAndItsReason(t *testing.T) {
+	const reason = "Cause: act failed with exit code 3\n"
+	for task, want := range map[string][]string{
+		"t":       {"error: up ran out of time after 3s\n", reason},
+		"handles": {"error: It is not up\n", "Cause: up ran out of time after 3s\n"},
+		"deeper":  {"error: twice ran out of time after 3s\n", reason},
+		"checks":  {"error: check ran out of time after 3s\n", reason},
+	} {
+		for _, call := range []string{task, "with-" + task} {
+			t.Run(call, func(t *testing.T) {
+				t.Parallel()
+				output := expectOnce(t, newStage(t, besides(checksInside, task)), call, 1)
+				for _, line := range want {
+					expectText(t, output, line)
+				}
+			})
+		}
+	}
+}
+
+// The time ends inside the first try here, so there is no reason yet, and its output is all that a person can see.
+func TestATimeoutAroundACheckShowsTheTryThatItCuts(t *testing.T) {
+	s := newStage(t, strings.Replace(checksInside, "check act {", "check act waits {", 1))
+	output := expectOnce(t, s, "t", 1)
+	expectText(t, output, "error: up ran out of time after 3s\n")
+}
+
+func TestTheReasonOfATimeoutIsOfTheSameTryAsTheOutput(t *testing.T) {
+	s := newStage(t, "task t {\n  check up {\n    interval 1ms\n    timeout 3s\n  }\n}\n\nfunction up {\n  run act first\n  check act second {\n    interval 1m\n    timeout 5m\n  }\n}\n")
+	c := s.start("t")
+	s.next().end(4, "an old reason\n")
+	s.next().end(0, "")
+	s.next().end(3, keptLine+"\n")
+	output := s.expect(c, 1)
+	expectText(t, output, keptLine)
+	expectText(t, output, "Cause: act failed with exit code 3\n")
+	if strings.Contains(output, "old reason") {
+		t.Errorf("an older try appears:\n%s", output)
+	}
+}
+
+func TestACtrlCShowsNoTryOfACheck(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Go cannot send Ctrl-C to one program on Windows")
+	}
+	s := newStage(t, strings.ReplaceAll(checksInside, "timeout 3s", "timeout 1m"))
+	for _, call := range []string{"t", "checks"} {
+		c := s.start(call)
+		s.next().end(3, keptLine+"\n")
+		time.Sleep(200 * time.Millisecond) // nothing tells the test that dale waits for the next try
+		if err := c.cmd.Process.Signal(os.Interrupt); err != nil {
+			t.Fatal(err)
+		}
+		if output := s.expect(c, interruptedCode); strings.Contains(output, keptLine) || strings.Contains(output, "exit code 3") {
+			t.Errorf("%s shows a try:\n%s", call, output)
+		}
+	}
+}

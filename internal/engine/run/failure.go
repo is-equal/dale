@@ -39,7 +39,11 @@ func leavesOut(err error, more bool) error {
 }
 
 // expired goes up to the step that wrote the timeout, past every on error on the way.
-type expired struct{ limit *limit }
+type expired struct {
+	limit *limit
+	// lastTry is why the last try of a check inside that step failed. It is empty without one.
+	lastTry diagnostic.Text
+}
 
 func (*expired) Error() string { return "out of time" }
 

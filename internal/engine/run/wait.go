@@ -39,7 +39,7 @@ func (s *scope) over() error {
 		return errInterrupted
 	}
 	if s.limit != nil && !s.task.r.Now().Before(s.limit.at) {
-		return &expired{s.limit}
+		return &expired{limit: s.limit}
 	}
 	return nil
 }
@@ -59,7 +59,7 @@ func wait[T any](s *scope, comes <-chan T) (T, error) {
 	case <-s.stop():
 		return none, errInterrupted
 	case <-late:
-		return none, &expired{s.limit}
+		return none, &expired{limit: s.limit}
 	}
 }
 

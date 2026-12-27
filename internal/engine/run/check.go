@@ -1,6 +1,8 @@
 package run
 
 import (
+	"cmp"
+	"errors"
 	"time"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -51,6 +53,7 @@ func (s *scope) check(step *syntax.Check) error {
 
 	use := s.task.r.Plan.World.Project.OutputUse(step)
 	var last *failure
+	var why diagnostic.Text // of the last try
 	var output value.Value
 	ignored, skipped, failed := len(s.task.ignored), s.task.skipped, 0
 	for {
@@ -73,12 +76,22 @@ func (s *scope) check(step *syntax.Check) error {
 			return err
 		}
 		if f != nil {
-			last, output = f, written
+			last, output, why = f, written, f.problem.MessageText()
 			failed++
 			err = inside.pause(step.Interval)
 		}
-		if isExpired(err, mine) {
+		late, isLate := errors.AsType[*expired](err)
+		if isLate {
+			// A check inside this one knows the reason of a later try.
+			late.lastTry = cmp.Or(late.lastTry, why)
+			why = late.lastTry
+		}
+		if isLate && late.limit == mine {
 			break
+		}
+		if isLate { // the time of a step around this check ended
+			tries.show(s.tries)
+			return err
 		}
 		if err != nil {
 			tries.close(false)
@@ -89,12 +102,9 @@ func (s *scope) check(step *syntax.Check) error {
 	if use.Kept {
 		defer s.frame.WithOutput(output)()
 	}
-	d := diagnostic.New(diagnostic.CheckTimeout, step.At, step.Timeout.Raw)
-	if last == nil {
+	if last == nil || step.OnError == nil {
+		d := diagnostic.New(diagnostic.CheckTimeout, step.At, step.Timeout.Raw).WithCause(why)
 		return s.handle(&failure{problem: d}, &step.Command, step.OnError)
-	}
-	if step.OnError == nil {
-		return &failure{problem: d.WithCause(last.problem.MessageText())}
 	}
 	return s.handle(last, &step.Command, step.OnError)
 }
