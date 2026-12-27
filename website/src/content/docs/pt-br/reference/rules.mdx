@@ -248,6 +248,7 @@ Esta tabela diz quando a dale dá o erro:
 | Depois de um passo que pode terminar a tarefa, como um `if` com `fail` | Pelo nome, como `docker`: antes do primeiro passo. Com caminho, como `./my-app`: na linha dele | Na linha dele |
 | Num `if`, num `on error`, abaixo de um `on error` no mesmo bloco ou num [`for`](/pt-br/reference/for/) que pode não ter itens | Na linha dele | Na linha dele |
 | Depois de um programa que pode criar o que falta, como um build | Com caminho, como `./my-app`: na linha dele | Um arquivo: na linha dele |
+| No valor padrão de um [`env NAME: type`](/pt-br/reference/env-input/) de uma função | — | Na chamada da função |
 
 A dale pede cedo um programa como o docker porque é pior parar no meio de um deploy. Um programa com caminho é um arquivo do projeto, então a tarefa pode perguntar por ele antes e mostrar a sua mensagem:
 

@@ -248,6 +248,7 @@ This table says when dale gives the error:
 | After a step that can end the task, such as an `if` with a `fail` | By its name, such as `docker`: before the first step. With a path, such as `./my-app`: at its line | At its line |
 | In an `if`, in an `on error`, below an `on error` in the same block, or in a [`for`](/reference/for/) that can have no items | At its line | At its line |
 | After a program that can create it, such as a build | With a path, such as `./my-app`: at its line | A file: at its line |
+| In the default of an [`env NAME: type`](/reference/env-input/) of a function | — | At the call of the function |
 
 dale asks early for a program like docker because it is worse to stop in the middle of a deploy. A program with a path is a file of the project, so the task can ask about it first and show your message:
 

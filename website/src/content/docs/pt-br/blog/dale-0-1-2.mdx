@@ -66,7 +66,7 @@ Esta versão corrige defeitos da 0.1.1, e a linguagem não tem palavra nova. Par
 
   Escreva um valor padrão que cabe, como em `env TARGET: staging or production = staging`. Se qualquer valor serve, escreva o tipo `text`.
 
-  Vale também para um valor novo. Depois de `env MODE: dev or prod`, a linha [`env MODE = "prodd"`](/pt-br/reference/env-define/#uma-variável-com-tipo) é um erro, e a 0.1.1 seguia com o valor errado. Um texto vazio, `""`, continua valendo em todo tipo. Depois de `MODE = kind`, `MODE` fica com as opções dela, e não com as de `kind`. Assim, `if MODE is test` é um erro se `MODE` não tem `test`. Ponha a opção no tipo da variável, ou tire a pergunta.
+  Vale também para um valor novo. Depois de `env MODE: dev or prod`, a linha [`env MODE = "prodd"`](/pt-br/reference/env-define/#uma-variável-com-tipo) é um erro, e a 0.1.1 seguia com o valor errado. Um texto vazio, `""`, continua valendo em todo tipo. Depois de `MODE = kind`, `MODE` fica com as opções dela, e não com as de `kind`. Assim, `if MODE is test` é um erro se `MODE` não tem `test`. Ponha a opção no tipo da variável, ou tire a pergunta. Um valor de `kind` que `MODE` não tem para a tarefa nessa linha. Se as duas não têm nenhuma opção em comum, o `dale --check` já acha o erro.
 
 - **Alguns erros vêm antes do primeiro passo, e não no meio.** Instale o programa ou defina a variável que o erro diz:
   - Duas funções podem declarar a mesma variável, uma com valor padrão e outra sem. Se a tarefa com certeza roda as duas, a dale pede a variável antes do começo.
@@ -103,7 +103,7 @@ O [`dale --check`](/pt-br/reference/command/#--check) tem três avisos novos. Um
 - Se um passo de um `on error` falha, o erro também diz a primeira falha.
 - Se falta uma variável do topo que só o valor padrão de outra lê, a dale diz o nome dela antes do começo.
 - Para `in "web" { run ./build.sh }` sem a pasta `web`, o erro diz a pasta, e não o script.
-- Numa tarefa paralela, a saída de uma falha que um `on error` trata aparece antes das linhas desse `on error`.
+- Numa tarefa paralela, a saída de uma falha que um `on error` trata aparece antes das linhas desse `on error`. O fim só a repete, ao lado do erro, se a tarefa falha.
 - Num `on error`, `print @output` escrevia `nil` quando o programa não existia ou passava do tempo. Se a primeira tentativa de um `check` nunca terminava, um `on error` que usa `@output` não rodava.
 - A dale quebrava com um `*` depois de um caminho longo num `run`.
 

@@ -82,7 +82,7 @@ task deploy {
 
   Write a default that fits, as in `env TARGET: staging or production = staging`. If any value is right, write the type `text`.
 
-  It also goes for a new value. After `env MODE: dev or prod`, the line [`env MODE = "prodd"`](/reference/env-define/#a-variable-with-a-type) is an error, and 0.1.1 went on with the wrong value. An empty text, `""`, is still right in every type. After `MODE = kind`, `MODE` keeps its own options, and not the ones of `kind`. So `if MODE is test` is an error if `MODE` has no `test`. Add the option to the type of the variable, or take the question out.
+  It also goes for a new value. After `env MODE: dev or prod`, the line [`env MODE = "prodd"`](/reference/env-define/#a-variable-with-a-type) is an error, and 0.1.1 went on with the wrong value. An empty text, `""`, is still right in every type. After `MODE = kind`, `MODE` keeps its own options, and not the ones of `kind`. So `if MODE is test` is an error if `MODE` has no `test`. Add the option to the type of the variable, or take the question out. A value of `kind` that `MODE` does not have stops the task at that line. If the two have no option in common, `dale --check` already finds it.
 
 - **Some errors come before the first step, and not in the middle.** Install the program or set the variable that the error names:
   - Two functions can declare the same variable, one with a default and one without. If the task surely runs both, dale asks for the variable before the start.
@@ -119,7 +119,7 @@ task deploy {
 - If a step of an `on error` fails, the error also says the first failure.
 - If a variable of the top is missing, and only the default of another one reads it, dale names it before the start.
 - For `in "web" { run ./build.sh }` without the folder `web`, the error names the folder, and not the script.
-- In a parallel task, the output of a failure that an `on error` handles appears before the lines of that `on error`.
+- In a parallel task, the output of a failure that an `on error` handles appears before the lines of that `on error`. The end repeats it beside the error only if the task fails.
 - In an `on error`, `print @output` wrote `nil` when the program was missing or ran out of time. If the first try of a `check` never ended, an `on error` that uses `@output` did not run.
 - dale crashed on a `*` after a long path in a `run`.
 

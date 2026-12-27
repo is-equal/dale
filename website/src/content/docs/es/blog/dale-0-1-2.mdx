@@ -66,7 +66,7 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
 
   Escribe un valor por defecto que corresponda, como en `env TARGET: staging or production = staging`. Si cualquier valor sirve, escribe el tipo `text`.
 
-  Vale también para un valor nuevo. Después de `env MODE: dev or prod`, la línea [`env MODE = "prodd"`](/es/reference/env-define/#una-variable-con-tipo) es un error, y la 0.1.1 seguía con el valor equivocado. Un texto vacío, `""`, sigue valiendo en todos los tipos. Después de `MODE = kind`, `MODE` conserva sus propias opciones, y no las de `kind`. Así, `if MODE is test` es un error si `MODE` no tiene `test`. Agrega la opción al tipo de la variable, o quita la pregunta.
+  Vale también para un valor nuevo. Después de `env MODE: dev or prod`, la línea [`env MODE = "prodd"`](/es/reference/env-define/#una-variable-con-tipo) es un error, y la 0.1.1 seguía con el valor equivocado. Un texto vacío, `""`, sigue valiendo en todos los tipos. Después de `MODE = kind`, `MODE` conserva sus propias opciones, y no las de `kind`. Así, `if MODE is test` es un error si `MODE` no tiene `test`. Agrega la opción al tipo de la variable, o quita la pregunta. Un valor de `kind` que `MODE` no tiene detiene la tarea en esa línea. Si las dos no tienen ninguna opción en común, `dale --check` ya encuentra el error.
 
 - **Algunos errores aparecen antes del primer paso, y no en el medio.** Instala el programa o define la variable que nombra el error:
   - Dos funciones pueden declarar la misma variable, una con un valor por defecto y otra sin él. Si la tarea ejecuta las dos con seguridad, dale pide la variable antes de empezar.
@@ -103,7 +103,7 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
 - Si un paso de un `on error` falla, el error también dice la primera falla.
 - Si falta una variable del principio del archivo que solo lee el valor por defecto de otra, dale la nombra antes de empezar.
 - Para `in "web" { run ./build.sh }` sin la carpeta `web`, el error nombra la carpeta, y no el script.
-- En una tarea paralela, la salida de una falla que maneja un `on error` aparece antes de las líneas de ese `on error`.
+- En una tarea paralela, la salida de una falla que maneja un `on error` aparece antes de las líneas de ese `on error`. El final la repite, al lado del error, solo si la tarea falla.
 - En un `on error`, `print @output` escribía `nil` cuando el programa no existía o se le acababa el tiempo. Si el primer intento de un `check` nunca terminaba, un `on error` que usa `@output` no se ejecutaba.
 - dale se caía con un `*` después de una ruta larga en un `run`.
 
