@@ -134,6 +134,11 @@ func (b *body) compareValues(q *syntax.Comparison, left Type, st state) {
 	if left.Kind == syntax.ChoiceType && !left.List && b.compareChoice(q, left, st) {
 		return
 	}
+	if name, ok := q.Right.(*syntax.Name); ok && left.Kind == syntax.TextType && !left.List && slices.Contains(left.Options, name.Name) {
+		left.Kind = syntax.ChoiceType
+		b.compareChoice(q, left, st)
+		return
+	}
 	at := q.Right.Place()
 	text, constant := constantText(q.Right)
 	if left.Kind == syntax.VersionType && !left.List && constant {

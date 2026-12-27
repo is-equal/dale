@@ -4,6 +4,25 @@ import (
 	"testing"
 )
 
+func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {
+	s := newStage(t, `
+task t {
+  param area: api or web
+  areas = [area]
+  list areas add "docs"
+  for one in areas {
+    if one is "docs" {
+      run act text
+    } else if one is api {
+      run act option
+    }
+  }
+}
+`)
+	_, order := s.perform(0, nil, "t", "--area=api")
+	expectOrder(t, order, "option", "text")
+}
+
 func TestTheOutputOfACommandReachesAFolderInItsBlock(t *testing.T) {
 	s := newStage(t, `
 task t {

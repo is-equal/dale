@@ -17,7 +17,8 @@ type Type struct {
 	Kind syntax.Kind
 	// List tells whether it is a list of the kind.
 	List bool
-	// Options has the options of a ChoiceType. It is nil for @system_name, whose list is open.
+	// Options has the options of a ChoiceType. It is nil for @system_name, whose list is open. A TextType has them if
+	// a list of a choice got a text: then a question about an item can have an option or a text.
 	Options []string
 	// Secret tells whether dale hides the value in all that it writes.
 	Secret bool
@@ -119,6 +120,9 @@ func unify(a, b Type) (Type, bool) {
 	}
 	if isWords(a.Kind) && isWords(b.Kind) {
 		result.Kind, result.Options = syntax.TextType, nil
+		if a.Kind == b.Kind {
+			result.Options = a.Options
+		}
 		return result, true
 	}
 	return result, a.Kind == b.Kind

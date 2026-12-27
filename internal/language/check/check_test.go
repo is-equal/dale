@@ -162,6 +162,8 @@ var markedFiles = []string{
 	"tag = \"a\"\ntag = <<two-types>>1\nprint tag",
 	"a = \"b\"\nfor x in <<wrong-type>>a {\n  run echo ${x}\n}",
 	"l = [\"ls\"]\nrun <<wrong-type>>${l...}",
+	"l = [@system]\nlist l add \"b\"\nlist l add \"c\"\nfor x in l {\n  if x is \"b\" or x is macos {\n    run ls\n  }\n}",
+	"param a: b or c\nparam d: e or f\nl = [a]\nlist l add d\nfor x in l {\n  if x is f or x is <<never-choice>>g {\n    run ls\n  }\n}",
 	"a = \"b\"\nb = yes\nif a is <<two-types>>b {\n  run ls\n}",
 	"if @system is macos {\n  v = \"a\"\n} else {\n  v = yes\n}\nrun echo <<maybe-no-value>>${v}",
 	"a = \"b\"\nc = <<wrong-type>>a + 1\nprint c",

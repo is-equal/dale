@@ -304,8 +304,12 @@ func (b *body) listAdd(a *syntax.Action, st state) {
 		b.value(a.Argument, st, unknownType)
 		return
 	}
-	item := b.checkItem(a, itemOf(v.typ), st)
-	if v.typ.List && v.typ.Kind == syntax.UnknownType && item.Kind != syntax.UnknownType {
+	before := itemOf(v.typ)
+	item := b.checkItem(a, before, st)
+	if before.Kind == syntax.ChoiceType && item.Kind == syntax.TextType {
+		item.Options = before.Options
+	}
+	if v.typ.List && item.Kind != syntax.UnknownType {
 		v.typ = listOf(item)
 	}
 	if item.Secret {

@@ -335,7 +335,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 | `list of T` | items of the same type | `["a", "b"]` |
 
 1. The type of `name = …` comes from the right side. `run`, `file … read` and `json … get` give text.
-2. The name of a `for … in 1 to 5` is a `number`. `[]` gets the type of the first `add`. Without any `add`, it is a list of text. `name = request` does not give any of these types, but a response, which only `response` reads ([3.15](#315-request-and-response)).
+2. The name of a `for … in 1 to 5` is a `number`. `[]` gets the type of the first `add`. Without any `add`, it is a list of text. A list of a choice that gets a text, as `xs` in `xs = [@system]` and `list xs add "other"`, becomes a list of text. A question about its items then takes a text or one of the options. `name = request` does not give any of these types, but a response, which only `response` reads ([3.15](#315-request-and-response)).
 3. A list does not contain a list. A written list does not accept `nil`.
 4. `name: type = …` reads a text in that type. Spaces and line breaks around it do not count. With `list of`, it converts each item.
 5. How each type is read: `number` accepts only digits, with zeros on the left. `version` refuses anything left over. `yes or no` accepts `yes` and `no`, and also `true` and `false` if it comes from JSON. `json` checks the whole text.
