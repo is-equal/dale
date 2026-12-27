@@ -464,7 +464,7 @@ func TestReadingAListTellsWhichItemIsWrong(t *testing.T) {
 
 func TestAnEnvironmentYesOrNoAlsoAcceptsTrueFalseOneAndZero(t *testing.T) {
 	for in, want := range map[string]string{"true": "yes", "1": "yes", "yes": "yes", "false": "no", "0": "no", "no": "no"} {
-		if got, err := ReadEnv("CI", Type{Kind: YesNo}, in); err != nil || got.Reveal() != want {
+		if got, err := ReadEnv("CI", Type{Kind: YesNo}, NewText(in)); err != nil || got.Reveal() != want {
 			t.Errorf("%q = %v, %v", in, got, err)
 		}
 	}

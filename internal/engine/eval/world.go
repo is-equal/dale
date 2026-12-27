@@ -176,7 +176,7 @@ func (f *Frame) Declare(d *syntax.EnvDecl) error {
 	typ := f.world.Project.MeaningOf(&d.Name).Type
 	f.secret[name] = typ.Secret
 	if text, _ := f.Env.Lookup(name); text != "" {
-		v, err := value.ReadEnv(name, TypeOf(typ), text)
+		v, err := value.ReadEnv(name, TypeOf(typ), value.NewText(text))
 		if err != nil {
 			return wrongVariable(err, name, typ)
 		}
@@ -190,7 +190,12 @@ func (f *Frame) Declare(d *syntax.EnvDecl) error {
 	if err != nil {
 		return err
 	}
-	f.vars[name] = f.keep(concealed(v, name, typ))
+	read, err := value.ReadEnv(name, TypeOf(typ), v)
+	if err != nil {
+		return f.explain(err, diagnostic.FromFile(name), d.Default.Place())
+	}
+	f.vars[name] = f.keep(concealed(read, name, typ))
+	// The programs get the text as it is, as they get a variable that already exists.
 	if v.Reveal() == "" {
 		f.Env.Unset(name)
 		return nil
@@ -205,7 +210,7 @@ func CheckVariable(env system.Env, variable check.Variable) error {
 	if text == "" {
 		return nil
 	}
-	if _, err := value.ReadEnv(variable.Name, TypeOf(variable.Type), text); err != nil {
+	if _, err := value.ReadEnv(variable.Name, TypeOf(variable.Type), value.NewText(text)); err != nil {
 		return wrongVariable(err, variable.Name, variable.Type)
 	}
 	return nil

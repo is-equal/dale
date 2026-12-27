@@ -705,7 +705,7 @@ func (w *walker) texts(frame *eval.Frame, words []syntax.Word) []string {
 func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval.Frame {
 	inside := frame.Enter(nil)
 	for _, declared := range call.Function.Decl.Env {
-		_ = inside.Declare(declared) // a missing variable has no value here
+		w.refuse(inside.Declare(declared), now) // a missing variable has no value here
 	}
 	given := map[string]value.Value{}
 	unknown := []string{}

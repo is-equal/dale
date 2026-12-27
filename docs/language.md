@@ -339,7 +339,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 3. A list does not contain a list. A written list does not accept `nil`.
 4. `name: type = …` reads a text in that type. Spaces and line breaks around it do not count. With `list of`, it converts each item.
 5. How each type is read: `number` accepts only digits, with zeros on the left. `version` refuses anything left over. `yes or no` accepts `yes` and `no`, and also `true` and `false` if it comes from JSON. `json` checks the whole text.
-6. `env NAME: yes or no` and a `param` of this type in the call also accept `true`, `false`, `1` and `0`. In the file, only `yes` and `no` exist.
+6. `env NAME: yes or no` and a `param` of this type in the call also accept `true`, `false`, `1` and `0`. In the file, only `yes` and `no` exist. A default that is a name, as in `env TARGET: staging or production = BRANCH`, is read in the type of the variable or of the `param`, and a value that does not fit is an error before the first step.
 7. A text that goes to a `param` through `run` or `needs` is read in the type of the `param`. A text that does not fit is an error, before running if it is already known.
 8. `${name}` becomes text: a version comes out as it was written, `yes` comes out as `yes`, and a list is an error.
 
