@@ -184,7 +184,7 @@ task load {
 
 Solo necesitan la variable las tareas que la usan. Sin `API_URL`, `dale lint` se ejecuta, y `dale smoke` se detiene antes del primer paso.
 
-Una tarea usa la variable cuando el nombre aparece en ella, en una función que llama o en una tarea que necesita. Si solo un script lee la variable, el nombre no aparece. En ese caso, escribe el `env` dentro de esa tarea.
+Una tarea usa la variable cuando el nombre aparece en ella, en una función que llama o en una tarea que necesita. Con `env TARGET: text = BRANCH`, una tarea que usa `TARGET` también necesita `BRANCH`, si falta `TARGET`. Si solo un script lee la variable, el nombre no aparece. En ese caso, escribe el `env` dentro de esa tarea.
 
 Si solo una tarea usa una variable del principio, `dale --check` da una advertencia:
 

@@ -110,7 +110,9 @@ func (c *checker) checkTop() {
 		//exhaustive:ignore
 		switch s := step.(type) {
 		case *syntax.EnvDecl:
-			c.topVariables = append(c.topVariables, b.declareEnv(s, st))
+			variable := b.declareEnv(s, st)
+			variable.Reads = c.variablesIn(b.reads)
+			c.topVariables = append(c.topVariables, variable)
 		case *syntax.EnvSet:
 			b.envSet(s, st)
 			maps.Copy(c.topEnv, b.reads)

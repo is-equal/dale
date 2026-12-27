@@ -108,6 +108,42 @@ func TestAKnownWrongValueOfAVariableStopsBeforeTheFirstStep(t *testing.T) {
 	expectText(t, output, "error: ${MODE} is not a value")
 }
 
+const defaultsOfTheTop = `
+env BRANCH: text
+name = "${BRANCH}"
+env TARGET: staging or production = name
+env WHERE: staging or production = TARGET
+
+task t {
+  run act build
+  run act deploy ${WHERE}
+}
+
+task other {
+  run act other
+}
+`
+
+func TestAVariableThatADefaultReadsIsCheckedBeforeTheFirstStep(t *testing.T) {
+	s := newStage(t, defaultsOfTheTop)
+	for _, more := range [][]string{nil, {"--dry-run"}} {
+		output, order := s.perform(2, nil, append([]string{"t"}, more...)...)
+		expectOrder(t, order)
+		expectText(t, output, "error: t needs the environment variable BRANCH\n  Cause: BRANCH is missing or empty, and has no default\n")
+	}
+	output, _ := s.perform(0, nil, "--check")
+	expectText(t, output, "tasks.dale:2:5  warning: the environment variable BRANCH is missing or empty\n  Cause: t needs it, and it has no default")
+	_, order := s.perform(0, nil, "other")
+	expectOrder(t, order, "other")
+}
+
+func TestAVariableWithAValueDoesNotNeedTheOnesOfItsDefault(t *testing.T) {
+	for _, env := range [][]string{{"BRANCH=staging"}, {"TARGET=staging"}, {"WHERE=staging"}, {"WHERE=staging", "TARGET=wrong"}} {
+		_, order := newStage(t, defaultsOfTheTop, env...).perform(0, nil, "t")
+		expectOrder(t, order, "build", "deploy staging")
+	}
+}
+
 func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {
 	s := newStage(t, `
 task t {

@@ -189,7 +189,7 @@ task load {
 
 Only the tasks that use the variable need it. Without `API_URL`, `dale lint` runs, and `dale smoke` stops before the first step.
 
-A task uses the variable when the name appears in it, in a function that it calls or in a task that it needs. If only a script reads the variable, the name does not appear. Then, write the `env` inside that task.
+A task uses the variable when the name appears in it, in a function that it calls or in a task that it needs. With `env TARGET: text = BRANCH`, a task that uses `TARGET` also needs `BRANCH`, if `TARGET` is missing. If only a script reads the variable, the name does not appear. Then, write the `env` inside that task.
 
 If only one task uses a variable of the top, `dale --check` gives a warning:
 

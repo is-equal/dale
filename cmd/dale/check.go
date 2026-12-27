@@ -23,7 +23,7 @@ func (p *project) checkAll(view terminal.Screen) int {
 	env := system.NewEnv(runtime.GOOS, os.Environ())
 	world := p.world(view)
 	for _, task := range p.check.Tasks {
-		world.TellSecrets(env, task.Env)
+		world.TellSecrets(env, plan.Needed(env, task))
 	}
 	uses, files, err := plan.AllUses(world, env)
 	if err != nil {
@@ -203,7 +203,7 @@ func variableWarnings(project *check.Project, env system.Env) []diagnostic.Probl
 	users := map[diagnostic.Place][]diagnostic.Text{}
 	var found []check.Variable
 	for _, task := range project.Tasks {
-		for _, variable := range task.Env {
+		for _, variable := range plan.Needed(env, task) {
 			if users[variable.Place] == nil {
 				found = append(found, variable)
 			}

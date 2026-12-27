@@ -83,7 +83,7 @@ type builder struct {
 // TellSecrets gives the screen each secret of the environment that a call of the task reaches.
 func TellSecrets(world *eval.World, env system.Env, task *check.Task) {
 	for _, one := range reachable(task) {
-		world.TellSecrets(env, one.Env)
+		world.TellSecrets(env, Needed(env, one))
 	}
 }
 
@@ -127,7 +127,7 @@ func reachable(task *check.Task) []*check.Task {
 func checkVariables(env system.Env, tasks []*check.Task, dryRun bool) (required map[string]bool, missingSecrets []string, err error) {
 	required = map[string]bool{}
 	for _, task := range tasks {
-		for _, variable := range task.Env {
+		for _, variable := range Needed(env, task) {
 			required[variable.Name] = true
 			isMissing := IsMissing(env, variable)
 			if isMissing && dryRun && variable.Type.Secret {
@@ -147,10 +147,35 @@ func checkVariables(env system.Env, tasks []*check.Task, dryRun bool) (required 
 	return required, missingSecrets, nil
 }
 
+// Needed gives the variables that a task uses, and the ones that the default of a missing one reads.
+func Needed(env system.Env, task *check.Task) []check.Variable {
+	var needed []check.Variable
+	seen := map[diagnostic.Place]bool{}
+	var add func([]check.Variable)
+	add = func(variables []check.Variable) {
+		for _, variable := range variables {
+			if seen[variable.Place] {
+				continue
+			}
+			seen[variable.Place] = true
+			needed = append(needed, variable)
+			if isEmpty(env, variable) {
+				add(variable.Reads)
+			}
+		}
+	}
+	add(task.Env)
+	return needed
+}
+
 // IsMissing tells whether a variable has no value and no default.
 func IsMissing(env system.Env, variable check.Variable) bool {
+	return isEmpty(env, variable) && variable.Default == nil
+}
+
+func isEmpty(env system.Env, variable check.Variable) bool {
 	text, _ := env.Lookup(variable.Name)
-	return text == "" && variable.Default == nil
+	return text == ""
 }
 
 func (b *builder) add(goal Goal, parallel bool) (*Task, error) {

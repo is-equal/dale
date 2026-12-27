@@ -227,6 +227,22 @@ func (c *checker) addReads(all, names map[string]bool) {
 	}
 }
 
+// variablesIn gives the variables of the top that names of the top read, in the order of the text.
+func (c *checker) variablesIn(names map[string]bool) []Variable {
+	if len(names) == 0 {
+		return nil
+	}
+	all := map[string]bool{}
+	c.addReads(all, names)
+	var variables []Variable
+	for _, variable := range c.topVariables {
+		if all[variable.Name] {
+			variables = append(variables, variable)
+		}
+	}
+	return variables
+}
+
 func (c *checker) warnEnvPlace(functions, tasks []*body) {
 	if len(tasks) < 2 {
 		return
@@ -235,6 +251,11 @@ func (c *checker) warnEnvPlace(functions, tasks []*body) {
 	c.addReads(forAll, c.topEnv)
 	for _, reads := range c.topReads {
 		c.addReads(forAll, reads)
+	}
+	for _, variable := range c.topVariables {
+		for _, read := range variable.Reads {
+			forAll[read.Name] = true
+		}
 	}
 	for _, b := range functions {
 		maps.Copy(forAll, b.reads)

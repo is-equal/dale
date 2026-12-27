@@ -95,6 +95,9 @@ type Variable struct {
 	// Default is nil if there is none.
 	Default syntax.Expr
 	Place   diagnostic.Place
+	// Reads has the variables of the top that the default of another one of the top reads, also through a value. They
+	// need a value only if this variable has none.
+	Reads []Variable
 }
 
 // HeaderLine is a param or a declared variable. The other one is nil.
