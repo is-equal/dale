@@ -390,8 +390,8 @@ The steps to change the number and to write the post are in [website/README.md](
 
 The pipeline builds the packages, in `.github/workflows/ci.yml`. No package of a release comes from the computer of a person.
 
-1. The jobs `go`, `website` and `extensions` run all the checks.
-2. Only after them, the job `package` builds the programs on another machine. It runs no test, no tool and no npm there, and takes no cache of another job. The reason: a tool or a test could change the program.
+1. The jobs `test`, `lint`, `website` and `extensions` run all the checks, each on its own machine.
+2. At the same time, the job `package` builds the programs on another machine. Only `release` and `deploy` publish something, and they wait for all the other jobs. `package` runs no test, no tool and no npm there, and takes no cache of another job. The reason: a tool or a test could change the program.
 3. It builds each program for macOS, Linux and Windows, on amd64 and arm64, without cgo and without the paths of the machine.
 4. It compares the modules inside the programs with `.github/shipped-modules.txt`. A module that is not in this list stops the release.
 5. The job `package-extensions` packs the editor extensions on another machine, because that one needs npm. The release takes only two files from it, by name, and writes their checksums itself.
