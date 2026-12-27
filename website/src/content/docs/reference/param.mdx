@@ -14,7 +14,7 @@ rules:
   - "The name cannot be the same as a value at the top of the file."
   - "A word that begins something in dale, such as `env` or `version`, cannot be the name."
   - "A parameter that nothing uses is only a warning of `dale --check`."
-  - "Giving it twice is an error, except in a list. An empty `--name=` is valid only for `text`."
+  - "Giving it twice is an error, except in a list. An empty `--name=` is valid only for `text`, and for a `secret` with a default."
 aliases: ["$1", "flag", "getopts", "argparse", "input", "make VAR=value", "command line option"]
 ---
 

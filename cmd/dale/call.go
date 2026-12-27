@@ -237,9 +237,10 @@ func isYesOrNo(param *check.Variable) bool {
 // hides tells whether the screen hides a part of a text.
 type hides func(diagnostic.Text) bool
 
-// takesEmpty is false for a secret, because a pipeline gives an empty text for one that nobody created.
+// takesEmpty is false for a secret without a default, because a pipeline gives an empty text for one that nobody
+// created. With a default, which can only be empty, the file says that the secret can be missing.
 func takesEmpty(param *check.Variable) bool {
-	return param.Type.Kind == syntax.TextType && !param.Type.List && !param.Type.Secret
+	return param.Type.Kind == syntax.TextType && !param.Type.List && (!param.Type.Secret || param.Default != nil)
 }
 
 // goalOf reads the words of the call in the types of the params.
