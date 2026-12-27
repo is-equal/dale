@@ -61,10 +61,10 @@ type Screen interface {
 	Hide(secrets ...string)
 	// HasSecret tells whether the screen hides a part of this text, as far as it knows now.
 	HasSecret(text diagnostic.Text) bool
-	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a
-	// terminal, which the program must have itself. isBoth tells that the standard output goes to the same place, so a
-	// write that fails also closes OutputLost.
-	Raw(isBoth bool) func([]byte) error
+	// Raw writes the bytes of a program to an output as they are. It is nil if that is a
+	// terminal, which the program must have itself. isBoth tells that the two outputs go to the same place, so a
+	// write to the error output that fails also closes OutputLost.
+	Raw(s Stream, isBoth bool) func([]byte) error
 	// Flush writes the lines that wait for the standard output, so that OutputLost has the answer about them. The lines
 	// for a terminal, for the end of a question or for the group of a task still wait.
 	Flush()

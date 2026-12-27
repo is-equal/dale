@@ -751,7 +751,7 @@ dale builds the environment of a program in this order. The last one wins.
 - The end of the reader is not shown as an error, because the other program chose to stop. The code is 141, as a shell gives for a program that `SIGPIPE` ended, because with 0 a script would believe that all the steps ran. It is the same on Windows.
 - If all the steps of all the tasks had already ended, the code is theirs, also if only an `on exit` still wrote. An `on exit` that three quick Ctrl-C cut is no success, so then the code is 141, or 1 for a failed write. A call that runs no task, such as `--help`, `--version`, `--check` or `--dry-run`, keeps its own code.
 - A failed write is an error, because the next step of a pipeline would use an incomplete file. No step starts after the failed write.
-- dale knows only about its own writes. A program of a common `run` writes directly, so the program itself has to say that it failed.
+- dale knows only about its own writes. A program of a common `run` writes directly, so the program itself has to say that it failed. In an `on exit`, dale writes the output of the program, so there it knows.
 - On macOS and Linux, a program of a common `run` that stops because the reader ended counts as stopped, and not as failed. On Windows, dale sees the end of the reader only at its own next write.
 
 ### 3.11 Exit code

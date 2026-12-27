@@ -78,7 +78,7 @@ type common struct {
 	open     bool // the last line has text
 	problem  bool // the last line is of an error
 	itemized bool // the line of an item appeared
-	unended  bool // the last byte of a direct program is not the end of a line
+	unended  bool // the last byte of a direct program in the error output is not the end of a line
 	asking   bool
 	closed   bool
 	answered *sync.Cond
@@ -181,18 +181,20 @@ func (c *common) putNamed(task string, text chunk) {
 	c.writer.put([]chunk{text})
 }
 
-// Raw writes the bytes of a program that owns the output. It gives nil if the error output is a
+// Raw writes the bytes of a program that owns the output. It gives nil if that output is a
 // terminal, because then the program writes to the terminal itself.
-func (c *common) Raw(isBoth bool) func([]byte) error {
-	if c.dev.errTerminal {
+func (c *common) Raw(s Stream, isBoth bool) func([]byte) error {
+	if c.dev.isTerminal(s) {
 		return nil
 	}
 	return func(b []byte) error {
 		c.mu.Lock()
 		defer c.mu.Unlock()
-		c.unended = len(b) > 0 && b[len(b)-1] != '\n'
-		_, err := c.dev.err.Write(b)
-		if isBoth {
+		if s == Stderr {
+			c.unended = len(b) > 0 && b[len(b)-1] != '\n'
+		}
+		_, err := c.dev.stream(s).Write(b)
+		if s == Stdout || isBoth {
 			c.keepFailure(err)
 		}
 		return err

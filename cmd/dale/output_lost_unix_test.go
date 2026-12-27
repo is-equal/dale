@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -291,4 +292,76 @@ func TestAProgramWhoseOutputNobodyTakesCanCleanAndNeverHoldsDale(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The two outputs of dale go to different places here, as in dale t | head -1 in a terminal.
+func TestAnOnExitRunsToItsEndWhateverTheReaderOfTheStandardOutputDoes(t *testing.T) {
+	const file = "task t {\n  on exit {\n    run /bin/sh clean.sh\n    run /bin/sh more.sh\n  }\n  run act work\n}\n"
+	begin := func(t *testing.T, clean string) (*stage, *startedDale, *os.File) {
+		s := newStage(t, file)
+		s.script("clean.sh", clean)
+		s.script("more.sh", "echo more && echo cleaned > cleaned\n")
+		reader, writer, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { reader.Close() })
+		c := s.startInto(writer, "t")
+		s.next().end(0, "")
+		return s, c, reader
+	}
+	t.Run("it ends", func(t *testing.T) {
+		s, c, reader := begin(t, "echo one\nwhile [ ! -e gone ]; do /bin/sleep 0.01; done\necho two\n/bin/echo three\necho first > first\n")
+		if _, err := reader.Read(make([]byte, 10)); err != nil {
+			t.Fatal(err)
+		}
+		reader.Close()
+		s.script("gone", "")
+		s.expect(c, 0)
+		if !s.has("first") || !s.has("cleaned") {
+			t.Errorf("the on exit was cut: the first program %t, the second %t", s.has("first"), s.has("cleaned"))
+		}
+	})
+	for sent, code := range map[syscall.Signal]int{syscall.SIGINT: 130, syscall.SIGTERM: 143} {
+		t.Run("it stopped to read, "+sent.String(), func(t *testing.T) {
+			s, c, _ := begin(t, "echo began > began\n/usr/bin/head -c 1000000 /dev/zero\necho first > first\n")
+			for !s.has("began") {
+				time.Sleep(time.Millisecond)
+			}
+			// The pipe is full only a moment later. A signal before it gives the same result.
+			time.Sleep(200 * time.Millisecond)
+			if err := c.cmd.Process.Signal(sent); err != nil {
+				t.Fatal(err)
+			}
+			s.expect(c, code)
+			if !s.has("first") || !s.has("cleaned") {
+				t.Errorf("the on exit was cut: the first program %t, the second %t", s.has("first"), s.has("cleaned"))
+			}
+		})
+	}
+}
+
+func TestTheOutputOfAnOnExitGoesToTheStandardOutputInOrder(t *testing.T) {
+	s := newStage(t, "task t {\n  on exit {\n    print \"one\"\n    run /bin/sh clean.sh\n    print \"four\"\n  }\n  run act work\n}\n")
+	s.script("clean.sh", "echo two\necho warning >&2\n/bin/sleep 0.2\nprintf three\n")
+	c := s.start("t")
+	s.next().end(0, "")
+	s.expect(c, 0)
+	if got := c.out.String(); got != "one\ntwo\nthreefour\n" {
+		t.Errorf("the standard output is %q", got)
+	}
+	expectText(t, c.errs.String(), "warning\nt   done")
+}
+
+// The program does not see the failure, because dale writes for it.
+func TestAnOutputOfAnOnExitThatCannotBeWrittenIsAnError(t *testing.T) {
+	s := newStage(t, "task t {\n  on exit {\n    run act cleans\n    run act cleans more\n  }\n  run act work\n}\n")
+	out, err := os.Open(filepath.Join(s.folder, "tasks.dale")) // it refuses each write
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := s.startInto(out, "t")
+	order := s.answer(c, map[string]func(*running){"work": gives(0, ""), "cleans": gives(0, "text\n"), "cleans more": gives(0, "")})
+	expectText(t, s.expect(c, 1), "error: the standard output cannot be written\n")
+	expectOrder(t, order, "work", "cleans", "cleans more")
 }

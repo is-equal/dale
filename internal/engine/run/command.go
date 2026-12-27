@@ -488,13 +488,14 @@ func (w *wires) keep(b []byte) {
 // direct gives the program the outputs of dale. Raw sees whether the last line has an end, so that
 // an error of dale does not join it.
 //
-// The end of the reader of these outputs stops a program, but not one of an on exit, whose output then goes nowhere.
+// The end of the reader of these outputs stops a program, but not one of an on exit, whose output then goes nowhere. So
+// dale also writes the standard output of an on exit, because one that writes it itself ends or waits with the reader.
 func (w *wires) direct(r *runner, cleanup bool) {
 	w.out, w.err = process.Direct(r.Out), process.Direct(r.Err)
-	if cleanup && r.Screen.ReaderGone() {
-		w.out = nil
+	if raw := r.Screen.Raw(terminal.Stdout, r.oneOutput); raw != nil && cleanup {
+		w.out = process.Collect(func(b []byte) { _ = raw(b) }) // the screen keeps the error for the end of dale
 	}
-	raw := r.Screen.Raw(r.oneOutput)
+	raw := r.Screen.Raw(terminal.Stderr, r.oneOutput)
 	if raw == nil {
 		return
 	}
