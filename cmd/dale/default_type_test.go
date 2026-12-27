@@ -86,3 +86,51 @@ func TestAWrongDefaultThatIsASecretStaysHidden(t *testing.T) {
 	expectOrder(t, order, token)
 	expectText(t, output, "${MADE}\n")
 }
+
+func TestADefaultReadsEachNameAboveItInTheHeader(t *testing.T) {
+	s := newStage(t, `
+task a {
+  env BRANCH: text
+  param target: staging or production = BRANCH
+  env COPY: text = target
+  param last: text = COPY
+  run act ${target} ${last}
+}
+
+task b {
+  run f
+}
+
+function f {
+  env BRANCH: text
+  param target: staging or production = BRANCH
+  env COPY: text = target
+  param last: text = COPY
+  run act ${target} ${last}
+}
+
+task c {
+  value = run act value
+  run g one=${value}
+}
+
+function g {
+  param one: text = "wrong"
+  env KIND: staging or production = one
+  run act ${KIND}
+}
+`, "BRANCH=staging")
+	for call, want := range map[string]string{
+		"a": "staging staging", "b": "staging staging", "a --target=production": "production production", "a --last=x": "staging x",
+	} {
+		s.perform(0, nil, append(strings.Fields(call), "--dry-run")...)
+		_, order := s.perform(0, nil, strings.Fields(call)...)
+		expectOrder(t, order, want)
+	}
+	c := s.start("c") // the plan does not know one, so its default is no reason to stop
+	s.next().end(0, "production\n")
+	last := s.next()
+	expectOrder(t, []string{last.words}, "production")
+	last.end(0, "")
+	s.expect(c, 0)
+}

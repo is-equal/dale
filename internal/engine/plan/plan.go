@@ -156,17 +156,18 @@ func IsMissing(env system.Env, variable check.Variable) bool {
 func (b *builder) add(goal Goal, parallel bool) (*Task, error) {
 	frame := b.top.Enter(goal.Args)
 	task := &Task{Check: goal.Task, Frame: frame, Parallel: parallel}
-	for _, p := range goal.Task.Params {
-		v, err := b.bind(frame, p, goal)
+	for _, line := range check.Header(goal.Task.Params, goal.Task.Decl.Env) {
+		if line.Env != nil {
+			if err := frame.Declare(line.Env); err != nil && !b.lacksSecret(err) {
+				return nil, err
+			}
+			continue
+		}
+		v, err := b.bind(frame, *line.Param, goal)
 		if err != nil {
 			return nil, err
 		}
-		task.Params = append(task.Params, Param{p.Name, v, p.Type})
-	}
-	for _, declared := range goal.Task.Decl.Env {
-		if err := frame.Declare(declared); err != nil && !b.lacksSecret(err) {
-			return nil, err
-		}
+		task.Params = append(task.Params, Param{line.Param.Name, v, line.Param.Type})
 	}
 	if known, ok := b.seen[task.key()]; ok {
 		return known, nil

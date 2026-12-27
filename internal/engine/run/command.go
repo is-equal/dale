@@ -94,19 +94,24 @@ func (s *scope) call(i invocation, call *check.Call) (value.Value, error) {
 	inside.frame, inside.name = s.frame.Enter(rest), call.Function.Decl.Name.Name
 	inside.calls = append([]caller{{s.name, i.at}}, s.calls...)
 	inside.quiet, inside.secret, inside.handling = s.quiet || i.quiet, s.secret || i.secret, s.isHandling()
-	for _, declared := range call.Function.Decl.Env {
-		err := inside.frame.Declare(declared)
-		if eval.IsMissing(err) {
-			err = diagnostic.New(diagnostic.EnvMissing, diagnostic.Place{}, s.task.plan.Name(), declared.Name.Name)
-		}
-		if err != nil {
+	for _, line := range check.Header(call.Function.Params, call.Function.Decl.Env) {
+		if err := inside.header(line, given); err != nil {
 			return value.Value{}, err
 		}
 	}
-	if err := inside.frame.Bind(call.Function.Params, given); err != nil {
-		return value.Value{}, err
-	}
 	return inside.body(call.Function.Decl.Body.Steps)
+}
+
+// header gives a param or a variable of a function its value.
+func (s *scope) header(line check.HeaderLine, given map[string]value.Value) error {
+	if line.Param != nil {
+		return s.frame.Bind([]check.Variable{*line.Param}, given)
+	}
+	err := s.frame.Declare(line.Env)
+	if eval.IsMissing(err) {
+		return diagnostic.New(diagnostic.EnvMissing, diagnostic.Place{}, s.task.plan.Name(), line.Env.Name.Name)
+	}
+	return err
 }
 
 // body runs a function to its end, with its on exit.

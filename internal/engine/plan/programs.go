@@ -704,9 +704,6 @@ func (w *walker) texts(frame *eval.Frame, words []syntax.Word) []string {
 // enter gives the frame of a function. A param that gets an unknown value has none.
 func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval.Frame {
 	inside := frame.Enter(nil)
-	for _, declared := range call.Function.Decl.Env {
-		w.refuse(inside.Declare(declared), now) // a missing variable has no value here
-	}
 	given := map[string]value.Value{}
 	unknown := []string{}
 	for _, p := range call.Function.Params {
@@ -725,9 +722,15 @@ func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval
 		}
 		given[p.Name] = values[p.Name]
 	}
-	_ = inside.Bind(call.Function.Params, given)
-	for _, name := range unknown {
-		inside.Forget(name)
+	for _, line := range check.Header(call.Function.Params, call.Function.Decl.Env) {
+		if line.Env != nil {
+			w.refuse(inside.Declare(line.Env), now) // a missing variable has no value here
+			continue
+		}
+		_ = inside.Bind([]check.Variable{*line.Param}, given)
+		if slices.Contains(unknown, line.Param.Name) {
+			inside.Forget(line.Param.Name)
+		}
 	}
 	return inside
 }

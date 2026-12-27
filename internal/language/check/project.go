@@ -97,6 +97,28 @@ type Variable struct {
 	Place   diagnostic.Place
 }
 
+// HeaderLine is a param or a declared variable. The other one is nil.
+type HeaderLine struct {
+	Param *Variable
+	Env   *syntax.EnvDecl
+}
+
+// Header gives the params and the variables of a task or of a function in the order of the text, because a default can
+// read each name above it.
+func Header(params []Variable, env []*syntax.EnvDecl) []HeaderLine {
+	lines := make([]HeaderLine, 0, len(params)+len(env))
+	for i := range params {
+		for len(env) > 0 && env[0].At.Line < params[i].Place.Line {
+			lines, env = append(lines, HeaderLine{Env: env[0]}), env[1:]
+		}
+		lines = append(lines, HeaderLine{Param: &params[i]})
+	}
+	for _, declared := range env {
+		lines = append(lines, HeaderLine{Env: declared})
+	}
+	return lines
+}
+
 // Call is a command whose first word is a function.
 type Call struct {
 	Function *Function
