@@ -502,10 +502,10 @@ func (w *wires) keep(b []byte) {
 // dale also writes the standard output of an on exit, because one that writes it itself ends or waits with the reader.
 func (w *wires) direct(r *runner, cleanup bool) {
 	w.out, w.err = process.Direct(r.Out), process.Direct(r.Err)
-	if raw := r.Screen.Raw(terminal.Stdout, r.oneOutput); raw != nil && cleanup {
+	if raw := r.Screen.Raw(terminal.Stdout, true); raw != nil && cleanup {
 		w.out = process.Collect(func(b []byte) { _ = raw(b) }) // the screen keeps the error for the end of dale
 	}
-	raw := r.Screen.Raw(terminal.Stderr, r.oneOutput)
+	raw := r.Screen.Raw(terminal.Stderr, r.oneOutput || !cleanup)
 	if raw == nil {
 		return
 	}

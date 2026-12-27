@@ -52,9 +52,17 @@ func withOutput(code int, err error) int {
 	if err == nil || errors.Is(err, terminal.ErrReaderGone) {
 		return code
 	}
-	d := diagnostic.Make(diagnostic.SystemRefused, diagnostic.Place{}, diagnostic.Say("the standard output"), diagnostic.Say("written"), diagnostic.Reason(reasonOf(err)))
+	d := diagnostic.Make(diagnostic.SystemRefused, diagnostic.Place{}, outputOf(err), diagnostic.Say("written"), diagnostic.Reason(reasonOf(err)))
 	fmt.Fprintln(os.Stderr, d.Shown(""))
 	return max(code, 1)
+}
+
+// outputOf gives the output of a write that failed, from the name that Go gives to it.
+func outputOf(err error) diagnostic.Text {
+	if file, ok := errors.AsType[*fs.PathError](err); ok && file.Path == os.Stderr.Name() {
+		return diagnostic.Say("the error output")
+	}
+	return diagnostic.Say("the standard output")
 }
 
 // reasonOf leaves out the name that Go gives to the standard output.

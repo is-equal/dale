@@ -67,18 +67,18 @@ type Screen interface {
 	// HasSecret tells whether the screen hides a part of this text, as far as it knows now.
 	HasSecret(text diagnostic.Text) bool
 	// Raw writes the bytes of a program to an output as they are. It is nil if that is a
-	// terminal, which the program must have itself. isBoth tells that the two outputs go to the same place, so a
-	// write to the error output that fails also closes OutputLost.
-	Raw(s Stream, isBoth bool) func([]byte) error
+	// terminal, which the program must have itself. stops tells that a write that fails also closes
+	// OutputLost.
+	Raw(s Stream, stops bool) func([]byte) error
 	// Flush writes the lines that wait for the standard output, so that OutputLost has the answer about them. The lines
 	// for a terminal, for the end of a question or for the group of a task still wait.
 	Flush()
-	// OutputLost closes when a write to the standard output fails, so that the work can stop.
+	// OutputLost closes when a write to the standard output fails, or one of Raw that stops the work.
 	OutputLost() <-chan struct{}
 	// ReaderGone looks whether the standard output is a pipe whose reader ended, because a program that writes there
 	// itself sees it before dale. If so, OutputLost closes. It is always false on Windows, which cannot tell it.
 	ReaderGone() bool
-	// OutputError is the first error of a write to the standard output, or nil. It is complete only after Close.
+	// OutputError is the error that closed OutputLost, or nil. It is complete only after Close.
 	OutputError() error
 	// Hurry says that dale is ending, so an output that nobody reads does not hold it any more.
 	Hurry()

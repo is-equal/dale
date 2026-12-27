@@ -82,7 +82,7 @@ type common struct {
 	asking   bool
 	closed   bool
 	answered *sync.Cond
-	failed   error         // the first error of a write to the standard output
+	failed   error         // the first error of a write that stops the work
 	lost     chan struct{} // closed when failed has one
 
 	questions sync.Mutex // one question at a time
@@ -183,7 +183,7 @@ func (c *common) putNamed(task string, text chunk) {
 
 // Raw writes the bytes of a program that owns the output. It gives nil if that output is a
 // terminal, because then the program writes to the terminal itself.
-func (c *common) Raw(s Stream, isBoth bool) func([]byte) error {
+func (c *common) Raw(s Stream, stops bool) func([]byte) error {
 	if c.dev.isTerminal(s) {
 		return nil
 	}
@@ -194,7 +194,7 @@ func (c *common) Raw(s Stream, isBoth bool) func([]byte) error {
 			c.unended = len(b) > 0 && b[len(b)-1] != '\n'
 		}
 		_, err := c.dev.stream(s).Write(b)
-		if s == Stdout || isBoth {
+		if stops {
 			c.keepFailure(err)
 		}
 		return err

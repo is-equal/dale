@@ -307,6 +307,25 @@ func (s *stage) perform(code int, failing []string, args ...string) (output stri
 	}
 }
 
+// answer ends each program that begins with the answer of its words. One without an answer runs until dale stops it.
+func (s *stage) answer(c *startedDale, answers map[string]func(*running)) (order []string) {
+	for {
+		select {
+		case r := <-s.began:
+			order = append(order, r.words)
+			if answer := answers[r.words]; answer != nil {
+				answer(r)
+			}
+		case <-c.ended:
+			return order
+		}
+	}
+}
+
+func gives(code int, output string) func(*running) {
+	return func(r *running) { r.end(code, output) }
+}
+
 func expectOrder(t *testing.T, got []string, want ...string) {
 	t.Helper()
 	if !slices.Equal(got, want) {

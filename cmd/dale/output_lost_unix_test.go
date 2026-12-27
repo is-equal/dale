@@ -43,25 +43,6 @@ func withoutReader(t *testing.T) *os.File {
 	return writer
 }
 
-// answer ends each program that begins with the answer of its words. One without an answer runs until dale stops it.
-func (s *stage) answer(c *startedDale, answers map[string]func(*running)) (order []string) {
-	for {
-		select {
-		case r := <-s.began:
-			order = append(order, r.words)
-			if answer := answers[r.words]; answer != nil {
-				answer(r)
-			}
-		case <-c.ended:
-			return order
-		}
-	}
-}
-
-func gives(code int, output string) func(*running) {
-	return func(r *running) { r.end(code, output) }
-}
-
 const cleans = "  on exit {\n    run act cleans\n    run act cleans more\n  }\n"
 
 // 141 tells a script that some steps did not run. It is not shown as an error, because the reader chose to stop.
@@ -364,4 +345,48 @@ func TestAnOutputOfAnOnExitThatCannotBeWrittenIsAnError(t *testing.T) {
 	order := s.answer(c, map[string]func(*running){"work": gives(0, ""), "cleans": gives(0, "text\n"), "cleans more": gives(0, "")})
 	expectText(t, s.expect(c, 1), "error: the standard output cannot be written\n")
 	expectOrder(t, order, "work", "cleans", "cleans more")
+}
+
+// Only the error output is lost here, as in dale t 2> log on a full disk. The program did nothing wrong, so its on error
+// does not run.
+func TestALostErrorOutputStopsTheCallAndIsNoFailureOfTheProgram(t *testing.T) {
+	const file = "task t {\n" + cleans + "  run /bin/sh a.sh {\n    on error {\n      run act never\n    }\n  }\n  run act never\n}\n"
+	const onExit = "task t {\n  on exit {\n    run /bin/sh a.sh\n    run act cleans\n    run act cleans more\n  }\n  print \"text\"\n}\n"
+	noWrite := func(s *stage) *os.File {
+		file, err := os.Open(filepath.Join(s.folder, "tasks.dale"))
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		return file
+	}
+	noReader := func(s *stage) *os.File { return withoutReader(s.t) }
+	for name, one := range map[string]struct {
+		file, script string
+		errs         func(*stage) *os.File
+		code         int
+	}{
+		"no write works":            {file, "exec /bin/sleep 20\n", noWrite, 1},
+		"the reader ended":          {file, "exec /bin/sleep 20\n", noReader, 141},
+		"no write works, on exit":   {onExit, "", noWrite, 0},
+		"the reader ended, on exit": {onExit, "", noReader, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newStage(t, one.file)
+			s.script("a.sh", "echo warning >&2\n"+one.script)
+			c := &startedDale{cmd: exec.CommandContext(t.Context(), s.program, "t"), ended: make(chan struct{})}
+			errs := one.errs(s)
+			defer errs.Close()
+			c.cmd.Dir, c.cmd.Env, c.cmd.Stdout, c.cmd.Stderr = s.folder, s.env, &c.out, errs
+			if err := c.cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			go func() {
+				c.result = c.cmd.Wait()
+				close(c.ended)
+			}()
+			order := s.answer(c, map[string]func(*running){"never": gives(0, ""), "cleans": gives(0, ""), "cleans more": gives(0, "")})
+			s.expect(c, one.code)
+			expectOrder(t, order, "cleans", "cleans more")
+		})
+	}
 }
