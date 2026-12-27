@@ -231,7 +231,7 @@ var table = map[ID]entry{
 	TooManyArguments: {when: inRun, message: "<program> cannot start", cause: "its arguments are longer than this system accepts. Give the list through stdin, or in several runs"},
 
 	FileMissing:    {when: inRun, message: "<path> does not exist", suggestion: "<suggestion>"},
-	FolderMissing:  {when: inRun, message: "the folder <path> does not exist", suggestion: "<suggestion>"},
+	FolderMissing:  {when: beforeRun | inRun, message: "the folder <path> does not exist", suggestion: "<suggestion>"},
 	IsFolder:       {when: inCheck | inRun, message: "<path> is a folder", cause: "file deletes one file, and folder deletes a folder", suggestion: "<suggestion>", variants: []string{`the path after to is the full path of the file`}},
 	IsFile:         {when: inRun, message: "<path> is a file", cause: "a folder cannot have the same name as a file"},
 	ExistsAlready:  {when: inRun, message: "<path> already exists", cause: "<action> never replaces a <kind>", variants: []string{`copy never mixes two folders`}},

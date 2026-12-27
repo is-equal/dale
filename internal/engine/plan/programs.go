@@ -55,6 +55,8 @@ type ProgramFile struct {
 	System string // the value of @system
 	// HasSecret tells whether a secret is in the path, so that no message shows it.
 	HasSecret bool
+	// NoFolder is the folder of the in, if it does not exist. It is empty for any other reason.
+	NoFolder diagnostic.Text
 }
 
 // walk finds the programs of the plan and the known files of stdin that are missing. Its error is a
@@ -226,6 +228,9 @@ func CannotRun(project *check.Project, program diagnostic.Text, file ProgramFile
 	if project.Function(program.String()) != nil {
 		return d.WithCause(diagnostic.Say("<name> is a function, and a name in quotes or in ${ } is always a program", program)).
 			WithSuggestion(diagnostic.Say("run <name>", program))
+	}
+	if file.NoFolder != (diagnostic.Text{}) {
+		return diagnostic.Make(diagnostic.FolderMissing, at, file.NoFolder).WithCause(diagnostic.Text{}).WithSuggestion(diagnostic.Text{})
 	}
 	if file.Path == "" {
 		return d
@@ -681,7 +686,7 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	if w.wrongValue == nil && now.chance != neverRuns && check.ShellHides(w.texts(frame, c.Words)) {
 		w.wrongValue = diagnostic.New(diagnostic.ShellCommand, first.At)
 	}
-	folder, hasSecret, known := w.folder(frame, c, now)
+	folder, written, known := w.folder(frame, c, now)
 	isPath := strings.Contains(words[0].Reveal(), "/")
 	if !known && isPath {
 		return
@@ -695,9 +700,15 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	}
 	file, found := w.lookPath(frame.Env, folder, words[0].Reveal())
 	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
+	noFolder := diagnostic.Text{}
+	if isPath && !found {
+		if exists, err := system.FolderExists(folder); err == nil && !exists {
+			noFolder = written.Text()
+		}
+	}
 	w.add(Use{
 		Program: words[0].String(), Shown: words[0].Text(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
-		File: ProgramFile{Path: file, System: w.world.System.Name, HasSecret: hasSecret || words[0].HasSecret()},
+		File: ProgramFile{Path: file, System: w.world.System.Name, HasSecret: written.HasSecret() || words[0].HasSecret(), NoFolder: noFolder},
 	})
 }
 
@@ -783,22 +794,23 @@ func (w *walker) choices(frame *eval.Frame, word syntax.Word) {
 	}
 }
 
-func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (path string, hasSecret, known bool) {
+// folder gives where a command runs, and the value of its in. Without an in, it is the root and an empty value.
+func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (path string, written value.Value, known bool) {
 	folder := c.Folder
 	if folder == nil {
 		folder, frame = now.folder, now.frame
 	}
 	if folder == nil {
-		return w.world.Root, false, true
+		return w.world.Root, value.Value{}, true
 	}
 	if !w.world.Project.Known(folder) {
-		return w.world.Root, false, false
+		return w.world.Root, value.Value{}, false
 	}
 	v, err := frame.Expr(folder, eval.NeverOver)
 	if err != nil || v.Reveal() == "" {
-		return w.world.Root, false, false
+		return w.world.Root, value.Value{}, false
 	}
-	return frame.Path(v), v.HasSecret(), true
+	return frame.Path(v), v, true
 }
 
 func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {

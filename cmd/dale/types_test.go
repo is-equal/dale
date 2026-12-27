@@ -394,6 +394,31 @@ func TestCheckTakesNoValueFromAStepThatMayNotRun(t *testing.T) {
 	}
 }
 
+func TestAMissingFolderIsNotTheFaultOfTheProgramInIt(t *testing.T) {
+	s := newStage(t, `
+task line {
+  in "nofolder" run ./say x
+}
+
+task block {
+  in "nofolder" {
+    run ./say x
+  }
+}
+
+task program {
+  in "." run ./say x
+}
+`)
+	for task, want := range map[string]string{
+		"line": "error: the folder nofolder does not exist\n  Cause: line uses it\n", "block": "error: the folder nofolder does not exist\n",
+		"program": "error: ./say does not exist\n",
+	} {
+		output, _ := s.perform(2, nil, task)
+		expectText(t, output, want)
+	}
+}
+
 func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {
 	s := newStage(t, `
 task t {
