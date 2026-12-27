@@ -152,6 +152,8 @@ task build {
 
 Se o docker falha, a saída dele aparece primeiro, e depois a sua mensagem. A saída aparece mesmo que a falha seja esperada e a tarefa siga.
 
+Com uma [`function`](/pt-br/reference/function/), o `quiet` esconde cada `print` e a saída de cada programa dentro dela. Se um programa falha, você vê só a saída desse programa, e não a dos que deram certo.
+
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`fail`](/pt-br/reference/fail/), [`on error`](/pt-br/reference/on-error/).
 
 ## Não confunda

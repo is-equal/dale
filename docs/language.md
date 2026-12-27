@@ -689,8 +689,9 @@ What is known is in [What is known before the start](#26-what-is-known-before-th
 2. Its paths start from the root, and not from the `in` of who called. `in "web" run f` is an error if `f` is a function. Inside `in "web" { }`, `--check` gives a warning [warn-in-function] if `f`, or a function that it calls, starts a program without its own `in`.
 3. The first error ends the function. An `on error` in the call covers all its steps.
 4. If one path returns a value, all of them end in `return` or `fail`, with the same type.
-5. Its `on exit` runs when it ends. An `env` created in it ends with it.
-6. A function does not call itself, not even through another one. It has no `needs`, `confirm`, `help`, `lock`, `spawn` or `wait`.
+5. Its `on exit` runs when it ends. The `timeout` of the call does not reach it, because a cleanup that is cut leaves things behind. An `env` created in it ends with it.
+6. `quiet` hides the `print` and the programs of a function. If a step fails, dale shows only the output of the program that failed.
+7. A function does not call itself, not even through another one. It has no `needs`, `confirm`, `help`, `lock`, `spawn` or `wait`.
 
 ### 3.8 `lock`, `spawn` and temporary folder
 

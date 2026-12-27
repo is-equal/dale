@@ -156,6 +156,8 @@ task build {
 
 If docker fails, its output appears first, and then your message. The output appears even if you expect the failure and the task goes on.
 
+With a [`function`](/reference/function/), `quiet` hides each `print` and the output of each program in it. If a program fails, you see only the output of that program, and not of the ones that worked.
+
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`fail`](/reference/fail/), [`on error`](/reference/on-error/).
 
 ## Easily confused with

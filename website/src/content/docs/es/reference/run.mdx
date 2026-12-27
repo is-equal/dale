@@ -197,7 +197,7 @@ tasks.dale:2:3  error: npm test ran out of time after 10m
 
 Un [`on error`](/es/reference/on-error/) en el mismo bloque se ocupa de eso, y ahí `@exit_code` es 124. El tiempo que un programa pasa esperando la respuesta de la persona también cuenta.
 
-Funciona igual con `quiet`, con `stdin` y con una `function`, donde cuenta el tiempo de la función entera. En ella, también termina una búsqueda larga de [`folder … glob`](/es/reference/folder-glob/) o de [`text … extract`](/es/reference/text-extract/). Después de `NAME =`, es la única línea que acepta el bloque:
+Funciona igual con `quiet`, con `stdin` y con una `function`, donde cuenta el tiempo de la función entera, menos su [`on exit`](/es/reference/on-exit/), que el límite no termina. En ella, también termina una búsqueda larga de [`folder … glob`](/es/reference/folder-glob/) o de [`text … extract`](/es/reference/text-extract/). Después de `NAME =`, es la única línea que acepta el bloque:
 
 ```dale fragment
 tags = run git ls-remote --tags origin {
