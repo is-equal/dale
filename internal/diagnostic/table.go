@@ -120,7 +120,7 @@ var table = map[ID]entry{
 	HelpLate:       {when: inCheck, message: "help comes after a step", cause: "help is the first line of a task", variants: []string{`help comes first in a task`, `another help is not expected here`, `a task has only one`}},
 	EnvPlace:       {when: inCheck, message: "env <name> does not go inside a block", cause: "dale reads the variables before the first step, so this line goes at the start of the task or of the function"},
 	ParamLate:      {when: inCheck, message: "<word> comes after a step", cause: "the start of a task shows what it asks for"},
-	NeedsLate:      {when: inCheck, message: "needs comes after a step", cause: "only lines that keep a value, check, print or ask come before needs"},
+	NeedsLate:      {when: inCheck, message: "needs comes after a step", cause: "before needs go only name = …, print, confirm, fail, return, and an if with only these"},
 	ConfirmPlace:   {when: inCheck, message: "confirm does not go inside <block>", cause: "nobody may be there to answer", variants: []string{`confirm does not go inside a function`, `a question goes in the steps of a task`}},
 	RunAtTop:       {when: inCheck, message: "<word> goes inside a task or a function", cause: "dale opens the file without running anything"},
 	NeverRuns:      {when: inCheck, message: "this step never runs", cause: "<cause>", variants: []string{`fail always stops the task`, `return always ends the task`}},
@@ -216,7 +216,7 @@ var table = map[ID]entry{
 	NeedsPerson:    {when: beforeRun | inRun, message: "<task> needs a person to confirm it", cause: "there is no terminal to ask", variants: []string{`there is no terminal to ask, and other steps already ran`}},
 	PipeMissing:    {when: beforeRun | inRun, message: "<task> needs something through a pipe", suggestion: "some-program | dale <goal>"},
 	NoInTheMiddle:  {when: inRun, message: "<task> stopped at this question", cause: "the answer was not yes, and other steps already ran", code: 1, variants: []string{`the answer was not yes, and the other tasks continue`}},
-	SaidNo:         {when: beforeRun | inRun, message: "nothing was run", cause: "the answer was not yes", code: 1},
+	SaidNo:         {when: beforeRun, message: "nothing was run", cause: "the answer was not yes", code: 1},
 	LockInside:     {when: inRun, message: "lock <lock> is in use by <task>", cause: "a task that has a lock called this dale, so it cannot wait"},
 	NoHome:         {when: beforeRun | inRun, message: "this computer has no <kind> folder", cause: "<variable> is empty, and the system does not know the folder of this user", variants: []string{`this computer has no cache folder`}},
 

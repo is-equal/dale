@@ -125,7 +125,7 @@ func (r *runner) ask(asked []question, by *task, at diagnostic.Place) error {
 	return r.noAtItsLine(by, at)
 }
 
-// noAtItsLine says that nothing was run only if this is still true at the end of the call.
+// noAtItsLine never says that nothing was run, because a program can have given a value to a line above the question.
 func (r *runner) noAtItsLine(k *task, at diagnostic.Place) error {
 	stopped := diagnostic.Make(diagnostic.NoInTheMiddle, at, k.view.Title)
 	// First this, because another task can work and end between the two questions.
@@ -135,10 +135,8 @@ func (r *runner) noAtItsLine(k *task, at diagnostic.Place) error {
 		return stopped
 	case continues:
 		return stopped.WithCause(diagnostic.Say("the answer was not yes, and the other tasks continue"))
-	case len(k.scope.exits) > 0:
-		return stopped.WithCause(diagnostic.Say("the answer was not yes"))
 	}
-	return diagnostic.New(diagnostic.SaidNo, diagnostic.Place{})
+	return stopped.WithCause(diagnostic.Say("the answer was not yes"))
 }
 
 func (r *runner) continuesWithout(k *task) bool {

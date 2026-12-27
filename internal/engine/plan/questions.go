@@ -28,7 +28,8 @@ type moment struct {
 	Sure bool
 }
 
-// asker reads the lines in the order in which they run.
+// asker reads the lines in the order in which they run. Besides the questions, it finds the tasks and the needs that the
+// call never reaches. A mistake there leaves a task out of --dry-run, or asks for its programs too late.
 type asker struct {
 	plan *Plan
 	// seen has only the tasks that the call can reach. A line that surely ends its task can come before a needs.

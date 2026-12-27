@@ -59,6 +59,47 @@ task script {
   }
 }
 
+task leaves {
+  run act build {
+    on error {
+      return
+    }
+  }
+  run act upload
+}
+
+task says {
+  run act build {
+    on error {
+      print "no build"
+      return
+    }
+  }
+}
+
+task cleans {
+  run act build {
+    on error {
+      run act clean
+      return
+    }
+  }
+}
+
+function guess {
+  run act build {
+    on error {
+      return "none"
+    }
+  }
+  return "built"
+}
+
+task guesses {
+  state = run guess
+  print state
+}
+
 task handles {
   run act first {
     on error {
@@ -87,6 +128,8 @@ func TestTheResultLineSaysWhichFailuresWereIgnored(t *testing.T) {
 		{"calls", []string{"inner"}, "calls   done, 1 failure ignored: step (exit code 1)"},
 		{"missing", nil, "missing   done, 1 failure ignored: missing-program (not installed)"},
 		{"script", nil, "script   done, 1 failure ignored: ./missing.sh (does not exist)"},
+		{"leaves", []string{"build"}, "leaves   done, returned at line 56, 1 failure ignored: act build (exit code 1)"},
+		{"says", []string{"build"}, "says   done, 1 failure ignored: act build (exit code 1)"},
 	} {
 		output, _ := newStage(t, ignoringFile, "CI=true").perform(0, one.failing, one.task)
 		expectText(t, output, one.want)
@@ -120,9 +163,11 @@ func TestAnIgnoredFailureWithoutAnExitCodeSaysItsReason(t *testing.T) {
 func TestAFailureThatTheFileHandlesOrThatDidNotHappenIsNotIgnored(t *testing.T) {
 	s := newStage(t, ignoringFile)
 	handled, _ := s.perform(0, []string{"first", "second"}, "handles")
+	cleaned, _ := s.perform(0, []string{"build"}, "cleans")
+	gaveBack, _ := s.perform(0, []string{"build"}, "guesses")
 	worked, _ := s.perform(0, nil, "lint")
-	if strings.Contains(handled+worked, "ignored") {
-		t.Errorf("the output says that a failure was ignored:\n%s%s", handled, worked)
+	if all := handled + cleaned + gaveBack + worked; strings.Contains(all, "ignored") {
+		t.Errorf("the output says that a failure was ignored:\n%s", all)
 	}
 }
 

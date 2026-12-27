@@ -58,7 +58,7 @@ func TestTheWayOutOfAnErrorIsAccepted(t *testing.T) {
 			"function make {\n  param app: text\n  run npm ${app}\n}\ntask a {\n  tag = run git\n  run make app=${tag}\n}\n",
 		},
 		"a needs below a step": {
-			"task a {\n  run git\n  needs build\n}" + build, "Cause: only lines that keep a value, check, print or ask come before needs",
+			"task a {\n  run git\n  needs build\n}" + build, "Cause: before needs go only name = …, print, confirm, fail, return, and an if with only these",
 			"task a {\n  tag = run git\n  if tag is \"\" {\n    fail \"no tag\"\n  }\n  print tag\n  confirm \"Go?\"\n  needs build\n}" + build,
 		},
 		"a confirm in a function": {

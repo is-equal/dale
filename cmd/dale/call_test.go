@@ -35,6 +35,8 @@ func TestEachFormOfAParamGivesTheSameCall(t *testing.T) {
 		{[]string{"--watch", "--target", "prod"}, "prod yes"},
 		{[]string{"--watch=true", "--target=prod"}, "prod yes"},
 		{[]string{"--watch=false", "--target=prod"}, "prod no"},
+		{[]string{"--watch=1", "--target=prod"}, "prod yes"},
+		{[]string{"--watch=0", "--target=prod"}, "prod no"},
 		{[]string{"--target=prod", "--msg", "a=b c"}, "prod no a=b c"},
 		{[]string{"--target=prod", "--msg", ""}, "prod no"},
 		{[]string{"--target=prod", "--msg=--watch"}, "prod no --watch"},
@@ -67,6 +69,7 @@ func TestACallWithTwoReadingsRunsNothing(t *testing.T) {
 		{[]string{"--target=prod", "--apps", "--help", "--plain"}, "--apps has no value"},
 		{[]string{"--target", "prod", "--msg", "a", "b"}, "deploy has no argument b\n  Cause: the space ended the value of --msg"},
 		{[]string{"--target", "prod", "--target", "dev"}, "--target appears twice"},
+		{[]string{"--target=prod", "--watch=on"}, "  Cause: watch accepts yes, no, true, false, 1, 0\n"},
 	} {
 		output, order := s.perform(2, nil, append([]string{"deploy"}, one.words...)...)
 		expectOrder(t, order)

@@ -127,6 +127,8 @@ dale ejecuta las líneas de una tarea en el orden en que las escribes, y `confir
 
 Para preguntar temprano, escribe `confirm` arriba de [`needs`](/es/reference/needs/). Para preguntar solo después del build, guarda un valor debajo de `needs build` y úsalo en la pregunta.
 
+Un [`on exit`](/es/reference/on-exit/) arriba de la pregunta también se ejecuta después de un no, aunque no se haya ejecutado ningún paso. Si solo limpia lo que viene después de la pregunta, escríbelo debajo.
+
 ## En el uso diario
 
 <LineByLine>

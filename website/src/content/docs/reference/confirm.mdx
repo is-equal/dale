@@ -141,6 +141,8 @@ dale runs the lines of a task in the order in which you write them, and `confirm
 
 To ask early, write `confirm` above [`needs`](/reference/needs/). To ask only after the build, keep a value below `needs build` and use it in the question.
 
+An [`on exit`](/reference/on-exit/) above the question runs after a no too, even if no step ran. If it only cleans up what comes after the question, write it below.
+
 ## In everyday use
 
 <LineByLine>

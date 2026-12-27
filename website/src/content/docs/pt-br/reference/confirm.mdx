@@ -127,6 +127,8 @@ A dale roda as linhas de uma tarefa na ordem em que você escreve, e o `confirm`
 
 Para perguntar cedo, escreva o `confirm` acima do [`needs`](/pt-br/reference/needs/). Para perguntar só depois do build, guarde um valor abaixo de `needs build` e use-o na pergunta.
 
+Um [`on exit`](/pt-br/reference/on-exit/) acima da pergunta também roda depois de um não, mesmo que nenhum passo tenha rodado. Se ele só limpa o que vem depois da pergunta, escreva-o abaixo dela.
+
 ## No dia a dia
 
 <LineByLine>

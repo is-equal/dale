@@ -261,7 +261,7 @@ run npm test
 
 ## Cuándo no se ejecuta
 
-- **La tarea se detuvo antes de esta línea.** Un paso anterior falló, falta un programa, o la persona no [confirmó](/es/reference/confirm/).
+- **La tarea se detuvo antes de esta línea.** Un paso anterior falló, falta un programa, o la persona dijo que no a un [`confirm`](/es/reference/confirm/) anterior. Un `on exit` arriba de la pregunta también se ejecuta después de un no, aunque no se haya ejecutado ningún paso.
 - **Algo cerró dale a la fuerza,** como un `kill -9` o un corte de luz. Si lo que queda estorba en la próxima ejecución, haz la limpieza también al principio de la tarea.
 
 Después de Ctrl-C, tampoco borra nada [fuera del proyecto](/es/reference/folder-delete/#fuera-del-proyecto), porque en ese momento dale no pregunta. Muestra el error y sigue con el bloque.

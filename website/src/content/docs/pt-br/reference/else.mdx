@@ -55,10 +55,10 @@ mode watch=no   done
 $ dale mode --watch=on
 
 error: "on" is not a value of param --watch
-  Cause: watch accepts yes, no
+  Cause: watch accepts yes, no, true, false, 1, 0
 ```
 
-Um parâmetro `yes or no` só aceita `yes` ou `no`. Nenhum dos dois lados rodou.
+Um parâmetro `yes or no` não aceita `on`. Nenhum dos dois lados rodou.
 
 </Column>
 </Columns>

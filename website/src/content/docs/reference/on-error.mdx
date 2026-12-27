@@ -183,7 +183,7 @@ tasks.dale:3:5  warning: this on error only prints, so the task goes on
   Cause: only fail stops the task
 ```
 
-It is not an error, because sometimes going on is right, as when a notification is not sent. If the block has another step, such as a `run` or a new value, it handled the failure: there is no warning, and the result line says only `done`.
+It is not an error, because sometimes going on is right, as when a notification is not sent. If the block has another step, such as a `run` or a new value, it handled the failure: there is no warning, and the result line says only `done`. With only a [`return`](/reference/return/), there is no warning either, but the result line counts the failure as ignored.
 
 ## One message for several commands
 

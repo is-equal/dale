@@ -171,7 +171,7 @@ tasks.dale:3:5  warning: this on error only prints, so the task goes on
   Cause: only fail stops the task
 ```
 
-No es un error, porque a veces lo correcto es seguir, como cuando no se envió una notificación. Si el bloque tiene otro paso, como un `run` o un valor nuevo, ya se ocupó de la falla: no hay advertencia, y la línea de resultado solo dice `done`.
+No es un error, porque a veces lo correcto es seguir, como cuando no se envió una notificación. Si el bloque tiene otro paso, como un `run` o un valor nuevo, ya se ocupó de la falla: no hay advertencia, y la línea de resultado solo dice `done`. Solo con un [`return`](/es/reference/return/), tampoco hay advertencia, pero la línea de resultado cuenta la falla como ignorada.
 
 ## Un mensaje para varios comandos
 

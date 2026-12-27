@@ -289,7 +289,7 @@ func readParams(task *check.Task, given map[string][]value.Value) (map[string]va
 		v, err := readParam(&param, items)
 		if err != nil {
 			option := "--" + syntax.Option(param.Name)
-			d := eval.NotAValueOf(err, diagnostic.Place{}, param, option)
+			d := eval.NotAValueOf(err, diagnostic.Place{}, param, option, eval.AcceptedOutside(param.Type))
 			if hasSecret(task) {
 				d = d.WithMessage(diagnostic.Say("<option> does not take this value", diagnostic.FromFile(option))).WithSuggestion(diagnostic.Text{})
 			}
@@ -432,7 +432,7 @@ func choiceWith(task *check.Task, word string) *check.Variable {
 func paramEmpty(task *check.Task, param *check.Variable, hasEquals bool, after []string) error {
 	option := syntax.Option(param.Name)
 	d := diagnostic.Make(diagnostic.ParamEmpty, diagnostic.Place{}, diagnostic.FromFile(option), diagnostic.FromFile(param.Name),
-		diagnostic.FromFile(eval.Accepted(param.Type)))
+		diagnostic.FromFile(eval.AcceptedOutside(param.Type)))
 	if hasEquals || len(after) == 0 {
 		return d
 	}

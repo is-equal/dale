@@ -85,6 +85,12 @@ func TestACtrlCBeforeOrDuringTheQuestionEndsTheCallAndRunsNothing(t *testing.T) 
 
 	_, trace := s.converse(interruptedCode, []string{ctrlCKey}, "publish")
 	expectOrder(t, trace, "version", "?")
+
+	output, trace := newStage(t, "task t {\n  confirm \"Go?\"\n  run act\n}\n").converse(interruptedCode, []string{ctrlCKey}, "t")
+	expectOrder(t, trace, "?")
+	if strings.Contains(output, "the answer was not yes") {
+		t.Errorf("a Ctrl-C at the question of the start counts as a no:\n%s", output)
+	}
 }
 
 const tasksBAndC = "\ntask b {\n  run act make\n}\ntask c {\n  run act c\n}\n"
@@ -176,20 +182,23 @@ func TestANoInTheMiddleStopsTheTaskAndRunsItsOnExit(t *testing.T) {
 
 	_, trace = s.converse(interruptedCode, []string{"y", ctrlCKey}, "a")
 	expectOrder(t, trace, "?", "one", "?", "cleanup")
+
+	_, trace = s.converse(1, []string{"n"}, "a")
+	expectOrder(t, trace, "?", "cleanup")
 }
 
-func TestANoSaysThatNothingRanOnlyIfItIsTrue(t *testing.T) {
-	const nothing = "error: nothing was run"
+func TestANoAtItsLineSaysIfOtherStepsRan(t *testing.T) {
+	const onlyValues, others = "  Cause: the answer was not yes\n", "  Cause: the answer was not yes, and other steps already ran\n"
 	for steps, want := range map[string]string{
-		"tag = run act yes\nconfirm \"Go ${tag}?\"":             nothing,
-		"tag = run tag-of\nconfirm \"Go ${tag}?\"":              "error: a stopped at this question",
-		"in \".\" {\ntag = run act yes\nconfirm \"${tag}?\"\n}": "error: a stopped at this question",
-		"needs c\ntag = run act yes\nconfirm \"Go ${tag}?\"":    "error: a stopped at this question",
+		"tag = run act yes\nconfirm \"Go ${tag}?\"":             onlyValues,
+		"tag = run tag-of\nconfirm \"Go ${tag}?\"":              others,
+		"in \".\" {\ntag = run act yes\nconfirm \"${tag}?\"\n}": others,
+		"needs c\ntag = run act yes\nconfirm \"Go ${tag}?\"":    others,
 	} {
 		s := newStage(t, "task a {\n"+steps+"\n}\n"+tasksBAndC+"function tag-of {\nrun act fetch\nreturn \"v1\"\n}\n")
 		output, _ := s.converse(1, []string{"n"}, "a")
-		expectText(t, output, want)
-		if hasPlan := strings.Contains(output, "Plan\n"); hasPlan != (want == nothing) {
+		expectText(t, output, "error: a stopped at this question\n"+want)
+		if hasPlan := strings.Contains(output, "Plan\n"); hasPlan != (want == onlyValues) {
 			t.Errorf("the question has the plan: %v\n%s", hasPlan, output)
 		}
 	}

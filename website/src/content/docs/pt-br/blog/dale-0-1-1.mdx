@@ -60,17 +60,19 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 
   O mesmo acontece entre tarefas. Se `release` precisa de `lint` e depois de `publish`, a pergunta de `publish` vem depois do `lint`. Uma pergunta que só tem `needs` e valores conhecidos acima dela continua vindo antes de tudo.
 
+  Num `needs parallel`, uma pergunta na linha dela vem enquanto as outras tarefas rodam. Um não então para só a tarefa dela, e as outras seguem. Na 0.1.0, todas as perguntas vinham antes, e com um não nada rodava.
+
 ## Mudou
 
 - **O [`confirm`](/pt-br/reference/confirm/#perguntar-entre-dois-passos) também fica entre dois passos,** e num `for`, num `in` ou no bloco de um comando. Nada abaixo dele roda sem um sim. Antes, ele só vinha antes dos passos.
 - **Uma tarefa pode verificar algo antes do [`needs`](/pt-br/reference/needs/#verificar-algo-antes).** Uma linha que guarda um valor, mostra ou pergunta também pode vir acima dele. `param`, `env NAME: type` e `needs` vão em qualquer ordem.
-- **O [`return`](/pt-br/reference/return/#sair-mais-cedo-de-uma-tarefa) encerra uma tarefa mais cedo,** sem um erro. O resultado diz onde: `done, returned at line 4`.
-- **[O recuo pode ser com tabs](/pt-br/reference/rules/#o-que-um-arquivo-tem),** como com espaços. Só dentro de um texto com `"""`, não misture os dois.
+- **O [`return`](/pt-br/reference/return/#sair-mais-cedo-de-uma-tarefa) encerra uma tarefa mais cedo,** sem um erro. O resultado diz onde: `done, returned at line 4`. Se um `on error` só tem `return`, o resultado também conta a falha como ignorada.
+- **[O recuo pode ser com tabs](/pt-br/reference/rules/#o-que-um-arquivo-tem),** como com espaços. Só dentro de um [texto com `"""`](/pt-br/reference/long-text/), não misture os dois: uma mistura é um erro, ou fica no texto.
 - **`stdin`, `timeout`, `interval` e `on error` vêm em qualquer ordem** no bloco de um [comando](/pt-br/reference/run/). Eles continuam antes dos passos do bloco.
 - **Um parâmetro, um valor do topo ou o nome de um `for` que ninguém usa é só um [aviso](/pt-br/reference/command/#--check).** Antes, uma linha que você comentava para testar algo podia parar todas as tarefas do arquivo. Um valor que uma tarefa cria e ninguém usa continua sendo um erro.
 - **O `run` pode ignorar o que uma função [devolve](/pt-br/reference/return/).** Antes, a chamada precisava de um nome para o valor, e algo tinha que usar esse nome.
 - **O [`on exit`](/pt-br/reference/on-exit/#limpar-só-num-caso) também vai dentro de um `if` e de um `in`,** ao lado do passo que ele limpa. Ele continua rodando no fim da tarefa.
-- **[A chamada](/pt-br/reference/command/) aceita `--target prod` e `--watch`,** como quase todo programa, e não só `--target=prod` e `--watch=yes`. `--watch=true` também vale. Um valor que começa com `-` ainda precisa do `=`.
+- **[A chamada](/pt-br/reference/command/) aceita `--target prod` e `--watch`,** como quase todo programa, e não só `--target=prod` e `--watch=yes`. `--watch=true` e `--watch=1` também valem. Um valor que começa com `-` ainda precisa do `=`.
 - **O [`dale --check`](/pt-br/reference/command/#--check) tem dois avisos novos:** para `run test` quando `test` também é uma tarefa, e para uma função que você chama dentro de um `in` e que roda na raiz do projeto.
 - **A dale esconde mais de um [`secret`](/pt-br/reference/secret/#o-que-a-dale-esconde).** Na saída que passa pela dale, a 0.1.0 mostrava um segredo, ou uma linha dele, com menos de 4 letras. Agora ele também vira `***`. Num segredo que é um JSON, cada texto e cada número vira. A dale também reconhece o segredo em URL, JSON, XML, base64 ou hexadecimal, com qualquer sinal que o programa escape e qualquer largura de linha. Por isso, um segredo curto pode esconder partes da saída comum.
 - **No GitHub Actions, cada linha de uma tarefa paralela tem o nome dela na frente,** como em qualquer outro lugar: `lint | 3 problems`. Antes, a saída vinha num grupo, e o texto podia aparecer fora dele. Um problem matcher que procura o começo da linha não a acha numa tarefa paralela.

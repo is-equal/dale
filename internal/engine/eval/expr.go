@@ -198,7 +198,7 @@ func (f *Frame) argument(p check.Variable, word syntax.Word) (value.Value, error
 	}
 	read, err := Convert(p.Name, p.Type, v)
 	if err != nil {
-		return value.Value{}, NotAValueOf(err, word.At, p, p.Name)
+		return value.Value{}, NotAValueOf(err, word.At, p, p.Name, Accepted(p.Type))
 	}
 	return read, nil
 }

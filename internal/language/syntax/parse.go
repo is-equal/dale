@@ -413,7 +413,9 @@ func (p *parser) failStep(t token) {
 		p.fail(diagnostic.New(diagnostic.NoStdinHere, at, t.text, t.text+" goes inside the { } of a run"))
 	case setting != "":
 		p.unexpected(t, t.text+" goes inside the { } of a command")
-	case t.is("param", "needs", "help"):
+	case t.is("needs"):
+		p.unexpected(t, "needs is a line of the task itself, and not of a block inside it")
+	case t.is("param", "help"):
 		p.unexpected(t, t.text+" goes at the start of a task")
 	case t.is("$") && !p.isGap(t.to):
 		p.readDollarAtom("=")

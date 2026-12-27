@@ -337,13 +337,10 @@ func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block) 
 	if !isInside && !s.cleanup {
 		s.task.r.Screen.Handled(s.task.view.Name)
 	}
-	if isReturn {
-		return err
-	}
 	if check.IgnoresFailure(block) {
 		s.task.ignored = append(s.task.ignored, s.shown(command, f))
 	}
-	return nil
+	return err // nil, or the return
 }
 
 func (s *scope) shown(command *syntax.Command, f *failure) terminal.Failure {

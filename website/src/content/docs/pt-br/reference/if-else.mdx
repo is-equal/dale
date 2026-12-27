@@ -50,10 +50,10 @@ start watch=no   done   2.4s
 $ dale start --watch=on
 
 error: "on" is not a value of param --watch
-  Cause: watch accepts yes, no
+  Cause: watch accepts yes, no, true, false, 1, 0
 ```
 
-`watch` só aceita `yes` ou `no`, então nada rodou.
+`watch` não aceita `on`, então nada rodou.
 
 </Column>
 </Columns>

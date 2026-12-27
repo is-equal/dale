@@ -27,7 +27,7 @@ build target=production   done   8.0s
 - El nombre de la tarea va primero. Después, el orden no importa, salvo lo que sigue a `--`.
 - Un parámetro es `--name=value`, o `--name value`. Con el `=`, el valor empieza después del primero. `param web_port` es `--web-port`.
 - Un valor que empieza con `-` necesita el `=`, como en `--name=-x`, porque dale podría tomarlo por una opción. Por eso, para un valor que viene de fuera, como en un script, escribe `--name="$VALUE"`.
-- Un [`yes or no`](/es/reference/yes-no/) no necesita un valor: `--watch` es lo mismo que `--watch=yes`. Para decir que no, escribe `--watch=no`.
+- Un [`yes or no`](/es/reference/yes-no/) no necesita un valor: `--watch` es lo mismo que `--watch=yes`. Para decir que no, escribe `--watch=no`. `true`, `false`, `1` y `0` también sirven, como en una variable de entorno.
 - Un valor con un espacio necesita comillas: `--name="Ana Lima"`.
 - Un [`param`](/es/reference/param/) sin valor por defecto es obligatorio.
 - La última línea muestra los parámetros, también los que tienen un valor por defecto. Un [`secret`](/es/reference/secret/) muestra solo su nombre.

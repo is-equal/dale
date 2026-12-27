@@ -24,7 +24,7 @@ func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 }
 
 func (b *body) onError(block *syntax.Block, st state, command string, output syntax.Step) path {
-	if IgnoresFailure(block) {
+	if onlyPrints(block.Steps) {
 		b.report(diagnostic.New(diagnostic.WarnOnlyPrints, b.wordIn(block.At, "on error")))
 	}
 	after, ends := b.block(block, st.copy(), surroundings{noConfirm: "on error", noExit: "on error", exitCode: true, output: output})
@@ -53,10 +53,21 @@ func DoesWork(block *syntax.Block) bool {
 	return works
 }
 
-// IgnoresFailure tells whether an on error only prints. Any other step, such as fail, a new value or
-// another command, handles the failure.
+// IgnoresFailure tells whether an on error only prints, or ends with a return without a value. Any other step, such as
+// fail, a new value or another command, handles the failure.
 func IgnoresFailure(onError *syntax.Block) bool {
-	return len(onError.Steps) > 0 && !slices.ContainsFunc(onError.Steps, func(step syntax.Step) bool {
+	last := len(onError.Steps) - 1
+	if last < 0 {
+		return false
+	}
+	if back, ok := onError.Steps[last].(*syntax.Return); ok && back.Value == nil {
+		return last == 0 || onlyPrints(onError.Steps[:last])
+	}
+	return onlyPrints(onError.Steps)
+}
+
+func onlyPrints(steps []syntax.Step) bool {
+	return len(steps) > 0 && !slices.ContainsFunc(steps, func(step syntax.Step) bool {
 		_, isPrint := step.(*syntax.Print)
 		return !isPrint
 	})

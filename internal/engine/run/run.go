@@ -69,7 +69,7 @@ type runner struct {
 	// oneOutput tells whether the two outputs of dale go to the same place.
 	oneOutput bool
 	// worked tells whether a program began that did more than give a value to a line above a needs or a confirm. Until
-	// then, a no means that nothing was run.
+	// then, a question has the plan, and a no does not say that other steps already ran.
 	worked   atomic.Bool
 	cleaning atomic.Int32 // the tasks whose on exit runs
 

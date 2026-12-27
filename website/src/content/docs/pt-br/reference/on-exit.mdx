@@ -261,7 +261,7 @@ run npm test
 
 ## Quando ele não roda
 
-- **A tarefa parou antes desta linha.** Um passo acima falhou, falta um programa, ou a pessoa não [confirmou](/pt-br/reference/confirm/).
+- **A tarefa parou antes desta linha.** Um passo acima falhou, falta um programa, ou a pessoa disse não a um [`confirm`](/pt-br/reference/confirm/) acima dela. Um `on exit` acima da pergunta também roda depois de um não, mesmo que nenhum passo tenha rodado.
 - **Algo encerrou a dale à força,** como um `kill -9` ou uma queda de energia. Se o que sobrar atrapalhar a próxima execução, faça a limpeza também no começo da tarefa.
 
 Depois de um Ctrl-C, ele também não apaga nada [fora do projeto](/pt-br/reference/folder-delete/#fora-do-projeto), porque nessa hora a dale não pergunta. Ela mostra o erro e segue com o bloco.

@@ -133,19 +133,16 @@ func joinPath(folder, name diagnostic.Text) diagnostic.Text {
 	return joined
 }
 
-// NotAValueOf is the error of a value that a param does not take. written is the param as the call writes it.
-func NotAValueOf(err error, at diagnostic.Place, p check.Variable, written string) diagnostic.Problem {
+// NotAValueOf is the error of a value that a param does not take. written is the param as the call writes it, and
+// accepted says what the param takes there.
+func NotAValueOf(err error, at diagnostic.Place, p check.Variable, written, accepted string) diagnostic.Problem {
 	d := diagnostic.Make(diagnostic.NotAValueOf, at, got(err, p.Name, p.Type), diagnostic.FromFile(written), diagnostic.FromFile(p.Name),
-		diagnostic.FromFile(Accepted(p.Type)))
+		diagnostic.FromFile(accepted))
 	return d.WithSuggestion(nearestOption(err, p.Name, p.Type))
 }
 
 func wrongVariable(err error, name string, t check.Type) error {
-	accepted := Accepted(t)
-	if t.Kind == syntax.YesNoType {
-		accepted += ", true, false, 1, 0"
-	}
-	d := diagnostic.Make(diagnostic.EnvValue, diagnostic.Place{}, got(err, name, t), diagnostic.FromFile(name), diagnostic.FromFile(accepted))
+	d := diagnostic.Make(diagnostic.EnvValue, diagnostic.Place{}, got(err, name, t), diagnostic.FromFile(name), diagnostic.FromFile(AcceptedOutside(t)))
 	return d.WithSuggestion(nearestOption(err, name, t))
 }
 
@@ -172,6 +169,14 @@ func got(err error, name string, t check.Type) diagnostic.Text {
 		return value.Mark(name)
 	}
 	return wrong.Got.Quoted()
+}
+
+// AcceptedOutside is Accepted for the terminal and the environment, where a yes or no has more forms than in the file.
+func AcceptedOutside(t check.Type) string {
+	if t.Kind == syntax.YesNoType {
+		return Accepted(t) + ", true, false, 1, 0"
+	}
+	return Accepted(t)
 }
 
 // Accepted says what a type takes, as in "env accepts staging, production".

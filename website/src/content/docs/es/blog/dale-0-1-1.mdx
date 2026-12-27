@@ -60,17 +60,19 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 
   Lo mismo pasa entre tareas. Si `release` necesita `lint` y después `publish`, la pregunta de `publish` llega después de `lint`. Una pregunta que arriba solo tiene `needs` y valores conocidos sigue llegando antes que todo.
 
+  En un `needs parallel`, una pregunta en su línea llega mientras se ejecutan las otras tareas. Un no detiene entonces solo su propia tarea, y las otras siguen. En la 0.1.0, todas las preguntas llegaban primero, y con un no no se ejecutaba nada.
+
 ## Cambió
 
 - **[`confirm`](/es/reference/confirm/#preguntar-entre-dos-pasos) también va entre dos pasos,** y en un `for`, en un `in` o en el bloque de un comando. Nada de lo que está debajo se ejecuta sin un sí. Antes, solo iba antes de los pasos.
 - **Una tarea puede revisar algo antes de su [`needs`](/es/reference/needs/#revisar-algo-antes).** Una línea que guarda un valor, muestra o pregunta también puede ir arriba. `param`, `env NAME: type` y `needs` van en cualquier orden.
-- **[`return`](/es/reference/return/#salir-antes-de-una-tarea) termina una tarea antes,** sin un error. El resultado dice dónde: `done, returned at line 4`.
-- **[La sangría puede ser con tabuladores](/es/reference/rules/#qué-tiene-un-archivo),** igual que con espacios. Solo dentro de un texto con `"""`, no mezcles los dos.
+- **[`return`](/es/reference/return/#salir-antes-de-una-tarea) termina una tarea antes,** sin un error. El resultado dice dónde: `done, returned at line 4`. Si un `on error` solo tiene `return`, el resultado también cuenta la falla como ignorada.
+- **[La sangría puede ser con tabuladores](/es/reference/rules/#qué-tiene-un-archivo),** igual que con espacios. Solo dentro de un [texto con `"""`](/es/reference/long-text/), no mezcles los dos: una mezcla es un error, o se queda en el texto.
 - **`stdin`, `timeout`, `interval` y `on error` van en cualquier orden** en el bloque de un [comando](/es/reference/run/). Siguen yendo antes de los pasos del bloque.
 - **Un parámetro, un valor del principio del archivo o el nombre de un `for` que nadie usa es solo una [advertencia](/es/reference/command/#--check).** Antes, una línea que comentabas para probar algo podía detener todas las tareas del archivo. Un valor que crea una tarea y nadie usa sigue siendo un error.
 - **`run` puede ignorar lo que una función [devuelve](/es/reference/return/).** Antes, la llamada necesitaba un nombre para el valor, y algo tenía que usar ese nombre.
 - **[`on exit`](/es/reference/on-exit/#limpiar-solo-en-un-caso) también va dentro de un `if` y de un `in`,** al lado del paso que limpia. Sigue ejecutándose al final de la tarea.
-- **[La llamada](/es/reference/command/) acepta `--target prod` y `--watch`,** como casi todos los programas, y no solo `--target=prod` y `--watch=yes`. `--watch=true` también sirve. Un valor que empieza con `-` todavía necesita el `=`.
+- **[La llamada](/es/reference/command/) acepta `--target prod` y `--watch`,** como casi todos los programas, y no solo `--target=prod` y `--watch=yes`. `--watch=true` y `--watch=1` también sirven. Un valor que empieza con `-` todavía necesita el `=`.
 - **[`dale --check`](/es/reference/command/#--check) tiene dos advertencias nuevas:** para `run test` cuando `test` también es una tarea, y para una función que llamas dentro de un `in` y que se ejecuta en la carpeta del proyecto.
 - **dale oculta más de un [`secret`](/es/reference/secret/#lo-que-dale-oculta).** En la salida que pasa por dale, la 0.1.0 mostraba un secreto, o una línea de él, con menos de 4 letras. Ahora también se convierte en `***`. En un secreto que es un JSON, también cada texto y cada número. dale también reconoce el secreto en URL, JSON, XML, base64 o hexadecimal, con cualquier signo que el programa escape y cualquier ancho de línea. Por eso, un secreto corto puede ocultar partes de la salida común.
 - **En GitHub Actions, cada línea de una tarea paralela tiene su nombre delante,** como en cualquier otro lugar: `lint | 3 problems`. Antes, la salida venía en un grupo, y el texto podía aparecer fuera de él. Un problem matcher que busca el comienzo de la línea no la encuentra en una tarea paralela.

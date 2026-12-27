@@ -267,7 +267,7 @@ run npm test
 
 ## When it does not run
 
-- **The task stopped before this line.** A step above it failed, a program is missing, or the person did not [confirm](/reference/confirm/).
+- **The task stopped before this line.** A step above it failed, a program is missing, or the person said no to a [`confirm`](/reference/confirm/) above it. An `on exit` above the question runs after a no too, even if no step ran.
 - **Something ended dale by force,** such as `kill -9` or a power cut. If what is left behind breaks the next run, clean up at the start of the task too.
 
 After Ctrl-C, it also does not delete anything [outside the project](/reference/folder-delete/#outside-the-project), because dale does not ask at that moment. It shows the error and goes on with the block.
