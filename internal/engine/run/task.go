@@ -251,7 +251,10 @@ func (k *task) finish(failed, stopped bool) {
 		}
 	})
 	k.mu.Lock()
-	ran := schedule.PastRun{Memory: int64(k.peak), CPUTime: k.cpu, Duration: end.Sub(k.view.Start), Failed: failed}
+	ran := schedule.PastRun{Memory: int64(k.peak), CPUTime: k.cpu, Failed: failed}
+	if !k.view.Start.IsZero() { // after a needs, only another line starts the clock again
+		ran.Duration = end.Sub(k.view.Start)
+	}
 	k.mu.Unlock()
 	if k.r.History == nil || ran.Memory == 0 || stopped {
 		return
