@@ -27,7 +27,8 @@ type task struct {
 	ended  chan struct{}
 	worked bool
 	code   int // of its failure
-	// cut tells whether a Ctrl-C came before all of the task ended, also its on exit, or a mild stop before all its steps.
+	// cut tells whether a Ctrl-C came before all of the task ended, also its on exit, or a mild stop before all its steps, or
+	// three Ctrl-C before the end of its on exit.
 	cut      bool
 	forecast schedule.Forecast
 	// cleaningBegan tells whether an on exit started a program, and cleaningCut whether one did not end.
@@ -201,7 +202,7 @@ func (k *task) conclude(err error) bool {
 		}
 	}
 	cleaning := k.scope.cleanUp()
-	k.cut = stopped || k.r.interrupted() && !k.r.StoppedBy().Mild
+	k.cut = stopped || k.cleaningCut || k.r.interrupted() && !k.r.StoppedBy().Mild
 	if cleaning != nil {
 		failLate(cleaning)
 		k.say(cleaning.text())

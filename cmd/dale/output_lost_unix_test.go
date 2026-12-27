@@ -151,6 +151,26 @@ func TestATaskThatDidAllItsStepsGives0AlsoWithoutAReader(t *testing.T) {
 	}
 }
 
+// All the steps ended before the reader was missed, so only the cleanup that did not end tells that the call was cut.
+func TestAnOnExitThatThreeCtrlCCutIsNoSuccessWithoutAReader(t *testing.T) {
+	s := newStage(t, "task t {\n  on exit {\n    print \"text\"\n    run act stubborn\n    run act never\n  }\n  run act work\n}\n")
+	c := s.startInto(withoutReader(t), "t")
+	s.next().end(0, "")
+	cleanup := s.next()
+	for range 3 {
+		if err := c.cmd.Process.Signal(os.Interrupt); err != nil {
+			t.Fatal(err)
+		}
+		// Two equal signals that wait at the same time become one.
+		time.Sleep(100 * time.Millisecond)
+	}
+	expectText(t, s.expect(c, 141), "On exit: stopped")
+	expectOrder(t, []string{cleanup.words}, "stubborn")
+	if len(s.began) > 0 {
+		t.Errorf("%s began after the three Ctrl-C", s.next().words)
+	}
+}
+
 func TestARealFailureKeepsItsCodeWhenTheReaderWentAway(t *testing.T) {
 	for name, one := range map[string]struct {
 		file    string
