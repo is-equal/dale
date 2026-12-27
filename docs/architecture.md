@@ -33,6 +33,8 @@ The module is at the root of the repository, `github.com/is-equal/dale`. The bin
 1. **Only one place starts programs.** The group, the Job Object and the list of the guardian apply to every program.
 2. **The tree keeps file, line, column and comments.** The file is part of the place, because of `include`. Without the comments, `--fmt` would need another parser.
 3. **The plan comes before the run.** It keeps the tasks, the values, the programs and the questions. `--dry-run`, the search for the programs, the question and the run read the same plan. So what the person approves is what runs. A step that the plan does not know is an error [unknown-step], and nothing runs.
+   - **The run asks each question that nobody approved.** The plan finds the questions of the start and gives the run only the ones that got a yes. So a mistake of the plan can ask too much, and never too little.
+   - A task has one list of lines, and `needs` and `confirm` are in it. No part of dale runs a line outside its turn.
 4. **Only one place writes on the screen.** The secrets disappear there, and a question in the middle of the task does not mix with anything. `cmd/dale` writes only three lines without it. The first is the name of a `tasks.dale` of a folder above. The others are the errors of a lost output and of an [end by force](#34-the-end-by-force), because the screen is closed or can hang there.
 5. **The decision to start is only a calculation.** To change a number does not touch who runs, and the test does not wait.
 6. **The type of a value says if it can be missing,** because `nil`, `number` and `version` go through the same check.
@@ -275,7 +277,7 @@ dale shows **one live line** below the output, and only while no program owns th
 
 | Moment | What appears |
 |---|---|
-| the first `run` or `print` of a task, in a call with several | `▸ publish  4 of 4`, and then the output, with nothing over it. The number is the position in the order in which the tasks started. A task that starts no program counts too, and a skipped one does not. With only one task, no line |
+| the first `run` or `print` of a task, in a call with several | `▸ publish  4 of 4`, and then the output, with nothing over it. The number is the position in the order in which the tasks started. A task that starts no program counts too, and a skipped one does not. A task that waited in the middle, for a `needs` or for resources, gets the line again. With only one task, no line |
 | the first `run` or `print` of an item of a `for` | `▸ site  1 of 2`, and then the output. The number is the position of the item in the list. An item without `run` or `print` has no line, because a `for` that only calculates would fill the screen |
 | `for` over a `glob` that found nothing | `▸ migrations/*.sql: no files` |
 | an action that created the folders of the destination (0.2) | `▸ created the folder build/reports`, at once. The rules are in [Actions that change something](language.md#29-actions-that-change-something) |
@@ -285,11 +287,12 @@ dale shows **one live line** below the output, and only while no program owns th
 | `download` (0.2) and `request` (0.3) | the lines of [Network requests](language.md#313-network-requests) |
 | parallel | each line with the name of the task in front, and the live line below. The failures wait for the end, as [The screen](language.md#44-the-screen) says |
 | task that failed | `✗ test-api failed` in the live line, also during its `on exit` |
+| a question | the live line goes away, and the lines of the other tasks wait. In plain text, the line of every 30 s waits too, because all of them would come together after the answer |
 | `spawn` in the wait | `⠋ dev  2 running, Ctrl-C stops them` |
 | wait for a `lock` | `waiting for lock database: migrate is using it, 40s, in another terminal` |
 | wait for a resource | `test-api waiting for memory: needs 1.5 GB, 3.9 GB free (1.6 GB for the system, 1 GB for running tasks)`; `waiting for memory: the system has little left`; `waiting for cpu: needs 1.1 of 8 cores, 7.1 are taken`; `waiting: first run of test-api, starting a few at a time`; `waiting: build goes first, because it waits longer` |
 | it started, but may not fit | `low memory: test-api starts anyway, needs about 9 GB, 4 GB free; if it gets slow, close other programs` |
-| end | `✓` or `✗`, task, parameters, `done` or `failed`, ignored failures, skipped steps, time and wait: `41s, waited 18s for memory`. The reason appears only if it is `memory`, `cpu` or `lock`; in the other cases, it is `waited 2s`. With several, the list and the line `Total` |
+| end | `✓` or `✗`, task, parameters, `done` or `failed`, the line of a `return` that left steps out, ignored failures, skipped steps, time and wait: `41s, waited 18s for memory`. The reason appears only if it is `memory`, `cpu` or `lock`; in the other cases, it is `waited 2s`. With several, the list and the line `Total` |
 
 The numbers of a wait are the ones of questions 3 and 4 of [How many tasks at the same time](#4-how-many-tasks-at-the-same-time): the margin, `missing`, 0.6 of the CPU forecast and `busy`. What the task asks for goes up to the next tenth, and what is free goes down. So the calculation that the person does never says that the task fits. If who takes the most is in another dale, the line ends with `build is using 4.2 GB, in another terminal`.
 
@@ -369,6 +372,8 @@ Start with the file of the row, and run its test with `go test ./<package> -run 
 | a parallel task waits too long, or starts when it does not fit | `Decide`, in `internal/engine/schedule/schedule.go` | `TestEachWaitSaysItsReason`, in `internal/engine/schedule` |
 | `first run` in every call, or the warning [warn-cache] | `openStore`, in `cmd/dale/project.go`, and `internal/engine/schedule/history.go` | `TestACallWithoutACacheFolderWorksAndSaysItOnceOnlyIfItChangesTheRun`, in `cmd/dale` |
 | `--dry-run` does not show a step, or the error [unknown-step] | `internal/engine/plan/show.go` and `internal/engine/plan/programs.go` | `TestEachStepThatAPersonApprovesInADryRunIsAStepThatRuns`, in `cmd/dale` |
+| a question comes at the wrong time, or not at all | when: `internal/engine/plan/questions.go`; the question itself: `internal/engine/run/ask.go` | `TestAQuestionComesAtItsLineOrAtTheStart` and `TestNothingBelowAQuestionRunsWithoutAYes`, in `cmd/dale` |
+| the lines of a task run in the wrong order | `perform`, in `internal/engine/run/task.go` | `TestARandomFileRunsInTheWrittenOrderAndNothingBelowAQuestionRunsWithoutAYes`, in `internal/engine/run` |
 | `is not installed` for a program that exists | `LookPath`, in `internal/system/path_list.go`, and `Require`, in `internal/engine/plan/programs.go` | `TestAProgramIsFoundInPathAndNeverInTheCurrentFolder`, in `internal/system` |
 | an error of the check that is missing, is extra or points to the wrong place | `internal/language/check`; the text is in `internal/diagnostic/table.go` | `TestEachMistakeHasItsErrorInItsPlace`, in `internal/language/check` |
 | `did you mean` with the wrong word | `internal/diagnostic/nearest.go` | `TestNearestFindsATypingMistakeAndNothingElse`, in `internal/diagnostic` |

@@ -10,7 +10,7 @@ rules:
   - "Se ela não devolve um valor, não precisa de `return`."
   - "O nome usa letras minúsculas, números, `-` e `_`, e começa por letra."
   - "Se um passo dela falha, a função termina ali. Um `on error` na chamada cuida de todos os passos."
-  - "Ela não tem `needs`. Se devolve um valor, quem chama precisa guardá-lo."
+  - "Ela não tem `needs` nem `confirm`. Quem chama pode ignorar o valor que ela devolve."
 aliases: ["método", "sub-rotina", "reaproveitar código", "tarefa interna", "def", "helper", "macro"]
 ---
 

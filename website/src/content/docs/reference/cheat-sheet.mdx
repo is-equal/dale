@@ -72,7 +72,7 @@ task publish {
 - **22** A parameter: `dale publish --target=production`.
 - **23** Reads a secret from the environment. Required. dale never shows its value.
 - **24** First, runs the task `test`.
-- **25** Asks a person before anything runs. It comes before the steps. A line that only keeps a value, such as line 26, may also come above it.
+- **25** Asks a person. Nothing below it runs without a yes. Here dale asks before anything runs, because only `needs` is above it.
 - **26** Keeps the output of a program in `app_version`.
 - **27** Puts a text together with other values.
 - **28** Passes the value as one argument.

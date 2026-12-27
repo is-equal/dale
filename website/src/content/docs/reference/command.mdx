@@ -323,7 +323,7 @@ Nothing was run.
 
 - The tasks below `At the same time` come from [`needs parallel`](/reference/needs-parallel/). One that waits for another says so, as in `website, after 3`. With little free memory, dale can still start one later.
 - A [`secret`](/reference/secret/) shows only its name, also inside a longer text. If the variable of a secret is missing or empty, the plan appears anyway, and a line below it says what the real run needs: `The real run needs a secret that is missing or empty: API_TOKEN`. Any other missing variable is an error.
-- A task with a [`confirm`](/reference/confirm/) shows its question. `may ask` means that only the run knows whether the question comes.
+- A task with a [`confirm`](/reference/confirm/) shows its question, beside the task if dale asks before everything else, or at its line. `may ask` means that only the run knows whether the question comes.
 - An [`if`](/reference/if/) with a known answer shows only the steps that will run. With an answer that depends on the run, it shows the question.
 - A [`for`](/reference/for/) shows its list, and its steps once.
 - `continues if it fails` marks a command whose [`on error`](/reference/on-error/) has nothing to show, such as one that only prints.

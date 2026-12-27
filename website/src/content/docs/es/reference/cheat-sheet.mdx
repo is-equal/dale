@@ -72,7 +72,7 @@ task publish {
 - **22** Un parámetro: `dale publish --target=production`.
 - **23** Lee un secreto del entorno. Es obligatorio. dale nunca muestra su valor.
 - **24** Antes, ejecuta la tarea `test`.
-- **25** Pregunta a una persona antes de ejecutar nada. Va antes de los pasos. Una línea que solo guarda un valor, como la 26, también puede ir arriba.
+- **25** Pregunta a una persona. Nada de lo que está debajo se ejecuta sin un sí. Aquí dale pregunta antes que todo, porque arriba solo hay `needs`.
 - **26** Guarda la salida de un programa en `app_version`.
 - **27** Arma un texto con otros valores.
 - **28** Pasa el valor como un solo argumento.

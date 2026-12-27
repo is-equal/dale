@@ -22,7 +22,7 @@ task push {
 }
 ```
 
-Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NAME: type`](/es/reference/env-input/), [`needs`](/es/reference/needs/), [`confirm`](/es/reference/confirm/) y, después, los pasos. Una línea que solo guarda un valor puede ir antes del `confirm`, para [mostrarlo en la pregunta](/es/reference/confirm/#mostrar-un-valor-en-la-pregunta). Un [`lock`](/es/reference/lock/) va en la primera línea, después del nombre de la tarea. Omite lo que no necesites.
+Una tarea también tiene un orden: [`help`](/es/reference/help/), [`param`](/es/reference/param/), [`env NAME: type`](/es/reference/env-input/), [`needs`](/es/reference/needs/) y, después, los pasos. Los tres del medio van en cualquier orden. dale ejecuta `needs`, [`confirm`](/es/reference/confirm/) y los pasos en el orden en que los escribes. Arriba de `needs` solo va una línea que guarda un valor, [revisa algo](/es/reference/needs/#revisar-algo-antes), muestra o pregunta. Un [`lock`](/es/reference/lock/) va en la primera línea, después del nombre de la tarea. Omite lo que no necesites.
 
 Cada paso tiene su propia línea. Un bloque se abre con `{` al final de la línea y se cierra con `}`. La sangría es solo para las personas, con espacios o con tabuladores: no cambia el sentido.
 
@@ -275,8 +275,8 @@ dale no trae los programas que llamas. `run grep` y `run ./deploy.sh` dependen d
 
 ## El orden de una ejecución
 
-1. **El plan y la pregunta.** Si la tarea tiene un [`confirm`](/es/reference/confirm/), o necesita una tarea que lo tiene, dale muestra el plan y pregunta. Solo se ejecutaron las líneas de arriba de la pregunta que guardan un valor, como `app_version = run git describe --tags`.
-2. **Las tareas que necesita.** Cada [`needs`](/es/reference/needs/) ejecuta una tarea, de arriba hacia abajo, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo. Si una falla, las líneas siguientes no empiezan, pero las otras tareas del mismo `needs parallel` se ejecutan hasta el final.
+1. **El plan y la primera pregunta.** Si dale ya conoce todo lo que está arriba de un [`confirm`](/es/reference/confirm/) de la llamada, muestra el plan y pregunta. Cualquier otra pregunta llega [en su línea](/es/reference/confirm/#cuándo-llega-la-pregunta).
+2. **Las tareas que necesita.** Las líneas de arriba de `needs` se ejecutan antes. Cada [`needs`](/es/reference/needs/) ejecuta una tarea, de arriba hacia abajo, y [`needs parallel`](/es/reference/needs-parallel/) ejecuta varias al mismo tiempo. Si una falla, las líneas siguientes no empiezan, pero las otras tareas del mismo `needs parallel` se ejecutan hasta el final.
 3. **Los pasos,** de arriba hacia abajo. Una tarea con un [`lock`](/es/reference/lock/) primero espera a que ninguna otra tarea use el candado.
 4. **La limpieza.** dale detiene los programas de [`spawn`](/es/reference/spawn/) y después ejecuta [`on exit`](/es/reference/on-exit/).
 
@@ -357,7 +357,7 @@ tasks.dale:3:3  error: docker failed with exit code 1
 - **Un `timeout` que se acaba,** en un [`check`](/es/reference/check/) o en un [`run`](/es/reference/run/#un-límite-de-tiempo).
 - **Un programa de [`spawn`](/es/reference/spawn/) que falla** mientras la tarea sigue en marcha.
 - **Ctrl-C.**
-- **Una respuesta que no es sí** a un [`confirm`](/es/reference/confirm/). No se ejecuta ningún paso.
+- **Una respuesta que no es sí** a un [`confirm`](/es/reference/confirm/). Nada de lo que está debajo se ejecuta.
 - **Una tarea que necesita y que falló.** Los pasos de esta tarea no se ejecutan. Las otras tareas de un [`needs parallel`](/es/reference/needs-parallel/) igual se ejecutan hasta el final.
 
 ```dale fragment

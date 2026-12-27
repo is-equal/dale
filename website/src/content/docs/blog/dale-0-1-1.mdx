@@ -38,8 +38,33 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - **`dale --check` finds lines that 0.1.0 ignored.** In a file with some mistakes, such as a second `{` below the line that opens a block, 0.1.0 left lines out without an error.
 - **A wrong path of a script can stop the task in the middle.** With `run git push` and then `run ./scripts/notify.sh`, 0.1.0 looked for the script before the first step. Now the push runs first, because [an earlier program can create such a file](/reference/rules/#before-the-first-step), and the error comes at the line of the script. `dale --check` warns before.
 
+- **A question can come after the tasks of `needs`.** 0.1.0 ran the lines above a [`confirm`](/reference/confirm/#when-the-question-comes) before everything else. Now dale runs a task in the order in which you write it. To ask before the build, write `needs` below the question:
+
+  ```dale fragment
+  # Asked before the build in 0.1.0, and asks after it now
+  task publish {
+    needs build
+    app_version = run git describe --tags
+    confirm "Publishes ${app_version}"
+    run ./publish.sh
+  }
+
+  # Asks before the build
+  task publish {
+    app_version = run git describe --tags
+    confirm "Publishes ${app_version}"
+    needs build
+    run ./publish.sh
+  }
+  ```
+
+  The same happens between tasks. If `release` needs `lint` and then `publish`, the question of `publish` comes after `lint`. A question with only `needs` and known values above it still comes before everything.
+
 ## Changed
 
+- **[`confirm`](/reference/confirm/#ask-between-two-steps) goes between two steps too,** and in a `for`, an `in` or the block of a command. Nothing below it runs without a yes. Before, it came only before the steps.
+- **A task can check something before its [`needs`](/reference/needs/#check-something-first).** A line that keeps a value, prints or asks can come above it too. `param`, `env NAME: type` and `needs` go in any order.
+- **[`return`](/reference/return/#leave-a-task-early) ends a task early,** without an error. The result says where: `done, returned at line 4`.
 - **[Tabs work as indentation](/reference/rules/#what-is-in-a-file),** as spaces do. Only inside a `"""` text, do not mix the two.
 - **`stdin`, `timeout`, `interval` and `on error` go in any order** in the block of a [command](/reference/run/). They still come before the steps of the block.
 - **A parameter, a value at the top or the name of a `for` that nothing uses is only a [warning](/reference/command/#--check).** Before, a line that you commented out to test something could stop every task of the file. A value that a task creates and nothing uses is still an error.
@@ -59,6 +84,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 
 ## Fixed
 
+- dale could skip a question and say nothing. If a task of `needs` made a file, and an `if` with a `confirm` looked at it, 0.1.0 looked before the file existed. Then it went on without a yes.
 - More errors show a way out, and it works. Examples are a task that you call in the middle of another one, a `run` inside an `if`, an `on error` after `name = run`, an `env NAME: type` inside a block, and a parameter that a step changes. Some of them suggested a line that was an error too.
 - `dale --help` could show the colors, the codes and the reversed text of the file.
 - An error before the first step could show a secret of the environment that the task uses.
@@ -74,7 +100,7 @@ These can stop a task that passed before. In most of them, 0.1.0 went on with a 
 - A `for` that puts many items in a list with [`add`](/reference/add/) was very slow: 100 thousand items took more than a minute. Now they take less than a second.
 - A link that leads to itself stopped a `folder … glob`. Now the search goes on, and `exists` answers no for this link.
 - When the first line of a script names a missing program, or ends with a line break of Windows, the error now says so.
-- The errors now say what to write for a `*` in a `run`, an `env` after `needs`, several names in the line of a `needs parallel`, `source` and `-h`.
+- The errors now say what to write for a `*` in a `run`, several names in the line of a `needs parallel`, `source` and `-h`.
 - In a file or in a pipe, the text before a carriage return disappeared from a line that dale writes.
 - A very long value filled the screen in an error. Now the line is cut, with its size.
 

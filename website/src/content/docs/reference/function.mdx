@@ -19,7 +19,7 @@ rules:
   - "If it gives no value back, it needs no `return`."
   - "The name uses lower-case letters, numbers, `-` and `_`, and starts with a letter."
   - "If a step of it fails, the function ends there. An `on error` in the call covers every step."
-  - "It has no `needs`. If it gives a value back, the call has to keep it."
+  - "It has no `needs` and no `confirm`. The call can ignore the value that it gives back."
 aliases: ["def", "method", "subroutine", "helper", "macro", "reuse code", "private task"]
 ---
 

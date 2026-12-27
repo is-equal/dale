@@ -38,8 +38,33 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - **O `dale --check` acha linhas que a 0.1.0 ignorava.** Num arquivo com alguns enganos, como um segundo `{` abaixo da linha que abre um bloco, a 0.1.0 deixava linhas de fora sem dar erro.
 - **Um caminho errado de um script pode parar a tarefa no meio.** Com `run git push` e depois `run ./scripts/notify.sh`, a 0.1.0 procurava o script antes do primeiro passo. Agora o push roda primeiro, porque [um programa anterior pode criar um arquivo assim](/pt-br/reference/rules/#antes-do-primeiro-passo), e o erro vem na linha do script. O `dale --check` avisa antes.
 
+- **Uma pergunta pode vir depois das tarefas do `needs`.** A 0.1.0 rodava as linhas acima de um [`confirm`](/pt-br/reference/confirm/#quando-a-pergunta-vem) antes de tudo. Agora a dale roda uma tarefa na ordem em que você escreve. Para perguntar antes do build, escreva o `needs` abaixo da pergunta:
+
+  ```dale fragment
+  # Asked before the build in 0.1.0, and asks after it now
+  task publish {
+    needs build
+    app_version = run git describe --tags
+    confirm "Publishes ${app_version}"
+    run ./publish.sh
+  }
+
+  # Asks before the build
+  task publish {
+    app_version = run git describe --tags
+    confirm "Publishes ${app_version}"
+    needs build
+    run ./publish.sh
+  }
+  ```
+
+  O mesmo acontece entre tarefas. Se `release` precisa de `lint` e depois de `publish`, a pergunta de `publish` vem depois do `lint`. Uma pergunta que só tem `needs` e valores conhecidos acima dela continua vindo antes de tudo.
+
 ## Mudou
 
+- **O [`confirm`](/pt-br/reference/confirm/#perguntar-entre-dois-passos) também fica entre dois passos,** e num `for`, num `in` ou no bloco de um comando. Nada abaixo dele roda sem um sim. Antes, ele só vinha antes dos passos.
+- **Uma tarefa pode verificar algo antes do [`needs`](/pt-br/reference/needs/#verificar-algo-antes).** Uma linha que guarda um valor, mostra ou pergunta também pode vir acima dele. `param`, `env NAME: type` e `needs` vão em qualquer ordem.
+- **O [`return`](/pt-br/reference/return/#sair-mais-cedo-de-uma-tarefa) encerra uma tarefa mais cedo,** sem um erro. O resultado diz onde: `done, returned at line 4`.
 - **[O recuo pode ser com tabs](/pt-br/reference/rules/#o-que-um-arquivo-tem),** como com espaços. Só dentro de um texto com `"""`, não misture os dois.
 - **`stdin`, `timeout`, `interval` e `on error` vêm em qualquer ordem** no bloco de um [comando](/pt-br/reference/run/). Eles continuam antes dos passos do bloco.
 - **Um parâmetro, um valor do topo ou o nome de um `for` que ninguém usa é só um [aviso](/pt-br/reference/command/#--check).** Antes, uma linha que você comentava para testar algo podia parar todas as tarefas do arquivo. Um valor que uma tarefa cria e ninguém usa continua sendo um erro.
@@ -59,6 +84,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 
 ## Corrigido
 
+- A dale podia pular uma pergunta sem avisar. Se uma tarefa do `needs` criava um arquivo, e um `if` com um `confirm` olhava esse arquivo, a 0.1.0 olhava antes de ele existir. Então ela seguia sem um sim.
 - Mais erros mostram uma saída, e ela funciona. Alguns exemplos são uma tarefa que você chama no meio de outra, um `run` dentro de um `if`, um `on error` depois de `name = run`, um `env NAME: type` dentro de um bloco e um parâmetro que um passo muda. Alguns sugeriam uma linha que também era um erro.
 - O `dale --help` podia mostrar as cores, os códigos e o texto invertido do arquivo.
 - Um erro antes do primeiro passo podia mostrar um segredo do ambiente que a tarefa usa.
@@ -74,7 +100,7 @@ Estes casos podem parar uma tarefa que passava antes. Na maioria deles, a 0.1.0 
 - Um `for` que põe muitos itens numa lista com [`add`](/pt-br/reference/add/) era muito lento: 100 mil itens levavam mais de um minuto. Agora levam menos de um segundo.
 - Um link que leva a ele mesmo parava um `folder … glob`. Agora a busca continua, e o `exists` responde que não para esse link.
 - Quando a primeira linha de um script pede um programa que falta, ou termina com uma quebra de linha do Windows, o erro agora diz isso.
-- Os erros agora dizem o que escrever no lugar de um `*` num `run`, de um `env` depois do `needs`, de vários nomes na linha de um `needs parallel`, de `source` e de `-h`.
+- Os erros agora dizem o que escrever no lugar de um `*` num `run`, de vários nomes na linha de um `needs parallel`, de `source` e de `-h`.
 - Num arquivo ou num pipe, o texto antes de um retorno de carro sumia de uma linha que a dale escreve.
 - Um valor muito longo enchia a tela num erro. Agora a linha aparece cortada, com o tamanho dela.
 

@@ -22,7 +22,7 @@ task push {
 }
 ```
 
-Uma tarefa também tem ordem: [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`env NAME: type`](/pt-br/reference/env-input/), [`needs`](/pt-br/reference/needs/), [`confirm`](/pt-br/reference/confirm/) e, depois, os passos. Uma linha que só guarda um valor pode vir antes do `confirm`, para [aparecer na pergunta](/pt-br/reference/confirm/#mostrar-um-valor-na-pergunta). Um [`lock`](/pt-br/reference/lock/) vai na primeira linha, depois do nome da tarefa. Deixe de fora o que você não precisa.
+Uma tarefa também tem ordem: [`help`](/pt-br/reference/help/), [`param`](/pt-br/reference/param/), [`env NAME: type`](/pt-br/reference/env-input/), [`needs`](/pt-br/reference/needs/) e, depois, os passos. Os três do meio vão em qualquer ordem. A dale roda `needs`, [`confirm`](/pt-br/reference/confirm/) e os passos na ordem em que você escreve. Acima do `needs` só vai uma linha que guarda um valor, [verifica algo](/pt-br/reference/needs/#verificar-algo-antes), mostra ou pergunta. Um [`lock`](/pt-br/reference/lock/) vai na primeira linha, depois do nome da tarefa. Deixe de fora o que você não precisa.
 
 Cada passo tem a sua linha. Um bloco abre com `{` no fim da linha e fecha com `}`. O recuo é só para as pessoas, com espaços ou com tabs: ele não muda o sentido.
 
@@ -275,8 +275,8 @@ A dale não traz os programas que você chama. `run grep` e `run ./deploy.sh` de
 
 ## A ordem de uma execução
 
-1. **O plano e a pergunta.** Se a tarefa tem um [`confirm`](/pt-br/reference/confirm/), ou precisa de uma tarefa que tem, a dale mostra o plano e pergunta. Só rodaram as linhas acima da pergunta que guardam um valor, como `app_version = run git describe --tags`.
-2. **As tarefas de que ela precisa.** Cada [`needs`](/pt-br/reference/needs/) roda uma tarefa, de cima para baixo, e [`needs parallel`](/pt-br/reference/needs-parallel/) roda várias ao mesmo tempo. Se uma falha, as linhas seguintes não começam, mas as outras tarefas do mesmo `needs parallel` rodam até o fim.
+1. **O plano e a primeira pergunta.** Se a dale já conhece tudo o que está acima de um [`confirm`](/pt-br/reference/confirm/) da chamada, ela mostra o plano e pergunta. Qualquer outra pergunta vem [na linha dela](/pt-br/reference/confirm/#quando-a-pergunta-vem).
+2. **As tarefas de que ela precisa.** As linhas acima do `needs` rodam antes. Cada [`needs`](/pt-br/reference/needs/) roda uma tarefa, de cima para baixo, e [`needs parallel`](/pt-br/reference/needs-parallel/) roda várias ao mesmo tempo. Se uma falha, as linhas seguintes não começam, mas as outras tarefas do mesmo `needs parallel` rodam até o fim.
 3. **Os passos,** de cima para baixo. Uma tarefa com um [`lock`](/pt-br/reference/lock/) antes espera até nenhuma outra usar a trava.
 4. **A limpeza.** A dale encerra os programas do [`spawn`](/pt-br/reference/spawn/) e depois roda o [`on exit`](/pt-br/reference/on-exit/).
 
@@ -357,7 +357,7 @@ tasks.dale:3:3  error: docker failed with exit code 1
 - **Um `timeout` que acaba,** num [`check`](/pt-br/reference/check/) ou num [`run`](/pt-br/reference/run/#um-limite-de-tempo).
 - **Um programa do [`spawn`](/pt-br/reference/spawn/) que falha** enquanto a tarefa ainda roda.
 - **Ctrl-C.**
-- **Uma resposta que não é sim** a um [`confirm`](/pt-br/reference/confirm/). Nenhum passo roda.
+- **Uma resposta que não é sim** a um [`confirm`](/pt-br/reference/confirm/). Nada abaixo dele roda.
 - **Uma tarefa de que ela precisa e que falhou.** Os passos desta tarefa não rodam. As outras tarefas de um [`needs parallel`](/pt-br/reference/needs-parallel/) ainda rodam até o fim.
 
 ```dale fragment

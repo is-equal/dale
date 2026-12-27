@@ -298,7 +298,7 @@ Nothing was run.
 
 - As tarefas abaixo de `At the same time` (ao mesmo tempo) vêm do [`needs parallel`](/pt-br/reference/needs-parallel/). Uma que espera outra diz isso, como em `website, after 3`. Com pouca memória livre, a dale ainda pode começar uma mais tarde.
 - Um [`secret`](/pt-br/reference/secret/) mostra só o nome, também dentro de um texto maior. Se a variável de um segredo falta ou está vazia, o plano aparece mesmo assim, e uma linha abaixo dele diz o que a execução de verdade precisa: `The real run needs a secret that is missing or empty: API_TOKEN`. Qualquer outra variável que falta é um erro.
-- Uma tarefa com [`confirm`](/pt-br/reference/confirm/) mostra a pergunta dela. `may ask` quer dizer que só a execução sabe se a pergunta vem.
+- Uma tarefa com [`confirm`](/pt-br/reference/confirm/) mostra a pergunta dela, ao lado da tarefa se a dale pergunta antes de tudo, ou na linha da pergunta. `may ask` quer dizer que só a execução sabe se a pergunta vem.
 - Um [`if`](/pt-br/reference/if/) com a resposta conhecida mostra só os passos que vão rodar. Se a resposta depende da execução, ele mostra a pergunta.
 - Um [`for`](/pt-br/reference/for/) mostra a lista, e os passos uma vez.
 - `continues if it fails` marca um comando cujo [`on error`](/pt-br/reference/on-error/) não tem nada para mostrar, como um que só tem `print`.

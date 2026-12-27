@@ -38,8 +38,33 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 - **`dale --check` encuentra líneas que la 0.1.0 ignoraba.** En un archivo con algunos errores, como un segundo `{` debajo de la línea que abre un bloque, la 0.1.0 dejaba líneas fuera sin dar un error.
 - **Una ruta equivocada de un script puede detener la tarea en el medio.** Con `run git push` y después `run ./scripts/notify.sh`, la 0.1.0 buscaba el script antes del primer paso. Ahora el push se ejecuta primero, porque [un programa anterior puede crear un archivo así](/es/reference/rules/#antes-del-primer-paso), y el error aparece en la línea del script. `dale --check` avisa antes.
 
+- **Una pregunta puede llegar después de las tareas de `needs`.** La 0.1.0 ejecutaba las líneas de arriba de un [`confirm`](/es/reference/confirm/#cuándo-llega-la-pregunta) antes que todo. Ahora dale ejecuta una tarea en el orden en que la escribes. Para preguntar antes del build, escribe `needs` debajo de la pregunta:
+
+  ```dale fragment
+  # Asked before the build in 0.1.0, and asks after it now
+  task publish {
+    needs build
+    app_version = run git describe --tags
+    confirm "Publishes ${app_version}"
+    run ./publish.sh
+  }
+
+  # Asks before the build
+  task publish {
+    app_version = run git describe --tags
+    confirm "Publishes ${app_version}"
+    needs build
+    run ./publish.sh
+  }
+  ```
+
+  Lo mismo pasa entre tareas. Si `release` necesita `lint` y después `publish`, la pregunta de `publish` llega después de `lint`. Una pregunta que arriba solo tiene `needs` y valores conocidos sigue llegando antes que todo.
+
 ## Cambió
 
+- **[`confirm`](/es/reference/confirm/#preguntar-entre-dos-pasos) también va entre dos pasos,** y en un `for`, en un `in` o en el bloque de un comando. Nada de lo que está debajo se ejecuta sin un sí. Antes, solo iba antes de los pasos.
+- **Una tarea puede revisar algo antes de su [`needs`](/es/reference/needs/#revisar-algo-antes).** Una línea que guarda un valor, muestra o pregunta también puede ir arriba. `param`, `env NAME: type` y `needs` van en cualquier orden.
+- **[`return`](/es/reference/return/#salir-antes-de-una-tarea) termina una tarea antes,** sin un error. El resultado dice dónde: `done, returned at line 4`.
 - **[La sangría puede ser con tabuladores](/es/reference/rules/#qué-tiene-un-archivo),** igual que con espacios. Solo dentro de un texto con `"""`, no mezcles los dos.
 - **`stdin`, `timeout`, `interval` y `on error` van en cualquier orden** en el bloque de un [comando](/es/reference/run/). Siguen yendo antes de los pasos del bloque.
 - **Un parámetro, un valor del principio del archivo o el nombre de un `for` que nadie usa es solo una [advertencia](/es/reference/command/#--check).** Antes, una línea que comentabas para probar algo podía detener todas las tareas del archivo. Un valor que crea una tarea y nadie usa sigue siendo un error.
@@ -59,6 +84,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 
 ## Corregido
 
+- dale podía saltarse una pregunta sin avisar. Si una tarea de `needs` creaba un archivo, y un `if` con un `confirm` miraba ese archivo, la 0.1.0 miraba antes de que existiera. Entonces seguía sin un sí.
 - Más errores muestran una salida, y funciona. Algunos ejemplos son una tarea que llamas en medio de otra, un `run` dentro de un `if`, un `on error` después de `name = run`, un `env NAME: type` dentro de un bloque y un parámetro que un paso cambia. Algunos sugerían una línea que también era un error.
 - `dale --help` podía mostrar los colores, los códigos y el texto invertido del archivo.
 - Un error antes del primer paso podía mostrar un secreto del entorno que usa la tarea.
@@ -74,7 +100,7 @@ Estos casos pueden detener una tarea que antes pasaba. En la mayoría, la 0.1.0 
 - Un `for` que pone muchos elementos en una lista con [`add`](/es/reference/add/) era muy lento: 100 mil elementos tardaban más de un minuto. Ahora tardan menos de un segundo.
 - Un enlace que lleva a sí mismo detenía un `folder … glob`. Ahora la búsqueda sigue, y `exists` responde que no para ese enlace.
 - Cuando la primera línea de un script pide un programa que falta, o termina con un salto de línea de Windows, el error ahora lo dice.
-- Los errores ahora dicen qué escribir en lugar de un `*` en un `run`, de un `env` después de `needs`, de varios nombres en la línea de un `needs parallel`, de `source` y de `-h`.
+- Los errores ahora dicen qué escribir en lugar de un `*` en un `run`, de varios nombres en la línea de un `needs parallel`, de `source` y de `-h`.
 - En un archivo o en un pipe, el texto antes de un retorno de carro desaparecía de una línea que escribe dale.
 - Un valor muy largo llenaba la pantalla en un error. Ahora la línea aparece cortada, con su tamaño.
 

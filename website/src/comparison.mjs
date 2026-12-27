@@ -69,7 +69,7 @@ export const rows = [
     cell('yes', just('requiring-confirmation-for-recipes'), 'With `[confirm]` on the recipe.', 'Com `[confirm]` na receita.', 'Con `[confirm]` en la receta.'),
     cell('yes', task('guide/conditional-execution#confirmation-prompts'), 'With `prompt`, after the dependencies run.', 'Com `prompt`, depois que as dependências rodam.', 'Con `prompt`, después de ejecutar las dependencias.'),
     cell('partly', zx('api#question'), '`question()` asks. You write what each answer does.', '`question()` pergunta. Você escreve o que cada resposta faz.', '`question()` pregunta. Tú escribes qué hace cada respuesta.'),
-    cell('yes', '/reference/confirm/', 'With `confirm`, before the first step.', 'Com `confirm`, antes de qualquer passo.', 'Con `confirm`, antes de cualquier paso.'),
+    cell('yes', '/reference/confirm/', 'With `confirm`, at the line where you write it.', 'Com `confirm`, na linha em que você escreve.', 'Con `confirm`, en la línea donde lo escribes.'),
   ]),
   row('cleanup', 'Cleans up at the end, also after an error or Ctrl-C', 'Limpa no fim, mesmo depois de um erro ou de Ctrl-C', 'Limpia al final, también después de un error o de Ctrl-C', [
     cell('yes', bash('Bourne-Shell-Builtins'), 'With `trap … EXIT`, one line in the script.', 'Com `trap … EXIT`, uma linha no script.', 'Con `trap … EXIT`, una línea en el script.'),
