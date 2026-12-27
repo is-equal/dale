@@ -218,7 +218,7 @@ func CheckVariable(env system.Env, variable check.Variable) error {
 
 // SetEnv changes a variable for the next programs of the frame.
 func (f *Frame) SetEnv(line *syntax.EnvSet, v value.Value) {
-	f.setVariable(line.Name.Name, f.renewed(&line.Name, line.Value, v))
+	f.setVariable(line.Name.Name, f.marked(&line.Name, line.Value, v))
 }
 
 func (f *Frame) setVariable(name string, v value.Value) {
@@ -240,16 +240,6 @@ func (f *Frame) marked(name *syntax.Name, from syntax.Expr, v value.Value) value
 	return v
 }
 
-// renewed is marked for a value that takes the place of another one. If that one has a secret, the new one is a secret
-// too, wherever it comes from. Only a text of the file stays, because everybody can read it there.
-func (f *Frame) renewed(name *syntax.Name, from syntax.Expr, v value.Value) value.Value {
-	hadSecret := f.locals[name.Name].HasSecret() || f.vars[name.Name].HasSecret()
-	if hadSecret && !v.HasSecret() && !v.IsWritten() {
-		return v.Conceal(name.Name)
-	}
-	return f.marked(name, from, v)
-}
-
 // Assign keeps the value of a line "name = value", in the type that the line writes.
 func (f *Frame) Assign(line *syntax.Assign, v value.Value) error {
 	v, err := f.converted(line, v)
@@ -266,7 +256,7 @@ func (f *Frame) Assign(line *syntax.Assign, v value.Value) error {
 
 func (f *Frame) converted(line *syntax.Assign, v value.Value) (value.Value, error) {
 	if line.Type == nil {
-		return f.renewed(&line.Name, line.Value, v), nil
+		return f.marked(&line.Name, line.Value, v), nil
 	}
 	name, typ := line.Name.Name, f.world.Project.MeaningOf(&line.Name).Type
 	f.secret[name] = typ.Secret
