@@ -48,3 +48,39 @@ func TestAnOutputThatWasCutShowsNoStartOfASecret(t *testing.T) {
 		})
 	}
 }
+
+func TestAValueThatWasCutHasNoStartOfASecret(t *testing.T) {
+	half := token[:8]
+	for name, one := range map[string]struct {
+		end  string // of the script
+		text string
+		want string
+	}{
+		"a signal":                   {"kill -9 $$", "it is " + half, "it is ***"},
+		"a child that holds it":      {"/bin/sleep 60 &\nexit 0", "it is " + half, "it is ***"},
+		"a signal after whole lines": {"kill -9 $$", half + "\\nready\\n", half + "\nready"},
+		"a signal after other text":  {"kill -9 $$", "it is 42", "it is 42"},
+		"a normal end":               {"exit 0", "it is " + half, "it is " + half},
+		"a common failure":           {"exit 3", "it is " + half, "it is " + half},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			const inside = "run /bin/sh cut.sh ${TOKEN} {\n    on error {\n      run act ${@output}\n    }\n    run act ${@output}\n  }\n"
+			for _, step := range []string{inside, "x = run /bin/sh cut.sh ${TOKEN}\n  run act ${x}\n"} {
+				if step != inside && !strings.Contains(one.end, "exit 0") {
+					continue // the failure ends the task
+				}
+				s := newStage(t, "task a {\n  env TOKEN: secret\n  "+step+"}\n", "TOKEN="+token)
+				script := "printf '" + one.text + "'\n" + one.end + "\n"
+				if err := os.WriteFile(filepath.Join(s.folder, "cut.sh"), []byte(script), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				c := s.start("a")
+				use := s.next()
+				expectOrder(t, []string{use.words}, one.want)
+				use.end(0, "")
+				s.expect(c, 0)
+			}
+		})
+	}
+}

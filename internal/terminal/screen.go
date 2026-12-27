@@ -59,6 +59,9 @@ type Screen interface {
 	Ask(ctx context.Context, question diagnostic.Text) (string, error)
 	// Hide makes each secret appear as *** from now on. A secret that it already knows costs almost nothing.
 	Hide(secrets ...string)
+	// HideCut gives the output of a program that did not write it to the end, with *** in the place of an end that can be
+	// the start of a secret. The rest stays as it is, also a whole secret.
+	HideCut(output string) string
 	// Raw writes the bytes of a program to the error output as they are. It is nil if that is a
 	// terminal, which the program must have itself. isBoth tells that the standard output goes to the same place, so a
 	// write that fails also closes OutputLost.

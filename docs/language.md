@@ -362,7 +362,7 @@ No command goes at the top, because `--help` and `--check` never run anything.
 3. **In the output that passes through dale,** the value of a secret becomes `***`: `quiet`, a parallel task, `spawn`, the output repeated after a failure and the kept output that appears in an error.
    - It also becomes `***` when it falls between two pieces of the reading, or has a color or an invisible sign inside.
    - If a `timeout`, a signal or a child that holds the output cut the last line, its end becomes `***` when it can be the start of a secret. After a normal end, the last line stays as the program wrote it.
-   - What the task keeps in `name =` and in `@output` does not change.
+   - What the task keeps in `name =` and in `@output` changes only at such a cut end, with the same `***`. A whole output never changes there.
    - The pieces that dale looks for are in [What dale hides of a secret](#what-dale-hides-of-a-secret).
 4. **In a common `run`, the program writes directly to the terminal or to the log, and dale hides nothing there.** This is also true without a terminal, as in a pipeline. Who writes the program takes care of its output. Other processes can see an argument of `run`; they cannot see `stdin`.
 5. Only the user can read a file that `file … write` or `append` creates with a secret: mode `0600` on macOS and Linux, and on Windows only the user in the access list. In a file that already exists, dale removes the read permission of the others.

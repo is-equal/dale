@@ -118,6 +118,14 @@ func (c *common) Hurry() { c.dev.hurry() }
 
 func (c *common) Hide(values ...string) { c.secrets.add(values) }
 
+func (c *common) HideCut(output string) string {
+	_, rest := c.secrets.maskOpen(output[strings.LastIndexByte(output, '\n')+1:])
+	if rest == "" {
+		return output
+	}
+	return strings.TrimSuffix(output, rest) + maskText
+}
+
 func (c *common) Program(p Program) *Output {
 	o := newOutput(c, p)
 	if o.shown() {
