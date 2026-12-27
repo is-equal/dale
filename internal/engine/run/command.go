@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unicode/utf8"
@@ -280,7 +281,8 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 	if exit.Cut && w.screen != nil {
 		w.screen.Cut()
 	}
-	w.close(failed)
+	// A program that the time cut in silence says nothing, so in a check the output of the try before it stays.
+	w.close(failed && (!exit.TimedOut || w.wrote.Load()))
 	if interrupted {
 		return value.Value{}, errInterrupted
 	}
@@ -322,6 +324,9 @@ func (s *scope) showKept(w *wires, name diagnostic.Text, isCut bool) {
 		defer o.Close(true)
 	}
 	o.Write(terminal.Stdout, w.kept.Bytes())
+	if w.kept.Len() > 0 {
+		w.wrote.Store(true)
+	}
 	if isCut {
 		o.Cut()
 	}
@@ -472,6 +477,7 @@ type wires struct {
 	kind     terminal.StepKind
 	kept     *bytes.Buffer
 	screen   *terminal.Output
+	wrote    atomic.Bool // tells whether screen got something
 	tries    *lastOutput
 	// refused closes when dale takes no more output: it is too big, or its reader is gone.
 	refused chan struct{}
@@ -533,7 +539,10 @@ func (s *scope) wires(i invocation, name diagnostic.Text) *wires {
 	}
 	w.screen = r.Screen.Program(terminal.Program{Task: k.view.Name, Name: name, Kind: w.kind})
 	to := func(stream terminal.Stream) *process.Sink {
-		return process.Collect(func(b []byte) { w.screen.Write(stream, b) })
+		return process.Collect(func(b []byte) {
+			w.wrote.Store(true)
+			w.screen.Write(stream, b)
+		})
 	}
 	w.out, w.err = to(terminal.Stdout), to(terminal.Stderr)
 	if r.oneOutput {

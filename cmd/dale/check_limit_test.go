@@ -82,6 +82,28 @@ func TestATimeoutAroundACheckShowsTheTryThatItCuts(t *testing.T) {
 	expectText(t, output, "error: up ran out of time after 3s\n")
 }
 
+// A try that the time cuts before it writes says nothing, so the output is the one of the try that Cause names.
+func TestATryThatTheTimeCutsInSilenceLeavesTheOutputOfTheOneBefore(t *testing.T) {
+	const file = "task t {\n  check act {\n    interval 1ms\n    timeout 3s\n  }\n}\n\ntask uses {\n  check act {\n    interval 1ms\n    timeout 3s\n    on error {\n      print \"it said ${@output}\"\n      fail \"no\"\n    }\n  }\n}\n\ntask around {\n  run up {\n    timeout 3s\n  }\n}\n\nfunction up {\n  check act {\n    interval 1ms\n    timeout 5m\n  }\n}\n\ntask other {\n  print \"other\"\n}\n"
+	for _, task := range []string{"t", "uses", "around"} {
+		for _, call := range []string{task, "with-" + task} {
+			t.Run(call, func(t *testing.T) {
+				t.Parallel()
+				s := newStage(t, besides(file, task))
+				c := s.start(call)
+				s.next().end(3, "an old try\n")
+				s.next().end(7, keptLine+"\n")
+				s.next() // it runs until the time ends
+				output := s.expect(c, 1)
+				if strings.Count(output, keptLine) != 1 || strings.Contains(output, "an old try") {
+					t.Errorf("the output of the last try that ended is not there once:\n%s", output)
+				}
+				expectText(t, output, "Cause: act failed with exit code 7\n")
+			})
+		}
+	}
+}
+
 func TestTheReasonOfATimeoutIsOfTheSameTryAsTheOutput(t *testing.T) {
 	s := newStage(t, "task t {\n  check up {\n    interval 1ms\n    timeout 3s\n  }\n}\n\nfunction up {\n  run act first\n  check act second {\n    interval 1m\n    timeout 5m\n  }\n}\n")
 	c := s.start("t")
