@@ -203,15 +203,17 @@ func (b *body) result(ends bool) *Type {
 
 // header creates the params and the variables of a task, in the order of the text.
 func (b *body) header(params []*syntax.Param, env []*syntax.EnvDecl, st state) (checked, variables []Variable) {
-	nextEnv := 0
-	for _, param := range params {
-		for ; nextEnv < len(env) && env[nextEnv].At.Line < param.At.Line; nextEnv++ {
-			variables = append(variables, b.declareEnv(env[nextEnv], st))
-		}
-		checked = append(checked, b.declareParam(param, st))
+	checked = make([]Variable, len(params))
+	for i, param := range params {
+		checked[i].Place = param.Name.At
 	}
-	for _, decl := range env[nextEnv:] {
-		variables = append(variables, b.declareEnv(decl, st))
+	for _, line := range Header(checked, env) {
+		if line.Env != nil {
+			variables = append(variables, b.declareEnv(line.Env, st))
+			continue
+		}
+		*line.Param = b.declareParam(params[0], st)
+		params = params[1:]
 	}
 	return checked, variables
 }
