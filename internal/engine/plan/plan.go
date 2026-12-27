@@ -57,6 +57,8 @@ type Group struct {
 	Line     *syntax.Needs
 	Parallel bool
 	Tasks    []*Task
+	// reached is false if a line above it surely ends its task, or if nothing reaches its task.
+	reached bool
 }
 
 // Goal is what the person asked for.

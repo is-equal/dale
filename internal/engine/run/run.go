@@ -208,7 +208,7 @@ func (r *runner) require(t *plan.Task, arrived func()) (worked bool) {
 
 // requireGroup waits for every task of a parallel group, also after a failure, so that the person sees
 // all the failures and the free memory does not choose which ones.
-func (r *runner) requireGroup(group plan.Group, arrived func()) bool {
+func (r *runner) requireGroup(group *plan.Group, arrived func()) bool {
 	if !group.Parallel {
 		for _, t := range group.Tasks {
 			if !r.require(t, arrived) {

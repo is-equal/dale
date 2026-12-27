@@ -74,7 +74,9 @@ func (a *asker) step(frame *eval.Frame, step syntax.Step, now *moment) (ends boo
 	//exhaustive:ignore
 	switch s := step.(type) {
 	case *syntax.Needs:
-		for _, needed := range a.task.Group(s).Tasks {
+		group := a.task.Group(s)
+		group.reached = true
+		for _, needed := range group.Tasks {
 			a.visit(needed, *now)
 		}
 		return false
@@ -141,6 +143,6 @@ func (p *Plan) QuestionText(q Question) diagnostic.Text {
 }
 
 // Group gives the tasks of one line needs.
-func (t *Task) Group(line *syntax.Needs) Group {
-	return t.Needs[slices.IndexFunc(t.Needs, func(g Group) bool { return g.Line == line })]
+func (t *Task) Group(line *syntax.Needs) *Group {
+	return &t.Needs[slices.IndexFunc(t.Needs, func(g Group) bool { return g.Line == line })]
 }

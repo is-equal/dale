@@ -103,7 +103,7 @@ func Require(project *check.Project, uses []Use) error {
 	return nil
 }
 
-// visit looks at a task once, at the first line needs that asks for it, because that is when the task runs.
+// visit looks at a task once, at the first line needs that the call reaches, because that is when the task runs.
 func (w *walker) visit(task *Task, now situation) {
 	if w.visited[task] {
 		return
@@ -131,8 +131,11 @@ func (w *walker) needs(line *syntax.Needs, now situation) {
 		w.began = true
 		return
 	}
-	for _, task := range w.current.Group(line).Tasks {
-		w.visit(task, now)
+	group := w.current.Group(line)
+	for _, task := range group.Tasks {
+		if group.reached || task.unreached { // if not, another line starts this task
+			w.visit(task, now)
+		}
 	}
 }
 

@@ -110,6 +110,23 @@ func TestDaleDemandsNoProgramOfATaskThatTheCallNeverReaches(t *testing.T) {
 	expectText(t, output, "missing-program is not installed")
 }
 
+// A line above the one of goal needs last too, but the call never reaches it, so it does not decide what last demands.
+func TestALineThatTheCallNeverReachesHidesNoDemandOfATaskThatItNeeds(t *testing.T) {
+	const file = "task goal {\n  needs ends\n  needs build\n  needs last\n}\ntask ends {\n  param stop: yes or no = yes\n  if stop {\n    return\n  }\n  needs early\n}\n" +
+		"task early {\n  needs last\n}\ntask build {\n  run act build\n}\ntask last {\n  "
+	for steps, want := range map[string]string{
+		"run missing-program":             "missing-program is not installed",
+		"run act {\n    stdin @pipe\n  }": "last needs something through a pipe",
+	} {
+		for _, first := range []string{"early", "last"} {
+			s := newStage(t, strings.Replace(file, "needs early", "needs "+first, 1)+steps+"\n}\n")
+			output, order := s.perform(2, nil, "goal")
+			expectOrder(t, order)
+			expectText(t, output, want)
+		}
+	}
+}
+
 // The gate starts no task of a group before all of them work, wait or ask.
 func TestALineAboveAQuestionDoesNotHoldTheOtherTasksOfItsGroup(t *testing.T) {
 	s := newStage(t, "task all {\n  needs parallel {\n    a\n    b\n  }\n}\ntask a {\n  tag = run act version\n  confirm \"Go ${tag}?\"\n}\ntask b {\n  run act b\n}\n")
