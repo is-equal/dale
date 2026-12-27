@@ -42,6 +42,7 @@ type invocation struct {
 	keep    bool // the standard output is a value
 	capture bool // name = run …
 	secret  bool // the name hides the output, also when the program fails
+	handled bool // the on error uses the output, so dale does not show it too
 }
 
 // command runs a program or a function, and gives its output or what it returns.
@@ -263,7 +264,11 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 	k.end(used)
 
 	interrupted := s.wasInterrupted(exit, w.isDirect)
-	w.close(exit.Code != 0 && !interrupted && !w.tooBig)
+	failed := exit.Code != 0 && !interrupted && !w.tooBig
+	if failed && s.owesOutput(i, exit) {
+		s.showKept(w, name)
+	}
+	w.close(failed)
 	if interrupted {
 		return value.Value{}, errInterrupted
 	}
@@ -288,6 +293,23 @@ func (s *scope) launch(i invocation, name diagnostic.Text, input io.Reader, c pr
 		return value.Value{}, notUTF8(diagnostic.Say("the output of <program>", name), i.at)
 	}
 	return output, nil
+}
+
+// owesOutput tells whether the person must see the kept output of a program that failed. After a timeout, @output is
+// empty, so an on error that uses it cannot show it.
+func (s *scope) owesOutput(i invocation, exit process.Exit) bool {
+	isHandled := i.handled && !exit.TimedOut
+	return i.keep && !isHandled && !i.secret && !s.secret
+}
+
+// showKept gives the kept output to the screen, which hides the secrets in it. It comes before w.close.
+func (s *scope) showKept(w *wires, name diagnostic.Text) {
+	o := w.screen
+	if w.kind != terminal.Hidden {
+		o = s.task.r.Screen.Program(terminal.Program{Task: s.task.view.Name, Name: name, Kind: terminal.Hidden})
+		defer o.Close(true)
+	}
+	o.Write(terminal.Stdout, w.kept.Bytes())
 }
 
 // startProblem says why the system did not start a program.
@@ -486,13 +508,6 @@ func (s *scope) wires(i invocation, name diagnostic.Text) *wires {
 		w.direct(r, s.cleanup)
 		if i.keep {
 			w.out = keep
-		}
-		if i.capture && !i.secret && !s.secret {
-			w.screen = r.Screen.Program(terminal.Program{Task: k.view.Name, Name: name, Kind: terminal.Hidden})
-			w.out = process.Collect(func(b []byte) {
-				w.keep(b)
-				w.screen.Write(terminal.Stdout, b)
-			})
 		}
 		return w
 	}

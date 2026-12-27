@@ -249,21 +249,40 @@ func (b *body) readReady(name *syntax.Name) Type {
 			b.report(diagnostic.New(diagnostic.PipeNeedsName, name.At))
 		}
 	case "@output":
-		b.project.outputs[b.here.output] = true
-		if run, ok := b.here.output.(*syntax.Run); ok && run.Stdout != nil {
+		b.useOutput()
+		if run, ok := b.here.output.step.(*syntax.Run); ok && run.Stdout != nil {
 			b.report(diagnostic.New(diagnostic.StdoutOutput, name.At))
 		}
 	}
 	return typ
 }
 
+func (b *body) useOutput() {
+	b.outputReads++
+	from := b.here.output
+	use := b.project.outputs[from.step]
+	use.Kept = true
+	use.Handled = use.Handled || from.failed && !b.asks
+	b.project.outputs[from.step] = use
+}
+
+// noteSecretOutput looks at a name that got a value. before is outputReads before that value.
+func (b *body) noteSecretOutput(before int, isSecret bool) {
+	if !isSecret || b.outputReads == before {
+		return
+	}
+	use := b.project.outputs[b.here.output.step]
+	use.Secret = true
+	b.project.outputs[b.here.output.step] = use
+}
+
 func (b *body) whyNotHere(ready string) string {
 	switch {
 	case (ready == "@args" || ready == pipe) && b.scope == "":
 		return "it exists only inside a task or a function"
-	case ready == "@output" && b.here.output == nil:
+	case ready == "@output" && b.here.output.step == nil:
 		return "it exists only inside the { } of a command"
-	case ready == "@output" && b.project.CallOf(CommandsOf(b.here.output)[0]) != nil:
+	case ready == "@output" && b.project.CallOf(CommandsOf(b.here.output.step)[0]) != nil:
 		return "this command is a function, and only a program has output"
 	case ready == "@exit_code" && !b.here.exitCode:
 		return "it exists only inside on exit and on error"

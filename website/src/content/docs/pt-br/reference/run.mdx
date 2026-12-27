@@ -161,7 +161,7 @@ task version {
 
 </LineByLine>
 
-Com um nome e `=` antes de `run`, a saída não aparece na tela: ela vira o valor `app_version`. O valor é o texto da saída padrão, sem a última quebra de linha. Ele não diz se o programa deu certo. A saída de erro do programa continua na tela. Se o programa falha, a tarefa é interrompida.
+Com um nome e `=` antes de `run`, a saída não aparece na tela: ela vira o valor `app_version`. O valor é o texto da saída padrão, sem a última quebra de linha. Ele não diz se o programa deu certo. A saída de erro do programa continua na tela. Se o programa falha, a dale mostra a saída que guardou, e a tarefa é interrompida.
 
 Para ler a saída como número, dê o tipo, como em [`last: number = run ./last-build.sh`](/pt-br/reference/number-value/). [`version`](/pt-br/reference/version/) e [`json`](/pt-br/reference/json-get/) funcionam do mesmo jeito. Se a saída é uma senha ou um token, o tipo é [`secret`](/pt-br/reference/secret/), porque a dale não descobre isso sozinha.
 

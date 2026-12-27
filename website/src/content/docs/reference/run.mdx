@@ -170,7 +170,7 @@ task version {
 
 </LineByLine>
 
-With a name and `=` before `run`, the output does not appear on the screen: it becomes the value `app_version`. The value is the text of the standard output, without the last line break. The error output of the program stays on the screen. It does not say whether the program worked. If the program fails, the task stops.
+With a name and `=` before `run`, the output does not appear on the screen: it becomes the value `app_version`. The value is the text of the standard output, without the last line break. The error output of the program stays on the screen. It does not say whether the program worked. If the program fails, dale shows the output that it kept, and the task stops.
 
 To read the output as a number, give it the type, as in [`last: number = run ./last-build.sh`](/reference/number-value/). [`version`](/reference/version/) and [`json`](/reference/json-get/) work in the same way. If the output is a password or a token, the type is [`secret`](/reference/secret/), because dale does not know that on its own.
 

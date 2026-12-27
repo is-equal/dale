@@ -422,7 +422,7 @@ If the task does not use `@args`, the words after `--` are an error.
 
 dale hides nothing: what a program writes appears at once. There are four exceptions:
 
-- With [`value = run …`](/reference/run/#keep-the-output) or [`@output`](/reference/output/), the task keeps the standard output. The error output of the program stays on the screen.
+- With [`value = run …`](/reference/run/#keep-the-output) or [`@output`](/reference/output/), the task keeps the standard output, and dale shows it if the program fails. The error output of the program stays on the screen.
 - With [`stdout file`](/reference/stdout-file/), the standard output goes to a file.
 - With [`quiet`](/reference/quiet/), the output appears only if the program fails.
 - With [`check`](/reference/check/), only the output of the last try appears.

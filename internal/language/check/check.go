@@ -72,7 +72,7 @@ func (c *checker) pass(files []*syntax.File) {
 		names:   map[*syntax.Name]Meaning{},
 		known:   map[Piece]bool{},
 		calls:   map[*syntax.Command]*Call{},
-		outputs: map[syntax.Step]bool{},
+		outputs: map[syntax.Step]OutputUse{},
 		written: c.raw,
 
 		taskNamed:     map[string]*Task{},

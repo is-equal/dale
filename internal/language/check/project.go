@@ -26,7 +26,7 @@ type Project struct {
 	names   map[*syntax.Name]Meaning
 	known   map[Piece]bool
 	calls   map[*syntax.Command]*Call
-	outputs map[syntax.Step]bool
+	outputs map[syntax.Step]OutputUse
 	written func(diagnostic.Place) string
 }
 
@@ -151,6 +151,14 @@ func (p *Project) knownParts(parts []syntax.Part) bool {
 // CallOf gives nil if the command starts a program. The command is the field of a Run, a Capture or a Check.
 func (p *Project) CallOf(command *syntax.Command) *Call { return p.calls[command] }
 
-// UsesOutput tells whether the block of a Run or of a Check uses output, so that dale must keep what the program
-// writes.
-func (p *Project) UsesOutput(step syntax.Step) bool { return p.outputs[step] }
+// OutputUse says what the block of a Run or of a Check does with its @output.
+type OutputUse struct {
+	// Kept tells whether a step uses it, so that dale must keep what the program writes.
+	Kept bool
+	// Handled tells whether the on error uses it for more than a question, so that the file decides what a person sees.
+	Handled bool
+	// Secret tells whether a name that is a secret gets it.
+	Secret bool
+}
+
+func (p *Project) OutputUse(step syntax.Step) OutputUse { return p.outputs[step] }

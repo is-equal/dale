@@ -63,7 +63,7 @@ var table = []mistake{
 	{
 		rule: "a program that makes a secret and fails shows no output",
 		file: "internal/engine/run/command.go",
-		old:  "if i.capture && !i.secret && !s.secret {", new: "if i.capture && !s.secret {",
+		old:  "return i.keep && !isHandled && !i.secret && !s.secret", new: "return i.keep && !isHandled && !s.secret",
 		pkg: "cmd/dale", test: "TestTheOutputOfASecretStaysHiddenWhenItsProgramFails",
 	},
 	{
@@ -150,6 +150,12 @@ var table = []mistake{
 	},
 
 	// Lost lines
+	{
+		rule: "the kept output of a program that fails appears, also if its block uses @output",
+		file: "internal/engine/run/command.go",
+		old:  "return i.keep && !isHandled && !i.secret && !s.secret", new: "return i.capture && !isHandled && !i.secret && !s.secret",
+		pkg: "cmd/dale", test: "TestTheKeptOutputOfAProgramThatFailsAppearsOnce",
+	},
 	{
 		rule: "a setting out of its place is an error",
 		file: "internal/language/syntax/block.go",

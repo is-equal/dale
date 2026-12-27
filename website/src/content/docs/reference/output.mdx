@@ -11,7 +11,7 @@ forms:
 rules:
   - "It exists only inside the block of the command, also in `on error`. The `@` says that it comes from dale."
   - '`on error` comes before the other steps. They run only if the command worked.'
-  - "It keeps only the standard output, without the last line break. That output then does not appear on the screen. The error output still does."
+  - "It keeps only the standard output, without the last line break. That output appears on the screen only if the command fails. The error output always appears."
   - "Without `on error`, a command that fails stops the task."
 aliases: ["stdout", "capture output", "command substitution", "backticks", "$( )", "command result"]
 ---
@@ -123,7 +123,7 @@ task publish {
 
 </LineByLine>
 
-Both commands in the block use the output of git. When the block uses `@output`, it does not appear on the screen.
+Both commands in the block use the output of git. When the block uses `@output`, it appears on the screen only if the command fails.
 
 In this example: [`task`](/reference/task/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
@@ -152,7 +152,7 @@ task audit {
 
 </LineByLine>
 
-In `on error`, `@output` is what the program wrote before it failed. Here, npm writes the report and then fails:
+In `on error`, `@output` is what the program wrote before it failed. When the `on error` uses `@output`, dale does not show the output, because you decide what to do with it. Here, npm writes the report and then fails:
 
 ```terminal
 $ dale audit

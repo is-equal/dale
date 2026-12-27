@@ -303,14 +303,15 @@ func (s *scope) label() string {
 }
 
 func (s *scope) run(step *syntax.Run) error {
-	keep := s.task.r.Plan.World.Project.UsesOutput(step)
+	use := s.task.r.Plan.World.Project.OutputUse(step)
 	output, err := s.command(invocation{
-		command: &step.Command, at: step.At, quiet: step.Quiet, stdin: step.Stdin, timeout: step.Timeout, keep: keep,
+		command: &step.Command, at: step.At, quiet: step.Quiet, stdin: step.Stdin, timeout: step.Timeout,
+		keep: use.Kept, handled: use.Handled, secret: use.Secret,
 	})
 	if err == nil && step.Then == nil {
 		return nil
 	}
-	if keep {
+	if use.Kept {
 		defer s.frame.WithOutput(output)()
 	}
 	if err == nil {

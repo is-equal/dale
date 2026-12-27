@@ -43,11 +43,14 @@ func (b *body) whyNothingFollows(step syntax.Step) string {
 
 // step tells in ends whether every path of its blocks ends.
 func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bool) {
+	reads := b.outputReads
 	switch s := step.(type) {
 	case *syntax.Assign:
 		b.assign(s, st)
+		b.noteSecretOutput(reads, b.project.IsSecret(&s.Name))
 	case *syntax.EnvSet:
 		b.envSet(s, st)
+		b.noteSecretOutput(reads, b.project.IsSecret(&s.Name))
 	case *syntax.EnvPath:
 		b.envPath(s, st)
 	case *syntax.Run:
@@ -83,6 +86,9 @@ func (b *body) step(step syntax.Step, st state, last bool) (after state, ends bo
 		b.report(diagnostic.New(diagnostic.ResultUnused, s.At, string(syntax.FormTemporaryFolder)))
 	case *syntax.Action:
 		b.value(s, st, unknownType)
+		if s.Form == syntax.ListAdd {
+			b.noteSecretOutput(reads, b.project.IsSecret(s.Subject))
+		}
 		if !syntax.Changes(s.Form) {
 			b.report(diagnostic.New(diagnostic.ResultUnused, s.At, string(s.Form)))
 		}

@@ -643,8 +643,8 @@ What is known is in [What is known before the start](#26-what-is-known-before-th
 | `run` | keyboard; empty without a terminal | direct | direct |
 | `run` with `stdin` | the text, the bytes or the pipe | direct | direct |
 | `run` with `stdout file` | keyboard, or `stdin` | the file, in bytes | direct |
-| `run` whose block uses `@output` | keyboard | kept | direct |
-| `name = run` | keyboard | kept | direct |
+| `run` whose block uses `@output` | keyboard | kept; all of it, if it fails | direct |
+| `name = run` | keyboard | kept; all of it, if it fails | direct |
 | `quiet run` | empty | hidden; all of it, if it fails | same |
 | `check` | empty, or `stdin` | the one of the last try, if the time runs out | same |
 | `spawn`, parallel task | empty | at once, with the name in front | same |
@@ -655,6 +655,10 @@ What is known is in [What is known before the start](#26-what-is-known-before-th
 11. Code 0: run the other steps of the block. Another code: run the `on error`, and then the task **goes on** at the line after the block. Without `on error`, the task stops. The default is to stop, because the default must be the safe one. To go on after an error is a written choice. If the `on error` has only `print`, the result line counts the failure ([4.4](#44-the-screen)).
 
 - A kept output, in `@output` or in `name = run`, goes up to 16 MB. Above that, it is an error [too-big], and the error points to `stdout file`.
+- **dale shows a kept output once if the program fails,** before the `on error`, because the reason of the failure is often in it. This is also true in parallel, with `quiet` and after a `timeout`. In a `check`, only the last try counts. dale does not show it in these cases:
+  - The `on error` uses `@output` for more than a question, because the file then decides what the person sees. After a `timeout`, dale shows it here too, because `@output` is empty.
+  - A name or a `param` that is `secret` gets the output, or the program runs in a function that gives a secret.
+  - The output is too big, or a Ctrl-C ended the call.
 - `@output` is the standard output, without the last line break. It is valid in the block and in the `on error`, and belongs to the command of the closest block.
 - `stdin` sends the value with nothing at the end; a list goes with one item per line. If the program closes the input before, it is not an error. A function, `spawn` and `name = run` do not accept `stdin`. `stdin @pipe` gives what came to dale, see [3.12](#312-what-comes-through-a-pipe).
 - When dale gives up on an `extract`, the search goes on alone until it ends or until dale ends. It uses one core, because the engine of Go cannot stop.

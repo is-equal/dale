@@ -33,10 +33,14 @@ type body struct {
 	usesArgs   bool
 	// takesPipe is the @pipe of a line that can read it, or nil.
 	takesPipe syntax.Expr
-	here      surroundings
-	inNeeds   bool
-	spawned   bool
-	returns   []returned
+	// asks tells whether the check is inside a question.
+	asks bool
+	// outputReads counts the uses of @output, so that a step knows whether its value has one.
+	outputReads int
+	here        surroundings
+	inNeeds     bool
+	spawned     bool
+	returns     []returned
 }
 
 type returned struct {
@@ -60,8 +64,15 @@ type surroundings struct {
 	inFolder bool
 	loop     bool
 	exitCode bool
-	// output is the Run or the Check that gives output, or nil.
-	output syntax.Step
+	output   outputSource
+}
+
+// outputSource is where @output comes from.
+type outputSource struct {
+	// step is the Run or the Check that gives it, or nil.
+	step syntax.Step
+	// failed tells whether the steps are the ones of its on error.
+	failed bool
 }
 
 func (c *checker) newBody(scope string, steps []syntax.Step) *body {

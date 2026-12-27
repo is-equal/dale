@@ -4,7 +4,7 @@ description: "Guarda a saída de um comando, dentro do bloco dele."
 rules:
   - "Só existe dentro do bloco do comando, inclusive no `on error`. O `@` diz que ele vem da dale."
   - '`on error` vem antes dos outros passos. Eles só rodam se o comando deu certo.'
-  - "Guarda só a saída padrão, sem a última quebra de linha. Essa saída então não aparece na tela. A saída de erro continua aparecendo."
+  - "Guarda só a saída padrão, sem a última quebra de linha. Essa saída só aparece na tela se o comando falhar. A saída de erro sempre aparece."
   - "Sem `on error`, se o comando falha, a tarefa é interrompida."
 aliases: ["stdout", "capturar saída", "resposta do comando", "resultado do comando", "capture output", "command substitution", "$( )"]
 ---
@@ -116,7 +116,7 @@ task publish {
 
 </LineByLine>
 
-Os dois comandos do bloco usam a saída do git. Quando o bloco usa `@output`, a saída não aparece na tela.
+Os dois comandos do bloco usam a saída do git. Quando o bloco usa `@output`, a saída só aparece na tela se o comando falhar.
 
 Neste exemplo: [`task`](/pt-br/reference/task/), [`run`](/pt-br/reference/run/), [`${name}`](/pt-br/reference/value/).
 
@@ -145,7 +145,7 @@ task audit {
 
 </LineByLine>
 
-No `on error`, `@output` é o que o programa escreveu antes de falhar. Aqui, o npm escreve o relatório e depois falha:
+No `on error`, `@output` é o que o programa escreveu antes de falhar. Quando o `on error` usa `@output`, a dale não mostra a saída, porque você decide o que fazer com ela. Aqui, o npm escreve o relatório e depois falha:
 
 ```terminal
 $ dale audit

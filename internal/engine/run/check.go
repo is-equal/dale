@@ -49,14 +49,16 @@ func (s *scope) check(step *syntax.Check) error {
 	inside := *s
 	inside.quiet, inside.tries, inside.limit = true, tries, nearest(s.limit, mine)
 
-	keep := s.task.r.Plan.World.Project.UsesOutput(step)
+	use := s.task.r.Plan.World.Project.OutputUse(step)
 	var last *failure
 	var output value.Value
 	ignored, skipped, failed := len(s.task.ignored), s.task.skipped, 0
 	for {
 		// Only the last try counts.
 		s.task.ignored, s.task.skipped = s.task.ignored[:ignored], skipped
-		written, err := inside.start(invocation{command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin, keep: keep})
+		written, err := inside.start(invocation{
+			command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin, keep: use.Kept, handled: use.Handled, secret: use.Secret,
+		})
 		if err == nil {
 			tries.close(false)
 			if last != nil {
@@ -91,7 +93,7 @@ func (s *scope) check(step *syntax.Check) error {
 	if step.OnError == nil {
 		return &failure{problem: d.WithCause(last.problem.MessageText())}
 	}
-	if keep {
+	if use.Kept {
 		defer s.frame.WithOutput(output)()
 	}
 	return s.handle(last, &step.Command, step.OnError)

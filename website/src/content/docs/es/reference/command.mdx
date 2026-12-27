@@ -397,7 +397,7 @@ Si la tarea no usa `@args`, escribir algo después de `--` es un error.
 
 dale no esconde nada: lo que escribe un programa aparece enseguida. Hay cuatro excepciones:
 
-- Con [`value = run …`](/es/reference/run/#guardar-la-salida) u [`@output`](/es/reference/output/), la tarea guarda la salida estándar. La salida de error del programa sigue en la pantalla.
+- Con [`value = run …`](/es/reference/run/#guardar-la-salida) u [`@output`](/es/reference/output/), la tarea guarda la salida estándar, y dale la muestra si el programa falla. La salida de error del programa sigue en la pantalla.
 - Con [`stdout file`](/es/reference/stdout-file/), la salida estándar va a un archivo.
 - Con [`quiet`](/es/reference/quiet/), la salida solo aparece si el programa falla.
 - Con [`check`](/es/reference/check/), solo aparece la salida del último intento.

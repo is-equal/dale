@@ -15,7 +15,7 @@ func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 	command := s.Command.Written()
 	works := path{state: st.copy(), when: "if " + command + " works"}
 	if s.Then != nil {
-		works.state, works.ends = b.block(s.Then, works.state, surroundings{noExit: "run", output: s})
+		works.state, works.ends = b.block(s.Then, works.state, surroundings{noExit: "run", output: outputSource{step: s}})
 	}
 	if s.OnError == nil {
 		return st.merge(false, works)
@@ -23,11 +23,12 @@ func (b *body) run(s *syntax.Run, st state) (after state, ends bool) {
 	return st.merge(false, works, b.onError(s.OnError, st, command, s))
 }
 
-func (b *body) onError(block *syntax.Block, st state, command string, output syntax.Step) path {
+func (b *body) onError(block *syntax.Block, st state, command string, step syntax.Step) path {
 	if onlyPrints(block.Steps) {
 		b.report(diagnostic.New(diagnostic.WarnOnlyPrints, b.wordIn(block.At, "on error")))
 	}
-	after, ends := b.block(block, st.copy(), surroundings{noConfirm: "on error", noExit: "on error", exitCode: true, output: output})
+	around := surroundings{noConfirm: "on error", noExit: "on error", exitCode: true, output: outputSource{step, true}}
+	after, ends := b.block(block, st.copy(), around)
 	return path{after, ends, "if " + command + " fails"}
 }
 
@@ -347,6 +348,7 @@ func (b *body) arguments(to callee, args []syntax.Argument, st state) map[string
 	values := map[string]syntax.Word{}
 	var wrong []syntax.Argument
 	for _, arg := range args {
+		reads := b.outputReads
 		typ := b.word(arg.Value, st, false)
 		name := arg.Name.Name
 		i := slices.IndexFunc(to.params, func(p *syntax.Param) bool { return p.Name.Name == name })
@@ -364,6 +366,7 @@ func (b *body) arguments(to callee, args []syntax.Argument, st state) map[string
 		if typ.Secret {
 			b.facts[fact{isSecret, to.scope, name}] = true
 		}
+		b.noteSecretOutput(reads, b.facts[fact{isSecret, to.scope, name}])
 		b.checkArgument(name, arg.Value, b.written(to.params[i].Type), typ)
 	}
 	b.reportParams(to, wrong, values)
