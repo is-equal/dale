@@ -266,9 +266,12 @@ func TestAProgramThatRunsForEachWordOfTheCallIsLookedForBeforeTheFirstStep(t *te
 }
 
 func TestWordsThatThePlanDoesNotKnowAreNotTakenAsNone(t *testing.T) {
+	tasks, function, _ := strings.Cut(wordsOfTheCall, "function ")
+	for _, task := range strings.Split(tasks, "task ")[1:] { // one file for each task, so that no other one gives the warning
+		output, _ := newStage(t, "task "+task+"function "+function).perform(0, nil, "--check")
+		expectText(t, output, "warning: no-such is not installed")
+	}
 	s := newStage(t, wordsOfTheCall)
-	output, _ := s.perform(0, nil, "--check")
-	expectText(t, output, "warning: no-such is not installed")
 	c := s.start("made") // only the run knows the word, so the program is no reason to stop
 	s.next().end(0, "x\n")
 	expectText(t, s.expect(c, 127), "no-such is not installed")
