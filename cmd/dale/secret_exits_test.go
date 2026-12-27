@@ -284,6 +284,13 @@ task pass {
   param word: text
   needs choose kind=${word}
 }
+task given {
+  env URL: x or y
+  param pass: secret
+  run act ${URL} {
+    stdin pass
+  }
+}
 task inside {
   env URL: x or y
   run login
@@ -300,6 +307,7 @@ function login {
 		{"deploy", `"postgres://u:***@h" is not a value of the environment variable MODE`, 2},
 		{"all", `"postgres://u:***@h" is not a value of the environment variable URL`, 2},
 		{"inside", `"postgres://u:***@h" is not a value of the environment variable URL`, 2},
+		{"given --pass=" + token, `"postgres://u:***@h" is not a value of the environment variable URL`, 2},
 		{"--check", `"postgres://u:***@h" is not a value of the environment variable URL`, 0},
 		{"choose --kind=" + token, `"***" is not a value of param --kind`, 2},
 		{"choose " + token, `choose has no argument ***`, 2},

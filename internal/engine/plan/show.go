@@ -485,13 +485,19 @@ func besideSecrets(project *check.Project, piece check.Piece) []diagnostic.Place
 	return found
 }
 
-// literal gives the place of a value that the file writes. An empty text has nothing to hide.
+// literal gives the place of a value that the file writes, or of each one in a list. An empty text has nothing to hide.
 func literal(e syntax.Expr) []diagnostic.Place {
 	switch e := e.(type) {
 	case *syntax.Text:
 		if len(e.Parts) == 0 {
 			return nil
 		}
+	case *syntax.List:
+		var found []diagnostic.Place
+		for _, item := range e.Items {
+			found = append(found, literal(item)...)
+		}
+		return found
 	case *syntax.Number, *syntax.Version, *syntax.Wildcard:
 	default:
 		return nil

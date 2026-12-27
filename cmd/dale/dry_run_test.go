@@ -254,6 +254,23 @@ task login {
 `, "login")
 }
 
+func TestADryRunHidesEachItemOfAListThatTheFileComparesWithASecret(t *testing.T) {
+	s := newStage(t, `
+task rotate {
+  env KEY: secret
+  keys = [KEY]
+  if keys is ["old-key", "", "older"] {
+    run act rotate
+  }
+}
+`)
+	output, _ := s.perform(0, nil, "rotate", "--dry-run")
+	expectText(t, output, `if keys is [***, "", ***]`)
+	if strings.Contains(output, "old") {
+		t.Errorf("the output has what can be the secret:\n%s", output)
+	}
+}
+
 func TestADryRunSaysThatTheTaskGoesOnAfterAFailureThatShowsNoStep(t *testing.T) {
 	s := newStage(t, `
 task a {

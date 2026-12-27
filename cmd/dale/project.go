@@ -216,6 +216,10 @@ func (p *project) runTask(view terminal.Screen, c call, newMachine machineMaker)
 	if err != nil {
 		return show(view, err, nil)
 	}
+	// An error of a variable comes before a param gets its value, and can have the same text.
+	for _, given := range goal.Params {
+		view.Hide(given.Secrets()...)
+	}
 	resources := os.Getenv("DALE_RESOURCES")
 	if resources != "" && resources != "off" {
 		return show(view, diagnostic.New(diagnostic.ResourcesValue, diagnostic.Place{}), nil)
