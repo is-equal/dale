@@ -78,8 +78,7 @@ O [`dale --check`](/pt-br/reference/command/#--check) tem três avisos novos. Um
 
 ## Corrigido
 
-- Quando um `timeout` ou um sinal cortava uma saída no meio de um segredo, o começo dele podia aparecer. Agora ele vira `***`, também no `@output` e em `name = run`. Uma falha brusca de um programa no Windows também conta como corte.
-- Um valor novo de um programa podia aparecer num nome que tinha um segredo, como em `auth = "Bearer ${TOKEN}"` e depois `auth = @output`. Agora a dale também o esconde.
+- Quando um `timeout` ou um sinal cortava uma saída no meio de um segredo, o começo dele podia aparecer. Agora ele vira `***` na saída que a dale mostra. Uma falha brusca de um programa no Windows também conta como corte.
 - O `dale --check` não avisava quando um nome que já existe, como `api_key`, recebia a saída de um programa. Agora avisa.
 - A dale quebrava com um `*` depois de um caminho longo num `run`. Agora ela mostra o erro, com o que escrever.
 - Num `on error`, `print @output` escrevia `nil` quando o programa não existia ou passava do tempo. Agora o `@output` fica vazio ali.

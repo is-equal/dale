@@ -94,8 +94,7 @@ task deploy {
 
 ## Fixed
 
-- When a `timeout` or a signal cut an output in the middle of a secret, its start could appear. Now it becomes `***`, also in `@output` and in `name = run`. A crash on Windows counts as a cut too.
-- A new value from a program could appear in a name that had a secret, as in `auth = "Bearer ${TOKEN}"` and then `auth = @output`. Now dale hides it too.
+- When a `timeout` or a signal cut an output in the middle of a secret, its start could appear. Now it becomes `***` in the output that dale shows. A crash on Windows counts as a cut too.
 - `dale --check` gave no warning when an existing name, such as `api_key`, got the output of a program. Now it does.
 - dale crashed on a `*` after a long path in a `run`. Now it shows the error, with what to write.
 - In an `on error`, `print @output` wrote `nil` when the program was missing or ran out of time. Now `@output` is empty there.

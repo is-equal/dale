@@ -78,8 +78,7 @@ Esta versión corrige defectos de la 0.1.1, y el lenguaje no tiene palabras nuev
 
 ## Corregido
 
-- Cuando un `timeout` o una señal cortaba una salida en medio de un secreto, su comienzo podía aparecer. Ahora se convierte en `***`, también en `@output` y en `name = run`. Una caída de un programa en Windows también cuenta como corte.
-- Un valor nuevo de un programa podía aparecer en un nombre que tenía un secreto, como en `auth = "Bearer ${TOKEN}"` y después `auth = @output`. Ahora dale también lo oculta.
+- Cuando un `timeout` o una señal cortaba una salida en medio de un secreto, su comienzo podía aparecer. Ahora se convierte en `***` en la salida que muestra dale. Una caída de un programa en Windows también cuenta como corte.
 - `dale --check` no advertía cuando un nombre que ya existe, como `api_key`, recibía la salida de un programa. Ahora sí.
 - dale se caía con un `*` después de una ruta larga en un `run`. Ahora muestra el error, con lo que debes escribir.
 - En un `on error`, `print @output` escribía `nil` cuando el programa no existía o se le acababa el tiempo. Ahora `@output` queda vacío ahí.
