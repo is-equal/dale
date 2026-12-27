@@ -66,7 +66,7 @@ task deploy {
 
   If the output can have a secret, [mark it in the line of the `run`](/reference/secret/#from-the-answer-of-a-program), as in `answer: secret = run ./login.sh`. Then it does not appear. If your `on error` already prints `@output`, dale does not show it again.
 
-- **The default of an [`env`](/reference/env-input/) must fit its type, also when it is another name.** With `fix/cart` in `BRANCH`, 0.1.1 gave this value to a variable that accepts only `staging` or `production`. With `env FLAG: yes or no = BRANCH`, it went on as if the answer were no. Now both are an error. For a task, it comes before the first step:
+- **A variable accepts only what its type allows.** This goes for the default of an [`env`](/reference/env-input/), also when it is another name. With `fix/cart` in `BRANCH`, 0.1.1 gave this value to a variable that accepts only `staging` or `production`. With `env FLAG: yes or no = BRANCH`, it went on as if the answer were no. Now both are an error. For a task, it comes before the first step:
 
   ```terminal
   $ BRANCH=fix/cart dale deploy
@@ -82,7 +82,15 @@ task deploy {
 
   Write a default that fits, as in `env TARGET: staging or production = staging`. If any value is right, write the type `text`.
 
-- **An empty pattern in [`folder … glob`](/reference/folder-glob/) is an error.** Before, it found nothing, and the task ended as done. To get everything in the folder, write `glob "*"`.
+  It also goes for a new value. After `env MODE: dev or prod`, the line [`env MODE = "prodd"`](/reference/env-define/#a-variable-with-a-type) is an error, and 0.1.1 went on with the wrong value. An empty text, `""`, is still right in every type. After `MODE = kind`, `MODE` keeps its own options, and not the ones of `kind`. So `if MODE is test` is an error if `MODE` has no `test`. Add the option to the type of the variable, or take the question out.
+
+- **Some errors come before the first step, and not in the middle.** Install the program or set the variable that the error names:
+  - Two functions can declare the same variable, one with a default and one without. If the task surely runs both, dale asks for the variable before the start.
+  - If a function runs a program for each word after `--`, the program must be installed before the start.
+
+- **An empty value stops the task in two more places:**
+  - `--token=` is an error for a `param token: secret`, because a pipeline gives an empty text for a secret that nobody created. If the secret can be missing, write `param token: secret = ""`.
+  - An empty pattern in [`folder … glob`](/reference/folder-glob/) is an error. Before, it found nothing, and the task ended as done. To get everything in the folder, write `glob "*"`.
 
 ## Changed
 
@@ -94,13 +102,43 @@ task deploy {
 
 ## Fixed
 
+### Right files that 0.1.1 refused
+
+- `dale --check` gave an error when an `if` chooses a value, as `place = "production"` on one side and `place = "staging"` on the other, and a function gets `place`.
+- A [choice](/reference/choice/) can use a word of dale as an option, as in `param when: now or later = now` and `if mode is run`.
+- [`@output`](/reference/output/) works in an `in` inside the block of the command.
+- The default of a `param` can be an `env` that the task declares above it.
+
+### Yes or no
+
+- `true` and `1` count as yes, and `false` and `0` as no, in each value that comes to a [`yes or no`](/reference/yes-no/). So `CI=true` works in `param ci: yes or no = CI` and in `run build fast=${CI}`, which were an error. After `env FAST: yes or no`, the line `env FAST = "true"` counted as no in silence.
+
+### The reason of a failure
+
+- A [`check`](/reference/check/) in a function shows why its last try failed, also if the `timeout` of the call ends first. It shows the last output too if the time cuts a try that wrote nothing.
+- If a step of an `on error` fails, the error also says the first failure.
+- If a variable of the top is missing, and only the default of another one reads it, dale names it before the start.
+- For `in "web" { run ./build.sh }` without the folder `web`, the error names the folder, and not the script.
+- In a parallel task, the output of a failure that an `on error` handles appears before the lines of that `on error`.
+- In an `on error`, `print @output` wrote `nil` when the program was missing or ran out of time. If the first try of a `check` never ended, an `on error` that uses `@output` did not run.
+- dale crashed on a `*` after a long path in a `run`.
+
+### Stop and clean up
+
+- With `dale deploy | head -1`, an [`on exit`](/reference/on-exit/) runs to its end. Before, a program in it could stop in the middle.
+- When dale stops a program because nobody reads the output, or because the output is too big to keep, the program has up to 5 seconds to clean up.
+- After a Ctrl-Z and `bg`, the terminal stays with your shell. Before, dale took it back when the program ended, and the shell could close.
+
+### Secrets
+
+- If a task marks a secret, dale also hides it in an output that it kept from before the mark and did not show yet.
 - When a `timeout` or a signal cut an output in the middle of a secret, its start could appear. Now it becomes `***` in the output that dale shows. A crash on Windows counts as a cut too.
-- `dale --check` gave no warning when an existing name, such as `api_key`, got the output of a program. Now it does.
-- dale crashed on a `*` after a long path in a `run`. Now it shows the error, with what to write.
-- In an `on error`, `print @output` wrote `nil` when the program was missing or ran out of time. Now `@output` is empty there.
-- If the first try of a [`check`](/reference/check/) did not end before the `timeout`, an `on error` that uses `@output` did not run. Now it runs.
-- In an `env FLAG: yes or no = OTHER`, the values `true` and `1` of the other variable counted as no. Now they count as yes.
-- The default of a `param` can be an `env` that the task declares above it. Before, the task stopped with `has no value yet`.
+- dale suggests no command with a secret in it. Before, it wrote `***` in the command, which then did not work.
+- `dale --check` also gives the warning of the name when an existing name, such as `api_key`, gets the output of a program.
+
+### The plan
+
+- [`--dry-run`](/reference/command/#--dry-run) shows `${MODE}` when only the run knows the value of a variable, such as one that an `on error` changes. Before, it could show the old value.
 
 ## Known limits
 

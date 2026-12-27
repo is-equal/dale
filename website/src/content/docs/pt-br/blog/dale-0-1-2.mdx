@@ -50,7 +50,7 @@ Esta versão corrige defeitos da 0.1.1, e a linguagem não tem palavra nova. Par
 
   Se a saída pode ter um segredo, [marque na linha do `run`](/pt-br/reference/secret/#vindo-da-resposta-de-um-programa), como em `answer: secret = run ./login.sh`. Então ela não aparece. Se o seu `on error` já mostra o `@output`, a dale não mostra de novo.
 
-- **O valor padrão de um [`env`](/pt-br/reference/env-input/) precisa caber no tipo dele, também quando é outro nome.** Com `fix/cart` em `BRANCH`, a 0.1.1 dava esse valor a uma variável que só aceita `staging` ou `production`. Com `env FLAG: yes or no = BRANCH`, ela seguia como se a resposta fosse não. Agora os dois são um erro. Numa tarefa, ele vem antes do primeiro passo:
+- **Uma variável só aceita o que o tipo dela permite.** Isso vale para o valor padrão de um [`env`](/pt-br/reference/env-input/), também quando é outro nome. Com `fix/cart` em `BRANCH`, a 0.1.1 dava esse valor a uma variável que só aceita `staging` ou `production`. Com `env FLAG: yes or no = BRANCH`, ela seguia como se a resposta fosse não. Agora os dois são um erro. Numa tarefa, ele vem antes do primeiro passo:
 
   ```terminal
   $ BRANCH=fix/cart dale deploy
@@ -66,7 +66,15 @@ Esta versão corrige defeitos da 0.1.1, e a linguagem não tem palavra nova. Par
 
   Escreva um valor padrão que cabe, como em `env TARGET: staging or production = staging`. Se qualquer valor serve, escreva o tipo `text`.
 
-- **Um padrão vazio no [`folder … glob`](/pt-br/reference/folder-glob/) é um erro.** Antes, ele não achava nada, e a tarefa terminava como feita. Para pegar tudo o que está na pasta, escreva `glob "*"`.
+  Vale também para um valor novo. Depois de `env MODE: dev or prod`, a linha [`env MODE = "prodd"`](/pt-br/reference/env-define/#uma-variável-com-tipo) é um erro, e a 0.1.1 seguia com o valor errado. Um texto vazio, `""`, continua valendo em todo tipo. Depois de `MODE = kind`, `MODE` fica com as opções dela, e não com as de `kind`. Assim, `if MODE is test` é um erro se `MODE` não tem `test`. Ponha a opção no tipo da variável, ou tire a pergunta.
+
+- **Alguns erros vêm antes do primeiro passo, e não no meio.** Instale o programa ou defina a variável que o erro diz:
+  - Duas funções podem declarar a mesma variável, uma com valor padrão e outra sem. Se a tarefa com certeza roda as duas, a dale pede a variável antes do começo.
+  - Se uma função roda um programa para cada palavra depois de `--`, o programa precisa estar instalado antes do começo.
+
+- **Um valor vazio para a tarefa em mais dois lugares:**
+  - `--token=` é um erro para um `param token: secret`, porque um pipeline dá um texto vazio para um segredo que ninguém criou. Se o segredo pode faltar, escreva `param token: secret = ""`.
+  - Um padrão vazio no [`folder … glob`](/pt-br/reference/folder-glob/) é um erro. Antes, ele não achava nada, e a tarefa terminava como feita. Para pegar tudo o que está na pasta, escreva `glob "*"`.
 
 ## Mudou
 
@@ -78,13 +86,43 @@ O [`dale --check`](/pt-br/reference/command/#--check) tem três avisos novos. Um
 
 ## Corrigido
 
+### Arquivos certos que a 0.1.1 recusava
+
+- O `dale --check` dava um erro quando um `if` escolhe um valor, como `place = "production"` de um lado e `place = "staging"` do outro, e uma função recebe `place`.
+- Uma [escolha](/pt-br/reference/choice/) pode ter uma palavra da dale como opção, como em `param when: now or later = now` e `if mode is run`.
+- O [`@output`](/pt-br/reference/output/) funciona num `in` dentro do bloco do comando.
+- O valor padrão de um `param` pode ser um `env` que a tarefa declara acima dele.
+
+### Sim ou não
+
+- `true` e `1` contam como sim, e `false` e `0` como não, em cada valor que chega a um [`yes or no`](/pt-br/reference/yes-no/). Assim, `CI=true` funciona em `param ci: yes or no = CI` e em `run build fast=${CI}`, que eram um erro. Depois de `env FAST: yes or no`, a linha `env FAST = "true"` contava como não, sem avisar.
+
+### O motivo de uma falha
+
+- Um [`check`](/pt-br/reference/check/) numa função mostra por que a última tentativa falhou, também se o `timeout` da chamada termina antes. Ele também mostra a última saída se o tempo corta uma tentativa que não escreveu nada.
+- Se um passo de um `on error` falha, o erro também diz a primeira falha.
+- Se falta uma variável do topo que só o valor padrão de outra lê, a dale diz o nome dela antes do começo.
+- Para `in "web" { run ./build.sh }` sem a pasta `web`, o erro diz a pasta, e não o script.
+- Numa tarefa paralela, a saída de uma falha que um `on error` trata aparece antes das linhas desse `on error`.
+- Num `on error`, `print @output` escrevia `nil` quando o programa não existia ou passava do tempo. Se a primeira tentativa de um `check` nunca terminava, um `on error` que usa `@output` não rodava.
+- A dale quebrava com um `*` depois de um caminho longo num `run`.
+
+### Parar e limpar
+
+- Com `dale deploy | head -1`, um [`on exit`](/pt-br/reference/on-exit/) roda até o fim. Antes, um programa dele podia parar no meio.
+- Quando a dale para um programa porque ninguém lê a saída, ou porque a saída é grande demais para guardar, o programa tem até 5 segundos para limpar.
+- Depois de um Ctrl-Z e `bg`, o terminal continua com o seu shell. Antes, a dale o pegava de volta quando o programa terminava, e o shell podia fechar.
+
+### Segredos
+
+- Se uma tarefa marca um segredo, a dale também o esconde numa saída que ela guardou antes da marca e ainda não mostrou.
 - Quando um `timeout` ou um sinal cortava uma saída no meio de um segredo, o começo dele podia aparecer. Agora ele vira `***` na saída que a dale mostra. Uma falha brusca de um programa no Windows também conta como corte.
-- O `dale --check` não avisava quando um nome que já existe, como `api_key`, recebia a saída de um programa. Agora avisa.
-- A dale quebrava com um `*` depois de um caminho longo num `run`. Agora ela mostra o erro, com o que escrever.
-- Num `on error`, `print @output` escrevia `nil` quando o programa não existia ou passava do tempo. Agora o `@output` fica vazio ali.
-- Se a primeira tentativa de um [`check`](/pt-br/reference/check/) não terminava antes do `timeout`, um `on error` que usa `@output` não rodava. Agora ele roda.
-- Num `env FLAG: yes or no = OTHER`, os valores `true` e `1` da outra variável contavam como não. Agora contam como sim.
-- O valor padrão de um `param` pode ser um `env` que a tarefa declara acima dele. Antes, a tarefa parava com `has no value yet`.
+- A dale não sugere um comando com um segredo dentro. Antes, ela escrevia `***` no comando, que então não funcionava.
+- O `dale --check` também dá o aviso do nome quando um nome que já existe, como `api_key`, recebe a saída de um programa.
+
+### O plano
+
+- O [`--dry-run`](/pt-br/reference/command/#--dry-run) mostra `${MODE}` quando só a execução sabe o valor de uma variável, como uma que um `on error` muda. Antes, ele podia mostrar o valor antigo.
 
 ## Limites conhecidos
 
