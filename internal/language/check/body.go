@@ -27,6 +27,8 @@ type body struct {
 	inBlock map[string]*syntax.EnvDecl
 	// unknowns has the names that do not exist and already have an error.
 	unknowns map[string]bool
+	// warned has the names whose words already gave a warning about a secret.
+	warned map[string]bool
 	// reads and changesTop have names of the top.
 	reads      map[string]bool
 	changesTop map[string]bool
@@ -78,7 +80,7 @@ type outputSource struct {
 func (c *checker) newBody(scope string, steps []syntax.Step) *body {
 	b := &body{
 		checker: c, scope: scope,
-		created: map[string]*named{}, used: map[string]bool{}, unknowns: map[string]bool{},
+		created: map[string]*named{}, used: map[string]bool{}, unknowns: map[string]bool{}, warned: map[string]bool{},
 		inBlock: map[string]*syntax.EnvDecl{}, reads: map[string]bool{}, changesTop: map[string]bool{},
 	}
 	b.first, b.nils = assigned(steps)

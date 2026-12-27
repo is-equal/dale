@@ -184,6 +184,14 @@ func TestTheLineForASecretWorksWhenAPersonCopiesIt(t *testing.T) {
 			expectCopied(t, file, one.wrong, one.warning)
 		})
 	}
+	t.Run("a name that exists", func(t *testing.T) {
+		file := "task a {\n  api_key = \"\"\n  api_key = run act mint\n  quiet run act push ${api_key}\n}\n"
+		expectCopied(t, file, "  api_key = run act mint", "api_key"+byName)
+	})
+	t.Run("a variable that exists", func(t *testing.T) {
+		file := "task a {\n  env API_KEY = \"\"\n  env API_KEY = run act mint\n  quiet run act push ${API_KEY}\n}\n"
+		expectCopied(t, file, "  env API_KEY = run act mint", "API_KEY"+byName)
+	})
 	t.Run("@output", func(t *testing.T) {
 		file := "task a {\n  run act mint {\n    api_key = @output\n    quiet run act push ${api_key}\n  }\n}\n"
 		expectCopied(t, file, "    api_key = @output", "api_key"+byName)

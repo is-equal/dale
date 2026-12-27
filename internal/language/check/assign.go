@@ -42,8 +42,9 @@ func (b *body) assign(s *syntax.Assign, st state) {
 	if typ.Kind == syntax.TextType && b.showsAfterFailure(s.Value) {
 		now.output = s
 	}
+	lines := b.linesForSecret(s.Name, s.Value, st, false)
 	if !exists {
-		b.warnSecretName(s.Name, typ, b.linesForSecret(s.Name, s.Value, st, false))
+		b.warnSecretName(s.Name, typ, lines)
 		role := LocalValue
 		if b.scope == "" {
 			role = TopValue
@@ -54,6 +55,9 @@ func (b *body) assign(s *syntax.Assign, st state) {
 	}
 	if b.canAssign(s, old.value, st) {
 		b.store(name, typ, s.Value, st, now)
+		if old.value.scope != "" { // a variable of the top has its warning there
+			b.warnSecretName(s.Name, st.value(name).typ, lines)
+		}
 	}
 	b.mean(&s.Name, old.value.role, st.value(name).typ, now.known)
 }
@@ -205,8 +209,9 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 		return
 	}
 	now := holding{known: b.known(s.Value)}
+	lines := b.linesForSecret(s.Name, s.Value, st, true)
 	if !exists {
-		b.warnSecretName(s.Name, typ, b.linesForSecret(s.Name, s.Value, st, true))
+		b.warnSecretName(s.Name, typ, lines)
 		set := &named{name: name, role: EnvValue, typ: textType.hiddenLike(typ), at: s.Name.At}
 		if b.scope == "" {
 			set.fixed = "the top of the file gives its value"
@@ -219,14 +224,15 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 	}
 	if exists {
 		b.store(name, old.value.typ.hiddenLike(typ), s.Value, st, now)
+		b.warnSecretName(s.Name, st.value(name).typ, lines)
 	}
 	b.mean(&s.Name, EnvValue, st.value(name).typ, now.known)
 }
 
 // ComesFromOutside tells whether a program or the pipe gives the value, so the file does not show what it is.
 func ComesFromOutside(e syntax.Expr) bool {
-	_, isOutput := e.(*syntax.Capture)
-	return isOutput || IsPipe(e)
+	_, isCapture := e.(*syntax.Capture)
+	return isCapture || isOutput(e) || IsPipe(e)
 }
 
 func (b *body) reportEnvList(at diagnostic.Place) {

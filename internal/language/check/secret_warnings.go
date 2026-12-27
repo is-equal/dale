@@ -25,12 +25,13 @@ func secretWord(name string) string {
 }
 
 // warnSecretName is for a text whose name looks like a secret. lines is what the file can have instead. It is empty if the
-// line needs no warning.
+// line needs no warning. A name has one warning, at the first line that needs it.
 func (b *body) warnSecretName(name syntax.Name, typ Type, lines string) {
 	word := secretWord(name.Name)
-	if word == "" || lines == "" || typ.Kind != syntax.TextType || typ.List || typ.Secret {
+	if word == "" || lines == "" || typ.Kind != syntax.TextType || typ.List || typ.Secret || b.warned[name.Name] {
 		return
 	}
+	b.warned[name.Name] = true
 	b.report(diagnostic.New(diagnostic.WarnSecret, name.At, name.Name, word).
 		WithNext(diagnostic.FromFile("if nobody may see it, write " + lines)))
 }
@@ -44,7 +45,7 @@ func (b *body) linesForSecret(name syntax.Name, value syntax.Expr, st state, isV
 			return b.secretLine(h.output.Name.Name, h.output.Value)
 		}
 	}
-	if !ComesFromOutside(value) && !isOutput(value) {
+	if !ComesFromOutside(value) {
 		return ""
 	}
 	if !isVariable {
