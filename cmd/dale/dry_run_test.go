@@ -350,15 +350,17 @@ task deploy {
 function push {
   param tag: text
   name = "old"
+  place = "old"
   if tag is "v1" {
     name = "new"
     return
   } else if tag is "v2" {
+    place = "new"
     run act two
   } else {
     run act other
   }
-  run act ${name}
+  run act ${name} ${place}
 }
 `)
 	s.expectPlan(`
@@ -372,7 +374,7 @@ function push {
            act two
          else
            act other
-         act ${name}
+         act old ${place}
 `, "deploy", "--target=staging")
 }
 
