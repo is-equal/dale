@@ -93,7 +93,7 @@ func (r *running) supervise(timeout, grace time.Duration) {
 		r.exit.Code = timeoutCode
 	}
 	r.exit.Err = r.wires.finish(r.exit.Code == 0 && !interrupted)
-	r.exit.Cut = interrupted || stuck || endedBySignal(end.code) || r.wires.isCut
+	r.exit.Cut = interrupted || stuck || endedEarly(end.code) || r.wires.isCut
 	if stuck {
 		r.exit.Err = r.stuckError()
 	}
@@ -104,9 +104,16 @@ func (r *running) supervise(timeout, grace time.Duration) {
 	}
 }
 
-// endedBySignal also knows a program of a shell, because the shell gives its signal as 128 + N. No system has a signal
-// above 64, and 255 is a common code of programs such as ssh.
-func endedBySignal(code int) bool { return code > 128 && code <= 128+64 }
+// endedEarly tells whether a signal or a crash ended the program. It also knows a program of a shell, because the shell
+// gives its signal as 128 + N. No system has a signal above 64, and 255 is a common code of programs such as ssh.
+//
+// A crash on Windows gives an NTSTATUS from 0xC0000000 on, and an exception of C++ or of .NET one from 0xE0000000 on:
+// https://learn.microsoft.com/openspecs/windows_protocols/ms-erref/87fba13e-bf06-450e-83b1-9241dc81e781
+// From 0xF0000000 on are the small negative numbers, such as -1, which many programs give for a common failure.
+func endedEarly(code int) bool {
+	status := uint32(code) // an int of 32 bits has it as a negative number
+	return code > 128 && code <= 128+64 || status >= 0xC0000000 && status < 0xF0000000
+}
 
 func (r *running) Sample() Usage { return r.tree.sample() }
 
