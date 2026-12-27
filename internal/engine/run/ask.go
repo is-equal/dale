@@ -119,13 +119,22 @@ func (r *runner) ask(asked []question, by *task, at diagnostic.Place) error {
 	if err == nil && slices.Contains([]string{"y", "Y", "yes"}, answer) {
 		return nil
 	}
-	// Another task can have worked while the person thought.
-	if r.worked.Load() {
-		return diagnostic.Make(diagnostic.NoInTheMiddle, at, asked[0].task)
+	if by == nil {
+		return diagnostic.New(diagnostic.SaidNo, diagnostic.Place{})
 	}
-	if by != nil && r.continuesWithout(by) {
-		return diagnostic.Make(diagnostic.NoInTheMiddle, at, asked[0].task).
-			WithCause(diagnostic.Say("the answer was not yes, and the other tasks continue"))
+	return r.noAtItsLine(by, at)
+}
+
+// noAtItsLine says that nothing was run only if this is still true at the end of the call.
+func (r *runner) noAtItsLine(k *task, at diagnostic.Place) error {
+	stopped := diagnostic.Make(diagnostic.NoInTheMiddle, at, k.view.Title)
+	switch {
+	case r.worked.Load(): // also another task, while the person thought
+		return stopped
+	case r.continuesWithout(k):
+		return stopped.WithCause(diagnostic.Say("the answer was not yes, and the other tasks continue"))
+	case len(k.scope.exits) > 0:
+		return stopped.WithCause(diagnostic.Say("the answer was not yes"))
 	}
 	return diagnostic.New(diagnostic.SaidNo, diagnostic.Place{})
 }

@@ -83,6 +83,11 @@ func TestANoSaysThatNothingRanOnlyIfNoOtherTaskCanStillRun(t *testing.T) {
 		t.Errorf("a program ran after it:\n%s", text)
 	}
 
+	// The on exit runs after the no.
+	code, text, _ = converse(t, "task goal {\n  on exit {\n    run go\n  }\n  confirm \"Go?\"\n}\n", "n")
+	expectEnd(t, code, text, 1, "error: goal stopped at this question\n")
+	expectEnd(t, code, text, 1, "Cause: the answer was not yes\n")
+
 	code, text, _ = converse(t, "task goal {\n  needs ask\n  run go\n}\ntask ask {\n  tag = run go\n  confirm \"Go${tag}?\"\n}\n", "n")
 	expectEnd(t, code, text, 1, "error: nothing was run\n  Cause: the answer was not yes\n")
 }
