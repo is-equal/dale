@@ -277,8 +277,12 @@ func (f *Frame) Forget(name string) {
 // SetArgs gives the list of @args. The zero Value says that the plan cannot know it.
 func (f *Frame) SetArgs(args value.Value) { f.args = f.keep(args) }
 
-// WithOutput gives the frame a value for @output until restore.
+// WithOutput gives the frame a value for @output until restore. A command that gave no output has an empty one, because
+// @output is a text and never nil.
 func (f *Frame) WithOutput(v value.Value) (restore func()) {
+	if v.Kind() == value.Nil {
+		v = value.NewText("")
+	}
 	before, output := f.output, f.keep(v)
 	f.output = &output
 	return func() { f.output = before }
