@@ -120,7 +120,7 @@ var uses = []use{
 		answers: map[kind]string{aFolder: "yes", aClosedFolder: "cannot be read", nothing: gone, aLostLink: gone}, other: "is a file"},
 	// It looks for the name, so it finds also a link that leads nowhere.
 	{name: "a glob of it", steps: "for one in folder \".\" glob \"${p}\" {\n    env ONE = one\n    print \"yes\"\n  }",
-		answers: map[kind]string{nothing: noFiles, noPath: noFiles, aDevice: noFiles, aShutLink: "yes", aLoop: "yes"}, other: "yes"},
+		answers: map[kind]string{nothing: noFiles, noPath: "the pattern is empty", aDevice: noFiles, aShutLink: "yes", aLoop: "yes"}, other: "yes"},
 	{name: "in", steps: "in p {\n    run act\n    print \"yes\"\n  }",
 		answers: map[kind]string{aFolder: "yes", aClosedFolder: "act cannot start"}, other: gone},
 	{name: "stdin file", steps: "run act {\n    stdin file p\n  }\n  print \"yes\"",
