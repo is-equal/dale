@@ -24,7 +24,9 @@ task clean-docker {
 
 task clean-volumes {
   help "Deletes the data of this project that no container uses"
-  confirm "Deletes the unused volumes of my-app. The data does not come back"
+  run docker volume ls --filter dangling=true \
+    --filter label=com.docker.compose.project=my-app
+  confirm "Deletes these volumes of my-app. The data does not come back"
   run docker volume prune --all --force \
     --filter label=com.docker.compose.project=my-app
 }
@@ -38,15 +40,17 @@ task clean-volumes {
 - **6** Calls `docker` to delete the images that no container uses.
 - **9** Defines the task `clean-volumes`.
 - **10** The description shown in the list of tasks.
-- **11** Shows the plan and asks a person to confirm before the first step.
-- **12** Calls `docker` to delete the volumes that no container uses.
-- **13** Only the ones that Compose created for the project `my-app`.
+- **11** Calls `docker` to list the volumes that no container uses.
+- **12** Only the ones that Compose created for the project `my-app`.
+- **13** Asks a person to confirm, below the list. Without a yes, the next step does not run.
+- **14** Calls `docker` to delete the volumes that no container uses.
+- **15** Only the ones of the project `my-app`, as in the list.
 
 </LineByLine>
 
 Words used: [`task`](/reference/task/), [`help`](/reference/help/), [`param`](/reference/param/), [`param … = value`](/reference/default/), [`text`](/reference/text/), [`confirm`](/reference/confirm/), [`run`](/reference/run/), [`${name}`](/reference/value/).
 
-docker asks its own question before each `prune`. `--force` turns it off, because `confirm` already asked, once, before everything.
+docker asks its own question before each `prune`. `--force` turns it off, because `confirm` already asked, once, before anything is deleted.
 
 ## What you lose
 
@@ -104,12 +108,12 @@ Docker is not running. The task stopped at the first command and deleted nothing
 
 ## See it before you delete
 
-The question cannot list the names, because it comes before any command. To see how much space there is to free, and which volumes `clean-volumes` would delete:
+`clean-volumes` lists the volumes above its question, because the data does not come back. A program can run before a [`confirm`](/reference/confirm/#ask-between-two-steps), and nothing below it runs without a yes.
+
+`clean-docker` asks first, and does not list what it deletes. To see how much space there is to free:
 
 ```bash
 docker system df
-docker volume ls --filter dangling=true \
-  --filter label=com.docker.compose.project=my-app
 ```
 
 ## What to know
