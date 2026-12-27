@@ -128,10 +128,12 @@ func (r *runner) ask(asked []question, by *task, at diagnostic.Place) error {
 // noAtItsLine says that nothing was run only if this is still true at the end of the call.
 func (r *runner) noAtItsLine(k *task, at diagnostic.Place) error {
 	stopped := diagnostic.Make(diagnostic.NoInTheMiddle, at, k.view.Title)
+	// First this, because another task can work and end between the two questions.
+	continues := r.continuesWithout(k)
 	switch {
-	case r.worked.Load(): // also another task, while the person thought
+	case r.worked.Load():
 		return stopped
-	case r.continuesWithout(k):
+	case continues:
 		return stopped.WithCause(diagnostic.Say("the answer was not yes, and the other tasks continue"))
 	case len(k.scope.exits) > 0:
 		return stopped.WithCause(diagnostic.Say("the answer was not yes"))
