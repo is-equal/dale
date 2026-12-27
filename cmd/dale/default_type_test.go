@@ -54,7 +54,7 @@ func TestTheDefaultOfAVariableFollowsItsTypeBeforeTheFirstStep(t *testing.T) {
 	s := newStage(t, defaultsFile, "BRANCH=--force")
 	for task, want := range map[string]string{
 		"choice": "tasks.dale:6:39  error: TARGET is \"--force\"\n", "flag": "error: FLAG is \"--force\"\n", "top": "tasks.dale:3:36  error: WHOLE is \"--force\"\n",
-		"through": "error: TARGET is \"--force\"\n", "needed": "error: TARGET is \"--force\"\n",
+		"needed": "error: TARGET is \"--force\"\n",
 	} {
 		for _, more := range []string{"", "--dry-run"} {
 			output, order := s.perform(2, nil, strings.Fields(task+" "+more)...)
@@ -64,6 +64,46 @@ func TestTheDefaultOfAVariableFollowsItsTypeBeforeTheFirstStep(t *testing.T) {
 	}
 	_, order := s.perform(0, nil, "other") // it uses none of these variables
 	expectOrder(t, order, "--force")
+}
+
+func TestTheDefaultOfAVariableOfAFunctionFollowsItsTypeAtTheCall(t *testing.T) {
+	s := newStage(t, defaultsFile, "BRANCH=--force")
+	output, order := s.perform(2, nil, "through")
+	expectOrder(t, order, "first")
+	expectText(t, output, "error: TARGET is \"--force\"\n")
+}
+
+func TestAPlanNeverRefusesADefaultThatAProgramCanChange(t *testing.T) {
+	const inside = `
+function f {
+  env BRANCH: text = "none"
+  env TARGET: staging or production = BRANCH
+  run act ${TARGET}
+}
+`
+	for name, one := range map[string]struct{ steps, answer string }{
+		"env":      {"  env BRANCH = run act pick\n", "staging"},
+		"declared": {"  env BRANCH: text = \"none\"\n  BRANCH = run act pick\n", "staging"},
+		"if":       {"  picked = run act pick\n  if picked is \"yes\" {\n    env BRANCH = \"staging\"\n  }\n", "yes"},
+	} {
+		for _, shell := range []string{"", "main"} {
+			t.Run(name+" "+shell, func(t *testing.T) {
+				s := newStage(t, "task a {\n"+one.steps+"  run f\n}\n"+inside, "BRANCH="+shell)
+				s.perform(0, nil, "a", "--dry-run")
+				c := s.start("a")
+				select {
+				case pick := <-s.began:
+					pick.end(0, one.answer+"\n")
+				case <-c.ended:
+					t.Fatalf("dale refused the call:\n%s", s.expect(c, 0))
+				}
+				last := s.next()
+				expectOrder(t, []string{last.words}, "staging")
+				last.end(0, "")
+				s.expect(c, 0)
+			})
+		}
+	}
 }
 
 func TestARightDefaultOfAVariableGoesOn(t *testing.T) {

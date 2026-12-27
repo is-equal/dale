@@ -724,7 +724,8 @@ func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval
 	}
 	for _, line := range check.Header(call.Function.Params, call.Function.Decl.Env) {
 		if line.Env != nil {
-			w.refuse(inside.Declare(line.Env), now) // a missing variable has no value here
+			// A wrong default stops only the call: a step above it can change what the default reads, also one in an if.
+			_ = inside.Declare(line.Env)
 			continue
 		}
 		_ = inside.Bind([]check.Variable{*line.Param}, given)
