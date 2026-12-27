@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -116,6 +117,31 @@ func TestTheReasonOfATimeoutIsOfTheSameTryAsTheOutput(t *testing.T) {
 	if strings.Contains(output, "old reason") {
 		t.Errorf("an older try appears:\n%s", output)
 	}
+}
+
+func TestAnOnExitThatFailsInEachTryOfACheckIsSaidOnce(t *testing.T) {
+	s := newStage(t, "task t {\n  check up {\n    interval 1ms\n    timeout 3s\n  }\n}\n\nfunction up {\n  on exit {\n    if not file \"ready\" exists {\n      fail \"the port stays open\"\n    }\n  }\n  run act\n}\n")
+	expectTimes := func(c *startedDale, code, want int) {
+		t.Helper()
+		output := s.expect(c, code)
+		if got := strings.Count(output, "the port stays open"); got != want {
+			t.Errorf("the error of the on exit appears %d times, want %d:\n%s", got, want, output)
+		}
+	}
+	c := s.start("t")
+	s.next().end(3, "")
+	s.next().end(3, "")
+	s.next() // it runs until the time ends
+	expectTimes(c, 1, 1)
+
+	c = s.start("t")
+	s.next().end(3, "")
+	works := s.next()
+	if err := os.WriteFile(filepath.Join(s.folder, "ready"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	works.end(0, "")
+	expectTimes(c, 0, 0)
 }
 
 func TestACtrlCShowsNoTryOfACheck(t *testing.T) {

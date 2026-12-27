@@ -15,6 +15,8 @@ import (
 type lastOutput struct {
 	step   terminal.Step
 	output *terminal.Output
+	// cleaning has the errors of the on exit of the last try.
+	cleaning []diagnostic.Text
 }
 
 func (l *lastOutput) keep(o *terminal.Output, failed bool) {
@@ -43,6 +45,26 @@ func (l *lastOutput) show(outer *lastOutput) {
 	l.output = nil
 }
 
+// sayCleaning says that an on exit failed after another failure. In a check, only the one of the last try appears.
+func (s *scope) sayCleaning(texts ...diagnostic.Text) {
+	if s.tries != nil {
+		s.tries.cleaning = append(s.tries.cleaning, texts...)
+		return
+	}
+	for _, text := range texts {
+		s.task.say(text)
+	}
+}
+
+// endTries gives what the last try left to the check around this one, or to the screen.
+func (s *scope) endTries(tries *lastOutput, show bool) {
+	if show {
+		tries.show(s.tries)
+	}
+	tries.close(false)
+	s.sayCleaning(tries.cleaning...)
+}
+
 // check repeats a command until it works or the time ends.
 func (s *scope) check(step *syntax.Check) error {
 	now := s.task.r.Now()
@@ -58,7 +80,7 @@ func (s *scope) check(step *syntax.Check) error {
 	ignored, skipped, failed := len(s.task.ignored), s.task.skipped, 0
 	for {
 		// Only the last try counts.
-		s.task.ignored, s.task.skipped = s.task.ignored[:ignored], skipped
+		s.task.ignored, s.task.skipped, tries.cleaning = s.task.ignored[:ignored], skipped, nil
 		written, err := inside.start(invocation{
 			command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin, keep: use.Kept, handled: use.Handled, secret: use.Secret,
 		})
@@ -72,7 +94,7 @@ func (s *scope) check(step *syntax.Check) error {
 		}
 		f := asFailure(err)
 		if f != nil && f.firm {
-			tries.close(false)
+			s.endTries(tries, false)
 			return err
 		}
 		if f != nil {
@@ -89,16 +111,12 @@ func (s *scope) check(step *syntax.Check) error {
 		if isLate && late.limit == mine {
 			break
 		}
-		if isLate { // the time of a step around this check ended
-			tries.show(s.tries)
-			return err
-		}
 		if err != nil {
-			tries.close(false)
+			s.endTries(tries, isLate) // the time of a step around this check also shows the last try
 			return err
 		}
 	}
-	tries.show(s.tries)
+	s.endTries(tries, true)
 	if use.Kept {
 		defer s.frame.WithOutput(output)()
 	}
