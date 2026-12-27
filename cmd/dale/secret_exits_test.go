@@ -336,6 +336,44 @@ task a {
 	expectText(t, output, "it is ***")
 }
 
+// Only the type secret makes a secret, so a common value stays one beside a secret in the same name or in the same list.
+func TestACommonValueInTheNameOfASecretStillAppears(t *testing.T) {
+	s := newStage(t, `
+task a {
+  env TOKEN: secret
+  hosts = ["one"]
+  made = run act find
+  list hosts add made
+  list hosts add "three"
+  for host in hosts {
+    url = host
+    print url
+    url = "${TOKEN}@${host}"
+    run act ${url}
+  }
+  words = [TOKEN]
+  run act tell {
+    list words add @output
+  }
+  print words
+  quiet run act last
+}
+`, "TOKEN="+token)
+	c := s.start("a")
+	s.next().end(0, "two\n")
+	for _, host := range []string{"one", "two", "three"} {
+		use := s.next()
+		expectOrder(t, []string{use.words}, token+"@"+host)
+		use.end(0, "")
+	}
+	s.next().end(0, "common\n")
+	s.next().end(1, "two and common\n")
+	output := s.expect(c, 1)
+	for _, want := range []string{"\none\n", "\ntwo\n", "\nthree\n", "${TOKEN}\ncommon\n", "two and common\n"} {
+		expectText(t, "\n"+output, want)
+	}
+}
+
 // dale knows the whole secret, but a program writes only a piece of it.
 func TestAPieceOfASecretInAForIsASecret(t *testing.T) {
 	s := newStage(t, `

@@ -231,8 +231,8 @@ func (b *body) envSet(s *syntax.EnvSet, st state) {
 
 // ComesFromOutside tells whether a program or the pipe gives the value, so the file does not show what it is.
 func ComesFromOutside(e syntax.Expr) bool {
-	_, isCapture := e.(*syntax.Capture)
-	return isCapture || isOutput(e) || IsPipe(e)
+	_, isOutput := e.(*syntax.Capture)
+	return isOutput || IsPipe(e)
 }
 
 func (b *body) reportEnvList(at diagnostic.Place) {

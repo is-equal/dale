@@ -45,7 +45,7 @@ func (b *body) linesForSecret(name syntax.Name, value syntax.Expr, st state, isV
 			return b.secretLine(h.output.Name.Name, h.output.Value)
 		}
 	}
-	if !ComesFromOutside(value) {
+	if !ComesFromOutside(value) && !isOutput(value) { // the run never asks about @output
 		return ""
 	}
 	if !isVariable {
