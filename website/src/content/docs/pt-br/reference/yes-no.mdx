@@ -2,7 +2,7 @@
 title: "yes or no"
 description: "Cria um parâmetro que só aceita duas respostas: sim ou não."
 rules:
-  - "No arquivo, os únicos valores são `yes` e `no`. No terminal e num `env`, `true`, `false`, `1` e `0` também valem."
+  - "No arquivo, os únicos valores são `yes` e `no`. No terminal, num `env` e num valor como `${CI}` que uma chamada passa a um parâmetro, `true`, `false`, `1` e `0` também valem."
   - "No terminal, `--watch` sozinho é o mesmo que `--watch=yes`. Qualquer outro valor vem depois do `=`: `--watch=no`."
   - "Num `if`, escreva só o nome, sem `is`."
 aliases: ["booleano", "verdadeiro ou falso", "liga e desliga", "boolean", "false", "flag", "switch"]

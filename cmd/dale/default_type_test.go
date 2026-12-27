@@ -198,6 +198,39 @@ function f {
 }
 `
 
+func TestAParamReadsAValueOfRunAndNeedsAsTheCommandLineDoes(t *testing.T) {
+	const file = `
+env RAW: text
+
+task t {
+  needs other ci=${RAW}
+  run f ci=${RAW} all=${RAW}
+}
+
+task other {
+  param ci: yes or no
+  run act task ${ci}
+}
+
+function f {
+  param ci: yes or no
+  param all: list of yes or no
+  for one in all {
+    run act function ${ci} ${one}
+  }
+}
+`
+	for raw, want := range map[string]string{"true": "yes", "1": "yes", "false": "no", "0": "no", "yes": "yes"} {
+		s := newStage(t, file, "RAW="+raw)
+		_, order := s.perform(0, nil, "t")
+		expectOrder(t, order, "task "+want, "function "+want+" "+want)
+		s.perform(0, nil, "--check")
+	}
+	output, order := newStage(t, file, "RAW=maybe").perform(2, nil, "t")
+	expectOrder(t, order)
+	expectText(t, output, "\"maybe\" is not a value of param ci\n  Cause: ci accepts yes, no, true, false, 1, 0\n")
+}
+
 func TestTheDefaultOfAParamReadsAVariableAsTheCallDoes(t *testing.T) {
 	for _, ci := range []string{"true", "1", "yes"} {
 		s := newStage(t, defaultsOfParams, "CI="+ci)

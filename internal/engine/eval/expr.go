@@ -200,11 +200,11 @@ func (f *Frame) argument(p check.Variable, word syntax.Word) (value.Value, error
 	if err != nil {
 		return value.Value{}, err
 	}
-	read, err := Convert(p.Name, p.Type, v)
+	read, err := value.ReadEnv(p.Name, TypeOf(p.Type), v)
 	if err != nil {
-		return value.Value{}, NotAValueOf(err, word.At, p, p.Name, Accepted(p.Type))
+		return value.Value{}, NotAValueOf(err, word.At, p, p.Name, AcceptedOutside(p.Type))
 	}
-	return read, nil
+	return concealed(read, p.Name, p.Type), nil
 }
 
 func (f *Frame) word(p check.Variable, word syntax.Word) (value.Value, error) {

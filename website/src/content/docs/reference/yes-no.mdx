@@ -6,7 +6,7 @@ forms:
   - "param NAME: yes or no = no"
   - "if NAME {"
 rules:
-  - "In the file, the only values are `yes` and `no`. In the terminal and in an `env`, `true`, `false`, `1` and `0` work too."
+  - "In the file, the only values are `yes` and `no`. In the terminal, in an `env` and in a value such as `${CI}` that a call gives to a parameter, `true`, `false`, `1` and `0` work too."
   - "In the terminal, `--watch` alone means `--watch=yes`. Any other value comes after the `=`: `--watch=no`."
   - "In an `if`, write the name alone, without `is`."
 aliases: ["boolean", "bool", "false", "flag", "switch", "toggle", "on off"]

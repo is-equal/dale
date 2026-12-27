@@ -37,14 +37,28 @@ func Read(name string, to Type, from Value) (Value, error) {
 	return build(List, body{items: items, search: from.Search()}), nil
 }
 
-// ReadEnv reads the text of an environment variable, or the default of one or of a param. A yes or no also accepts true, false, 1 and 0.
+// ReadEnv reads the text of an environment variable, what a call gives to a param, or the default of one of them. A yes
+// or no also accepts true, false, 1 and 0.
 func ReadEnv(name string, to Type, from Value) (Value, error) {
 	if to.Kind == YesNo {
-		if text := from.Reveal(); YesOrNo(text) != text {
-			from = derive(NewText(YesOrNo(text)), from)
+		from = withYesOrNo(from)
+	}
+	if to.Kind == List && to.Items == YesNo {
+		items := from.Items()
+		for i, item := range items {
+			items[i] = withYesOrNo(item)
 		}
+		from = NewList(items...)
 	}
 	return Read(name, to, from)
+}
+
+func withYesOrNo(from Value) Value {
+	text := from.Reveal()
+	if YesOrNo(text) == text {
+		return from
+	}
+	return derive(NewText(YesOrNo(text)), from)
 }
 
 // YesOrNo gives yes or no for the words that other programs use, and any other text as it is.
