@@ -19,12 +19,34 @@ import (
 // maxQueue makes a fast program wait for the terminal, or for an answer, and not fill the memory.
 const maxQueue = 64 * 1024
 
-// chunk is one line. The label is the task whose name goes in front of it.
+// chunk is one line, or a message of several. The label is the task whose name goes in front of each line. It can wait
+// until dale knows more secrets than when its text was made, so only current gives the text to write.
 type chunk struct {
 	stream Stream
 	label  string
 	text   shown
 	gap    bool // an empty line, only if the line before it has text
+	isCopy bool // spaces go in front, because the line is already above
+	known  int  // the count of the secrets that the text hides
+	// again makes the text once more, because its words of dale stay. Without it, all of the text is from a program.
+	again func() shown
+}
+
+// newChunk counts the secrets first, because another task can tell one while the text is made.
+func (c *common) newChunk(s Stream, text func() shown) chunk {
+	known := c.secrets.count()
+	return chunk{stream: s, text: text(), known: known, again: text}
+}
+
+// current gives the text without the secrets that dale learned since it was made.
+func (c *common) current(line chunk) shown {
+	if line.known == c.secrets.count() {
+		return line.text
+	}
+	if line.again != nil {
+		return line.again()
+	}
+	return shown(c.secrets.maskOutside(string(line.text)))
 }
 
 var gapLine = chunk{stream: Stderr, gap: true}
@@ -34,7 +56,7 @@ type writer interface {
 	// put writes whole lines in this order, and nothing enters between them.
 	put(lines []chunk)
 	// partial shows a line that is not complete yet. An empty text removes it.
-	partial(label string, text shown)
+	partial(line chunk)
 	// flush writes the queue if the writer does it now.
 	flush()
 }
@@ -129,35 +151,32 @@ func (c *common) Program(p Program) *Output {
 }
 
 func (c *common) PrintText(s Stream, task string, line diagnostic.Text) {
-	text := c.secrets.line(line)
+	printed := c.newChunk(s, func() shown { return c.secrets.line(line) })
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.putNamed(task, []chunk{{stream: s, text: text}})
+	c.putNamed(task, printed)
 }
 
 func (c *common) Help(line diagnostic.Text) {
-	text := c.secrets.show(line)
+	help := c.newChunk(Stdout, func() shown { return c.secrets.show(line) })
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.putNamed("", []chunk{{stream: Stdout, text: text}})
+	c.putNamed("", help)
 }
 
 func (c *common) NoFiles(task string, search diagnostic.Text) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	l := c.lookOf(0)
-	lines := c.notes(l.mark(Running) + " " + paint(l.bold, l.secrets.show(search)) + ": no files")
 	c.itemized = true
-	c.putNamed(task, lines)
+	c.putNamed(task, c.note(func() shown { return l.mark(Running) + " " + paint(l.bold, l.secrets.show(search)) + ": no files" }))
 }
 
-// putNamed writes lines of a parallel task with its name in front. An empty task
+// putNamed writes the text of a parallel task with its name in front. An empty task
 // means one that does not run in parallel. The caller holds the lock.
-func (c *common) putNamed(task string, lines []chunk) {
-	for i := range lines {
-		lines[i].label = task
-	}
-	c.writer.put(lines)
+func (c *common) putNamed(task string, text chunk) {
+	text.label = task
+	c.writer.put([]chunk{text})
 }
 
 // Raw writes the bytes of a program that owns the output. It gives nil if the error output is a
@@ -181,7 +200,7 @@ func (c *common) Raw(isBoth bool) func([]byte) error {
 func (c *common) Note(text diagnostic.Text) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.add(c.notes(c.secrets.show(text))...)
+	c.add(c.note(func() shown { return c.secrets.show(text) }))
 	c.writer.flush()
 }
 
@@ -197,27 +216,29 @@ func (c *common) addError(text diagnostic.Text) {
 	} else {
 		c.separate()
 	}
-	c.add(c.errorLines(text)...)
+	c.add(c.errorNote(text))
 	c.problem = true
 	c.writer.flush()
 }
 
-func (c *common) errorLines(text diagnostic.Text) []chunk {
+func (c *common) errorNote(text diagnostic.Text) chunk {
 	l := c.lookOf(0)
-	return c.notes(l.problem(l.short(c.secrets.show(text))))
+	return c.note(func() shown { return l.problem(l.short(c.secrets.show(text))) })
 }
 
-// notes makes the lines of a message of dale. The colors are of dale, because the values in the text lost theirs.
-func (c *common) notes(text shown) []chunk {
-	if !c.dev.color {
-		text = shown(ansi.Strip(string(text)))
-	}
-	var lines []chunk
-	for line := range strings.SplitSeq(string(text), "\n") {
-		lines = append(lines, chunk{stream: Stderr, text: shown(line)})
-	}
-	return lines
+// note makes a message of dale. The colors are of dale, because the values in the text lost theirs. text runs again if a
+// secret becomes known before the message goes out, so it gives the same words each time.
+func (c *common) note(text func() shown) chunk {
+	return c.newChunk(Stderr, func() shown {
+		if c.dev.color {
+			return text()
+		}
+		return shown(ansi.Strip(string(text())))
+	})
 }
+
+// always is a text for note without a value from outside.
+func always(text shown) func() shown { return func() shown { return text } }
 
 func (c *common) add(lines ...chunk) {
 	for _, l := range lines {
@@ -226,7 +247,7 @@ func (c *common) add(lines ...chunk) {
 		}
 		c.queue = append(c.queue, l)
 		c.queued += len(l.text) + 1
-		c.open = l.text != ""
+		c.open = l.text != "" && !strings.HasSuffix(string(l.text), "\n")
 		c.problem = false
 	}
 }
@@ -265,10 +286,15 @@ func (c *common) write(before, after string) {
 		if i == 0 || line.label != c.queue[i-1].label || line.stream != c.queue[i-1].stream {
 			prefix = c.prefix(names, line)
 		}
-		if !c.dev.gitHub || !isGitHubCommand(string(line.text)) {
-			text.WriteString(prefix)
+		for row := range strings.SplitSeq(string(c.current(line)), "\n") {
+			if !c.dev.gitHub || !isGitHubCommand(row) {
+				text.WriteString(prefix)
+			}
+			if line.isCopy {
+				text.WriteString("  ")
+			}
+			text.WriteString(string(c.onDevice(line.stream, shown(row))) + "\n")
 		}
-		text.WriteString(string(c.onDevice(line.stream, line.text)) + "\n")
 	}
 	turnTo(Stderr)
 	text.WriteString(after)
@@ -360,7 +386,7 @@ func (c *common) showFailure(p Program, k *kept) {
 	// first, because the lines that wait for it fill the memory.
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	title := c.notes("Output of " + c.secrets.show(p.Name) + ", from " + c.name(p.Task))
+	title := []chunk{c.note(func() shown { return "Output of " + c.secrets.show(p.Name) + ", from " + c.name(p.Task) })}
 	for c.asking && !c.closed {
 		c.answered.Wait()
 	}

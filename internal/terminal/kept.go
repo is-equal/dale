@@ -22,6 +22,7 @@ const gapBit = 2
 // kept is the output of a program, without labels and with its secrets already hidden.
 type kept struct {
 	onlyEnd bool // only last reads it, so most lines can go away
+	known   int  // the count of the secrets that each line hides, at least
 
 	// text has one byte for the kind, the text and a line end for each line, also in the file. A value
 	// for each line takes many times the size of a short one.
@@ -119,18 +120,19 @@ func (k *kept) empty() bool { return k.total == 0 }
 // each gives the lines in small parts, because a file can be bigger than the memory. A part is valid only during
 // the call.
 func (k *kept) each(show func([]chunk)) {
-	_ = readLines(bytes.NewReader(k.head), show)
+	_ = k.readLines(bytes.NewReader(k.head), show)
 	if k.file != nil {
 		_, err := k.file.Seek(0, io.SeekStart)
 		if err == nil {
-			err = readLines(k.file, show)
+			err = k.readLines(k.file, show)
 		}
 		k.failed = err
 	}
 	if k.failed != nil {
-		show([]chunk{{stream: Stderr, text: missingText(k.failed)}})
+		missing := missingText(k.failed)
+		show([]chunk{{stream: Stderr, text: missing, again: always(missing)}})
 	}
-	_ = readLines(bytes.NewReader(k.text), show)
+	_ = k.readLines(bytes.NewReader(k.text), show)
 }
 
 func missingText(err error) shown {
@@ -149,7 +151,7 @@ func (k *kept) last(n int) []chunk {
 
 func lastOf(lines []chunk, n int) []chunk { return slices.Clone(lines[max(0, len(lines)-n):]) }
 
-func readLines(from io.Reader, show func([]chunk)) error {
+func (k *kept) readLines(from io.Reader, show func([]chunk)) error {
 	text := bufio.NewReader(from)
 	var part []chunk
 	size := 0
@@ -164,7 +166,7 @@ func readLines(from io.Reader, show func([]chunk)) error {
 			}
 			return err
 		}
-		part = append(part, chunk{stream: Stream(line[0] &^ gapBit), gap: line[0]&gapBit != 0, text: shown(line[1 : len(line)-1])})
+		part = append(part, chunk{stream: Stream(line[0] &^ gapBit), gap: line[0]&gapBit != 0, text: shown(line[1 : len(line)-1]), known: k.known})
 		if size += len(line); size > maxQueue {
 			show(part)
 			part, size = part[:0], 0

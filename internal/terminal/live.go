@@ -83,9 +83,9 @@ func (l *live) put(lines []chunk) {
 	l.flush()
 }
 
-func (l *live) partial(label string, text shown) {
-	if text != "" || l.part.label == label {
-		l.part = chunk{stream: Stderr, label: label, text: text}
+func (l *live) partial(line chunk) {
+	if line.text != "" || l.part.label == line.label {
+		l.part = line
 	}
 }
 
@@ -130,7 +130,7 @@ func (l *live) rows(cols, height int) []shown {
 	look := l.look()
 	var rows []shown
 	if l.part.text != "" {
-		text := l.prefix(look, l.part) + strings.ReplaceAll(string(l.part.text), "\t", " ")
+		text := l.prefix(look, l.part) + strings.ReplaceAll(string(l.current(l.part)), "\t", " ")
 		rows = append(rows, look.cut(shown(text), cols-1))
 	}
 	rows = append(rows, look.rows(l.plan, l.now())...)

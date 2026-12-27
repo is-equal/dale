@@ -24,10 +24,11 @@ type Output struct {
 	streams [2]lines
 	ready   []chunk // the lines of one Write, which go to the screen together
 	kept    kept
+	known   int // the count of the secrets before the lines of this call were masked
 }
 
 func newOutput(c *common, p Program) *Output {
-	o := &Output{screen: c, program: p, kept: kept{onlyEnd: p.Kind == Named}}
+	o := &Output{screen: c, program: p, kept: kept{onlyEnd: p.Kind == Named, known: c.secrets.count()}}
 	for s := range o.streams {
 		o.streams[s] = lines{secrets: c.secrets, emit: func(line shown) { o.line(Stream(s), line) }}
 	}
@@ -37,6 +38,7 @@ func newOutput(c *common, p Program) *Output {
 func (o *Output) Write(s Stream, b []byte) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	o.known = o.screen.secrets.count()
 	st := &o.streams[s]
 	st.write(b)
 	if o.shown() {
@@ -49,6 +51,7 @@ func (o *Output) Write(s Stream, b []byte) {
 func (o *Output) Cut() {
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	o.known = o.screen.secrets.count()
 	for s := range o.streams {
 		o.streams[s].cut()
 	}
@@ -58,6 +61,7 @@ func (o *Output) Cut() {
 func (o *Output) Close(failed bool) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	o.known = o.screen.secrets.count()
 	for s := range o.streams {
 		o.streams[s].flush()
 	}
@@ -80,7 +84,7 @@ func (o *Output) label() string {
 }
 
 func (o *Output) line(s Stream, text shown) {
-	line := chunk{stream: s, text: text}
+	line := chunk{stream: s, text: text, known: o.known}
 	if o.program.Kind != Serving {
 		o.kept.add(line)
 	}
@@ -97,7 +101,10 @@ func (o *Output) showReady(unended shown) {
 	if len(o.ready) > 0 {
 		o.screen.writer.put(o.ready)
 	}
-	o.screen.writer.partial(o.label(), unended)
+	o.screen.writer.partial(chunk{stream: Stderr, label: o.label(), text: unended, known: o.known, again: func() shown {
+		masked, _ := o.screen.secrets.maskOpen(string(unended))
+		return o.screen.secrets.output(masked)
+	}})
 	clear(o.ready)
 	o.ready = o.ready[:0]
 }

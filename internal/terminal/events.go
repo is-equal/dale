@@ -10,13 +10,14 @@ import (
 // addChanges writes what every writer says when a task changes. The caller holds the lock.
 func (c *common) addChanges(before, t Task) {
 	if t.Low.Kind == schedule.LowMemory && before.State == Waiting && t.State == Running {
-		c.add(c.notes(c.lookOf(0).lowMemoryText(t))...)
+		c.add(c.note(func() shown { return c.lookOf(0).lowMemoryText(t) }))
 	}
 	if before.State == Running && t.State == Waiting {
 		delete(c.headed, t.Name) // it goes on below the output of other tasks
 	}
 	if t.Step.FailedTries > 0 && before.Step.FailedTries == 0 {
-		c.putNamed(t.label(), c.notes(c.lookOf(0).readyText(t.Step, c.now())))
+		now := c.now()
+		c.putNamed(t.label(), c.note(func() shown { return c.lookOf(0).readyText(t.Step, now) }))
 	}
 }
 
@@ -35,11 +36,12 @@ func (c *common) addHeader(l look, t Task) {
 	last, seen := c.headed[t.Name]
 	c.headed[t.Name] = t.Item
 	if !seen && c.plan.many() {
-		c.add(c.notes(l.header(l.name(t), counted(len(c.plan.begun), len(c.plan.tasks))))...)
+		place := counted(len(c.plan.begun), len(c.plan.tasks))
+		c.add(c.note(func() shown { return l.header(l.name(t), place) }))
 	}
 	if t.Item.Total > 0 && last != t.Item {
 		c.itemized = true
-		c.putNamed(t.label(), c.notes(l.header(l.secrets.show(t.Item.Text), counted(t.Item.Number, t.Item.Total))))
+		c.putNamed(t.label(), c.note(func() shown { return l.header(l.secrets.show(t.Item.Text), counted(t.Item.Number, t.Item.Total)) }))
 	}
 }
 
@@ -58,6 +60,6 @@ func (c *common) addSummary(rows []shown) {
 	}
 	c.separate()
 	for _, row := range rows {
-		c.add(c.notes(row)...)
+		c.add(c.note(always(row)))
 	}
 }

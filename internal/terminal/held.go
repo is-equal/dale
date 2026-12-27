@@ -21,12 +21,12 @@ func (c *common) holdOutput(task string, title []chunk, k *kept, isShown bool) {
 	lines := k.last(shownAgain)
 	if isShown {
 		// A copy is a message of dale, and not the output of a program.
-		for i, line := range lines {
-			lines[i] = chunk{stream: Stderr, text: "  " + c.onDevice(Stderr, line.text)}
+		for i := range lines {
+			lines[i].stream, lines[i].isCopy = Stderr, true
 		}
 	}
 	if k.total > shownAgain {
-		title = append(title, c.notes(onlyLastText)...)
+		title = append(title, c.note(always(onlyLastText)))
 	}
 	c.held[task] = append(c.held[task], part{lines: append(title, lines...), isCopy: isShown})
 }
@@ -40,11 +40,11 @@ func (c *common) TaskError(task string, text diagnostic.Text) {
 		c.addError(text)
 		return
 	}
-	lines := c.errorLines(text)
+	var lines []chunk
 	if len(c.held[task]) == 0 {
-		lines = append(c.notes("From "+c.name(task)), lines...)
+		lines = append(lines, c.note(func() shown { return "From " + c.name(task) }))
 	}
-	c.held[task] = append(c.held[task], part{lines: lines})
+	c.held[task] = append(c.held[task], part{lines: append(lines, c.errorNote(text))})
 }
 
 func (c *common) Handled(task string) {

@@ -310,6 +310,39 @@ function login {
 	}
 }
 
+// The program writes the value before another task marks it, and fails after the mark.
+func TestAnOutputFromBeforeTheMarkHidesTheSecretWhenItAppearsAfterIt(t *testing.T) {
+	s := newStage(t, `
+task all {
+  needs parallel {
+    login
+    use
+  }
+}
+task login {
+  quiet run act login waits
+}
+task use {
+  made: secret = run act mint
+  run act last {
+    stdin made
+  }
+}
+`)
+	c := s.start("all")
+	programs := map[string]*running{}
+	for range 2 {
+		one := s.next()
+		programs[strings.Fields(one.words)[0]] = one
+	}
+	login := programs["login"]
+	login.end(1, "session "+token+"\n")
+	programs["mint"].end(0, token+"\n")
+	s.next().end(0, "")
+	login.conn.Close()
+	expectText(t, s.expect(c, 1), "session ***\n")
+}
+
 // The output of a program has no mark of a secret, so the list gives it.
 func TestAnItemAddedToASecretListIsASecret(t *testing.T) {
 	s := newStage(t, `

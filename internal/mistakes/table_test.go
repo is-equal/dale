@@ -33,8 +33,14 @@ var table = []mistake{
 	{
 		rule: "print hides a secret",
 		file: "internal/terminal/common.go",
-		old:  "text := c.secrets.line(line)", new: "text := shown(line.Raw())",
+		old:  "return c.secrets.line(line)", new: "return shown(line.Raw())",
 		pkg: "cmd/dale", test: "TestNoExitOfTextShowsASecret",
+	},
+	{
+		rule: "a text that waits hides a secret that dale learns before the text goes out",
+		file: "internal/terminal/common.go",
+		old:  "if line.known == c.secrets.count() {", new: "if line.known <= c.secrets.count() {",
+		pkg: "internal/terminal", test: "TestATextThatDaleKeepsHidesASecretThatItLearnsBeforeItWritesTheText",
 	},
 	{
 		rule: "an error of dale hides a secret",

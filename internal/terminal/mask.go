@@ -40,6 +40,13 @@ func (s *secrets) add(values []string) {
 	}
 }
 
+// count grows with each new secret, so the same number says that a text from before still hides all of them.
+func (s *secrets) count() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.whole)
+}
+
 // hiddenForms gives each piece of a secret as it is, for a line with escapes, and also without the signs that nobody
 // sees, and as diagnostic.Quoted writes it.
 func hiddenForms(secret string) []string {

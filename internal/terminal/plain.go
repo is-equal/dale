@@ -43,7 +43,7 @@ func (p *plain) put(lines []chunk) {
 	p.flush()
 }
 
-func (p *plain) partial(string, shown) {}
+func (p *plain) partial(chunk) {}
 
 func (p *plain) Update(t Task) {
 	p.mu.Lock()
@@ -51,10 +51,10 @@ func (p *plain) Update(t Task) {
 	before := p.plan.update(t)
 	p.addChanges(before, t)
 	if t.failed() && !before.failed() && t.OthersContinue {
-		p.add(p.notes(p.look().name(t) + " failed, the other tasks continue")...)
+		p.add(p.note(func() shown { return p.look().name(t) + " failed, the other tasks continue" }))
 	}
 	if startsWait(before, t) {
-		p.say(t, p.look().waitText(t, p.now(), p.plan.many()))
+		p.sayWait(t, p.now())
 	}
 	if before.State != t.State || before.Step.Kind != t.Step.Kind || before.Item != t.Item {
 		p.spoke[t.Name] = p.now()
@@ -73,9 +73,14 @@ func startsWait(before, t Task) bool {
 	return !before.Wait.active() || before.Wait.Lock != t.Wait.Lock || before.Wait.Reason.Kind != t.Wait.Reason.Kind
 }
 
-func (p *plain) say(t Task, text shown) {
+func (p *plain) say(t Task, text func() shown) {
 	p.spoke[t.Name] = p.now()
-	p.add(p.notes(text)...)
+	p.add(p.note(text))
+}
+
+func (p *plain) sayWait(t Task, now time.Time) {
+	l, many := p.look(), p.plan.many()
+	p.say(t, func() shown { return l.waitText(t, now, many) })
 }
 
 // turn says what still waits, or runs with no output, for 30 s. A person who thinks about a question gets no such line,
@@ -92,10 +97,10 @@ func (p *plain) turn() {
 			continue
 		}
 		if t.State == Waiting && t.Wait.active() {
-			p.say(t, p.look().waitText(t, now, p.plan.many()))
+			p.sayWait(t, now)
 		}
 		if t.State == Running && (t.Step.Kind == Hidden || t.Step.Kind == Check) {
-			p.say(t, p.look().pulse(t, now))
+			p.say(t, func() shown { return p.look().pulse(t, now) })
 		}
 	}
 	p.flush()
