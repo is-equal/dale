@@ -78,6 +78,11 @@ func (s *secrets) all() known {
 
 // show gives a text for a message.
 func (s *secrets) show(text diagnostic.Text) shown {
+	return s.showWith(text, func(value shown) shown { return value })
+}
+
+// showWith is show, and changes each value after its secrets are hidden. The words of dale and of the file stay.
+func (s *secrets) showWith(text diagnostic.Text, change func(shown) shown) shown {
 	var out strings.Builder
 	for origin, part := range s.maskLines(text).Parts() {
 		cleaned := part
@@ -87,6 +92,9 @@ func (s *secrets) show(text diagnostic.Text) shown {
 		// Without a code, two parts of a secret can come together.
 		if origin == diagnostic.FromOutside && cleaned != part {
 			cleaned = s.maskLines(diagnostic.Outside(cleaned)).Raw()
+		}
+		if origin != diagnostic.FromDale {
+			cleaned = string(change(shown(cleaned)))
 		}
 		out.WriteString(origin.Written(cleaned))
 	}

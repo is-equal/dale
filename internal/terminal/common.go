@@ -400,7 +400,8 @@ func (c *common) ask(ctx context.Context, question diagnostic.Text, before, afte
 	c.asking = true
 	// A key from before the question would answer it.
 	c.dev.dropKeys()
-	_, _ = io.WriteString(c.dev.err, string(c.secrets.show(question)))
+	// Each value is cut, and not the line, because the words after a value also say what the person approves.
+	_, _ = io.WriteString(c.dev.err, string(c.secrets.showWith(question, c.lookOf(0).short)))
 	c.mu.Unlock()
 
 	answer, err := readLine(ctx, c.dev.in)

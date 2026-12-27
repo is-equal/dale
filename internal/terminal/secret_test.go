@@ -500,6 +500,22 @@ func TestALongLineOfAnErrorIsCutAndSaysItsSize(t *testing.T) {
 	}
 }
 
+func TestALongValueInAQuestionIsCutAndTheWordsAroundItStay(t *testing.T) {
+	r := startPlain("clean")
+	r.dev.in, r.dev.asks = strings.NewReader("n\n"), true
+	r.Hide("s3cret-tok3n")
+	names := diagnostic.Outside("vol-1 " + strings.Repeat("x", maxLine-12) + "s3cret-tok3n" + strings.Repeat("y", 500_000))
+	if _, err := r.Ask(t.Context(), diagnostic.Say("Deletes <names> of production\nContinue? ", names)); err != nil {
+		t.Fatal(err)
+	}
+	text := r.err.String()
+	if len(text) > maxLine+500 {
+		t.Errorf("the question has %d bytes", len(text))
+	}
+	expectInOrder(t, text, "Deletes vol-1 xxx", "(cut, it has 501997 characters) of production\nContinue? ")
+	expectNone(t, text, "s3c")
+}
+
 var errFull = errors.New("no space left on device")
 
 func TestTheFirstFailureOfTheStandardOutputIsRemembered(t *testing.T) {

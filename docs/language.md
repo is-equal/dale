@@ -1051,7 +1051,7 @@ dale TASK [--name=value | --name value | --name]... [--dry-run] [--confirm] [--p
 - Error output: everything that dale writes and the error output of the programs.
 - `print` of a list writes one item per line. Nothing comes in front of the item, because another program can read the output.
 - A line that passes through dale can have a carriage return, as in a progress bar. A terminal gets only the text after the last one. A file and a pipe get the whole line, because nothing is written over there.
-- In an error, dale cuts a line of more than 2000 characters and says how long it was: `(cut, it has 889000 characters)`. The secrets are hidden before the cut.
+- In an error, dale cuts a line of more than 2000 characters and says how long it was: `(cut, it has 889000 characters)`. The secrets are hidden before the cut. In a question, dale cuts each long value in the same way, and the words around it stay.
 
 ### 4.4 The screen
 
