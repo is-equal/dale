@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -101,6 +102,9 @@ type Programs struct {
 
 	guardian func() (*guardian, error) // starts it at the first call
 
+	// paused tells whether a Ctrl-Z stopped dale while the last program ran. Only then the shell can have the terminal.
+	paused atomic.Bool
+
 	mu          sync.Mutex
 	starting    sync.WaitGroup // to add only with the lock and before closed
 	started     bool           // the guardian
@@ -153,7 +157,7 @@ func (p *Programs) Start(c Command, unit UnitID) (Running, error) {
 	if err != nil {
 		return nil, err
 	}
-	r, err := start(g, p.options, c, unit)
+	r, err := start(g, p.options, c, unit, &p.paused)
 	if err != nil {
 		return nil, fmt.Errorf("cannot start %s: %w", c.Path, err)
 	}

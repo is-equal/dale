@@ -32,6 +32,9 @@ func init() {
 		"shell":   shellMain,
 		"until":   func(folder string) int { return runWithKeyboard(child(folder, "until")) },
 		"bg":      backgroundMain,
+		"editor":  func(folder string) int { return editorMain(folder, false) },
+		// The person pressed Ctrl-Z in a program before this one, and continued dale with fg.
+		"editor after a pause": func(folder string) int { return editorMain(folder, true) },
 		"break in a child": func(folder string) int {
 			return runWithKeyboard(tool(folder, "sh", "-c", `"$0" `+childArg+` break "$1"; exit 0`, os.Args[0], folder))
 		},
@@ -69,6 +72,20 @@ func init() {
 			time.Sleep(time.Millisecond)
 		}
 	}
+	children["editor"] = func(folder string, _ []string) int {
+		signal.Ignore(unix.SIGTTOU, unix.SIGTERM, unix.SIGHUP)
+		time.Sleep(time.Minute)
+		return 0
+	}
+	children["interactive"] = func(folder string, _ []string) int {
+		editor := exec.Command(os.Args[0], childArg, "editor", folder)
+		editor.Stdin, editor.Stdout, editor.Stderr = os.Stdin, os.Stdout, os.Stderr
+		editor.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Foreground: true}
+		if err := editor.Run(); err != nil {
+			return 1
+		}
+		return 0
+	}
 	children["simple"] = func(string, []string) int { fmt.Println("ready"); time.Sleep(time.Minute); return 0 }
 	children["neighbor"] = children["sleep"]
 	children["repl"] = func(string, []string) int {
@@ -103,7 +120,7 @@ func runIn(p *Programs, c Command) int {
 			p.Interrupt(s)
 		}
 	}()
-	defer OnPause(func() { fmt.Println("pausing") }, func() { fmt.Println("back") })()
+	defer p.OnPause(func() { fmt.Println("pausing") }, func() { fmt.Println("back") })()
 	c.Keyboard, c.Stdout, c.Stderr = true, Direct(os.Stdout), Direct(os.Stderr)
 	r, err := p.Start(c, 1)
 	if err != nil {
@@ -139,6 +156,17 @@ func shellMain(folder string) int {
 	_ = unix.Kill(-dale.Process.Pid, unix.SIGCONT)
 	waitChange(dale.Process.Pid, &status, 0)
 	return status.ExitStatus()
+}
+
+// editorMain runs a shell with an editor in a group of its own, as job control does. The timeout ends only the shell.
+func editorMain(folder string, afterPause bool) int {
+	p := New(Options{Grace: 300 * time.Millisecond})
+	if afterPause {
+		p.paused.Store(true)
+	}
+	c := child(folder, "interactive")
+	c.Timeout = 2 * time.Second
+	return runIn(p, c)
 }
 
 // backgroundMain is a shell where the person presses Ctrl-Z, writes bg and goes on to work while dale ends.
@@ -349,6 +377,26 @@ func TestDaleKilledByForceInATerminalEndsItsProgramAndNoOther(t *testing.T) {
 			isNeighbor := func(name string) bool { return strings.HasPrefix(name, "neighbor ") }
 			if len(living) != neighbors || slices.ContainsFunc(living, func(name string) bool { return !isNeighbor(name) }) {
 				t.Errorf("alive: %q, want %d neighbors", living, neighbors)
+			}
+		})
+	}
+}
+
+func TestDaleTakesTheTerminalBackFromAnEditorWhoseShellRanOutOfTime(t *testing.T) {
+	for _, kind := range []string{"editor", "editor after a pause"} {
+		t.Run(kind, func(t *testing.T) {
+			s := inTerminal(t, kind)
+			defer func() {
+				for _, pid := range alive(pidsIn(s.folder)) {
+					_ = unix.Kill(pid, unix.SIGKILL)
+				}
+			}()
+			s.sees("end 124 normal ")
+			if living := livingIn(s.folder); len(living) != 1 || !strings.HasPrefix(living[0], "editor ") {
+				t.Errorf("alive: %q, want the editor", living)
+			}
+			if !strings.Contains(s.screen.String(), "end 124 normal true") {
+				t.Errorf("dale does not have the terminal:\n%s", s.screen)
 			}
 		})
 	}

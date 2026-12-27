@@ -37,19 +37,22 @@ func alive(pids []int) []int {
 }
 
 func init() {
-	children["counts"] = func(string, []string) int {
+	// counts ends when the file go is there, so that the test chooses how long it cleans.
+	children["counts"] = func(folder string, _ []string) int {
 		asked := make(chan os.Signal, 8)
 		signal.Notify(asked, syscall.SIGTERM)
 		fmt.Println("ready")
-		for end := time.After(time.Minute); ; {
+		for began := time.Now(); time.Since(began) < time.Minute; {
 			select {
 			case <-asked:
 				fmt.Println("asked")
-				end = time.After(300 * time.Millisecond)
-			case <-end:
-				return 0
+			case <-time.After(10 * time.Millisecond):
+				if _, err := os.Stat(filepath.Join(folder, "go")); err == nil {
+					return 0
+				}
 			}
 		}
+		return 1
 	}
 	children["leaver"] = func(folder string, _ []string) int {
 		cmd := exec.Command(os.Args[0], childArg, "sleep", folder)
@@ -101,33 +104,57 @@ func TestProgramCanCleanUpAfterAnInterrupt(t *testing.T) {
 
 // A program that got one signal cleans, and a second one often ends it at once.
 func TestAProgramThatAlreadyStopsGetsNoSecondSignal(t *testing.T) {
+	// stopped starts the program and gives it its first signal. isLate tells that the timeout came first.
+	stopped := func(t *testing.T, timeout time.Duration) (p *Programs, r Running, out *text, end func() Exit, isLate bool) {
+		folder := t.TempDir()
+		out = &text{}
+		c := child(folder, "counts")
+		c.Stdout, c.Timeout = out.sink(), timeout
+		p = programs(t, Options{Grace: time.Minute})
+		began := time.Now()
+		r = mustStart(t, p, c)
+		out.waitFor(t, "ready")
+		go r.Stop(time.Minute)
+		out.waitFor(t, "asked")
+		isLate = timeout > 0 && time.Since(began) > timeout
+		return p, r, out, func() Exit {
+			time.Sleep(300 * time.Millisecond) // a second signal needs a moment to appear
+			if err := os.WriteFile(filepath.Join(folder, "go"), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			exit, _ := r.Wait()
+			return exit
+		}, isLate
+	}
+	expectOne := func(t *testing.T, exit Exit, out *text) {
+		t.Helper()
+		if out.String() != "ready\nasked\n" || exit.Code != 0 || exit.TimedOut {
+			t.Errorf("got %+v %q", exit, out)
+		}
+	}
 	for name, again := range map[string]func(*Programs, Running){
-		"a stop":    func(_ *Programs, r Running) { r.Stop(time.Minute) },
-		"a signal":  func(p *Programs, _ Running) { p.Interrupt(syscall.SIGTERM) },
-		"a timeout": func(*Programs, Running) {},
+		"a stop":   func(_ *Programs, r Running) { r.Stop(time.Minute) },
+		"a signal": func(p *Programs, _ Running) { p.Interrupt(syscall.SIGTERM) },
 	} {
 		t.Run(name, func(t *testing.T) {
-			out := &text{}
-			c := child(t.TempDir(), "counts")
-			c.Stdout = out.sink()
-			if name == "a timeout" {
-				c.Timeout = time.Second
-			}
-			p := programs(t, Options{})
-			r := mustStart(t, p, c)
-			out.waitFor(t, "ready")
-			if name == "a timeout" {
-				time.Sleep(850 * time.Millisecond) // so that the time ends while the program cleans
-			}
-			go r.Stop(time.Minute)
-			out.waitFor(t, "asked")
-			again(p, r)
-			r.Wait()
-			if out.String() != "ready\nasked\n" {
-				t.Errorf("got %q", out)
-			}
+			p, r, out, end, _ := stopped(t, 0)
+			go again(p, r)
+			expectOne(t, end(), out)
 		})
 	}
+	t.Run("a timeout", func(t *testing.T) {
+		for _, timeout := range []time.Duration{time.Second, 5 * time.Second, 25 * time.Second} {
+			_, _, out, end, isLate := stopped(t, timeout)
+			if isLate { // on a busy computer, the time ended before the stop
+				end()
+				continue
+			}
+			time.Sleep(timeout) // so the time ends while the program cleans
+			expectOne(t, end(), out)
+			return
+		}
+		t.Fatal("the program never began in time")
+	})
 }
 
 func TestNewFileKeepsTheModeAndTheLink(t *testing.T) {

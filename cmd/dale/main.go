@@ -194,7 +194,7 @@ func watchSignals(programs *process.Programs, view terminal.Screen) *signals {
 			}
 		}
 	}()
-	s.stop = process.OnPause(view.Suspend, view.Resume)
+	s.stop = programs.OnPause(view.Suspend, view.Resume)
 	return s
 }
 

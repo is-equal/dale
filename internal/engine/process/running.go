@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -24,6 +25,7 @@ type running struct {
 	tree     *tree
 	wires    *wires
 	terminal *terminalState
+	paused   *atomic.Bool // of Programs
 
 	mu          sync.Mutex
 	ended       bool
@@ -40,7 +42,7 @@ type running struct {
 	usage     Usage
 }
 
-func start(g *guardian, o Options, c Command, unit UnitID) (*running, error) {
+func start(g *guardian, o Options, c Command, unit UnitID, paused *atomic.Bool) (*running, error) {
 	keyboard := c.Keyboard && !c.Cleanup && c.Stdin == nil && isTerminal(o.Keyboard)
 	w, err := connect(c, o.Keyboard, keyboard)
 	if err != nil {
@@ -48,6 +50,7 @@ func start(g *guardian, o Options, c Command, unit UnitID) (*running, error) {
 	}
 	var terminal *terminalState
 	if keyboard || w.direct {
+		paused.Store(false) // a pause before this program says nothing about who has the terminal now
 		terminal = saveTerminal(o.Keyboard)
 	}
 	t, err := startTree(g, c, w.child, keyboard)
@@ -57,7 +60,7 @@ func start(g *guardian, o Options, c Command, unit UnitID) (*running, error) {
 	}
 	w.started()
 	r := &running{
-		name: filepath.Base(c.Path), unit: unit, keyboard: keyboard, cleanup: c.Cleanup, tree: t, wires: w, terminal: terminal,
+		name: filepath.Base(c.Path), unit: unit, keyboard: keyboard, cleanup: c.Cleanup, tree: t, wires: w, terminal: terminal, paused: paused,
 		abandoned: make(chan struct{}), done: make(chan struct{}),
 	}
 	go r.supervise(c.Timeout, o.Grace)
@@ -83,7 +86,7 @@ func (r *running) supervise(timeout, grace time.Duration) {
 	r.ended = true
 	r.mu.Unlock()
 	r.stops.Wait()
-	r.terminal.restore(r.tree)
+	r.terminal.restore(r.tree, r.paused.Load())
 
 	r.mu.Lock()
 	timedOut, interrupted, stuck := r.timedOut, r.interrupted, r.stuck

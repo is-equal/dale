@@ -34,11 +34,11 @@ func saveTerminal(f *os.File) *terminalState {
 // KeepTerminal remembers the modes of the console, for an end of dale that does not go through the screen.
 func KeepTerminal(f *os.File) (restore func()) {
 	s := saveTerminal(f)
-	return func() { s.restore(nil) }
+	return func() { s.restore(nil, false) }
 }
 
 // restore does not need the program that ended, because a console has no group in the foreground.
-func (s *terminalState) restore(*tree) {
+func (s *terminalState) restore(*tree, bool) {
 	if s == nil {
 		return
 	}
@@ -52,4 +52,4 @@ func (s *terminalState) restore(*tree) {
 func StopSignals() []os.Signal { return []os.Signal{os.Interrupt, windows.SIGTERM} }
 
 // OnPause does nothing on Windows, which has no Ctrl-Z.
-func OnPause(before, after func()) (stop func()) { return func() {} }
+func (p *Programs) OnPause(before, after func()) (stop func()) { return func() {} }

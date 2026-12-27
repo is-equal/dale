@@ -50,9 +50,9 @@ func KeepTerminal(f *os.File) (restore func()) {
 	}
 }
 
-// restore changes nothing while a living group of others has the terminal, because after Ctrl-Z and bg it is of the
-// shell. If a program took the terminal and ended, dale takes it back.
-func (s *terminalState) restore(ended *tree) {
+// restore takes the terminal back from what the program left there. If a Ctrl-Z stopped dale while the program ran, it
+// changes nothing while a living group of others has the terminal, because after bg that group is the shell.
+func (s *terminalState) restore(ended *tree, wasPaused bool) {
 	if s == nil {
 		return
 	}
@@ -61,7 +61,7 @@ func (s *terminalState) restore(ended *tree) {
 		return
 	}
 	if group != s.group {
-		if !ended.leftTerminalTo(group) {
+		if wasPaused && !ended.leftTerminalTo(group) {
 			return
 		}
 		s.takeBack()
@@ -90,12 +90,13 @@ func StopSignals() []os.Signal {
 }
 
 // OnPause calls before when Ctrl-Z stops dale, and after when it goes on.
-func OnPause(before, after func()) (stop func()) {
+func (p *Programs) OnPause(before, after func()) (stop func()) {
 	presses := make(chan os.Signal, 1)
 	signal.Notify(presses, unix.SIGTSTP)
 	go func() {
 		for range presses {
 			before()
+			p.paused.Store(true)
 			_ = unix.Kill(os.Getpid(), unix.SIGSTOP)
 			after()
 		}
