@@ -227,6 +227,24 @@ func TestQuestionHoldsTheOtherLinesUntilTheAnswer(t *testing.T) {
 	r.term.checkRestored()
 }
 
+func TestTheSecondQuestionDoesNotAppearAfterACtrlCInTheFirst(t *testing.T) {
+	r := startLive(t, 80, "a", "b")
+	ctx, interrupt := context.WithCancel(t.Context())
+	_, _, first := ask(ctx, r)
+	second := make(chan error, 1)
+	go func() {
+		_, err := r.Ask(ctx, outside("Apply b? [y/N] "))
+		second <- err
+	}()
+	interrupt()
+	for _, failure := range []<-chan error{first, second} {
+		if err := <-failure; !errors.Is(err, context.Canceled) {
+			t.Errorf("Ask gave %v after Ctrl-C", err)
+		}
+	}
+	expectNone(t, r.term.text(), "Apply b?")
+}
+
 func TestFastProgramWaitsForTheAnswerAndLosesNoLine(t *testing.T) {
 	r := startLive(t, 80)
 	ctx, interrupt := context.WithCancel(t.Context())

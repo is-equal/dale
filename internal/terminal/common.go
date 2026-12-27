@@ -391,6 +391,9 @@ func (c *common) ask(ctx context.Context, question diagnostic.Text, before, afte
 	}
 	c.questions.Lock()
 	defer c.questions.Unlock()
+	if ctx.Err() != nil { // the call ended while another question was on the screen
+		return "", ctx.Err()
+	}
 
 	c.mu.Lock()
 	before()

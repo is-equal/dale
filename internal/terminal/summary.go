@@ -44,6 +44,14 @@ func (l look) failure(f Failure) shown {
 	return l.short(l.secrets.show(f.Command)) + " (" + l.secrets.show(f.Reason) + ")"
 }
 
+// returnedText tells a task that ended early from one that did all its steps.
+func returnedText(t Task) shown {
+	if t.State != Done || t.ReturnedAt == 0 {
+		return ""
+	}
+	return ", returned at line " + shown(strconv.Itoa(t.ReturnedAt))
+}
+
 // ignoredText names the first two failures, because a loop can ignore many.
 func (l look) ignoredText(ignored []Failure) shown {
 	if len(ignored) == 0 {
@@ -125,7 +133,7 @@ func (l look) plainSummary(p plan) []shown {
 	}
 	var rows [][]shown
 	for _, t := range p.tasks {
-		state := shown(t.State.String()) + l.ignoredText(t.Ignored) + l.skippedText(t.SkippedSteps, math.MaxInt)
+		state := shown(t.State.String()) + returnedText(t) + l.ignoredText(t.Ignored) + l.skippedText(t.SkippedSteps, math.MaxInt)
 		rows = append(rows, []shown{l.title(t), state, l.tailText(t, p.end)})
 	}
 	return trimmed(grid(rows, 3, 3, 0))
@@ -144,7 +152,7 @@ func (l look) summary(p plan) []shown {
 	room := l.cols - 1 - titles - 2 - 3 - tails
 	for _, t := range p.tasks {
 		title := l.mark(t.State) + " " + paint(l.bold, l.title(t))
-		state := paint(l.style(t.State), shown(t.State.String())) + l.ignoredText(t.Ignored)
+		state := paint(l.style(t.State), shown(t.State.String())) + returnedText(t) + l.ignoredText(t.Ignored)
 		state += l.skippedText(t.SkippedSteps, room-widthOf(state))
 		rows = append(rows, []shown{title, state, l.tailText(t, p.end)})
 	}

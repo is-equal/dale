@@ -107,6 +107,8 @@ type Task struct {
 	Ignored        []Failure       // that the file does not handle, of a task that is Done
 	// SkippedSteps is of a task that is Done.
 	SkippedSteps SkippedSteps
+	// ReturnedAt is the line of a return that left steps out, of a task that is Done, or 0.
+	ReturnedAt int
 }
 
 // SkippedSteps has how many if did no work, and why the first one did not: Name is Value, and not Wanted.
@@ -138,11 +140,11 @@ func (t Task) failed() bool { return t.State == Failed || t.State == Running && 
 type plan struct {
 	start, end time.Time
 	tasks      []Task
-	begun      int // also the tasks that ended and started no program
+	begun      map[string]bool // also the tasks that ended and started no program
 }
 
 func newPlan(names []string, now time.Time) plan {
-	p := plan{start: now}
+	p := plan{start: now, begun: map[string]bool{}}
 	for _, name := range names {
 		p.tasks = append(p.tasks, Task{Name: name})
 	}
@@ -168,8 +170,8 @@ func (p *plan) update(t Task) Task {
 		i = len(p.tasks) - 1
 	}
 	before := p.tasks[i]
-	if before.State == Waiting && t.State != Waiting && t.State != Skipped {
-		p.begun++
+	if t.State != Waiting && t.State != Skipped {
+		p.begun[t.Name] = true
 	}
 	p.tasks[i] = t
 	return before

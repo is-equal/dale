@@ -78,10 +78,14 @@ func (p *plain) say(t Task, text shown) {
 	p.add(p.notes(text)...)
 }
 
-// turn says what still waits, or runs with no output, for 30 s.
+// turn says what still waits, or runs with no output, for 30 s. A person who thinks about a question gets no such line,
+// because all of them would come together after the answer.
 func (p *plain) turn() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.asking {
+		return
+	}
 	now := p.now()
 	for _, t := range p.plan.tasks {
 		if now.Sub(p.spoke[t.Name]) < pulseTime {

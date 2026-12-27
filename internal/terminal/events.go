@@ -12,6 +12,9 @@ func (c *common) addChanges(before, t Task) {
 	if t.Low.Kind == schedule.LowMemory && before.State == Waiting && t.State == Running {
 		c.add(c.notes(c.lookOf(0).lowMemoryText(t))...)
 	}
+	if before.State == Running && t.State == Waiting {
+		delete(c.headed, t.Name) // it goes on below the output of other tasks
+	}
 	if t.Step.FailedTries > 0 && before.Step.FailedTries == 0 {
 		c.putNamed(t.label(), c.notes(c.lookOf(0).readyText(t.Step, c.now())))
 	}
@@ -32,7 +35,7 @@ func (c *common) addHeader(l look, t Task) {
 	last, seen := c.headed[t.Name]
 	c.headed[t.Name] = t.Item
 	if !seen && c.plan.many() {
-		c.add(c.notes(l.header(l.name(t), counted(c.plan.begun, len(c.plan.tasks))))...)
+		c.add(c.notes(l.header(l.name(t), counted(len(c.plan.begun), len(c.plan.tasks))))...)
 	}
 	if t.Item.Total > 0 && last != t.Item {
 		c.itemized = true

@@ -58,6 +58,43 @@ func TestSilentStepSaysEvery30SecondsThatItRuns(t *testing.T) {
 	}
 }
 
+func TestNoLineOfASilentStepComesFromTheTimeOfAQuestion(t *testing.T) {
+	r := startPlain("images", "publish")
+	r.Update(running("images", Hidden))
+	keyboard, person := io.Pipe()
+	r.dev.asks, r.dev.in = true, keyboard
+	answered := make(chan error, 1)
+	go func() {
+		_, err := r.Ask(t.Context(), outside("Continue? "))
+		answered <- err
+	}()
+	_, _ = person.Write([]byte("y")) // it ends when Ask reads it
+	for range 600 {
+		r.clock.pass(time.Second)
+		r.turn()
+	}
+	_, _ = person.Write([]byte("\n"))
+	if err := <-answered; err != nil {
+		t.Fatal(err)
+	}
+	expectNone(t, r.err.String(), "still running")
+	r.turn()
+	expectInOrder(t, r.err.String(), "Continue?", "still running, 10m")
+}
+
+func TestATaskThatWaitsForItsNeedsHasItsHeaderAgainAndCountsOnce(t *testing.T) {
+	r := startPlain("build", "release")
+	r.Update(running("release", Printing))
+	r.Update(Task{Name: "release"})
+	r.Update(running("build", Direct))
+	r.Update(ended("build", Done))
+	r.Update(running("release", Direct))
+	r.Update(running("release", Direct))
+	if text := r.err.String(); text != "▸ release  1 of 2\n▸ build  2 of 2\n▸ release  2 of 2\n" {
+		t.Errorf("there is:\n%s", text)
+	}
+}
+
 func TestWaitSaysItsReasonAtTheStartAndEvery30Seconds(t *testing.T) {
 	r := startPlain("migrate")
 	task := Task{Name: "migrate", Wait: Wait{Since: noon, Lock: LockWait{Name: "database", Holder: "seed", Elsewhere: true}}}
