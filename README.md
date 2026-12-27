@@ -80,6 +80,7 @@ This lists the tasks of dale itself, from [tasks.dale](tasks.dale).
 |---|---|
 | learn and use dale | [the website](https://is-equal.github.io/dale/), in English, Portuguese and Spanish |
 | change dale | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| report a vulnerability | [SECURITY.md](SECURITY.md) |
 | repeat the measures | [bench/](bench/README.md) |
 | color `.dale` files in VS Code | [editors/vscode/](editors/vscode/README.md) |
 | color `.dale` files in Zed | [editors/zed/](editors/zed/README.md) |

@@ -2,6 +2,8 @@
 
 Write code, docs, issues and commits in English. The pages of the website have three languages.
 
+Report a vulnerability in private, as [SECURITY.md](SECURITY.md) says, and not in an issue.
+
 ## Prepare
 
 1. Install Go, in the version of `go.mod`.
