@@ -500,9 +500,10 @@ func (w *wires) keep(b []byte) {
 //
 // The end of the reader of these outputs stops a program, but not one of an on exit, whose output then goes nowhere. So
 // dale also writes the standard output of an on exit, because one that writes it itself ends or waits with the reader.
+// A file or /dev/null has no reader, and what the program leaves behind can go on writing there.
 func (w *wires) direct(r *runner, cleanup bool) {
 	w.out, w.err = process.Direct(r.Out), process.Direct(r.Err)
-	if raw := r.Screen.Raw(terminal.Stdout, true); raw != nil && cleanup {
+	if raw := r.Screen.Raw(terminal.Stdout, true); raw != nil && cleanup && hasReader(r.Out) {
 		w.out = process.Collect(func(b []byte) { _ = raw(b) }) // the screen keeps the error for the end of dale
 	}
 	raw := r.Screen.Raw(terminal.Stderr, r.oneOutput || !cleanup)

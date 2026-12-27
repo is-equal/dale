@@ -334,13 +334,41 @@ func TestTheOutputOfAnOnExitGoesToTheStandardOutputInOrder(t *testing.T) {
 	expectText(t, c.errs.String(), "warning\nt   done")
 }
 
-// The program does not see the failure, because dale writes for it.
-func TestAnOutputOfAnOnExitThatCannotBeWrittenIsAnError(t *testing.T) {
-	s := newStage(t, "task t {\n  on exit {\n    run act cleans\n    run act cleans more\n  }\n  run act work\n}\n")
-	out, err := os.Open(filepath.Join(s.folder, "tasks.dale")) // it refuses each write
+// A file has no reader that ends or stops, so the program gets the file itself. What it leaves behind can then write
+// after the end of dale.
+func TestAnAgentThatAnOnExitLeavesBehindKeepsTheFileOfTheOutput(t *testing.T) {
+	s := newStage(t, "task t {\n  on exit {\n    run /bin/sh begin.sh\n  }\n  run act work\n}\n")
+	// The agent has a group of its own, so dale does not end it. macOS has no setsid, and the sh of Linux has no set -m
+	// without a terminal.
+	s.script("begin.sh", "if [ -x /usr/bin/setsid ]; then /usr/bin/setsid /bin/sh agent.sh & else set -m; /bin/sh agent.sh & fi\n")
+	s.script("agent.sh", "i=0; while [ ! -e ended ] && [ $i -lt 3000 ]; do /bin/sleep 0.01; i=$((i+1)); done\necho late\necho alive > alive\n")
+	log := filepath.Join(s.folder, "log")
+	out, err := os.Create(log)
 	if err != nil {
 		t.Fatal(err)
 	}
+	c := s.startInto(out, "t")
+	s.next().end(0, "")
+	s.expect(c, 0)
+	s.script("ended", "")
+	for began := time.Now(); !s.has("alive"); time.Sleep(10 * time.Millisecond) {
+		if time.Since(began) > 20*time.Second {
+			t.Fatal("the write of the agent ended it")
+		}
+	}
+	if text, err := os.ReadFile(log); err != nil || string(text) != "late\n" {
+		t.Errorf("the file has %q, %v", text, err)
+	}
+}
+
+// The program does not see the failure, because dale writes for it.
+func TestAnOutputOfAnOnExitThatCannotBeWrittenIsAnError(t *testing.T) {
+	s := newStage(t, "task t {\n  on exit {\n    run act cleans\n    run act cleans more\n  }\n  run act work\n}\n")
+	out, writer, err := os.Pipe() // the side to read refuses each write
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer writer.Close()
 	c := s.startInto(out, "t")
 	order := s.answer(c, map[string]func(*running){"work": gives(0, ""), "cleans": gives(0, "text\n"), "cleans more": gives(0, "")})
 	expectText(t, s.expect(c, 1), "error: the standard output cannot be written\n")

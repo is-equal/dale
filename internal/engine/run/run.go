@@ -122,6 +122,12 @@ func sameFile(a, b *os.File) bool {
 	return errA == nil && errB == nil && os.SameFile(first, second)
 }
 
+// hasReader tells whether another program reads what is written here. It is false if dale does not know.
+func hasReader(f *os.File) bool {
+	info, err := f.Stat()
+	return err == nil && info.Mode()&(os.ModeNamedPipe|os.ModeSocket) != 0
+}
+
 func (r *runner) interrupted() bool { return isClosed(r.stopped()) }
 
 // name gives each task the name that the screen and the questions use.

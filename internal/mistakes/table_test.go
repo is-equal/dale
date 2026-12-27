@@ -222,7 +222,7 @@ var table = []mistake{
 	{
 		rule: "dale writes the output of an on exit, so no reader cuts it or holds it",
 		file: "internal/engine/run/command.go",
-		old:  "raw != nil && cleanup {", new: "raw != nil && cleanup && r.oneOutput {",
+		old:  "raw != nil && cleanup && hasReader(r.Out) {", new: "raw != nil && cleanup && r.oneOutput {",
 		pkg: "cmd/dale", test: "TestAnOutputOfAnOnExitThatCannotBeWrittenIsAnError",
 	},
 
