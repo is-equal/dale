@@ -2,7 +2,7 @@
   "name": "dale",
   "displayName": "dale",
   "description": "Colors, completion, explanations, outline and go to definition for the .dale files of the dale task runner",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "publisher": "is-equal",
   "license": "MIT",
