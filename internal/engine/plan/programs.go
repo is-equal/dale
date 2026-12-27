@@ -507,8 +507,9 @@ func (w *walker) action(frame *eval.Frame, a *syntax.Action) {
 		w.meetUnknown(a)
 		return
 	}
-	if w.world.Project.Known(a.Argument) {
-		_ = frame.Add(a, eval.NeverOver) // a list without a value stays without one
+	// A list without one of its items would look shorter than it is.
+	if !w.world.Project.Known(a.Argument) || frame.Add(a, eval.NeverOver) != nil {
+		frame.Forget(a.Subject.(*syntax.Name).Name)
 	}
 }
 
@@ -564,6 +565,24 @@ func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) {
 			continue
 		}
 		w.steps(frame.Clone(), body, other)
+	}
+	if !known {
+		forgetSides(frame, bodies(s))
+	}
+}
+
+// forgetSides takes the value out of each name that a side of an if changes, because the plan does not know which side
+// runs. The check counts such a name as known if the call decides the side, as with a param, but --check and a function
+// with an unknown param have no answer. A side that ends the steps changes nothing below it. After a for, an on error
+// and the block of a command, the check itself says that the name is not known.
+func forgetSides(frame *eval.Frame, sides [][]syntax.Step) {
+	for _, side := range sides {
+		if len(side) > 0 {
+			if end := syntax.Ends(side[len(side)-1]); end == syntax.EndOfTask || end == syntax.EndOfFunction {
+				continue
+			}
+		}
+		forgetChanges(frame, side)
 	}
 }
 

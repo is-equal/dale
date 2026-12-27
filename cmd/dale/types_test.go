@@ -301,6 +301,99 @@ task t {
 	}
 }
 
+const twoSides = `
+task choose {
+  param live: yes or no = no
+  env FAST: yes or no = no
+  place = ""
+  if live {
+    place = "production"
+  } else {
+    place = "staging"
+  }
+  tool = "no-such"
+  if FAST {
+    tool = "act"
+  } else {
+    tool = "act"
+  }
+  run deploy to=${place}
+  run ${tool} chosen
+}
+
+task inside {
+  picked = run act pick
+  run choice kind=${picked}
+}
+
+task nested {
+  param live: yes or no = no
+  place = ""
+  for one in ["a"] {
+    if one is "a" {
+      if live {
+        place = "production"
+      } else {
+        place = "staging"
+      }
+    }
+    run deploy to=${place}
+  }
+}
+
+function choice {
+  param kind: text
+  place = ""
+  if kind is "live" {
+    place = "production"
+  } else {
+    place = "staging"
+  }
+  run deploy to=${place}
+}
+
+function deploy {
+  param to: staging or production
+  run act ${to}
+}
+`
+
+func TestAValueThatAnIfChangesIsUnknownIfNothingAnswersIt(t *testing.T) {
+	s := newStage(t, twoSides)
+	s.perform(0, nil, "--check")
+	for call, want := range map[string][]string{
+		"choose": {"staging", "chosen"}, "choose --live": {"production", "chosen"}, "nested --live": {"production"}, "inside": {"pick", "staging"},
+	} {
+		_, order := s.perform(0, nil, strings.Fields(call)...)
+		expectOrder(t, order, want...)
+	}
+}
+
+func TestCheckStillLooksAtAValueThatEndsWithItsSide(t *testing.T) {
+	s := newStage(t, "task t {\n  param stop: yes or no = no\n  tool = \"no-such\"\n  if stop {\n    tool = \"act\"\n    fail \"stopped by ${tool}\"\n  }\n  run ${tool}\n}\n")
+	output, _ := s.perform(2, nil, "--check")
+	expectText(t, output, "no-such is not installed")
+}
+
+func TestCheckKnowsThatAnItemOfAListIsMissing(t *testing.T) {
+	s := newStage(t, "task t {\n  param word: text\n  words = []\n  list words add word\n  for one in words {\n    run no-such ${one}\n  }\n}\n")
+	output, _ := s.perform(0, nil, "--check")
+	expectText(t, output, "warning: no-such is not installed")
+}
+
+func TestCheckTakesNoValueFromAStepThatMayNotRun(t *testing.T) {
+	const use = "  run deploy to=${place}\n}\n\nfunction deploy {\n  param to: staging or production\n  run act ${to}\n}\n"
+	for name, steps := range map[string]string{
+		"on error":           "  place = \"staging\"\n  run act {\n    on error {\n      place = \"wrong\"\n    }\n  }\n",
+		"block":              "  place = \"wrong\"\n  run act {\n    on error {\n      print \"goes on\"\n    }\n    place = \"staging\"\n  }\n",
+		"for":                "  param all: list of text = []\n  place = \"wrong\"\n  for one in all {\n    place = one\n  }\n",
+		"value of a call":    "  param to: text\n  place = \"wrong\"\n  place = to\n",
+		"value with an else": "  param live: yes or no\n  place = \"wrong\"\n  place = \"production\" if live else \"staging\"\n",
+	} {
+		t.Run(name, func(t *testing.T) { newStage(t, "task t {\n"+steps+use).perform(0, nil, "--check") })
+	}
+}
+
 func TestAListOfAChoiceThatGetsATextComparesItsItemsWithBoth(t *testing.T) {
 	s := newStage(t, `
 task t {
