@@ -1,18 +1,30 @@
 # How we measure dale
 
-These scripts measure dale beside other tools, on macOS and Linux. Run them to check the numbers of the website on your own computer.
+This folder is the source of the numbers of the website: what we measure, the tasks of each tool, the scripts and the results. Run it to check the numbers on your own computer. It uses nothing else of this repository, except dale itself. So a change to the tests, the examples or the website of dale does not change the numbers.
+
+| Path | What it has |
+|---|---|
+| [`measures.json`](measures.json) | each measure and its unit |
+| [`work/small/`](work/small/) | 13 small tasks, written for dale, make, just, Task, Bash and zx |
+| [`work/hundred/`](work/hundred/) | 100 tasks, for the same tools |
+| [`work/heavy/`](work/heavy/) | six heavy steps on a small web server in Go, for dale and make. The Go code uses only the standard library |
+| [`scripts/`](scripts/) | the programs that measure |
+| [`results/`](results/) | one file for each version of dale, such as `0.1.2.json`, and `tools.json` for the other tools. The website reads them |
 
 | Script | What it does | System | Time |
 |---|---|---|---|
 | `setup.py` | downloads the other tools into one folder | macOS, Linux | less than 1 minute |
-| `speed.py` | measures dale, make, just, Task, Bash and zx | macOS, Linux | about 20 minutes |
-| `parallel.py` | runs six heavy steps of this repository, with dale, with `make -j4` and with make and one job per core, such as `make -j8` | macOS | 20 rounds, some minutes each |
+| `small.py` | measures dale, make, just, Task, Bash and zx in the small tasks | macOS, Linux | about 20 minutes |
+| `heavy.py` | runs the six heavy steps with dale, with `make -j4` and with make and one job per core, such as `make -j8` | macOS | 20 rounds |
+| `publish.py` | puts the results in `results/` | macOS, Linux | less than 1 second |
+
+**Do not change `work/`**, because then the numbers of before and after come from different work. Each result has a sha256 of its folder, and `publish.py` refuses to join two different ones. If you must change it, measure every version and every tool again.
 
 `machine.py` holds what differs between the systems. The limits that dale must meet are in [architecture.md, section 6](../docs/architecture.md#6-the-measures).
 
 ## What we measure
 
-| Measure of `speed.py` | What runs |
+| Measure of `small.py` | What runs |
 |---|---|
 | Start | `--help` |
 | Empty task | a task that runs `true` |
@@ -32,12 +44,11 @@ You need:
 - Go, in the version of `go.mod`, and `python3`, 3.9 or later.
 - make and Bash. On macOS, they come with Xcode and the system.
 - Node with npm, in the version of `.nvmrc`. The scripts look in `BENCH_NODE`, in `PATH` and in `~/.nvm`. Without Node, zx is left out.
-- For `parallel.py`, `website/node_modules`, as `website/README.md` says.
 
 From the root of the repository, run:
 
 ```bash
-python3 bench/setup.py
+python3 bench/scripts/setup.py
 ```
 
 It downloads just 1.60.0, Task 3.55.0, hyperfine 2.0.0 and zx 8.8.5 into a temporary folder. To choose the folder, give a new or empty one as the argument. The last line of the output is an `export BENCH_TOOLS=...`. Run that line in the same terminal.
@@ -63,18 +74,26 @@ Of each archive, the script writes only the program. npm installs zx from the ve
 2. Prove that the script works. It takes less than 1 minute, and its numbers have no value:
 
    ```bash
-   python3 bench/speed.py --quick --out /tmp/dale-quick
+   python3 bench/scripts/small.py --quick --out /tmp/dale-quick
    ```
 
 3. Measure:
 
    ```bash
-   python3 bench/speed.py
+   python3 bench/scripts/small.py
    ```
 
-Each run writes a JSON file and a table to `bench/results/`. `--out` changes the folder. The script names each tool that it did not find, and leaves it out. It deletes its temporary files at the end, also after Ctrl-C.
+Each run writes a JSON file and a table to `bench/raw/`, which git ignores. `--out` changes the folder. The script names each tool that it did not find, and leaves it out. It deletes its temporary files at the end, also after Ctrl-C.
 
-On macOS, `python3 bench/parallel.py` runs the heavy work. To only prove that it works, add `--rounds 1 --warmup 0 --pause 0`.
+On macOS, `python3 bench/scripts/heavy.py` runs the heavy work. To only prove that it works, add `--rounds 1 --warmup 0 --pause 0`.
+
+Without an option, the scripts build dale from this clone. To compare versions, give each program with `--dale`:
+
+```bash
+python3 bench/scripts/small.py --dale ./dale-0.1.1 --dale ./dale-0.1.2
+```
+
+Then `python3 bench/scripts/publish.py bench/raw/SMALL.json bench/raw/HEAVY.json` writes the files of `results/`. It refuses a quick run, a round that failed, a tool that is missing, and a dale with changes that are not in a commit.
 
 ## Read the result
 
@@ -90,7 +109,7 @@ Compare only numbers of the same run. Never mix the results of two computers in 
 
 ### Free memory
 
-dale chooses how many tasks run at the same time by the free memory, so its time depends on it. The number of make is fixed. The result has the free memory at the start, and `parallel.py` also records it before each round.
+dale chooses how many tasks run at the same time by the free memory, so its time depends on it. The number of make is fixed. The result has the free memory at the start, and `heavy.py` also records it before each round.
 
 Free memory has the same meaning as in dale. It is what the programs can take without swap, and not only the empty memory:
 
@@ -114,19 +133,19 @@ On Linux, the CPU time comes from `/proc/PID/stat`, which counts in steps of 10 
 
 - **Same work.** Each task calls the same program by its full path, so that no shell uses its own version of it.
 - **Usual form.** Each tool runs tasks in parallel in its own way: `needs parallel`, `make -j8`, `[parallel]`, `deps`, `&` with `wait`, and `Promise.all`.
-- **Repetition.** `speed.py` does 6 rounds. Each round has 3 warm-up runs and 10 measured runs of each tool, or 5 for the tasks in parallel.
+- **Repetition.** `small.py` does 6 rounds. Each round has 3 warm-up runs and 10 measured runs of each tool, or 5 for the tasks in parallel.
 - **Order.** The order of the tools changes in each round, because the computer gets warmer and slower.
 - **History of dale.** dale learns how much each task uses. The table has a line apart for dale without this history, with no warm-up runs.
 - **Clean environment.** The tools run with a temporary `HOME` and few variables. They do not read or change your settings.
 - **Same dale.** The script builds dale from the clone. On Linux it sets `CGO_ENABLED=0`, so that a C compiler on the computer does not change the program.
 - **Size.** It leaves out the libraries of the system. That of zx is Node and the package of zx. On macOS, make and Bash hold the code of two architectures.
-- **`parallel.py`.** The build cache of Go is cold in each round, and the rest is warm. There are six steps, so make with six jobs or more starts all of them at once.
+- **`heavy.py`.** The steps are three builds, for macOS, Linux and Windows, a check of the code with `go vet`, the tests, and the tests that look for data races. The build cache of Go is cold in each round, so each step also compiles what it uses of the standard library. Another version of Go is another work, so compare only results with the same one. There are six steps, so make with six jobs or more starts all of them at once.
 
 make and Bash are those of your system, so their versions differ between computers. The result records each version.
 
 ## Send the result of your computer
 
-1. Run `speed.py` without `--quick`, with all the tools and with `vcs.modified=false`.
+1. Run `small.py` without `--quick`, with all the tools and with `vcs.modified=false`.
 2. Copy the JSON file to `bench/results/community/`. Do not change its content or its name.
 3. Open a pull request with only that file. Write if it ran in a virtual machine or a container. If the file says `unknown processor`, write the name of the processor.
 

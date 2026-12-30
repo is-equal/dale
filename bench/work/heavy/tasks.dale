@@ -1,0 +1,28 @@
+task all {
+  needs parallel {
+    build
+    build-linux
+    build-windows
+    vet
+    test
+    test-race
+  }
+}
+task build {
+  run /bin/bash ./steps/build.sh
+}
+task build-linux {
+  run /bin/bash ./steps/build-linux.sh
+}
+task build-windows {
+  run /bin/bash ./steps/build-windows.sh
+}
+task vet {
+  run /bin/bash ./steps/vet.sh
+}
+task test {
+  run /bin/bash ./steps/test.sh
+}
+task test-race {
+  run /bin/bash ./steps/test-race.sh
+}

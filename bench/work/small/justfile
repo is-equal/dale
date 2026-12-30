@@ -1,0 +1,50 @@
+# Runs empty
+empty:
+    @/usr/bin/true
+
+# Runs lines
+lines:
+    @/usr/bin/seq 1 100000
+
+# Runs hold
+hold:
+    @/bin/sleep 20
+
+# Runs holdquick
+holdquick:
+    @/bin/sleep 3
+
+# Runs p1
+p1:
+    @/bin/sleep 1
+
+# Runs p2
+p2:
+    @/bin/sleep 1
+
+# Runs p3
+p3:
+    @/bin/sleep 1
+
+# Runs p4
+p4:
+    @/bin/sleep 1
+
+# Runs p5
+p5:
+    @/bin/sleep 1
+
+# Runs p6
+p6:
+    @/bin/sleep 1
+
+# Runs p7
+p7:
+    @/bin/sleep 1
+
+# Runs p8
+p8:
+    @/bin/sleep 1
+
+[parallel]
+all: p1 p2 p3 p4 p5 p6 p7 p8

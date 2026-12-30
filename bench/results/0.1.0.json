@@ -1,0 +1,390 @@
+{
+  "runs": {
+    "heavy": {
+      "date": "2026-12-29T04:28:48+00:00",
+      "computer": {
+        "model": "MacBookPro17,1",
+        "chip": "Apple M1",
+        "cores": 8,
+        "core_kinds": {
+          "Performance": 4,
+          "Efficiency": 4
+        },
+        "memory_gb": 16.0,
+        "system": "macOS 27.2.1 arm64",
+        "power": "plugged in",
+        "free_memory_gb_at_start": 9.73834228515625,
+        "load_at_start": [
+          1.9072265625,
+          8.240234375,
+          11.28076171875
+        ]
+      },
+      "memory_measure": "phys_footprint of proc_pid_rusage",
+      "rounds": 20,
+      "warmup": 3,
+      "steps": {
+        "build-linux": "GOOS=linux GOARCH=amd64 go build ./...",
+        "build-windows": "GOOS=windows GOARCH=amd64 go build ./...",
+        "build": "go build -trimpath -ldflags '-s -w' -o .cache/work .",
+        "test-race": "go test -race -count=1 ./...",
+        "test": "go test -count=1 ./...",
+        "vet": "go vet ./..."
+      },
+      "work_sha256": {
+        "heavy": "22f2caa3522e9053b86fb4a112a9425ff3214e174ed8cf5cc9d9b404f1917f2f"
+      },
+      "go": "go version go1.27.5 darwin/arm64"
+    },
+    "small": {
+      "date": "2026-12-29T04:30:50+00:00",
+      "computer": {
+        "model": "MacBookPro17,1",
+        "chip": "Apple M1",
+        "cores": 8,
+        "core_kinds": {
+          "Performance": 4,
+          "Efficiency": 4
+        },
+        "memory_gb": 16.0,
+        "system": "macOS 27.2.1 arm64",
+        "power": "plugged in",
+        "free_memory_gb_at_start": 7.616485595703125,
+        "load_at_start": [
+          3.01708984375,
+          10.93359375,
+          14.431640625
+        ]
+      },
+      "memory_measure": "phys_footprint of proc_pid_rusage",
+      "work_sha256": {
+        "small": "8bd9d4a6785f71d2755367d363f7cc67c3ed6c340772a28a80dfb2bd80752d98",
+        "hundred": "242c8c43b87893f5c5d849d632464bad336b28ca239188ffd2bf0a694f100a1a"
+      }
+    }
+  },
+  "tools": {
+    "dale": {
+      "version": "dale 0.1.0, built with go1.27.5, vcs.revision=4841ed26541abe1245858d8cdec8cba6cb179fcc, vcs.modified=false",
+      "values": {
+        "heavy_time": {
+          "median": 37.94236550000005,
+          "min": 36.95870833400022,
+          "p25": 37.73440024999945,
+          "p75": 38.20475487500016,
+          "max": 38.74677420900002,
+          "runs": 20
+        },
+        "heavy_memory": {
+          "median": 1681.5596879999998,
+          "min": 1305.265768,
+          "p25": 1462.370432,
+          "p75": 1879.509712,
+          "max": 2033.55724,
+          "runs": 20
+        },
+        "heavy_swap": {
+          "median": 0,
+          "runs": 20
+        },
+        "start": {
+          "median": 3.3020415,
+          "min": 3.199959,
+          "p25": 3.2720830000000003,
+          "p75": 3.3250410000000006,
+          "max": 3.4018750000000004,
+          "runs": 60
+        },
+        "empty": {
+          "median": 6.7303335,
+          "min": 6.48775,
+          "p25": 6.652875000000001,
+          "p75": 6.821167,
+          "max": 6.929083000000001,
+          "runs": 60
+        },
+        "list100": {
+          "median": 4.179812500000001,
+          "min": 4.075792,
+          "p25": 4.158458,
+          "p75": 4.2088339999999995,
+          "max": 4.368333000000001,
+          "runs": 60
+        },
+        "run100": {
+          "median": 7.3411455000000005,
+          "min": 7.028625,
+          "p25": 7.229875,
+          "p75": 7.405750000000001,
+          "max": 7.543875,
+          "runs": 60
+        },
+        "parallel": {
+          "median": 1038.176125,
+          "min": 1035.836042,
+          "p25": 1037.709375,
+          "p75": 1038.5362499999999,
+          "max": 1040.405667,
+          "runs": 30
+        },
+        "parallel_new": {
+          "median": 2048.725604,
+          "min": 2044.3096669999998,
+          "p25": 2048.3159579999997,
+          "p75": 2049.716458,
+          "max": 3065.693917,
+          "runs": 30
+        },
+        "lines": {
+          "median": 21.338708500000003,
+          "min": 21.030041000000004,
+          "p25": 21.215625000000003,
+          "p75": 21.4255,
+          "max": 21.592625,
+          "runs": 60
+        },
+        "memory": {
+          "median": 9.35644,
+          "min": 9.045096,
+          "p25": 9.045096,
+          "p75": 9.421952,
+          "max": 9.421952,
+          "runs": 3
+        },
+        "cpu": {
+          "median": 0.14706407949144837,
+          "min": 0.14629536890133948,
+          "p25": 0.14629536890133948,
+          "p75": 0.15398931385432285,
+          "max": 0.15398931385432285,
+          "runs": 3
+        },
+        "size": {
+          "median": 6.50773
+        }
+      },
+      "heavy_rounds": [
+        {
+          "seconds": 38.74677420900002,
+          "free_before_mb": 9611.051008,
+          "peak_memory_mb": 1879.509712,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 38.134422208000046,
+          "free_before_mb": 9413.574656,
+          "peak_memory_mb": 1998.575456,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 38.36903345900009,
+          "free_before_mb": 9125.265408,
+          "peak_memory_mb": 1823.087704,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 38.03307450000011,
+          "free_before_mb": 9008.758784,
+          "peak_memory_mb": 1963.303848,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 38.25525450000009,
+          "free_before_mb": 8471.871488,
+          "peak_memory_mb": 2033.55724,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 38.345284125000035,
+          "free_before_mb": 7595.6224,
+          "peak_memory_mb": 1943.818016,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 38.28075129099989,
+          "free_before_mb": 8355.67616,
+          "peak_memory_mb": 1782.864912,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 36.95870833400022,
+          "free_before_mb": 8438.857728,
+          "peak_memory_mb": 1590.280464,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 38.20475487500016,
+          "free_before_mb": 8326.643712,
+          "peak_memory_mb": 1949.048496,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 38.16041729200015,
+          "free_before_mb": 8495.02208,
+          "peak_memory_mb": 1772.838912,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 38.039752707999924,
+          "free_before_mb": 8495.34976,
+          "peak_memory_mb": 1802.391208,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 37.85165649999999,
+          "free_before_mb": 8421.588992,
+          "peak_memory_mb": 1517.30668,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 37.329196624999895,
+          "free_before_mb": 8415.264768,
+          "peak_memory_mb": 1436.748112,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 37.8217466670003,
+          "free_before_mb": 8435.597312,
+          "peak_memory_mb": 1465.273448,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 37.72758958400027,
+          "free_before_mb": 8447.492096,
+          "peak_memory_mb": 1394.723584,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 37.67599308299941,
+          "free_before_mb": 8185.823232,
+          "peak_memory_mb": 1380.04364,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 37.758487749999404,
+          "free_before_mb": 8092.434432,
+          "peak_memory_mb": 1462.370432,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 37.020850709000115,
+          "free_before_mb": 8156.069888,
+          "peak_memory_mb": 1305.265768,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 37.79118170899983,
+          "free_before_mb": 8146.665472,
+          "peak_memory_mb": 1318.76232,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 37.73440024999945,
+          "free_before_mb": 8168.013824,
+          "peak_memory_mb": 1495.073448,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        }
+      ]
+    }
+  }
+}

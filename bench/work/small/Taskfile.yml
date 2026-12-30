@@ -1,0 +1,53 @@
+version: '3'
+silent: true
+tasks:
+  empty:
+    desc: Runs empty
+    cmds:
+      - /usr/bin/true
+  lines:
+    desc: Runs lines
+    cmds:
+      - /usr/bin/seq 1 100000
+  hold:
+    desc: Runs hold
+    cmds:
+      - /bin/sleep 20
+  holdquick:
+    desc: Runs holdquick
+    cmds:
+      - /bin/sleep 3
+  p1:
+    desc: Runs p1
+    cmds:
+      - /bin/sleep 1
+  p2:
+    desc: Runs p2
+    cmds:
+      - /bin/sleep 1
+  p3:
+    desc: Runs p3
+    cmds:
+      - /bin/sleep 1
+  p4:
+    desc: Runs p4
+    cmds:
+      - /bin/sleep 1
+  p5:
+    desc: Runs p5
+    cmds:
+      - /bin/sleep 1
+  p6:
+    desc: Runs p6
+    cmds:
+      - /bin/sleep 1
+  p7:
+    desc: Runs p7
+    cmds:
+      - /bin/sleep 1
+  p8:
+    desc: Runs p8
+    cmds:
+      - /bin/sleep 1
+  all:
+    deps: [p1, p2, p3, p4, p5, p6, p7, p8]

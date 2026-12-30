@@ -1,0 +1,15 @@
+[
+  { "id": "start", "unit": "ms" },
+  { "id": "empty", "unit": "ms" },
+  { "id": "list100", "unit": "ms" },
+  { "id": "run100", "unit": "ms" },
+  { "id": "parallel", "unit": "ms" },
+  { "id": "parallel_new", "unit": "ms" },
+  { "id": "lines", "unit": "ms" },
+  { "id": "memory", "unit": "MB" },
+  { "id": "cpu", "unit": "%" },
+  { "id": "size", "unit": "MB" },
+  { "id": "heavy_time", "unit": "s" },
+  { "id": "heavy_memory", "unit": "MB" },
+  { "id": "heavy_swap", "unit": "rounds" }
+]

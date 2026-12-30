@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Downloads fixed versions of just, Task, hyperfine and zx into a folder, for speed.py. Installs nothing else."""
+"""Downloads fixed versions of just, Task, hyperfine and zx into a folder, for small.py. Installs nothing else."""
 
 import argparse
 import hashlib
@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-import speed  # noqa: E402
+import small  # noqa: E402
 from machine import HERE, architecture  # noqa: E402
 
 JUST = "https://github.com/casey/just/releases/download/1.60.0/just-1.60.0-"
@@ -121,7 +121,7 @@ def find_npm(node):
 
 
 def install_zx(folder):
-    node = speed.find_node()
+    node = small.find_node()
     npm = find_npm(node)
     if not node or not npm:
         print("zx: left out, because Node or npm was not found", file=sys.stderr)

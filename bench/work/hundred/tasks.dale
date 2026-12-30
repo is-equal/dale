@@ -1,0 +1,500 @@
+task t1 {
+  help "Runs t1"
+  run /usr/bin/true
+}
+
+task t2 {
+  help "Runs t2"
+  run /usr/bin/true
+}
+
+task t3 {
+  help "Runs t3"
+  run /usr/bin/true
+}
+
+task t4 {
+  help "Runs t4"
+  run /usr/bin/true
+}
+
+task t5 {
+  help "Runs t5"
+  run /usr/bin/true
+}
+
+task t6 {
+  help "Runs t6"
+  run /usr/bin/true
+}
+
+task t7 {
+  help "Runs t7"
+  run /usr/bin/true
+}
+
+task t8 {
+  help "Runs t8"
+  run /usr/bin/true
+}
+
+task t9 {
+  help "Runs t9"
+  run /usr/bin/true
+}
+
+task t10 {
+  help "Runs t10"
+  run /usr/bin/true
+}
+
+task t11 {
+  help "Runs t11"
+  run /usr/bin/true
+}
+
+task t12 {
+  help "Runs t12"
+  run /usr/bin/true
+}
+
+task t13 {
+  help "Runs t13"
+  run /usr/bin/true
+}
+
+task t14 {
+  help "Runs t14"
+  run /usr/bin/true
+}
+
+task t15 {
+  help "Runs t15"
+  run /usr/bin/true
+}
+
+task t16 {
+  help "Runs t16"
+  run /usr/bin/true
+}
+
+task t17 {
+  help "Runs t17"
+  run /usr/bin/true
+}
+
+task t18 {
+  help "Runs t18"
+  run /usr/bin/true
+}
+
+task t19 {
+  help "Runs t19"
+  run /usr/bin/true
+}
+
+task t20 {
+  help "Runs t20"
+  run /usr/bin/true
+}
+
+task t21 {
+  help "Runs t21"
+  run /usr/bin/true
+}
+
+task t22 {
+  help "Runs t22"
+  run /usr/bin/true
+}
+
+task t23 {
+  help "Runs t23"
+  run /usr/bin/true
+}
+
+task t24 {
+  help "Runs t24"
+  run /usr/bin/true
+}
+
+task t25 {
+  help "Runs t25"
+  run /usr/bin/true
+}
+
+task t26 {
+  help "Runs t26"
+  run /usr/bin/true
+}
+
+task t27 {
+  help "Runs t27"
+  run /usr/bin/true
+}
+
+task t28 {
+  help "Runs t28"
+  run /usr/bin/true
+}
+
+task t29 {
+  help "Runs t29"
+  run /usr/bin/true
+}
+
+task t30 {
+  help "Runs t30"
+  run /usr/bin/true
+}
+
+task t31 {
+  help "Runs t31"
+  run /usr/bin/true
+}
+
+task t32 {
+  help "Runs t32"
+  run /usr/bin/true
+}
+
+task t33 {
+  help "Runs t33"
+  run /usr/bin/true
+}
+
+task t34 {
+  help "Runs t34"
+  run /usr/bin/true
+}
+
+task t35 {
+  help "Runs t35"
+  run /usr/bin/true
+}
+
+task t36 {
+  help "Runs t36"
+  run /usr/bin/true
+}
+
+task t37 {
+  help "Runs t37"
+  run /usr/bin/true
+}
+
+task t38 {
+  help "Runs t38"
+  run /usr/bin/true
+}
+
+task t39 {
+  help "Runs t39"
+  run /usr/bin/true
+}
+
+task t40 {
+  help "Runs t40"
+  run /usr/bin/true
+}
+
+task t41 {
+  help "Runs t41"
+  run /usr/bin/true
+}
+
+task t42 {
+  help "Runs t42"
+  run /usr/bin/true
+}
+
+task t43 {
+  help "Runs t43"
+  run /usr/bin/true
+}
+
+task t44 {
+  help "Runs t44"
+  run /usr/bin/true
+}
+
+task t45 {
+  help "Runs t45"
+  run /usr/bin/true
+}
+
+task t46 {
+  help "Runs t46"
+  run /usr/bin/true
+}
+
+task t47 {
+  help "Runs t47"
+  run /usr/bin/true
+}
+
+task t48 {
+  help "Runs t48"
+  run /usr/bin/true
+}
+
+task t49 {
+  help "Runs t49"
+  run /usr/bin/true
+}
+
+task t50 {
+  help "Runs t50"
+  run /usr/bin/true
+}
+
+task t51 {
+  help "Runs t51"
+  run /usr/bin/true
+}
+
+task t52 {
+  help "Runs t52"
+  run /usr/bin/true
+}
+
+task t53 {
+  help "Runs t53"
+  run /usr/bin/true
+}
+
+task t54 {
+  help "Runs t54"
+  run /usr/bin/true
+}
+
+task t55 {
+  help "Runs t55"
+  run /usr/bin/true
+}
+
+task t56 {
+  help "Runs t56"
+  run /usr/bin/true
+}
+
+task t57 {
+  help "Runs t57"
+  run /usr/bin/true
+}
+
+task t58 {
+  help "Runs t58"
+  run /usr/bin/true
+}
+
+task t59 {
+  help "Runs t59"
+  run /usr/bin/true
+}
+
+task t60 {
+  help "Runs t60"
+  run /usr/bin/true
+}
+
+task t61 {
+  help "Runs t61"
+  run /usr/bin/true
+}
+
+task t62 {
+  help "Runs t62"
+  run /usr/bin/true
+}
+
+task t63 {
+  help "Runs t63"
+  run /usr/bin/true
+}
+
+task t64 {
+  help "Runs t64"
+  run /usr/bin/true
+}
+
+task t65 {
+  help "Runs t65"
+  run /usr/bin/true
+}
+
+task t66 {
+  help "Runs t66"
+  run /usr/bin/true
+}
+
+task t67 {
+  help "Runs t67"
+  run /usr/bin/true
+}
+
+task t68 {
+  help "Runs t68"
+  run /usr/bin/true
+}
+
+task t69 {
+  help "Runs t69"
+  run /usr/bin/true
+}
+
+task t70 {
+  help "Runs t70"
+  run /usr/bin/true
+}
+
+task t71 {
+  help "Runs t71"
+  run /usr/bin/true
+}
+
+task t72 {
+  help "Runs t72"
+  run /usr/bin/true
+}
+
+task t73 {
+  help "Runs t73"
+  run /usr/bin/true
+}
+
+task t74 {
+  help "Runs t74"
+  run /usr/bin/true
+}
+
+task t75 {
+  help "Runs t75"
+  run /usr/bin/true
+}
+
+task t76 {
+  help "Runs t76"
+  run /usr/bin/true
+}
+
+task t77 {
+  help "Runs t77"
+  run /usr/bin/true
+}
+
+task t78 {
+  help "Runs t78"
+  run /usr/bin/true
+}
+
+task t79 {
+  help "Runs t79"
+  run /usr/bin/true
+}
+
+task t80 {
+  help "Runs t80"
+  run /usr/bin/true
+}
+
+task t81 {
+  help "Runs t81"
+  run /usr/bin/true
+}
+
+task t82 {
+  help "Runs t82"
+  run /usr/bin/true
+}
+
+task t83 {
+  help "Runs t83"
+  run /usr/bin/true
+}
+
+task t84 {
+  help "Runs t84"
+  run /usr/bin/true
+}
+
+task t85 {
+  help "Runs t85"
+  run /usr/bin/true
+}
+
+task t86 {
+  help "Runs t86"
+  run /usr/bin/true
+}
+
+task t87 {
+  help "Runs t87"
+  run /usr/bin/true
+}
+
+task t88 {
+  help "Runs t88"
+  run /usr/bin/true
+}
+
+task t89 {
+  help "Runs t89"
+  run /usr/bin/true
+}
+
+task t90 {
+  help "Runs t90"
+  run /usr/bin/true
+}
+
+task t91 {
+  help "Runs t91"
+  run /usr/bin/true
+}
+
+task t92 {
+  help "Runs t92"
+  run /usr/bin/true
+}
+
+task t93 {
+  help "Runs t93"
+  run /usr/bin/true
+}
+
+task t94 {
+  help "Runs t94"
+  run /usr/bin/true
+}
+
+task t95 {
+  help "Runs t95"
+  run /usr/bin/true
+}
+
+task t96 {
+  help "Runs t96"
+  run /usr/bin/true
+}
+
+task t97 {
+  help "Runs t97"
+  run /usr/bin/true
+}
+
+task t98 {
+  help "Runs t98"
+  run /usr/bin/true
+}
+
+task t99 {
+  help "Runs t99"
+  run /usr/bin/true
+}
+
+task t100 {
+  help "Runs t100"
+  run /usr/bin/true
+}
+

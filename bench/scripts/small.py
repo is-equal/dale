@@ -2,6 +2,7 @@
 """Speed, weight and size of dale against make, just, Task, Bash and zx, on macOS and Linux."""
 
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -19,8 +20,9 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from machine import HERE, output  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
-TOOLS = ["dale", "make", "just", "task", "bash", "zx"]
+REPO = Path(__file__).resolve().parents[2]
+WORK = REPO / "bench" / "work"
+TOOLS = ["make", "just", "task", "bash", "zx"]
 TITLES = {
     "start": "Start (--help)",
     "empty": "Empty task",
@@ -30,8 +32,6 @@ TITLES = {
     "parallel_new": "8 x sleep 1, dale without history",
     "lines": "100,000 lines of output",
 }
-EIGHT = [f"p{i}" for i in range(1, 9)]
-HUNDRED = [f"t{i}" for i in range(1, 101)]
 
 
 def tree(root):
@@ -103,16 +103,26 @@ def build_dale(folder):
     return binary
 
 
-def find_commands(folder):
+def is_dale(name):
+    return name.split()[0] == "dale"
+
+
+def find_dales(folder, given):
+    """Each dale to measure, by the name that the result shows: the given ones, or the one of this clone."""
+    binaries = [Path(path).resolve() for path in given] or [build_dale(folder)]
+    return {first_line([str(binary), "--version"]): binary for binary in binaries}
+
+
+def find_commands(folder, args):
     node, zx = find_node(), find_zx()
-    paths = {
-        "dale": build_dale(folder),
+    others = {
         "make": HERE.find_make(),
         "just": find_tool("just"),
         "task": find_tool("task"),
         "bash": HERE.find_bash(),
         "zx": zx if node else None,
     }
+    paths = {**find_dales(folder, args.dale), **{name: path for name, path in others.items() if name in args.tools}}
     commands = {name: [str(path)] for name, path in paths.items() if path}
     if "bash" in commands:
         commands["bash"] += ["tasks.sh"]
@@ -137,61 +147,20 @@ def system_program(name):
     return found
 
 
-def write_small_project(folder, hold):
-    sleep = system_program("sleep")
-    bodies = {"empty": system_program("true"), "lines": system_program("seq") + " 1 100000", "hold": f"{sleep} {hold}"}
-    bodies.update({name: f"{sleep} 1" for name in EIGHT})
-    write_project(folder, bodies, parallel=EIGHT)
-
-
-def write_hundred_project(folder):
-    write_project(folder, {name: system_program("true") for name in HUNDRED}, parallel=[])
-
-
-def write_project(folder, bodies, parallel):
-    """The same tasks, each in the usual form of its tool."""
-    dale, make, just, task, bash, zx = [], [], [], ["version: '3'", "silent: true", "tasks:"], [], ["const tasks = {"]
-    for name, command in bodies.items():
-        dale += [f"task {name} {{", f'  help "Runs {name}"', f"  run {command}", "}", ""]
-        make += [f"# Runs {name}", f".PHONY: {name}", f"{name}:", f"\t@{command}", ""]
-        just += [f"# Runs {name}", f"{name}:", f"    @{command}", ""]
-        task += [f"  {name}:", f"    desc: Runs {name}", "    cmds:", f"      - {command}"]
-        bash += [f"{name}() {{ {command}; }}"]
-        shown = ".pipe(process.stdout)" if name == "lines" else ""
-        zx += [f"  '{name}': () => $`{command}`{shown},"]
-    if parallel:
-        names = " ".join(parallel)
-        dale += ["task all {", "  needs parallel {", *[f"    {name}" for name in parallel], "  }", "}"]
-        make += [".PHONY: all", f"all: {names}"]
-        just += ["[parallel]", f"all: {names}"]
-        task += ["  all:", f"    deps: [{', '.join(parallel)}]"]
-        bash += [
-            "all() {",
-            "  local pids=() pid",
-            f'  for name in {names}; do "$name" & pids+=($!); done',
-            '  for pid in "${pids[@]}"; do wait "$pid"; done',
-            "}",
-        ]
-        zx += [f"  all: () => Promise.all([{', '.join(repr(n) for n in parallel)}].map((n) => tasks[n]())),"]
-    bash += ["list() { compgen -A function; }", '"$1"']
-    zx += ["  list: () => console.log(Object.keys(tasks).join('\\n')),", "}", "await tasks[process.argv.at(-1)]()"]
-    folder.mkdir()
-    files = {"tasks.dale": dale, "Makefile": make, "justfile": just, "Taskfile.yml": task, "tasks.sh": bash, "tasks.mjs": zx}
-    for file, lines in files.items():
-        (folder / file).write_text("\n".join(lines) + "\n")
-
-
 def scenarios(commands, small, hundred, cache):
     """Each one: key, folder, the arguments of each tool, and the options of hyperfine."""
 
-    def same(word, tools=TOOLS):
+    def same(word, tools=("dale", *TOOLS)):
         return {tool: [word] for tool in tools}
+
+    def of_each_dale(arguments):
+        return {name: arguments["dale" if is_dale(name) else name] for name in commands if is_dale(name) or name in arguments}
 
     listing = {"dale": ["--help"], "just": ["--list"], "task": ["--list"], "bash": ["list"], "zx": ["list"]}
     all_tasks = {**same("all"), "make": ["-j8", "all"]}
     forget = f"{system_program('rm')} -rf {shlex.quote(str(cache))}"
     slow = {"runs": 5}
-    return [
+    found = [
         ("start", small, same("--help", ["dale", "make", "just", "task"]), {}),
         ("empty", small, same("empty"), {}),
         ("list100", hundred, listing, {}),
@@ -200,6 +169,7 @@ def scenarios(commands, small, hundred, cache):
         ("parallel_new", small, {"dale": ["all"]}, {**slow, "prepare": forget, "warmup": 0}),
         ("lines", small, same("lines"), {"output": "pipe"}),
     ]
+    return [(key, folder, of_each_dale(arguments), options) for key, folder, arguments, options in found]
 
 
 def spread(values):
@@ -274,7 +244,7 @@ def weigh(commands, folder, env, args):
     for turn in range(args.weight_rounds):
         for tool in rotated(list(commands), turn):
             print(f"weight: {tool}, round {turn + 1}/{args.weight_rounds}", file=sys.stderr)
-            samples[tool].append(weigh_once(commands[tool] + ["hold"], folder, env, args.hold))
+            samples[tool].append(weigh_once(commands[tool] + ["holdquick" if args.quick else "hold"], folder, env, args.hold))
     return {
         tool: {
             "memory_mb": spread([s[0] / 1e6 for s in found]),
@@ -328,6 +298,14 @@ def computer_lines(found):
     return [line for line in lines if line]
 
 
+def fingerprint(folder):
+    """One sha256 of the names and the content of a folder of work/, so that nobody compares two different works."""
+    found = hashlib.sha256()
+    for path in sorted(path for path in (WORK / folder).rglob("*") if path.is_file()):
+        found.update(f"{path.relative_to(WORK)}\0{hashlib.sha256(path.read_bytes()).hexdigest()}\n".encode())
+    return found.hexdigest()
+
+
 def now():
     # In UTC, because the time zone tells where the person is.
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -342,7 +320,7 @@ def dale_version(binary):
 
 def versions(commands, hyperfine):
     found = {tool: first_line(command[:1] + ["--version"]) for tool, command in commands.items() if tool != "zx"}
-    found["dale"] = dale_version(commands["dale"][0])
+    found.update({name: dale_version(command[0]) for name, command in commands.items() if is_dale(name)})
     if "zx" in commands:
         package = json.loads((Path(commands["zx"][1]).parent.parent / "package.json").read_text())
         found["zx"] = f"zx {package['version']}, node {first_line([commands['zx'][0], '--version'])}"
@@ -356,15 +334,21 @@ def table(header, rows):
     return "\n".join("| " + " | ".join(line) + " |" for line in lines)
 
 
+def newest_dale(names):
+    """The one that the texts of the result compare with the others: the last one that the call gave."""
+    return [name for name in names if is_dale(name)][-1]
+
+
 def losses(report):
+    newest = newest_dale(report["size_mb"])
     measures = [(TITLES[k], {t: v["median"] for t, v in r.items()}) for k, r in report["time_ms"].items()]
     weight = report["weight"]
     measures.append(("Memory", {t: v["memory_mb"]["median"] for t, v in weight.items()}))
     measures.append(("CPU during the sleep", {t: v["cpu_percent_of_core"]["median"] for t, v in weight.items()}))
     measures.append(("Installed size", report["size_mb"]))
     for title, values in measures:
-        mine = values.get("dale")
-        better = [(t, v) for t, v in values.items() if mine is not None and v < mine]
+        mine = values.get(newest)
+        better = [(t, v) for t, v in values.items() if mine is not None and v < mine and not is_dale(t)]
         if better:
             yield f"- {title}: " + ", ".join(
                 f"{t} ({mine / v:.1f} times less)" if v else f"{t} (zero)" for t, v in sorted(better, key=lambda x: x[1])
@@ -372,7 +356,7 @@ def losses(report):
 
 
 def markdown(report):
-    tools = [tool for tool in TOOLS if tool in report["size_mb"]]
+    tools = list(report["size_mb"])
     header = ["Measure", *tools]
 
     def cell(values, tool, form):
@@ -426,9 +410,15 @@ def save(out, name, report, text):
     print(out / f"{stem}.md")
 
 
+def add_dale_option(parser):
+    parser.add_argument("--dale", action="append", default=[], metavar="BINARY", help="a dale to measure, in place of the one of this clone. Repeat it to compare versions")
+
+
 def options():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=REPO / "bench" / "results")
+    parser.add_argument("--out", type=Path, default=REPO / "bench" / "raw", help="the folder of the result")
+    add_dale_option(parser)
+    parser.add_argument("--tools", type=lambda names: names.split(","), default=TOOLS, help="the other tools, such as make,just")
     parser.add_argument("--quick", action="store_true", help="only proves that the script works")
     args = parser.parse_args()
     args.rounds, args.runs, args.warmup, args.hold, args.weight_rounds = 6, None, 3, 20, 3
@@ -440,18 +430,19 @@ def options():
 def main():
     args = options()
     with workspace() as folder:
-        commands = find_commands(folder)
+        commands = find_commands(folder, args)
         env = environment(folder)
         hyperfine = find_tool("hyperfine")
-        missing = [tool for tool in TOOLS if tool not in commands] + ([] if hyperfine else ["hyperfine"])
+        missing = [tool for tool in args.tools if tool not in commands] + ([] if hyperfine else ["hyperfine"])
         for name in missing:
             print(f"left out: {name} (not found)", file=sys.stderr)
         small, hundred = folder / "small", folder / "hundred"
-        write_small_project(small, args.hold)
-        write_hundred_project(hundred)
+        shutil.copytree(WORK / "small", small)
+        shutil.copytree(WORK / "hundred", hundred)
         report = {
             "date": now(),
             "quick": args.quick,
+            "work_sha256": {folder: fingerprint(folder) for folder in ["small", "hundred"]},
             "computer": computer(),
             "memory_measure": HERE.memory_measure,
             "versions": versions(commands, hyperfine),
@@ -465,7 +456,7 @@ def main():
                 key = scenario[0]
                 report["time_ms"][key] = time_scenario(hyperfine, commands, scenario, args, env, folder / "hf.json")
         report["weight"] = weigh(commands, small, env, args)
-        save(args.out, "speed", report, markdown(report))
+        save(args.out, "small", report, markdown(report))
 
 
 if __name__ == "__main__":

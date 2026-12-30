@@ -1,0 +1,898 @@
+{
+  "runs": {
+    "heavy": {
+      "date": "2026-12-29T04:28:48+00:00",
+      "computer": {
+        "model": "MacBookPro17,1",
+        "chip": "Apple M1",
+        "cores": 8,
+        "core_kinds": {
+          "Performance": 4,
+          "Efficiency": 4
+        },
+        "memory_gb": 16.0,
+        "system": "macOS 27.2.1 arm64",
+        "power": "plugged in",
+        "free_memory_gb_at_start": 9.73834228515625,
+        "load_at_start": [
+          1.9072265625,
+          8.240234375,
+          11.28076171875
+        ]
+      },
+      "memory_measure": "phys_footprint of proc_pid_rusage",
+      "rounds": 20,
+      "warmup": 3,
+      "steps": {
+        "build-linux": "GOOS=linux GOARCH=amd64 go build ./...",
+        "build-windows": "GOOS=windows GOARCH=amd64 go build ./...",
+        "build": "go build -trimpath -ldflags '-s -w' -o .cache/work .",
+        "test-race": "go test -race -count=1 ./...",
+        "test": "go test -count=1 ./...",
+        "vet": "go vet ./..."
+      },
+      "work_sha256": {
+        "heavy": "22f2caa3522e9053b86fb4a112a9425ff3214e174ed8cf5cc9d9b404f1917f2f"
+      },
+      "go": "go version go1.27.5 darwin/arm64"
+    },
+    "small": {
+      "date": "2026-12-29T04:30:50+00:00",
+      "computer": {
+        "model": "MacBookPro17,1",
+        "chip": "Apple M1",
+        "cores": 8,
+        "core_kinds": {
+          "Performance": 4,
+          "Efficiency": 4
+        },
+        "memory_gb": 16.0,
+        "system": "macOS 27.2.1 arm64",
+        "power": "plugged in",
+        "free_memory_gb_at_start": 7.616485595703125,
+        "load_at_start": [
+          3.01708984375,
+          10.93359375,
+          14.431640625
+        ]
+      },
+      "memory_measure": "phys_footprint of proc_pid_rusage",
+      "work_sha256": {
+        "small": "8bd9d4a6785f71d2755367d363f7cc67c3ed6c340772a28a80dfb2bd80752d98",
+        "hundred": "242c8c43b87893f5c5d849d632464bad336b28ca239188ffd2bf0a694f100a1a"
+      }
+    }
+  },
+  "tools": {
+    "make -j4": {
+      "version": "GNU Make 3.81",
+      "values": {
+        "heavy_time": {
+          "median": 40.0551340625002,
+          "min": 39.937063916000625,
+          "p25": 39.98391741699993,
+          "p75": 40.127405292000276,
+          "max": 40.22994287499978,
+          "runs": 20
+        },
+        "heavy_memory": {
+          "median": 1645.123736,
+          "min": 1487.799816,
+          "p25": 1605.928048,
+          "p75": 1738.722288,
+          "max": 1838.977472,
+          "runs": 20
+        },
+        "heavy_swap": {
+          "median": 0,
+          "runs": 20
+        }
+      },
+      "heavy_rounds": [
+        {
+          "seconds": 39.94166633400005,
+          "free_before_mb": 9548.152832,
+          "peak_memory_mb": 1647.103848,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.98391741699993,
+          "free_before_mb": 9529.245696,
+          "peak_memory_mb": 1599.76896,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.95461791699995,
+          "free_before_mb": 9126.756352,
+          "peak_memory_mb": 1605.928048,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.94158345899996,
+          "free_before_mb": 9080.537088,
+          "peak_memory_mb": 1618.858,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.16312670800016,
+          "free_before_mb": 7896.055808,
+          "peak_memory_mb": 1610.762984,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.22994287499978,
+          "free_before_mb": 6925.008896,
+          "peak_memory_mb": 1754.074048,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.10572170799969,
+          "free_before_mb": 8494.071808,
+          "peak_memory_mb": 1487.799816,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.95416404100024,
+          "free_before_mb": 8355.4304,
+          "peak_memory_mb": 1535.594704,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.05162816699976,
+          "free_before_mb": 8450.78528,
+          "peak_memory_mb": 1645.5176,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.20078570800024,
+          "free_before_mb": 8490.467328,
+          "peak_memory_mb": 1838.977472,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.127405292000276,
+          "free_before_mb": 8464.531456,
+          "peak_memory_mb": 1685.653384,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.10395333299948,
+          "free_before_mb": 8429.584384,
+          "peak_memory_mb": 1763.070112,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.17767341699982,
+          "free_before_mb": 8356.90496,
+          "peak_memory_mb": 1520.685048,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.10747891700066,
+          "free_before_mb": 8416.985088,
+          "peak_memory_mb": 1829.505096,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.05863995800064,
+          "free_before_mb": 8178.827264,
+          "peak_memory_mb": 1644.729872,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.04023658299957,
+          "free_before_mb": 8187.772928,
+          "peak_memory_mb": 1738.722288,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.177762166999855,
+          "free_before_mb": 8200.306688,
+          "peak_memory_mb": 1786.907056,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.937063916000625,
+          "free_before_mb": 8115.142656,
+          "peak_memory_mb": 1608.71484,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.99454429100024,
+          "free_before_mb": 8141.275136,
+          "peak_memory_mb": 1692.651128,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 40.016117957999995,
+          "free_before_mb": 8179.13856,
+          "peak_memory_mb": 1550.848568,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        }
+      ]
+    },
+    "make -j8": {
+      "version": "GNU Make 3.81",
+      "values": {
+        "heavy_time": {
+          "median": 39.7147788125003,
+          "min": 39.57339429100011,
+          "p25": 39.65121562500008,
+          "p75": 39.80624254200029,
+          "max": 39.93536741699995,
+          "runs": 20
+        },
+        "heavy_memory": {
+          "median": 2320.9691119999998,
+          "min": 2028.392536,
+          "p25": 2178.947464,
+          "p75": 2346.626336,
+          "max": 2621.48276,
+          "runs": 20
+        },
+        "heavy_swap": {
+          "median": 0,
+          "runs": 20
+        }
+      },
+      "heavy_rounds": [
+        {
+          "seconds": 39.62837775000003,
+          "free_before_mb": 9581.412352,
+          "peak_memory_mb": 2178.947464,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.65121562500008,
+          "free_before_mb": 9490.907136,
+          "peak_memory_mb": 2345.968792,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.784673209000175,
+          "free_before_mb": 8805.695488,
+          "peak_memory_mb": 2380.98056,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.61086787500017,
+          "free_before_mb": 8870.78912,
+          "peak_memory_mb": 2253.564208,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.93536741699995,
+          "free_before_mb": 8624.504832,
+          "peak_memory_mb": 2346.626336,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.856491500000175,
+          "free_before_mb": 8766.930944,
+          "peak_memory_mb": 2144.249368,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.6855752499996,
+          "free_before_mb": 8404.221952,
+          "peak_memory_mb": 2133.766728,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.634235208000064,
+          "free_before_mb": 8392.884224,
+          "peak_memory_mb": 2251.85792,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.82718304200034,
+          "free_before_mb": 8530.395136,
+          "peak_memory_mb": 2330.77924,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.67588862499997,
+          "free_before_mb": 8477.704192,
+          "peak_memory_mb": 2083.770936,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.75428558299973,
+          "free_before_mb": 8459.517952,
+          "peak_memory_mb": 2382.25952,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.593770540999685,
+          "free_before_mb": 8427.831296,
+          "peak_memory_mb": 2028.392536,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.57339429100011,
+          "free_before_mb": 8387.13344,
+          "peak_memory_mb": 2320.003032,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.79167316599978,
+          "free_before_mb": 8431.026176,
+          "peak_memory_mb": 2272.504136,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.80624254200029,
+          "free_before_mb": 8440.446976,
+          "peak_memory_mb": 2173.3024,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.81075383299958,
+          "free_before_mb": 8188.297216,
+          "peak_memory_mb": 2391.712368,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.92917829199996,
+          "free_before_mb": 8188.7232,
+          "peak_memory_mb": 2368.334344,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.71782616600012,
+          "free_before_mb": 8108.097536,
+          "peak_memory_mb": 2621.48276,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.711731459000475,
+          "free_before_mb": 8141.176832,
+          "peak_memory_mb": 2321.935192,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        },
+        {
+          "seconds": 39.659138332999646,
+          "free_before_mb": 8169.897984,
+          "peak_memory_mb": 2322.29732,
+          "swap_written_mb": 0.0,
+          "swap_used_before_mb": 668.7922585599999,
+          "swap_used_most_mb": 668.7922585599999,
+          "pressure_most": 1,
+          "exit_code": 0,
+          "failed_steps": []
+        }
+      ]
+    },
+    "make": {
+      "version": "GNU Make 3.81",
+      "values": {
+        "start": {
+          "median": 3.2474380000000003,
+          "min": 3.0980830000000004,
+          "p25": 3.2184170000000005,
+          "p75": 3.270292,
+          "max": 3.467417,
+          "runs": 60
+        },
+        "empty": {
+          "median": 4.6104795,
+          "min": 4.526541,
+          "p25": 4.593375,
+          "p75": 4.637334,
+          "max": 4.74,
+          "runs": 60
+        },
+        "run100": {
+          "median": 4.738479,
+          "min": 4.688750000000001,
+          "p25": 4.715625,
+          "p75": 4.764500000000001,
+          "max": 4.887041,
+          "runs": 60
+        },
+        "parallel": {
+          "median": 1030.0932710000002,
+          "min": 1028.436041,
+          "p25": 1029.322375,
+          "p75": 1030.665917,
+          "max": 1031.386,
+          "runs": 30
+        },
+        "lines": {
+          "median": 18.8836875,
+          "min": 18.791584,
+          "p25": 18.862209,
+          "p75": 18.91075,
+          "max": 19.658042000000002,
+          "runs": 60
+        },
+        "memory": {
+          "median": 1.458488,
+          "min": 1.442104,
+          "p25": 1.442104,
+          "p75": 1.474872,
+          "max": 1.474872,
+          "runs": 3
+        },
+        "cpu": {
+          "median": 0.0,
+          "min": 0.0,
+          "p25": 0.0,
+          "p75": 0.0,
+          "max": 0.0,
+          "runs": 3
+        },
+        "size": {
+          "median": 0.069456
+        }
+      }
+    },
+    "just": {
+      "version": "just 1.60.0",
+      "values": {
+        "start": {
+          "median": 4.668667000000001,
+          "min": 4.550792,
+          "p25": 4.602875,
+          "p75": 4.699667,
+          "max": 4.833583000000001,
+          "runs": 60
+        },
+        "empty": {
+          "median": 10.122667,
+          "min": 9.891542000000001,
+          "p25": 10.032375000000002,
+          "p75": 10.173458,
+          "max": 10.440625,
+          "runs": 60
+        },
+        "list100": {
+          "median": 5.337313,
+          "min": 5.169208,
+          "p25": 5.261583,
+          "p75": 5.382625,
+          "max": 5.778791,
+          "runs": 60
+        },
+        "run100": {
+          "median": 10.3371255,
+          "min": 10.123416,
+          "p25": 10.274542,
+          "p75": 10.389083000000001,
+          "max": 10.739791,
+          "runs": 60
+        },
+        "parallel": {
+          "median": 1044.9717919999998,
+          "min": 1041.4540000000002,
+          "p25": 1044.4692499999999,
+          "p75": 1045.412625,
+          "max": 1047.019417,
+          "runs": 30
+        },
+        "lines": {
+          "median": 24.505145500000005,
+          "min": 24.274584,
+          "p25": 24.443083,
+          "p75": 24.616959,
+          "max": 24.815542000000004,
+          "runs": 60
+        },
+        "memory": {
+          "median": 2.785712,
+          "min": 2.73656,
+          "p25": 2.73656,
+          "p75": 2.851248,
+          "max": 2.851248,
+          "runs": 3
+        },
+        "cpu": {
+          "median": 0.0,
+          "min": 0.0,
+          "p25": 0.0,
+          "p75": 0.0,
+          "max": 0.0,
+          "runs": 3
+        },
+        "size": {
+          "median": 5.674464
+        }
+      }
+    },
+    "task": {
+      "version": "3.55.0",
+      "values": {
+        "start": {
+          "median": 21.942437500000004,
+          "min": 21.203791,
+          "p25": 21.762,
+          "p75": 22.276917,
+          "max": 23.939125,
+          "runs": 60
+        },
+        "empty": {
+          "median": 24.491229500000003,
+          "min": 24.177792,
+          "p25": 24.418625000000002,
+          "p75": 24.687083,
+          "max": 26.938042000000003,
+          "runs": 60
+        },
+        "list100": {
+          "median": 24.253145500000002,
+          "min": 23.743541,
+          "p25": 24.149209000000003,
+          "p75": 24.3865,
+          "max": 25.774708,
+          "runs": 60
+        },
+        "run100": {
+          "median": 24.8711875,
+          "min": 24.126875000000002,
+          "p25": 24.735875,
+          "p75": 25.0135,
+          "max": 26.020333000000004,
+          "runs": 60
+        },
+        "parallel": {
+          "median": 1070.9024169999998,
+          "min": 1065.250917,
+          "p25": 1069.177292,
+          "p75": 1072.5438330000002,
+          "max": 1075.1995000000002,
+          "runs": 30
+        },
+        "lines": {
+          "median": 38.785667000000004,
+          "min": 38.380917000000004,
+          "p25": 38.676875,
+          "p75": 38.91679200000001,
+          "max": 41.240416,
+          "runs": 60
+        },
+        "memory": {
+          "median": 18.58008,
+          "min": 18.449032,
+          "p25": 18.449032,
+          "p75": 18.727608,
+          "max": 18.727608,
+          "runs": 3
+        },
+        "cpu": {
+          "median": 0.00044511264104281226,
+          "min": 0.00026324366704088225,
+          "p25": 0.00026324366704088225,
+          "p75": 0.000935397224867726,
+          "max": 0.000935397224867726,
+          "runs": 3
+        },
+        "size": {
+          "median": 55.07533
+        }
+      }
+    },
+    "bash": {
+      "version": "GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26)",
+      "values": {
+        "empty": {
+          "median": 4.260438000000001,
+          "min": 4.098,
+          "p25": 4.2149589999999995,
+          "p75": 4.307583,
+          "max": 4.522584,
+          "runs": 60
+        },
+        "list100": {
+          "median": 2.8238960000000004,
+          "min": 2.7375000000000003,
+          "p25": 2.7989170000000003,
+          "p75": 2.8545830000000003,
+          "max": 2.9968330000000005,
+          "runs": 60
+        },
+        "run100": {
+          "median": 4.398958,
+          "min": 4.276209000000001,
+          "p25": 4.343208000000001,
+          "p75": 4.483125,
+          "max": 4.604208,
+          "runs": 60
+        },
+        "parallel": {
+          "median": 1031.8716045,
+          "min": 1030.1007499999998,
+          "p25": 1031.677625,
+          "p75": 1032.361458,
+          "max": 1033.1667499999999,
+          "runs": 30
+        },
+        "lines": {
+          "median": 18.689292000000002,
+          "min": 18.526458,
+          "p25": 18.648375,
+          "p75": 18.767041000000003,
+          "max": 19.001833,
+          "runs": 60
+        },
+        "memory": {
+          "median": 1.45856,
+          "min": 1.45856,
+          "p25": 1.45856,
+          "p75": 1.45856,
+          "max": 1.45856,
+          "runs": 3
+        },
+        "cpu": {
+          "median": 0.0,
+          "min": 0.0,
+          "p25": 0.0,
+          "p75": 0.0,
+          "max": 0.0,
+          "runs": 3
+        },
+        "size": {
+          "median": 1.961872
+        }
+      }
+    },
+    "zx": {
+      "version": "zx 8.8.5, node v26.15.1",
+      "values": {
+        "empty": {
+          "median": 74.22341650000001,
+          "min": 72.70470900000001,
+          "p25": 73.652917,
+          "p75": 74.85795900000001,
+          "max": 78.542917,
+          "runs": 60
+        },
+        "list100": {
+          "median": 66.5680205,
+          "min": 65.555667,
+          "p25": 66.2065,
+          "p75": 66.98045900000001,
+          "max": 68.940875,
+          "runs": 60
+        },
+        "run100": {
+          "median": 74.2459165,
+          "min": 73.152708,
+          "p25": 73.86654200000001,
+          "p75": 75.267291,
+          "max": 79.245625,
+          "runs": 60
+        },
+        "parallel": {
+          "median": 1130.600396,
+          "min": 1113.134792,
+          "p25": 1128.3698749999999,
+          "p75": 1131.616167,
+          "max": 1135.530667,
+          "runs": 30
+        },
+        "lines": {
+          "median": 88.74106250000001,
+          "min": 87.279167,
+          "p25": 88.24029200000001,
+          "p75": 89.465708,
+          "max": 91.52700000000002,
+          "runs": 60
+        },
+        "memory": {
+          "median": 31.166424,
+          "min": 31.084432,
+          "p25": 31.084432,
+          "p75": 31.232056,
+          "max": 31.232056,
+          "runs": 3
+        },
+        "cpu": {
+          "median": 0.0,
+          "min": 0.0,
+          "p25": 0.0,
+          "p75": 0.0,
+          "max": 0.0,
+          "runs": 3
+        },
+        "size": {
+          "median": 148.56374
+        }
+      }
+    }
+  }
+}

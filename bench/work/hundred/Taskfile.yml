@@ -1,0 +1,403 @@
+version: '3'
+silent: true
+tasks:
+  t1:
+    desc: Runs t1
+    cmds:
+      - /usr/bin/true
+  t2:
+    desc: Runs t2
+    cmds:
+      - /usr/bin/true
+  t3:
+    desc: Runs t3
+    cmds:
+      - /usr/bin/true
+  t4:
+    desc: Runs t4
+    cmds:
+      - /usr/bin/true
+  t5:
+    desc: Runs t5
+    cmds:
+      - /usr/bin/true
+  t6:
+    desc: Runs t6
+    cmds:
+      - /usr/bin/true
+  t7:
+    desc: Runs t7
+    cmds:
+      - /usr/bin/true
+  t8:
+    desc: Runs t8
+    cmds:
+      - /usr/bin/true
+  t9:
+    desc: Runs t9
+    cmds:
+      - /usr/bin/true
+  t10:
+    desc: Runs t10
+    cmds:
+      - /usr/bin/true
+  t11:
+    desc: Runs t11
+    cmds:
+      - /usr/bin/true
+  t12:
+    desc: Runs t12
+    cmds:
+      - /usr/bin/true
+  t13:
+    desc: Runs t13
+    cmds:
+      - /usr/bin/true
+  t14:
+    desc: Runs t14
+    cmds:
+      - /usr/bin/true
+  t15:
+    desc: Runs t15
+    cmds:
+      - /usr/bin/true
+  t16:
+    desc: Runs t16
+    cmds:
+      - /usr/bin/true
+  t17:
+    desc: Runs t17
+    cmds:
+      - /usr/bin/true
+  t18:
+    desc: Runs t18
+    cmds:
+      - /usr/bin/true
+  t19:
+    desc: Runs t19
+    cmds:
+      - /usr/bin/true
+  t20:
+    desc: Runs t20
+    cmds:
+      - /usr/bin/true
+  t21:
+    desc: Runs t21
+    cmds:
+      - /usr/bin/true
+  t22:
+    desc: Runs t22
+    cmds:
+      - /usr/bin/true
+  t23:
+    desc: Runs t23
+    cmds:
+      - /usr/bin/true
+  t24:
+    desc: Runs t24
+    cmds:
+      - /usr/bin/true
+  t25:
+    desc: Runs t25
+    cmds:
+      - /usr/bin/true
+  t26:
+    desc: Runs t26
+    cmds:
+      - /usr/bin/true
+  t27:
+    desc: Runs t27
+    cmds:
+      - /usr/bin/true
+  t28:
+    desc: Runs t28
+    cmds:
+      - /usr/bin/true
+  t29:
+    desc: Runs t29
+    cmds:
+      - /usr/bin/true
+  t30:
+    desc: Runs t30
+    cmds:
+      - /usr/bin/true
+  t31:
+    desc: Runs t31
+    cmds:
+      - /usr/bin/true
+  t32:
+    desc: Runs t32
+    cmds:
+      - /usr/bin/true
+  t33:
+    desc: Runs t33
+    cmds:
+      - /usr/bin/true
+  t34:
+    desc: Runs t34
+    cmds:
+      - /usr/bin/true
+  t35:
+    desc: Runs t35
+    cmds:
+      - /usr/bin/true
+  t36:
+    desc: Runs t36
+    cmds:
+      - /usr/bin/true
+  t37:
+    desc: Runs t37
+    cmds:
+      - /usr/bin/true
+  t38:
+    desc: Runs t38
+    cmds:
+      - /usr/bin/true
+  t39:
+    desc: Runs t39
+    cmds:
+      - /usr/bin/true
+  t40:
+    desc: Runs t40
+    cmds:
+      - /usr/bin/true
+  t41:
+    desc: Runs t41
+    cmds:
+      - /usr/bin/true
+  t42:
+    desc: Runs t42
+    cmds:
+      - /usr/bin/true
+  t43:
+    desc: Runs t43
+    cmds:
+      - /usr/bin/true
+  t44:
+    desc: Runs t44
+    cmds:
+      - /usr/bin/true
+  t45:
+    desc: Runs t45
+    cmds:
+      - /usr/bin/true
+  t46:
+    desc: Runs t46
+    cmds:
+      - /usr/bin/true
+  t47:
+    desc: Runs t47
+    cmds:
+      - /usr/bin/true
+  t48:
+    desc: Runs t48
+    cmds:
+      - /usr/bin/true
+  t49:
+    desc: Runs t49
+    cmds:
+      - /usr/bin/true
+  t50:
+    desc: Runs t50
+    cmds:
+      - /usr/bin/true
+  t51:
+    desc: Runs t51
+    cmds:
+      - /usr/bin/true
+  t52:
+    desc: Runs t52
+    cmds:
+      - /usr/bin/true
+  t53:
+    desc: Runs t53
+    cmds:
+      - /usr/bin/true
+  t54:
+    desc: Runs t54
+    cmds:
+      - /usr/bin/true
+  t55:
+    desc: Runs t55
+    cmds:
+      - /usr/bin/true
+  t56:
+    desc: Runs t56
+    cmds:
+      - /usr/bin/true
+  t57:
+    desc: Runs t57
+    cmds:
+      - /usr/bin/true
+  t58:
+    desc: Runs t58
+    cmds:
+      - /usr/bin/true
+  t59:
+    desc: Runs t59
+    cmds:
+      - /usr/bin/true
+  t60:
+    desc: Runs t60
+    cmds:
+      - /usr/bin/true
+  t61:
+    desc: Runs t61
+    cmds:
+      - /usr/bin/true
+  t62:
+    desc: Runs t62
+    cmds:
+      - /usr/bin/true
+  t63:
+    desc: Runs t63
+    cmds:
+      - /usr/bin/true
+  t64:
+    desc: Runs t64
+    cmds:
+      - /usr/bin/true
+  t65:
+    desc: Runs t65
+    cmds:
+      - /usr/bin/true
+  t66:
+    desc: Runs t66
+    cmds:
+      - /usr/bin/true
+  t67:
+    desc: Runs t67
+    cmds:
+      - /usr/bin/true
+  t68:
+    desc: Runs t68
+    cmds:
+      - /usr/bin/true
+  t69:
+    desc: Runs t69
+    cmds:
+      - /usr/bin/true
+  t70:
+    desc: Runs t70
+    cmds:
+      - /usr/bin/true
+  t71:
+    desc: Runs t71
+    cmds:
+      - /usr/bin/true
+  t72:
+    desc: Runs t72
+    cmds:
+      - /usr/bin/true
+  t73:
+    desc: Runs t73
+    cmds:
+      - /usr/bin/true
+  t74:
+    desc: Runs t74
+    cmds:
+      - /usr/bin/true
+  t75:
+    desc: Runs t75
+    cmds:
+      - /usr/bin/true
+  t76:
+    desc: Runs t76
+    cmds:
+      - /usr/bin/true
+  t77:
+    desc: Runs t77
+    cmds:
+      - /usr/bin/true
+  t78:
+    desc: Runs t78
+    cmds:
+      - /usr/bin/true
+  t79:
+    desc: Runs t79
+    cmds:
+      - /usr/bin/true
+  t80:
+    desc: Runs t80
+    cmds:
+      - /usr/bin/true
+  t81:
+    desc: Runs t81
+    cmds:
+      - /usr/bin/true
+  t82:
+    desc: Runs t82
+    cmds:
+      - /usr/bin/true
+  t83:
+    desc: Runs t83
+    cmds:
+      - /usr/bin/true
+  t84:
+    desc: Runs t84
+    cmds:
+      - /usr/bin/true
+  t85:
+    desc: Runs t85
+    cmds:
+      - /usr/bin/true
+  t86:
+    desc: Runs t86
+    cmds:
+      - /usr/bin/true
+  t87:
+    desc: Runs t87
+    cmds:
+      - /usr/bin/true
+  t88:
+    desc: Runs t88
+    cmds:
+      - /usr/bin/true
+  t89:
+    desc: Runs t89
+    cmds:
+      - /usr/bin/true
+  t90:
+    desc: Runs t90
+    cmds:
+      - /usr/bin/true
+  t91:
+    desc: Runs t91
+    cmds:
+      - /usr/bin/true
+  t92:
+    desc: Runs t92
+    cmds:
+      - /usr/bin/true
+  t93:
+    desc: Runs t93
+    cmds:
+      - /usr/bin/true
+  t94:
+    desc: Runs t94
+    cmds:
+      - /usr/bin/true
+  t95:
+    desc: Runs t95
+    cmds:
+      - /usr/bin/true
+  t96:
+    desc: Runs t96
+    cmds:
+      - /usr/bin/true
+  t97:
+    desc: Runs t97
+    cmds:
+      - /usr/bin/true
+  t98:
+    desc: Runs t98
+    cmds:
+      - /usr/bin/true
+  t99:
+    desc: Runs t99
+    cmds:
+      - /usr/bin/true
+  t100:
+    desc: Runs t100
+    cmds:
+      - /usr/bin/true

@@ -1,0 +1,72 @@
+task empty {
+  help "Runs empty"
+  run /usr/bin/true
+}
+
+task lines {
+  help "Runs lines"
+  run /usr/bin/seq 1 100000
+}
+
+task hold {
+  help "Runs hold"
+  run /bin/sleep 20
+}
+
+task holdquick {
+  help "Runs holdquick"
+  run /bin/sleep 3
+}
+
+task p1 {
+  help "Runs p1"
+  run /bin/sleep 1
+}
+
+task p2 {
+  help "Runs p2"
+  run /bin/sleep 1
+}
+
+task p3 {
+  help "Runs p3"
+  run /bin/sleep 1
+}
+
+task p4 {
+  help "Runs p4"
+  run /bin/sleep 1
+}
+
+task p5 {
+  help "Runs p5"
+  run /bin/sleep 1
+}
+
+task p6 {
+  help "Runs p6"
+  run /bin/sleep 1
+}
+
+task p7 {
+  help "Runs p7"
+  run /bin/sleep 1
+}
+
+task p8 {
+  help "Runs p8"
+  run /bin/sleep 1
+}
+
+task all {
+  needs parallel {
+    p1
+    p2
+    p3
+    p4
+    p5
+    p6
+    p7
+    p8
+  }
+}
