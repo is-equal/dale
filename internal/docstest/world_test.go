@@ -40,7 +40,7 @@ var (
 	word         = regexp.MustCompile(`(?:"(?:[^"\\]|\\.)*"|[^\s"])+`)
 	headline     = regexp.MustCompile(`^(\S+\.dale):(\d+):\d+  (error|warning): (.*)$`)
 	failedWith   = regexp.MustCompile(`([\w./-]+)(?: [\w-]+)? (?:failed|stopped) with exit code (\d+)$`)
-	ignored      = regexp.MustCompile(`(?: ignored:|\),) ([^()]+) \(exit code (\d+)\)`)
+	ignored      = regexp.MustCompile(`(?: (?:handled|ignored):|\),) ([^()]+) \(exit code (\d+)\)`)
 	missing      = regexp.MustCompile(`([\w./-]+) is not installed`)
 	fileRead     = regexp.MustCompile(`(?:([\w-]+) = )?(?:text )?file "([^"$]+)" (?:read|copy|move|sha256|size|append)`)
 	inFolder     = regexp.MustCompile(`\bin "([^"]+)"`)
@@ -65,7 +65,7 @@ var (
 	rightFolder  = regexp.MustCompile(`the folder \S+ does not exist\n(?:.*\n)*?  did you mean: (\S+)`)
 	openTask     = regexp.MustCompile(`^(?:task|function) ([\w-]+)`)
 	itemLine     = regexp.MustCompile(`^▸ (\S+) `)
-	daleLine     = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(, \d+ (?:failures? ignored|steps? skipped).*|, the other tasks continue|\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|From [\w-]+|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
+	daleLine     = regexp.MustCompile(`^$|^▸ |^[\w-]+( [\w-]+=\S+)*\s+(done|failed|skipped)(, \d+ (?:failures? (?:handled|ignored)|steps? skipped).*|, the other tasks continue|\s{3}.*)?$|^(Plan|Tasks|Nothing was run\.|confirmed by --confirm:.*|On exit: .*|Output of .*|From [\w-]+|File {2,}.*|Machine {2,}.*)$|^\s+\d+ {2}|\[y/N\]`)
 )
 
 func calls(code string) []call {

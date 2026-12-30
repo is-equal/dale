@@ -17,7 +17,7 @@ const othersContinue = " failed, the other tasks continue"
 type places struct{ root, home, temp, bin string }
 
 var (
-	resultTime  = regexp.MustCompile(`\b(done(?:, \d+ failures? ignored: .*\))?(?:, \d+ steps? skipped.*")?|failed) {3,}[0-9][0-9.hms]*(, waited .*)?$`)
+	resultTime  = regexp.MustCompile(`\b(done(?:, \d+ failures? (?:handled|ignored): .*\))?(?:, \d+ steps? skipped.*")?|failed) {3,}[0-9][0-9.hms]*(, waited .*)?$`)
 	timeStamp   = regexp.MustCompile(`\d{4}-\d\d-\d\d(-\d{6}|T\d\d:\d\d:\d\dZ)`)
 	shownTemp   = regexp.MustCompile(`/tmp/dale-[\w-]+`)
 	shownHome   = regexp.MustCompile(`/home/ana\b|/Users/you\b`)
@@ -67,7 +67,6 @@ func normalPage(lines []string) []string {
 
 func normalRun(output string, at places) []string {
 	text := ansiControl.ReplaceAllString(strings.ReplaceAll(output, "\r\n", "\n"), "")
-	text = strings.ReplaceAll(text, `\`, "/")
 	if at.temp != "" {
 		text = regexp.MustCompile(regexp.QuoteMeta(at.temp)+`/[^"\s/]+`).ReplaceAllString(text, "<temp>")
 	}

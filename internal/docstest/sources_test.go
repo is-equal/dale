@@ -204,7 +204,8 @@ func inPool(name string, pool []block) (string, bool) {
 	return "", false
 }
 
-// byExcerpt puts the blocks first that have the line of code that the error shows, at its place.
+// byExcerpt puts the blocks first that have the line of code that the error shows, at its place. If one of them is a hidden
+// file, the page wrote it for this error, and no other block can say that the example is not possible.
 func byExcerpt(blocks []block, output []string) []block {
 	number, excerpt := excerptOf(output)
 	if excerpt == "" {
@@ -215,6 +216,9 @@ func byExcerpt(blocks []block, output []string) []block {
 		return number <= len(lines) && strings.TrimSpace(lines[number-1]) == excerpt
 	}
 	matching := slices.DeleteFunc(slices.Clone(blocks), func(b block) bool { return !has(b) })
+	if slices.ContainsFunc(matching, func(b block) bool { return b.hidden }) {
+		return matching
+	}
 	others := slices.DeleteFunc(slices.Clone(blocks), has)
 	return append(matching, others...)
 }
@@ -237,14 +241,14 @@ func excerptOf(output []string) (line int, text string) {
 
 // earlierPages gives the blocks of the lessons before this one, the nearest first, because each
 // lesson goes on with the file of the last.
-func earlierPages(page string, pages map[string]string) []block {
+func earlierPages(page string, pages map[string][]block) []block {
 	number, err := strconv.Atoi(path.Base(page))
 	if err != nil || path.Dir(page) != "learn" {
 		return nil
 	}
 	var blocks []block
 	for n := number - 1; n > 0; n-- {
-		blocks = append(blocks, daleBlocks(readBlocks(pages["learn/"+strconv.Itoa(n)]))...)
+		blocks = append(blocks, daleBlocks(pages["learn/"+strconv.Itoa(n)])...)
 	}
 	return blocks
 }

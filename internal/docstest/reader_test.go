@@ -4,6 +4,7 @@
 package docstest
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,6 +18,7 @@ type block struct {
 	lang     string
 	fragment bool
 	code     string
+	file     string // the file of examples/ with the code, as the page names it
 	column   string
 	section  int
 	line     int
@@ -43,11 +45,15 @@ var (
 	columnTag  = regexp.MustCompile(`<Column title="([^"]*)"`)
 	answerMark = regexp.MustCompile(`^\{/\* answer: (.+) -> (.+) \*/\}$`)
 	pipeCall   = regexp.MustCompile(`^(?:.+ \| (dale .+)|(dale .+) < \S+)$`)
+	fileMeta   = regexp.MustCompile(`(?:^| )file="([^"]+)"`)
+	// The same names as the plugin of the website accepts, website/src/plugins/example-files.mjs.
+	exampleName = regexp.MustCompile(`^([\w-]+/)*[\w-]+\.dale$`)
 )
 
 const hiddenStart, hiddenEnd = "{/* dale", "*/}"
 
-func readBlocks(page string) []block {
+// readBlocks takes the code of a block that names a file from that file of examples.
+func readBlocks(page, examples string) ([]block, error) {
 	var blocks []block
 	var answers []rule
 	section, column, above := 0, "", ""
@@ -99,6 +105,13 @@ func readBlocks(page string) []block {
 			hidden:   hidden,
 			above:    above,
 		}
+		if named := fileMeta.FindStringSubmatch(fence[3]); named != nil {
+			text, err := exampleFile(examples, named[1], code)
+			if err != nil {
+				return nil, fmt.Errorf("line %d: %w", start, err)
+			}
+			next.code, next.file = text, named[1]
+		}
 		if !hidden {
 			above = ""
 		}
@@ -107,7 +120,20 @@ func readBlocks(page string) []block {
 		}
 		blocks = append(blocks, next)
 	}
-	return blocks
+	return blocks, nil
+}
+
+// exampleFile reads the file that a block names. The block itself has no code, so the page and the file
+// cannot say two things.
+func exampleFile(examples, name string, code []string) (string, error) {
+	if len(code) > 0 {
+		return "", fmt.Errorf("the block names %s and has code too", name)
+	}
+	if !exampleName.MatchString(name) {
+		return "", fmt.Errorf("%s is not a path of examples/ such as words/run/basic-example.dale", name)
+	}
+	text, err := os.ReadFile(filepath.Join(examples, filepath.FromSlash(name)))
+	return strings.ReplaceAll(string(text), "\r\n", "\n"), err
 }
 
 func readShown(blocks []block) []shown {
@@ -235,9 +261,9 @@ func versionOfPage(page string) syntax.LanguageVersion {
 	return syntax.Since(syntax.Form(strings.Replace(name, "-", " ", 1)))
 }
 
-// readPages gives the pages of the default language, by their path without the extension.
-func readPages(docs string) (map[string]string, error) {
-	pages := map[string]string{}
+// readPages gives the blocks of each page of the default language, by its path without the extension.
+func readPages(docs, examples string) (map[string][]block, error) {
+	pages := map[string][]block{}
 	err := filepath.WalkDir(docs, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -257,7 +283,11 @@ func readPages(docs string) (map[string]string, error) {
 		if err != nil {
 			return err
 		}
-		pages[filepath.ToSlash(strings.TrimSuffix(name, ext))] = strings.ReplaceAll(string(text), "\r\n", "\n")
+		blocks, err := readBlocks(strings.ReplaceAll(string(text), "\r\n", "\n"), examples)
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		pages[filepath.ToSlash(strings.TrimSuffix(name, ext))] = blocks
 		return nil
 	})
 	return pages, err

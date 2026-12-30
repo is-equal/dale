@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -30,7 +31,7 @@ const (
 )
 
 // minimumPassed is the number of examples that pass. Without it, a runner that runs nothing also says ok.
-const minimumPassed = 588
+const minimumPassed = 828
 
 type outcome struct {
 	page   string
@@ -66,7 +67,26 @@ var (
 	included     = regexp.MustCompile(`(?m)^include "([^"]+)"`)
 	assignment   = regexp.MustCompile(`^([A-Z_]+)=("[^"]*"|\S*) +`)
 	outsidePaths = regexp.MustCompile(`(?m)^.*"(/|~)[^"]*".*\b(delete|write|append|move|copy|create)\b`)
+	fileOK       = regexp.MustCompile(`(?m)^File +ok`)
+	crash        = regexp.MustCompile(`(?m)^(panic: |goroutine \d+ \[)`)
 )
+
+// The folders of examples whose files are not complete examples. examples/README.md says what each one has.
+const (
+	piecesFolder = "pieces"
+	wrongFolder  = "wrong"
+	callsFolder  = "calls"
+)
+
+// pageFolder gives the folder of the complete examples of the page of a file of examples. A piece, a mistake and a
+// call include from there, because the included files of a page are beside its complete examples.
+func pageFolder(file string) string {
+	kind, rest, _ := strings.Cut(file, "/")
+	if kind == piecesFolder || kind == wrongFolder || kind == callsFolder {
+		return path.Dir(rest)
+	}
+	return path.Dir(file)
+}
 
 func TestTheExamplesOfTheWebsiteRunAsThePagesShow(t *testing.T) {
 	repository := filepath.Join("..", "..")
@@ -89,13 +109,13 @@ func TestTheExamplesOfTheWebsiteRunAsThePagesShow(t *testing.T) {
 }
 
 func (r *runner) collect(repository string) ([]example, error) {
-	pages, err := readPages(filepath.Join(repository, "website", "src", "content", "docs"))
+	pages, err := readPages(filepath.Join(repository, "website", "src", "content", "docs"), r.examples)
 	if err != nil {
 		return nil, err
 	}
 	var all []example
 	for _, page := range slices.Sorted(maps.Keys(pages)) {
-		blocks := readBlocks(pages[page])
+		blocks := pages[page]
 		pool := append(daleBlocks(blocks), earlierPages(page, pages)...)
 		var examples []example
 		for _, one := range readShown(blocks) {
@@ -123,23 +143,84 @@ func (r *runner) collect(repository string) ([]example, error) {
 		}
 		all = append(all, examples...)
 	}
-	err = filepath.WalkDir(r.examples, func(path string, entry os.DirEntry, err error) error {
-		if err != nil || filepath.Ext(path) != ".dale" {
+	files, err := r.exampleFiles()
+	if err != nil {
+		return nil, err
+	}
+	return append(all, r.fileExamples(files)...), nil
+}
+
+// exampleFiles reads the files of examples, by their path inside that folder.
+func (r *runner) exampleFiles() (map[string]string, error) {
+	files := map[string]string{}
+	err := filepath.WalkDir(r.examples, func(file string, entry os.DirEntry, err error) error {
+		if err != nil || filepath.Ext(file) != ".dale" {
 			return err
 		}
-		text, err := os.ReadFile(path)
-		// An included file is checked together with the tasks.dale that includes it.
-		isPart := strings.Contains(filepath.ToSlash(path), "/include/") || strings.Contains(filepath.ToSlash(path), "/split-file/")
-		if err != nil || (isPart && entry.Name() != "tasks.dale") {
+		text, err := os.ReadFile(file)
+		if err != nil {
 			return err
 		}
-		name := "examples/" + filepath.ToSlash(strings.TrimPrefix(path, r.examples+string(filepath.Separator)))
-		all = append(all, example{name, 1, "the file", func() (status, string) {
-			return r.check(strings.ReplaceAll(string(text), "\r\n", "\n"))
-		}})
-		return nil
+		name, err := filepath.Rel(r.examples, file)
+		files[filepath.ToSlash(name)] = strings.ReplaceAll(string(text), "\r\n", "\n")
+		return err
 	})
-	return all, err
+	return files, err
+}
+
+// fileExamples checks each file of examples by the folder that holds it. A complete example passes alone, and dale
+// refuses each one of wrong/. A file of pieces/ needs a task or the other code of its page, and a file of calls/ is a
+// command line whose error the page shows, so the test of its page checks it. An included file is checked together
+// with the file that includes it.
+func (r *runner) fileExamples(files map[string]string) []example {
+	isIncluded := map[string]bool{}
+	for name, text := range files {
+		for _, include := range included.FindAllStringSubmatch(text, -1) {
+			isIncluded[path.Join(pageFolder(name), include[1])] = true
+		}
+	}
+	var all []example
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		kind, _, _ := strings.Cut(name, "/")
+		switch {
+		case isIncluded[name] || kind == piecesFolder || kind == callsFolder:
+		case kind == wrongFolder:
+			all = append(all, example{"examples/" + name, 1, "dale refuses the file", func() (status, string) { return r.refuses(files[name], name) }})
+		default:
+			all = append(all, example{"examples/" + name, 1, "the file", func() (status, string) { return r.check(files[name], name) }})
+		}
+	}
+	return all
+}
+
+// refuses proves that dale refuses a mistake of a page. A piece goes inside a task, so that only the mistake is wrong.
+func (r *runner) refuses(code, file string) (status, string) {
+	if strings.HasPrefix(code, "$ ") {
+		return failed, "a call of dale is no dale code, and dale refuses it whatever the mistake is. Move it to examples/calls/"
+	}
+	if !topLevel.MatchString(code) {
+		code = "task example {\n" + code + "}\n"
+	}
+	done, _, judged, detail := r.runCheck(code, file)
+	if judged != "" {
+		return judged, detail
+	}
+	return refusal(done)
+}
+
+// refusal tells whether dale --check refused a file for an error in it. A hang or a crash of dale is no refusal.
+func refusal(done result) (status, string) {
+	switch {
+	case done.timedOut:
+		return failed, "dale --check did not end\n" + done.output
+	case crash.MatchString(done.output):
+		return failed, "dale --check crashed\n" + done.output
+	case done.exit == 0 || fileOK.MatchString(done.output):
+		return failed, "dale accepts this mistake. If it shows only when the task runs, move the file to examples/pieces/\n" + done.output
+	case !strings.Contains(done.output, "error:"):
+		return failed, fmt.Sprintf("dale --check ended with exit %d and no error\n%s", done.exit, done.output)
+	}
+	return passed, ""
 }
 
 // noticeProblem compares the notice before an example with what the real dale does with it.
@@ -167,7 +248,7 @@ func (r *runner) checkBlock(b block, pool []block) (status, string) {
 		sources = sources[1:]
 	}
 	for _, from := range sources {
-		status, detail := r.check(from.code)
+		status, detail := r.check(from.code, b.file)
 		if status == passed {
 			return passed, ""
 		}
@@ -181,26 +262,36 @@ func (r *runner) checkBlock(b block, pool []block) (status, string) {
 	return first, why
 }
 
-func (r *runner) check(code string) (status, string) {
-	w := buildWorld(code, nil, nil, "")
-	project, env, at, err := r.prepare(code, w)
-	if errors.Is(err, errNoFile) || errors.Is(err, errTwoKinds) {
-		return notPossible, err.Error()
-	}
-	if err != nil {
-		return failed, err.Error()
-	}
-	done, err := runSession(session{program: r.dale, args: []string{"--check"}, dir: project, env: env})
-	if err != nil {
-		return failed, err.Error()
-	}
-	if version := tooEarly.FindStringSubmatch(done.output); version != nil {
-		return notPossible, laterWord + version[1]
+// check runs dale --check on the code. from is the file of examples with the code, for its includes.
+func (r *runner) check(code, from string) (status, string) {
+	done, at, judged, detail := r.runCheck(code, from)
+	if judged != "" {
+		return judged, detail
 	}
 	if done.exit != 0 {
 		return failed, fmt.Sprintf("dale --check: exit %d\n%s", done.exit, strings.Join(normalRun(done.output, at), "\n"))
 	}
 	return passed, ""
+}
+
+// runCheck runs dale --check on the code. It gives a status only when the code cannot get a check here.
+func (r *runner) runCheck(code, from string) (result, places, status, string) {
+	w := buildWorld(code, nil, nil, "")
+	project, env, at, err := r.prepare(code, w, from)
+	if errors.Is(err, errNoFile) || errors.Is(err, errTwoKinds) {
+		return result{}, at, notPossible, err.Error()
+	}
+	if err != nil {
+		return result{}, at, failed, err.Error()
+	}
+	done, err := runSession(session{program: r.dale, args: []string{"--check"}, dir: project, env: env})
+	if err != nil {
+		return done, at, failed, err.Error()
+	}
+	if version := tooEarly.FindStringSubmatch(done.output); version != nil {
+		return done, at, notPossible, laterWord + version[1]
+	}
+	return done, at, "", ""
 }
 
 func (r *runner) runShown(one shown, pool []block) (status, string) {
@@ -212,7 +303,7 @@ func (r *runner) runShown(one shown, pool []block) (status, string) {
 	for _, b := range one.sources {
 		for _, from := range shownFiles(one, b, pool) {
 			for _, guess := range guesses(from.code, one.output) {
-				status, detail, same := r.compare(one, from, guess)
+				status, detail, same := r.compare(one, from, guess, b.file)
 				if status == passed {
 					return passed, ""
 				}
@@ -266,13 +357,13 @@ func cannotRun(one shown) string {
 }
 
 // compare also gives how many lines of the page dale wrote, to show the closest try of a failure.
-func (r *runner) compare(one shown, from source, guess string) (result status, detail string, same int) {
+func (r *runner) compare(one shown, from source, guess, file string) (result status, detail string, same int) {
 	code := from.code
 	if outsidePaths.MatchString(code) && one.command != "" {
 		return notPossible, "the code changes a path outside the project", 0
 	}
 	w := buildWorld(code, one.output, one.answers, guess)
-	project, env, at, err := r.prepare(code, w)
+	project, env, at, err := r.prepare(code, w, file)
 	if errors.Is(err, errNoFile) || errors.Is(err, errTwoKinds) {
 		return notPossible, err.Error(), 0
 	}
@@ -360,9 +451,9 @@ var (
 )
 
 // prepare makes a new project with the code and the fake programs, and the environment of dale. Without
-// code, the project has no tasks.dale.
+// code, the project has no tasks.dale. from is the file of examples with the code, for its includes.
 // PATH has only the fakes, so no real program of this computer runs.
-func (r *runner) prepare(code string, w world) (project string, env []string, at places, err error) {
+func (r *runner) prepare(code string, w world, from string) (project string, env []string, at places, err error) {
 	r.mu.Lock()
 	r.count++
 	base := filepath.Join(r.temp, strconv.Itoa(r.count))
@@ -378,7 +469,7 @@ func (r *runner) prepare(code string, w world) (project string, env []string, at
 		files["tasks.dale"] = code
 	}
 	for _, include := range included.FindAllStringSubmatch(code, -1) {
-		text, found := r.includedFile(include[1])
+		text, found := r.includedFile(from, include[1])
 		if !found {
 			return "", nil, at, errNoFile
 		}
@@ -443,13 +534,12 @@ func (r *runner) prepare(code string, w world) (project string, env []string, at
 }
 
 // includedFile takes the file from the examples, because a page does not show each included file.
-func (r *runner) includedFile(name string) (string, bool) {
-	for _, folder := range []string{"words/include", "recipes/split-file"} {
-		if text, err := os.ReadFile(filepath.Join(r.examples, folder, name)); err == nil && isInside(name) {
-			return string(text), true
-		}
+func (r *runner) includedFile(from, name string) (string, bool) {
+	if from == "" || !isInside(name) {
+		return "", false
 	}
-	return "", false
+	text, err := os.ReadFile(filepath.Join(r.examples, filepath.FromSlash(pageFolder(from)), name))
+	return string(text), err == nil
 }
 
 func runAll(all []example) []outcome {
