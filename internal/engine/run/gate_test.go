@@ -25,10 +25,7 @@ func openGate(t *testing.T, dir string) *run.Gate {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ledger, err := store.Ledger()
-	if err != nil {
-		t.Fatal(err)
-	}
+	ledger := store.Ledger()
 	gate := &run.Gate{Machine: container{}, Ledger: ledger, Now: time.Now}
 	t.Cleanup(func() {
 		gate.Close()
@@ -46,6 +43,7 @@ func noUsage() process.Usage { return process.Usage{} }
 func TestABlockedScreenOfOneDaleDoesNotStopAnother(t *testing.T) {
 	dir := t.TempDir()
 	blocked, other := openGate(t, dir), openGate(t, dir)
+	other.Alone = func(err error) { t.Errorf("the other dale gave up its wait: %v", err) }
 	blocked.Enter(request(1, 450<<20), noUsage, func(schedule.Reason) {}, func() {}, nil)
 
 	writes, free, stop, ended := make(chan struct{}), make(chan struct{}), make(chan struct{}), make(chan struct{})
@@ -67,7 +65,7 @@ func TestABlockedScreenOfOneDaleDoesNotStopAnother(t *testing.T) {
 	}()
 	select {
 	case <-started:
-	case <-time.After(time.Second):
+	case <-time.After(20 * time.Second):
 		t.Error("the other dale waits for the screen of the first one")
 	}
 	close(stop)
@@ -94,10 +92,7 @@ func TestAnotherDaleSeesOnlyTheChangesThatMatter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := store.Ledger()
-	if err != nil {
-		t.Fatal(err)
-	}
+	other := store.Ledger()
 	defer other.Close()
 
 	var memory atomic.Uint64

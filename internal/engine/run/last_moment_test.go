@@ -119,7 +119,7 @@ func TestACtrlCAfterTheEndOfAllTheWorkChangesNoResult(t *testing.T) {
 		"the only task":                  {"task goal {\n  print \"x\"\n}\n", "goal", 0, "goal   done"},
 		"a task that failed":             {"task goal {\n  fail \"no\"\n}\n", "goal", 1, "error: no"},
 		"a need of a task without steps": {"task goal {\n  needs a\n}\ntask a {\n  print \"x\"\n}\n", "a", 0, "goal   done"},
-		"a need that failed":             {"task goal {\n  needs a\n  print \"y\"\n}\ntask a {\n  fail \"no\"\n}\n", "a", 1, "goal   skipped"},
+		"a need that failed":             {"task goal {\n  needs a\n  print \"y\"\n}\ntask a {\n  fail \"no\"\n}\n", "a", 1, "goal   failed   because a failed"},
 		"a need of a task with steps":    {"task goal {\n  needs a\n  print \"y\"\n}\ntask a {\n  print \"x\"\n}\n", "a", 130, "goal   skipped"},
 	} {
 		t.Run(name, func(t *testing.T) {

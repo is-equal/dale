@@ -58,7 +58,7 @@ type Options struct {
 	// Next says how to run the call again when there is no person to ask.
 	Next diagnostic.Text
 	// Sources has the text of each file, by the path that the errors show.
-	Sources  map[string]string
+	Sources  map[string]diagnostic.Source
 	Out, Err *os.File
 	Pipe     system.Pipe // what comes to dale
 }
@@ -78,7 +78,7 @@ type runner struct {
 
 // Run does the whole plan and gives the exit code.
 func Run(o Options) int {
-	r := &runner{Options: o, tasks: map[*plan.Task]*task{}, oneOutput: sameFile(o.Out, o.Err)}
+	r := &runner{Options: o, tasks: map[*plan.Task]*task{}, oneOutput: sameOutput(o.Out, o.Err)}
 	for _, t := range o.Plan.Tasks {
 		r.tasks[t] = newTask(r, t)
 	}
@@ -114,12 +114,6 @@ func (r *runner) code() int {
 		}
 	}
 	return stop.Code
-}
-
-func sameFile(a, b *os.File) bool {
-	first, errA := a.Stat()
-	second, errB := b.Stat()
-	return errA == nil && errB == nil && os.SameFile(first, second)
 }
 
 // hasReader tells whether another program reads what is written here. It is false if dale does not know.
@@ -184,6 +178,9 @@ func (r *runner) schedule() {
 	for _, task := range slices.Backward(r.Plan.Tasks) {
 		k := r.tasks[task]
 		for _, group := range k.plan.Needs {
+			if !group.Reached {
+				continue
+			}
 			for _, need := range group.Tasks {
 				other := r.tasks[need]
 				other.rest = max(other.rest, other.forecast.Duration+k.rest)

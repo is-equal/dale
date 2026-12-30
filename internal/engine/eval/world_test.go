@@ -2,9 +2,9 @@ package eval_test
 
 import (
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -49,11 +49,42 @@ func TestAnAnswerAboutASecretIsASecretThatTheScreenDoesNotLearn(t *testing.T) {
 	}
 }
 
+// The check refuses these files. If it misses one, a wrong "no" runs the other side in silence.
+func TestAQuestionAboutAValueThatIsNeitherYesNorNoIsAnError(t *testing.T) {
+	project, err := checked(t, "yes\n  if not x {\n    run ls\n  }")
+	if err != nil {
+		t.Fatal(err)
+	}
+	question := project.Tasks[0].Decl.Body.Steps[2].(*syntax.If).Branches[0].Question
+	world := eval.NewWorld(project, t.TempDir(), system.Info{}, time.Now, func(...string) {})
+	frame, _, err := world.Top(system.NewEnv("linux", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, one := range map[string]struct {
+		value value.Value
+		fails bool
+	}{
+		"yes": {value.NewBool(true), false}, "no": {value.NewBool(false), false}, "a text yes": {value.NewText("yes"), false},
+		"a text": {value.NewText("a"), true}, "an empty text": {value.NewText(""), false}, "nil": {value.Value{}, true},
+		"a list": {value.NewList(value.NewBool(true)), true}, "a secret": {value.NewSecret("TOKEN", "s3cret"), true},
+	} {
+		frame.Set("x", one.value)
+		_, err := frame.Question(question, eval.NeverOver)
+		if (err != nil) != one.fails {
+			t.Errorf("%s: %v", name, err)
+		}
+		if err != nil && strings.Contains(err.Error(), "s3cret") {
+			t.Errorf("%s: the error shows the secret: %v", name, err)
+		}
+	}
+}
+
 func hiddenBy(t *testing.T, give func(*eval.Frame)) []string {
 	t.Helper()
 	var hidden []string
 	world := eval.NewWorld(&check.Project{}, t.TempDir(), system.Info{}, time.Now, func(secrets ...string) { hidden = append(hidden, secrets...) })
-	frame, err := world.Top(system.NewEnv("linux", nil), nil)
+	frame, _, err := world.Top(system.NewEnv("linux", nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,16 +92,22 @@ func hiddenBy(t *testing.T, give func(*eval.Frame)) []string {
 	return hidden
 }
 
-func TestASearchWithoutFilesHasThePathInItsShortForm(t *testing.T) {
+// A search without files has its path without each "." and each "/" too many. It keeps each "..", because after a link
+// the shorter path is of another place (docs/language.md, the row of glob).
+func TestASearchWithoutFilesHasThePathInItsShortFormWithEachParent(t *testing.T) {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, "a", "b"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, folder := range []string{".", "a", "./a", "a/", "a//b", "a/./b/.", "a/../a/b", "../" + filepath.Base(root), filepath.ToSlash(root) + "/a/"} {
+	base := filepath.Base(root)
+	for folder, want := range map[string]string{
+		".": "", "a": "a/", "./a": "a/", "a/": "a/", "a//b": "a/b/", "a/./b/.": "a/b/", "a/../a/b": "a/../a/b/",
+		"../" + base: "../" + base + "/", filepath.ToSlash(root) + "/a/": filepath.ToSlash(root) + "/a/",
+	} {
 		for _, pattern := range []string{"*.none", "b/*.none"} {
 			file, _ := syntax.Parse("tasks.dale", "task a {\n  x = folder \""+folder+"\" glob \""+pattern+"\"\n  print x\n}\n")
 			project, _ := check.Check(file)
-			top, err := eval.NewWorld(project, root, system.Detect(), time.Now, func(...string) {}).Top(system.NewEnv("linux", nil), nil)
+			top, _, err := eval.NewWorld(project, root, system.Detect(), time.Now, func(...string) {}).Top(system.NewEnv("linux", nil))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -78,7 +115,7 @@ func TestASearchWithoutFilesHasThePathInItsShortForm(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got, want := found.Search().String(), path.Join(folder, pattern); got != want {
+			if got, want := found.Search().String(), want+pattern; got != want {
 				t.Errorf("the folder %s and %s give %s, want %s", folder, pattern, got, want)
 			}
 		}

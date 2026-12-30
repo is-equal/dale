@@ -22,8 +22,17 @@ func syscall_syscall6(fn, a1, a2, a3, a4, a5, a6 uintptr) (r1, r2 uintptr, err s
 
 var hostSelfAddress, hostStatisticsAddress uintptr
 
-// cpuTicks is struct host_cpu_load_info. The counters start again at 0 after some weeks.
+// The flavors of host_statistics, mach/host_info.h.
+const (
+	hostLoadInfo    = 1
+	hostCPULoadInfo = 3
+)
+
+// cpuTicks is struct host_cpu_load_info, in steps of 10 ms. The counters start again at 0 after some weeks.
 type cpuTicks struct{ user, system, idle, nice uint32 }
+
+// hostLoad is struct host_load_info: the averages of 5, 30 and 60 s, in thousandths.
+type hostLoad struct{ threads, free [3]int32 }
 
 // criticalLevel is DISPATCH_MEMORYPRESSURE_CRITICAL, dispatch/source.h. The level below it, a warning, can
 // last for hours on a computer that works well.
@@ -34,7 +43,8 @@ type darwinMachine struct {
 	pressure recent
 	host     uintptr
 	last     cpuTicks
-	busy     float64 // share of all cores, from 0 to 1
+	used     time.Duration // the sum of what the counters grew until usedAt
+	usedAt   time.Time
 }
 
 func NewMachine(now func() time.Time) Machine {
@@ -68,33 +78,41 @@ func (d *darwinMachine) Read() (Snapshot, error) {
 		return m, fmt.Errorf("read the memory pressure: %w", err)
 	}
 	m.Total, m.Free = int64(total), int64(min(pages*pageSize, total))
-	m.BusyCPU = d.busyCPU()
+	d.addCPU(m.Now)
+	m.CPUTime, m.CPUAt, m.Demand = d.used, d.usedAt, d.demand()
 	m.Pressure = d.pressure.seen(m.Now, level == criticalLevel)
 	return m, nil
 }
 
-func (d *darwinMachine) busyCPU() float64 {
-	const cpuLoadInfo = 3 // HOST_CPU_LOAD_INFO, mach/host_info.h
+func (d *darwinMachine) addCPU(now time.Time) {
 	var next cpuTicks
 	size := uint32(unsafe.Sizeof(next) / 4)
-	failed, _, _ := syscall_syscall6(hostStatisticsAddress, d.host, cpuLoadInfo, uintptr(unsafe.Pointer(&next)), uintptr(unsafe.Pointer(&size)), 0, 0)
+	failed, _, _ := syscall_syscall6(hostStatisticsAddress, d.host, hostCPULoadInfo, uintptr(unsafe.Pointer(&next)), uintptr(unsafe.Pointer(&size)), 0, 0)
+	if failed == 0 {
+		d.add(next, now)
+	}
+}
+
+// add keeps the time of the last count that changed: macOS answers about 10 of these questions in a second for the
+// whole computer, and repeats the last answer to the others.
+func (d *darwinMachine) add(next cpuTicks, now time.Time) {
+	last := d.last
+	if next == last {
+		return
+	}
+	ticks := int64(next.user-last.user) + int64(next.system-last.system) + int64(next.nice-last.nice)
+	d.last, d.used, d.usedAt = next, d.used+time.Duration(ticks)*10*time.Millisecond, now
+}
+
+// demand is an average of 5 s, the shortest that macOS has.
+func (d *darwinMachine) demand() float64 {
+	var load hostLoad
+	size := uint32(unsafe.Sizeof(load) / 4)
+	failed, _, _ := syscall_syscall6(hostStatisticsAddress, d.host, hostLoadInfo, uintptr(unsafe.Pointer(&load)), uintptr(unsafe.Pointer(&size)), 0, 0)
 	if failed != 0 {
 		return 0
 	}
-	return d.share(next) * float64(runtime.NumCPU())
-}
-
-// share keeps the last result when no count changed: macOS answers about 10 of these questions in a
-// second for the whole computer, and repeats the last answer to the others.
-func (d *darwinMachine) share(next cpuTicks) float64 {
-	last := d.last
-	d.last = next
-	worked := float64(next.user-last.user) + float64(next.system-last.system) + float64(next.nice-last.nice)
-	all := worked + float64(next.idle-last.idle)
-	if last != (cpuTicks{}) && all > 0 {
-		d.busy = worked / all
-	}
-	return d.busy
+	return float64(load.threads[0]) / 1000
 }
 
 // counter reads a number of 4 or 8 bytes: the page counts do not all have one size.

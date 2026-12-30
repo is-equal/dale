@@ -61,8 +61,11 @@ func (f *Frame) differenceOf(q *syntax.Comparison, over func() error) (Differenc
 	if err != nil || wanted.Reveal() == "" || value.Equal(got, wanted) {
 		return Difference{}, false
 	}
+	// What stands next to a secret can be the secret, on each side of the sign. A got that is a secret shows its own name.
 	if got.HasSecret() {
 		wanted = value.NewWritten("***") // all of it, as in the plan, because a part that the file writes can be of the secret
+	} else if wanted.HasSecret() {
+		got = value.NewWritten("***")
 	}
 	return Difference{name.Name, got, wanted}, true
 }

@@ -215,7 +215,7 @@ func valueOf(t *testing.T, line string) (v value.Value, isSecret bool) {
 		t.Fatal(err)
 	}
 	world := eval.NewWorld(project, root, system.Detect(), time.Now, func(...string) {})
-	top, err := world.Top(system.NewEnv("linux", []string{"TOKEN=" + secret}), nil)
+	top, _, err := world.Top(system.NewEnv("linux", []string{"TOKEN=" + secret}))
 	if err != nil {
 		t.Fatal(err)
 	}

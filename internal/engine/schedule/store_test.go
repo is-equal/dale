@@ -4,10 +4,12 @@ import (
 	"bufio"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -42,10 +44,7 @@ func dale(job, dir string) error {
 	answer := "took"
 	switch job {
 	case "claim":
-		l, err := s.Ledger()
-		if err != nil {
-			return err
-		}
+		l := s.Ledger()
 		defer l.Close()
 		err = l.Update(func(claims []schedule.Claim) []schedule.Claim {
 			var sum int64
@@ -189,10 +188,7 @@ func TestClaimsOfSeveralDalesNeverPassTheLimitAndDieWithTheirDaleButNotWithItsPr
 	if len(took) != 2 {
 		t.Fatalf("%d dales took a claim, want 2", len(took))
 	}
-	l, err := open(t, dir).Ledger()
-	if err != nil {
-		t.Fatal(err)
-	}
+	l := open(t, dir).Ledger()
 	defer l.Close()
 	if got := claims(t, l); len(got) != 2 || !got[0].Elsewhere {
 		t.Fatalf("got %+v", got)
@@ -206,24 +202,19 @@ func TestClaimsOfSeveralDalesNeverPassTheLimitAndDieWithTheirDaleButNotWithItsPr
 func TestABrokenClaimFileOfALiveDaleIsIgnoredUntilItWritesAgain(t *testing.T) {
 	dir := t.TempDir()
 	s := open(t, dir)
-	other, err := s.Ledger()
-	if err != nil {
-		t.Fatal(err)
-	}
+	other := s.Ledger()
 	defer other.Close()
+	claims(t, other) // makes its file
 	paths, _ := filepath.Glob(filepath.Join(dir, "claims", "*"))
 	if err := os.WriteFile(paths[0], []byte("{"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	mine, err := s.Ledger()
-	if err != nil {
-		t.Fatal(err)
-	}
+	mine := s.Ledger()
 	defer mine.Close()
 	if got := claims(t, mine); len(got) != 0 {
 		t.Fatalf("got %+v", got)
 	}
-	err = other.Update(func([]schedule.Claim) []schedule.Claim { return []schedule.Claim{{Task: "a"}} })
+	err := other.Update(func([]schedule.Claim) []schedule.Claim { return []schedule.Claim{{Task: "a"}} })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,13 +223,148 @@ func TestABrokenClaimFileOfALiveDaleIsIgnoredUntilItWritesAgain(t *testing.T) {
 	}
 }
 
+func TestDaleRemovesOnlyTheClaimsThatADaleWrote(t *testing.T) {
+	dir := t.TempDir()
+	l := open(t, dir).Ledger()
+	defer l.Close()
+	claims(t, l)
+	// Three letters, because a disk of macOS or Windows takes A and a for one.
+	kept := []string{"notes.txt", "CLAIM", strings.Repeat("c", 26), strings.Repeat("B", 26)}
+	for _, name := range kept[:3] {
+		if err := os.WriteFile(filepath.Join(dir, "claims", name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(dir, "claims", kept[0]), filepath.Join(dir, "claims", kept[3])); err != nil {
+		kept = kept[:3] // Windows needs a right for a link
+	}
+	dead := filepath.Join(dir, "claims", strings.Repeat("A", 26))
+	if err := os.WriteFile(dead, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	claims(t, l)
+	if _, err := os.Stat(dead); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("the claims of a dead dale stay: %v", err)
+	}
+	for _, name := range kept {
+		if _, err := os.Lstat(filepath.Join(dir, "claims", name)); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func TestAPartOfTheCacheFolderIsNoLink(t *testing.T) {
+	for _, part := range []string{"claims", "history"} {
+		t.Run(part, func(t *testing.T) {
+			dir, other := t.TempDir(), t.TempDir()
+			if err := os.Symlink(other, filepath.Join(dir, part)); err != nil {
+				t.Skip(err) // Windows needs a right for it
+			}
+			if err := os.Chmod(other, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := schedule.OpenStore(dir, nil); err == nil {
+				t.Error("dale uses the folder of the link")
+			}
+			if info, err := os.Stat(other); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o755 {
+				t.Errorf("dale changed the folder of the link: %v, %v", info.Mode(), err)
+			}
+		})
+	}
+}
+
+func TestAFileThatDaleWritesInTheCacheFolderIsNoLink(t *testing.T) {
+	update := func(s *schedule.Store) error {
+		l := s.Ledger()
+		defer l.Close()
+		return l.Update(keep)
+	}
+	lock := func(s *schedule.Store) error {
+		l, err := s.Lock("database", schedule.LockHolder{})
+		if err == nil {
+			err = l.Release()
+		}
+		return err
+	}
+	for name, c := range map[string]struct {
+		file string
+		use  func(*schedule.Store) error
+	}{
+		"the short lock": {"lock", update},
+		"a named lock":   {filepath.Join("locks", "*"), lock},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			s := open(t, dir)
+			if err := c.use(s); err != nil {
+				t.Fatal(err)
+			}
+			paths, err := filepath.Glob(filepath.Join(dir, c.file))
+			if err != nil || len(paths) != 1 {
+				t.Fatal(paths, err)
+			}
+			path := paths[0]
+			for file, link := range map[string]string{
+				filepath.Join(t.TempDir(), "outside"):       "",
+				filepath.Join(filepath.Dir(path), "beside"): "beside",
+			} {
+				if link == "" {
+					link = file
+				}
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(link, path); err != nil {
+					t.Skip(err) // Windows needs a right for it
+				}
+				if err := c.use(s); err == nil || !strings.Contains(err.Error(), "it is a link") {
+					t.Errorf("a link to no file: %v", err)
+				}
+				if _, err := os.Lstat(file); !errors.Is(err, fs.ErrNotExist) {
+					t.Errorf("dale made the file of the link: %v", err)
+				}
+				if err := os.WriteFile(file, []byte("kept"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				if err := c.use(s); err == nil || !strings.Contains(err.Error(), "it is a link") {
+					t.Errorf("a link to a file: %v", err)
+				}
+				if got, err := os.ReadFile(file); string(got) != "kept" {
+					t.Errorf("the file of the link has %q, %v", got, err)
+				}
+			}
+		})
+	}
+}
+
+func TestTwoDalesThatCreateTheSameFileTogetherBothOpenIt(t *testing.T) {
+	s := open(t, t.TempDir())
+	for i := range 300 {
+		begin := make(chan struct{})
+		var both sync.WaitGroup
+		for range 2 {
+			both.Go(func() {
+				<-begin
+				l, err := s.Lock(strconv.Itoa(i), schedule.LockHolder{})
+				if _, busy := errors.AsType[*schedule.BusyError](err); busy {
+					return
+				}
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				l.Release()
+			})
+		}
+		close(begin)
+		both.Wait()
+	}
+}
+
 // hold takes the short lock of the user, as a dale that cannot go on, until the function that it gives runs.
 func hold(t *testing.T, dir string) (release func()) {
 	t.Helper()
-	l, err := open(t, dir).Ledger()
-	if err != nil {
-		t.Fatal(err)
-	}
+	l := open(t, dir).Ledger()
 	held, free, ended := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(ended)
@@ -262,10 +388,7 @@ func keep(c []schedule.Claim) []schedule.Claim { return c }
 
 func TestTheWaitForADaleThatCannotGoOnHasALimit(t *testing.T) {
 	dir := t.TempDir()
-	l, err := open(t, dir).Ledger()
-	if err != nil {
-		t.Fatal(err)
-	}
+	l := open(t, dir).Ledger()
 	defer l.Close()
 	release := hold(t, dir)
 	began := time.Now()
@@ -291,14 +414,14 @@ func TestACtrlCEndsTheWaitForADaleThatCannotGoOn(t *testing.T) {
 	}
 	release := hold(t, dir)
 	close(stop)
-	if _, err := s.Ledger(); !errors.Is(err, schedule.ErrStopped) {
+	l := s.Ledger()
+	defer l.Close()
+	if err := l.Update(keep); !errors.Is(err, schedule.ErrStopped) {
 		t.Fatalf("got %v", err)
 	}
 	release()
-	if l, err := s.Ledger(); err != nil {
+	if err := l.Update(keep); err != nil {
 		t.Errorf("the last writes do not work after a Ctrl-C: %v", err)
-	} else {
-		l.Close()
 	}
 }
 

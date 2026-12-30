@@ -13,7 +13,6 @@ import (
 
 // lastOutput keeps the output of the last program that failed in a check.
 type lastOutput struct {
-	step   terminal.Step
 	output *terminal.Output
 	// cleaning has the errors of the on exit of the last try.
 	cleaning []diagnostic.Text
@@ -68,8 +67,9 @@ func (s *scope) endTries(tries *lastOutput, show bool) {
 // check repeats a command until it works or the time ends.
 func (s *scope) check(step *syntax.Check) error {
 	now := s.task.r.Now()
-	mine := &limit{now.Add(step.Timeout.Value)}
-	tries := &lastOutput{step: terminal.Step{Kind: terminal.Check, Start: now, Limit: step.Timeout.Value}}
+	mine := &limit{now.Add(step.Timeout.Value), s.limit}
+	tries := &lastOutput{}
+	s.showStep(terminal.Step{Kind: terminal.Check, Start: now, Limit: step.Timeout.Value})
 	inside := *s
 	inside.quiet, inside.tries, inside.limit = true, tries, nearest(s.limit, mine)
 
@@ -77,23 +77,24 @@ func (s *scope) check(step *syntax.Check) error {
 	var last *failure
 	var why diagnostic.Text // of the last try
 	var output value.Value
-	ignored, skipped, failed := len(s.task.ignored), s.task.skipped, 0
+	unsolved, skipped, failed := s.task.unsolved, s.task.skipped, 0
 	for {
 		// Only the last try counts.
-		s.task.ignored, s.task.skipped, tries.cleaning = s.task.ignored[:ignored], skipped, nil
+		s.task.unsolved, s.task.skipped, tries.cleaning = unsolved, skipped, nil
 		written, err := inside.start(invocation{
 			command: &step.Command, at: step.At, quiet: true, stdin: step.Stdin, keep: use.Kept, handled: use.Handled, secret: use.Secret,
 		})
 		if err == nil {
 			s.endTries(tries, false)
+			s.task.r.Screen.Handling(s.task.view.Name, waiting) // the task goes on, so its end is no place for an error
 			if last != nil {
 				lastTry := s.shown(&step.Command, last)
-				s.task.update(func(v *terminal.Task) { v.Step.FailedTries, v.Step.LastTry = failed, lastTry })
+				s.show(func(v *terminal.Task) { v.Step.FailedTries, v.Step.LastTry = failed, lastTry })
 			}
 			return nil
 		}
 		f := asFailure(err)
-		if f != nil && f.firm {
+		if f != nil && (f.firm || f.final) {
 			s.endTries(tries, false)
 			return err
 		}
@@ -118,7 +119,7 @@ func (s *scope) check(step *syntax.Check) error {
 	}
 	s.endTries(tries, true)
 	if use.Kept {
-		defer s.frame.WithOutput(output)()
+		defer s.frame.WithOutput(s.outputOfFailure(output))()
 	}
 	if last == nil || step.OnError == nil {
 		d := diagnostic.New(diagnostic.CheckTimeout, step.At, step.Timeout.Raw).WithCause(why)

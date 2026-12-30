@@ -21,9 +21,8 @@ type scope struct {
 	frame *eval.Frame
 	name  string
 	// calls has the lines that led to this function, the nearest first.
-	calls  []caller
-	folder folder // of the block in
-	quiet  bool
+	calls []caller
+	quiet bool
 	// secret tells whether the result of this function is a secret, so its programs show no output.
 	secret bool
 	// tries keeps the output of each try of a check, because only the last one appears.
@@ -40,7 +39,7 @@ type scope struct {
 // exit is an on exit that the steps passed, with the folder of the in around it.
 type exit struct {
 	steps  []syntax.Step
-	folder folder
+	folder eval.Folder
 }
 
 type caller struct {
@@ -48,16 +47,12 @@ type caller struct {
 	at   diagnostic.Place
 }
 
-// folder is where programs run. The zero folder is the root.
-type folder struct {
-	path      string
-	shown     diagnostic.Text
-	hasSecret bool
-	from      syntax.Expr
-}
-
 // limit is the timeout of one step.
-type limit struct{ at time.Time }
+type limit struct {
+	at time.Time
+	// around is the limit of the steps that have this one, or nil.
+	around *limit
+}
 
 func (s *scope) steps(steps []syntax.Step) error {
 	for i, step := range steps {
@@ -81,17 +76,13 @@ func (s *scope) step(step syntax.Step) error {
 	case *syntax.Run:
 		return s.run(step)
 	case *syntax.Assign:
-		v, err := s.value(step.Value, step.At, s.frame.IsSecret(&step.Name))
-		if err != nil {
-			return err
-		}
-		return s.frame.Assign(step, v)
+		return s.give(step, step.Value, func(v value.Value) error { return s.frame.Assign(step, v) })
 	case *syntax.EnvSet:
-		v, err := s.value(step.Value, step.At, s.frame.IsSecret(&step.Name))
-		if err != nil {
-			return err
+		return s.give(step, step.Value, func(v value.Value) error { return s.frame.SetEnv(step, v) })
+	case *syntax.EnvDecl:
+		if s.task.r.Plan.World.Project.ReadsInIf(step) {
+			return s.declare(step, step.At)
 		}
-		return s.frame.SetEnv(step, v)
 	case *syntax.If:
 		return s.choose(step)
 	case *syntax.For:
@@ -109,9 +100,15 @@ func (s *scope) step(step syntax.Step) error {
 		if err != nil {
 			return err
 		}
-		return &failure{problem: diagnostic.Make(diagnostic.OwnMessage, step.At, text.Text()).WithCause(s.cause)}
+		message := text.Text()
+		// An error without a text looks like a defect of dale. A secret keeps its name, because to say that it is empty tells
+		// something about its value.
+		if text.Reveal() == "" && !text.HasSecret() {
+			message = diagnostic.Say("fail has an empty text")
+		}
+		return &failure{problem: s.withCallers(diagnostic.Make(diagnostic.OwnMessage, step.At, message).WithCause(s.cause))}
 	case *syntax.OnExit:
-		s.exits = append(s.exits, exit{step.Body.Steps, s.folder})
+		s.exits = append(s.exits, exit{step.Body.Steps, s.frame.Here()})
 		return nil
 	case *syntax.Return:
 		return s.giveBack(step)
@@ -123,15 +120,58 @@ func (s *scope) step(step syntax.Step) error {
 	return &failure{problem: plan.UnknownStep(step)}
 }
 
-func (s *scope) value(e syntax.Expr, at diagnostic.Place, secret bool) (value.Value, error) {
+// give calls set with the value of a line. If a run fails there, the steps of its on error give the name another value.
+func (s *scope) give(step syntax.Step, e syntax.Expr, set func(value.Value) error) error {
+	capture, isRun := e.(*syntax.Capture)
+	if !isRun {
+		v, err := s.value(e)
+		if err != nil {
+			return err
+		}
+		return set(v)
+	}
+	name, waiting := syntax.Changed(step), s.waiting()
+	isSecret := s.frame.IsSecret(name)
+	output, err := s.command(invocation{
+		command: &capture.Command, at: step.Place(), timeout: capture.Timeout, keep: true, capture: true, secret: isSecret,
+		handled: s.task.r.Plan.World.Project.OutputUse(step).Handled,
+	})
+	if err == nil {
+		return set(output)
+	}
+	if capture.OnError == nil {
+		return err
+	}
+	if isSecret { // the program can write a part of the secret before it fails
+		s.frame.Hide(name)
+		output = concealed(output, name.Name)
+	}
+	defer s.frame.WithOutput(s.outputOfFailure(output))()
+	return s.handle(err, &capture.Command, capture.OnError, waiting)
+}
+
+// outputOfFailure is the @output of an on error. In a function that gives a secret it can be a part of the secret, so dale
+// hides it, as it does not show it by itself.
+func (s *scope) outputOfFailure(output value.Value) value.Value {
+	if s.secret && !output.HasSecret() {
+		return concealed(output, "@output")
+	}
+	return output
+}
+
+// concealed leaves a command without an output as it is.
+func concealed(v value.Value, name string) value.Value {
+	if v.Kind() == value.Nil {
+		return v
+	}
+	return v.Conceal(name)
+}
+
+func (s *scope) value(e syntax.Expr) (value.Value, error) {
 	if check.IsPipe(e) {
 		return s.pipeText(e.Place())
 	}
-	capture, ok := e.(*syntax.Capture)
-	if !ok {
-		return s.frame.Expr(e, s.over)
-	}
-	return s.command(invocation{command: &capture.Command, at: at, timeout: capture.Timeout, keep: true, capture: true, secret: secret})
+	return s.frame.Expr(e, s.over)
 }
 
 func (s *scope) giveBack(step *syntax.Return) error {
@@ -142,7 +182,7 @@ func (s *scope) giveBack(step *syntax.Return) error {
 	if err != nil {
 		return err
 	}
-	return &returned{value: v, line: step.At.Line}
+	return &returned{value: v, isGiven: true, line: step.At.Line}
 }
 
 // side gives the number of the branch that runs, len(Branches) for else, and -1 for none.
@@ -206,7 +246,10 @@ func (s *scope) repeat(step *syntax.For) error {
 		return err
 	}
 	k := s.task
-	before := k.view.Item
+	before, around := k.view.Item, (*terminal.Item)(nil)
+	if before.Total > 0 {
+		around = &before
+	}
 	defer func() { k.setItem(before) }()
 	items := list.Items()
 	if search := list.Search(); search != (diagnostic.Text{}) && len(items) == 0 && !s.quiet {
@@ -215,7 +258,8 @@ func (s *scope) repeat(step *syntax.For) error {
 	}
 	for i, item := range items {
 		s.frame.Set(step.Name.Name, item)
-		k.setItem(terminal.Item{Text: item.Text().Clear(), Number: i + 1, Total: len(items)})
+		k.turns++
+		k.setItem(terminal.Item{Text: item.Text().Clear(), Number: i + 1, Total: len(items), Turn: k.turns, Around: around})
 		if err := s.steps(step.Body.Steps); err != nil {
 			return leavesOut(err, i < len(items)-1)
 		}
@@ -223,7 +267,19 @@ func (s *scope) repeat(step *syntax.For) error {
 	return nil
 }
 
-// setItem waits for the first output or program of the item to appear, because an item without them
+// show tells the screen what the task does now. A check is one step of the task, so the screen
+// hears nothing from inside its tries.
+func (s *scope) show(change func(*terminal.Task)) {
+	if s.tries == nil {
+		s.task.update(change)
+	}
+}
+
+func (s *scope) showStep(step terminal.Step) {
+	s.show(func(v *terminal.Task) { v.State, v.Step = terminal.Running, step })
+}
+
+// setItem waits for the first output, program or check of the item to appear, because an item without them
 // needs no line.
 func (k *task) setItem(item terminal.Item) {
 	k.mu.Lock()
@@ -236,35 +292,33 @@ func (s *scope) in(step *syntax.In) error {
 	if err != nil {
 		return err
 	}
-	before := s.folder
-	s.folder = where
-	defer func() { s.folder = before }()
+	defer s.frame.In(where)()
 	return s.steps(step.Body.Steps)
 }
 
-func (s *scope) open(e syntax.Expr) (folder, error) {
-	v, err := s.frame.Expr(e, s.over)
+func (s *scope) open(e syntax.Expr) (eval.Folder, error) {
+	where, err := s.frame.Open(e, s.over)
 	if err != nil {
-		return folder{}, err
+		return eval.Folder{}, err
 	}
-	where := folder{path: s.frame.Path(v), shown: v.Text(), hasSecret: v.HasSecret(), from: e}
 	return where, s.reach(where)
 }
 
-// reach gives an error if a folder is not there.
-func (s *scope) reach(where folder) error {
-	if where == (folder{}) {
+// reach gives an error if the folder of an in is not there.
+func (s *scope) reach(where eval.Folder) error {
+	if where.IsRoot() {
 		return nil
 	}
-	found, err := system.FolderExists(where.path)
+	defer s.frame.In(*where.Outer)() // for the names of the error, because the path starts there
+	found, err := system.FolderExists(where.Path)
 	if err != nil {
-		return &failure{problem: s.frame.ExplainPath(err, where.shown, where.from.Place()), firm: true}
+		return &failure{problem: s.frame.ExplainPath(err, where.Written.Text(), where.At), firm: true}
 	}
 	if found {
 		return nil
 	}
-	d := diagnostic.Make(diagnostic.FolderMissing, where.from.Place(), where.shown).Suggest(s.frame.Nearest(where.shown))
-	return &failure{problem: d, firm: true}
+	near := diagnostic.Outside(s.frame.NearestFolder(where.Written.Text()))
+	return &failure{problem: s.frame.NoFolder(where, near), firm: true}
 }
 
 func (s *scope) print(step *syntax.Print) error {
@@ -290,7 +344,7 @@ func (s *scope) print(step *syntax.Print) error {
 
 // showPrinting puts the lines of the task and of its item before what the task writes itself.
 func (s *scope) showPrinting() {
-	s.task.show(terminal.Step{Kind: terminal.Printing, Start: s.task.r.Now()}, s.tries)
+	s.showStep(terminal.Step{Kind: terminal.Printing, Start: s.task.r.Now()})
 }
 
 // label is the name in front of a line, because the lines of parallel tasks mix.
@@ -310,6 +364,9 @@ func (s *scope) run(step *syntax.Run) error {
 	if err == nil && step.Then == nil {
 		return nil
 	}
+	if err != nil {
+		output = s.outputOfFailure(output)
+	}
 	if use.Kept {
 		defer s.frame.WithOutput(output)()
 	}
@@ -324,21 +381,29 @@ func (s *scope) waiting() int { return s.task.r.Screen.Waiting(s.task.view.Name)
 // handle runs an on error. After it, the task goes on. waiting is what the screen held before the command.
 func (s *scope) handle(err error, command *syntax.Command, block *syntax.Block, waiting int) error {
 	f := asFailure(err)
-	if f == nil || f.firm || block == nil {
+	if f == nil || f.firm || f.final || block == nil {
 		return err
 	}
 	s.task.r.Screen.Handling(s.task.view.Name, waiting)
-	before := s.cause
+	failure := s.shown(command, f) // before the block, which can change the values of the command
+	shown, before := s.waiting(), s.cause
 	s.cause = f.problem.MessageText()
 	defer func() { s.cause = before }()
 	err = s.steps(block.Steps)
+	if errors.Is(err, errInterrupted) {
+		// The task is stopped, and not failed. What came after the failure, such as the error of an on exit, stays.
+		s.task.r.Screen.Handled(s.task.view.Name, waiting, shown)
+		return err
+	}
 	_, isReturn := errors.AsType[*returned](err)
 	if err != nil && !isReturn {
 		return withFirst(err, s.cause)
 	}
-	s.task.r.Screen.Handled(s.task.view.Name, waiting)
+	s.task.r.Screen.Handled(s.task.view.Name, waiting, s.waiting())
 	if check.IgnoresFailure(block) {
-		s.task.ignored = append(s.task.ignored, s.shown(command, f))
+		s.task.unsolved.ignored = append(s.task.unsolved.ignored, failure)
+	} else {
+		s.task.unsolved.handled = append(s.task.unsolved.handled, failure)
 	}
 	return err // nil, or the return
 }
@@ -390,6 +455,15 @@ func reason(d diagnostic.Problem) diagnostic.Text {
 	return d.MessageText().OneLine()
 }
 
+// leave runs one on exit in the folder of the in around it. A step can have deleted this folder.
+func (s *scope) leave(exit exit) error {
+	if err := s.reach(exit.folder); err != nil {
+		return err
+	}
+	defer s.frame.In(exit.folder)()
+	return s.steps(exit.steps)
+}
+
 // cleanUp runs the on exit that the steps passed, the last one first, and gives the first failure.
 func (s *scope) cleanUp() *failure {
 	var first *failure
@@ -399,17 +473,16 @@ func (s *scope) cleanUp() *failure {
 	}
 	for _, exit := range slices.Backward(s.exits) {
 		inside := *s
-		inside.cleanup, inside.limit, inside.folder, inside.exits = true, nil, exit.folder, nil
-		err := inside.reach(exit.folder) // a step can have deleted it
-		if err == nil {
-			err = inside.steps(exit.steps)
-		}
+		inside.cleanup, inside.limit, inside.exits = true, nil, nil
+		err := inside.leave(exit)
 		if errors.Is(err, errInterrupted) {
 			s.task.cleaningCut = true
 			return first
 		}
 		if f := asFailure(err); f != nil && first == nil {
 			first = f
+		} else if f != nil {
+			s.sayCleaning(f.text()) // the caller says only the first one
 		}
 	}
 	return first

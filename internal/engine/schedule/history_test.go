@@ -1,6 +1,8 @@
 package schedule_test
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -155,6 +157,36 @@ func TestTheRunsOfATaskThatIsGoneLeaveTheDiskAfter90Days(t *testing.T) {
 	data, err := os.ReadFile(historyFiles(t, dir)[0])
 	if err != nil || strings.Contains(string(data), "build") || !strings.Contains(string(data), "lint") {
 		t.Fatalf("got %s, %v", data, err)
+	}
+}
+
+func TestDaleRemovesOnlyTheOldHistoriesThatADaleWrote(t *testing.T) {
+	dir := t.TempDir()
+	h := open(t, dir).History(app, size, clock)
+	hash := strings.Repeat("0a", 16)
+	old := func(name string) string {
+		path := filepath.Join(dir, "history", name)
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		longAgo := start.Add(-91 * 24 * time.Hour)
+		if err := os.Chtimes(path, longAgo, longAgo); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	gone := []string{old(hash + ".json"), old("new-123")}
+	kept := []string{old("notes.json"), old("new-notes"), old("new-"), old(hash), old(strings.Repeat("0g", 16) + ".json")}
+	record(t, h, build, mb)
+	for _, path := range gone {
+		if _, err := os.Lstat(path); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s stays: %v", path, err)
+		}
+	}
+	for _, path := range kept {
+		if _, err := os.Lstat(path); err != nil {
+			t.Error(err)
+		}
 	}
 }
 

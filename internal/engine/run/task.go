@@ -34,11 +34,13 @@ type task struct {
 	// cleaningBegan tells whether an on exit started a program, and cleaningCut whether one did not end.
 	cleaningBegan, cleaningCut bool
 	rest                       time.Duration
-	ignored                    []terminal.Failure
+	unsolved                   unsolved
 	skipped                    terminal.SkippedSteps
+	turns                      int // of the items of each for
 
-	// approved has the questions that the person already answered with a yes. A question that is not here asks again.
-	approved map[*syntax.Confirm]bool
+	// approved has the questions of the start that did not come to their line yet, in order, because the lines of a function
+	// can come several times, each time with other values. Any other question asks at its line.
+	approved []approval
 	// opening tells whether the lines before the wait for room run, see syntax.Opening.
 	opening bool
 	// arrived tells the group that this task works, waits or asks, so that the gate does not wait for it, see require.
@@ -51,8 +53,14 @@ type task struct {
 	peak    uint64
 }
 
+// unsolved are the failures that did not stop the task, for its result line.
+type unsolved struct {
+	ignored []terminal.Failure // by an on error that only prints
+	handled []terminal.Failure // by an on error that does more
+}
+
 func newTask(r *runner, t *plan.Task) *task {
-	k := &task{r: r, plan: t, ended: make(chan struct{}), approved: map[*syntax.Confirm]bool{}}
+	k := &task{r: r, plan: t, ended: make(chan struct{})}
 	t.Frame.Env.Set(ParentVar, t.Name())
 	k.scope = &scope{task: k, frame: t.Frame, name: t.Name()}
 	return k
@@ -92,6 +100,7 @@ func (k *task) perform(arrived func()) bool {
 	for i, step := range steps[:opening] {
 		if line, ok := step.(*syntax.Needs); ok {
 			if !k.runNeeds(line) {
+				k.failAfter(line)
 				return false
 			}
 			continue
@@ -129,6 +138,26 @@ func (k *task) runNeeds(line *syntax.Needs) bool {
 	return k.r.requireGroup(k.plan.Group(line), k.arrived)
 }
 
+// failAfter gives the task the state failed if a task of the needs failed, with the first one in the order of the file. A
+// task that did not run because of a Ctrl-C stays as it is.
+func (k *task) failAfter(line *syntax.Needs) {
+	for _, need := range k.plan.Group(line).Tasks {
+		other := k.r.tasks[need]
+		if other.state() != terminal.Failed {
+			continue
+		}
+		cause := diagnostic.Say("because <task> failed", other.title())
+		k.update(func(v *terminal.Task) { v.State, v.Cause, v.Wait = terminal.Failed, cause, terminal.Wait{} })
+		return
+	}
+}
+
+func (k *task) title() diagnostic.Text {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	return k.view.Title
+}
+
 // starts starts the clock before the first line, or before the first one after a needs. It is false if a Ctrl-C came
 // before that, and then the task did not start.
 func (k *task) starts() bool {
@@ -144,8 +173,12 @@ func (k *task) starts() bool {
 	return true
 }
 
-// leaveOut takes the time that a person thought out of the time of the task.
-func (k *task) leaveOut(thought time.Duration) {
+// leaveOut takes the time that a person thought out of the time of the task, and out of each timeout around the question.
+func (s *scope) leaveOut(thought time.Duration) {
+	for l := s.limit; l != nil; l = l.around {
+		l.at = l.at.Add(thought)
+	}
+	k := s.task
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	k.view.Start = k.view.Start.Add(thought)
@@ -203,6 +236,8 @@ func (k *task) conclude(err error) bool {
 	}
 	cleaning := k.scope.cleanUp()
 	k.cut = stopped || k.cleaningCut || k.r.interrupted() && !k.r.StoppedBy().Mild
+	// After good steps, a call that stops during the cleaning did not end either, and its code says so.
+	stopped = stopped || k.cut && f == nil && len(k.scope.exits) > 0
 	if cleaning != nil {
 		failLate(cleaning)
 		k.say(cleaning.text())
@@ -250,7 +285,7 @@ func (k *task) finish(failed, stopped bool) {
 		case failed:
 			v.State = terminal.Failed
 		default:
-			v.State, v.Ignored, v.SkippedSteps = terminal.Done, k.ignored, k.skipped
+			v.State, v.Ignored, v.Handled, v.SkippedSteps = terminal.Done, k.unsolved.ignored, k.unsolved.handled, k.skipped
 		}
 	})
 	k.mu.Lock()

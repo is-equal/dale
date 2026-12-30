@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -56,8 +57,9 @@ func runGoal(t *testing.T, source, held, until string) string {
 	return text
 }
 
-// runWith runs the task goal with the options that change changed, and gives its code and what dale wrote.
-func runWith(t *testing.T, source string, change func(*run.Options)) (code int, text string) {
+// planOf gives the plan of the task goal. Its error is the one that stops the call before its first line. allowed has the
+// errors of the check that the run must find by itself.
+func planOf(t *testing.T, source string, allowed ...diagnostic.ID) (*plan.Plan, error) {
 	t.Helper()
 	file, problems := syntax.Parse("tasks.dale", source)
 	if len(problems) > 0 {
@@ -65,17 +67,23 @@ func runWith(t *testing.T, source string, change func(*run.Options)) (code int, 
 	}
 	project, problems := check.Check(file)
 	for _, p := range problems {
-		if p.Severity == diagnostic.Error {
+		if p.Severity == diagnostic.Error && !slices.Contains(allowed, p.ID) {
 			t.Fatal(p)
 		}
 	}
-	root := t.TempDir()
-	world := eval.NewWorld(project, root, system.Detect(), time.Now, func(...string) {})
-	planned, err := plan.Build(world, system.NewEnv(runtime.GOOS, os.Environ()), plan.Goal{Task: project.Task("goal")})
+	world := eval.NewWorld(project, t.TempDir(), system.Detect(), time.Now, func(...string) {})
+	return plan.Build(world, system.NewEnv(runtime.GOOS, os.Environ()), plan.Goal{Task: project.Task("goal")})
+}
+
+// runWith runs the task goal with the options that change changed, and gives its code and what dale wrote. For allowed, see
+// planOf.
+func runWith(t *testing.T, source string, change func(*run.Options), allowed ...diagnostic.ID) (code int, text string) {
+	t.Helper()
+	planned, err := planOf(t, source, allowed...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	log, err := os.Create(filepath.Join(root, "log"))
+	log, err := os.Create(filepath.Join(planned.World.Root, "log"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,5 +165,16 @@ task later {
 				t.Errorf("the line is there %d times, want %d:\n%s", got, one.want, text)
 			}
 		})
+	}
+}
+
+func TestTheRunNeverGoesOnWithAValueThatAFunctionDidNotGive(t *testing.T) {
+	for _, body := range []string{"  param base: text\n", "  return\n", "  if @root is \"\" {\n    return \"a\"\n  }\n"} {
+		argument := map[bool]string{true: " base=x"}[strings.Contains(body, "param")]
+		source := "task goal {\n  dir = run place" + argument + "\n  print \"${dir}/cache\"\n}\nfunction place {\n" + body + "}\n"
+		code, text := runWith(t, source, func(*run.Options) {}, diagnostic.NoReturn)
+		if code != 2 || strings.Contains(text, "/cache") || !strings.Contains(text, "place can end without a return") {
+			t.Errorf("code %d with\n%s\n%s", code, source, text)
+		}
 	}
 }

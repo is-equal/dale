@@ -8,6 +8,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync/atomic"
 	"time"
 )
@@ -41,8 +43,16 @@ type Store struct {
 func OpenStore(dir string, stop <-chan struct{}) (*Store, error) {
 	for _, part := range []string{"", "history", "claims", "locks"} {
 		path := filepath.Join(dir, part)
+		// dale changes the mode of a part, and a link can point to a folder of the person. On Windows a junction has the
+		// mode of no folder and no link.
+		if info, err := os.Lstat(path); part != "" && err == nil && !info.IsDir() {
+			return nil, &fs.PathError{Op: "open", Path: path, Err: errors.New("it is a link or a file, and dale needs a folder of its own")}
+		}
 		if err := os.MkdirAll(path, 0o700); err != nil {
 			return nil, fmt.Errorf("make the state folder: %w", err)
+		}
+		if info, err := os.Stat(path); err == nil && isPrivate(info, os.Geteuid()) {
+			continue
 		}
 		if err := os.Chmod(path, 0o700); err != nil {
 			return nil, fmt.Errorf("protect the state folder: %w", err)
@@ -101,8 +111,41 @@ func (s *Store) refusal() error {
 	}
 }
 
+// written gives the files of a part that a dale wrote: the regular ones whose name has its form. dale removes no other.
+func written(dir string, hasForm func(name string) bool) ([]os.DirEntry, error) {
+	entries, err := os.ReadDir(dir)
+	return slices.DeleteFunc(entries, func(e os.DirEntry) bool { return !e.Type().IsRegular() || !hasForm(e.Name()) }), err
+}
+
+// isOf tells whether a text has letters, and only these.
+func isOf(text, letters string) bool { return text != "" && strings.Trim(text, letters) == "" }
+
+// openPrivate opens a file that dale writes in, and never what a link in its place leads to, because dale empties the
+// file.
 func openPrivate(path string) (*os.File, error) {
-	return os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
+	folder, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	defer folder.Close()
+	name := filepath.Base(path)
+	// Two calls and not O_CREATE alone, because openat of macOS says that the file does not exist when two dales create it
+	// together: https://go.dev/issue/81246
+	file, err := folder.OpenFile(name, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		file, err = folder.OpenFile(name, os.O_RDWR, 0)
+	}
+	// After the open, so that a link that comes and goes does not pass. The root lets in a link to a file beside this one.
+	if info, lookErr := folder.Lstat(name); lookErr == nil && !info.Mode().IsRegular() {
+		if err == nil {
+			file.Close()
+		}
+		return nil, &fs.PathError{Op: "open", Path: path, Err: errors.New("it is a link or a folder, and dale needs a file of its own")}
+	}
+	if refused, ok := errors.AsType[*fs.PathError](err); ok {
+		refused.Path = path // the root gives only the name
+	}
+	return file, err
 }
 
 var errNewer = errors.New("written by a newer dale")
@@ -126,7 +169,19 @@ func decode(r io.Reader, data any) error {
 	return json.Unmarshal(raw, data)
 }
 
+// isPlainFile comes before an open, because a named pipe in the place of a file holds dale until somebody writes to it.
+func isPlainFile(path string) error {
+	info, err := os.Stat(path)
+	if err == nil && !info.Mode().IsRegular() {
+		return fs.ErrInvalid
+	}
+	return err
+}
+
 func decodeFile(path string, data any) error {
+	if err := isPlainFile(path); err != nil {
+		return err
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return err

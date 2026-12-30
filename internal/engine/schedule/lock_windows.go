@@ -2,6 +2,7 @@ package schedule
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 
 	"golang.org/x/sys/windows"
@@ -21,6 +22,9 @@ func lockFile(f *os.File) (bool, error) {
 	}
 	return err == nil, err
 }
+
+// isPrivate is never true, because the mode of a folder says nothing about its users on Windows.
+func isPrivate(fs.FileInfo, int) bool { return false }
 
 func unlockFile(f *os.File) error {
 	return windows.UnlockFileEx(windows.Handle(f.Fd()), 0, 1, 0, farByte())

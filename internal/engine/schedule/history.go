@@ -168,9 +168,18 @@ func (f *historyFile) add(one newRun) {
 	f.Runs[one.key] = runs[max(0, len(runs)-keptRuns):]
 }
 
+// isHistoryName tells whether path or replace gave the name. A dale killed by force leaves the second form.
+func isHistoryName(name string) bool {
+	if hash, ok := strings.CutSuffix(name, ".json"); ok {
+		return len(hash) == 32 && isOf(hash, "0123456789abcdef")
+	}
+	number, ok := strings.CutPrefix(name, "new-")
+	return ok && isOf(number, "0123456789")
+}
+
 func (h *History) removeOld() {
 	dir := filepath.Join(h.store.dir, "history")
-	entries, _ := os.ReadDir(dir)
+	entries, _ := written(dir, isHistoryName)
 	for _, e := range entries {
 		if info, err := e.Info(); err == nil && h.now().Sub(info.ModTime()) > keptFor {
 			_ = os.Remove(filepath.Join(dir, e.Name())) // the next call tries again

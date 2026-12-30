@@ -392,3 +392,27 @@ func TestWithResourcesOffOneTaskRunsForEachCore(t *testing.T) {
 		t.Fatalf("started %v, want 3", got)
 	}
 }
+
+// docs/architecture.md, section 4.4: less than this does not change the decision of another dale.
+func TestAnotherDaleHearsOnlyOfAChangeThatMatters(t *testing.T) {
+	old := schedule.Claim{ID: 1, MemoryNow: 300 * mb, CPUNow: 2, Growth: 1}
+	for name, c := range map[string]struct {
+		change func(*schedule.Claim)
+		moved  bool
+	}{
+		"nothing":                       {func(*schedule.Claim) {}, false},
+		"less than 1/16 of the margin":  {func(c *schedule.Claim) { c.MemoryNow += 31 * mb }, false},
+		"1/16 of the margin":            {func(c *schedule.Claim) { c.MemoryNow -= 32 * mb }, true},
+		"less than 1/16 of the 8 cores": {func(c *schedule.Claim) { c.CPUNow += 0.4 }, false},
+		"1/16 of the 8 cores":           {func(c *schedule.Claim) { c.CPUNow -= 0.5 }, true},
+		"it stops growing":              {func(c *schedule.Claim) { c.Growth = 0 }, true},
+		"it grows less":                 {func(c *schedule.Claim) { c.Growth = 0.5 }, false},
+		"another task":                  {func(c *schedule.Claim) { c.ID = 2 }, true},
+	} {
+		changed := old
+		c.change(&changed)
+		if got := schedule.Moved(machine(gb), []schedule.Claim{old}, []schedule.Claim{changed}); got != c.moved {
+			t.Errorf("%s: Moved is %v", name, got)
+		}
+	}
+}

@@ -28,8 +28,9 @@ func problemOf(t *testing.T, source string) diagnostic.Problem {
 			return d
 		}
 	}
-	uses, _, err := plan.AllUses(eval.NewWorld(project, t.TempDir(), system.Info{Name: "linux"}, time.Now, func(...string) {}), system.NewEnv("linux", nil))
+	all, err := plan.AllUses(eval.NewWorld(project, t.TempDir(), system.Info{Name: "linux"}, time.Now, func(...string) {}), system.NewEnv("linux", nil))
 	d, _ := errors.AsType[diagnostic.Problem](err)
+	uses := all.Uses
 	for i := range uses {
 		missing, _ := errors.AsType[diagnostic.Problem](plan.Require(project, uses[i:i+1]))
 		if d.ID == "" || missing.ID == diagnostic.TaskAsProgram {
@@ -61,10 +62,6 @@ func TestTheWayOutOfAnErrorIsAccepted(t *testing.T) {
 			"task a {\n  run git\n  needs build\n}" + build, "Cause: before needs go only name = …, print, confirm, fail, return, and an if with only these",
 			"task a {\n  tag = run git\n  if tag is \"\" {\n    fail \"no tag\"\n  }\n  print tag\n  confirm \"Go?\"\n  needs build\n}" + build,
 		},
-		"a confirm in a function": {
-			"task a {\n  run ship\n}\nfunction ship {\n  confirm \"Go?\"\n  run npm\n}\n", "Next: put confirm in the task, before run ship",
-			"task a {\n  confirm \"Go?\"\n  run ship\n}\nfunction ship {\n  run npm\n}\n",
-		},
 		"a task in the middle": {
 			"task a {\n  for app in [\"b\"] {\n    run build app=${app}\n  }\n}" + build,
 			"Next: put the steps of build in a function, and call the function here and in build",
@@ -91,9 +88,10 @@ func TestTheWayOutOfAnErrorIsAccepted(t *testing.T) {
 			"task a {\n  run build\n}\ntask build {\n  needs a\n  run npm\n}\n", "Next: put the steps of build in a function",
 			"function make {\n  run npm\n}\ntask a {\n  run make\n}\ntask build {\n  needs a\n  run make\n}\n",
 		},
-		"a value if the command fails": {
-			"task a {\n  tag = run git describe {\n    on error {\n      tag = \"dev\"\n    }\n  }\n  print tag\n}\n", "tag = @output",
-			"task a {\n  [next]\n  print tag\n}\n",
+		"no value if the command fails": {
+			"task a {\n  tag = run git describe {\n    on error {\n      print \"no tag\"\n    }\n  }\n  print tag\n}\n",
+			"Next: give tag a value in each way through it, or end with fail or return",
+			"task a {\n  tag = run git describe {\n    on error {\n      print \"no tag\"\n      tag = \"dev\"\n    }\n  }\n  print tag\n}\n",
 		},
 		"a value of a program that reads": {
 			"task a {\n  sum = run shasum {\n    stdin \"b\"\n  }\n  print sum\n}\n", "sum = @output",
@@ -112,19 +110,14 @@ func TestTheWayOutOfAnErrorIsAccepted(t *testing.T) {
 			"Next: write new_tag = tag before the other steps, and change new_tag",
 			"task a {\n  param tag: text = \"\"\n  new_tag = tag\n  if tag is \"\" {\n    new_tag = \"dev\"\n  }\n  print new_tag\n}\n",
 		},
-		"a secret of only one side": {
-			"task a {\n  param to: dev or prod\n  if to is prod {\n    env TOKEN: secret\n    run npm ${TOKEN}\n  }\n}\n",
+		"a secret of a for": {
+			"task a {\n  for to in [\"a\"] {\n    env TOKEN: secret\n    run npm ${TOKEN} ${to}\n  }\n}\n",
 			`Next: write env TOKEN: secret = "" there. In this block, use fail if TOKEN is ""`,
-			"task a {\n  param to: dev or prod\n  env TOKEN: secret = \"\"\n  if to is prod {\n    if TOKEN is \"\" {\n      fail \"TOKEN is missing\"\n    }\n    run npm ${TOKEN}\n  }\n}\n",
+			"task a {\n  env TOKEN: secret = \"\"\n  for to in [\"a\"] {\n    if TOKEN is \"\" {\n      fail \"TOKEN is missing\"\n    }\n    run npm ${TOKEN} ${to}\n  }\n}\n",
 		},
 		"a variable of a block that no line reads": {
 			"task a {\n  in \"web\" {\n    env MODE: text = \"b\"\n    run npm\n  }\n}\n", "so this line goes at the start of the task",
 			"task a {\n  env MODE: text = \"b\"\n  in \"web\" {\n    run npm\n  }\n}\n",
-		},
-		"a function in another folder": {
-			"function f {\n  run npm\n}\ntask a {\n  in \"web\" run f\n}\n",
-			"Next: give f a param for the folder, as in run f dir=web, and write in dir run … inside it",
-			"function f {\n  param dir: text\n  in dir run npm\n}\ntask a {\n  run f dir=web\n}\n",
 		},
 		"an on exit in a for": {
 			"task a {\n  for b in [\"c\"] {\n    on exit {\n      run npm ${b}\n    }\n  }\n  run npm\n}\n", "Put it before the for, with a for of its own inside",
@@ -146,13 +139,13 @@ func TestTheWayOutOfAnErrorIsAccepted(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			d := problemOf(t, test.wrong)
-			if text := d.Text(""); !strings.Contains(text, test.says) {
+			if text := d.Text(); !strings.Contains(text, test.says) {
 				t.Errorf("the error does not say %q:\n%s", test.says, text)
 			}
 			_, next, _ := strings.Cut(d.Next, ":\n")
 			fixed := strings.NewReplacer("[suggestion]", d.Suggestion, "[next]", next).Replace(test.fixed)
 			if left := problemOf(t, fixed); left.Message != "" && left.ID != diagnostic.NotInstalled {
-				t.Errorf("the way out is wrong too:\n%s\n%s", fixed, left.Text(fixed))
+				t.Errorf("the way out is wrong too:\n%s\n%s", fixed, left.Text())
 			}
 		})
 	}
@@ -166,14 +159,14 @@ func TestATaskAsAProgramWithASettingHasNoNeedsAsItsWayOut(t *testing.T) {
 	} {
 		d := problemOf(t, "task a {\n  "+step+"\n}\ntask build {\n  run npm\n}\n")
 		if d.ID != diagnostic.TaskAsProgram || d.Suggestion != "" || !strings.Contains(d.Next, "put the steps of build in a function") {
-			t.Errorf("%s\n%s", step, d.Text(""))
+			t.Errorf("%s\n%s", step, d.Text())
 		}
 	}
 }
 
 func TestATaskThatCallsAProgramWithItsOwnNameNeedsTheProgram(t *testing.T) {
 	if d := problemOf(t, "task npm {\n  run npm\n}\n"); d.ID != diagnostic.NotInstalled {
-		t.Errorf("got %s", d.Text(""))
+		t.Errorf("got %s", d.Text())
 	}
 }
 

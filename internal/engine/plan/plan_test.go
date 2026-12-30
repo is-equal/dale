@@ -23,6 +23,19 @@ func TestAPlanGoesUpTo1000TasksInAnyForm(t *testing.T) {
 			}
 			return fmt.Sprintf("  needs t%d\n", i+1)
 		},
+		"one task that needs another one with each value": func(i, count int) string {
+			switch {
+			case i == 0:
+				var needs strings.Builder
+				for other := 1; other < count; other++ {
+					fmt.Fprintf(&needs, "  needs t1 n=%d\n", other)
+				}
+				return needs.String()
+			case i == 1:
+				return "  param n: text\n  print n\n"
+			}
+			return ""
+		},
 		"one task that needs all the others": func(i, count int) string {
 			if i > 0 {
 				return ""
@@ -40,9 +53,9 @@ func TestAPlanGoesUpTo1000TasksInAnyForm(t *testing.T) {
 				for i := range count {
 					fmt.Fprintf(&source, "task t%d {\n%s  print \"x\"\n}\n", i, needsOf(i, count))
 				}
-				_, err := build(t, source.String(), "t0")
+				_, err := buildBeyondTheCheck(t, source.String(), "t0")
 				d, isTooBig := errors.AsType[diagnostic.Problem](err)
-				if fits && err != nil || !fits && !(isTooBig && d.ID == diagnostic.TooBig) {
+				if fits && err != nil || !fits && !(isTooBig && d.ID == diagnostic.PlanTooBig) {
 					t.Errorf("%d tasks give %v", count, err)
 				}
 			}
@@ -60,6 +73,28 @@ func build(t *testing.T, source, task string, env ...string) (*plan.Plan, error)
 	if len(problems) > 0 {
 		t.Fatal(problems)
 	}
+	return buildChecked(t, project, task, env...)
+}
+
+// buildBeyondTheCheck builds also the plan of a task that the check finds too big, because the plan must refuse it by
+// itself: only the plan counts the same task with another value.
+func buildBeyondTheCheck(t *testing.T, source, task string) (*plan.Plan, error) {
+	t.Helper()
+	file, problems := syntax.Parse("tasks.dale", source)
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	project, problems := check.Check(file)
+	for _, d := range problems {
+		if d.ID != diagnostic.PlanTooBig {
+			t.Fatal(d)
+		}
+	}
+	return buildChecked(t, project, task)
+}
+
+func buildChecked(t *testing.T, project *check.Project, task string, env ...string) (*plan.Plan, error) {
+	t.Helper()
 	world := eval.NewWorld(project, t.TempDir(), system.Info{}, time.Now, func(...string) {})
 	return plan.Build(world, system.NewEnv("linux", env), plan.Goal{Task: project.Task(task)})
 }

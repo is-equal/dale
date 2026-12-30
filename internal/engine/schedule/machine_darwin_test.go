@@ -1,14 +1,18 @@
 package schedule
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
-func TestARepeatedCountOfTheCPUKeepsTheLastResult(t *testing.T) {
+func TestARepeatedCountOfTheCPUKeepsItsMoment(t *testing.T) {
+	noon := time.Unix(1000, 0)
 	d := &darwinMachine{}
-	d.share(cpuTicks{user: 100, idle: 100})
-	if got := d.share(cpuTicks{user: 150, idle: 150}); got != 0.5 {
-		t.Fatalf("got %v", got)
-	}
-	if got := d.share(cpuTicks{user: 150, idle: 150}); got != 0.5 {
-		t.Fatalf("got %v for a repeated count", got)
+	d.add(cpuTicks{user: 100, idle: 4294967290}, noon)
+	before := d.used
+	d.add(cpuTicks{user: 150, idle: 40}, noon.Add(time.Second)) // the idle count started again at 0
+	d.add(cpuTicks{user: 150, idle: 40}, noon.Add(2*time.Second))
+	if d.used-before != 500*time.Millisecond || !d.usedAt.Equal(noon.Add(time.Second)) {
+		t.Fatalf("got %v at %v", d.used-before, d.usedAt)
 	}
 }

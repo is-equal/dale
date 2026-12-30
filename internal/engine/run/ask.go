@@ -17,6 +17,12 @@ type question struct {
 	text, raw diagnostic.Text
 }
 
+// approval is a question that the person already answered with a yes, before the first task.
+type approval struct {
+	step *syntax.Confirm
+	text diagnostic.Text
+}
+
 // askFirst asks together what the plan already knows. ready is false if the call ends here, with the code.
 func (r *runner) askFirst() (code int, ready bool) {
 	if err := r.checkPerson(); err != nil {
@@ -33,7 +39,7 @@ func (r *runner) askFirst() (code int, ready bool) {
 			return r.refuse(err), false
 		}
 		asked = append(asked, one)
-		k.approved[q.Step] = true // the call goes on only after a yes to all of them
+		k.approved = append(k.approved, approval{q.Step, one.text}) // the call goes on only after a yes to all of them
 	}
 	if len(asked) == 0 {
 		return 0, true
@@ -74,18 +80,28 @@ func (r *runner) refuse(err error) int {
 // confirm asks at its line, unless the person already answered. The steps below it run only without an error.
 func (s *scope) confirm(step *syntax.Confirm) error {
 	k := s.task
-	if k.approved[step] {
-		return nil
-	}
 	one, err := k.question(s.frame, step)
 	if err != nil {
 		return err
 	}
+	if len(k.approved) > 0 && k.approved[0] == (approval{step, one.text}) {
+		k.approved = k.approved[1:]
+		return nil
+	}
 	k.arrived()
 	began := k.r.Now()
 	err = k.r.ask([]question{one}, k, step.At)
-	k.leaveOut(k.r.Now().Sub(began))
-	return err
+	s.leaveOut(k.r.Now().Sub(began))
+	return s.withoutYes(err)
+}
+
+// withoutYes makes the failure final, because an on error around the function would answer in the place of the person.
+func (s *scope) withoutYes(err error) error {
+	f := asFailure(err)
+	if f == nil {
+		return err
+	}
+	return &failure{problem: s.withCallers(f.problem), final: true}
 }
 
 func (k *task) question(frame *eval.Frame, step *syntax.Confirm) (question, error) {

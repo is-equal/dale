@@ -32,8 +32,15 @@ type Snapshot struct {
 	Total    int64
 	Free     int64
 	Cores    float64
-	BusyCPU  float64 // of all programs; 0 at the first read
 	Pressure bool    // programs already suffer from the lack of memory
+	BusyCPU  float64 // of all programs. A Machine leaves it empty, because it needs the time between two reads
+
+	// CPUTime is what all programs used until CPUAt. Only the difference of two reads has a meaning.
+	CPUTime time.Duration
+	CPUAt   time.Time // zero: Now
+	// Demand is how many threads of other programs want a core, for the first decision, which has only one read. It is 0
+	// if the system does not tell.
+	Demand float64
 }
 
 // Claim is what a started task holds, in this dale or in another one of the same user.

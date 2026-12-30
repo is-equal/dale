@@ -14,12 +14,15 @@ import (
 )
 
 type linuxMachine struct {
-	root  fs.FS
-	now   func() time.Time
-	cpus  int
-	stall []sample // total stall time, from PSI
-	cpu   cpuSample
-	full  bool // the pressure latch
+	root fs.FS
+	now  func() time.Time
+	cpus int
+	// canUse tells whether dale can run on a CPU. A cpuset of a container, or taskset, leaves it only some.
+	canUse func(cpu int) bool
+	stall  []sample // total stall time, from PSI
+	count  cpuCount
+	used   time.Duration // the sum of what the counts grew
+	full   bool          // the pressure latch
 }
 
 type sample struct {
@@ -27,10 +30,9 @@ type sample struct {
 	total float64 // microseconds
 }
 
-type cpuSample struct {
-	source      string
-	at          time.Time
-	busy, total float64
+type cpuCount struct {
+	source string // the cgroup, or empty for the whole computer
+	used   time.Duration
 }
 
 func (l *linuxMachine) Read() (Snapshot, error) {
@@ -48,7 +50,7 @@ func (l *linuxMachine) Read() (Snapshot, error) {
 	if err != nil {
 		return m, err
 	}
-	m.BusyCPU = l.busyCPU(m.Now, limited, m.Cores)
+	m.CPUTime, m.Demand = l.cpu(limited)
 	m.Pressure = l.underPressure(m.Now)
 	return m, nil
 }
@@ -87,46 +89,71 @@ func (l *linuxMachine) cgroup() string {
 	return "/"
 }
 
-// busyCPU gives the cores in use since the last read. In a cgroup with a CPU limit, only the
-// use of that cgroup counts.
-func (l *linuxMachine) busyCPU(now time.Time, limited string, cores float64) float64 {
-	next := cpuSample{source: limited, at: now}
+// cpu gives the CPU time that the programs used, and how many threads of others want a core now. In a cgroup with a CPU
+// limit, only the use of that cgroup counts, and it does not tell the second number.
+func (l *linuxMachine) cpu(limited string) (used time.Duration, demand float64) {
+	next := cpuCount{source: limited}
 	if limited != "" {
 		stat, _ := l.fields(path.Join(limited, "cpu.stat"))
-		next.busy = float64(stat["usage_usec"])
+		next.used = time.Duration(stat["usage_usec"]) * time.Microsecond
 	} else {
-		next.busy, next.total = l.hostTicks()
+		next.used, demand = l.host()
 	}
-	last := l.cpu
-	l.cpu = next
-	if last.at.IsZero() || last.source != next.source {
-		return 0
+	if next.used == 0 { // not readable now
+		return l.used, demand
 	}
-	span := next.total - last.total
-	if limited != "" {
-		span, cores = float64(now.Sub(last.at).Microseconds()), 1
+	if next.source == l.count.source {
+		l.used += max(0, next.used-l.count.used)
 	}
-	if span <= 0 {
-		return 0
-	}
-	return max(0, (next.busy-last.busy)/span*cores)
+	l.count = next
+	return l.used, demand
 }
 
-func (l *linuxMachine) hostTicks() (busy, total float64) {
-	line, _, _ := strings.Cut(l.read("proc/stat"), "\n")
-	words := strings.Fields(line)
-	if len(words) < 6 || words[0] != "cpu" {
-		return 0, 0
-	}
-	// user nice system idle iowait irq softirq steal; the guest times are already in user.
-	for i, word := range words[1:min(len(words), 9)] {
-		n, _ := strconv.ParseFloat(word, 64)
-		total += n
-		if i != 3 && i != 4 {
-			busy += n
+// host reads /proc/stat, see proc_stat(5). If dale can use only some of the CPUs, only their lines count, and the number
+// of threads, which is of the whole computer, says nothing about them.
+func (l *linuxMachine) host() (used time.Duration, demand float64) {
+	var all, ours time.Duration
+	var cpus int
+	for line := range strings.Lines(l.read("proc/stat")) {
+		words := strings.Fields(line)
+		if len(words) == 2 && words[0] == "procs_running" {
+			n, _ := strconv.ParseFloat(words[1], 64)
+			demand = max(0, n-1) // dale runs too, because it reads
+		}
+		if len(words) == 0 {
+			continue
+		}
+		number, isCPU := strings.CutPrefix(words[0], "cpu")
+		if !isCPU {
+			continue
+		}
+		if number == "" {
+			all = workOf(words[1:])
+			continue
+		}
+		cpus++
+		if n, err := strconv.Atoi(number); err == nil && l.canUse != nil && l.canUse(n) {
+			ours += workOf(words[1:])
 		}
 	}
-	return busy, total
+	if cpus > l.cpus {
+		return ours, 0
+	}
+	return all, demand
+}
+
+// workOf adds the times of a CPU: user nice system idle iowait irq softirq steal. The guest times after them are
+// already in user.
+func workOf(times []string) (work time.Duration) {
+	const tick = 10 * time.Millisecond // USER_HZ is 100 on all the processors that Go supports
+	for i, word := range times[:min(len(times), 8)] {
+		if i == 3 || i == 4 {
+			continue
+		}
+		n, _ := strconv.ParseInt(word, 10, 64)
+		work += time.Duration(n) * tick
+	}
+	return work
 }
 
 // underPressure starts when the 5 s average of PSI passes 10, and ends when the 5 s and the

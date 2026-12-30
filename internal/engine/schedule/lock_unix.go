@@ -4,6 +4,7 @@ package schedule
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"syscall"
 )
@@ -23,6 +24,12 @@ func lockFile(f *os.File) (bool, error) {
 			return false, err
 		}
 	}
+}
+
+// isPrivate tells whether a folder needs no Chmod: nobody else can read it, and it is of the user me, or me is root.
+func isPrivate(info fs.FileInfo, me int) bool {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	return ok && info.Mode().Perm() == 0o700 && (me == 0 || int(stat.Uid) == me)
 }
 
 func unlockFile(f *os.File) error { return syscall.Flock(int(f.Fd()), syscall.LOCK_UN) }

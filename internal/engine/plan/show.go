@@ -15,18 +15,25 @@ import (
 func (p *Plan) Text() diagnostic.Text {
 	lines := make([]diagnostic.Text, len(p.Tasks))
 	for i, task := range p.Tasks {
-		lines[i] = diagnostic.Say("  <task>", p.title(task))
+		lines[i] = diagnostic.Say("  <task><state>", p.title(task), state(task))
 	}
 	return diagnostic.Join(lines, "\n")
 }
 
 func (p *Plan) title(task *Task) diagnostic.Text {
 	room := diagnostic.Spaces(digits(len(p.Tasks)) - digits(task.Number))
-	title := diagnostic.Say("<room><number>  <label>", room, diagnostic.Count(task.Number), task.Label())
-	if task.unreached {
-		return diagnostic.Say("<title>   skipped", title)
+	return diagnostic.Say("<room><number>  <label>", room, diagnostic.Count(task.Number), task.Label())
+}
+
+// state is for a task that surely does not end well: its steps do not run, or a task that it needs fails.
+func state(task *Task) diagnostic.Text {
+	switch {
+	case task.unreached:
+		return diagnostic.Say("   skipped")
+	case task.failsAfter != nil:
+		return diagnostic.Say("   fails because <task> fails", task.failsAfter.Label())
 	}
-	return title
+	return diagnostic.Text{}
 }
 
 func digits(n int) int { return len(strconv.Itoa(n)) }
@@ -35,10 +42,16 @@ func digits(n int) int { return len(strconv.Itoa(n)) }
 // that can run at the same time. Its error is a step that it cannot show.
 func (p *Plan) TextWithSteps() (diagnostic.Text, error) {
 	var lines []diagnostic.Text
-	s := &shower{world: p.World, brief: map[*check.Function]bool{}}
+	var unknown error
+	shown := 0 // see follower
+	// The steps come first, because they tell which needs come after a step. The order of the tasks stays, for shown.
+	steps := map[*Task]*follower{}
+	for _, task := range p.Tasks {
+		steps[task] = p.stepsOf(task, &shown)
+	}
 	for _, block := range p.blocks() {
 		indent := 2
-		if len(block.tasks) > 1 {
+		if block.isTogether() {
 			lines = append(lines, diagnostic.Say("  At the same time"))
 			indent = 4
 		}
@@ -47,12 +60,13 @@ func (p *Plan) TextWithSteps() (diagnostic.Text, error) {
 			if after := block.after[i]; len(after) > 0 {
 				line = append(line, diagnostic.Say(", after <numbers>", listed(after)))
 			}
-			s.begin(task, p.Questions)
-			if !task.unreached {
-				s.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, false)
+			line = append(line, state(task))
+			s := steps[task]
+			if unknown == nil {
+				unknown = s.unknown
 			}
-			if len(s.asks) > 0 {
-				line = append(line, diagnostic.Say("   <asks>", diagnostic.Join(s.asks, ", ")))
+			if len(s.atStart) > 0 {
+				line = append(line, diagnostic.Say("   <asks>", diagnostic.Join(s.atStart, ", ")))
 			}
 			lines = append(lines, diagnostic.Concat(line...))
 			for _, step := range s.lines {
@@ -60,38 +74,68 @@ func (p *Plan) TextWithSteps() (diagnostic.Text, error) {
 			}
 		}
 	}
-	return diagnostic.Join(lines, "\n"), s.unknown
+	return diagnostic.Join(lines, "\n"), unknown
+}
+
+// stepsOf follows the task a second time if a line in a block that may not run explains a later name, see explain.go.
+func (p *Plan) stepsOf(task *Task, shown *int) *follower {
+	before := *shown
+	f := p.showSteps(task, shown, nil)
+	if show := f.explain.needed(); show != nil {
+		*shown = before
+		f = p.showSteps(task, shown, show)
+	}
+	return f
+}
+
+func (p *Plan) showSteps(task *Task, shown *int, explain map[spot]bool) *follower {
+	f := newFollower(p.World, task, shown)
+	f.explain.show = explain
+	if task.unreached {
+		return f
+	}
+	f.asks = f.showQuestion
+	f.needs = func(step *syntax.Needs, _ moment) { f.showNeeds(step) }
+	f.lacks = func(one lack, _ moment) {
+		// The plan names the secrets that the call surely needs together, below the tasks.
+		name := one.decl.Name.Name
+		switch {
+		case slices.Contains(p.MissingSecrets, name):
+		case eval.IsMaybeNot(one.err):
+			f.add(diagnostic.Say("may need the environment variable <name>, because only some ways to this line give it a right value", diagnostic.FromFile(name)))
+		case !eval.IsGiven(one.err):
+			f.add(diagnostic.Say("needs the environment variable <name>, which is missing or has a wrong value", diagnostic.FromFile(name)))
+		}
+	}
+	f.follow(task.start)
+	return f
 }
 
 // shower writes the steps that will run. It leaves out what only shows a text or keeps a value that the plan
 // knows, because that value is already in the lines that use it.
 type shower struct {
-	world *eval.World
-	task  *Task
-	lines []diagnostic.Text // of the task
-	asks  []diagnostic.Text // of the task, before the first one runs
-	// moments has the questions of the task that the call can reach.
-	moments map[*syntax.Confirm]moment
-	// body has the steps of the task or of the function that it shows now.
-	body    []syntax.Step
+	world   *eval.World
+	task    *Task
+	lines   []diagnostic.Text // of the task
+	atStart []diagnostic.Text // the questions of the task before the first one runs
 	depth   int
 	unknown error // the first step that it cannot show
-	// visits and brief stop functions that call others twice, as in walker.
-	visits int
-	brief  map[*check.Function]bool
+	// silent is for a walk whose lines nobody reads. Then it makes no text of a value, because each call pays for it.
+	silent bool
+	// named gets each name that a line shows without its value. It can be nil.
+	named func(name string)
 }
 
-func (s *shower) begin(task *Task, questions []Question) {
-	s.task, s.lines, s.asks, s.moments = task, nil, nil, map[*syntax.Confirm]moment{}
-	s.body = task.Check.Decl.Body.Steps
-	for _, q := range questions {
-		if q.Task == task {
-			s.moments[q.Step] = q.moment
-		}
+func (s *shower) name(name string) {
+	if s.named != nil {
+		s.named(name)
 	}
 }
 
 func (s *shower) add(line diagnostic.Text) {
+	if s.silent {
+		return
+	}
 	s.lines = append(s.lines, diagnostic.Concat(diagnostic.Spaces(2*s.depth), line))
 }
 
@@ -106,103 +150,34 @@ func (s *shower) block(title diagnostic.Text, show func()) {
 	before := len(s.lines)
 	s.add(title)
 	s.inside(show)
-	if len(s.lines) == before+1 {
+	if !s.silent && len(s.lines) == before+1 {
 		s.lines = s.lines[:before]
 	}
 }
 
-// steps tells whether the task or the function always ends in one of the steps. unsure tells whether only
-// the run knows if they run.
-func (s *shower) steps(frame *eval.Frame, steps []syntax.Step, unsure bool) (ends bool) {
-	for _, step := range steps {
-		s.visits++
-		if s.step(frame, step, unsure) {
-			return true
-		}
-	}
-	return false
-}
-
-func (s *shower) step(frame *eval.Frame, step syntax.Step, unsure bool) (ends bool) {
-	project := s.world.Project
-	switch step := step.(type) {
-	case *syntax.Run:
-		return s.run(frame, step, unsure)
-	case *syntax.Check:
-		onError, note := s.onError(frame, step.OnError)
-		notes := append(s.stdin(frame, step.Stdin), diagnostic.Say("up to <time>", diagnostic.FromFile(step.Timeout.Raw)))
-		s.command(frame, diagnostic.Say("check "), &step.Command, append(notes, note...))
-		s.lines = append(s.lines, onError...)
-		forgetAfter(frame, step)
-	case *syntax.Assign:
-		name := diagnostic.FromFile(step.Name.Name)
-		line := s.assignment(frame, &step.Name, diagnostic.Say("<name> = ", name), step.Value)
-		if err := preview(project, frame, step); line != (diagnostic.Text{}) && (err != nil || !project.Known(step.Value)) {
-			s.add(line)
-		}
-	case *syntax.EnvSet:
-		name := diagnostic.FromFile(step.Name.Name)
-		if line := s.assignment(frame, &step.Name, diagnostic.Say("env <name> = ", name), step.Value); line != (diagnostic.Text{}) {
-			s.add(line)
-		}
-		_ = previewEnv(project, frame, step) // a wrong value of a line that may not run stays as ${NAME}
-	case *syntax.Action:
-		if step.Form != syntax.ListAdd {
-			s.meetUnknown(step)
-			return false
-		}
-		s.listAdd(frame, step)
-	case *syntax.Print: // it changes nothing
-	case *syntax.Needs:
-		s.needs(step)
-	case *syntax.Confirm:
-		s.confirm(frame, step)
-	case *syntax.In:
-		s.block(diagnostic.Say("in <folder>", s.value(frame, step.Folder)), func() { ends = s.steps(frame, step.Body.Steps, unsure) })
-		return ends
-	case *syntax.If:
-		return s.choose(frame, step, unsure)
-	case *syntax.For:
-		s.repeat(frame, step)
-	case *syntax.OnExit:
-		atExit := frame.Clone()
-		forgetBefore(atExit, step, s.body)
-		s.block(diagnostic.Say("on exit"), func() { s.steps(atExit, step.Body.Steps, true) })
-	case *syntax.Fail:
-		s.add(diagnostic.Say("fail <text>", s.text(frame, step.Text.Parts).Quoted()))
-		return true
-	case *syntax.Return:
-		if unsure {
-			s.add(diagnostic.Say("return"))
-		}
-		return true
-	default:
-		s.meetUnknown(step)
-	}
-	return false
-}
-
-// needs has a line only below another one, to show where the tasks run. They have their own place in the plan.
-func (s *shower) needs(step *syntax.Needs) {
-	if len(s.lines) == 0 {
+// showNeeds has a line only where the task waits below its start, to show where: below a line that does something, also one
+// that the plan leaves out, such as a print. The tasks have their own place in the plan.
+func (s *shower) showNeeds(step *syntax.Needs) {
+	group := s.task.Group(step)
+	if !group.belowSteps {
 		return
 	}
 	var labels []diagnostic.Text
-	for _, task := range s.task.Group(step).Tasks {
+	for _, task := range group.Tasks {
 		labels = append(labels, task.Label())
 	}
 	s.add(diagnostic.Say("needs <tasks>", diagnostic.Join(labels, ", ")))
 }
 
-// confirm shows a question of the start beside the task, and another one at its line.
-func (s *shower) confirm(frame *eval.Frame, step *syntax.Confirm) {
-	now, verb := s.moments[step], diagnostic.Say("may ask")
+// showQuestion shows a question of the start beside the task, and another one at its line.
+func (s *shower) showQuestion(frame *eval.Frame, step *syntax.Confirm, now moment) {
+	verb := diagnostic.Say("may ask")
 	if now.Sure {
 		verb = diagnostic.Say("asks")
 	}
 	line := diagnostic.Say("<verb> <text>", verb, s.text(frame, step.Text.Parts).Quoted())
 	if now.AtStart {
-		s.asks = append(s.asks, line)
+		s.atStart = append(s.atStart, line)
 		return
 	}
 	s.add(line)
@@ -212,35 +187,6 @@ func (s *shower) meetUnknown(step syntax.Step) {
 	if s.unknown == nil {
 		s.unknown = UnknownStep(step)
 	}
-}
-
-func (s *shower) run(frame *eval.Frame, step *syntax.Run, unsure bool) (ends bool) {
-	onError, note := s.onError(frame, step.OnError)
-	s.command(frame, diagnostic.Text{}, &step.Command, append(s.stdin(frame, step.Stdin), note...))
-	if step.Then != nil {
-		s.inside(func() { ends = s.steps(frame, step.Then.Steps, unsure || step.OnError != nil) })
-	}
-	s.lines = append(s.lines, onError...)
-	forgetAfter(frame, step)
-	return ends && step.OnError == nil
-}
-
-// onError gives the lines of the block, or a note for the command if there is nothing to show. The task goes on
-// after such a block, because fail and return have a line.
-func (s *shower) onError(frame *eval.Frame, block *syntax.Block) (lines, note []diagnostic.Text) {
-	if block == nil {
-		return nil, nil
-	}
-	before := s.lines
-	s.lines = nil
-	s.inside(func() {
-		s.block(diagnostic.Say("on error"), func() { s.steps(frame.Clone(), block.Steps, true) })
-	})
-	lines, s.lines = s.lines, before
-	if len(lines) == 0 {
-		return nil, []diagnostic.Text{diagnostic.Say("continues if it fails")}
-	}
-	return lines, nil
 }
 
 func (s *shower) stdin(frame *eval.Frame, in *syntax.Stdin) []diagnostic.Text {
@@ -254,34 +200,6 @@ func (s *shower) stdin(frame *eval.Frame, in *syntax.Stdin) []diagnostic.Text {
 		return []diagnostic.Text{diagnostic.Say("stdin <name>", diagnostic.FromFile(name.Name))}
 	}
 	return []diagnostic.Text{diagnostic.Say("stdin <text>", s.value(frame, in.Value))}
-}
-
-// command shows a program, or a function with its steps.
-func (s *shower) command(frame *eval.Frame, before diagnostic.Text, c *syntax.Command, notes []diagnostic.Text) {
-	if c.Folder != nil {
-		withoutFolder := &syntax.Command{Words: c.Words}
-		s.block(diagnostic.Say("in <folder>", s.value(frame, c.Folder)), func() { s.command(frame, before, withoutFolder, notes) })
-		return
-	}
-	call := s.world.Project.CallOf(c)
-	if call == nil {
-		s.add(withNotes(before, diagnostic.Join(s.words(frame, c.Words), " "), notes))
-		return
-	}
-	if before == (diagnostic.Text{}) {
-		before = diagnostic.Say("function ")
-	}
-	s.add(withNotes(before, s.call(frame, call), notes))
-	isTired := s.visits > maxVisits
-	if isTired && s.brief[call.Function] {
-		return
-	}
-	s.brief[call.Function] = isTired
-	inside := (&walker{world: s.world}).enter(frame, call, situation{need: InIf})
-	caller := s.body
-	s.body = call.Function.Decl.Body.Steps
-	s.inside(func() { s.steps(inside, s.body, false) })
-	s.body = caller
 }
 
 func withNotes(before, command diagnostic.Text, notes []diagnostic.Text) diagnostic.Text {
@@ -300,9 +218,15 @@ func (s *shower) call(frame *eval.Frame, call *check.Call) diagnostic.Text {
 			continue
 		}
 		shown := diagnostic.Join(s.words(frame, []syntax.Word{word}), ",")
-		// The file can have a part of the secret.
-		isWritten := slices.ContainsFunc(word.Parts, func(part syntax.Part) bool { return part.Name == nil })
-		if p.Type.Secret && isWritten {
+		// The file can have a part of the secret, and a known name that is no secret can have all of it.
+		showsValue := slices.ContainsFunc(word.Parts, func(part syntax.Part) bool {
+			if part.Name == nil {
+				return true
+			}
+			_, isKnown := s.known(frame, part.Name)
+			return isKnown && !frame.IsSecret(part.Name)
+		})
+		if p.Type.Secret && showsValue {
 			shown = value.Mark(p.Name)
 		}
 		words = append(words, diagnostic.Say("<name>=<value>", diagnostic.FromFile(p.Name), shown))
@@ -311,66 +235,6 @@ func (s *shower) call(frame *eval.Frame, call *check.Call) diagnostic.Text {
 		words = append(append(words, diagnostic.Say("--")), s.words(frame, call.Rest)...)
 	}
 	return diagnostic.Join(words, " ")
-}
-
-// assignment is empty for a secret, because the file can have a part of its text.
-func (s *shower) assignment(frame *eval.Frame, name *syntax.Name, before diagnostic.Text, e syntax.Expr) diagnostic.Text {
-	if capture, ok := e.(*syntax.Capture); ok {
-		s.command(frame, diagnostic.Say("<name>run ", before), &capture.Command, nil)
-		return diagnostic.Text{}
-	}
-	if frame.IsSecret(name) {
-		return diagnostic.Text{}
-	}
-	return diagnostic.Concat(before, s.value(frame, e))
-}
-
-func (s *shower) listAdd(frame *eval.Frame, step *syntax.Action) {
-	name := step.Subject.(*syntax.Name)
-	item := s.value(frame, step.Argument)
-	if s.world.Project.Known(step.Argument) {
-		if err := frame.Add(step, eval.NeverOver); err == nil {
-			return
-		}
-	}
-	frame.Forget(name)
-	if !frame.IsSecret(name) {
-		s.add(diagnostic.Say("list <name> add <item>", diagnostic.FromFile(name.Name), item))
-	}
-}
-
-// choose shows only the steps of the side that runs, or the questions that only the run answers.
-func (s *shower) choose(frame *eval.Frame, step *syntax.If, unsure bool) (ends bool) {
-	before, titles := len(s.lines), 0
-	otherwise := step.Else
-	for i, branch := range step.Branches {
-		yes, known := answer(s.world.Project, frame, branch.Question)
-		if !known {
-			title := diagnostic.Say("if ")
-			if titles > 0 {
-				title = diagnostic.Say("else if ")
-			}
-			s.add(diagnostic.Concat(title, written(s.world.Project, branch.Question)))
-			titles++
-			s.inside(func() { s.steps(frame.Clone(), branch.Body.Steps, true) })
-			continue
-		}
-		if yes {
-			otherwise = &step.Branches[i].Body
-			break
-		}
-	}
-	if titles == 0 {
-		return otherwise != nil && s.steps(frame, otherwise.Steps, unsure)
-	}
-	if otherwise != nil {
-		s.block(diagnostic.Say("else"), func() { s.steps(frame.Clone(), otherwise.Steps, true) })
-	}
-	if len(s.lines) == before+titles {
-		s.lines = s.lines[:before]
-	}
-	forgetAfter(frame, step)
-	return false
 }
 
 // known gives the value of an expression, also without the disk.
@@ -382,19 +246,11 @@ func (s *shower) known(frame *eval.Frame, e syntax.Expr) (v value.Value, known b
 	return v, err == nil
 }
 
-// repeat shows the steps once, with the name of the item, because a list can be long.
-func (s *shower) repeat(frame *eval.Frame, step *syntax.For) {
-	if list, known := s.known(frame, step.Items); known && len(list.Items()) == 0 {
-		return
-	}
-	title := diagnostic.Say("for <name> in <items>", diagnostic.FromFile(step.Name.Name), s.value(frame, step.Items))
-	forgetAfter(frame, step) // an earlier item can have changed them
-	s.block(title, func() { s.steps(frame, step.Body.Steps, true) })
-	forgetAfter(frame, step)
-}
-
 // value shows a known value, or else the text of the file with the names that have one filled in.
 func (s *shower) value(frame *eval.Frame, e syntax.Expr) diagnostic.Text {
+	if s.silent {
+		return diagnostic.Text{}
+	}
 	if v, known := s.known(frame, e); known {
 		return eval.Shown(v)
 	}
@@ -410,11 +266,23 @@ func (s *shower) value(frame *eval.Frame, e syntax.Expr) diagnostic.Text {
 		}
 		return eval.ShownList(items)
 	}
+	s.names(e)
 	return written(s.world.Project, e)
+}
+
+func (s *shower) written(piece check.Piece) diagnostic.Text {
+	if s.silent {
+		return diagnostic.Text{}
+	}
+	s.names(piece)
+	return written(s.world.Project, piece)
 }
 
 // written gives a piece as the file has it, with *** for what it compares with a secret.
 func written(project *check.Project, piece check.Piece) diagnostic.Text {
+	if syntax.GoesOn(piece) {
+		return onOneLine(project, piece)
+	}
 	text, start := []rune(project.Written(piece)), piece.Place()
 	hidden := besideSecrets(project, piece)
 	slices.Reverse(hidden)
@@ -425,6 +293,46 @@ func written(project *check.Project, piece check.Piece) diagnostic.Text {
 		}
 	}
 	return diagnostic.FromFile(string(text))
+}
+
+// onOneLine is written for a question, or a value with one, that takes several lines.
+func onOneLine(project *check.Project, piece check.Piece) diagnostic.Text {
+	group := func(question syntax.Question) diagnostic.Text {
+		if _, isLogic := question.(*syntax.Logic); isLogic {
+			return diagnostic.Say("(<question>)", written(project, question))
+		}
+		return written(project, question)
+	}
+	// written gives every other piece.
+	//exhaustive:ignore
+	switch piece := piece.(type) {
+	case *syntax.Logic:
+		parts := make([]diagnostic.Text, len(piece.Parts))
+		for i, part := range piece.Parts {
+			parts[i] = group(part)
+		}
+		if piece.Op == "or" {
+			return diagnostic.Join(parts, " or ")
+		}
+		return diagnostic.Join(parts, " and ")
+	case *syntax.Not:
+		return diagnostic.Say("not (<question>)", written(project, piece.Question))
+	case *syntax.Comparison:
+		right := written(project, piece.Right)
+		if project.IsSecret(piece.Left) && len(literal(piece.Right)) > 0 {
+			right = diagnostic.Say("***")
+		}
+		return diagnostic.Say("<left> <sign> <right>", written(project, piece.Left), diagnostic.FromFile(piece.Op), right)
+	case *syntax.List:
+		items := make([]diagnostic.Text, len(piece.Items))
+		for i, item := range piece.Items {
+			items[i] = written(project, item)
+		}
+		return eval.ShownList(items)
+	case *syntax.Conditional:
+		return diagnostic.Say("<value> if <question> else <other>", written(project, piece.Then), written(project, piece.Question), written(project, piece.Else))
+	}
+	return diagnostic.FromFile(project.Written(piece))
 }
 
 // besideSecrets gives the places, in order, of the texts and numbers that a piece compares with a secret,
@@ -484,6 +392,9 @@ func literal(e syntax.Expr) []diagnostic.Place {
 
 // words shows each argument of a command. A name without a known value stays as ${name}.
 func (s *shower) words(frame *eval.Frame, words []syntax.Word) []diagnostic.Text {
+	if s.silent {
+		return nil
+	}
 	var shown []diagnostic.Text
 	for _, word := range words {
 		if word.Spread == nil {
@@ -492,6 +403,7 @@ func (s *shower) words(frame *eval.Frame, words []syntax.Word) []diagnostic.Text
 		}
 		list, known := s.known(frame, word.Spread)
 		if !known {
+			s.name(word.Spread.Name)
 			shown = append(shown, value.Mark(word.Spread.Name+"..."))
 			continue
 		}
@@ -503,6 +415,9 @@ func (s *shower) words(frame *eval.Frame, words []syntax.Word) []diagnostic.Text
 }
 
 func (s *shower) text(frame *eval.Frame, parts []syntax.Part) diagnostic.Text {
+	if s.silent {
+		return diagnostic.Text{}
+	}
 	texts := make([]diagnostic.Text, len(parts))
 	for i, part := range parts {
 		if part.Name == nil {
@@ -511,6 +426,7 @@ func (s *shower) text(frame *eval.Frame, parts []syntax.Part) diagnostic.Text {
 		}
 		v, known := s.known(frame, part.Name)
 		if !known {
+			s.name(part.Name.Name)
 			texts[i] = value.Mark(part.Name.Name)
 			continue
 		}

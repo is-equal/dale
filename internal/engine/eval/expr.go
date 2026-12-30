@@ -17,14 +17,17 @@ func NeverOver() error { return nil }
 // Expr gives the value of an expression that is not a run. A search can take long, so it asks over again and again and
 // ends at its first error.
 func (f *Frame) Expr(e syntax.Expr, over func() error) (value.Value, error) {
+	if option, ok := f.world.Project.OptionIn(e); ok {
+		return value.NewOption(option), nil
+	}
 	// A forgotten value gives the error below.
 	//exhaustive:ignore
 	switch e := e.(type) {
 	case *syntax.Text:
-		return f.Join(e.Parts)
+		return f.text(e)
 	case *syntax.YesNo:
 		answer := value.NewBool(e.Value)
-		if f.world.Project.IsOption(e) {
+		if f.world.Project.KindOf(e) == syntax.ChoiceType {
 			return value.NewOption(answer.Reveal()), nil
 		}
 		return answer, nil
@@ -45,6 +48,23 @@ func (f *Frame) Expr(e syntax.Expr, over func() error) (value.Value, error) {
 		return f.action(e, over)
 	}
 	return value.Value{}, fmt.Errorf("dale %s has no value for %T", syntax.CurrentVersion, e)
+}
+
+// text gives the option or the yes or no that a written text is in its place.
+func (f *Frame) text(e *syntax.Text) (value.Value, error) {
+	v, err := f.Join(e.Parts)
+	if err != nil {
+		return value.Value{}, err
+	}
+	// Every other text stays a text.
+	//exhaustive:ignore
+	switch f.world.Project.KindOf(e) {
+	case syntax.ChoiceType:
+		return value.NewOption(v.Reveal()), nil
+	case syntax.YesNoType:
+		return value.NewBool(v.Reveal() == "yes"), nil
+	}
+	return v, nil
 }
 
 func (f *Frame) list(e *syntax.List, over func() error) (value.Value, error) {
@@ -75,7 +95,7 @@ func (f *Frame) Name(n *syntax.Name) (value.Value, error) {
 	}
 	v, ok := names[n.Name]
 	if !ok {
-		return value.Value{}, &MissingError{n.Name}
+		return value.Value{}, &MissingError{Name: n.Name}
 	}
 	return v.Value, nil
 }
@@ -95,7 +115,7 @@ func (f *Frame) ready(name string) (value.Value, error) {
 			return f.output.Value, nil
 		}
 	}
-	return value.Value{}, &MissingError{name}
+	return value.Value{}, &MissingError{Name: name}
 }
 
 // maxText stops lines such as b = "${a}${a}", where each one doubles the memory.
@@ -234,12 +254,27 @@ func (f *Frame) Question(q syntax.Question, over func() error) (bool, error) {
 		yes, err := f.Question(q.Question, over)
 		return !yes, err
 	case *syntax.Asked:
-		v, err := f.Expr(q.Value, over)
-		return err == nil && v.Bool(), err
+		return f.asked(q.Value, over)
 	case *syntax.Comparison:
 		return f.comparison(q, over)
 	}
 	return false, fmt.Errorf("dale %s has no answer for %T", syntax.CurrentVersion, q)
+}
+
+// asked refuses a value that is neither yes nor no, because a "no" in its place runs the wrong side in silence. An empty
+// value is a no, because a line can make a variable of the environment empty.
+func (f *Frame) asked(e syntax.Expr, over func() error) (bool, error) {
+	v, err := f.Expr(e, over)
+	if err != nil {
+		return false, err
+	}
+	text := v.Reveal()
+	if v.Kind() != value.List && v.Kind() != value.Nil && (text == "yes" || text == "no" || text == "") {
+		return text == "yes", nil
+	}
+	written := diagnostic.FromFile(f.world.Project.Written(e))
+	return false, diagnostic.Make(diagnostic.WrongType, e.Place()).WithMessage(diagnostic.Say("<name> is <value>", written, Shown(v))).
+		WithCause(diagnostic.Say("a question needs a yes or no"))
 }
 
 func (f *Frame) comparison(q *syntax.Comparison, over func() error) (bool, error) {
@@ -281,17 +316,16 @@ func (f *Frame) action(a *syntax.Action, over func() error) (value.Value, error)
 
 func (f *Frame) answer(a *syntax.Action, subject value.Value, over func() error) (value.Value, error) {
 	switch a.Form {
-	case syntax.FileExists:
-		return exists(system.FileExists(f.Path(subject)))
-	case syntax.FolderExists:
-		return exists(system.FolderExists(f.Path(subject)))
-	case syntax.FileRead:
-		text, err := system.ReadText(f.Path(subject))
-		return value.NewText(text), err
+	case syntax.FileExists, syntax.FolderExists, syntax.FileRead:
+		return f.disk(a.Form, subject)
 	case syntax.FolderGlob:
 		return f.glob(a, subject, over)
 	case syntax.ProgramExists:
-		_, found := f.Env.LookPath(f.world.Root, subject.Reveal())
+		start, err := f.Start()
+		if err != nil {
+			return value.Value{}, err
+		}
+		_, found := f.Env.LookPath(start, subject.Reveal())
 		return value.NewBool(found), nil
 	case syntax.TextLines:
 		return value.Lines(subject), nil
@@ -304,11 +338,26 @@ func (f *Frame) answer(a *syntax.Action, subject value.Value, over func() error)
 	case syntax.TextExtract:
 		pattern, err := f.pattern(a.Pattern)
 		if err != nil {
-			return value.Value{}, err
+			return value.Value{}, f.explain(err, shownSubject(a, subject), a.Pattern.At)
 		}
 		return f.world.apart(over, func() (value.Value, error) { return value.Extract(subject, pattern) })
 	}
 	return value.Value{}, fmt.Errorf("dale %s does not run %s", syntax.CurrentVersion, a.Form)
+}
+
+func (f *Frame) disk(form syntax.Form, subject value.Value) (value.Value, error) {
+	path, err := f.Path(subject)
+	if err != nil {
+		return value.Value{}, err
+	}
+	switch form {
+	case syntax.FileExists:
+		return exists(system.FileExists(path))
+	case syntax.FolderExists:
+		return exists(system.FolderExists(path))
+	}
+	text, err := system.ReadText(path)
+	return value.NewText(text), err
 }
 
 // exists is no for a loop of links, as for a broken link. A step that needs the path still shows the reason of the system.
@@ -328,13 +377,17 @@ func (f *Frame) glob(a *syntax.Action, folder value.Value, over func() error) (v
 		return value.Value{}, diagnostic.Make(diagnostic.EmptyPath, a.Argument.Place()).
 			WithMessage(diagnostic.Say("the pattern is empty")).WithCause(diagnostic.Say("a value in the pattern is empty"))
 	}
-	search := joinPath(folder.Text(), pattern.Text())
-	found, err := system.Glob(f.world.Root, folder.Reveal(), pattern.Reveal(), over)
+	start, err := f.Start()
+	if err != nil {
+		return value.Value{}, err
+	}
+	search := f.joinPath(folder.Text(), pattern.Text())
+	found, err := system.Glob(start, folder.Reveal(), pattern.Reveal(), over)
 	refused, ok := errors.AsType[*system.Error](err)
 	if ok && refused.ID == diagnostic.GlobSign {
 		return value.Value{}, diagnostic.Make(refused.ID, a.Argument.Place(), pattern.Text())
 	}
-	if ok && refused.Folder != "" && pattern.HasSecret() {
+	if ok && refused.Folder != "" && (pattern.HasSecret() || f.world.hides(diagnostic.Say("<folder>/<name>", folder.Text(), pattern.Text()))) {
 		unnamed := *refused
 		unnamed.Folder = "" // a name of the disk can be the secret
 		return value.Value{}, f.ExplainPath(&unnamed, search, a.At)
@@ -353,15 +406,12 @@ func (f *Frame) pattern(p *syntax.Pattern) (*value.Pattern, error) {
 	return value.CompilePattern(source, p.Letters)
 }
 
-// Path gives the absolute path of a path of the file, which starts at the root.
-func (f *Frame) Path(v value.Value) string { return system.Resolve(f.world.Root, v.Reveal()) }
-
 // Add runs the step "list NAME add item".
 func (f *Frame) Add(a *syntax.Action, over func() error) error {
 	name := a.Subject.(*syntax.Name)
 	list, ok := f.locals[name.Name]
 	if !ok {
-		return &MissingError{name.Name}
+		return &MissingError{Name: name.Name}
 	}
 	item, err := f.Expr(a.Argument, over)
 	if err != nil {

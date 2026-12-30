@@ -3,6 +3,8 @@ package eval
 import (
 	"errors"
 	"path"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -58,7 +60,7 @@ func explainValue(e *value.Error, name diagnostic.Text, at diagnostic.Place) err
 		return diagnostic.Make(e.ID, at).WithMessage(diagnostic.Say("the text to find is empty")).
 			WithCause(diagnostic.Say("every text contains an empty text"))
 	case diagnostic.BadPattern:
-		return diagnostic.New(e.ID, at, e.Detail)
+		return diagnostic.Make(e.ID, at, diagnostic.FromFile(e.Detail)) // it has no value from outside
 	case diagnostic.NotAValueOf:
 		return diagnostic.Make(e.ID, at).WithMessage(diagnostic.Say("<name> is <value>", name, got(e, name.String(), check.Type{}))).
 			WithCause(diagnostic.Say("<name> accepts <options>", name, diagnostic.FromFile(strings.Join(e.Options, ", "))))
@@ -76,6 +78,9 @@ func (f *Frame) ExplainPath(err error, shown diagnostic.Text, at diagnostic.Plac
 	switch e.ID {
 	case diagnostic.FileMissing, diagnostic.FolderMissing:
 		d := diagnostic.Make(diagnostic.FileMissing, at, shown)
+		if !f.here.IsRoot() && !filepath.IsAbs(strings.Trim(shown.String(), `"`)) {
+			d = d.WithCause(diagnostic.Say("it starts from the folder <folder>", f.Shown(f.here)))
+		}
 		if near := f.Nearest(shown); near != "" {
 			return d.Suggest(near)
 		}
@@ -91,7 +96,7 @@ func (f *Frame) ExplainPath(err error, shown diagnostic.Text, at diagnostic.Plac
 			WithCause(diagnostic.Say("file reads up to 16 MB, and stdin file gives any size to a program"))
 	case diagnostic.SystemRefused:
 		if e.Folder != "" {
-			shown = joinPath(shown, diagnostic.Outside(e.Folder))
+			shown = f.joinPath(shown, diagnostic.Outside(e.Folder))
 		}
 		return diagnostic.Make(e.ID, at, shown, diagnostic.FromFile(e.Verb), diagnostic.Reason(e.Err))
 	}
@@ -99,28 +104,43 @@ func (f *Frame) ExplainPath(err error, shown diagnostic.Text, at diagnostic.Plac
 }
 
 // Nearest gives the file or the folder with the closest name, or nothing.
-func (f *Frame) Nearest(shown diagnostic.Text) string {
-	siblings, err := system.List(f.world.Root, path.Dir(shown.String()))
+func (f *Frame) Nearest(shown diagnostic.Text) string { return f.nearest(shown, false) }
+
+// NearestFolder is Nearest for a place that takes only a folder.
+func (f *Frame) NearestFolder(shown diagnostic.Text) string { return f.nearest(shown, true) }
+
+func (f *Frame) nearest(shown diagnostic.Text, onlyFolders bool) string {
+	start, err := f.Start()
 	if err != nil {
 		return ""
+	}
+	siblings, err := system.List(start, path.Dir(shown.String()))
+	if err != nil {
+		return ""
+	}
+	if onlyFolders {
+		siblings = slices.DeleteFunc(siblings, func(name string) bool {
+			isFile, err := system.FileExists(system.Resolve(start, name))
+			return err != nil || isFile
+		})
 	}
 	return diagnostic.Nearest(shown.String(), siblings)
 }
 
-// joinPath is path.Join for two paths that a message shows.
-func joinPath(folder, name diagnostic.Text) diagnostic.Text {
+// joinPath puts two paths that a message shows together, without each "." and each "/" too many. It keeps each "..",
+// because after a link the shorter path is of another place: "link/.." is the folder around the target of the link.
+func (f *Frame) joinPath(folder, name diagnostic.Text) diagnostic.Text {
+	whole := diagnostic.Say("<folder>/<name>", folder, name)
+	return f.world.Shortened(whole, cleanPath(folder, whole))
+}
+
+func cleanPath(folder, path diagnostic.Text) diagnostic.Text {
 	var parts []diagnostic.Text
-	parent := diagnostic.Say("..")
-	whole := diagnostic.Say("<folder>/<name>", folder, name).Split('/')
+	whole := path.Split('/')
 	isAbsolute := folder.Raw() != "" && whole[0].Raw() == ""
 	for _, part := range whole {
-		last := len(parts) - 1
-		switch {
-		case part.Raw() == "" || part.Raw() == ".":
-		case part.Raw() != parent.Raw() || last < 0 && !isAbsolute || last >= 0 && parts[last].Raw() == parent.Raw():
+		if part.Raw() != "" && part.Raw() != "." {
 			parts = append(parts, part)
-		case last >= 0:
-			parts = parts[:last]
 		}
 	}
 	joined := diagnostic.Join(parts, "/")

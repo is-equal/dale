@@ -62,7 +62,7 @@ func TestAWaitEndsAtTheFirstOfWhatComesTheLimitAndCtrlC(t *testing.T) {
 					r := &runner{Options: Options{Now: time.Now, Screen: neverLost{}, Interrupted: closesAfter(one.pressed), Programs: neverStarts{forced: closesAfter(one.forced)}}}
 					s := &scope{task: &task{r: r}, cleanup: one.cleanup}
 					if one.limit != 0 {
-						s.limit = &limit{began.Add(one.limit)}
+						s.limit = &limit{at: began.Add(one.limit)}
 					}
 					_, err := wait(s, closesAfter(one.comes))
 					got := ""

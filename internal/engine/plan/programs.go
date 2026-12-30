@@ -2,6 +2,7 @@ package plan
 
 import (
 	"errors"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
@@ -39,7 +40,15 @@ type Use struct {
 	Found   bool
 	literal bool
 	File    ProgramFile
+	// From is the folder where a program with a path starts, as a message writes it. It is empty in the project folder and
+	// for a name that the PATH finds.
+	From diagnostic.Text
+	from string // the real one, because two ins can write one folder in two ways, as "." and "web/.."
 }
+
+// Same tells whether two uses run the same program. A path starts from the folder of its in, so ./tool in two folders is two
+// programs.
+func (u Use) Same(other Use) bool { return u.Program == other.Program && u.from == other.from }
 
 // FileUse is one place that gives a program a known file of stdin that no program can read.
 type FileUse struct {
@@ -57,6 +66,14 @@ type ProgramFile struct {
 	HasSecret bool
 	// NoFolder is the folder of the in, if it does not exist. It is empty for any other reason.
 	NoFolder diagnostic.Text
+	// isFile tells whether NoFolder is a file.
+	isFile bool
+	// Folder is the folder of the in, for a program with a path that is not there. It is empty in the project folder.
+	Folder diagnostic.Text
+	// in is the place of that in.
+	in diagnostic.Place
+	// Moved is the word that finds the program, or the folder of the in, if it is only where dale 0.1.1 looked for it.
+	Moved diagnostic.Text
 }
 
 // walk finds the programs of the plan and the known files of stdin that are missing. Its error is a
@@ -65,19 +82,29 @@ func (p *Plan) walk() error {
 	w := newWalker(p.World)
 	w.plan = p
 	w.visit(p.Tasks[len(p.Tasks)-1], situation{})
-	p.Uses = w.settled()
+	p.Uses, p.Moved = w.settled(), w.moved
 	if len(w.files) > 0 {
 		p.MissingFile = w.files[0].Problem
 	}
 	return w.wrongValue
 }
 
-// AllUses finds the programs of all the tasks of the files, whatever the values are, and the files of stdin that no
-// program can read. It leaves out a file that a task asks about or that an earlier step can make.
-func AllUses(world *eval.World, env system.Env) ([]Use, []FileUse, error) {
-	top, err := world.Top(env, nil)
+// Found is what the check of the file finds on this computer.
+type Found struct {
+	Uses []Use
+	// Files has the files of stdin that no program can read. It leaves out a file that a task asks about or that an earlier
+	// step can make.
+	// The folder of an in is here too.
+	Files []FileUse
+	// Paths has a warning for each path that exists as the other kind, or that starts in another folder than before.
+	Paths []diagnostic.Problem
+}
+
+// AllUses looks at all the tasks of the files, whatever the values are.
+func AllUses(world *eval.World, env system.Env) (Found, error) {
+	top, _, err := world.Top(env)
 	if err != nil {
-		return nil, nil, err
+		return Found{}, err
 	}
 	w := newWalker(world)
 	w.onlyChecks = true
@@ -88,21 +115,33 @@ func AllUses(world *eval.World, env system.Env) ([]Use, []FileUse, error) {
 		w.body(frame, task.Decl.Body.Steps, situation{})
 	}
 	files := slices.DeleteFunc(w.files, func(f FileUse) bool { return slices.Contains(w.askedFiles, f.Task+" "+f.written) })
-	return w.settled(), files, w.wrongValue
+	uses := w.settled()
+	// All the tasks that use a folder stay, because the warning names them.
+	folders := slices.DeleteFunc(w.folders, func(f FileUse) bool { return isSaid(f.Problem.Place, uses, files) })
+	files = append(files, folders...)
+	return Found{uses, files, append(w.kinds.warnings(), w.notSaid(uses, files)...)}, w.wrongValue
 }
 
-// Require gives the error of the first program that must exist and does not. The name of a task is wrong in the file
-// itself, so it is an error also in a step that may not run.
+// Require gives the error of the first program that must exist and does not. A task in the place of a program comes first,
+// because it is wrong in the file itself.
 func Require(project *check.Project, uses []Use) error {
+	if err := NoTaskAsProgram(project, uses); err != nil {
+		return err
+	}
 	for _, use := range uses {
-		if use.Found {
-			continue
-		}
-		if (use.Need == Always || use.Need == MayNotRun) && use.literal && use.Program != use.Task && project.Task(use.Program) != nil {
-			return taskAsProgram(project, use)
-		}
-		if use.Need == Always {
+		if !use.Found && use.Need == Always {
 			return NotInstalled(project, use, uses)
+		}
+	}
+	return nil
+}
+
+// NoTaskAsProgram gives the error of the first step that runs a task as a program. The name is wrong in the file itself, so
+// it is an error also in a step that may not run and in a dry run, which a missing program does not stop.
+func NoTaskAsProgram(project *check.Project, uses []Use) error {
+	for _, use := range uses {
+		if !use.Found && (use.Need == Always || use.Need == MayNotRun) && use.literal && use.Program != use.Task && project.Task(use.Program) != nil {
+			return taskAsProgram(project, use)
 		}
 	}
 	return nil
@@ -117,9 +156,6 @@ func (w *walker) visit(task *Task, now situation) {
 		w.visited = map[*Task]bool{}
 	}
 	w.visited[task] = true
-	if task.unreached {
-		now = situation{need: InIf, unsure: true, chance: neverRuns}
-	}
 	caller := w.walking
 	w.walking = begin(task, task.Name())
 	w.body(task.Frame.Clone(), task.Check.Decl.Body.Steps, now)
@@ -138,7 +174,7 @@ func (w *walker) needs(line *syntax.Needs, now situation) {
 	}
 	group := w.current.Group(line)
 	for _, task := range group.Tasks {
-		if group.reached || task.unreached { // if not, another line starts this task
+		if group.Reached || task.unreached { // if not, another line starts this task
 			w.visit(task, now)
 		}
 	}
@@ -203,7 +239,7 @@ func NotInstalled(project *check.Project, missing Use, uses []Use) diagnostic.Pr
 	var tasks []diagnostic.Text
 	var file ProgramFile
 	for _, use := range uses {
-		if use.Program != missing.Program || use.Need != Always {
+		if !use.Same(missing) || use.Need != Always {
 			continue
 		}
 		if !use.Found && file.Path == "" {
@@ -217,7 +253,30 @@ func NotInstalled(project *check.Project, missing Use, uses []Use) diagnostic.Pr
 	if project.Function(missing.Program) != nil {
 		return d
 	}
-	return d.WithCause(Together(tasks, diagnostic.Say("uses it"), diagnostic.Say("use it")))
+	cause := Together(tasks, diagnostic.Say("uses it"), diagnostic.Say("use it"))
+	if d.Cause != "" {
+		cause = diagnostic.Join([]diagnostic.Text{d.CauseText(), cause}, "\n")
+	}
+	return d.WithCause(cause)
+}
+
+// MovedProgram gives the word that finds the missing program of a line, if it is only where dale 0.1.1 looked for it.
+func (p *Plan) MovedProgram(at diagnostic.Place, path string) diagnostic.Text {
+	i := slices.IndexFunc(p.Uses, func(use Use) bool {
+		return use.Place == at && use.File.Path == path && use.File.NoFolder == (diagnostic.Text{})
+	})
+	if i < 0 {
+		return diagnostic.Text{}
+	}
+	return p.Uses[i].File.Moved
+}
+
+// shellWords has the words of a shell that people take for programs, with what dale has in their place. cd has its own error.
+var shellWords = map[string]string{
+	"exit":   "fail stops the task with an error, and return ends it",
+	"export": "env NAME = \"…\" gives a variable to the programs below it",
+	"source": "env NAME: text reads a variable that dale got from outside",
+	"set":    "a task already stops at the first command that fails",
 }
 
 // CannotRun is the error of a program that LookPath did not find. LookPath still gives the file of a
@@ -230,14 +289,24 @@ func CannotRun(project *check.Project, program diagnostic.Text, file ProgramFile
 			WithSuggestion(diagnostic.Say("run <name>", program))
 	}
 	if file.NoFolder != (diagnostic.Text{}) {
-		return diagnostic.Make(diagnostic.FolderMissing, at, file.NoFolder).WithCause(diagnostic.Text{}).WithSuggestion(diagnostic.Text{})
+		return eval.MissingFolder(at, file.NoFolder, file.isFile, file.Moved)
+	}
+	if program.String() == "" {
+		return d.WithMessage(diagnostic.Say("the name of the program is empty"))
 	}
 	if file.Path == "" {
+		if advice, isShell := shellWords[program.String()]; isShell {
+			return d.WithCause(diagnostic.Say("<word> is a word of the shell and no program. <advice>", program, diagnostic.FromFile(advice)))
+		}
 		return d
 	}
 	exists, err := system.Exists(file.Path)
 	if err == nil && !exists {
-		return diagnostic.Make(diagnostic.ProgramMissing, at, program).WithCause(diagnostic.Text{})
+		missing := diagnostic.Make(diagnostic.ProgramMissing, at, program).WithCause(diagnostic.Text{}).WithSuggestion(file.Moved)
+		if file.Folder != (diagnostic.Text{}) && !filepath.IsAbs(program.String()) {
+			return missing.WithCause(diagnostic.Say("it starts from the folder <folder>", file.Folder))
+		}
+		return missing
 	}
 	d.ID = diagnostic.CannotStart
 	if err != nil {
@@ -272,10 +341,14 @@ func shownFile(path string, program diagnostic.Text) diagnostic.Text {
 // situation is what is around a step.
 type situation struct {
 	need   Need
-	folder syntax.Expr
-	frame  *eval.Frame // of the folder
-	unsure bool        // an earlier step can end the function or the task
+	unsure bool // an earlier step can end the function or the task
 	chance chance
+}
+
+// after gives the situation of the line below a block that surely runs. last is the one below its last line.
+func (now situation) after(last situation) situation {
+	now.unsure, now.chance = last.unsure, last.chance
+	return now
 }
 
 // maybe is the situation of a block that may not run.
@@ -294,7 +367,9 @@ func (now situation) within(need Need) situation {
 
 // demands tells whether dale needs the files and the values of the step before the start. A program by its name needs
 // only Always, because to stop in the middle of a task costs more than to ask for a program that it normally uses.
-func (now situation) demands() bool { return now.need == Always && !now.unsure }
+func (now situation) demands() bool {
+	return now.need == Always && !now.unsure && now.chance != neverRuns
+}
 
 // place is where dale searches a program. Most tasks call the same few ones, so the walker searches each once.
 type place struct{ folder, name, path, extensions string }
@@ -329,8 +404,11 @@ type walker struct {
 	asked      []string
 	files      []FileUse
 	askedFiles []string // each one as the file writes it
-	began      bool     // a program runs before this step, and it can make a file
-	wrongValue error    // the first one
+	folders    []FileUse
+	kinds      kinds
+	moved      []diagnostic.Problem
+	began      bool  // a program runs before this step, and it can make a file
+	wrongValue error // the first one
 	seen       map[Use]bool
 	fails      map[*check.Function]bool // the answers of functionCanFail
 	// onlyChecks is for --check. It runs nothing, so it looks at each value and file also in a block that may not run.
@@ -394,31 +472,42 @@ func (w *walker) body(frame *eval.Frame, steps []syntax.Step, now situation) {
 	w.exits = around
 }
 
-func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) {
+// steps gives the situation of the line below the steps.
+func (w *walker) steps(frame *eval.Frame, steps []syntax.Step, now situation) situation {
 	for _, step := range steps {
 		if exit, ok := step.(*syntax.OnExit); ok {
-			atExit := frame.Clone()
+			atExit, here := frame.Clone(), now
 			w.exits = append(w.exits, func(all []syntax.Step) {
 				forgetBefore(atExit, exit, all)
-				w.steps(atExit, exit.Body.Steps, now)
+				w.steps(atExit, exit.Body.Steps, here)
 			})
 			continue
 		}
-		w.step(frame, step, now)
-		now.unsure = now.unsure || canReturn([]syntax.Step{step}) || w.canFail([]syntax.Step{step})
-		if now.chance == runs && canReturn([]syntax.Step{step}) {
-			now.chance = canRun
-		}
+		now = now.after(w.step(frame, step, now))
 	}
+	return now
+}
+
+// below gives the situation of the line below a step, when only the run knows which of its blocks run.
+func (w *walker) below(step syntax.Step, now situation) situation {
+	one := []syntax.Step{step}
+	if canReturn(one) {
+		now.chance = max(now.chance, canRun)
+	}
+	now.unsure = now.unsure || canReturn(one) || w.canFail(one)
+	return now
 }
 
 // canFail tells whether one of the steps, also inside a block or a function, has a fail that no on error handles.
 func (w *walker) canFail(steps []syntax.Step) bool {
-	return has(steps, func(step syntax.Step) bool {
-		return syntax.Ends(step) == syntax.EndOfTask || slices.ContainsFunc(unhandled(step), func(c *syntax.Command) bool {
-			call := w.world.Project.CallOf(c)
-			return call != nil && w.functionCanFail(call.Function)
-		})
+	return has(steps, func(step syntax.Step) bool { return syntax.Ends(step) == syntax.EndOfTask || w.callCanFail(step) })
+}
+
+// callCanFail is canFail for the functions that a step itself calls, without its blocks.
+func (w *walker) callCanFail(step syntax.Step) bool {
+	return slices.ContainsFunc(unhandled(step), func(c *syntax.Command) bool {
+		call := w.world.Project.CallOf(c)
+		return call != nil && w.functionCanFail(call.Function)
 	})
 }
 
@@ -434,9 +523,13 @@ func (w *walker) functionCanFail(f *check.Function) bool {
 
 // unhandled gives the commands of a step without an on error.
 func unhandled(step syntax.Step) []*syntax.Command {
-	// Only these steps can have an on error.
+	// Only these steps can have an on error. In the ones of name = run …, it is the only block.
 	//exhaustive:ignore
 	switch s := step.(type) {
+	case *syntax.Assign, *syntax.EnvSet:
+		if len(syntax.Blocks(s)) > 0 {
+			return nil
+		}
 	case *syntax.Run:
 		if s.OnError != nil {
 			return nil
@@ -472,22 +565,37 @@ func (w *walker) refuse(err error, now situation) {
 	}
 }
 
-func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
+// step gives the situation of the line below. The walker looks itself into a block that surely runs.
+func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) (after situation) {
 	w.visits++
+	if w.plan != nil && !w.plan.reached[step] {
+		now.chance = neverRuns
+	}
 	w.pipe(step, now)
 	project := w.world.Project
 	switch s := step.(type) {
 	case *syntax.Assign:
+		frame.HideNext(s)
 		w.value(frame, s.Value, now)
 		w.refuse(preview(project, frame, s), now)
+		forgetAfter(frame, s)
 	case *syntax.EnvSet:
+		frame.HideNext(s)
 		w.value(frame, s.Value, now)
 		w.refuse(previewEnv(project, frame, s), now)
+		forgetAfter(frame, s)
+	case *syntax.EnvDecl:
+		if !project.ReadsInIf(s) {
+			w.meetUnknown(s)
+			break
+		}
+		_ = frame.Declare(s) // look already refused the call if the line surely runs
 	case *syntax.Run:
 		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
 		if s.OnError == nil {
-			w.block(frame, s.Then, now)
-			return
+			after = w.block(frame, s.Then, now)
+			after.unsure = after.unsure || w.callCanFail(s)
+			return after
 		}
 		w.block(frame, s.Then, now.maybe())
 		forgetAfter(frame, s)
@@ -495,12 +603,12 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 		w.attempt(frame, &s.Command, s.Stdin, s.OnError, now)
 		forgetAfter(frame, s)
 	case *syntax.In:
-		now.folder, now.frame = s.Folder, frame.Clone()
-		w.steps(frame, s.Body.Steps, now)
+		defer frame.In(w.open(frame, s.Folder, now))()
+		return w.steps(frame, s.Body.Steps, now)
 	case *syntax.If:
-		w.choose(frame, s, now)
+		return w.choose(frame, s, now)
 	case *syntax.For:
-		w.repeat(frame, s, now)
+		return w.repeat(frame, s, now)
 	case *syntax.Return:
 		w.value(frame, s.Value, now)
 	case *syntax.Action:
@@ -511,6 +619,7 @@ func (w *walker) step(frame *eval.Frame, step syntax.Step, now situation) {
 	default:
 		w.meetUnknown(step)
 	}
+	return w.below(step, now)
 }
 
 func (w *walker) action(frame *eval.Frame, a *syntax.Action) {
@@ -546,33 +655,41 @@ func (w *walker) attempt(frame *eval.Frame, c *syntax.Command, in *syntax.Stdin,
 	if onError != nil {
 		inside = now.within(WithOnError)
 	}
+	back := w.enterFolder(frame, c, inside)
 	w.stdin(frame, in, inside)
+	back()
 	w.command(frame, c, inside)
 	if onError != nil {
 		w.steps(frame.Clone(), onError.Steps, now.maybe())
 	}
 }
 
-func (w *walker) block(frame *eval.Frame, block *syntax.Block, now situation) {
-	if block != nil {
-		w.steps(frame, block.Steps, now)
+func (w *walker) block(frame *eval.Frame, block *syntax.Block, now situation) (after situation) {
+	if block == nil {
+		return now
 	}
+	return w.steps(frame, block.Steps, now)
 }
 
-// choose looks at every side of an if. Only the side that runs can change the names after it.
-func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) {
+// choose looks at every side of an if. Only the side that runs can change the names after it, or end the task.
+func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) (after situation) {
+	asks := now
 	for _, branch := range s.Branches {
-		w.question(branch.Question)
+		w.question(frame, branch.Question, asks)
+		if yes, known := answer(w.world.Project, frame, branch.Question); known && yes {
+			asks.chance = neverRuns
+		}
 	}
 	running, known := chosen(w.world.Project, frame, s)
 	inside := now.within(InIf)
 	other := inside.maybe()
+	after = w.below(s, now)
 	if known {
-		other.chance = neverRuns
+		other.chance, after = neverRuns, now
 	}
 	for _, body := range bodies(s) {
 		if known && sameSteps(body, running) {
-			w.steps(frame, body, inside)
+			after = w.steps(frame, body, inside)
 			continue
 		}
 		w.steps(frame.Clone(), body, other)
@@ -580,11 +697,15 @@ func (w *walker) choose(frame *eval.Frame, s *syntax.If, now situation) {
 	if !known {
 		forgetAfter(frame, s)
 	}
+	return after
 }
 
 func sameSteps(a, b []syntax.Step) bool { return len(a) > 0 && len(b) > 0 && a[0] == b[0] }
 
-func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) {
+func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) (after situation) {
+	if action, ok := s.Items.(*syntax.Action); ok {
+		w.askPath(frame, action, now)
+	}
 	var items value.Value
 	var err error
 	known := w.world.Project.Known(s.Items)
@@ -595,17 +716,17 @@ func (w *walker) repeat(frame *eval.Frame, s *syntax.For, now situation) {
 		forgetAfter(frame, s) // an earlier item can have changed them
 		w.steps(frame, s.Body.Steps, now.maybe())
 		forgetAfter(frame, s)
-		return
+		return w.below(s, now)
 	}
 	for _, item := range items.Items() {
 		if w.isTired() {
 			frame.Forget(&s.Name)
-			w.steps(frame, s.Body.Steps, now)
-			return
+			return w.steps(frame, s.Body.Steps, now)
 		}
 		frame.Set(s.Name.Name, item)
-		w.steps(frame, s.Body.Steps, now)
+		now = w.steps(frame, s.Body.Steps, now)
 	}
+	return now
 }
 
 // value looks for a run and for program … exists in the right side of a line.
@@ -614,29 +735,43 @@ func (w *walker) value(frame *eval.Frame, e syntax.Expr, now situation) {
 	//exhaustive:ignore
 	switch e := e.(type) {
 	case *syntax.Capture:
-		w.command(frame, &e.Command, now)
+		w.attempt(frame, &e.Command, nil, e.OnError, now)
 	case *syntax.Action:
 		w.ask(e)
+		w.askPath(frame, e, now)
 	case *syntax.Conditional:
-		w.question(e.Question)
+		w.question(frame, e.Question, now)
 	}
 }
 
-func (w *walker) question(q syntax.Question) {
-	// A comparison, such as program … exists is yes, does not count as asking.
-	//exhaustive:ignore
+func (w *walker) question(frame *eval.Frame, q syntax.Question, now situation) {
+	//exhaustive:enforce
 	switch q := q.(type) {
 	case *syntax.Logic:
 		for _, part := range q.Parts {
-			w.question(part)
+			w.question(frame, part, now)
+			if yes, known := answer(w.world.Project, frame, part); known && yes == (q.Op == "or") {
+				now.chance = neverRuns // this part already decides
+			}
 		}
 	case *syntax.Not:
-		w.question(q.Question)
+		w.question(frame, q.Question, now)
 	case *syntax.Asked:
 		if action, ok := q.Value.(*syntax.Action); ok {
 			w.ask(action)
+			w.askPath(frame, action, now)
+		}
+	case *syntax.Comparison:
+		// A comparison, such as program … exists is yes, does not count as asking.
+		if action, ok := q.Left.(*syntax.Action); ok {
+			w.askPath(frame, action, now)
 		}
 	}
+}
+
+func (w *walker) askPath(frame *eval.Frame, a *syntax.Action, now situation) {
+	w.askKind(frame, a, now)
+	w.askMoved(frame, a, now)
 }
 
 func (w *walker) ask(a *syntax.Action) {
@@ -653,12 +788,16 @@ func (w *walker) ask(a *syntax.Action) {
 
 func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	project := w.world.Project
+	defer w.enterFolder(frame, c, now)()
 	if call := project.CallOf(c); call != nil {
 		if w.isTired() && w.brief[call.Function] {
 			return
 		}
 		w.brief[call.Function] = w.isTired()
-		w.body(w.enter(frame, call, now), call.Function.Decl.Body.Steps, situation{need: now.need, unsure: now.unsure, chance: now.chance})
+		w.body(w.enter(frame, call, now).frame, call.Function.Decl.Body.Steps, now)
+		return
+	}
+	if w.plan != nil && now.chance == neverRuns {
 		return
 	}
 	canBeMade := w.began
@@ -678,10 +817,13 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	if w.wrongValue == nil && now.chance != neverRuns && check.ShellHides(w.texts(frame, c.Words)) {
 		w.wrongValue = diagnostic.New(diagnostic.ShellCommand, first.At)
 	}
-	folder, written, known := w.folder(frame, c, now)
+	folder, err := frame.Start()
 	isPath := strings.Contains(words[0].Reveal(), "/")
-	if !known && isPath {
+	if err != nil && isPath {
 		return
+	}
+	if err != nil { // the PATH finds a program by its name, so its folder does not matter
+		folder = w.world.Root
 	}
 	// A program with a path is a file of the project, so the task can ask about it or make it.
 	if isPath && now.unsure {
@@ -692,16 +834,37 @@ func (w *walker) command(frame *eval.Frame, c *syntax.Command, now situation) {
 	}
 	file, found := w.lookPath(frame.Env, folder, words[0].Reveal())
 	literal := len(first.Parts) == 1 && first.Parts[0].Name == nil
-	noFolder := diagnostic.Text{}
+	here := frame.Here()
+	var from string
+	var fromShown diagnostic.Text
+	if isPath {
+		from = realFolder(folder)
+		if from != realFolder(w.world.Root) {
+			fromShown = frame.Shown(here)
+		}
+	}
+	missing := ProgramFile{Path: file, System: w.world.System.Name, HasSecret: here.HasSecret() || words[0].HasSecret()}
 	if isPath && !found {
+		missing.Moved = w.movedCommand(frame, first, words[0], file)
 		if exists, err := system.FolderExists(folder); err == nil && !exists {
-			noFolder = written.Text()
+			missing.NoFolder, missing.isFile, missing.in, missing.Moved = frame.Shown(here), here.IsFile(), here.At, w.folderMoved(here)
+		} else {
+			missing.Folder = fromShown
 		}
 	}
 	w.add(Use{
 		Program: words[0].String(), Shown: words[0].Text(), Need: now.need, Task: w.task, Place: first.At, Found: found, literal: literal,
-		File: ProgramFile{Path: file, System: w.world.System.Name, HasSecret: written.HasSecret() || words[0].HasSecret(), NoFolder: noFolder},
+		File: missing, From: fromShown, from: from,
 	})
+}
+
+// realFolder follows each link of the path, because the system does so before a "..": "link/.." is the folder around
+// the target of the link. A folder that is not there keeps its path, so that its program stays apart from the others.
+func realFolder(path string) string {
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		return real
+	}
+	return path
 }
 
 // texts gives the words of a command as far as the plan knows them.
@@ -720,12 +883,37 @@ func (w *walker) texts(frame *eval.Frame, words []syntax.Word) []string {
 	return texts
 }
 
+// entry is a function that a line calls.
+type entry struct {
+	frame *eval.Frame
+	// lacks has the declared variables without a value.
+	lacks []lack
+	// isKnown tells whether each param and each variable has its value, and canFail whether a param can refuse one.
+	isKnown, canFail bool
+}
+
+// lack is a variable that the plan cannot give a value.
+type lack struct {
+	decl *syntax.EnvDecl
+	err  error
+	// at is the call, if a line of the file gave the wrong value. A mistake of the environment has no place in the file.
+	at diagnostic.Place
+}
+
+// lackOf gives the lack its place, if the file and not the environment has the mistake.
+func lackOf(frame *eval.Frame, decl *syntax.EnvDecl, err error, at diagnostic.Place) lack {
+	if !frame.IsFromFile(decl.Name.Name) {
+		at = diagnostic.Place{}
+	}
+	return lack{decl, err, at}
+}
+
 // enter gives the frame of a function. A param that gets an unknown value has none, and so has @args.
-func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval.Frame {
+func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) entry {
 	inside := frame.Enter(nil)
 	inside.SetArgs(w.args(frame, call.Rest))
 	given := map[string]value.Value{}
-	unknown := []string{}
+	unknown, canFail := []string{}, false
 	for _, p := range call.Function.Params {
 		word, ok := call.Args[p.Name]
 		if !ok {
@@ -738,21 +926,24 @@ func (w *walker) enter(frame *eval.Frame, call *check.Call, now situation) *eval
 		}
 		if err != nil || w.isTired() || !known {
 			unknown = append(unknown, p.Name)
+			canFail = canFail || err != nil || p.Type.Kind != syntax.TextType || p.Type.List
 			continue
 		}
 		given[p.Name] = values[p.Name]
 	}
+	result := entry{frame: inside, isKnown: len(unknown) == 0, canFail: canFail}
 	for _, line := range check.Header(call.Function.Params, call.Function.Decl.Env) {
 		if line.Env != nil {
-			// A wrong default stops only the call: a step above it can change what the default reads, also one in an if.
-			_ = inside.Declare(line.Env)
+			if err := inside.Declare(line.Env); err != nil {
+				result.lacks, result.isKnown = append(result.lacks, lack{decl: line.Env, err: err}), false
+			}
 			continue
 		}
-		if !slices.Contains(unknown, line.Param.Name) {
-			_ = inside.Bind([]check.Variable{*line.Param}, given)
+		if !slices.Contains(unknown, line.Param.Name) && inside.Bind([]check.Variable{*line.Param}, given) != nil {
+			result.isKnown, result.canFail = false, true
 		}
 	}
-	return inside
+	return result
 }
 
 // args gives no value if the plan does not know one of the words.
@@ -785,23 +976,39 @@ func (w *walker) choices(frame *eval.Frame, word syntax.Word) {
 	}
 }
 
-// folder gives where a command runs, and the value of its in. Without an in, it is the root and an empty value.
-func (w *walker) folder(frame *eval.Frame, c *syntax.Command, now situation) (path string, written value.Value, known bool) {
-	folder := c.Folder
-	if folder == nil {
-		folder, frame = now.folder, now.frame
+// open gives the folder of an in as far as the plan knows it.
+func (w *walker) open(frame *eval.Frame, e syntax.Expr, now situation) eval.Folder {
+	if !w.world.Project.Known(e) {
+		return eval.Folder{Unknown: true}
 	}
-	if folder == nil {
-		return w.world.Root, value.Value{}, true
+	folder, err := frame.Open(e, eval.NeverOver)
+	if err != nil || folder.Path == "" {
+		return eval.Folder{Unknown: true}
 	}
-	if !w.world.Project.Known(folder) {
-		return w.world.Root, value.Value{}, false
+	w.warnMoved(frame, e, folder.Written, system.FolderExists, e.Place(), now)
+	w.findFolder(frame, folder, now)
+	return folder
+}
+
+// findFolder is only for the check of the file, because the run stops at the line anyway. A program above can create the
+// folder, and a task that asks about it knows that it can be missing.
+func (w *walker) findFolder(frame *eval.Frame, folder eval.Folder, now situation) {
+	if !w.onlyChecks || w.began || !now.demands() || w.movedAt(folder.At) != nil {
+		return
 	}
-	v, err := frame.Expr(folder, eval.NeverOver)
-	if err != nil || v.Reveal() == "" {
-		return w.world.Root, value.Value{}, false
+	if exists, err := system.FolderExists(folder.Path); err != nil || exists {
+		return
 	}
-	return frame.Path(v), v, true
+	near := diagnostic.Outside(frame.NearestFolder(folder.Written.Text()))
+	w.folders = append(w.folders, FileUse{Path: folder.Path, Task: w.task, Problem: frame.NoFolder(folder, near)})
+}
+
+// enterFolder is for the in before a run. It has its own folder only for the command and its stdin.
+func (w *walker) enterFolder(frame *eval.Frame, c *syntax.Command, now situation) (back func()) {
+	if c.Folder == nil {
+		return func() {}
+	}
+	return frame.In(w.open(frame, c.Folder, now))
 }
 
 func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
@@ -815,11 +1022,20 @@ func (w *walker) stdin(frame *eval.Frame, in *syntax.Stdin, now situation) {
 	if err != nil {
 		return
 	}
-	path := frame.Path(v)
+	path, err := frame.Path(v)
+	if err != nil {
+		return
+	}
 	file, err := system.OpenToRead(path)
 	if err != nil {
+		problem, here := frame.ExplainPath(err, v.Text(), in.Value.Place()), frame.Here()
+		if isThere, err := system.FolderExists(here.Path); !here.IsRoot() && err == nil && !isThere {
+			problem = frame.NoFolder(here, w.folderMoved(here))
+		} else if right, moved := w.movedPath(frame, in.Value, v, system.FileExists); moved {
+			problem = problem.WithSuggestion(right)
+		}
 		w.files = append(w.files, FileUse{
-			Path: path, Task: w.task, Problem: frame.ExplainPath(err, v.Text(), in.Value.Place()), written: w.world.Project.Written(in.Value),
+			Path: path, Task: w.task, Problem: problem, written: w.world.Project.Written(in.Value),
 		})
 		return
 	}

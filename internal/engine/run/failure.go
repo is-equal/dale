@@ -11,13 +11,15 @@ import (
 // failure is why a step stopped its task.
 type failure struct {
 	problem diagnostic.Problem
-	source  string // set if the message shows the line of the file
-	firm    bool   // the on error of this command does not handle it
+	source  diagnostic.Source // set if the message shows the line of the file
+	firm    bool              // the on error of this command does not handle it
+	// final tells whether no on error handles it, also not the one of a call around it.
+	final bool
 }
 
 func (f *failure) Error() string { return f.problem.Message }
 
-func (f *failure) text() diagnostic.Text { return f.problem.Shown(f.source) }
+func (f *failure) text() diagnostic.Text { return f.source.Show(f.problem) }
 
 // says tells whether the cause has these lines. It compares whole lines, because "exit code 1" begins "exit code 12".
 func (f *failure) says(lines string) bool {
@@ -29,7 +31,9 @@ var errInterrupted = errors.New("interrupted by Ctrl-C")
 // returned carries return out of the blocks of a task or of a function, with its value.
 type returned struct {
 	value value.Value
-	line  int
+	// isGiven is false for a return without a value.
+	isGiven bool
+	line    int
 	// early tells whether it left out a step below it, or an item of a for.
 	early bool
 }

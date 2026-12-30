@@ -6,8 +6,8 @@ import (
 
 	"github.com/is-equal/dale/internal/diagnostic"
 	"github.com/is-equal/dale/internal/engine/eval"
+	"github.com/is-equal/dale/internal/language/check"
 	"github.com/is-equal/dale/internal/language/syntax"
-	"github.com/is-equal/dale/internal/language/value"
 )
 
 // Question is a confirm that the call can reach. The run asks at its line each one that is not here, so a mistake of the
@@ -24,9 +24,17 @@ type Question struct {
 type moment struct {
 	// AtStart tells whether the plan knows everything above the line, so that dale can ask before the first task.
 	AtStart bool
-	// Sure tells whether the line runs, unless something fails before it.
+	// Sure tells whether the line runs, unless something fails before it and ends the call.
 	Sure bool
+	// Handled tells whether the task goes on after a failure of an earlier line, because of an on error around a call. A step
+	// that can fail then makes the lines below it unsure.
+	Handled bool
+	// waits tells whether no call can bring the line to the start, whatever its values are.
+	waits bool
 }
+
+// below changes the moment for the lines below a step.
+func (m *moment) below(step outcome) { m.Sure = m.Sure && !(m.Handled && step.fails) }
 
 // asker reads the lines in the order in which they run. Besides the questions, it finds the tasks and the needs that the
 // call never reaches. A mistake there leaves a task out of --dry-run, or asks for its programs too late.
@@ -35,105 +43,129 @@ type asker struct {
 	// seen has only the tasks that the call can reach. A line that surely ends its task can come before a needs.
 	seen  map[*Task]moment
 	found map[*Task][]Question
-	task  *Task
+	// lacks has the variables that a line of the task surely needs.
+	lacks map[*Task][]lacking
+	// visits counts the steps of all the tasks.
+	visits int
+	// shown is the one of follower.
+	shown int
 }
 
-func (p *Plan) findQuestions() {
-	a := &asker{plan: p, seen: map[*Task]moment{}, found: map[*Task][]Question{}}
+func newAsker(p *Plan) *asker {
+	return &asker{plan: p, seen: map[*Task]moment{}, found: map[*Task][]Question{}, lacks: map[*Task][]lacking{}}
+}
+
+// look follows the call once before the run. Its error is a variable that a line surely needs, because an error before the
+// first step costs less. If only the run knows whether the line runs, the task stops there.
+func (p *Plan) look(headers map[*check.Task][]lacking, dryRun bool) error {
+	a := newAsker(p)
 	a.visit(p.Tasks[len(p.Tasks)-1], moment{AtStart: true, Sure: true})
 	for _, task := range p.Tasks {
-		p.Questions = append(p.Questions, a.found[task]...)
 		_, reached := a.seen[task]
 		task.unreached = !reached
 	}
+	p.sort()
+	for _, task := range p.Tasks {
+		p.Questions = append(p.Questions, a.found[task]...)
+		if task.unreached {
+			continue
+		}
+		for _, one := range slices.Concat(headers[task.Check], a.lacks[task]) {
+			if err := p.demand(task, one, dryRun); err != nil {
+				return err
+			}
+		}
+		if task.wrong != nil {
+			return task.wrong
+		}
+	}
+	return nil
+}
+
+// demand gives no error for a missing secret in a dry run, which only names it.
+func (p *Plan) demand(task *Task, one lacking, dryRun bool) error {
+	switch {
+	case one.err != nil:
+		return one.err
+	case !dryRun || !one.Type.Secret:
+		return MissingVariable(diagnostic.Place{}, task.Name(), one.Name)
+	case !slices.Contains(p.MissingSecrets, one.Name):
+		p.MissingSecrets = append(p.MissingSecrets, one.Name)
+	}
+	return nil
 }
 
 // visit joins the moments of a task that several others need. Any of them can be the one that starts it, so the plan must
 // know everything above each of them, and one that runs for sure is enough.
 func (a *asker) visit(task *Task, now moment) {
 	if before, seen := a.seen[task]; seen {
-		now = moment{now.AtStart && before.AtStart, now.Sure || before.Sure}
+		now = moment{AtStart: now.AtStart && before.AtStart, Sure: now.Sure || before.Sure, waits: now.waits || before.waits}
 		if now == before {
 			return
 		}
 	}
-	a.seen[task], a.found[task] = now, nil
-	caller := a.task
-	a.task = task
-	a.steps(task.Frame.Clone(), task.Check.Decl.Body.Steps, &now)
-	a.task = caller
+	a.seen[task], task.start, task.failsAfter = now, now, nil
+	a.found[task], a.lacks[task] = nil, nil
+	task.visitsBefore = a.visits
+	f := newFollower(a.plan.World, task, &a.shown)
+	f.silent, f.reached = true, a.plan.reached
+	counted := f.visits
+	count := func() { a.visits, counted = a.visits+f.visits-counted, f.visits }
+	f.asks = func(frame *eval.Frame, step *syntax.Confirm, now moment) {
+		a.found[task] = append(a.found[task], Question{Task: task, Step: step, moment: now, Frame: frame.Clone()})
+	}
+	f.needs = func(step *syntax.Needs, now moment) {
+		group := task.Group(step)
+		group.Reached = true
+		count()
+		for _, needed := range group.Tasks {
+			a.visit(needed, now)
+		}
+	}
+	f.lacks = func(one lack, now moment) {
+		if now.Sure && !eval.IsGiven(one.err) {
+			variable := lacking{Variable: check.Variable{Name: one.decl.Name.Name, Type: a.plan.World.Project.MeaningOf(&one.decl.Name).Type}, err: one.err}
+			if eval.IsMissing(one.err) {
+				variable.err = nil
+			} else if d, ok := errors.AsType[diagnostic.Problem](one.err); ok && d.Place == (diagnostic.Place{}) {
+				d.Place = one.at
+				variable.err = d
+			}
+			a.lacks[task] = append(a.lacks[task], variable)
+		}
+	}
+	result := f.follow(now)
+	task.fails = result.ends && !result.returns
+	count()
 }
 
-// steps tells whether the task ends in one of the steps. It changes now after each line that only the run knows.
-func (a *asker) steps(frame *eval.Frame, steps []syntax.Step, now *moment) (ends bool) {
-	return slices.ContainsFunc(steps, func(step syntax.Step) bool { return a.step(frame, step, now) })
-}
-
-func (a *asker) step(frame *eval.Frame, step syntax.Step, now *moment) (ends bool) {
-	project := a.plan.World.Project
-	// Every other line can show or change something, so a question below it waits for its turn.
+// callCanTell tells whether the values of a call can be enough to know all that a line does. The check of the file has no
+// call, so there such a line is unknown too.
+func callCanTell(project *check.Project, step syntax.Step) bool {
+	// Every other line shows or changes something in each call.
 	//exhaustive:ignore
 	switch s := step.(type) {
-	case *syntax.Needs:
-		group := a.task.Group(s)
-		group.reached = true
-		for _, needed := range group.Tasks {
-			a.visit(needed, *now)
-		}
-		return false
-	case *syntax.Confirm:
-		a.found[a.task] = append(a.found[a.task], Question{Task: a.task, Step: s, moment: *now, Frame: frame.Clone()})
-		return false
 	case *syntax.Assign:
-		if err := preview(project, frame, s); err == nil && project.Known(s.Value) {
-			return false
-		}
+		return project.Known(s.Value)
 	case *syntax.EnvSet:
-		if err := previewEnv(project, frame, s); err == nil && project.Known(s.Value) {
-			return false
-		}
+		return project.Known(s.Value)
 	case *syntax.If:
-		if side, known := chosen(project, frame, s); known {
-			return a.steps(frame, side, now)
-		}
-	case *syntax.Fail, *syntax.Return:
-		return true
+		return callCanAnswer(project, s.Branches[0].Question)
 	}
-	now.AtStart = false
-	a.blocks(frame, step, *now)
-	now.Sure = now.Sure && !canReturn([]syntax.Step{step})
-	forgetChanges(frame, []syntax.Step{step})
 	return false
 }
 
-// blocks looks for the questions inside a line that only the run knows.
-func (a *asker) blocks(frame *eval.Frame, step syntax.Step, now moment) {
-	// The blocks of the other steps may not run.
+// callCanAnswer is true if one part of the question is known, because one part can decide an and or an or.
+func callCanAnswer(project *check.Project, q syntax.Question) bool {
+	// The last line answers for a question that has no other inside.
 	//exhaustive:ignore
-	switch s := step.(type) {
-	case *syntax.In:
-	case *syntax.Run:
-		now.Sure = now.Sure && s.OnError == nil
-	case *syntax.For:
-		items, err := a.known(frame, s.Items)
-		now.Sure = now.Sure && err == nil && len(items.Items()) > 0
-	default:
-		now.Sure = false
+	switch q := q.(type) {
+	case *syntax.Not:
+		return callCanAnswer(project, q.Question)
+	case *syntax.Logic:
+		return slices.ContainsFunc(q.Parts, func(part syntax.Question) bool { return callCanAnswer(project, part) })
 	}
-	for _, block := range syntax.Blocks(step) {
-		inside, here := frame.Clone(), now
-		forgetChanges(inside, []syntax.Step{step})
-		a.steps(inside, block.Steps, &here)
-	}
-}
-
-var errUnknown = errors.New("only the run knows the value")
-
-func (a *asker) known(frame *eval.Frame, e syntax.Expr) (value.Value, error) {
-	if !a.plan.World.Project.Known(e) {
-		return value.Value{}, errUnknown
-	}
-	return frame.Expr(e, eval.NeverOver)
+	return project.Known(q)
 }
 
 // QuestionText is the text of a question, with ${name} for a value that only the run gives.

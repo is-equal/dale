@@ -25,10 +25,10 @@ type memoryStatus struct {
 }
 
 type windowsMachine struct {
-	now          func() time.Time
-	low          uintptr // handle of the low memory notification; 0 if it failed
-	pressure     recent
-	idle, worked uint64 // of the last read
+	now      func() time.Time
+	low      uintptr // handle of the low memory notification; 0 if it failed
+	pressure recent
+	used     time.Duration // the CPU time of the last read
 }
 
 func NewMachine(now func() time.Time) Machine {
@@ -48,25 +48,22 @@ func (w *windowsMachine) Read() (Snapshot, error) {
 		_, _, _ = queryNotification.Call(w.low, uintptr(unsafe.Pointer(&low)))
 	}
 	m.Total, m.Free = int64(status.totalPhys), int64(status.availPhys)
-	m.BusyCPU = w.busyCPU()
+	m.CPUTime = w.cpuTime() // Windows has no count of the threads that wait, so Demand stays 0
 	m.Pressure = w.pressure.seen(m.Now, low != 0)
 	return m, nil
 }
 
-func (w *windowsMachine) busyCPU() float64 {
+func (w *windowsMachine) cpuTime() time.Duration {
 	var idle, kernel, user windows.Filetime
 	ok, _, _ := getSystemTimes.Call(uintptr(unsafe.Pointer(&idle)), uintptr(unsafe.Pointer(&kernel)), uintptr(unsafe.Pointer(&user)))
 	if ok == 0 {
-		return 0
+		return w.used
 	}
-	ticks := func(f windows.Filetime) uint64 { return uint64(f.HighDateTime)<<32 | uint64(f.LowDateTime) }
-	// The kernel time includes the idle time.
-	nowIdle, nowWorked := ticks(idle), ticks(kernel)+ticks(user)
-	dIdle, dWorked := nowIdle-w.idle, nowWorked-w.worked
-	first := w.worked == 0
-	w.idle, w.worked = nowIdle, nowWorked
-	if first || dWorked == 0 || dIdle > dWorked {
-		return 0
+	// In steps of 100 ns, over all the cores.
+	took := func(f windows.Filetime) time.Duration {
+		return time.Duration(int64(f.HighDateTime)<<32|int64(f.LowDateTime)) * 100
 	}
-	return float64(dWorked-dIdle) / float64(dWorked) * float64(runtime.NumCPU())
+	// The kernel time includes the idle time. The three are not of the same moment, so the sum can go back a little.
+	w.used = max(w.used, took(kernel)+took(user)-took(idle))
+	return w.used
 }
