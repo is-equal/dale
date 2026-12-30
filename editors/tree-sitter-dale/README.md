@@ -19,10 +19,11 @@ You need the program `tree-sitter`, version 0.27.3, from its
 
 1. Change `grammar.js`.
 2. In this folder, run `tree-sitter generate`.
-3. At the root of the project, read all the examples. The answer must have 0 failed parses:
+3. At the root of the project, read the complete examples, without the folders that
+   [`examples/README.md`](../../examples/README.md) names for the other kinds. The answer must have 0 failed parses:
 
    ```sh
-   tree-sitter parse -q --stat -p editors/tree-sitter-dale 'examples/**/*.dale' tasks.dale
+   tree-sitter parse -q --stat -p editors/tree-sitter-dale $(find examples -name '*.dale' | grep -Ev '^examples/(pieces|wrong|calls)/') tasks.dale
    ```
 
 4. In this folder, run `node --test`.

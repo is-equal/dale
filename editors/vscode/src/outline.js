@@ -1,4 +1,4 @@
-const { NAME, TYPE } = require('./line')
+const { NAME, TYPE, braceChange, stepsOf } = require('./line')
 
 const DECLARATION = /^(\s*(task|function)\s+)([^\s{=]+)/
 const WHOLE_NAME = new RegExp(`^${NAME}$`)
@@ -17,7 +17,7 @@ function readOutline(lines) {
   let block
   let depth = 0
   let fieldsDepth
-  lines.forEach((line, number) => {
+  lines.flatMap((line, number) => stepsOf(line).map((step) => [step, number])).forEach(([line, number]) => {
     const { code } = line
     const declaration = code.match(DECLARATION)
     if (declaration) {
@@ -49,14 +49,6 @@ function createBlock(declaration, line) {
 // The outline of the editor shows the help on one line.
 function readHelp(text) {
   return text.match(HELP)?.[1].replace(/\\(.)/g, (_, letter) => (letter === 'n' ? ' ' : letter))
-}
-
-// A brace opens a block at the end of a line and closes it at the start of one. The others belong to
-// ${name} or to a command.
-function braceChange(code) {
-  const opens = /\{\s*$/.test(code) ? 1 : 0
-  const closes = /^\s*\}/.test(code) ? 1 : 0
-  return opens - closes
 }
 
 function blockAt(outline, line) {

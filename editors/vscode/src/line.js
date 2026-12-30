@@ -66,6 +66,51 @@ function readParts(text, isInLongText) {
   return { code, opensLongText, commentStart: undefined }
 }
 
+// A block on one line, as in "if watch { print name }", has several steps in the same line. Each piece is a line with
+// only one of them, and with spaces in the place of the rest, so a position stays the same.
+function stepsOf(line) {
+  const steps = []
+  let start = 0
+  let isParallel = line.isParallel
+  const add = (end, isLast = false) => {
+    if (isLast || line.code.slice(start, end).trim()) steps.push({ ...onlyPart(line, start, end), isParallel, start, end })
+    start = end
+  }
+  for (const { index, 0: brace } of withoutValues(line.code).matchAll(/[{}]/g)) {
+    if (brace === '{') {
+      const opensParallel = /^\s*needs\s+parallel\s*$/.test(blank(line.code.slice(0, start)) + line.code.slice(start, index))
+      add(index + 1)
+      isParallel = opensParallel
+    } else {
+      add(index)
+      isParallel = false
+    }
+  }
+  add(line.code.length, true)
+  return steps.length > 1 ? steps : [{ ...line, start: 0, end: line.text.length }]
+}
+
+function onlyPart(line, start, end) {
+  const only = (text) => blank(text.slice(0, start)) + text.slice(start, end) + blank(text.slice(end))
+  return { ...line, text: only(line.text), code: only(line.code) }
+}
+
+// The step where the person is. At a brace, it is the one before it.
+function stepAt(line, character) {
+  const steps = stepsOf(line)
+  return steps.find(({ end }) => character <= end) ?? steps.at(-1)
+}
+
+function withoutValues(code) {
+  return code.replace(/\$\{[^}]*\}/g, blank)
+}
+
+// How many blocks the line opens, less the ones that it closes.
+function braceChange(code) {
+  const braces = withoutValues(code)
+  return braces.split('{').length - braces.split('}').length
+}
+
 function cutLine(line, end) {
   return createLine(line.text.slice(0, end), line)
 }
@@ -76,7 +121,7 @@ function commandGoesOn({ text, code, continuesCommand, opensLongText, commentSta
 }
 
 function parallelGoesOn({ code, isParallel }) {
-  if (/^\s*needs\s+parallel\s*\{/.test(code)) return true
+  if (/^\s*needs\s+parallel\s*\{/.test(code)) return braceChange(code) > 0
   return isParallel && !/\{\s*$|^\s*\}/.test(code)
 }
 
@@ -121,7 +166,8 @@ function callPlace({ code, isParallel }) {
 
 // In a text or in the arguments of a program, only ${name} is a variable. Elsewhere the name stands
 // alone, as in "if watch".
-function variableAt(line, character) {
+function variableAt(wholeLine, character) {
+  const line = stepAt(wholeLine, character)
   const inserted = nameAt(withoutRawTexts(line), character, new RegExp(`(\\$\\{)(${VALUE})`, 'g'))
   if (inserted) return inserted
   if (BEFORE_TASK.test(line.code) || line.isParallel) return undefined
@@ -141,11 +187,14 @@ module.exports = {
   NAME,
   TYPE,
   VALUE,
+  braceChange,
   callAt,
   callPlace,
   cutLine,
   isComment,
   readLines,
+  stepAt,
+  stepsOf,
   variableAt,
   withoutCommand,
   withoutRawTexts,

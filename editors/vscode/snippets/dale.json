@@ -63,7 +63,7 @@
   "env read": {
     "prefix": "env read",
     "description": "Reads a variable of the environment",
-    "body": "env ${1:NAME}: ${2|text,number,version,secret,json|}"
+    "body": "env ${1:NAME}: ${2|text,number,version,secret,yes or no|}"
   },
   "env secret": {
     "prefix": "env secret",
@@ -132,6 +132,17 @@
     "prefix": "run value",
     "description": "Keeps the answer of a program",
     "body": "${1:name} = run ${0:program}"
+  },
+  "run value on error": {
+    "prefix": "run value on error",
+    "description": "Keeps the answer of a program, or another value if it fails",
+    "body": [
+      "${1:name} = run ${2:program} {",
+      "  on error {",
+      "    ${1:name} = \"${3:value}\"",
+      "  }",
+      "}"
+    ]
   },
   "run block": {
     "prefix": "run block",

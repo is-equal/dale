@@ -1,7 +1,7 @@
 const vscode = require('vscode')
 const { builtIns } = require('./built-ins')
 const { findCalled, isOn } = require('./definition')
-const { callAt, variableAt } = require('./line')
+const { callAt, stepAt, variableAt } = require('./line')
 const { wordAt } = require('./words')
 
 function hoverProvider(project) {
@@ -12,7 +12,7 @@ function hoverProvider(project) {
       if (declared) return explainBlock(declared)
 
       const line = lines[position.line]
-      const call = callAt(line)
+      const call = callAt(stepAt(line, position.character))
       if (isOn(call, position)) {
         const [found] = await findCalled(project, document, call)
         return found && !token.isCancellationRequested ? explainBlock(found.place) : undefined

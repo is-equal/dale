@@ -1,12 +1,12 @@
 const vscode = require('vscode')
 const { builtIns } = require('./built-ins')
-const { callPlace, cutLine, isComment, withoutCommand, withoutRawTexts } = require('./line')
+const { callPlace, cutLine, isComment, stepsOf, withoutCommand, withoutRawTexts } = require('./line')
 
 function completionProvider(project) {
   return {
     async provideCompletionItems(document, position, token) {
       const { lines } = project.read(document)
-      const before = cutLine(lines[position.line], position.character)
+      const before = lastStep(cutLine(lines[position.line], position.character))
       if (isComment(before)) return undefined
       // The @ of an address, as in user@host, is not the start of a name.
       const typed = before.text.match(/(?<![\w@-])@?[\w-]*$/)?.[0]
@@ -26,6 +26,11 @@ function completionProvider(project) {
       return builtInItems(isInCode(before, typed) ? insertedInCode : insertedInText, typed, range)
     },
   }
+}
+
+// The step that the person writes, also after the { of a block on one line.
+function lastStep(line) {
+  return stepsOf(line).at(-1)
 }
 
 const METHODS = {

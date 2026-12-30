@@ -66,7 +66,7 @@
   ],
   "wordPattern": "@?[A-Za-z_][\\w-]*|\\d+[A-Za-z]*",
   "indentationRules": {
-    "increaseIndentPattern": "^(?!\\s*#).*[{\\[]\\s*(?:\\s#.*)?$",
-    "decreaseIndentPattern": "^\\s*[}\\]]"
+    "increaseIndentPattern": "^(?!\\s*#).*[{\\[(]\\s*(?:\\s#.*)?$",
+    "decreaseIndentPattern": "^\\s*[}\\])]"
   }
 }

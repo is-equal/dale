@@ -1,12 +1,12 @@
 const vscode = require('vscode')
-const { callAt, variableAt } = require('./line')
+const { callAt, stepAt, variableAt } = require('./line')
 const { blockAt } = require('./outline')
 
 function definitionProvider(project) {
   return {
     async provideDefinition(document, position, token) {
       const { lines } = project.read(document)
-      const call = callAt(lines[position.line])
+      const call = callAt(stepAt(lines[position.line], position.character))
       const found = isOn(call, position)
         ? await findCalled(project, document, call)
         : await findVariable(project, document, position)

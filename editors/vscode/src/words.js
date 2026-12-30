@@ -1,4 +1,4 @@
-const { NAME, TYPE, VALUE, withoutCommand, withoutRawTexts } = require('./line')
+const { NAME, TYPE, VALUE, stepAt, withoutCommand, withoutRawTexts } = require('./line')
 
 // Each entry explains the words that its pattern puts in parentheses. The first entry that has the
 // word under the mouse wins, so a longer form comes before a shorter one. `says` comes from the
@@ -26,7 +26,7 @@ const words = [
   { page: 'list-of', title: 'list of', at: new RegExp(`^\\s*(?:(?:param|env)\\s+)?${NAME}\\s*:\\s*(list\\s+of)\\s`), says: 'Creates a parameter that accepts several values of the same type.' },
   { page: 'text', title: 'text', at: /^\s*(?:param|env)\s[^:=]*:\s*(?:list\s+of\s+)?(text)(?![\w-])/, says: 'Creates a parameter that accepts any text, even a number.' },
   { page: 'number', title: 'number', at: /^\s*(?:param|env)\s[^:=]*:\s*(?:list\s+of\s+)?(number)(?![\w-])/, says: 'Creates a parameter that accepts only a whole number.' },
-  { page: 'secret', title: 'secret', at: new RegExp(`^\\s*(?:(?:param|env)\\s+)?${NAME}\\s*:\\s*(?:list\\s+of\\s+)?(secret)(?![\\w-])`), says: 'Receives a password or a token, and dale never shows its value.' },
+  { page: 'secret', title: 'secret', at: new RegExp(`^\\s*(?:(?:param|env)\\s+)?${NAME}\\s*:\\s*(?:list\\s+of\\s+)?(secret)(?![\\w-])`), says: 'Receives a password or a token. dale never shows its value, but a program that you call can.' },
   { page: 'version', title: 'version', at: new RegExp(`^\\s*(?:(?:param|env)\\s+)?${NAME}\\s*:\\s*(?:list\\s+of\\s+)?(version)(?![\\w-])(?!\\s+or\\s)`), says: 'Reads a text as a version, so that you can compare it and calculate the next one.' },
   { page: 'json-new', title: 'json', at: new RegExp(`^\\s*(?:(?:param|env)\\s+)?${NAME}\\s*:\\s*(?:list\\s+of\\s+)?(json)(?![\\w-])(?!\\s+or\\s)`), says: 'Builds a JSON from values, with the quotes in the right places.' },
   { page: 'choice', title: 'a or b', at: /(?<=^\s*(?:param|env)\s[^:=]*:[^=]*\s)(or)\s/, says: 'Limits a parameter to the values you list, such as staging or production.' },
@@ -59,7 +59,7 @@ const words = [
   { page: 'compare', title: '< <= > >=', at: /(?<![\w.-])(\d+(?:\.\d+)*\.x)(?![\w.-])/, says: 'Compares two numbers or two versions, to know which one is larger.' },
 
   { page: 'in-run', title: 'in … run', at: /(?:^|\s)(in)\s(?=(?:.*\s)?run(?:\s|$))/, says: 'Runs a single command inside another folder of the project.' },
-  { page: 'in', title: 'in', at: /^\s*(in)\s/, says: 'Runs all the steps of a block inside another folder.' },
+  { page: 'in', title: 'in', at: /^\s*(in)\s/, says: 'Runs a block inside another folder, as a cd that ends with the block.' },
   { page: 'quiet', title: 'quiet', at: /(?:^|\s)(quiet)\s+run(?=\s|$)/, says: 'Hides the output of a program, unless the program fails.' },
   { page: 'stdin', title: 'stdin', at: /^\s*(stdin)\s+(?!=)/, says: 'Gives a text to the input of a program, such as a token that must not appear in the command.' },
   { page: 'stdout-file', title: 'stdout file', at: /^\s*(stdout\s+file)(?=\s)/, says: 'Writes the output of a program directly to a file, of any size.' },
@@ -161,7 +161,8 @@ function partOfAnswer(part) {
   return new RegExp(`(?<![\\w-])response\\s+${VALUE}\\s+${part}(?![\\w-])`)
 }
 
-function wordAt(line, character) {
+function wordAt(wholeLine, character) {
+  const line = stepAt(wholeLine, character)
   const code = withoutCommand(line)
   // ${name} also has a meaning inside a text and inside a command.
   const inserted = withoutRawTexts(line)

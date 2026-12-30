@@ -171,10 +171,55 @@ test('a name with - or _ is one word', () => {
   assert.deepEqual('run build-api image_name 8080'.match(pattern), ['run', 'build-api', 'image_name', '8080'])
 })
 
+test('a step in a block on one line finds the explanation that it has on its own line', () => {
+  const lines = {
+    '  if watch { pr|int "on" }': 'print',
+    '  i|f watch { print "on" }': 'if',
+    '  if watch { run ls } el|se { run cat }': 'else',
+    '  run a { time|out 5m }': 'run',
+    '  run a { on er|ror { fail "no" } }': 'on-error',
+    '  run a { on error { fa|il "no" } }': 'fail',
+    '  for x in all { sk|ip }': 'skip',
+    'task a { hel|p "x" }': 'help',
+    '  if watch { run ls pr|int }': undefined,
+    '  if watch { x |= "{ print }" }': 'equals',
+  }
+  for (const [marked, page] of Object.entries(lines)) {
+    const [line] = readLines(marked.replace('|', ''))
+    assert.equal(wordAt(line, marked.indexOf('|'))?.page, page, marked)
+  }
+})
+
+test('a step in a block on one line has the colors that it has on its own line', { skip: withoutEngine }, async () => {
+  const tokenize = await createTokenizer()
+  const colored = (text) =>
+    tokenize(text)
+      .flat()
+      .filter(({ scopes, text: piece }) => scopes.length > 1 && !/^[\s{}]*$/.test(piece))
+      .map(({ text: piece, scopes }) => `${piece.trim()} ${scopes.at(-1)}`)
+  const pairs = {
+    'if watch { print "on" } # c': 'if watch {\nprint "on"\n} # c',
+    'if a { run ls ${b} } else { fail "no" }': 'if a {\nrun ls ${b}\n} else {\nfail "no"\n}',
+    'if a { x = "b" }': 'if a {\nx = "b"\n}',
+    'for x in all { skip }': 'for x in all {\nskip\n}',
+    'run a { timeout 5m }': 'run a {\ntimeout 5m\n}',
+    'run a { on error { print @output } }': 'run a {\non error {\nprint @output\n}\n}',
+    'check curl a { timeout 1m }': 'check curl a {\ntimeout 1m\n}',
+    'needs parallel { build to=b }': 'needs parallel {\nbuild to=b\n}',
+    'task a { needs b }': 'task a {\nneeds b\n}',
+    'task a { param x: b or c }': 'task a {\nparam x: b or c\n}',
+    'x = json { a = 1 }': 'x = json {\na = 1\n}',
+  }
+  for (const [short, long] of Object.entries(pairs)) assert.deepEqual(colored(`${short}\nrun last`), colored(`${long}\nrun last`), short)
+})
+
 test('a line that opens a block makes the next line move in, and a comment does not', () => {
   const pattern = new RegExp(configuration.indentationRules.increaseIndentPattern)
   assert.match('  run docker build --label "#1" {', pattern)
+  assert.match('  if ( # why', pattern)
+  assert.match('  names = [', pattern)
   assert.doesNotMatch('  # like this {', pattern)
+  assert.doesNotMatch('  if (a and b) or c', pattern)
 })
 
 test('a half-typed run or an open needs parallel does not color the next task', { skip: withoutEngine }, async () => {
@@ -289,6 +334,7 @@ test('a version, a call of a task, a program, stdin file and a choice named run 
     ['  needs build port=3 tag=v1.2.0 to=dist/app', { build: 'entity.name.function.dale', 3: number, 'v1.2.0': number, 'dist/app': choice }],
     ['  needs build to=${dir}/app env=staging', { '/app': choice, staging: choice }],
     ['  if program ./tools/x exists {', { program: action, exists: action }],
+    ['  if program "my tool" exists {', { program: action, exists: action, 'my tool': 'string.quoted.double.dale' }],
     ['    stdin file dump', { file: action, dump: 'variable.parameter.dale' }],
     ['  if mode is run {', { run: 'variable.parameter.dale' }],
     ['  if mode is not run {', { run: 'variable.parameter.dale' }],
@@ -679,6 +725,7 @@ test('json, versions, stdin and nil have the colors of their role', { skip: with
     ['  node: version = run node', { version: type, run: keyword }],
     ['  tags: list of version = text all lines', { 'list of': type, version: type, lines: action }],
     ['  param options: json', { json: type }],
+    ['  param node: 18 or 3.10 or t3.micro = 2xlarge', { 18: 'variable.other.enummember.dale', '3.10': 'variable.other.enummember.dale', 't3.micro': 'variable.other.enummember.dale', '2xlarge': 'variable.other.enummember.dale' }],
     ['  param format: html or json = html', { json: 'variable.other.enummember.dale' }],
     ['  next = version last bump minor with "rc"', { version: action, last: 'variable.parameter.dale', bump: action, minor: action, with: action }],
     ['  last = version tags latest default 0.0.0', { latest: action, '0.0.0': 'constant.numeric.dale' }],

@@ -1,10 +1,11 @@
 const vscode = require('vscode')
-const { NAME, callAt, withoutCommand } = require('./line')
+const { NAME, callAt, stepsOf, withoutCommand } = require('./line')
 const { functionNames } = require('./outline')
 
 const tokenTypes = new vscode.SemanticTokensLegend(['enumMember', 'function', 'parameter', 'operator', 'number'])
 const INPUT = new RegExp(`^\\s*(?:param|env)\\s+(${NAME})\\s*:([^=]*)`)
-const COMPARISON = new RegExp(`(${NAME})\\s+is\\s+(?:not\\s+)?(${NAME})`, 'g')
+// An option can start with a digit and have dots, as in 3.10 or t3.micro.
+const COMPARISON = new RegExp(`(${NAME})\\s+is\\s+(?:not\\s+)?(\\w[\\w.-]*)`, 'g')
 const GIVEN = /(?<=\s)([A-Za-z_][\w-]*)=(\S*)/g
 const PLAIN = /\$\{[^}]*\}|[^\s$]+/g
 const NUMBER = /^(?:\d+|v?\d+(?:\.\d+)+(?:[-+].*)?)$/
@@ -18,9 +19,9 @@ function colorProvider(project) {
       if (token.isCancellationRequested) return undefined
       const tokens = new vscode.SemanticTokensBuilder(tokenTypes)
       for (const range of comparedChoices(lines)) tokens.push(range, 'enumMember')
-      for (const { number, call } of calledFunctions(lines, [outline, ...files.map((file) => file.outline)])) {
+      for (const { number, code, call } of calledFunctions(lines, [outline, ...files.map((file) => file.outline)])) {
         tokens.push(new vscode.Range(number, call.start, number, call.start + call.name.length), 'function')
-        for (const { start, end, type } of givenValues(lines[number].code, call)) {
+        for (const { start, end, type } of givenValues(code, call)) {
           tokens.push(new vscode.Range(number, start, number, end), type)
         }
       }
@@ -33,7 +34,7 @@ function colorProvider(project) {
 function calledFunctions(lines, outlines) {
   const names = new Set(outlines.flatMap(functionNames))
   return lines
-    .map((line, number) => ({ number, call: callAt(line) }))
+    .flatMap((line, number) => stepsOf(line).map((step) => ({ number, code: step.code, call: callAt(step) })))
     .filter(({ call }) => call?.kind === 'function' && names.has(call.name))
 }
 
@@ -61,10 +62,10 @@ function comparedChoices(lines) {
   const ranges = []
   const topChoices = new Map()
   let choices = topChoices
-  lines.forEach((line, number) => {
+  lines.flatMap((line, number) => stepsOf(line).map((step) => [step, number])).forEach(([line, number]) => {
     if (/^\s*(?:task|function)\s/.test(line.code)) choices = new Map(topChoices)
     const input = line.code.match(INPUT)
-    if (input) choices.set(input[1], input[2].split(/\sor\s/).map((choice) => choice.trim()))
+    if (input) choices.set(input[1], optionsOf(line, input))
 
     for (const match of withoutCommand(line).matchAll(COMPARISON)) {
       if (!choices.get(match[1])?.includes(match[2])) continue
@@ -73,6 +74,12 @@ function comparedChoices(lines) {
     }
   })
   return ranges
+}
+
+// The code has spaces in the place of an option in quotes, so the options come from the text at the same place.
+function optionsOf(line, input) {
+  const written = line.text.slice(input[0].length - input[2].length, input[0].length)
+  return written.split(/\sor\s/).map((option) => option.replace(/"/g, '').trim())
 }
 
 module.exports = { colorProvider, tokenTypes }

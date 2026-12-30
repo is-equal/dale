@@ -17,6 +17,23 @@ test('needs goes to the task and run goes to the function', async () => {
   assert.deepEqual(await editor.definition(file, 'run make-|it'), ['tasks/more.dale:1'])
 })
 
+test('a call and a name in a block on one line have their definition and their color, and the next task its own name', async () => {
+  const text = 'function up { run ls }\ntask a { needs parallel { b } }\ntask b {\n  if ready { tag = "1" }\n  if ready { run up } else { print tag }\n}\ntask c { help "Last" }\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.definition(file, '{ run u|p }'), ['a.dale:1'])
+  assert.deepEqual(await editor.definition(file, 'parallel { b| }'), ['a.dale:3'])
+  assert.deepEqual(await editor.definition(file, 'print ta|g'), ['a.dale:4'])
+  assert.deepEqual(await editor.colors(file), ['function up'])
+  assert.deepEqual((await editor.complete(file, '{ run u|p }')).map(({ label }) => label), ['up'])
+  assert.deepEqual((await editor.complete(file, 'parallel { b| }')).map(({ label }) => label), ['a', 'b', 'c'])
+})
+
+test('an option in quotes keeps the color of the option in a question', async () => {
+  const text = 'task a {\n  param to: "staging" or "live" = "live" # not old\n  if to is live { print "a" }\n  if to is old { print "a" }\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.colors(file), ['enumMember live'])
+})
+
 test('check of a function has its definition, its color and its explanation, as run has', async () => {
   const text = 'function is-ready {\n  help "Asks the database"\n}\ntask a {\n  check is-ready {\n    timeout 1m\n  }\n  check curl is-ready {\n    timeout 1m\n  }\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
@@ -216,6 +233,12 @@ test('a word has the color of a choice only when the param lists it', async () =
     'task a {\n  param target: staging or production\n  if target is production and target is prodution {\n  }\n  run echo target is staging\n}\ntask b {\n  if target is staging {\n  }\n}\n'
   const file = editor.openProject({ 'a.dale': text }).open('a.dale')
   assert.deepEqual(await editor.colors(file), ['enumMember production'])
+})
+
+test('an option with a number or a dot has the color of a choice', async () => {
+  const text = 'task a {\n  param node: 18 or 3.10 or t3.micro\n  if node is 3.10 or node is t3.micro or node is 3.1 {\n  }\n}\n'
+  const file = editor.openProject({ 'a.dale': text }).open('a.dale')
+  assert.deepEqual(await editor.colors(file), ['enumMember 3.10', 'enumMember t3.micro'])
 })
 
 test('the values that a call gives to a function have the colors of needs, and those of a program have none', async () => {
@@ -469,11 +492,14 @@ test('a name without @ is a value of the person, and one with @ is not', async (
   assert.deepEqual(await editor.definition(file, '${@ro|ot}'), [])
 })
 
-test('in the examples, each include, called task and inserted value has a destination', async () => {
+test('in the complete examples, each include, called task and inserted value has a destination', async () => {
   const project = editor.start(EXAMPLES)
   const missing = []
   for (const absolute of editor.daleFiles(EXAMPLES)) {
     const name = path.relative(EXAMPLES, absolute)
+    // The folders of examples/README.md that hold no complete example: a piece needs the other code of its page,
+    // a mistake is wrong on purpose, and a call is a command line.
+    if (/^(pieces|wrong|calls)[\\/]/.test(name)) continue
     const file = project.open(name)
     const lines = file.text.split('\n')
     const includes = lines.filter((line) => line.startsWith('include '))

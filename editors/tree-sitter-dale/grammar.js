@@ -14,7 +14,8 @@ const RESERVED = [
 
 const PLAIN = '[^\\s"\'$\\\\|&;<>*?`{}]'
 
-const fields = ($, entry) => seq('{', repeat(choice('\n', seq(entry, '\n'))), '}')
+// The last entry can have the } on its line, as in { print "on" }.
+const fields = ($, entry) => seq('{', repeat(choice('\n', seq(entry, '\n'))), optional(entry), '}')
 
 module.exports = grammar({
   name: 'dale',
@@ -22,6 +23,9 @@ module.exports = grammar({
   word: ($) => $.identifier,
 
   extras: ($) => [/[ \t\r]/, $.comment, $.line_join],
+
+  // After the } of an if, only the first word below says whether a line break ends the if or goes on to its else.
+  conflicts: ($) => [[$.if]],
 
   // An inline word gives its place to the name that uses it, so a task_name has no identifier inside.
   inline: ($) => [$._word, $._field_word],
@@ -51,7 +55,8 @@ module.exports = grammar({
       ),
 
     help: ($) => seq('help', $._text),
-    param: ($) => seq('param', field('name', $._new_name), ':', $._type, optional(seq('=', $._expression))),
+    param: ($) => seq('param', field('name', $._new_name), ':', $._type, optional($._first_value)),
+    _first_value: ($) => seq('=', choice($._expression, $._loose_option)),
     needs: ($) =>
       seq('needs', choice(repeat1($._call_part), seq('parallel', alias($.calls, $.block)))),
     calls: ($) => fields($, repeat1($._call_part)),
@@ -64,14 +69,14 @@ module.exports = grammar({
     env: ($) =>
       seq('env', field('name', alias($._word, $.env_name)),
         choice(
-          seq(':', $._type, optional(seq('=', $._expression))),
+          seq(':', $._type, optional($._first_value)),
           seq('=', $._answer),
           seq(alias(choice('prepend', 'append', 'remove'), $.action), $._expression),
         )),
 
     assignment: ($) =>
       seq(field('name', $._new_name), optional(seq(':', $._type)), '=', choice($._answer, $.new_folder)),
-    _answer: ($) => choice($._expression, $.command, $.request_step),
+    _answer: ($) => choice($._expression, $.command, $.request_step, $._loose_option),
     new_folder: ($) => seq(alias('folder', $.action), alias('temporary', $.action)),
 
     _new_name: ($) => choice($.identifier, alias('name', $.identifier), $.built_in),
@@ -79,7 +84,11 @@ module.exports = grammar({
     _type: ($) => choice($.type, $.yes_or_no, $.choice),
     type: () => seq(optional(seq('list', 'of')), choice('text', 'number', 'version', 'secret', 'json')),
     yes_or_no: ($) => seq(optional(seq(alias('list', $.type), alias('of', $.type))), alias('yes', $.option), 'or', alias('no', $.option)),
-    choice: ($) => seq(alias($._word, $.option), repeat1(seq('or', alias($._word, $.option)))),
+    choice: ($) => seq($._option, repeat1(seq('or', $._option))),
+    // The quotes of an option change nothing.
+    _option: ($) =>
+      choice(alias($._word, $.option), alias($.number, $.option), alias($.version, $.option), alias($.duration, $.option), $._loose_option, $.string),
+    _loose_option: ($) => alias($.option_word, $.option),
 
     command: ($) =>
       seq(optional(seq('in', $._operand)), optional('quiet'), 'run', $.words, optional($.block)),
@@ -102,7 +111,9 @@ module.exports = grammar({
       ),
 
     if: ($) =>
-      seq('if', $._expression, $.block, repeat(seq('else', 'if', $._expression, $.block)), optional(seq('else', $.block))),
+      seq('if', $._expression, $.block, repeat(seq($._else, 'if', $._expression, $.block)), optional(seq($._else, $.block))),
+    // The else can be in a line below the }, also after empty lines and comments.
+    _else: () => seq(repeat('\n'), 'else'),
     for: ($) => seq('for', field('name', $._new_name), 'in', $._expression, optional(seq('to', $._expression)), $.block),
     on: ($) => seq('on', choice('error', 'exit'), $.block),
 
@@ -163,10 +174,17 @@ module.exports = grammar({
     comparison: ($) =>
       prec.left(4, seq($._expression, choice(seq('is', optional('not')), '<', '<=', '>', '>='), $._compared)),
     _compared: ($) =>
-      choice($._text, $.number, $.version, $.constant, $.list, $.built_in, alias($._word, $.option)),
+      choice($._text, $.number, $.version, $.constant, $.list, $.built_in, alias($._word, $.option), $._loose_option),
     calculation: ($) =>
       prec.left(5, seq($._value, alias(choice('+', '-', '*', '/', '%', '^'), $.operator), $._value)),
-    group: ($) => seq('(', $._expression, ')'),
+    // Inside ( ), a line can also end before or after an and or an or.
+    group: ($) =>
+      seq('(', repeat('\n'), $._expression,
+        repeat(choice(
+          seq(repeat1('\n'), choice('and', 'or'), repeat('\n'), $._expression),
+          seq(choice('and', 'or'), repeat1('\n'), $._expression),
+        )),
+        repeat('\n'), ')'),
 
     // An action that gives a value.
     question: ($) =>
@@ -224,7 +242,8 @@ module.exports = grammar({
     _field_word: ($) => choice($._word, 'yes', 'no', 'nil'),
 
     _value: ($) => choice($._text, $.number, $.version, $.constant, $.list, $._reference),
-    list: ($) => seq('[', optional(seq($._value, repeat(seq(',', $._value)))), ']'),
+    // The items can be on several lines, with a comma after the last one.
+    list: ($) => seq('[', repeat(choice('\n', ',', $._value)), ']'),
     constant: () => choice('yes', 'no', 'nil'),
     _operand: ($) => choice($._text, $._reference),
     _path: ($) => choice($._operand, alias('temporary', $.identifier)),
@@ -258,6 +277,8 @@ module.exports = grammar({
         /\d+\.x/,
         /\d+[-+][0-9A-Za-z.-]+/,
       )),
+    // An option that has no other reading, such as t3.micro or 2xlarge. It comes last, because the first rule wins a tie.
+    option_word: () => /[A-Za-z_][\w-]*(\.[\w-]+)+|\d+[A-Za-z_][\w-]*(\.[\w-]+)*/,
 
     _word: ($) => choice($.identifier, ...RESERVED.map((word) => alias(word, $.identifier))),
     identifier: () => /[A-Za-z_][A-Za-z0-9_-]*/,

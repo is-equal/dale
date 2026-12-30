@@ -118,6 +118,10 @@
           "named": true
         },
         {
+          "type": "option",
+          "named": true
+        },
+        {
           "type": "question",
           "named": true
         },
@@ -523,6 +527,10 @@
         {
           "type": "option",
           "named": true
+        },
+        {
+          "type": "string",
+          "named": true
         }
       ]
     }
@@ -882,6 +890,10 @@
           "named": true
         },
         {
+          "type": "option",
+          "named": true
+        },
+        {
           "type": "question",
           "named": true
         },
@@ -1232,7 +1244,7 @@
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": true,
       "types": [
         {
@@ -1944,6 +1956,10 @@
         },
         {
           "type": "number",
+          "named": true
+        },
+        {
+          "type": "option",
           "named": true
         },
         {

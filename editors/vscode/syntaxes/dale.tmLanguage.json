@@ -48,7 +48,7 @@
     "declaration": {
       "patterns": [
         {
-          "match": "^\\s*(task)\\s+([A-Za-z_][\\w-]*)\\s+(lock)\\s+([A-Za-z_][\\w-]*)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(task)\\s+([A-Za-z_][\\w-]*)\\s+(lock)\\s+([A-Za-z_][\\w-]*)",
           "captures": {
             "1": {
               "name": "storage.type.dale"
@@ -73,7 +73,7 @@
           }
         },
         {
-          "match": "^\\s*(task|function)\\s+([A-Za-z_][\\w-]*)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(task|function)\\s+([A-Za-z_][\\w-]*)",
           "captures": {
             "1": {
               "name": "storage.type.dale"
@@ -160,7 +160,7 @@
     "param": {
       "patterns": [
         {
-          "begin": "^\\s*(?:(param)\\s+(@?[A-Za-z_][\\w-]*)|(env)\\s+([A-Za-z_][\\w-]*))\\s*(:)",
+          "begin": "(?:^|(?<=\\s\\{))\\s*(?:(param)\\s+(@?[A-Za-z_][\\w-]*)|(env)\\s+([A-Za-z_][\\w-]*))\\s*(:)",
           "beginCaptures": {
             "1": {
               "name": "storage.type.dale"
@@ -182,7 +182,7 @@
               "name": "punctuation.separator.dale"
             }
           },
-          "end": "(?=\\s#)|(?<![\\\\\\n])$",
+          "end": "(?=\\s#)|(?=\\s*\\}(?:\\s|$))|(?<![\\\\\\n])$",
           "patterns": [
             {
               "include": "#string"
@@ -218,6 +218,11 @@
               "name": "variable.other.enummember.dale"
             },
             {
+              "comment": "An option of a choice can be a number or have dots, as in 18 or 3.10 or t3.micro.",
+              "match": "(?<![\\w.-])\\w[\\w.-]*(?=\\s+or\\s)|(?<=\\sor\\s)\\w[\\w.-]*",
+              "name": "variable.other.enummember.dale"
+            },
+            {
               "include": "#version"
             },
             {
@@ -228,13 +233,13 @@
               "include": "#ready"
             },
             {
-              "match": "[A-Za-z_][\\w-]*",
+              "match": "\\w[\\w-]*(?:\\.[\\w-]+)*",
               "name": "variable.other.enummember.dale"
             }
           ]
         },
         {
-          "match": "^\\s*(env)\\s+(PATH)\\s+(prepend|append|remove)(?![\\w-])",
+          "match": "(?:^|(?<=\\s\\{))\\s*(env)\\s+(PATH)\\s+(prepend|append|remove)(?![\\w-])",
           "captures": {
             "1": {
               "name": "storage.type.dale"
@@ -248,7 +253,7 @@
           }
         },
         {
-          "match": "^\\s*(env)\\s+([A-Za-z_][\\w-]*)\\s*(=)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(env)\\s+([A-Za-z_][\\w-]*)\\s*(=)",
           "captures": {
             "1": {
               "name": "storage.type.dale"
@@ -266,7 +271,7 @@
     "needs": {
       "patterns": [
         {
-          "begin": "^\\s*(needs)\\s+(parallel)\\s*(\\{)",
+          "begin": "(?:^|(?<=\\s\\{))\\s*(needs)\\s+(parallel)\\s*(\\{)",
           "beginCaptures": {
             "1": {
               "name": "keyword.control.dale"
@@ -286,13 +291,13 @@
           ]
         },
         {
-          "begin": "^\\s*(needs)(?:[ \\t]+|$)",
+          "begin": "(?:^|(?<=\\s\\{))\\s*(needs)(?:[ \\t]+|$)",
           "beginCaptures": {
             "1": {
               "name": "keyword.control.dale"
             }
           },
-          "end": "(?=\\s#)|(?<![\\\\\\n])$",
+          "end": "(?=\\s#)|(?=\\s*\\}(?:\\s|$))|(?<![\\\\\\n])$",
           "patterns": [
             {
               "include": "#task-call"
@@ -343,7 +348,7 @@
     "block-word": {
       "patterns": [
         {
-          "match": "^\\s*(on)\\s+(error|exit)(?![\\w-])",
+          "match": "(?:^|(?<=\\s\\{))\\s*(on)\\s+(error|exit)(?![\\w-])",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -354,7 +359,7 @@
           }
         },
         {
-          "match": "^\\s*(?:\\}\\s*)?(else)(?![\\w-])",
+          "match": "(?:^|(?<=\\s\\{))\\s*(?:\\}\\s*)?(else)(?![\\w-])",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -362,7 +367,7 @@
           }
         },
         {
-          "match": "^\\s*(spawn)(?=\\s*\\{)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(spawn)(?=\\s*\\{)",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -370,7 +375,7 @@
           }
         },
         {
-          "match": "^\\s*(interval|timeout)\\s+(\\d+(?:ms|s|m|h))(?![\\w-])",
+          "match": "(?:^|(?<=\\s\\{))\\s*(interval|timeout)\\s+(\\d+(?:ms|s|m|h))(?![\\w-])",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -381,7 +386,7 @@
           }
         },
         {
-          "match": "^\\s*(name)(?=\\s+\")",
+          "match": "(?:^|(?<=\\s\\{))\\s*(name)(?=\\s+\")",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -389,7 +394,7 @@
           }
         },
         {
-          "match": "^\\s*(stdin)(?:\\s+(file)(?=\\s)|(?=\\s+[^=\\s]))",
+          "match": "(?:^|(?<=\\s\\{))\\s*(stdin)(?:\\s+(file)(?=\\s)|(?=\\s+[^=\\s]))",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -400,7 +405,7 @@
           }
         },
         {
-          "match": "^\\s*(stdout)\\s+(file)(?=\\s)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(stdout)\\s+(file)(?=\\s)",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -415,7 +420,7 @@
     "statement": {
       "patterns": [
         {
-          "match": "^\\s*(for)\\s+(@?[A-Za-z_][\\w-]*)\\s+(in)(?![\\w-])",
+          "match": "(?:^|(?<=\\s\\{))\\s*(for)\\s+(@?[A-Za-z_][\\w-]*)\\s+(in)(?![\\w-])",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -433,7 +438,7 @@
           }
         },
         {
-          "match": "^\\s*(include)(?=\\s)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(include)(?=\\s)",
           "captures": {
             "1": {
               "name": "storage.type.dale"
@@ -441,7 +446,7 @@
           }
         },
         {
-          "match": "^\\s*(?:(if|return|fail|confirm)(?=\\s|$)|(skip|wait)(?=\\s*(?:\\s#.*)?$))",
+          "match": "(?:^|(?<=\\s\\{))\\s*(?:(if|return|fail|confirm)(?=\\s|$)|(skip|wait)(?=\\s*(?:(?:\\s#.*)?$|\\})))",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -452,7 +457,7 @@
           }
         },
         {
-          "match": "^\\s*(print)(?=\\s)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(print)(?=\\s)",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -460,7 +465,7 @@
           }
         },
         {
-          "match": "^\\s*(help)(?=\\s)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(help)(?=\\s)",
           "captures": {
             "1": {
               "name": "storage.type.dale"
@@ -472,7 +477,7 @@
     "assignment": {
       "patterns": [
         {
-          "match": "^\\s*(@?[A-Za-z_][\\w-]*)\\s*(=)\\s+(?:(\\d+)|(?!run\\s)(@?[A-Za-z_][\\w-]*))\\s+([-+*/%^])(?=\\s)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(@?[A-Za-z_][\\w-]*)\\s*(=)\\s+(?:(\\d+)|(?!run\\s)(@?[A-Za-z_][\\w-]*))\\s+([-+*/%^])(?=\\s)",
           "captures": {
             "1": {
               "patterns": [
@@ -500,7 +505,7 @@
           }
         },
         {
-          "match": "^\\s*(@?[A-Za-z_][\\w-]*)\\s*(:)\\s*((?:list of\\s+)?(?:text|number|version|json|secret)|yes or no)\\s*(=)(?=\\s)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(@?[A-Za-z_][\\w-]*)\\s*(:)\\s*((?:list of\\s+)?(?:text|number|version|json|secret)|yes or no)\\s*(=)(?=\\s)",
           "captures": {
             "1": {
               "patterns": [
@@ -525,7 +530,7 @@
           }
         },
         {
-          "match": "^\\s*(@?[A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(@?[A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
           "captures": {
             "1": {
               "patterns": [
@@ -544,7 +549,7 @@
     "network": {
       "patterns": [
         {
-          "match": "^\\s*(download)(?=\\s)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(download)(?=\\s)",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -552,7 +557,7 @@
           }
         },
         {
-          "match": "(?:^\\s*(?:(check)\\s+)?|(?<==\\s))(request)(?:\\s+(?:(GET|HEAD|OPTIONS|TRACE|QUERY|POST|PUT|PATCH|DELETE)(?![\\w-])|([A-Za-z][\\w-]*)(?=[ \\t]+\\S)))?(?=\\s|$)",
+          "match": "(?:(?:^|(?<=\\s\\{))\\s*(?:(check)\\s+)?|(?<==\\s))(request)(?:\\s+(?:(GET|HEAD|OPTIONS|TRACE|QUERY|POST|PUT|PATCH|DELETE)(?![\\w-])|([A-Za-z][\\w-]*)(?=[ \\t]+\\S)))?(?=\\s|$)",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -601,7 +606,7 @@
         },
         {
           "comment": "The method HEAD is an error here, because its answer never has a file.",
-          "match": "^\\s*(method)\\s+(?:(GET|OPTIONS|TRACE|QUERY|POST|PUT|PATCH|DELETE)(?![\\w-])|([A-Za-z][\\w-]*))",
+          "match": "(?:^|(?<=\\s\\{))\\s*(method)\\s+(?:(GET|OPTIONS|TRACE|QUERY|POST|PUT|PATCH|DELETE)(?![\\w-])|([A-Za-z][\\w-]*))",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -615,7 +620,7 @@
           }
         },
         {
-          "begin": "^\\s*(header)\\s*\\{",
+          "begin": "(?:^|(?<=\\s\\{))\\s*(header)\\s*\\{",
           "beginCaptures": {
             "1": {
               "name": "keyword.control.dale"
@@ -625,7 +630,7 @@
           "patterns": [
             {
               "comment": "The name of a header has more signs than the field of a JSON, as in HEADER of docs/language.md.",
-              "match": "^\\s*([\\w!$%&*+.^`|~-]+)\\s*(=)(?=\\s)",
+              "match": "(?:^|(?<=\\s\\{))\\s*([\\w!$%&*+.^`|~-]+)\\s*(=)(?=\\s)",
               "captures": {
                 "1": {
                   "name": "support.type.property-name.json.dale"
@@ -644,7 +649,7 @@
           ]
         },
         {
-          "begin": "^\\s*(?:(query)|(body)\\s+(json|form))\\s*\\{",
+          "begin": "(?:^|(?<=\\s\\{))\\s*(?:(query)|(body)\\s+(json|form))\\s*\\{",
           "beginCaptures": {
             "1": {
               "name": "keyword.control.dale"
@@ -664,7 +669,7 @@
           ]
         },
         {
-          "match": "^\\s*(?:(body)(?:\\s+(file)(?=\\s))?|(sha256))(?=\\s+[^=\\s{])",
+          "match": "(?:^|(?<=\\s\\{))\\s*(?:(body)(?:\\s+(file)(?=\\s))?|(sha256))(?=\\s+[^=\\s{])",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -678,7 +683,7 @@
           }
         },
         {
-          "match": "^\\s*(executable)(?=\\s*(?:\\s#.*)?$)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(executable)(?=\\s*(?:\\s#.*)?$)",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -686,7 +691,7 @@
           }
         },
         {
-          "match": "^\\s*(retry)\\s+(\\d+)(?![\\w.-])",
+          "match": "(?:^|(?<=\\s\\{))\\s*(retry)\\s+(\\d+)(?![\\w.-])",
           "captures": {
             "1": {
               "name": "keyword.control.dale"
@@ -723,7 +728,7 @@
           "name": "keyword.control.dale"
         },
         {
-          "begin": "(?:^\\s*(check)|(?<![\\w-])(?<!\\sis )(?<!\\sis not )(run))(?:[ \\t]+|$)",
+          "begin": "(?:(?:^|(?<=\\s\\{))\\s*(check)|(?<![\\w-])(?<!\\sis )(?<!\\sis not )(run))(?:[ \\t]+|$)",
           "beginCaptures": {
             "1": {
               "name": "keyword.control.dale"
@@ -732,7 +737,7 @@
               "name": "keyword.control.dale"
             }
           },
-          "end": "(?=\\s+\\{\\s*(?:\\s#.*)?$)|(?=\\s#)|(?<![\\\\\\n])$",
+          "end": "(?=\\s+[{}](?:\\s|$))|(?=\\s#)|(?<![\\\\\\n])$",
           "patterns": [
             {
               "include": "#string"
@@ -755,7 +760,7 @@
     "data-action": {
       "patterns": [
         {
-          "match": "(?<==\\s)(folder)\\s+(temporary)(?=\\s*(?:\\s#.*)?$)",
+          "match": "(?<==\\s)(folder)\\s+(temporary)(?=\\s*(?:(?:\\s#.*)?$|\\}))",
           "captures": {
             "1": {
               "name": "support.function.dale"
@@ -814,13 +819,16 @@
           }
         },
         {
-          "match": "(?<![\\w-])(program)\\s+(\\$\\{@?[A-Za-z_][\\w-]*\\}|[\\w./+-]+)\\s+(?:(exists)|(path)(?:\\s+(default))?)(?![\\w-])",
+          "match": "(?<![\\w-])(program)\\s+(\"(?:[^\"\\\\]|\\\\.)*\"|\\$\\{@?[A-Za-z_][\\w-]*\\}|[\\w./+-]+)\\s+(?:(exists)|(path)(?:\\s+(default))?)(?![\\w-])",
           "captures": {
             "1": {
               "name": "support.function.dale"
             },
             "2": {
               "patterns": [
+                {
+                  "include": "#string"
+                },
                 {
                   "include": "#interpolation"
                 }
@@ -984,7 +992,7 @@
               "name": "support.function.dale"
             }
           },
-          "end": "(?=\\s#)|(?<![\\\\\\n])$",
+          "end": "(?=\\s#)|(?=\\s*\\}(?:\\s|$))|(?<![\\\\\\n])$",
           "patterns": [
             {
               "match": "(?<![\\w-])with(?![\\w-])",
@@ -1031,7 +1039,7 @@
               "name": "support.function.dale"
             }
           },
-          "end": "(?=\\s#)|(?<![\\\\\\n])$",
+          "end": "(?=\\s#)|(?=\\s*\\}(?:\\s|$))|(?<![\\\\\\n])$",
           "patterns": [
             {
               "match": "(?<![\\w-])(where|to)(?![\\w-])",
@@ -1335,7 +1343,7 @@
           "include": "#comment"
         },
         {
-          "begin": "^\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+\\{\\s*$",
+          "begin": "(?:^|(?<=\\s\\{))\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s+\\{\\s*$",
           "beginCaptures": {
             "1": {
               "patterns": [
@@ -1353,7 +1361,7 @@
           ]
         },
         {
-          "match": "^\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
+          "match": "(?:^|(?<=\\s\\{))\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|[A-Za-z_][\\w-]*)\\s*(=)(?=\\s)",
           "captures": {
             "1": {
               "patterns": [
