@@ -36,8 +36,9 @@ task test-examples {
   help "Runs the examples of the website, on macOS and Linux"
   # On Windows the package has no files, and go test fails.
   if @system is not windows {
-    # This test builds dale by itself, so the test cache of Go does not see a change of dale.
-    run go test ${race...} -count=1 ./internal/docstest
+    # This test builds dale by itself, so the test cache of Go does not see a change of dale. It builds dale without
+    # the race detector, which here would watch only the code of the test and make it a third slower.
+    run go test -count=1 ./internal/docstest
   }
 }
 
@@ -164,7 +165,7 @@ task docs {
 }
 
 task examples {
-  help "Writes examples/ again from the pages of the website"
+  help "Checks that a page names each file of examples/, and that each name of a page is a file"
   needs node-version
   in "website" run npm run examples
 }

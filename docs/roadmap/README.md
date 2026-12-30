@@ -4,6 +4,7 @@ What is left before the release of each version. The goal and what comes in each
 
 | Version | What is left |
 |---|---|
+| 0.1.3 | [0.1.3.md](0.1.3.md) |
 | 0.2 | [0.2.md](0.2.md) |
 | 0.3 | [0.3.md](0.3.md) |
 | 0.4 | [0.4.md](0.4.md) |

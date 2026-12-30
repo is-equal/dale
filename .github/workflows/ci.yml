@@ -29,7 +29,10 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Test
-        run: go test -race -count=1 ./...
+        # internal/docstest builds dale without the race detector, so there it would watch only the code of the test.
+        run: |
+          go test -race -count=1 $(go list ./... | grep -v /internal/docstest)
+          go test -count=1 ./internal/docstest
 
   lint:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
@@ -241,6 +244,11 @@ jobs:
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [test, lint, website, extensions, package, package-extensions]
+    # One release at a time, because each one compares its version with the releases that exist.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+      queue: max # without it, a third release cancels the one that waits
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -277,7 +285,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" \
+          # The install scripts take the latest release, so a fix of an old line must not take the place of a newer version.
+          # A tag whose pipeline failed has no release, so it does not count.
+          others=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select((.draft or .prerelease) | not) | .tag_name')
+          highest=$(printf '%s\n' "$GITHUB_REF_NAME" "$others" | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p' | sort -V | tail -n 1)
+          latest=false
+          if [ "$highest" = "$GITHUB_REF_NAME" ]; then latest=true; fi
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest=$latest --title "$GITHUB_REF_NAME" \
             --notes 'How to install: https://is-equal.github.io/dale/install/'
 
   deploy:

@@ -9,5 +9,5 @@ snippets = ["./snippets/dale.json"]
 
 [grammars.dale]
 repository = "https://github.com/is-equal/dale"
-rev = "7e8928cf6b191e7b772b136f7bf617ed168bcd73"
+rev = "d7caade620bb6a3ed227a9beeb1861a5f289e7ae"
 path = "editors/tree-sitter-dale"
