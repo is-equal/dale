@@ -1,3 +1,5 @@
+//go:build linux || darwin
+
 package process
 
 import (
@@ -13,34 +15,43 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// GuardianMain waits for the end of dale and gives back the exit code of the guardian. With the arguments of
-// startCopy, it becomes a program.
-func GuardianMain() int {
-	if len(os.Args) > 5 {
-		guardian, _ := strconv.Atoi(os.Args[3])
-		failure, _ := strconv.Atoi(os.Args[4])
-		return becomeProgram(os.Args[2], guardian, failure, os.Args[5], os.Args[6:])
+// runCopy becomes the program if this process has the arguments of startCopy. isCopy is false for the guardian.
+func runCopy() (code int, isCopy bool) {
+	if len(os.Args) <= 5 {
+		return 0, false
 	}
-	guard()
-	return 0
+	guardian, _ := strconv.Atoi(os.Args[3])
+	failure, _ := strconv.Atoi(os.Args[4])
+	return becomeProgram(os.Args[2], guardian, failure, os.Args[5], os.Args[6:]), true
 }
 
-func (t *tree) startAlone(c Command, files [3]*os.File) error {
-	p, err := startCopy(t.guardian, t.number, c, files)
+// bearCopy starts a copy that becomes the program. A copy that did not say so before it ended never ran the program.
+func (t *tree) bearCopy(c Command, files [3]*os.File) (*os.ProcessState, bool, error) {
+	p, became, err := startCopy(t.guardian, t.number, c, files)
 	if err != nil {
-		return err
+		return nil, false, err
 	}
 	t.process, t.group = p, p.Pid
-	return nil
+	if became || !c.Cleanup {
+		return nil, true, nil
+	}
+	state, err := p.Wait()
+	if err != nil {
+		return nil, false, startError(c, err)
+	}
+	return state, false, nil
 }
+
+// becomes is what the copy writes right before it becomes the program.
+const becomes = "+"
 
 // startCopy starts a copy of dale that tells its pid to the guardian and then becomes the program.
 // Go gives the pid to dale only when the program already runs, and somebody can kill dale before it
-// tells the guardian.
-func startCopy(g *guardian, number int, c Command, files [3]*os.File) (*os.Process, error) {
+// tells the guardian. became is false if something ended the copy before.
+func startCopy(g *guardian, number int, c Command, files [3]*os.File) (p *os.Process, became bool, err error) {
 	read, write, err := os.Pipe()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	defer read.Close()
 	numbers := []uintptr{files[0].Fd(), files[1].Fd(), files[2].Fd()}
@@ -48,26 +59,29 @@ func startCopy(g *guardian, number int, c Command, files [3]*os.File) (*os.Proce
 	numbers, failureFile := addFile(numbers, write)
 	args := append([]string{ownPath, GuardianArg, strconv.Itoa(number), guardianFile, failureFile, c.Path}, c.Args...)
 	// Its own session takes the terminal away. A program that asks for a password then fails at once. With
-	// only a group of its own, the system would stop it, and dale would wait for ever.
+	// only a group of its own, the system would stop it, and dale would wait for ever. Go blocks the signals
+	// in the child until after setsid, so a signal for the group of dale ends the copy before it writes
+	// becomes, and never after (syscall/exec_libc2.go and exec_linux.go, runtime_AfterForkInChild).
 	pid, _, err := syscall.StartProcess(ownPath, args, &syscall.ProcAttr{
 		Dir: c.Dir, Env: hide(c.Env), Files: numbers, Sys: &syscall.SysProcAttr{Setsid: true},
 	})
 	runtime.KeepAlive(files)
 	write.Close()
 	if err != nil {
-		return nil, startError(c, err)
+		return nil, false, startError(c, err)
 	}
-	p, _ := os.FindProcess(pid) // it never fails on Unix
+	p, _ = os.FindProcess(pid) // it never fails on Unix
 	// The copy waits if the pipe of the guardian is full.
 	defer g.watch()()
-	// The pipe closes without a text when the copy becomes the program.
-	failure, _ := io.ReadAll(read)
-	if len(failure) == 0 {
-		return p, nil
+	// The pipe closes without a number when the copy becomes the program.
+	text, _ := io.ReadAll(read)
+	failure, became := strings.CutPrefix(string(text), becomes)
+	if failure == "" {
+		return p, became, nil
 	}
 	_, _ = p.Wait()
-	numberOfError, _ := strconv.Atoi(string(failure))
-	return nil, startError(c, syscall.Errno(numberOfError))
+	numberOfError, _ := strconv.Atoi(failure)
+	return nil, false, startError(c, syscall.Errno(numberOfError))
 }
 
 // addFile gives a file of dale the next number that is not of the shell, because the program gets the files
@@ -98,6 +112,7 @@ func becomeProgram(number string, guardian, failure int, path string, args []str
 	syscall.CloseOnExec(failure)
 	// This fails only if the guardian is dead. dale still stops the programs itself.
 	_, _ = syscall.Write(guardian, fmt.Appendf(nil, "began %s %d\n", number, os.Getpid()))
+	_, _ = syscall.Write(failure, []byte(becomes))
 	err := syscall.Exec(path, append([]string{path}, args...), show(os.Environ()))
 	var errno syscall.Errno
 	errors.As(err, &errno)

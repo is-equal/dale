@@ -3,15 +3,16 @@ package system
 import (
 	"regexp"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 )
 
 var (
-	plainWord = regexp.MustCompile(`^[A-Za-z0-9_@%+:,./-][A-Za-z0-9_@%+:,./=-]*$`)
+	plainWord = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^[A-Za-z0-9_@%+:,./-][A-Za-z0-9_@%+:,./=-]*$`) })
 	// windowsWord has no sign that PowerShell reads in a word without quotes, such as a comma or a dot
 	// after an option.
-	windowsWord = regexp.MustCompile(`^[A-Za-z0-9_/-][A-Za-z0-9_/=-]*$`)
+	windowsWord = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^[A-Za-z0-9_/-][A-Za-z0-9_/=-]*$`) })
 )
 
 // ShellWord writes a word so that the shell of the system goos gives the same one to a program. ok is
@@ -24,7 +25,7 @@ func ShellWord(goos, text string) (word string, ok bool) {
 	if goos == "windows" {
 		return windowsShellWord(text)
 	}
-	if plainWord.MatchString(text) {
+	if plainWord().MatchString(text) {
 		return text, true
 	}
 	return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'", true
@@ -34,7 +35,7 @@ func ShellWord(goos, text string) (word string, ok bool) {
 // which one the person uses. Inside double quotes, cmd reads % and !, and PowerShell reads $, ` and the
 // curved quotes. A \ at the end takes the closing quote, and PowerShell 5 drops an empty word.
 func windowsShellWord(text string) (word string, ok bool) {
-	if windowsWord.MatchString(text) {
+	if windowsWord().MatchString(text) {
 		return text, true
 	}
 	if text == "" || strings.HasSuffix(text, `\`) || strings.ContainsAny(text, "\"%!$`“”„") {

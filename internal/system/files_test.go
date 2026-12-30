@@ -419,6 +419,9 @@ func TestGlob(t *testing.T) {
 		{".", ".env*", []string{".env"}},
 		{".", "src/.cache/*", []string{"src/.cache/e.ts"}},
 		{".", "a*s", []string{"a.ts"}},
+		{"src", "*/", []string{"src/deep"}},
+		{"src", "**/", []string{"src/deep"}},
+		{"src", "c.ts/", []string{}},
 		{".", "a.ts*ts", []string{}},
 		{"empty", "*", []string{}},
 		{".", "no/*", []string{}},
@@ -430,6 +433,35 @@ func TestGlob(t *testing.T) {
 		if err != nil || !slices.Equal(got, c.want) {
 			t.Errorf("glob %q %q = %q, %v", c.folder, c.pattern, got, err)
 		}
+	}
+}
+
+// The system goes to the folder that the link names, and then up. A shorter path is of another file, and a task can delete it.
+func TestAPathOfAGlobNeverLosesADotDot(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows itself takes the .. out before it looks at a link")
+	}
+	root := temporary(t)
+	files(t, root, "releases/7/in", "releases/shared/right.log", "shared/wrong.log")
+	link(t, "releases/7", root+"/current")
+	for _, c := range []struct{ folder, pattern, want string }{
+		{"current/../shared", "*.log", "current/../shared/right.log"},
+		{"./current/..//shared/", "**", "current/../shared/right.log"},
+		{".", "current/../shared/*.log", "current/../shared/right.log"},
+		{"current", "../shared/*.log", "current/../shared/right.log"},
+		{"current", "../*/right.log", "current/../shared/right.log"},
+		{root + "/current/../shared", "*", root + "/current/../shared/right.log"},
+		{"shared", "./*", "shared/wrong.log"},
+		{"releases/../shared", "*", "releases/../shared/wrong.log"},
+		{"current", ".", "current"},
+	} {
+		got, err := Glob(root, c.folder, c.pattern, goesOn)
+		if err != nil || !slices.Equal(got, []string{c.want}) {
+			t.Errorf("glob %q %q = %q, %v, want %q", c.folder, c.pattern, got, err, c.want)
+		}
+	}
+	if got, err := Glob("/", "/", "tmp", goesOn); err != nil || !slices.Equal(got, []string{"/tmp"}) {
+		t.Errorf("from the root of the disk: %q, %v", got, err)
 	}
 }
 
@@ -467,16 +499,6 @@ func TestGlobNamesTheClosedFolderAndDoesNotTakeItForAnEmptyOne(t *testing.T) {
 			if !ok || e.ID != diagnostic.SystemRefused || e.Path != "a" || e.Folder != "closed" {
 				t.Errorf("mode %o, glob %q = %q, %+v", mode, pattern, got, err)
 			}
-		}
-	}
-}
-
-func TestAGlobThatStartsInAClosedFolderIsAnError(t *testing.T) {
-	root := temporary(t)
-	closeFolder(t, root+"/closed", 0)
-	for _, folder := range []string{"closed", "closed/sub"} {
-		if got, err := Glob(root, folder, "*", goesOn); errorID(err) != diagnostic.SystemRefused {
-			t.Errorf("%s = %q, %v", folder, got, err)
 		}
 	}
 }

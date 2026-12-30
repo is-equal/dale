@@ -35,8 +35,12 @@ var (
 
 const spawnFlags = 0x0080 | 0x0400 // START_SUSPENDED and SETSID, sys/spawn.h
 
-// GuardianMain waits for the end of dale and gives back the exit code of the guardian.
+// GuardianMain waits for the end of dale and gives back the exit code of the guardian. With the arguments of
+// startCopy, it becomes a program.
 func GuardianMain() int {
+	if code, isCopy := runCopy(); isCopy {
+		return code
+	}
 	if closed := guard(); !closed {
 		killPaused()
 	}
@@ -64,17 +68,22 @@ func killPaused() {
 	}
 }
 
-// startAlone starts a program that waits, tells its group to the guardian, and then lets it run.
-func (t *tree) startAlone(c Command, files [3]*os.File) error {
+// bear starts a program that waits, tells its group to the guardian, and then lets it run. A program of the cleanup starts
+// as a copy, which is about 4 ms slower, because only the copy shows for sure that a Ctrl-C ended it before its birth. A copy
+// from a file that an update changed is another version, so then the program of the cleanup starts here too.
+func (t *tree) bear(c Command, files [3]*os.File) (*os.ProcessState, bool, error) {
+	if c.Cleanup && t.guardian.isOwnFile() {
+		return t.bearCopy(c, files)
+	}
 	pid, err := spawnPaused(c, files)
 	if err != nil {
-		return &os.PathError{Op: "fork/exec", Path: c.Path, Err: err}
+		return nil, false, startError(c, err)
 	}
 	t.process, _ = os.FindProcess(pid) // it never fails on Unix
 	t.group = pid
-	t.guardian.began(t)
+	t.guardian.began(t) // with the same number, so it takes the place of a lost one
 	_ = unix.Kill(pid, unix.SIGCONT)
-	return nil
+	return nil, true, nil
 }
 
 func spawnPaused(c Command, files [3]*os.File) (int, error) {

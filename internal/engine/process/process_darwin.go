@@ -15,6 +15,14 @@ const maxrssUnit = 1
 
 var ownPath, _ = os.Executable()
 
+// isOwnFile tells whether the file of dale is still the one that the guardian came from. An update replaces it or writes
+// over it.
+func (g *guardian) isOwnFile() bool {
+	now, err := os.Stat(ownPath)
+	return err == nil && g.file != nil && os.SameFile(g.file, now) &&
+		now.ModTime().Equal(g.file.ModTime()) && now.Size() == g.file.Size()
+}
+
 // listLimit is for a group that starts programs all the time, where each list has a new one.
 const listLimit = 10
 

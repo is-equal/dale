@@ -52,7 +52,7 @@ func init() {
 		}
 		server := `trap "exit 0" TERM; "$0" ` + childArg + ` stubborn "$1" & wait`
 		c := tool(folder, "sh", "-c", server, os.Args[0], folder)
-		c.Keyboard, c.Stdout = true, Direct(os.Stdout)
+		c.Keyboard, c.Stdout, c.Name = true, Direct(os.Stdout), "./bin/server"
 		r, err := p.Start(c, 1)
 		if err != nil {
 			return 1
@@ -65,7 +65,7 @@ func init() {
 		begin := time.Now()
 		err = p.End(1, 20*time.Second) // the program already had its time to stop
 		isQuick := time.Since(begin) < 10*time.Second
-		fmt.Printf("code %d, cannot stop %t %t, quick %t\n", exit.Code, errors.Is(exit.Err, ErrCannotStop), errors.Is(err, ErrCannotStop), isQuick)
+		fmt.Printf("code %d, %v, %t, quick %t\n", exit.Code, exit.Err, errors.Is(err, ErrCannotStop), isQuick)
 		_ = p.Close()
 		return 0
 	}
@@ -73,7 +73,7 @@ func init() {
 
 func TestAProgramThatCannotBeStoppedIsAnErrorAlsoWithTheCode0(t *testing.T) {
 	s := inTerminal(t, "stopped with a list that fails")
-	s.sees("code 0, cannot stop true true, quick true")
+	s.sees("code 0, cannot stop ./bin/server, true, quick true")
 }
 
 func TestAShortFailureOfTheListLeavesNoProgramAndBreaksNoRun(t *testing.T) {

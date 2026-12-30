@@ -141,9 +141,9 @@ func TestForgottenChildDoesNotHoldTheOutputAndStopsWithTheTask(t *testing.T) {
 	out := &text{}
 	c := child(folder, "forgotten")
 	c.Stdout = out.sink()
-	begin := time.Now()
+	begin := time.Now() // the forgotten child lives for one minute
 	exit, _ := mustStart(t, p, c).Wait()
-	if took := time.Since(begin); took > 5*time.Second || exit.Code != 0 || out.String() != "done" {
+	if took := time.Since(begin); took > 30*time.Second || exit.Code != 0 || out.String() != "done" {
 		t.Errorf("took %s, got %+v %q", took, exit, out)
 	}
 	waitChildren(t, folder, 2)

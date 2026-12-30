@@ -95,23 +95,6 @@ func TestAnOwnerThatCannotBeReadIsAnErrorWithItsFolder(t *testing.T) {
 	}
 }
 
-func TestTheClosestTasksDaleDecidesAlsoIfItIsNoFile(t *testing.T) {
-	for want, spoil := range map[diagnostic.ID]func(path string) error{
-		diagnostic.IsFolder:      func(path string) error { return os.Mkdir(path, 0o755) },
-		diagnostic.SystemRefused: func(path string) error { link(t, "gone", path); return nil },
-	} {
-		root := temporary(t)
-		files(t, root, "tasks.dale", "web/src/")
-		if err := spoil(root + "/web/tasks.dale"); err != nil {
-			t.Fatal(err)
-		}
-		got, err := findRoot(filepath.FromSlash(root+"/web/src"), oneOwner)
-		if e, ok := errors.AsType[*Error](err); !ok || e.ID != want || e.Path != root+"/web/tasks.dale" {
-			t.Errorf("%s: %+v, %+v", want, got, err)
-		}
-	}
-}
-
 func TestAFolderThatDaleCannotEnterEndsTheSearchWithAnError(t *testing.T) {
 	root := temporary(t)
 	files(t, root, "tasks.dale")

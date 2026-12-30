@@ -20,6 +20,21 @@ const (
 // ownPath is always this dale, also after an upgrade deletes or replaces its file.
 const ownPath = "/proc/self/exe"
 
+// GuardianMain waits for the end of dale and gives back the exit code of the guardian. With the arguments of
+// startCopy, it becomes a program.
+func GuardianMain() int {
+	if code, isCopy := runCopy(); isCopy {
+		return code
+	}
+	guard()
+	return 0
+}
+
+// bear starts each program as a copy of dale.
+func (t *tree) bear(c Command, files [3]*os.File) (*os.ProcessState, bool, error) {
+	return t.bearCopy(c, files)
+}
+
 // The places in /proc/<pid>/stat after the name, from proc(5).
 const (
 	stateField   = 0

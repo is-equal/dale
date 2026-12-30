@@ -29,12 +29,18 @@ func init() {
 		"break":   func(folder string) int { return runWithKeyboard(child(folder, "break")) },
 		"simple":  func(folder string) int { return runWithKeyboard(child(folder, "simple")) },
 		"cleanup": func(folder string) int { c := child(folder, "ask"); c.Cleanup = true; return runWithKeyboard(c) },
-		"shell":   shellMain,
+		"shell":   func(folder string) int { return shellMain(folder, "ask") },
 		"until":   func(folder string) int { return runWithKeyboard(child(folder, "until")) },
 		"bg":      backgroundMain,
 		"editor":  func(folder string) int { return editorMain(folder, false) },
 		// The person pressed Ctrl-Z in a program before this one, and continued dale with fg.
 		"editor after a pause": func(folder string) int { return editorMain(folder, true) },
+		"late editor": func(folder string) int {
+			c := child(folder, "late interactive")
+			c.Timeout = 3 * time.Second
+			return runWithKeyboard(c)
+		},
+		"shell of a late editor": func(folder string) int { return shellMain(folder, "late editor") },
 		"break in a child": func(folder string) int {
 			return runWithKeyboard(tool(folder, "sh", "-c", `"$0" `+childArg+` break "$1"; exit 0`, os.Args[0], folder))
 		},
@@ -86,6 +92,10 @@ func init() {
 		}
 		return 0
 	}
+	children["late interactive"] = func(folder string, args []string) int {
+		children["until"](folder, args)
+		return children["interactive"](folder, args)
+	}
 	children["simple"] = func(string, []string) int { fmt.Println("ready"); time.Sleep(time.Minute); return 0 }
 	children["neighbor"] = children["sleep"]
 	children["repl"] = func(string, []string) int {
@@ -120,7 +130,15 @@ func runIn(p *Programs, c Command) int {
 			p.Interrupt(s)
 		}
 	}()
-	defer p.OnPause(func() { fmt.Println("pausing") }, func() { fmt.Println("back") })()
+	defer p.OnPause(func() { fmt.Println("pausing") }, func() {
+		fmt.Println("back")
+		go func() { // OnPause sees the fg only after this function ends. After a bg, the pause lasts until the end of dale
+			for p.paused.Load() {
+				time.Sleep(time.Millisecond)
+			}
+			fmt.Println("the pause ended")
+		}()
+	})()
 	c.Keyboard, c.Stdout, c.Stderr = true, Direct(os.Stdout), Direct(os.Stderr)
 	r, err := p.Start(c, 1)
 	if err != nil {
@@ -139,9 +157,9 @@ func runIn(p *Programs, c Command) int {
 }
 
 // shellMain does what a shell does with a job: it sees that Ctrl-Z stopped it, and continues it.
-func shellMain(folder string) int {
+func shellMain(folder, kind string) int {
 	signal.Ignore(unix.SIGTTOU)
-	dale := exec.Command(os.Args[0], daleArg, "ask", folder)
+	dale := exec.Command(os.Args[0], daleArg, kind, folder)
 	dale.Stdin, dale.Stdout, dale.Stderr = os.Stdin, os.Stdout, os.Stderr
 	dale.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Foreground: true}
 	if err := dale.Start(); err != nil {
@@ -383,9 +401,18 @@ func TestDaleKilledByForceInATerminalEndsItsProgramAndNoOther(t *testing.T) {
 }
 
 func TestDaleTakesTheTerminalBackFromAnEditorWhoseShellRanOutOfTime(t *testing.T) {
-	for _, kind := range []string{"editor", "editor after a pause"} {
+	for _, kind := range []string{"editor", "editor after a pause", "shell of a late editor"} {
 		t.Run(kind, func(t *testing.T) {
 			s := inTerminal(t, kind)
+			if kind == "shell of a late editor" {
+				// The person presses Ctrl-Z, writes fg, and only then opens the editor.
+				s.sees("ready")
+				s.press("\x1a")
+				s.sees("the pause ended")
+				if err := os.WriteFile(filepath.Join(s.folder, "go"), nil, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
 			defer func() {
 				for _, pid := range alive(pidsIn(s.folder)) {
 					_ = unix.Kill(pid, unix.SIGKILL)
@@ -402,7 +429,26 @@ func TestDaleTakesTheTerminalBackFromAnEditorWhoseShellRanOutOfTime(t *testing.T
 	}
 }
 
+// needsPause skips the test where no program can pause, because the init of a container can block the signals for that,
+// as with "podman run --init".
+func needsPause(t *testing.T) {
+	t.Helper()
+	sh := exec.Command("/bin/sh", "-c", "kill -TTIN $$")
+	sh.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := sh.Start(); err != nil {
+		t.Fatal(err)
+	}
+	var status unix.WaitStatus
+	waitChange(sh.Process.Pid, &status, unix.WUNTRACED)
+	if !status.Stopped() {
+		t.Skip("the system pauses no program here")
+	}
+	_ = sh.Process.Kill()
+	_ = sh.Wait()
+}
+
 func TestDaleInTheBackgroundLeavesTheTerminalToTheShell(t *testing.T) {
+	needsPause(t)
 	s := inTerminal(t, "bg")
 	s.sees("ready")
 	s.press("\x1a")
@@ -410,6 +456,7 @@ func TestDaleInTheBackgroundLeavesTheTerminalToTheShell(t *testing.T) {
 }
 
 func TestCtrlZStopsDaleAndTheProgramGoesOnLater(t *testing.T) {
+	needsPause(t)
 	s := inTerminal(t, "shell")
 	s.sees("Name? ")
 	s.press("\x1a")
@@ -418,4 +465,18 @@ func TestCtrlZStopsDaleAndTheProgramGoesOnLater(t *testing.T) {
 	s.sees("back")
 	s.press("Ana\n")
 	s.sees("Hello Ana")
+}
+
+// A dale that no shell can continue would stay stopped for ever, also after a Ctrl-C, so there Ctrl-Z does nothing, as
+// for sleep. inTerminal starts it alone in its session.
+func TestCtrlZWithoutAShellDoesNotStopDale(t *testing.T) {
+	if signal.Ignored(os.Interrupt) {
+		t.Skip("the shell that started the test in the background made it ignore Ctrl-C")
+	}
+	s := inTerminal(t, "simple")
+	s.sees("ready")
+	s.press("\x1a")
+	s.sees("the pause ended")
+	s.press("\x03")
+	s.sees("end 130 normal true interrupted true")
 }

@@ -18,17 +18,59 @@ func (e Env) separator() string {
 	return ":"
 }
 
-func (e Env) folders() []string {
+// entries gives the parts of PATH as they came, so that a change writes the others again without a difference.
+func (e Env) entries() []string {
 	if e.get("PATH") == "" {
 		return nil
+	}
+	if e.state().goos == "windows" {
+		return splitQuoted(e.get("PATH"))
 	}
 	return strings.Split(e.get("PATH"), e.separator())
 }
 
-// setFolders never leaves an empty entry, because it means the current folder.
-func (e Env) setFolders(folders []string) {
-	folders = slices.DeleteFunc(folders, func(f string) bool { return f == "" })
-	e.Set("PATH", strings.Join(folders, e.separator()))
+// folderOf reads an entry. No name of Windows can have a quote.
+func (e Env) folderOf(entry string) string {
+	if e.state().goos == "windows" {
+		return strings.ReplaceAll(entry, `"`, "")
+	}
+	return entry
+}
+
+// splitQuoted splits a PATH of Windows, where a folder in quotes can have a ";". In filepath.SplitList each quote opens or
+// closes, so one quote too many hides the folders after it. Here a quote holds a ";" only as quotedEnd says.
+// install.ps1 of the website has the same rule.
+func splitQuoted(list string) []string {
+	var entries []string
+	for {
+		quoted := quotedEnd(list)
+		length := strings.IndexByte(list[quoted:], ';')
+		if length < 0 {
+			return append(entries, list)
+		}
+		entries = append(entries, list[:quoted+length])
+		list = list[quoted+length+1:]
+	}
+}
+
+// quotedEnd gives the length of the part in quotes at the start of an entry, or 0. The quote must close before a ";", a
+// "\", a "/" or the end, because another one is a typing mistake.
+func quotedEnd(entry string) int {
+	inside, isOpen := strings.CutPrefix(entry, `"`)
+	length := strings.IndexByte(inside, '"')
+	if !isOpen || length < 0 {
+		return 0
+	}
+	if after := inside[length+1:]; after != "" && !strings.ContainsRune(`;\/`, rune(after[0])) {
+		return 0
+	}
+	return length + 2
+}
+
+// setEntries never leaves an empty entry, because it means the current folder.
+func (e Env) setEntries(entries []string) {
+	entries = slices.DeleteFunc(entries, func(entry string) bool { return entry == "" })
+	e.Set("PATH", strings.Join(entries, e.separator()))
 }
 
 func (e Env) native(dir string) (string, error) {
@@ -58,7 +100,7 @@ func (e Env) PathPrepend(dir string) error {
 	if err != nil {
 		return err
 	}
-	e.setFolders(append([]string{folder}, e.folders()...))
+	e.setEntries(append([]string{folder}, e.entries()...))
 	return nil
 }
 
@@ -67,7 +109,7 @@ func (e Env) PathAppend(dir string) error {
 	if err != nil {
 		return err
 	}
-	e.setFolders(append(e.folders(), folder))
+	e.setEntries(append(e.entries(), folder))
 	return nil
 }
 
@@ -79,7 +121,7 @@ func (e Env) PathRemove(dir string) error {
 	if _, ok := e.Lookup("PATH"); !ok {
 		return nil
 	}
-	e.setFolders(slices.DeleteFunc(e.folders(), func(f string) bool { return e.sameFolder(f, folder) }))
+	e.setEntries(slices.DeleteFunc(e.entries(), func(entry string) bool { return e.sameFolder(e.folderOf(entry), folder) }))
 	return nil
 }
 
@@ -89,7 +131,7 @@ func (e Env) PathContains(dir string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return slices.ContainsFunc(e.folders(), func(f string) bool { return e.sameFolder(f, folder) }), nil
+	return slices.ContainsFunc(e.entries(), func(entry string) bool { return e.sameFolder(e.folderOf(entry), folder) }), nil
 }
 
 // LookPath finds a program, as a command that runs in dir would. A name with / starts at dir.
@@ -105,7 +147,8 @@ func (e Env) LookPath(dir, name string) (string, bool) {
 	if strings.Contains(name, "/") {
 		return e.runnable(Resolve(dir, name))
 	}
-	for _, folder := range e.folders() {
+	for _, entry := range e.entries() {
+		folder := e.folderOf(entry)
 		// A relative folder in PATH would run a program of whatever folder dale is in.
 		if !filepath.IsAbs(folder) {
 			continue
@@ -120,33 +163,40 @@ func (e Env) LookPath(dir, name string) (string, bool) {
 // runnable tries the file, and on Windows also the file with each extension of PATHEXT.
 func (e Env) runnable(file string) (string, bool) {
 	if e.state().goos != "windows" {
-		mode, isFile := programFile(file)
-		return file, isFile && executable(mode)
+		mode, ok := modeOf(file)
+		return file, ok && mode.IsRegular() && executable(mode)
 	}
 	extensions := strings.Split(strings.ToLower(e.get("PATHEXT")), ";")
 	extensions = slices.DeleteFunc(extensions, func(x string) bool { return x == "" })
 	if len(extensions) == 0 {
 		extensions = []string{".com", ".exe", ".bat", ".cmd"}
 	}
-	if _, isFile := programFile(file); isFile && slices.Contains(extensions, strings.ToLower(path.Ext(file))) {
+	if isWindowsProgram(file) && slices.Contains(extensions, strings.ToLower(path.Ext(file))) {
 		return file, true
 	}
 	for _, extension := range extensions {
-		if _, isFile := programFile(file + extension); isFile {
+		if isWindowsProgram(file + extension) {
 			return file + extension, true
 		}
 	}
 	return file, false
 }
 
-// programFile takes a folder that the system does not let dale see for one without the program, because the search
+// isWindowsProgram takes all that is no folder, as exec.LookPath does. An alias of the Microsoft Store, such as
+// winget.exe, is a reparse point that Windows starts and that Go does not take for a regular file.
+func isWindowsProgram(file string) bool {
+	mode, ok := modeOf(file)
+	return ok && !mode.IsDir()
+}
+
+// modeOf takes a folder that the system does not let dale see for one without the program, because the search
 // goes on in the next folder of PATH, as in a shell.
-func programFile(file string) (fs.FileMode, bool) {
+func modeOf(file string) (fs.FileMode, bool) {
 	info, err := os.Stat(file)
 	if err != nil {
 		return 0, false
 	}
-	return info.Mode(), info.Mode().IsRegular()
+	return info.Mode(), true
 }
 
 func executable(mode fs.FileMode) bool { return mode.Perm()&0o111 != 0 }

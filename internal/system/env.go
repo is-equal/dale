@@ -3,6 +3,8 @@ package system
 import (
 	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -80,7 +82,35 @@ func (e Env) Clone() Env {
 	return Env{ref: &state}
 }
 
-// Environ gives the lines for a program, in a fixed order.
+// EnvironIn gives the lines for a program that starts in a folder. As with cd, PWD is this folder, because a program such as
+// make trusts it. Windows has no such variable, so there it changes only if a shell gave one.
+func (e Env) EnvironIn(folder string) []string {
+	inside := e.Clone()
+	if _, exists := e.Lookup("PWD"); exists || e.state().goos != "windows" {
+		inside.Set("PWD", cleanFolder(folder))
+	}
+	return inside.Environ()
+}
+
+// cleanFolder takes a . and a .. out, as cd does. If the .. is behind a link, the short path can be another folder, so then
+// it gives the real one.
+func cleanFolder(folder string) string {
+	clean := filepath.ToSlash(filepath.Clean(folder))
+	if !slices.Contains(strings.Split(folder, "/"), "..") {
+		return clean
+	}
+	there, errThere := os.Stat(folder)
+	short, errShort := os.Stat(clean)
+	if errThere == nil && errShort == nil && os.SameFile(there, short) {
+		return clean
+	}
+	if real, err := filepath.EvalSymlinks(folder); err == nil {
+		return filepath.ToSlash(real)
+	}
+	return folder
+}
+
+// Environ gives the lines in a fixed order.
 func (e Env) Environ() []string {
 	lines := make([]string, 0, len(e.state().vars))
 	for _, v := range e.state().vars {

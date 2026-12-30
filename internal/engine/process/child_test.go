@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -24,7 +25,12 @@ func TestMain(m *testing.M) {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case GuardianArg:
-			os.Exit(GuardianMain())
+			if code, played := playCopy(); played {
+				os.Exit(code)
+			}
+			// dale gives the guardian no variables, so the GORACE below does not reach it. os.Exit(0) then sleeps for 1 s
+			// under the race detector, and syscall.Exit does not.
+			syscall.Exit(GuardianMain())
 		case childArg:
 			os.Exit(childMain(os.Args[2], os.Args[3], os.Args[4:]))
 		case daleArg:
@@ -113,6 +119,21 @@ func init() {
 	}
 }
 
+// copies play another binary in the place of the copy of dale, such as the one of an update, by the kind of the program.
+var copies = map[string]func(folder string, args []string) (code int, played bool){}
+
+// playCopy reads the arguments of startCopy for a program of child.
+func playCopy() (code int, played bool) {
+	if len(os.Args) < 9 || os.Args[6] != childArg {
+		return 0, false
+	}
+	play, ok := copies[os.Args[7]]
+	if !ok {
+		return 0, false
+	}
+	return play(os.Args[8], os.Args[9:])
+}
+
 // childMain writes the pid as the name of a file, because a daemon has no output.
 func childMain(kind, folder string, args []string) int {
 	if err := os.WriteFile(filepath.Join(folder, strconv.Itoa(os.Getpid())), []byte(kind), 0o600); err != nil {
@@ -185,8 +206,9 @@ func checkNoneLives(t *testing.T, folder string) {
 	}
 }
 
-// deadline is only for a test that hangs. No test waits for it when the rule holds.
-const deadline = 60 * time.Second
+// deadline is only for a test that hangs. No test waits for it when the rule holds. It is long, because PowerShell can take
+// more than 60 s to start on a busy Windows.
+const deadline = 3 * time.Minute
 
 func waitFor(t *testing.T, what string, ok func() bool) {
 	t.Helper()

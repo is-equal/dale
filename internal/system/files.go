@@ -24,6 +24,12 @@ func Exists(path string) (bool, error) {
 	return found, err
 }
 
+// CanEnter tells whether a program can start in the folder.
+func CanEnter(folder string) bool {
+	_, err := os.Stat(folder + "/.")
+	return err == nil
+}
+
 func FolderExists(path string) (bool, error) {
 	mode, found, err := look(path)
 	return found && mode.IsDir(), err
@@ -113,6 +119,20 @@ func Interpreter(path string) string {
 	line, _, _ = strings.Cut(line, "\n")
 	program, _, _ := strings.Cut(strings.ReplaceAll(strings.TrimLeft(line, " \t"), "\t", " "), " ")
 	return program
+}
+
+// IsText tells whether the start of a file is a text, and not a program of some system.
+func IsText(path string) (isText, isEmpty bool) {
+	file, err := os.Open(path)
+	if err != nil {
+		return false, false
+	}
+	defer file.Close()
+	start, err := io.ReadAll(io.LimitReader(file, maxFirstLine))
+	if err != nil {
+		return false, false
+	}
+	return !strings.ContainsFunc(string(start), func(r rune) bool { return r < ' ' && !strings.ContainsRune("\t\r\n\f\x1b", r) }), len(start) == 0
 }
 
 // folderAbove is an error if the folder of a new file does not exist.

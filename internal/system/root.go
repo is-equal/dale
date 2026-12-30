@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"strconv"
 )
 
 // Search is how the search for a tasks.dale ended.
@@ -116,6 +117,32 @@ func (o ownerFunc) ask(path string, ofLink bool) (string, error) {
 		return "", refused(read, filepath.ToSlash(path), fmt.Errorf("dale needs its owner: %w", reason(err)))
 	}
 	return owner, nil
+}
+
+// OtherOwner explains a path that the system refuses: it gives the closest part of it that dale can see, and the name of
+// its owner, if that is not the user of dale. Without an answer, the name is empty.
+func OtherOwner(path string) (part, owner string) {
+	for part = path; ; part = filepath.Dir(part) {
+		id, err := ownerOf(part, true)
+		if err == nil && id != "" && id != currentUser() {
+			return part, userName(id)
+		}
+		if err == nil || part == filepath.Dir(part) {
+			return part, ""
+		}
+	}
+}
+
+// currentUser gives the id in the form of ownerOf.
+func currentUser() string {
+	if id := os.Getuid(); id >= 0 { // -1 on Windows
+		return strconv.Itoa(id)
+	}
+	me, err := user.Current()
+	if err != nil {
+		return ""
+	}
+	return me.Uid
 }
 
 // userName gives the id if the system has no name for it, as for a user of the host in a container.

@@ -14,7 +14,7 @@ import (
 
 func init() {
 	terminalDales["in the gap"] = func(folder string) int {
-		if _, err := startGuardian(); err != nil {
+		if _, err := startGuardian(nil); err != nil {
 			return 1
 		}
 		empty, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)

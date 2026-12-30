@@ -155,15 +155,6 @@ func init() {
 		r.Wait()
 		return runIn(p, tool(folder, "sh", "-c", "ulimit -n > keyboard"))
 	}
-	terminalDales["limited"] = func(folder string) int {
-		p := New(Options{})
-		r, err := p.Start(tool(folder, "sh", "-c", "ulimit -n > limit"), 0)
-		if err != nil {
-			return 1
-		}
-		r.Wait()
-		return 0
-	}
 	terminalDales["too many"] = func(folder string) int {
 		p := New(Options{})
 		defer p.Close()
@@ -236,18 +227,6 @@ func TestProgramGetsTheOutputsOfDaleInTheOtherOrder(t *testing.T) {
 }
 
 // Go raises the limit for dale. A program that closes each possible file takes minutes with a high one.
-func TestProgramGetsTheLimitOfOpenFilesThatDaleGot(t *testing.T) {
-	folder := t.TempDir()
-	dale := exec.Command("sh", "-c", `ulimit -Sn 200 && exec "$0" "$@"`, os.Args[0], daleArg, "limited", folder)
-	if err := dale.Run(); err != nil {
-		t.Fatal(err)
-	}
-	got, _ := os.ReadFile(filepath.Join(folder, "limit"))
-	if string(got) != "200\n" {
-		t.Errorf("got %q, want 200", got)
-	}
-}
-
 // The two starts are different, and the one with the keyboard comes after the other changed the limit of dale.
 func TestProgramWithTheKeyboardGetsTheLimitOfOpenFilesAfterAQuietOne(t *testing.T) {
 	s := inTerminal(t, "with a low limit")

@@ -19,6 +19,7 @@ type UnitID int
 
 type Command struct {
 	Path     string   // found before, never looked up here
+	Name     string   // for an error, as the messages of dale write it. The end of Path can be a part of a secret
 	Args     []string // without the name of the program
 	Dir      string
 	Env      []string  // the whole environment, already built
@@ -102,7 +103,8 @@ type Programs struct {
 
 	guardian func() (*guardian, error) // starts it at the first call
 
-	// paused tells whether a Ctrl-Z stopped dale while the last program ran. Only then the shell can have the terminal.
+	// paused tells whether a Ctrl-Z stopped dale while the last program ran, and no fg came after it. Only then the shell
+	// can have the terminal.
 	paused atomic.Bool
 
 	mu          sync.Mutex
@@ -128,10 +130,12 @@ func New(o Options) *Programs {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
+	forced := make(chan struct{})
 	return &Programs{
-		options: o, forced: make(chan struct{}), running: map[*running]bool{},
+		options: o, forced: forced, running: map[*running]bool{},
 		// Each start needs a processor, so more at once only use more memory.
-		starts: make(chan struct{}, runtime.GOMAXPROCS(0)), guardian: sync.OnceValues(startGuardian),
+		starts:   make(chan struct{}, runtime.GOMAXPROCS(0)),
+		guardian: sync.OnceValues(func() (*guardian, error) { return startGuardian(forced) }),
 	}
 }
 
@@ -157,7 +161,7 @@ func (p *Programs) Start(c Command, unit UnitID) (Running, error) {
 	if err != nil {
 		return nil, err
 	}
-	r, err := start(g, p.options, c, unit, &p.paused)
+	r, err := start(g, p.options, c, unit, &p.paused, p.forced)
 	if err != nil {
 		return nil, fmt.Errorf("cannot start %s: %w", c.Path, err)
 	}

@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/is-equal/dale/internal/diagnostic"
@@ -15,7 +16,9 @@ import (
 // A file of variables that is larger than this is another kind of file.
 const maxEnvFile = 1 << 20
 
-var envLine = regexp.MustCompile(`^(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$`)
+var envLine = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`^(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$`)
+})
 
 func ReadEnvFile(path string) ([]Variable, error) {
 	file, err := os.Open(path)
@@ -60,7 +63,7 @@ func ParseEnvFile(data []byte) ([]Variable, error) {
 }
 
 func parseVariable(line string) (Variable, bool) {
-	match := envLine.FindStringSubmatch(line)
+	match := envLine().FindStringSubmatch(line)
 	if match == nil || !utf8.ValidString(line) || strings.ContainsRune(line, 0) {
 		return Variable{}, false
 	}

@@ -16,8 +16,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// GuardianArg is the first argument of the guardian and, on Linux, of a copy of dale that becomes a
-// program. The main function calls GuardianMain for it, before anything else.
+// GuardianArg is the first argument of the guardian and of a copy of dale that becomes a program. The main function calls GuardianMain for it, before anything else.
 const GuardianArg = "__dale-guardian"
 
 // guardian is a second process of dale. It holds one end of a pipe and a list of groups. If somebody
@@ -25,28 +24,65 @@ const GuardianArg = "__dale-guardian"
 type guardian struct {
 	pipe    *os.File
 	process *os.Process
-	list    listing // for the trees of dale
+	list    listing     // for the trees of dale
+	file    os.FileInfo // of dale, before the guardian came from it; nil if unknown. macOS compares it before each copy
 
 	mu   sync.Mutex
 	last int
 }
 
-func startGuardian() (*guardian, error) {
+// startGuardian starts the guardian again if a signal for the group of dale ended it at its birth, as startAlone does for a
+// program of the cleanup, and until the end by force.
+func startGuardian(forced <-chan struct{}) (*guardian, error) {
+	file, _ := os.Stat(ownPath) // nil makes no copy on macOS
+	for {
+		g, ended, err := bearGuardian()
+		if err != nil {
+			return nil, fmt.Errorf("cannot start the guardian: %w", err)
+		}
+		if ended == nil {
+			g.file = file
+			return g, nil
+		}
+		if !isLostBirth(ended) {
+			return nil, fmt.Errorf("the guardian ended at its start, with %v", ended)
+		}
+		if isForced(forced) {
+			return nil, ErrInterrupted
+		}
+	}
+}
+
+// bearGuardian starts the guardian once. It gives the state of a guardian that ended before it wrote becomes. The
+// guardian writes it after its exec, so then it is in its own session and no signal to the group of dale ends it.
+func bearGuardian() (g *guardian, ended *os.ProcessState, err error) {
 	read, write, err := os.Pipe()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer read.Close()
-	// With the root as its folder, it holds no folder of the project. In a session of its own, no
-	// signal to the group of dale ends it.
-	p, err := os.StartProcess(ownPath, []string{ownPath, GuardianArg}, &os.ProcAttr{
-		Dir: "/", Env: []string{}, Files: []*os.File{read}, Sys: &syscall.SysProcAttr{Setsid: true},
-	})
+	birth, born, err := os.Pipe()
 	if err != nil {
 		write.Close()
-		return nil, fmt.Errorf("cannot start the guardian: %w", err)
+		return nil, nil, err
 	}
-	return &guardian{pipe: write, process: p, list: processesOf}, nil
+	defer birth.Close()
+	// With the root as its folder, it holds no folder of the project.
+	p, err := os.StartProcess(ownPath, []string{ownPath, GuardianArg}, &os.ProcAttr{
+		Dir: "/", Env: []string{}, Files: []*os.File{read, born}, Sys: &syscall.SysProcAttr{Setsid: true},
+	})
+	born.Close()
+	if err != nil {
+		write.Close()
+		return nil, nil, err
+	}
+	sign := make([]byte, len(becomes))
+	if _, err := io.ReadFull(birth, sign); err == nil && string(sign) == becomes {
+		return &guardian{pipe: write, process: p, list: processesOf}, nil, nil
+	}
+	write.Close()
+	ended, err = p.Wait()
+	return nil, ended, err
 }
 
 const stoppedCheck = 100 * time.Millisecond
@@ -129,6 +165,9 @@ func (g *guardian) ended(number int) {
 
 // guard waits for the end of dale and kills the groups of the list. It says if dale closed the list itself.
 func guard() (closed bool) {
+	// This fails only for a dale that does not read it, such as an older version.
+	_, _ = os.Stdout.WriteString(becomes)
+	os.Stdout.Close()
 	groups, closed := readGroups(os.Stdin)
 	var all sync.WaitGroup
 	for _, t := range groups {

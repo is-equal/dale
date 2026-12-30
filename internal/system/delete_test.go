@@ -41,7 +41,7 @@ func TestWhatCanBeDeleted(t *testing.T) {
 
 		{path: "", id: diagnostic.EmptyPath},
 		{path: "/", id: diagnostic.NeverDelete, folder: "disk"},
-		{path: "../../../../../../../../../../..", id: diagnostic.NeverDelete, folder: "disk"},
+		{path: strings.Repeat("../", 100), id: diagnostic.NeverDelete, folder: "disk"},
 		{path: disk + "/home", id: diagnostic.NeverDelete, folder: "home"},
 		{path: disk + "/home/", id: diagnostic.NeverDelete, folder: "home"},
 		{path: "..", id: diagnostic.NeverDelete, folder: "home"},

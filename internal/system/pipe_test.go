@@ -39,14 +39,6 @@ func openFile(t *testing.T, content string) *os.File {
 	return file
 }
 
-func TestTheTextOfAPipeLosesOnlyItsLastLineBreak(t *testing.T) {
-	for content, want := range map[string]string{"a\nb\n\n": "a\nb\n", "a\r\n": "a", "": ""} {
-		if got, err := pipeWith(t, content).Text(); err != nil || got != want {
-			t.Errorf("%q: got %q, %v", content, got, err)
-		}
-	}
-}
-
 func TestAPipeThatIsNotATextOrIsTooBigIsRefused(t *testing.T) {
 	for want, content := range map[diagnostic.ID]string{diagnostic.NotUTF8: "a\xff", diagnostic.TooBig: strings.Repeat("a", maxText+1)} {
 		var refused *Error

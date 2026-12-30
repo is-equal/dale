@@ -1,6 +1,7 @@
 package process
 
 import (
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"sync"
@@ -42,7 +43,7 @@ type running struct {
 	usage     Usage
 }
 
-func start(g *guardian, o Options, c Command, unit UnitID, paused *atomic.Bool) (*running, error) {
+func start(g *guardian, o Options, c Command, unit UnitID, paused *atomic.Bool, forced <-chan struct{}) (*running, error) {
 	keyboard := c.Keyboard && !c.Cleanup && c.Stdin == nil && isTerminal(o.Keyboard)
 	w, err := connect(c, o.Keyboard, keyboard)
 	if err != nil {
@@ -53,14 +54,14 @@ func start(g *guardian, o Options, c Command, unit UnitID, paused *atomic.Bool) 
 		paused.Store(false) // a pause before this program says nothing about who has the terminal now
 		terminal = saveTerminal(o.Keyboard)
 	}
-	t, err := startTree(g, c, w.child, keyboard)
+	t, err := startTree(g, c, w.child, keyboard, forced)
 	if err != nil {
 		w.abort()
 		return nil, err
 	}
 	w.started()
 	r := &running{
-		name: filepath.Base(c.Path), unit: unit, keyboard: keyboard, cleanup: c.Cleanup, tree: t, wires: w, terminal: terminal, paused: paused,
+		name: cmp.Or(c.Name, filepath.Base(c.Path)), unit: unit, keyboard: keyboard, cleanup: c.Cleanup, tree: t, wires: w, terminal: terminal, paused: paused,
 		abandoned: make(chan struct{}), done: make(chan struct{}),
 	}
 	go r.supervise(c.Timeout, o.Grace)

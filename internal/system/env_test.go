@@ -166,6 +166,98 @@ func TestWindowsTriesTheExtensionsOfPATHEXT(t *testing.T) {
 	}
 }
 
+// The null device stands for an alias of the Microsoft Store, such as winget.exe. Go gives a mode for it that is not the
+// one of a common file, and only Windows can make one.
+func TestWindowsFindsAProgramThatIsNoCommonFile(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a link needs a right there, and TestTheAliasesOfTheStoreAreFound has real aliases")
+	}
+	root := temporary(t)
+	files(t, root, "bin/folder.exe/")
+	if err := os.Symlink(os.DevNull, root+"/bin/winget.exe"); err != nil {
+		t.Fatal(err)
+	}
+	e := NewEnv("windows", []string{"Path=" + root + "/bin"})
+	for _, name := range []string{"winget", "winget.exe"} {
+		if got, ok := e.LookPath(root, name); !ok || got != root+"/bin/winget.exe" {
+			t.Errorf("%q = %q, %v", name, got, ok)
+		}
+	}
+	if got, ok := e.LookPath(root, "folder"); ok {
+		t.Errorf("the folder %q is a program", got)
+	}
+}
+
+func TestAFolderInQuotesInThePathOfWindows(t *testing.T) {
+	root := temporary(t)
+	files(t, root, "a;b/tool.exe", "c d/other.exe")
+	e := NewEnv("windows", []string{`Path="` + root + `/a;b";"` + root + `/c d"`})
+	if got, _ := e.LookPath(root, "tool"); got != root+"/a;b/tool.exe" {
+		t.Errorf("tool = %q", got)
+	}
+	if found, err := e.PathContains(root + "/c d"); err != nil || !found {
+		t.Errorf("contains = %v, %v", found, err)
+	}
+	if err := e.PathRemove(root + "/c d"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.PathAppend("C:/new"); err != nil {
+		t.Fatal(err)
+	}
+	if want := `"` + root + `/a;b";C:\new`; pathOf(e) != want {
+		t.Errorf("PATH = %q, want %q", pathOf(e), want)
+	}
+	unix := NewEnv("linux", []string{`PATH=/a":/b`})
+	if found, err := unix.PathContains("/b"); err != nil || !found {
+		t.Errorf("on Linux a quote is a letter of the name: %v, %v", found, err)
+	}
+}
+
+// website/scripts/install.test.mjs has the same rows for install.ps1.
+func TestNoQuoteOfThePathOfWindowsHidesAnotherFolder(t *testing.T) {
+	for path, folders := range map[string][]string{
+		`C:\a;C:\b`:             {`C:\a`, `C:\b`},
+		`"C:\a;b";C:\c`:         {`C:\a;b`, `C:\c`},
+		`"C:\a;b"\bin;C:\c`:     {`C:\a;b\bin`, `C:\c`},
+		`"C:\a;b"/bin;C:\c`:     {`C:\a;b/bin`, `C:\c`},
+		`C:\c;"C:\a;b"`:         {`C:\c`, `C:\a;b`},
+		`"C:\a;b";C:\c;"C:\d`:   {`C:\a;b`, `C:\c`, `C:\d`},
+		`C:\x";"C:\y z";C:\w`:   {`C:\x`, `C:\y z`, `C:\w`},
+		`C:\a";C:\b;C:\c";C:\d`: {`C:\a`, `C:\b`, `C:\c`, `C:\d`},
+		`C:\a;"C:\b;C:\c`:       {`C:\a`, `C:\b`, `C:\c`},
+		`"C:\a;C:\b"x;C:\c`:     {`C:\a`, `C:\bx`, `C:\c`},
+		`"C:\a;b"\"c d";C:\e`:   {`C:\a;b\c d`, `C:\e`},
+		`C:\"a b"\bin;C:\c`:     {`C:\a b\bin`, `C:\c`},
+		`C:\"a;b"\bin;C:\c`:     {`C:\a`, `b\bin`, `C:\c`},
+		`""C:\a;C:\b`:           {`C:\a`, `C:\b`},
+		`"";C:\a;"`:             {`C:\a`},
+		`"C:\a";"C:\b"`:         {`C:\a`, `C:\b`},
+	} {
+		e := NewEnv("windows", []string{"Path=" + path})
+		var got []string
+		for _, entry := range e.entries() {
+			if folder := e.folderOf(entry); folder != "" {
+				got = append(got, folder)
+			}
+		}
+		if !slices.Equal(got, folders) {
+			t.Errorf("%s has %q, want %q", path, got, folders)
+		}
+		if err := errors.Join(e.PathPrepend(`C:\first`), e.PathAppend(`C:\last`)); err != nil {
+			t.Fatal(err)
+		}
+		if want := `C:\first;` + path + `;C:\last`; pathOf(e) != want {
+			t.Errorf("after prepend and append: %s, want %s", pathOf(e), want)
+		}
+		if err := errors.Join(e.PathRemove(`C:\first`), e.PathRemove(`C:\last`), e.PathRemove(`C:\none`)); err != nil {
+			t.Fatal(err)
+		}
+		if pathOf(e) != path {
+			t.Errorf("after remove: %s, want %s", pathOf(e), path)
+		}
+	}
+}
+
 func TestEnvFile(t *testing.T) {
 	got, err := ParseEnvFile([]byte("\uFEFF# comment\r\n\r\nA=1\r\n  export B=\"two words\"  \nC='${HOME}'\nD=\nE=a=b # not a comment\n_f=\"it's\"\n"))
 	want := []Variable{{"A", "1"}, {"B", "two words"}, {"C", "${HOME}"}, {"D", ""}, {"E", "a=b # not a comment"}, {"_f", "it's"}}

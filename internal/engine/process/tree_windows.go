@@ -23,7 +23,7 @@ const jobList = 0x0002000d
 
 type guardian struct{}
 
-func startGuardian() (*guardian, error) { return &guardian{}, nil }
+func startGuardian(<-chan struct{}) (*guardian, error) { return &guardian{}, nil }
 
 func (*guardian) close() {}
 
@@ -35,7 +35,7 @@ type tree struct {
 	ownGroup bool
 }
 
-func startTree(_ *guardian, c Command, files [3]*os.File, keyboard bool) (*tree, error) {
+func startTree(_ *guardian, c Command, files [3]*os.File, keyboard bool, _ <-chan struct{}) (*tree, error) {
 	application, line, err := commandLine(c)
 	if err != nil {
 		return nil, err
